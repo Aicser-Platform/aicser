@@ -12,7 +12,10 @@ DEV_CE_EXTRAS := $(DEV_CE) -f $(DEPLOY_DIR)/docker-compose.dev.extras.yml
 DEV_EE_EXTRAS := $(DEV_EE) -f $(DEPLOY_DIR)/docker-compose.dev.extras.yml
 DEV_LEGACY := $(COMPOSE) -p deploy $(DEV_BASE)
 CE         := $(COMPOSE) -f $(DEPLOY_DIR)/docker-compose.ce.yml
-EE         := $(COMPOSE) -f $(DEPLOY_DIR)/docker-compose.ee.yml
+# Compose fills ${VAR} in the EE file from .env only; read .env.ee after it (when present) so its
+# values — FRONTEND_URL above all — win, as the env_file comment in docker-compose.ee.yml expects.
+EE_ENV_FILES := $(if $(wildcard $(DEPLOY_DIR)/.env),--env-file $(DEPLOY_DIR)/.env) $(if $(wildcard $(DEPLOY_DIR)/.env.ee),--env-file $(DEPLOY_DIR)/.env.ee)
+EE         := $(COMPOSE) $(EE_ENV_FILES) -f $(DEPLOY_DIR)/docker-compose.ee.yml
 EE_MINIO   := $(EE) -f $(DEPLOY_DIR)/docker-compose.ee.minio.yml
 EE_SELF_HOST := $(COMPOSE) -f $(DEPLOY_DIR)/docker-compose.ee.self-host.yml
 EE_SELF_HOST_LOCAL_ENV ?= $(DEPLOY_DIR)/.env.ee.self-host.local.example

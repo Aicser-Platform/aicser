@@ -12342,6 +12342,7 @@
     "separation_fair": "reasonably distinct",
     "separation_weak": "overlapping — treat as tendencies",
     "headline_anomaly": "Flags the most unusual {share} ({rows, number} rows in training)",
+    "headline_uplift": "Treating the top {share} by predicted lift: +{top} points, vs +{all} for everyone (on held-out rows)",
     "flagged_share": "Share flagged",
     "flagged_rows": "Rows flagged in training",
     "how_it_works": "How it works",
@@ -12535,6 +12536,15 @@
     "promote_blocked_title": "Version {version} isn't ready for production",
     "promote_blocked_reason": "Why should it go live anyway? (kept on the version)",
     "promote_blocked_reason_needed": "Say why it should go live anyway.",
+    "forecast_split_by": "Split by",
+    "forecast_split_by_help": "Forecast each brand, store, SKU… on its own (up to three columns). One model learns from all of them together, so hundreds of series stay fast, and the parts add up to the total.",
+    "forecast_split_none": "One forecast for the total",
+    "forecast_series": "Series",
+    "forecast_series_total": "Total of all {n} series",
+    "forecast_split_summary": "{cols} · {n} series, {better} more accurate than repeating the last season",
+    "onnx_download": "Download as ONNX",
+    "onnx_help": "Download this version as an ONNX file to run outside Aicser. It is checked against the model on rows of its table first, and comes with the inputs it expects.",
+    "onnx_failed": "Couldn't export this version",
     "promote_anyway": "Promote anyway"
   },
   "sheets": {

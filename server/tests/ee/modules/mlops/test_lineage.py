@@ -71,3 +71,39 @@ async def test_origin_warnings_reach_the_review_without_blocking():
     r = promotion.review(m, v, None, context)
     assert r["verdict"] == "ready" and any("scikit-learn 0.1.0" in w for w in r["warnings"])
     assert any("features changed since training" in w for w in r["warnings"])
+
+
+def test_older_files_report_the_scikit_learn_version_that_wrote_them():
+    import warnings
+
+    from sklearn.exceptions import InconsistentVersionWarning
+
+    w = warnings.WarningMessage(InconsistentVersionWarning(estimator_name="Pipeline", current_sklearn_version="1.9.0",
+                                                           original_sklearn_version="1.5.2"), UserWarning, "f", 1)
+    assert lineage.runtime_from_warnings([w]) == {"sklearn": "1.5.2", "inferred": True}
+    import sklearn
+
+    assert lineage.runtime_from_warnings([])["sklearn"] == sklearn.__version__
+
+
+@pytest.mark.asyncio
+async def test_backfill_adds_lineage_only_when_the_copy_predates_training(monkeypatch):
+    from datetime import datetime, timezone
+
+    trained = datetime(2026, 11, 1, tzinfo=timezone.utc)
+    model = SimpleNamespace(task="classify", data_source_id="copy1", table_name="orders")
+
+    async def found(db, ds, table):
+        return {"recipe_id": "r1", "recipe_version": 2, "saved_at": saved}
+
+    monkeypatch.setattr(lineage, "features_at_training", found)
+    saved = "2026-10-30T00:00:00+00:00"
+    v = SimpleNamespace(id="v1", profile={"runtime": {"sklearn": "1.9.0"}}, created_at=trained, artifact_path=None,
+                        status="ready")
+    assert await lineage.backfill_version(None, model, v)
+    assert v.profile["features"]["recipe_version"] == 2 and v.profile["features"]["inferred"]
+    saved = "2026-11-05T00:00:00+00:00"  # re-saved after training: the version used then is unknown
+    v2 = SimpleNamespace(id="v2", profile={"runtime": {}}, created_at=trained, artifact_path=None, status="ready")
+    await lineage.backfill_version(None, model, v2)
+    assert v2.profile["features"] is None
+    assert not await lineage.backfill_version(None, model, v2)  # nothing left to fill
