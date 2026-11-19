@@ -60,6 +60,9 @@ async def root():
 api_router.include_router(auth_api_router, prefix="", tags=["auth"])
 api_router.include_router(user_router, prefix="/api/users", tags=["users"])
 api_router.include_router(notifications_router, prefix="/api/notifications", tags=["notifications"])
+from src.modules.tools.router import router as tools_router  # noqa: E402
+
+api_router.include_router(tools_router, prefix="/api/tools", tags=["tools"])
 api_router.include_router(visual_charts_router, prefix="/charts", tags=["charts"])
 api_router.include_router(data_router, prefix="/data", tags=["data"])
 api_router.include_router(onboarding_router, prefix="/api/onboarding", tags=["onboarding"])

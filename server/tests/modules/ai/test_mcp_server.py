@@ -187,3 +187,24 @@ async def test_ask_is_time_bounded(monkeypatch):
     monkeypatch.setenv("MCP_ASK_TIMEOUT_S", "0.05")
     with pytest.raises(T.ToolError, match="longer than"):
         await T.ask(CALLER, {"question": "total sales"})
+
+
+@pytest.mark.asyncio
+async def test_ask_without_a_source_says_so_and_offers_the_persons_sources(monkeypatch):
+    async def analyze(question, ds_id, *a, **k):
+        return {"executive_summary": "General guidance only.", "success": True}
+
+    async def sources(caller, args):
+        return {"data_sources": [{"id": "ds1", "name": "Sales", "type": "postgres"}]}
+
+    monkeypatch.setattr("ee.modules.ai.services.analyze_service.run_analyze_sync", analyze)
+    monkeypatch.setattr(T, "list_data_sources", sources)
+    out = await T.ask(CALLER, {"question": "How did revenue do?"})
+    assert out["data_source_needed"]["sources"] == [{"id": "ds1", "name": "Sales", "type": "postgres"}]
+    assert "isn't based on the organization's data" in out["data_source_needed"]["note"]
+
+    async def ok(caller, ds_id, *, query):
+        return {"id": ds_id}
+
+    monkeypatch.setattr(T, "_require_access", ok)
+    assert "data_source_needed" not in await T.ask(CALLER, {"question": "How did revenue do?", "data_source_id": "ds1"})

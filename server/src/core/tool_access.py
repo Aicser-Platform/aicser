@@ -87,7 +87,9 @@ async def org_tool_policy(caller: ToolCaller) -> Dict[str, Any]:
     pre-approved and nothing reaches outside the company (tier 2 at most) until they can."""
     try:
         from src.modules.agent import policy as P
-
+    except ImportError:  # Community Edition: no organization agent rules exist to apply
+        return {"pre_approved": [], "max_tier": 4, "device": {}}
+    try:
         pol = await P.get_policy(caller.organization_id)
         roles = await P.role_names(caller.user_id, caller.organization_id)
         return {"pre_approved": P.pre_approved_for(pol, roles), "max_tier": P.max_tier_for(pol, roles),
