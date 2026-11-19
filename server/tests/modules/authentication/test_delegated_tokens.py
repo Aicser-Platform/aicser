@@ -1,7 +1,7 @@
 """Delegated agent tokens: scoped to one run, short-lived, revocable, never a sign-in."""
 
 import pytest
-from jose import JWTError
+from jwt import PyJWTError as JWTError
 
 from src.modules.authentication import delegated as D
 from src.modules.authentication.service import decode_access_token
@@ -56,16 +56,18 @@ def test_revoking_the_run_revokes_its_tokens(cache):
 
 
 def test_delegated_token_cannot_sign_in(cache):
-    with pytest.raises(JWTError):
+    import jwt as pyjwt  # decode_access_token raises PyJWT errors (its documented contract)
+
+    with pytest.raises(pyjwt.PyJWTError):
         decode_access_token(_mint())
 
 
 def test_a_scope_is_required_and_ttl_is_capped(cache):
     with pytest.raises(ValueError):
         D.mint_delegated_token(user_id="u1", organization_id=None, run_id="r1", scopes=[])
-    from jose import jwt
+    import jwt
 
     from src.core.config import settings
 
-    p = jwt.get_unverified_claims(_mint(ttl_seconds=10 ** 9))
+    p = jwt.decode(_mint(ttl_seconds=10 ** 9), options={"verify_signature": False})
     assert p["exp"] - p["iat"] <= D.MAX_TTL_SECONDS

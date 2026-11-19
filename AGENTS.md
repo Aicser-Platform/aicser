@@ -126,8 +126,11 @@ server/src/modules/<module_name>/
 ├── router.py            # FastAPI APIRouter
 ├── service.py           # async business logic
 ├── repository.py        # optional data access
+├── tool_policy.py       # which routes agents, MCP and the CLI may call
 └── services/ or utils/  # helpers for large modules
 ```
+
+Every route is decided in its module's `tool_policy.py`: `tool(tier, description, permission=…, sku=…)` or `hidden(reason)`. Exposed routes become tools called in process as the person (`src/core/route_invoker.py`), so the route's own checks apply. A new undecided route fails `tests/core/test_route_policy.py`; deciding an old one removes its line from `tests/core/route_policy_undecided.txt`. Route ids are `<area>.<function>` (`src/core/route_ids.py`).
 
 Register routers in `server/src/core/router.py` (most modules) or `server/src/main.py` for optional EE routers (`bi_sync`, `catalog`, `lakehouse`, `semantic_router`):
 

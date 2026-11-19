@@ -202,6 +202,7 @@ class ApiRouteRateLimitMiddleware(BaseHTTPMiddleware):
         ("/auth/forgot-password", 5, 60),
         ("/auth/reset-password", 10, 60),
         ("/auth/change-password", 10, 60),
+        ("/auth/token/api-key", 30, 60),
         ("/data/query/execute", 40, 60),
         # Opening an embed (a metered view); a page opens one session, so this is generous.
         ("/api/embed/session", 30, 60),

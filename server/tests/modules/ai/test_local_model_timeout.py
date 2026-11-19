@@ -27,6 +27,7 @@ split still applied the same budget to a one-line classification call and a
 own default max_tokens (2000), which timeout_for maps to 60s/120s.
 """
 
+import asyncio
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -59,6 +60,29 @@ def _cloud_model_config():
     }
 
 
+# generate_completion runs the provider call as a task and enforces the budget with
+# asyncio.wait(..., timeout=...) — wait_for could block until a hung body ended. These tests
+# capture that timeout and stub the provider call, so nothing reaches the network.
+def _service_module():
+    import sys
+
+    return sys.modules[LiteLLMService.__module__]
+
+
+def _capturing_wait(captured):
+    real_wait = asyncio.wait
+
+    async def wait(aws, *args, timeout=None, **kwargs):
+        captured.setdefault("timeout", timeout)  # the first wait is the call's budget
+        return await real_wait(aws, *args, timeout=timeout, **kwargs)
+
+    return wait
+
+
+async def _fake_acompletion(**_kwargs):
+    return AsyncMock(choices=[AsyncMock(message=AsyncMock(content="{}"))])
+
+
 @pytest.mark.asyncio
 async def test_generate_completion_uses_longer_timeout_for_local_model():
     svc = LiteLLMService()
@@ -67,14 +91,9 @@ async def test_generate_completion_uses_longer_timeout_for_local_model():
     async def fake_get_model_config(model_id=None):
         return _local_model_config()
 
-    async def fake_wait_for(coro, timeout):
-        captured["timeout"] = timeout
-        coro.close()
-        return AsyncMock(choices=[AsyncMock(message=AsyncMock(content="{}"))])
-
     with patch.object(svc, "_get_model_config", new=fake_get_model_config), patch(
-        "asyncio.wait_for", new=fake_wait_for
-    ):
+        "asyncio.wait", new=_capturing_wait(captured)
+    ), patch.object(_service_module(), "acompletion", new=_fake_acompletion):
         await svc.generate_completion(prompt="hi")
 
     assert captured["timeout"] == 120.0  # timeout_for(2000, is_local=True)
@@ -88,14 +107,9 @@ async def test_generate_completion_keeps_default_timeout_for_cloud_model():
     async def fake_get_model_config(model_id=None):
         return _cloud_model_config()
 
-    async def fake_wait_for(coro, timeout):
-        captured["timeout"] = timeout
-        coro.close()
-        return AsyncMock(choices=[AsyncMock(message=AsyncMock(content="{}"))])
-
     with patch.object(svc, "_get_model_config", new=fake_get_model_config), patch(
-        "asyncio.wait_for", new=fake_wait_for
-    ):
+        "asyncio.wait", new=_capturing_wait(captured)
+    ), patch.object(_service_module(), "acompletion", new=_fake_acompletion):
         await svc.generate_completion(prompt="hi")
 
     assert captured["timeout"] == 60.0  # timeout_for(2000, is_local=False)
@@ -112,14 +126,9 @@ async def test_explicit_caller_timeout_is_never_overridden_for_local_model():
     async def fake_get_model_config(model_id=None):
         return _local_model_config()
 
-    async def fake_wait_for(coro, timeout):
-        captured["timeout"] = timeout
-        coro.close()
-        return AsyncMock(choices=[AsyncMock(message=AsyncMock(content="{}"))])
-
     with patch.object(svc, "_get_model_config", new=fake_get_model_config), patch(
-        "asyncio.wait_for", new=fake_wait_for
-    ):
+        "asyncio.wait", new=_capturing_wait(captured)
+    ), patch.object(_service_module(), "acompletion", new=_fake_acompletion):
         await svc.generate_completion(prompt="hi", timeout=5.0)
 
     assert captured["timeout"] == 5.0

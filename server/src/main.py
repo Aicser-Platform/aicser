@@ -70,6 +70,7 @@ from src.core.config import settings
 from src.core.edition import is_ee_enabled
 from src.core.production import is_production
 from src.core.lifespan import lifespan
+from src.core.route_ids import operation_id_for
 from src.core.middleware import (
     ApiRouteRateLimitMiddleware,
     EmbedTokenMiddleware,
@@ -122,6 +123,8 @@ app = FastAPI(
     redoc_url="/redoc" if _expose_api_docs else None,
     contact=settings.APP_CONTACT,
     lifespan=lifespan,
+    # <area>.<function> ids, shared by OpenAPI, the tool catalog, MCP and the CLI.
+    generate_unique_id_function=operation_id_for,
 )
 
 # ── CORS ─────────────────────────────────────────────────────────────────────

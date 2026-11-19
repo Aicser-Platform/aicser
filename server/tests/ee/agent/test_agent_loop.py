@@ -147,7 +147,7 @@ SPECS = {
 def _tools(monkeypatch):
     calls.clear()
 
-    async def available(caller, policy=None):
+    async def available(caller, policy=None, **_kwargs):
         return SPECS, [s.to_function_schema() for s in SPECS.values()]
 
     async def policy(caller):
@@ -331,7 +331,7 @@ async def test_skill_run_is_limited_to_its_tools_and_named_in_the_prompt(store, 
     _ctx(monkeypatch)
     from src.modules.agent.tools import RUNTIME_TOOLS
 
-    async def available(caller, policy=None):  # as the real list: registry tools plus runtime tools
+    async def available(caller, policy=None, **_kwargs):  # as the real list: registry tools plus runtime tools
         return SPECS, [s.to_function_schema() for s in SPECS.values()] + RUNTIME_TOOLS
 
     monkeypatch.setattr(L, "available_tools", available)
@@ -350,7 +350,7 @@ async def test_org_agent_tier_limit_and_unattended_schedule_prompt(store, monkey
     _ctx(monkeypatch)
     seen_policy = {}
 
-    async def available(caller, policy=None):
+    async def available(caller, policy=None, **_kwargs):
         seen_policy.update(policy or {})
         return SPECS, [s.to_function_schema() for s in SPECS.values()]
 
@@ -396,7 +396,7 @@ async def test_tool_that_reports_failure_is_an_error_the_model_reads(store, monk
 
     specs = {**SPECS, "save_chart": ToolSpec("save_chart", "c", {"type": "object"}, failing_save, ToolTier.WORKSPACE)}
 
-    async def available(caller, policy=None):
+    async def available(caller, policy=None, **_kwargs):
         return specs, [s.to_function_schema() for s in specs.values()]
 
     monkeypatch.setattr(L, "available_tools", available)
@@ -418,7 +418,7 @@ async def test_repeated_failures_of_one_tool_tell_the_model_to_step_back(store, 
 
     specs = {**SPECS, "save_chart": ToolSpec("save_chart", "c", {"type": "object"}, failing_save, ToolTier.WORKSPACE)}
 
-    async def available(caller, policy=None):
+    async def available(caller, policy=None, **_kwargs):
         return specs, [s.to_function_schema() for s in specs.values()]
 
     monkeypatch.setattr(L, "available_tools", available)
@@ -556,7 +556,7 @@ async def test_first_turn_writes_the_plan_and_the_person_gets_an_acknowledgement
 
     from src.modules.agent.tools import RUNTIME_TOOLS
 
-    async def available(caller, policy=None):
+    async def available(caller, policy=None, **_kwargs):
         return SPECS, [s.to_function_schema() for s in SPECS.values()] + RUNTIME_TOOLS
 
     monkeypatch.setattr(L, "available_tools", available)
@@ -696,7 +696,7 @@ async def test_the_tasks_data_source_is_used_when_the_model_leaves_it_out(store,
     specs = {"run_query": ToolSpec("run_query", "q", {"type": "object", "properties": {"data_source_id": {}, "sql": {}}},
                                    query, ToolTier.READ)}
 
-    async def available(caller, policy=None):
+    async def available(caller, policy=None, **_kwargs):
         return specs, [s.to_function_schema() for s in specs.values()]
 
     monkeypatch.setattr(L, "available_tools", available)
@@ -827,7 +827,7 @@ async def test_a_change_waits_with_its_before_and_after(store, monkeypatch):
     specs = {**SPECS, "update_chart": ToolSpec("update_chart", "u", {"type": "object"}, change, ToolTier.INTERNAL,
                                                preview=preview)}
 
-    async def available(caller, policy=None):
+    async def available(caller, policy=None, **_kwargs):
         return specs, [s.to_function_schema() for s in specs.values()]
 
     monkeypatch.setattr(L, "available_tools", available)

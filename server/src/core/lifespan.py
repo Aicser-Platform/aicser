@@ -382,6 +382,15 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
         app.state.ai_client_warmup = asyncio.create_task(asyncio.to_thread(_warm_ai_client))
 
+        # API routes decided as tools (each module's tool_policy.py) join the Kernel registry.
+        try:
+            from src.core.route_tools import register_route_tools
+
+            added = register_route_tools(app)
+            logger.info("Route tools registered: %d", len(added))
+        except Exception as e:
+            logger.error("Route tools not registered: %s", e)
+
         logger.info(
             "Startup complete. To seed initial data run: python -m app.scripts.seed"
         )

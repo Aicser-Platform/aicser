@@ -233,6 +233,7 @@ class AuditLoggingMiddleware(BaseHTTPMiddleware):
         #    matches what the endpoint itself actually does.
         user_id = None
         org_id = None
+        actor: Dict[str, Any] = {}
         try:
             token = None
             auth = request.headers.get("Authorization", "")
@@ -260,7 +261,13 @@ class AuditLoggingMiddleware(BaseHTTPMiddleware):
                     payload = extract_user_id_from_token(token)
                 if payload:
                     user_id = payload.get("id") or payload.get("user_id") or payload.get("sub")
-                    org_id = payload.get("organization_id")
+                    org_id = payload.get("organization_id") or payload.get("org")
+                    # Who acted for the person: an agent run (delegated token) or an API key.
+                    act = payload.get("act")
+                    if isinstance(act, dict) and act.get("run"):
+                        actor = {"agent": act.get("sub") or "aicser-agent", "run": str(act["run"])}
+                    elif "api_key" in (payload.get("amr") or []):
+                        actor = {"via": "api_key", "key_id": payload.get("key_id")}
         except Exception:
             pass
 
@@ -298,7 +305,7 @@ class AuditLoggingMiddleware(BaseHTTPMiddleware):
                 request_id=request_id,
                 status_code=status,
                 duration_ms=duration_ms,
-                metadata={"path": path, "method": method},
+                metadata={"path": path, "method": method, **({"actor": actor} if actor else {})},
             ))
         except Exception:
             pass

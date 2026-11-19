@@ -313,6 +313,9 @@ def verify_supabase_token(token: str) -> dict:
                     "Using unverified claims (development mode). Set JWT_SECRET from Supabase Dashboard → API → JWT Secret to enable verification."
                 )
             claims = jwt.decode(token, options={"verify_signature": False})
+            # Our own non-sign-in tokens (embed, delegated agent) stay refused even in development.
+            if isinstance(claims, dict) and claims.get("type") in ("embed", "delegated"):
+                return {}
             if isinstance(claims, dict):
                 user_id = claims.get('sub') or claims.get('id') or claims.get('user_id')
                 if user_id:
@@ -348,6 +351,9 @@ def extract_user_id_from_token(token: str) -> dict:
     try:
         if _unverified_jwt_fallback_allowed():
             claims = jwt.decode(token, options={"verify_signature": False})
+            # Our own non-sign-in tokens (embed, delegated agent) stay refused even in development.
+            if isinstance(claims, dict) and claims.get("type") in ("embed", "delegated"):
+                return {}
             if isinstance(claims, dict):
                 user_id = claims.get('sub') or claims.get('id') or claims.get('user_id')
                 if user_id:
@@ -377,15 +383,9 @@ class JWTBearer(HTTPBearer):
                 )
             # Allow test-suite shortcut token ONLY in development/test environments
             if credentials.credentials == 'test-token':
-                try:
-                    from src.core.config import settings
-                    _env = str(getattr(settings, 'ENVIRONMENT', os.getenv('ENVIRONMENT', 'production'))).strip().lower()
-                    if _env not in ('development', 'dev', 'local', 'test'):
-                        raise HTTPException(status_code=403, detail="Invalid token.")
-                except HTTPException:
-                    raise
-                except Exception:
-                    pass
+                # Test suites only: needs a dev environment AND ALLOW_UNVERIFIED_JWT_IN_DEV.
+                if not _unverified_jwt_fallback_allowed():
+                    raise HTTPException(status_code=403, detail="Invalid token.")
                 return {'id': '1', 'user_id': '1', 'sub': '1'}
 
             # Extract basic info from token (no full validation yet)
@@ -413,19 +413,9 @@ class JWTBearer(HTTPBearer):
             raise HTTPException(status_code=403, detail="Invalid authorization code.")
 
     def verify_jwt(self, jwtoken: str) -> bool:
-        """Minimal token verification - will be replaced with Supabase validation."""
+        """True when the token verifies (no test or demo shortcuts here)."""
         try:
-            # Allow test-suite token shortcut
-            if jwtoken == 'test-token':
-                return True
-
-            # Handle demo tokens
-            if isinstance(jwtoken, str) and jwtoken.startswith('demo_token_'):
-                return True
-
-            # Try to extract claims (minimal validation)
-            payload = extract_user_id_from_token(jwtoken)
-            return bool(payload)
+            return bool(extract_user_id_from_token(jwtoken))
         except Exception:
             return False
 
@@ -480,19 +470,9 @@ class JWTCookieBearer(HTTPBearer):
         super(JWTCookieBearer, self).__init__(auto_error=auto_error)
 
     def verify_jwt(self, jwtoken: str) -> bool:
-        """Minimal token verification - will be replaced with Supabase validation."""
+        """True when the token verifies (no test or demo shortcuts here)."""
         try:
-            # Allow test-suite token shortcut
-            if jwtoken == 'test-token':
-                return True
-
-            # Handle demo tokens
-            if isinstance(jwtoken, str) and jwtoken.startswith('demo_token_'):
-                return True
-
-            # Try to extract claims (minimal validation)
-            payload = extract_user_id_from_token(jwtoken)
-            return bool(payload)
+            return bool(extract_user_id_from_token(jwtoken))
         except Exception:
             return False
 
@@ -511,15 +491,9 @@ class JWTCookieBearer(HTTPBearer):
                 token_from_header = ah.split(None, 1)[1].strip() if len(ah.split(None, 1)) > 1 else ""
                 if token_from_header and token_from_header != "null":
                     if token_from_header == "test-token":
-                        try:
-                            from src.core.config import settings
-                            _env = str(getattr(settings, 'ENVIRONMENT', 'production')).strip().lower()
-                            if _env not in ('development', 'dev', 'local', 'test'):
-                                raise HTTPException(status_code=401, detail="Invalid token.")
-                        except HTTPException:
-                            raise
-                        except Exception:
-                            pass
+                        # Test suites only: needs a dev environment AND ALLOW_UNVERIFIED_JWT_IN_DEV.
+                        if not _unverified_jwt_fallback_allowed():
+                            raise HTTPException(status_code=401, detail="Invalid token.")
                         return {"id": "1", "user_id": "1", "sub": "1"}
                     # Accept any non-trivial token (JWT, opaque session, etc.) — do not use arbitrary 50-char floor
                     if len(token_from_header) >= 10:
@@ -533,15 +507,9 @@ class JWTCookieBearer(HTTPBearer):
 
         # Accept test-token shortcut ONLY in non-production environments
         if token == 'test-token':
-            try:
-                from src.core.config import settings
-                _env = str(getattr(settings, 'ENVIRONMENT', 'production')).strip().lower()
-                if _env not in ('development', 'dev', 'local', 'test'):
-                    raise HTTPException(status_code=401, detail="Authentication required.")
-            except HTTPException:
-                raise
-            except Exception:
-                pass
+            # Test suites only: needs a dev environment AND ALLOW_UNVERIFIED_JWT_IN_DEV.
+            if not _unverified_jwt_fallback_allowed():
+                raise HTTPException(status_code=401, detail="Authentication required.")
             return {'id': '1', 'user_id': '1', 'sub': '1'}
 
         if not token:
@@ -586,6 +554,14 @@ class JWTCookieBearer(HTTPBearer):
         except Exception as _ce_exc:
             # A valid session that was revoked (logout / "sign out everywhere") is final:
             # never retry it with another decoder that doesn't know about revocation.
+            # Same for our own tokens that are never a sign-in (embed, delegated agent).
+            from src.modules.authentication.service import NotASessionToken
+
+            if isinstance(_ce_exc, NotASessionToken):
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="This token can't be used to sign in.",
+                )
             if "revoked" in str(_ce_exc).lower():
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,

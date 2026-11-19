@@ -235,6 +235,8 @@ async def startup(ctx: dict) -> None:
             from src.modules.plant.runtime import run_forever
 
             ctx["plant_readers"] = asyncio.create_task(run_forever())
+    # Route tools load on the first agent run that needs them (route_tools.ensure_route_tools),
+    # so the worker doesn't carry every API router unless some route is actually exposed.
 
 
 async def shutdown(ctx: dict) -> None:

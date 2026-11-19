@@ -9,7 +9,7 @@ import logging
 import os
 import uuid as _uuid
 import base64
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List, Optional, Union
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile, File, status
@@ -275,7 +275,9 @@ async def get_featurebase_token(
     claims = {
         "email": profile["email"],
         "userId": str(profile.get("id") or user_id),
-        "exp": int(datetime.utcnow().timestamp()) + 300,
+        # Epoch seconds from an aware clock: utcnow().timestamp() reads UTC wall time as local
+        # time, so on a server outside UTC the token was born expired (or hours too long).
+        "exp": int(datetime.now(timezone.utc).timestamp()) + 300,
     }
     if name:
         claims["name"] = name

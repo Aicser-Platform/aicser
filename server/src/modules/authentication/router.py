@@ -166,6 +166,60 @@ async def logout_all_sessions(request: Request, response: Response):
     return {"message": "Logged out of all sessions"}
 
 
+API_KEY_TOKEN_TTL_SECONDS = 15 * 60
+
+
+@router.post("/auth/token/api-key")
+async def exchange_api_key(request: Request, db: AsyncSession = Depends(get_async_session)):
+    """Swap a platform API key for a short session token (the CLI, scripts, CI).
+
+    The key goes in ``Authorization: Bearer aicser_…`` only — never in a body or URL, which end
+    up in logs. The token acts as the key's owner in the key's organization, lasts 15 minutes,
+    and records how it was obtained (``amr``); revoking the key stops new tokens at once.
+    """
+    from src.modules.pricing.feature_gate import get_user_organization_id, org_entitlement
+    from src.modules.user.api_keys import verify_api_key
+
+    auth_h = (request.headers.get("authorization") or "").strip()
+    raw = auth_h.split(None, 1)[1].strip() if auth_h.lower().startswith("bearer ") and len(auth_h.split(None, 1)) > 1 else ""
+    if not raw.startswith("aicser_"):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
+                            detail="Send the API key as Authorization: Bearer aicser_…")
+    ident = await verify_api_key(raw)
+    if ident is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="This API key is invalid or revoked.")
+    org_id = await get_user_organization_id(ident.user_id, db, ident.organization_id)
+    if ident.organization_id and str(org_id) != str(ident.organization_id):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
+                            detail="The key's owner is no longer a member of its organization.")
+    allowed, reason = await org_entitlement(org_id, db, "api_access")
+    if not allowed:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=reason or "API access isn't on this plan.")
+
+    email = None
+    try:
+        import uuid as _uuid
+
+        from sqlalchemy import select
+
+        from src.modules.user.models import User
+
+        row = (await db.execute(select(User.email).where(User.id == _uuid.UUID(ident.user_id)))).first()
+        email = row[0] if row else None
+    except Exception:
+        email = None
+    token = create_access_token(
+        ident.user_id, email, ttl_seconds=API_KEY_TOKEN_TTL_SECONDS,
+        extra_claims={"amr": ["api_key"], "key_id": ident.key_id},
+    )
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "expires_in": API_KEY_TOKEN_TTL_SECONDS,
+        "organization_id": str(org_id) if org_id else None,
+    }
+
+
 @router.post("/auth/forgot-password", response_model=PasswordResetMessageResponse)
 async def forgot_password(
     body: ForgotPasswordRequest,

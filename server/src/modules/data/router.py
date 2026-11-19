@@ -4595,7 +4595,7 @@ async def get_modeling_types():
 
 
 @router.post("/cube-deploy")
-async def deploy_cube_schema(request: dict):
+async def deploy_cube_schema_to_server(request: dict):
     """Deploy Cube.js schema to real server"""
     try:
         data_source = request.get("data_source")

@@ -10,7 +10,10 @@ METRICS = [
 
 
 def test_single_hit_and_certified_tie_break():
-    assert match_governed_metric("show gross revenue by month", [METRICS[1]])["name"] == "gross_revenue"
+    # Only certified metrics are cited by default; an uncertified one matches when asked for.
+    assert match_governed_metric("show gross revenue by month", [METRICS[1]]) is None
+    assert match_governed_metric("show gross revenue by month", [METRICS[1]],
+                                 require_certified=False)["name"] == "gross_revenue"
     # "gross revenue" names both metrics; the certified one is the organization's source of truth
     assert match_governed_metric("gross revenue by month", METRICS)["name"] == "revenue"
     both_uncertified = [dict(m, certified=False) for m in METRICS]
