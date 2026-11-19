@@ -76,6 +76,9 @@ class ToolSpec:
     feature: Optional[str] = None
     # Where the tool is offered. "agent" = Aicser Agent, "mcp" = outside AI clients.
     surfaces: frozenset = field(default_factory=lambda: frozenset({"agent", "mcp"}))
+    # Core tools are offered to the model up front; the rest are found when needed with
+    # find_tools (tool_search.py), so a few hundred tools never crowd the model's context.
+    core: bool = True
     # Owning module, for audit and the admin console.
     source: str = ""
     # Returns text written outside Aicser (web pages, emails, uploaded documents). After such
@@ -163,6 +166,7 @@ TOOL_MODULES = (
     "src.modules.notebook_runs.agent_tools",
     "src.modules.plant.agent_tools",
     "src.modules.activation.agent_tools",
+    "src.modules.office_files.agent_tools",
 )
 
 

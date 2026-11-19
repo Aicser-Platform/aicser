@@ -50,6 +50,8 @@ class RoutePolicy:
     sku: str = "kernel"
     feature: Optional[str] = None
     surfaces: frozenset = field(default_factory=lambda: frozenset({"agent", "mcp", "cli"}))
+    # Offered to the model up front (True) or found on demand with find_tools (default).
+    core: bool = False
     # Why a route is hidden (shown in the admin console and in review).
     reason: str = ""
 
@@ -63,12 +65,13 @@ def tool(
     sku: str = "kernel",
     feature: Optional[str] = None,
     surfaces: Iterable[str] = ("agent", "mcp", "cli"),
+    core: bool = False,
 ) -> RoutePolicy:
     if not description or not description.strip():
         raise ValueError("An exposed route needs a description the model can act on")
     return RoutePolicy(
         expose=True, tier=ToolTier(tier), description=description.strip(), name=name,
-        permission=permission, sku=sku, feature=feature, surfaces=frozenset(surfaces),
+        permission=permission, sku=sku, feature=feature, surfaces=frozenset(surfaces), core=core,
     )
 
 
@@ -87,13 +90,29 @@ def default_tool_name(operation_id: str) -> str:
 def _policy_modules() -> List[str]:
     import src.modules as modules_pkg
 
-    names: List[str] = []
+    names: List[str] = ["src.core.tool_policy"]  # Kernel routes (health, jobs, the app root)
     for info in pkgutil.iter_modules(modules_pkg.__path__):
         if info.ispkg:
             names.append(f"src.modules.{info.name}.tool_policy")
             # EE files next to a CE module with its own code (data, authentication, …).
             names.append(f"src.enterprise.modules.{info.name}.tool_policy")
-    return names
+    # Enterprise-only modules with no Community stub (mcp_server, …), when Enterprise is present.
+    # The src.enterprise alias normally comes with src.main; install it here too (idempotent), so
+    # discovery never depends on what was imported first.
+    try:
+        from src.core.ee_import_alias import install as _install_ee_alias
+
+        _install_ee_alias()
+    except Exception:
+        pass
+    try:
+        enterprise_modules = importlib.import_module("src.enterprise.modules")
+        for info in pkgutil.iter_modules(enterprise_modules.__path__):
+            if info.ispkg:
+                names.append(f"src.enterprise.modules.{info.name}.tool_policy")
+    except ImportError:
+        pass
+    return list(dict.fromkeys(names))
 
 
 def load_route_policies() -> Dict[str, RoutePolicy]:
@@ -135,6 +154,9 @@ class RouteTool:
     # Body fields lifted to the top level of the input, or None when the body is nested under "body".
     body_fields: Optional[Tuple[str, ...]]
     has_body: bool
+    # What offering the tool requires: the policy's own value, else what the route enforces.
+    permission: Optional[str] = None
+    feature: Optional[str] = None
 
 
 def fastapi_app(app):
@@ -183,6 +205,39 @@ def _resolve_refs(node: Any, components: Dict[str, Any], depth: int = 0, stack: 
         else:
             out[key] = _resolve_refs(value, components, depth, stack)
     return out
+
+
+def _permission_for(method: str, permissions: Dict[str, str]) -> Optional[str]:
+    """Same mapping as the method-based RBAC guards (rbac.guard.permission_for_method)."""
+    m = (method or "GET").upper()
+    if m == "DELETE":
+        return permissions.get("delete")
+    if m == "POST":
+        return permissions.get("create") or permissions.get("edit")
+    if m in ("PUT", "PATCH"):
+        return permissions.get("edit")
+    return permissions.get("view")
+
+
+def route_requirements(route: Any, method: str) -> Tuple[Optional[str], Optional[str]]:
+    """(permission, plan feature) the route itself enforces through its dependencies: a
+    method-based RBAC guard (``.permissions``) and ``require_plan_feature`` (``.plan_feature``)."""
+    permission: Optional[str] = None
+    feature: Optional[str] = None
+    stack = list(getattr(getattr(route, "dependant", None), "dependencies", None) or [])
+    seen = 0
+    while stack and seen < 200:
+        dep = stack.pop()
+        seen += 1
+        call = getattr(dep, "call", None)
+        perms = getattr(call, "permissions", None)
+        if permission is None and isinstance(perms, dict):
+            permission = _permission_for(method, perms)
+        plan = getattr(call, "plan_feature", None)
+        if feature is None and isinstance(plan, str):
+            feature = plan
+        stack.extend(getattr(dep, "dependencies", None) or [])
+    return permission, feature
 
 
 def _operation(route: APIRoute) -> Tuple[Dict[str, Any], Dict[str, Any]]:
@@ -237,24 +292,41 @@ def build_route_tool(route: APIRoute, policy: RoutePolicy) -> RouteTool:
     schema: Dict[str, Any] = {"type": "object", "properties": properties}
     if required:
         schema["required"] = sorted(set(required))
+    method = sorted(route.methods or {"GET"})[0]
+    enforced_permission, enforced_feature = route_requirements(route, method)
     return RouteTool(
-        operation_id=route.unique_id, name=name, method=sorted(route.methods or {"GET"})[0],
+        operation_id=route.unique_id, name=name, method=method,
         path=route.path_format, policy=policy, input_schema=schema, path_params=tuple(path_params),
         query_params=tuple(query_params), body_fields=body_fields, has_body=has_body,
+        permission=policy.permission or enforced_permission, feature=policy.feature or enforced_feature,
     )
 
 
-def build_route_catalog(app, policies: Optional[Dict[str, RoutePolicy]] = None) -> Dict[str, RouteTool]:
-    """Exposed routes by operation id. Raises when a policy names a route that doesn't exist."""
+def unknown_policy_ids(app, policies: Dict[str, RoutePolicy]) -> List[str]:
+    """Policy entries for routes this app doesn't serve (another edition's, or a typo)."""
+    served = {r.unique_id for r in api_routes(app)}
+    return sorted(set(policies) - served)
+
+
+def build_route_catalog(app, policies: Optional[Dict[str, RoutePolicy]] = None,
+                        strict: bool = False) -> Dict[str, RouteTool]:
+    """Exposed routes by operation id.
+
+    A policy may name a route only one edition serves (Community and Enterprise mount different
+    routers), so unknown ids are skipped with a warning; ``strict`` raises instead (tests use it to
+    catch typos, see tests/core/test_route_policy.py).
+    """
     policies = load_route_policies() if policies is None else policies
     routes = {r.unique_id: r for r in api_routes(app)}
     unknown = sorted(set(policies) - set(routes))
     if unknown:
-        raise ValueError("Route policies name routes that don't exist: " + ", ".join(unknown[:10]))
+        if strict:
+            raise ValueError("Route policies name routes that don't exist: " + ", ".join(unknown[:10]))
+        logger.info("Route policies for routes this edition doesn't serve: %s", ", ".join(unknown[:10]))
     catalog: Dict[str, RouteTool] = {}
     names: Dict[str, str] = {}
     for op_id, policy in policies.items():
-        if not policy.expose:
+        if not policy.expose or op_id not in routes:
             continue
         entry = build_route_tool(routes[op_id], policy)
         if entry.name in names:

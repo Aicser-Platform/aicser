@@ -1,0 +1,45 @@
+"""Which Docs and Slides routes tools may call.
+
+Creating, reading and editing go through the structured tools (docs_create / docs_read /
+docs_edit, slides_create / slides_read / slides_edit in agent_tools.py), which speak Markdown and
+slide outlines and keep a version before every change; the raw routes that move the editor's
+JSON stay hidden. Sharing with people asks first; a view link may reach outside the company and
+asks every time; share approvals are an owner's or admin's call.
+"""
+
+from src.core.route_catalog import hidden, tool
+from src.core.tool_registry import ToolTier as T
+
+_EDITOR = "Moves the editor's raw JSON; tools use the docs_* and slides_* tools."
+_ADMIN = "An organization owner or admin decides share approvals in Aicser."
+_REMOTE = "The phone remote for presenting, in the browser."
+_SKU = "analyze"
+
+ROUTES = {
+    "office_files.list_files": tool(T.READ, "Documents (kind=document) or presentations (kind=presentation) the person "
+                                    "can open in Docs and Slides: title, owner, size and when changed.", sku=_SKU),
+    "office_files.create_file": hidden("Covered by the docs_create and slides_create tools."),
+    "office_files.get_file": hidden("Covered by the docs_read and slides_read tools."),
+    "office_files.update_file": hidden(_EDITOR),
+    "office_files.delete_file": hidden("Deleting is done by a person in Docs or Slides."),
+    "office_files.restore_file": tool(T.INTERNAL, "Undo the deletion of a document or presentation.", sku=_SKU),
+    "office_files.duplicate_file": tool(T.WORKSPACE, "Make the person's own copy of a document or presentation.",
+                                        sku=_SKU),
+    "office_files.list_file_versions": hidden("Covered by the office_file_versions tool."),
+    "office_files.restore_file_version": hidden("Covered by the office_restore_version tool."),
+    "office_files.get_shares": tool(T.READ, "Who a document or presentation is shared with, and its view link.",
+                                    sku=_SKU),
+    "office_files.list_people": tool(T.READ, "People in the organization a file can be shared with.", sku=_SKU),
+    "office_files.share_with_person": tool(T.INTERNAL, "Share a document or presentation with a person in the "
+                                           "organization (view or edit); it may wait for an admin's approval.",
+                                           sku=_SKU),
+    "office_files.set_link": tool(T.EXTERNAL, "Turn on a file's view link, for the organization or for anyone with "
+                                  "the link; it may wait for an admin's approval.", sku=_SKU),
+    "office_files.stop_share": tool(T.INTERNAL, "Stop a person's access to a file, or turn its link off.", sku=_SKU),
+    "office_files.list_approvals": hidden(_ADMIN), "office_files.approve": hidden(_ADMIN),
+    "office_files.decline": hidden(_ADMIN),
+    "office_files.open_link": hidden("Opens a view link for its viewer."),
+    "office_files.start_remote": hidden(_REMOTE), "office_files.remote_state": hidden(_REMOTE),
+    "office_files.remote_commands": hidden(_REMOTE), "office_files.end_remote": hidden(_REMOTE),
+    "office_files.phone_view": hidden(_REMOTE), "office_files.phone_press": hidden(_REMOTE),
+}

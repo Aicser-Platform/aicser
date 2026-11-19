@@ -195,6 +195,42 @@ async def update_file(
     return serialize(f, caller, with_body=False, role=role)
 
 
+@router.get("/{file_id}/versions")
+async def list_file_versions(
+    file_id: str,
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+) -> Dict[str, Any]:
+    """Saved points kept before changes made outside the editor (Aicser Agent, AI apps), newest first."""
+    from src.core.tool_registry import ToolCaller, ToolError
+    from src.modules.office_files.agent_tools import list_versions
+
+    caller = caller_from_token(current_token)
+    try:
+        return await list_versions(ToolCaller(user_id=caller.user_id, organization_id=caller.organization_id,
+                                              project_id=caller.project_id), file_id)
+    except ToolError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/{file_id}/versions/{version_id}/restore")
+async def restore_file_version(
+    file_id: str,
+    version_id: str,
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+) -> Dict[str, Any]:
+    """Put the file back to a saved point (the current state is kept as a version too)."""
+    from src.core.tool_registry import ToolCaller, ToolError
+    from src.modules.office_files.agent_tools import restore_version
+
+    caller = caller_from_token(current_token)
+    try:
+        return await restore_version(ToolCaller(user_id=caller.user_id, organization_id=caller.organization_id,
+                                                project_id=caller.project_id),
+                                     {"file_id": file_id, "version_id": version_id})
+    except ToolError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @router.delete("/{file_id}", status_code=204)
 async def delete_file(
     file_id: str,

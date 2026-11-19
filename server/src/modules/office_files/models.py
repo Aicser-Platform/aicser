@@ -2,6 +2,7 @@ from sqlalchemy import CheckConstraint, Column, DateTime, ForeignKey, Index, Int
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from src.db.base import Base, BaseModel
+from src.modules.folders.models import AssetFolder  # noqa: F401 - office_files.folder_id references it
 
 
 class OfficeFile(BaseModel):
@@ -79,3 +80,26 @@ class OfficeRemoteSession(Base):
     phone_seen_at = Column(DateTime(timezone=True), nullable=True)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class OfficeFileVersion(Base):
+    """A saved point of a document or presentation, kept before a change that didn't come from the open
+    editor (Aicser Agent, an MCP client, the CLI) — so every such change can be undone and the file's
+    history shows who changed what. The editor's own keystrokes have their in-editor undo."""
+
+    __tablename__ = "office_file_versions"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    file_id = Column(UUID(as_uuid=True), ForeignKey("office_files.id", ondelete="CASCADE"), nullable=False)
+    # The file's version number this snapshot holds (its state before the change).
+    version = Column(Integer, nullable=False)
+    title = Column(String(200), nullable=False)
+    body = Column(JSONB, nullable=False)
+    meta = Column(JSONB, nullable=False, server_default="{}")
+    # Who made the change that followed, and through what (agent | mcp | cli | restore).
+    changed_by = Column(UUID(as_uuid=True), nullable=False)
+    source = Column(String(20), nullable=False, server_default="agent")
+    summary = Column(String(500), nullable=False, server_default="")
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    __table_args__ = (Index("ix_office_file_versions_file", "file_id", "created_at"),)

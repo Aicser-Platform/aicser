@@ -16375,5 +16375,18 @@
     "saved": "Saved",
     "more": "For longer rules, per project or per person, use AI memory.",
     "save": "Save"
+  },
+  "mcp_approval": {
+    "title": "{client} asks to make a change",
+    "what_happens": "An AI app you connected to Aicser wants to change shared work as you. Nothing happens until you approve it, and it runs exactly once.",
+    "approve": "Approve",
+    "decline": "Decline",
+    "approved_title": "Approved",
+    "approved_desc": "{client} can now make this change once. Go back to it to continue.",
+    "declined_title": "Declined",
+    "declined_desc": "Nothing was changed. {client} has been told.",
+    "missing_title": "This request isn't available",
+    "missing_desc": "It expired, was already answered, or belongs to someone else. Ask the AI app to try again.",
+    "error": "Couldn't save your answer. Try again."
   }
 }

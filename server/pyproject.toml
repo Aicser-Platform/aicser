@@ -10,6 +10,7 @@ packages = [{include = "src"}]
 [tool.poetry.dependencies]
 python = ">=3.11,<3.15"
 fastapi = "^0.140.0"
+mcp = "2.3.0"  # official Model Context Protocol SDK (ee/modules/mcp_server)
 uvicorn = {extras = ["standard"], version = "^0.51.0"}
 alembic = "^1.13.0"
 asyncpg = "^0.30.0"

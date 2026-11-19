@@ -440,6 +440,9 @@ if is_ee_enabled():
         api_router.include_router(mcp_oauth_router, tags=["mcp"], dependencies=[Depends(require_valid_license)])
         api_router.include_router(mcp_oauth_app_router, prefix="/api/mcp-oauth", tags=["mcp"],
                                   dependencies=[Depends(require_valid_license)])
+        from src.enterprise.modules.mcp_server.approvals_router import router as mcp_approvals_router
+        api_router.include_router(mcp_approvals_router, prefix="/api/mcp/approvals", tags=["mcp"],
+                                  dependencies=[Depends(require_valid_license)])
     except Exception as _err:
         logger.warning("MCP server router not loaded: %s", _err)
 

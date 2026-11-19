@@ -835,3 +835,51 @@ async def test_a_change_waits_with_its_before_and_after(store, monkeypatch):
     llm = LLM([("", [("update_chart", {"chart_type": "line"})])])
     assert await L.run_agent(rid, llm) == "waiting_approval"
     assert store.runs[rid].pending["preview"]["changes"] == [{"field": "chart_type", "before": "bar", "after": "line"}]
+
+
+@pytest.mark.asyncio
+async def test_find_tools_makes_a_non_core_tool_callable_and_remembers_it(store, monkeypatch):
+    """Route tools aren't offered up front; find_tools finds one, the model calls it, and a resumed
+    run keeps it."""
+    _ctx(monkeypatch)
+    from src.modules.agent.tools import RUNTIME_TOOLS
+
+    async def _pipelines(caller, args):
+        calls.append(("pipelines", args))
+        return {"pipelines": [{"name": "orders_daily", "last_run": "succeeded"}]}
+
+    deferred = ToolSpec("pipeline__list_pipelines", "Data pipelines in the organization with their last run.",
+                        {"type": "object", "properties": {}}, _pipelines, ToolTier.READ, core=False)
+    all_specs = {**SPECS, deferred.name: deferred}
+    seen_found = []
+
+    async def available(caller, policy=None, *, found=None, **_kwargs):
+        seen_found.append(list(found or []))
+        offered = [s for n, s in all_specs.items() if s.core or n in (found or [])]
+        return all_specs, [s.to_function_schema() for s in offered] + RUNTIME_TOOLS
+
+    async def no_embeddings(texts):
+        return [None] * len(texts)
+
+    monkeypatch.setattr(L, "available_tools", available)
+    monkeypatch.setattr("src.core.tool_search._embed", no_embeddings)
+    rid = store.new_run()
+    llm = RecordingLLM([
+        ("", [("find_tools", {"query": "list the data pipelines and their last run"})]),
+        ("", [("pipeline__list_pipelines", {})]),
+        ("orders_daily ran fine.", []),
+    ])
+    assert await L.run_agent(rid, llm) == "completed"
+    assert "pipeline__list_pipelines" not in llm.tools[0]  # not offered up front
+    assert "pipeline__list_pipelines" in llm.tools[1]      # offered once found
+    assert ("pipelines", {}) in calls
+    assert store.runs[rid].context["found_tools"] == ["pipeline__list_pipelines"]
+    found_msg = next(m for m in llm.seen[1] if m.get("role") == "tool")
+    assert "pipeline__list_pipelines" in found_msg["content"] and "reads only" in found_msg["content"]
+
+    # Resuming the same run (a follow-up segment or a restarted worker) starts with what it found.
+    store.runs[rid].status = "queued"
+    resumed = RecordingLLM([("Still fine.", [])])
+    assert await L.run_agent(rid, resumed) == "completed"
+    assert seen_found[-1] == ["pipeline__list_pipelines"]
+    assert "pipeline__list_pipelines" in resumed.tools[0]

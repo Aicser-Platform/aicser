@@ -159,4 +159,5 @@ def require_plan_feature(feature: str):
             raise HTTPException(status_code=status.HTTP_402_PAYMENT_REQUIRED, detail=reason)
         request.state.organization_id = org_id
 
+    dependency.plan_feature = feature  # read by tool policies (src/core/route_catalog.py)
     return dependency

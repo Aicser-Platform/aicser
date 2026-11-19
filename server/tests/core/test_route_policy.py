@@ -47,3 +47,22 @@ def test_exposed_routes_build_into_valid_tools():
         assert entry.policy.tier is not None
         assert entry.input_schema["type"] == "object"
         assert entry.policy.description
+
+
+# Routes only Community Edition serves (Enterprise replaces them); a policy may name them.
+COMMUNITY_ONLY = {
+    "ai.generate_text_to_sql", "ai.list_models", "ai.model_status",
+    "pricing.community_usage_summary", "pricing.current_plan", "pricing.list_plans",
+}
+
+
+def test_policies_name_real_routes():
+    """Enterprise serves (almost) every route, so there a policy naming an unknown route is a typo."""
+    from src.core.edition import is_ee_enabled
+    from src.core.route_catalog import unknown_policy_ids
+    from src.main import app
+
+    if not is_ee_enabled():
+        return
+    typos = set(unknown_policy_ids(app, load_route_policies())) - COMMUNITY_ONLY
+    assert not typos, "These policy entries name routes that don't exist: " + ", ".join(sorted(typos))

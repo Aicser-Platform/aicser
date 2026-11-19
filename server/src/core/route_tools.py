@@ -38,10 +38,11 @@ def spec_for(entry: RouteTool) -> ToolSpec:
         input_schema=entry.input_schema,
         handler=_handler(entry),
         tier=policy.tier,
-        permission_code=policy.permission,
+        permission_code=entry.permission,
         sku=policy.sku,
-        feature=policy.feature,
+        feature=entry.feature,
         surfaces=policy.surfaces,
+        core=policy.core,
         source=f"{SOURCE_PREFIX}{entry.operation_id}",
     )
 

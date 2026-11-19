@@ -121,7 +121,8 @@ def test_uploads_cannot_be_tools():
 def test_catalog_rejects_unknown_routes_and_duplicate_names():
     app = _app()
     with pytest.raises(ValueError, match="don't exist"):
-        build_route_catalog(app, {"nope.missing": tool(ToolTier.READ, "x")})
+        build_route_catalog(app, {"nope.missing": tool(ToolTier.READ, "x")}, strict=True)
+    assert build_route_catalog(app, {"nope.missing": tool(ToolTier.READ, "x")}) == {}  # other edition's route
     whoami = _route(app, "whoami", "GET").unique_id
     delete = _route(app, "delete_note", "DELETE").unique_id
     with pytest.raises(ValueError, match="is used by"):
@@ -137,7 +138,7 @@ def test_the_real_policy_files_load_and_name_real_routes():
 
     policies = load_route_policies()
     assert all(isinstance(p, RoutePolicy) for p in policies.values())
-    build_route_catalog(app, policies)  # raises on a policy for a route that doesn't exist
+    build_route_catalog(app, policies)  # every exposed route builds into a tool
 
 
 # ── in-process calls ────────────────────────────────────────────────────────
