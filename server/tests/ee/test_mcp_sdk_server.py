@@ -264,7 +264,11 @@ async def test_saved_skills_are_prompts_with_their_inputs(mcp_app, monkeypatch):
         prompts = (await client.list_prompts()).prompts
         assert prompts[0].name == "weekly-sales-pack-5c1f00" and prompts[0].arguments[0].name == "region"
         got = await client.get_prompt(prompts[0].name, {"region": "Asia"})
+        assert "playbook-data-scientist" in {p.name for p in prompts[1:]}
+        playbook = await client.get_prompt("playbook-feature-preparation", {"task": "Churn features per month"})
     assert "Summarise sales for Asia." in got.messages[0].content.text
+    text = playbook.messages[0].content.text
+    assert "Feature preparation" in text and "as_of" in text and "The task: Churn features per month" in text
 
 
 @pytest.mark.asyncio

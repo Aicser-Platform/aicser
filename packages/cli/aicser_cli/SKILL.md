@@ -20,6 +20,17 @@ Prefer governed tools: `list_metrics` / `query_metric` for official numbers, `as
 questions, `run_query` only for precise lookups. Never invent numbers: every figure must come from
 a tool result.
 
+## Work like an expert
+
+Before multi-step work (a prediction model, feature preparation, a forecast, an AI decision, a
+pipeline, metric definitions, a report or deck), read the playbook for that role and follow its
+steps:
+
+```bash
+aicser run playbooks --json                       # the roles, one line each
+aicser run playbooks name=data-scientist --json   # one playbook in full
+```
+
 ## Run
 
 ```bash

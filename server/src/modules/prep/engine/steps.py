@@ -336,8 +336,21 @@ class JoinStep(Step):
     # each row's single best match at or above `threshold` (Jaro-Winkler, 0–1, case and spacing ignored).
     match: str = "exact"
     threshold: float = 0.9
+    # Point in time: {"this table's date column": "the other asset's date column"}. Each row gets the
+    # other asset's latest row at or before its own date (as it was known then), never a later one —
+    # so training features can't see the future. Exact keys only; inner or left.
+    as_of: Optional[Dict[str, str]] = Field(None, description=(
+        "Point-in-time join: {this table's date column: the other asset's date column}. Each row takes the "
+        "other asset's latest row on or before its own date. Exact keys; how is inner or left."))
 
     def model_post_init(self, __context: Any) -> None:
+        if self.as_of is not None:
+            if len(self.as_of) != 1:
+                raise ValueError("as_of names exactly one date column on each side")
+            if self.match != "exact":
+                raise ValueError("a point-in-time join matches keys exactly")
+            if self.how not in ("inner", "left"):
+                raise ValueError("a point-in-time join is inner or left")
         if self.how not in JOIN_TYPES:
             raise ValueError(
                 f"unsupported join type {self.how!r}; use one of {sorted(JOIN_TYPES)}"
@@ -373,6 +386,15 @@ class JoinStep(Step):
             f"{source}.{quote_ident(left)} = {alias}.{quote_ident(right)}"
             for left, right in self.on.items()
         )
+        if self.as_of:
+            (left_time, right_time), = self.as_of.items()
+            # The other asset's date column stays out like its keys: the row's own date is the one kept.
+            excluded = quote_idents(list(self.on.values()) + [right_time])
+            return (
+                f"SELECT {source}.*, {alias}.* EXCLUDE ({excluded}) FROM {source} "
+                f"ASOF {JOIN_TYPES[self.how]} JOIN {self.asset} AS {alias} ON {conditions} "
+                f"AND {source}.{quote_ident(left_time)} >= {alias}.{quote_ident(right_time)}"
+            )
         return (
             f"SELECT {source}.*, {alias}.* EXCLUDE ({excluded}) FROM {source} "
             f"{JOIN_TYPES[self.how]} JOIN {self.asset} AS {alias} ON {conditions}"

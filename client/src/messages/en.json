@@ -12531,7 +12531,11 @@
     "side_answers_help": "Every answer lands in a column named {column}: in scored datasets, Prepare steps, Ask and the API.",
     "side_scored_dataset": "Scored dataset: {name}",
     "side_use_it": "Use it",
-    "side_not_used": "Nothing uses this model yet."
+    "side_not_used": "Nothing uses this model yet.",
+    "promote_blocked_title": "Version {version} isn't ready for production",
+    "promote_blocked_reason": "Why should it go live anyway? (kept on the version)",
+    "promote_blocked_reason_needed": "Say why it should go live anyway.",
+    "promote_anyway": "Promote anyway"
   },
   "sheets": {
     "title": "Sheets",
@@ -14991,6 +14995,10 @@
     "merge_similar": "Similar text",
     "merge_similarity": "Similarity",
     "merge_similar_hint": "Matches “Acme Ltd” with “ACME Limited”: each row keeps its single best match at or above this similarity (1 = identical).",
+    "merge_as_of": "Latest as of a date",
+    "merge_as_of_hint": "Each row takes the other table's latest row on or before its own date — e.g. the price or tier in force when the order was placed — so no later value leaks in. Keep or drop rows without a match; full is not available.",
+    "merge_this_date": "Date in this table",
+    "merge_other_date": "Date in the other table",
     "field_calculation": "Calculation",
     "field_value_column": "Column",
     "field_order_by": "In the order of",
