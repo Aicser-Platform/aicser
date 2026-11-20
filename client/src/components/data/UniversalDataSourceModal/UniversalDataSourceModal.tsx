@@ -4221,7 +4221,7 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
 
       <Dragger
         multiple
-        accept=".pdf,.docx,.doc,.md,.markdown,.txt,.text"
+        accept=".pdf,.docx,.doc,.md,.markdown,.txt,.text,.vtt,.srt"
         fileList={kbFiles}
         onChange={({ fileList }) => setKbFiles(fileList)}
         beforeUpload={() => false}

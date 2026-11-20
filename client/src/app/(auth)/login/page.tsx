@@ -24,6 +24,7 @@ const IS_SUPABASE_AUTH =
   IS_EE && (AUTH_PROVIDER === 'supabase' || AUTH_PROVIDER === 'supbase');
 const IS_KEYCLOAK_SSO =
   IS_EE && (process.env.NEXT_PUBLIC_SSO_PROVIDER ?? '').trim().toLowerCase() === 'keycloak';
+const IS_ENTRA_SSO = IS_EE && (process.env.NEXT_PUBLIC_SSO_PROVIDER ?? '').trim().toLowerCase() === 'entra';
 
 const SUPABASE_OAUTH_PROVIDER_LABELS: Record<SupabaseOAuthProvider, string> = {
   google: 'Google',
@@ -112,14 +113,17 @@ export default function LoginPage() {
   }, [authLoading, isAuthenticated, router, searchParams]);
 
   useEffect(() => {
-    if (!IS_KEYCLOAK_SSO) return;
+    if (!IS_KEYCLOAK_SSO && !IS_ENTRA_SSO) return;
     const params = new URLSearchParams(window.location.search);
     const code = params.get('code');
     if (!code) return;
     setSsoLoading(true);
-    import('@/ee-lazy/handleKeycloakCallback').then(async (mod) => {
+    const complete = IS_ENTRA_SSO
+      ? import('@/ee-lazy/handleEntraCallback').then((m) => (c: string) => m.handleEntraCallback(c, params.get('state')))
+      : import('@/ee-lazy/handleKeycloakCallback').then((m) => m.handleKeycloakCallback);
+    complete.then(async (handleCallback) => {
       try {
-        await mod.handleKeycloakCallback(code);
+        await handleCallback(code);
         router.push(getDefaultAppPath());
       } catch (err: unknown) {
         clearLoginError();
@@ -439,7 +443,7 @@ export default function LoginPage() {
                       ))}
                     </div>
                   </>
-                ) : IS_KEYCLOAK_SSO ? (
+                ) : IS_KEYCLOAK_SSO || IS_ENTRA_SSO ? (
                   <>
                     <Divider plain className="login-divider">
                       {t('or_continue_with')}
@@ -453,14 +457,19 @@ export default function LoginPage() {
                       onClick={async () => {
                         setSsoLoading(true);
                         try {
-                          const mod = await import('@/ee-lazy/loginWithKeycloak');
-                          mod.loginWithKeycloak();
+                          if (IS_ENTRA_SSO) {
+                            const mod = await import('@/ee-lazy/loginWithEntra');
+                            await mod.loginWithEntra();
+                          } else {
+                            const mod = await import('@/ee-lazy/loginWithKeycloak');
+                            mod.loginWithKeycloak();
+                          }
                         } catch {
                           setSsoLoading(false);
                         }
                       }}
                     >
-                      {t('continue_with_org')}
+                      {IS_ENTRA_SSO ? t('continue_with_microsoft') : t('continue_with_org')}
                     </Button>
                   </>
                 ) : null}

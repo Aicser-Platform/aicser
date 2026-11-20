@@ -40,9 +40,35 @@ function cleanError(err: unknown): string {
   return out.join("\n");
 }
 
+type Pkg = { file: string; sha256: string };
+type LockEntry = { name: string; file_name: string; sha256: string; depends?: string[]; imports?: string[] };
+
+async function sha256(bytes: Uint8Array): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function exists(path: string): Promise<boolean> {
+  try {
+    await Deno.stat(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function run(input: {
   cells: Cell[]; callback: string; secret: string; sources: Array<{ id: string; name: string; type?: string }>; projectId?: string | null;
+  packages?: Pkg[];
 }) {
+  // Package files come through the same door as data: this run's callback, with its secret.
+  const fetchFile = async (kind: "packages" | "pyodide", file: string, sha: string): Promise<Uint8Array> => {
+    const res = await fetch(`${input.callback}/${kind}/${encodeURIComponent(file)}`, { headers: { "X-Run-Secret": input.secret } });
+    if (!res.ok) throw new Error(`Package ${file} isn't available (${res.status}).`);
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (await sha256(bytes) !== sha) throw new Error(`Package ${file} failed its checksum.`);
+    return bytes;
+  };
   // Every call leaves through one door: the server's proxy for this run.
   const api = async <T>(endpoint: string, init?: RequestInit): Promise<T> => {
     const res = await fetch(`${input.callback}/proxy`, {
@@ -88,7 +114,52 @@ async function run(input: {
   };
 
   const py = await loadPyodide({ indexURL: "/runner/pyodide/" });
-  await py.loadPackage(["pandas", "numpy"], { messageCallback: () => {}, errorCallback: () => {} });
+  const quietLoad = { messageCallback: () => {}, errorCallback: () => {} };
+  await py.loadPackage(["pandas", "numpy", "micropip"], quietLoad);
+  const lock = JSON.parse(await Deno.readTextFile("/runner/pyodide/pyodide-lock.json")) as { packages: Record<string, LockEntry> };
+  const byImport = new Map<string, string>();
+  for (const [key, p] of Object.entries(lock.packages)) for (const name of p.imports ?? []) byImport.set(name, key);
+  const installed = new Set<string>(["pandas", "numpy", "micropip"]);
+  py.FS.mkdirTree("/tmp/wheels");
+  const installFiles = async (files: string[]) => {
+    if (!files.length) return;
+    py.globals.set("_aicser_wheels", py.toPy(files.map((f) => `emfs:/tmp/wheels/${f}`)));
+    await py.runPythonAsync("import micropip\nawait micropip.install(list(_aicser_wheels), deps=False)\ndel _aicser_wheels");
+  };
+  // Pyodide packages this runner doesn't carry: fetched through Aicser (checked against the lock
+  // file there and here), dependencies first, so notebooks run the same as in the browser.
+  const ensurePyodide = async (source: string) => {
+    const imports = py.pyodide_py.code.find_imports(source).toJs() as string[];
+    const order: string[] = [];
+    const visit = (key: string) => {
+      if (installed.has(key) || order.includes(key) || !lock.packages[key]) return;
+      for (const dep of lock.packages[key].depends ?? []) visit(dep);
+      order.push(key);
+    };
+    for (const name of imports) {
+      const key = byImport.get(name);
+      if (key) visit(key);
+    }
+    const local: string[] = [];
+    const remote: string[] = [];
+    for (const key of order) {
+      const entry = lock.packages[key];
+      if (await exists(`/runner/pyodide/${entry.file_name}`)) {
+        local.push(key);
+      } else {
+        py.FS.writeFile(`/tmp/wheels/${entry.file_name}`, await fetchFile("pyodide", entry.file_name, entry.sha256));
+        remote.push(entry.file_name);
+      }
+    }
+    if (local.length) await py.loadPackage(local, quietLoad);
+    await installFiles(remote);
+    for (const key of order) installed.add(key);
+  };
+  // The organisation's approved packages, before the first cell.
+  if (input.packages?.length) {
+    for (const p of input.packages) py.FS.writeFile(`/tmp/wheels/${p.file}`, await fetchFile("packages", p.file, p.sha256));
+    await installFiles(input.packages.map((p) => p.file));
+  }
   let lastSqlSource: string | null = null;
   const bridge = createPythonBridge({
     api,
@@ -136,7 +207,7 @@ async function run(input: {
           await py.loadPackage("matplotlib", quiet);
           py.runPython("import matplotlib\nmatplotlib.use('AGG')");
         }
-        await py.loadPackagesFromImports(cell.source, quiet);
+        await ensurePyodide(cell.source);
         py.globals.set("_aicser_src", cell.source);
         const prepared = py.runPython("_aicser_prepare(_aicser_src)");
         py.runPython("del _aicser_src");

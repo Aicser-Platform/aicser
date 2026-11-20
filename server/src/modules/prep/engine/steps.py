@@ -330,6 +330,8 @@ class JoinStep(Step):
     group: ClassVar[str] = "combine"
     label: ClassVar[str] = "Join another asset"
     asset: str
+    source: Optional[str] = Field(None, description=(
+        "Another connection's id when the asset lives there (cross-source); empty: this connection."))
     how: str = "left"
     on: Dict[str, str]
     # "exact", or "similar": text keys match when they are alike ("Acme Ltd" ~ "ACME Limited"), keeping
@@ -402,11 +404,98 @@ class JoinStep(Step):
 
 
 @register
+class HistoryStep(Step):
+    """What each row's own history looked like at its date: counts, totals, averages and recency of
+    a related table's events, over trailing windows, using only events strictly before the row's
+    date (point in time, so training features never see the future). The automated version of the
+    "orders in the last 90 days" features data scientists hand-write."""
+    kind: ClassVar[str] = "history"
+    group: ClassVar[str] = "combine"
+    label: ClassVar[str] = "Add history from another asset"
+    asset: str
+    source: Optional[str] = Field(None, description=(
+        "Another connection's id when the asset lives there (cross-source); empty: this connection."))
+    on: Dict[str, str]
+    as_of: Dict[str, str] = Field(..., description=(
+        "{this table's date column: the other asset's event date column}. Only events strictly before "
+        "each row's date count."))
+    windows: List[int] = Field(default_factory=lambda: [30, 90, 365], description="Trailing windows in days.")
+    measures: Dict[str, List[str]] = Field(default_factory=dict, description=(
+        "{other asset's column: [count, sum, mean, min, max, distinct]}. Empty: just the event count."))
+    recency: bool = Field(True, description="Add days since the most recent event before the row's date.")
+    prefix: Optional[str] = Field(None, description="Name prefix for the new columns (default: the asset).")
+
+    def model_post_init(self, __context: Any) -> None:
+        if not self.on:
+            raise ValueError("history needs at least one `on` pair")
+        if len(self.as_of) != 1:
+            raise ValueError("as_of names exactly one date column on each side")
+        if not self.windows or any(int(w) < 1 or int(w) > 3660 for w in self.windows):
+            raise ValueError("windows are whole days between 1 and 3660")
+        for col, fns in self.measures.items():
+            bad = [f for f in fns if f not in HISTORY_FUNCTIONS]
+            if bad:
+                raise ValueError(f"history measure {col!r}: unsupported {bad}; use {sorted(HISTORY_FUNCTIONS)}")
+
+    def _name(self, *parts: str) -> str:
+        base = (self.prefix or str(self.asset).split(".")[-1].strip('"')).strip("_") or "history"
+        return re.sub(r"[^A-Za-z0-9_]+", "_", "_".join([base, *parts])).strip("_")[:120]
+
+    def to_cte(self, source: str, ctx: CompileContext) -> str:
+        (row_date, event_date), = self.as_of.items()
+        keys = list(self.on.items())
+        b, e = f"_hb{ctx.index}", f"_he{ctx.index}"
+        windows = sorted({int(w) for w in self.windows})
+        widest = windows[-1]
+        t = f"CAST({b}.{quote_ident(row_date)} AS TIMESTAMP)"
+        d = f"CAST({e}.{quote_ident(event_date)} AS TIMESTAMP)"
+        aggs, outer = [], []
+        for w in windows:
+            inside = f"{d} >= {t} - INTERVAL {w} DAY"
+            name = self._name("events", f"{w}d")
+            aggs.append(f"COUNT(CASE WHEN {inside} THEN 1 END) AS {quote_ident(name)}")
+            outer.append(f"COALESCE(_h.{quote_ident(name)}, 0) AS {quote_ident(name)}")
+            for col, fns in self.measures.items():
+                for fn in fns:
+                    name = self._name(col, fn, f"{w}d")
+                    value = f"CASE WHEN {inside} THEN {e}.{quote_ident(col)} END"
+                    sql = {"count": f"COUNT({value})", "sum": f"SUM({value})", "mean": f"AVG({value})",
+                           "min": f"MIN({value})", "max": f"MAX({value})", "distinct": f"COUNT(DISTINCT {value})"}[fn]
+                    aggs.append(f"{sql} AS {quote_ident(name)}")
+                    zero = fn in ("count", "sum", "distinct")
+                    outer.append((f"COALESCE(_h.{quote_ident(name)}, 0)" if zero else f"_h.{quote_ident(name)}")
+                                 + f" AS {quote_ident(name)}")
+        if self.recency:
+            name = self._name("days_since_last")
+            aggs.append(f"date_diff('day', MAX({d}), MIN({t})) AS {quote_ident(name)}")
+            outer.append(f"_h.{quote_ident(name)} AS {quote_ident(name)}")
+        key_out = ", ".join(f"{b}.{quote_ident(left)} AS _hk{i}" for i, (left, _) in enumerate(keys))
+        key_group = ", ".join(f"{b}.{quote_ident(left)}" for left, _ in keys)
+        on_keys = " AND ".join(f"{b}.{quote_ident(left)} = {e}.{quote_ident(right)}" for left, right in keys)
+        back_keys = " AND ".join(f"{source}.{quote_ident(left)} IS NOT DISTINCT FROM _h._hk{i}"
+                                 for i, (left, _) in enumerate(keys))
+        distinct_cols = ", ".join(quote_ident(c) for c in [*[l for l, _ in keys], row_date])
+        return (
+            f"SELECT {source}.*, {', '.join(outer)} FROM {source} LEFT JOIN ("
+            f"SELECT {key_out}, {b}.{quote_ident(row_date)} AS _ht, {', '.join(aggs)} "
+            f"FROM (SELECT DISTINCT {distinct_cols} FROM {source}) AS {b} "
+            f"JOIN {self.asset} AS {e} ON {on_keys} AND {d} < {t} AND {d} >= {t} - INTERVAL {widest} DAY "
+            f"GROUP BY {key_group}, {b}.{quote_ident(row_date)}"
+            f") AS _h ON {back_keys} AND {source}.{quote_ident(row_date)} IS NOT DISTINCT FROM _h._ht"
+        )
+
+
+HISTORY_FUNCTIONS = {"count", "sum", "mean", "min", "max", "distinct"}
+
+
+@register
 class UnionStep(Step):
     kind: ClassVar[str] = "union"
     group: ClassVar[str] = "combine"
     label: ClassVar[str] = "Union another asset"
     asset: str
+    source: Optional[str] = Field(None, description=(
+        "Another connection's id when the asset lives there (cross-source); empty: this connection."))
     all: bool = True
 
     def to_cte(self, source: str, ctx: CompileContext) -> str:

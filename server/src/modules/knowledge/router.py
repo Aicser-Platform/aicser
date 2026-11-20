@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
-ALLOWED_EXTENSIONS = {"pdf", "docx", "doc", "md", "markdown", "txt", "text"}
+ALLOWED_EXTENSIONS = {"pdf", "docx", "doc", "md", "markdown", "txt", "text", "vtt", "srt"}
 
 
 def _get_user_id(token: Union[str, dict]) -> str:
@@ -68,6 +68,7 @@ _FILE_TYPE_CONTENT_TYPES = {
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "md": "text/markdown",
     "txt": "text/plain",
+    "transcript": "text/vtt",
 }
 
 

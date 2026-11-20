@@ -60,7 +60,7 @@ def test_every_prediction_model_exports_and_agrees(data, target, algorithm):
     assert parity["passed"] and parity["ties"] == parity["disagreeing_rows"] <= 0.01 * parity["rows"]
     assert parity["max_difference"] < 1e-3
     with zipfile.ZipFile(io.BytesIO(blob)) as z:
-        assert set(z.namelist()) == {"model.onnx", "signature.json", "README.md"}
+        assert set(z.namelist()) == {"model.onnx", "signature.json", "README.md", "manifest.json", "manifest.sig"}
         signature = json.loads(z.read("signature.json"))
         readme = z.read("README.md").decode()
     names = [i["name"] for i in signature["inputs"]]
@@ -105,3 +105,43 @@ def test_a_row_off_for_another_reason_is_not_a_tie(data):
     close = lambda a, b: abs(float(a) - float(b)) / max(1.0, abs(float(b))) <= OX.VALUE_REL_TOL  # noqa: E731
     assert OX._is_tie(art, X, np.array(truth), close)  # its own answer: trivially reachable
     assert not OX._is_tie(art, X, np.array(truth * 1.5 + 100), close)
+
+
+@pytest.mark.parametrize("target, algorithm", [("churn", "forest"), ("amount", "forest"), ("tier", "forest")])
+def test_forests_export_and_agree(data, target, algorithm):
+    art, test = _art(data, target, algorithm)
+    try:
+        _, sig = OX.package(art, test, "m", 1)
+    except OX.ExportError as exc:
+        pytest.fail(str(exc))
+    assert sig["parity"]["passed"]
+
+
+def test_a_blend_says_it_cannot_be_exported_yet(data):
+    from src.modules.mlops.training import _make, inspect, prepare_frame
+
+    frame = data.drop(columns=["tier", "amount"])
+    spec = inspect(frame, "churn")["features"]
+    X = prepare_frame(frame, spec)
+    model = _make("ensemble", "classify", X, False, ["comment"], False, members=["gbm", "linear"]).fit(X, frame["churn"])
+    with pytest.raises(OX.ExportError, match="Blended models"):
+        OX.convert({"pipeline": model, "spec": spec, "task": "classify"})
+
+
+def test_packages_are_signed_and_tampering_is_caught(data, tmp_path, monkeypatch):
+    monkeypatch.setenv("ML_MODEL_DIR", str(tmp_path))
+    from src.modules.mlops import signing
+
+    signing._private_key.cache_clear()
+    art, test = _art(data, "churn", "linear")
+    blob, sig = OX.package(art, test, "m", 1)
+    with zipfile.ZipFile(io.BytesIO(blob)) as z:
+        names = set(z.namelist())
+        files = {n: z.read(n) for n in ("model.onnx", "signature.json", "README.md")}
+        manifest, signature = z.read("manifest.json"), z.read("manifest.sig")
+    assert {"manifest.json", "manifest.sig"} <= names and sig["signed_by"] == signing.key_id()
+    pem = signing.public_key_pem()
+    assert signing.verify(files, manifest, signature, pem)
+    assert not signing.verify({**files, "model.onnx": files["model.onnx"] + b"x"}, manifest, signature, pem)
+    assert (tmp_path / ".signing_key").stat().st_mode & 0o777 == 0o600
+    signing._private_key.cache_clear()

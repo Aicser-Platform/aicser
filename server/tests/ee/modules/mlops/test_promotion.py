@@ -99,6 +99,12 @@ async def test_the_promote_route_needs_a_reason_to_override_a_block(monkeypatch)
     monkeypatch.setattr(R, "_versions", versions)
     monkeypatch.setattr(R, "_model_json", lambda model, vs: {"production_version_id": str(model.production_version_id)})
     monkeypatch.setattr(R.asyncio, "create_task", lambda coro: coro.close())
+    from src.modules.mlops import governance
+
+    async def general(org):
+        return governance.resolve(None)
+
+    monkeypatch.setattr(governance, "get_profile", general)
 
     with pytest.raises(HTTPException) as blocked:
         await R.promote(str(m.id), str(candidate.id), None, current_token={}, db=DB())

@@ -249,3 +249,66 @@ def test_segments_are_assigned_exactly_as_kmeans_would(prepared):
     res = unsupervised.train_segments(feats, None, {})
     X = unsupervised._encodable(training.prepare_frame(feats, res["spec"]))
     assert (unsupervised.nearest_segment(res["pipeline"], X) == res["pipeline"].predict(X)).all()
+
+
+def _promo_sales(n_weeks=160, horizon=8, seed=6):
+    """Weekly sales per store where planned promotions lift sales by half; the promotion plan for
+    the coming weeks is known (rows after the last actual, sales empty)."""
+    rng = np.random.default_rng(seed)
+    t = pd.date_range("2023-01-02", periods=n_weeks + horizon, freq="W-MON")
+    rows = []
+    for store in ("North", "South", "East", "West"):
+        level = rng.uniform(80, 200)
+        promo = (rng.random(len(t)) < 0.25).astype(float)
+        y = rng.poisson(level * (1 + 0.15 * np.sin(2 * np.pi * np.arange(len(t)) / 52)) * (1 + 0.5 * promo))
+        for i, d in enumerate(t):
+            rows.append({"store": store, "week": d, "promo": promo[i], "units": float(y[i]) if i < n_weeks else None})
+    return pd.DataFrame(rows)
+
+
+def test_known_future_promotions_are_used():
+    df = _promo_sales()
+    spec = {"sql": "x", "time_col": "week", "value_col": "units", "periods": 8, "series_cols": ["store"]}
+    with_promo = forecasting.fit(df, forecasting.clean_spec({**spec, "exog_cols": ["promo"]}))
+    without = forecasting.fit(df.drop(columns=["promo"]), forecasting.clean_spec(spec))
+    assert with_promo["metrics"]["known_inputs"] == ["promo"]
+    assert with_promo["metrics"]["candidates_wmape"]["model"] < without["metrics"]["candidates_wmape"]["model"]
+    # Planned promotion weeks are forecast higher than the store's other weeks.
+    future = df[df["units"].isna()][["store", "week", "promo"]].assign(date=lambda d: d.week.dt.date.astype(str))
+    rows = pd.DataFrame(with_promo["forecast"]).merge(future, left_on=["store", "date"], right_on=["store", "date"])
+    lift = rows.groupby("promo")["forecast"].mean()
+    if {0.0, 1.0} <= set(lift.index):
+        assert lift[1.0] > lift[0.0] * 1.2
+
+
+def test_holidays_and_a_brand_new_store():
+    df = _promo_sales().drop(columns=["promo"])
+    df = df[df["units"].notna()]
+    new = df[df.store == "North"].tail(5).assign(store="Downtown")  # opened five weeks ago
+    df = pd.concat([df, new])
+    out = forecasting.fit(df, forecasting.clean_spec({"sql": "x", "time_col": "week", "value_col": "units",
+                                                      "periods": 6, "series_cols": ["store"], "holiday_country": "US"}))
+    assert out["metrics"]["holidays"] == "US"
+    rows = pd.DataFrame(out["forecast"])
+    downtown = rows[rows["store"] == "Downtown"]["forecast"]
+    north = rows[rows["store"] == "North"]["forecast"]
+    assert len(downtown) == 6 and downtown.between(0.3 * north.mean(), 3 * north.mean()).all()  # sensible, not wild
+
+
+def test_a_reallocation_scenario_shows_its_effect():
+    """Trade spend: less promotion in one store's coming weeks lowers its forecast, and only its."""
+    from src.modules.mlops import multi_forecast as MF
+
+    df = _promo_sales()
+    spec = forecasting.clean_spec({"sql": "x", "time_col": "week", "value_col": "units", "periods": 8,
+                                   "series_cols": ["store"], "exog_cols": ["promo"]})
+    changed = MF.apply_scenario(df, spec, [{"column": "promo", "series": "North", "set": 0}])
+    assert (changed[changed.units.notna()].promo == df[df.units.notna()].promo).all()  # history untouched
+    out = MF.compare_scenario(forecasting.fit(df, spec), forecasting.fit(changed, spec))
+    north = next(x for x in out["series"] if x["series"] == "North")
+    others = [x for x in out["series"] if x["series"] != "North"]
+    if df[(df.store == "North") & df.units.isna()].promo.sum() > 0:  # North had promotions planned
+        assert north["difference"] < 0 and abs(north["difference"]) > max(abs(o["difference"]) for o in others)
+    import pytest as _pt
+    with _pt.raises(MF.MultiForecastError, match="known inputs"):
+        MF.apply_scenario(df, spec, [{"column": "units", "multiply": 2}])

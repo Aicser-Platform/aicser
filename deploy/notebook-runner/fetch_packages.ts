@@ -7,7 +7,7 @@ const VERSION = Deno.args[0] ?? "0.28.3";
 const CDN = `https://cdn.jsdelivr.net/pyodide/v${VERSION}/full/`;
 const DIR = "/runner/pyodide/";
 // What notebooks reach for; their dependencies are added from the lock file.
-const ROOTS = ["numpy", "pandas", "matplotlib", "scipy", "scikit-learn", "statsmodels"];
+const ROOTS = ["numpy", "pandas", "matplotlib", "scipy", "scikit-learn", "statsmodels", "micropip"];
 
 type Pkg = { file_name: string; sha256: string; depends?: string[] };
 const lock = JSON.parse(await Deno.readTextFile(`${DIR}pyodide-lock.json`)) as { packages: Record<string, Pkg> };

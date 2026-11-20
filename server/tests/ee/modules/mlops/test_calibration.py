@@ -57,13 +57,20 @@ def test_many_classes_answer_with_the_most_likely_one():
     assert calibration.decide(proba, ["Savings", "Card", "Loan"], {"class_priors": {"Savings": 0.7, "Card": 0.2, "Loan": 0.1}})[0] == 2
 
 
-def test_a_calibrated_model_exports_to_onnx_faithfully():
+def test_a_calibrated_model_exports_faithfully():
+    """Both sigmoid and isotonic calibration convert exactly (Aicser's own converter: isotonic as
+    exact piecewise-linear interpolation), so a calibrated model is as portable as any other."""
+    from src.modules.mlops import calibration as cal
+
     df = _rare(n=3000)
-    res = training.train(df, "label", None, {"algorithm": "gbm"})
-    art = {"pipeline": res["pipeline"], "spec": res["spec"], "task": "classify", "classes": res["classes"],
-           "extra": res["extra"], "runtime": {}}
-    try:
+    for isotonic_rows in (cal.ISOTONIC_MIN_ROWS, 10 ** 9):
+        keep = cal.ISOTONIC_MIN_ROWS
+        cal.ISOTONIC_MIN_ROWS = isotonic_rows
+        try:
+            res = training.train(df, "label", None, {"algorithm": "gbm"})
+        finally:
+            cal.ISOTONIC_MIN_ROWS = keep
+        art = {"pipeline": res["pipeline"], "spec": res["spec"], "task": "classify", "classes": res["classes"],
+               "extra": res["extra"], "runtime": {}}
         _, sig = onnx_export.package(art, df.drop(columns=["label"]).head(500), "Fraud", 1)
-    except onnx_export.ExportError as exc:
-        pytest.fail(f"calibrated model should export: {exc}")
-    assert sig["parity"]["passed"] and sig["decision"]["threshold"] == res["extra"]["decision_threshold"]
+        assert sig["parity"]["passed"] and sig["parity"]["disagreeing_rows"] == 0

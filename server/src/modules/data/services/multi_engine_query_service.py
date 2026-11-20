@@ -51,11 +51,15 @@ import importlib.util
 from src.shared.sql_guard import lock_duckdb, reaches_outside
 from src.core.edition import is_ee_enabled
 from src.modules.data.services.query_identity import (
+    DB_IDENTITY,
     QueryAccess,
     QueryIdentity,
     RowSecurityDenied,
     RowSecurityIdentityRequired,
     SystemQuery,
+    apply_session_identity,
+    clear_session_identity,
+    passthrough_enabled,
 )
 from src.shared.query_limits import PANDAS_FALLBACK_MAX_ROWS
 
@@ -1288,15 +1292,28 @@ class MultiEngineQueryService:
             # cache and history); row security was applied above like for every engine.
             result = await self._execute_warehouse(query, data_source, identity)
         else:
-            result = await self._execute_query_unfiltered(
-                query,
-                data_source,
-                engine=engine,
-                # A filtered query is user-specific; skip the optimizer's rewrites.
-                optimization=False if rls_applied else optimization,
-                allow_spark=allow_spark,
-                cache_context=cache_context,
-            )
+            passthrough = identity is not None and passthrough_enabled(data_source)
+            token = None
+            if passthrough:
+                # The database is told who is asking (its own row security applies too), so the
+                # result is this person's: cache it for them alone.
+                payload = getattr(identity, "token_payload", None) or {}
+                token = DB_IDENTITY.set({"user": str(getattr(identity, "user_id", "") or ""),
+                                         "email": str(payload.get("email") or "")})
+                cache_context = {**(cache_context or {}), "user_scope": str(getattr(identity, "user_id", ""))}
+            try:
+                result = await self._execute_query_unfiltered(
+                    query,
+                    data_source,
+                    engine=engine,
+                    # A filtered (or person-specific) query is user-specific; skip the optimizer's rewrites.
+                    optimization=False if (rls_applied or passthrough) else optimization,
+                    allow_spark=allow_spark,
+                    cache_context=cache_context,
+                )
+            finally:
+                if token is not None:
+                    DB_IDENTITY.reset(token)
         if rls_applied and isinstance(result, dict):
             result["rls_applied"] = True
         if columns_omitted and isinstance(result, dict):
@@ -1342,6 +1359,7 @@ class MultiEngineQueryService:
                     "proj": cache_context.get("project_id")
                     or data_source.get("project_id")
                     or "",
+                    "user": cache_context.get("user_scope") or "",
                 }
                 engine_tag = engine.value if engine else "auto"
                 key_payload = json.dumps(
@@ -2995,7 +3013,11 @@ class DirectSQLEngine(BaseQueryEngine):
                 try:
                     eng = get_sync_engine(source, uri, warehouse_kwargs)
                     with eng.connect() as conn:
-                        res = conn.execute(sa.text(sql))
+                        family = apply_session_identity(conn, source.get("db_type"))
+                        try:
+                            res = conn.execute(sa.text(sql))
+                        finally:
+                            clear_session_identity(conn, family)
                         try:
                             cols = list(res.keys())
                         except Exception:
@@ -3179,9 +3201,13 @@ class DirectSQLArrowExecutor:
                         self.data_source, conn_uri, extra_engine_kwargs=warehouse_kwargs or None
                     )
                     with eng.connect() as conn:
-                        result = conn.execute(sa.text(sql), params or {})
-                        cols = list(result.keys())
-                        return [dict(zip(cols, row)) for row in result.fetchall()]
+                        family = apply_session_identity(conn, self.data_source.get("db_type"))
+                        try:
+                            result = conn.execute(sa.text(sql), params or {})
+                            cols = list(result.keys())
+                            return [dict(zip(cols, row)) for row in result.fetchall()]
+                        finally:
+                            clear_session_identity(conn, family)
                 except Exception as exc:
                     err_msg = str(exc).lower()
                     is_transient = any(

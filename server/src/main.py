@@ -203,6 +203,7 @@ if is_ee_enabled():
         ("src.modules.mlops.router", "router", "/api", "Models"),
         ("src.modules.notebook_runs.router", "router", "/api", "Scheduled notebook runs"),
         ("src.modules.workbook_runs.router", "router", "/api", "Scheduled workbook runs"),
+        ("src.modules.apps.router", "router", "/api", "Apps"),
         ("src.modules.warehouse.iceberg_rest", "router", "/api/warehouse/iceberg", "Iceberg REST catalog"),
     ]:
         try:

@@ -11,7 +11,8 @@ ROLES = {"data-scientist", "feature-preparation", "forecasting", "ai-decisions",
          "data-preparation", "semantic-modeller", "analyst", "reports-and-decks", "bi-developer",
          "governance-steward", "operations-alerts", "master-data", "sheets-and-notebooks"}
 # Words in backticks that are arguments or values, not tools.
-NOT_TOOLS = {"time_col", "value_col", "resample_to", "out_of_time", "retrain_after_update", "series_cols"}
+NOT_TOOLS = {"time_col", "value_col", "resample_to", "out_of_time", "retrain_after_update", "series_cols",
+             "reason_groups", "automl.reason_groups"}
 # Tools the agent loop provides itself (agent/tools.py), outside the shared registry.
 LOOP_TOOLS = {"find_tools", "update_plan", "read_result", "run_parallel", "ask_user", "recall", "remember"}
 

@@ -13,6 +13,7 @@ import { AssetFilterBar, filterAssets, type AssetScope } from '@/components/asse
 import { FolderFilter, MoveToFolderModal, inFolderView, useProjectFolders, type FolderView } from '@/components/assets/Folders';
 import { notebookService, type NotebookSummary } from '@/services/notebookService';
 import { templateCells } from './templates';
+import { PackagesButton } from './components/PackagesDialog';
 import './notebooks.css';
 
 const { Paragraph, Text } = Typography;
@@ -132,6 +133,7 @@ function NotebooksList() {
               hidden
               onChange={(e) => { const f = e.target.files?.[0]; if (f) void importFile(f); e.target.value = ''; }}
             />
+            <PackagesButton />
             <Button icon={<UploadOutlined />} onClick={() => fileRef.current?.click()} disabled={busy}>{t('import')}</Button>
             <Dropdown
               trigger={['click']}

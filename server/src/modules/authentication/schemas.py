@@ -60,7 +60,7 @@ class MarketingSessionResponse(BaseModel):
 
 
 class TokenExchangeRequest(BaseModel):
-    provider: Literal["supabase", "keycloak"]
+    provider: Literal["supabase", "keycloak", "entra"]
     token: str
 
 

@@ -206,10 +206,41 @@ def test_candidates_compete_and_the_leaderboard_is_kept():
     r = T.train(churn(), "churned")
     m = r["metrics"]
     algos = {b["algorithm"] for b in m["leaderboard"]}
-    assert algos == {"gbm", "linear"}
+    # Diverse families, not only trees: a line, trees, neighbours, a kernel model, a network.
+    assert {"gbm", "linear", "forest", "kernel", "neural"} <= algos
     assert sum(b["chosen"] for b in m["leaderboard"]) == 1
+    assert all("cv_std" in b and b["stage"] in ("compared", "screened out") for b in m["leaderboard"])
+    assert m["selection"]["metric"] == "roc_auc" and m["selection"]["reason"]
     assert m["algorithm"] in algos and m["validation"]["method"] == "random_holdout"
     assert 0 <= m["brier"] < 0.25
+
+
+def test_the_shape_of_the_data_decides_the_winner():
+    rng = np.random.default_rng(1)
+    x = rng.normal(size=(3000, 2))
+    ring = pd.DataFrame({"a": x[:, 0], "b": x[:, 1]})
+    ring["inside"] = np.where(np.hypot(x[:, 0], x[:, 1]) < 1.1, "yes", "no")  # no straight line separates it
+    m = T.train(ring, "inside")["metrics"]
+    board = {b["algorithm"]: b for b in m["leaderboard"]}
+    assert m["algorithm"] != "linear" and board["linear"]["cv_score"] < 0.6 < board[m["algorithm"]]["cv_score"]
+
+
+def test_the_business_purpose_picks_the_metric():
+    from ee.modules.mlops.selection import selection_metric
+
+    assert selection_metric("classify", 2, "risk_fraud", {}) == "average_precision"
+    assert selection_metric("classify", 6, "next_offer", {}) == "top3"
+    assert selection_metric("classify", 2, "who_will", {}) == "roc_auc"
+    assert selection_metric("predict_number", 0, "predict_amount", {"emphasis": "large_errors"}) == "rmse"
+
+
+def test_simpler_wins_when_the_evidence_cannot_separate_them():
+    from ee.modules.mlops.selection import clearly_better, one_se_choice
+
+    scores = {"gbm": [0.80, 0.82, 0.81], "linear": [0.80, 0.81, 0.805]}
+    assert one_se_choice(scores)[0] == "linear"
+    assert one_se_choice({"gbm": [0.90, 0.91, 0.92], "linear": [0.70, 0.71, 0.72]})[0] == "gbm"
+    assert clearly_better([0.9, 0.91, 0.92, 0.9], [0.8, 0.8, 0.81, 0.8]) and not clearly_better([0.8, 0.81], [0.8, 0.81])
 
 
 def test_simple_linear_data_prefers_the_simpler_model():
@@ -354,3 +385,18 @@ def test_patterns_found_are_named_from_evidence():
 
     noise = F.fit(pd.DataFrame({"day": d[:200].astype(str), "v": 1000 + rng.normal(0, 50, 200)}), spec, 28)
     assert noise["metrics"]["patterns"] == []
+
+
+def test_a_time_budget_keeps_training_bounded_and_says_what_it_skipped():
+    import time as _t
+
+    started = _t.perf_counter()
+    r = T.train(churn(6000), "churned", None, {"time_budget_s": 10})
+    took = _t.perf_counter() - started
+    sel = r["metrics"]["selection"]
+    assert sel["time_budget_s"] == 10 and r["metrics"]["algorithm"]
+    assert took < 60  # bounded, though the final fit and checks come on top of the comparison
+    assert "linear" in {b["algorithm"] for b in r["metrics"]["leaderboard"]}  # the cheap ones first
+    for algo, why in sel["skipped"].items():
+        assert why  # anything left out says why
+    assert T.time_budget(200_000, {}) == 260 and T.time_budget(10_000_000, {}) == 600

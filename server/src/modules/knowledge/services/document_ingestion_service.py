@@ -81,6 +81,42 @@ class RawSection:
     content_type: Optional[str] = None  # "table" | None (body text)
 
 
+TRANSCRIPT_SECTION_SECONDS = 180
+_CUE_TIME = re.compile(r"(\d{1,2}:)?(\d{1,2}):(\d{2})[.,](\d{1,3})\s*-->")
+_VOICE = re.compile(r"^<v(?:\.[^ >]*)?\s+([^>]+)>(.*?)(?:</v>)?$", re.S)
+
+
+def _clock(seconds: float) -> str:
+    s = int(seconds)
+    return f"{s // 3600:02d}:{s % 3600 // 60:02d}:{s % 60:02d}"
+
+
+def parse_transcript(content: str) -> List[Tuple[float, str, str]]:
+    """(start seconds, speaker, text) for each cue of a WebVTT or SRT file."""
+    cues: List[Tuple[float, str, str]] = []
+    for block in re.split(r"\n\s*\n", content.replace("\r\n", "\n")):
+        lines = [ln.strip() for ln in block.strip().split("\n") if ln.strip()]
+        timing = next((i for i, ln in enumerate(lines) if "-->" in ln), None)
+        if timing is None:
+            continue
+        m = _CUE_TIME.search(lines[timing])
+        if not m:
+            continue
+        hours = int(m.group(1)[:-1]) if m.group(1) else 0
+        start = hours * 3600 + int(m.group(2)) * 60 + int(m.group(3)) + int(m.group(4).ljust(3, "0")) / 1000
+        text = " ".join(lines[timing + 1:])
+        speaker = ""
+        voice = _VOICE.match(text)
+        if voice:
+            speaker, text = voice.group(1).strip(), voice.group(2)
+        elif re.match(r"^[A-Z][\w .'-]{0,40}:\s", text):
+            speaker, text = text.split(":", 1)[0].strip(), text.split(":", 1)[1]
+        text = re.sub(r"<[^>]+>", "", text).strip()
+        if text:
+            cues.append((start, speaker, text))
+    return cues
+
+
 @dataclass
 class ChunkData:
     """A text chunk ready for embedding and storage."""
@@ -370,6 +406,7 @@ class DocumentIngestionService:
             "docx": self._parse_docx,
             "md": self._parse_markdown,
             "txt": self._parse_text,
+            "transcript": self._parse_transcript,
         }
         parser = parsers.get(file_type)
         if parser is None:
@@ -598,6 +635,29 @@ class DocumentIngestionService:
             return sections, {}
 
         return await loop.run_in_executor(None, _extract)
+
+    async def _parse_transcript(self, file_path: str, filename: str) -> Tuple[List[RawSection], Dict[str, Any]]:
+        """WebVTT / SRT transcripts (interviews, focus groups): every line keeps its timestamp and
+        speaker ("[00:12:31] Participant 3: …"), so an answer quoting it cites where it was said.
+        Lines are grouped into sections of about three minutes, headed with their time range."""
+        with open(file_path, "r", encoding="utf-8-sig", errors="replace") as f:
+            cues = parse_transcript(f.read())
+        sections: List[RawSection] = []
+        block: List[Tuple[float, str]] = []
+
+        def flush() -> None:
+            if block:
+                heading = f"Transcript {_clock(block[0][0])}–{_clock(block[-1][0])}"
+                sections.append(RawSection(text="\n".join(line for _, line in block), heading=heading,
+                                           source_filename=filename))
+                block.clear()
+
+        for start, speaker, text in cues:
+            if block and start - block[0][0] >= TRANSCRIPT_SECTION_SECONDS:
+                flush()
+            block.append((start, f"[{_clock(start)}] {speaker + ': ' if speaker else ''}{text}"))
+        flush()
+        return sections, {"cues": len(cues), "duration": _clock(cues[-1][0]) if cues else None}
 
     async def _parse_markdown(self, file_path: str, filename: str) -> Tuple[List[RawSection], Dict[str, Any]]:
         """Parse Markdown by splitting on headings."""
@@ -959,5 +1019,7 @@ class DocumentIngestionService:
             "markdown": "md",
             "txt": "txt",
             "text": "txt",
+            "vtt": "transcript",
+            "srt": "transcript",
         }
         return mapping.get(ext, "txt")

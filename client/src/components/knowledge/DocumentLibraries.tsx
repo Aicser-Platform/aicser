@@ -348,7 +348,7 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
     if (!activeDataSourceId || !canManage) return;
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.pdf,.txt,.md,.docx,.csv';
+    input.accept = '.pdf,.txt,.md,.docx,.csv,.vtt,.srt';
     input.onchange = async () => {
       const file = input.files?.[0];
       if (!file || !activeDataSourceId) return;
