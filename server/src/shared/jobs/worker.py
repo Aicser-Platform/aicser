@@ -70,6 +70,7 @@ from src.shared.jobs.tasks import (
     run_workbook,
     run_due_workbook_schedules,
     score_scheduled_ml_models,
+    sweep_app_automations,
     drift_retrain_ml_models,
     export_report_file,
     reindex_stale_knowledge_chunks,
@@ -143,6 +144,7 @@ _JOB_FUNCTIONS = [
     run_workbook,                    # on-demand: refresh live sheet ranges as owner (EE)
     run_due_workbook_schedules,      # cron (every minute): queue due workbook schedules (EE)
     score_scheduled_ml_models,       # cron (hourly): scheduled batch scoring into a refreshed dataset (EE Models)
+    sweep_app_automations,           # cron (every minute): app automations not yet handled (EE Apps)
     drift_retrain_ml_models,         # cron (hourly): retrain when input drift exceeds threshold (EE Models)
     export_report_file,              # on-demand: build a report/deck/workbook for a chat answer (EE exports)
     reindex_stale_knowledge_chunks,  # cron: re-embeds chunks with missing/stale embeddings, bounded batch per run
@@ -379,6 +381,12 @@ class WorkerSettings:
             minute=40,  # after retraining, so a same-hour auto-approved version scores
             name="ml_model_scheduled_scoring",
             timeout=1800,
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["sweep_app_automations"],
+            second=30,  # every minute
+            name="app_automation_sweep",
+            timeout=300,
         ),
         cron(
             _FUNCTIONS_BY_NAME["run_scheduled_ai_decisions"],

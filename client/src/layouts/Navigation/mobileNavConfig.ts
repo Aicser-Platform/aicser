@@ -58,6 +58,7 @@ export function enterpriseMoreNavItems(): NavItemDef[] {
     moreLink('models'),
     moreLink('ai-decisions'),
     { kind: 'divider' },
+    moreLink('apps'),
     moreLink('prepare'),
     moreLink('pipelines'),
     moreLink('semantic-layer'),

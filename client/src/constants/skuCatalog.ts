@@ -88,7 +88,7 @@ export const SKU_CATALOG: SkuDefinition[] = [
     layer: 'addon',
     minTier: 'pro',
     features: ['platform', 'lakehouse', 'catalog', 'platform_services'],
-    navKeys: ['warehouse', 'pipelines'],
+    navKeys: ['warehouse', 'pipelines', 'apps'],
   },
   {
     id: 'channel',
@@ -116,6 +116,7 @@ export const NAV_FEATURE_GATE: Record<string, string> = {
   pipelines: 'lakehouse',
   models: 'ml_models',
   'ai-decisions': 'ai_decisions',
+  apps: 'platform',
   agent: 'agent',
   agents: 'agent',
 };

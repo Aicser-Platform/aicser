@@ -23,7 +23,7 @@ describe('job-first navigation', () => {
     expect(sections).toEqual([
       ['sec-analyze', ['chart-designer', 'query-editor', 'sheets', 'docs', 'slides', 'notebooks']], // Maps is off by default (NEXT_PUBLIC_FEATURE_MAPS)
       ['sec-predict', ['models', 'ai-decisions']],
-      ['sec-data', ['data', 'prepare', 'pipelines', 'semantic-layer', 'catalog']],
+      ['sec-data', ['data', 'apps', 'prepare', 'pipelines', 'semantic-layer', 'catalog']],
     ]);
     // One level of nesting at most: no groups inside sections.
     expect(items.some((i) => i.kind === 'group')).toBe(false);
@@ -63,6 +63,7 @@ describe('job-first navigation', () => {
     const data = hidden.find((i) => i.kind === 'section' && i.key === 'sec-data');
     expect(data && data.kind === 'section' ? data.children.map((c) => c.key) : []).toEqual([
       'data',
+      'apps',
       'prepare',
       'pipelines',
       'semantic-layer',
@@ -94,6 +95,7 @@ describe('job-first navigation', () => {
       'notebooks',
       'models',
       'ai-decisions',
+      'apps',
       'prepare',
       'pipelines',
       'semantic-layer',

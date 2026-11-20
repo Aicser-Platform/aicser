@@ -77,7 +77,8 @@ if is_ee_enabled():
         from src.modules.promotion.models import PromotionRequest  # noqa: F401
         from src.modules.privacy.models import PrivacyRequest  # noqa: F401
         from src.modules.shares.models import DataShare  # noqa: F401
-        from src.modules.apps.models import AppDefinition, AppVersion  # noqa: F401
+        from src.modules.apps.models import AppDefinition, AppVersion, AppView  # noqa: F401
+        from src.modules.drives.models import DriveAccount, DriveLink, DriveRun  # noqa: F401
     except ImportError:
         pass
     try:

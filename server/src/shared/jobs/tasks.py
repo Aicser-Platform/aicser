@@ -903,6 +903,16 @@ async def score_scheduled_ml_models(ctx: Dict[str, Any]) -> Dict[str, Any]:
     return await score_due_models()
 
 
+async def sweep_app_automations(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Cron (every minute): run app automations for changes not yet handled (after a restart, or
+    when the in-request kick didn't run) (EE Apps)."""
+    try:
+        from src.modules.apps.automations import sweep
+    except Exception:
+        return {"skipped": "Apps are part of the Enterprise edition"}
+    return {"handled": await sweep()}
+
+
 async def export_report_file(ctx: Dict[str, Any], job_id: str) -> Dict[str, Any]:
     """On-demand: build a report/deck/workbook for a chat answer (EE exports)."""
     try:
