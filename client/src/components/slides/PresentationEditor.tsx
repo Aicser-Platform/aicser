@@ -1,5 +1,7 @@
 'use client';
 
+import { AicserAvatar } from '@/components/ui/AicserAvatar';
+
 import { useRouter } from 'next/navigation';
 import {
   AlignCenter,
@@ -31,8 +33,7 @@ import {
   Type,
   Underline,
   Undo2,
-  Sparkles,
-} from 'lucide-react';
+  } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { EditorHeader } from '@/components/office/EditorHeader';
@@ -511,7 +512,7 @@ function LoadedEditor({
       >
         {canAsk && (
           <Button size="sm" variant={askOpen ? 'secondary' : 'outline'} aria-pressed={askOpen} title="Ask Aicser (⌘J)" onClick={() => setAskOpen((v) => !v)}>
-            <Sparkles /> Ask Aicser
+            <AicserAvatar size={16} /> Ask Aicser
           </Button>
         )}
         <Button size="sm" variant="outline" onClick={() => setFooterOpen(true)}>

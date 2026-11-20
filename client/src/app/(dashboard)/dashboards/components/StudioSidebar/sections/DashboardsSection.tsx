@@ -1,5 +1,7 @@
 'use client';
 
+import { AicserAvatar } from '@/components/ui/AicserAvatar';
+
 /**
  * Dashboard library navigator — mirrors Chart Designer sidebar:
  * facets, collections, server search, infinite load. Single source of truth.
@@ -28,7 +30,6 @@ import {
   MoreOutlined,
   PlusOutlined,
   ImportOutlined,
-  RobotOutlined,
   SearchOutlined,
   StarFilled,
   StarOutlined,
@@ -509,7 +510,7 @@ export function DashboardsSection() {
         </Button>
         {isEnterpriseEdition ? (
           <Link href={getChatHref({ mode: 'dashboard' })}>
-            <Button block icon={<RobotOutlined />} className="dashboard-drawer-create-ai">
+            <Button block icon={<AicserAvatar size={16} />} className="dashboard-drawer-create-ai">
               {t('new_dashboard_with_ai')}
             </Button>
           </Link>

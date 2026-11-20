@@ -398,3 +398,17 @@
     break-inside: avoid;
   }
 }
+
+/* Words a comment thread is about (Word's comment highlight). */
+.doc-content .doc-comment {
+  background: rgb(250 204 21 / 0.28);
+  border-bottom: 2px solid rgb(234 179 8 / 0.7);
+  border-radius: 2px;
+}
+
+@media print {
+  .doc-content .doc-comment {
+    background: none;
+    border: 0;
+  }
+}

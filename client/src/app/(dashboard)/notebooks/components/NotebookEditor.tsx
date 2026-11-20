@@ -9,8 +9,7 @@ import {
 import type { MenuProps } from 'antd';
 import {
   CaretRightOutlined, CheckOutlined, ClearOutlined, FieldTimeOutlined, HistoryOutlined, CodeOutlined, CopyOutlined, DatabaseOutlined, DeleteOutlined,
-  DownloadOutlined, FilePdfOutlined, FileTextOutlined, GlobalOutlined, LockOutlined, MoreOutlined, PlusOutlined, RobotOutlined,
-  ReloadOutlined, SafetyCertificateOutlined, SaveOutlined, ShareAltOutlined, StopOutlined,
+  DownloadOutlined, FilePdfOutlined, FileTextOutlined, GlobalOutlined, LockOutlined, MoreOutlined, PlusOutlined, ReloadOutlined, SafetyCertificateOutlined, SaveOutlined, ShareAltOutlined, StopOutlined,
 } from '@ant-design/icons';
 import { useThemeMode } from '@/components/Providers/ThemeModeContext';
 import { useDataSources } from '@/hooks/useDataSources';

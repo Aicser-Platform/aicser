@@ -1,6 +1,7 @@
 'use client';
 
-import { Sparkles } from 'lucide-react';
+import { AicserAvatar } from '@/components/ui/AicserAvatar';
+
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/aicser-ui/button';
 import { Sheet, SheetContent, SheetTitle } from '@/components/aicser-ui/sheet';
@@ -37,7 +38,7 @@ export function AskAicserSheet({
   return (
     <>
       <Button size="sm" variant={open ? 'secondary' : 'outline'} title="Ask Aicser (⌘J)" onClick={() => setOpen(true)}>
-        <Sparkles /> {label}
+        <AicserAvatar size={16} /> {label}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="right" showCloseButton={false} className="w-[min(28rem,100vw)] gap-0 p-0 sm:max-w-md">

@@ -1,13 +1,14 @@
 'use client';
 
+import { AicserAvatar } from '@/components/ui/AicserAvatar';
+
 import React from 'react';
 import { Tooltip } from 'antd';
 import {
   AppstoreOutlined,
   ApartmentOutlined,
   ProfileOutlined,
-  RobotOutlined,
-} from '@ant-design/icons';
+  } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import './StudioSidebar.css';
 
@@ -24,7 +25,7 @@ export function StudioSidebarRail({ activeSection, onSectionChange }: StudioSide
     { key: 'dashboards', icon: <AppstoreOutlined />, label: t('rail_dashboards') },
     { key: 'pages', icon: <ProfileOutlined />, label: t('rail_pages') },
     { key: 'modeling', icon: <ApartmentOutlined />, label: t('rail_modeling') },
-    { key: 'ai', icon: <RobotOutlined />, label: t('rail_ai') },
+    { key: 'ai', icon: <AicserAvatar size={20} />, label: t('rail_ai') },
   ];
 
   return (

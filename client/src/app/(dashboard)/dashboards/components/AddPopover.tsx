@@ -1,5 +1,7 @@
 'use client';
 
+import { AicserAvatar } from '@/components/ui/AicserAvatar';
+
 /**
  * Everything that can go on a board, from the toolbar's Add: new blocks, charts already in the
  * library, filters and layouts. Click to add at the end, or drag onto the canvas to place it
@@ -9,7 +11,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button, Empty, Input, Popover, Spin, Tabs, Tooltip, Typography } from 'antd';
-import { HolderOutlined, RobotOutlined, SearchOutlined } from '@ant-design/icons';
+import { HolderOutlined, SearchOutlined } from '@ant-design/icons';
 import { useProjectStore } from '@/stores/useProjectStore';
 import { chartBuilderService } from '../../chart-designer/services/chartBuilderService';
 import { getDashboardChartTypeIcon } from '../Properties/dashboardChartTypeSwitcher';
@@ -189,7 +191,7 @@ export function AddPopover({
         ]}
       />
       <div className="add-popover__footer">
-        <Button block size="small" icon={<RobotOutlined />} onClick={() => { onOpenChange(false); onOpenAi(); }}>{t('add_panel_ai')}</Button>
+        <Button block size="small" icon={<AicserAvatar size={16} />} onClick={() => { onOpenChange(false); onOpenAi(); }}>{t('add_panel_ai')}</Button>
       </div>
     </div>
   );

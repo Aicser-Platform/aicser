@@ -1,5 +1,7 @@
 'use client';
 
+import { AicserAvatar } from '@/components/ui/AicserAvatar';
+
 import { fetchApiBlob } from '@/utils/api';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
@@ -13,7 +15,6 @@ import { buildDashboardAutoDescription } from '@/components/Feed/chatFeedDraft';
 import { chartService, type DashboardTemplate } from '../services/chartService';
 import {
   PlusOutlined,
-  RobotOutlined,
   DashboardOutlined,
   ExpandOutlined,
   SearchOutlined,
@@ -789,7 +790,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
         </Button>
         {isEnterpriseEdition ? (
           <Link href={getChatHref({ mode: 'dashboard' })} className="block w-full" onClick={(e) => e.stopPropagation()}>
-            <Button type="default" block size="small" icon={<RobotOutlined />}>
+            <Button type="default" block size="small" icon={<AicserAvatar size={14} />}>
               {t('new_dashboard_with_ai')}
             </Button>
           </Link>

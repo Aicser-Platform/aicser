@@ -1,5 +1,7 @@
 'use client';
 
+import { AicserAvatar } from '@/components/ui/AicserAvatar';
+
 import { EditorContent, ReactNodeViewRenderer, useEditor, useEditorState, type Editor, type JSONContent } from '@tiptap/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -29,7 +31,6 @@ import {
   Quote,
   Redo2,
   Search as SearchIcon,
-  Sparkles,
   Strikethrough,
   Subscript as SubscriptIcon,
   Superscript as SuperscriptIcon,
@@ -39,6 +40,7 @@ import {
   Undo2,
   RefreshCw,
   CalendarClock,
+  MessageSquare,
 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { toast } from 'sonner';
@@ -67,6 +69,7 @@ import { NavigationPane } from '@/components/docs/NavigationPane';
 import { AiWriteMenu } from '@/components/docs/AiWriteMenu';
 import { SurfaceAgentPanel } from '@/components/agent-panel/SurfaceAgentPanel';
 import { InsertChartMenu } from '@/components/docs/InsertChartMenu';
+import { CommentsPanel, type DraftThread } from '@/components/docs/CommentsPanel';
 import { PageLinkSearch } from '@/components/docs/PageLinkSearch';
 import { LiveChartView } from '@/components/docs/LiveChartView';
 import { withChartPictures } from '@/lib/docs/liveChartExport';
@@ -224,9 +227,23 @@ function LoadedEditor({
     }
   };
   const [askOpen, setAskOpen] = useState(() => !!autoAsk);
+  // Comments: `?comment=<thread>` (from a notification) opens the panel on that thread.
+  const [focusComment] = useState(() => searchParams?.get('comment') ?? null);
+  const [commentsOpen, setCommentsOpen] = useState(() => !!focusComment);
+  const [commentDraft, setCommentDraft] = useState<DraftThread>(null);
+  const startComment = () => {
+    if (editor) {
+      const { from, to, empty } = editor.state.selection;
+      if (!empty) {
+        setCommentDraft({ id: crypto.randomUUID(), quote: editor.state.doc.textBetween(from, to, ' ').slice(0, 500), from, to });
+      }
+    }
+    setAskOpen(false);
+    setCommentsOpen(true);
+  };
   const canAsk = isEnterpriseEdition() && !readOnly;
   useEffect(() => {
-    if (autoAsk) router.replace(`/docs/${encodeURIComponent(documentId)}`, { scroll: false });
+    if (autoAsk || focusComment) router.replace(`/docs/${encodeURIComponent(documentId)}`, { scroll: false });
     // only on open
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -359,6 +376,10 @@ function LoadedEditor({
           // ⌘F find, ⌘H (Ctrl+H on Windows) find and replace — as in Word.
           e.preventDefault();
           setFind({ open: true, replace: key === 'h' });
+        } else if (mod && e.altKey && key === 'm') {
+          // ⌘⌥M comments on the selection, as in Word and Google Docs.
+          e.preventDefault();
+          startComment();
         } else if (mod && key === 'j' && canAsk) {
           // ⌘J asks Aicser, as on dashboards.
           e.preventDefault();
@@ -404,9 +425,27 @@ function LoadedEditor({
           ) : undefined
         }
       >
+        <Button
+          size="sm"
+          variant={commentsOpen ? 'secondary' : 'outline'}
+          aria-pressed={commentsOpen}
+          title="Comments (⌘⌥M comments on the selection)"
+          onClick={() => (commentsOpen ? setCommentsOpen(false) : startComment())}
+        >
+          <MessageSquare /> Comments
+        </Button>
         {canAsk && (
-          <Button size="sm" variant={askOpen ? 'secondary' : 'outline'} aria-pressed={askOpen} title="Ask Aicser (⌘J)" onClick={() => setAskOpen((v) => !v)}>
-            <Sparkles /> Ask Aicser
+          <Button
+            size="sm"
+            variant={askOpen ? 'secondary' : 'outline'}
+            aria-pressed={askOpen}
+            title="Ask Aicser (⌘J)"
+            onClick={() => {
+              setCommentsOpen(false);
+              setAskOpen((v) => !v);
+            }}
+          >
+            <AicserAvatar size={16} /> Ask Aicser
           </Button>
         )}
         <Button size="sm" variant={navOpen ? 'secondary' : 'outline'} aria-pressed={navOpen} onClick={() => setNavOpen((v) => !v)}>
@@ -453,6 +492,28 @@ function LoadedEditor({
           </div>
         </div>
       </div>
+      {commentsOpen && editor && (
+        <div className="w-80 max-w-[40vw] shrink-0">
+          <CommentsPanel
+            editor={editor}
+            documentId={documentId}
+            canEdit={!readOnly}
+            draft={commentDraft}
+            onDraftDone={() => setCommentDraft(null)}
+            focusId={focusComment}
+            onAskAicser={
+              canAsk
+                ? (request, quote) => {
+                    setCommentsOpen(false);
+                    setAskOpen(true);
+                    setAutoAsk(quote ? `About the passage "${quote}": ${request}` : request);
+                  }
+                : undefined
+            }
+            onClose={() => setCommentsOpen(false)}
+          />
+        </div>
+      )}
       {askOpen && canAsk && (
         <div className="w-96 max-w-[45vw] shrink-0">
           <SurfaceAgentPanel

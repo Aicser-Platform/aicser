@@ -9,6 +9,7 @@ import { TextStyleKit } from '@tiptap/extension-text-style';
 import { CharacterCount, Placeholder } from '@tiptap/extensions';
 import type { Extensions, NodeViewRenderer } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import { CommentMark } from './commentMark';
 import { LiveChart } from './liveChart';
 import { PageBreak } from './pageBreak';
 import { BlockStyles, TableOfContents } from './structure';
@@ -60,6 +61,7 @@ export function documentExtensions({
     TableOfContents,
     // The editor draws the chart; import, export and tests use the schema alone.
     liveChartView ? LiveChart.extend({ addNodeView: () => liveChartView }) : LiveChart,
+    CommentMark,
     CharacterCount,
     ...(placeholder ? [Placeholder.configure({ placeholder: 'Start writing…' })] : []),
   ];

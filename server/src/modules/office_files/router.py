@@ -21,10 +21,12 @@ from src.modules.office_files.models import OfficeFile, OfficeFileShare
 from src.modules.office_files.schemas import MAX_BODY_BYTES, MAX_META_KEYS, OfficeFileCreate, OfficeFileUpdate, OfficeKind
 from src.modules.office_files.sharing import NOUNS
 from src.modules.office_files.sharing_router import router as sharing_router
+from src.modules.office_files.comments_router import router as comments_router
 
 router = APIRouter()
 # Fixed paths (people, approvals, links, remote) before "/{file_id}".
 router.include_router(sharing_router)
+router.include_router(comments_router)
 
 
 def _uuid(value: Optional[str]) -> Optional[uuid.UUID]:

@@ -1,6 +1,8 @@
 'use client';
 
-import { ArrowUp, Check, Loader2, RotateCcw, Sparkles, Square, TextSelect, X } from 'lucide-react';
+import { AicserAvatar } from '@/components/ui/AicserAvatar';
+
+import { ArrowUp, Check, Loader2, RotateCcw, Square, TextSelect, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/aicser-ui/button';
@@ -169,7 +171,7 @@ export function SurfaceAgentPanel({ surface, getContext, onBeforeRun, onChanged,
     <aside className="flex h-full w-full flex-col border-l bg-background" aria-label="Ask Aicser">
       <header className="flex items-center justify-between gap-2 border-b px-3 py-2">
         <h2 className="m-0 flex items-center gap-2 text-sm font-semibold">
-          <Sparkles className="size-4 text-primary" aria-hidden="true" /> Ask Aicser
+          <AicserAvatar size={22} active={running} /> Ask Aicser
         </h2>
         <Button size="icon-sm" variant="ghost" aria-label="Close" onClick={onClose}>
           <X />

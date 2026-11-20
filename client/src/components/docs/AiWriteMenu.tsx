@@ -1,7 +1,9 @@
 'use client';
 
+import { AicserAvatar } from '@/components/ui/AicserAvatar';
+
 import type { Editor, JSONContent } from '@tiptap/react';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/aicser-ui/button';
@@ -103,7 +105,7 @@ export function AiWriteMenu({ editor, title }: Readonly<{ editor: Editor; title:
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button size="sm" variant="ghost" aria-label="Write with AI" disabled={busy !== null}>
-            {busy ? <Loader2 className="animate-spin" /> : <Sparkles />} AI
+            <AicserAvatar size={16} active={!!busy} /> AI
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-64">

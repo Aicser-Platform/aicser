@@ -1,5 +1,7 @@
 'use client';
 
+import { AicserAvatar } from '@/components/ui/AicserAvatar';
+
 import React, { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import MarkdownRenderer from '@/components/ui/markdown/MarkdownRenderer';
@@ -8,7 +10,7 @@ import type { MenuProps } from 'antd';
 import {
   AppstoreAddOutlined, ArrowDownOutlined, ArrowUpOutlined, BarChartOutlined, DashboardOutlined, TableOutlined, BorderBottomOutlined, BorderTopOutlined, CaretRightOutlined,
   ClockCircleOutlined, CodeOutlined, ConsoleSqlOutlined, DownloadOutlined, DeleteOutlined, FileTextOutlined, MoreOutlined,
-  RobotOutlined, StopOutlined,
+  StopOutlined,
 } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import type { ChartSpec, NotebookCell as Cell, CellType } from '@/services/notebookService';
@@ -318,7 +320,7 @@ export function NotebookCell(props: Props) {
           ) : null}
           {code && props.aiAvailable && !readOnly ? (
             <span className={aiOpen ? undefined : 'nb-cell__secondary'}>
-              <Button size="small" type={aiOpen ? 'default' : 'text'} icon={<RobotOutlined />} onClick={() => setAiOpen((v) => !v)}>
+              <Button size="small" type={aiOpen ? 'default' : 'text'} icon={<AicserAvatar size={14} active={aiOpen} />} onClick={() => setAiOpen((v) => !v)}>
                 {t('ask_ai')}
               </Button>
             </span>

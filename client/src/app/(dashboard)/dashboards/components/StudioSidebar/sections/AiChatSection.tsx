@@ -1,9 +1,10 @@
 'use client';
 
+import { AicserAvatar } from '@/components/ui/AicserAvatar';
+
 import React from 'react';
 import Link from 'next/link';
 import { Button } from 'antd';
-import { RobotOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import { getChatHref, isEnterpriseEdition } from '@/utils/appPaths';
 import { useDashboardStore } from '../../../stores/useDashboardStore';
@@ -69,7 +70,7 @@ export function AiChatSection({ activeDashboardId, activeDashboardName, pendingQ
     <div className="dashboard-ai-sidebar dashboard-ai-sidebar--ce p-3">
       <p className="text-xs text-text-secondary m-0 mb-2">{t('ai_assistant_desc')}</p>
       <Link href={chatStudioUrl}>
-        <Button type="primary" block icon={<RobotOutlined />}>{t('ai_assistant_open_chat')}</Button>
+        <Button type="primary" block icon={<AicserAvatar size={16} />}>{t('ai_assistant_open_chat')}</Button>
       </Link>
     </div>
   );

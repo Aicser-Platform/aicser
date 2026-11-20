@@ -1,9 +1,11 @@
 'use client';
 
+import { AicserAvatar } from '@/components/ui/AicserAvatar';
+
 import dynamic from 'next/dynamic';
 import { PageLoading } from '@/components/ui/AppLoadingIndicator';
 import { useTranslations } from 'next-intl';
-import { RobotOutlined, RocketOutlined } from '@ant-design/icons';
+import { RocketOutlined } from '@ant-design/icons';
 import { Button, Result } from 'antd';
 import { DashboardPageHeader, DashboardPageShell } from '@/components/layout/DashboardPageShell';
 
@@ -17,10 +19,10 @@ function AgentCEFallback() {
   const t = useTranslations('agent');
   return (
     <DashboardPageShell>
-      <DashboardPageHeader icon={<RobotOutlined />} title={t('page_title')} />
+      <DashboardPageHeader icon={<AicserAvatar size={22} />} title={t('page_title')} />
       <div className="page-body" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 320 }}>
         <Result
-          icon={<RobotOutlined style={{ color: 'var(--ant-color-primary)' }} />}
+          icon={<AicserAvatar size={40} />}
           title={t('ce_title')}
           subTitle={t('ce_desc')}
           extra={

@@ -103,3 +103,21 @@ class OfficeFileVersion(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     __table_args__ = (Index("ix_office_file_versions_file", "file_id", "created_at"),)
+
+
+class OfficeFileComment(BaseModel):
+    """A comment on a document: a thread anchored to some words (the editor marks them with the
+    thread's id), or a reply in one. Anyone who can open the document can read and add comments;
+    the author edits their own; the author or an editor resolves a thread."""
+
+    __tablename__ = "office_file_comments"
+
+    file_id = Column(UUID(as_uuid=True), ForeignKey("office_files.id", ondelete="CASCADE"), nullable=False, index=True)
+    # Replies point at the thread's first comment.
+    parent_id = Column(UUID(as_uuid=True), ForeignKey("office_file_comments.id", ondelete="CASCADE"), nullable=True, index=True)
+    author_id = Column(UUID(as_uuid=True), nullable=False)
+    body = Column(String(4000), nullable=False)
+    # The words commented on, as they were (shown when the marked words are later changed or removed).
+    quote = Column(String(500), nullable=True)
+    resolved_at = Column(DateTime(timezone=True), nullable=True)
+    resolved_by = Column(UUID(as_uuid=True), nullable=True)

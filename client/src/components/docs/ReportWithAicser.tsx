@@ -1,6 +1,8 @@
 'use client';
 
-import { Loader2, Sparkles } from 'lucide-react';
+import { AicserAvatar } from '@/components/ui/AicserAvatar';
+
+import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -48,7 +50,7 @@ export function ReportWithAicser() {
   return (
     <>
       <Button variant="outline" onClick={() => setOpen(true)}>
-        <Sparkles /> Report with Aicser
+        <AicserAvatar size={16} /> Report with Aicser
       </Button>
       <Dialog open={open} onOpenChange={(o) => !busy && setOpen(o)}>
         <DialogContent>
@@ -75,7 +77,7 @@ export function ReportWithAicser() {
               Cancel
             </Button>
             <Button onClick={() => void start()} disabled={!brief.trim() || busy}>
-              {busy ? <Loader2 className="animate-spin" /> : <Sparkles />} Start writing
+              {busy ? <Loader2 className="animate-spin" /> : <AicserAvatar size={16} />} Start writing
             </Button>
           </DialogFooter>
         </DialogContent>

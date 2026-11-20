@@ -43,4 +43,10 @@ ROUTES = {
     "office_files.start_remote": hidden(_REMOTE), "office_files.remote_state": hidden(_REMOTE),
     "office_files.remote_commands": hidden(_REMOTE), "office_files.end_remote": hidden(_REMOTE),
     "office_files.phone_view": hidden(_REMOTE), "office_files.phone_press": hidden(_REMOTE),
+    "office_files.list_comments": tool(T.READ, "The comments on a document: threads on quoted words, replies, "
+                                       "whether each is resolved.", sku=_SKU),
+    "office_files.add_comment": tool(T.INTERNAL, "Comment on a document or reply in a thread (quote = the words "
+                                     "it is about).", sku=_SKU),
+    "office_files.update_comment": hidden("Editing or resolving comments is done by people in Docs."),
+    "office_files.delete_comment": hidden("Deleting comments is done by people in Docs."),
 }

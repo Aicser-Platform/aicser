@@ -8,8 +8,7 @@ import type { MenuProps } from 'antd';
 import {
   CheckOutlined, CloudSyncOutlined, CopyOutlined, DatabaseOutlined, DeleteOutlined, DownloadOutlined, DownOutlined,
   FieldTimeOutlined, HistoryOutlined, ImportOutlined, LockOutlined, MoreOutlined, PlusOutlined, ReloadOutlined,
-  SafetyCertificateOutlined, TeamOutlined,   BarChartOutlined, BulbOutlined, ReadOutlined, TableOutlined, RobotOutlined,
-} from '@ant-design/icons';
+  SafetyCertificateOutlined, TeamOutlined,   BarChartOutlined, BulbOutlined, ReadOutlined, TableOutlined, } from '@ant-design/icons';
 import { DocumentToolbar } from '@/components/work-surface/DocumentToolbar';
 import '@/components/work-surface/work-surface.css';
 import { IronCalc, Model, init } from '@ironcalc/workbook';

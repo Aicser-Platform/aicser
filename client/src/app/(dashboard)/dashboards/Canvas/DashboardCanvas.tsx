@@ -1,5 +1,7 @@
 'use client';
 
+import { AicserAvatar } from '@/components/ui/AicserAvatar';
+
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { Button, Typography, Dropdown, message, Input, Tooltip, Modal, Table, Divider } from 'antd';
 import { useRouter, usePathname } from 'next/navigation';
@@ -18,7 +20,6 @@ import {
   FilterOutlined,
   FullscreenOutlined,
   FullscreenExitOutlined,
-  RobotOutlined,
   LockOutlined,
   UnlockOutlined,
   TableOutlined,
@@ -794,7 +795,7 @@ export default function DashboardCanvas({
       items.push({
         key: 'explain',
         label: td('ask_ai_about_chart'),
-        icon: <RobotOutlined />,
+        icon: <AicserAvatar size={14} />,
       });
     }
     if (!isNonChart && isEnterpriseEdition() && w?.chartId) {
