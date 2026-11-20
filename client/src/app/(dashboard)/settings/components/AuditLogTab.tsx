@@ -31,6 +31,8 @@ export interface AuditLogEntry {
   id: string;
   eventType?: string;
   category?: string;
+  actorKind?: string;
+  userName?: string | null;
   userId?: string | null;
   orgId?: string | null;
   action?: string | null;
@@ -66,8 +68,12 @@ function mapAuditRow(row: Record<string, unknown>): AuditLogEntry {
     durationMs: (row.duration_ms ?? row.durationMs) as number | null | undefined,
     createdAt: (row.created_at ?? row.createdAt) as string | null | undefined,
     metadata: (row.metadata as Record<string, unknown>) || {},
+    actorKind: (row.actor_kind ?? 'person') as string,
+    userName: (row.user_name ?? null) as string | null,
   };
 }
+
+const ACTOR_KINDS = ['person', 'agent', 'automation', 'ai', 'form', 'approval', 'email', 'sample'] as const;
 
 export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
   const t = useTranslations('settings.audit');
@@ -78,6 +84,7 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string | undefined>(undefined);
+  const [actorFilter, setActorFilter] = useState<string | undefined>(undefined);
   const [hasMore, setHasMore] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [complianceOpen, setComplianceOpen] = useState(false);
@@ -88,9 +95,10 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
       if (currentProject?.id) params.set('project_id', String(currentProject.id));
       if (currentOrganization?.id) params.set('organization_id', String(currentOrganization.id));
       if (categoryFilter) params.set('category', categoryFilter);
+      if (actorFilter) params.set('actor_kind', actorFilter);
       return params;
     },
-    [currentProject?.id, currentOrganization?.id, categoryFilter]
+    [currentProject?.id, currentOrganization?.id, categoryFilter, actorFilter]
   );
 
   // Resets to the first page — used on mount, on Refresh, and whenever the
@@ -267,6 +275,15 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
           aria-label={t('filter_category_label')}
           options={FILTERABLE_CATEGORIES.map((c) => ({ value: c, label: c }))}
         />
+        <Select
+          allowClear
+          placeholder={t('filter_actor_all')}
+          value={actorFilter}
+          onChange={(v) => setActorFilter(v)}
+          style={{ width: 200, marginBottom: 16, marginLeft: 8 }}
+          aria-label={t('filter_actor_label')}
+          options={ACTOR_KINDS.map((k) => ({ value: k, label: t(`actor_${k}`) }))}
+        />
 
         {error ? <Alert type="error" title={error} style={{ marginBottom: 16 }} showIcon /> : null}
 
@@ -316,12 +333,19 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
                 ellipsis: true,
               },
               {
+                title: t('col_by'),
+                dataIndex: 'actorKind',
+                key: 'actorKind',
+                width: 120,
+                render: (v: string) => <Tag color={v === 'agent' ? 'geekblue' : v === 'person' ? 'default' : 'purple'}>{t(`actor_${v || 'person'}`)}</Tag>,
+              },
+              {
                 title: t('col_user'),
                 dataIndex: 'userId',
                 key: 'userId',
-                width: 120,
+                width: 180,
                 ellipsis: true,
-                render: (v: string) => v || '—',
+                render: (v: string, row: AuditLogEntry) => row.userName || v || '—',
               },
               {
                 title: t('col_status'),

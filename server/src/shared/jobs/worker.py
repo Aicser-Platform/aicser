@@ -77,6 +77,10 @@ from src.shared.jobs.tasks import (
     reindex_stale_knowledge_chunks,
     classify_data_source_columns,
     ingest_knowledge_document,
+    process_workspace_file,
+    run_file_extraction,
+    fill_app_ai_fields,
+    export_workspace,
     sync_salesforce_object,
     sync_hubspot_object,
 )
@@ -152,6 +156,10 @@ _JOB_FUNCTIONS = [
     reindex_stale_knowledge_chunks,  # cron: re-embeds chunks with missing/stale embeddings, bounded batch per run
     classify_data_source_columns,    # on-demand: LLM column classification cache population (see column_semantic_classifier.py)
     ingest_knowledge_document,       # on-demand: parse+chunk+embed one KB upload (see knowledge/router.py's /create, /upload)
+    process_workspace_file,          # on-demand: triage one Drive upload into its lane (files/pipeline.py)
+    run_file_extraction,             # on-demand: read one file's fields with an extraction template
+    fill_app_ai_fields,              # on-demand: fill an app's AI fields after saves or on request (EE Apps)
+    export_workspace,                # on-demand: a person's whole workspace as one zip in their Drive
     sync_salesforce_object,          # on-demand: pull one Salesforce object into a connected Postgres data source
     sync_hubspot_object,             # on-demand: pull one HubSpot object into a connected Postgres data source
     dispatch_due_pipelines_job,

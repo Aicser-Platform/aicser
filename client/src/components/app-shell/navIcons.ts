@@ -1,4 +1,5 @@
 import {
+  ListChecks,
   Bell,
   Blocks,
   BriefcaseBusiness,
@@ -52,6 +53,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   // Not LayoutGrid: it read as Dashboards' icon.
   apps: Blocks,
   drive: HardDrive,
+  work: ListChecks,
   drives: HardDrive,
   knowledge: FileSearch,
   warehouse: Server,

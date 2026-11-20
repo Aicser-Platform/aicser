@@ -61,6 +61,8 @@ async def list_files(app, caller: ToolCaller, *, types: Optional[List[str]] = No
     picked = sources_for(types, category)
     parts = await asyncio.gather(*(_from(app, caller, s) for s in picked))
     files = [f for p in parts for f in p["files"]]
+    covered = {i for f in files for i in f.pop("covers", [])}
+    files = [f for f in files if f["id"] not in covered or f["type"] == "upload"]
     if folder_id == "root":
         files = [f for f in files if not f["folder_id"]]
     elif folder_id:

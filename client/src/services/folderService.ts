@@ -6,7 +6,7 @@ import { fetchApi } from '@/utils/api';
 export type Folder = { id: string; name: string; parent_id: string | null; sort_order: number };
 export type FolderAsset =
   | 'notebook' | 'sheet' | 'saved_query' | 'model' | 'decision'
-  | 'office_file' | 'chart' | 'dashboard' | 'app' | 'recipe' | 'alert';
+  | 'office_file' | 'chart' | 'dashboard' | 'app' | 'recipe' | 'alert' | 'workspace_file';
 
 const base = '/api/folders';
 const scope = (projectId?: string | null) => (projectId ? `?project_id=${encodeURIComponent(projectId)}` : '');

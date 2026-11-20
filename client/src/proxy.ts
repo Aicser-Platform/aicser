@@ -15,6 +15,8 @@ const PUBLIC_PATHS = [
   '/s/',
   // Docs / Slides view links (the page asks the server, which checks approval and who may open it).
   '/o/',
+  // App forms (the server checks the form's link: organization members only, or public).
+  '/f/',
   // Phone remote for a slide show: the token in the address is the key, the phone isn't signed in.
   '/remote/',
   '/embedded/',

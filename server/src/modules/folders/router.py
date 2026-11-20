@@ -23,7 +23,7 @@ from src.modules.folders.models import AssetFolder
 router = APIRouter()
 
 AssetType = Literal["notebook", "sheet", "saved_query", "model", "decision", "office_file", "chart", "dashboard",
-                    "app", "recipe", "alert"]
+                    "app", "recipe", "alert", "workspace_file"]
 
 
 class FolderIn(BaseModel):
@@ -176,6 +176,7 @@ _ASSETS: Dict[str, Dict[str, str]] = {
     "dashboard": {"table": "dashboards", "owner": "created_by", "rule": "project", "column": "collection_id"},
     "app": {"table": "app_definitions", "owner": "created_by", "rule": "project"},
     "alert": {"table": "alert_rules", "owner": "created_by", "rule": "project"},
+    "workspace_file": {"table": "workspace_files", "owner": "user_id", "rule": "project"},
 }
 
 

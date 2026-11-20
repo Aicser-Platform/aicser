@@ -61,6 +61,9 @@ RUN pip install --upgrade pip setuptools wheel \
  && python -c "import telegram.ext; print('python-telegram-bot OK')" \
  && python -c "import playwright; print('playwright OK')" \
  && python -m playwright install --only-shell chromium \
+ # CPU OCR (Apache-2.0, models bundled): --no-deps keeps the headless OpenCV from requirements.txt.
+ && pip install --no-cache-dir --no-deps rapidocr_onnxruntime==1.4.4 \
+ && python -c "from rapidocr_onnxruntime import RapidOCR; print('rapidocr OK')" \
  && if [ "$FLAVOR" = "full" ]; then \
       # en_core_web_md, not the ~590MB _lg -- see pii_scrubber.py's NlpEngineProvider
       # config, which now explicitly requests this exact model name.

@@ -691,6 +691,38 @@ async def ingest_knowledge_document(
                 pass
 
 
+async def process_workspace_file(ctx: Dict[str, Any], file_id: str) -> Dict[str, Any]:
+    """Triage one uploaded file and send it down its lane (src/modules/files/pipeline.py)."""
+    from src.modules.files.pipeline import process
+
+    return await process(file_id)
+
+
+async def run_file_extraction(ctx: Dict[str, Any], extraction_id: str) -> Dict[str, Any]:
+    """Read one file's fields with an extraction template (src/modules/files/pipeline.py)."""
+    from src.modules.files.pipeline import run_extraction
+
+    return await run_extraction(extraction_id)
+
+
+async def export_workspace(ctx: Dict[str, Any], file_id: str, user_id: str, organization_id: Optional[str] = None,
+                           project_id: Optional[str] = None) -> Dict[str, Any]:
+    """Build a person's whole-workspace export into its Drive entry (src/modules/workspace/export.py)."""
+    from src.modules.workspace.export import build
+
+    return await build(file_id, user_id, organization_id, project_id)
+
+
+async def fill_app_ai_fields(ctx: Dict[str, Any], app_id: str, entity: str, record_ids: list,
+                             fields: Optional[list] = None, only_empty: bool = False) -> Dict[str, Any]:
+    """Fill an app's AI fields for some records (EE Apps, ee/modules/apps/ai_fields.py)."""
+    try:
+        from src.modules.apps.ai_fields import fill
+    except ImportError:
+        return {"filled": 0, "skipped": "apps not available"}
+    return await fill(app_id, entity, record_ids, fields, only_empty)
+
+
 def _json_dumps(value) -> str:
     import json
     return json.dumps(value)

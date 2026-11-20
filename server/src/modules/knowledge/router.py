@@ -37,7 +37,8 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
-ALLOWED_EXTENSIONS = {"pdf", "docx", "doc", "md", "markdown", "txt", "text", "vtt", "srt"}
+ALLOWED_EXTENSIONS = {"pdf", "docx", "doc", "md", "markdown", "txt", "text", "vtt", "srt",
+                      "png", "jpg", "jpeg", "webp", "tif", "tiff", "bmp", "pptx", "xlsx"}
 
 
 def _get_user_id(token: Union[str, dict]) -> str:

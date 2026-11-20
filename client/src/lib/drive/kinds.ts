@@ -1,5 +1,7 @@
 import {
   Bell,
+  LibraryBig,
+  FileUp,
   Blocks,
   BookOpen,
   ChartColumn,
@@ -30,9 +32,11 @@ export type DriveKind =
   | 'pipeline'
   | 'alert'
   | 'model'
-  | 'decision';
+  | 'decision'
+  | 'upload'
+  | 'knowledge';
 
-export type DriveCategory = 'office' | 'analyze' | 'data' | 'automate' | 'predict';
+export type DriveCategory = 'office' | 'uploads' | 'analyze' | 'data' | 'automate' | 'predict';
 
 /** A standard file a kind downloads as. */
 export type DriveFormat = { key: string; label: string; ext: string };
@@ -76,10 +80,15 @@ export const KINDS: Record<DriveKind, KindInfo> = {
     tile: 'bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-400', formats: [f('json', 'Model card (.json)')] },
   decision: { label: 'Decision', plural: 'Decisions', icon: Zap, category: 'predict',
     tile: 'bg-slate-500/10 text-slate-700 dark:text-slate-300', formats: [f('json', 'Decision (.json)')] },
+  upload: { label: 'Uploaded file', plural: 'Uploads', icon: FileUp, category: 'uploads',
+    tile: 'bg-orange-500/10 text-orange-700 dark:text-orange-400', formats: [f('original', 'Original file', '')] },
+  knowledge: { label: 'Knowledge document', plural: 'Knowledge', icon: LibraryBig, category: 'uploads',
+    tile: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400', formats: [f('original', 'Original file', '')] },
 };
 
 export const CATEGORIES: { key: DriveCategory; label: string; kinds: DriveKind[] }[] = [
   { key: 'office', label: 'Office', kinds: ['doc', 'sheet', 'slides'] },
+  { key: 'uploads', label: 'Uploads', kinds: ['upload', 'knowledge'] },
   { key: 'analyze', label: 'Analyze', kinds: ['dashboard', 'chart', 'query', 'notebook'] },
   { key: 'data', label: 'Data', kinds: ['app', 'recipe', 'pipeline'] },
   { key: 'automate', label: 'Automate', kinds: ['alert'] },

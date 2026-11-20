@@ -27,6 +27,7 @@ export const NAV_ROUTES: Record<string, string> = {
   agents: '/agents',
   dashboards: '/dashboards',
   feed: '/feed',
+  work: '/my-work',
   'chart-designer': '/chart-designer',
   'query-editor': '/query-editor',
   notebooks: '/notebooks',
@@ -60,6 +61,7 @@ export const NAV_LABEL_KEYS: Record<string, string> = {
   agent: 'agent_tasks',
   agents: 'ai_agents',
   feed: 'feed',
+  work: 'my_work',
   dashboards: 'dashboard_studio',
   'chart-designer': 'chart_designer',
   alerts: 'alerts',
@@ -117,6 +119,7 @@ export const NAV_HINT_KEYS: Record<string, string> = {
   agent: 'hint_agent',
   agents: 'hint_agents',
   feed: 'hint_feed',
+  work: 'hint_my_work',
   dashboards: 'hint_dashboards',
   'chart-designer': 'hint_chart_library',
   alerts: 'hint_alerts',
@@ -194,6 +197,8 @@ export function buildEnterpriseSidebarItems(showAiNav: boolean): NavItemDef[] {
   return [
     ...(showAiNav ? [top('chat'), top('agents')] : []),
     top('feed'),
+    // Approvals, mentions and reminders waiting for the person, across apps.
+    top('work'),
     // Every file in one place: docs, sheets, dashboards, apps… (and syncing them to a drive).
     top('drive'),
     top('dashboards'),
@@ -229,6 +234,7 @@ export const NAV_FEATURE_GATE: Record<string, string> = {
   models: 'ml_models',
   'ai-decisions': 'ai_decisions',
   apps: 'platform',
+  work: 'platform',
   drives: 'channel_pack',
 };
 
@@ -335,6 +341,7 @@ export function selectedKeyForPathname(pathname: string | null, search?: string 
     return tab === 'billing-subscription' ? 'billing' : 'settings';
   }
   if (pathname.startsWith('/feed')) return 'feed';
+  if (pathname === '/my-work') return 'work';
   if (pathname === '/query-editor') return 'query-editor';
   if (pathname === '/dashboards') return 'dashboards';
   if (pathname === '/chart-designer') return 'chart-designer';

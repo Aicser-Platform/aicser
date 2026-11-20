@@ -369,8 +369,8 @@ const NAV_GROUPS: NavGroup[] = [
         eeOnly: true,
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         component: AIResidencyTab,
-        description: 'Where your prompts and data may be processed',
-        requiredFeature: 'ai_residency',
+        // The data map is for every admin; enforcing a policy is the plan feature (checked in the tab).
+        description: 'Where your data is kept and processed, and where AI may run',
       },
       {
         key: 'license',

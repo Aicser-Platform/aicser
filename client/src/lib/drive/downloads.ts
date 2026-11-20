@@ -105,10 +105,20 @@ async function build(file: DriveFile, projectId: string | null): Promise<{ blob:
       return { blob: json(definition(await fetchApi(`/api/models/${id}/card`))), ext: 'json' };
     case 'decision':
       return { blob: json(definition(await fetchApi(`/api/ai-decisions/definitions/${id}`))), ext: 'json' };
+    case 'upload': {
+      const qs = projectId ? `?project_id=${enc(projectId)}` : '';
+      return { blob: (await fetchApiBlob(`/api/files/${id}/download${qs}`)).blob, ext: extOf(file.name) };
+    }
+    case 'knowledge':
+      return { blob: (await fetchApiBlob(`/knowledge/documents/${id}/download`)).blob, ext: extOf(file.name) };
   }
 }
 
+/** An uploaded file keeps its own extension. */
+const extOf = (name: string) => (name.includes('.') ? name.split('.').pop()!.toLowerCase() : 'bin');
+
 export async function downloadFile(file: DriveFile, projectId: string | null): Promise<void> {
   const { blob, ext } = await build(file, projectId);
-  saveBlob(blob, safeName(file.name, ext));
+  const own = file.type === 'upload' || file.type === 'knowledge';
+  saveBlob(blob, own ? file.name : safeName(file.name, ext));
 }

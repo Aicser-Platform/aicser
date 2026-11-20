@@ -58,6 +58,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
        else \
          pip install -r requirements.txt; \
        fi \
+    && pip install --no-deps rapidocr_onnxruntime==1.4.4 \
     && if [ "$WITH_DATABRICKS" = "true" ]; then pip install -r requirements-databricks.txt; fi
 
 # Fail the image build if Telegram deps are missing (avoids uvicorn crash at import time)

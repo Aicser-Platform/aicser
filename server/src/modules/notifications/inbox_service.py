@@ -762,6 +762,40 @@ async def comment_notifications(db: AsyncSession, user_id: str) -> list[Notifica
     return items
 
 
+async def app_work_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
+    """Approvals, mentions and reminders waiting for this person in Apps (Enterprise; Community has none)."""
+    try:
+        async with db.begin_nested():
+            rows = (await db.execute(sa.text(
+                """
+                SELECT w.id, w.app_id, w.entity, w.record_id, w.kind, w.title, w.detail, w.created_at, w.due_at, a.name AS app
+                FROM app_work_items w JOIN app_definitions a ON a.id = w.app_id
+                WHERE w.status = 'open' AND a.deleted_at IS NULL
+                  AND (CAST(w.assignee_user_id AS text) = :uid
+                       OR w.assignee_email = (SELECT lower(email) FROM users WHERE CAST(id AS text) = :uid))
+                ORDER BY w.created_at DESC LIMIT 30
+                """
+            ), {"uid": str(user_id)})).mappings().all()
+    except Exception as exc:
+        logger.debug("app work notifications unavailable: %s", exc)
+        return []
+    items: list[NotificationItem] = []
+    for r in rows:
+        href = f"/apps?app={r['app_id']}&entity={r['entity']}&record={r['record_id']}"
+        label = {"approval": "Review", "mention": "Open", "reminder": "Open"}.get(r["kind"], "Open")
+        items.append(NotificationItem(
+            id=f"appwork-{r['id']}",
+            kind="comment" if r["kind"] == "mention" else "activity",
+            title=f"{r['title']} · {r['app']}",
+            message=_truncate(r["detail"] or "", 160),
+            severity="warning" if r["kind"] == "approval" else "info",
+            created_at=_iso(r["created_at"]),
+            href=href,
+            actions=[NotificationAction(label=label, href=href)],
+        ))
+    return items
+
+
 async def notebook_run_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
     """Scheduled notebook runs of this user's notebooks, per each schedule's "notify" setting
     (failures by default). Enterprise tables; on Community the query finds nothing."""
@@ -954,6 +988,7 @@ async def build_inbox(
     chunks.extend(await invitation_notifications(db, email))
     chunks.extend(await feed_notifications(db, user_payload))
     chunks.extend(await comment_notifications(db, user_id))
+    chunks.extend(await app_work_notifications(db, user_id))
     chunks.extend(await notebook_run_notifications(db, user_id))
     chunks.extend(await review_notifications(db, org_id, user_id))
     chunks.extend(await agent_task_notifications(db, user_id))

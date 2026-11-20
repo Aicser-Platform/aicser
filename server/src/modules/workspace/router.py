@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Query, Request
 
 from src.core.tool_registry import ToolCaller
 from src.modules.authentication.deps.auth_bearer import JWTCookieBearer
+from src.modules.authentication.rbac.guard import require_permission
 from src.modules.data.services.governed_sql import caller_from_token
 from src.modules.workspace import service
 from src.modules.workspace.sources import CATEGORIES, TYPES
@@ -34,3 +35,16 @@ async def list_files(
     return await service.list_files(request.app, caller, types=[t for t in type or [] if t in TYPES] or None,
                                     category=category if category in CATEGORIES else None,
                                     folder_id=folder_id, q=(q or "").strip() or None, mine=mine, limit=limit)
+
+
+@router.post("/export")
+async def export_workspace(project_id: Optional[str] = Query(None, max_length=64),
+                           current_token: Union[str, dict] = Depends(JWTCookieBearer())) -> Dict[str, Any]:
+    """Export everything you can open in this project — documents, sheets, notebooks, dashboards, apps with
+    their records, uploads — in open formats, as one zip that appears in your Drive when ready."""
+    from src.modules.workspace import export
+
+    caller = caller_from_token(current_token, project_id)
+    await require_permission(caller.user_id, "query:save", organization_id=caller.organization_id, project_id=caller.project_id)
+    return await export.start(caller.user_id, caller.organization_id, caller.project_id)
+

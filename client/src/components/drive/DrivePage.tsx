@@ -7,15 +7,18 @@ import {
   Folder as FolderIcon,
   FolderPlus,
   Gem,
+  Archive,
   HardDrive,
   LayoutGrid,
   List,
   Plus,
   RefreshCw,
+  ScanText,
   Search,
   Upload,
   Users,
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type DragEvent, type ReactNode, useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
@@ -46,6 +49,10 @@ import { notebookService } from '@/services/notebookService';
 import { workbookService } from '@/services/workbookService';
 import { isEnterpriseEdition } from '@/utils/appPaths';
 import { MoveDialog, NameDialog } from './DriveDialogs';
+import { FilePanel } from './FilePanel';
+import { TemplatesSheet } from './TemplatesSheet';
+import { filesService, opensInEditor } from '@/services/filesService';
+import { fetchApi } from '@/utils/api';
 import {
   DRAG_TYPE,
   type FileActions,
@@ -79,7 +86,11 @@ const SYNCABLE: Partial<Record<DriveKind, { type: string; format: string }>> = {
   sheet: { type: 'workbook', format: 'xlsx' },
   app: { type: 'app', format: 'zip' },
 };
-const UPLOADS = '.docx,.pptx,.xlsx';
+/** Office files open in their editors; the rest are read by Files (server: src/modules/files/triage.py). */
+const UPLOADS = [
+  '.docx', '.pptx', '.xlsx', '.xls', '.csv', '.tsv', '.parquet', '.json', '.jsonl', '.txt', '.md', '.pdf', '.html',
+  '.png', '.jpg', '.jpeg', '.webp', '.tif', '.tiff', '.bmp', '.vtt', '.srt', '.xml',
+].join(',');
 
 export function DrivePage() {
   const t = useTranslations('drive');
@@ -87,6 +98,7 @@ export function DrivePage() {
   const params = useSearchParams();
   const view = (params?.get('view') as View) || (params?.get('folder') ? 'files' : 'home');
   const folderId = params?.get('folder') || null;
+  const openFileId = params?.get('file') || null;
   const { projectId, files, folders, refresh, move, createFolder, renameFolder, moveFolder, deleteFolder } = useDrive();
   const hasFeature = useHasFeature();
   const ee = isEnterpriseEdition();
@@ -109,8 +121,17 @@ export function DrivePage() {
   const [moving, setMoving] = useState<{ file?: DriveFile; folder?: Folder } | null>(null);
   const [dropping, setDropping] = useState(false);
   const uploadRef = useRef<HTMLInputElement>(null);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
 
   const all = files.data?.files ?? [];
+  // Readings of forms that wait for a person (low confidence, a failed check, a required field missing).
+  const waiting = useQuery({
+    queryKey: ['file-extractions', 'needs_review', projectId],
+    queryFn: () => filesService.extractions(projectId, { status: 'needs_review' }),
+    enabled: ee,
+    refetchInterval: 30_000,
+  });
+  const toReview = waiting.data?.items ?? [];
   const tree = folders.data ?? [];
   const available = new Set(files.data?.types ?? []);
   const folderById = useMemo(() => new Map(tree.map((f) => [f.id, f])), [tree]);
@@ -176,11 +197,39 @@ export function DrivePage() {
   );
 
   // ── actions ──────────────────────────────────────────────────────────────────────────────
+  /** Uploads open in a panel over the Drive (the address keeps the view and folder). */
+  const showFile = (id: string | null) => {
+    const qs = new URLSearchParams(params?.toString() ?? '');
+    if (id) qs.set('file', id);
+    else qs.delete('file');
+    router.push(qs.toString() ? `/drive?${qs.toString()}` : '/drive', { scroll: false });
+  };
   const open = (f: DriveFile, newTab = false) => {
     if (newTab) window.open(f.open_url, '_blank', 'noopener');
+    else if (f.type === 'upload') showFile(f.id);
     else router.push(f.open_url);
   };
   const upgrade = () => window.dispatchEvent(new CustomEvent('open-pricing-modal'));
+  /** A folder appears at once with a free name; the rename box opens on it (Esc keeps the name). */
+  const newFolder = () => {
+    const parentId = view === 'files' ? folderId : null;
+    const taken = new Set(tree.filter((f) => (f.parent_id ?? null) === parentId).map((f) => f.name.toLowerCase()));
+    const base = t('untitled_folder');
+    let name = base;
+    for (let n = 2; taken.has(name.toLowerCase()); n += 1) name = `${base} ${n}`;
+    createFolder.mutate({ name, parentId }, { onSuccess: (f) => setNaming({ folder: f }) });
+  };
+  /** Everything this person can open here, in open formats, as one zip in Drive › Uploads. */
+  const exportAll = async () => {
+    try {
+      const out = await fetchApi<{ file_id: string; name: string }>(
+        `/api/workspace/export${projectId ? `?project_id=${encodeURIComponent(projectId)}` : ''}`, { method: 'POST' });
+      toast.success(t('export_started', { name: out.name }), { action: { label: t('open'), onClick: () => showFile(out.file_id) } });
+      refresh();
+    } catch (e) {
+      toast.error(t('export_failed', { reason: message(e) }));
+    }
+  };
   const fileActions: FileActions = {
     open,
     copyLink: (f) =>
@@ -279,7 +328,11 @@ export function DrivePage() {
   };
 
   const upload = async (list: FileList | File[]) => {
-    for (const file of Array.from(list)) {
+    const all = Array.from(list);
+    // Office files open in their editors; everything else is triaged by Files (tables → datasets,
+    // documents → searchable knowledge, forms → fields to review).
+    const rest = all.filter((file) => !opensInEditor(file.name));
+    for (const file of all.filter((x) => opensInEditor(x.name))) {
       const lower = file.name.toLowerCase();
       try {
         let made: { type: FolderAsset; id: string; url: string } | null = null;
@@ -295,12 +348,9 @@ export function DrivePage() {
             const item = await presentationStore.create(deck, projectId);
             made = { type: 'office_file', id: item.id, url: `/slides/${item.id}` };
           }
-        } else if (lower.endsWith('.xlsx')) {
+        } else {
           const item = await workbookService.importXlsx(file, projectId);
           made = { type: 'sheet', id: item.id, url: `/sheets/${item.id}` };
-        } else {
-          toast.error(t('upload_unsupported', { name: file.name }));
-          continue;
         }
         if (made) {
           await fileInto(made.type, made.id);
@@ -309,6 +359,23 @@ export function DrivePage() {
         }
       } catch (e) {
         toast.error(t('upload_failed', { name: file.name, reason: message(e) }));
+      }
+    }
+    if (rest.length) {
+      const pending = toast.loading(t('uploading', { count: rest.length }));
+      try {
+        const { items } = await filesService.upload(rest, projectId, view === 'files' ? folderId : null);
+        const ok = items.filter((i) => !i.error);
+        items.filter((i) => i.error).forEach((i) => toast.error(t('upload_failed', { name: i.name, reason: i.error! })));
+        if (ok.length) {
+          const first = ok[0];
+          toast.success(ok.length === 1 ? t('uploaded_reading', { name: first.name }) : t('uploaded_many', { count: ok.length }), {
+            id: pending,
+            action: { label: t('open'), onClick: () => showFile(first.id) },
+          });
+        } else toast.dismiss(pending);
+      } catch (e) {
+        toast.error(t('upload_failed', { name: rest.map((f) => f.name).join(', '), reason: message(e) }), { id: pending });
       }
     }
     refresh();
@@ -336,7 +403,7 @@ export function DrivePage() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuItem onSelect={() => setNaming({})}>
+        <DropdownMenuItem onSelect={() => newFolder()}>
           <FolderPlus /> {t('new_folder')}
         </DropdownMenuItem>
         {CATEGORIES.map((c) => {
@@ -437,6 +504,26 @@ export function DrivePage() {
         );
       return (
         <>
+          {toReview.length ? (
+            <Section title={t('to_review', { count: toReview.length })}>
+              <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">
+                {toReview.slice(0, 6).map((x) => (
+                  <li key={x.id}>
+                    <button type="button" onClick={() => x.file && showFile(x.file.id)}
+                      className="flex w-full items-center gap-3 rounded-lg border p-3 text-left hover:bg-muted/60">
+                      <ScanText className="size-4 shrink-0 text-amber-600" aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">{x.file?.name}</span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {[x.template?.name, x.checks.some((c) => c.ok === false) ? t('check_failed') : null].filter(Boolean).join(' · ')}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          ) : null}
           <Section title={t('start_new')}>{quickStart}</Section>
           {rootFolders.length ? (
             <Section
@@ -514,6 +601,7 @@ export function DrivePage() {
         onGo={go}
         onDrop={dropOn}
         onSync={() => (syncLocked ? upgrade() : router.push('/drives'))}
+        onExport={() => void exportAll()}
       />
       <section
         aria-label={title}
@@ -567,6 +655,11 @@ export function DrivePage() {
                   e.target.value = '';
                 }}
               />
+              {ee && view === 'uploads' && (
+                <Button variant="outline" onClick={() => setTemplatesOpen(true)}>
+                  <ScanText /> {t('reading_templates')}
+                </Button>
+              )}
               {newMenu}
             </div>
           </header>
@@ -654,6 +747,8 @@ export function DrivePage() {
           else if (moving?.folder) moveFolder.mutate({ id: moving.folder.id, parentId: target });
         }}
       />
+      <FilePanel fileId={openFileId} projectId={projectId} onClose={() => showFile(null)} />
+      <TemplatesSheet open={templatesOpen} projectId={projectId} onClose={() => setTemplatesOpen(false)} />
     </div>
   );
 }
@@ -726,6 +821,7 @@ function DriveRail({
   onGo,
   onDrop,
   onSync,
+  onExport,
 }: Readonly<{
   view: View;
   folderId: string | null;
@@ -735,6 +831,7 @@ function DriveRail({
   onGo: (next: { view?: View; folder?: string | null }) => void;
   onDrop: (e: DragEvent, folderId: string | null) => void;
   onSync: () => void;
+  onExport: () => void;
 }>) {
   const t = useTranslations('drive');
   const [open, setOpen] = useState<Set<string>>(() => new Set());
@@ -821,6 +918,7 @@ function DriveRail({
           onClick={onSync}
           trailing={syncLocked ? <Gem className="size-3.5 text-primary" aria-label={t('pro_feature')} /> : null}
         />
+        <RailItem active={false} icon={<Archive />} label={t('export_all')} onClick={onExport} />
       </ul>
     </aside>
   );

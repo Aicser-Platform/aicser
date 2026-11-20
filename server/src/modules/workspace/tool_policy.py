@@ -1,6 +1,6 @@
 """Which Drive routes tools may call."""
 
-from src.core.route_catalog import tool
+from src.core.route_catalog import hidden, tool
 from src.core.tool_registry import ToolTier as T
 
 ROUTES = {
@@ -12,4 +12,5 @@ ROUTES = {
         sku="kernel",
         core=True,
     ),
+    "workspace.export_workspace": hidden("A person exports their workspace from Drive; it can be large."),
 }

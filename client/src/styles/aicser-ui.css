@@ -171,6 +171,9 @@
 .aicser-ui .col-span-2 {
   grid-column: span 2 / span 2;
 }
+.aicser-ui .col-span-4 {
+  grid-column: span 4 / span 4;
+}
 .aicser-ui .col-span-full {
   grid-column: 1 / -1;
 }
@@ -185,6 +188,9 @@
 }
 .aicser-ui .m-4 {
   margin: 1rem;
+}
+.aicser-ui .m-6 {
+  margin: 1.5rem;
 }
 .aicser-ui .m-auto {
   margin: auto;
@@ -303,6 +309,12 @@
 }
 .aicser-ui .mt-auto {
   margin-top: auto;
+}
+.aicser-ui .line-clamp-1 {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
 }
 .aicser-ui .line-clamp-2 {
   overflow: hidden;
@@ -462,6 +474,9 @@
 .aicser-ui .h-4 {
   height: 1rem;
 }
+.aicser-ui .h-48 {
+  height: 12rem;
+}
 .aicser-ui .h-5 {
   height: 1.25rem;
 }
@@ -480,6 +495,9 @@
 .aicser-ui .h-9 {
   height: 2.25rem;
 }
+.aicser-ui .h-96 {
+  height: 24rem;
+}
 .aicser-ui .h-\[180px\] {
   height: 180px;
 }
@@ -488,6 +506,9 @@
 }
 .aicser-ui .h-\[26px\] {
   height: 26px;
+}
+.aicser-ui .h-\[70vh\] {
+  height: 70vh;
 }
 .aicser-ui .h-\[88px\] {
   height: 88px;
@@ -585,6 +606,9 @@
 .aicser-ui .min-h-28 {
   min-height: 7rem;
 }
+.aicser-ui .min-h-48 {
+  min-height: 12rem;
+}
 .aicser-ui .min-h-8 {
   min-height: 2rem;
 }
@@ -624,8 +648,14 @@
 .aicser-ui .min-h-\[520px\] {
   min-height: 520px;
 }
+.aicser-ui .min-h-\[calc\(100dvh-4rem\)\] {
+  min-height: calc(100dvh - 4rem);
+}
 .aicser-ui .min-h-\[min\(70vh\2c 880px\)\] {
   min-height: min(70vh, 880px);
+}
+.aicser-ui .min-h-full {
+  min-height: 100%;
 }
 .aicser-ui .w-10 {
   width: 2.5rem;
@@ -638,6 +668,9 @@
 }
 .aicser-ui .w-16 {
   width: 4rem;
+}
+.aicser-ui .w-2\/3 {
+  width: 66.666667%;
 }
 .aicser-ui .w-24 {
   width: 6rem;
@@ -1049,6 +1082,12 @@
 .aicser-ui .grid-cols-\[62\%_1fr\] {
   grid-template-columns: 62% 1fr;
 }
+.aicser-ui .grid-cols-\[9rem_minmax\(0\2c 1fr\)\] {
+  grid-template-columns: 9rem minmax(0,1fr);
+}
+.aicser-ui .grid-cols-\[minmax\(0\2c 1fr\)_8rem_auto_auto\] {
+  grid-template-columns: minmax(0,1fr) 8rem auto auto;
+}
 .aicser-ui .grid-cols-\[repeat\(auto-fill\2c minmax\(10rem\2c 1fr\)\)\] {
   grid-template-columns: repeat(auto-fill,minmax(10rem,1fr));
 }
@@ -1156,6 +1195,36 @@
   margin-right: calc(-0.25rem * var(--tw-space-x-reverse));
   margin-left: calc(-0.25rem * calc(1 - var(--tw-space-x-reverse)));
 }
+.aicser-ui :is(.space-y-1 > :not([hidden]) ~ :not([hidden])) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.25rem * var(--tw-space-y-reverse));
+}
+.aicser-ui :is(.space-y-2 > :not([hidden]) ~ :not([hidden])) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.5rem * var(--tw-space-y-reverse));
+}
+.aicser-ui :is(.space-y-3 > :not([hidden]) ~ :not([hidden])) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.75rem * var(--tw-space-y-reverse));
+}
+.aicser-ui :is(.space-y-4 > :not([hidden]) ~ :not([hidden])) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(1rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(1rem * var(--tw-space-y-reverse));
+}
+.aicser-ui :is(.space-y-5 > :not([hidden]) ~ :not([hidden])) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(1.25rem * var(--tw-space-y-reverse));
+}
+.aicser-ui :is(.space-y-6 > :not([hidden]) ~ :not([hidden])) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(1.5rem * var(--tw-space-y-reverse));
+}
 .aicser-ui :is(.divide-y > :not([hidden]) ~ :not([hidden])) {
   --tw-divide-y-reverse: 0;
   border-top-width: calc(1px * calc(1 - var(--tw-divide-y-reverse)));
@@ -1260,6 +1329,9 @@
 .aicser-ui .border-l {
   border-left-width: 1px;
 }
+.aicser-ui .border-l-0 {
+  border-left-width: 0px;
+}
 .aicser-ui .border-l-2 {
   border-left-width: 2px;
 }
@@ -1299,6 +1371,9 @@
 .aicser-ui .border-amber-500\/40 {
   border-color: rgb(245 158 11 / 0.4);
 }
+.aicser-ui .border-amber-500\/60 {
+  border-color: rgb(245 158 11 / 0.6);
+}
 .aicser-ui .border-amber-700\/40 {
   border-color: rgb(180 83 9 / 0.4);
 }
@@ -1325,6 +1400,9 @@
 }
 .aicser-ui .border-primary\/40 {
   border-color: rgb(var(--ui-primary) / 0.4);
+}
+.aicser-ui .border-primary\/50 {
+  border-color: rgb(var(--ui-primary) / 0.5);
 }
 .aicser-ui .border-primary\/60 {
   border-color: rgb(var(--ui-primary) / 0.6);
@@ -1465,6 +1543,9 @@
 .aicser-ui .bg-destructive\/5 {
   background-color: rgb(var(--ui-destructive) / 0.05);
 }
+.aicser-ui .bg-emerald-500\/10 {
+  background-color: rgb(16 185 129 / 0.1);
+}
 .aicser-ui .bg-file-doc\/10 {
   background-color: rgb(var(--ui-file-doc) / 0.1);
 }
@@ -1523,6 +1604,9 @@
 }
 .aicser-ui .bg-neutral-900\/95 {
   background-color: rgb(23 23 23 / 0.95);
+}
+.aicser-ui .bg-orange-500\/10 {
+  background-color: rgb(249 115 22 / 0.1);
 }
 .aicser-ui .bg-orange-500\/15 {
   background-color: rgb(249 115 22 / 0.15);
@@ -1855,6 +1939,9 @@
 .aicser-ui .pt-1 {
   padding-top: 0.25rem;
 }
+.aicser-ui .pt-1\.5 {
+  padding-top: 0.375rem;
+}
 .aicser-ui .pt-2 {
   padding-top: 0.5rem;
 }
@@ -1866,6 +1953,9 @@
 }
 .aicser-ui .pt-5 {
   padding-top: 1.25rem;
+}
+.aicser-ui .pt-6 {
+  padding-top: 1.5rem;
 }
 .aicser-ui .text-left {
   text-align: left;
@@ -2061,6 +2151,10 @@
 .aicser-ui .text-destructive {
   --tw-text-opacity: 1;
   color: rgb(var(--ui-destructive) / var(--tw-text-opacity, 1));
+}
+.aicser-ui .text-emerald-700 {
+  --tw-text-opacity: 1;
+  color: rgb(4 120 87 / var(--tw-text-opacity, 1));
 }
 .aicser-ui .text-file-doc {
   --tw-text-opacity: 1;
@@ -2747,6 +2841,10 @@ html[data-theme='dark'] {
   background-color: rgb(var(--ui-muted) / 0.5);
 }
 
+.aicser-ui .hover\:bg-muted\/60:hover {
+  background-color: rgb(var(--ui-muted) / 0.6);
+}
+
 .aicser-ui .hover\:bg-primary\/5:hover {
   background-color: rgb(var(--ui-primary) / 0.05);
 }
@@ -3145,6 +3243,10 @@ html[data-theme='dark'] {
   width: 75%;
 }
 
+.aicser-ui .data-\[side\=right\]\:w-full[data-side="right"] {
+  width: 100%;
+}
+
 .aicser-ui .data-\[state\=checked\]\:translate-x-\[calc\(100\%-2px\)\][data-state="checked"] {
   --tw-translate-x: calc(100% - 2px);
   transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
@@ -3439,6 +3541,11 @@ html[data-theme='dark'] {
   color: rgb(34 211 238 / var(--tw-text-opacity, 1));
 }
 
+.aicser-ui .dark\:text-emerald-400:is([data-theme="dark"] *) {
+  --tw-text-opacity: 1;
+  color: rgb(52 211 153 / var(--tw-text-opacity, 1));
+}
+
 .aicser-ui .dark\:text-fuchsia-400:is([data-theme="dark"] *) {
   --tw-text-opacity: 1;
   color: rgb(232 121 249 / var(--tw-text-opacity, 1));
@@ -3462,6 +3569,11 @@ html[data-theme='dark'] {
 .aicser-ui .dark\:text-orange-300:is([data-theme="dark"] *) {
   --tw-text-opacity: 1;
   color: rgb(253 186 116 / var(--tw-text-opacity, 1));
+}
+
+.aicser-ui .dark\:text-orange-400:is([data-theme="dark"] *) {
+  --tw-text-opacity: 1;
+  color: rgb(251 146 60 / var(--tw-text-opacity, 1));
 }
 
 .aicser-ui .dark\:text-primary:is([data-theme="dark"] *) {
@@ -3613,6 +3725,12 @@ html[data-theme='dark'] {
   .aicser-ui .data-\[side\=left\]\:sm\:max-w-sm[data-side="left"] {
     max-width: 24rem;
   }
+  .aicser-ui .data-\[side\=right\]\:sm\:max-w-2xl[data-side="right"] {
+    max-width: 42rem;
+  }
+  .aicser-ui .data-\[side\=right\]\:sm\:max-w-4xl[data-side="right"] {
+    max-width: 56rem;
+  }
   .aicser-ui .data-\[side\=right\]\:sm\:max-w-sm[data-side="right"] {
     max-width: 24rem;
   }
@@ -3628,6 +3746,9 @@ html[data-theme='dark'] {
   .aicser-ui .md\:hidden {
     display: none;
   }
+  .aicser-ui .md\:grid-cols-\[minmax\(0\2c 1fr\)_minmax\(0\2c 1\.1fr\)\] {
+    grid-template-columns: minmax(0,1fr) minmax(0,1.1fr);
+  }
   .aicser-ui .md\:grid-cols-\[minmax\(0\2c 7fr\)_minmax\(0\2c 5fr\)\] {
     grid-template-columns: minmax(0,7fr) minmax(0,5fr);
   }
@@ -3636,6 +3757,9 @@ html[data-theme='dark'] {
   }
   .aicser-ui .md\:items-center {
     align-items: center;
+  }
+  .aicser-ui .md\:border-l {
+    border-left-width: 1px;
   }
   .aicser-ui .md\:text-sm {
     font-size: 0.875rem;

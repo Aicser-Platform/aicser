@@ -100,7 +100,10 @@ async def invoke_route(
     *,
     app=None,
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    raw: bool = False,
 ) -> Dict[str, Any]:
+    """Call a route as the person. ``raw`` returns the response bytes as they are (exports: .xlsx, .zip),
+    with its content type, instead of JSON or text cut at MAX_RESPONSE_BYTES."""
     from src.modules.authentication.delegated import (
         IN_PROCESS_SCOPE,
         in_process_identity,
@@ -149,6 +152,9 @@ async def invoke_route(
             message = f"Not found: {message}"
         raise ToolError(message)
 
+    if raw:
+        return {"status": resp.status_code, "content": resp.content or b"",
+                "content_type": resp.headers.get("content-type") or "application/octet-stream"}
     raw = resp.content or b""
     truncated = len(raw) > MAX_RESPONSE_BYTES
     if truncated:
