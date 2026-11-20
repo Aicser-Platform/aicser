@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -37,6 +37,11 @@ class NotificationItem(BaseModel):
     actions: List[NotificationAction] = Field(default_factory=list)
     """Tip slug for POST /dismiss (setup nudges); omitted for system-generated rows."""
     dismiss_key: Optional[str] = None
+    # The one inbox (My work): does this wait for the person to act, or is it for their information?
+    needs_me: bool = False
+    due_at: Optional[str] = None
+    # What the item acts on, so the inbox can offer the action in place: {"type": "approval", "id": …}
+    ref: Optional[Dict[str, Any]] = None
 
 
 class InboxResponse(BaseModel):

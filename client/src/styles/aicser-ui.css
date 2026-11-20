@@ -453,6 +453,9 @@
 .aicser-ui .h-16 {
   height: 4rem;
 }
+.aicser-ui .h-2 {
+  height: 0.5rem;
+}
 .aicser-ui .h-2\/3 {
   height: 66.666667%;
 }
@@ -668,6 +671,9 @@
 }
 .aicser-ui .w-16 {
   width: 4rem;
+}
+.aicser-ui .w-2 {
+  width: 0.5rem;
 }
 .aicser-ui .w-2\/3 {
   width: 66.666667%;
@@ -2056,6 +2062,9 @@
   --tw-numeric-spacing: tabular-nums;
   font-variant-numeric: var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction);
 }
+.aicser-ui .leading-4 {
+  line-height: 1rem;
+}
 .aicser-ui .leading-6 {
   line-height: 1.5rem;
 }
@@ -3410,6 +3419,10 @@ html[data-theme='dark'] {
 .aicser-ui .data-\[variant\=destructive\]\:focus\:text-destructive:focus[data-variant="destructive"] {
   --tw-text-opacity: 1;
   color: rgb(var(--ui-destructive) / var(--tw-text-opacity, 1));
+}
+
+.aicser-ui :is(.group[data-collapsible="icon"] .group-data-\[collapsible\=icon\]\:block) {
+  display: block;
 }
 
 .aicser-ui :is(.group[data-collapsible="icon"] .group-data-\[collapsible\=icon\]\:flex) {

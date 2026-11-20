@@ -56,6 +56,21 @@ export const NotificationForm: React.FC<NotificationFormProps> = ({
       >
         <Switch />
       </Form.Item>
+
+      <Form.Item
+        label={
+          <Space orientation="vertical" size={0}>
+            <Text strong>{t('notif_digest_title')}</Text>
+            <Text type="secondary" style={{ fontSize: '12px' }}>
+              {t('notif_digest_desc_short')}
+            </Text>
+          </Space>
+        }
+        name="daily_digest"
+        valuePropName="checked"
+      >
+        <Switch />
+      </Form.Item>
     </Form>
   );
 };

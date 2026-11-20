@@ -151,3 +151,21 @@ def test_record_surface_pins_record_tools():
 
     s = SF.clean({"kind": "app_record", "id": "0b1c5f7e-1f8a-4c55-9d1e-2c1b0b8f9a10", "title": "Leak", "where": "app x, table jobs"})
     assert s and "apps__update_record" in SF.tools_for(s) and "apps__add_record_comment" in SF.tools_for(s)
+
+
+def test_form_question_styles_theme_and_redirect_are_checked():
+    spec_ = spec_mod.parse({"name": "Survey", "entities": [{"name": "answers", "title_field": "name", "fields": [
+        {"name": "name", "type": "text", "required": True}, {"name": "score", "type": "integer", "min": 0, "max": 10},
+        {"name": "topic", "type": "choice", "choices": ["Price", "Service"]}, {"name": "ok", "type": "boolean"},
+        {"name": "photo", "type": "file"}]}]})
+    e = spec_.entity("answers")
+    cfg = forms.check_config(e, {"fields": ["name", "score", "topic", "ok", "photo"], "layout": "one_by_one",
+                                 "questions": {"score": {"display": "nps"}, "topic": {"display": "cards"}, "ok": {"display": "yes_no"}},
+                                 "theme": {"accent": "#0F766E", "align": "center"}, "redirect_url": "https://example.com/thanks",
+                                 "notify": ["owner@example.com", "not-an-email"]})
+    assert cfg["layout"] == "one_by_one" and cfg["questions"]["score"]["display"] == "nps"
+    assert cfg["theme"] == {"accent": "#0F766E", "align": "center"} and cfg["notify"] == ["owner@example.com"]
+    for bad in ({"questions": {"name": {"display": "rating"}}}, {"questions": {"score": {"display": "cards"}}},
+                {"redirect_url": "http://insecure.example"}, {"questions": {"topic": {"display": "spinner"}}}):
+        with pytest.raises(AppError):
+            forms.check_config(e, {"fields": ["name", "score", "topic"], **bad})

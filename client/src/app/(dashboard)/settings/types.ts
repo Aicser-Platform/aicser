@@ -33,6 +33,8 @@ export interface SecuritySettings {
 export interface NotificationSettings {
   email_notifications: boolean;
   push_notifications: boolean;
+  /** Morning email of what waits in My work (opt-in). */
+  daily_digest?: boolean;
 }
 
 export interface AppearanceSettings {
@@ -146,6 +148,7 @@ export interface SecurityFormValues {
 export interface NotificationFormValues {
   email_notifications: boolean;
   push_notifications: boolean;
+  daily_digest?: boolean;
 }
 
 export interface AppearanceFormValues {

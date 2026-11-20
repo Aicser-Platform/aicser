@@ -714,12 +714,14 @@ async def reprocess_file(file_id: str, project_id: Optional[str] = Query(None, m
 async def delete_file(file_id: str, project_id: Optional[str] = Query(None, max_length=64),
                       current_token: Union[str, dict] = Depends(JWTCookieBearer()),
                       db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
-    """Move a file to the bin (restore undoes it). What it became — dataset, knowledge document, rows — stays."""
+    """Move a file to the bin (restore undoes it). Its knowledge document leaves search with it, so
+    Ask never cites a file the person deleted; datasets and collected rows it became stay."""
     caller = await _caller(current_token, project_id, "query:save")
     f = await _load_file(db, file_id, caller)
     if str(f.user_id) != caller.user_id and not await _may(caller, "data:edit"):
         raise HTTPException(status_code=403, detail="Only the uploader or a data editor can delete this file.")
     f.is_deleted = True
+    await pipeline.drop_from_search(db, f)
     await db.commit()
     return {"id": str(f.id), "deleted": True}
 
@@ -728,12 +730,19 @@ async def delete_file(file_id: str, project_id: Optional[str] = Query(None, max_
 async def restore_file(file_id: str, project_id: Optional[str] = Query(None, max_length=64),
                        current_token: Union[str, dict] = Depends(JWTCookieBearer()),
                        db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
-    """Undo deleting a file."""
+    """Undo deleting a file (a document goes back into search)."""
     caller = await _caller(current_token, project_id, "query:save")
     f = await db.get(WorkspaceFile, _uuid(file_id))
     if not f or f.organization_id != _uuid(caller.organization_id) or f.project_id != _uuid(caller.project_id):
         raise HTTPException(status_code=404, detail="File not found")
     f.is_deleted = False
+    back_to_search = f.kind == "document" and not (f.links or {}).get("knowledge_document_id")
+    if back_to_search:
+        f.status = "queued"
     await db.commit()
+    if back_to_search:
+        from src.shared.jobs.client import enqueue_job
+
+        await enqueue_job("process_workspace_file", file_id=str(f.id))
     return file_dict(f, caller)
 

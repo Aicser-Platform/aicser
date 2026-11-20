@@ -37,6 +37,7 @@ export const NotificationsTab: React.FC<TabComponentProps> = ({ onSetAction }) =
       form.setFieldsValue({
         email_notifications: notificationSettings.email_notifications !== false,
         push_notifications: notificationSettings.push_notifications !== false,
+        daily_digest: notificationSettings.daily_digest === true,
       });
     }
   }, [notificationSettings, form]);

@@ -784,6 +784,7 @@ async def app_work_notifications(db: AsyncSession, user_id: str) -> list[Notific
         href = f"/apps?app={r['app_id']}&entity={r['entity']}&record={r['record_id']}"
         label = {"approval": "Review", "mention": "Open", "reminder": "Open"}.get(r["kind"], "Open")
         items.append(NotificationItem(
+            needs_me=True, due_at=_iso(r["due_at"]), ref={"type": r["kind"], "id": str(r["id"])},
             id=f"appwork-{r['id']}",
             kind="comment" if r["kind"] == "mention" else "activity",
             title=f"{r['title']} · {r['app']}",
@@ -794,6 +795,31 @@ async def app_work_notifications(db: AsyncSession, user_id: str) -> list[Notific
             actions=[NotificationAction(label=label, href=href)],
         ))
     return items
+
+
+async def file_review_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
+    """Forms read from files this person uploaded that wait for them to check (low confidence, a failed check)."""
+    try:
+        async with db.begin_nested():
+            rows = (await db.execute(sa.text(
+                """
+                SELECT e.id, e.confidence, e.created_at, f.id AS file_id, f.name, t.name AS template
+                FROM file_extractions e JOIN workspace_files f ON f.id = e.file_id
+                JOIN extraction_templates t ON t.id = e.template_id
+                WHERE e.status = 'needs_review' AND COALESCE(f.is_deleted, false) = false AND CAST(f.user_id AS text) = :uid
+                ORDER BY e.created_at DESC LIMIT 20
+                """
+            ), {"uid": str(user_id)})).mappings().all()
+    except Exception as exc:
+        logger.debug("file review notifications unavailable: %s", exc)
+        return []
+    return [NotificationItem(
+        id=f"file-review-{r['id']}", kind="ai", severity="warning", needs_me=True, ref={"type": "file_review", "id": str(r["id"])},
+        title=f"Check what was read from {r['name']}",
+        message=f"{r['template']}: some values need a look before they're saved.",
+        created_at=_iso(r["created_at"]), href=f"/drive?file={r['file_id']}",
+        actions=[NotificationAction(label="Review", href=f"/drive?file={r['file_id']}")],
+    ) for r in rows]
 
 
 async def notebook_run_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
@@ -967,6 +993,10 @@ async def decision_review_notifications(db: AsyncSession, org_id: Optional[str])
     return items
 
 
+NEEDS_ME_PREFIXES = ("appwork-", "file-review-", "agent-wait-", "recipe-review-", "decision-review-", "invitation-",
+                     "seat-request-")
+
+
 async def build_inbox(
     db: AsyncSession,
     *,
@@ -989,6 +1019,7 @@ async def build_inbox(
     chunks.extend(await feed_notifications(db, user_payload))
     chunks.extend(await comment_notifications(db, user_id))
     chunks.extend(await app_work_notifications(db, user_id))
+    chunks.extend(await file_review_notifications(db, user_id))
     chunks.extend(await notebook_run_notifications(db, user_id))
     chunks.extend(await review_notifications(db, org_id, user_id))
     chunks.extend(await agent_task_notifications(db, user_id))
@@ -1017,6 +1048,10 @@ async def build_inbox(
         if not c.dismiss_key:
             c.dismiss_key = c.id
     chunks = [c for c in chunks if c.dismiss_key not in dismissed_tips]
+    # Items that wait for the person (the "Needs me" tab of My work); the rest are for their information.
+    for c in chunks:
+        if c.id.startswith(NEEDS_ME_PREFIXES) or (c.id.startswith("catalog-thread-") and c.severity == "warning"):
+            c.needs_me = True
 
     chunks.sort(
         key=lambda it: (notification_priority(it), -ts_sort_value(it.created_at)),

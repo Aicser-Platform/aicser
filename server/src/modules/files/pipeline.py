@@ -160,6 +160,26 @@ async def _files_library(f: WorkspaceFile) -> str:
     return ds_id
 
 
+async def drop_from_search(db, f: WorkspaceFile) -> None:
+    """Remove the knowledge document (and its chunks) a file became; the caller commits."""
+    from sqlalchemy import delete as sql_delete
+
+    from src.modules.knowledge.models import DocumentChunk, KnowledgeDocument
+
+    links = dict(f.links or {})
+    doc_id = links.pop("knowledge_document_id", None)
+    if not doc_id:
+        return
+    try:
+        doc_uuid = uuid.UUID(str(doc_id))
+    except ValueError:
+        return
+    await db.execute(sql_delete(DocumentChunk).where(DocumentChunk.document_id == doc_uuid))
+    await db.execute(sql_delete(KnowledgeDocument).where(KnowledgeDocument.id == doc_uuid))
+    links.pop("knowledge_source_id", None)
+    f.links = links
+
+
 async def _to_knowledge(f: WorkspaceFile) -> Dict[str, Any]:
     from src.modules.knowledge import router as kb
     from src.shared.jobs.client import enqueue_job

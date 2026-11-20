@@ -81,6 +81,7 @@ from src.shared.jobs.tasks import (
     run_file_extraction,
     fill_app_ai_fields,
     export_workspace,
+    send_work_digests,
     sync_salesforce_object,
     sync_hubspot_object,
 )
@@ -160,6 +161,7 @@ _JOB_FUNCTIONS = [
     run_file_extraction,             # on-demand: read one file's fields with an extraction template
     fill_app_ai_fields,              # on-demand: fill an app's AI fields after saves or on request (EE Apps)
     export_workspace,                # on-demand: a person's whole workspace as one zip in their Drive
+    send_work_digests,               # cron (daily 01:00 UTC): My work digest emails (opt-in)
     sync_salesforce_object,          # on-demand: pull one Salesforce object into a connected Postgres data source
     sync_hubspot_object,             # on-demand: pull one HubSpot object into a connected Postgres data source
     dispatch_due_pipelines_job,
@@ -396,6 +398,12 @@ class WorkerSettings:
             _FUNCTIONS_BY_NAME["run_due_drive_links"],
             minute={0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55},
             name="drive_links",
+            timeout=1800,
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["send_work_digests"],
+            hour=1, minute=0,  # 08:00 in Phnom Penh / Bangkok / Jakarta
+            name="work_digests",
             timeout=1800,
         ),
         cron(

@@ -705,6 +705,13 @@ async def run_file_extraction(ctx: Dict[str, Any], extraction_id: str) -> Dict[s
     return await run_extraction(extraction_id)
 
 
+async def send_work_digests(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """The morning email of what waits in My work, for people who turned the digest on."""
+    from src.modules.notifications.digest import send_digests
+
+    return await send_digests()
+
+
 async def export_workspace(ctx: Dict[str, Any], file_id: str, user_id: str, organization_id: Optional[str] = None,
                            project_id: Optional[str] = None) -> Dict[str, Any]:
     """Build a person's whole-workspace export into its Drive entry (src/modules/workspace/export.py)."""

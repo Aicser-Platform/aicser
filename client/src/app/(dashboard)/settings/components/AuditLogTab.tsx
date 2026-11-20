@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Button, Card, Table, Tag, Typography, Empty, Spin, Alert, Descriptions, Select, Space, message, Tooltip } from 'antd';
+import { Button, Card, DatePicker, Table, Tag, Typography, Empty, Skeleton, Alert, Descriptions, Select, Space, message, Tooltip } from 'antd';
 import { ReloadOutlined, DownloadOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { ComplianceSettingsModal } from './ComplianceSettingsModal';
 import { useTranslations } from 'next-intl';
@@ -10,6 +10,7 @@ import { useOrganizationStore } from '@/stores/useOrganizationStore';
 import { PermissionGuard } from '@/components/PermissionGuard';
 import { FeatureGate } from '@/ee';
 import { Permission } from '@/hooks/usePermissions';
+import dayjs, { type Dayjs } from 'dayjs';
 import { fetchApi, fetchApiBlob, handleUpgradeRequiredError } from '@/utils/api';
 import type { TabComponentProps } from '../page';
 
@@ -85,6 +86,7 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
   const [error, setError] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string | undefined>(undefined);
   const [actorFilter, setActorFilter] = useState<string | undefined>(undefined);
+  const [range, setRange] = useState<[Dayjs | null, Dayjs | null] | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [complianceOpen, setComplianceOpen] = useState(false);
@@ -96,9 +98,11 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
       if (currentOrganization?.id) params.set('organization_id', String(currentOrganization.id));
       if (categoryFilter) params.set('category', categoryFilter);
       if (actorFilter) params.set('actor_kind', actorFilter);
+      if (range?.[0]) params.set('since', range[0].startOf('day').toISOString());
+      if (range?.[1]) params.set('until', range[1].endOf('day').toISOString());
       return params;
     },
-    [currentProject?.id, currentOrganization?.id, categoryFilter, actorFilter]
+    [currentProject?.id, currentOrganization?.id, categoryFilter, actorFilter, range]
   );
 
   // Resets to the first page — used on mount, on Refresh, and whenever the
@@ -284,13 +288,22 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
           aria-label={t('filter_actor_label')}
           options={ACTOR_KINDS.map((k) => ({ value: k, label: t(`actor_${k}`) }))}
         />
+        <DatePicker.RangePicker
+          value={range}
+          onChange={(v) => setRange(v as [Dayjs | null, Dayjs | null] | null)}
+          style={{ marginBottom: 16, marginLeft: 8 }}
+          aria-label={t('filter_dates')}
+          presets={[
+            { label: t('range_today'), value: [dayjs().startOf('day'), dayjs()] },
+            { label: t('range_7d'), value: [dayjs().subtract(7, 'day'), dayjs()] },
+            { label: t('range_30d'), value: [dayjs().subtract(30, 'day'), dayjs()] },
+          ]}
+        />
 
         {error ? <Alert type="error" title={error} style={{ marginBottom: 16 }} showIcon /> : null}
 
         {loading ? (
-          <div style={{ textAlign: 'center', padding: 40 }}>
-            <Spin />
-          </div>
+          <Skeleton active paragraph={{ rows: 8 }} title={false} />
         ) : entries.length === 0 ? (
           <Empty description={t('empty')} />
         ) : (
