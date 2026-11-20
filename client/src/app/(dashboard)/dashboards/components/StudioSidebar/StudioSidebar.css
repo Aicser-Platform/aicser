@@ -47,8 +47,28 @@
   background: var(--ant-color-bg-container);
   border-right: 1px solid var(--ant-color-border);
   overflow: hidden;
-  transition: width 0.28s ease, min-width 0.28s ease;
+  /* No width animation: it resized the canvas on every frame and the whole board shook.
+     The panel opens at once and its contents fade in. */
   flex-shrink: 0;
+}
+
+.studio-sidebar-panel:not(.collapsed) > * {
+  animation: studio-panel-in 0.16s ease-out;
+}
+
+@keyframes studio-panel-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-sidebar-panel:not(.collapsed) > * {
+    animation: none;
+  }
 }
 
 .studio-sidebar-panel.collapsed {

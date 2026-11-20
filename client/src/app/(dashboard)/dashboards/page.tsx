@@ -62,6 +62,9 @@ import { StudioSidebarPanel } from './components/StudioSidebar/StudioSidebarPane
 import { DashboardsSection } from './components/StudioSidebar/sections/DashboardsSection';
 import { DataModelingSection } from './components/StudioSidebar/sections/DataModelingSection';
 import { AiChatSection } from './components/StudioSidebar/sections/AiChatSection';
+import { DashboardPagesPanel, type PageHandlers } from './components/pages/DashboardPagesPanel';
+import { DashboardPagesOverview } from './components/pages/DashboardPagesOverview';
+import { summarizePages } from './components/pages/pageContents';
 import { SurfaceInlineAsk } from '@/ee';
 import { isInlineAskShortcut, type PendingSurfaceQuestion } from '@/agent/inlineAsk';
 import { AddPopover, type LibraryChart } from './components/AddPopover';
@@ -1135,6 +1138,85 @@ export default function NewDashboardStudio() {
 
   const isFullPageSection = sidebarSection === 'modeling';
 
+  // One set of page actions for the tabs, the Pages panel and the overview.
+  const pageHandlers: PageHandlers = {
+    onSelect: filterCtx.setActivePageId,
+    onCreate: async (name) => {
+      if (!activeDashboardId) return;
+      const page = await chartService.createPage(activeDashboardId, name);
+      filterCtx.setPages((prev) => [...prev, page]);
+      filterCtx.setActivePageId(page.id);
+      if (filterCtx.pages.length === 0) {
+        filterCtx.defaultPageIdRef.current = page.id;
+        await chartService.setDefaultPage(activeDashboardId, page.id);
+      }
+    },
+    onRename: async (pageId, name) => {
+      if (!activeDashboardId) return;
+      await chartService.updatePage(activeDashboardId, pageId, { name });
+      filterCtx.setPages((prev) => prev.map((p) => (p.id === pageId ? { ...p, name } : p)));
+    },
+    onDelete: async (pageId, moveWidgetsToPageId) => {
+      await filterCtx.deletePage(pageId, moveWidgetsToPageId);
+    },
+    onReorder: async (pageIds) => {
+      if (!activeDashboardId) return;
+      const reordered = await chartService.reorderPages(activeDashboardId, pageIds);
+      filterCtx.setPages(reordered as DashboardPageItem[]);
+    },
+    onSetDefault: async (pageId) => {
+      if (!activeDashboardId) return;
+      await chartService.setDefaultPage(activeDashboardId, pageId);
+      filterCtx.defaultPageIdRef.current = pageId;
+      message.success(td('default_page_set'));
+    },
+  };
+  const pageSummaries = useMemo(
+    () => summarizePages(filterCtx.pages, widgets, layout, filterCtx.defaultPageIdRef.current),
+    // defaultPageIdRef is a ref; pages changing re-reads it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [filterCtx.pages, widgets, layout]
+  );
+  // The storyboard: every page at a glance instead of the board.
+  const [pagesOverview, setPagesOverview] = useState(false);
+  useEffect(() => setPagesOverview(false), [activeDashboardId]);
+  const openPage = useCallback(
+    (pageId: string) => {
+      filterCtx.setActivePageId(pageId);
+      setPagesOverview(false);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [filterCtx.setActivePageId]
+  );
+  const presentFrom = useCallback(
+    (pageId: string) => {
+      openPage(pageId);
+      const wrapper = document.querySelector('.studio-wrapper') as (HTMLElement & { webkitRequestFullscreen?: () => void }) | null;
+      if (wrapper?.requestFullscreen) void wrapper.requestFullscreen();
+      else wrapper?.webkitRequestFullscreen?.();
+    },
+    [openPage]
+  );
+  // Presenting: arrow keys and Page Up / Page Down move through the pages like slides.
+  useEffect(() => {
+    if (!isFullscreen || filterCtx.pages.length < 2) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"], .ant-select, .ant-picker')) return;
+      const step = e.key === 'ArrowRight' || e.key === 'PageDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 0;
+      if (!step) return;
+      const ids = filterCtx.pages.map((p) => p.id);
+      const at = Math.max(0, ids.indexOf(filterCtx.activePageId ?? ids[0]));
+      const next = ids[at + step];
+      if (!next) return;
+      e.preventDefault();
+      filterCtx.setActivePageId(next);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFullscreen, filterCtx.pages, filterCtx.activePageId]);
+
   if (!mounted) return null;
 
   // Show error state if fetching failed
@@ -1393,6 +1475,16 @@ export default function NewDashboardStudio() {
               onCollapse={() => handleSidebarSectionChange(null)}
             >
               {sidebarSection === 'dashboards' && <DashboardsSection />}
+              {sidebarSection === 'pages' && (
+                <DashboardPagesPanel
+                  summaries={pageSummaries}
+                  activePageId={filterCtx.activePageId}
+                  defaultPageId={filterCtx.defaultPageIdRef.current}
+                  readOnly={!isEditMode}
+                  handlers={{ ...pageHandlers, onSelect: openPage }}
+                  onOverview={() => setPagesOverview(true)}
+                />
+              )}
               {sidebarSection === 'modeling' && (
                 <DataModelingSection
                   onRelationshipSelect={setSelectedRelationship}
@@ -1510,36 +1602,7 @@ export default function NewDashboardStudio() {
                 pageTabProps={{
                   showEmptyPlaceholder: true,
                   readOnly: !isEditMode,
-                  onSelect: filterCtx.setActivePageId,
-                  onCreate: async (name) => {
-                    if (!activeDashboardId) return;
-                    const page = await chartService.createPage(activeDashboardId, name);
-                    filterCtx.setPages((prev) => [...prev, page]);
-                    filterCtx.setActivePageId(page.id);
-                    if (filterCtx.pages.length === 0) {
-                      filterCtx.defaultPageIdRef.current = page.id;
-                      await chartService.setDefaultPage(activeDashboardId, page.id);
-                    }
-                  },
-                  onRename: async (pageId, name) => {
-                    if (!activeDashboardId) return;
-                    await chartService.updatePage(activeDashboardId, pageId, { name });
-                    filterCtx.setPages((prev) => prev.map((p) => (p.id === pageId ? { ...p, name } : p)));
-                  },
-                    onDelete: async (pageId, moveWidgetsToPageId) => {
-                      await filterCtx.deletePage(pageId, moveWidgetsToPageId);
-                    },
-                  onReorder: async (pageIds) => {
-                    if (!activeDashboardId) return;
-                    const reordered = await chartService.reorderPages(activeDashboardId, pageIds);
-                    filterCtx.setPages(reordered as DashboardPageItem[]);
-                  },
-                  onSetDefault: async (pageId) => {
-                    if (!activeDashboardId) return;
-                    await chartService.setDefaultPage(activeDashboardId, pageId);
-                    filterCtx.defaultPageIdRef.current = pageId;
-                    message.success(td('default_page_set'));
-                  },
+                  ...pageHandlers,
                 }}
               />
               {filterCtx.combinedFiltersConfig.length > 0 &&
@@ -1594,7 +1657,23 @@ export default function NewDashboardStudio() {
                 />
               ) : null}
               <DashboardPaletteProvider palette={activeDashboard?.config?.default_color_palette as string | undefined}>
-              {!isEditMode && activeDashboardId ? (
+              {pagesOverview && !isFullscreen && filterCtx.pages.length ? (
+                <DashboardPagesOverview
+                  title={activeDashboard?.name}
+                  summaries={pageSummaries}
+                  activePageId={filterCtx.activePageId}
+                  defaultPageId={filterCtx.defaultPageIdRef.current}
+                  readOnly={!isEditMode}
+                  onOpen={openPage}
+                  onBack={() => setPagesOverview(false)}
+                  onPresent={presentFrom}
+                  onCreate={
+                    isEditMode
+                      ? () => void pageHandlers.onCreate?.(td('pages_new_name', { n: filterCtx.pages.length + 1 }))
+                      : undefined
+                  }
+                />
+              ) : !isEditMode && activeDashboardId ? (
                 <>
                   <DashboardExecutiveBanner
                     keyInsight={executiveMeta.keyInsight}

@@ -5,12 +5,13 @@ import { Tooltip } from 'antd';
 import {
   AppstoreOutlined,
   ApartmentOutlined,
+  ProfileOutlined,
   RobotOutlined,
 } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import './StudioSidebar.css';
 
-export type SidebarSection = 'dashboards' | 'modeling' | 'ai';
+export type SidebarSection = 'dashboards' | 'pages' | 'modeling' | 'ai';
 
 interface StudioSidebarRailProps {
   activeSection: SidebarSection | null;
@@ -21,6 +22,7 @@ export function StudioSidebarRail({ activeSection, onSectionChange }: StudioSide
   const t = useTranslations('dashboards_page');
   const sections: { key: SidebarSection; icon: React.ReactNode; label: string }[] = [
     { key: 'dashboards', icon: <AppstoreOutlined />, label: t('rail_dashboards') },
+    { key: 'pages', icon: <ProfileOutlined />, label: t('rail_pages') },
     { key: 'modeling', icon: <ApartmentOutlined />, label: t('rail_modeling') },
     { key: 'ai', icon: <RobotOutlined />, label: t('rail_ai') },
   ];

@@ -6,7 +6,8 @@ import { WidgetFootnote } from '../WidgetFootnote';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { displayTitle } from '../../utils/widgetAutoTitle';
-import { Responsive, WidthProvider } from 'react-grid-layout';
+import { Responsive } from 'react-grid-layout';
+import { SettledWidthProvider } from '../../Canvas/settledWidth';
 import { DashboardWidgetCell } from '../DashboardWidgetCell';
 import { LazyWidgetMount } from '../LazyWidgetMount';
 import { shouldShowWidgetHeader } from '../../utils/widgetCardHelpers';
@@ -15,7 +16,8 @@ import '../../icons/IconPicker.css';
 import useBreakpoint from '@/hooks/useBreakpoint';
 import type { LayoutItem, RuntimeFilter, WidgetInstance } from '../../stores/useDashboardStore';
 
-const ResponsiveGridLayout = WidthProvider(Responsive);
+// Re-lays out once the width settles, not on every frame of a panel opening.
+const ResponsiveGridLayout = SettledWidthProvider(Responsive);
 
 type Props = {
   widgets: WidgetInstance[];

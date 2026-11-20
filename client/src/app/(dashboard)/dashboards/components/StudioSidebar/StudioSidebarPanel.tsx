@@ -16,6 +16,7 @@ interface StudioSidebarPanelProps {
 
 const SECTION_LABEL_KEYS: Record<SidebarSection, string> = {
   dashboards: 'rail_dashboards',
+  pages: 'rail_pages',
   modeling: 'rail_modeling',
   ai: 'rail_ai',
 };

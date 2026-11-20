@@ -3,7 +3,8 @@
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { Button, Typography, Dropdown, message, Input, Tooltip, Modal, Table, Divider } from 'antd';
 import { useRouter, usePathname } from 'next/navigation';
-import { Responsive, WidthProvider } from 'react-grid-layout';
+import { Responsive } from 'react-grid-layout';
+import { SettledWidthProvider } from './settledWidth';
 import { useDragAutoScroll } from './useDragAutoScroll';
 import {
   DeleteOutlined,
@@ -58,7 +59,8 @@ import { resolveLayoutCollisions, hasLayoutOverlaps } from '../utils/layoutSanit
 import { isSafeChartTypeSwitchTarget } from '@/components/charts/chartTypeCatalog';
 
 const { Text } = Typography;
-const ResponsiveGridLayout = WidthProvider(Responsive);
+// Re-lays out once the width settles, not on every frame of a panel opening.
+const ResponsiveGridLayout = SettledWidthProvider(Responsive);
 
 // Layout x/y/w/h values are authored against the base (lg, 12-column) grid — the
 // `cols` prop below only changes how that same grid renders at narrower breakpoints —

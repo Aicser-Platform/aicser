@@ -1,0 +1,36 @@
+"""The Drive: every file a person keeps in Aicser, in one list (see sources.py)."""
+
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional, Union
+
+from fastapi import APIRouter, Depends, Query, Request
+
+from src.core.tool_registry import ToolCaller
+from src.modules.authentication.deps.auth_bearer import JWTCookieBearer
+from src.modules.data.services.governed_sql import caller_from_token
+from src.modules.workspace import service
+from src.modules.workspace.sources import CATEGORIES, TYPES
+
+router = APIRouter()
+
+
+@router.get("/files")
+async def list_files(
+    request: Request,
+    project_id: Optional[str] = Query(None, max_length=64),
+    type: Optional[List[str]] = Query(None, description="Only these kinds: " + ", ".join(TYPES)),
+    category: Optional[str] = Query(None, description="Only one group: " + ", ".join(CATEGORIES)),
+    folder_id: Optional[str] = Query(None, max_length=64, description='A folder id, or "root" for files in no folder'),
+    q: Optional[str] = Query(None, max_length=200),
+    mine: bool = Query(False, description="Only files the person owns"),
+    limit: int = Query(200, ge=1, le=1000),
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+) -> Dict[str, Any]:
+    """Docs, slides, sheets, notebooks, queries, charts, dashboards, apps, recipes, pipelines,
+    alerts, models and decisions the person can open, newest first."""
+    c = caller_from_token(current_token, project_id)
+    caller = ToolCaller(user_id=str(c.user_id), organization_id=c.organization_id, project_id=c.project_id)
+    return await service.list_files(request.app, caller, types=[t for t in type or [] if t in TYPES] or None,
+                                    category=category if category in CATEGORIES else None,
+                                    folder_id=folder_id, q=(q or "").strip() or None, mine=mine, limit=limit)

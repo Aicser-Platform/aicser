@@ -50,7 +50,22 @@ import {
 import { useThemePreference } from '@/lib/desktop/theme';
 import { cn } from '@/lib/ui/utils';
 
-type TableData = { table: SchemaTable; joined: Set<string> };
+/** A table from another connection: drawn dashed, with that connection's name. */
+export interface ExternalTable {
+  dataSourceId: string;
+  sourceName: string;
+  table: SchemaTable;
+}
+/** Node id of another connection's table (this connection's tables use their own name). */
+export const externalId = (dataSourceId: string, table: string) => `ext:${dataSourceId}:${table}`;
+export function parseExternalId(id: string): { dataSourceId: string; table: string } | null {
+  if (!id.startsWith('ext:')) return null;
+  const rest = id.slice(4);
+  const at = rest.indexOf(':');
+  return at > 0 ? { dataSourceId: rest.slice(0, at), table: rest.slice(at + 1) } : null;
+}
+
+type TableData = { table: SchemaTable; joined: Set<string>; label: string; source?: string };
 type TableNode = Node<TableData, 'table'>;
 type LinkData = {
   relationship: Relationship;
@@ -60,23 +75,27 @@ type LinkData = {
 type LinkEdge = Edge<LinkData, 'link'>;
 
 function TableNodeView({ data, selected }: NodeProps<TableNode>) {
-  const { table, joined } = data;
+  const { table, joined, label, source } = data;
   return (
     <div
       className={cn(
         'overflow-visible rounded-lg border bg-card text-card-foreground shadow-sm',
+        source && 'border-dashed border-primary/60',
         selected && 'ring-2 ring-primary'
       )}
       style={{ width: NODE_WIDTH }}
       role="group"
-      aria-label={`Table ${table.name}`}
+      aria-label={source ? `Table ${label} in ${source}` : `Table ${label}`}
     >
       <div
         className="flex cursor-grab flex-col justify-center border-b px-3 active:cursor-grabbing"
         style={{ height: HEADER_HEIGHT }}
       >
-        <p className="truncate text-sm font-semibold">{table.name}</p>
-        <p className="text-[10px] text-muted-foreground">{table.columns.length} columns</p>
+        <p className="truncate text-sm font-semibold">{label}</p>
+        <p className="truncate text-[10px] text-muted-foreground">
+          {source ? `${source} · ` : ''}
+          {table.columns.length} columns
+        </p>
       </div>
       {table.columns.map((c) => {
         const on = joined.has(c.name);
@@ -88,14 +107,14 @@ function TableNodeView({ data, selected }: NodeProps<TableNode>) {
               id={handleId('l', c.name)}
               position={Position.Left}
               data-joined={on}
-              aria-label={`${table.name}.${c.name} left`}
+              aria-label={`${label}.${c.name} left`}
             />
             <Handle
               type="source"
               id={handleId('r', c.name)}
               position={Position.Right}
               data-joined={on}
-              aria-label={`${table.name}.${c.name} right`}
+              aria-label={`${label}.${c.name} right`}
             />
             {on ? <KeyRound className="size-3 shrink-0 text-primary" aria-label="joined" /> : <span className="w-3" />}
             <span className="flex-1 truncate">{c.name}</span>
@@ -196,9 +215,8 @@ function buildEdges(
   const edges: LinkEdge[] = [];
   for (const r of relationships) {
     const from = byId.get(r.from_table);
-    const to = byId.get(r.to_table);
-    // Links to another connection's tables aren't drawn here (they're in the join list).
-    if (!from || !to || r.to_data_source_id) continue;
+    const to = byId.get(r.to_data_source_id ? externalId(r.to_data_source_id, r.to_table) : r.to_table);
+    if (!from || !to) continue;
     const sides = linkSides(from.position.x, to.position.x);
     const has = (n: TableNode, col: string) => n.data.table.columns.some((c) => c.name === col);
     if (!has(from, r.from_column) || !has(to, r.to_column)) continue;
@@ -222,6 +240,7 @@ function buildEdges(
 export function RelationshipDiagram({
   dataSourceId,
   tables,
+  external = [],
   relationships,
   onConnect,
   onChange,
@@ -229,8 +248,16 @@ export function RelationshipDiagram({
 }: {
   dataSourceId: string;
   tables: SchemaTable[];
+  /** Other connections' tables shown beside this one's (joined, or added to join). */
+  external?: ExternalTable[];
   relationships: Relationship[];
-  onConnect: (link: { from_table: string; from_column: string; to_table: string; to_column: string }) => void;
+  onConnect: (link: {
+    from_table: string;
+    from_column: string;
+    to_table: string;
+    to_column: string;
+    to_data_source_id?: string;
+  }) => void;
   onChange: LinkData['onChange'];
   onDelete: LinkData['onDelete'];
 }) {
@@ -244,15 +271,29 @@ export function RelationshipDiagram({
     };
     for (const r of relationships) {
       mark(r.from_table, r.from_column);
-      mark(r.to_table, r.to_column);
+      mark(r.to_data_source_id ? externalId(r.to_data_source_id, r.to_table) : r.to_table, r.to_column);
     }
-    return layoutTables(tables, relationships).map((t) => ({
-      id: t.name,
-      type: 'table',
-      position: saved[t.name] ?? { x: t.x, y: t.y },
-      data: { table: t, joined: joined.get(t.name) ?? new Set() },
-    }));
-  }, [dataSourceId, tables, relationships]);
+    // Layout works on node ids: other connections' tables join it under theirs.
+    const sourceOf = new Map(external.map((e) => [externalId(e.dataSourceId, e.table.name), e]));
+    const all: SchemaTable[] = [...tables, ...external.map((e) => ({ ...e.table, name: externalId(e.dataSourceId, e.table.name) }))];
+    const layoutLinks = relationships.map((r) =>
+      r.to_data_source_id ? { ...r, to_table: externalId(r.to_data_source_id, r.to_table) } : r
+    );
+    return layoutTables(all, layoutLinks).map((t) => {
+      const ext = sourceOf.get(t.name);
+      return {
+        id: t.name,
+        type: 'table' as const,
+        position: saved[t.name] ?? { x: t.x, y: t.y },
+        data: {
+          table: ext ? ext.table : t,
+          joined: joined.get(t.name) ?? new Set(),
+          label: ext ? ext.table.name : t.name,
+          source: ext?.sourceName,
+        },
+      };
+    });
+  }, [dataSourceId, tables, external, relationships]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState<TableNode>(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<LinkEdge>([]);
@@ -277,7 +318,15 @@ export function RelationshipDiagram({
       const fromColumn = handleColumn(c.sourceHandle);
       const toColumn = handleColumn(c.targetHandle);
       if (!fromColumn || !toColumn || c.source === c.target) return;
-      onConnect({ from_table: c.source, from_column: fromColumn, to_table: c.target, to_column: toColumn });
+      // A link to another connection belongs to this one: its table is always the "from" side.
+      const [a, b, colA, colB] = parseExternalId(c.source) ? [c.target, c.source, toColumn, fromColumn] : [c.source, c.target, fromColumn, toColumn];
+      if (parseExternalId(a)) return; // two other connections' tables: not this connection's link
+      const ext = parseExternalId(b);
+      onConnect(
+        ext
+          ? { from_table: a, from_column: colA, to_table: ext.table, to_column: colB, to_data_source_id: ext.dataSourceId }
+          : { from_table: a, from_column: colA, to_table: b, to_column: colB }
+      );
     },
     [onConnect]
   );

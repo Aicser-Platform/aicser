@@ -4,7 +4,9 @@
 import { fetchApi } from '@/utils/api';
 
 export type Folder = { id: string; name: string; parent_id: string | null; sort_order: number };
-export type FolderAsset = 'notebook' | 'sheet' | 'saved_query' | 'model' | 'decision';
+export type FolderAsset =
+  | 'notebook' | 'sheet' | 'saved_query' | 'model' | 'decision'
+  | 'office_file' | 'chart' | 'dashboard' | 'app' | 'recipe' | 'alert';
 
 const base = '/api/folders';
 const scope = (projectId?: string | null) => (projectId ? `?project_id=${encodeURIComponent(projectId)}` : '');
@@ -13,6 +15,11 @@ export const folderService = {
   list: (projectId?: string | null) => fetchApi<{ items: Folder[] }>(`${base}${scope(projectId)}`).then((r) => r.items || []),
   create: (name: string, projectId?: string | null, parentId?: string | null) =>
     fetchApi<Folder>(base, { method: 'POST', body: JSON.stringify({ name, project_id: projectId || null, parent_id: parentId || null }) }),
+  move: (id: string, parentId: string | null, projectId?: string | null) =>
+    fetchApi<Folder>(`${base}/${encodeURIComponent(id)}${scope(projectId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(parentId ? { parent_id: parentId } : { to_top: true }),
+    }),
   rename: (id: string, name: string, projectId?: string | null) =>
     fetchApi<Folder>(`${base}/${encodeURIComponent(id)}${scope(projectId)}`, { method: 'PATCH', body: JSON.stringify({ name }) }),
   remove: (id: string, projectId?: string | null) =>

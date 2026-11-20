@@ -17,6 +17,7 @@ from src.modules.charts.router import standalone_chart_router
 from src.modules.charts.geo_router import geo_router
 from src.modules.spatial.router import router as spatial_router
 from src.modules.folders.router import router as folders_router
+from src.modules.workspace.router import router as workspace_router
 from src.modules.notebooks.router import router as notebooks_router
 from src.modules.workbooks.router import router as workbooks_router
 from src.modules.office_files.router import router as office_files_router
@@ -75,6 +76,7 @@ api_router.include_router(standalone_chart_router, prefix="/api/chart", tags=["c
 api_router.include_router(geo_router, prefix="/api/geo", tags=["maps"])
 api_router.include_router(spatial_router, prefix="/api/spatial", tags=["location analysis"])
 api_router.include_router(folders_router, prefix="/api/folders", tags=["folders"])
+api_router.include_router(workspace_router, prefix="/api/workspace", tags=["workspace"])
 api_router.include_router(notebooks_router, prefix="/api/notebooks", tags=["notebooks"])
 api_router.include_router(workbooks_router, prefix="/api/workbooks", tags=["workbooks"])
 api_router.include_router(office_files_router, prefix="/api/office-files", tags=["docs and slides"])

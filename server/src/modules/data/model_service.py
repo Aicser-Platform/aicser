@@ -572,6 +572,9 @@ class DataModelService:
                 DataModelRelationship.from_column == payload["from_column"],
                 DataModelRelationship.to_table == payload["to_table"],
                 DataModelRelationship.to_column == payload["to_column"],
+                (DataModelRelationship.to_data_source_id == payload["to_data_source_id"])
+                if payload.get("to_data_source_id")
+                else DataModelRelationship.to_data_source_id.is_(None),
             )
         )
         duplicate = existing.scalars().first()

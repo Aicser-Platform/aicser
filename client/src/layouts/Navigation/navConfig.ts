@@ -2,9 +2,9 @@
 export const ROUTE_OPEN_KEYS: Record<string, string[]> = {
   '/query-editor': ['sec-analyze'],
   '/notebooks': ['sec-analyze'],
-  '/sheets': ['sec-analyze'],
-  '/docs': ['sec-analyze'],
-  '/slides': ['sec-analyze'],
+  '/sheets': ['sec-office'],
+  '/docs': ['sec-office'],
+  '/slides': ['sec-office'],
   '/spatial': ['sec-analyze'],
   '/models': ['sec-predict'],
   '/ai-decisions': ['sec-predict'],
@@ -19,7 +19,6 @@ export const ROUTE_OPEN_KEYS: Record<string, string[]> = {
   '/semantic-layer': ['sec-data'],
   '/master-data': ['sec-data'],
   '/apps': ['sec-data'],
-  '/drives': ['sec-data'],
 };
 
 export const NAV_ROUTES: Record<string, string> = {
@@ -39,6 +38,7 @@ export const NAV_ROUTES: Record<string, string> = {
   models: '/models',
   data: '/data',
   apps: '/apps',
+  drive: '/drive',
   drives: '/drives',
   knowledge: '/knowledge',
   'ai-decisions': '/ai-decisions',
@@ -63,6 +63,8 @@ export const NAV_LABEL_KEYS: Record<string, string> = {
   dashboards: 'dashboard_studio',
   'chart-designer': 'chart_designer',
   alerts: 'alerts',
+  drive: 'drive',
+  'sec-office': 'cat_office',
   'sec-analyze': 'cat_analyze',
   'query-editor': 'query_editor',
   notebooks: 'notebooks',
@@ -93,9 +95,9 @@ export const NAV_PARENT_GROUP: Record<string, string> = {
   'chart-designer': 'sec-analyze',
   'query-editor': 'sec-analyze',
   notebooks: 'sec-analyze',
-  sheets: 'sec-analyze',
-  docs: 'sec-analyze',
-  slides: 'sec-analyze',
+  sheets: 'sec-office',
+  docs: 'sec-office',
+  slides: 'sec-office',
   spatial: 'sec-analyze',
   models: 'sec-predict',
   'ai-decisions': 'sec-predict',
@@ -128,6 +130,7 @@ export const NAV_HINT_KEYS: Record<string, string> = {
   'ai-decisions': 'hint_ai_decisions',
   data: 'hint_data_sources',
   apps: 'hint_apps',
+  drive: 'hint_drive',
   drives: 'hint_drives',
   knowledge: 'hint_documents',
   warehouse: 'hint_warehouse',
@@ -135,6 +138,7 @@ export const NAV_HINT_KEYS: Record<string, string> = {
   prepare: 'hint_prepare',
   catalog: 'hint_catalog',
   'semantic-layer': 'hint_semantic_layer',
+  'sec-office': 'hint_office',
   'sec-analyze': 'hint_analyze',
   'sec-predict': 'hint_ai',
   'sec-data': 'hint_my_data',
@@ -174,7 +178,8 @@ export function flattenNavLinks(items: NavItemDef[]): NavLinkDef[] {
 
 /** Maps (/spatial) is switched off until it's ready; NEXT_PUBLIC_FEATURE_MAPS=true brings it back. */
 export const MAPS_ENABLED = process.env.NEXT_PUBLIC_FEATURE_MAPS === 'true';
-const analyzeTools = (): string[] => ['chart-designer', 'query-editor', 'sheets', 'docs', 'slides', 'notebooks', ...(MAPS_ENABLED ? ['spatial'] : [])];
+const analyzeTools = (): string[] => ['chart-designer', 'query-editor', 'notebooks', ...(MAPS_ENABLED ? ['spatial'] : [])];
+const officeTools = (): string[] => ['docs', 'sheets', 'slides'];
 
 const link = (key: string): NavLinkDef => ({ key, labelKey: NAV_LABEL_KEYS[key], href: NAV_ROUTES[key] });
 const top = (key: string): NavItemDef => ({ kind: 'link', ...link(key) });
@@ -189,16 +194,19 @@ export function buildEnterpriseSidebarItems(showAiNav: boolean): NavItemDef[] {
   return [
     ...(showAiNav ? [top('chat'), top('agents')] : []),
     top('feed'),
+    // Every file in one place: docs, sheets, dashboards, apps… (and syncing them to a drive).
+    top('drive'),
     top('dashboards'),
     // What runs by itself, together: being told when numbers move, and work done on a schedule.
     top('alerts'),
     ...(showAiNav ? [top('agent')] : []),
+    section('sec-office', officeTools()),
     section('sec-analyze', analyzeTools()),
     ...(showAiNav ? [section('sec-predict', ['models', 'ai-decisions'])] : [section('sec-predict', ['models'])]),
     // Connect → prepare → move → model → find. Lakehouse storage and compute are admin
     // settings (Settings › Lakehouse); Documents fold into the Catalog next.
     // Documents (unstructured files) live on Connections › Documents.
-    section('sec-data', ['data', 'apps', 'prepare', 'pipelines', 'semantic-layer', 'catalog', 'drives']),
+    section('sec-data', ['data', 'apps', 'prepare', 'pipelines', 'semantic-layer', 'catalog']),
   ];
 }
 
@@ -280,6 +288,8 @@ export function buildCommunitySidebarItems(): NavItemDef[] {
   return [
     top('dashboards'),
     top('feed'),
+    top('drive'),
+    section('sec-office', officeTools()),
     section('sec-analyze', analyzeTools()),
     section('sec-data', ['data', 'prepare']),
   ];
@@ -296,7 +306,7 @@ export function essentialSidebarItems(items: NavItemDef[]): NavItemDef[] {
  * Their own folding choices then win (remembered per browser). */
 export function defaultFoldedSections(access: { canBuild: boolean; canManageData: boolean }): string[] {
   return [
-    ...(access.canBuild ? [] : ['sec-analyze', 'sec-predict']),
+    ...(access.canBuild ? [] : ['sec-office', 'sec-analyze', 'sec-predict']),
     ...(access.canManageData ? [] : ['sec-data']),
   ];
 }
@@ -334,8 +344,10 @@ export function selectedKeyForPathname(pathname: string | null, search?: string 
   if (pathname.startsWith('/catalog')) return 'catalog';
   if (pathname === '/semantic-layer' || pathname.startsWith('/semantic-layer/')) return 'semantic-layer';
   if (pathname === '/alerts') return 'alerts';
+  // Syncing to a drive is part of the Drive.
+  if (pathname === '/drive' || pathname.startsWith('/drive/') || pathname === '/drives') return 'drive';
   // Pages added later were missing here, so the sidebar highlighted nothing on them.
-  for (const key of ['notebooks', 'sheets', 'docs', 'slides', 'spatial', 'warehouse', 'models', 'dashboards', 'prepare', 'apps', 'drives'] as const) {
+  for (const key of ['notebooks', 'sheets', 'docs', 'slides', 'spatial', 'warehouse', 'models', 'dashboards', 'prepare', 'apps'] as const) {
     if (pathname === NAV_ROUTES[key] || pathname.startsWith(`${NAV_ROUTES[key]}/`)) return key;
   }
   return '';
