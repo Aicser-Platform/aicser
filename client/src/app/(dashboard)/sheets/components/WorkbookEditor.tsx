@@ -48,6 +48,8 @@ import { buildSheetStudioSurfaceContext } from '@/agent/sheetSurfaceContext';
 import { applySheetChanges } from '@/agent/applySheetChanges';
 import type { SurfaceAgentAction, SurfaceSheetChanges } from '@/agent/surfaceAgentTypes';
 import { SurfaceCopilotDrawer, SurfaceInlineAsk } from '@/ee';
+import { AskAicserSheet } from '@/components/agent-panel/AskAicserSheet';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import { inlineAskShortcutLabel, isInlineAskShortcut, type PendingSurfaceQuestion } from '@/agent/inlineAsk';
 import { forDarkGrid, sheetCss, sheetThemeVariables } from './sheetTheme';
 import '../sheets.css';
@@ -721,12 +723,21 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
                 <Button icon={<BarChartOutlined />}>{t('menu_analyze')} <DownOutlined /></Button>
               </Dropdown>
             </Space>
-            {ai.available ? (
-              <Tooltip title={tAsk('inline_hint', { label: tAsk('inline_title'), shortcut: inlineAskShortcutLabel() })}>
-                <Button icon={<RobotOutlined />} onClick={() => void openCopilot('ask')}>
-                  {t('ai_copilot')}
-                </Button>
-              </Tooltip>
+            {ai.available && wb ? (
+              // The Agent, working on this workbook: it reads and writes sheets, formats and checks them.
+              // ⌘J and the formula helper stay the quick, one-step assistant.
+              <AicserUi>
+                <AskAicserSheet
+                  shortcut={false}
+                  surface={{ kind: 'sheet', id: wb.id, title: wb.title }}
+                  getContext={() => (activeSheetName ? { where: `the sheet ${activeSheetName}` } : {})}
+                  onBeforeRun={async () => {
+                    await saveNow();
+                  }}
+                  onChanged={() => load()}
+                  placeholder="Ask about this workbook, or ask for work: a cleaned table, formulas, a summary sheet from your data, formatting. Aicser checks what it writes."
+                />
+              </AicserUi>
             ) : null}
           </Space>
         )}

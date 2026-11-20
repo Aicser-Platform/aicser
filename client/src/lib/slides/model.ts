@@ -152,6 +152,8 @@ export interface Theme {
   accent: string;
   headingFont: string;
   bodyFont: string;
+  /** The organization's logo (a data: image), drawn in the top right corner of each slide. */
+  logo?: string | null;
 }
 
 /** Document colours (saved in the file and exported to PowerPoint), so fixed hex values. */
@@ -220,6 +222,32 @@ export const THEMES: Theme[] = [
 
 export const themeById = (id: string): Theme => THEMES.find((t) => t.id === id) ?? THEMES[0]!;
 
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+/** The organization's own look, saved in the file (so it presents and exports the same anywhere). */
+export const BrandThemeSchema = z.object({
+  name: z.string().max(80).default('Your brand'),
+  background: hex,
+  title: hex,
+  text: hex,
+  accent: hex,
+  headingFont: z.string().max(80),
+  bodyFont: z.string().max(80),
+  logo: z
+    .string()
+    .max(400_000)
+    .regex(/^data:image\/(png|jpeg|gif|webp);base64,/)
+    .nullable()
+    .optional(),
+});
+export type BrandTheme = z.infer<typeof BrandThemeSchema>;
+export const BRAND_THEME_ID = 'brand';
+
+/** The theme a presentation uses: its saved brand when it chose it, else a built-in theme. */
+export function themeOf(body: { themeId: string; brand?: BrandTheme | null }): Theme {
+  if (body.themeId === BRAND_THEME_ID && body.brand) return { id: BRAND_THEME_ID, ...body.brand };
+  return themeById(body.themeId);
+}
+
 /** PowerPoint's "Header & Footer": date, footer text and slide number along the bottom of each slide. */
 export const SlideFooterSchema = z.object({
   text: z.string().max(200).default(''),
@@ -235,11 +263,14 @@ export const PresentationBodySchema = z.object({
   slides: z.array(SlideSchema).default([]),
   /** Optional: presentations saved before page elements have none. */
   footer: SlideFooterSchema.optional(),
+  /** The organization's look, when the theme is "Your brand". */
+  brand: BrandThemeSchema.nullable().optional(),
 });
 export interface PresentationBody extends Record<string, unknown> {
   themeId: string;
   slides: Slide[];
   footer?: SlideFooter;
+  brand?: BrandTheme | null;
 }
 
 export const presentationStore = officeStore<PresentationBody>(

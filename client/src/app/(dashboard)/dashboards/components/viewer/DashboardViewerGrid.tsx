@@ -30,6 +30,8 @@ type Props = {
   onClearDateFilters?: () => void;
   refreshing?: boolean;
   canvasMinHeight?: string;
+  /** The page shows every active filter itself (shared and embedded viewer). */
+  hideFilterChips?: boolean;
   /**
    * 'preserve' keeps the Studio-authored 12-column x/y/w/h verbatim (just
    * shrinking cell width) — right for desktop/tablet. 'preview' reflows into
@@ -156,6 +158,7 @@ export function DashboardViewerGrid({
   onClearDateFilters,
   refreshing = false,
   canvasMinHeight = 'auto',
+  hideFilterChips = false,
   layoutMode = 'auto',
   hideInteractionHint = false,
   eagerMount = false,
@@ -222,7 +225,7 @@ export function DashboardViewerGrid({
 
   return (
     <div ref={wrapperRef} className="dashboard-canvas-wrapper dashboard-viewer-canvas" style={{ minHeight: canvasMinHeight }}>
-      {onCrossFilter ? (
+      {!hideFilterChips ? (
         <CrossFilterChips runtimeFilters={runtimeFilters} onRemove={(field) => onCrossFilter(field, null)} />
       ) : null}
       <ResponsiveGridLayout

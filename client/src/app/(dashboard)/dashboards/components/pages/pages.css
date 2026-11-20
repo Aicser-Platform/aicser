@@ -287,3 +287,211 @@
     transition: none;
   }
 }
+
+/* Home of page cards */
+.dashboard-home {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 8px 0 24px;
+}
+
+.dashboard-home__lead {
+  margin: 0;
+  max-width: 72ch;
+  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+}
+
+/* App-style side navigation */
+.dashboard-app-nav {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 220px;
+  flex-shrink: 0;
+  padding: 12px 8px;
+  border-right: 1px solid var(--ant-color-border-secondary, #f0f0f0);
+  background: var(--ant-color-bg-container, #fff);
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  max-height: 100vh;
+  overflow-y: auto;
+}
+
+.dashboard-app-nav.is-collapsed {
+  width: 56px;
+}
+
+.dashboard-app-nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dashboard-app-nav__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ant-color-text, rgba(0, 0, 0, 0.88));
+  cursor: pointer;
+  text-align: left;
+  font-size: 13px;
+}
+
+.dashboard-app-nav__item:hover {
+  background: var(--ant-color-fill-tertiary, rgba(0, 0, 0, 0.04));
+}
+
+.dashboard-app-nav__item.is-active {
+  background: var(--ant-color-primary-bg, #e6f4ff);
+  color: var(--ant-color-primary, #1677ff);
+  font-weight: 600;
+}
+
+.dashboard-app-nav__icon {
+  display: inline-flex;
+  font-size: 16px;
+}
+
+.dashboard-app-nav__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-app-nav__collapse {
+  align-self: flex-start;
+  margin-top: 12px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ant-color-text-tertiary, rgba(0, 0, 0, 0.45));
+  cursor: pointer;
+}
+
+.dashboard-app-nav__collapse:hover {
+  color: var(--ant-color-text, rgba(0, 0, 0, 0.88));
+}
+
+.dashboard-nav-chips {
+  display: none;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px 0 8px;
+}
+
+.dashboard-nav-chips__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--ant-color-border, #d9d9d9);
+  border-radius: 15px;
+  background: var(--ant-color-bg-container, #fff);
+  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.dashboard-nav-chips__chip.is-active {
+  border-color: var(--ant-color-primary, #1677ff);
+  background: var(--ant-color-primary-bg, #e6f4ff);
+  color: var(--ant-color-text, rgba(0, 0, 0, 0.88));
+  font-weight: 500;
+}
+
+.dashboard-app-layout {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  min-height: 0;
+}
+
+.dashboard-app-layout__main {
+  flex: 1;
+  min-width: 0;
+  padding-left: 16px;
+}
+
+@media (max-width: 768px) {
+  .dashboard-app-nav {
+    display: none;
+  }
+
+  .dashboard-nav-chips {
+    display: flex;
+  }
+
+  .dashboard-app-layout__main {
+    padding-left: 0;
+  }
+}
+
+@media print {
+  .dashboard-app-nav,
+  .dashboard-nav-chips {
+    display: none;
+  }
+}
+
+.dashboard-pages-panel__settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding: 12px;
+  border-top: 1px solid var(--ant-color-border-secondary, #f0f0f0);
+}
+
+.dashboard-pages-panel__settings-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+  text-transform: uppercase;
+}
+
+.dashboard-pages-panel__setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.dashboard-pages-panel__setting .ant-select {
+  min-width: 140px;
+}
+
+.dashboard-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--ant-color-border-secondary, #f0f0f0);
+}
+
+.dashboard-pager__count {
+  color: var(--ant-color-text-tertiary, rgba(0, 0, 0, 0.45));
+  font-size: 12px;
+}
+
+.shared-dashboard-active-filters:empty {
+  display: none;
+}

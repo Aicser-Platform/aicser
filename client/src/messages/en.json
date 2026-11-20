@@ -4309,7 +4309,22 @@
     "pages_count": "{count, plural, one {# page} other {# pages}}",
     "pages_present": "Present",
     "pages_empty": "Empty page",
-    "pages_more": "{count} more"
+    "pages_more": "{count} more",
+    "nav_home": "Home",
+    "nav_pages": "Pages",
+    "nav_expand": "Show page names",
+    "nav_collapse": "Hide page names",
+    "nav_settings": "How readers navigate",
+    "nav_style": "Navigation",
+    "nav_style_auto": "Automatic",
+    "nav_style_tabs": "Tabs",
+    "nav_style_side": "Side navigation",
+    "nav_style_none": "None",
+    "nav_home_auto": "Automatic",
+    "nav_home_on": "On",
+    "nav_home_off": "Off",
+    "nav_saved": "Navigation saved. Shared links and embeds use it.",
+    "nav_page_of": "Page {n} of {total}"
   },
   "dashboards_page": {
     "failed_load": "Failed to load dashboards",

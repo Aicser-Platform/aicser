@@ -54,6 +54,8 @@ import { buildNotebookStudioSurfaceContext } from '@/agent/notebookSurfaceContex
 import type { SurfaceNotebookChanges } from '@/agent/surfaceAgentTypes';
 import { notebookWithChanges } from '@/agent/applyNotebookChanges';
 import { SurfaceCopilotDrawer, SurfaceInlineAsk } from '@/ee';
+import { AskAicserSheet } from '@/components/agent-panel/AskAicserSheet';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import { inlineAskShortcutLabel, isInlineAskShortcut, type PendingSurfaceQuestion } from '@/agent/inlineAsk';
 import '@/components/work-surface/work-surface.css';
 import '../notebooks.css';
@@ -1175,10 +1177,24 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
                 <Button icon={<DownloadOutlined />} aria-label={t('export')} />
               </Tooltip>
             </Dropdown>
-            {ai.available ? (
-              <Tooltip title={tAsk('inline_hint', { label: tAsk('inline_title'), shortcut: inlineAskShortcutLabel() })}>
-                <Button icon={<RobotOutlined />} onClick={() => setCopilotOpen(true)}>{t('ai_copilot')}</Button>
-              </Tooltip>
+            {ai.available && nb ? (
+              // The Agent, working on this notebook: it writes and runs cells, reads the results and
+              // tries again. ⌘J on a cell stays the quick, one-step question.
+              <AicserUi>
+                <AskAicserSheet
+                  shortcut={false}
+                  surface={{ kind: 'notebook', id: nb.id, title }}
+                  getContext={() => {
+                    const cell = cells.find((c) => c.id === focusedId);
+                    return cell ? { where: `the cell ${cell.name || cells.indexOf(cell) + 1}`, selection: String(cell.source ?? '').slice(0, 3000) } : {};
+                  }}
+                  onBeforeRun={async () => {
+                    if (!readOnly) await saveNow();
+                  }}
+                  onChanged={() => load()}
+                  placeholder="Ask about this notebook, or ask for work: new analysis cells from your data, fixes for failing cells, a summary of the results. Aicser runs what it writes and checks the results."
+                />
+              </AicserUi>
             ) : null}
             {nb ? (
               <DashboardCollabCommentsPanel

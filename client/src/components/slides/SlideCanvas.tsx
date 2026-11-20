@@ -201,6 +201,7 @@ export function SlideCanvas({
       tabIndex={0}
       role="application"
       aria-label="Slide canvas"
+      data-slide-canvas
       className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-muted/60 outline-none"
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) onSelect([]);

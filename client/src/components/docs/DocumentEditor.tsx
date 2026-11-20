@@ -1,7 +1,7 @@
 'use client';
 
-import { EditorContent, useEditor, useEditorState, type Editor, type JSONContent } from '@tiptap/react';
-import { useRouter } from 'next/navigation';
+import { EditorContent, ReactNodeViewRenderer, useEditor, useEditorState, type Editor, type JSONContent } from '@tiptap/react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   AlignCenter,
   AlignJustify,
@@ -10,8 +10,8 @@ import {
   Bold,
   Code2,
   Download,
-  FilePlus2,
   Eraser,
+  FilePlus2,
   Highlighter,
   ImagePlus,
   IndentDecrease,
@@ -21,10 +21,15 @@ import {
   List,
   ListChecks,
   ListOrdered,
+  ListTree,
   Loader2,
   Minus,
+  PanelLeft,
+  Printer,
   Quote,
   Redo2,
+  Search as SearchIcon,
+  Sparkles,
   Strikethrough,
   Subscript as SubscriptIcon,
   Superscript as SuperscriptIcon,
@@ -32,12 +37,10 @@ import {
   Type,
   Underline as UnderlineIcon,
   Undo2,
-  ListTree,
-  PanelLeft,
-  Printer,
-  Search as SearchIcon,
+  RefreshCw,
+  CalendarClock,
 } from 'lucide-react';
-import { useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { toast } from 'sonner';
 import { EditorHeader } from '@/components/office/EditorHeader';
 import { FontPicker, FontSizePicker } from '@/components/office/FontPicker';
@@ -62,6 +65,13 @@ import { PageSheets } from '@/components/docs/PageSheets';
 import { FindReplaceBar } from '@/components/docs/FindReplaceBar';
 import { NavigationPane } from '@/components/docs/NavigationPane';
 import { AiWriteMenu } from '@/components/docs/AiWriteMenu';
+import { SurfaceAgentPanel } from '@/components/agent-panel/SurfaceAgentPanel';
+import { InsertChartMenu } from '@/components/docs/InsertChartMenu';
+import { PageLinkSearch } from '@/components/docs/PageLinkSearch';
+import { LiveChartView } from '@/components/docs/LiveChartView';
+import { withChartPictures } from '@/lib/docs/liveChartExport';
+import { fetchApi } from '@/utils/api';
+import { firstChange, flashChanged } from '@/lib/office/followChange';
 import { isEnterpriseEdition } from '@/utils/appPaths';
 import { Search } from '@/lib/docs/search';
 import { useOfficeFile, type OfficeSaveState } from '@/hooks/useOfficeFile';
@@ -141,6 +151,7 @@ export function DocumentEditor({ documentId }: Readonly<{ documentId: string }>)
       onChange={item.setBody}
       onFlush={item.flush}
       onReload={item.reload}
+      onRefresh={item.refresh}
     />
   );
 }
@@ -155,6 +166,7 @@ function LoadedEditor({
   onChange,
   onFlush,
   onReload,
+  onRefresh,
 }: Readonly<{
   documentId: string;
   title: string;
@@ -165,6 +177,8 @@ function LoadedEditor({
   onChange: (body: DocumentBody, meta: Record<string, unknown>) => void;
   onFlush: () => Promise<void>;
   onReload: () => void;
+  /** The file as saved now (after Aicser changed it), without a loading screen. */
+  onRefresh: () => Promise<{ title: string; body: DocumentBody } | null>;
 }>) {
   const router = useRouter();
   const readOnly = saveState === 'readonly';
@@ -173,6 +187,49 @@ function LoadedEditor({
   const [exporting, setExporting] = useState(false);
   const [pages, setPages] = useState(1);
   const [navOpen, setNavOpen] = useState(false);
+  // `?ask=<request>` (Report with Aicser on the Docs list): open Ask Aicser and start on it.
+  const searchParams = useSearchParams();
+  const [autoAsk, setAutoAsk] = useState(() => searchParams?.get('ask') ?? undefined);
+  // A report keeps up with its data: refresh now, or on a schedule (an Agent schedule on this document).
+  const refreshRequest = () =>
+    `Refresh this report with today's data. Re-run the analysis behind each section, update every figure and ` +
+    `statement that changed, keep the structure and wording that still hold, and add a short "What changed" ` +
+    `section at the top (date, the main differences with their numbers). Live charts update by themselves.`;
+  const scheduleRefresh = async (frequency: 'daily' | 'weekly') => {
+    try {
+      await fetchApi('api/agent/schedules', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: `Refresh "${title}"`.slice(0, 120),
+          enabled: true,
+          org_agent_id: null,
+          skill_id: null,
+          goal: `In the Aicser document with file_id ${documentId} ("${title}"): ${refreshRequest()} Use docs_read and docs_edit on that file.`,
+          inputs: {},
+          data_source_id: null,
+          frequency,
+          hour: 8,
+          minute: 0,
+          weekday: 0,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+          notify: 'always',
+        }),
+      });
+      toast.success(frequency === 'daily' ? 'Aicser will refresh it every day at 8:00.' : 'Aicser will refresh it every Monday at 8:00.', {
+        action: { label: 'Schedules', onClick: () => router.push('/agent?tab=schedules') },
+      });
+    } catch (error) {
+      toast.error(`Couldn't schedule the refresh: ${message(error)}`);
+    }
+  };
+  const [askOpen, setAskOpen] = useState(() => !!autoAsk);
+  const canAsk = isEnterpriseEdition() && !readOnly;
+  useEffect(() => {
+    if (autoAsk) router.replace(`/docs/${encodeURIComponent(documentId)}`, { scroll: false });
+    // only on open
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [find, setFind] = useState<{ open: boolean; replace: boolean }>({ open: false, replace: false });
   const [elements, setElements] = useState<{ open: boolean; focus: PageElementField }>({
     open: false,
@@ -192,7 +249,7 @@ function LoadedEditor({
   };
 
   const editor = useEditor({
-    extensions: [...documentExtensions(), Pagination, SelectionSync, Search],
+    extensions: [...documentExtensions({ liveChartView: ReactNodeViewRenderer(LiveChartView) }), Pagination, SelectionSync, Search],
     content: initial.content,
     // Our styles live in docs.css (as on desktop, where TipTap's own <style> tag would break the CSP).
     injectCSS: false,
@@ -202,9 +259,43 @@ function LoadedEditor({
     shouldRerenderOnTransaction: false,
     editorProps: {
       attributes: { class: 'doc-content', 'aria-label': 'Document', spellcheck: 'true' },
+      // ⌘/Ctrl-click follows a link, as in Word (a plain click places the cursor); pages of Aicser open here.
+      handleClick: (_view, _pos, event) => {
+        const a = (event.target as HTMLElement | null)?.closest('a');
+        const target = a?.getAttribute('href') ?? '';
+        if (!a || !target || !(event.metaKey || event.ctrlKey || readOnly)) return false;
+        if (target.startsWith('/')) router.push(target);
+        else window.open(target, '_blank', 'noopener');
+        return true;
+      },
     },
     onUpdate: ({ editor: e }) => save(e),
   });
+
+  // Aicser changed the document: show the saved version in place (the change has its own Undo).
+  const showSavedVersion = async () => {
+    const before = (editor?.getJSON().content ?? []) as unknown[];
+    const latest = await onRefresh();
+    if (!latest || !editor || editor.isDestroyed) return;
+    editor.commands.setContent(latest.body.content, { emitUpdate: false });
+    setPage(latest.body.page);
+    pageRef.current = latest.body.page;
+    // Follow Aicser: bring the first changed block into view and mark it for a moment.
+    const at = firstChange(before, ((latest.body.content as JSONContent).content ?? []) as unknown[]);
+    if (at >= 0) {
+      let pos = -1;
+      editor.state.doc.forEach((_node, offset, index) => {
+        if (index === at) pos = offset;
+      });
+      if (pos >= 0) window.requestAnimationFrame(() => flashChanged(editor.view.nodeDOM(pos) as Element | null));
+    }
+  };
+  const askContext = () => {
+    if (!editor) return {};
+    const { from, to, empty } = editor.state.selection;
+    const selection = empty ? '' : editor.state.doc.textBetween(from, to, '\n');
+    return selection ? { selection } : {};
+  };
 
   const changePage = (next: PageSetup) => {
     setPage(next);
@@ -216,7 +307,9 @@ function LoadedEditor({
     if (!editor) return;
     setExporting(true);
     try {
-      const bytes = await documentToDocx(title, editor.getJSON() as JSONContent, page);
+      // Word can't run a live chart: each one goes in as a picture of how it looks now.
+      const content = await withChartPictures(editor.getJSON() as JSONContent, editor.view.dom);
+      const bytes = await documentToDocx(title, content, page);
       downloadFile(`${title.trim() || 'Document'}.docx`, bytes, 'docx');
     } catch (error) {
       toast.error(`Couldn't export the document: ${message(error)}`);
@@ -266,6 +359,10 @@ function LoadedEditor({
           // ⌘F find, ⌘H (Ctrl+H on Windows) find and replace — as in Word.
           e.preventDefault();
           setFind({ open: true, replace: key === 'h' });
+        } else if (mod && key === 'j' && canAsk) {
+          // ⌘J asks Aicser, as on dashboards.
+          e.preventDefault();
+          setAskOpen(true);
         } else if (mod && e.altKey && key === 'p') {
           e.preventDefault();
           window.print();
@@ -285,7 +382,33 @@ function LoadedEditor({
         onReload={onReload}
         onCopy={() => void copy()}
         onDelete={() => void remove()}
+        menu={
+          canAsk ? (
+            <>
+              <DropdownMenuItem
+                onSelect={() => {
+                  setAskOpen(true);
+                  setAutoAsk(`${refreshRequest()} (${new Date().toLocaleString()})`);
+                }}
+              >
+                <RefreshCw /> Refresh with Aicser
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void scheduleRefresh('weekly')}>
+                <CalendarClock /> Refresh every Monday
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void scheduleRefresh('daily')}>
+                <CalendarClock /> Refresh every day
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+            </>
+          ) : undefined
+        }
       >
+        {canAsk && (
+          <Button size="sm" variant={askOpen ? 'secondary' : 'outline'} aria-pressed={askOpen} title="Ask Aicser (⌘J)" onClick={() => setAskOpen((v) => !v)}>
+            <Sparkles /> Ask Aicser
+          </Button>
+        )}
         <Button size="sm" variant={navOpen ? 'secondary' : 'outline'} aria-pressed={navOpen} onClick={() => setNavOpen((v) => !v)}>
           <PanelLeft /> Navigation
         </Button>
@@ -303,13 +426,13 @@ function LoadedEditor({
         </Button>
       </EditorHeader>
 
-      {editor && !readOnly && <DocToolbar editor={editor} title={title} onFind={() => setFind({ open: true, replace: false })} />}
+      {editor && !readOnly && <DocToolbar editor={editor} title={title} documentId={documentId} onFind={() => setFind({ open: true, replace: false })} />}
       {editor && find.open && (
         <FindReplaceBar editor={editor} replace={find.replace} readOnly={readOnly} onClose={() => setFind({ open: false, replace: false })} />
       )}
 
       <div className="flex min-h-0 flex-1">
-      {editor && navOpen && <NavigationPane editor={editor} onClose={() => setNavOpen(false)} />}
+      {editor && navOpen && <NavigationPane editor={editor} documentId={documentId} onClose={() => setNavOpen(false)} />}
       <div className="doc-desk min-h-0 flex-1 overflow-auto bg-muted/60 py-8">
         <div style={{ zoom }} className="mx-auto w-fit">
           {/* Separate sheets of paper behind one editor; Pagination keeps each block on one sheet. */}
@@ -330,6 +453,19 @@ function LoadedEditor({
           </div>
         </div>
       </div>
+      {askOpen && canAsk && (
+        <div className="w-96 max-w-[45vw] shrink-0">
+          <SurfaceAgentPanel
+            surface={{ kind: 'doc', id: documentId, title }}
+            getContext={askContext}
+            onBeforeRun={onFlush}
+            onChanged={showSavedVersion}
+            onClose={() => setAskOpen(false)}
+            autoAsk={autoAsk}
+            placeholder="Ask about this document, or ask for a change: a new section from your data, a tighter summary, a table, a different tone. Aicser makes the change and you can undo it."
+          />
+        </div>
+      )}
       </div>
 
       <PageElementsDialog
@@ -430,7 +566,7 @@ function PageSetupMenu({ page, onChange }: Readonly<{ page: PageSetup; onChange:
   );
 }
 
-function DocToolbar({ editor, title, onFind }: Readonly<{ editor: Editor; title: string; onFind: () => void }>) {
+function DocToolbar({ editor, title, onFind, documentId }: Readonly<{ editor: Editor; title: string; onFind: () => void; documentId: string }>) {
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => {
@@ -566,7 +702,7 @@ function DocToolbar({ editor, title, onFind }: Readonly<{ editor: Editor; title:
         value={s.highlight}
         onPick={(c) => (c ? chain().setHighlight({ color: c }).run() : chain().unsetHighlight().run())}
       />
-      <LinkButton editor={editor} active={s.link} href={s.href} />
+      <LinkButton editor={editor} active={s.link} href={s.href} documentId={documentId} />
       <ToolSeparator />
       {(
         [
@@ -629,6 +765,7 @@ function DocToolbar({ editor, title, onFind }: Readonly<{ editor: Editor; title:
       <ToolButton label="Insert image" onClick={() => void insertImage()}>
         <ImagePlus />
       </ToolButton>
+      <InsertChartMenu editor={editor} />
       <TableMenu editor={editor} inTable={s.table} />
       <ToolButton label="Table of contents" onClick={() => chain().insertTableOfContents().run()}>
         <ListTree />
@@ -644,7 +781,7 @@ function DocToolbar({ editor, title, onFind }: Readonly<{ editor: Editor; title:
   );
 }
 
-function LinkButton({ editor, active, href }: Readonly<{ editor: Editor; active: boolean; href: string }>) {
+function LinkButton({ editor, active, href, documentId }: Readonly<{ editor: Editor; active: boolean; href: string; documentId?: string }>) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState('');
   const apply = () => {
@@ -652,9 +789,9 @@ function LinkButton({ editor, active, href }: Readonly<{ editor: Editor; active:
     if (!url) {
       editor.chain().focus().extendMarkRange('link').unsetLink().run();
     } else {
-      const full = /^[a-z]+:/i.test(url) ? url : `https://${url}`;
+      const full = /^[a-z]+:/i.test(url) || url.startsWith('/') ? url : `https://${url}`;
       if (!isSafeLink(full)) {
-        toast.error('Links must start with https://, http:// or mailto:.');
+        toast.error('Links must start with https://, http://, mailto: or be a page of Aicser.');
         return;
       }
       editor.chain().focus().extendMarkRange('link').setLink({ href: full }).run();
@@ -698,6 +835,21 @@ function LinkButton({ editor, active, href }: Readonly<{ editor: Editor; active:
             {value.trim() || !active ? 'Apply' : 'Remove'}
           </Button>
         </form>
+        <PageLinkSearch
+          query={value}
+          exclude={documentId}
+          onPick={(page) => {
+            const target = `/docs/${page.id}`;
+            const { empty } = editor.state.selection;
+            if (empty && !active) {
+              // Nothing selected: the page's title becomes the link text.
+              editor.chain().focus().insertContent({ type: 'text', text: page.title || 'Untitled document', marks: [{ type: 'link', attrs: { href: target } }] }).run();
+            } else {
+              editor.chain().focus().extendMarkRange('link').setLink({ href: target }).run();
+            }
+            setOpen(false);
+          }}
+        />
       </PopoverContent>
     </Popover>
   );

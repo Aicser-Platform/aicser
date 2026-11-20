@@ -22,6 +22,7 @@ const config: Config = {
     './src/app/remote/**/*.{ts,tsx}',
     './src/lib/office/**/*.{ts,tsx}',
     './src/components/drive/**/*.{ts,tsx}',
+    './src/components/agent-panel/**/*.{ts,tsx}',
     './src/lib/drive/**/*.{ts,tsx}',
     './src/app/(dashboard)/drive/**/*.{ts,tsx}',
     './src/components/app-shell/**/*.{ts,tsx}',

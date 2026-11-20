@@ -1,10 +1,10 @@
 'use client';
 
 import React from 'react';
-import { Button, Tag } from 'antd';
+import { Button } from 'antd';
 import { ArrowLeftOutlined, FundProjectionScreenOutlined, PlusOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
-import { PageThumbnail } from './PageThumbnail';
+import { PageCard } from './PageCard';
 import type { PageSummary } from './pageContents';
 import './pages.css';
 
@@ -49,26 +49,7 @@ export function DashboardPagesOverview({
       <ol className="dashboard-pages-overview__grid">
         {summaries.map((s, i) => (
           <li key={s.page.id}>
-            <button
-              type="button"
-              className={`dashboard-pages-overview__card${s.page.id === activePageId ? ' is-active' : ''}`}
-              onClick={() => onOpen(s.page.id)}
-            >
-              <span className="dashboard-pages-overview__thumb">
-                <PageThumbnail summary={s} height={150} />
-              </span>
-              <span className="dashboard-pages-overview__body">
-                <span className="dashboard-pages-overview__name">
-                  <span className="dashboard-pages-overview__num">{i + 1}</span>
-                  <span className="dashboard-pages-overview__label">{s.page.name}</span>
-                  {s.page.id === startId ? <Tag bordered={false} color="processing">{t('pages_start')}</Tag> : null}
-                </span>
-                <span className="dashboard-pages-overview__story">
-                  {s.titles.length ? s.titles.slice(0, 3).join(' · ') : t('pages_empty')}
-                  {s.titles.length > 3 ? ` · ${t('pages_more', { count: s.titles.length - 3 })}` : ''}
-                </span>
-              </span>
-            </button>
+            <PageCard summary={s} index={i} active={s.page.id === activePageId} start={s.page.id === startId} onOpen={() => onOpen(s.page.id)} />
           </li>
         ))}
         {!readOnly && onCreate ? (

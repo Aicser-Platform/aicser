@@ -583,3 +583,18 @@
   bottom: 10px;
   z-index: 30;
 }
+
+/* The owner organization's mark (Settings › Branding) */
+.shared-dashboard-brand-logo {
+  display: block;
+  max-height: 32px;
+  max-width: 160px;
+  object-fit: contain;
+}
+
+.shared-dashboard-brand-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ant-color-text, rgba(0, 0, 0, 0.88));
+  white-space: nowrap;
+}

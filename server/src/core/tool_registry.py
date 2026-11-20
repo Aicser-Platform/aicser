@@ -237,6 +237,13 @@ def approval_for(
     base = _DEFAULT_APPROVAL[spec.tier]
     if base == HAND_BACK:
         return HAND_BACK
+    # Secrets, card numbers or bulk personal data in a change or a message: the person decides, every
+    # time, whatever the tool's usual approval (src/core/content_guard.py). Reads are never stopped.
+    if spec.tier >= ToolTier.WORKSPACE and args:
+        from src.core.content_guard import scan
+
+        if scan(args):
+            return ASK_EVERY_TIME
     if spec.tier >= ToolTier.EXTERNAL and untrusted_content_seen:
         return ASK_EVERY_TIME
     if spec.name in set(pre_approved):

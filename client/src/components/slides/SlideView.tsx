@@ -230,6 +230,16 @@ export function SlideView({
         }}
       >
         {footer && <SlideFooterLayer content={footer} theme={theme} />}
+        {theme.logo ? (
+          // The organization's logo, top right on every slide (a "Your brand" theme).
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={theme.logo}
+            alt=""
+            aria-hidden="true"
+            style={{ position: 'absolute', top: 20, right: 24, height: 36, maxWidth: 160, objectFit: 'contain', pointerEvents: 'none' }}
+          />
+        ) : null}
         {slide.elements.map((el) => (
           <ElementView key={el.id} el={el} theme={theme} hints={hints} elements={slide.elements} extraStyle={buildStyle?.(el)} />
         ))}

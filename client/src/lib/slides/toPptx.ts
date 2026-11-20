@@ -6,7 +6,7 @@ import {
   connectorEnds,
   elementColor,
   elementFont,
-  themeById,
+  themeOf,
   type PresentationBody,
   type SlideElement,
   type Theme,
@@ -110,7 +110,7 @@ function addElement(pres: PptxGenJS, slide: Slide, el: SlideElement, theme: Them
 }
 
 export async function presentationToPptx(title: string, body: PresentationBody): Promise<Uint8Array> {
-  const theme = themeById(body.themeId);
+  const theme = themeOf(body);
   const pres = new PptxGenJS();
   pres.layout = 'LAYOUT_16x9';
   pres.title = title;
@@ -121,6 +121,10 @@ export async function presentationToPptx(title: string, body: PresentationBody):
     const slide = pres.addSlide();
     slide.background = { color: hex(s.background ?? theme.background) };
     if (s.hidden) slide.hidden = true;
+    if (theme.logo) {
+      // The brand logo, top right as in the editor (36 px high, at most 160 px wide).
+      slide.addImage({ data: theme.logo.replace(/^data:/, ''), x: inches(SLIDE_WIDTH - 24 - 160), y: inches(20), w: inches(160), h: inches(36), sizing: { type: 'contain', w: inches(160), h: inches(36) } });
+    }
     for (const el of s.elements) addElement(pres, slide, el, theme, s.elements);
     const footer = slideFooter(body.footer, s, index, now);
     if (footer) {

@@ -202,7 +202,9 @@ async function inline(nodes: JSONContent[] = [], ctx: Context, base: Mark[] = []
       const link = marks.find((m) => m.type === 'link');
       const href = typeof link?.attrs?.href === 'string' ? link.attrs.href : '';
       const run = new TextRun(runOptions(node.text, marks));
-      out.push(href && isSafeLink(href) ? new ExternalHyperlink({ link: href, children: [run] }) : run);
+      // Links to other pages of the app become full addresses (Word opens them in the browser).
+      const target = href.startsWith('/') && typeof window !== 'undefined' ? `${window.location.origin}${href}` : href;
+      out.push(href && isSafeLink(href) ? new ExternalHyperlink({ link: target, children: [run] }) : run);
     } else if (node.type === 'hardBreak') {
       out.push(new TextRun({ text: '', break: 1 }));
     } else if (node.type === 'image') {

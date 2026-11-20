@@ -564,3 +564,27 @@ textarea.ant-input:focus-visible {
   border-radius: 12px;
   background: var(--ant-color-fill-tertiary);
 }
+
+/* Follow-along: what Aicser just changed in an open document or deck glows for a moment. */
+@keyframes ai-just-changed {
+  0% {
+    box-shadow: 0 0 0 3px rgb(124 58 237 / 0.55);
+    background-color: rgb(124 58 237 / 0.08);
+  }
+  100% {
+    box-shadow: 0 0 0 3px rgb(124 58 237 / 0);
+    background-color: transparent;
+  }
+}
+
+.ai-just-changed {
+  animation: ai-just-changed 2.4s ease-out;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-just-changed {
+    animation: none;
+    outline: 2px solid rgb(124 58 237 / 0.6);
+  }
+}

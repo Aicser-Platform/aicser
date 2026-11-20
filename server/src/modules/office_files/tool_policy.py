@@ -17,7 +17,8 @@ _SKU = "analyze"
 
 ROUTES = {
     "office_files.list_files": tool(T.READ, "Documents (kind=document) or presentations (kind=presentation) the person "
-                                    "can open in Docs and Slides: title, owner, size and when changed.", sku=_SKU),
+                                    "can open in Docs and Slides: title, owner, size and when changed. q searches titles and the text "
+                                    "inside; links_to=<file id> lists the ones that link to that file (backlinks).", sku=_SKU),
     "office_files.create_file": hidden("Covered by the docs_create and slides_create tools."),
     "office_files.get_file": hidden("Covered by the docs_read and slides_read tools."),
     "office_files.update_file": hidden(_EDITOR),

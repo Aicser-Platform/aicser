@@ -1,5 +1,6 @@
 // One connection's semantic model (written for desktop on the server contract; web's Semantic Studio is EE client
 // code): Metrics · Dimensions · Relationships · Questions · Try it, a model switcher and a link to the connection.
+import { AskAicserSheet } from '@/components/agent-panel/AskAicserSheet';
 import { Link, useNavigate } from '@/lib/desktop/router';
 import { ArrowLeft, Database } from 'lucide-react';
 import { Button } from '@/components/aicser-ui/button';
@@ -79,7 +80,14 @@ export function SemanticStudio({ sourceId, section }: { sourceId: string; sectio
             </Link>
           ))}
         </nav>
-        <Button asChild size="sm" variant="outline" className="ml-auto">
+        <span className="ml-auto" />
+        <AskAicserSheet
+          surface={{ kind: 'semantic', id: sourceId, title: current?.name }}
+          getContext={() => ({ where: `the ${section} section` })}
+          onChanged={() => model.refresh()}
+          placeholder="Ask about this model, or ask for a change: metrics your team should have, clearer definitions, joins you are missing. Aicser checks them against the data."
+        />
+        <Button asChild size="sm" variant="outline">
           <Link to="/data/sources/$sourceId" params={{ sourceId }}>
             <Database /> Connection
           </Link>

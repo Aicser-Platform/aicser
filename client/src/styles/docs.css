@@ -386,3 +386,15 @@
     break-after: page;
   }
 }
+
+/* Live charts: the chart and its caption print; the toolbar above it doesn't. */
+@media print {
+  figure.doc-live-chart [data-print-hide] {
+    display: none;
+  }
+
+  figure.doc-live-chart {
+    border: 0;
+    break-inside: avoid;
+  }
+}

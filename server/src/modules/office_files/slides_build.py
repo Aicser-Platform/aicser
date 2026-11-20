@@ -7,12 +7,15 @@ Body text is one line per bullet (the editor's body boxes show bullets).
 
 from __future__ import annotations
 
+import re
 import uuid
 from typing import Any, Dict, List, Optional
 
 LAYOUTS = ("title", "title-content", "section", "two-content", "title-only", "blank")
 # Theme ids the editor knows (lib/slides/model.ts THEMES); anything else falls back to "office".
 THEMES = ("office", "midnight", "ocean", "paper", "forest", "angkor")
+# The organization's own look (Settings › Branding), saved into the file as body.brand.
+BRAND_THEME = "brand"
 MAX_SLIDES = 200
 
 Element = Dict[str, Any]
@@ -125,7 +128,8 @@ def outline(body: Dict[str, Any]) -> List[Dict[str, Any]]:
                 bodies += 1
             elif text.strip():
                 texts["other_text"].append(text)
-        out.append({"number": n, "layout": slide.get("layout"), **texts, "notes": slide.get("notes") or ""})
+        out.append({"number": n, "layout": slide.get("layout"), **texts, "notes": slide.get("notes") or "",
+                    "background": slide.get("background"), "elements": element_outline(slide)})
     return out
 
 
@@ -133,3 +137,126 @@ def new_presentation(slides: List[Dict[str, Any]], theme_id: Optional[str] = Non
     built = [build_slide(s) for s in (slides or [])[:MAX_SLIDES] if isinstance(s, dict)]
     theme = theme_id if theme_id in THEMES else "office"
     return {"themeId": theme, "slides": built or [build_slide({"layout": "title"})]}
+
+
+# ── Elements: text boxes, shapes and pictures placed anywhere (the editor's ElementSchema) ──────────
+
+SLIDE_W, SLIDE_H = 960, 540
+SHAPES = ("rect", "roundRect", "ellipse", "triangle", "rtTriangle", "diamond", "parallelogram", "trapezoid",
+          "pentagon", "hexagon", "octagon", "plus", "heart", "can", "rightArrow", "leftArrow", "upArrow",
+          "downArrow", "leftRightArrow", "chevron", "homePlate", "flowChartProcess", "flowChartDecision",
+          "flowChartTerminator", "flowChartDocument", "flowChartInputOutput", "flowChartMagneticDisk", "star5",
+          "star6", "wedgeRectCallout", "wedgeRoundRectCallout", "line")
+ANIMATIONS = ("appear", "fade", "flyIn", "zoom", "wipe")
+TRANSITIONS = ("none", "fade", "push", "wipe", "zoom", "cover")
+_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+_DATA_IMAGE = re.compile(r"^data:image/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$")
+MAX_IMAGE_CHARS = 2_000_000
+
+
+def _color(v: Any) -> Optional[str]:
+    return v if isinstance(v, str) and _HEX.match(v) else None
+
+
+def _num(v: Any, lo: float, hi: float, default: float) -> float:
+    try:
+        return max(lo, min(hi, float(v)))
+    except (TypeError, ValueError):
+        return default
+
+
+def _clean_style(raw: Any, base: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    raw = raw if isinstance(raw, dict) else {}
+    out = dict(base or _style())
+    if "fontSize" in raw or "font_size" in raw:
+        out["fontSize"] = _num(raw.get("fontSize", raw.get("font_size")), 4, 400, out.get("fontSize", 18))
+    for key in ("bold", "italic", "underline", "bullets"):
+        if key in raw:
+            out[key] = bool(raw[key])
+    if raw.get("align") in ("left", "center", "right"):
+        out["align"] = raw["align"]
+    if raw.get("valign") in ("top", "middle", "bottom"):
+        out["valign"] = raw["valign"]
+    if "color" in raw:
+        c = _color(raw.get("color"))
+        if c:
+            out["color"] = c
+        else:
+            out.pop("color", None)
+    font = raw.get("fontFamily", raw.get("font"))
+    if isinstance(font, str) and font.strip():
+        out["fontFamily"] = font.strip()[:64]
+    return out
+
+
+def clean_element(spec: Dict[str, Any], base: Optional[Element] = None) -> Element:
+    """An element from the agent's description, checked against what the editor accepts. With ``base``,
+    only the fields given change (the rest are kept)."""
+    if not isinstance(spec, dict):
+        raise ValueError("An element is an object.")
+    el: Element = dict(base) if base else {"id": _id(), "kind": "text", "x": 80, "y": 80, "w": 400, "h": 80,
+                                           "rotation": 0, "fill": None, "stroke": None, "strokeWidth": 0, "text": "",
+                                           "style": _style()}
+    if not base:
+        kind = spec.get("kind") or ("image" if spec.get("src") else "shape" if spec.get("shape") else "text")
+        if kind not in ("text", "shape", "image"):
+            raise ValueError("kind is text, shape or image.")
+        el["kind"] = kind
+    for key, lo, hi in (("x", -SLIDE_W, 2 * SLIDE_W), ("y", -SLIDE_H, 2 * SLIDE_H), ("w", 1, 2 * SLIDE_W),
+                        ("h", 0, 2 * SLIDE_H), ("rotation", -360, 360)):
+        if key in spec:
+            el[key] = round(_num(spec[key], lo, hi, el.get(key, 0)), 1)
+    if el["kind"] == "shape":
+        if "shape" in spec or not base:
+            el["shape"] = spec.get("shape") if spec.get("shape") in SHAPES else el.get("shape", "rect")
+    for key in ("fill", "stroke", "gradient"):
+        if key in spec:
+            el[key] = _color(spec[key])
+    if "strokeWidth" in spec or "stroke_width" in spec:
+        el["strokeWidth"] = _num(spec.get("strokeWidth", spec.get("stroke_width")), 0, 50, 0)
+    if "gradientAngle" in spec:
+        el["gradientAngle"] = int(_num(spec["gradientAngle"], 0, 359, 90))
+    if spec.get("dash") in ("solid", "dash", "dot"):
+        el["dash"] = spec["dash"]
+    if "shadow" in spec:
+        el["shadow"] = bool(spec["shadow"])
+    if "opacity" in spec:
+        el["opacity"] = _num(spec["opacity"], 0, 1, 1)
+    if "text" in spec:
+        el["text"] = _lines(spec["text"])[:5000]
+    if "style" in spec or not base:
+        el["style"] = _clean_style(spec.get("style"), el.get("style"))
+    if el["kind"] == "image" and ("src" in spec or not base):
+        src = str(spec.get("src") or "")
+        if not _DATA_IMAGE.match(src) or len(src) > MAX_IMAGE_CHARS:
+            raise ValueError("A picture needs src as a data:image (png, jpeg, gif or webp) under 1.5 MB.")
+        el["src"] = src
+    if "animation" in spec:
+        a = spec.get("animation")
+        if isinstance(a, dict) and a.get("effect") in ANIMATIONS:
+            el["animation"] = {"effect": a["effect"],
+                               "start": a.get("start") if a.get("start") in ("click", "after", "with") else "click",
+                               "order": int(_num(a.get("order"), 0, 999, 0)),
+                               "durationMs": int(_num(a.get("durationMs"), 100, 5000, 500)),
+                               "byParagraph": bool(a.get("byParagraph"))}
+        else:
+            el["animation"] = None
+    return el
+
+
+def element_outline(slide: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Every element of a slide with its id and box, so an edit can address and place things."""
+    out = []
+    for el in slide.get("elements") or []:
+        item = {"id": el.get("id"), "kind": el.get("kind"), "box": [el.get("x"), el.get("y"), el.get("w"), el.get("h")]}
+        if el.get("placeholder"):
+            item["placeholder"] = el["placeholder"]
+        if el.get("shape"):
+            item["shape"] = el["shape"]
+        if el.get("fill"):
+            item["fill"] = el["fill"]
+        text = str(el.get("text") or "")
+        if text:
+            item["text"] = text[:160]
+        out.append(item)
+    return out

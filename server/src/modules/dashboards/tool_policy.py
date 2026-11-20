@@ -22,6 +22,7 @@ ROUTES = {
     "dashboards.delete_dashboard": hidden(_DELETE),
     "dashboards.restore_dashboard": tool(T.INTERNAL, "Undo a dashboard's deletion.", sku=_SKU),
     "dashboards.touch_dashboard": hidden("Recently-viewed tracking for the app."),
+    "dashboards.dashboard_branding": hidden("Logo and name for the shared and embedded viewer."),
     "dashboards.favorite_dashboard": tool(T.WORKSPACE, "Star or unstar a dashboard for the person.", sku=_SKU),
     "dashboards.refresh_dashboard": tool(T.READ, "Run every chart on a dashboard now and return each one's data.",
                                          sku=_SKU),

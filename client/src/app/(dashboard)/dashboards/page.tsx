@@ -65,6 +65,7 @@ import { AiChatSection } from './components/StudioSidebar/sections/AiChatSection
 import { DashboardPagesPanel, type PageHandlers } from './components/pages/DashboardPagesPanel';
 import { DashboardPagesOverview } from './components/pages/DashboardPagesOverview';
 import { summarizePages } from './components/pages/pageContents';
+import { navigationFromConfig } from './utils/dashboardNavigation';
 import { SurfaceInlineAsk } from '@/ee';
 import { isInlineAskShortcut, type PendingSurfaceQuestion } from '@/agent/inlineAsk';
 import { AddPopover, type LibraryChart } from './components/AddPopover';
@@ -126,6 +127,7 @@ export default function NewDashboardStudio() {
   const dashboardError = useDashboardStore((s) => s.dashboardError);
   const widgets = useDashboardStore((s) => s.widgets);
   const layout = useDashboardStore((s) => s.layout);
+  const applyDashboardNavigation = useDashboardStore((s) => s.applyDashboardNavigation);
   const selectedWidgetId = useDashboardStore((s) => s.selectedWidgetId);
   const isPropertiesCollapsed = useDashboardStore((s) => s.isPropertiesCollapsed);
   const setWidgets = useDashboardStore((s) => s.setWidgets);
@@ -1483,6 +1485,13 @@ export default function NewDashboardStudio() {
                   readOnly={!isEditMode}
                   handlers={{ ...pageHandlers, onSelect: openPage }}
                   onOverview={() => setPagesOverview(true)}
+                  navigation={navigationFromConfig(activeDashboard?.config)}
+                  onNavigationChange={(next) =>
+                    void applyDashboardNavigation(next as Record<string, string>).then(
+                      () => message.success(td('nav_saved')),
+                      (err: unknown) => message.error(formatApiValidationError(err)),
+                    )
+                  }
                 />
               )}
               {sidebarSection === 'modeling' && (

@@ -225,6 +225,10 @@
   margin-top: 3rem;
   margin-bottom: 3rem;
 }
+.aicser-ui .my-3 {
+  margin-top: 0.75rem;
+  margin-bottom: 0.75rem;
+}
 .aicser-ui .\!mb-0 {
   margin-bottom: 0px !important;
 }
@@ -512,6 +516,9 @@
 .aicser-ui .max-h-40 {
   max-height: 10rem;
 }
+.aicser-ui .max-h-56 {
+  max-height: 14rem;
+}
 .aicser-ui .max-h-60 {
   max-height: 15rem;
 }
@@ -572,11 +579,17 @@
 .aicser-ui .min-h-16 {
   min-height: 4rem;
 }
+.aicser-ui .min-h-28 {
+  min-height: 7rem;
+}
 .aicser-ui .min-h-8 {
   min-height: 2rem;
 }
 .aicser-ui .min-h-80 {
   min-height: 20rem;
+}
+.aicser-ui .min-h-9 {
+  min-height: 2.25rem;
 }
 .aicser-ui .min-h-\[100px\] {
   min-height: 100px;
@@ -686,6 +699,9 @@
 .aicser-ui .w-9 {
   width: 2.25rem;
 }
+.aicser-ui .w-96 {
+  width: 24rem;
+}
 .aicser-ui .w-\[--sidebar-width\] {
   width: var(--sidebar-width);
 }
@@ -709,6 +725,9 @@
 }
 .aicser-ui .w-\[max\(20rem\2c var\(--radix-popover-trigger-width\)\)\] {
   width: max(20rem, var(--radix-popover-trigger-width));
+}
+.aicser-ui .w-\[min\(28rem\2c 100vw\)\] {
+  width: min(28rem, 100vw);
 }
 .aicser-ui .w-\[min\(560px\2c 100\%\)\] {
   width: min(560px, 100%);
@@ -802,6 +821,9 @@
 }
 .aicser-ui .max-w-\[220px\] {
   max-width: 220px;
+}
+.aicser-ui .max-w-\[45vw\] {
+  max-width: 45vw;
 }
 .aicser-ui .max-w-\[560px\] {
   max-width: 560px;
@@ -1136,6 +1158,9 @@
 .aicser-ui .self-start {
   align-self: flex-start;
 }
+.aicser-ui .self-end {
+  align-self: flex-end;
+}
 .aicser-ui .self-center {
   align-self: center;
 }
@@ -1161,6 +1186,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.aicser-ui .whitespace-normal {
+  white-space: normal;
 }
 .aicser-ui .whitespace-nowrap {
   white-space: nowrap;
@@ -1803,6 +1831,9 @@
 .aicser-ui .pr-1 {
   padding-right: 0.25rem;
 }
+.aicser-ui .pr-11 {
+  padding-right: 2.75rem;
+}
 .aicser-ui .pr-2 {
   padding-right: 0.5rem;
 }
@@ -2071,6 +2102,10 @@
 .aicser-ui .text-muted-foreground {
   --tw-text-opacity: 1;
   color: rgb(var(--ui-muted-foreground) / var(--tw-text-opacity, 1));
+}
+.aicser-ui .text-neutral-500 {
+  --tw-text-opacity: 1;
+  color: rgb(115 115 115 / var(--tw-text-opacity, 1));
 }
 .aicser-ui .text-neutral-600 {
   --tw-text-opacity: 1;

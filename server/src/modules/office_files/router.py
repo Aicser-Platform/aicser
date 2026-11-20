@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, Optional, Union
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import and_, or_, select
+from sqlalchemy import Text, and_, cast, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.session import get_async_session
@@ -90,10 +90,13 @@ async def list_files(
     kind: OfficeKind = Query(...),
     project_id: Optional[str] = Query(None, max_length=64),
     q: Optional[str] = Query(None, max_length=200),
+    links_to: Optional[str] = Query(None, max_length=64, description="Only files that link to this file (backlinks)"),
     current_token: Union[str, dict] = Depends(JWTCookieBearer()),
     db: AsyncSession = Depends(get_async_session),
 ) -> Dict[str, Any]:
-    """Your documents or presentations in the current project, plus the ones shared with you (any project)."""
+    """Your documents or presentations in the current project, plus the ones shared with you (any project).
+    ``q`` matches the title or the text; ``links_to`` keeps the ones that link to that file (a wiki's
+    "linked from")."""
     caller = caller_from_token(current_token, project_id)
     await require_permission(caller.user_id, "query:execute", organization_id=caller.organization_id, project_id=caller.project_id)
     ids = await sharing.user_ids(db, caller.user_id)
@@ -114,7 +117,12 @@ async def list_files(
         ),
     ]
     if q and q.strip():
-        conds.append(OfficeFile.title.ilike(f"%{q.strip()}%"))
+        needle = "%" + q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        conds.append(or_(OfficeFile.title.ilike(needle), cast(OfficeFile.body, Text).ilike(needle)))
+    if links_to:
+        target = _uuid(links_to)  # 404 for anything that isn't an id
+        conds.append(cast(OfficeFile.body, Text).like(f"%/docs/{target}%") | cast(OfficeFile.body, Text).like(f"%/slides/{target}%"))
+        conds.append(OfficeFile.id != target)
     # Only the list's columns: bodies can be megabytes of pictures.
     rows = (await db.execute(
         select(OfficeFile).where(and_(*conds)).order_by(OfficeFile.updated_at.desc()).limit(500)

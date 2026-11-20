@@ -123,12 +123,32 @@ export function useOfficeFile<Body>(store: OfficeStore<Body>, id: string) {
     [schedule]
   );
 
+  /**
+   * The file as saved now, without a loading screen: after Aicser changed it, the open editor shows
+   * the new version and keeps saving on top of it.
+   */
+  const refresh = useCallback(async (): Promise<{ title: string; body: Body } | null> => {
+    await flush();
+    try {
+      const { summary, body } = await store.get(id);
+      versionRef.current = summary.version;
+      blockedRef.current = summary.role === 'view';
+      pendingRef.current = null;
+      setSaveState(summary.role === 'view' ? 'readonly' : 'saved');
+      setState({ status: 'ready', summary, title: summary.title, body });
+      return { title: summary.title, body };
+    } catch {
+      return null;
+    }
+  }, [flush, store, id]);
+
   return {
     state,
     saveState,
     setBody,
     rename,
     flush,
+    refresh,
     reload: () => {
       setState({ status: 'loading' });
       setReloadKey((k) => k + 1);

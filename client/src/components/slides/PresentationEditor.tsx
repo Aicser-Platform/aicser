@@ -31,6 +31,7 @@ import {
   Type,
   Underline,
   Undo2,
+  Sparkles,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -71,6 +72,8 @@ import {
   slideTitle,
   textElement,
   themeById,
+  themeOf,
+  BRAND_THEME_ID,
   type LayoutKind,
   type PresentationBody,
   type ShapeKind,
@@ -82,6 +85,10 @@ import {
 import { slideFooter } from '@/lib/slides/footer';
 import { SHAPE_DEFS, SHAPE_GROUPS, SHAPE_KINDS } from '@/lib/slides/shapes';
 import { SlideTools } from './SlideTools';
+import { SurfaceAgentPanel } from '@/components/agent-panel/SurfaceAgentPanel';
+import { loadBrandTheme } from '@/lib/slides/brand';
+import { firstChange, flashChanged } from '@/lib/office/followChange';
+import { isEnterpriseEdition } from '@/utils/appPaths';
 import { presentationToPptx } from '@/lib/slides/toPptx';
 import { cn } from '@/lib/ui/utils';
 import { PresentMode } from './PresentMode';
@@ -129,6 +136,7 @@ export function PresentationEditor({ presentationId }: Readonly<{ presentationId
       onChange={item.setBody}
       onFlush={item.flush}
       onReload={item.reload}
+      onRefresh={item.refresh}
     />
   );
 }
@@ -143,6 +151,7 @@ function LoadedEditor({
   onChange,
   onFlush,
   onReload,
+  onRefresh,
 }: Readonly<{
   presentationId: string;
   title: string;
@@ -153,8 +162,11 @@ function LoadedEditor({
   onChange: (body: PresentationBody, meta: Record<string, unknown>) => void;
   onFlush: () => Promise<void>;
   onReload: () => void;
+  /** The file as saved now (after Aicser changed it), without a loading screen. */
+  onRefresh: () => Promise<{ title: string; body: PresentationBody } | null>;
 }>) {
   const router = useRouter();
+  const [askOpen, setAskOpen] = useState(false);
   // Shared with this person to view: look and present, no changes.
   const readOnly = saveState === 'readonly';
   const [history, setHistory] = useState<History<PresentationBody>>(() =>
@@ -171,7 +183,7 @@ function LoadedEditor({
   const clipboardRef = useRef<SlideElement[] | null>(null);
   const historyRef = useRef(history);
 
-  const theme = themeById(body.themeId);
+  const theme = themeOf(body);
   const index = Math.max(
     0,
     body.slides.findIndex((s) => s.id === currentId)
@@ -439,6 +451,37 @@ function LoadedEditor({
     }
   };
 
+  const canAsk = isEnterpriseEdition() && !readOnly;
+  useEffect(() => {
+    if (!canAsk) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        setAskOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [canAsk]);
+  // Aicser changed the deck: its version becomes one step of this editor's history (Undo takes it back).
+  const showSavedVersion = async () => {
+    const latest = await onRefresh();
+    if (!latest) return;
+    const before = historyRef.current.present.slides;
+    const next = commit(historyRef.current, latest.body);
+    historyRef.current = next;
+    setHistory(next);
+    // Follow Aicser: go to the first slide it changed.
+    const at = firstChange(before, latest.body.slides);
+    const target = at >= 0 ? latest.body.slides[at] : latest.body.slides.find((s) => s.id === currentId);
+    setCurrentId(target?.id ?? latest.body.slides[0]?.id ?? '');
+    if (at >= 0) window.setTimeout(() => flashChanged(document.querySelector('[data-slide-canvas]')), 50);
+  };
+  const askContext = () => {
+    const words = selectedEls.map((e) => e.text).filter(Boolean).join('\n');
+    return { where: `slide ${index + 1} of ${body.slides.length}`, ...(words ? { selection: words } : {}) };
+  };
+
   const hasText =
     selected !== null && selected.kind !== 'image' && !(selected.kind === 'shape' && selected.shape === 'line');
 
@@ -466,6 +509,11 @@ function LoadedEditor({
           </>
         }
       >
+        {canAsk && (
+          <Button size="sm" variant={askOpen ? 'secondary' : 'outline'} aria-pressed={askOpen} title="Ask Aicser (⌘J)" onClick={() => setAskOpen((v) => !v)}>
+            <Sparkles /> Ask Aicser
+          </Button>
+        )}
         <Button size="sm" variant="outline" onClick={() => setFooterOpen(true)}>
           Header &amp; footer
         </Button>
@@ -679,8 +727,27 @@ function LoadedEditor({
           <DropdownMenuContent align="end">
             <DropdownMenuRadioGroup
               value={body.themeId}
-              onValueChange={(themeId) => update((b) => ({ ...b, themeId }))}
+              onValueChange={(themeId) => {
+                if (themeId === BRAND_THEME_ID) {
+                  void loadBrandTheme().then(
+                    (brand) => update((b) => ({ ...b, themeId, brand })),
+                    (e: unknown) => toast.error(e instanceof Error ? e.message : String(e))
+                  );
+                } else {
+                  update((b) => ({ ...b, themeId }));
+                }
+              }}
             >
+              {isEnterpriseEdition() ? (
+                <DropdownMenuRadioItem value={BRAND_THEME_ID}>
+                  <span
+                    aria-hidden="true"
+                    className="mr-1 inline-block size-4 rounded-sm border"
+                    style={body.brand ? { background: body.brand.background, boxShadow: `inset -6px 0 0 ${body.brand.accent}` } : undefined}
+                  />
+                  Your brand
+                </DropdownMenuRadioItem>
+              ) : null}
               {THEMES.map((t) => (
                 <DropdownMenuRadioItem key={t.id} value={t.id}>
                   <span
@@ -771,6 +838,18 @@ function LoadedEditor({
             />
           </div>
         </div>
+        {askOpen && canAsk && (
+          <div className="w-96 max-w-[45vw] shrink-0">
+            <SurfaceAgentPanel
+              surface={{ kind: 'slides', id: presentationId, title }}
+              getContext={askContext}
+              onBeforeRun={onFlush}
+              onChanged={showSavedVersion}
+              onClose={() => setAskOpen(false)}
+              placeholder="Ask about this deck, or ask for a change: new slides from your data, a tighter story, speaker notes, a consistent look. Aicser makes the change; Undo takes it back."
+            />
+          </div>
+        )}
       </div>
 
       <SlideFooterDialog

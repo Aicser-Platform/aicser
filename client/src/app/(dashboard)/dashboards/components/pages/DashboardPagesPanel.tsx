@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Button, Dropdown, Input, Modal, Tooltip } from 'antd';
+import { Button, Dropdown, Input, Modal, Select, Tooltip } from 'antd';
 import type { MenuProps } from 'antd';
 import { AppstoreOutlined, DeleteOutlined, EditOutlined, MoreOutlined, PlusOutlined, StarFilled, StarOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import { PageThumbnail } from './PageThumbnail';
 import type { PageSummary } from './pageContents';
+import type { DashboardNavigation, HomeSetting, NavigationStyle } from '../../utils/dashboardNavigation';
 import './pages.css';
 
 export type PageHandlers = {
@@ -57,6 +58,8 @@ export function DashboardPagesPanel({
   readOnly,
   handlers,
   onOverview,
+  navigation,
+  onNavigationChange,
 }: {
   summaries: PageSummary[];
   activePageId: string | null;
@@ -64,6 +67,9 @@ export function DashboardPagesPanel({
   readOnly: boolean;
   handlers: PageHandlers;
   onOverview: () => void;
+  /** How readers move between pages; editable when onNavigationChange is given. */
+  navigation?: DashboardNavigation;
+  onNavigationChange?: (next: DashboardNavigation) => void;
 }) {
   const t = useTranslations('dashboards');
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
@@ -189,6 +195,31 @@ export function DashboardPagesPanel({
           );
         })}
       </ol>
+      {!readOnly && onNavigationChange ? (
+        <div className="dashboard-pages-panel__settings">
+          <span className="dashboard-pages-panel__settings-title">{t('nav_settings')}</span>
+          <label className="dashboard-pages-panel__setting">
+            <span>{t('nav_style')}</span>
+            <Select<NavigationStyle>
+              size="small"
+              value={navigation?.style ?? 'auto'}
+              onChange={(style) => onNavigationChange({ ...navigation, style })}
+              options={(['auto', 'tabs', 'side', 'none'] as NavigationStyle[]).map((v) => ({ value: v, label: t(`nav_style_${v}`) }))}
+              popupMatchSelectWidth={false}
+            />
+          </label>
+          <label className="dashboard-pages-panel__setting">
+            <span>{t('nav_home')}</span>
+            <Select<HomeSetting>
+              size="small"
+              value={navigation?.home ?? 'auto'}
+              onChange={(home) => onNavigationChange({ ...navigation, home })}
+              options={(['auto', 'on', 'off'] as HomeSetting[]).map((v) => ({ value: v, label: t(`nav_home_${v}`) }))}
+              popupMatchSelectWidth={false}
+            />
+          </label>
+        </div>
+      ) : null}
     </div>
   );
 }

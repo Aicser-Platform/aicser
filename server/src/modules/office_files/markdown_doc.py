@@ -194,9 +194,62 @@ def _table(tokens: List[Any], i: int) -> Tuple[Node, int]:
     return {"type": "table", "content": rows}, i + 1
 
 
+# A live Aicser chart in a document: a line of its own, `[[chart:<chart id>]]` or
+# `[[chart:<chart id>|Caption]]`. It becomes a liveChart block that draws the saved chart with
+# today's data (the chart's own access rules apply when someone opens the document).
+_CHART_LINE = re.compile(r"^\[\[chart:([0-9A-Za-z-]{8,64})(?:\|([^\]\n]{0,200}))?\]\]$")
+
+
+# Document structure the editor has beyond Markdown, one line each (Word's built-in styles):
+# `[[title: text]]`, `[[subtitle: text]]`, `[[toc]]` / `[[toc:2]]` (contents to heading level 2),
+# `[[pagebreak]]`.
+_STYLE_LINE = re.compile(r"^\[\[(title|subtitle):\s*([^\]\n]{1,500})\]\]$")
+_TOC_LINE = re.compile(r"^\[\[toc(?::([1-6]))?\]\]$")
+_BREAK_LINE = re.compile(r"^\[\[pagebreak\]\]$")
+
+
+def _chart_block(line: str) -> Optional[Node]:
+    """A structure line as its block (chart, title/subtitle, contents, page break), or None."""
+    text = line.strip()
+    m = _CHART_LINE.match(text)
+    if m:
+        return {"type": "liveChart", "attrs": {"chartId": m.group(1), "caption": (m.group(2) or "").strip() or None}}
+    m = _STYLE_LINE.match(text)
+    if m:
+        inline = _merge_text(_inline(_md.parseInline(m.group(2).strip())[0].children or []))
+        return {"type": "paragraph", "attrs": {"blockStyle": m.group(1)},
+                "content": [n for n in inline if n.get("type") != "_image"]}
+    m = _TOC_LINE.match(text)
+    if m:
+        return {"type": "tableOfContents", "attrs": {"maxLevel": int(m.group(1) or 3)}}
+    if _BREAK_LINE.match(text):
+        return {"type": "pageBreak"}
+    return None
+
+
 def markdown_to_blocks(markdown: str) -> List[Node]:
-    blocks, _ = _blocks(_md.parse(markdown or ""), 0, None)
-    return blocks
+    # Chart lines are split out first so Markdown never sees them as links or text.
+    out: List[Node] = []
+    chunk: List[str] = []
+
+    def flush() -> None:
+        if chunk:
+            blocks, _ = _blocks(_md.parse("\n".join(chunk)), 0, None)
+            out.extend(blocks)
+            chunk.clear()
+
+    in_code = False
+    for line in (markdown or "").split("\n"):
+        if line.strip().startswith("```"):
+            in_code = not in_code
+        chart = None if in_code else _chart_block(line)
+        if chart:
+            flush()
+            out.append(chart)
+        else:
+            chunk.append(line)
+    flush()
+    return out
 
 
 def markdown_to_doc(markdown: str) -> Node:
@@ -249,6 +302,9 @@ def _block_md(node: Node, indent: str = "") -> List[str]:
         level = int((node.get("attrs") or {}).get("level") or 1)
         return [f"{'#' * level} {inline_markdown(content)}"]
     if t == "paragraph":
+        style = (node.get("attrs") or {}).get("blockStyle")
+        if style in ("title", "subtitle") and not indent:
+            return [f"[[{style}: {inline_markdown(content)}]]"]
         return [indent + inline_markdown(content)]
     if t in ("bulletList", "orderedList", "taskList"):
         lines: List[str] = []
@@ -273,6 +329,14 @@ def _block_md(node: Node, indent: str = "") -> List[str]:
         return [f"```{lang}", node_text(node), "```"]
     if t == "horizontalRule":
         return ["---"]
+    if t == "tableOfContents":
+        return [f"[[toc:{(node.get('attrs') or {}).get('maxLevel') or 3}]]"]
+    if t == "pageBreak":
+        return ["[[pagebreak]]"]
+    if t == "liveChart":
+        attrs = node.get("attrs") or {}
+        caption = attrs.get("caption")
+        return [f"[[chart:{attrs.get('chartId', '')}{'|' + caption if caption else ''}]]"]
     if t == "image":
         attrs = node.get("attrs") or {}
         return [f"![{attrs.get('alt') or ''}]({attrs.get('src', '')[:60]}…)"]

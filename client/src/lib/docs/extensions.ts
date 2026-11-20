@@ -7,8 +7,9 @@ import { TableKit } from '@tiptap/extension-table';
 import TextAlign from '@tiptap/extension-text-align';
 import { TextStyleKit } from '@tiptap/extension-text-style';
 import { CharacterCount, Placeholder } from '@tiptap/extensions';
-import type { Extensions } from '@tiptap/react';
+import type { Extensions, NodeViewRenderer } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import { LiveChart } from './liveChart';
 import { PageBreak } from './pageBreak';
 import { BlockStyles, TableOfContents } from './structure';
 
@@ -16,14 +17,23 @@ import { BlockStyles, TableOfContents } from './structure';
 export const isDataImage = (src: unknown): src is string =>
   typeof src === 'string' && /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(src);
 
-/** Links a document may hold (pasted `javascript:` or `file:` links are dropped). */
-export const isSafeLink = (href: string) => /^(https?:|mailto:)/i.test(href);
+/**
+ * Links a document may hold: web and mail links, and pages of this app (`/docs/<id>`, a wiki link to another
+ * document). Pasted `javascript:`, `file:` or protocol-relative (`//host`) links are dropped.
+ */
+export const isSafeLink = (href: string) => /^(https?:|mailto:)/i.test(href) || /^\/(?!\/)[\w\-./?=&%#~]*$/.test(href);
+
+/** The id of the document or deck an in-app link points to, if it is one. */
+export const linkedFileId = (href: string): string | null => /^\/(?:docs|slides)\/([0-9a-f-]{36})(?:[?#].*)?$/i.exec(href)?.[1] ?? null;
 
 /**
  * The Docs editor's schema. Shared by the editor, .docx import (HTML → JSON) and tests, so every document is read
  * with the same nodes and marks.
  */
-export function documentExtensions({ placeholder = true } = {}): Extensions {
+export function documentExtensions({
+  placeholder = true,
+  liveChartView,
+}: { placeholder?: boolean; liveChartView?: NodeViewRenderer } = {}): Extensions {
   return [
     StarterKit.configure({
       link: {
@@ -48,6 +58,8 @@ export function documentExtensions({ placeholder = true } = {}): Extensions {
     PageBreak,
     BlockStyles,
     TableOfContents,
+    // The editor draws the chart; import, export and tests use the schema alone.
+    liveChartView ? LiveChart.extend({ addNodeView: () => liveChartView }) : LiveChart,
     CharacterCount,
     ...(placeholder ? [Placeholder.configure({ placeholder: 'Start writing…' })] : []),
   ];

@@ -6,6 +6,7 @@ import { OfficeFilesPage } from '@/components/office/OfficeFilesPage';
 import { blankDocument, documentStore } from '@/lib/docs/model';
 import { DOC_TEMPLATES } from '@/lib/docs/templates';
 import { importDocx } from '@/lib/office/imports';
+import { ReportWithAicser } from '@/components/docs/ReportWithAicser';
 
 function DocsList() {
   const router = useRouter();
@@ -23,6 +24,7 @@ function DocsList() {
       fileType="doc"
       blank={blankDocument}
       templates={DOC_TEMPLATES}
+      headerActions={<ReportWithAicser />}
       importFile={{ label: 'Open .docx', extension: 'docx', run: importDocx }}
       open={(id) => router.push(`/docs/${encodeURIComponent(id)}`)}
       details={(item) => (typeof item.meta.words === 'number' ? `${item.meta.words} words` : null)}

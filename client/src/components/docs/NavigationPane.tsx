@@ -2,12 +2,29 @@
 
 import type { Editor } from '@tiptap/react';
 import { useEditorState } from '@tiptap/react';
-import { X } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { FileText, X } from 'lucide-react';
+import Link from 'next/link';
+import { useProjectStore } from '@/stores/useProjectStore';
+import { fetchApi } from '@/utils/api';
 import { Button } from '@/components/aicser-ui/button';
 import { goTo, headingsOf } from '@/lib/docs/structure';
 
 /** Word's Navigation pane: the title and headings, indented by level; the one the cursor is in is marked. */
-export function NavigationPane({ editor, onClose }: Readonly<{ editor: Editor; onClose: () => void }>) {
+export function NavigationPane({ editor, documentId, onClose }: Readonly<{ editor: Editor; documentId?: string; onClose: () => void }>) {
+  // The wiki's "linked from": pages that link to this one (only those the reader can open).
+  const project = useProjectStore((s) => s.currentProjectId);
+  const backlinks = useQuery({
+    queryKey: ['doc-backlinks', documentId, project],
+    enabled: !!documentId,
+    queryFn: () =>
+      fetchApi<{ items?: { id: string; title: string }[] }>(
+        `api/office-files?kind=document&links_to=${encodeURIComponent(documentId ?? '')}${project ? `&project_id=${encodeURIComponent(String(project))}` : ''}`
+      ).then(
+        (r) => r.items ?? []
+      ),
+    staleTime: 30_000,
+  });
   const { items, at } = useEditorState({
     editor,
     selector: ({ editor: e }) => {
@@ -49,6 +66,21 @@ export function NavigationPane({ editor, onClose }: Readonly<{ editor: Editor; o
       ) : (
         <p className="px-3 text-sm text-muted-foreground">Add headings (or a title) and they appear here.</p>
       )}
+      {backlinks.data?.length ? (
+        <section className="border-t px-3 py-2" aria-label="Linked from">
+          <h3 className="m-0 mb-1 text-xs font-semibold text-muted-foreground">Linked from</h3>
+          <ul className="m-0 list-none p-0 text-sm">
+            {backlinks.data.map((d) => (
+              <li key={d.id}>
+                <Link href={`/docs/${d.id}`} className="flex items-center gap-2 rounded px-1 py-1 text-foreground no-underline hover:bg-muted">
+                  <FileText className="size-3.5 shrink-0 text-file-doc" aria-hidden="true" />
+                  <span className="truncate">{d.title || 'Untitled document'}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </aside>
   );
 }

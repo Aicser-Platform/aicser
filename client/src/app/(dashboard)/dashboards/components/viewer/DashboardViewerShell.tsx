@@ -12,10 +12,12 @@ import {
   FileExcelOutlined,
   FileImageOutlined,
   FilePdfOutlined,
+  LeftOutlined,
   LoadingOutlined,
   MoonOutlined,
   PrinterOutlined,
   ReloadOutlined,
+  RightOutlined,
   SunOutlined,
 } from '@ant-design/icons';
 import AicserLogo from '@/components/ui/Logo';
@@ -28,6 +30,11 @@ import { DashboardPaletteProvider } from '../../widgets/DashboardPaletteContext'
 import { isDateRuntimeFilter } from '../../utils/filterOperators';
 import { DashboardViewerGrid } from './DashboardViewerGrid';
 import { DashboardExecutiveBanner } from './DashboardExecutiveBanner';
+import { DashboardAppNav, DashboardNavChips } from '../pages/DashboardAppNav';
+import { DashboardHome } from '../pages/DashboardHome';
+import { ActiveFilterChips } from './CrossFilterChips';
+import { summarizePages } from '../pages/pageContents';
+import { HOME_PAGE_ID, resolveNavigation, type DashboardNavigation } from '../../utils/dashboardNavigation';
 import { widgetInsightsFromWidgets } from '../../utils/dashboardExecutiveMeta';
 import '../AddDashboardDrawer.css';
 import type { LayoutItem, WidgetInstance } from '../../stores/useDashboardStore';
@@ -49,6 +56,10 @@ export type DashboardViewerMeta = {
   storyArc?: string;
   /** The dashboard's own default chart palette (config.default_color_palette). */
   colorPalette?: string;
+  /** How readers move between pages (config.navigation). */
+  navigation?: DashboardNavigation;
+  /** The owner organization's mark: shares and embeds read as its own app. */
+  brand?: { name?: string; logoUrl?: string };
 };
 
 type Props = {
@@ -63,6 +74,10 @@ type Props = {
   onCrossFilter: (field: string, value: unknown) => void;
   widgets: WidgetInstance[];
   layout: LayoutItem[];
+  /** Every page's widgets and layout, for the home of page cards and the navigation. */
+  allWidgets?: WidgetInstance[];
+  allLayout?: LayoutItem[];
+  defaultPageId?: string | null;
   dashboardId: string;
   onRetryWidget?: (widgetId: string) => void;
   onManualRefresh?: () => void;
@@ -110,6 +125,9 @@ export function DashboardViewerShell({
   onCrossFilter,
   widgets,
   layout,
+  allWidgets,
+  allLayout,
+  defaultPageId = null,
   dashboardId,
   onRetryWidget,
   onManualRefresh,
@@ -132,6 +150,33 @@ export function DashboardViewerShell({
   const { planType } = useSubscriptionStore();
   const exportBranding = shouldApplyWatermark(planType);
   const hideChrome = variant === 'embed' || isEmbedChromeHidden(searchParams);
+
+  // Pages as an app: a home of page cards and side navigation when the dashboard calls for them.
+  const summaries = useMemo(
+    () => summarizePages(pages, allWidgets ?? widgets, allLayout ?? layout, defaultPageId),
+    [pages, allWidgets, widgets, allLayout, layout, defaultPageId],
+  );
+  const nav = resolveNavigation(meta.navigation, pages.length, 'app');
+  const [onHome, setOnHome] = useState(false);
+  const homeDecided = useRef(false);
+  useEffect(() => {
+    if (homeDecided.current || !pages.length) return;
+    homeDecided.current = true;
+    // A link to a page opens that page; otherwise readers start at home.
+    if (nav.home && !searchParams?.get('page') && !searchParams?.get('page_id')) setOnHome(true);
+  }, [pages.length, nav.home, searchParams]);
+  const selectPlace = useCallback(
+    (id: string) => {
+      if (id === HOME_PAGE_ID) {
+        setOnHome(true);
+        return;
+      }
+      setOnHome(false);
+      onPageSelect(id);
+    },
+    [onPageSelect],
+  );
+  const activePlace = onHome ? HOME_PAGE_ID : activePageId;
   const refreshRef = useRef(onManualRefresh);
   refreshRef.current = onManualRefresh;
   const widgetInsights = useMemo(() => widgetInsightsFromWidgets(widgets), [widgets]);
@@ -303,7 +348,14 @@ export function DashboardViewerShell({
         <header className="shared-dashboard-header no-print">
           <div className="shared-dashboard-header-left">
             <button type="button" className="shared-dashboard-logo-btn" onClick={goHome} aria-label={t('go_home')}>
-              <AicserLogo size={32} showText />
+              {meta.brand?.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="shared-dashboard-brand-logo" src={meta.brand.logoUrl} alt={meta.brand.name || ''} />
+              ) : meta.brand?.name ? (
+                <span className="shared-dashboard-brand-name">{meta.brand.name}</span>
+              ) : (
+                <AicserLogo size={32} showText />
+              )}
             </button>
             <div className="shared-dashboard-header-divider" aria-hidden />
             <div className="shared-dashboard-title-block">
@@ -402,11 +454,16 @@ export function DashboardViewerShell({
         )}
 
         <div className="shared-dashboard-toolbar no-print">
-          {pages.length > 1 && (
+          {nav.style === 'tabs' && nav.home ? (
+            <Button type={onHome ? 'primary' : 'text'} size="small" icon={<AppstoreOutlined />} onClick={() => selectPlace(HOME_PAGE_ID)}>
+              {td('nav_home')}
+            </Button>
+          ) : null}
+          {nav.style === 'tabs' && (
             <DashboardPageTabs
               pages={pages}
-              activePageId={activePageId}
-              onSelect={onPageSelect}
+              activePageId={onHome ? null : activePageId}
+              onSelect={selectPlace}
               onCreate={async () => {}}
               onRename={async () => {}}
               onDelete={async () => {}}
@@ -433,14 +490,27 @@ export function DashboardViewerShell({
           ) : null}
         </div>
 
+        <div className="shared-dashboard-active-filters no-print">
+          <ActiveFilterChips runtimeFilters={runtimeFilters} onChange={onRuntimeFiltersChange} />
+        </div>
+
         {dataFreshnessHint && (
           <p className="dashboard-data-freshness no-print" role="status">
             {t('data_as_of', { when: dataFreshnessHint })}
           </p>
         )}
 
-        <div className="dashboard-workspace dashboard-workspace-viewer">
-          <div className="dashboard-workspace-main">
+        {nav.style === 'side' ? (
+          <DashboardNavChips summaries={summaries} activeId={activePlace} showHome={nav.home} onSelect={selectPlace} />
+        ) : null}
+        <div className={`dashboard-workspace dashboard-workspace-viewer${nav.style === 'side' ? ' dashboard-app-layout' : ''}`}>
+          {nav.style === 'side' ? (
+            <DashboardAppNav summaries={summaries} activeId={activePlace} showHome={nav.home} onSelect={selectPlace} />
+          ) : null}
+          <div className={`dashboard-workspace-main${nav.style === 'side' ? ' dashboard-app-layout__main' : ''}`}>
+            {onHome ? (
+              <DashboardHome description={meta.description} summaries={summaries} onOpen={selectPlace} />
+            ) : (
             <DashboardPaletteProvider palette={meta.colorPalette}>
               <DashboardViewerGrid
                 widgets={widgets}
@@ -452,12 +522,63 @@ export function DashboardViewerShell({
                 onClearDateFilters={() => onRuntimeFiltersChange(runtimeFilters.filter((f) => !isDateRuntimeFilter(f)))}
                 refreshing={refreshing}
                 canvasMinHeight={hideChrome ? '100vh' : 'auto'}
+                hideFilterChips
               />
+              {nav.style !== 'none' && pages.length > 1 ? (
+                <PagerFooter
+                  pages={pages}
+                  activePageId={activePageId}
+                  onSelect={selectPlace}
+                  showHome={nav.home}
+                />
+              ) : null}
             </DashboardPaletteProvider>
+            )}
           </div>
         </div>
       </main>
     </div>
+  );
+}
+
+/** Previous and next page at the end of a page, so a reader can go through it like a report. */
+function PagerFooter({
+  pages,
+  activePageId,
+  onSelect,
+  showHome,
+}: {
+  pages: DashboardPageItem[];
+  activePageId: string | null;
+  onSelect: (id: string) => void;
+  showHome: boolean;
+}) {
+  const td = useTranslations('dashboards');
+  const at = Math.max(0, pages.findIndex((p) => p.id === activePageId));
+  const prev = pages[at - 1];
+  const next = pages[at + 1];
+  return (
+    <nav className="dashboard-pager no-print" aria-label={td('nav_pages')}>
+      {prev ? (
+        <Button type="text" icon={<LeftOutlined />} onClick={() => onSelect(prev.id)}>
+          {prev.name}
+        </Button>
+      ) : showHome ? (
+        <Button type="text" icon={<AppstoreOutlined />} onClick={() => onSelect(HOME_PAGE_ID)}>
+          {td('nav_home')}
+        </Button>
+      ) : (
+        <span />
+      )}
+      <span className="dashboard-pager__count">{td('nav_page_of', { n: at + 1, total: pages.length })}</span>
+      {next ? (
+        <Button type="text" onClick={() => onSelect(next.id)}>
+          {next.name} <RightOutlined />
+        </Button>
+      ) : (
+        <span />
+      )}
+    </nav>
   );
 }
 

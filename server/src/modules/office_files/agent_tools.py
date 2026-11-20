@@ -115,10 +115,41 @@ def _undo(f: OfficeFile, version: OfficeFileVersion) -> Dict[str, Any]:
 
 # ── Documents ────────────────────────────────────────────────────────────────
 
+_PAGE_DEFAULT = {"size": "a4", "margins": "normal", "orientation": "portrait"}
+_ALIGNS = ("left", "center", "right")
+
+
+def page_setup(spec: Any, base: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Page setup from the agent's description, limited to what the editor offers (docs/model.ts)."""
+    out = dict(base or _PAGE_DEFAULT)
+    spec = spec if isinstance(spec, dict) else {}
+    for key, allowed in (("size", ("a4", "letter")), ("margins", ("normal", "narrow", "wide")),
+                         ("orientation", ("portrait", "landscape")), ("headerAlign", _ALIGNS),
+                         ("footerAlign", _ALIGNS), ("pageNumbers", ("none", "header", "footer")),
+                         ("pageNumberAlign", _ALIGNS), ("pageNumberStyle", ("number", "pageOf"))):
+        if spec.get(key) in allowed:
+            out[key] = spec[key]
+    for key in ("header", "footer"):
+        if key in spec:
+            text = str(spec.get(key) or "").strip()[:300]
+            if text:
+                out[key] = text
+            else:
+                out.pop(key, None)
+    if "differentFirstPage" in spec:
+        out["differentFirstPage"] = bool(spec["differentFirstPage"])
+    return out
+
+
+def _split_page_ops(operations: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    pages = [o for o in operations if isinstance(o, dict) and o.get("op") == "set_page"]
+    return [o for o in operations if o not in pages], pages
+
+
 async def docs_create(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, Any]:
     markdown = str(args.get("markdown") or "")
     doc = M.markdown_to_doc(markdown)
-    body = {"content": doc, "page": {"size": "a4", "margins": "normal", "orientation": "portrait"}}
+    body = {"content": doc, "page": page_setup(args.get("page"))}
     f = await _create(caller, "document", str(args.get("title") or "Untitled document"), body,
                       {"words": M.count_words(doc)}, args.get("project_id"))
     return {"file_id": str(f.id), "title": f.title, "url": _url(f), "words": M.count_words(doc),
@@ -222,7 +253,9 @@ async def preview_docs_edit(caller: ToolCaller, args: Dict[str, Any]) -> Dict[st
     async with async_session() as db:
         f, _role = await _load(db, caller, args.get("file_id"), kind="document", write=True)
         before = (f.body or {}).get("content") or {}
-        after, title, changes = apply_doc_operations(before, f.title, list(args.get("operations") or []))
+        doc_ops, page_ops = _split_page_ops(list(args.get("operations") or []))
+        after, title, changes = apply_doc_operations(before, f.title, doc_ops) if doc_ops else (before, f.title, [])
+        changes += ["Page setup" for _ in page_ops]
         return {"title": f'Edit "{f.title}"', "changes": [
             {"field": c, "before": "", "after": ""} for c in changes] + [
             {"field": "words", "before": M.count_words(before), "after": M.count_words(after)}]}
@@ -232,9 +265,17 @@ async def docs_edit(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, Any]:
     async with async_session() as db:
         f, _role = await _load(db, caller, args.get("file_id"), kind="document", write=True, lock=True)
         body = dict(f.body or {})
-        doc, title, changes = apply_doc_operations(body.get("content") or {}, f.title, list(args.get("operations") or []))
+        doc_ops, page_ops = _split_page_ops(list(args.get("operations") or []))
+        if not doc_ops and not page_ops:
+            raise ToolError("Give at least one operation.")
+        doc, title, changes = (apply_doc_operations(body.get("content") or {}, f.title, doc_ops) if doc_ops
+                               else (body.get("content") or {}, f.title, []))
+        page = body.get("page") or _PAGE_DEFAULT
+        for op in page_ops:
+            page = page_setup(op.get("page") or op, page)
+            changes.append("Changed the page setup")
         version = await _snapshot(db, f, caller, "; ".join(changes))
-        await _save(db, f, title=title, body={**body, "content": doc}, meta={"words": M.count_words(doc)})
+        await _save(db, f, title=title, body={**body, "content": doc, "page": page}, meta={"words": M.count_words(doc)})
         return {"file_id": str(f.id), "version": f.version, "changes": changes, "url": _url(f),
                 "outline": M.outline(doc), "undo": _undo(f, version)}
 
@@ -254,6 +295,12 @@ async def verify_docs_edit(caller: ToolCaller, args: Dict[str, Any], result: Dic
 
 async def slides_create(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, Any]:
     body = SB.new_presentation(list(args.get("slides") or []), args.get("theme"))
+    if args.get("theme") == SB.BRAND_THEME:
+        from src.modules.office_files.brand import brand_theme
+
+        brand = await brand_theme(caller.user_id, caller.organization_id)
+        if brand:
+            body["themeId"], body["brand"] = SB.BRAND_THEME, brand
     f = await _create(caller, "presentation", str(args.get("title") or "Untitled presentation"), body,
                       {"slides": len(body["slides"])}, args.get("project_id"))
     return {"file_id": str(f.id), "title": f.title, "url": _url(f), "slides": len(body["slides"]),
@@ -268,7 +315,8 @@ async def slides_read(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, Any
                 "theme": body.get("themeId"), "slides": SB.outline(body)}
 
 
-def apply_slide_operations(body: Dict[str, Any], title: str, operations: List[Dict[str, Any]]) -> Tuple[Dict[str, Any], str, List[str]]:
+def apply_slide_operations(body: Dict[str, Any], title: str, operations: List[Dict[str, Any]],
+                           brand: Optional[Dict[str, Any]] = None) -> Tuple[Dict[str, Any], str, List[str]]:
     body = copy.deepcopy(body or {"themeId": "office", "slides": []})
     slides: List[Dict[str, Any]] = list(body.get("slides") or [])
     changes: List[str] = []
@@ -313,32 +361,84 @@ def apply_slide_operations(body: Dict[str, Any], title: str, operations: List[Di
             changes.append(f"Wrote speaker notes for slide {i + 1}")
         elif kind == "set_theme":
             theme = str(op.get("theme") or "")
-            body["themeId"] = theme if theme in SB.THEMES else body.get("themeId", "office")
-            changes.append(f"Theme: {body['themeId']}")
+            if theme == SB.BRAND_THEME:
+                if not brand:
+                    raise ToolError("Your organization has no brand set up (Settings › Branding); pick a built-in theme.")
+                body["themeId"], body["brand"] = SB.BRAND_THEME, brand
+                changes.append("Theme: your brand")
+            else:
+                body["themeId"] = theme if theme in SB.THEMES else body.get("themeId", "office")
+                changes.append(f"Theme: {body['themeId']}")
+        elif kind in ("add_element", "update_element", "delete_element"):
+            i = index(op)
+            slide = {**slides[i], "elements": [dict(e) for e in slides[i].get("elements") or []]}
+            spec = op.get("element") if isinstance(op.get("element"), dict) else {}
+            try:
+                if kind == "add_element":
+                    el = SB.clean_element(spec)
+                    slide["elements"].append(el)
+                    changes.append(f"Added a {el['kind']} to slide {i + 1}")
+                else:
+                    eid = str(op.get("element_id") or spec.get("id") or "")
+                    at = next((k for k, e in enumerate(slide["elements"]) if str(e.get("id")) == eid), None)
+                    if at is None:
+                        ids = ", ".join(str(e.get("id")) for e in slide["elements"][:20])
+                        raise ToolError(f"Slide {i + 1} has no element {eid!r}. Its elements: {ids or 'none'}.")
+                    if kind == "delete_element":
+                        del slide["elements"][at]
+                        changes.append(f"Removed an element from slide {i + 1}")
+                    else:
+                        slide["elements"][at] = SB.clean_element(spec, slide["elements"][at])
+                        changes.append(f"Changed an element on slide {i + 1}")
+            except ValueError as exc:
+                raise ToolError(str(exc))
+            slides[i] = slide
+        elif kind == "set_background":
+            i = index(op)
+            slides[i] = {**slides[i], "background": SB._color(op.get("color"))}
+            changes.append(f"Background of slide {i + 1}")
+        elif kind == "set_transition":
+            i = index(op)
+            effect = op.get("effect") if op.get("effect") in SB.TRANSITIONS else "fade"
+            slides[i] = {**slides[i], "transition": {"effect": effect, "durationMs": int(SB._num(op.get("durationMs"), 100, 5000, 600))}}
+            changes.append(f"Transition on slide {i + 1}: {effect}")
         elif kind == "set_title":
             title = str(op.get("title") or "").strip()[:200] or title
             changes.append(f'Renamed to "{title}"')
         else:
             raise ToolError(f"Unknown operation {kind!r}. Use add_slide, update_slide, delete_slide, move_slide, "
-                            "set_notes, set_theme or set_title.")
+                            "set_notes, set_theme, set_title, add_element, update_element, delete_element, "
+                            "set_background or set_transition.")
     if not slides:
         raise ToolError("A presentation needs at least one slide.")
     body["slides"] = slides
     return body, title, changes
 
 
+async def _brand_if_asked(caller: ToolCaller, operations: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """The organization's brand theme, loaded only when an operation asks for it."""
+    if not any(isinstance(o, dict) and o.get("op") == "set_theme" and o.get("theme") == SB.BRAND_THEME for o in operations):
+        return None
+    from src.modules.office_files.brand import brand_theme
+
+    return await brand_theme(caller.user_id, caller.organization_id)
+
+
 async def preview_slides_edit(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, Any]:
     async with async_session() as db:
         f, _ = await _load(db, caller, args.get("file_id"), kind="presentation", write=True)
-        after, _title, changes = apply_slide_operations(f.body or {}, f.title, list(args.get("operations") or []))
+        ops = list(args.get("operations") or [])
+        after, _title, changes = apply_slide_operations(f.body or {}, f.title, ops, await _brand_if_asked(caller, ops))
         return {"title": f'Edit "{f.title}"', "changes": [{"field": c, "before": "", "after": ""} for c in changes] + [
             {"field": "slides", "before": len((f.body or {}).get("slides") or []), "after": len(after["slides"])}]}
 
 
 async def slides_edit(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, Any]:
     async with async_session() as db:
+        ops = list(args.get("operations") or [])
+        brand = await _brand_if_asked(caller, ops)
         f, _ = await _load(db, caller, args.get("file_id"), kind="presentation", write=True, lock=True)
-        body, title, changes = apply_slide_operations(f.body or {}, f.title, list(args.get("operations") or []))
+        body, title, changes = apply_slide_operations(f.body or {}, f.title, ops, brand)
         version = await _snapshot(db, f, caller, "; ".join(changes))
         await _save(db, f, title=title, body=body, meta={"slides": len(body["slides"])})
         return {"file_id": str(f.id), "version": f.version, "changes": changes, "url": _url(f),
@@ -404,14 +504,61 @@ _SLIDE = {
     },
 }
 
+_PAGE = {
+    "type": "object",
+    "description": "Page setup (as in the editor's Page setup and Page elements).",
+    "properties": {
+        "size": {"type": "string", "enum": ["a4", "letter"]},
+        "margins": {"type": "string", "enum": ["normal", "narrow", "wide"]},
+        "orientation": {"type": "string", "enum": ["portrait", "landscape"]},
+        "header": {"type": "string"}, "footer": {"type": "string"},
+        "pageNumbers": {"type": "string", "enum": ["none", "header", "footer"]},
+        "pageNumberStyle": {"type": "string", "enum": ["number", "pageOf"]},
+        "differentFirstPage": {"type": "boolean", "description": "No header, footer or number on page 1 (a title page)."},
+    },
+}
+
+_ELEMENT = {
+    "type": "object",
+    "description": "A text box, shape or picture on a 960 × 540 slide (x, y, w, h in those units; 0,0 is top left).",
+    "properties": {
+        "kind": {"type": "string", "enum": ["text", "shape", "image"]},
+        "x": {"type": "number"}, "y": {"type": "number"}, "w": {"type": "number"}, "h": {"type": "number"},
+        "rotation": {"type": "number"},
+        "text": {"type": "string", "description": "Text inside it (a shape can hold text too); one line per paragraph."},
+        "shape": {"type": "string", "enum": list(SB.SHAPES)},
+        "fill": {"type": "string", "description": "#rrggbb, or omit for none."},
+        "gradient": {"type": "string", "description": "#rrggbb: fill fades into this colour."},
+        "stroke": {"type": "string"}, "strokeWidth": {"type": "number"},
+        "dash": {"type": "string", "enum": ["solid", "dash", "dot"]},
+        "shadow": {"type": "boolean"}, "opacity": {"type": "number"},
+        "style": {"type": "object", "properties": {
+            "fontSize": {"type": "number", "description": "Points."}, "fontFamily": {"type": "string"},
+            "color": {"type": "string"}, "bold": {"type": "boolean"}, "italic": {"type": "boolean"},
+            "underline": {"type": "boolean"}, "bullets": {"type": "boolean"},
+            "align": {"type": "string", "enum": ["left", "center", "right"]},
+            "valign": {"type": "string", "enum": ["top", "middle", "bottom"]}}},
+        "src": {"type": "string", "description": "Pictures: a data:image (png, jpeg, gif or webp)."},
+        "animation": {"type": "object", "properties": {
+            "effect": {"type": "string", "enum": list(SB.ANIMATIONS)},
+            "start": {"type": "string", "enum": ["click", "after", "with"]}, "order": {"type": "integer"}}},
+    },
+}
+
 TOOLS = [
     ToolSpec(
         name="docs_create", handler=docs_create, tier=ToolTier.WORKSPACE, sku="analyze",
         description="Write a new document in Aicser Docs from Markdown (headings, lists, task lists, tables, quotes, "
-                    "code, links). Returns its id and link; the person opens it in Docs.",
+                    "code, links) plus one-line structure: `[[title: …]]` and `[[subtitle: …]]` (the Title and Subtitle "
+                    "styles), `[[toc]]` (a table of contents), `[[pagebreak]]`, and `[[chart:<chart_id>|caption]]` (a "
+                    "live Aicser chart made with save_chart; it shows today's data whenever the document opens). "
+                    "Write publication-quality work: a clear title, a lead that states the point, sections with "
+                    "headings, tables for comparisons, charts where a picture helps; link related documents with "
+                    "[their title](/docs/<file_id>) so the docs read like a wiki. `page` sets size, margins, "
+                    "orientation, header, footer and page numbers. Returns its id and link.",
         input_schema={"type": "object", "properties": {
             "title": {"type": "string"}, "markdown": {"type": "string", "description": "The whole document."},
-            **_PROJECT}, "required": ["title", "markdown"]},
+            "page": _PAGE, **_PROJECT}, "required": ["title", "markdown"]},
     ),
     ToolSpec(
         name="docs_read", handler=docs_read, tier=ToolTier.READ, sku="analyze",
@@ -423,12 +570,16 @@ TOOLS = [
         tier=ToolTier.INTERNAL, sku="analyze",
         description="Edit an Aicser Docs document in place: add text at the end or under a heading, rewrite or remove a "
                     "section, replace wording, rename. Content is Markdown; sections are named by their heading (read "
-                    "the outline first). The previous state is kept as a version and the change can be undone.",
+                    "the outline first). Markdown may hold the structure lines `[[title: …]]`, `[[subtitle: …]]`, `[[toc]]`, "
+                    "`[[pagebreak]]` and `[[chart:<chart_id>|caption]]` (a live chart; save_chart makes one); set_page "
+                    "changes size, margins, orientation, header, footer and page numbers. The previous state is kept "
+                    "as a version and the change can be undone.",
         input_schema={"type": "object", "properties": {
             **_FILE,
             "operations": {"type": "array", "minItems": 1, "items": {"type": "object", "properties": {
                 "op": {"type": "string", "enum": ["append", "prepend", "insert_after_heading", "replace_section",
-                                                  "delete_section", "replace_text", "set_title"]},
+                                                  "delete_section", "replace_text", "set_title", "set_page"]},
+                "page": _PAGE,
                 "heading": {"type": "string", "description": "The section's heading text."},
                 "markdown": {"type": "string"},
                 "find": {"type": "string"}, "replace": {"type": "string"}, "title": {"type": "string"},
@@ -442,29 +593,41 @@ TOOLS = [
         input_schema={"type": "object", "properties": {
             "title": {"type": "string"},
             "slides": {"type": "array", "minItems": 1, "items": _SLIDE},
-            "theme": {"type": "string", "enum": list(SB.THEMES)},
+            "theme": {"type": "string", "enum": [*SB.THEMES, SB.BRAND_THEME],
+                      "description": "brand = the organization's colours, fonts and logo (Settings › Branding)."},
             **_PROJECT}, "required": ["title", "slides"]},
     ),
     ToolSpec(
         name="slides_read", handler=slides_read, tier=ToolTier.READ, sku="analyze",
-        description="Read an Aicser Slides presentation as an outline: each slide's number, layout, title, bullets and "
-                    "speaker notes.",
+        description="Read an Aicser Slides presentation as an outline: each slide's number, layout, title, bullets, "
+                    "speaker notes, background and every element with its id and box (x, y, w, h on 960 × 540).",
         input_schema={"type": "object", "properties": dict(_FILE), "required": ["file_id"]},
     ),
     ToolSpec(
         name="slides_edit", handler=slides_edit, preview=preview_slides_edit, tier=ToolTier.INTERNAL, sku="analyze",
-        description="Edit an Aicser Slides presentation in place: add, change, move or remove slides, write speaker "
-                    "notes, change the theme, rename. Slides are numbered from 1 (read the outline first). The previous "
-                    "state is kept as a version and the change can be undone.",
+        description="Edit an Aicser Slides presentation in place, as a designer would: add, change, move or remove "
+                    "slides; place, restyle or remove text boxes, shapes and pictures anywhere on a slide (add_element, "
+                    "update_element by element id, delete_element); set a slide's background and transition; write "
+                    "speaker notes; apply a theme (brand = the organization's own); rename. Slides are numbered from 1 "
+                    "and elements addressed by id (read the outline first). Keep text inside the 960 × 540 frame with "
+                    "40+ margins, one idea per slide, and consistent sizes. The previous state is kept as a version and "
+                    "the change can be undone.",
         input_schema={"type": "object", "properties": {
             **_FILE,
             "operations": {"type": "array", "minItems": 1, "items": {"type": "object", "properties": {
                 "op": {"type": "string", "enum": ["add_slide", "update_slide", "delete_slide", "move_slide",
-                                                  "set_notes", "set_theme", "set_title"]},
+                                                  "set_notes", "set_theme", "set_title", "add_element",
+                                                  "update_element", "delete_element", "set_background",
+                                                  "set_transition"]},
+                "element": _ELEMENT,
+                "element_id": {"type": "string", "description": "update_element / delete_element: which element."},
+                "color": {"type": "string", "description": "set_background: #rrggbb, or omit for the theme's."},
+                "effect": {"type": "string", "enum": list(SB.TRANSITIONS), "description": "set_transition."},
                 "number": {"type": "integer", "description": "The slide to change (1 = first)."},
                 "position": {"type": "integer", "description": "add_slide: where to insert (default: at the end)."},
                 "from": {"type": "integer"}, "to": {"type": "integer"},
-                "slide": _SLIDE, "notes": {"type": "string"}, "theme": {"type": "string", "enum": list(SB.THEMES)},
+                "slide": _SLIDE, "notes": {"type": "string"},
+                "theme": {"type": "string", "enum": [*SB.THEMES, SB.BRAND_THEME]},
                 "title": {"type": "string"},
             }, "required": ["op"]}},
         }, "required": ["file_id", "operations"]},
