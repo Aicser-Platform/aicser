@@ -96,7 +96,7 @@ export const SKU_CATALOG: SkuDefinition[] = [
     layer: 'addon',
     minTier: 'pro',
     features: ['channel_pack', 'embed_analytics', 'bi_sync', 'slack_teams'],
-    navKeys: [],
+    navKeys: ['drives'],
   },
   {
     id: 'industry',
@@ -117,6 +117,7 @@ export const NAV_FEATURE_GATE: Record<string, string> = {
   models: 'ml_models',
   'ai-decisions': 'ai_decisions',
   apps: 'platform',
+  drives: 'channel_pack',
   agent: 'agent',
   agents: 'agent',
 };

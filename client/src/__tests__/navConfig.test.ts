@@ -23,7 +23,7 @@ describe('job-first navigation', () => {
     expect(sections).toEqual([
       ['sec-analyze', ['chart-designer', 'query-editor', 'sheets', 'docs', 'slides', 'notebooks']], // Maps is off by default (NEXT_PUBLIC_FEATURE_MAPS)
       ['sec-predict', ['models', 'ai-decisions']],
-      ['sec-data', ['data', 'apps', 'prepare', 'pipelines', 'semantic-layer', 'catalog']],
+      ['sec-data', ['data', 'apps', 'prepare', 'pipelines', 'semantic-layer', 'catalog', 'drives']],
     ]);
     // One level of nesting at most: no groups inside sections.
     expect(items.some((i) => i.kind === 'group')).toBe(false);
@@ -67,6 +67,7 @@ describe('job-first navigation', () => {
       'prepare',
       'pipelines',
       'semantic-layer',
+      'drives',
     ]);
   });
 
@@ -99,6 +100,7 @@ describe('job-first navigation', () => {
       'prepare',
       'pipelines',
       'semantic-layer',
+      'drives',
       'settings',
     ]);
   });

@@ -21,7 +21,42 @@ export const config = {
   },
 };
 
+/** Raw pass-through. WebDAV (/api/dav/…): file managers send OPTIONS, PROPFIND, LOCK, PUT… with raw bodies and expect
+ * the backend's own status, headers (DAV, Lock-Token, ETag) and body back unchanged. */
+async function proxyWebDav(req: NextApiRequest, res: NextApiResponse, pathSegment: string) {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  const body = Buffer.concat(chunks);
+  const headers: Record<string, string> = {};
+  for (const name of ['authorization', 'depth', 'destination', 'overwrite', 'if', 'lock-token', 'timeout', 'content-type', 'user-agent', 'translate']) {
+    const value = req.headers[name];
+    if (typeof value === 'string') headers[name] = value;
+  }
+  const upstream = await fetch(`${INTERNAL_BACKEND.replace(/\/$/, '')}/api/${pathSegment}`, {
+    method: req.method,
+    headers,
+    body: body.length && req.method !== 'GET' && req.method !== 'HEAD' ? body : undefined,
+    redirect: 'manual',
+  });
+  res.status(upstream.status);
+  upstream.headers.forEach((value, key) => {
+    if (!['content-encoding', 'transfer-encoding', 'connection'].includes(key.toLowerCase())) res.setHeader(key, value);
+  });
+  res.end(Buffer.from(await upstream.arrayBuffer()));
+}
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const davPath = String(req.url || '').replace(/^\/api\/?/, '');
+  // Raw pass-through: WebDAV, the drive sign-in return (its redirect goes back to the browser,
+  // not followed here) and signed downloads (binary, no sign-in).
+  if (davPath === 'dav' || davPath.startsWith('dav/') || davPath.startsWith('dav?')
+    || davPath.startsWith('drives/callback/') || davPath.startsWith('drives/download/')) {
+    try {
+      return await proxyWebDav(req, res, davPath);
+    } catch (error) {
+      return res.status(502).end(String(error));
+    }
+  }
   try {
     // Basic CORS for dev (allow frontend origins)
     const origin = req.headers.origin || '';

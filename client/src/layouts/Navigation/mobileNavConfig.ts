@@ -63,6 +63,7 @@ export function enterpriseMoreNavItems(): NavItemDef[] {
     moreLink('pipelines'),
     moreLink('semantic-layer'),
     moreLink('catalog'),
+    moreLink('drives'),
     { kind: 'divider' },
     moreLink('settings'),
   ];

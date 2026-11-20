@@ -116,6 +116,19 @@ export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const origin = allowedCorsOrigin(request.headers.get('origin'), request.nextUrl.origin);
 
+  // WebDAV (file managers mounting /api/dav/): its OPTIONS is a real request the server answers
+  // (DAV header), and folders keep their trailing slash. Not a browser call, so no CORS.
+  if (pathname === '/api/dav' || pathname.startsWith('/api/dav/')) {
+    return NextResponse.next();
+  }
+  // Trailing slashes aren't redirected by Next (skipTrailingSlashRedirect, for WebDAV above), so
+  // pages do it here: /dashboards/ → /dashboards.
+  if (pathname.length > 1 && pathname.endsWith('/') && !pathname.startsWith('/api/')) {
+    const url = new URL(request.url); // a plain URL: NextURL would keep the slash it was parsed with
+    url.pathname = pathname.replace(/\/+$/, '') || '/';
+    return NextResponse.redirect(url, 308);
+  }
+
   if (request.method === 'OPTIONS' && pathname.startsWith('/api/')) {
     return new NextResponse(null, {
       status: 200,

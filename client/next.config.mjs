@@ -149,6 +149,10 @@ const nextConfig = {
 
   output: 'standalone',
 
+  // WebDAV folders end in "/" (/api/dav/Exports/); Next's own redirect would drop it before the
+  // request reaches the proxy. Pages still lose a trailing slash, in src/proxy.ts.
+  skipTrailingSlashRedirect: true,
+
   productionBrowserSourceMaps: false,
 
   // Real-time collaboration (socket.io) through this app's own address, so browsers never need

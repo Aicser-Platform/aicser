@@ -20,8 +20,10 @@ async def svc(monkeypatch):
     from src.modules.apps.models import AppDefinition, AppVersion
 
     engine = create_async_engine(session.async_engine.url, poolclass=NullPool)  # its own event loop
+    maker = async_sessionmaker(engine, expire_on_commit=False)
     monkeypatch.setattr(session, "async_engine", engine)
-    monkeypatch.setattr(S, "async_session", async_sessionmaker(engine, expire_on_commit=False))
+    monkeypatch.setattr(session, "async_session", maker)
+    monkeypatch.setattr(S, "async_session", maker)
     org = str(uuid.uuid4())  # only this test's apps live in this organization
     async with engine.begin() as conn:
         await conn.execute(sa.text("INSERT INTO organizations (id, name) VALUES (:o, 'apps test org')"), {"o": org})

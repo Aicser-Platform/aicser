@@ -19,6 +19,7 @@ export const ROUTE_OPEN_KEYS: Record<string, string[]> = {
   '/semantic-layer': ['sec-data'],
   '/master-data': ['sec-data'],
   '/apps': ['sec-data'],
+  '/drives': ['sec-data'],
 };
 
 export const NAV_ROUTES: Record<string, string> = {
@@ -38,6 +39,7 @@ export const NAV_ROUTES: Record<string, string> = {
   models: '/models',
   data: '/data',
   apps: '/apps',
+  drives: '/drives',
   knowledge: '/knowledge',
   'ai-decisions': '/ai-decisions',
   alerts: '/alerts',
@@ -74,6 +76,7 @@ export const NAV_LABEL_KEYS: Record<string, string> = {
   'sec-data': 'cat_data',
   data: 'data',
   apps: 'apps',
+  drives: 'drives',
   knowledge: 'knowledge_libraries',
   warehouse: 'warehouse',
   pipelines: 'pipelines',
@@ -125,6 +128,7 @@ export const NAV_HINT_KEYS: Record<string, string> = {
   'ai-decisions': 'hint_ai_decisions',
   data: 'hint_data_sources',
   apps: 'hint_apps',
+  drives: 'hint_drives',
   knowledge: 'hint_documents',
   warehouse: 'hint_warehouse',
   pipelines: 'hint_pipelines',
@@ -194,7 +198,7 @@ export function buildEnterpriseSidebarItems(showAiNav: boolean): NavItemDef[] {
     // Connect → prepare → move → model → find. Lakehouse storage and compute are admin
     // settings (Settings › Lakehouse); Documents fold into the Catalog next.
     // Documents (unstructured files) live on Connections › Documents.
-    section('sec-data', ['data', 'apps', 'prepare', 'pipelines', 'semantic-layer', 'catalog']),
+    section('sec-data', ['data', 'apps', 'prepare', 'pipelines', 'semantic-layer', 'catalog', 'drives']),
   ];
 }
 
@@ -217,6 +221,7 @@ export const NAV_FEATURE_GATE: Record<string, string> = {
   models: 'ml_models',
   'ai-decisions': 'ai_decisions',
   apps: 'platform',
+  drives: 'channel_pack',
 };
 
 /** Sidebar key → RBAC code. Applied only after permissions have loaded. */
@@ -330,7 +335,7 @@ export function selectedKeyForPathname(pathname: string | null, search?: string 
   if (pathname === '/semantic-layer' || pathname.startsWith('/semantic-layer/')) return 'semantic-layer';
   if (pathname === '/alerts') return 'alerts';
   // Pages added later were missing here, so the sidebar highlighted nothing on them.
-  for (const key of ['notebooks', 'sheets', 'docs', 'slides', 'spatial', 'warehouse', 'models', 'dashboards', 'prepare', 'apps'] as const) {
+  for (const key of ['notebooks', 'sheets', 'docs', 'slides', 'spatial', 'warehouse', 'models', 'dashboards', 'prepare', 'apps', 'drives'] as const) {
     if (pathname === NAV_ROUTES[key] || pathname.startsWith(`${NAV_ROUTES[key]}/`)) return key;
   }
   return '';

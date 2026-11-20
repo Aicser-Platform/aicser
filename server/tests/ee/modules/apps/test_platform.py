@@ -23,6 +23,7 @@ async def env(monkeypatch, tmp_path):
     from src.modules.apps.models import AppDefinition, AppVersion, AppView
 
     engine = create_async_engine(session.async_engine.url, poolclass=NullPool)
+    monkeypatch.setenv("STORAGE_BACKEND", "postgresql")  # the default store; no cloud account in tests
     maker = async_sessionmaker(engine, expire_on_commit=False)
     monkeypatch.setattr(session, "async_engine", engine)
     monkeypatch.setattr(session, "async_session", maker)

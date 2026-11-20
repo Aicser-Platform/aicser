@@ -204,6 +204,8 @@ if is_ee_enabled():
         ("src.modules.notebook_runs.router", "router", "/api", "Scheduled notebook runs"),
         ("src.modules.workbook_runs.router", "router", "/api", "Scheduled workbook runs"),
         ("src.modules.apps.router", "router", "/api", "Apps"),
+        ("src.modules.drives.router", "router", "/api", "Drives"),
+        ("src.modules.drives.webdav", "router", "/api", "WebDAV"),
         ("src.modules.warehouse.iceberg_rest", "router", "/api/warehouse/iceberg", "Iceberg REST catalog"),
     ]:
         try:

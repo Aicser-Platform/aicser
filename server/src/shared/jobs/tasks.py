@@ -913,6 +913,15 @@ async def sweep_app_automations(ctx: Dict[str, Any]) -> Dict[str, Any]:
     return {"handled": await sweep()}
 
 
+async def run_due_drive_links(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Cron (every 5 minutes): refresh exports and check inbox folders whose time has come (EE Drives)."""
+    try:
+        from src.modules.drives.service import sweep
+    except Exception:
+        return {"skipped": "Drives are part of the Enterprise edition"}
+    return {"ran": await sweep()}
+
+
 async def export_report_file(ctx: Dict[str, Any], job_id: str) -> Dict[str, Any]:
     """On-demand: build a report/deck/workbook for a chat answer (EE exports)."""
     try:
