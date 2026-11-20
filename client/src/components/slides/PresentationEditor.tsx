@@ -56,14 +56,15 @@ import { commit, redo, startHistory, undo, type History } from '@/lib/slides/his
 import {
   LAYOUTS,
   LAYOUT_LABELS,
-  SHAPES,
   SHAPE_LABELS,
   SLIDE_HEIGHT,
   SLIDE_WIDTH,
   THEMES,
   TextStyleSchema,
-  copyElement,
+  copyElements,
   cloneSlide,
+  newId,
+  withGroups,
   elementFont,
   newSlide,
   presentationStore,
@@ -79,6 +80,8 @@ import {
   type TextStyle,
 } from '@/lib/slides/model';
 import { slideFooter } from '@/lib/slides/footer';
+import { SHAPE_DEFS, SHAPE_GROUPS, SHAPE_KINDS } from '@/lib/slides/shapes';
+import { SlideTools } from './SlideTools';
 import { presentationToPptx } from '@/lib/slides/toPptx';
 import { cn } from '@/lib/ui/utils';
 import { PresentMode } from './PresentMode';
@@ -159,12 +162,13 @@ function LoadedEditor({
   );
   const body = history.present;
   const [currentId, setCurrentId] = useState(() => body.slides[0]?.id ?? '');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const setSelectedId = (id: string | null) => setSelectedIds(id ? [id] : []);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [presenting, setPresenting] = useState<number | null>(null);
   const [exporting, setExporting] = useState(false);
   const [footerOpen, setFooterOpen] = useState(false);
-  const clipboardRef = useRef<SlideElement | null>(null);
+  const clipboardRef = useRef<SlideElement[] | null>(null);
   const historyRef = useRef(history);
 
   const theme = themeById(body.themeId);
@@ -173,7 +177,9 @@ function LoadedEditor({
     body.slides.findIndex((s) => s.id === currentId)
   );
   const slide = body.slides[index] ?? body.slides[0]!;
-  const selected = slide.elements.find((e) => e.id === selectedId) ?? null;
+  const selectedEls = slide.elements.filter((e) => selectedIds.includes(e.id));
+  // Most controls act on one element; arrange, format and delete act on the whole selection.
+  const selected = selectedEls.length === 1 ? selectedEls[0]! : null;
 
   const apply = useCallback(
     (next: History<PresentationBody>) => {
@@ -207,23 +213,38 @@ function LoadedEditor({
     setSelectedId(el.id);
   };
 
-  const removeElement = (elId: string) => {
-    updateSlide(slide.id, (s) => ({ ...s, elements: s.elements.filter((e) => e.id !== elId) }));
-    setSelectedId(null);
+  const removeElement = (elId: string) => removeElements([elId]);
+
+  /** Delete elements, and connectors left with nothing at an end. */
+  const removeElements = (ids: string[]) => {
+    updateSlide(slide.id, (s) => ({
+      ...s,
+      elements: s.elements.filter(
+        (e) => !ids.includes(e.id) && !(e.kind === 'connector' && (ids.includes(e.start?.id ?? '') || ids.includes(e.end?.id ?? '')))
+      ),
+    }));
+    setSelectedIds([]);
     setEditingId(null);
   };
 
-  const reorder = (elId: string, where: 'front' | 'back' | 'forward' | 'backward') =>
+  /** One change to several elements: one undo step. */
+  const updateElements = (fn: (e: SlideElement) => SlideElement | null, ids = selectedIds, merge?: string) =>
+    updateSlide(slide.id, (s) => ({ ...s, elements: s.elements.map((e) => (ids.includes(e.id) ? (fn(e) ?? e) : e)) }), merge);
+
+  const addElements = (els: SlideElement[]) => {
+    updateSlide(slide.id, (s) => ({ ...s, elements: [...s.elements, ...els] }));
+    setSelectedIds(els.map((e) => e.id));
+  };
+
+  const reorder = (elId: string | string[], where: 'front' | 'back' | 'forward' | 'backward') =>
     updateSlide(slide.id, (s) => {
-      const els = [...s.elements];
-      const i = els.findIndex((e) => e.id === elId);
-      if (i < 0) return s;
-      const [el] = els.splice(i, 1);
-      const to = { front: els.length, back: 0, forward: Math.min(els.length, i + 1), backward: Math.max(0, i - 1) }[
-        where
-      ];
-      els.splice(to, 0, el!);
-      return { ...s, elements: els };
+      const ids = Array.isArray(elId) ? elId : [elId];
+      const moving = s.elements.filter((e) => ids.includes(e.id));
+      if (!moving.length) return s;
+      const rest = s.elements.filter((e) => !ids.includes(e.id));
+      const first = s.elements.findIndex((e) => ids.includes(e.id));
+      const at = { front: rest.length, back: 0, forward: Math.min(rest.length, first + 1), backward: Math.max(0, first - 1) }[where];
+      return { ...s, elements: [...rest.slice(0, at), ...moving, ...rest.slice(at)] };
     });
 
   const addSlide = (layout: LayoutKind) => {
@@ -300,11 +321,11 @@ function LoadedEditor({
   };
 
   const paste = () => {
-    const el = clipboardRef.current;
-    if (!el) return;
-    const copy = copyElement(el, 16);
-    clipboardRef.current = copy;
-    addElement(copy);
+    const els = clipboardRef.current;
+    if (!els?.length) return;
+    const copies = copyElements(els, 16);
+    clipboardRef.current = copies;
+    addElements(copies);
   };
 
   const exportPptx = async () => {
@@ -370,7 +391,12 @@ function LoadedEditor({
   const onCanvasKey = (e: React.KeyboardEvent) => {
     const mod = e.metaKey || e.ctrlKey;
     const key = e.key;
-    if (!selected) {
+    if (mod && key.toLowerCase() === 'a') {
+      e.preventDefault();
+      setSelectedIds(slide.elements.map((x) => x.id));
+      return;
+    }
+    if (!selectedEls.length) {
       if (mod && key.toLowerCase() === 'v') paste();
       return;
     }
@@ -384,23 +410,30 @@ function LoadedEditor({
     const move = moves[key];
     if (move) {
       e.preventDefault();
-      updateElement(selected.id, { x: selected.x + move[0], y: selected.y + move[1] }, `nudge:${selected.id}`);
+      updateElements((x) => (x.kind === 'connector' ? x : { ...x, x: x.x + move[0], y: x.y + move[1] }), selectedIds, `nudge:${selectedIds.join()}`);
     } else if (key === 'Delete' || key === 'Backspace') {
       e.preventDefault();
-      removeElement(selected.id);
-    } else if ((key === 'Enter' || key === 'F2') && selected.kind !== 'image' && selected.h > 0) {
+      removeElements(selectedIds);
+    } else if (selected && (key === 'Enter' || key === 'F2') && selected.kind !== 'image' && selected.kind !== 'connector' && selected.h > 0) {
       e.preventDefault();
       setEditingId(selected.id);
     } else if (key === 'Escape') {
-      setSelectedId(null);
+      setSelectedIds([]);
+    } else if (mod && key.toLowerCase() === 'g') {
+      e.preventDefault();
+      if (e.shiftKey) updateElements((x) => ({ ...x, group: null }));
+      else if (selectedEls.length > 1) {
+        const group = newId();
+        updateElements((x) => ({ ...x, group }));
+      }
     } else if (mod && key.toLowerCase() === 'd') {
       e.preventDefault();
-      addElement(copyElement(selected, 16));
+      addElements(copyElements(selectedEls, 16));
     } else if (mod && key.toLowerCase() === 'c') {
-      clipboardRef.current = selected;
+      clipboardRef.current = selectedEls;
     } else if (mod && key.toLowerCase() === 'x') {
-      clipboardRef.current = selected;
-      removeElement(selected.id);
+      clipboardRef.current = selectedEls;
+      removeElements(selectedIds);
     } else if (mod && key.toLowerCase() === 'v') {
       paste();
     }
@@ -481,11 +514,20 @@ function LoadedEditor({
               <Shapes />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            {SHAPES.map((shape) => (
-              <DropdownMenuItem key={shape} onSelect={() => insertShape(shape)}>
-                {SHAPE_LABELS[shape]}
-              </DropdownMenuItem>
+          <DropdownMenuContent align="start" className="max-h-[70vh] overflow-y-auto">
+            {SHAPE_GROUPS.map((group) => (
+              <div key={group} role="group" aria-label={group}>
+                <DropdownMenuLabel>{group}</DropdownMenuLabel>
+                <div className="grid grid-cols-6 gap-0.5 px-1 pb-1">
+                  {SHAPE_KINDS.filter((k) => SHAPE_DEFS[k].group === group).map((shape) => (
+                    <DropdownMenuItem key={shape} className="justify-center p-1" aria-label={SHAPE_LABELS[shape]} title={SHAPE_LABELS[shape]} onSelect={() => insertShape(shape)}>
+                      <svg viewBox="0 0 24 18" className="size-6" aria-hidden="true">
+                        <path d={SHAPE_DEFS[shape].path(22, 16)} transform="translate(1 1)" fill={shape === 'line' ? 'none' : 'currentColor'} fillOpacity={0.15} stroke="currentColor" strokeWidth={1.2} />
+                      </svg>
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+              </div>
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
@@ -599,16 +641,20 @@ function LoadedEditor({
             updateElement(selected.id, { stroke: c, strokeWidth: c ? Math.max(1, selected.strokeWidth) : 0 })
           }
         />
-        <ToolButton
-          label="Bring to front"
-          disabled={!selected}
-          onClick={() => selected && reorder(selected.id, 'front')}
-        >
+        <ToolButton label="Bring to front" disabled={!selectedEls.length} onClick={() => reorder(selectedIds, 'front')}>
           <BringToFront />
         </ToolButton>
-        <ToolButton label="Send to back" disabled={!selected} onClick={() => selected && reorder(selected.id, 'back')}>
+        <ToolButton label="Send to back" disabled={!selectedEls.length} onClick={() => reorder(selectedIds, 'back')}>
           <SendToBack />
         </ToolButton>
+        <SlideTools
+          slide={slide}
+          selected={selectedEls}
+          theme={theme}
+          onUpdate={(fn, merge) => updateElements(fn, selectedIds, merge)}
+          onSlide={(fn, merge) => updateSlide(slide.id, fn, merge)}
+          onAdd={addElements}
+        />
         <Input
           aria-label="Rotation (degrees)"
           type="number"
@@ -620,7 +666,7 @@ function LoadedEditor({
             updateElement(selected.id, { rotation: Number(e.target.value) % 360 || 0 }, `rotate:${selected.id}`)
           }
         />
-        <ToolButton label="Delete" disabled={!selected} onClick={() => selected && removeElement(selected.id)}>
+        <ToolButton label="Delete" disabled={!selectedEls.length} onClick={() => removeElements(selectedIds)}>
           <Trash2 />
         </ToolButton>
         <ToolSeparator />
@@ -677,13 +723,29 @@ function LoadedEditor({
             slide={slide}
             theme={theme}
             footer={slideFooter(body.footer, slide, index)}
-            selectedId={selectedId}
+            selectedIds={selectedIds}
             editingId={editingId}
-            onSelect={(id) => {
-              setSelectedId(id);
-              if (id !== editingId) setEditingId(null);
+            onSelect={(ids, toggle) => {
+              // Selecting one member of a group selects the group.
+              const picked = withGroups(slide.elements, ids);
+              setSelectedIds((current) =>
+                toggle
+                  ? picked.every((id) => current.includes(id))
+                    ? current.filter((id) => !picked.includes(id))
+                    : [...new Set([...current, ...picked])]
+                  : picked
+              );
+              if (!ids.includes(editingId ?? '')) setEditingId(null);
             }}
-            onBox={(id, box) => updateElement(id, box)}
+            onBoxes={(changes) =>
+              updateSlide(slide.id, (s) => ({
+                ...s,
+                elements: s.elements.map((e) => {
+                  const c = changes.find((x) => x.id === e.id);
+                  return c ? { ...e, ...c.box } : e;
+                }),
+              }))
+            }
             onStartEdit={setEditingId}
             onEndEdit={(id, text) => {
               setEditingId(null);

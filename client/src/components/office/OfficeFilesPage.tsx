@@ -42,6 +42,8 @@ export interface OfficeFilesPageProps<Body> {
   clearDeleted: () => void;
   /** `?review=1` (from an approval notice): show and scroll to the shares waiting for approval. */
   review?: boolean;
+  /** Starting points shown above the list ("Start from"). */
+  templates?: { key: string; name: string; description: string; make: () => NewFile<Body> }[];
 }
 
 /** Docs / Slides list: search, new, open a Word or PowerPoint file, copy, delete (with Undo). Per project. */
@@ -64,7 +66,7 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['office-files', store.kind] });
 
   const create = useMutation({
-    mutationFn: async () => store.create(props.blank(), projectId),
+    mutationFn: async (make?: () => NewFile<Body>) => store.create((make ?? props.blank)(), projectId),
     onSuccess: (item) => open(item.id),
     onError: (error) => toast.error(`Couldn't create the ${noun}: ${message(error)}`),
   });
@@ -135,11 +137,31 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
             <Button variant="outline" onClick={() => importing.mutate(undefined)} disabled={importing.isPending}>
               <Upload /> {props.importFile.label}
             </Button>
-            <Button onClick={() => create.mutate()} disabled={create.isPending}>
+            <Button onClick={() => create.mutate(undefined)} disabled={create.isPending}>
               <Plus /> New {noun}
             </Button>
           </div>
         </header>
+        {props.templates?.length ? (
+          <section aria-label="Start from a template">
+            <h2 className="mb-2 text-sm font-medium text-muted-foreground">Start from</h2>
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">
+              {props.templates.map((tpl) => (
+                <li key={tpl.key}>
+                  <button
+                    type="button"
+                    className="flex h-full w-full flex-col items-start gap-1 rounded-lg border bg-card p-3 text-left hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"
+                    disabled={create.isPending}
+                    onClick={() => create.mutate(tpl.make)}
+                  >
+                    <span className="text-sm font-medium">{tpl.name}</span>
+                    <span className="text-xs text-muted-foreground">{tpl.description}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <div className="relative min-w-64 sm:max-w-sm">
           <Search

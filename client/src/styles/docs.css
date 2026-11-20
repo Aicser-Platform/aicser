@@ -278,3 +278,111 @@
 .doc-content .doc-page-break.ProseMirror-selectednode {
   color: rgb(var(--ui-ring));
 }
+
+/* Word's Title and Subtitle styles (paragraph blockStyle). */
+.doc-content p[data-style='title'] {
+  margin: 0 0 0.15em;
+  font-size: 28pt;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.doc-content p[data-style='subtitle'] {
+  margin: 0 0 0.8em;
+  color: #595959;
+  font-size: 15pt;
+  letter-spacing: 0.02em;
+}
+
+/* Table of contents: always current, each entry a link to its heading. */
+.doc-content .doc-toc {
+  margin: 0.5em 0 1em;
+  padding: 0.6em 0;
+  border-top: 1px solid #d9d9d9;
+  border-bottom: 1px solid #d9d9d9;
+  user-select: none;
+}
+
+.doc-content .doc-toc.ProseMirror-selectednode {
+  outline: 2px solid #2f6feb;
+  outline-offset: 2px;
+}
+
+.doc-toc__title {
+  margin: 0 0 0.3em;
+  font-weight: 600;
+}
+
+.doc-toc__item {
+  display: block;
+  padding: 1px 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.doc-toc__item:hover {
+  text-decoration: underline;
+}
+
+.doc-toc__item--2 {
+  padding-left: 1.2em;
+}
+
+.doc-toc__item--3 {
+  padding-left: 2.4em;
+}
+
+.doc-toc__empty {
+  margin: 0;
+  color: #8c8c8c;
+  font-style: italic;
+}
+
+/* Find: every match, and the current one. */
+.doc-content .doc-match {
+  border-radius: 2px;
+  background: #fff3a3;
+}
+
+.doc-content .doc-match--current {
+  background: #ffb84d;
+  outline: 1px solid #e08a00;
+}
+
+/* Print / Save as PDF: only the pages, without the app around them. */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  .doc-page,
+  .doc-page * {
+    visibility: visible !important;
+  }
+
+  .doc-page {
+    position: absolute !important;
+    top: 0;
+    left: 0;
+    width: 100% !important;
+    height: auto !important;
+    padding: 0 !important;
+  }
+
+  .doc-desk,
+  .doc-desk > div {
+    overflow: visible !important;
+    zoom: 1 !important;
+  }
+
+  .doc-content .doc-match,
+  .doc-content .doc-match--current {
+    background: none;
+    outline: none;
+  }
+
+  .doc-page-break {
+    break-after: page;
+  }
+}

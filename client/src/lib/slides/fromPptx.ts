@@ -422,6 +422,10 @@ export async function pptxToPresentation(bytes: Uint8Array): Promise<ImportedPre
     slides.push({
       id: newId(),
       layout: 'blank',
+      transition: { effect: 'none', durationMs: 600 },
+      section: null,
+      // PowerPoint's own "hide slide" (show="0") carries over.
+      hidden: part.doc.documentElement?.getAttribute('show') === '0',
       background: background(part, colors) ?? background(layout, colors) ?? background(master, colors) ?? '#ffffff',
       elements,
       notes: await readNotes(zip, part),

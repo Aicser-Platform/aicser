@@ -32,6 +32,10 @@ import {
   Type,
   Underline as UnderlineIcon,
   Undo2,
+  ListTree,
+  PanelLeft,
+  Printer,
+  Search as SearchIcon,
 } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { toast } from 'sonner';
@@ -55,6 +59,11 @@ import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
 import { PageElementsDialog, type PageElementField } from '@/components/docs/PageElementsDialog';
 import { PageSheets } from '@/components/docs/PageSheets';
+import { FindReplaceBar } from '@/components/docs/FindReplaceBar';
+import { NavigationPane } from '@/components/docs/NavigationPane';
+import { AiWriteMenu } from '@/components/docs/AiWriteMenu';
+import { isEnterpriseEdition } from '@/utils/appPaths';
+import { Search } from '@/lib/docs/search';
 import { useOfficeFile, type OfficeSaveState } from '@/hooks/useOfficeFile';
 import { downloadFile, pickImages } from '@/lib/office/files';
 import { documentExtensions, isSafeLink } from '@/lib/docs/extensions';
@@ -84,9 +93,11 @@ const PAGE_GAP = 24;
 
 const sameFont = (a: string, b: string) => a.replace(/"/g, "'") === b.replace(/"/g, "'");
 
-type BlockStyle = 'paragraph' | 'h1' | 'h2' | 'h3' | 'h4';
+type BlockStyle = 'paragraph' | 'title' | 'subtitle' | 'h1' | 'h2' | 'h3' | 'h4';
 const BLOCK_STYLES: [BlockStyle, string][] = [
   ['paragraph', 'Normal text'],
+  ['title', 'Title'],
+  ['subtitle', 'Subtitle'],
   ['h1', 'Heading 1'],
   ['h2', 'Heading 2'],
   ['h3', 'Heading 3'],
@@ -161,6 +172,8 @@ function LoadedEditor({
   const [zoom, setZoom] = useState(1);
   const [exporting, setExporting] = useState(false);
   const [pages, setPages] = useState(1);
+  const [navOpen, setNavOpen] = useState(false);
+  const [find, setFind] = useState<{ open: boolean; replace: boolean }>({ open: false, replace: false });
   const [elements, setElements] = useState<{ open: boolean; focus: PageElementField }>({
     open: false,
     focus: 'header',
@@ -179,7 +192,7 @@ function LoadedEditor({
   };
 
   const editor = useEditor({
-    extensions: [...documentExtensions(), Pagination, SelectionSync],
+    extensions: [...documentExtensions(), Pagination, SelectionSync, Search],
     content: initial.content,
     // Our styles live in docs.css (as on desktop, where TipTap's own <style> tag would break the CSP).
     injectCSS: false,
@@ -244,9 +257,18 @@ function LoadedEditor({
     <div
       className="flex h-full min-h-0 flex-col bg-background text-foreground"
       onKeyDownCapture={(e) => {
-        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        const mod = e.metaKey || e.ctrlKey;
+        const key = e.key.toLowerCase();
+        if (mod && key === 's') {
           e.preventDefault();
           void onFlush();
+        } else if (mod && (key === 'f' || key === 'h')) {
+          // ⌘F find, ⌘H (Ctrl+H on Windows) find and replace — as in Word.
+          e.preventDefault();
+          setFind({ open: true, replace: key === 'h' });
+        } else if (mod && e.altKey && key === 'p') {
+          e.preventDefault();
+          window.print();
         }
       }}
     >
@@ -264,6 +286,9 @@ function LoadedEditor({
         onCopy={() => void copy()}
         onDelete={() => void remove()}
       >
+        <Button size="sm" variant={navOpen ? 'secondary' : 'outline'} aria-pressed={navOpen} onClick={() => setNavOpen((v) => !v)}>
+          <PanelLeft /> Navigation
+        </Button>
         {!readOnly && (
           <Button size="sm" variant="outline" onClick={() => setElements({ open: true, focus: 'header' })}>
             Page elements
@@ -273,10 +298,18 @@ function LoadedEditor({
         <Button size="sm" onClick={() => void exportDocx()} disabled={exporting}>
           {exporting ? <Loader2 className="animate-spin" /> : <Download />} Export .docx
         </Button>
+        <Button size="sm" variant="outline" title="Print, or save as PDF (⌥⌘P)" onClick={() => window.print()}>
+          <Printer /> PDF
+        </Button>
       </EditorHeader>
 
-      {editor && !readOnly && <DocToolbar editor={editor} />}
+      {editor && !readOnly && <DocToolbar editor={editor} title={title} onFind={() => setFind({ open: true, replace: false })} />}
+      {editor && find.open && (
+        <FindReplaceBar editor={editor} replace={find.replace} readOnly={readOnly} onClose={() => setFind({ open: false, replace: false })} />
+      )}
 
+      <div className="flex min-h-0 flex-1">
+      {editor && navOpen && <NavigationPane editor={editor} onClose={() => setNavOpen(false)} />}
       <div className="doc-desk min-h-0 flex-1 overflow-auto bg-muted/60 py-8">
         <div style={{ zoom }} className="mx-auto w-fit">
           {/* Separate sheets of paper behind one editor; Pagination keeps each block on one sheet. */}
@@ -296,6 +329,7 @@ function LoadedEditor({
             </div>
           </div>
         </div>
+      </div>
       </div>
 
       <PageElementsDialog
@@ -396,13 +430,15 @@ function PageSetupMenu({ page, onChange }: Readonly<{ page: PageSetup; onChange:
   );
 }
 
-function DocToolbar({ editor }: Readonly<{ editor: Editor }>) {
+function DocToolbar({ editor, title, onFind }: Readonly<{ editor: Editor; title: string; onFind: () => void }>) {
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => {
       const style = e.getAttributes('textStyle') as { fontFamily?: string; fontSize?: string; color?: string };
       let block: BlockStyle = 'paragraph';
       for (const level of [1, 2, 3, 4] as const) if (e.isActive('heading', { level })) block = `h${level}`;
+      const named = (e.getAttributes('paragraph') as { blockStyle?: string }).blockStyle;
+      if (block === 'paragraph' && (named === 'title' || named === 'subtitle')) block = named;
       return {
         block,
         fontFamily: style.fontFamily ?? '',
@@ -437,7 +473,8 @@ function DocToolbar({ editor }: Readonly<{ editor: Editor }>) {
   const sizePt = pt ? Number(pt) : s.fontSize ? null : DEFAULT_FONT_SIZE;
 
   const setBlock = (value: BlockStyle) => {
-    if (value === 'paragraph') chain().setParagraph().run();
+    if (value === 'paragraph') chain().setParagraph().updateAttributes('paragraph', { blockStyle: null }).run();
+    else if (value === 'title' || value === 'subtitle') chain().setParagraph().updateAttributes('paragraph', { blockStyle: value }).run();
     else
       chain()
         .setHeading({ level: Number(value.slice(1)) as 1 | 2 | 3 | 4 })
@@ -455,6 +492,12 @@ function DocToolbar({ editor }: Readonly<{ editor: Editor }>) {
 
   return (
     <div className="flex flex-wrap items-center gap-0.5 border-b px-3 py-1" role="toolbar" aria-label="Formatting">
+      {isEnterpriseEdition() && (
+        <>
+          <AiWriteMenu editor={editor} title={title} />
+          <ToolSeparator />
+        </>
+      )}
       <ToolButton label="Undo" onClick={() => chain().undo().run()} disabled={!s.canUndo}>
         <Undo2 />
       </ToolButton>
@@ -587,7 +630,13 @@ function DocToolbar({ editor }: Readonly<{ editor: Editor }>) {
         <ImagePlus />
       </ToolButton>
       <TableMenu editor={editor} inTable={s.table} />
+      <ToolButton label="Table of contents" onClick={() => chain().insertTableOfContents().run()}>
+        <ListTree />
+      </ToolButton>
       <ToolSeparator />
+      <ToolButton label="Find and replace (⌘F)" onClick={onFind}>
+        <SearchIcon />
+      </ToolButton>
       <ToolButton label="Clear formatting" onClick={() => chain().unsetAllMarks().clearNodes().run()}>
         <Eraser />
       </ToolButton>

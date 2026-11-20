@@ -1,7 +1,9 @@
 import PptxGenJS from 'pptxgenjs';
 import { FOOTER_BOXES, FOOTER_FONT_PT, slideFooter } from './footer';
+import { connectorPoints, shapeDef } from './shapes';
 import {
   SLIDE_WIDTH,
+  connectorEnds,
   elementColor,
   elementFont,
   themeById,
@@ -40,7 +42,38 @@ function textRuns(el: SlideElement): PptxGenJS.TextProps[] {
   }));
 }
 
-function addElement(pres: PptxGenJS, slide: Slide, el: SlideElement, theme: Theme) {
+const PPTX_DASH = { solid: 'solid', dash: 'dash', dot: 'sysDot' } as const;
+
+/** One straight piece of a connector (PowerPoint lines go right/down; flips make the others). */
+function addSegment(pres: PptxGenJS, slide: Slide, a: { x: number; y: number }, b: { x: number; y: number }, el: SlideElement, arrows: { begin: boolean; end: boolean }) {
+  const flipH = b.x < a.x;
+  const flipV = b.y < a.y;
+  slide.addShape(pres.ShapeType.line, {
+    x: inches(Math.min(a.x, b.x)),
+    y: inches(Math.min(a.y, b.y)),
+    w: inches(Math.max(Math.abs(b.x - a.x), 0.5)),
+    h: inches(Math.abs(b.y - a.y)),
+    ...(flipH ? { flipH: true } : {}),
+    ...(flipV ? { flipV: true } : {}),
+    line: {
+      color: hex(el.stroke ?? '#1f2937'),
+      width: Math.max(el.strokeWidth, 1) * 0.75,
+      dashType: PPTX_DASH[el.dash],
+      ...(arrows.end ? { endArrowType: 'triangle' as const } : {}),
+      ...(arrows.begin ? { beginArrowType: 'triangle' as const } : {}),
+    },
+  });
+}
+
+function addElement(pres: PptxGenJS, slide: Slide, el: SlideElement, theme: Theme, all: SlideElement[] = []) {
+  if (el.kind === 'connector') {
+    const { from, fromSide, to, toSide } = connectorEnds(el, all);
+    const pts = connectorPoints(from, fromSide, to, toSide, el.routing);
+    for (let i = 0; i < pts.length - 1; i++) {
+      addSegment(pres, slide, pts[i]!, pts[i + 1]!, el, { begin: el.arrowStart && i === 0, end: el.arrowEnd && i === pts.length - 2 });
+    }
+    return;
+  }
   const box = {
     x: inches(el.x),
     y: inches(el.y),
@@ -48,8 +81,13 @@ function addElement(pres: PptxGenJS, slide: Slide, el: SlideElement, theme: Them
     h: inches(el.h),
     ...(el.rotation ? { rotate: el.rotation } : {}),
   };
-  const fill = el.fill ? { fill: { color: hex(el.fill) } } : {};
-  const line = el.stroke ? { line: { color: hex(el.stroke), width: Math.max(el.strokeWidth, 1) * 0.75 } } : {};
+  // pptxgenjs writes solid fills only: a gradient is saved as its first colour.
+  const transparency = Math.round((1 - el.opacity) * 100);
+  const fill = el.fill ? { fill: { color: hex(el.fill), ...(transparency ? { transparency } : {}) } } : {};
+  const line = el.stroke
+    ? { line: { color: hex(el.stroke), width: Math.max(el.strokeWidth, 1) * 0.75, dashType: PPTX_DASH[el.dash] } }
+    : {};
+  const shadow = el.shadow ? { shadow: { type: 'outer' as const, blur: 4, offset: 3, angle: 45, opacity: 0.35, color: '000000' } } : {};
   if (el.kind === 'image') {
     if (el.src) slide.addImage({ data: el.src.replace(/^data:/, ''), ...box });
     return;
@@ -62,12 +100,13 @@ function addElement(pres: PptxGenJS, slide: Slide, el: SlideElement, theme: Them
     return;
   }
   if (el.kind === 'shape') {
-    const shape = pres.ShapeType[el.shape ?? 'rect'];
-    slide.addText(el.text ? textRuns(el) : '', { ...box, shape, ...fill, ...line, ...textProps(el, theme) });
+    const preset = shapeDef(el.shape).pptx as keyof typeof pres.ShapeType;
+    const shape = pres.ShapeType[preset] ?? pres.ShapeType.rect;
+    slide.addText(el.text ? textRuns(el) : '', { ...box, shape, ...fill, ...line, ...shadow, ...textProps(el, theme) });
     return;
   }
   if (!el.text && !el.fill && !el.stroke) return;
-  slide.addText(textRuns(el), { ...box, ...fill, ...line, ...textProps(el, theme) });
+  slide.addText(textRuns(el), { ...box, ...fill, ...line, ...shadow, ...textProps(el, theme) });
 }
 
 export async function presentationToPptx(title: string, body: PresentationBody): Promise<Uint8Array> {
@@ -81,7 +120,8 @@ export async function presentationToPptx(title: string, body: PresentationBody):
   body.slides.forEach((s, index) => {
     const slide = pres.addSlide();
     slide.background = { color: hex(s.background ?? theme.background) };
-    for (const el of s.elements) addElement(pres, slide, el, theme);
+    if (s.hidden) slide.hidden = true;
+    for (const el of s.elements) addElement(pres, slide, el, theme, s.elements);
     const footer = slideFooter(body.footer, s, index, now);
     if (footer) {
       // Text in PowerPoint's own footer boxes. The slide number is PowerPoint's field, so it renumbers itself.

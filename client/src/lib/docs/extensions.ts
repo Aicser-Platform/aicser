@@ -10,6 +10,7 @@ import { CharacterCount, Placeholder } from '@tiptap/extensions';
 import type { Extensions } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { PageBreak } from './pageBreak';
+import { BlockStyles, TableOfContents } from './structure';
 
 /** Images a document may hold: inline `data:` images only (no remote images: they would track readers and break .docx export). */
 export const isDataImage = (src: unknown): src is string =>
@@ -45,6 +46,8 @@ export function documentExtensions({ placeholder = true } = {}): Extensions {
       parseHTML: () => [{ tag: 'img[src]', getAttrs: (el) => (isDataImage(el.getAttribute('src')) ? null : false) }],
     }),
     PageBreak,
+    BlockStyles,
+    TableOfContents,
     CharacterCount,
     ...(placeholder ? [Placeholder.configure({ placeholder: 'Start writing…' })] : []),
   ];

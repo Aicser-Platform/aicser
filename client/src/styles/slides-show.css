@@ -1,0 +1,22 @@
+/* Slides: transitions between slides and element entrances when presenting. */
+@keyframes slide-in-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slide-out-fade { from { opacity: 1; } to { opacity: 0; } }
+@keyframes slide-in-push { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes slide-out-push { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@keyframes slide-in-cover { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes slide-in-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes slide-in-zoom { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+
+@keyframes el-appear { from { opacity: 1; } to { opacity: 1; } }
+@keyframes el-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes el-flyIn { from { opacity: 0; transform: translateY(60px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes el-zoom { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
+@keyframes el-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .slide-show-layer,
+  .slide-show-layer * {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
+}

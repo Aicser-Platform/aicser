@@ -18,6 +18,7 @@ import {
   Table,
   TableCell,
   TableRow,
+  TableOfContents,
   TabStopType,
   TextRun,
   WidthType,
@@ -40,7 +41,7 @@ const PX_PER_MM = 96 / 25.4;
 const ORDERED = 'aicser-ordered';
 
 type Mark = NonNullable<JSONContent['marks']>[number];
-type Block = Paragraph | Table;
+type Block = Paragraph | Table | TableOfContents;
 
 interface Context {
   /** Usable width for images and tables, in px. */
@@ -262,6 +263,10 @@ async function paragraph(node: JSONContent, ctx: Context, extras: ParagraphExtra
   if (node.type === 'heading') {
     const level = Math.min(6, Math.max(1, Number(node.attrs?.level) || 1));
     options.heading = HEADINGS[level - 1];
+  } else if (node.attrs?.blockStyle === 'title') {
+    options.heading = HeadingLevel.TITLE;
+  } else if (node.attrs?.blockStyle === 'subtitle') {
+    options.style = 'Subtitle';
   }
   return new Paragraph(options as IParagraphOptions);
 }
@@ -324,6 +329,10 @@ async function blocks(nodes: JSONContent[] = [], ctx: Context, list?: ListState,
       case 'pageBreak':
         out.push(new Paragraph({ children: [new PageBreak()] }));
         break;
+      case 'tableOfContents':
+        // Word's own TOC field (filled in when the file opens: updateFields below).
+        out.push(new TableOfContents('Contents', { hyperlink: true, headingStyleRange: `1-${Number(node.attrs?.maxLevel) || 3}` }));
+        break;
       case 'image': {
         const image = await imageRun(node, ctx);
         if (image) out.push(new Paragraph({ children: [image] }));
@@ -378,7 +387,8 @@ async function table(node: JSONContent, ctx: Context): Promise<Table> {
       const widthPx = colwidth.reduce<number>((sum, w) => sum + (Number(w) || 0), 0);
       cells.push(
         new TableCell({
-          children: content.length ? content : [new Paragraph({ children: [] })],
+          // A table of contents only belongs at the top level of the document, never inside a cell.
+          children: content.length ? (content.filter((b) => !(b instanceof TableOfContents)) as (Paragraph | Table)[]) : [new Paragraph({ children: [] })],
           columnSpan: Number(cell.attrs?.colspan) || 1,
           rowSpan: Number(cell.attrs?.rowspan) || 1,
           ...(widthPx ? { width: { size: Math.round(widthPx * 15), type: WidthType.DXA } } : {}),
@@ -449,9 +459,12 @@ export async function documentToDocx(title: string, content: JSONContent, page: 
   const children = await blocks(content.content, ctx);
   const margin = Math.round(marginMm * TWIPS_PER_MM);
   const elements = pageElements(page, Math.round((widthMm - 2 * marginMm) * TWIPS_PER_MM));
+  const hasToc = JSON.stringify(content).includes('"tableOfContents"');
   const doc = new Document({
     title,
     creator: 'Aicser',
+    // A table of contents is a field: Word fills it in when the file opens.
+    ...(hasToc ? { features: { updateFields: true } } : {}),
     styles: { default: { document: { run: { font: 'Calibri', size: 22 } } } },
     numbering: {
       config: [

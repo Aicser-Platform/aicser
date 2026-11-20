@@ -5,6 +5,7 @@ import {
   SLIDE_HEIGHT,
   SLIDE_WIDTH,
   clampBox,
+  connectorEnds,
   resizeBox,
   snapMove,
   type Handle,
@@ -26,6 +27,8 @@ interface Gesture {
   startX: number;
   startY: number;
   box: Box;
+  /** Moving several: where each started. */
+  boxes: Map<string, Box>;
   moved: boolean;
 }
 
@@ -49,10 +52,10 @@ const HANDLE_POS: Record<Handle, string> = {
 export function SlideCanvas({
   slide,
   theme,
-  selectedId,
+  selectedIds,
   editingId,
   onSelect,
-  onBox,
+  onBoxes,
   onStartEdit,
   onEndEdit,
   onKeyDown,
@@ -62,10 +65,13 @@ export function SlideCanvas({
   theme: Theme;
   /** The date / footer / slide number row (Header & footer), drawn under the elements. */
   footer?: FooterContent | null;
-  selectedId: string | null;
+  /** The selection (shift / ⌘-click adds or removes; dragging on the slide draws a selection box). */
+  selectedIds: string[];
   editingId: string | null;
-  onSelect: (id: string | null) => void;
-  onBox: (id: string, box: Box) => void;
+  /** `toggle`: shift / ⌘-click. */
+  onSelect: (ids: string[], toggle?: boolean) => void;
+  /** One gesture's result: every element it moved or resized (one undo step). */
+  onBoxes: (changes: { id: string; box: Box }[]) => void;
   onStartEdit: (id: string) => void;
   onEndEdit: (id: string, text: string) => void;
   onKeyDown: (e: React.KeyboardEvent) => void;
@@ -74,7 +80,9 @@ export function SlideCanvas({
   const slideRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
   const gestureRef = useRef<Gesture | null>(null);
-  const [live, setLive] = useState<{ id: string; box: Box } | null>(null);
+  const [live, setLive] = useState<Map<string, Box> | null>(null);
+  const [marquee, setMarquee] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  const selected = new Set(selectedIds);
   const [guides, setGuides] = useState<{ v: number[]; h: number[] }>({ v: [], h: [] });
 
   useLayoutEffect(() => {
@@ -101,15 +109,25 @@ export function SlideCanvas({
   const begin = (e: ReactPointerEvent, el: SlideElement, mode: Gesture['mode']) => {
     if (e.button !== 0 || editingId === el.id) return;
     e.stopPropagation();
-    onSelect(el.id);
     outerRef.current?.focus({ preventScroll: true });
+    if (e.shiftKey || e.metaKey || e.ctrlKey) {
+      onSelect([el.id], true);
+      return;
+    }
+    // Pressing an element already in a multiple selection keeps the selection (to drag them all).
+    const ids = selected.has(el.id) && mode === 'move' ? selectedIds : [el.id];
+    if (!selected.has(el.id) || mode !== 'move') onSelect([el.id]);
+    if (el.kind === 'connector') return; // connectors follow the elements they join
     const p = point(e);
+    const boxes = new Map<string, Box>();
+    for (const x of slide.elements) if (ids.includes(x.id) && x.kind !== 'connector') boxes.set(x.id, { x: x.x, y: x.y, w: x.w, h: x.h });
     gestureRef.current = {
       id: el.id,
       mode,
       startX: p.x,
       startY: p.y,
       box: { x: el.x, y: el.y, w: el.w, h: el.h },
+      boxes,
       moved: false,
     };
     (e.target as Element).setPointerCapture(e.pointerId);
@@ -126,14 +144,19 @@ export function SlideCanvas({
     const el = slide.elements.find((x) => x.id === g.id);
     if (!el) return;
     if (g.mode === 'move') {
+      // The pressed element snaps; the rest of the selection moves by the same amount.
       const box = { ...g.box, x: g.box.x + dx, y: g.box.y + dy };
-      const others = slide.elements.filter((x) => x.id !== g.id);
+      const others = slide.elements.filter((x) => !g.boxes.has(x.id) && x.kind !== 'connector');
       const snapped = e.altKey ? { ...box, guides: { v: [], h: [] } } : snapMove(box, others);
       setGuides(snapped.guides);
-      setLive({ id: g.id, box: clampBox({ ...box, x: snapped.x, y: snapped.y }) });
+      const sx = snapped.x - g.box.x;
+      const sy = snapped.y - g.box.y;
+      const next = new Map<string, Box>();
+      g.boxes.forEach((b, id) => next.set(id, clampBox({ ...b, x: b.x + sx, y: b.y + sy })));
+      setLive(next);
     } else {
       const keepRatio = e.shiftKey || el.kind === 'image';
-      setLive({ id: g.id, box: resizeBox(g.box, g.mode, dx, el.h === 0 ? 0 : dy, keepRatio) });
+      setLive(new Map([[g.id, resizeBox(g.box, g.mode, dx, el.h === 0 ? 0 : dy, keepRatio)]]));
     }
   };
 
@@ -141,8 +164,33 @@ export function SlideCanvas({
     const g = gestureRef.current;
     gestureRef.current = null;
     setGuides({ v: [], h: [] });
-    if (g?.moved && live && live.id === g.id) onBox(g.id, live.box);
+    if (g?.moved && live) onBoxes([...live].map(([id, box]) => ({ id, box })));
     setLive(null);
+  };
+
+  // A selection box: drag on the empty slide; everything fully inside is selected.
+  const beginMarquee = (e: ReactPointerEvent) => {
+    if (e.button !== 0) return;
+    const p = point(e);
+    setMarquee({ x0: p.x, y0: p.y, x1: p.x, y1: p.y });
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+  };
+  const moveMarquee = (e: ReactPointerEvent) => {
+    if (!marquee) return;
+    const p = point(e);
+    setMarquee({ ...marquee, x1: p.x, y1: p.y });
+  };
+  const endMarquee = (e: ReactPointerEvent) => {
+    if (!marquee) return;
+    const [l, r] = [Math.min(marquee.x0, marquee.x1), Math.max(marquee.x0, marquee.x1)];
+    const [t, b] = [Math.min(marquee.y0, marquee.y1), Math.max(marquee.y0, marquee.y1)];
+    setMarquee(null);
+    if (r - l < 3 && b - t < 3) {
+      if (!(e.shiftKey || e.metaKey || e.ctrlKey)) onSelect([]);
+      return;
+    }
+    const inside = slide.elements.filter((x) => x.x >= l && x.y >= t && x.x + x.w <= r && x.y + x.h <= b).map((x) => x.id);
+    onSelect(inside, e.shiftKey || e.metaKey || e.ctrlKey);
   };
 
   return (
@@ -154,7 +202,9 @@ export function SlideCanvas({
       role="application"
       aria-label="Slide canvas"
       className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-muted/60 outline-none"
-      onPointerDown={() => onSelect(null)}
+      onPointerDown={(e) => {
+        if (e.target === e.currentTarget) onSelect([]);
+      }}
       onKeyDown={onKeyDown}
     >
       <div
@@ -167,6 +217,14 @@ export function SlideCanvas({
         <div
           ref={slideRef}
           className="absolute top-0 left-0 origin-top-left"
+          onPointerDown={(e) => {
+            if (e.target === e.currentTarget || (e.target as HTMLElement).dataset.footer !== undefined) {
+              e.stopPropagation();
+              beginMarquee(e);
+            }
+          }}
+          onPointerMove={moveMarquee}
+          onPointerUp={endMarquee}
           style={{
             width: SLIDE_WIDTH,
             height: SLIDE_HEIGHT,
@@ -176,19 +234,29 @@ export function SlideCanvas({
         >
           {footer && <SlideFooterLayer content={footer} theme={theme} />}
           {slide.elements.map((el) => {
-            const box = live?.id === el.id ? live.box : el;
-            const shown = { ...el, ...box };
+            // Connectors follow elements while they are being dragged.
+            const liveElements = live ? slide.elements.map((e) => ({ ...e, ...(live.get(e.id) ?? {}) })) : slide.elements;
+            let shown = { ...el, ...(live?.get(el.id) ?? {}) };
+            if (el.kind === 'connector') {
+              // Its click area is where its line runs now.
+              const { from, to } = connectorEnds(el, liveElements);
+              shown = { ...shown, x: Math.min(from.x, to.x) - 3, y: Math.min(from.y, to.y) - 3, w: Math.abs(to.x - from.x) + 6, h: Math.abs(to.y - from.y) + 6 };
+            }
+            const isSelected = selected.has(el.id);
+            const single = isSelected && selectedIds.length === 1;
             return (
               <div key={el.id}>
-                <ElementView el={shown} theme={theme} hints hideText={editingId === el.id} />
+                <ElementView el={shown} theme={theme} hints hideText={editingId === el.id} elements={liveElements} />
                 {/* The hit area (and editing box) sits over the drawing. */}
                 <div
                   data-element={el.id}
-                  aria-label={`${el.kind === 'image' ? 'Picture' : el.kind === 'shape' ? 'Shape' : 'Text box'}${el.text ? `: ${el.text.slice(0, 40)}` : ''}`}
+                  aria-label={`${el.kind === 'image' ? 'Picture' : el.kind === 'shape' ? 'Shape' : el.kind === 'connector' ? 'Connector' : 'Text box'}${el.text ? `: ${el.text.slice(0, 40)}` : ''}`}
+                  aria-selected={isSelected}
                   className={cn(
                     'absolute',
                     editingId === el.id ? 'cursor-text' : 'cursor-move',
-                    selectedId === el.id ? 'outline outline-2 outline-ring' : 'hover:outline hover:outline-ring/50'
+                    isSelected ? 'outline outline-2 outline-ring' : 'hover:outline hover:outline-ring/50',
+                    el.kind === 'connector' && 'cursor-pointer'
                   )}
                   style={{
                     left: shown.x,
@@ -205,7 +273,8 @@ export function SlideCanvas({
                   {editingId === el.id && (
                     <TextEditor el={el} theme={theme} onDone={(text) => onEndEdit(el.id, text)} />
                   )}
-                  {selectedId === el.id &&
+                  {single &&
+                    el.kind !== 'connector' &&
                     editingId !== el.id &&
                     HANDLES.filter((h) => shown.h > 0 || h === 'e' || h === 'w').map((h) => (
                       <span
@@ -224,6 +293,18 @@ export function SlideCanvas({
               </div>
             );
           })}
+          {marquee && (
+            <div
+              className="pointer-events-none absolute border border-ring bg-ring/10"
+              style={{
+                left: Math.min(marquee.x0, marquee.x1),
+                top: Math.min(marquee.y0, marquee.y1),
+                width: Math.abs(marquee.x1 - marquee.x0),
+                height: Math.abs(marquee.y1 - marquee.y0),
+                borderWidth: 1 / scale,
+              }}
+            />
+          )}
           {guides.v.map((x) => (
             <div
               key={`v${x}`}

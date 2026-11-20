@@ -14,8 +14,8 @@ export interface ImportedDocument {
 }
 
 const STYLE_MAP = [
-  "p[style-name='Title'] => h1:fresh",
-  "p[style-name='Subtitle'] => h2:fresh",
+  "p[style-name='Title'] => p.doc-title:fresh",
+  "p[style-name='Subtitle'] => p.doc-subtitle:fresh",
   "p[style-name='Quote'] => blockquote > p:fresh",
   "p[style-name='Intense Quote'] => blockquote > p:fresh",
   'u => u',

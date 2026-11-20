@@ -1,3 +1,4 @@
+import type React from 'react';
 import {
   PLACEHOLDER_HINTS,
   SLIDE_HEIGHT,
@@ -9,48 +10,41 @@ import {
 import { SlideFooterLayer } from '@/components/slides/SlideFooterLayer';
 import type { FooterContent } from '@/lib/slides/footer';
 import { textBoxStyle } from '@/lib/slides/textStyle';
+import { connectorEnds } from '@/lib/slides/model';
+import { connectorPoints, shapeDef } from '@/lib/slides/shapes';
 
 // Drawing a slide (thumbnails, the editor canvas, presenting). Everything is laid out on the 960 × 540 canvas and
 // scaled with a transform, so text wraps the same at every size.
 
+const DASH: Record<SlideElement['dash'], string | undefined> = { solid: undefined, dash: '8 5', dot: '2 4' };
+
+/** A gradient's start and end on a 0..1 box, from an angle in degrees (0 = left to right). */
+function gradientVector(angle: number) {
+  const a = (angle * Math.PI) / 180;
+  const dx = Math.cos(a) / 2;
+  const dy = Math.sin(a) / 2;
+  return { x1: 0.5 - dx, y1: 0.5 - dy, x2: 0.5 + dx, y2: 0.5 + dy };
+}
+
+function Fill({ el, id }: Readonly<{ el: SlideElement; id: string }>) {
+  if (!el.fill || !el.gradient) return null;
+  return (
+    <defs>
+      <linearGradient id={id} {...gradientVector(el.gradientAngle)}>
+        <stop offset="0" stopColor={el.fill} />
+        <stop offset="1" stopColor={el.gradient} />
+      </linearGradient>
+    </defs>
+  );
+}
+
 function ShapeGraphic({ el }: Readonly<{ el: SlideElement }>) {
   const { w, h } = el;
-  const fill = el.fill ?? 'none';
-  const stroke = el.stroke ?? 'none';
-  const sw = el.stroke ? Math.max(el.strokeWidth, 1) : 0;
-  const common = { fill, stroke, strokeWidth: sw, vectorEffect: 'non-scaling-stroke' as const };
-  let shape;
-  switch (el.shape) {
-    case 'ellipse':
-      shape = <ellipse cx={w / 2} cy={h / 2} rx={w / 2} ry={h / 2} {...common} />;
-      break;
-    case 'roundRect': {
-      const r = Math.min(w, h) * 0.16;
-      shape = <rect width={w} height={h} rx={r} ry={r} {...common} />;
-      break;
-    }
-    case 'triangle':
-      shape = <polygon points={`${w / 2},0 ${w},${h} 0,${h}`} {...common} />;
-      break;
-    case 'diamond':
-      shape = <polygon points={`${w / 2},0 ${w},${h / 2} ${w / 2},${h} 0,${h / 2}`} {...common} />;
-      break;
-    case 'rightArrow':
-      shape = (
-        <polygon
-          points={`0,${h * 0.25} ${w * 0.6},${h * 0.25} ${w * 0.6},0 ${w},${h / 2} ${w * 0.6},${h} ${w * 0.6},${h * 0.75} 0,${h * 0.75}`}
-          {...common}
-        />
-      );
-      break;
-    case 'line':
-      shape = (
-        <line x1={0} y1={0} x2={w} y2={h} stroke={el.stroke ?? '#000000'} strokeWidth={Math.max(el.strokeWidth, 1)} />
-      );
-      break;
-    default:
-      shape = <rect width={w} height={h} {...common} />;
-  }
+  const gradientId = `g-${el.id}`;
+  const isLine = el.shape === 'line';
+  const fill = isLine ? 'none' : el.fill ? (el.gradient ? `url(#${gradientId})` : el.fill) : 'none';
+  const stroke = isLine ? (el.stroke ?? '#000000') : (el.stroke ?? 'none');
+  const sw = isLine || el.stroke ? Math.max(el.strokeWidth, 1) : 0;
   return (
     <svg
       className="absolute inset-0 overflow-visible"
@@ -59,7 +53,50 @@ function ShapeGraphic({ el }: Readonly<{ el: SlideElement }>) {
       viewBox={`0 0 ${Math.max(w, 1)} ${Math.max(h, 1)}`}
       aria-hidden="true"
     >
-      {shape}
+      <Fill el={el} id={gradientId} />
+      <path
+        d={shapeDef(el.shape).path(Math.max(w, 1), Math.max(h, 1))}
+        fill={fill}
+        stroke={stroke}
+        strokeWidth={sw}
+        strokeDasharray={DASH[el.dash]}
+        strokeLinejoin="round"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  );
+}
+
+/** A connector: drawn across the whole slide, following the elements it is attached to. */
+export function ConnectorView({ el, elements }: Readonly<{ el: SlideElement; elements: SlideElement[] }>) {
+  const { from, fromSide, to, toSide } = connectorEnds(el, elements);
+  const points = connectorPoints(from, fromSide, to, toSide, el.routing);
+  const color = el.stroke ?? '#1f2937';
+  const width = Math.max(el.strokeWidth, 1);
+  const marker = `m-${el.id}`;
+  return (
+    <svg
+      className="pointer-events-none absolute top-0 left-0 overflow-visible"
+      width={SLIDE_WIDTH}
+      height={SLIDE_HEIGHT}
+      style={{ opacity: el.opacity, filter: el.shadow ? 'drop-shadow(2px 3px 3px rgba(0,0,0,.35))' : undefined }}
+      aria-hidden="true"
+    >
+      <defs>
+        <marker id={`${marker}-end`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 Z" fill={color} />
+        </marker>
+      </defs>
+      <polyline
+        points={points.map((p) => `${p.x},${p.y}`).join(' ')}
+        fill="none"
+        stroke={color}
+        strokeWidth={width}
+        strokeDasharray={DASH[el.dash]}
+        strokeLinejoin="round"
+        markerEnd={el.arrowEnd ? `url(#${marker}-end)` : undefined}
+        markerStart={el.arrowStart ? `url(#${marker}-end)` : undefined}
+      />
     </svg>
   );
 }
@@ -95,7 +132,26 @@ export function ElementView({
   theme,
   hints = false,
   hideText = false,
-}: Readonly<{ el: SlideElement; theme: Theme; hints?: boolean; hideText?: boolean }>) {
+  elements = [],
+  extraStyle,
+}: Readonly<{
+  el: SlideElement;
+  theme: Theme;
+  hints?: boolean;
+  hideText?: boolean;
+  /** The slide's elements (connectors follow the ones they are attached to). */
+  elements?: SlideElement[];
+  /** Presenting: entrance animations. */
+  extraStyle?: React.CSSProperties;
+}>) {
+  if (el.kind === 'connector') {
+    return (
+      <div className="absolute inset-0" style={extraStyle}>
+        <ConnectorView el={el} elements={elements} />
+      </div>
+    );
+  }
+  const text = shapeDef(el.shape).text;
   return (
     <div
       className="absolute"
@@ -105,6 +161,9 @@ export function ElementView({
         width: el.w,
         height: el.h,
         transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined,
+        opacity: el.opacity,
+        filter: el.shadow ? 'drop-shadow(2px 4px 4px rgba(0,0,0,.35))' : undefined,
+        ...extraStyle,
       }}
     >
       {el.kind === 'image' && el.src ? (
@@ -122,7 +181,16 @@ export function ElementView({
           }}
         />
       )}
-      {el.kind !== 'image' && !hideText && <ElementText el={el} theme={theme} hints={hints} />}
+      {el.kind !== 'image' && !hideText && (
+        el.kind === 'shape' && text ? (
+          // The shape's text area (inside a star, a diamond, a callout's bubble).
+          <div className="absolute" style={{ left: `${text.x * 100}%`, top: `${text.y * 100}%`, width: `${text.w * 100}%`, height: `${text.h * 100}%` }}>
+            <ElementText el={el} theme={theme} hints={hints} />
+          </div>
+        ) : (
+          <ElementText el={el} theme={theme} hints={hints} />
+        )
+      )}
     </div>
   );
 }
@@ -135,6 +203,7 @@ export function SlideView({
   hints = false,
   className,
   footer = null,
+  buildStyle,
 }: Readonly<{
   slide: Slide;
   theme: Theme;
@@ -143,6 +212,8 @@ export function SlideView({
   className?: string;
   /** The date / footer / slide number row (lib/slides/footer `slideFooter`). */
   footer?: FooterContent | null;
+  /** Presenting: how each element looks at the current animation step. */
+  buildStyle?: (el: SlideElement) => React.CSSProperties | undefined;
 }>) {
   return (
     <div
@@ -160,7 +231,7 @@ export function SlideView({
       >
         {footer && <SlideFooterLayer content={footer} theme={theme} />}
         {slide.elements.map((el) => (
-          <ElementView key={el.id} el={el} theme={theme} hints={hints} />
+          <ElementView key={el.id} el={el} theme={theme} hints={hints} elements={slide.elements} extraStyle={buildStyle?.(el)} />
         ))}
       </div>
     </div>

@@ -1,12 +1,15 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, Loader2, NotebookText, Smartphone, X } from 'lucide-react';
+import type React from 'react';
+
+import { ChevronLeft, ChevronRight, Loader2, MonitorPlay, NotebookText, Smartphone, X } from 'lucide-react';
+import '@/styles/slides-show.css';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@/components/aicser-ui/button';
 import { qrModules } from '@/lib/office/qr';
 import { remoteApi } from '@/lib/office/sharing';
 import { slideFooter } from '@/lib/slides/footer';
-import { SLIDE_HEIGHT, SLIDE_WIDTH, slideTitle, type Slide, type SlideFooter, type Theme } from '@/lib/slides/model';
+import { SLIDE_HEIGHT, SLIDE_WIDTH, buildSteps, slideTitle, type Slide, type SlideElement, type SlideFooter, type Theme } from '@/lib/slides/model';
 import { QrCode } from './QrCode';
 import { SlideView } from './SlideView';
 
@@ -48,7 +51,17 @@ export function PresentMode({
   fileId?: string;
   footer?: SlideFooter;
 }>) {
-  const [index, setIndex] = useState(Math.min(start, slides.length - 1));
+  // Hidden slides are skipped; `index` counts the slides shown, `onExit` gets the deck's own index.
+  const shownSlides = slides.filter((s) => !s.hidden);
+  const deckIndex = (i: number) => Math.max(0, slides.indexOf(shownSlides[i] ?? slides[0]!));
+  const firstShown = Math.max(0, shownSlides.indexOf(slides[Math.min(start, slides.length - 1)]!));
+  const [index, setIndex] = useState(firstShown);
+  // How many entrance steps of this slide have played; going back shows a slide fully built.
+  const [step, setStep] = useState(0);
+  const [leaving, setLeaving] = useState<{ slide: Slide; effect: string; ms: number } | null>(null);
+  const [presenter, setPresenter] = useState(false);
+  const [startedAt] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const [size, setSize] = useState({ width: window.innerWidth, height: window.innerHeight });
   const [showNotes, setShowNotes] = useState(false);
   const [remote, setRemote] = useState<Remote | null>(null);
@@ -85,8 +98,50 @@ export function PresentMode({
     return () => window.removeEventListener('resize', fit);
   }, []);
 
-  const go = (next: number) => setIndex(Math.max(0, Math.min(slides.length - 1, next)));
-  const slide = slides[index];
+  const slide = shownSlides[index];
+  const steps = slide ? buildSteps(slide) : [];
+  const moveTo = (next: number, built = false) => {
+    const target = Math.max(0, Math.min(shownSlides.length - 1, next));
+    if (target === index) return;
+    const incoming = shownSlides[target];
+    const effect = incoming?.transition?.effect ?? 'none';
+    if (slide && effect !== 'none' && target > index) {
+      const ms = incoming!.transition.durationMs;
+      setLeaving({ slide, effect, ms });
+      setTimeout(() => setLeaving(null), ms);
+    }
+    setIndex(target);
+    setStep(built && incoming ? buildSteps(incoming).length : 0);
+  };
+  // Next: the next entrance on this slide, then the next slide. Previous: back a step, then back a slide (fully built).
+  const go = (next: number) => {
+    if (next === index + 1 && step < steps.length) setStep(step + 1);
+    else if (next === index - 1 && step > 0) setStep(step - 1);
+    else moveTo(next, next < index);
+  };
+  const shownIds = new Set(steps.slice(0, step).flat());
+  const latest = new Set(steps[step - 1] ?? []);
+  const buildStyle = (el: SlideElement): React.CSSProperties | undefined => {
+    if (!el.animation) return undefined;
+    if (!shownIds.has(el.id)) return { opacity: 0, visibility: 'hidden' };
+    if (!latest.has(el.id)) return undefined;
+    // In one step, "after" entrances follow one another; "with" ones start together.
+    const group = steps[step - 1] ?? [];
+    const position = group.indexOf(el.id);
+    const prior = slide!.elements.filter((e) => group.slice(0, position).includes(e.id) && e.animation?.start !== 'with');
+    const delay = el.animation.start === 'with' ? 0 : prior.reduce((sum, e) => sum + (e.animation?.durationMs ?? 0), 0);
+    return { animation: `el-${el.animation.effect} ${el.animation.durationMs}ms ease-out ${delay}ms both` };
+  };
+  const transitionStyle = (s: Slide): React.CSSProperties | undefined =>
+    s.transition && s.transition.effect !== 'none'
+      ? { animation: `slide-in-${s.transition.effect} ${s.transition.durationMs}ms ease-in-out both` }
+      : undefined;
+
+  useEffect(() => {
+    if (!presenter) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [presenter]);
 
   const openRemote = () => {
     if (!fileId) return;
@@ -129,7 +184,8 @@ export function PresentMode({
         if (!live) return;
         for (const c of commands) {
           after = Math.max(after, c.seq);
-          setIndex((i) => Math.max(0, Math.min(slides.length - 1, i + (c.action === 'next' ? 1 : -1))));
+          setIndex((i) => Math.max(0, Math.min(shownSlides.length - 1, i + (c.action === 'next' ? 1 : -1))));
+          setStep(0);
         }
         // The QR code goes away once the phone has connected.
         setRemote((r) =>
@@ -148,18 +204,35 @@ export function PresentMode({
       clearTimeout(timer);
       void remoteApi.end(fileId, sessionId).catch(() => undefined);
     };
-  }, [fileId, sessionId, slides.length]);
+  }, [fileId, sessionId, shownSlides.length]);
 
   // The phone shows the slide on screen (number, title, notes).
   useEffect(() => {
     if (!fileId || !sessionId || !slide) return;
     void remoteApi
-      .report(fileId, sessionId, { index, total: slides.length, title: slideTitle(slide), notes: slide.notes })
+      .report(fileId, sessionId, { index, total: shownSlides.length, title: slideTitle(slide), notes: slide.notes })
       .catch(() => undefined);
-  }, [fileId, sessionId, index, slide, slides.length]);
+  }, [fileId, sessionId, index, slide, shownSlides.length]);
   // The notes panel takes the bottom of the screen; the slide shrinks to fit above it.
-  const notesHeight = showNotes ? Math.round(size.height * 0.25) : 0;
-  const scale = Math.min(size.width / SLIDE_WIDTH, (size.height - notesHeight) / SLIDE_HEIGHT);
+  const notesHeight = showNotes && !presenter ? Math.round(size.height * 0.25) : 0;
+  const scale = presenter
+    ? Math.min((size.width * 0.62) / SLIDE_WIDTH, (size.height * 0.7) / SLIDE_HEIGHT)
+    : Math.min(size.width / SLIDE_WIDTH, (size.height - notesHeight) / SLIDE_HEIGHT);
+  const exit = (i: number) => onExit(deckIndex(i));
+  const elapsed = Math.floor((now - startedAt) / 1000);
+  const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  const stage = slide && (
+    <div className="slide-show-layer relative overflow-hidden" style={{ width: SLIDE_WIDTH * scale, height: SLIDE_HEIGHT * scale }}>
+      {leaving && (
+        <div className="absolute inset-0" style={leaving.effect === 'push' || leaving.effect === 'fade' ? { animation: `slide-out-${leaving.effect} ${leaving.ms}ms ease-in-out both` } : undefined}>
+          <SlideView slide={leaving.slide} theme={theme} scale={scale} />
+        </div>
+      )}
+      <div key={slide.id} className="absolute inset-0" style={leaving ? transitionStyle(slide) : undefined}>
+        <SlideView slide={slide} theme={theme} scale={scale} footer={slideFooter(footer, slide, deckIndex(index))} buildStyle={buildStyle} />
+      </div>
+    </div>
+  );
 
   return (
     <div
@@ -180,26 +253,50 @@ export function PresentMode({
         // Esc first closes the QR panel, then ends the slide show.
         if (k === 'Escape' && remote && (remote.status !== 'ready' || remote.showQr))
           setRemote(remote.status === 'ready' ? { ...remote, showQr: false } : null);
-        else if (k === 'Escape') onExit(index);
+        else if (k === 'Escape') exit(index);
+        else if (k === 'v' || k === 'V') setPresenter((v) => !v);
         else if ((k === 'r' || k === 'R') && fileId) openRemote();
         else if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'n'].includes(k)) go(index + 1);
         else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace', 'p'].includes(k)) go(index - 1);
-        else if (k === 'Home') go(0);
-        else if (k === 'End') go(slides.length - 1);
+        else if (k === 'Home') moveTo(0);
+        else if (k === 'End') moveTo(shownSlides.length - 1, true);
         else if (k === 's' || k === 'S') setShowNotes((v) => !v);
         else if (/^\d$/.test(k)) {
           typedRef.current += k;
           return;
-        } else if (k === 'Enter' && typedRef.current) go(Number(typedRef.current) - 1);
+        } else if (k === 'Enter' && typedRef.current) moveTo(Number(typedRef.current) - 1);
         else return;
         typedRef.current = '';
         e.preventDefault();
       }}
     >
-      <div className="flex min-h-0 w-full flex-1 items-center justify-center">
-        {slide && <SlideView slide={slide} theme={theme} scale={scale} footer={slideFooter(footer, slide, index)} />}
-      </div>
-      {showNotes && (
+      {presenter ? (
+        <div className="grid h-full w-full grid-cols-[62%_1fr] gap-6 p-6 text-white" aria-label="Presenter view">
+          <div className="flex flex-col gap-3">
+            {stage}
+            <div className="flex items-center gap-6 text-lg" role="status">
+              <span>Slide {index + 1} of {shownSlides.length}{steps.length ? ` · step ${step} of ${steps.length}` : ''}</span>
+              <span aria-label="Elapsed time">⏱ {clock(elapsed)}</span>
+              <span aria-label="Time">{new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+            </div>
+          </div>
+          <div className="flex min-h-0 flex-col gap-3">
+            <p className="m-0 text-sm text-white/60">Next</p>
+            {shownSlides[index + 1] ? (
+              <SlideView slide={shownSlides[index + 1]!} theme={theme} scale={Math.min((size.width * 0.3) / SLIDE_WIDTH, 0.4)} />
+            ) : (
+              <p className="m-0 text-white/60">End of the slide show</p>
+            )}
+            <p className="m-0 text-sm text-white/60">Notes</p>
+            <section ref={notesRef} aria-label="Speaker notes" className="min-h-0 flex-1 overflow-y-auto rounded bg-neutral-900 p-4 text-xl whitespace-pre-wrap">
+              {slide?.notes.trim() ? slide.notes : <span className="text-white/60">No notes for this slide.</span>}
+            </section>
+          </div>
+        </div>
+      ) : (
+        <div className="flex min-h-0 w-full flex-1 items-center justify-center">{stage}</div>
+      )}
+      {showNotes && !presenter && (
         <section
           ref={notesRef}
           aria-label="Speaker notes"
@@ -268,7 +365,7 @@ export function PresentMode({
           <ChevronLeft />
         </Button>
         <span role="status">
-          {index + 1} / {slides.length}
+          {index + 1} / {shownSlides.length}
         </span>
         <Button
           size="icon-xs"
@@ -289,6 +386,16 @@ export function PresentMode({
         >
           <NotebookText />
         </Button>
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          className="text-white"
+          aria-label={presenter ? 'Leave presenter view (V)' : 'Presenter view (V)'}
+          aria-pressed={presenter}
+          onClick={() => setPresenter((v) => !v)}
+        >
+          <MonitorPlay />
+        </Button>
         {fileId && (
           <Button
             size="icon-xs"
@@ -308,7 +415,7 @@ export function PresentMode({
           variant="ghost"
           className="text-white"
           aria-label="End slide show"
-          onClick={() => onExit(index)}
+          onClick={() => exit(index)}
         >
           <X />
         </Button>
