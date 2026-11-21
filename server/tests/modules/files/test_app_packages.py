@@ -115,3 +115,12 @@ def test_calendar_invite_is_a_valid_event():
     assert "ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:a@example.com" in ics and ics.endswith("\r\n")
     timed = work.ics_event("u2", "Call", datetime(2026, 12, 1, 9, 0, tzinfo=timezone.utc), None, organizer=None, attendees=[]).decode()
     assert "DTSTART:20261201T090000Z" in timed and "DTEND:20261201T100000Z" in timed and "METHOD:PUBLISH" in timed
+
+
+def test_automation_conditions_compare_dates():
+    from src.modules.apps import automations as A
+
+    rec = {"due": "2026-12-10", "amount": 5}
+    assert A._matches({"field": "due", "op": "gt", "value": "2026-12-01"}, rec)
+    assert not A._matches({"field": "due", "op": "lt", "value": "2026-12-01"}, rec)
+    assert A._matches({"field": "amount", "op": "gt", "value": "4"}, rec)
