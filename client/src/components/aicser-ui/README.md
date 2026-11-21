@@ -7,3 +7,49 @@ components; portals (menus, popovers, tooltips) add the scope themselves. Never 
 
 Copied from aicser-desktop `src/components/ui/` (Tailwind 4) and converted to Tailwind 3 syntax; open/close
 animations are left out.
+
+## Migration (AntD → Aicser UI)
+
+One way only, enforced by `src/styles/uiMigration.test.ts`: the number of files importing `antd`, CSS rules that
+override `.ant-*`, and `!important` declarations may only go down (lower the baseline in the same commit), and a
+folder or file listed in `ANTD_FREE` never gets AntD back.
+
+**Rules**
+- Kit inside an AntD page is fine when the kit part carries its own scope: `<AicserUi>` (block) or
+  `<AicserUiInline>` (inside a label, cell or sentence). AntD inside a kit page is not.
+- Move the most-shared pieces first (they lift every page that uses them), then whole surfaces.
+- When a page leaves AntD, delete the CSS that only existed to restyle AntD there; run
+  `node scripts/build-ui-css.mjs` (or `npm run ui:css`) and commit `aicser-ui.css`.
+
+**AntD → kit**
+
+| AntD | Kit |
+| --- | --- |
+| Button | `button` (`variant`: default, outline, ghost, destructive; `size`: sm, icon-sm) |
+| Typography Title/Text | plain `h1`–`h3`, `p`, `span` with `text-sm`, `text-muted-foreground`, `font-medium` |
+| Space, Row/Col, Flex | Tailwind `flex`/`grid` + `gap-*` |
+| Tag, Badge (label) | `badge` · states: `StatusTag` (`@/components/ui/StatusTag`) |
+| Input, Input.TextArea | `input`, `textarea` |
+| InputNumber | `number-input` |
+| Select | `native-select` (short lists) or `combobox` (search, many) |
+| Checkbox, Switch, Radio | `checkbox`, `switch`, `radio-group` |
+| Tooltip, Popover | `tooltip`, `popover` · an ⓘ: `InfoHint` |
+| message, notification | `toast` from `sonner` |
+| Modal, Modal.confirm, Popconfirm | `dialog` · `confirm()` / `ConfirmButton` (`confirm.tsx`) |
+| Drawer | `sheet` |
+| Dropdown, Menu | `dropdown-menu` |
+| Tabs, Segmented | `tabs`, `segmented` |
+| Table | `table` / `data-table` |
+| Form, Form.Item | `field` (`Field`, `FieldLabel`, `FieldDescription`, `FieldError`) |
+| Alert | `alert` |
+| Empty, Result | `empty` · plan upsell: `UpgradePrompt` |
+| Spin | `spinner` (small places) · pages: `PageLoading` · areas: `skeleton` |
+| Collapse | `accordion` |
+| Descriptions, Statistic | `description-list` (`DescriptionList`, `Stat`) |
+| Progress, Steps, Slider, Avatar, Card, Divider | `progress`, `steps`, `slider`, `avatar`, `card`, `separator` |
+| Upload (button) | `file-button` |
+
+**Order**: shared foundation (done: page header, empty, loading, InfoHint, StatusTag, SidePanel, permission and
+access notices, upgrade screen) → shared cards/dialogs (AgentTaskCard, SkillEditor, PublishToFeedModal,
+AddChartToDashboardModal, Folders) → Automations → Settings (shell and all pages together) → Apps → Data and
+Catalog → Feed, Notebooks, Sheets, Chat.
