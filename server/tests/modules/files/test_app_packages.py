@@ -77,3 +77,19 @@ def test_approval_can_go_to_whoever_set_it_up():
     act = {"type": "approve", "approvers": ["{owner}"], "mode": "any", "field": "status",
            "approved": "Approved", "rejected": "Rejected"}
     work.check_approve_action(act, e)  # no error: {owner} is the automation's owner, not a field
+
+
+def test_making_a_field_required_never_fails_on_existing_records():
+    """Required is enforced strictly when every record has a value, otherwise for new and edited records."""
+    from src.modules.apps import ddl
+
+    old = parse({"name": "T", "entities": [{"name": "items", "fields": [{"name": "name", "type": "text"},
+                                                                         {"name": "d", "type": "text"}]}]})
+    new = parse({"name": "T", "entities": [{"name": "items", "fields": [{"name": "name", "type": "text"},
+                                                                         {"name": "d", "type": "text", "required": True},
+                                                                         {"name": "e", "type": "date", "required": True}]}]})
+    ops = ddl.plan(old, new, "app_x")
+    sql = " ".join(s for op in ops for s in op["sql"])
+    assert "NOT VALID" in sql and "not_null_violation" in sql
+    assert 'ADD COLUMN "e" date NOT NULL' not in sql
+    assert not any(op["destructive"] for op in ops)
