@@ -61,7 +61,11 @@ class _Aicser:
         out = await self._call("tool", name=str(name), arguments=args)
         if isinstance(out, dict) and out.get("status") == "confirmation_required":
             raise PermissionError(f"{name} needs your approval; it isn't run from code.")
-        return (out or {}).get("result") if isinstance(out, dict) else out
+        result = (out or {}).get("result") if isinstance(out, dict) else out
+        # Route tools answer {"status": 200, "data": ...}: the script gets the data itself.
+        if isinstance(result, dict) and isinstance(result.get("status"), int) and "data" in result and len(result) == 2:
+            return result["data"]
+        return result
 
     def sources(self):
         """The data sources you can load from."""

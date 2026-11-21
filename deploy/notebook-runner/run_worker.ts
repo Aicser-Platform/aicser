@@ -85,7 +85,10 @@ async function run(input: {
     }
     if (!res.ok) {
       const detail = (data as { detail?: unknown })?.detail;
-      const msg = typeof detail === "string" ? detail : (detail as { message?: string })?.message ?? `Request failed (${res.status})`;
+      // FastAPI's {"detail"} or Aicser's {"error", "message"}: the reason reaches the script (and the model) either way.
+      const message = (data as { message?: unknown })?.message;
+      const msg = typeof detail === "string" ? detail : (detail as { message?: string })?.message
+        ?? (typeof message === "string" ? message : `Request failed (${res.status})`);
       throw Object.assign(new Error(msg), { status: res.status });
     }
     return data as T;
