@@ -17868,15 +17868,15 @@
     "assistant_title": "What your assistant does on its own",
     "assistant_body": "For customers who chat with your shop's link. You can change this any time.",
     "assistant_chat": "Answering customers",
-    "lvl_reply": "Replies itself",
-    "lvl_draft": "Drafts, I send",
-    "lvl_tell": "Only tells me",
+    "lvl_reply": "Replies",
+    "lvl_draft": "Drafts",
+    "lvl_tell": "Tells me",
     "assistant_orders": "Accepting orders",
     "lvl_i_decide": "I decide",
-    "lvl_auto_up_to": "On its own, up to",
+    "lvl_auto_up_to": "Up to a limit",
     "assistant_cap": "per order",
     "assistant_payments": "Payment screenshots",
     "lvl_i_confirm": "I confirm",
-    "lvl_auto": "Marked paid"
+    "lvl_auto": "Marks paid"
   }
 }
