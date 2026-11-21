@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { App, Space, Switch, Typography } from 'antd';
+import { App, Switch, Typography } from 'antd';
 import { fetchApi } from '@/utils/api';
 
 function toBytes(base64: string): Uint8Array<ArrayBuffer> {
@@ -60,12 +60,13 @@ export function PushToggle() {
   };
 
   return (
-    <Space style={{ width: '100%', justifyContent: 'space-between', marginBottom: 16 }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '12px 0',
+      borderBottom: '1px solid var(--ant-color-split)' }}>
       <span>
         <Typography.Text strong style={{ display: 'block' }}>{t('push_title')}</Typography.Text>
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('push_desc')}</Typography.Text>
       </span>
       <Switch checked={on} loading={busy} onChange={(v) => void toggle(v)} aria-label={t('push_title')} />
-    </Space>
+    </div>
   );
 }
