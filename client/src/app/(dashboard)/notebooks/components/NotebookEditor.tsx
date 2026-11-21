@@ -7,6 +7,7 @@ import {
   Alert, App, Button, Drawer, Dropdown, Empty, Input, Modal, Popover, Select, Space, Spin, Switch, Tooltip, Typography,
 } from 'antd';
 import type { MenuProps } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import {
   CaretRightOutlined, CheckOutlined, ClearOutlined, FieldTimeOutlined, HistoryOutlined, CodeOutlined, CopyOutlined, DatabaseOutlined, DeleteOutlined,
   DownloadOutlined, FilePdfOutlined, FileTextOutlined, GlobalOutlined, LockOutlined, MoreOutlined, PlusOutlined, ReloadOutlined, SafetyCertificateOutlined, SaveOutlined, ShareAltOutlined, StopOutlined,
@@ -100,7 +101,7 @@ function toRows(data: unknown[], columns: string[]): unknown[][] {
 export function NotebookEditor({ notebookId }: { notebookId: string }) {
   const t = useTranslations('notebooks');
   const tAsk = useTranslations('surface_copilot');
-  const { message } = App.useApp();
+  const message = notify;
   const router = useRouter();
   const searchParams = useSearchParams();
   const { isDarkMode } = useThemeMode();

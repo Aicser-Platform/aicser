@@ -34,8 +34,9 @@ folder or file listed in `ANTD_FREE` never gets AntD back.
 | Select | `native-select` (short lists) or `combobox` (search, many) |
 | Checkbox, Switch, Radio | `checkbox`, `switch`, `radio-group` |
 | Tooltip, Popover | `tooltip`, `popover` · an ⓘ: `InfoHint` |
-| message, notification | `toast` from `sonner` |
-| Modal, Modal.confirm, Popconfirm | `dialog` · `confirm()` / `ConfirmButton` (`confirm.tsx`) |
+| message, notification | `notify` (`@/lib/ui/notify`, same calls as `message`; already used everywhere) or `toast` from `sonner` |
+| Modal.confirm / info / warning | `dialog` (`@/lib/ui/dialog`, same options) · `await confirm()` / `ConfirmButton` (`confirm.tsx`) |
+| Modal (a form or viewer), Popconfirm | `dialog` component · `ConfirmButton` |
 | Drawer | `sheet` |
 | Dropdown, Menu | `dropdown-menu` |
 | Tabs, Segmented | `tabs`, `segmented` |
@@ -50,6 +51,6 @@ folder or file listed in `ANTD_FREE` never gets AntD back.
 | Upload (button) | `file-button` |
 
 **Order**: shared foundation (done: page header, empty, loading, InfoHint, StatusTag, SidePanel, permission and
-access notices, upgrade screen) → shared cards/dialogs (AgentTaskCard, SkillEditor, PublishToFeedModal,
+access notices, upgrade screen, every toast, every simple confirm) → shared cards/dialogs (AgentTaskCard, SkillEditor, PublishToFeedModal,
 AddChartToDashboardModal, Folders) → Automations → Settings (shell and all pages together) → Apps → Data and
 Catalog → Feed, Notebooks, Sheets, Chat.

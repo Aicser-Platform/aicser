@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, AutoComplete, Button, Card, Col, Empty, Input, Modal, Row, Select, Space, Spin, Switch, Tooltip, Typography, message } from 'antd';
+import { Alert, AutoComplete, Button, Card, Col, Empty, Input, Row, Select, Space, Spin, Switch, Tooltip, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { ArrowLeftOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -25,6 +26,7 @@ import {
   seedColumnRule,
   type ColumnRuleFormValue,
 } from './columnPolicyForm';
+import { dialog } from '@/lib/ui/dialog';
 
 const { Text, Title } = Typography;
 
@@ -271,7 +273,7 @@ export const ColumnPolicyEditorPage: React.FC<{ dataSourceId: string; policyId?:
       goBack();
       return;
     }
-    Modal.confirm({
+    dialog.confirm({
       title: t('policy_editor_unsaved_title'),
       content: t('policy_editor_unsaved_content'),
       okText: t('policy_editor_discard'),

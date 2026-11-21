@@ -6,24 +6,8 @@
 import { ExtractTableModal } from '@/components/knowledge/ExtractTableModal';
 import { isEnterpriseEdition } from '@/hooks/dataSourceKeys';
 import React, { useMemo, useState, useEffect } from 'react';
-import {
-  Card,
-  Button,
-  Table,
-  Space,
-  Tag,
-  Modal,
-  message,
-  Typography,
-  Collapse,
-  Dropdown,
-  Empty,
-  Tooltip,
-  Form,
-  Input,
-  Select,
-  Alert,
-} from 'antd';
+import { Card, Button, Table, Space, Tag, Modal, Typography, Collapse, Dropdown, Empty, Tooltip, Form, Input, Select, Alert } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { InfoHint } from '@/components/ui/InfoHint';
 import { useAuthenticatedFetch } from '@/hooks/useAuthenticatedFetch';
 import {
@@ -72,6 +56,7 @@ import { useProjectStore } from '@/stores/useProjectStore';
 import { formatApiValidationError } from '@/utils/validationErrorMessage';
 import { Permission, usePermissions } from '@/hooks/usePermissions';
 import type { KnowledgeDocument, KnowledgeLibrary } from '@/api/knowledge';
+import { dialog } from '@/lib/ui/dialog';
 
 const { Text } = Typography;
 
@@ -379,7 +364,7 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
     );
 
   const handleDeleteLibrary = (lib: KnowledgeLibrary) => {
-    Modal.confirm({
+    dialog.confirm({
       title: t('delete_library_confirm'),
       content: lib.name,
       okType: 'danger',
@@ -393,7 +378,7 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
   };
 
   const handleDeleteDoc = (doc: KnowledgeDocument) => {
-    Modal.confirm({
+    dialog.confirm({
       title: t('delete_confirm_title'),
       content: t('delete_confirm_content', { name: doc.filename }),
       okType: 'danger',
@@ -408,7 +393,7 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
 
   const handleRenameDoc = (doc: KnowledgeDocument) => {
     let nextName = doc.filename;
-    Modal.confirm({
+    dialog.confirm({
       title: t('rename_document'),
       content: (
         <Input
@@ -437,7 +422,7 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
 
   const handleRenameLibrary = (lib: KnowledgeLibrary) => {
     let nextName = lib.name;
-    Modal.confirm({
+    dialog.confirm({
       title: t('rename_library'),
       content: (
         <Input

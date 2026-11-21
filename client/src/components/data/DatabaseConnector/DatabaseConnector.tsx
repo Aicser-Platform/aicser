@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Form, Input, Select, Button, Card, Space, message, Spin, Radio, Divider } from 'antd';
+import { Form, Input, Select, Button, Card, Space, Spin, Radio, Divider } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { DatabaseOutlined, ExperimentOutlined, LinkOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 

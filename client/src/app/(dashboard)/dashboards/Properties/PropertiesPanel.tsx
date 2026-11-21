@@ -3,7 +3,8 @@
 import { CheckboxField } from './FormFields';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useDataSource } from '@/hooks/useDataSources';
-import { Tabs, Input, Select, Button, Tooltip, Collapse, Modal, Segmented, Typography, Alert, message } from 'antd';
+import { Tabs, Input, Select, Button, Tooltip, Collapse, Segmented, Typography, Alert } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import {
   SlidersOutlined,
   CodeOutlined,
@@ -40,6 +41,7 @@ import { isSafeChartTypeSwitchTarget } from '@/components/charts/chartTypeCatalo
 import { runsOwnSql } from '../utils/chartQueryMode';
 import { useProjectStore } from '@/stores/useProjectStore';
 import './PropertiesPanel.css';
+import { dialog } from '@/lib/ui/dialog';
 
 interface PropertiesPanelProps {
   selectedWidget: any;
@@ -387,7 +389,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
       return;
     }
     if (sqlBound && String(selectedWidget?.dataSourceId || '') !== String(dataSourceId)) {
-      Modal.confirm({
+      dialog.confirm({
         title: tDash('ds_change_sql_title'),
         content: tDash('ds_change_sql_body'),
         okText: tDash('ds_change_sql_ok'),
@@ -570,7 +572,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
   const setDatasetMode = (mode: string | number) => {
     if (mode === 'table') {
       if (sqlBound) {
-        Modal.confirm({
+        dialog.confirm({
           title: tDash('switch_to_table_title'),
           content: tDash('switch_to_table_body'),
           okText: tDash('switch_to_table_ok'),
@@ -1418,7 +1420,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
                 size="small"
                 onClick={() => {
                   const widgetTitle = selectedWidget?.title || tDash(deleteLabelKey);
-                  Modal.confirm({
+                  dialog.confirm({
                     title: tDash('delete_widget_confirm_title'),
                     content: tDash('delete_widget_confirm_body', { title: widgetTitle }),
                     okButtonProps: { danger: true },

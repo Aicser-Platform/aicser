@@ -1,23 +1,7 @@
 import { StatusTag, humanizeStatus } from '@/components/ui/StatusTag';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Alert,
-  Button,
-  Card,
-  Checkbox,
-  Collapse,
-  ColorPicker,
-  Form,
-  Input,
-  Modal,
-  Popconfirm,
-  Select,
-  Space,
-  Table,
-  Tag,
-  Typography,
-  message,
-} from 'antd';
+import { Alert, Button, Card, Checkbox, Collapse, ColorPicker, Form, Input, Modal, Popconfirm, Select, Space, Table, Tag, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import {
   BgColorsOutlined,
   CodeOutlined,

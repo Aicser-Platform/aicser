@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Button, Select, Switch, Typography, Modal, Alert } from 'antd';
+import { Button, Select, Switch, Typography, Alert } from 'antd';
 import { useTranslations } from 'next-intl';
 import {
   ArrowRightOutlined,
@@ -17,6 +17,7 @@ import {
 } from '@/hooks/useDataModelRelationships';
 import type { DataModelRelationship } from '@/api/dataModel';
 import { useDashboardStore, type WidgetInstance } from '../../stores/useDashboardStore';
+import { dialog } from '@/lib/ui/dialog';
 
 const { Text } = Typography;
 
@@ -153,7 +154,7 @@ export function RelationshipDetailsPanel({ relationship, onClose, onChanged }: R
   };
 
   const handleDelete = () => {
-    Modal.confirm({
+    dialog.confirm({
       title: t('erd_delete_relationship_title'),
       content: t('erd_delete_relationship_body', {
         from: shortTableName(relationship.from_table),

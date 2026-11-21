@@ -33,6 +33,7 @@ import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { asDynamicComponent } from '@/utils/asDynamicModule';
 import { isEnterpriseEdition } from '@/utils/appPaths';
+import { notify } from '@/lib/ui/notify';
 
 const ModelSelectorFallback = () => null;
 const ModelSelector = dynamic(
@@ -172,7 +173,7 @@ import type { TabComponentProps } from '../page';
 /** `only` shows one part on its own: AI provider keys live in AI setup, personal API tokens in Security. */
 export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'platform' }> = ({ onSetAction, only }) => {
   const t = useTranslations('settings');
-  const { message } = App.useApp();
+  const message = notify;
   const router = useRouter();
   const searchParams = useSearchParams();
   // 'ai-model' is a legacy subtab key from before "Default AI Model" was folded into

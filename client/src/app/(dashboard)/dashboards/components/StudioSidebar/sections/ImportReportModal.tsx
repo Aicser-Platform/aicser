@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { App, Form, Input, Modal, Select, Table, Tooltip, Typography, Upload } from 'antd';
+import { Form, Input, Modal, Select, Table, Tooltip, Typography, Upload } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { InboxOutlined } from '@ant-design/icons';
 import { useDataSources } from '@/hooks/useDataSources';
 import { fetchApi } from '@/utils/api';
@@ -25,7 +26,7 @@ type ReportRow = {
 export function ImportReportModal({ open, projectId, onClose }: { open: boolean; projectId?: string | null; onClose: () => void }) {
   const t = useTranslations('dashboard_tabs');
   const router = useRouter();
-  const { message } = App.useApp();
+  const message = notify;
   const { dataSources } = useDataSources(projectId);
   const [files, setFiles] = useState<File[]>([]);
   const [inventory, setInventory] = useState<ReportRow[] | null>(null);

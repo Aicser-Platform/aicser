@@ -2,20 +2,8 @@
 
 import { ADD_TO_DASHBOARD_EVENT, TRASH_CHART_EVENT } from './chartDesignerEvents';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Input,
-  Alert,
-  Dropdown,
-  Modal,
-  Typography,
-  message,
-  Segmented,
-  Select,
-  Button,
-  Tooltip,
-  Spin,
-  Popover,
-} from 'antd';
+import { Input, Alert, Dropdown, Modal, Typography, Segmented, Select, Button, Tooltip, Spin, Popover } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import {
   SearchOutlined,
   PlusOutlined,

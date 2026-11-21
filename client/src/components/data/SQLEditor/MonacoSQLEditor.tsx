@@ -3,35 +3,8 @@
 import { useSendTo } from '@/components/actions/useSendTo';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
-import {
-  Layout,
-  Button,
-  Space,
-  Typography,
-  Select,
-  Table,
-  Tag,
-  Tabs,
-  Input,
-  Tooltip,
-  Popover,
-  Progress,
-  Dropdown,
-  Menu,
-  message,
-  Collapse,
-  Divider,
-  Alert,
-  Modal,
-  Form,
-  Grid,
-  Pagination,
-  Drawer,
-  Segmented,
-  Badge,
-  Switch,
-  type MenuProps,
-} from 'antd';
+import { Layout, Button, Space, Typography, Select, Table, Tag, Tabs, Input, Tooltip, Popover, Progress, Dropdown, Menu, Collapse, Divider, Alert, Modal, Form, Grid, Pagination, Drawer, Segmented, Badge, Switch, type MenuProps } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
 import { CollapsedRail } from '@/components/layout/SidePanel';
 import { AppLoadingIndicator } from '@/components/ui/AppLoadingIndicator';
@@ -96,6 +69,7 @@ import { chartBuilderService } from '@/app/(dashboard)/chart-designer/services/c
 import { QueryVisualizeModal, type QueryVisualizeModalValues } from '@/components/data/SQLEditor/QueryVisualizeModal';
 import { CREATE_NEW_DASHBOARD_ID } from '@/hooks/useAddChartToDashboard';
 import { RlsAppliedPopoverContent } from '@/components/data/SQLEditor/RlsAppliedPopoverContent';
+import { dialog } from '@/lib/ui/dialog';
 
 const IS_EE = ['enterprise', 'ee'].includes((process.env.NEXT_PUBLIC_EDITION || '').toLowerCase());
 
@@ -1716,7 +1690,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
       !isSameQueryName(currentTab.title, name);
 
     if (canUpdateExisting) {
-      Modal.confirm({
+      dialog.confirm({
         title: t('saved_query_name_exists_title'),
         content: t('saved_query_name_exists_body', { name }),
         okText: t('update_existing_query'),

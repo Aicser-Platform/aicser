@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { Button, Input, Mentions, Modal, Typography } from 'antd';
+import { Button, Input, Mentions, Typography } from 'antd';
 import { DownOutlined, LikeOutlined, UpOutlined } from '@ant-design/icons';
 import type { FeedComment, FeedItem, ReactionType } from '@/services/socialFeedService';
 import { formatTimeAgo } from '@/services/socialFeedService';
@@ -8,6 +8,7 @@ import { renderTextWithMentions } from '@/components/Feed/MentionText';
 import { FeedAuthorAvatar } from '@/components/Feed/FeedAuthorAvatar';
 import { COMMENT_CHAR_LIMIT, reactionOptions } from './constants';
 import { useTranslations } from 'next-intl';
+import { dialog } from '@/lib/ui/dialog';
 
 const { Text } = Typography;
 
@@ -130,7 +131,7 @@ const FeedCardComments: React.FC<FeedCardCommentsProps> = ({
     const isDeleting = pendingDeleteCommentId === comment.id;
 
     const confirmDelete = () => {
-      Modal.confirm({
+      dialog.confirm({
         title: 'Delete this comment?',
         content: replies.length > 0 ? 'This will delete the comment and its replies.' : 'This action cannot be undone.',
         okText: 'Delete',

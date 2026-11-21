@@ -3,7 +3,8 @@
 import React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { App, Drawer } from 'antd';
+import { Drawer } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { HistoryList } from './HistoryList';
 import { fetchApi } from '@/utils/api';
 
@@ -17,7 +18,7 @@ export function AssetHistoryDrawer({ assetType, assetId, onClose, onRestored }: 
   onRestored?: () => void;
 }) {
   const t = useTranslations('asset_history');
-  const { message } = App.useApp();
+  const message = notify;
   const queryClient = useQueryClient();
   const key = ['revisions', assetType, assetId];
   const { data, isLoading } = useQuery({

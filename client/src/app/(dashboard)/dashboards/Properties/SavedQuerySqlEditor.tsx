@@ -6,7 +6,8 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Button, Dropdown, Input, Modal, Tooltip, message } from 'antd';
+import { Button, Dropdown, Input, Tooltip } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import {
   SaveOutlined,
   CodeOutlined,
@@ -19,6 +20,7 @@ import { fetchApi } from '@/utils/api';
 import { createSavedQuery } from '@/services/savedQueryBindService';
 import { useOrganizationStore } from '@/stores/useOrganizationStore';
 import { useProjectStore } from '@/stores/useProjectStore';
+import { dialog } from '@/lib/ui/dialog';
 
 const { TextArea } = Input;
 
@@ -176,7 +178,7 @@ export function SavedQuerySqlEditor({
 
   const confirmSwitchToTable = () => {
     if (!onSwitchToTable) return;
-    Modal.confirm({
+    dialog.confirm({
       title: t('switch_to_table_title'),
       content: t('switch_to_table_body'),
       okText: t('switch_to_table_ok'),

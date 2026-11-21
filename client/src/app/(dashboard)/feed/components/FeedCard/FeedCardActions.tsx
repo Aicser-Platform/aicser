@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { Button, Popover, message } from 'antd';
+import { Button, Popover } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import {
   CheckCircleFilled,
   EyeOutlined,

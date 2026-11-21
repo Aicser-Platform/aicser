@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Alert, Button, Drawer, Input, Popconfirm, Space, Tooltip, Typography, message } from 'antd';
+import { Alert, Button, Drawer, Input, Popconfirm, Space, Tooltip, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { DeleteOutlined, SaveOutlined } from '@ant-design/icons';
 import { useFormatter, useTranslations } from 'next-intl';
 import { HistoryList } from '@/components/history/HistoryList';

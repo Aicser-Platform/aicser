@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Alert, Button, Input, Segmented, Spin, Typography, message } from 'antd';
+import { Alert, Button, Input, Segmented, Spin, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import {
   CopyOutlined,
   CodeOutlined,

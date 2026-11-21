@@ -2,7 +2,8 @@
 
 import './FeedPublishComposer.css';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Button, Input, Radio, Switch, message } from 'antd';
+import { Button, Input, Radio, Switch } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import {
   ArrowLeftOutlined,
   CheckCircleOutlined,

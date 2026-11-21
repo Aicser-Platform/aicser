@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Button, Col, Empty, Modal, Row, Space, Spin, Typography, message } from 'antd';
+import { Button, Col, Empty, Row, Space, Spin, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { ArrowLeftOutlined, PlusOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
@@ -15,6 +16,7 @@ import { RuleCard } from './RuleCard';
 import { PreviewPanel } from './PreviewPanel';
 import { usePolicyForm } from './usePolicyForm';
 import styles from './PolicyEditorPage.module.css';
+import { dialog } from '@/lib/ui/dialog';
 
 const { Text, Title } = Typography;
 
@@ -76,7 +78,7 @@ export const PolicyEditorPage: React.FC<{ dataSourceId: string; policyId?: strin
       goBack();
       return;
     }
-    Modal.confirm({
+    dialog.confirm({
       title: t('policy_editor_unsaved_title'),
       content: t('policy_editor_unsaved_content'),
       okText: t('policy_editor_discard'),

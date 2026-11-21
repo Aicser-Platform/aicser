@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Select, Spin, Empty, message, Typography, Button, Tooltip, Collapse } from 'antd';
+import { Select, Spin, Empty, Typography, Button, Tooltip, Collapse } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
 import { ExportOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import './DataModelWorkbenchPanel.css';

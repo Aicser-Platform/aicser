@@ -1,7 +1,8 @@
 'use client';
 
 import { InboxOutlined } from '@ant-design/icons';
-import { message, Upload, UploadProps } from 'antd';
+import { Upload, UploadProps } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { IFileUpload } from './types';
 
 const { Dragger } = Upload;

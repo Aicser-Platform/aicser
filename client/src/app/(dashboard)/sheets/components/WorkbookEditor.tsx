@@ -3,7 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Alert, App, Button, Drawer, Dropdown, Empty, Input, Space, Spin, Tooltip, Typography, theme } from 'antd';
+import { Alert, Button, Drawer, Dropdown, Empty, Input, Space, Spin, Tooltip, Typography, theme } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import type { MenuProps } from 'antd';
 import {
   CheckOutlined, CloudSyncOutlined, CopyOutlined, DatabaseOutlined, DeleteOutlined, DownloadOutlined, DownOutlined,
@@ -52,6 +53,7 @@ import { AicserUi } from '@/components/aicser-ui/scope';
 import { inlineAskShortcutLabel, isInlineAskShortcut, type PendingSurfaceQuestion } from '@/agent/inlineAsk';
 import { forDarkGrid, sheetCss, sheetThemeVariables } from './sheetTheme';
 import '../sheets.css';
+import { dialog as ask } from '@/lib/ui/dialog';
 
 const LANGUAGE = 'en';
 const POLL_MS = 800;
@@ -71,7 +73,8 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
   const t = useTranslations('sheets');
   const tAsk = useTranslations('surface_copilot');
   const tSurface = useTranslations('surface_copilot');
-  const { message, modal } = App.useApp();
+
+  const message = notify;
   const router = useRouter();
   const { token } = theme.useToken();
   const { isDarkMode } = useThemeMode();
@@ -400,7 +403,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
         used += Array.from(m.getRowsWithData(box.sheet, c)).filter((r) => r >= box.row && r < box.row + box.height).length;
       }
       if (used) {
-        const go = await new Promise<boolean>((resolve) => modal.confirm({
+        const go = await new Promise<boolean>((resolve) => ask.confirm({
           title: t('range_overwrite_title'),
           content: t('range_overwrite_body', { n: used, area: areaRef(sheetName(box.sheet), box) }),
           okText: t('range_overwrite_ok'),
@@ -424,7 +427,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
     markDirty();
     redraw();
     if (next.truncated) message.warning(t('range_truncated', { shown: res.rows.length, total: res.total }));
-  }, [dialog, fill, markDirty, message, modal, projectId, redraw, sheetName, t]);
+  }, [dialog, fill, markDirty, message, projectId, redraw, sheetName, t]);
 
   const goTo = useCallback((r: DataRange) => {
     const m = modelRef.current;

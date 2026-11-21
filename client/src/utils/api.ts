@@ -81,21 +81,17 @@ export function handleUpgradeRequiredError(error: unknown): boolean {
   const detail = error.detail;
   if (!detail || typeof detail !== 'object' || !detail.upgrade_required) return false;
 
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { Modal } = require('antd');
-    const requiredPlan = typeof detail.required_plan === 'string' ? detail.required_plan : 'a higher plan';
-    Modal.warning({
-      title: `Upgrade to ${requiredPlan.charAt(0).toUpperCase()}${requiredPlan.slice(1)}`,
-      content: detail.message || 'This capability requires a higher plan.',
-      okText: 'Upgrade Plan',
-      onOk: () => {
-        window.dispatchEvent(new CustomEvent('open-pricing-modal'));
-      },
-    });
-  } catch {
-    // If antd is unavailable, fall through
-  }
+  if (typeof window === 'undefined') return true;
+  const requiredPlan = typeof detail.required_plan === 'string' ? detail.required_plan : 'a higher plan';
+  // Loaded on demand so this module stays free of UI code.
+  void import('@/lib/ui/dialog').then(({ dialog }) => dialog.confirm({
+    title: `Upgrade to ${requiredPlan.charAt(0).toUpperCase()}${requiredPlan.slice(1)}`,
+    content: detail.message || 'This capability requires a higher plan.',
+    okText: 'Upgrade Plan',
+    onOk: () => {
+      window.dispatchEvent(new CustomEvent('open-pricing-modal'));
+    },
+  }));
   return true;
 }
 

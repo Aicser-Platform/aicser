@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Input, Modal, QRCode, Space, Tag, Typography, message } from 'antd';
+import { Alert, Button, Input, Modal, QRCode, Space, Tag, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
 import { fetchApi } from '@/utils/api';
 

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Alert, Button, Card, Empty, Input, Select, Space, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Empty, Input, Select, Space, Tag, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
 import { attributePathFor } from '../accessSentence';
 import { buildRulePayload, type RuleFormValue } from './policyForm';

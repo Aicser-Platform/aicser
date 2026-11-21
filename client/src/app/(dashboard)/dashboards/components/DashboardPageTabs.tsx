@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Button, Input, Modal, message, Dropdown } from 'antd';
+import { Button, Input, Modal, Dropdown } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import type { MenuProps, GetRef } from 'antd';
 
 type InputRef = GetRef<typeof Input>;

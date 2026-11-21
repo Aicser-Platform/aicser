@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { Avatar, Button, Dropdown, Modal, Tag, Tooltip, Typography } from 'antd';
+import { Avatar, Button, Dropdown, Tag, Tooltip, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 import { CheckOutlined, MoreOutlined, UserAddOutlined } from '@ant-design/icons';
 import type { FeedItem } from '@/services/socialFeedService';
@@ -8,6 +8,7 @@ import { formatTimeAgo } from '@/services/socialFeedService';
 import { useFeedAuthorDisplay } from '@/components/Feed/useFeedAuthorDisplay';
 import { approvalColors, visibilityColors } from './constants';
 import { useTranslations } from 'next-intl';
+import { dialog } from '@/lib/ui/dialog';
 
 const { Text } = Typography;
 const UPDATE_THRESHOLD_MS = 5 * 60 * 1000;
@@ -222,7 +223,7 @@ const FeedCardHeader: React.FC<FeedCardHeaderProps> = ({
                 return;
               }
               if (key === 'delete' && onDeletePost) {
-                Modal.confirm({
+                dialog.confirm({
                   title: t('delete_post_confirm_title'),
                   content: t('delete_post_confirm_content'),
                   okText: t('delete'),

@@ -13,6 +13,7 @@ import {
   type NotebookSettings,
 } from '@/services/notebookService';
 import { workbookService, type WorkbookSettings } from '@/services/workbookService';
+import { notify } from '@/lib/ui/notify';
 
 const { Text } = Typography;
 
@@ -47,7 +48,7 @@ export function NotebookGovernanceDrawer({
   const api = kind === 'workbook' ? workbookService : notebookService;
   const apiBase = kind === 'workbook' ? '/api/workbooks' : '/api/notebooks';
   const t = useTranslations(kind === 'workbook' ? 'sheets' : 'notebooks');
-  const { message } = App.useApp();
+  const message = notify;
   const myUserId = useAuthStore((s) => s.user?.user_id ?? s.user?.id ?? '');
   const [local, setLocal] = useState<NotebookSettings>(settings);
   const [audit, setAudit] = useState<Array<{ action: string; created_at?: string }>>([]);

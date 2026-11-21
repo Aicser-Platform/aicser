@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Alert, Button, Collapse, Input, Modal, Radio, Select, Skeleton, Space, Typography, message } from 'antd';
+import { Alert, Button, Collapse, Input, Modal, Radio, Select, Skeleton, Space, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { CopyOutlined, ExportOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';

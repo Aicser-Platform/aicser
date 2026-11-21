@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useRef, useState } from 'react';
-import { Card, message } from 'antd';
+import { Card } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { useRouter } from 'next/navigation';
 import { socialFeedService } from '@/services/socialFeedService';
 import type { FeedItem, ReactionType } from '@/services/socialFeedService';

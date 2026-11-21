@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Badge, Button, Input, Select, Table, Tooltip, message } from 'antd';
+import { Badge, Button, Input, Select, Table, Tooltip } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { DeleteOutlined, EditOutlined, PlayCircleOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import type { ColumnsType } from 'antd/es/table';

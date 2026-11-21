@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Alert, Button, Checkbox, Form, Input, Modal, Segmented, Select, Space, Tabs, Typography, message } from 'antd';
+import { Alert, Button, Checkbox, Form, Input, Modal, Segmented, Select, Space, Tabs, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { CopyOutlined, LinkOutlined, SafetyOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import { fetchApi, ApiError } from '@/utils/api';

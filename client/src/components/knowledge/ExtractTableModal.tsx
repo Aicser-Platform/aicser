@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Alert, Button, Input, Modal, Select, Space, Table, Typography, message } from 'antd';
+import { Alert, Button, Input, Modal, Select, Space, Table, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';

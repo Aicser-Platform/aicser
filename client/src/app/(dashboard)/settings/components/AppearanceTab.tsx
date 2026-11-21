@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { Card, Form, Button, message, Space, Divider, Typography } from 'antd';
+import { Card, Form, Button, Space, Divider, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { GlobalOutlined, SaveOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import { useSettingsStore } from '@/stores/useSettingsStore';

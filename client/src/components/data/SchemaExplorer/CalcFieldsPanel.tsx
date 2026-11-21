@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { App, Button, Empty, List, Space, Tooltip, Typography } from 'antd';
+import { Button, Empty, List, Space, Tooltip, Typography } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { DeleteOutlined, FunctionOutlined, PlusOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import { createCalcField, deleteCalcField, listCalcFields, type CalcField } from '@/api/calcFields';
@@ -25,7 +26,7 @@ export function CalcFieldsPanel({
   onChanged,
 }: Props) {
   const t = useTranslations('schema_explorer');
-  const { message } = App.useApp();
+  const message = notify;
   const [fields, setFields] = useState<CalcField[]>([]);
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);

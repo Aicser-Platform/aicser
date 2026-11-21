@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { Card, Form, Button, message, Alert } from 'antd';
+import { Card, Form, Button, Alert } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { SaveOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';

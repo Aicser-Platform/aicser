@@ -2,7 +2,7 @@
 
 import './feed-detail.css';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Button, Card, Dropdown, Empty, Modal, Typography } from 'antd';
+import { Button, Card, Dropdown, Empty, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 import {
   ArrowLeftOutlined,
@@ -32,6 +32,7 @@ import { feedItemDisplayTitle } from '@/utils/sanitizeDisplayTitle';
 import { FeedPostContent } from '@/components/Feed/FeedPostContent';
 import { FeedImages } from '@/components/Feed/FeedImages';
 import { isFeedPostAuthor, resolveFeedPostSummary } from '@/components/Feed/feedPostDisplay';
+import { dialog } from '@/lib/ui/dialog';
 
 const { Title } = Typography;
 
@@ -183,7 +184,7 @@ const FeedDetailPage: React.FC = () => {
     if (success) setIsEditingPost(false);
   };
   const handleDeletePost = () => {
-    Modal.confirm({
+    dialog.confirm({
       title: t('delete_post_confirm_title'),
       content: t('delete_post_confirm_content'),
       okText: t('delete'),

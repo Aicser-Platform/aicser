@@ -1,6 +1,7 @@
 import { PushToggle } from '@/components/notifications/PushToggle';
 import React, { useEffect } from 'react';
-import { Card, Form, Button, message } from 'antd';
+import { Card, Form, Button } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { SaveOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import { useSettingsStore } from '@/stores/useSettingsStore';

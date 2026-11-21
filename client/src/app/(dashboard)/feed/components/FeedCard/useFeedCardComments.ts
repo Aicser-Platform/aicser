@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
-import { message } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import type { FeedComment, FeedItem, ReactionType } from '@/services/socialFeedService';
 import { socialFeedService } from '@/services/socialFeedService';
 import { errorMessage } from '@/hooks/feed/feedInteractionUtils';

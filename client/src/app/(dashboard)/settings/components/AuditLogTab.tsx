@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Button, Card, DatePicker, Table, Tag, Typography, Empty, Skeleton, Alert, Descriptions, Select, Space, message, Tooltip } from 'antd';
+import { Button, Card, DatePicker, Table, Tag, Typography, Empty, Skeleton, Alert, Descriptions, Select, Space, Tooltip } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { ReloadOutlined, DownloadOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { ComplianceSettingsModal } from './ComplianceSettingsModal';
 import { useTranslations } from 'next-intl';

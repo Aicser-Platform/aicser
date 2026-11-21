@@ -38,7 +38,8 @@ import {
   SyncOutlined,
   CompassOutlined,
 } from '@ant-design/icons';
-import { Dropdown, Button, Space, Modal, Input, Select, message, Spin, Divider, Tag, Tooltip } from 'antd';
+import { Dropdown, Button, Space, Modal, Input, Select, Spin, Divider, Tag, Tooltip } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { TagOutlined } from '@ant-design/icons';
 import { useFolderStore } from '../stores/useFolderStore';
 import './DashboardTabs.css';
@@ -62,6 +63,7 @@ import {
 import { buildDashboardSnapshotPayload } from '@/app/(dashboard)/feed/utils/buildFeedSnapshotPayload';
 import type { PublishAssetResponse } from '@/services/socialFeedService';
 import type { DashboardPageItem } from './DashboardPageTabs';
+import { dialog } from '@/lib/ui/dialog';
 
 const PUBLIC_APP_ORIGIN = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '') ?? '';
 const isEnterpriseEdition = ['enterprise', 'ee'].includes(
@@ -914,7 +916,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                           aria-label={t('delete_folder')}
                           onClick={(e) => {
                             e.stopPropagation();
-                            Modal.confirm({
+                            dialog.confirm({
                               title: t('delete_folder_title', { name: folder.name }),
                               content: t('delete_folder_body'),
                               okText: t('delete'),

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Button, Empty, Input, Upload, message, Segmented } from 'antd';
+import { Button, Empty, Input, Upload, Segmented } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { LinkOutlined, PictureOutlined, UploadOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import './ImageWidget.css';

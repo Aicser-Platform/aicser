@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
-import { message } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
 import type { FeedItem, ReactionType } from '@/services/socialFeedService';
 import { socialFeedService } from '@/services/socialFeedService';

@@ -1,18 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import {
-    Select,
-    Space,
-    Tag,
-    Button,
-    Tooltip,
-    Alert,
-    Typography,
-    Badge,
-    Spin,
-    message
-} from 'antd';
+import { Select, Space, Tag, Button, Tooltip, Alert, Typography, Badge, Spin } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import {
     RobotOutlined,
     ThunderboltOutlined,

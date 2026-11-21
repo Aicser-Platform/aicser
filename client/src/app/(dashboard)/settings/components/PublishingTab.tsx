@@ -5,7 +5,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { approveShareLink, declineShareLink, organizationShareLinks, turnShareLinkOff, type ShareLink } from '@/services/shareLinks';
 import { useTranslations } from 'next-intl';
 import { FeatureGate } from '@/ee';
-import { App, Button, Form, InputNumber, Segmented, Space, Switch, Table, Tag, Tooltip } from 'antd';
+import { Button, Form, InputNumber, Segmented, Space, Switch, Table, Tag, Tooltip } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { InfoHint } from '@/components/ui/InfoHint';
 import { fetchApi } from '@/utils/api';
 
@@ -15,7 +16,7 @@ const post = (body?: unknown) => ({ method: 'POST', headers: { 'Content-Type': '
 /** Who may publish outside the organization, for how long, and the off switch. */
 export default function PublishingTab() {
   const t = useTranslations('settings');
-  const { message } = App.useApp();
+  const message = notify;
   const qc = useQueryClient();
   const policy = useQuery({ queryKey: ['publishing-policy'], queryFn: () => fetchApi<Policy>('/api/feed/publishing/policy') });
 
@@ -67,7 +68,7 @@ export default function PublishingTab() {
 /** Every link that is on or waiting: where the organization's work can be opened from. */
 function ShareLinksList() {
   const t = useTranslations('share_links');
-  const { message } = App.useApp();
+  const message = notify;
   const qc = useQueryClient();
   const links = useQuery({ queryKey: ['share-links'], queryFn: organizationShareLinks, retry: false });
   const act = async (action: Promise<unknown>) => {

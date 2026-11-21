@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Button, Card, Select, Space, Typography, message } from 'antd';
+import { Button, Card, Select, Space, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { UserAddOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import type {

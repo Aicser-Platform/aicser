@@ -2,28 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import {
-    Modal,
-    Steps,
-    Card,
-    Table,
-    Button,
-    Form,
-    Input,
-    Switch,
-    Select,
-    Tag,
-    Alert,
-    Space,
-    Typography,
-    Divider,
-    Collapse,
-    Tooltip,
-    Progress,
-    message,
-    Row,
-    Col,
-} from 'antd';
+import { Modal, Steps, Card, Table, Button, Form, Input, Switch, Select, Tag, Alert, Space, Typography, Divider, Collapse, Tooltip, Progress, Row, Col } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import {
     CheckCircleOutlined,
     ExclamationCircleOutlined,

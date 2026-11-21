@@ -3,7 +3,8 @@
 // Simple dynamic configuration that actually works
 
 import React, { useState } from 'react';
-import { Upload, Button, Card, message, Space, Typography } from 'antd';
+import { Upload, Button, Card, Space, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { UploadOutlined, DeleteOutlined, FileTextOutlined } from '@ant-design/icons';
 
 const { Title, Text } = Typography;

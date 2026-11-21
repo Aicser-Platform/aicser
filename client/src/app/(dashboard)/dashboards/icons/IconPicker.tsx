@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Button, ColorPicker, Empty, Input, Segmented, Tabs, Upload, message } from 'antd';
+import { Button, ColorPicker, Empty, Input, Segmented, Tabs, Upload } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { ClearOutlined, SearchOutlined, UploadOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import type { WidgetIconRef } from './dashboardIconTypes';

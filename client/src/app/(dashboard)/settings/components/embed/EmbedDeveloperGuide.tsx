@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { App, Button, Card, Segmented, Space, Typography } from 'antd';
+import { Button, Card, Segmented, Space, Typography } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { CopyOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import { getBackendUrl } from '@/utils/backendUrl';
@@ -16,7 +17,7 @@ const { Paragraph, Text } = Typography;
  */
 export function EmbedDeveloperGuide() {
   const t = useTranslations('embed_guide');
-  const { message } = App.useApp();
+  const message = notify;
   const [lang, setLang] = useState<'curl' | 'node' | 'python'>('node');
   const [client, setClient] = useState<'react' | 'js' | 'iframe'>('react');
   const api = useMemo(() => {

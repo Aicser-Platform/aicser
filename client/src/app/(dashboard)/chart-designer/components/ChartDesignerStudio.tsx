@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Button, ConfigProvider, Segmented, Spin, Typography, message } from 'antd';
+import { Button, ConfigProvider, Segmented, Spin, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { CloseOutlined } from '@ant-design/icons';
 import { SharedChartRenderer } from '@/components/charts/SharedChartRenderer';
 import { usePanelCollapsed } from '@/components/layout/SidePanel';

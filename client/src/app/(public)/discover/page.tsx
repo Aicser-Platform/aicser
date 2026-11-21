@@ -3,7 +3,8 @@
 export const dynamic = 'force-dynamic';
 
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Empty, Input, message } from 'antd';
+import { Button, Empty, Input } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import {
   TrophyOutlined,
   FireOutlined,

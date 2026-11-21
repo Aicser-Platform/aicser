@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { App, Button, Dropdown, Input, Modal, Space, Tooltip, TreeSelect } from 'antd';
+import { Button, Dropdown, Input, Modal, Space, Tooltip, TreeSelect } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { DeleteOutlined, EditOutlined, FolderAddOutlined, FolderOutlined, MoreOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import { folderAndDescendants, folderService, folderTree, type Folder, type FolderAsset } from '@/services/folderService';
+import { dialog } from '@/lib/ui/dialog';
 
 /** What a list shows: every item, the unfiled ones, or one folder (with its subfolders). */
 export type FolderView = 'all' | 'unfiled' | string;
@@ -36,10 +38,10 @@ export function inFolderView<T extends { folder_id?: string | null }>(items: T[]
   return items.filter((it) => it.folder_id && ids.has(it.folder_id));
 }
 
-async function askName(modal: ReturnType<typeof App.useApp>['modal'], title: string, placeholder: string, initial = ''): Promise<string | null> {
+async function askName(title: string, placeholder: string, initial = ''): Promise<string | null> {
   let value = initial;
   return new Promise((resolve) => {
-    modal.confirm({
+    dialog.confirm({
       title,
       icon: <FolderOutlined />,
       content: (
@@ -67,12 +69,12 @@ export function FolderFilter({
   canEdit?: boolean;
 }) {
   const t = useTranslations('folders');
-  const { message, modal } = App.useApp();
+  const message = notify;
   const tree = useMemo(() => folderTree(folders), [folders]);
   const current = value !== 'all' && value !== 'unfiled' ? folders.find((f) => f.id === value) : undefined;
 
   const create = async () => {
-    const name = await askName(modal, current ? t('new_subfolder_in', { name: current.name }) : t('new_folder'), t('folder_name'));
+    const name = await askName(current ? t('new_subfolder_in', { name: current.name }) : t('new_folder'), t('folder_name'));
     if (!name) return;
     try {
       const f = await folderService.create(name, projectId, current?.id ?? null);
@@ -85,7 +87,7 @@ export function FolderFilter({
   };
   const rename = async () => {
     if (!current) return;
-    const name = await askName(modal, t('rename_folder'), t('folder_name'), current.name);
+    const name = await askName(t('rename_folder'), t('folder_name'), current.name);
     if (!name || name === current.name) return;
     try {
       await folderService.rename(current.id, name, projectId);
@@ -96,7 +98,7 @@ export function FolderFilter({
   };
   const remove = () => {
     if (!current) return;
-    modal.confirm({
+    dialog.confirm({
       title: t('delete_title', { name: current.name }),
       content: t('delete_body'),
       okText: t('delete'),
@@ -162,7 +164,7 @@ export function MoveToFolderModal({
   onMoved: (folderId: string | null) => void;
 }) {
   const t = useTranslations('folders');
-  const { message } = App.useApp();
+  const message = notify;
   const [target, setTarget] = useState<string>(UNFILED);
   const [busy, setBusy] = useState(false);
   useEffect(() => {

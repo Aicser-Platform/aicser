@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Dropdown, Button, message, Tooltip } from 'antd';
+import { Dropdown, Button, Tooltip } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import type { MenuProps } from 'antd';
 import {
   ShareAltOutlined,

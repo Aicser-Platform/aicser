@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { App, Button, Drawer, Empty, List, Space, Spin, Tag, Typography } from 'antd';
+import { Button, Drawer, Empty, List, Space, Spin, Tag, Typography } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { HistoryOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import { notebookService, type NotebookCell, type NotebookVersionSummary } from '@/services/notebookService';
@@ -25,7 +26,7 @@ export function VersionHistoryDrawer({
   onRestored: () => void;
 }) {
   const t = useTranslations('notebooks');
-  const { message } = App.useApp();
+  const message = notify;
   const [items, setItems] = useState<NotebookVersionSummary[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [cells, setCells] = useState<NotebookCell[] | null>(null);

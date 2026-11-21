@@ -2,24 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import {
-    Form,
-    Input,
-    Select,
-    Button,
-    message,
-    Card,
-    Row,
-    Col,
-    Typography,
-    Alert,
-    Space,
-    Tag,
-    Switch,
-    InputNumber,
-    Collapse,
-    Tooltip,
-} from 'antd';
+import { Form, Input, Select, Button, Card, Row, Col, Typography, Alert, Space, Tag, Switch, InputNumber, Collapse, Tooltip } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import {
     CloudOutlined,
     CheckCircleOutlined,

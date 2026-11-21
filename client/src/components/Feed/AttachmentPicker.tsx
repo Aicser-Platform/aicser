@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Modal, Input, List, Button, Empty, Spin, Tag, Tabs, Typography, Upload, message } from 'antd';
+import { Modal, Input, List, Button, Empty, Spin, Tag, Tabs, Typography, Upload } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import {
   BulbOutlined,
   PictureOutlined,

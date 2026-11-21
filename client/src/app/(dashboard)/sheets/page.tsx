@@ -5,7 +5,8 @@ import { useCachedState } from '@/hooks/useCachedState';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { App, Button, Card, Col, Empty, Row, Space, Spin, Tag, Tooltip, Typography } from 'antd';
+import { Button, Card, Col, Empty, Row, Space, Spin, Tag, Tooltip, Typography } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { CopyOutlined, DeleteOutlined, FolderOutlined, PlusOutlined, TableOutlined, TeamOutlined, UploadOutlined } from '@ant-design/icons';
 import { DashboardPageHeader, DashboardPageShell } from '@/components/layout/DashboardPageShell';
 import { useProjectStore } from '@/stores/useProjectStore';
@@ -27,7 +28,7 @@ function browserZone(): string {
 function WorkbooksList() {
   const t = useTranslations('sheets');
   const tf = useTranslations('folders');
-  const { message } = App.useApp();
+  const message = notify;
   const router = useRouter();
   const searchParams = useSearchParams();
   const projectId = useProjectStore((s) => s.currentProjectId);

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, App, Button, Input, List, Modal, Space, Tag, Tooltip, Typography } from 'antd';
+import { Alert, Button, Input, List, Modal, Space, Tag, Tooltip, Typography } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { AppstoreAddOutlined, DeleteOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import { fetchApi } from '@/utils/api';
@@ -15,7 +16,7 @@ type Policy = { pyodide_version: string; extra: Approved[] };
  * (Enterprise). Shows nothing where the package list isn't available. */
 export function PackagesButton() {
   const t = useTranslations('notebooks');
-  const { message } = App.useApp();
+  const message = notify;
   const [policy, setPolicy] = useState<Policy | null>(null);
   const [open, setOpen] = useState(false);
   const [spec, setSpec] = useState('');

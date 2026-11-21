@@ -13,10 +13,11 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const BASELINE = { antdFiles: 524, antOverrides: 1075, important: 3642 };
+const BASELINE = { antdFiles: 509, antOverrides: 1075, important: 3642 };
 // Finished: no AntD inside these, ever again.
 const ANTD_FREE = [
   'src/components/aicser-ui',
+  'src/lib/ui',
   'src/components/drive',
   'src/components/docs',
   'src/components/slides',

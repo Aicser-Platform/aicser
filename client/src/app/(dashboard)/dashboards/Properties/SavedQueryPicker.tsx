@@ -1,11 +1,12 @@
 'use client';
 
 import React from 'react';
-import { Modal, Select } from 'antd';
+import { Select } from 'antd';
 import { useTranslations } from 'next-intl';
 import { fetchApi } from '@/utils/api';
 import { savedQueriesPath } from '@/utils/savedQueriesPath';
 import { PpLabel } from './PpLabel';
+import { dialog } from '@/lib/ui/dialog';
 
 type SavedQuery = {
   id: string | number;
@@ -64,7 +65,7 @@ export function SavedQueryPicker({ value, onChange, disabled, labelExtra }: Prop
               onChange(undefined, undefined);
               return;
             }
-            Modal.confirm({
+            dialog.confirm({
               title: t('switch_to_table_title'),
               content: t('unbind_saved_query_body'),
               okText: t('switch_to_table_ok'),

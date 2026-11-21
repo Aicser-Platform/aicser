@@ -1,5 +1,6 @@
 import React from 'react';
-import { message, Tooltip, Tag } from 'antd';
+import { Tooltip, Tag } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import type { ColumnsType } from 'antd/es/table';
 import { columnHeaderFromKey } from '@/utils/columnLabels';
 

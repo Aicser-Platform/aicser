@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback } from 'react';
-import { Button, Tooltip, message } from 'antd';
+import { Button, Tooltip } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { CopyOutlined, ShareAltOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import type { FeedItem } from '@/services/socialFeedService';

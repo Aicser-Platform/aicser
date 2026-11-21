@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Badge, Button, Dropdown, Input, Table, Tag, Tabs, Tooltip, Typography, message } from 'antd';
+import { Badge, Button, Dropdown, Input, Table, Tag, Tabs, Tooltip, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import {
   CopyOutlined,
   DeleteOutlined,

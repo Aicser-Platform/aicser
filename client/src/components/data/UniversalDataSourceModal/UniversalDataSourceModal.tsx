@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  App,
   Modal,
   Steps,
   Form,
@@ -55,6 +54,7 @@ import {
   warehouseRequest,
 } from './WarehouseConnectionFields';
 import { s3ProviderPreset, s3ProviderSelectOptions } from '@/constants/s3CompatibleProviders';
+import { notify } from '@/lib/ui/notify';
 const { Option } = Select;
 const { Panel } = Collapse;
 const { Title, Text } = Typography;
@@ -235,7 +235,7 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
   existingDataSource = null,
 }) => {
   const t = useTranslations('data_source_modal');
-  const { message } = App.useApp();
+  const message = notify;
   const screens = useBreakpoint();
   const isCompactViewport = !screens.md;
   const authenticatedFetch = useAuthenticatedFetch();
@@ -2279,9 +2279,6 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
           message.success({
             content: `${dataSource.name} ${t('connection_successful')}`,
             duration: 5,
-            style: {
-              marginTop: '20vh',
-            },
           });
 
           // Notify parent to refresh data sources

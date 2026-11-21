@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Button, Empty, Popconfirm, Space, Table, Tag, Typography, message } from 'antd';
+import { Button, Empty, Popconfirm, Space, Table, Tag, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';

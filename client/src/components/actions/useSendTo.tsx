@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Button, Form, Input, List, Modal, Select, Space, Typography, message } from 'antd';
+import { Button, Form, Input, List, Modal, Select, Space, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import type { MenuProps } from 'antd';
 import { DeleteOutlined, MailOutlined, SendOutlined, SettingOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';

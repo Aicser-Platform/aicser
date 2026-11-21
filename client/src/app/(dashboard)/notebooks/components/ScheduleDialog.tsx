@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, App, Button, Divider, Empty, InputNumber, List, Modal, Select, Space, Spin, Switch, Tag, TimePicker, Typography } from 'antd';
+import { Alert, Button, Divider, Empty, InputNumber, List, Modal, Select, Space, Spin, Switch, Tag, TimePicker, Typography } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { CaretRightOutlined, ReloadOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -86,7 +87,7 @@ export function ScheduleDialog({
   const docId = documentId ?? notebookId ?? '';
   const t = useTranslations(translationNamespace);
   const format = useFormatter();
-  const { message } = App.useApp();
+  const message = notify;
   const [loading, setLoading] = useState(true);
   const [enabledOnServer, setEnabledOnServer] = useState(true);
   const [draft, setDraft] = useState<Schedule | null>(null);

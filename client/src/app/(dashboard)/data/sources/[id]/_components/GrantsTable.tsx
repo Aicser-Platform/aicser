@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Button, Popconfirm, Select, Space, Table, Tag, Tooltip, Typography, message } from 'antd';
+import { Button, Popconfirm, Select, Space, Table, Tag, Tooltip, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 
 const { Text } = Typography;
 import { DeleteOutlined, EyeOutlined } from '@ant-design/icons';

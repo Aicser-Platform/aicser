@@ -4,7 +4,8 @@ import { readStudioMode } from './utils/studioModeStorage';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Typography, ConfigProvider, Button, message, Divider, Tag, Alert, Modal, Drawer, Spin } from 'antd';
+import { Typography, ConfigProvider, Button, Divider, Tag, Alert, Modal, Drawer, Spin } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { DashboardLibrarySelect } from './components/DashboardLibrarySelect';
 import { AppLoadingIndicator } from '@/components/ui/AppLoadingIndicator';
 import {

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Checkbox, Input, Popover, Segmented, Space, Typography, message } from 'antd';
+import { Alert, Button, Checkbox, Input, Popover, Segmented, Space, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { BulbOutlined, ReadOutlined, TranslationOutlined } from '@ant-design/icons';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Model } from '@ironcalc/wasm';

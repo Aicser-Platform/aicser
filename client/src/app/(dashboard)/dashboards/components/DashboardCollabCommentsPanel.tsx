@@ -1,22 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Alert,
-  Avatar,
-  Badge,
-  Button,
-  Checkbox,
-  Drawer,
-  Dropdown,
-  Empty,
-  Input,
-  Segmented,
-  Spin,
-  Tag,
-  Typography,
-  message,
-} from 'antd';
+import { Alert, Avatar, Badge, Button, Checkbox, Drawer, Dropdown, Empty, Input, Segmented, Spin, Tag, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { CheckCircleOutlined, CommentOutlined, EllipsisOutlined, RedoOutlined, SendOutlined } from '@ant-design/icons';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useAuthStore } from '@/stores/useAuthStore';

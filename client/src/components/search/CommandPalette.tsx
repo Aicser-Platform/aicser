@@ -46,7 +46,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
-import { message } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
 import { flattenNavLinks, buildEnterpriseSidebarItems, buildCommunitySidebarItems, linkAllowed, NAV_LABEL_KEYS } from '@/layouts/Navigation/navConfig';
 import { isEnterpriseEdition as getIsEnterpriseEdition } from '@/utils/appPaths';

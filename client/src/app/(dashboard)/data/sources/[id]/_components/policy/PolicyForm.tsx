@@ -1,10 +1,11 @@
 'use client';
 
 import React from 'react';
-import { Col, Input, Modal, Row, Switch, Tooltip, Typography } from 'antd';
+import { Col, Input, Row, Switch, Tooltip, Typography } from 'antd';
 import { QuestionCircleOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import type { PolicyFormState } from './usePolicyForm';
+import { dialog } from '@/lib/ui/dialog';
 
 const { Text } = Typography;
 
@@ -32,7 +33,7 @@ export const PolicyForm: React.FC<{
       setField('enabled', true);
       return;
     }
-    Modal.confirm({
+    dialog.confirm({
       title: t('policy_active'),
       content: t('policy_active_off_confirm'),
       onOk: () => setField('enabled', false),

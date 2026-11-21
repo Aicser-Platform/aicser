@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Alert, App, Checkbox, Input, Modal, Select, Space, Typography } from 'antd';
+import { Alert, Checkbox, Input, Modal, Select, Space, Typography } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import PublishToFeedModal from '@/components/Feed/PublishToFeedModal';
 import { useTranslations } from 'next-intl';
 import { useProjectStore } from '@/stores/useProjectStore';
@@ -30,7 +31,7 @@ export function PublishDialog({
   onClose: () => void;
 }) {
   const t = useTranslations('notebooks');
-  const { message } = App.useApp();
+  const message = notify;
   const router = useRouter();
   const projectId = useProjectStore((s) => s.currentProjectId);
   const [title, setTitle] = useState('');

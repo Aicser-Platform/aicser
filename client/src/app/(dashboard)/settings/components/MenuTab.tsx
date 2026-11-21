@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { App, Segmented, Typography } from 'antd';
+import { Segmented, Typography } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { buildEnterpriseSidebarItems, filterSidebarItems, type NavItemDef } from '@/layouts/Navigation/navConfig';
@@ -13,7 +14,7 @@ import { fetchApi } from '@/utils/api';
 export default function MenuTab() {
   const t = useTranslations('settings_menu');
   const tNav = useTranslations('nav');
-  const { message } = App.useApp();
+  const message = notify;
   const client = useQueryClient();
   const menu = useOrgMenu();
   const { features } = useSubscriptionStore();

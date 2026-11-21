@@ -1,23 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import {
-    Steps,
-    Card,
-    Button,
-    Space,
-    Typography,
-    Tabs,
-    Rate,
-    Input,
-    message,
-    Spin,
-    Alert,
-    Tag,
-    Divider,
-    Row,
-    Col
-} from 'antd';
+import { Steps, Card, Button, Space, Typography, Tabs, Rate, Input, Spin, Alert, Tag, Divider, Row, Col } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
 import {
     ExperimentOutlined,

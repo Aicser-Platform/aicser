@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Table, Tag, Space, message, Typography, Modal, Form, Input, Select } from 'antd';
+import { Button, Table, Tag, Space, Typography, Modal, Form, Input, Select } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { ReloadOutlined, PlusOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import { useDataSourceSchema } from '@/hooks/useDataSources';

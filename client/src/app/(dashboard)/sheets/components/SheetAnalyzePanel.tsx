@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Segmented, Select, Space, Tag, Typography, message } from 'antd';
+import { Alert, Button, Segmented, Select, Space, Tag, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { BarChartOutlined, CloseOutlined, CopyOutlined, PlusOutlined, PushpinOutlined, ReloadOutlined, SlidersOutlined, TableOutlined } from '@ant-design/icons';
 import type { Model } from '@ironcalc/workbook';
 import { useTranslations } from 'next-intl';

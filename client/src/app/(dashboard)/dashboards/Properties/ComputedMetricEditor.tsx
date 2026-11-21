@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { App, Button, Divider, Input, Modal, Radio, Segmented, Select, Space, Typography } from 'antd';
+import { Button, Divider, Input, Modal, Radio, Segmented, Select, Space, Typography } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { ThunderboltOutlined } from '@ant-design/icons';
 import { useLocale, useTranslations } from 'next-intl';
 import { fetchApi } from '@/utils/api';
@@ -79,7 +80,7 @@ function SideEditor({
 export function ComputedMetricEditor({ open, initial, columnOptions, dataSourceId, onSave, onCancel }: Props) {
   const t = useTranslations('formula_editor');
   const locale = useLocale();
-  const { message } = App.useApp();
+  const message = notify;
   const projectId = useProjectStore((s) => s.currentProject?.id);
   const [promoting, setPromoting] = useState<'calc' | 'semantic' | null>(null);
   const existing = initial?.computed;

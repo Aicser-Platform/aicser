@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { App, Switch, Typography } from 'antd';
+import { Switch, Typography } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
 
 function toBytes(base64: string): Uint8Array<ArrayBuffer> {
@@ -21,7 +22,7 @@ function keysOf(sub: PushSubscription) {
 /** "Alerts on this device": asks the browser, then registers this device. Hidden when push isn't set up. */
 export function PushToggle() {
   const t = useTranslations('settings');
-  const { message } = App.useApp();
+  const message = notify;
   const [key, setKey] = useState<string | null>(null);
   const [on, setOn] = useState(false);
   const [busy, setBusy] = useState(false);

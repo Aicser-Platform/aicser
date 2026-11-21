@@ -3,7 +3,8 @@
 import { AicserAvatar } from '@/components/ui/AicserAvatar';
 
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
-import { Button, Typography, Dropdown, message, Input, Tooltip, Modal, Table, Divider } from 'antd';
+import { Button, Typography, Dropdown, Input, Tooltip, Modal, Table, Divider } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { useRouter, usePathname } from 'next/navigation';
 import { Responsive } from 'react-grid-layout';
 import { SettledWidthProvider } from './settledWidth';
@@ -58,6 +59,7 @@ import { columnHeaderFromKey } from '@/utils/columnLabels';
 import { formatNumber } from '../utils/numberFormatter';
 import { resolveLayoutCollisions, hasLayoutOverlaps } from '../utils/layoutSanitize';
 import { isSafeChartTypeSwitchTarget } from '@/components/charts/chartTypeCatalog';
+import { dialog } from '@/lib/ui/dialog';
 
 const { Text } = Typography;
 // Re-lays out once the width settles, not on every frame of a panel opening.
@@ -464,7 +466,7 @@ export default function DashboardCanvas({
         e.preventDefault();
         const widget = widgets.find((w) => w.id === selectedWidgetId);
         const widgetTitle = widget?.title || 'this widget';
-        Modal.confirm({
+        dialog.confirm({
           title: td('delete_widget_confirm_title') || 'Delete widget?',
           content: td('delete_widget_confirm_body') || `Remove "${widgetTitle}"? This cannot be undone.`,
           okButtonProps: { danger: true },
@@ -702,7 +704,7 @@ export default function DashboardCanvas({
       }
 
       case 'delete':
-        Modal.confirm({
+        dialog.confirm({
           title: td('delete_widget_confirm_title') || 'Delete widget?',
           content: td('delete_widget_confirm_body') || 'This action cannot be undone.',
           okText: td('delete_widget') || 'Delete',
@@ -999,7 +1001,7 @@ export default function DashboardCanvas({
             danger
             icon={<DeleteOutlined />}
             onClick={() => {
-              Modal.confirm({
+              dialog.confirm({
                 title: `Delete ${selectedWidgetIds.size} widget${selectedWidgetIds.size !== 1 ? 's' : ''}?`,
                 content: 'This cannot be undone.',
                 okText: 'Delete all',

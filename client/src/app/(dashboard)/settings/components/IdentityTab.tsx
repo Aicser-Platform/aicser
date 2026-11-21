@@ -9,11 +9,13 @@
 import { InfoHint } from '@/components/ui/InfoHint';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Alert, App, Button, Card, Input, Modal, Select, Space, Table, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Input, Modal, Select, Space, Table, Tag, Typography } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { fetchApi } from '@/utils/api';
 import { getBackendUrl } from '@/utils/backendUrl';
 import type { TabComponentProps } from '../page';
+import { dialog } from '@/lib/ui/dialog';
 
 const { Text, Paragraph } = Typography;
 
@@ -44,7 +46,7 @@ const ROLES = ['org_admin', 'org_member', 'org_viewer'];
 
 export default function IdentityTab(_: TabComponentProps) {
   const t = useTranslations('settings.identity');
-  const { message } = App.useApp();
+  const message = notify;
   const [tokens, setTokens] = useState<ScimTokenRow[]>([]);
   const [groups, setGroups] = useState<DirectoryGroup[]>([]);
   const [loading, setLoading] = useState(true);
@@ -89,7 +91,7 @@ export default function IdentityTab(_: TabComponentProps) {
   };
 
   const revoke = (row: ScimTokenRow) =>
-    Modal.confirm({
+    dialog.confirm({
       title: t('revoke_confirm', { name: row.name }),
       content: t('revoke_confirm_desc'),
       okButtonProps: { danger: true },

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Button, Drawer, List, Typography, message } from 'antd';
+import { Button, Drawer, List, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { PlusOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';

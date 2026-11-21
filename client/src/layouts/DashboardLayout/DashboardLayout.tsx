@@ -8,7 +8,6 @@ import { AppHeader } from '@/components/app-shell/AppHeader';
 import { AppSidebar } from '@/components/app-shell/AppSidebar';
 import { MobileNav } from '@/components/app-shell/MobileNav';
 import { SidebarProvider } from '@/components/aicser-ui/sidebar';
-import { Toaster } from '@/components/aicser-ui/sonner';
 import { TooltipProvider } from '@/components/aicser-ui/tooltip';
 import UniversalDataSourceModal from '@/components/data/UniversalDataSourceModal/UniversalDataSourceModal';
 import { OnboardingBootstrap } from '@/components/onboarding/OnboardingBootstrap';
@@ -141,10 +140,6 @@ const CustomLayout: React.FC<CustomLayoutProps> = React.memo(({ children, banner
           </div>
         </div>
       </SidebarProvider>
-
-      <div className="aicser-ui">
-        <Toaster />
-      </div>
 
       <UniversalDataSourceModal
         isOpen={showDataSourceModal}

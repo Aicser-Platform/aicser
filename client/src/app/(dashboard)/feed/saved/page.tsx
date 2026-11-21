@@ -2,7 +2,8 @@
 export const dynamic = 'force-dynamic';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Empty, message } from 'antd';
+import { Button, Empty } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { ArrowLeftOutlined, StarOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 import FeedCard from '../components/FeedCard';

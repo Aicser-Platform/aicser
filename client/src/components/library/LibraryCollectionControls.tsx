@@ -8,7 +8,8 @@
  */
 
 import React, { useMemo, useState } from 'react';
-import { Button, Dropdown, Input, List, Modal, Select, Space, Tooltip, Typography, message } from 'antd';
+import { Button, Dropdown, Input, List, Modal, Select, Space, Tooltip, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import {
   DeleteOutlined,
   EditOutlined,
@@ -18,6 +19,7 @@ import {
   SettingOutlined,
 } from '@ant-design/icons';
 import { formatApiValidationError } from '@/utils/validationErrorMessage';
+import { dialog } from '@/lib/ui/dialog';
 
 export type LibraryCollectionOption = {
   id: string;
@@ -135,7 +137,7 @@ export function LibraryCollectionControls({
   };
 
   const confirmDelete = (target: LibraryCollectionOption) => {
-    Modal.confirm({
+    dialog.confirm({
       title: labels.deleteConfirmTitle.replace('{name}', target.name),
       content: labels.deleteConfirmBody,
       okText: labels.deleteCollection,

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { App, Button, Divider, Empty, Form, Input, List, Modal, Select, Skeleton, Space, Tag, Typography } from 'antd';
+import { Button, Divider, Empty, Form, Input, List, Modal, Select, Skeleton, Space, Tag, Typography } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { DeleteOutlined, UserAddOutlined, WarningOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
@@ -17,6 +18,7 @@ import {
 } from '@/hooks/useProjects';
 import { listAvailableProjectMembers } from '@/api/projects';
 import type { Project } from '@/types/project';
+import { dialog } from '@/lib/ui/dialog';
 
 const { Text } = Typography;
 
@@ -41,7 +43,8 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
   onProjectDeleted,
 }) => {
   const t = useTranslations('settings');
-  const { message, modal } = App.useApp();
+
+  const message = notify;
   const { projectRoles, fetchProjectRoles } = useRoleStore();
 
   const [form] = Form.useForm<{ name: string; description?: string }>();
@@ -142,7 +145,7 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
 
   const handleRemove = (userId: string, label: string) => {
     if (!projectId) return;
-    modal.confirm({
+    dialog.confirm({
       title: t('project_settings_remove_member_title'),
       content: t('project_settings_remove_member_content', { name: label }),
       okText: t('project_settings_remove'),
@@ -160,7 +163,7 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
 
   const handleDelete = () => {
     if (!project) return;
-    modal.confirm({
+    dialog.confirm({
       title: t('project_settings_delete_title'),
       icon: <WarningOutlined style={{ color: 'var(--ant-color-error)' }} />,
       content: t('project_settings_delete_content', { name: project.name }),

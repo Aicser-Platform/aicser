@@ -5,7 +5,8 @@ import { useCachedState } from '@/hooks/useCachedState';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { App, Button, Card, Col, Dropdown, Empty, Row, Space, Spin, Tag, Tooltip, Typography } from 'antd';
+import { Button, Card, Col, Dropdown, Empty, Row, Space, Spin, Tag, Tooltip, Typography } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { BookOutlined, CopyOutlined, DeleteOutlined, FolderOutlined, PlusOutlined, TeamOutlined, UploadOutlined } from '@ant-design/icons';
 import { DashboardPageHeader, DashboardPageShell } from '@/components/layout/DashboardPageShell';
 import { useProjectStore } from '@/stores/useProjectStore';
@@ -21,7 +22,7 @@ const { Paragraph, Text } = Typography;
 function NotebooksList() {
   const t = useTranslations('notebooks');
   const tf = useTranslations('folders');
-  const { message } = App.useApp();
+  const message = notify;
   const router = useRouter();
   const searchParams = useSearchParams();
   const projectId = useProjectStore((s) => s.currentProjectId);

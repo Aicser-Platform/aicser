@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { App, Button, Drawer, Empty, List, Modal, Space, Spin, Tag, Typography } from 'antd';
+import { Button, Drawer, Empty, List, Modal, Space, Spin, Tag, Typography } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { EyeOutlined, HistoryOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import { IronCalc, Model } from '@ironcalc/workbook';
@@ -23,7 +24,7 @@ export function WorkbookHistoryDrawer({
   onRestored: () => void;
 }) {
   const t = useTranslations('sheets');
-  const { message } = App.useApp();
+  const message = notify;
   const [items, setItems] = useState<WorkbookVersionSummary[] | null>(null);
   const [preview, setPreview] = useState<{ id: string; model: Model; title: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);

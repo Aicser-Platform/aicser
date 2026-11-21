@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { App, Form, Input, InputNumber, Modal, Radio, Select, Switch, Typography } from 'antd';
+import { Form, Input, InputNumber, Modal, Radio, Select, Switch, Typography } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
 
 type Compliance = {
@@ -20,7 +21,7 @@ export function ComplianceSettingsModal(props: { open: boolean; organizationId?:
 
 function ComplianceSettingsModalInner({ open, organizationId, onClose }: { open: boolean; organizationId?: string; onClose: () => void }) {
   const t = useTranslations('settings.audit');
-  const { message } = App.useApp();
+  const message = notify;
   const [form] = Form.useForm();
   const [state, setState] = useState<Compliance | null>(null);
   const [saving, setSaving] = useState(false);

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Card, Form, Select, Switch, Button, Row, Col, Typography, message, Spin, Flex } from 'antd';
+import { Card, Form, Select, Switch, Button, Row, Col, Typography, Spin, Flex } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { CalendarOutlined, ClockCircleOutlined, DollarOutlined, GlobalOutlined, SaveOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import { LocaleFlagIcon } from '@/components/LocaleFlagIcon/LocaleFlagIcon';

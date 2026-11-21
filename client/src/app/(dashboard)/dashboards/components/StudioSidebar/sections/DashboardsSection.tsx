@@ -9,18 +9,8 @@ import { AicserAvatar } from '@/components/ui/AicserAvatar';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import {
-  Button,
-  Collapse,
-  Dropdown,
-  Empty,
-  Input,
-  Modal,
-  Select,
-  Spin,
-  Tooltip,
-  message,
-} from 'antd';
+import { Button, Collapse, Dropdown, Empty, Input, Modal, Select, Spin, Tooltip } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import {
   CopyOutlined,
   DashboardOutlined,

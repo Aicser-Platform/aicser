@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { App, Button, Empty, Input, List, Select, Space, Tag, Typography } from 'antd';
+import { Button, Empty, Input, List, Select, Space, Tag, Typography } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { DeleteOutlined, UserAddOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import { useSettingsStore } from '@/stores/useSettingsStore';
@@ -29,7 +30,7 @@ export const EmbedAssistantSharePanel: React.FC<EmbedAssistantSharePanelProps> =
   organizationId,
 }) => {
   const t = useTranslations('settings');
-  const { message } = App.useApp();
+  const message = notify;
   const { projects } = useProjects(organizationId);
   const {
     embedAssistantShares,

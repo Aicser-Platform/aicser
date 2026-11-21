@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Badge, Button, Card, Space, Tag, Tree, Typography, message } from 'antd';
+import { Alert, Badge, Button, Card, Space, Tag, Tree, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import type { DataNode } from 'antd/es/tree';
 import { BulbOutlined, CheckCircleOutlined, CopyOutlined, FileTextOutlined, NodeIndexOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';

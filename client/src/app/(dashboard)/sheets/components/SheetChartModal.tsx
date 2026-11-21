@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Button, Modal, Select, Space, Typography, message } from 'antd';
+import { Button, Modal, Select, Space, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { BarChartOutlined, PushpinOutlined, SlidersOutlined } from '@ant-design/icons';
 import type { Model } from '@ironcalc/workbook';
 import type { DataRange } from '@/services/workbookService';

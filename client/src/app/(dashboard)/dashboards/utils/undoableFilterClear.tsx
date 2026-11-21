@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Button, message } from 'antd';
+import { Button } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 
 /**
  * Clear the dashboard's filter selections with an Undo (Gmail / Notion pattern) instead of a

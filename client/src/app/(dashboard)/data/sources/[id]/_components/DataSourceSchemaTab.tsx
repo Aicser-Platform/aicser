@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Card, Empty, Input, message, Select, Table, Tag, Typography, Tooltip } from 'antd';
+import { Alert, Button, Card, Empty, Input, Select, Table, Tag, Typography, Tooltip } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { CheckOutlined, EyeInvisibleOutlined, EyeOutlined, SearchOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';

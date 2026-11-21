@@ -1,12 +1,13 @@
 import React from 'react';
 import Link from 'next/link';
-import { Button, Input, Modal, Typography } from 'antd';
+import { Button, Input, Typography } from 'antd';
 import { CheckCircleOutlined, CheckCircleFilled, LikeOutlined } from '@ant-design/icons';
 import type { FeedComment, ReactionType } from '@/services/socialFeedService';
 import { formatTimeAgo } from '@/services/socialFeedService';
 import { renderTextWithMentions } from '@/components/Feed/MentionText';
 import { FeedAuthorAvatar } from '@/components/Feed/FeedAuthorAvatar';
 import { COMMENT_CHAR_LIMIT, reactionOptions } from '../FeedCard/constants';
+import { dialog } from '@/lib/ui/dialog';
 
 const { Text } = Typography;
 
@@ -118,7 +119,7 @@ const FeedDiscussionComment: React.FC<FeedDiscussionCommentProps> = ({
     : null;
 
   const confirmDelete = () => {
-    Modal.confirm({
+    dialog.confirm({
       title: 'Delete this comment?',
       content: replies.length > 0 ? 'This will delete the comment and its replies.' : 'This action cannot be undone.',
       okText: 'Delete',

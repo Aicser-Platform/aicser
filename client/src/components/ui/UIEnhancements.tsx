@@ -1,24 +1,7 @@
 'use client';
 
 import React from 'react';
-import { 
-  Card, 
-  Space, 
-  Typography, 
-  Button, 
-  Tooltip, 
-  Badge, 
-  Divider,
-  Row,
-  Col,
-  Statistic,
-  Progress,
-  Tag,
-  Avatar,
-  Dropdown,
-  Menu,
-  message
-} from 'antd';
+import { Card, Space, Typography, Button, Tooltip, Badge, Divider, Row, Col, Statistic, Progress, Tag, Avatar, Dropdown, Menu } from 'antd';
 import { 
   ThunderboltOutlined,
   RocketOutlined,

@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Button, Card, Empty, Input, List, Modal, Select, Space, Typography, message, Tooltip, Dropdown } from 'antd';
+import { Button, Card, Empty, Input, List, Modal, Select, Space, Typography, Tooltip, Dropdown } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import {
   ArrowDownOutlined,
   ArrowUpOutlined,
@@ -26,6 +27,7 @@ import { formatApiValidationError } from '@/utils/validationErrorMessage';
 import { useQueryClient } from '@tanstack/react-query';
 import { FeedAuthorAvatar } from '@/components/Feed/FeedAuthorAvatar';
 import { useFeedAuthorDisplay } from '@/components/Feed/useFeedAuthorDisplay';
+import { dialog } from '@/lib/ui/dialog';
 
 const { Text } = Typography;
 
@@ -135,7 +137,7 @@ const FeedSidebar: React.FC<FeedSidebarProps> = ({
   };
 
   const handleDeleteCollection = (collection: { id: string; name: string }) => {
-    Modal.confirm({
+    dialog.confirm({
       title: t('collection_delete_title', { name: collection.name }),
       content: t('collection_delete_body'),
       okText: t('collection_delete'),

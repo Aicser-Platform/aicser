@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { App, Button, Checkbox, Collapse, Input, Select, Space, Spin, Typography } from 'antd';
+import { Button, Checkbox, Collapse, Input, Select, Space, Spin, Typography } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { CopyOutlined, EyeOutlined } from '@ant-design/icons';
 import type { Dayjs } from 'dayjs';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -43,7 +44,7 @@ export function DashboardEmailFields({
 }) {
   const t = useTranslations('dashboard_tabs');
   const format = useFormatter();
-  const { message } = App.useApp();
+  const message = notify;
   const patch = (p: Partial<DashboardEmailForm>) => setForm((prev) => ({ ...prev, ...p }));
   const frequency = normalizeScheduleType(form.frequency);
 

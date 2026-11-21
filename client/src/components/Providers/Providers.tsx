@@ -10,6 +10,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { useAuthStore } from '@/stores/useAuthStore';
 import ClientDebugOverlay from '@/components/DevTools/ClientDebugOverlay';
+import { Toaster } from '@/components/aicser-ui/sonner';
+import { DialogHost } from '@/components/aicser-ui/confirm';
 
 const FeaturebaseMessenger = dynamic(
   () => import('@/ee/components/FeaturebaseMessenger/FeaturebaseMessenger'),
@@ -96,10 +98,16 @@ export function Providers({ children }: { children: ReactNode }) {
               {children}
               <FeaturebaseMessenger />
               <ClientDebugOverlay />
+              {/* One place every "Are you sure?" dialog opens (confirm() and dialog.confirm()). */}
+              <DialogHost />
               {process.env.NODE_ENV === 'development' && (
                 <ReactQueryDevtools initialIsOpen={false} />
               )}
             </LocaleProvider>
+            {/* One toast area for every page (signed in or not): app toasts and the notify() messages. */}
+            <div className="aicser-ui">
+              <Toaster />
+            </div>
           </BrandThemeProvider>
         </ThemeProvider>
       </QueryClientProvider>

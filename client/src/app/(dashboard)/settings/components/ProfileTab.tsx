@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { Card, Form, Button, message, Avatar, Upload, Typography, Spin } from 'antd';
+import { Card, Form, Button, Avatar, Upload, Typography, Spin } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { UserOutlined, SaveOutlined, CameraOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import { useProfileStore } from '@/stores/useProfileStore';

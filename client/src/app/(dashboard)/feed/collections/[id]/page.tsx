@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Button, Card, Empty, List, Spin, Typography, message } from 'antd';
+import { Button, Card, Empty, List, Spin, Typography } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { ArrowLeftOutlined, DeleteOutlined } from '@ant-design/icons';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';

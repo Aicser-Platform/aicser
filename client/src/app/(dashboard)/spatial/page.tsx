@@ -18,6 +18,7 @@ import {
 } from '@/services/spatialService';
 import { PointSetPicker, isComplete, type PointSetDraft } from './components/PointSetPicker';
 import './spatial.css';
+import { notify } from '@/lib/ui/notify';
 
 const BasemapMap = dynamic(() => import('@/components/maps/BasemapMap'), { ssr: false });
 
@@ -52,7 +53,7 @@ function num(v: unknown, digits = 1): string {
 
 export default function SpatialPage() {
   const t = useTranslations('spatial');
-  const { message } = App.useApp();
+  const message = notify;
   const { isDarkMode } = useThemeMode();
   const rawProjectId = useProjectStore((s) => s.currentProjectId);
   const projectId = rawProjectId != null ? String(rawProjectId) : null;

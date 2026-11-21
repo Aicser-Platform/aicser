@@ -3,7 +3,8 @@
 export const dynamic = 'force-dynamic';
 
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
-import { Avatar, Button, Empty, Spin, Tag, Tooltip, message } from 'antd';
+import { Avatar, Button, Empty, Spin, Tag, Tooltip } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';

@@ -8,7 +8,8 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Alert, App, Button, Card, Form, List, Select, Space, Switch, Table, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Form, List, Select, Space, Switch, Table, Tag, Typography } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
 import { useHasFeature } from '@/components/app-shell/useNavItems';
 import type { TabComponentProps } from '../page';
@@ -57,7 +58,7 @@ const PROVIDER_LABELS: Record<string, string> = {
 
 export default function AIResidencyTab(_: TabComponentProps) {
   const t = useTranslations('settings.residency');
-  const { message } = App.useApp();
+  const message = notify;
   const [form] = Form.useForm<Policy>();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { App, Checkbox, Form, Input, InputNumber, Modal, Segmented, Select, Space, Typography } from 'antd';
+import { Checkbox, Form, Input, InputNumber, Modal, Segmented, Select, Space, Typography } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
 import { fetchApi } from '@/utils/api';
 
@@ -28,7 +29,7 @@ const EVERY = [15, 60, 240, 1440];
 
 export function WatchNumberModal({ open, target, onClose }: { open: boolean; target: WatchTarget | null; onClose: () => void }) {
   const t = useTranslations('alerts_watch');
-  const { message } = App.useApp();
+  const message = notify;
   const [direction, setDirection] = useState<'above' | 'below'>('below');
   const [column, setColumn] = useState<string | undefined>();
   const [threshold, setThreshold] = useState<number | null>(null);

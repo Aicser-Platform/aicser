@@ -1,10 +1,11 @@
 'use client';
 
 import React from 'react';
-import { Modal, Typography } from 'antd';
+import { Typography } from 'antd';
 import { useTranslations } from 'next-intl';
 import { fetchApi } from '@/utils/api';
 import { useProjectStore } from '@/stores/useProjectStore';
+import { dialog } from '@/lib/ui/dialog';
 
 const { Text } = Typography;
 
@@ -80,7 +81,7 @@ export function useImpactConfirm() {
     onOk: () => unknown;
   }) => {
     const impact = await fetchImpact(opts.kind, opts.id, projectId != null ? String(projectId) : null);
-    Modal.confirm({
+    dialog.confirm({
       title: opts.title,
       content: (
         <>

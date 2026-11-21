@@ -1,28 +1,13 @@
 'use client';
+import { dialog } from '@/lib/ui/dialog';
 
 export const dynamic = 'force-dynamic';
 
 import { DocumentLibraries } from '@/components/knowledge/DocumentLibraries';
 import React, { useState, useEffect, useMemo } from 'react';
 import nextDynamic from 'next/dynamic';
-import {
-    Card,
-    Button,
-    Table,
-    Space,
-    Tag,
-    Modal,
-    message,
-    Typography,
-    Tooltip,
-    Input,
-    Segmented,
-    Empty,
-    Alert,
-    Progress,
-    Drawer,
-    Badge,
-} from 'antd';
+import { Card, Button, Table, Space, Tag, Modal, Typography, Tooltip, Input, Segmented, Empty, Alert, Progress, Drawer, Badge } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { AppLoadingIndicator } from '@/components/ui/AppLoadingIndicator';
 import {
     consumePipelineWizardReturn,
@@ -218,7 +203,7 @@ const DataSourcesPage: React.FC = () => {
     
     const handleAddDataSource = () => {
         if (!canAddDataSource) {
-            Modal.warning({
+            dialog.warning({
                 title: t('limit_reached_title'),
                 content: t('limit_reached_content', { used: dataSourcesUsedCount, limit: dataSourcesLimit }),
                 okText: t('upgrade_plan'),
@@ -475,7 +460,7 @@ const DataSourcesPage: React.FC = () => {
         openedDataSourceFromQueryRef.current = true;
 
         if (!canAddDataSource) {
-            Modal.warning({
+            dialog.warning({
                 title: t('limit_reached_title'),
                 content: t('limit_reached_content', { used: dataSourcesUsedCount, limit: dataSourcesLimit }),
                 okText: t('upgrade_plan'),

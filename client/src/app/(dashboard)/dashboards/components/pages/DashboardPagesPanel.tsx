@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Button, Dropdown, Input, Modal, Select, Tooltip } from 'antd';
+import { Button, Dropdown, Input, Select, Tooltip } from 'antd';
 import type { MenuProps } from 'antd';
 import { AppstoreOutlined, DeleteOutlined, EditOutlined, MoreOutlined, PlusOutlined, StarFilled, StarOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
@@ -9,6 +9,7 @@ import { PageThumbnail } from './PageThumbnail';
 import type { PageSummary } from './pageContents';
 import type { DashboardNavigation, HomeSetting, NavigationStyle } from '../../utils/dashboardNavigation';
 import './pages.css';
+import { dialog } from '@/lib/ui/dialog';
 
 export type PageHandlers = {
   onSelect: (pageId: string) => void;
@@ -41,7 +42,7 @@ export function confirmDeletePage(
   const neighbour = summaries[idx + 1] ?? summaries[idx - 1];
   const s = summaries[idx];
   if (!s || !neighbour) return;
-  Modal.confirm({
+  dialog.confirm({
     title: t('pages_delete_title', { name: s.page.name }),
     content: s.blocks.length ? t('pages_delete_keeps', { count: s.blocks.length, page: neighbour.page.name }) : undefined,
     okText: t('pages_delete'),
