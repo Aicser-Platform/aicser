@@ -112,3 +112,13 @@ def test_outcome_words():
     assert A.outcome("timeout") == "failed"
     assert A.outcome("pending") is None
     assert A.outcome(None) is None
+
+
+def test_ai_usage_attaches_to_its_workflow():
+    rows = [{"kind": "task", "id": "s1"}, {"kind": "app_automation", "id": "app1:x1"}, {"kind": "alert", "id": "a1"},
+            {"kind": "decision", "id": "d1"}]
+    A._attach_usage(rows, {"task": {"s1": {"runs": 3, "credits": 12.0, "tokens": 900}},
+                           "app": {"app1": {"calls": 40, "tokens": 5000}}, "decision": {}})
+    assert rows[0]["ai_30d"] == {"runs": 3, "credits": 12.0, "tokens": 900}
+    assert rows[1]["ai_30d"] == {"calls": 40, "tokens": 5000, "scope": "app"}  # logged per app, said so
+    assert "ai_30d" not in rows[2] and rows[3]["ai_30d"] is None  # nothing logged: no figure

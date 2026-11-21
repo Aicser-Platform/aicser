@@ -216,10 +216,62 @@ def _urgency(row: Row) -> int:
     return 0 if row["outcome"] in ("firing", "failed") else 1
 
 
+async def _ai_usage(organization_id: Optional[str]) -> Dict[str, Dict[str, Dict[str, float]]]:
+    """What each workflow spent on AI in the last 30 days, from what was logged — never estimated:
+    scheduled agent tasks (runs, credits, tokens from each run's usage), apps (AI calls and tokens logged as
+    ``app:<id>``: AI fields and AI actions) and AI decisions (runs and their recorded cost)."""
+    if not organization_id:
+        return {}
+    from sqlalchemy import text
+
+    from src.db.session import async_session
+
+    out: Dict[str, Dict[str, Dict[str, float]]] = {"task": {}, "app": {}, "decision": {}}
+    queries = {
+        "task": ("agent_runs", """SELECT context->>'schedule_id' AS k, count(*) AS runs,
+                    coalesce(sum(CAST(usage->>'credits' AS numeric)), 0) AS credits,
+                    coalesce(sum(CAST(coalesce(usage->>'tokens_in', '0') AS numeric) + CAST(coalesce(usage->>'tokens_out', '0') AS numeric)), 0) AS tokens
+                 FROM agent_runs WHERE CAST(organization_id AS text) = :o AND created_at > now() - interval '30 days'
+                   AND context ? 'schedule_id' GROUP BY 1"""),
+        "app": ("llm_audit_log", """SELECT split_part(request_id, ':', 2) AS k, count(*) AS calls,
+                    coalesce(sum(total_tokens), 0) AS tokens
+                 FROM llm_audit_log WHERE CAST(organization_id AS text) = :o AND request_id LIKE 'app:%'
+                   AND created_at > now() - interval '30 days' GROUP BY 1"""),
+        "decision": ("ai_decision_runs", """SELECT CAST(definition_id AS text) AS k, count(*) AS runs, coalesce(sum(cost), 0) AS cost
+                 FROM ai_decision_runs WHERE CAST(organization_id AS text) = :o AND created_at > now() - interval '30 days'
+                 GROUP BY 1"""),
+    }
+    try:
+        async with async_session() as db:
+            for kind, (table, sql) in queries.items():
+                if not (await db.execute(text("SELECT to_regclass(:t)"), {"t": table})).scalar():
+                    continue
+                for r in (await db.execute(text(sql), {"o": str(organization_id)})).mappings().all():
+                    if r["k"]:
+                        out[kind][str(r["k"])] = {k: float(v) for k, v in r.items() if k != "k" and v is not None}
+    except Exception:  # noqa: BLE001 - usage is extra; the list stands without it
+        logger.debug("automation AI usage unavailable", exc_info=True)
+    return out
+
+
+def _attach_usage(rows: List[Row], usage: Dict[str, Dict[str, Dict[str, float]]]) -> None:
+    for r in rows:
+        if r["kind"] == "task":
+            r["ai_30d"] = usage.get("task", {}).get(r["id"])
+        elif r["kind"] == "decision":
+            r["ai_30d"] = usage.get("decision", {}).get(r["id"])
+        elif r["kind"] == "app_automation":
+            # Logged per app (its AI fields and AI actions together), so the figure is the app's.
+            r["ai_30d"] = usage.get("app", {}).get(r["id"].split(":", 1)[0])
+            if r["ai_30d"]:
+                r["ai_30d"] = {**r["ai_30d"], "scope": "app"}
+
+
 async def list_automations(app, caller: ToolCaller, kinds: Optional[List[str]] = None) -> Dict[str, Any]:
     chosen = [k for k in KINDS if not kinds or k.kind in kinds]
     results = await asyncio.gather(*(_list_kind(app, caller, k) for k in chosen))
     rows = [r for _, kind_rows, _ in results for r in kind_rows]
+    _attach_usage(rows, await _ai_usage(caller.organization_id))
     # Needs attention first (firing, failed), then what's on by most recent activity, then what's off.
     rows.sort(key=lambda r: str(r.get("last_at") or r.get("next_at") or ""), reverse=True)
     rows.sort(key=_urgency)

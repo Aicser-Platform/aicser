@@ -18,9 +18,10 @@ def test_every_package_names_a_template_and_reads_a_known_assistant():
 
 
 def test_gallery_says_what_comes_with_it():
-    assert P.includes("hr") == ["approvals"] and P.includes("helpdesk") == ["form", "reminders"]
-    assert P.includes("accounts_payable") == ["approvals", "reminders", "reads_accounts_payable"]
-    assert P.includes("invoicing") == ["status_updates"]
+    assert P.includes("hr") == ["approvals"] and P.includes("helpdesk") == ["form", "reminders", "goals"]
+    assert P.includes("accounts_payable") == ["approvals", "reminders", "reads_accounts_payable", "goals"]
+    assert P.includes("invoicing") == ["reminders", "status_updates", "goals"]
+    assert P.includes("crm") == ["form", "reminders", "goals"]
     assert P.includes("nope") == []
 
 
@@ -34,6 +35,12 @@ def test_extras_pass_the_same_checks_as_a_persons_own():
             forms.check_config(spec.entity(form["entity"]), dict(form["config"]))
         if extra.get("automations"):
             automations.normalize([dict(a) for a in extra["automations"]], spec, [], "u1")
+        # Goals measure fields the template has (the same check a person's goal goes through).
+        from src.modules.apps import goals
+
+        app = SimpleNamespace(spec=TEMPLATES[key] | {}, name=key)
+        for goal in extra.get("goals") or []:
+            goals.check(app, goal["entity"], goal["measure"])
 
 
 @pytest.mark.asyncio
@@ -51,6 +58,13 @@ async def test_set_up_reports_what_failed_and_keeps_going(monkeypatch):
 
     monkeypatch.setattr(S, "save_view", save_view)
     monkeypatch.setattr(S, "set_automations", set_automations)
+    async def no_goal(app, user_id, body):
+        return {"name": body["name"]}
+
+    from src.modules.apps import goals as G
+
+    monkeypatch.setattr(G, "create", no_goal)
     out = await P.set_up(SimpleNamespace(id="a1", template="helpdesk"), "u1")
     assert made == ["Ask for help"] and out["forms"] == [{"id": "v1", "name": "Ask for help"}]
+    assert out["goals"] == ["Days to solve", "Requests"]
     assert out["automations"] == [] and out["skipped"] == [{"what": "automations", "why": "bad automation"}]

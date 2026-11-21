@@ -859,6 +859,32 @@ async def file_review_notifications(db: AsyncSession, user_id: str) -> list[Noti
     ) for r in rows]
 
 
+async def goal_review_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
+    """Workflow goals this person set up whose 30-day review has come: look at before vs now and decide."""
+    try:
+        async with db.begin_nested():
+            if not (await db.execute(sa.text("SELECT to_regclass('app_goals')"))).scalar():
+                return []
+            rows = (await db.execute(sa.text(
+                """
+                SELECT g.id, g.name, g.app_id, g.review_on, a.name AS app FROM app_goals g
+                JOIN app_definitions a ON a.id = g.app_id AND a.deleted_at IS NULL
+                WHERE g.deleted_at IS NULL AND CAST(g.created_by AS text) = :uid AND g.review_on <= CURRENT_DATE
+                ORDER BY g.review_on LIMIT 20
+                """
+            ), {"uid": str(user_id)})).mappings().all()
+    except Exception as exc:
+        logger.debug("goal reviews unavailable: %s", exc)
+        return []
+    return [NotificationItem(
+        id=f"goal-review-{r['id']}", kind="ai", severity="info", needs_me=True, ref={"type": "goal_review", "id": str(r["id"])},
+        title=f"30-day check: {r['name']}",
+        message=f"{r['app']}: see how it moved against the baseline, then keep going or change course.",
+        created_at=_iso(r["review_on"]), href=f"/apps?app={r['app_id']}&goals=1",
+        actions=[NotificationAction(label="Review", href=f"/apps?app={r['app_id']}&goals=1")],
+    ) for r in rows]
+
+
 async def notebook_run_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
     """Scheduled notebook runs of this user's notebooks, per each schedule's "notify" setting
     (failures by default). Enterprise tables; on Community the query finds nothing."""
@@ -1030,7 +1056,7 @@ async def decision_review_notifications(db: AsyncSession, org_id: Optional[str])
     return items
 
 
-NEEDS_ME_PREFIXES = ("appwork-", "file-review-", "agent-wait-", "recipe-review-", "decision-review-", "invitation-",
+NEEDS_ME_PREFIXES = ("appwork-", "file-review-", "goal-review-", "agent-wait-", "recipe-review-", "decision-review-", "invitation-",
                      "seat-request-")
 
 
@@ -1057,6 +1083,7 @@ async def build_inbox(
     chunks.extend(await comment_notifications(db, user_id))
     chunks.extend(await app_work_notifications(db, user_id))
     chunks.extend(await file_review_notifications(db, user_id))
+    chunks.extend(await goal_review_notifications(db, user_id))
     chunks.extend(await notebook_run_notifications(db, user_id))
     chunks.extend(await review_notifications(db, org_id, user_id))
     chunks.extend(await agent_task_notifications(db, user_id))
