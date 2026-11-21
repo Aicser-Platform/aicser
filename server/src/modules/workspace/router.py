@@ -76,6 +76,22 @@ async def list_automations(
                                               kinds=[k for k in kind or [] if k in automations.KIND_NAMES] or None)
 
 
+@router.get("/runs")
+async def run_history(
+    project_id: Optional[str] = Query(None, max_length=64),
+    days: int = Query(7, ge=1, le=90),
+    kind: Optional[List[str]] = Query(None, description="Only these kinds"),
+    status: Optional[str] = Query(None, pattern="^(ok|failed|running|fired|resolved)$"),
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+) -> Dict[str, Any]:
+    """One history of every run of what runs on its own (scheduled tasks, AI decisions, notebooks, sheets,
+    pipelines, alerts, app automations), newest first. Admins see the organization's; others their own."""
+    from src.modules.workspace import runs
+
+    caller = _tool_caller(current_token, project_id)
+    return await runs.history(caller.user_id, caller.organization_id, days=days, kinds=kind, status=status)
+
+
 @router.post("/automations/{kind}/{automation_id}/switch")
 async def switch_automation(
     request: Request,

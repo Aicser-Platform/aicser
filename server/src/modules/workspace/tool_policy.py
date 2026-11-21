@@ -19,6 +19,12 @@ ROUTES = {
         "it last went, and the link that edits it.",
         sku="kernel",
     ),
+    "workspace.run_history": tool(
+        T.READ,
+        "Recent runs of everything that runs on its own, newest first: what ran, whether it worked or failed and "
+        "why, with the link to each. Filter by days, kind or status (ok, failed, running).",
+        sku="kernel",
+    ),
     "workspace.switch_automation": tool(T.INTERNAL, "Switch one automation on or off.", sku="kernel"),
     "workspace.export_workspace": hidden("A person exports their workspace from Drive; it can be large."),
 }
