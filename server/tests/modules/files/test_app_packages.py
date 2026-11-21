@@ -1,0 +1,56 @@
+"""App packages: a template's day-one extras (forms, approvals, reminders, document reading)."""
+
+from types import SimpleNamespace
+
+import pytest
+
+from src.modules.apps import packages as P
+from src.modules.apps.spec import TEMPLATES, parse
+
+
+def test_every_package_names_a_template_and_reads_a_known_assistant():
+    from src.modules.files.packages import PACKAGES
+
+    for key, extra in P.EXTRAS.items():
+        assert key in TEMPLATES
+        if extra.get("reads"):
+            assert extra["reads"] in PACKAGES
+
+
+def test_gallery_says_what_comes_with_it():
+    assert P.includes("hr") == ["approvals"] and P.includes("helpdesk") == ["form", "reminders"]
+    assert P.includes("accounts_payable") == ["approvals", "reminders", "reads_accounts_payable"]
+    assert P.includes("invoicing") == ["status_updates"]
+    assert P.includes("nope") == []
+
+
+def test_extras_pass_the_same_checks_as_a_persons_own():
+    """Forms ask for every required field (or prefill it); automations validate against the template."""
+    from src.modules.apps import automations, forms
+
+    for key, extra in P.EXTRAS.items():
+        spec = parse(dict(TEMPLATES[key]))
+        for form in extra.get("forms") or []:
+            forms.check_config(spec.entity(form["entity"]), dict(form["config"]))
+        if extra.get("automations"):
+            automations.normalize([dict(a) for a in extra["automations"]], spec, [], "u1")
+
+
+@pytest.mark.asyncio
+async def test_set_up_reports_what_failed_and_keeps_going(monkeypatch):
+    from src.modules.apps import service as S
+
+    made = []
+
+    async def save_view(app, user_id, body, view_id=None, actor=None):
+        made.append(body["name"])
+        return {"id": "v1"}
+
+    async def set_automations(app, items, actor, user_id):
+        raise ValueError("bad automation")
+
+    monkeypatch.setattr(S, "save_view", save_view)
+    monkeypatch.setattr(S, "set_automations", set_automations)
+    out = await P.set_up(SimpleNamespace(id="a1", template="helpdesk"), "u1")
+    assert made == ["Ask for help"] and out["forms"] == [{"id": "v1", "name": "Ask for help"}]
+    assert out["automations"] == [] and out["skipped"] == [{"what": "automations", "why": "bad automation"}]

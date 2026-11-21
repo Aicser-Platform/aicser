@@ -11,7 +11,7 @@ choices, history, access) are the same as everywhere else.
 
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 PACKAGES: Dict[str, Dict[str, Any]] = {
     "accounts_payable": {
@@ -52,3 +52,33 @@ PACKAGES: Dict[str, Dict[str, Any]] = {
 def catalog():
     return [{"key": k, "name": v["name"], "description": v["description"], "starter": v["starter"]}
             for k, v in PACKAGES.items()]
+
+
+async def wire_reading(db, *, package_key: str, app_id: str, user_id: str, organization_id: Optional[str],
+                       project_id: Optional[str]):
+    """Point the package's reading template at an app (made once per project): approved readings of that
+    kind of document become rows in the app. Used by Drive's assistants and by Apps' packages alike."""
+    import uuid
+
+    from sqlalchemy import select
+
+    from src.modules.files import starters
+    from src.modules.files.models import ExtractionTemplate
+
+    pkg = PACKAGES[package_key]
+    as_uuid = lambda v: uuid.UUID(str(v)) if v else None  # noqa: E731
+    rows = (await db.execute(select(ExtractionTemplate).where(
+        ExtractionTemplate.is_deleted.is_not(True),
+        ExtractionTemplate.organization_id.is_not_distinct_from(as_uuid(organization_id)),
+        ExtractionTemplate.project_id.is_not_distinct_from(as_uuid(project_id))))).scalars().all()
+    t = next((r for r in rows if (r.destination or {}).get("package") == package_key), None)
+    if not t:
+        raw = starters.starter(pkg["starter"])
+        t = ExtractionTemplate(**{k: raw[k] for k in ("name", "doc_type", "description", "instructions", "fields",
+                                                      "line_items", "checks", "review_below", "sensitive", "starter")},
+                               user_id=as_uuid(user_id), organization_id=as_uuid(organization_id), project_id=as_uuid(project_id))
+        db.add(t)
+    t.destination = {**pkg["destination"], "app_id": str(app_id), "package": package_key}
+    await db.commit()
+    await db.refresh(t)
+    return t

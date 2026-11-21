@@ -43,6 +43,7 @@ def spec_for(entry: RouteTool) -> ToolSpec:
         feature=entry.feature,
         surfaces=policy.surfaces,
         core=policy.core,
+        untrusted_output=policy.untrusted_output,
         source=f"{SOURCE_PREFIX}{entry.operation_id}",
     )
 

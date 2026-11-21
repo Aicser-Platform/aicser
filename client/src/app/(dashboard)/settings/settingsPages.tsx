@@ -52,7 +52,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
       { id: 'team', label: 'Team & roles', description: 'Members, invitations and what each role may do', icon: <TeamOutlined />, keys: ['team', 'roles'] },
       { id: 'menu', label: 'Menu', keys: ['menu'] },
       { id: 'identity', label: 'Directory sync', keys: ['identity'] },
-      { id: 'adoption', label: 'Adoption', keys: ['adoption'] },
+      { id: 'adoption', label: 'Adoption & outcomes', keys: ['adoption'] },
       { id: 'lakehouse', label: 'Lakehouse', keys: ['lakehouse'] },
     ],
   },

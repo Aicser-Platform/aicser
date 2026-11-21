@@ -54,6 +54,9 @@ class RoutePolicy:
     core: bool = False
     # Why a route is hidden (shown in the admin console and in review).
     reason: str = ""
+    # Its answer carries text someone outside wrote (email, web pages): after reading it, an outside
+    # effect needs a fresh approval, so planted text can't send data out on its own (approval_for).
+    untrusted_output: bool = False
 
 
 def tool(
@@ -66,12 +69,14 @@ def tool(
     feature: Optional[str] = None,
     surfaces: Iterable[str] = ("agent", "mcp", "cli"),
     core: bool = False,
+    untrusted_output: bool = False,
 ) -> RoutePolicy:
     if not description or not description.strip():
         raise ValueError("An exposed route needs a description the model can act on")
     return RoutePolicy(
         expose=True, tier=ToolTier(tier), description=description.strip(), name=name,
         permission=permission, sku=sku, feature=feature, surfaces=frozenset(surfaces), core=core,
+        untrusted_output=untrusted_output,
     )
 
 

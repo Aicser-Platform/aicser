@@ -297,12 +297,12 @@ const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'adoption',
-        label: 'Adoption',
+        label: 'Adoption & outcomes',
         icon: <LineChartOutlined />,
         eeOnly: true,
         requiredPermission: Permission.AUDIT_VIEW,
         component: AdoptionSettingsTab,
-        description: 'Who uses Aicser and what goes unused',
+        description: 'What Aicser got done, who uses it, and what goes unused',
       },
       {
         key: 'team',

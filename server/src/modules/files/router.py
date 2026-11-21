@@ -354,18 +354,13 @@ async def set_up_package(package_key: str, project_id: Optional[str] = Query(Non
         from src.modules.apps import service as app_service  # Enterprise Apps, via its shim
     except ImportError:
         raise HTTPException(status_code=400, detail="Assistants need Aicser Apps (Enterprise).") from None
+    # The app comes with its package (forms, approvals, reminders) and its reading template is wired in.
     app = await app_service.create_app(organization_id=caller.organization_id, project_id=caller.project_id,
                                        user_id=caller.user_id, template=pkg["app_template"], name=pkg["name"])
-    if not t:
-        raw = starters.starter(pkg["starter"])
-        t = ExtractionTemplate(**{k: raw[k] for k in ("name", "doc_type", "description", "instructions", "fields",
-                                                      "line_items", "checks", "review_below", "sensitive", "starter")},
-                               user_id=_uuid(caller.user_id), organization_id=_uuid(caller.organization_id),
-                               project_id=_uuid(caller.project_id))
-        db.add(t)
-    t.destination = {**pkg["destination"], "app_id": app["id"], "package": package_key}
-    await db.commit()
-    await db.refresh(t)
+    from src.modules.files.packages import wire_reading
+
+    t = await wire_reading(db, package_key=package_key, app_id=app["id"], user_id=caller.user_id,
+                           organization_id=caller.organization_id, project_id=caller.project_id)
     return {"template": pipeline.template_dict(t), "app_id": app["id"], "already": False}
 
 
