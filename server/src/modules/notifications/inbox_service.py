@@ -397,6 +397,11 @@ async def feed_notifications(db: AsyncSession, user_payload: Optional[dict]) -> 
         logger.debug("inbox feed notifications skipped: %s", e)
         return []
 
+    try:
+        waiting = await _approvals_still_waiting(db, [n for n in result.items if n.type == "approval"])
+    except Exception as e:
+        logger.debug("inbox approval check skipped: %s", e)
+        waiting = set()
     items: list[NotificationItem] = []
     for n in result.items:
         actor_name = (n.actor.name if n.actor else None) or "Someone"
@@ -420,9 +425,41 @@ async def feed_notifications(db: AsyncSession, user_payload: Optional[dict]) -> 
                 created_at=n.createdAt,
                 href=href,
                 actions=[NotificationAction(label="Review" if is_link else "Open in Feed", href=href)],
+                # A request someone still has to decide waits for this person, like any other approval.
+                needs_me=n.id in waiting,
+                ref={"type": "publish_approval"} if n.id in waiting else None,
             )
         )
     return items
+
+
+async def _approvals_still_waiting(db: AsyncSession, notices: list) -> set:
+    """Which approval requests are still undecided: a link, an AI agent or a feed post still pending.
+    Once someone approves or declines, the request is information, not work."""
+    links, agents, posts = {}, {}, {}
+    for n in notices:
+        meta = n.metadata or {}
+        kind = meta.get("kind")
+        if kind == "share_link" and meta.get("state") == "waiting" and meta.get("link_id"):
+            links.setdefault(str(meta["link_id"]), []).append(n.id)
+        elif kind == "ai_agent" and meta.get("state") == "waiting" and meta.get("agent_id"):
+            agents.setdefault(str(meta["agent_id"]), []).append(n.id)
+        elif not kind and str(meta.get("status") or "pending").lower() == "pending" and getattr(n, "postId", None):
+            posts.setdefault(str(n.postId), []).append(n.id)
+    waiting: set = set()
+    for table, ids in (("share_links", links), ("embed_assistants", agents), ("feed_posts", posts)):
+        if not ids:
+            continue
+        # Community Edition has no embed_assistants: check before asking, so the session stays usable.
+        if not (await db.execute(sa.text("SELECT to_regclass(:t)"), {"t": table})).scalar():
+            continue
+        rows = await db.execute(
+            sa.text(f"SELECT CAST(id AS text) FROM {table} WHERE CAST(id AS text) = ANY(:ids) AND status = 'pending'"),
+            {"ids": list(ids)},
+        )
+        for (row_id,) in rows.fetchall():
+            waiting.update(ids.get(row_id, []))
+    return waiting
 
 
 async def agent_task_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:

@@ -582,11 +582,11 @@ const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'agent-rules',
-        label: 'Agent rules',
+        label: 'AI actions',
         icon: <SafetyCertificateOutlined />,
         eeOnly: true,
         component: AgentRulesTab,
-        description: 'Which actions need approval, devices, retention and on-device models',
+        description: 'Which AI actions run without asking, devices, retention and on-device models',
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         requiredFeature: 'agent',
       },

@@ -9,7 +9,7 @@ import {
   LineChartOutlined,
   LinkOutlined,
   LockOutlined,
-  SafetyOutlined,
+  SafetyCertificateOutlined, SafetyOutlined,
   TeamOutlined,
   UserOutlined,
   ProjectOutlined,
@@ -60,7 +60,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     id: 'ai',
     label: 'AI',
     pages: [
-      { id: 'ai-rules', label: 'Rules & models', description: 'Which tools AI may use, what needs approval, and which models decide', icon: <SafetyOutlined />, keys: ['answer-style', 'agent-capabilities', 'agent-skills', 'agent-mcp', 'agent-rules', 'ai-decision-layer'] },
+      { id: 'ai-rules', label: 'Rules & models', description: 'Which tools AI may use and which models decide', icon: <SafetyOutlined />, keys: ['answer-style', 'agent-capabilities', 'agent-skills', 'agent-mcp', 'ai-decision-layer'] },
       { id: 'ai-oversight', label: 'Quality & audit', description: 'Answer quality and every AI call', icon: <LineChartOutlined />, keys: ['ai-quality'] },
     ],
   },
@@ -70,13 +70,14 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     pages: [
       { id: 'plugins', label: 'Plug-ins', keys: ['plugins'] },
       { id: 'integrations', label: 'Integrations', description: 'Email, Slack, Teams, Microsoft and Google', icon: <LinkOutlined />, keys: ['integrations', 'ecosystem'] },
-      { id: 'sharing', label: 'Publishing & embedding', description: 'What may leave the organization, and how', icon: <SafetyOutlined />, keys: ['publishing', 'embed'] },
+      { id: 'sharing', label: 'Embedding', description: 'Reports and assistants inside other sites and apps', icon: <SafetyOutlined />, keys: ['embed'] },
     ],
   },
   {
     id: 'governance',
     label: 'Governance',
     pages: [
+      { id: 'approvals', label: 'Approvals', description: 'What needs a person to sign off: AI actions and publishing outside. Requests wait in My work.', icon: <SafetyCertificateOutlined />, keys: ['agent-rules', 'publishing'] },
       { id: 'access', label: 'Access & privacy', description: 'Row and column rules, privacy requests and where AI may run', icon: <LockOutlined />, keys: ['access-overview', 'privacy', 'ai-residency'] },
       { id: 'data-shares', label: 'Data shares', keys: ['data-shares'] },
       { id: 'audit', label: 'Audit log', keys: ['audit'] },
