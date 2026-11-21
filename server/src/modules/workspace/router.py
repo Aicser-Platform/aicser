@@ -1,10 +1,11 @@
-"""The Drive: every file a person keeps in Aicser, in one list (see sources.py)."""
+"""The Drive (every file a person keeps, see sources.py) and Automations (everything that runs on its own, see automations.py)."""
 
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Union
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import BaseModel
 
 from src.core.tool_registry import ToolCaller
 from src.modules.authentication.deps.auth_bearer import JWTCookieBearer
@@ -48,3 +49,53 @@ async def export_workspace(project_id: Optional[str] = Query(None, max_length=64
     await require_permission(caller.user_id, "query:save", organization_id=caller.organization_id, project_id=caller.project_id)
     return await export.start(caller.user_id, caller.organization_id, caller.project_id)
 
+
+
+class SwitchIn(BaseModel):
+    on: bool
+
+
+def _tool_caller(current_token: Any, project_id: Optional[str]) -> ToolCaller:
+    c = caller_from_token(current_token, project_id)
+    return ToolCaller(user_id=str(c.user_id), organization_id=c.organization_id, project_id=c.project_id)
+
+
+@router.get("/automations")
+async def list_automations(
+    request: Request,
+    project_id: Optional[str] = Query(None, max_length=64),
+    kind: Optional[List[str]] = Query(None, description="Only these kinds"),
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+) -> Dict[str, Any]:
+    """Everything that runs on its own — agent schedules, briefings, alerts, app automations, pipelines,
+    scheduled notebooks and sheets, folder syncs, model retraining and scoring, scheduled decisions — in one
+    list: when each runs, whether it is on, and how it last went (what needs attention first)."""
+    from src.modules.workspace import automations
+
+    return await automations.list_automations(request.app, _tool_caller(current_token, project_id),
+                                              kinds=[k for k in kind or [] if k in automations.KIND_NAMES] or None)
+
+
+@router.post("/automations/{kind}/{automation_id}/switch")
+async def switch_automation(
+    request: Request,
+    kind: str,
+    automation_id: str,
+    body: SwitchIn,
+    project_id: Optional[str] = Query(None, max_length=64),
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+) -> Dict[str, Any]:
+    """Switch one automation on or off (through its own module, so its own permission applies)."""
+    from src.core.tool_registry import ToolError
+    from src.modules.workspace import automations
+
+    if kind not in automations.KIND_NAMES or len(automation_id) > 140:
+        raise HTTPException(status_code=404, detail="Automation not found")
+    try:
+        return await automations.set_on(request.app, _tool_caller(current_token, project_id), kind, automation_id, body.on)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except ToolError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc

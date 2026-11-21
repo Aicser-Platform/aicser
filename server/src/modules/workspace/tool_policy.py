@@ -12,5 +12,13 @@ ROUTES = {
         sku="kernel",
         core=True,
     ),
+    "workspace.list_automations": tool(
+        T.READ,
+        "Everything that runs on its own (agent schedules, briefings, alerts, app automations, pipelines, scheduled "
+        "notebooks and sheets, syncs, model retraining, scheduled decisions): when each runs, whether it is on, how "
+        "it last went, and the link that edits it.",
+        sku="kernel",
+    ),
+    "workspace.switch_automation": tool(T.INTERNAL, "Switch one automation on or off.", sku="kernel"),
     "workspace.export_workspace": hidden("A person exports their workspace from Drive; it can be large."),
 }
