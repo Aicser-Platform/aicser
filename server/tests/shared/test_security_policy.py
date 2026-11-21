@@ -55,3 +55,16 @@ async def test_enforcement(monkeypatch):
     info["password"], info["two_step"] = False, False  # single sign-on: their provider does two-step
     await SP.enforce(_request(), {"sub": "u1", "iat": now})
     await SP.enforce(_request(), {"sub": "u1", "iat": now - 7200, "amr": ["api_key"]})  # machine sessions skip time limits
+
+
+@pytest.mark.asyncio
+async def test_suspended_member_is_refused_but_can_sign_out(monkeypatch):
+    async def info(_):
+        return {"orgs": {}, "two_step": True, "password": True, "suspended": ["org-a"], "member_of": ["org-b"]}
+
+    monkeypatch.setattr(SP, "_policies_for", info)
+    with pytest.raises(HTTPException) as e:
+        await SP.enforce(_request(org="org-a"), {"id": "u1"})
+    assert e.value.detail["error"] == "account_suspended"
+    await SP.enforce(_request(org="org-b"), {"id": "u1"})  # still a member elsewhere
+    await SP.enforce(_request(path="/auth/logout", org="org-a"), {"id": "u1"})

@@ -318,7 +318,7 @@ export const fetchApi = async <T = any>(endpoint: string, options: RequestInit =
       const here = window.location.pathname + window.location.search;
       if (parsed.error === 'two_step_required' && !here.startsWith('/settings')) {
         window.location.assign('/settings?tab=security&two_step=required');
-      } else if (['session_expired', 'session_idle', 'ip_not_allowed'].includes(parsed.error) && !here.startsWith('/login')) {
+      } else if (['session_expired', 'session_idle', 'ip_not_allowed', 'account_suspended'].includes(parsed.error) && !here.startsWith('/login')) {
         window.location.assign(`/login?reason=${encodeURIComponent(parsed.error)}`);
       }
     }

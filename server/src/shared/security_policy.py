@@ -9,6 +9,9 @@ Stored in organizations.settings["security_policy"]:
 * ``idle_minutes``      a session with no activity for this long ends (needs the shared cache).
 * ``ip_allowlist``      networks (CIDR or single addresses) the organization may be reached from.
 
+A member an admin suspended (user_roles.suspended_at) gets 403 ``account_suspended`` for that
+organization — and everywhere, when it was their only organization.
+
 Which organization's policy applies: the one the request is for (X-Organization-Id, when the person is a
 member), otherwise the strictest of the organizations the person belongs to. Policies are cached for a
 minute per person, so a change applies within a minute without a database read per request.
@@ -92,25 +95,32 @@ async def _policies_for(user_id: str) -> Dict[str, Dict[str, Any]]:
 
     from src.db.session import async_session
 
-    out: Dict[str, Any] = {"orgs": {}, "two_step": True, "password": False}
+    out: Dict[str, Any] = {"orgs": {}, "two_step": True, "password": False, "suspended": []}
     try:
         async with async_session() as db:
             rows = (await db.execute(text(
                 "SELECT DISTINCT CAST(o.id AS text), o.settings FROM organizations o JOIN user_roles ur ON ur.organization_id = o.id "
                 "WHERE CAST(ur.user_id AS text) = :u AND ur.project_id IS NULL AND ur.is_active AND NOT ur.is_deleted"),
                 {"u": str(user_id)})).all()
+            active = set()
             for org_id, settings in rows:
+                active.add(org_id)
                 settings = json.loads(settings) if isinstance(settings, str) else (settings or {})
                 policy = settings.get("security_policy") or {}
                 if policy:
                     out["orgs"][org_id] = policy
+            suspended = (await db.execute(text(
+                "SELECT DISTINCT CAST(organization_id AS text) FROM user_roles WHERE CAST(user_id AS text) = :u "
+                "AND project_id IS NULL AND suspended_at IS NOT NULL"), {"u": str(user_id)})).scalars().all()
+            out["suspended"] = [o for o in suspended if o and o not in active]
+            out["member_of"] = sorted(active)
             user = (await db.execute(text("SELECT totp_secret IS NOT NULL, coalesce(provider, 'local') FROM users "
                                           "WHERE CAST(id AS text) = :u"), {"u": str(user_id)})).first()
             if user:
                 out["two_step"], out["password"] = bool(user[0]), str(user[1]) in ("local", "", "password")
     except Exception:  # noqa: BLE001 - never lock everyone out because the lookup failed
         logger.warning("security policy lookup failed for %s", user_id, exc_info=True)
-        return {"orgs": {}, "two_step": True, "password": False}
+        return {"orgs": {}, "two_step": True, "password": False, "suspended": []}
     _memo[user_id] = (time.monotonic() + CACHE_SECONDS, out)
     return out
 
@@ -133,10 +143,13 @@ async def enforce(request: Request, payload: Dict[str, Any]) -> None:
     if not user_id or user_id == "1":
         return
     info = await _policies_for(user_id)
+    wanted = request.headers.get("x-organization-id") or request.query_params.get("organization_id")
+    suspended = info.get("suspended") or []
+    if suspended and (wanted in suspended or not info.get("member_of")) and not request.url.path.startswith(("/auth/", "/api/auth/")):
+        raise _deny(403, "account_suspended", "Your access to this organization is suspended. Ask an admin to reactivate it.")
     orgs: Dict[str, Dict[str, Any]] = info["orgs"]
     if not orgs:
         return
-    wanted = request.headers.get("x-organization-id") or request.query_params.get("organization_id")
     policy = (strictest([orgs[wanted]]) if wanted in orgs else strictest(list(orgs.values()))) if orgs else {}
     machine = "api_key" in (payload.get("amr") or [])
 

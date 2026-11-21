@@ -96,6 +96,8 @@ export interface TeamMember {
   role_display_name: string;
   assigned_at: string;
   is_active: boolean;
+  /** Set while an admin has suspended them (no access; role and work kept). */
+  suspended_at?: string | null;
   status?: 'active' | 'pending';
 }
 
