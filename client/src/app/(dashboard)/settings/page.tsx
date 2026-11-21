@@ -92,6 +92,9 @@ const IntegrationTab = nextDynamic((() => import('@/ee-lazy/IntegrationSettingsT
 const AccessOverviewTab = nextDynamic(() => import('./components/AccessOverviewTab').then((m) => m.AccessOverviewTab), {
   ssr: false,
 }) as React.ComponentType<TabComponentProps>;
+const SignInPolicyTab = nextDynamic(() => import('./components/SignInPolicyTab').then((m) => m.SignInPolicyTab), {
+  ssr: false,
+}) as React.ComponentType<TabComponentProps>;
 const AccessReviewTab = nextDynamic(() => import('./components/AccessReviewTab').then((m) => m.AccessReviewTab), {
   ssr: false,
 }) as React.ComponentType<TabComponentProps>;
@@ -357,6 +360,15 @@ const NAV_GROUPS: NavGroup[] = [
         requiredFeature: 'ai_cost_center',
         component: AgentBudgetTab,
         description: 'Spending limits for AI',
+      },
+      {
+        key: 'sign-in',
+        label: 'Sign-in and sessions',
+        icon: <SafetyOutlined />,
+        eeOnly: true,
+        requiredPermission: Permission.ORG_MANAGE_USERS,
+        component: SignInPolicyTab,
+        description: 'Require two-step sign-in, limit session length and idle time, allow only your networks',
       },
       {
         key: 'identity',

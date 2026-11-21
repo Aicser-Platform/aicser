@@ -52,12 +52,13 @@ async def get_current_user(request: Request) -> dict:
         )
     try:
         payload = decode_access_token(token)
-        return payload
     except jwt.PyJWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired session. Please log in again.",
         )
+    await _enforce_policy(request, payload)
+    return payload
 
 
 CurrentUserDep = Depends(get_current_user)
@@ -391,6 +392,8 @@ class JWTBearer(HTTPBearer):
             # Extract basic info from token (no full validation yet)
             payload = extract_user_id_from_token(credentials.credentials)
             if payload:
+                _raise_if_revoked(payload)
+                await _enforce_policy(request, payload)
                 return payload
             
             # Development fallback
@@ -453,6 +456,13 @@ def _jwt_from_supabase_auth_cookies(request: Request) -> Optional[str]:
     except Exception:
         pass
     return None
+
+
+async def _enforce_policy(request: Request, payload: dict) -> None:
+    """The organization's sign-in policy: two-step sign-in, session length, idle time, allowed networks."""
+    from src.shared.security_policy import enforce
+
+    await enforce(request, payload)
 
 
 def _raise_if_revoked(payload: dict) -> None:
@@ -536,6 +546,7 @@ class JWTCookieBearer(HTTPBearer):
             )
 
         # CE httpOnly session (HS256 + SECRET_KEY) — same as /auth/me get_current_user
+        ce_result = None
         try:
             from src.modules.authentication.service import decode_access_token
 
@@ -545,11 +556,13 @@ class JWTCookieBearer(HTTPBearer):
                 from src.shared.llm_principal import set_llm_principal
 
                 set_llm_principal(uid)
-                return {
+                ce_result = {
                     "id": uid,
                     "user_id": uid,
                     "sub": uid,
                     "email": ce_payload.get("email"),
+                    # For the organization's sign-in policy (session length, idle, API-key sessions).
+                    "iat": ce_payload.get("iat"), "jti": ce_payload.get("jti"), "amr": ce_payload.get("amr"),
                 }
         except Exception as _ce_exc:
             # A valid session that was revoked (logout / "sign out everywhere") is final:
@@ -567,6 +580,10 @@ class JWTCookieBearer(HTTPBearer):
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail="Session has been signed out. Please log in again.",
                 )
+        if ce_result:
+            # Outside the try above, so a policy refusal is never swallowed by its except.
+            await _enforce_policy(request, ce_result)
+            return ce_result
 
         # Keycloak OIDC (async path — proper signature verification before sync fallbacks) — EE only
         from src.core.edition import is_ee_enabled
@@ -582,6 +599,7 @@ class JWTCookieBearer(HTTPBearer):
                     kc_payload = await verify_keycloak_token(token)
                     if kc_payload:
                         _raise_if_revoked(kc_payload)
+                        await _enforce_policy(request, kc_payload)
                         return kc_payload
             except HTTPException:
                 raise
@@ -593,6 +611,7 @@ class JWTCookieBearer(HTTPBearer):
         if payload:
             # SSO tokens honour logout / "sign out everywhere" / deprovisioning like our own.
             _raise_if_revoked(payload)
+            await _enforce_policy(request, payload)
             from src.shared.llm_principal import set_llm_principal
 
             set_llm_principal(payload.get("id") or payload.get("user_id") or payload.get("sub"))

@@ -317,6 +317,10 @@ export default function LoginPage() {
               />
             ) : null}
 
+            {['session_expired', 'session_idle', 'ip_not_allowed'].includes(searchParams?.get('reason') ?? '') ? (
+              // Signed out by the organization's sign-in rules: say which, so it isn't a mystery.
+              <Alert type="info" showIcon style={{ marginBottom: 16 }} message={t(`signed_out_${searchParams?.get('reason')}`)} />
+            ) : null}
             <Form
               form={authForm}
               key={isSignUp ? 'signup' : 'signin'}

@@ -48,7 +48,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     label: 'Organization',
     pages: [
       { id: 'organization', label: 'Organization', description: 'Name, branding, menu and license', icon: <BankOutlined />, keys: ['organization', 'menu', 'license'] },
-      { id: 'team', label: 'Team', description: 'Members, roles, ownership and directory sync', icon: <TeamOutlined />, keys: ['team', 'roles', 'identity'] },
+      { id: 'team', label: 'Team', description: 'Members, roles, ownership, sign-in rules and directory sync', icon: <TeamOutlined />, keys: ['team', 'roles', 'sign-in', 'identity'] },
       { id: 'adoption', label: 'Adoption', keys: ['adoption'] },
       { id: 'lakehouse', label: 'Lakehouse', keys: ['lakehouse'] },
     ],

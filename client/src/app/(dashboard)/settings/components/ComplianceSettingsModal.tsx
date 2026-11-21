@@ -7,6 +7,7 @@ import { fetchApi } from '@/utils/api';
 
 type Compliance = {
   audit_retention_days: number | null;
+  chat_retention_days?: number | null;
   legal_hold: boolean;
   siem: { url?: string | null; format: 'json' | 'splunk_hec'; connected: boolean; last_sent_at?: string | null; last_error?: string | null };
 };
@@ -24,6 +25,7 @@ function ComplianceSettingsModalInner({ open, organizationId, onClose }: { open:
   const [state, setState] = useState<Compliance | null>(null);
   const [saving, setSaving] = useState(false);
   const keepForever = Form.useWatch('keep', form) !== 'days';
+  const chatForever = Form.useWatch('chat_keep', form) !== 'days';
 
   useEffect(() => {
     if (!open || !organizationId) return;
@@ -33,6 +35,8 @@ function ComplianceSettingsModalInner({ open, organizationId, onClose }: { open:
         form.setFieldsValue({
           keep: c.audit_retention_days ? 'days' : 'forever',
           audit_retention_days: c.audit_retention_days ?? 365,
+          chat_keep: c.chat_retention_days ? 'days' : 'forever',
+          chat_retention_days: c.chat_retention_days ?? 365,
           legal_hold: c.legal_hold,
           siem_url: c.siem.url ?? '',
           siem_format: c.siem.format,
@@ -50,6 +54,7 @@ function ComplianceSettingsModalInner({ open, organizationId, onClose }: { open:
         method: 'PUT',
         body: JSON.stringify({
           audit_retention_days: v.keep === 'days' ? v.audit_retention_days : null,
+          chat_retention_days: v.chat_keep === 'days' ? v.chat_retention_days : null,
           legal_hold: v.legal_hold,
           siem: { url: v.siem_url || null, format: v.siem_format, token: v.siem_token || null },
         }),
@@ -72,6 +77,15 @@ function ComplianceSettingsModalInner({ open, organizationId, onClose }: { open:
         {!keepForever ? (
           <Form.Item name="audit_retention_days" extra={t('retention_min')}>
             <InputNumber min={365} max={3650} addonAfter={t('days')} />
+          </Form.Item>
+        ) : null}
+        {/* Conversations in Ask and the Agent: deleted after this long (charts saved from them stay). */}
+        <Form.Item label={t('chat_retention_label')} name="chat_keep" extra={t('chat_retention_hint')}>
+          <Radio.Group options={[{ value: 'forever', label: t('retention_forever') }, { value: 'days', label: t('retention_days') }]} />
+        </Form.Item>
+        {!chatForever ? (
+          <Form.Item name="chat_retention_days">
+            <InputNumber min={30} max={3650} addonAfter={t('days')} />
           </Form.Item>
         ) : null}
         <Form.Item name="legal_hold" label={t('legal_hold')} valuePropName="checked" extra={t('legal_hold_hint')}>

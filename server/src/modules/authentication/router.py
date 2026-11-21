@@ -335,6 +335,9 @@ async def two_factor_enroll_confirm(
         backup_codes = await confirm_totp_enrollment(db, str(payload["sub"]), body.code)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    from src.shared.security_policy import forget
+
+    forget(str(payload["sub"]))  # an organization that requires two-step sign-in lets them in at once
     return {"enabled": True, "backup_codes": backup_codes}
 
 
@@ -350,6 +353,11 @@ async def two_factor_disable(
     from src.modules.authentication.deps.auth_bearer import get_current_user
 
     payload = await get_current_user(request)
+    from src.shared.security_policy import requires_two_step
+
+    if await requires_two_step(str(payload.get("sub"))):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="Your organization requires two-step sign-in, so it can't be turned off.")
     try:
         await disable_totp(db, str(payload["sub"]), body.password, body.code)
     except ValueError as e:

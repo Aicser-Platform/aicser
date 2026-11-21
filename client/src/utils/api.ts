@@ -313,6 +313,15 @@ export const fetchApi = async <T = any>(endpoint: string, options: RequestInit =
     // Flat envelope from the global handler: { error: code, message, details? }. Keep the
     // human message and any structured fields — a 402 carries upgrade_required/required_plan,
     // which handleUpgradeRequiredError needs to show the upgrade prompt.
+    // The organization's sign-in rules (server: security_policy.py): send the person where they can act.
+    if (parsed && typeof parsed.error === 'string' && typeof window !== 'undefined') {
+      const here = window.location.pathname + window.location.search;
+      if (parsed.error === 'two_step_required' && !here.startsWith('/settings')) {
+        window.location.assign('/settings?tab=security&two_step=required');
+      } else if (['session_expired', 'session_idle', 'ip_not_allowed'].includes(parsed.error) && !here.startsWith('/login')) {
+        window.location.assign(`/login?reason=${encodeURIComponent(parsed.error)}`);
+      }
+    }
     if (parsed && typeof parsed.message === 'string' && parsed.message.trim() && typeof parsed.error === 'string') {
       const extra = parsed.details && typeof parsed.details === 'object' && !Array.isArray(parsed.details) ? parsed.details : {};
       const structured = {

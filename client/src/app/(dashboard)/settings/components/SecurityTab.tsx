@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Card, Form, Button, message, Alert } from 'antd';
 import { SaveOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { SecurityForm } from './forms/SecurityForm';
 import { TwoFactorSetting } from './TwoFactorSetting';
@@ -32,6 +33,9 @@ export const SecurityTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
     }
   }, [securitySettings, form]);
 
+  // Sent here because the organization requires two-step sign-in (utils/api.ts).
+  const twoStepRequired = useSearchParams()?.get('two_step') === 'required';
+
   const handleSubmit = async (values: any) => {
     try {
       await updateSecuritySettings(values);
@@ -47,6 +51,9 @@ export const SecurityTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
       variant="borderless"
       style={{ background: 'var(--color-fill-quaternary)', borderRadius: 8 }}
     >
+      {twoStepRequired ? (
+        <Alert type="warning" showIcon style={{ marginBottom: 12 }} message={t('two_step_required_by_org')} />
+      ) : null}
       <TwoFactorSetting />
       <SecurityForm form={form} onFinish={handleSubmit} />
     </Card>

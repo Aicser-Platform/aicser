@@ -562,7 +562,10 @@
     "two_factor_back": "Back to sign in",
     "two_factor_code_label": "Authenticator code",
     "two_factor_backup_label": "Backup code",
-    "try_without_account": "Try Aicser without an account"
+    "try_without_account": "Try Aicser without an account",
+    "signed_out_session_expired": "Your organization's sign-in period ended. Please sign in again.",
+    "signed_out_session_idle": "You were signed out after a period of inactivity. Please sign in again.",
+    "signed_out_ip_not_allowed": "Your organization only allows access from approved networks. Connect from one, or ask your admin."
   },
   "bi_dashboard": {
     "title": "Business intelligence dashboard",
@@ -9572,7 +9575,9 @@
       "filter_dates": "Dates",
       "range_today": "Today",
       "range_7d": "Last 7 days",
-      "range_30d": "Last 30 days"
+      "range_30d": "Last 30 days",
+      "chat_retention_label": "Keep Ask and Agent conversations",
+      "chat_retention_hint": "Older conversations are deleted every night (not while legal hold is on). Charts and files saved from them stay."
     },
     "auto_save": "Auto-save changes",
     "awaiting_acceptance": "Awaiting acceptance",
@@ -10781,7 +10786,27 @@
     "team_transfer_type": "Type {org} to confirm",
     "team_transfer_ok": "Transfer ownership",
     "team_transfer_done": "{name} is now the owner. You're an admin.",
-    "team_transfer_failed": "Couldn't transfer ownership"
+    "team_transfer_failed": "Couldn't transfer ownership",
+    "sign_in": {
+      "two_step": "Require two-step sign-in",
+      "two_step_hint": "Members who sign in with a password must set up two-step sign-in before they can continue. People using single sign-on are covered by their identity provider.",
+      "enterprise_note": "Session length, idle sign-out and allowed networks come with the Enterprise plan.",
+      "session_hours": "Sign people out after",
+      "session_hours_hint": "Counted from sign-in, whatever they're doing.",
+      "idle_minutes": "Sign out after inactivity",
+      "idle_minutes_hint": "When nothing happens in a session for this long.",
+      "ip_allowlist": "Allowed networks",
+      "ip_allowlist_hint": "One address or range per line. Empty allows any network. Your current address must be included.",
+      "your_ip": "You're on {ip}",
+      "hours": "hours",
+      "minutes": "minutes",
+      "no_limit": "No limit",
+      "save": "Save",
+      "saved": "Sign-in rules saved",
+      "save_failed": "Couldn't save",
+      "load_failed": "Couldn't load the sign-in rules"
+    },
+    "two_step_required_by_org": "Your organization requires two-step sign-in. Set it up below to keep using Aicser."
   },
   "settings_appearance": {
     "updated_ok": "Appearance settings updated successfully!",
@@ -11373,7 +11398,7 @@
     "page_profile_label": "Profile",
     "page_profile_desc": "Name, avatar, language, timezone and formats",
     "page_team_label": "Team",
-    "page_team_desc": "Members, roles, ownership and directory sync",
+    "page_team_desc": "Members, roles, ownership, sign-in rules and directory sync",
     "page_integrations_label": "Integrations",
     "page_integrations_desc": "Email, Slack, Teams, Microsoft and Google",
     "page_usage_label": "Usage and billing",
@@ -11405,7 +11430,9 @@
     "page_security_desc": "Password, two-step sign-in, sessions and API keys",
     "page_agents_label": "Agents and devices",
     "ai-providers_label": "AI providers",
-    "ai-providers_desc": "Your own keys for OpenAI, Anthropic, Google, OpenRouter and others, and the default model"
+    "ai-providers_desc": "Your own keys for OpenAI, Anthropic, Google, OpenRouter and others, and the default model",
+    "sign-in_label": "Sign-in and sessions",
+    "sign-in_desc": "Require two-step sign-in, limit session length and idle time, allow only your networks"
   },
   "license_tab": {
     "load_failed": "Couldn't load the license status",
