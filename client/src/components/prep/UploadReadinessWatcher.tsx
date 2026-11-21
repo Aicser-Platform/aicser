@@ -9,8 +9,7 @@
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Button, Space, notification } from 'antd';
-import { ToolOutlined } from '@ant-design/icons';
+import { toast } from 'sonner';
 import { createRecipe, type PrepStep } from '@/api/prep';
 import { useProjectStore } from '@/stores/useProjectStore';
 import { fetchApi } from '@/utils/api';
@@ -33,7 +32,6 @@ export function UploadReadinessWatcher() {
   const t = useTranslations('prepare');
   const router = useRouter();
   const projectId = useProjectStore((s) => s.currentProjectId);
-  const [api, holder] = notification.useNotification();
 
   useEffect(() => {
     const onCreated = (event: Event) => {
@@ -53,7 +51,7 @@ export function UploadReadinessWatcher() {
         const key = `readiness-${source!.id}`;
         const codes = [...new Set(result.issues.map((i) => i.code))];
         const tidy = async () => {
-          api.destroy(key);
+          toast.dismiss(key);
           try {
             const recipe = await createRecipe({
               name: t('readiness_recipe_name', { name: source!.name || result.table }),
@@ -61,32 +59,25 @@ export function UploadReadinessWatcher() {
             });
             router.push(`/prepare/${recipe.id}`);
           } catch (e) {
-            api.error({ message: e instanceof Error ? e.message : String(e) });
+            toast.error(e instanceof Error ? e.message : String(e));
           }
         };
-        api.open({
-          key,
-          icon: <ToolOutlined style={{ color: 'var(--ant-color-primary)' }} />,
-          message: t('readiness_title', { name: source!.name || result.table }),
+        toast(t('readiness_title', { name: source!.name || result.table }), {
+          id: key,
+          duration: Infinity,
           description: (
             <ul style={{ margin: 0, paddingInlineStart: 18 }}>
               {codes.slice(0, 4).map((c) => <li key={c}>{t.has(`readiness_${c}` as never) ? t(`readiness_${c}` as never) : t('readiness_other')}</li>)}
             </ul>
           ),
-          btn: (
-            <Space>
-              <Button size="small" onClick={() => api.destroy(key)}>{t('readiness_not_now')}</Button>
-              <Button size="small" type="primary" onClick={() => void tidy()}>{t('readiness_tidy')}</Button>
-            </Space>
-          ),
-          duration: 0,
-          placement: 'bottomRight',
+          action: { label: t('readiness_tidy'), onClick: () => void tidy() },
+          cancel: { label: t('readiness_not_now'), onClick: () => toast.dismiss(key) },
         });
       })();
     };
     window.addEventListener('datasource-created', onCreated);
     return () => window.removeEventListener('datasource-created', onCreated);
-  }, [api, projectId, router, t]);
+  }, [projectId, router, t]);
 
-  return <>{holder}</>;
+  return null;
 }

@@ -10,39 +10,9 @@ import type { Config } from 'tailwindcss';
 const token = (name: string) => `rgb(var(--ui-${name}) / <alpha-value>)`;
 
 const config: Config = {
-  content: [
-    './src/components/aicser-ui/**/*.{ts,tsx}',
-    './ee/src/ee/app/(dashboard)/chat/components/ChatPanel/ThoughtProcessDisplay.tsx',
-    './src/components/office/**/*.{ts,tsx}',
-    './src/components/docs/**/*.{ts,tsx}',
-    './src/components/slides/**/*.{ts,tsx}',
-    './src/app/(dashboard)/docs/**/*.{ts,tsx}',
-    './src/app/(dashboard)/slides/**/*.{ts,tsx}',
-    './src/app/o/**/*.{ts,tsx}',
-    './src/app/remote/**/*.{ts,tsx}',
-    './src/lib/office/**/*.{ts,tsx}',
-    './src/components/drive/**/*.{ts,tsx}',
-    './src/components/agent-panel/**/*.{ts,tsx}',
-    './src/lib/drive/**/*.{ts,tsx}',
-    './src/app/(dashboard)/drive/**/*.{ts,tsx}',
-    './src/components/app-shell/**/*.{ts,tsx}',
-    './src/layouts/**/*.{ts,tsx}',
-    './src/app/(dashboard)/feed/**/*.{ts,tsx}',
-    './src/components/Feed/**/*.{ts,tsx}',
-    './src/app/(dashboard)/prepare/**/*.{ts,tsx}',
-    './src/components/prep/**/*.{ts,tsx}',
-    './src/app/(dashboard)/semantic-layer/**/*.{ts,tsx}',
-    './src/components/semantic-studio/**/*.{ts,tsx}',
-    './src/app/(dashboard)/dashboards/components/ERDCanvas/**/*.{ts,tsx}',
-    './ee/src/ee/components/aiAgents/**/*.{ts,tsx}',
-    './src/app/(dashboard)/pipelines/**/*.{ts,tsx}',
-    './ee/src/ee/app/(dashboard)/pipelines/**/*.{ts,tsx}',
-    './ee/src/ee/components/pipeline-builder/**/*.{ts,tsx}',
-    './ee/src/ee/components/pipeline-detail/**/*.{ts,tsx}',
-    './ee/src/ee/components/pipeline/**/*.{ts,tsx}',
-    './ee/src/ee/components/pipeline-wizard/**/*.{ts,tsx}',
-    './ee/src/ee/components/catalog/CodePreviewPanel.tsx',
-  ],
+  // All client source: a class only takes effect inside `.aicser-ui`, so scanning AntD pages too is harmless and
+  // means any component moved onto the kit (self-scoped leaf or whole page) is styled without editing this list.
+  content: ['./src/**/*.{ts,tsx}', './ee/src/**/*.{ts,tsx}'],
   important: '.aicser-ui',
   darkMode: ['class', '[data-theme="dark"]'],
   // The main build already ships preflight for the whole app.
