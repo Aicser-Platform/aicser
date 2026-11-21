@@ -18,7 +18,7 @@ def test_every_package_names_a_template_and_reads_a_known_assistant():
 
 
 def test_gallery_says_what_comes_with_it():
-    assert P.includes("hr") == ["approvals"] and P.includes("helpdesk") == ["form", "reminders", "goals"]
+    assert P.includes("hr") == ["form", "approvals"] and P.includes("inventory") == ["form"] and P.includes("helpdesk") == ["form", "reminders", "goals"]
     assert P.includes("accounts_payable") == ["approvals", "reminders", "reads_accounts_payable", "goals"]
     assert P.includes("invoicing") == ["reminders", "status_updates", "goals"]
     assert P.includes("crm") == ["form", "reminders", "goals"]
@@ -68,3 +68,12 @@ async def test_set_up_reports_what_failed_and_keeps_going(monkeypatch):
     assert made == ["Ask for help"] and out["forms"] == [{"id": "v1", "name": "Ask for help"}]
     assert out["goals"] == ["Days to solve", "Requests"]
     assert out["automations"] == [] and out["skipped"] == [{"what": "automations", "why": "bad automation"}]
+
+
+def test_approval_can_go_to_whoever_set_it_up():
+    from src.modules.apps import work
+
+    e = parse(dict(TEMPLATES["hr"])).entity("leave_requests")
+    act = {"type": "approve", "approvers": ["{owner}"], "mode": "any", "field": "status",
+           "approved": "Approved", "rejected": "Rejected"}
+    work.check_approve_action(act, e)  # no error: {owner} is the automation's owner, not a field

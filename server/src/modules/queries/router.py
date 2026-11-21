@@ -858,68 +858,6 @@ async def delete_execution_history_item(
     return {"success": True}
 
 
-@router.get("/schedules")
-async def list_schedules(
-    organization_id: Optional[str] = None,
-    project_id: Optional[str] = None,
-    current_user: Dict[str, Any] = Depends(JWTCookieBearer()),
-    db: AsyncSession = Depends(get_async_session)
-):
-    await ensure_tables(db)
-    user_payload = _resolve_user_payload(current_user)
-    user_id = str(user_payload.get("id") or user_payload.get("sub") or user_payload.get("email") or "guest")
-    try:
-        res = await db.execute(text(
-            """
-            SELECT id, name, sql, cron, enabled, last_run_at FROM query_schedules
-            WHERE CAST(user_id AS TEXT) = CAST(:user_id AS TEXT)
-              AND COALESCE(CAST(organization_id AS TEXT), '') = COALESCE(CAST(:org_id AS TEXT), '')
-              AND COALESCE(CAST(project_id AS TEXT), '') = COALESCE(CAST(:proj_id AS TEXT), '')
-            ORDER BY updated_at DESC
-            """
-        ), {"user_id": user_id, "org_id": organization_id or "", "proj_id": project_id or ""})
-        rows = [{"id": r[0], "name": r[1], "sql": r[2], "cron": r[3], "enabled": r[4], "last_run_at": r[5]} for r in res.fetchall()]
-        return {"success": True, "items": rows}
-    except ProgrammingError as e:
-        if _is_missing_table_error(e):
-            return {"success": True, "items": []}
-        raise
-
-
-@router.post("/schedules")
-async def create_schedule(
-    payload: Dict[str, Any],
-    organization_id: Optional[str] = None,
-    project_id: Optional[str] = None,
-    current_user: Dict[str, Any] = Depends(JWTCookieBearer()),
-    db: AsyncSession = Depends(get_async_session)
-):
-    await ensure_tables(db)
-    user_payload = _resolve_user_payload(current_user)
-    user_id = str(user_payload.get("id") or user_payload.get("sub") or user_payload.get("email") or "guest")
-    name = payload.get("name")
-    sql = payload.get("sql")
-    cron = payload.get("cron")
-    enabled = bool(payload.get("enabled", True))
-    if not name or not sql:
-        raise HTTPException(status_code=400, detail="name and sql required")
-    try:
-        await db.execute(text(
-            """
-            INSERT INTO query_schedules (user_id, organization_id, project_id, name, sql, cron, enabled, created_at, updated_at)
-            VALUES (:user_id, NULLIF(:org_id, ''), NULLIF(:proj_id, ''), :name, :sql, :cron, :enabled, NOW(), NOW())
-            """
-        ), {"user_id": user_id, "org_id": organization_id or "", "proj_id": project_id or "", "name": name, "sql": sql, "cron": cron, "enabled": enabled})
-        await db.commit()
-    except ProgrammingError as e:
-        if _is_missing_table_error(e):
-            await db.rollback()
-            raise HTTPException(status_code=503, detail="Query schedules not available. Run database migrations.")
-        await db.rollback()
-        raise
-    return {"success": True}
-
-
 @router.post("/snapshots")
 async def create_snapshot(
     request_body: Dict[str, Any] = Body(...),

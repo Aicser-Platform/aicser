@@ -25,8 +25,6 @@ ROUTES = {
                                           sku=_SKU),
     "queries.append_execution_history": hidden("History is written by the editor."),
     "queries.delete_execution_history_item": hidden(_DELETE),
-    "queries.list_schedules": tool(T.READ, "Scheduled queries and when they run.", sku=_SKU),
-    "queries.create_schedule": tool(T.INTERNAL, "Schedule a saved query to run on its own.", sku=_SKU),
     "queries.create_snapshot": tool(T.INTERNAL, "Run SQL and keep the result as a named snapshot.", sku=_SKU),
     "queries.list_snapshots": tool(T.READ, "Saved query snapshots.", sku=_SKU),
     "queries.get_snapshot": tool(T.READ, "One query snapshot with its rows.", sku=_SKU),
