@@ -10704,7 +10704,8 @@
       "outcome_time_to_resolve": "Time to resolve (median)",
       "outcome_min": "{n} min",
       "outcome_hours": "{n} h",
-      "outcome_days": "{n} days"
+      "outcome_days": "{n} days",
+      "outcome_under_cent": "under $0.01"
     },
     "integration_email_name": "Email",
     "integration_email_purpose": "Send invitations, alerts and reports",
