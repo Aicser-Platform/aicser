@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MOVED_TABS, SETTINGS_SECTIONS, groupSettingsPages } from '../settingsPages';
 
 const ALL_SETTINGS = [
-  'access-overview', 'access-review', 'adoption', 'ai-providers', 'menu', 'agent-budget', 'agent-capabilities', 'agent-mcp', 'agent-rules', 'agent-skills', 'ai-decision-layer', 'ai-memory', 'ai-quality', 'ai-residency', 'answer-style', 'api-keys', 'audit', 'billing-subscription', 'data-shares', 'ecosystem', 'embed', 'general', 'identity', 'integrations', 'lakehouse', 'license', 'notifications', 'organization', 'personal-license', 'plugins', 'privacy', 'profile', 'project', 'publishing', 'releases', 'roles', 'security', 'sign-in', 'team', 'usage',
+  'access-overview', 'access-review', 'adoption', 'ai-providers', 'menu', 'agent-budget', 'agent-capabilities', 'agent-mcp', 'agent-rules', 'agent-skills', 'ai-decision-layer', 'ai-memory', 'ai-quality', 'ai-residency', 'answer-style', 'api-keys', 'audit', 'billing-subscription', 'data-shares', 'embed', 'general', 'identity', 'integrations', 'lakehouse', 'license', 'notifications', 'organization', 'personal-license', 'plugins', 'privacy', 'profile', 'project', 'publishing', 'releases', 'roles', 'security', 'sign-in', 'team', 'usage',
 ];
 const item = (key: string) => ({ key, label: key, description: `${key} desc` });
 

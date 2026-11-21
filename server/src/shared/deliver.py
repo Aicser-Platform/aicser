@@ -38,12 +38,19 @@ def teams_card(title: str, text: str, link: Optional[str], link_title: str = "Op
     return {"type": "message", "attachments": [{"contentType": "application/vnd.microsoft.card.adaptive", "content": card}]}
 
 
-async def deliver(channels: List[Dict[str, Any]], title: str, text: str, link: Optional[str] = None) -> Dict[str, int]:
-    """Send to every channel; returns how many went out and how many failed."""
-    sent = failed = 0
+async def deliver(channels: List[Dict[str, Any]], title: str, text: str, link: Optional[str] = None,
+                  organization_id: Optional[str] = None) -> Dict[str, int]:
+    """Send to every channel; returns how many went out, how many failed, and how many the organization's
+    integration settings held back (Settings › Integrations: write turned off)."""
+    from src.shared.integration_access import allowed
+
+    sent = failed = blocked = 0
     for sealed in channels or []:
         ch = reveal(sealed)
         kind = str(ch.get("type") or "").lower()
+        if organization_id and not await allowed(organization_id, kind, "write"):
+            blocked += 1
+            continue
         try:
             if kind == "teams" and ch.get("url"):
                 ok = await _post(str(ch["url"]), teams_card(title, text, link))
@@ -61,4 +68,4 @@ async def deliver(channels: List[Dict[str, Any]], title: str, text: str, link: O
             ok = False
         sent += int(ok)
         failed += int(not ok)
-    return {"sent": sent, "failed": failed}
+    return {"sent": sent, "failed": failed, "blocked": blocked}

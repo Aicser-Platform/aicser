@@ -143,10 +143,6 @@ const AnswerStyleTab = nextDynamic((() => import('@/ee-lazy/AnswerStyleTab').the
   ssr: false,
   loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
-const EcosystemTab = nextDynamic((() => import('@/ee-lazy/EcosystemTab').then((m) => ({ default: m.EcosystemTab }))) as any, {
-  ssr: false,
-  loading: () => <SettingsTabLoading />,
-}) as React.ComponentType<TabComponentProps>;
 const PublishingTab = nextDynamic(() => import('./components/PublishingTab'), { ssr: false, loading: () => <SettingsTabLoading /> });
 const AgentMcpTab = nextDynamic((() => import('@/ee-lazy/AgentMcpTab').then((m) => ({ default: m.AgentMcpTab }))) as any, {
   ssr: false,
@@ -421,15 +417,6 @@ const NAV_GROUPS: NavGroup[] = [
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         component: IntegrationTab,
         description: 'Email delivery, Slack, Teams, lake storage, and more',
-      },
-      {
-        key: 'ecosystem',
-        label: 'Microsoft and Google',
-        icon: <LinkOutlined />,
-        eeOnly: true,
-        requiredPermission: ADMIN_SETTINGS_PERMISSION,
-        component: EcosystemTab,
-        description: 'Sign-in, AI, Copilot and Gemini, in one place',
       },
       {
         key: 'lakehouse',
