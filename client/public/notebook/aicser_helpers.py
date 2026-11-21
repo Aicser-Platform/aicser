@@ -46,6 +46,23 @@ class _Aicser:
         import _aicser_js
         return json.loads(await _aicser_js.call(kind, json.dumps(payload, default=str)))
 
+    async def tools(self, need, limit=10):
+        """Aicser tools for a need ("send a message", "create a doc", "list orders"): name, what it does, its
+        inputs. Then call one with aicser.tool(name, ...)."""
+        out = await self._call("tools", query=str(need), limit=int(limit))
+        return [{"name": t.get("name"), "description": t.get("description"), "inputs": t.get("input_schema")}
+                for t in (out or {}).get("tools", [])]
+
+    async def tool(self, name, arguments=None, **kwargs):
+        """Call an Aicser tool as you, with your permissions and the organisation's rules; returns its result.
+        Anything that needs your approval (or reaches outside the company) is refused here: ask for it directly."""
+        args = dict(arguments or {})
+        args.update(kwargs)
+        out = await self._call("tool", name=str(name), arguments=args)
+        if isinstance(out, dict) and out.get("status") == "confirmation_required":
+            raise PermissionError(f"{name} needs your approval; it isn't run from code.")
+        return (out or {}).get("result") if isinstance(out, dict) else out
+
     def sources(self):
         """The data sources you can load from."""
         return pd.DataFrame(list(_aicser_sources), columns=["name", "type", "id"])

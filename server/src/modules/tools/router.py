@@ -125,28 +125,45 @@ async def _audit(caller: ToolCaller, spec: ToolSpec, outcome: str, client: str) 
         logger.debug("Tool audit skipped: %s", exc)
 
 
-@router.post("/{name}/call")
-async def call_tool(name: str, body: Call, request: Request,
-                    caller: ToolCaller = Depends(current_caller)) -> Dict[str, Any]:
+class ToolRefused(Exception):
+    def __init__(self, status_code: int, detail: str):
+        super().__init__(detail)
+        self.status_code, self.detail = status_code, detail
+
+
+# Code Mode: a script in the sandbox calls tools (aicser.tool). It never calls the sandbox itself, and what it reads
+# counts as untrusted, so anything reaching outside the company still has to be asked for directly, where the person
+# approves it. Results are capped so one call can't flood the script.
+CODE_CLIENT = "code"
+NOT_FROM_CODE = {"run_python", "run_notebook"}
+MAX_CODE_RESULT = 400_000
+
+
+async def call_as(caller: ToolCaller, name: str, args: Dict[str, Any], *, client: str = "api",
+                  confirm: bool = False) -> Dict[str, Any]:
+    """One tool call as the person, with every approval rule (tools API, CLI and Code Mode alike)."""
+    from_code = client == CODE_CLIENT
+    if from_code and name in NOT_FROM_CODE:
+        raise ToolRefused(400, f"{name} can't be called from code.")
     specs, policy = await _permitted(caller)
     spec = specs.get(name)
     if spec is None:
-        raise HTTPException(status_code=404, detail=f"There is no tool named {name} that you can use.")
-    client = (request.headers.get("x-aicser-client") or "api")[:40]
-    args = dict(body.arguments or {})
+        raise ToolRefused(404, f"There is no tool named {name} that you can use.")
     from src.core.tool_access import autonomy_context
 
     decision = approval_for(spec, pre_approved=policy.get("pre_approved") or (), args=args,
-                            **(await autonomy_context(caller, spec.name, args, policy)))
+                            untrusted_content_seen=from_code, **(await autonomy_context(caller, spec.name, args, policy)))
     if decision == HAND_BACK:
-        raise HTTPException(status_code=403, detail="Only a person can do this, in Aicser.")
-    if decision != ALLOW and not body.confirm:
+        raise ToolRefused(403, "Only a person can do this, in Aicser.")
+    if decision != ALLOW and (from_code or not confirm):
+        if from_code:
+            raise ToolRefused(409, f"{name} needs the person's approval: call it as a tool yourself, not from code.")
         preview = None
         if spec.preview is not None:
             try:
                 preview = await spec.preview(caller, args)
             except ToolError as exc:
-                raise HTTPException(status_code=400, detail=str(exc)) from exc
+                raise ToolRefused(400, str(exc)) from exc
             except Exception as exc:
                 logger.debug("Preview for %s failed: %s", name, exc)
         return {"status": "confirmation_required", "tool": name, "effect": describe(spec)["effect"],
@@ -155,7 +172,7 @@ async def call_tool(name: str, body: Call, request: Request,
         result = await spec.handler(caller, args)
     except ToolError as exc:
         await _audit(caller, spec, "refused", client)
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise ToolRefused(400, str(exc)) from exc
     if spec.verify is not None and isinstance(result, dict):
         try:
             missing = await spec.verify(caller, args, result)
@@ -167,7 +184,31 @@ async def call_tool(name: str, body: Call, request: Request,
     out: Dict[str, Any] = {"status": "ok", "tool": name, "result": result}
     if isinstance(result, dict) and isinstance(result.get("undo"), dict):
         out["undo"] = result["undo"]
+    if from_code:
+        import json
+
+        text = json.dumps(out, default=str)
+        if len(text) > MAX_CODE_RESULT:
+            out = {"status": "ok", "tool": name, "truncated": True, "result_head": text[:MAX_CODE_RESULT]}
     return out
+
+
+async def find_as(caller: ToolCaller, q: str, limit: int = 10) -> Dict[str, Any]:
+    specs, _policy = await _permitted(caller)
+    hits = await search_tools(q, specs.values(), limit=limit)
+    return {"tools": [{**_public(s, schema=True), "score": score} for s, score in hits if s.name not in NOT_FROM_CODE]}
+
+
+@router.post("/{name}/call")
+async def call_tool(name: str, body: Call, request: Request,
+                    caller: ToolCaller = Depends(current_caller)) -> Dict[str, Any]:
+    client = (request.headers.get("x-aicser-client") or "api")[:40]
+    if client == CODE_CLIENT:
+        client = "api"  # Code Mode is only the sandbox's own door, never a header someone sets
+    try:
+        return await call_as(caller, name, dict(body.arguments or {}), client=client, confirm=body.confirm)
+    except ToolRefused as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.post("/undo")
