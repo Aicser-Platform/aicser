@@ -13,7 +13,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const BASELINE = { antdFiles: 532, antOverrides: 1090, important: 3718 };
+const BASELINE = { antdFiles: 524, antOverrides: 1075, important: 3642 };
 // Finished: no AntD inside these, ever again.
 const ANTD_FREE = [
   'src/components/aicser-ui',
@@ -32,6 +32,14 @@ const ANTD_FREE = [
   'src/components/layout/UpgradePrompt.tsx',
   'ee/src/ee/app/(dashboard)/agent/RunHistory.tsx',
   'src/app/(dashboard)/settings/components/SignInPolicyTab.tsx',
+  'src/components/PermissionGuard.tsx',
+  'src/components/layout/NarrowViewportNotice.tsx',
+  'src/components/layout/AccessDenied.tsx',
+  'src/components/layout/SidePanel.tsx',
+  'src/components/layout/DashboardPageShell.tsx',
+  'src/components/ui/AppLoadingIndicator.tsx',
+  'src/components/ui/StatusTag.tsx',
+  'src/components/ui/InfoHint.tsx',
 ];
 
 function files(dir: string, ext: RegExp, out: string[] = []): string[] {

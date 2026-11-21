@@ -6,7 +6,9 @@
  */
 
 import React from 'react';
-import { Alert, Button, Space, Typography } from 'antd';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -47,26 +49,19 @@ export function PermissionDeniedExplain({
   const t = useTranslations('access_denied');
   const router = useRouter();
   return (
-    <Alert
-      type="warning"
-      showIcon
-      title={t('title')}
-      description={
-        <Space orientation="vertical" size={8} style={{ width: '100%' }}>
-          <Typography.Text>{t('description')}</Typography.Text>
+    <AicserUi>
+      <Alert variant="warning" title={t('title')}>
+        <div className="flex flex-col gap-2">
+          <span>{t('description')}</span>
           {!compact ? (
-            <Space wrap>
-              <Button size="small" type="primary" onClick={() => router.push('/settings?tab=team')}>
-                {t('contact_admin')}
-              </Button>
-              <Button size="small" onClick={() => router.push('/dashboards')}>
-                {t('go_home')}
-              </Button>
-            </Space>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" onClick={() => router.push('/settings?tab=team')}>{t('contact_admin')}</Button>
+              <Button size="sm" variant="outline" onClick={() => router.push('/dashboards')}>{t('go_home')}</Button>
+            </div>
           ) : null}
-        </Space>
-      }
-    />
+        </div>
+      </Alert>
+    </AicserUi>
   );
 }
 

@@ -8,8 +8,8 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { Alert } from 'antd';
-import { DesktopOutlined } from '@ant-design/icons';
+import { Monitor, X } from 'lucide-react';
+import { AicserUi } from '@/components/aicser-ui/scope';
 
 const STORAGE_PREFIX = 'aicser:narrow-viewport-notice-dismissed:';
 
@@ -45,24 +45,25 @@ export const NarrowViewportNotice: React.FC<NarrowViewportNoticeProps> = ({
   if (!isNarrow || dismissed) return null;
 
   return (
-    <div style={{ padding: '6px 12px' }}>
-      <Alert
-        type="warning"
-        showIcon
-        icon={<DesktopOutlined />}
-        title={message}
-        closable
-        onClose={() => {
-          setDismissed(true);
-          try {
-            window.localStorage.setItem(`${STORAGE_PREFIX}${storageKey}`, '1');
-          } catch {
-            // private browsing / storage disabled — dismissal just won't persist
-          }
-        }}
-        style={{ borderRadius: 8 }}
-      />
-    </div>
+    <AicserUi>
+      <div className="px-3 py-1.5">
+        <div role="status" className="flex items-center gap-2 rounded-lg bg-amber-500/15 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
+          <Monitor className="size-4 shrink-0" aria-hidden />
+          <span className="flex-1">{message}</span>
+          <button type="button" aria-label="Dismiss" className="inline-flex border-0 bg-transparent p-1 text-current"
+            onClick={() => {
+              setDismissed(true);
+              try {
+                window.localStorage.setItem(`${STORAGE_PREFIX}${storageKey}`, '1');
+              } catch {
+                // private browsing / storage disabled — dismissal just won't persist
+              }
+            }}>
+            <X className="size-4" aria-hidden />
+          </button>
+        </div>
+      </div>
+    </AicserUi>
   );
 };
 

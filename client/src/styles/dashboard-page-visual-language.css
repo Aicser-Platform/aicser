@@ -87,16 +87,7 @@
   display: block !important;
   width: auto !important;
   flex: 0 1 auto;
-}
-
-.page-wrapper .page-title.ant-typography {
-  margin-bottom: 0 !important;
-}
-
-.page-wrapper .page-header-info {
-  color: var(--ant-color-text-tertiary);
-  font-size: 14px;
-  cursor: help;
+  color: var(--ant-color-text-heading, inherit);
 }
 
 .page-wrapper .page-header-leading {
