@@ -1,7 +1,6 @@
-import { InfoHint } from '@/components/ui/InfoHint';
 import { PushToggle } from '@/components/notifications/PushToggle';
 import React, { useEffect } from 'react';
-import { Card, Form, Button, message, Divider, Typography, Alert } from 'antd';
+import { Card, Form, Button, message, Divider, Alert } from 'antd';
 import { useRouter } from 'next/navigation';
 import { isEnterpriseEdition } from '@/utils/appPaths';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -12,7 +11,6 @@ import { useSettingsStore } from '@/stores/useSettingsStore';
 import { NotificationForm } from './forms/NotificationForm';
 import type { TabComponentProps } from '../page';
 
-const { Title, Text } = Typography;
 
 export const NotificationsTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
   const t = useTranslations('settings');
@@ -57,11 +55,6 @@ export const NotificationsTab: React.FC<TabComponentProps> = ({ onSetAction }) =
       variant="borderless"
       style={{ background: 'var(--color-fill-quaternary)', borderRadius: 8 }}
     >
-      <Title level={5} style={{ margin: '0 0 20px' }}>
-        {t('notifications_communication_preferences')}
-        <InfoHint text={t('notifications_critical_note')} />
-      </Title>
-
       <PushToggle />
 
       <NotificationForm form={form} onFinish={handleSubmit} />

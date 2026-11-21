@@ -30,7 +30,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     label: 'Me',
     pages: [
       { id: 'profile', label: 'Profile', description: 'Name, avatar, language, timezone and formats', icon: <UserOutlined />, keys: ['profile', 'general'] },
-      { id: 'notifications', label: 'Notifications', keys: ['notifications'] },
+      { id: 'notifications', label: 'Notifications', description: 'What reaches you, and where. Security and billing messages may still be sent when required.', keys: ['notifications'] },
       { id: 'security', label: 'Security', description: 'Password, two-step sign-in, sessions and API keys', icon: <LockOutlined />, keys: ['security', 'api-keys'] },
       { id: 'ai-memory', label: 'AI memory', keys: ['ai-memory'] },
       { id: 'personal-license', label: 'Aicser Personal', keys: ['personal-license'] },
