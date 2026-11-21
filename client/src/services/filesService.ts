@@ -138,6 +138,8 @@ export const filesService = {
     fetchApi<{ extraction_id: string; template: ExtractionTemplate }>(
       `/api/files/${encodeURIComponent(id)}/extract${q(projectId)}`, { method: 'POST', body: JSON.stringify(body) }),
   starters: () => fetchApi<{ items: Starter[] }>('/api/files/templates/starters'),
+  createTemplate: (projectId: string | null, body: { starter?: string; name?: string }) =>
+    fetchApi<ExtractionTemplate>(`/api/files/templates${q(projectId)}`, { method: 'POST', body: JSON.stringify(body) }),
   templates: (projectId: string | null) => fetchApi<{ items: ExtractionTemplate[] }>(`/api/files/templates${q(projectId)}`),
   template: (id: string, projectId: string | null) =>
     fetchApi<ExtractionTemplate>(`/api/files/templates/${encodeURIComponent(id)}${q(projectId)}`),

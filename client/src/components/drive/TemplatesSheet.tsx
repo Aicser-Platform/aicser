@@ -75,6 +75,36 @@ export function TemplatesSheet({
     },
     onError: (e) => toast.error(message(e)),
   });
+  const starters = useQuery({ queryKey: ['file-starters'], queryFn: () => filesService.starters(), enabled: open, staleTime: Infinity });
+  const used = new Set(items.map((x) => x.starter).filter(Boolean));
+  const fromStarter = useMutation({
+    mutationFn: (key: string) => filesService.createTemplate(projectId, { starter: key }),
+    onSuccess: (made) => {
+      void qc.invalidateQueries({ queryKey: ['file-templates'] });
+      setPicked(made.id);
+    },
+    onError: (e) => toast.error(message(e)),
+  });
+  const startFrom = (starters.data?.items ?? []).filter((s) => !used.has(s.key));
+  const starterList = startFrom.length ? (
+    <section className="space-y-2 px-6 pt-6">
+      <h3 className="m-0 text-sm font-medium">{t('start_from')}</h3>
+      <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">
+        {startFrom.map((s) => (
+          <li key={s.key}>
+            <button type="button" disabled={fromStarter.isPending} onClick={() => fromStarter.mutate(s.key)}
+              className="flex w-full items-start gap-2 rounded-lg border p-3 text-left hover:bg-muted/60 disabled:opacity-60">
+              <Plus className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">{s.name}</span>
+                <span className="mt-0.5 block truncate text-xs text-muted-foreground">{s.fields.slice(0, 5).join(', ')}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ) : null;
   const assistants = (
     <section className="space-y-2 px-6 pt-6">
       <h3 className="m-0 text-sm font-medium">{t('assistants')}</h3>
@@ -147,11 +177,15 @@ export function TemplatesSheet({
                 </li>
               ))}
             </ul>
+            {starterList}
+            <div className="h-6" />
           </>
         ) : (
           <>
+            {starterList}
+            <p className="m-0 px-6 pt-4 text-sm text-muted-foreground">{t('no_templates')}</p>
             {assistants}
-            <p className="p-6 text-sm text-muted-foreground">{t('no_templates')}</p>
+            <div className="h-6" />
           </>
         )}
       </SheetContent>
