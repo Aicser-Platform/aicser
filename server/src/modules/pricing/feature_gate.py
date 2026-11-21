@@ -146,7 +146,7 @@ def require_plan(min_plan: str):
     return decorator
 
 
-def require_plan_feature(feature: str):
+def require_plan_feature(feature: str, *alternatives: str):
     async def dependency(
         request: Request,
         current_token: Any = Depends(JWTCookieBearer()),
@@ -155,6 +155,10 @@ def require_plan_feature(feature: str):
         user_id = _extract_user_id(current_token)
         org_id = await get_user_organization_id(user_id, db)
         ok, reason = await check_feature_for_org(org_id or "ce", feature, db)
+        for other in alternatives:
+            if ok:
+                break
+            ok = (await check_feature_for_org(org_id or "ce", other, db))[0]
         if not ok:
             raise HTTPException(status_code=status.HTTP_402_PAYMENT_REQUIRED, detail=reason)
         request.state.organization_id = org_id

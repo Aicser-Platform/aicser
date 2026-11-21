@@ -204,6 +204,7 @@ if is_ee_enabled():
         ("src.modules.notebook_runs.router", "router", "/api", "Scheduled notebook runs"),
         ("src.modules.workbook_runs.router", "router", "/api", "Scheduled workbook runs"),
         ("src.modules.apps.router", "router", "/api", "Apps"),
+        ("src.modules.apps.shop_router", "shop_router", "/api", "Shop"),
         ("src.modules.drives.router", "router", "/api", "Drives"),
         ("src.modules.drives.webdav", "router", "/api", "WebDAV"),
         ("src.modules.drives.mail_routes", "router", "/api", "Mail and calendar"),

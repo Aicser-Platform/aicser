@@ -29,9 +29,12 @@ class Store:
             r.update(received=got, sold=sold, on_hand=got - sold,
                      to_reorder="Yes" if got - sold <= (r.get("reorder_level") or 0) else "No")
         if entity == "customers":
-            credit = sum(x["amount"] for x in self._all("sales") if x.get("customer") == r["id"] and x["paid_by"] == "On credit")
+            mine = [x for x in self._all("sales") if x.get("customer") == r["id"]]
+            credit = sum(x["amount"] for x in mine if x["paid_by"] == "On credit")
             back = sum(x["amount"] for x in self._all("payments") if x.get("customer") == r["id"])
-            r["owes"] = credit - back
+            days = sorted(str(x["sold_on"]) for x in mine)
+            r.update(owes=credit - back, visits=len(mine), total_spent=sum(x["amount"] for x in mine),
+                     first_bought=days[0] if days else None, last_bought=days[-1] if days else None)
         if entity == "suppliers":
             r["we_owe"] = sum(x.get("cost") or 0 for x in self._all("stock_in") if x.get("supplier") == r["id"] and x["paid"] == "Not yet")
         return r
@@ -39,8 +42,9 @@ class Store:
     async def list_records(self, app, entity, *, conditions=None, sort=None, limit=100, actor=None, **_):
         rows = [self._computed(entity, r) for r in self._all(entity)]
         for c in conditions or []:
-            op = {"gte": lambda a, b: str(a) >= str(b), "gt": lambda a, b: (a or 0) > b}[c["op"]]
-            rows = [r for r in rows if op(r.get(c["field"]), c["value"])]
+            op = {"gte": lambda a, b: str(a) >= str(b), "gt": lambda a, b: (a or 0) > b,
+                  "not_empty": lambda a, b: a not in (None, "")}[c["op"]]
+            rows = [r for r in rows if op(r.get(c["field"]), c.get("value"))]
         return {"records": rows, "next_cursor": None}
 
     async def write_record(self, app, entity, values, user_id, record_id=None, actor=None, via=None, **_):
@@ -83,12 +87,14 @@ APP = SimpleNamespace(id="a1", organization_id="o1", project_id=None, name="Shop
                                                                 "stock_in", "payments", "supplier_payments", "expenses")]})
 
 
-def test_the_template_is_a_full_merchant_record():
+def test_the_template_is_a_standard_merchant_record_without_paperwork():
     spec = parse(dict(TEMPLATES["shop"]))
     names = {f.name for f in spec.entity("merchant").fields}
-    assert {"trading_name", "legal_name", "mcc", "tax_id", "registration_number", "address_line", "commune", "district",
-            "province", "postal_code", "country", "latitude", "longitude", "currency", "timezone", "qr_scheme",
-            "qr_merchant_id"} <= names
+    assert {"trading_name", "mcc", "business_type", "address_line", "commune", "district", "province", "country",
+            "latitude", "longitude", "currency", "timezone", "qr_scheme", "qr_merchant_id"} <= names
+    assert not names & {"tax_id", "registration_number", "legal_name"}  # not something a stall is asked for
+    assert {"visits", "total_spent", "first_bought", "last_bought"} <= {f.name for f in spec.entity("customers").fields}
+    assert {"payment_ref", "cost_of_goods", "profit"} <= {f.name for f in spec.entity("sales").fields}
     assert {"barcode", "category"} <= {f.name for f in spec.entity("products").fields}
     assert all(len(code) == 4 and code.isdigit() for code in MERCHANT_TYPES.values())
 
@@ -104,7 +110,8 @@ async def test_a_sentence_becomes_records_and_the_first_sale_teaches_the_price(s
     llm = LLM({"entries": [{"kind": "sale", "product": "Coke", "quantity": 20, "amount": 10000, "paid_by": "Cash"}],
                "reply": "បានលក់ Coke 20 = 10000"})
     out = await SH.handle(APP, "លក់ coke 20 10000", "u1", None, "Asia/Phnom_Penh", llm=llm)
-    assert out["reply"] == "បានលក់ Coke 20 = 10000"  # the owner's language, numbers exactly what was saved
+    assert out["reply"].startswith("បានលក់ Coke 20 = 10000")  # the owner's language, numbers exactly what was saved
+    assert "Step 1 of 5 done" in out["reply"]  # the first sale is a setting-up step: well done, and what's next
     (product,) = store._all("products")
     assert product["name"] == "Coke" and product["price"] == 500
     (sale,) = store._all("sales")
@@ -114,6 +121,7 @@ async def test_a_sentence_becomes_records_and_the_first_sale_teaches_the_price(s
     out = await SH.handle(APP, "sold 3 coke", "u1", None, llm=llm)
     assert len(store._all("products")) == 1 and store._all("sales")[-1]["amount"] == 1500
     assert out["reply"] == "✓ Sold 3 Coke for 1,500 (Cash)"  # the model's 9999 isn't what was saved: plain lines instead
+    # (no step finished this time, so no setting-up note)
 
 
 @pytest.mark.asyncio
@@ -173,4 +181,51 @@ async def test_a_confirmation_that_leaves_out_the_amount_is_replaced(store):
     await store.write_record(APP, "products", {"name": "Coke", "price": 500}, "u1")
     llm = LLM({"entries": [{"kind": "sale", "product": "Coke", "quantity": 5}], "reply": "1 sale: 5 Coke"})
     out = await SH.handle(APP, "sold 5 Coke", "u1", None, llm=llm)
-    assert out["reply"] == "✓ Sold 5 Coke for 2,500 (Cash)"
+    assert out["reply"].split("\n\n")[0] == "✓ Sold 5 Coke for 2,500 (Cash)"
+
+
+@pytest.mark.asyncio
+async def test_costs_give_profit_and_payment_slips_arent_counted_twice(store):
+    llm = LLM({"entries": [{"kind": "stock_in", "product": "Coke", "quantity": 24, "cost": 9600, "supplier": "Sok", "paid": "Paid"}]})
+    await SH.handle(APP, "got 24 coke 9600 from Sok", "u1", None, llm=llm)
+    assert store._all("products")[0]["unit_cost"] == 400  # learned from the delivery
+    slip = {"entries": [{"kind": "sale", "product": "Coke", "quantity": 2, "amount": 1000, "paid_by": "QR", "customer": "Vanna",
+                         "phone": "012 345 678", "payment_ref": "ABA-77812"}]}
+    await SH.handle(APP, "photo of ABA slip", "u1", None, llm=LLM(slip))
+    sale = store._all("sales")[0]
+    assert sale["cost_of_goods"] == 800 and sale["payment_ref"] == "ABA-77812"
+    assert store._all("customers")[0]["phone"] == "012345678"
+    out = await SH.handle(APP, "same slip again", "u1", None, llm=LLM(slip))
+    assert len(store._all("sales")) == 1 and "already recorded" in out["reply"]
+    figures = await SH.summary(APP, None)
+    assert figures["today"]["profit"] == 200 and figures["today"]["share_known"] == 1.0
+
+
+@pytest.mark.asyncio
+async def test_tips_come_from_the_figures(store):
+    from datetime import timedelta
+
+    today = date.today()
+    c = await store.write_record(APP, "customers", {"name": "Srey"}, "u1")
+    for d in (40, 30, 20):
+        await store.write_record(APP, "sales", {"sold_on": (today - timedelta(days=d)).isoformat(), "amount": 5000, "paid_by": "Cash",
+                                                "customer": c["id"]}, "u1")
+    p = await store.write_record(APP, "products", {"name": "Soap", "unit_cost": 1000, "price": 1050}, "u1")
+    await store.write_record(APP, "stock_in", {"product": p["id"], "quantity": 10, "received_on": today.isoformat(), "paid": "Paid"}, "u1")
+    figures = await SH.summary(APP, None)
+    kinds = {t["kind"]: t for t in SH.tips(figures)}
+    assert kinds["lapsed"]["items"] == ["Srey"]
+    assert kinds["slow_stock"]["items"] == ["Soap"] and kinds["slow_stock"]["value"] == 10000
+    assert kinds["thin_margin"]["items"] == ["Soap"]
+
+
+@pytest.mark.asyncio
+async def test_setting_up_is_worked_out_from_the_records(store):
+    state = await SH.setup(APP, None)
+    assert state["done"] == 0 and state["next"] == "products"
+    llm = LLM({"entries": [{"kind": "price", "product": n, "price": p} for n, p in (("Coke", 500), ("Rice", 4000), ("Eggs", 600))]})
+    out = await SH.handle(APP, "Coke 500, rice 4000, eggs 600", "u1", None, llm=llm)
+    assert "Step 1 of 5 done" in out["reply"] and "got 24 Coke for 9600" in out["reply"]
+    await store.write_record(APP, "merchant", {"trading_name": "Sokha Mart", "latitude": 11.56, "longitude": 104.92}, "u1")
+    state = await SH.setup(APP, None)
+    assert [s["key"] for s in state["steps"] if s["done"]] == ["products", "location"] and state["next"] == "costs"

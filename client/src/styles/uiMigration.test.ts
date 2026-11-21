@@ -20,6 +20,7 @@ const ANTD_FREE = [
   'src/lib/ui',
   'ee/src/ee/app/(dashboard)/apps/ShopPage.tsx',
   'src/app/(dashboard)/shop',
+  'src/app/tg',
   'src/components/drive',
   'src/components/docs',
   'src/components/slides',

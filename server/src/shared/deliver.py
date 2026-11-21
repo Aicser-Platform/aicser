@@ -28,9 +28,9 @@ async def _post(url: str, payload: Dict[str, Any]) -> bool:
     return True
 
 
-async def telegram_to_user(user_id: Any, text: str) -> bool:
-    """To a person's linked Telegram chat through the Aicser bot. False when the bot isn't set up or they
-    haven't linked Telegram."""
+async def telegram_to_user(user_id: Any, text: str, reply_markup: Optional[Dict[str, Any]] = None) -> bool:
+    """To a person's linked Telegram chat through the Aicser bot, optionally with buttons (Bot API reply_markup).
+    False when the bot isn't set up or they haven't linked Telegram."""
     from src.core.config import settings
 
     token = getattr(settings, "TELEGRAM_BOT_TOKEN", None)
@@ -46,7 +46,8 @@ async def telegram_to_user(user_id: Any, text: str) -> bool:
         return False
     async with aiohttp.ClientSession() as session:
         async with session.post(f"https://api.telegram.org/bot{token}/sendMessage",
-                                json={"chat_id": chat_id, "text": text[:4000], "disable_web_page_preview": True},
+                                json={"chat_id": chat_id, "text": text[:4000], "disable_web_page_preview": True,
+                                      **({"reply_markup": reply_markup} if reply_markup else {})},
                                 timeout=aiohttp.ClientTimeout(total=15)) as resp:
             if resp.status >= 400:
                 logger.error("Telegram sendMessage returned HTTP %s", resp.status)

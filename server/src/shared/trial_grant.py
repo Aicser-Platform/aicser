@@ -158,8 +158,8 @@ async def grant_trial_once(
     if current:
         if current["trial_used_at"] is not None:
             return {"outcome": ALREADY_USED, "trial_used_at": current["trial_used_at"]}
-        # A sandbox is not a paid plan: keeping one is exactly when its trial starts.
-        paid = (current["plan_slug"] or "free") not in ("free", "sandbox", "sandbox_guest")
+        # A sandbox or a shop is not a paid plan: moving up from one is exactly when a trial starts.
+        paid = (current["plan_slug"] or "free") not in ("free", "sandbox", "sandbox_guest", "shop")
         if paid and _in_effect(current["status"], current["ends_at"], current.get("provider"), now):
             return {"outcome": HAS_PAID_PLAN, "plan_slug": current["plan_slug"]}
 

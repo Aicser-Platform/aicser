@@ -6,6 +6,7 @@ import { GithubOutlined, GoogleOutlined, LockOutlined, UserOutlined, WindowsOutl
 import Image from 'next/image';
 import Link from 'next/link';
 import { useAuthStore as useAuth } from '@/stores/useAuthStore';
+import { TelegramLoginButton } from '@/components/auth/TelegramLoginButton';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { getDefaultAppPath } from '@/utils/appPaths';
@@ -480,6 +481,7 @@ export default function LoginPage() {
               </>
             ) : null}
 
+            <TelegramLoginButton next={getDefaultAppPath()} />
             {sandboxOn ? <Link href="/try" className="auth-try-link">{t('try_without_account')}</Link> : null}
 
             <p className="terms-privacy-text">

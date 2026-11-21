@@ -9,6 +9,9 @@ const PUBLIC_PATHS = [
   '/reset-password',
   '/api/auth/',
   '/api/sandbox/',
+  // Sign in with Telegram: the bot's Mini App lands on /tg, which posts Telegram's signed data here.
+  '/tg',
+  '/api/v1/telegram/login',
   '/discover',
   '/embed/',
   // Short share links: the page itself decides who may open one.
@@ -33,6 +36,10 @@ const PUBLIC_PATHS = [
 
 /** Where Office hosts an add-in's taskpane. */
 const OFFICE_HOSTS = ['https://*.officeapps.live.com', 'https://*.office.com', 'https://*.office365.com', 'https://*.cloud.microsoft', 'https://*.sharepoint.com'];
+
+/** Telegram's web client shows Mini Apps (/tg, then /shop) inside its own page; its phone apps don't need this. */
+const TELEGRAM_HOSTS = ['https://web.telegram.org'];
+const TELEGRAM_PAGES = ['/tg', '/shop'];
 
 /** Static asset prefixes — always allowed. */
 const STATIC_PREFIXES = ['/_next/', '/public/', '/icons/', '/images/', '/favicon', '/sw.js'];
@@ -162,6 +169,12 @@ export function proxy(request: NextRequest) {
     return response;
   }
 
+  if (pathname === '/tg') {
+    const response = NextResponse.next();
+    response.headers.set('Content-Security-Policy', `frame-ancestors 'self' ${TELEGRAM_HOSTS.join(' ')}`);
+    return response;
+  }
+
   if (isPublic(pathname)) return NextResponse.next();
 
   if (pathname.startsWith('/office/')) {
@@ -179,6 +192,11 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
+  if (TELEGRAM_PAGES.includes(pathname)) {
+    const response = NextResponse.next();
+    response.headers.set('Content-Security-Policy', `frame-ancestors 'self' ${TELEGRAM_HOSTS.join(' ')}`);
+    return response;
+  }
   return NextResponse.next();
 }
 
