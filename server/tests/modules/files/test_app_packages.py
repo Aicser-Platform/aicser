@@ -93,3 +93,11 @@ def test_making_a_field_required_never_fails_on_existing_records():
     assert "NOT VALID" in sql and "not_null_violation" in sql
     assert 'ADD COLUMN "e" date NOT NULL' not in sql
     assert not any(op["destructive"] for op in ops)
+
+
+def test_views_say_which_fields_to_index():
+    from src.modules.apps import service as S
+
+    cfg = {"sort": "due:desc", "group_by": "status", "conditions": [{"field": "amount", "op": "gt", "value": 1},
+                                                                     {"field": "status", "op": "eq", "value": "Open"}]}
+    assert S.view_fields(cfg) == ["due", "status", "amount"]
