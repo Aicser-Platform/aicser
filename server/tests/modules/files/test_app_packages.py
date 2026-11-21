@@ -18,7 +18,7 @@ def test_every_package_names_a_template_and_reads_a_known_assistant():
 
 
 def test_gallery_says_what_comes_with_it():
-    assert P.includes("hr") == ["form", "approvals"] and P.includes("inventory") == ["form"] and P.includes("helpdesk") == ["form", "reminders", "goals"]
+    assert P.includes("hr") == ["form", "approvals", "calendar_invites"] and P.includes("inventory") == ["form"] and P.includes("helpdesk") == ["form", "reminders", "goals"]
     assert P.includes("accounts_payable") == ["approvals", "reminders", "reads_accounts_payable", "goals"]
     assert P.includes("invoicing") == ["reminders", "status_updates", "goals"]
     assert P.includes("crm") == ["form", "reminders", "goals"]
@@ -101,3 +101,17 @@ def test_views_say_which_fields_to_index():
     cfg = {"sort": "due:desc", "group_by": "status", "conditions": [{"field": "amount", "op": "gt", "value": 1},
                                                                      {"field": "status", "op": "eq", "value": "Open"}]}
     assert S.view_fields(cfg) == ["due", "status", "amount"]
+
+
+def test_calendar_invite_is_a_valid_event():
+    from datetime import date, datetime, timezone
+
+    from src.modules.apps import work
+
+    ics = work.ics_event("u1@aicser", "Leave; Annual, 3 days", date(2026, 12, 1), date(2026, 12, 3),
+                         organizer="boss@example.com", attendees=["a@example.com"], text="Line 1\nLine 2").decode()
+    assert "METHOD:REQUEST" in ics and "DTSTART;VALUE=DATE:20261201" in ics and "DTEND;VALUE=DATE:20261204" in ics
+    assert "SUMMARY:Leave\; Annual\\, 3 days" in ics and "DESCRIPTION:Line 1\\nLine 2" in ics
+    assert "ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:a@example.com" in ics and ics.endswith("\r\n")
+    timed = work.ics_event("u2", "Call", datetime(2026, 12, 1, 9, 0, tzinfo=timezone.utc), None, organizer=None, attendees=[]).decode()
+    assert "DTSTART:20261201T090000Z" in timed and "DTEND:20261201T100000Z" in timed and "METHOD:PUBLISH" in timed
