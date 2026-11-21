@@ -16169,7 +16169,13 @@
     "runs_ai_credits": "{n} credits",
     "runs_ai_tokens": "{n} tokens",
     "runs_ai_cost": "{n}",
-    "runs_ai_cost_at_least": "at least {n}"
+    "runs_ai_cost_at_least": "at least {n}",
+    "result_from": "From",
+    "result_source": "the source it read",
+    "output_doc": "Doc",
+    "output_slides": "Slides",
+    "output_notebook": "Notebook",
+    "output_page": "Open"
   },
   "billing_seats": {
     "seats_used": "{used} of {capacity} seats in use",
@@ -17877,6 +17883,8 @@
     "assistant_cap": "per order",
     "assistant_payments": "Payment screenshots",
     "lvl_i_confirm": "I confirm",
-    "lvl_auto": "Marks paid"
+    "lvl_auto": "Marks paid",
+    "take_photo": "Photo of a receipt, bill or payment slip",
+    "attach": "Attach a photo or note"
   }
 }

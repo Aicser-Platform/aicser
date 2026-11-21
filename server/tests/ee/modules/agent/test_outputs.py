@@ -11,3 +11,13 @@ def test_an_edit_is_a_change_with_its_summary_and_undo_not_a_file():
 def test_reading_a_file_is_not_a_card_but_a_made_file_is():
     assert output_of("docs_read", {}, {"url": "/docs/f1", "markdown": "…"}) is None
     assert output_of("export_document", {}, {"download_url": "/x.pdf", "filename": "Q3.pdf"})["kind"] == "file"
+
+
+def test_work_made_in_aicser_opens_in_its_editor_and_only_files_download():
+    from src.modules.agent.workspace import output_of
+
+    doc = output_of("docs_create", {"title": "Guide"}, {"url": "/docs/45ea", "title": "Sales Guide"})
+    assert doc == {"kind": "doc", "title": "Sales Guide", "href": "/docs/45ea", "tool": "docs_create"}
+    assert output_of("slides_create", {}, {"url": "/slides/9"})["kind"] == "slides"
+    assert output_of("export_report", {}, {"download_url": "/api/exports/1", "filename": "r.pdf", "format": "pdf"})["kind"] == "file"
+    assert output_of("web_page", {}, {"url": "https://example.com/x"})["kind"] == "file"
