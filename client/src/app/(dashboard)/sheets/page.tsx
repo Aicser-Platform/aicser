@@ -82,10 +82,13 @@ function WorkbooksList() {
     }
   }, [searchParams, undoDelete, router]);
 
-  const create = async () => {
+  const [templates, setTemplates] = useState<{ key: string; name: string; group: string; description: string }[]>([]);
+  useEffect(() => { workbookService.templates().then(setTemplates).catch(() => setTemplates([])); }, []);
+  const create = async (template?: { key: string; name: string }) => {
     setBusy(true);
     try {
-      const wb = await workbookService.create({ title: t('untitled'), project_id: projectId ? String(projectId) : null, timezone: browserZone() });
+      const wb = await workbookService.create({ title: template ? template.name : t('untitled'), project_id: projectId ? String(projectId) : null,
+        timezone: browserZone(), template: template?.key });
       router.push(`/sheets/${wb.id}`);
     } catch (err) {
       message.error(err instanceof Error ? err.message : t('create_failed'));
@@ -136,6 +139,24 @@ function WorkbooksList() {
           </Space>
         }
       />
+      {templates.length ? (
+        // Start from a common sheet: structure and working formulas, no data (built by the server's engine).
+        <section className="wb-templates" aria-label={t('start_from')}>
+          {[...new Set(templates.map((x) => x.group))].map((group) => (
+            <div key={group} className="wb-template-group">
+              <Text type="secondary" className="wb-template-group__label">{group}</Text>
+              <div className="wb-template-grid">
+                {templates.filter((x) => x.group === group).map((x) => (
+                  <button key={x.key} type="button" className="wb-template" disabled={busy} onClick={() => void create(x)}>
+                    <Text strong>{x.name}</Text>
+                    <Text type="secondary" className="wb-template__desc">{x.description}</Text>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </section>
+      ) : null}
       {items === null ? (
         <div className="wb-loading"><Spin /></div>
       ) : items.length === 0 ? (

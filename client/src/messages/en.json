@@ -13062,7 +13062,8 @@
     "grain_year": "Year",
     "grain_fiscal_quarter": "Fiscal quarter",
     "grain_fiscal_year": "Fiscal year",
-    "import_macros": "{n, plural, one {This file has # macro; it wasn't brought over (macros never run here). Ask the Agent to explain or rebuild it.} other {This file has # macros; they weren't brought over (macros never run here). Ask the Agent to explain or rebuild them.}}"
+    "import_macros": "{n, plural, one {This file has # macro; it wasn't brought over (macros never run here). Ask the Agent to explain or rebuild it.} other {This file has # macros; they weren't brought over (macros never run here). Ask the Agent to explain or rebuild them.}}",
+    "start_from": "Start from a template"
   },
   "guided_schedule": {
     "day_n": "Day {n}",

@@ -34,6 +34,7 @@ class WorkbookCreate(BaseModel):
     locale: Optional[str] = Field(None, max_length=16)
     timezone: Optional[str] = Field(None, max_length=64)
     ranges: List[DataRange] = Field(default_factory=list, max_length=MAX_RANGES)
+    template: Optional[str] = Field(None, max_length=40, description="Start from a template (GET /workbooks/templates)")
 
 
 class WorkbookUpdate(BaseModel):

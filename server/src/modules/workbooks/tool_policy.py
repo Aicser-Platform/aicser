@@ -43,4 +43,7 @@ ROUTES = {
     "workbooks.create_comment": tool(T.INTERNAL, "Comment on a workbook cell (others see it).", sku=_SKU),
     "workbooks.update_comment": tool(T.INTERNAL, "Edit or resolve a workbook comment.", sku=_SKU),
     "workbooks.delete_comment": hidden(_DELETE),
+    "workbooks.list_workbook_templates": tool(T.READ, "Workbooks to start from (budget, 13-week cash flow, profit and loss, invoice "
+                                              "tracker, sales pipeline, timesheet, project tracker, inventory); create one by passing "
+                                              "its key as template.", sku=_SKU),
 }

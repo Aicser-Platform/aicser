@@ -29,12 +29,15 @@ export interface DocTemplate {
   key: string;
   name: string;
   description: string;
+  /** Shown under this heading in "Start from" (business documents first). */
+  group?: string;
   make: () => { title: string; body: DocumentBody };
 }
 
 export const DOC_TEMPLATES: DocTemplate[] = [
   {
     key: 'report',
+    group: 'General',
     name: 'Report',
     description: 'Title, contents, summary, findings and recommendations',
     make: () => ({
@@ -62,6 +65,7 @@ export const DOC_TEMPLATES: DocTemplate[] = [
   },
   {
     key: 'meeting',
+    group: 'General',
     name: 'Meeting notes',
     description: 'Attendees, agenda, decisions and action items',
     make: () => ({
@@ -85,6 +89,7 @@ export const DOC_TEMPLATES: DocTemplate[] = [
   },
   {
     key: 'brief',
+    group: 'General',
     name: 'Project brief',
     description: 'Goal, scope, timeline, risks and owners',
     make: () => ({
@@ -111,6 +116,7 @@ export const DOC_TEMPLATES: DocTemplate[] = [
   },
   {
     key: 'letter',
+    group: 'General',
     name: 'Letter',
     description: 'Sender, recipient, date, greeting and sign-off',
     make: () => ({
@@ -140,6 +146,7 @@ export const DOC_TEMPLATES: DocTemplate[] = [
   },
   {
     key: 'resume',
+    group: 'General',
     name: 'Résumé',
     description: 'Experience, education and skills',
     make: () => ({
@@ -157,6 +164,158 @@ export const DOC_TEMPLATES: DocTemplate[] = [
           p('Degree, School · Year'),
           h(2, 'Skills'),
           p('')
+        ),
+      },
+    }),
+  },
+  // ── Business documents: the sections each normally carries, with prompts — no made-up figures. ──
+  {
+    key: 'quote',
+    group: 'Business documents',
+    name: 'Quote',
+    description: 'Line items, totals, validity and how to accept',
+    make: () => ({
+      title: 'Quote',
+      body: {
+        page,
+        content: doc(
+          styled('title', 'Quote'),
+          styled('subtitle', 'Quote no. · Date · Valid until'),
+          table(['From', 'To'], 1),
+          h(2, 'What you get'),
+          table(['Item', 'Description', 'Qty', 'Unit price', 'Amount'], 3),
+          table(['', 'Amount'], 3),
+          p('Subtotal, tax (rate and amount) and total go in the rows above.'),
+          h(2, 'Terms'),
+          bullets(['Prices are valid until the date above.', 'Payment terms: e.g. 50% on acceptance, 50% on delivery.', 'Delivery or start date once accepted.']),
+          h(2, 'To accept'),
+          p('Sign and date below, or reply with the quote number.'),
+          table(['Accepted by', 'Signature', 'Date'], 1)
+        ),
+      },
+    }),
+  },
+  {
+    key: 'invoice',
+    group: 'Business documents',
+    name: 'Invoice',
+    description: 'Seller and buyer details, lines, tax, total and how to pay',
+    make: () => ({
+      title: 'Invoice',
+      body: {
+        page,
+        content: doc(
+          styled('title', 'Invoice'),
+          styled('subtitle', 'Invoice no. · Issue date · Due date · PO number'),
+          table(['From (name, address, tax ID)', 'Bill to (name, address, tax ID)'], 1),
+          table(['Item', 'Description', 'Qty', 'Unit price', 'Tax', 'Amount'], 3),
+          table(['', 'Amount'], 3),
+          p('Subtotal, tax and total due go in the rows above; state the currency.'),
+          h(2, 'How to pay'),
+          table(['Bank', 'Account name', 'Account no. / IBAN', 'Reference'], 1),
+          p('Please quote the invoice number with your payment. Late payment terms, if any.')
+        ),
+      },
+    }),
+  },
+  {
+    key: 'proposal',
+    group: 'Business documents',
+    name: 'Proposal',
+    description: 'Their situation, your approach, deliverables, timeline, price',
+    make: () => ({
+      title: 'Proposal',
+      body: {
+        page,
+        content: doc(
+          styled('title', 'Proposal for client name'),
+          styled('subtitle', 'Prepared by · Date · Valid until'),
+          h(1, 'Summary'),
+          p('In three sentences: their goal, what you will do, and the result they can expect.'),
+          h(1, 'Their situation'),
+          p('What they told you: the problem, what it costs them, and why now.'),
+          h(1, 'Approach'),
+          bullets(['Step one and why', 'Step two and why']),
+          h(1, 'Deliverables'),
+          table(['Deliverable', 'Description', 'Acceptance'], 3),
+          h(1, 'Timeline'),
+          table(['Phase', 'Dates', 'Milestone'], 3),
+          h(1, 'Investment'),
+          table(['Option', 'Includes', 'Price'], 2),
+          h(1, 'Why us'),
+          p('Relevant results and references.'),
+          h(1, 'Next steps'),
+          tasks(['Review and questions', 'Sign the agreement', 'Kick-off'])
+        ),
+      },
+    }),
+  },
+  {
+    key: 'contract',
+    group: 'Business documents',
+    name: 'Service agreement',
+    description: 'Parties, services, fees, term, IP, confidentiality, liability',
+    make: () => ({
+      title: 'Service agreement',
+      body: {
+        page,
+        content: doc(
+          styled('title', 'Service agreement'),
+          styled('subtitle', 'A starting structure — have it reviewed for your jurisdiction before signing.'),
+          p('This agreement is made on date between Provider (name, address, registration no.) and Client (name, address, registration no.).'),
+          h(2, '1. Services'),
+          p('What the Provider will do, as set out in the statement of work (schedule A).'),
+          h(2, '2. Fees and payment'),
+          p('Fees, invoicing schedule, payment terms in days, currency and late-payment terms.'),
+          h(2, '3. Term and termination'),
+          p('Start date, length, renewal, and how either party may end it (notice period, for cause).'),
+          h(2, '4. Client responsibilities'),
+          p('Access, information and decisions the Client provides, and by when.'),
+          h(2, '5. Intellectual property'),
+          p('Who owns what is created, and the licence to what each party already owns.'),
+          h(2, '6. Confidentiality'),
+          p('What is confidential, how it is protected, and for how long.'),
+          h(2, '7. Data protection'),
+          p('Personal data handled, the roles of each party, and where it is processed.'),
+          h(2, '8. Warranties and liability'),
+          p('What each party promises, and the cap on and exclusions from liability.'),
+          h(2, '9. General'),
+          p('Governing law, disputes, notices, assignment, entire agreement.'),
+          h(2, 'Signatures'),
+          table(['Party', 'Name and title', 'Signature', 'Date'], 2)
+        ),
+      },
+    }),
+  },
+  {
+    key: 'sow',
+    group: 'Business documents',
+    name: 'Statement of work',
+    description: 'Objectives, scope, deliverables, milestones, acceptance',
+    make: () => ({
+      title: 'Statement of work',
+      body: {
+        page,
+        content: doc(
+          styled('title', 'Statement of work'),
+          styled('subtitle', 'Project · Client · Under agreement dated …'),
+          h(1, 'Objectives'),
+          p('What the work is for, and how success is measured.'),
+          h(1, 'Scope'),
+          h(2, 'In scope'),
+          bullets(['']),
+          h(2, 'Out of scope'),
+          bullets(['']),
+          h(1, 'Deliverables and acceptance'),
+          table(['Deliverable', 'Acceptance criteria', 'Due'], 3),
+          h(1, 'Milestones and payments'),
+          table(['Milestone', 'Date', 'Payment'], 3),
+          h(1, 'Assumptions and dependencies'),
+          bullets(['']),
+          h(1, 'Change requests'),
+          p('How changes are asked for, priced and approved.'),
+          h(1, 'Contacts'),
+          table(['Role', 'Name', 'Email'], 2)
         ),
       },
     }),

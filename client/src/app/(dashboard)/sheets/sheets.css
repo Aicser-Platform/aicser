@@ -256,3 +256,13 @@ textarea.wb-sql {
   background: var(--palette-common-white);
   color: var(--palette-common-black);
 }
+
+.wb-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.wb-template-group { display: flex; flex-direction: column; gap: 6px; }
+.wb-template-group__label.ant-typography { font-size: 12px; font-weight: 600; }
+.wb-template-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.wb-template { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; text-align: left; font: inherit;
+  border: 1px solid var(--ant-color-border-secondary); border-radius: 8px; background: var(--ant-color-bg-container); cursor: pointer; }
+.wb-template:hover { border-color: var(--ant-color-primary); }
+.wb-template:disabled { opacity: 0.6; cursor: default; }
+.wb-template__desc.ant-typography { font-size: 12px; }

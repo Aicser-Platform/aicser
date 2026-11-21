@@ -156,7 +156,14 @@ async def create_workbook(
 ) -> Dict[str, Any]:
     caller = caller_from_token(current_token, body.project_id)
     locale, tz = engine.locale_for(body.locale), engine.timezone_for(body.timezone)
-    doc = await asyncio.to_thread(engine.new_doc, body.title, locale, tz)
+    if body.template:
+        from src.modules.workbooks import templates
+
+        if body.template not in templates.TEMPLATES:
+            raise HTTPException(status_code=400, detail="No such template.")
+        doc = await asyncio.to_thread(templates.build, body.template, body.title, locale, tz)
+    else:
+        doc = await asyncio.to_thread(engine.new_doc, body.title, locale, tz)
     wb = await _create(db, caller, body.title, doc, locale=locale, tz=tz,
                        ranges=[r.model_dump() for r in body.ranges])
     return _serialize(wb, caller)
@@ -213,6 +220,15 @@ async def dedupe_workbook_file_sources(
     from src.modules.workbooks.datasource_link import dedupe_project_file_sources
 
     return await dedupe_project_file_sources(db, project_id=pid)
+
+
+@router.get("/templates")
+async def list_workbook_templates(current_token: Union[str, dict] = Depends(JWTCookieBearer())) -> Dict[str, Any]:
+    """Workbooks to start from: budget, cash flow, profit and loss, invoice tracker, sales pipeline, timesheet,
+    project tracker, inventory — structure and working formulas, no data."""
+    from src.modules.workbooks import templates
+
+    return {"templates": templates.catalog()}
 
 
 @router.get("/{workbook_id}")

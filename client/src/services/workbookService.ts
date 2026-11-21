@@ -114,7 +114,9 @@ export const workbookService = {
   list: (projectId?: string | null) =>
     fetchApi<{ items: WorkbookSummary[] }>(`${base}${projectId ? `?project_id=${enc(projectId)}` : ''}`),
   get: (id: string) => fetchApi<Workbook>(`${base}/${enc(id)}`),
-  create: (body: { title: string; project_id?: string | null; locale?: string; timezone?: string; ranges?: DataRange[] }) =>
+  /** Workbooks to start from (structure and working formulas, no data). */
+  templates: () => fetchApi<{ templates: { key: string; name: string; group: string; description: string }[] }>(`${base}/templates`).then((r) => r.templates ?? []),
+  create: (body: { title: string; project_id?: string | null; locale?: string; timezone?: string; ranges?: DataRange[]; template?: string }) =>
     fetchApi<Workbook>(base, { method: 'POST', body: JSON.stringify(body) }),
   update: (id: string, body: { title?: string; doc?: string; ranges?: DataRange[]; visibility?: 'private' | 'project'; version: number }) =>
     fetchApi<WorkbookSummary & { ranges: DataRange[] }>(`${base}/${enc(id)}`, { method: 'PUT', body: JSON.stringify(body) }),

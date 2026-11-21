@@ -45,7 +45,7 @@ export interface OfficeFilesPageProps<Body> {
   /** More ways to start, beside Open and New (e.g. Report with Aicser). */
   headerActions?: ReactNode;
   /** Starting points shown above the list ("Start from"). */
-  templates?: { key: string; name: string; description: string; make: () => NewFile<Body> }[];
+  templates?: { key: string; name: string; description: string; group?: string; make: () => NewFile<Body> }[];
 }
 
 /** Docs / Slides list: search, new, open a Word or PowerPoint file, copy, delete (with Undo). Per project. */
@@ -147,22 +147,29 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
         </header>
         {props.templates?.length ? (
           <section aria-label="Start from a template">
-            <h2 className="mb-2 text-sm font-medium text-muted-foreground">Start from</h2>
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">
-              {props.templates.map((tpl) => (
-                <li key={tpl.key}>
-                  <button
-                    type="button"
-                    className="flex h-full w-full flex-col items-start gap-1 rounded-lg border bg-card p-3 text-left hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"
-                    disabled={create.isPending}
-                    onClick={() => create.mutate(tpl.make)}
-                  >
-                    <span className="text-sm font-medium">{tpl.name}</span>
-                    <span className="text-xs text-muted-foreground">{tpl.description}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            {/* Templates may come in groups (e.g. business documents, general); ungrouped ones sit under "Start from". */}
+            {[...new Set(props.templates.map((tpl) => tpl.group ?? ''))]
+              .sort((a, b) => (a === 'General' ? 1 : 0) - (b === 'General' ? 1 : 0))
+              .map((group) => (
+              <div key={group || 'all'} className="mb-4">
+                <h2 className="mb-2 text-sm font-medium text-muted-foreground">{group || 'Start from'}</h2>
+                <ul className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">
+                  {props.templates!.filter((tpl) => (tpl.group ?? '') === group).map((tpl) => (
+                    <li key={tpl.key}>
+                      <button
+                        type="button"
+                        className="flex h-full w-full flex-col items-start gap-1 rounded-lg border bg-card p-3 text-left hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"
+                        disabled={create.isPending}
+                        onClick={() => create.mutate(tpl.make)}
+                      >
+                        <span className="text-sm font-medium">{tpl.name}</span>
+                        <span className="text-xs text-muted-foreground">{tpl.description}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </section>
         ) : null}
 
