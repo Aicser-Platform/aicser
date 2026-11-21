@@ -499,10 +499,6 @@ body:has(.executive-report-fullpage)::-webkit-scrollbar-thumb:hover {
   .text-balance {
     text-wrap: balance;
   }
-  
-  .scrollbar-thin {
-    scrollbar-width: thin;
-  }
 }
 
 /* antd 6 renamed the Select's inner parts (.ant-select-input, .ant-select-content-item), so the

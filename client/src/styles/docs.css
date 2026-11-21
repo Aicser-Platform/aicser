@@ -1,5 +1,5 @@
 /* Docs editor (src/components/docs): the page is "paper" (document colours, the same in light and dark mode, like
-   Word). TipTap's own stylesheet is off (injectCSS: false, as on desktop where its <style> tag would break the CSP), so the base
+   Word). TipTap's own stylesheet is off (injectCSS: false, as on desktop where its \3c style> tag would break the CSP), so the base
    ProseMirror rules it needs are here too. */
 
 .doc-page {
@@ -162,10 +162,6 @@
 }
 
 /* Tables (TableKit, resizable columns). */
-.doc-content .tableWrapper {
-  overflow-x: auto;
-  margin: 0.75em 0;
-}
 .doc-content table {
   border-collapse: collapse;
   table-layout: fixed;
@@ -194,15 +190,6 @@
   position: absolute;
   inset: 0;
   background: rgb(66 133 244 / 0.15);
-  pointer-events: none;
-}
-.doc-content .column-resize-handle {
-  position: absolute;
-  right: -2px;
-  top: 0;
-  bottom: -2px;
-  width: 4px;
-  background: rgb(66 133 244 / 0.6);
   pointer-events: none;
 }
 .doc-content.resize-cursor {

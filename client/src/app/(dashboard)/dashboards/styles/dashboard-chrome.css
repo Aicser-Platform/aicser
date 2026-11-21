@@ -55,42 +55,9 @@
   margin-bottom: 8px;
 }
 
-.global-filters-bar {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  flex-wrap: wrap;
-  width: 100%;
-}
-
-.global-filters-bar-inline {
-  border: none;
-  padding: 0;
-  background: transparent;
-}
-
-.global-filters-bar-minimal .global-filters-bar-controls {
-  align-items: center;
-  gap: 10px 12px;
-}
-
-.global-filters-bar-minimal .gfb-filter-item {
-  flex: 0 1 auto;
-}
-
-.global-filters-bar-inline .global-filters-bar-controls {
-  align-items: flex-start;
-}
-
 .gfb-filter-item {
   flex: 0 1 auto;
   max-width: 100%;
-}
-
-.dashboard-page-chrome-presentation .global-filters-bar-controls {
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
 }
 
 .dashboard-page-chrome-presentation .gfb-daterange-control {
@@ -98,48 +65,10 @@
   max-width: 100%;
 }
 
-.global-filters-bar-minimal .gfb-daterange-control {
-  border: none;
-  padding: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.global-filters-bar-minimal .gfb-daterange-control:hover {
-  background: transparent;
-}
-
 .gfb-daterange-label-minimal {
   display: block;
   font-size: 11px;
   margin-bottom: 4px;
-}
-
-.global-filters-clear-icon {
-  flex-shrink: 0;
-  opacity: 0.65;
-}
-
-.global-filters-clear-icon:hover {
-  opacity: 1;
-}
-
-.global-filters-bar-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--ant-color-text-secondary);
-  flex-shrink: 0;
-  margin-top: 4px;
-}
-
-.global-filters-bar-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 10px;
-  flex: 1;
 }
 
 .gfb-single-date-control,
@@ -192,15 +121,6 @@
 
 .filter-conflicts-alert-compact {
   margin-top: 8px;
-}
-
-.global-filter-control {
-  min-width: 120px;
-}
-
-.global-filters-clear {
-  flex-shrink: 0;
-  margin-top: 2px;
 }
 
 /* ── Date Range Control with presets ───────────────────────────────────────── */
@@ -869,11 +789,6 @@ body.dashboard-print-mode .sidebar-toggle-btn {
   /* Below 576px even the reduced primary-row item count can outgrow one line. */
   .toolbar-actions {
     flex-wrap: wrap !important;
-  }
-
-  .global-filters-bar {
-    flex-direction: column;
-    align-items: stretch !important;
   }
 
   .react-grid-layout {

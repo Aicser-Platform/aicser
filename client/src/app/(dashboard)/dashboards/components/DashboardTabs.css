@@ -110,117 +110,12 @@
   font-size: 18px;
 }
 
-.auto-send-modal-body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.auto-send-section-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ant-color-text);
-  margin: 2px 0 0;
-}
-
-.auto-send-panel {
-  border: 1px solid var(--ant-color-border);
-  border-radius: 10px;
-  padding: 10px;
-  background: var(--ant-color-bg-container);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.auto-send-field-label {
-  font-size: 13px;
-  color: var(--ant-color-text-secondary);
-  font-weight: 500;
-}
-
-.auto-send-link-row {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: 8px;
-  align-items: center;
-}
-
 .auto-send-link-row .ant-btn {
   height: var(--automation-control-height);
   border-radius: 8px;
 }
 
-.auto-send-note {
-  margin: 0;
-  font-size: 13px;
-  color: var(--ant-color-text-secondary);
-  line-height: 1.4;
-}
-
-.auto-send-row {
-  width: 100%;
-}
-
-.auto-send-schedule-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(140px, 180px);
-  gap: 10px;
-}
-
-.auto-send-schedule-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.auto-send-inline-label-required {
-  width: fit-content;
-}
-
 .auto-send-schedule-field .ant-select {
-  width: 100%;
-}
-
-.auto-send-label-with-required {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.auto-send-label-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.auto-send-required-indicator {
-  display: inline-block;
-  line-height: 1;
-  font-size: 16px;
-  color: var(--ant-color-error);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.auto-send-field-help {
-  margin: -2px 0 0;
-  font-size: 12px;
-  color: var(--ant-color-text-tertiary);
-}
-
-.auto-send-label-with-icon {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--ant-color-text);
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.auto-send-recipient-select {
   width: 100%;
 }
 
@@ -241,48 +136,14 @@
   overflow: hidden;
 }
 
-.auto-send-external-add-row {
-  display: flex;
-  gap: 8px;
-}
-
 .auto-send-add-email-btn.ant-btn {
   flex-shrink: 0;
   border-radius: 8px;
 }
 
-.auto-send-recipient-hint {
-  margin: -2px 0 0;
-  font-size: 12px;
-  color: var(--ant-color-text-tertiary);
-}
-
-@media (max-width: 768px) {
-  .auto-send-schedule-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
 .auto-send-message-input .ant-input {
   min-height: 96px !important;
   font-size: var(--automation-font-size);
-}
-
-.auto-send-smart-summary {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.auto-send-info-icon {
-  color: var(--ant-color-text-tertiary);
-  font-size: 13px;
-}
-
-.auto-send-subtext {
-  margin: -10px 0 0 24px;
-  font-size: 13px;
-  color: var(--ant-color-text-secondary);
 }
 
 .auto-send-preview-link.ant-btn {
@@ -464,18 +325,6 @@
   .auto-send-row .ant-picker,
   .auto-send-row .ant-select {
     width: 100%;
-  }
-
-  .auto-send-recipient-select {
-    width: 100%;
-  }
-
-  .auto-send-external-add-row {
-    flex-direction: column;
-  }
-
-  .auto-send-link-row {
-    grid-template-columns: 1fr;
   }
 
   .edit-automation-layout {

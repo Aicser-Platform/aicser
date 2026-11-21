@@ -611,12 +611,6 @@
   }
 }
 
-@media (max-width: 991.98px) {
-  .mobile-sidebar-backdrop {
-    touch-action: none;
-  }
-}
-
 /* A page's main list sits on the page itself (no framing card): content first, chrome last. */
 .page-list-surface {
   display: flex;
@@ -625,11 +619,6 @@
 }
 
 /* Settings › Integrations: one tile per service; settings open in a side panel. */
-.integration-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 12px;
-}
 
 .integration-tile {
   display: flex;
@@ -650,19 +639,6 @@
   background: var(--ant-color-fill-quaternary);
   border-color: var(--ant-color-border);
   outline: none;
-}
-
-.integration-tile__icon {
-  font-size: 20px;
-  line-height: 1;
-  color: var(--ant-color-primary);
-  margin-top: 2px;
-}
-
-.integration-tile__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
 }
 
 .integration-tile__purpose {

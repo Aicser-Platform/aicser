@@ -335,19 +335,6 @@
 }
 
 /* Progress status — prevent shimmer / label clipping in chat */
-.ai-progress-status-line {
-  overflow: visible !important;
-  min-height: 24px;
-  padding: 2px 0 4px;
-  align-items: center !important;
-}
-
-.ai-status-text.premium-thinking-shimmer {
-  line-height: 1.45 !important;
-  padding: 2px 0;
-  display: inline-block;
-  max-width: 100%;
-}
 
 .ai-message .message-bubble:has(.ai-progress-premium-container),
 .ai-message .message-bubble:has(.ai-progress-integrated-wrapper) {

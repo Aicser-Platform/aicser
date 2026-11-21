@@ -224,21 +224,6 @@
   justify-content: center;
 }
 
-.pp-data-mode-badge {
-  margin-top: 6px;
-  font-size: 11px;
-  color: var(--ant-color-text-secondary);
-  background: var(--ant-color-fill-tertiary);
-  border: 1px solid var(--ant-color-border-secondary);
-  border-radius: 4px;
-  padding: 2px 8px;
-  display: inline-block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .pp-advanced-collapse .ant-collapse-header {
   padding: 4px 0 !important;
   align-items: center !important;
@@ -315,13 +300,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-}
-
-.pp-mode-coach {
-  margin-top: 6px;
-  font-size: 11px;
-  line-height: 1.35;
-  color: var(--ant-color-text-secondary);
 }
 
 .pp-fields-empty {
@@ -454,12 +432,6 @@
   box-shadow: none !important;
 }
 
-.pp-sql-bind-hint {
-  font-size: 11px;
-  color: var(--ant-color-text-secondary);
-  margin: 0 0 6px;
-}
-
 
 .pp-empty-state {
   padding: 24px 8px;
@@ -549,27 +521,6 @@
   font-size: 12px;
 }
 
-.pp-palette-row {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.pp-palette-swatch {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  cursor: pointer;
-  transition: border-color 0.15s;
-}
-
-.pp-palette-swatch:hover,
-.pp-palette-swatch.active {
-  border-color: var(--ant-color-primary);
-}
-
 .pp-empty-state {
   display: flex;
   align-items: center;
@@ -657,13 +608,6 @@
   height: auto;
   margin-top: 4px;
   font-size: 12px;
-}
-
-.pp-annotations {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 8px;
 }
 
 .pp-filter-editor-label {

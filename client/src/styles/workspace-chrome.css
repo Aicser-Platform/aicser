@@ -41,11 +41,8 @@
 }
 
 /* Legacy global panel classes (rarely used in markup) — flat inside workspaces */
-.chat-page-container .enhanced-chat-panel,
-.chat-page-container .enhanced-data-panel,
 .chat-page-container .query-editor-panel,
-.query-editor-workspace .query-editor-panel,
-.query-editor-workspace .enhanced-data-panel {
+.query-editor-workspace .query-editor-panel {
   border: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
