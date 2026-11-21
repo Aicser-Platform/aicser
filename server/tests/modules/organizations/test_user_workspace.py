@@ -22,7 +22,7 @@ def test_resolve_self_host_org_role_first_user_is_owner():
     assert role == "org_owner"
 
 
-def test_resolve_self_host_org_role_admin_email_is_owner():
+def test_resolve_self_host_org_role_admin_email_is_admin_when_org_has_owner():
     with patch.dict("os.environ", {"AISER_ADMIN_EMAIL": "admin@company.com"}):
         from importlib import reload
         import ee.modules.organizations.deployment_org as mod
@@ -34,7 +34,7 @@ def test_resolve_self_host_org_role_admin_email_is_owner():
             org_has_owner=True,
             org_member_count=5,
         )
-        assert role == "org_owner"
+        assert role == "org_admin"  # one owner per organization; the configured admin joins as admin
 
 
 def test_resolve_self_host_org_role_subsequent_user_is_member():

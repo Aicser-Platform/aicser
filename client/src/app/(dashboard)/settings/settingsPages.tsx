@@ -29,11 +29,10 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     id: 'account',
     label: 'Me',
     pages: [
-      { id: 'profile', label: 'Profile & preferences', description: 'Name, avatar, language, timezone and formats', icon: <UserOutlined />, keys: ['profile', 'general'] },
+      { id: 'profile', label: 'Profile', description: 'Name, avatar, language, timezone and formats', icon: <UserOutlined />, keys: ['profile', 'general'] },
       { id: 'notifications', label: 'Notifications', keys: ['notifications'] },
-      { id: 'security', label: 'Security', keys: ['security'] },
+      { id: 'security', label: 'Security', description: 'Password, two-step sign-in, sessions and API keys', icon: <LockOutlined />, keys: ['security', 'api-keys'] },
       { id: 'ai-memory', label: 'AI memory', keys: ['ai-memory'] },
-      { id: 'api-keys', label: 'API keys', keys: ['api-keys'] },
       { id: 'personal-license', label: 'Aicser Personal', keys: ['personal-license'] },
     ],
   },
@@ -48,11 +47,9 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     id: 'organization',
     label: 'Organization',
     pages: [
-      { id: 'organization', label: 'Organization', description: 'Name, branding and license', icon: <BankOutlined />, keys: ['organization', 'license'] },
-      { id: 'team', label: 'Team & roles', description: 'Members, invitations and what each role may do', icon: <TeamOutlined />, keys: ['team', 'roles'] },
-      { id: 'menu', label: 'Menu', keys: ['menu'] },
-      { id: 'identity', label: 'Directory sync', keys: ['identity'] },
-      { id: 'adoption', label: 'Adoption & outcomes', keys: ['adoption'] },
+      { id: 'organization', label: 'Organization', description: 'Name, branding, menu and license', icon: <BankOutlined />, keys: ['organization', 'menu', 'license'] },
+      { id: 'team', label: 'Team', description: 'Members, roles, ownership and directory sync', icon: <TeamOutlined />, keys: ['team', 'roles', 'identity'] },
+      { id: 'adoption', label: 'Adoption', keys: ['adoption'] },
       { id: 'lakehouse', label: 'Lakehouse', keys: ['lakehouse'] },
     ],
   },
@@ -60,26 +57,27 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     id: 'ai',
     label: 'AI',
     pages: [
-      { id: 'ai-rules', label: 'Rules & models', description: 'Which tools AI may use and which models decide', icon: <SafetyOutlined />, keys: ['answer-style', 'agent-capabilities', 'agent-skills', 'agent-mcp', 'ai-decision-layer'] },
-      { id: 'ai-oversight', label: 'Quality & audit', description: 'Answer quality and every AI call', icon: <LineChartOutlined />, keys: ['ai-quality'] },
+      { id: 'ai-rules', label: 'AI setup', description: 'How AI answers, which models decide, skills and outside tools', icon: <SafetyOutlined />, keys: ['answer-style', 'ai-decision-layer', 'agent-skills', 'agent-mcp'] },
+      { id: 'agents', label: 'Agents and devices', keys: ['agent-rules'] },
+      { id: 'ai-oversight', label: 'AI quality', keys: ['ai-quality'] },
     ],
   },
   {
     id: 'sharing',
-    label: 'Connect & share',
+    label: 'Connect',
     pages: [
       { id: 'plugins', label: 'Plug-ins', keys: ['plugins'] },
       { id: 'integrations', label: 'Integrations', description: 'Email, Slack, Teams, Microsoft and Google', icon: <LinkOutlined />, keys: ['integrations', 'ecosystem'] },
-      { id: 'sharing', label: 'Embedding', description: 'Reports and assistants inside other sites and apps', icon: <SafetyOutlined />, keys: ['embed'] },
+      { id: 'sharing', label: 'Embed', keys: ['embed'] },
     ],
   },
   {
     id: 'governance',
     label: 'Governance',
     pages: [
-      { id: 'approvals', label: 'Approvals', description: 'What needs a person to sign off: AI actions and publishing outside. Requests wait in My work.', icon: <SafetyCertificateOutlined />, keys: ['agent-rules', 'publishing'] },
-      { id: 'access', label: 'Access & privacy', description: 'Row and column rules, privacy requests and where AI may run', icon: <LockOutlined />, keys: ['access-overview', 'privacy', 'ai-residency'] },
-      { id: 'data-shares', label: 'Data shares', keys: ['data-shares'] },
+      // One place for each question: what needs a person's sign-off; who and what can reach the data; what happened.
+      { id: 'approvals', label: 'Approvals', description: 'What AI may do on its own, and what may be published outside. Requests wait in My work.', icon: <SafetyCertificateOutlined />, keys: ['agent-capabilities', 'publishing'] },
+      { id: 'access', label: 'Data access', description: 'Who has access, row and column rules, partner shares, privacy requests and residency', icon: <LockOutlined />, keys: ['access-review', 'access-overview', 'data-shares', 'privacy', 'ai-residency'] },
       { id: 'audit', label: 'Audit log', keys: ['audit'] },
     ],
   },
@@ -87,7 +85,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     id: 'billing',
     label: 'Billing',
     pages: [
-      { id: 'usage', label: 'Usage & billing', description: 'Usage, plan, invoices and AI spend', icon: <CreditCardOutlined />, keys: ['usage', 'billing-subscription', 'agent-budget'] },
+      { id: 'usage', label: 'Usage and billing', description: 'Usage, plan, invoices and AI spend', icon: <CreditCardOutlined />, keys: ['usage', 'billing-subscription', 'agent-budget'] },
     ],
   },
 ];

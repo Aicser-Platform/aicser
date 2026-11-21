@@ -13,7 +13,7 @@ def test_window_marks_each_period_column():
 
 def test_minutes_keep_known_sensible_values():
     assert O.clean_minutes({"documents_read": "4", "questions_answered": 0, "minutes_to_resolve": 9, "nope": 3,
-                            "form_submissions": 5000, "approvals_decided": "x"}) == {"documents_read": 4.0}
+                            "approvals_decided": "x", "dashboard_views": 5000}) == {"documents_read": 4.0}
 
 
 @pytest.mark.asyncio

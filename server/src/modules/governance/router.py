@@ -104,3 +104,116 @@ async def overview(
             "masked_columns": sum(r["masked_columns"] for r in out),
         },
     }
+
+
+# ── Access review: who can reach what, inside and outside ───────────────────────────────────────
+
+async def _table(db: AsyncSession, name: str) -> bool:
+    from sqlalchemy import text
+
+    return bool((await db.execute(text("SELECT to_regclass(:t)"), {"t": name})).scalar())
+
+
+@router.get("/access-review")
+async def access_review(
+    project_id: Optional[str] = Query(default=None),
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+    db: AsyncSession = Depends(get_async_session),
+) -> Dict[str, Any]:
+    """Who has access, for a periodic access review: every member with their organization role, projects,
+    connection grants, API keys, two-step sign-in and last activity (flagging admins, people inactive 90
+    days, and missing two-step sign-in), and everything that reaches outside the organization — public
+    links, embeds, partner data shares, API keys, organization agents. Admins only."""
+    from sqlalchemy import text
+
+    from src.modules.authentication.rbac.guard import require_permission
+
+    from src.modules.data.services.governed_sql import resolve_organization
+
+    caller = await resolve_organization(caller_from_token(current_token, project_id), db)
+    if not caller.organization_id:
+        return {"people": [], "outside": {}, "totals": {}}
+    await require_permission(caller.user_id, "org:manage_users", organization_id=caller.organization_id)
+    p = {"o": str(caller.organization_id)}
+
+    async def rows(sql: str) -> List[Dict[str, Any]]:
+        return [dict(r) for r in (await db.execute(text(sql), p)).mappings().all()]
+
+    people = await rows("""
+        SELECT u.id AS user_id, trim(coalesce(u.first_name, '') || ' ' || coalesce(u.last_name, '')) AS name, u.email,
+               (u.totp_secret IS NOT NULL) AS two_step, u.is_active AS account_active,
+               (SELECT r.name FROM user_roles x JOIN roles r ON r.id = x.role_id
+                 WHERE x.user_id = u.id AND x.organization_id = CAST(:o AS uuid) AND x.project_id IS NULL
+                   AND x.is_active AND NOT x.is_deleted
+                 ORDER BY CASE r.name WHEN 'org_owner' THEN 0 WHEN 'org_admin' THEN 1 WHEN 'org_member' THEN 2 ELSE 3 END
+                 LIMIT 1) AS org_role,
+               (SELECT count(DISTINCT x.project_id) FROM user_roles x JOIN projects pr ON pr.id = x.project_id
+                 WHERE x.user_id = u.id AND pr.organization_id = CAST(:o AS uuid) AND x.is_active AND NOT x.is_deleted) AS projects,
+               (SELECT max(a.created_at) FROM audit_logs a WHERE a.user_id = u.id AND a.org_id = CAST(:o AS uuid)) AS last_active
+        FROM users u
+        WHERE u.id IN (SELECT user_id FROM user_roles WHERE organization_id = CAST(:o AS uuid) AND project_id IS NULL
+                       AND is_active AND NOT is_deleted)
+        ORDER BY u.email""")
+    grants: Dict[str, int] = {}
+    if await _table(db, "data_source_access_grants"):
+        for r in await rows("""SELECT grantee_id, count(*) AS n FROM data_source_access_grants
+                               WHERE organization_id = CAST(:o AS uuid) AND grantee_type = 'user'
+                                 AND is_active AND NOT is_deleted GROUP BY 1"""):
+            grants[str(r["grantee_id"])] = int(r["n"])
+    keys: Dict[str, int] = {}
+    if await _table(db, "platform_api_keys"):
+        for r in await rows("""SELECT user_id, count(*) AS n FROM platform_api_keys
+                               WHERE organization_id = CAST(:o AS uuid) AND revoked_at IS NULL GROUP BY 1"""):
+            keys[str(r["user_id"])] = int(r["n"])
+
+    from datetime import datetime, timedelta, timezone
+
+    stale = datetime.now(timezone.utc) - timedelta(days=90)
+    out_people = []
+    for r in people:
+        uid = str(r["user_id"])
+        last = r["last_active"]
+        flags = []
+        if r["org_role"] in ("org_owner", "org_admin"):
+            flags.append("admin")
+        if not r["two_step"]:
+            flags.append("no_two_step")
+        if last is None or last < stale:
+            flags.append("inactive_90d")
+        if r["account_active"] is False:
+            flags.append("account_off")
+        out_people.append({"user_id": uid, "name": r["name"] or None, "email": r["email"], "org_role": r["org_role"],
+                           "projects": int(r["projects"] or 0), "source_grants": grants.get(uid, 0),
+                           "api_keys": keys.get(uid, 0), "two_step": bool(r["two_step"]),
+                           "last_active": last.isoformat() if last else None, "flags": flags})
+
+    outside: Dict[str, Any] = {}
+    if await _table(db, "share_links"):
+        outside["public_links"] = await rows("""
+            SELECT id, title, kind, expires_at, view_count, last_viewed_at, (password_hash IS NOT NULL) AS password
+            FROM share_links WHERE organization_id = CAST(:o AS uuid) AND access = 'public' AND status = 'active'
+              AND is_deleted IS NOT TRUE AND (expires_at IS NULL OR expires_at > now())
+            ORDER BY created_at DESC LIMIT 50""")
+    if await _table(db, "data_shares"):
+        outside["data_shares"] = await rows("""
+            SELECT id, name, recipient, expires_at, last_accessed_at, access_count FROM data_shares
+            WHERE organization_id = CAST(:o AS uuid) AND revoked_at IS NULL AND deleted_at IS NULL
+              AND (expires_at IS NULL OR expires_at > now()) ORDER BY created_at DESC LIMIT 50""")
+    if await _table(db, "dashboard_embeds"):
+        outside["embeds"] = int((await db.execute(text("""
+            SELECT count(*) FROM dashboard_embeds e JOIN dashboards d ON d.id = e.dashboard_id
+            JOIN projects pr ON pr.id = d.project_id
+            WHERE pr.organization_id = CAST(:o AS uuid) AND e.is_active AND e.is_deleted IS NOT TRUE
+              AND (e.expires_at IS NULL OR e.expires_at > now())"""), p)).scalar() or 0)
+    if await _table(db, "agent_org_agents"):
+        outside["org_agents"] = await rows("""
+            SELECT id, name, status, max_tier FROM agent_org_agents WHERE organization_id = CAST(:o AS uuid)
+              AND status <> 'deleted' ORDER BY name""")
+    outside["api_keys"] = sum(keys.values())
+    return {
+        "people": out_people,
+        "outside": outside,
+        "totals": {"members": len(out_people), "admins": sum(1 for x in out_people if "admin" in x["flags"]),
+                   "inactive_90d": sum(1 for x in out_people if "inactive_90d" in x["flags"]),
+                   "no_two_step": sum(1 for x in out_people if "no_two_step" in x["flags"])},
+    }

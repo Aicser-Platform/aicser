@@ -88,6 +88,9 @@ const IntegrationTab = nextDynamic((() => import('@/ee-lazy/IntegrationSettingsT
 const AccessOverviewTab = nextDynamic(() => import('./components/AccessOverviewTab').then((m) => m.AccessOverviewTab), {
   ssr: false,
 }) as React.ComponentType<TabComponentProps>;
+const AccessReviewTab = nextDynamic(() => import('./components/AccessReviewTab').then((m) => m.AccessReviewTab), {
+  ssr: false,
+}) as React.ComponentType<TabComponentProps>;
 // Storage, compute and cost are admin settings; people browse lake tables in the Catalog.
 const LakehouseSettingsTab = nextDynamic(
   (() =>
@@ -297,7 +300,7 @@ const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'adoption',
-        label: 'Adoption & outcomes',
+        label: 'Adoption and outcomes',
         icon: <LineChartOutlined />,
         eeOnly: true,
         requiredPermission: Permission.AUDIT_VIEW,
@@ -315,12 +318,12 @@ const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'roles',
-        label: 'Roles & Access',
+        label: 'Roles',
         icon: <SecurityScanOutlined />,
         eeOnly: true,
         requiredPermission: TEAM_SETTINGS_PERMISSION,
         component: RolesTab,
-        description: 'Permissions and RBAC',
+        description: 'What each role may do',
       },
       {
         key: 'usage',
@@ -364,7 +367,7 @@ const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'ai-residency',
-        label: 'AI Residency',
+        label: 'Residency',
         icon: <SafetyOutlined />,
         eeOnly: true,
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
@@ -429,7 +432,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         key: 'api-keys',
-        label: 'API Keys',
+        label: 'API keys',
         icon: <KeyOutlined />,
         component: ApiKeysTab,
         description: 'Programmatic access tokens',
@@ -447,11 +450,19 @@ const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'access-overview',
-        label: 'Access overview',
+        label: 'Data rules',
         icon: <SafetyOutlined />,
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         component: AccessOverviewTab,
         description: 'Row and column rules across every connection',
+      },
+      {
+        key: 'access-review',
+        label: 'Who has access',
+        icon: <TeamOutlined />,
+        requiredPermission: ADMIN_SETTINGS_PERMISSION,
+        component: AccessReviewTab,
+        description: 'Members, admins, two-step sign-in, inactive accounts, and everything that reaches outside',
       },
       {
         key: 'publishing',
@@ -482,7 +493,7 @@ const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'audit',
-        label: 'Audit Log',
+        label: 'Audit log',
         icon: <AuditOutlined />,
         eeOnly: true,
         component: AuditLogTab,
@@ -527,17 +538,17 @@ const NAV_GROUPS: NavGroup[] = [
       // },
       {
         key: 'agent-capabilities',
-        label: 'Capabilities',
+        label: 'AI actions',
         icon: <SafetyOutlined />,
         eeOnly: true,
         component: AgentCapabilitiesTab,
-        description: 'Govern which agent tools are allowed',
+        description: 'Each AI action: on, ask first, runs without asking, or off — and the highest level allowed',
         requiredPermission: [Permission.AGENT_CONFIGURE, ADMIN_SETTINGS_PERMISSION],
         requiredFeature: 'agent_configuration',
       },
       {
         key: 'ai-quality',
-        label: 'AI Quality',
+        label: 'AI quality',
         icon: <LineChartOutlined />,
         eeOnly: true,
         component: AIQualityTab,
@@ -582,11 +593,11 @@ const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'agent-rules',
-        label: 'AI actions',
+        label: 'Agents and devices',
         icon: <SafetyCertificateOutlined />,
         eeOnly: true,
         component: AgentRulesTab,
-        description: 'Which AI actions run without asking, devices, retention and on-device models',
+        description: 'Organization agents, desktop devices, run retention and audit export',
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         requiredFeature: 'agent',
       },
