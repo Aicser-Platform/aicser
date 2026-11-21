@@ -60,6 +60,18 @@ def _tool_caller(current_token: Any, project_id: Optional[str]) -> ToolCaller:
     return ToolCaller(user_id=str(c.user_id), organization_id=c.organization_id, project_id=c.project_id)
 
 
+async def _org_caller(request: Request, current_token: Any, project_id: Optional[str]) -> ToolCaller:
+    """The caller with their organization filled in (most sign-in tokens don't carry it): the one the
+    request asks for when they belong to it, else their first — membership checked."""
+    from src.db.session import async_session
+    from src.modules.data.services.governed_sql import resolve_organization
+
+    c = caller_from_token(current_token, project_id)
+    async with async_session() as db:
+        c = await resolve_organization(c, db, request.headers.get("x-organization-id"))
+    return ToolCaller(user_id=str(c.user_id), organization_id=c.organization_id, project_id=c.project_id)
+
+
 @router.get("/automations")
 async def list_automations(
     request: Request,
@@ -72,12 +84,13 @@ async def list_automations(
     list: when each runs, whether it is on, and how it last went (what needs attention first)."""
     from src.modules.workspace import automations
 
-    return await automations.list_automations(request.app, _tool_caller(current_token, project_id),
+    return await automations.list_automations(request.app, await _org_caller(request, current_token, project_id),
                                               kinds=[k for k in kind or [] if k in automations.KIND_NAMES] or None)
 
 
 @router.get("/runs")
 async def run_history(
+    request: Request,
     project_id: Optional[str] = Query(None, max_length=64),
     days: int = Query(7, ge=1, le=90),
     kind: Optional[List[str]] = Query(None, description="Only these kinds"),
@@ -88,7 +101,7 @@ async def run_history(
     pipelines, alerts, app automations), newest first. Admins see the organization's; others their own."""
     from src.modules.workspace import runs
 
-    caller = _tool_caller(current_token, project_id)
+    caller = await _org_caller(request, current_token, project_id)
     return await runs.history(caller.user_id, caller.organization_id, days=days, kinds=kind, status=status)
 
 
