@@ -16116,7 +16116,8 @@
     "runs_ai_calls": "{n, plural, one {# call} other {# calls}}",
     "runs_ai_credits": "{n} credits",
     "runs_ai_tokens": "{n} tokens",
-    "runs_ai_cost": "cost {n}"
+    "runs_ai_cost": "{n}",
+    "runs_ai_cost_at_least": "at least {n}"
   },
   "billing_seats": {
     "seats_used": "{used} of {capacity} seats in use",

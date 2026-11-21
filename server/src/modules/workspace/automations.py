@@ -219,22 +219,30 @@ def _urgency(row: Row) -> int:
 async def _ai_usage(organization_id: Optional[str]) -> Dict[str, Dict[str, Dict[str, float]]]:
     """What each workflow spent on AI in the last 30 days, from what was logged — never estimated:
     scheduled agent tasks (runs, credits, tokens from each run's usage), apps (AI calls and tokens logged as
-    ``app:<id>``: AI fields and AI actions) and AI decisions (runs and their recorded cost)."""
+    ``app:<id>``: AI fields and AI actions) and AI decisions (runs and their recorded cost). Money (``cost``,
+    USD) is the sum of each call's logged list-price cost; ``unpriced`` counts calls whose model has no known
+    price, so a total is never shown as complete when it isn't."""
     if not organization_id:
         return {}
     from sqlalchemy import text
 
     from src.db.session import async_session
 
-    out: Dict[str, Dict[str, Dict[str, float]]] = {"task": {}, "app": {}, "decision": {}}
+    out: Dict[str, Dict[str, Dict[str, float]]] = {"task": {}, "task_cost": {}, "app": {}, "decision": {}}
     queries = {
         "task": ("agent_runs", """SELECT context->>'schedule_id' AS k, count(*) AS runs,
                     coalesce(sum(CAST(usage->>'credits' AS numeric)), 0) AS credits,
                     coalesce(sum(CAST(coalesce(usage->>'tokens_in', '0') AS numeric) + CAST(coalesce(usage->>'tokens_out', '0') AS numeric)), 0) AS tokens
                  FROM agent_runs WHERE CAST(organization_id AS text) = :o AND created_at > now() - interval '30 days'
                    AND context ? 'schedule_id' GROUP BY 1"""),
+        "task_cost": ("llm_audit_log", """SELECT r.context->>'schedule_id' AS k, coalesce(sum(l.cost_usd), 0) AS cost,
+                    count(*) FILTER (WHERE l.cost_usd IS NULL) AS unpriced
+                 FROM agent_runs r JOIN llm_audit_log l ON l.request_id = 'agent:' || CAST(r.id AS text)
+                 WHERE CAST(r.organization_id AS text) = :o AND r.created_at > now() - interval '30 days'
+                   AND r.context ? 'schedule_id' GROUP BY 1"""),
         "app": ("llm_audit_log", """SELECT split_part(request_id, ':', 2) AS k, count(*) AS calls,
-                    coalesce(sum(total_tokens), 0) AS tokens
+                    coalesce(sum(total_tokens), 0) AS tokens, coalesce(sum(cost_usd), 0) AS cost,
+                    count(*) FILTER (WHERE cost_usd IS NULL) AS unpriced
                  FROM llm_audit_log WHERE CAST(organization_id AS text) = :o AND request_id LIKE 'app:%'
                    AND created_at > now() - interval '30 days' GROUP BY 1"""),
         "decision": ("ai_decision_runs", """SELECT CAST(definition_id AS text) AS k, count(*) AS runs, coalesce(sum(cost), 0) AS cost
@@ -251,6 +259,8 @@ async def _ai_usage(organization_id: Optional[str]) -> Dict[str, Dict[str, Dict[
                         out[kind][str(r["k"])] = {k: float(v) for k, v in r.items() if k != "k" and v is not None}
     except Exception:  # noqa: BLE001 - usage is extra; the list stands without it
         logger.debug("automation AI usage unavailable", exc_info=True)
+    for k, money in out.pop("task_cost", {}).items():
+        out["task"].setdefault(k, {}).update(money)
     return out
 
 
