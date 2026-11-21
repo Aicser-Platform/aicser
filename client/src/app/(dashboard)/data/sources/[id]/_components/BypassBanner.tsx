@@ -11,10 +11,11 @@ import { countBypassGrants } from './RowAccessSelect';
  * for any user holding it, so the warning has to live above the table rather
  * than on the offending row.
  */
-export const BypassBanner: React.FC<{ grants: DataSourceAccessGrant[]; onOpenAccess?: () => void }> = ({ grants, onOpenAccess }) => {
+export const BypassBanner: React.FC<{ grants: DataSourceAccessGrant[]; onOpenAccess?: () => void; ruleCount?: number }> = ({ grants, onOpenAccess, ruleCount }) => {
   const t = useTranslations('data_source_detail');
   const count = countBypassGrants(grants);
-  if (count === 0) return null;
+  // Beside the grants, a warning to "pick a row rule" only makes sense once there is a rule to pick.
+  if (count === 0 || ruleCount === 0) return null;
 
   return (
     <Alert

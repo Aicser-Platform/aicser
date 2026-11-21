@@ -80,6 +80,7 @@ from src.shared.jobs.tasks import (
     process_workspace_file,
     run_file_extraction,
     fill_app_ai_fields,
+    draft_semantic_model,
     export_workspace,
     send_work_digests,
     sync_salesforce_object,
@@ -160,6 +161,7 @@ _JOB_FUNCTIONS = [
     process_workspace_file,          # on-demand: triage one Drive upload into its lane (files/pipeline.py)
     run_file_extraction,             # on-demand: read one file's fields with an extraction template
     fill_app_ai_fields,              # on-demand: fill an app's AI fields after saves or on request (EE Apps)
+    draft_semantic_model,            # on-demand: a new connection's starter semantic model (EE)
     export_workspace,                # on-demand: a person's whole workspace as one zip in their Drive
     send_work_digests,               # cron (daily 01:00 UTC): My work digest emails (opt-in)
     sync_salesforce_object,          # on-demand: pull one Salesforce object into a connected Postgres data source

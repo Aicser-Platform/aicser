@@ -1096,3 +1096,34 @@ async def sync_cloud_users_all(ctx: Dict[str, Any]) -> Dict[str, Any]:
         return {"skipped": "Cloud user sync is part of the Enterprise edition"}
     return await sync_all()
 
+
+async def draft_semantic_model(ctx: dict, data_source_id: str, project_id: Optional[str] = None) -> dict:
+    """A new connection gets a starter semantic model by itself: measures, dimensions and joins from its keys,
+    so Ask understands it from the first question. Only adds (names people defined or certified stay as they
+    are), only when the connection has no measures yet, and stays a draft until someone certifies it."""
+    from src.core.edition import is_ee_enabled
+
+    if not is_ee_enabled():
+        return {"success": False, "skipped": "community"}
+    import importlib
+
+    from sqlalchemy import text
+
+    from src.db.session import async_session
+    from src.modules.data.services.data_connectivity_service import DataConnectivityService
+
+    async with async_session() as db:
+        has = (await db.execute(text("SELECT 1 FROM semantic_metrics WHERE data_source_id = :d LIMIT 1"),
+                                {"d": str(data_source_id)})).first()
+        if not project_id:
+            row = (await db.execute(text("SELECT CAST(project_id AS text) FROM data_sources WHERE CAST(id AS text) = :d"),
+                                    {"d": str(data_source_id)})).first()
+            project_id = row[0] if row and row[0] else None
+    if has:
+        return {"success": True, "skipped": "already modelled"}
+    schema_result = await DataConnectivityService().get_source_schema(data_source_id)
+    if not schema_result.get("success"):
+        return {"success": False, "error": schema_result.get("error")}
+    layer = importlib.import_module("src.modules.ai.services.semantic_layer_db").semantic_layer_db
+    return await layer.auto_generate_from_schema(data_source_id=str(data_source_id),
+                                                 schema=schema_result.get("schema") or {}, project_id=project_id)

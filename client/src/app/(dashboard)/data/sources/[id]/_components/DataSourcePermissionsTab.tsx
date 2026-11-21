@@ -46,7 +46,7 @@ export const DataSourcePermissionsTab: React.FC<{ dataSourceId: string; active: 
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
         <SeeAsMemberDrawer dataSourceId={dataSourceId} organizationId={organizationId} />
       </div>
-      <BypassBanner grants={grants} />
+      <BypassBanner grants={grants} ruleCount={policies.length} />
       <GrantShareBar
         dataSourceId={dataSourceId}
         organizationId={organizationId}

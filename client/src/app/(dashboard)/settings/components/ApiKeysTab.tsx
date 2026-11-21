@@ -169,7 +169,8 @@ const PROVIDER_CARD_ORDER = ['openai', 'anthropic', 'google', 'azure_openai', 'd
 
 import type { TabComponentProps } from '../page';
 
-export const ApiKeysTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
+/** `only` shows one part on its own: AI provider keys live in AI setup, personal API tokens in Security. */
+export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'platform' }> = ({ onSetAction, only }) => {
   const t = useTranslations('settings');
   const { message } = App.useApp();
   const router = useRouter();
@@ -178,13 +179,14 @@ export const ApiKeysTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
   // "AI Providers" below — still accepted so old deep links/bookmarks land somewhere valid.
   const apiSubTabKeys = ['platform', 'providers', 'ai-model'] as const;
   const activeApiTab = useMemo(() => {
+    if (only) return only;
     const requested = searchParams?.get('subtab');
     if (requested === 'ai-model') return 'providers';
     if (requested && apiSubTabKeys.includes(requested as (typeof apiSubTabKeys)[number])) {
       return requested;
     }
     return 'providers';
-  }, [searchParams?.get('subtab')]);
+  }, [searchParams?.get('subtab'), only]);
   const [apiKeyForm] = Form.useForm();
   const [providerKeyForm] = Form.useForm();
   const [createdKeyOnce, setCreatedKeyOnce] = useState<{ name: string; key: string } | null>(null);
@@ -512,6 +514,7 @@ export const ApiKeysTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
           className="settings-inline-tabs bg-transparent p-0 shadow-none rounded-none [&_.ant-tabs-body-holder]:block [&_.ant-tabs-body-holder]:h-auto [&_.ant-tabs-body-holder]:min-h-0 [&_.ant-tabs-body-holder]:flex-none [&_.ant-tabs-body-holder]:overflow-visible [&_.ant-tabs-body-holder]:!p-0 [&_.ant-tabs-body]:block [&_.ant-tabs-body]:h-auto [&_.ant-tabs-body]:min-h-0 [&_.ant-tabs-body]:flex-none [&_.ant-tabs-body]:overflow-visible [&_.ant-tabs-content]:!p-0 [&>.ant-tabs-nav]:mb-4 [&>.ant-tabs-nav::before]:border-b-[var(--ant-color-border-secondary)] [&_.ant-tabs-tab]:rounded-md [&_.ant-tabs-tab]:!px-3.5 [&_.ant-tabs-tab]:!py-1.5 [&_.ant-tabs-tab]:text-[13px] [&_.ant-tabs-tab]:border-0 [&_.ant-tabs-tab]:bg-transparent [&_.ant-tabs-tab:hover]:bg-[var(--ant-color-fill-quaternary)] [&_.ant-tabs-tab:hover]:text-[var(--ant-color-text)] [&_.ant-tabs-tab-active]:bg-[var(--ant-color-fill-quaternary)] [&_.ant-tabs-tab-active]:!text-[var(--ant-color-primary)] [&_.ant-tabs-tab-active]:font-medium [&_.ant-tabs-ink-bar]:h-0.5 [&_.ant-tabs-ink-bar]:rounded-sm"
           activeKey={activeApiTab}
           onChange={handleApiTabChange}
+          renderTabBar={only ? () => <></> : undefined}
           destroyOnHidden
           items={[
             {

@@ -5071,7 +5071,7 @@
     "data_source_access_level_custom_with": "Custom: {list}",
     "data_source_access_level_desc_view": "Sees dashboards and charts built on this connection.",
     "data_source_access_level_desc_explore": "Also asks questions and runs queries on it.",
-    "data_source_access_level_desc_manage": "Also edits it, shares it and manages who has access.",
+    "data_source_access_level_desc_manage": "Also shares it and decides who has access.",
     "see_as_button": "See what someone sees",
     "see_as_title": "See what someone sees",
     "see_as_intro": "Pick a member to see this connection as they do: what they can do, which rows and columns they get, and a sample of a table queried as them.",
@@ -5093,7 +5093,10 @@
     "see_as_sample": "{table}, as they see it",
     "see_as_no_rows": "They see no rows in this table.",
     "overview_predict": "Predict from this",
-    "overview_decide": "Ask AI about every row"
+    "overview_decide": "Ask AI about every row",
+    "data_source_access_level_edit": "Edit",
+    "data_source_access_level_desc_edit": "Also changes its descriptions, semantic model and settings.",
+    "effective_access_level_edit_desc": "Can see it, ask questions and run queries, and change its descriptions, semantic model and settings. Can't share it or change who has access."
   },
   "data_source_modal": {
     "title_wizard": "Data source wizard",
@@ -11339,7 +11342,7 @@
     "integrations_label": "Integrations",
     "integrations_desc": "Outbound email, Slack, Teams, lake storage, and more",
     "api-keys_label": "API keys",
-    "api-keys_desc": "Tokens for scripts and apps",
+    "api-keys_desc": "Your tokens for the API, the CLI and MCP clients",
     "embed_label": "Embed",
     "embed_desc": "Put charts and the assistant in your apps",
     "audit_label": "Audit log",
@@ -11373,7 +11376,7 @@
     "page_usage_label": "Usage and billing",
     "page_usage_desc": "Usage, seats, payment, invoices and AI budget",
     "page_ai-rules_label": "AI setup",
-    "page_ai-rules_desc": "How AI answers, which models decide, skills and outside tools",
+    "page_ai-rules_desc": "Providers and models, how AI answers, skills and outside tools",
     "page_ai-oversight_label": "AI quality",
     "page_ai-oversight_desc": "Answer quality and every AI call",
     "page_access_label": "Data access",
@@ -11397,7 +11400,9 @@
     "access-review_desc": "Members, admins, two-step sign-in, inactive accounts, and everything that reaches outside",
     "page_security_label": "Security",
     "page_security_desc": "Password, two-step sign-in, sessions and API keys",
-    "page_agents_label": "Agents and devices"
+    "page_agents_label": "Agents and devices",
+    "ai-providers_label": "AI providers",
+    "ai-providers_desc": "Your own keys for OpenAI, Anthropic, Google, OpenRouter and others, and the default model"
   },
   "license_tab": {
     "load_failed": "Couldn't load the license status",
@@ -15632,7 +15637,10 @@
     "qt_range_min": "{column} is at least {min}",
     "qt_range_max": "{column} is at most {max}",
     "qt_row_count_min": "Has at least {min} rows",
-    "qt_row_count_max": "Has at most {max} rows"
+    "qt_row_count_max": "Has at most {max} rows",
+    "glossary_suggest": "Suggest terms from semantic models",
+    "glossary_suggested": "{n, plural, one {# draft term} other {# draft terms}} added — approve the ones that are right",
+    "glossary_suggested_none": "Nothing new: every measure already has a term"
   },
   "workspace_storage": {
     "title": "Workspace lake storage",
@@ -17193,7 +17201,10 @@
     "package_status_updates": "status updates",
     "package_reads_accounts_payable": "reads bills",
     "package_reads_expenses": "reads receipts",
-    "package_set_up": "Ready with: {list}"
+    "package_set_up": "Ready with: {list}",
+    "group": "Group",
+    "group_empty": "(empty)",
+    "group_count": "{count, plural, one {# record} other {# records}}"
   },
   "drives": {
     "title": "Sync to your drives",

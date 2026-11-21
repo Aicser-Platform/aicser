@@ -7,7 +7,6 @@ import {
   Folder as FolderIcon,
   FolderPlus,
   Gem,
-  Archive,
   HardDrive,
   LayoutGrid,
   List,
@@ -52,7 +51,6 @@ import { MoveDialog, NameDialog } from './DriveDialogs';
 import { FilePanel } from './FilePanel';
 import { TemplatesSheet } from './TemplatesSheet';
 import { filesService, opensInEditor } from '@/services/filesService';
-import { fetchApi } from '@/utils/api';
 import {
   DRAG_TYPE,
   type FileActions,
@@ -218,17 +216,6 @@ export function DrivePage() {
     let name = base;
     for (let n = 2; taken.has(name.toLowerCase()); n += 1) name = `${base} ${n}`;
     createFolder.mutate({ name, parentId }, { onSuccess: (f) => setNaming({ folder: f }) });
-  };
-  /** Everything this person can open here, in open formats, as one zip in Drive › Uploads. */
-  const exportAll = async () => {
-    try {
-      const out = await fetchApi<{ file_id: string; name: string }>(
-        `/api/workspace/export${projectId ? `?project_id=${encodeURIComponent(projectId)}` : ''}`, { method: 'POST' });
-      toast.success(t('export_started', { name: out.name }), { action: { label: t('open'), onClick: () => showFile(out.file_id) } });
-      refresh();
-    } catch (e) {
-      toast.error(t('export_failed', { reason: message(e) }));
-    }
   };
   const fileActions: FileActions = {
     open,
@@ -601,7 +588,6 @@ export function DrivePage() {
         onGo={go}
         onDrop={dropOn}
         onSync={() => (syncLocked ? upgrade() : router.push('/drives'))}
-        onExport={() => void exportAll()}
       />
       <section
         aria-label={title}
@@ -821,7 +807,6 @@ function DriveRail({
   onGo,
   onDrop,
   onSync,
-  onExport,
 }: Readonly<{
   view: View;
   folderId: string | null;
@@ -831,7 +816,6 @@ function DriveRail({
   onGo: (next: { view?: View; folder?: string | null }) => void;
   onDrop: (e: DragEvent, folderId: string | null) => void;
   onSync: () => void;
-  onExport: () => void;
 }>) {
   const t = useTranslations('drive');
   const [open, setOpen] = useState<Set<string>>(() => new Set());
@@ -918,7 +902,6 @@ function DriveRail({
           onClick={onSync}
           trailing={syncLocked ? <Gem className="size-3.5 text-primary" aria-label={t('pro_feature')} /> : null}
         />
-        <RailItem active={false} icon={<Archive />} label={t('export_all')} onClick={onExport} />
       </ul>
     </aside>
   );

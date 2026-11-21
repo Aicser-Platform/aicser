@@ -70,6 +70,10 @@ import { isSelfHostDeploymentFromEnv } from '@/utils/deploymentMode';
 import { ProfileTab } from './components/ProfileTab';
 import { SecurityTab } from './components/SecurityTab';
 import { ApiKeysTab } from './components/ApiKeysTab';
+
+// One component, two places: AI provider keys belong with AI setup, personal tokens with Security.
+const AiProvidersTab: React.FC<TabComponentProps> = (props) => <ApiKeysTab {...props} only="providers" />;
+const PlatformKeysTab: React.FC<TabComponentProps> = (props) => <ApiKeysTab {...props} only="platform" />;
 import { GeneralTab } from './components/GeneralTab';
 import { ProjectTab } from './components/ProjectTab';
 import { NotificationsTab } from './components/NotificationsTab';
@@ -434,9 +438,16 @@ const NAV_GROUPS: NavGroup[] = [
         key: 'api-keys',
         label: 'API keys',
         icon: <KeyOutlined />,
-        component: ApiKeysTab,
-        description: 'Programmatic access tokens',
+        component: PlatformKeysTab,
+        description: 'Your tokens for the API, the CLI and MCP clients',
         requiredFeature: 'api_access',
+      },
+      {
+        key: 'ai-providers',
+        label: 'AI providers',
+        icon: <KeyOutlined />,
+        component: AiProvidersTab,
+        description: 'Your own keys for OpenAI, Anthropic, Google, OpenRouter and others, and the default model',
       },
       {
         key: 'embed',

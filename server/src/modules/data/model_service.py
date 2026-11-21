@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from typing import Any, Dict, List, Optional, Tuple
 from uuid import UUID
 
@@ -11,6 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.modules.charts.models import Chart
 from src.modules.data.models import DataModelRelationship, DataSource
 from src.modules.data.services.query_routing import PIPELINE_AUDIT_COLUMNS
+
+logger = logging.getLogger(__name__)
 
 
 def _serialize_relationship(rel: DataModelRelationship) -> dict:
@@ -747,6 +751,7 @@ class DataModelService:
     ) -> List[dict]:
         ids = list(dict.fromkeys([data_source_id] + [str(s) for s in (peer_source_ids or []) if s]))
         result = await self.auto_detect_project(data_source_id, ids)
+        await _queue_semantic_draft(data_source_id)
         return result["relationships"]
 
     async def auto_detect_project(
@@ -791,3 +796,15 @@ class DataModelService:
         await self.db.commit()
         total = sum(counts.values())
         return {"counts": counts, "total_added": total, "relationships": await self.list_relationships(host_data_source_id)}
+
+
+async def _queue_semantic_draft(data_source_id: str) -> None:
+    """Every new or refreshed connection runs relationship detection, so this is the one place a starter
+    semantic model is queued (tasks.draft_semantic_model: only when the connection has no measures yet).
+    One queued job per connection at a time (the job id dedupes)."""
+    try:
+        from src.shared.jobs.client import enqueue_job
+
+        await enqueue_job("draft_semantic_model", data_source_id=str(data_source_id), _job_id=f"semantic-draft:{data_source_id}")
+    except Exception:  # noqa: BLE001 - a missing draft never blocks connecting
+        logger.debug("semantic draft not queued for %s", data_source_id, exc_info=True)

@@ -220,7 +220,6 @@ function DataMapView({ map }: { map: DataMap }) {
     { key: 'sharing', what: t('map_sharing'), where: <>{map.sharing?.outside_sharing ? t('sharing_on') : t('sharing_off')}</> },
     { key: 'email', what: t('map_email'), where: <>{map.email_in ? t('email_on') : t('email_off')}</> },
     { key: 'mailboxes', what: t('map_mailboxes'), where: <>{map.mailboxes ? t('mailboxes_on', { n: map.mailboxes }) : t('mailboxes_off')}</> },
-    { key: 'exit', what: t('map_exit'), where: <a href="/drive">{t('exit_where')}</a> },
     { key: 'trail', what: t('map_trail'), where: <a href="/settings?tab=audit">{t('trail_where')}</a> },
   ];
   const leaves = map.leaves ?? [];

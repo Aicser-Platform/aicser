@@ -34,8 +34,9 @@ export const toRlsPolicyId = (value: RowAccessValue): string | null => {
 export const fromRlsPolicyId = (policyId?: string | null): RowAccessValue =>
   policyId ? policyId : ROW_ACCESS_ALL;
 
+// Managers see every row by design (they set the rules), so only a query grant below Manage counts.
 export const isBypassGrant = (grant: BypassCandidate): boolean =>
-  requiresRowAccess(grant.permissions) && !grant.rls_policy_id;
+  requiresRowAccess(grant.permissions) && !grant.permissions.includes('manage') && !grant.rls_policy_id;
 
 export const countBypassGrants = (grants: BypassCandidate[]): number =>
   grants.filter(isBypassGrant).length;

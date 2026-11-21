@@ -28,6 +28,7 @@ const effectColor = (effect?: string) =>
 const LEVEL_DESCRIPTION_KEY: Record<AccessLevelKey, string> = {
   view: 'effective_access_level_view_desc',
   explore: 'effective_access_level_explore_desc',
+  edit: 'effective_access_level_edit_desc',
   manage: 'effective_access_level_manage_desc',
   custom: 'effective_access_level_custom_desc',
 };

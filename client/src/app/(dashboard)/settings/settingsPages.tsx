@@ -57,7 +57,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     id: 'ai',
     label: 'AI',
     pages: [
-      { id: 'ai-rules', label: 'AI setup', description: 'How AI answers, which models decide, skills and outside tools', icon: <SafetyOutlined />, keys: ['answer-style', 'ai-decision-layer', 'agent-skills', 'agent-mcp'] },
+      { id: 'ai-rules', label: 'AI setup', description: 'Providers and models, how AI answers, skills and outside tools', icon: <SafetyOutlined />, keys: ['ai-providers', 'answer-style', 'ai-decision-layer', 'agent-skills', 'agent-mcp'] },
       { id: 'agents', label: 'Agents and devices', keys: ['agent-rules'] },
       { id: 'ai-oversight', label: 'AI quality', keys: ['ai-quality'] },
     ],

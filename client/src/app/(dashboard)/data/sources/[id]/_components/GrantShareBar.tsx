@@ -19,22 +19,27 @@ import {
 } from '@/hooks/access/useGranteeOptions';
 import RowAccessSelect, {
   ROW_ACCESS_UNSET,
+  ROW_ACCESS_ALL,
   requiresRowAccess,
   toRlsPolicyId,
   type RowAccessValue,
 } from './RowAccessSelect';
 import ColumnAccessSelect, {
   COLUMN_ACCESS_UNSET,
+  COLUMN_ACCESS_ALL,
   requiresColumnAccess,
   toClsPolicyId,
   type ColumnAccessValue,
 } from './ColumnAccessSelect';
 
-export type AccessLevelKey = 'view' | 'explore' | 'manage' | 'custom';
+export type AccessLevelKey = 'view' | 'explore' | 'edit' | 'manage' | 'custom';
 
 export const ACCESS_LEVELS: Array<{ key: AccessLevelKey; permissions: DataSourceGrantPermission[] }> = [
   { key: 'view', permissions: ['view'] },
   { key: 'explore', permissions: ['view', 'query'] },
+  // Edit = Databricks "Can edit" / Looker "Develop": changes the connection's descriptions, semantic model and
+  // settings, but doesn't share it or decide who has access.
+  { key: 'edit', permissions: ['view', 'query', 'edit'] },
   { key: 'manage', permissions: ['view', 'query', 'edit', 'manage', 'share'] },
   { key: 'custom', permissions: [] },
 ];
@@ -49,6 +54,9 @@ const sortedPermissionKey = (permissions: DataSourceGrantPermission[]): string =
  * guaranteed order.
  */
 export const accessLevelFor = (permissions: DataSourceGrantPermission[]): AccessLevelKey => {
+  // Managing a connection includes everything else (the server treats manage as covering share too),
+  // so an older grant saved without "share" is still Manage, not Custom.
+  if (permissions.includes('manage')) return 'manage';
   const target = sortedPermissionKey(permissions);
   return (
     ACCESS_LEVELS.find((level) => level.key !== 'custom' && sortedPermissionKey(level.permissions) === target)
@@ -113,8 +121,12 @@ export const GrantShareBar: React.FC<{
   const t = useTranslations('data_source_detail');
   const [selected, setSelected] = useState<string[]>([]);
   const [level, setLevel] = useState<AccessLevelKey>('explore');
-  const [rowAccess, setRowAccess] = useState<RowAccessValue>(ROW_ACCESS_UNSET);
-  const [columnAccess, setColumnAccess] = useState<ColumnAccessValue>(COLUMN_ACCESS_UNSET);
+  // With no rules to choose from, every row and column is the only answer: preselect it. Once rules exist,
+  // the admin picks deliberately for each grant.
+  const rowDefault: RowAccessValue = policies.length ? ROW_ACCESS_UNSET : ROW_ACCESS_ALL;
+  const columnDefault: ColumnAccessValue = columnPolicies.length ? COLUMN_ACCESS_UNSET : COLUMN_ACCESS_ALL;
+  const [rowAccess, setRowAccess] = useState<RowAccessValue>(rowDefault);
+  const [columnAccess, setColumnAccess] = useState<ColumnAccessValue>(columnDefault);
   const { optionsByType, flatOptions } = useGranteeDirectory({ organizationId, enabled: true });
   const upsertGrant = useUpsertDataSourceAccessGrant();
 
@@ -154,8 +166,8 @@ export const GrantShareBar: React.FC<{
 
     // Keep the failures selected so they can be retried; clear what succeeded.
     setSelected(failed.length ? selected.filter((value) => failed.includes(labelFor(value))) : []);
-    setRowAccess(ROW_ACCESS_UNSET);
-    setColumnAccess(COLUMN_ACCESS_UNSET);
+    setRowAccess(rowDefault);
+    setColumnAccess(columnDefault);
   };
 
   return (
@@ -194,8 +206,8 @@ export const GrantShareBar: React.FC<{
           value={level}
           onChange={(next) => {
             setLevel(next);
-            setRowAccess(ROW_ACCESS_UNSET);
-            setColumnAccess(COLUMN_ACCESS_UNSET);
+            setRowAccess(rowDefault);
+            setColumnAccess(columnDefault);
           }}
           style={{ minWidth: 180 }}
           popupMatchSelectWidth={280}
