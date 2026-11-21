@@ -13,6 +13,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from typing import Any, Dict, Optional
 
 from aicser_cli import __version__
@@ -100,17 +101,27 @@ class AicserClient:
         return self._token
 
     def request(self, method: str, path: str, *, body: Any = None, params: Optional[Dict[str, Any]] = None) -> Any:
-        for attempt in (0, 1):
-            headers = {"Authorization": f"Bearer {self.token(refresh=attempt == 1)}"}
+        # A change carries one Idempotency-Key for all its attempts: if the connection drops after Aicser did it,
+        # the retry gets the same answer instead of doing it again.
+        changes = method.upper() in ("POST", "PUT", "PATCH", "DELETE")
+        key = uuid.uuid4().hex if changes else None
+        dropped = 0
+        for attempt in (0, 1, 2):
+            headers = {"Authorization": f"Bearer {self.token(refresh=attempt == 1 and not dropped)}"}
             if self.settings.organization_id:
                 headers["X-Organization-Id"] = self.settings.organization_id
             if self.settings.project_id:
                 headers["X-Project-Id"] = self.settings.project_id
+            if key:
+                headers["Idempotency-Key"] = key
             try:
                 return self._raw(method, path, body=body, params=params, headers=headers)
             except AicserError as exc:
                 if exc.status == 401 and attempt == 0:
                     continue  # the session token ran out: get a fresh one once
+                if exc.status == 0 and not dropped and (key or method.upper() == "GET"):
+                    dropped += 1
+                    continue  # the connection dropped: once more, safely
                 raise
         raise AicserError(401, "Not signed in.")
 

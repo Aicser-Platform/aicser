@@ -108,6 +108,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       req.headers.cookie ? String(req.headers.cookie) : undefined,
       req.headers.authorization ? String(req.headers.authorization) : undefined,
     );
+    // A change sent twice with the same key happens once (server: shared/middleware/idempotency.py).
+    const idempotencyKey = req.headers['idempotency-key'];
+    if (idempotencyKey) {
+      headers['Idempotency-Key'] = Array.isArray(idempotencyKey) ? idempotencyKey[0] : String(idempotencyKey);
+    }
     const organizationId = req.headers['x-organization-id'];
     if (organizationId) {
       headers['X-Organization-Id'] = Array.isArray(organizationId) ? organizationId[0] : String(organizationId);

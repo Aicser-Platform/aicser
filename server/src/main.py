@@ -143,11 +143,15 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=[
         "Authorization", "Content-Type", "X-Requested-With",
-        "Accept", "X-Embed-Token", "X-Request-ID", "X-Organization-Id",
+        "Accept", "X-Embed-Token", "X-Request-ID", "X-Organization-Id", "Idempotency-Key",
     ],
     expose_headers=["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset"],
 )
 app.add_middleware(EmbedTokenMiddleware)
+# A change sent twice with the same Idempotency-Key happens once (src/shared/middleware/idempotency.py).
+from src.shared.middleware.idempotency import IdempotencyMiddleware  # noqa: E402
+
+app.add_middleware(IdempotencyMiddleware)
 app.add_middleware(ApiRouteRateLimitMiddleware)
 app.add_middleware(RateLimitMiddleware)
 
