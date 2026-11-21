@@ -87,3 +87,28 @@ def test_rate_limit_per_address():
     with pytest.raises(AppError):
         forms.admit("slugx", "1.2.3.4")
     forms.admit("slugx", "5.6.7.8")
+
+
+LINKED = {"name": "Leave", "entities": [
+    {"name": "people", "title_field": "name", "fields": [{"name": "name", "type": "text", "required": True}]},
+    {"name": "requests", "fields": [{"name": "person", "type": "relation", "relation": "people", "required": True},
+                                     {"name": "from_date", "type": "date", "required": True}]}]}
+
+
+def test_linked_record_questions_only_on_organization_forms():
+    e = spec_mod.parse(LINKED).entity("requests")
+    cfg = forms.check_config(e, {"fields": ["person", "from_date"], "link": {"slug": "x", "access": "organization"}})
+    assert forms.relation_questions(e, cfg["fields"]) == ["person"]
+    with pytest.raises(AppError):
+        forms.check_config(e, {"fields": ["person", "from_date"], "link": {"slug": "x", "access": "public"}})
+
+
+@pytest.mark.asyncio
+async def test_form_with_linked_records_cannot_go_public():
+    e = spec_mod.parse(LINKED).entity("requests")
+
+    class View:
+        config = {"fields": ["person", "from_date"]}
+
+    with pytest.raises(AppError):
+        await forms.set_link(View(), "public", e)
