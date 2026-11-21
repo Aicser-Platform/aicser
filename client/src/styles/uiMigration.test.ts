@@ -21,6 +21,8 @@ const ANTD_FREE = [
   'ee/src/ee/app/(dashboard)/apps/ShopPage.tsx',
   'ee/src/ee/app/(dashboard)/apps/ShopOrders.tsx',
   'ee/src/ee/app/(dashboard)/apps/ShopLink.tsx',
+  'ee/src/ee/app/(dashboard)/apps/ShopAgentAnswer.tsx',
+  'ee/src/ee/app/(dashboard)/apps/ShopAssistantSettings.tsx',
   'src/app/(dashboard)/shop',
   'src/app/tg',
   'src/components/drive',

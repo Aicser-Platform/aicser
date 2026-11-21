@@ -2298,9 +2298,6 @@
 .aicser-ui .pb-2\.5 {
   padding-bottom: 0.625rem;
 }
-.aicser-ui .pb-28 {
-  padding-bottom: 7rem;
-}
 .aicser-ui .pb-3 {
   padding-bottom: 0.75rem;
 }
@@ -4450,6 +4447,9 @@ html[data-theme='dark'] {
 }
 
 @media (min-width: 1024px) {
+  .aicser-ui .lg\:mr-\[356px\] {
+    margin-right: 356px;
+  }
   .aicser-ui .lg\:block {
     display: block;
   }
@@ -4459,14 +4459,29 @@ html[data-theme='dark'] {
   .aicser-ui .lg\:table-cell {
     display: table-cell;
   }
+  .aicser-ui .lg\:grid {
+    display: grid;
+  }
   .aicser-ui .lg\:hidden {
     display: none;
+  }
+  .aicser-ui .lg\:max-w-5xl {
+    max-width: 64rem;
   }
   .aicser-ui .lg\:grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .aicser-ui .lg\:grid-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .aicser-ui .lg\:grid-cols-\[minmax\(0\2c 1fr\)_340px\] {
+    grid-template-columns: minmax(0,1fr) 340px;
+  }
+  .aicser-ui .lg\:items-start {
+    align-items: flex-start;
+  }
+  .aicser-ui .lg\:gap-6 {
+    gap: 1.5rem;
   }
   .aicser-ui .lg\:px-8 {
     padding-left: 2rem;

@@ -93,10 +93,37 @@ async def org_tool_policy(caller: ToolCaller) -> Dict[str, Any]:
         pol = await P.get_policy(caller.organization_id)
         roles = await P.role_names(caller.user_id, caller.organization_id)
         return {"pre_approved": P.pre_approved_for(pol, roles), "max_tier": P.max_tier_for(pol, roles),
-                "device": pol.get("device") or {}}
+                "device": pol.get("device") or {}, "autonomy": pol.get("autonomy") or {}}
     except Exception as exc:
         logger.debug("Agent policy unavailable: %s", exc)
         return {"pre_approved": [], "max_tier": 2, "device": {}}
+
+
+async def autonomy_context(caller: ToolCaller, tool_name: str, args: Optional[Dict[str, Any]],
+                           policy: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """What approval_for needs to apply the organization's autonomy levels to one call: the levels, the action's
+    amount (when its area has a money cap) and the hour where the organization is. Empty when none are set."""
+    from src.core import autonomy as A
+
+    levels = (policy or await org_tool_policy(caller)).get("autonomy") or {}
+    area = A.area_of(tool_name)
+    rule = levels.get(area) if area else None
+    if not rule:
+        return {}
+    amount = await A.amount_for(tool_name, args or {}, caller.organization_id) if rule.get("max_amount") is not None else None
+    tz = None
+    if rule.get("quiet_hours"):
+        try:
+            from sqlalchemy import text
+
+            from src.db.session import async_session
+
+            async with async_session() as db:
+                tz = (await db.execute(text(
+                    "SELECT u.timezone FROM users u WHERE u.id::text = :u"), {"u": str(caller.user_id)})).scalar()
+        except Exception:  # noqa: BLE001 - UTC
+            tz = None
+    return {"autonomy": levels, "amount": amount, "hour": A.local_hour(tz)}
 
 
 async def entitled_tools(

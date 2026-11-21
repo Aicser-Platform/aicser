@@ -134,7 +134,10 @@ async def call_tool(name: str, body: Call, request: Request,
         raise HTTPException(status_code=404, detail=f"There is no tool named {name} that you can use.")
     client = (request.headers.get("x-aicser-client") or "api")[:40]
     args = dict(body.arguments or {})
-    decision = approval_for(spec, pre_approved=policy.get("pre_approved") or (), args=args)
+    from src.core.tool_access import autonomy_context
+
+    decision = approval_for(spec, pre_approved=policy.get("pre_approved") or (), args=args,
+                            **(await autonomy_context(caller, spec.name, args, policy)))
     if decision == HAND_BACK:
         raise HTTPException(status_code=403, detail="Only a person can do this, in Aicser.")
     if decision != ALLOW and not body.confirm:

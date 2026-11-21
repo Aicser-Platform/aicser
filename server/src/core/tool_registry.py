@@ -225,6 +225,9 @@ def approval_for(
     approved_in_task: Iterable[str] = (),
     untrusted_content_seen: bool = False,
     args: Optional[Dict[str, Any]] = None,
+    autonomy: Optional[Dict[str, Any]] = None,
+    amount: Optional[float] = None,
+    hour: Optional[int] = None,
 ) -> str:
     """How a call to ``spec`` must be approved right now.
 
@@ -233,6 +236,8 @@ def approval_for(
     ``untrusted_content_seen`` = the task has read email, web or file text it did not
     write; an outside effect then always needs a fresh approval, so text planted in that
     content cannot send data out on its own.
+    ``autonomy`` = the organization's levels per area of work (autonomy.py), with the action's
+    ``amount`` and the organization's local ``hour`` for its limits.
     """
     base = _DEFAULT_APPROVAL[spec.tier]
     if base == HAND_BACK:
@@ -246,6 +251,14 @@ def approval_for(
             return ASK_EVERY_TIME
     if spec.tier >= ToolTier.EXTERNAL and untrusted_content_seen:
         return ASK_EVERY_TIME
+    # The organization's autonomy for this kind of work (src/core/autonomy.py): suggest, draft, act within limits.
+    if autonomy:
+        from src.core import autonomy as A
+
+        area = A.area_of(spec.name)
+        decided = A.decide((autonomy or {}).get(area), amount=amount, hour=hour) if area else None
+        if decided is not None:
+            return {"allow": ALLOW, "ask": ASK_EVERY_TIME, "hand_back": HAND_BACK}[decided]
     if spec.name in set(pre_approved):
         return ALLOW
     if spec.auto_approve is not None and args is not None:
