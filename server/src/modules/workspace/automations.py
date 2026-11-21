@@ -149,6 +149,15 @@ def _decisions(item: Item) -> List[Row]:
                  can_toggle=False)]
 
 
+def _triggers(item: Item) -> List[Row]:
+    action = item.get("action") or {}
+    return [_row("trigger", item, name=item.get("name"), on=item.get("enabled"),
+                 when={"event": item.get("event_type"), "conditions": len(item.get("conditions") or []) or None,
+                       "does": action.get("kind")},
+                 result="ran" if item.get("last_fired_at") else None, last_at=item.get("last_fired_at"),
+                 href="/agent?tab=triggers")]
+
+
 @dataclass(frozen=True)
 class Kind:
     kind: str
@@ -169,6 +178,7 @@ KINDS: List[Kind] = [
     Kind("sync", "drives.list_links", _rows(None), _syncs),
     Kind("model", "mlops.list_models", _rows("items"), _models),
     Kind("decision", "ai.decisions.list_definitions", _rows("definitions"), _decisions),
+    Kind("trigger", "events.list_triggers", _rows("triggers"), _triggers, project_scoped=False),
 ]
 KIND_NAMES = [k.kind for k in KINDS]
 
@@ -307,6 +317,8 @@ async def set_on(app, caller: ToolCaller, kind: str, row_id: str, on: bool) -> D
         keep = {k: current[k] for k in ("frequency", "hour", "minute", "weekday", "timezone", "notify", "timeout_s",
                                          "run_parameters") if k in current}
         await _call(app, caller, f"{prefix}.save_schedule", {param: row_id, **keep, "enabled": on})
+    elif kind == "trigger":
+        await _call(app, caller, "events.update_trigger", {"trigger_id": row_id, "body": {"enabled": on}})
     elif kind == "app_automation":
         app_id, _, automation_id = row_id.partition(":")
         detail = await _call(app, caller, "apps.get_app", {"app_id": app_id}) or {}

@@ -38,6 +38,6 @@ async def test_deliver_opens_the_address_only_to_send(monkeypatch):
     monkeypatch.setattr(D, "_post", post)
     sealed = json.loads(S._sealed_inputs({}, [{"type": "teams", "url": HOOK}])[S.DELIVER_KEY])
     out = await D.deliver(sealed, "MILO brief", "Sales fell 6% in the South…", "https://aicser/agent/r1")
-    assert out == {"sent": 1, "failed": 0} and posts[0][0] == HOOK
+    assert out == {"sent": 1, "failed": 0, "blocked": 0} and posts[0][0] == HOOK
     card = posts[0][1]["attachments"][0]["content"]
     assert card["body"][0]["text"] == "MILO brief" and card["actions"][0]["url"] == "https://aicser/agent/r1"

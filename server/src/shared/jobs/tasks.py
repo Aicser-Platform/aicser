@@ -952,6 +952,27 @@ async def sweep_app_automations(ctx: Dict[str, Any]) -> Dict[str, Any]:
     return {"handled": await sweep()}
 
 
+async def dispatch_platform_events(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Cron (every minute): hand undelivered events to their triggers and waiting agent tasks, and wake tasks whose
+    wait has run out (src/core/events.py, agent/waits.py)."""
+    from src.core.events import BATCH, dispatch_pending
+
+    delivered = 0
+    for _ in range(20):  # up to 2,000 a minute; the rest next minute
+        n = await dispatch_pending()
+        delivered += n
+        if n < BATCH:
+            break
+    woken = 0
+    try:
+        from src.modules.agent.waits import wake_due
+
+        woken = await wake_due()
+    except Exception as exc:  # noqa: BLE001 - Community Edition: no agent
+        logger.debug("agent waits not checked: %s", exc)
+    return {"delivered": delivered, "woken": woken}
+
+
 async def send_shop_digests(ctx: Dict[str, Any]) -> Dict[str, Any]:
     """Cron (hourly): each shop's end-of-day summary to Telegram at its chosen hour, shop time (EE Apps)."""
     try:

@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 OK = {"completed", "complete", "succeeded", "success", "done", "ok", "approved"}
 FAILED = {"failed", "error", "errored", "cancelled", "canceled", "timeout", "rejected"}
-RUNNING = {"running", "queued", "pending", "started", "in_progress", "waiting"}
+RUNNING = {"running", "queued", "pending", "started", "in_progress", "waiting", "waiting_event"}
 MAX_PER_KIND = 200
 
 # kind → (table that must exist, SQL). Every query returns: id, name, status, started, finished, detail, owner, ref.
@@ -28,6 +28,12 @@ SOURCES: Dict[str, tuple] = {
                r.finished_at finished, left(r.error, 300) detail, CAST(r.user_id AS text) owner, CAST(r.id AS text) ref
         FROM agent_runs r WHERE CAST(r.organization_id AS text) = :o AND r.context ? 'schedule_id'
           AND r.created_at > :since"""),
+    # Agent tasks a trigger started (an event happened) or that waited for one.
+    "trigger": ("agent_runs", """
+        SELECT CAST(r.id AS text) id, left(r.goal, 140) name, r.status, coalesce(r.started_at, r.created_at) started,
+               r.finished_at finished, left(r.error, 300) detail, CAST(r.user_id AS text) owner, CAST(r.id AS text) ref
+        FROM agent_runs r WHERE CAST(r.organization_id AS text) = :o AND (r.context ? 'event_id' OR r.status = 'waiting_event')
+          AND NOT (r.context ? 'schedule_id') AND r.created_at > :since"""),
     "decision": ("ai_decision_runs", """
         SELECT CAST(r.id AS text) id, coalesce(d.name, 'AI decision') name, r.status, coalesce(r.started_at, r.created_at) started,
                r.finished_at finished, left(r.error, 300) detail, CAST(r.created_by AS text) owner, CAST(r.definition_id AS text) ref
@@ -56,7 +62,7 @@ SOURCES: Dict[str, tuple] = {
         FROM alert_events e JOIN alert_rules a ON a.id = e.rule_id
         WHERE CAST(a.org_id AS text) = :o AND e.triggered_at > :since"""),
 }
-HREF = {"task": "/agent?task={ref}", "decision": "/ai-decisions/{ref}", "notebook": "/notebooks/{ref}", "sheet": "/sheets/{ref}",
+HREF = {"task": "/agent?task={ref}", "trigger": "/agent?task={ref}", "decision": "/ai-decisions/{ref}", "notebook": "/notebooks/{ref}", "sheet": "/sheets/{ref}",
         "pipeline": "/pipelines/{ref}", "alert": "/alerts?rule={ref}", "app_automation": "/apps?app={ref}&settings=automations"}
 
 
