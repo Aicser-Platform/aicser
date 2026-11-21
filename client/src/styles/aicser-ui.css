@@ -502,6 +502,10 @@
   width: 0.625rem;
   height: 0.625rem;
 }
+.aicser-ui .size-24 {
+  width: 6rem;
+  height: 6rem;
+}
 .aicser-ui .size-3 {
   width: 0.75rem;
   height: 0.75rem;

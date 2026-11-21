@@ -19,6 +19,8 @@ const ANTD_FREE = [
   'src/components/aicser-ui',
   'src/lib/ui',
   'ee/src/ee/app/(dashboard)/apps/ShopPage.tsx',
+  'ee/src/ee/app/(dashboard)/apps/ShopOrders.tsx',
+  'ee/src/ee/app/(dashboard)/apps/ShopLink.tsx',
   'src/app/(dashboard)/shop',
   'src/app/tg',
   'src/components/drive',

@@ -111,7 +111,7 @@ async def test_a_sentence_becomes_records_and_the_first_sale_teaches_the_price(s
                "reply": "បានលក់ Coke 20 = 10000"})
     out = await SH.handle(APP, "លក់ coke 20 10000", "u1", None, "Asia/Phnom_Penh", llm=llm)
     assert out["reply"].startswith("បានលក់ Coke 20 = 10000")  # the owner's language, numbers exactly what was saved
-    assert "Step 1 of 5 done" in out["reply"]  # the first sale is a setting-up step: well done, and what's next
+    assert "Step 1 of 6 done" in out["reply"]  # the first sale is a setting-up step: well done, and what's next
     (product,) = store._all("products")
     assert product["name"] == "Coke" and product["price"] == 500
     (sale,) = store._all("sales")
@@ -225,7 +225,7 @@ async def test_setting_up_is_worked_out_from_the_records(store):
     assert state["done"] == 0 and state["next"] == "products"
     llm = LLM({"entries": [{"kind": "price", "product": n, "price": p} for n, p in (("Coke", 500), ("Rice", 4000), ("Eggs", 600))]})
     out = await SH.handle(APP, "Coke 500, rice 4000, eggs 600", "u1", None, llm=llm)
-    assert "Step 1 of 5 done" in out["reply"] and "got 24 Coke for 9600" in out["reply"]
+    assert "Step 1 of 6 done" in out["reply"] and "got 24 Coke for 9600" in out["reply"]
     await store.write_record(APP, "merchant", {"trading_name": "Sokha Mart", "latitude": 11.56, "longitude": 104.92}, "u1")
     state = await SH.setup(APP, None)
     assert [s["key"] for s in state["steps"] if s["done"]] == ["products", "location"] and state["next"] == "costs"
