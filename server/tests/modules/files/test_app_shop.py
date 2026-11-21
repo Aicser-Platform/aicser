@@ -229,3 +229,18 @@ async def test_setting_up_is_worked_out_from_the_records(store):
     await store.write_record(APP, "merchant", {"trading_name": "Sokha Mart", "latitude": 11.56, "longitude": 104.92}, "u1")
     state = await SH.setup(APP, None)
     assert [s["key"] for s in state["steps"] if s["done"]] == ["products", "location"] and state["next"] == "costs"
+
+
+def test_an_older_shop_only_gains_what_the_template_adds():
+    old = parse(dict(TEMPLATES["shop"])).model_dump(exclude_none=True)
+    for e in old["entities"]:
+        if e["name"] == "customers":
+            e["fields"] = [f for f in e["fields"] if f["name"] not in ("visits", "total_spent")]
+            e["fields"].append({"name": "nickname", "type": "text"})  # their own field stays
+    old["entities"] = [e for e in old["entities"] if e["name"] != "expenses"]
+    new = SH.missing_from_template(old)
+    customers = next(e for e in new["entities"] if e["name"] == "customers")
+    names = [f["name"] for f in customers["fields"]]
+    assert {"visits", "total_spent", "nickname"} <= set(names) and "expenses" in {e["name"] for e in new["entities"]}
+    assert SH.missing_from_template(new) is new  # nothing more to add
+    parse(new)  # still a valid definition
