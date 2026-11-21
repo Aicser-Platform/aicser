@@ -15,16 +15,17 @@ import { EE_MOBILE_TABS, enterpriseMoreNavItems } from '@/layouts/Navigation/mob
 import en from '@/messages/en.json';
 
 describe('job-first navigation', () => {
-  it('puts everyday pages first, then foldable Analyze, Predict & decide and Data sections', () => {
+  it('puts everyday pages first, then Office, Analyze, Work and automate, Predict and Data', () => {
     const items = buildEnterpriseSidebarItems(true);
     const top = items.filter((i) => i.kind === 'link').map((i) => i.kind === 'link' && i.key);
-    expect(top).toEqual(['chat', 'agents', 'feed', 'work', 'drive', 'dashboards', 'alerts', 'agent']);
+    expect(top).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed']);
     const sections = items.filter((i) => i.kind === 'section').map((i) => i.kind === 'section' && [i.key, i.children.map((c) => c.key)]);
     expect(sections).toEqual([
       ['sec-office', ['docs', 'sheets', 'slides']],
       ['sec-analyze', ['chart-designer', 'query-editor', 'notebooks']], // Maps is off by default (NEXT_PUBLIC_FEATURE_MAPS)
+      ['sec-work', ['apps', 'agent', 'alerts', 'agents']],
       ['sec-predict', ['models', 'ai-decisions']],
-      ['sec-data', ['data', 'apps', 'prepare', 'pipelines', 'semantic-layer', 'catalog']],
+      ['sec-data', ['data', 'prepare', 'pipelines', 'semantic-layer', 'catalog']],
     ]);
     // One level of nesting at most: no groups inside sections.
     expect(items.some((i) => i.kind === 'group')).toBe(false);
@@ -57,14 +58,15 @@ describe('job-first navigation', () => {
   it('keeps everyday order and only hides SKU-gated pages', () => {
     const raw = buildEnterpriseSidebarItems(true);
     const top = raw.filter((i) => i.kind === 'link').map((i) => i.kind === 'link' && i.key);
-    expect(top).toEqual(['chat', 'agents', 'feed', 'work', 'drive', 'dashboards', 'alerts', 'agent']);
+    expect(top).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed']);
     const hidden = filterSidebarItems(raw, { hasFeature: (f) => f !== 'alerts' && f !== 'catalog' && f !== 'agent' });
     const hiddenTop = hidden.filter((i) => i.kind === 'link').map((i) => i.kind === 'link' && i.key);
-    expect(hiddenTop).toEqual(['chat', 'feed', 'work', 'drive', 'dashboards']);
+    expect(hiddenTop).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed']);
+    const work = hidden.find((i) => i.kind === 'section' && i.key === 'sec-work');
+    expect(work && work.kind === 'section' ? work.children.map((c) => c.key) : []).toEqual(['apps']);
     const data = hidden.find((i) => i.kind === 'section' && i.key === 'sec-data');
     expect(data && data.kind === 'section' ? data.children.map((c) => c.key) : []).toEqual([
       'data',
-      'apps',
       'prepare',
       'pipelines',
       'semantic-layer',
@@ -78,10 +80,10 @@ describe('job-first navigation', () => {
     for (const link of flattenNavLinks(buildEnterpriseSidebarItems(true))) expect(reachable.has(link.key)).toBe(true);
   });
 
-  it('people who only view start with the everyday pages', () => {
+  it('people who only view start with the everyday pages and the apps they work in', () => {
     const items = essentialSidebarItems(buildEnterpriseSidebarItems(true));
-    expect(items.every((i) => i.kind !== 'section')).toBe(true);
-    expect(flattenNavLinks(items).map((l) => l.key)).toEqual(['chat', 'agents', 'feed', 'work', 'drive', 'dashboards', 'alerts', 'agent']);
+    expect(items.filter((i) => i.kind === 'section').map((i) => i.key)).toEqual(['sec-work']);
+    expect(flattenNavLinks(items).map((l) => l.key)).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed', 'apps', 'agent', 'alerts', 'agents']);
   });
 
   it('mobile More hides SKU-gated pages without changing remaining order', () => {

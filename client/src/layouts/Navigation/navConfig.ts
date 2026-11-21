@@ -18,7 +18,10 @@ export const ROUTE_OPEN_KEYS: Record<string, string[]> = {
   '/catalog': ['sec-data'],
   '/semantic-layer': ['sec-data'],
   '/master-data': ['sec-data'],
-  '/apps': ['sec-data'],
+  '/apps': ['sec-work'],
+  '/agent': ['sec-work'],
+  '/agents': ['sec-work'],
+  '/alerts': ['sec-work'],
 };
 
 export const NAV_ROUTES: Record<string, string> = {
@@ -74,6 +77,7 @@ export const NAV_LABEL_KEYS: Record<string, string> = {
   docs: 'docs',
   slides: 'slides',
   spatial: 'spatial',
+  'sec-work': 'cat_work',
   'sec-predict': 'cat_ai',
   models: 'models',
   'ai-decisions': 'ai_decisions',
@@ -103,6 +107,10 @@ export const NAV_PARENT_GROUP: Record<string, string> = {
   spatial: 'sec-analyze',
   models: 'sec-predict',
   'ai-decisions': 'sec-predict',
+  apps: 'sec-work',
+  agent: 'sec-work',
+  agents: 'sec-work',
+  alerts: 'sec-work',
   data: 'sec-data',
   knowledge: 'sec-data',
   warehouse: 'sec-data',
@@ -145,6 +153,7 @@ export const NAV_HINT_KEYS: Record<string, string> = {
   'sec-analyze': 'hint_analyze',
   'sec-predict': 'hint_ai',
   'sec-data': 'hint_my_data',
+  'sec-work': 'hint_work',
 };
 
 export interface NavLinkDef {
@@ -191,27 +200,22 @@ const section = (key: string, children: string[]): NavItemDef => ({
 });
 
 export function buildEnterpriseSidebarItems(showAiNav: boolean): NavItemDef[] {
-  // Everyday work first and always open (ask, see what the team shared, dashboards, alerts);
-  // then what builders use — analysis tools, predictions and decisions — and the data itself.
-  // Builder sections fold by default for people who only consume (see defaultFoldedSections).
+  // By how often people use each page, then by how data flows:
+  // 1. every day — ask, what waits for me, files, dashboards, what the team shared;
+  // 2. Office and Analyze — making documents and analysis;
+  // 3. Work and automate — the apps people work in, and what runs by itself (automations, alerts, assistants);
+  // 4. Predict — models and AI decisions; 5. Data — in setup order: connect → prepare → move → model → find.
   return [
-    ...(showAiNav ? [top('chat'), top('agents')] : []),
-    top('feed'),
-    // Approvals, mentions and reminders waiting for the person, across apps.
+    ...(showAiNav ? [top('chat')] : []),
     top('work'),
-    // Every file in one place: docs, sheets, dashboards, apps… (and syncing them to a drive).
     top('drive'),
     top('dashboards'),
-    // What runs by itself, together: being told when numbers move, and work done on a schedule.
-    top('alerts'),
-    ...(showAiNav ? [top('agent')] : []),
+    top('feed'),
     section('sec-office', officeTools()),
     section('sec-analyze', analyzeTools()),
+    section('sec-work', ['apps', ...(showAiNav ? ['agent'] : []), 'alerts', ...(showAiNav ? ['agents'] : [])]),
     ...(showAiNav ? [section('sec-predict', ['models', 'ai-decisions'])] : [section('sec-predict', ['models'])]),
-    // Connect → prepare → move → model → find. Lakehouse storage and compute are admin
-    // settings (Settings › Lakehouse); Documents fold into the Catalog next.
-    // Documents (unstructured files) live on Connections › Documents.
-    section('sec-data', ['data', 'apps', 'prepare', 'pipelines', 'semantic-layer', 'catalog']),
+    section('sec-data', ['data', 'prepare', 'pipelines', 'semantic-layer', 'catalog']),
   ];
 }
 
@@ -304,7 +308,7 @@ export function buildCommunitySidebarItems(): NavItemDef[] {
 /** The everyday pages only (Ask, Automations, Shared insights, Dashboards, Alerts): what people
  * who view and ask see by default, with "Show all tools" a click away. */
 export function essentialSidebarItems(items: NavItemDef[]): NavItemDef[] {
-  return collapseNavDividers(items.filter((item) => item.kind !== 'section'));
+  return collapseNavDividers(items.filter((item) => item.kind !== 'section' || item.key === 'sec-work'));
 }
 
 /** Sections folded when someone first opens the app: builder tools for people who only

@@ -7273,7 +7273,7 @@
     "models": "Prediction models",
     "warehouse": "Lakehouse",
     "cat_analyze": "Analyze",
-    "cat_ai": "Predict & decide",
+    "cat_ai": "Predict and decide",
     "hint_analyze": "Explore data yourself: SQL, notebooks and maps",
     "hint_ai": "Models and AI decisions your team trains, approves and reuses",
     "hint_feed": "Insights your team has published",
@@ -7312,7 +7312,9 @@
     "hint_office": "Documents, spreadsheets and presentations",
     "my_work": "My work",
     "hint_my_work": "Approvals, mentions and reminders waiting for you, and the records you own",
-    "needs_me_count": "{count, plural, one {# thing waits for you} other {# things wait for you}}"
+    "needs_me_count": "{count, plural, one {# thing waits for you} other {# things wait for you}}",
+    "cat_work": "Work and automate",
+    "hint_work": "Apps people work in, and what runs by itself: automations, alerts and assistants"
   },
   "semantic_layer_hub": {
     "title": "Semantic models",

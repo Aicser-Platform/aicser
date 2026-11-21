@@ -6,6 +6,7 @@ import {
   BookOpen,
   Bot,
   BrainCircuit,
+  Workflow,
   CalendarClock,
   ChartColumn,
   ChartNoAxesCombined,
@@ -64,6 +65,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   settings: Settings,
   'sec-office': BriefcaseBusiness,
   'sec-analyze': ChartNoAxesCombined,
+  'sec-work': Workflow,
   'sec-predict': BrainCircuit,
   'sec-data': Database,
 };
