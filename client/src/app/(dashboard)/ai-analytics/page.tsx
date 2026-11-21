@@ -1,6 +1,6 @@
 'use client';
 
-import { Spin } from 'antd';
+import { PageLoading } from '@/components/ui/AppLoadingIndicator';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -12,5 +12,5 @@ export default function AIAnalyticsPage() {
     router.replace('/chat');
   }, [router]);
 
-  return <Spin style={{ margin: 48 }} />;
+  return <PageLoading />;
 }

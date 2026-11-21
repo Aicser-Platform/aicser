@@ -3,8 +3,8 @@
 import { Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { DatabaseOutlined, RocketOutlined } from '@ant-design/icons';
-import { Button, Result } from 'antd';
+import { UpgradePrompt } from '@/components/layout/UpgradePrompt';
+import { DatabaseOutlined } from '@ant-design/icons';
 import { DashboardPageHeader, DashboardPageShell } from '@/components/layout/DashboardPageShell';
 import { isEnterpriseEdition } from '@/utils/appPaths';
 
@@ -13,16 +13,7 @@ function LakehouseCEFallback() {
   return (
     <DashboardPageShell className="lakehouse-page">
       <DashboardPageHeader icon={<DatabaseOutlined />} title={t('title')} />
-      <Result
-        icon={<DatabaseOutlined style={{ color: 'var(--ant-color-primary)' }} />}
-        title={t('ce_title')}
-        subTitle={t('ce_desc')}
-        extra={
-          <Button type="primary" icon={<RocketOutlined />} onClick={() => window.dispatchEvent(new CustomEvent('open-pricing-modal'))}>
-            {t('ce_cta')}
-          </Button>
-        }
-      />
+      <UpgradePrompt icon={<DatabaseOutlined />} title={t('ce_title')} description={t('ce_desc')} cta={t('ce_cta')} />
     </DashboardPageShell>
   );
 }

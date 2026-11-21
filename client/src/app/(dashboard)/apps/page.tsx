@@ -3,8 +3,8 @@
 import dynamic from 'next/dynamic';
 import { PageLoading } from '@/components/ui/AppLoadingIndicator';
 import { useTranslations } from 'next-intl';
-import { AppstoreOutlined, RocketOutlined } from '@ant-design/icons';
-import { Button, Result } from 'antd';
+import { UpgradePrompt } from '@/components/layout/UpgradePrompt';
+import { AppstoreOutlined } from '@ant-design/icons';
 import { isEnterpriseEdition } from '@/utils/appPaths';
 
 const isEE = isEnterpriseEdition();
@@ -16,16 +16,7 @@ export default function AppsRoute() {
   if (isEE) return <EEAppsPage />;
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 320, padding: 24 }}>
-      <Result
-        icon={<AppstoreOutlined style={{ color: 'var(--ant-color-primary)' }} />}
-        title={t('title')}
-        subTitle={t('upgrade')}
-        extra={
-          <Button type="primary" icon={<RocketOutlined />} onClick={() => window.dispatchEvent(new CustomEvent('open-pricing-modal'))}>
-            {t('view_plans')}
-          </Button>
-        }
-      />
+      <UpgradePrompt icon={<AppstoreOutlined />} title={t('title')} description={t('upgrade')} cta={t('view_plans')} />
     </div>
   );
 }
