@@ -124,3 +124,14 @@ def test_automation_conditions_compare_dates():
     assert A._matches({"field": "due", "op": "gt", "value": "2026-12-01"}, rec)
     assert not A._matches({"field": "due", "op": "lt", "value": "2026-12-01"}, rec)
     assert A._matches({"field": "amount", "op": "gt", "value": "4"}, rec)
+
+
+def test_app_limits_are_kept_and_checked():
+    from src.modules.apps import policy
+
+    a = policy.normalize({"limits": {"records_per_table": 1000, "ai_usd_per_month": 25}})
+    assert a["limits"] == {"records_per_table": 1000, "ai_usd_per_month": 25.0}
+    assert "limits" not in policy.normalize({})
+    for bad in ({"records_per_table": 5}, {"ai_usd_per_month": 0.1}):
+        with pytest.raises(ValueError):
+            policy.normalize({"limits": bad})
