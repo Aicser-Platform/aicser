@@ -289,6 +289,9 @@
 .aicser-ui .-mb-px {
   margin-bottom: -1px;
 }
+.aicser-ui .-ml-2 {
+  margin-left: -0.5rem;
+}
 .aicser-ui .-mr-0\.5 {
   margin-right: -0.125rem;
 }
@@ -483,6 +486,10 @@
   width: 2.5rem;
   height: 2.5rem;
 }
+.aicser-ui .size-11 {
+  width: 2.75rem;
+  height: 2.75rem;
+}
 .aicser-ui .size-14 {
   width: 3.5rem;
   height: 3.5rem;
@@ -670,6 +677,9 @@
 .aicser-ui .max-h-24 {
   max-height: 6rem;
 }
+.aicser-ui .max-h-32 {
+  max-height: 8rem;
+}
 .aicser-ui .max-h-40 {
   max-height: 10rem;
 }
@@ -732,6 +742,9 @@
 }
 .aicser-ui .min-h-10 {
   min-height: 2.5rem;
+}
+.aicser-ui .min-h-11 {
+  min-height: 2.75rem;
 }
 .aicser-ui .min-h-16 {
   min-height: 4rem;
@@ -1292,6 +1305,9 @@
 }
 .aicser-ui .grid-cols-2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.aicser-ui .grid-cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .aicser-ui .grid-cols-4 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2274,6 +2290,9 @@
 }
 .aicser-ui .pb-2\.5 {
   padding-bottom: 0.625rem;
+}
+.aicser-ui .pb-28 {
+  padding-bottom: 7rem;
 }
 .aicser-ui .pb-3 {
   padding-bottom: 0.75rem;

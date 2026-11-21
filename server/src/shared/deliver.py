@@ -1,5 +1,5 @@
 """Send a finished piece of work (a brief, a report) to where people read it: a Teams channel or
-a Slack channel (incoming webhooks), or email. Addresses come sealed (channel_secrets.py) and are
+a Slack channel (incoming webhooks), email, or a person's linked Telegram chat (the Aicser bot). Addresses come sealed (channel_secrets.py) and are
 opened only here; every webhook must be https and resolve to a public address."""
 
 from __future__ import annotations
@@ -24,6 +24,32 @@ async def _post(url: str, payload: Dict[str, Any]) -> bool:
         async with session.post(url, json=payload, timeout=aiohttp.ClientTimeout(total=15), allow_redirects=False) as resp:
             if resp.status >= 400:
                 logger.error("delivery webhook returned HTTP %s", resp.status)
+                return False
+    return True
+
+
+async def telegram_to_user(user_id: Any, text: str) -> bool:
+    """To a person's linked Telegram chat through the Aicser bot. False when the bot isn't set up or they
+    haven't linked Telegram."""
+    from src.core.config import settings
+
+    token = getattr(settings, "TELEGRAM_BOT_TOKEN", None)
+    if not token or not user_id:
+        return False
+    from sqlalchemy import text as sql
+
+    from src.db.session import async_session
+
+    async with async_session() as db:
+        chat_id = (await db.execute(sql("SELECT telegram_chat_id FROM users WHERE id::text = :id"), {"id": str(user_id)})).scalar()
+    if not chat_id:
+        return False
+    async with aiohttp.ClientSession() as session:
+        async with session.post(f"https://api.telegram.org/bot{token}/sendMessage",
+                                json={"chat_id": chat_id, "text": text[:4000], "disable_web_page_preview": True},
+                                timeout=aiohttp.ClientTimeout(total=15)) as resp:
+            if resp.status >= 400:
+                logger.error("Telegram sendMessage returned HTTP %s", resp.status)
                 return False
     return True
 
@@ -61,6 +87,8 @@ async def deliver(channels: List[Dict[str, Any]], title: str, text: str, link: O
 
                 await send_transactional_email([str(e) for e in ch["emails"]][:50], title, text + (f"\n\n{link}" if link else ""))
                 ok = True
+            elif kind == "telegram" and ch.get("user_id"):
+                ok = await telegram_to_user(ch["user_id"], f"{title}\n{text}" + (f"\n\n{link}" if link else ""))
             else:
                 ok = False
         except Exception as exc:  # one bad channel never stops the others

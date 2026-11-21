@@ -17404,7 +17404,8 @@
     "lever_admin": "Cut admin work",
     "lever_serve": "Serve customers faster",
     "lever_team": "Run the team",
-    "lever_other": "Other"
+    "lever_other": "Other",
+    "shop_phone_view": "Shop on your phone"
   },
   "drives": {
     "title": "Sync to your drives",
@@ -17770,5 +17771,43 @@
     "saved_offline": "No connection: kept on this phone, it will be sent when you're back online.",
     "sent_after_offline": "Photos taken offline were sent.",
     "waiting_offline": "{count, plural, one {# photo waits} other {# photos wait}} for a connection."
+  },
+  "shop": {
+    "title": "Shop",
+    "start_title": "Keep your shop by chat",
+    "start_body": "Write or say what happened — sold, paid back, stock in, costs — and see today's takings, what's running low and who owes you. Works from Telegram too.",
+    "start": "Start my shop",
+    "all_records": "All records",
+    "today": "Today",
+    "sales_count": "{n, plural, one {# sale} other {# sales}}",
+    "owed_to_you": "Owed to you",
+    "you_owe": "You owe",
+    "waiting": "{n, plural, one {# waiting for a connection} other {# waiting for a connection}}",
+    "nothing": "Nothing to record in that.",
+    "ask_instead": "The shop's figures don't answer that. Ask in Ask Aicser.",
+    "undo": "Undo",
+    "undone": "Undone.",
+    "example_sale": "sold 20 Coke 10000",
+    "example_credit": "Dara took 2 rice on credit 8000",
+    "example_paid": "Dara paid 5000 by QR",
+    "example_stock": "got 50 eggs from Sok 30000, not paid yet",
+    "example_cost": "electricity 30000",
+    "example_question": "who owes me?",
+    "running_low": "Running low",
+    "left": "{n} left",
+    "who_owes": "Who owes you",
+    "call": "Call {name}",
+    "whom_you_owe": "Whom you owe",
+    "best_sellers": "Best sellers this week",
+    "week": "Last 7 days: {amount}",
+    "at_least": "(at least)",
+    "placeholder": "What happened? Sold, paid, stock in…",
+    "send": "Record",
+    "speak": "Say it",
+    "stop": "Stop and record",
+    "voice_offline": "Voice notes need a connection. Type it and it'll go when you're back online.",
+    "mic_blocked": "Allow the microphone to speak, or type instead.",
+    "load_failed": "Couldn't load your shop.",
+    "save_failed": "Couldn't record that. Try again."
   }
 }

@@ -18,6 +18,8 @@ const BASELINE = { antdFiles: 509, antOverrides: 1075, important: 3642 };
 const ANTD_FREE = [
   'src/components/aicser-ui',
   'src/lib/ui',
+  'ee/src/ee/app/(dashboard)/apps/ShopPage.tsx',
+  'src/app/(dashboard)/shop',
   'src/components/drive',
   'src/components/docs',
   'src/components/slides',

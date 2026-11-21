@@ -952,6 +952,15 @@ async def sweep_app_automations(ctx: Dict[str, Any]) -> Dict[str, Any]:
     return {"handled": await sweep()}
 
 
+async def send_shop_digests(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Cron (hourly): each shop's end-of-day summary to Telegram at its chosen hour, shop time (EE Apps)."""
+    try:
+        from src.modules.apps.shop import send_digests
+    except Exception:
+        return {"skipped": "Apps are part of the Enterprise edition"}
+    return {"sent": await send_digests()}
+
+
 async def run_due_drive_links(ctx: Dict[str, Any]) -> Dict[str, Any]:
     """Cron (every 5 minutes): refresh exports and check inbox folders whose time has come (EE Drives)."""
     try:

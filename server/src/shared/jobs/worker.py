@@ -71,6 +71,7 @@ from src.shared.jobs.tasks import (
     run_due_workbook_schedules,
     score_scheduled_ml_models,
     sweep_app_automations,
+    send_shop_digests,
     run_due_drive_links,
     drift_retrain_ml_models,
     export_report_file,
@@ -152,6 +153,7 @@ _JOB_FUNCTIONS = [
     run_due_workbook_schedules,      # cron (every minute): queue due workbook schedules (EE)
     score_scheduled_ml_models,       # cron (hourly): scheduled batch scoring into a refreshed dataset (EE Models)
     sweep_app_automations,           # cron (every minute): app automations not yet handled (EE Apps)
+    send_shop_digests,               # cron (hourly): each shop's day summary at its hour, shop time (EE Apps)
     run_due_drive_links,             # cron (every 5 minutes): due exports and inbox folders (EE Drives)
     drift_retrain_ml_models,         # cron (hourly): retrain when input drift exceeds threshold (EE Models)
     export_report_file,              # on-demand: build a report/deck/workbook for a chat answer (EE exports)
@@ -407,6 +409,12 @@ class WorkerSettings:
             hour=1, minute=0,  # 08:00 in Phnom Penh / Bangkok / Jakarta
             name="work_digests",
             timeout=1800,
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["send_shop_digests"],
+            minute=2,  # hourly; each shop checks its own hour in its own timezone
+            name="shop_digests",
+            timeout=900,
         ),
         cron(
             _FUNCTIONS_BY_NAME["sweep_app_automations"],
