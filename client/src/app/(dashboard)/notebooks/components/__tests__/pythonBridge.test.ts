@@ -73,5 +73,7 @@ describe('notebook Python bridge', () => {
     await bridge(api)('tool', { name: 'apps__shop_orders', arguments: { open: true } });
     expect(api.mock.calls[1][0]).toBe('/api/tools/apps__shop_orders/call');
     expect(JSON.parse(String(api.mock.calls[1][1]?.body))).toEqual({ arguments: { open: true } });
+    await bridge(api)('tool_info', { name: 'apps__shop_orders' });
+    expect(api.mock.calls[2][0]).toBe('/api/tools/apps__shop_orders');
   });
 });

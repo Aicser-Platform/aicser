@@ -37,6 +37,27 @@ def _aicser_frames():
 
 import ast as _ast
 
+class _AicserApi:
+    """aicser.api.<area>.<function>(**kwargs) → the tool "<area>__<function>"; aicser.api.<name>(...) → "<name>"."""
+
+    def __init__(self, owner, path=()):
+        self._owner, self._path = owner, tuple(path)
+
+    def __getattr__(self, part):
+        if part.startswith("_"):
+            raise AttributeError(part)
+        return _AicserApi(self._owner, self._path + (part,))
+
+    async def __call__(self, **kwargs):
+        if not self._path:
+            raise TypeError("Name a tool: aicser.api.<area>.<function>(...)")
+        name = "__".join(self._path)  # route tools are named <area>__<function> (dots become __ too)
+        return await self._owner.tool(name, kwargs)
+
+    def __repr__(self):
+        return "aicser.api" + "".join("." + p for p in self._path)
+
+
 class _Aicser:
     """Your organisation's data, models and decisions, with your permissions: tables and SQL
     from any data source (databases, warehouses, uploaded files, APIs) through the same
@@ -50,8 +71,21 @@ class _Aicser:
         """Aicser tools for a need ("send a message", "create a doc", "list orders"): name, what it does, its
         inputs. Then call one with aicser.tool(name, ...)."""
         out = await self._call("tools", query=str(need), limit=int(limit))
-        return [{"name": t.get("name"), "description": t.get("description"), "inputs": t.get("input_schema")}
-                for t in (out or {}).get("tools", [])]
+        found = (out or {}).get("tools", [])
+        for t in found:
+            print(t.get("stub") or t.get("name"), end="\n\n")
+        return [{"name": t.get("name"), "call": t.get("call"), "description": t.get("description"),
+                 "inputs": t.get("input_schema")} for t in found]
+
+    async def help(self, name):
+        """The typed signature and docs of one tool (what aicser.api.<area>.<function> takes)."""
+        out = await self._call("tool_info", name=str(name))
+        print((out or {}).get("stub") or out)
+
+    @property
+    def api(self):
+        """Tools as typed calls: await aicser.api.apps.shop_orders(open=True). Same rules as aicser.tool."""
+        return _AicserApi(self)
 
     async def tool(self, name, arguments=None, **kwargs):
         """Call an Aicser tool as you, with your permissions and the organisation's rules; returns its result.

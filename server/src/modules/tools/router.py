@@ -85,7 +85,12 @@ async def _permitted(caller: ToolCaller) -> tuple:
 def _public(spec: ToolSpec, *, schema: bool) -> Dict[str, Any]:
     out = {**describe(spec), "tier": int(spec.tier), "core": spec.core, "source": spec.source}
     if schema:
+        from src.core.tool_stubs import call_path, stub
+
         out["input_schema"] = spec.input_schema
+        # Code Mode: the typed signature a script calls it by (aicser.api.<area>.<function>).
+        out["stub"] = stub(spec.name, spec.description, spec.input_schema)
+        out["call"] = call_path(spec.name)
     return out
 
 
@@ -191,6 +196,14 @@ async def call_as(caller: ToolCaller, name: str, args: Dict[str, Any], *, client
         if len(text) > MAX_CODE_RESULT:
             out = {"status": "ok", "tool": name, "truncated": True, "result_head": text[:MAX_CODE_RESULT]}
     return out
+
+
+async def info_as(caller: ToolCaller, name: str) -> Dict[str, Any]:
+    specs, _policy = await _permitted(caller)
+    spec = specs.get(name)
+    if spec is None or name in NOT_FROM_CODE:
+        raise ToolRefused(404, f"There is no tool named {name} that you can use.")
+    return _public(spec, schema=True)
 
 
 async def find_as(caller: ToolCaller, q: str, limit: int = 10) -> Dict[str, Any]:
