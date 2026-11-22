@@ -329,8 +329,12 @@ aicser-ai-fetch:
 	mkdir -p $(DEPLOY_DIR)/models
 	$(EE) run --rm -v $(DEPLOY_DIR)/models:/models server python -m ee.modules.ai.aicser_ai.fetch --model $(MODEL) \
 		$(if $(REPO),--repo $(REPO)) $(if $(FILE),--file $(FILE)) --out /models $(if $(LICENCE_READ),--licence-read)
+aicser-ai-speech-up:
+	# Khmer speech to text (Tha-ASR, MIT) and, with AICSER_AI_TTS=1, VoxCPM2 text to speech, then restart the server.
+	$(AICSER_AI) up -d --build whisper
+	$(AICSER_AI) up -d server
 bakeoff:
 	# The same checks for every candidate model. URL=http://llm-cpu:8080/v1 MODELS="qwen3.5-35b-a3b gemma-4-12b"
 	$(EE) exec server python -m ee.modules.ai.aicser_ai.bakeoff --base-url $(or $(URL),http://llm-cpu:8080/v1) \
 		$(foreach m,$(MODELS),--model $(m)) --json /tmp/bakeoff.json --markdown /tmp/bakeoff.md
-.PHONY: aicser-ai-cpu-up aicser-ai-gpu-up aicser-ai-down aicser-ai-fetch bakeoff
+.PHONY: aicser-ai-cpu-up aicser-ai-gpu-up aicser-ai-down aicser-ai-fetch aicser-ai-speech-up bakeoff

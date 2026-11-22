@@ -17,7 +17,7 @@ def clean_env(monkeypatch):
                  "PRIMARY_MODEL_PROVIDER", "PRIMARY_MODEL_ENDPOINT", "PRIMARY_MODEL_DEPLOYMENT_NAME",
                  "PRIMARY_MODEL_API_KEY", "REASONING_MODEL_PROVIDER", "REASONING_MODEL_ENDPOINT",
                  "REASONING_MODEL_DEPLOYMENT_NAME", "REASONING_MODEL_API_KEY", "AISER_PRIVATE_MODELS",
-                 "AISER_AI_RESIDENCY_DEFAULT"):
+                 "AISER_AI_RESIDENCY_DEFAULT", "AISER_MODEL_RUNTIME_TIMEOUT_SCALE", *R.TIMEOUT_DEFAULTS):
         monkeypatch.delenv(name, raising=False)
     R._reset_for_tests()
     yield
@@ -208,8 +208,167 @@ def test_kaggle_notebook_carries_the_current_checks(tmp_path):
     sources = ["".join(c["source"]) for c in nb["cells"]]
     from pathlib import Path
 
-    assert sources[2] == "%%writefile bakeoff.py\n" + (Path(B.__file__)).read_text()
+    assert sources[3] == "%%writefile bakeoff.py\n" + (Path(B.__file__)).read_text()
+    assert "-DGGML_CUDA=ON" in sources[2]
     meta = json.loads((path / "kernel-metadata.json").read_text())
     assert meta["is_private"] is True and meta["enable_gpu"] is True
+    plan = {c["id"]: c for c in K.candidates_for(list(K.DEFAULT_CANDIDATES))}
+    assert plan["gemma-4-12b"]["modalities"] == ["text", "vision", "audio"]
+    assert plan["minicpm-o-4.5"]["modalities"] == ["text", "vision"]
+    assert plan["minicpm5-2b"]["modalities"] == ["text"]
+    assert plan["minicpm-v-4.7-35b-a3b"]["think_too"] and plan["qwen3.5-35b-a3b"]["think_too"]
+    assert not plan["qwen3.5-4b"]["think_too"]
     with pytest.raises(SystemExit, match="only cleared models"):
         K.candidates_for(["kimi-k3"])
+
+
+# ── Reading aloud (POST /ai/speech → the install's own speech service) ─────────────────────────────────────
+
+class _Resp:
+    def __init__(self, status, content=b"RIFFwav"):
+        self.status_code, self.content = status, content
+
+
+def _fake_client(status, sent):
+    class _Client:
+        def __init__(self, timeout):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def post(self, url, json, headers):
+            sent.append((url, json, headers))
+            return _Resp(status)
+
+    return _Client
+
+
+@pytest.mark.asyncio
+async def test_reading_aloud_uses_only_this_installs_speech_service(monkeypatch):
+    router = pytest.importorskip("ee.modules.ai.router")
+    import httpx
+    from fastapi import HTTPException
+
+    body = router.SpeechBody(text="សួស្តី", instructions="a calm voice")
+    monkeypatch.delenv("AISER_TTS_URL", raising=False)
+    with pytest.raises(HTTPException) as off:
+        await router.text_to_speech(body, {"id": "u1"})
+    assert off.value.status_code == 503
+
+    sent = []
+    monkeypatch.setenv("AISER_TTS_URL", "http://whisper:8000/v1/")
+    monkeypatch.setenv("AISER_TTS_API_KEY", "k")
+    monkeypatch.setattr(httpx, "AsyncClient", _fake_client(200, sent))
+    resp = await router.text_to_speech(body, {"id": "u1"})
+    assert resp.media_type == "audio/wav" and resp.body == b"RIFFwav"
+    assert sent == [("http://whisper:8000/v1/audio/speech",
+                     {"input": "សួស្តី", "instructions": "a calm voice", "speed": 1.0, "response_format": "wav"},
+                     {"Authorization": "Bearer k"})]
+
+    monkeypatch.setattr(httpx, "AsyncClient", _fake_client(503, []))
+    with pytest.raises(HTTPException) as switched_off:
+        await router.text_to_speech(body, {"id": "u1"})
+    assert switched_off.value.status_code == 503
+    with pytest.raises(HTTPException) as anonymous:
+        await router.text_to_speech(body, {})
+    assert anonymous.value.status_code == 401
+
+
+def test_a_slow_server_gets_longer_time_limits(monkeypatch):
+    import os
+
+    monkeypatch.setenv("AISER_MODEL_RUNTIME_URL", "http://llm:8080/v1")
+    monkeypatch.setenv("AISER_MODEL_RUNTIME_TIMEOUT_SCALE", "10")
+    monkeypatch.setenv("LLM_HEDGE_AFTER_S", "2")  # a pinned value is multiplied too
+    R.apply_runtime_env(_lister({"http://llm:8080/v1": ["qwen3.5-4b"]}))
+    assert os.environ["AISER_WORKFLOW_ROUTER_TIMEOUT_S"] == "60"
+    assert os.environ["LLM_FIRST_TOKEN_TIMEOUT_S"] == "100"
+    assert os.environ["LLM_HEDGE_AFTER_S"] == "20"
+    assert os.environ["AISER_NL2SQL_NODE_TIMEOUT_S"] == "1800"  # capped
+
+
+@pytest.mark.asyncio
+async def test_no_model_the_residency_policy_forbids_is_offered(monkeypatch):
+    L = pytest.importorskip("ee.modules.ai.services.litellm_service")
+    from ee.modules.ai.services import residency
+
+    svc = L.LiteLLMService.__new__(L.LiteLLMService)  # no gateway start-up: just the filter
+    svc.available_models = {
+        "primary_override": {"model": "openai/qwen3.5-4b", "api_base": "http://llm:8080/v1"},
+        "byok_google": {"model": "gemini/gemini-3.8-flash", "api_key": "k"},
+        "byok_local": {"model": "openai/my-model", "api_base": "http://llm:8080/v1", "api_key": "k"},
+        "openrouter_deepseek_flash": {"model": "openrouter/deepseek/deepseek-v4-flash", "api_key": "k"},
+    }
+    svc.active_model = "byok_google"
+    svc.default_model = "primary_override"
+
+    async def policy(org):
+        return {"allowed_hosts": ["llm"]}
+
+    monkeypatch.setattr(residency, "policy_for", policy)
+    await svc._drop_models_residency_forbids("org1")
+    assert set(svc.available_models) == {"primary_override", "byok_local"}
+    assert svc.active_model == "primary_override"
+
+
+def test_an_aicser_ai_only_install_registers_no_cloud_model(monkeypatch):
+    L = pytest.importorskip("ee.modules.ai.services.litellm_service")
+
+    svc = L.LiteLLMService.__new__(L.LiteLLMService)
+    svc.available_models = {
+        "openrouter_glm_flash": {"model": "openrouter/z-ai/glm-5.3-flash", "api_key": "k"},
+        "primary_override": {"model": "openai/qwen3.5-4b", "api_base": "http://llm:8080/v1"},
+        "google_gemini": {"model": "gemini/gemini-3.8-flash", "api_key": "k"},
+    }
+    svc.default_model = svc.active_model = "openrouter_glm_flash"
+    monkeypatch.setenv("AISER_AI_RESIDENCY_DEFAULT", json.dumps({"allowed_hosts": ["llm"]}))
+    svc._apply_default_residency()
+    assert list(svc.available_models) == ["primary_override"]
+    assert svc.default_model == svc.active_model == "primary_override"
+
+
+def test_bakeoff_vision_and_audio_checks(monkeypatch, tmp_path):
+    pytest.importorskip("PIL")
+    clip = tmp_path / "speech.wav"
+    clip.write_bytes(b"RIFF....WAVE")
+    monkeypatch.setenv("BAKEOFF_AUDIO_WAV", str(clip))
+    B._audio_cache.clear()
+    seen = []
+
+    class _Eyes(B.Client):
+        def __init__(self):
+            super().__init__("http://fake/v1", "seeing")
+
+        def chat(self, messages, *, tools=None, max_tokens=512):
+            parts = messages[-1]["content"]
+            kinds = [p["type"] for p in parts]
+            seen.append(kinds)
+            q = parts[-1]["text"]
+            answer = {"total": "15.00", "coffees": "3", "sold the most": "Coffee, with 130 units.",
+                      "Transcribe": "And so, my fellow Americans: ask not what your country can do for you — ask "
+                                    "what you can do for your country.",
+                      "should people ask": "What you can do for your country."}
+            for key, text in answer.items():
+                if key in q:
+                    return B.Reply(text, [], 1.0, 10)
+            return B.Reply("?", [], 1.0, 10)
+
+    report = B.evaluate(_Eyes(), B.MODAL_CASES)
+    assert report.scores == {"vision": 1.0, "audio": 1.0}
+    assert ["image_url", "text"] in seen and ["input_audio", "text"] in seen
+    assert B._png(B._receipt).startswith("data:image/png;base64,")
+
+
+def test_every_model_time_limit_is_scaled_or_deliberately_not():
+    import re
+    from pathlib import Path
+
+    root = Path(R.__file__).resolve().parents[1]  # ee/modules/ai
+    pattern = re.compile(r"os\.(?:getenv|environ\.get)\(\s*[\"'](AISER_[A-Z0-9_]*TIMEOUT[A-Z0-9_]*|LLM_[A-Z0-9_]*)[\"']")
+    found = {m for f in root.rglob("*.py") for m in pattern.findall(f.read_text(encoding="utf-8", errors="ignore"))}
+    unlisted = found - set(R.TIMEOUT_DEFAULTS) - R.NOT_SCALED
+    assert not unlisted, f"add these to runtime.TIMEOUT_DEFAULTS (or NOT_SCALED): {sorted(unlisted)}"

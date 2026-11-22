@@ -21,13 +21,15 @@ services:
     volumes:
       - ${AICSER_AI_MODELS_DIR:-./models}:/models:ro
     # One model per server: run a second service (copy this block) for a second model. Threads: llama.cpp picks
-    # them; set AICSER_AI_CPU_ARGS="-t 8" to choose.
+    # them; set AICSER_AI_CPU_ARGS="-t 8" to choose. Hybrid models (Qwen3.5…) answer without a thinking pass here
+    # (reasoning budget 0): on a CPU that pass costs minutes per answer. Set -1 for a reasoning-only server.
     command: >
       -m /models/${AICSER_AI_CPU_FILE:-Qwen3.5-35B-A3B-Q4_K_M.gguf}
       --alias ${AICSER_AI_CPU_MODEL:-qwen3.5-35b-a3b}
       --host 0.0.0.0 --port 8080
       -c ${AICSER_AI_CPU_CONTEXT:-16384}
       --jinja
+      --reasoning-budget ${AICSER_AI_CPU_REASONING_BUDGET:-0}
       --parallel ${AICSER_AI_CPU_PARALLEL:-2}
       ${AICSER_AI_CPU_ARGS:-}
     environment:
@@ -64,6 +66,25 @@ services:
             - driver: nvidia
               count: ${AICSER_AI_GPU_COUNT:-1}
               capabilities: [gpu]
+
+  # AicserAI speech: the stack's speech service (deploy/whisper), built with the Khmer speech model and, optionally,
+  # VoxCPM2 text to speech. `make -C deploy aicser-ai-speech-up` (add AICSER_AI_TTS=1 for voice out).
+  whisper:
+    build:
+      context: ./whisper
+      args:
+        KHMER_ASR: ${AICSER_AI_KHMER_ASR:-Thareah/Tha-ASR}
+        WITH_TTS: ${AICSER_AI_TTS:-0}
+        TORCH_INDEX: ${AICSER_AI_TORCH_INDEX:-https://download.pytorch.org/whl/cpu}
+    image: aiser-ee-aicser-ai-speech
+    environment:
+      TTS_DEVICE: ${AICSER_AI_TTS_DEVICE:-cpu}
+    mem_limit: ${AICSER_AI_SPEECH_MEMORY:-6g}
+
+  server:
+    environment:
+      # Read aloud with the speech service above (off there unless built with AICSER_AI_TTS=1).
+      AISER_TTS_URL: ${AISER_TTS_URL-http://whisper:8000/v1}
 
 volumes:
   hf_model_cache:

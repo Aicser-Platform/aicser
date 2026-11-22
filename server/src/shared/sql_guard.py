@@ -33,6 +33,15 @@ def reaches_outside(sql: str) -> bool:
 
 
 def lock_duckdb(conn) -> None:
-    """After a connection has loaded its data: no files, no network, and no turning that back on."""
+    """After a connection has loaded its data: no files, no network, and no turning that back on.
+
+    Safe to call again on a connection that is already locked (a shared connection, e.g. the sample warehouse, is
+    locked by its first query): setting either option on a locked connection raises "the configuration has been
+    locked", which failed every query after the first."""
+    try:
+        if str(conn.execute("SELECT current_setting('lock_configuration')").fetchone()[0]).lower() == "true":
+            return
+    except Exception:  # noqa: BLE001 - an older DuckDB without the setting: lock as before
+        pass
     conn.execute("SET enable_external_access = false")
     conn.execute("SET lock_configuration = true")
