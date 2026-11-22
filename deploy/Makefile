@@ -313,3 +313,24 @@ seed-rbac-dev:
         ee-self-host-pull ee-self-host-logs ee-self-host-down \
         ee-self-host-local-up ee-self-host-local-logs ee-self-host-local-down \
         seed-rbac-ee seed-rbac-dev
+
+# ── AicserAI (docker-compose.aicser-ai.yml; server/ee/modules/ai/aicser_ai) ─────────────────────
+AICSER_AI := $(EE) -f $(DEPLOY_DIR)/docker-compose.aicser-ai.yml
+aicser-ai-cpu-up:
+	# Your own CPU model server (llama.cpp). Then set AISER_MODEL_RUNTIME_URL=http://llm-cpu:8080/v1 and restart server.
+	$(AICSER_AI) --profile aicser-ai-cpu up -d llm-cpu
+aicser-ai-gpu-up:
+	# Your own GPU model server (vLLM, NVIDIA). Then AISER_MODEL_RUNTIME_URL=http://llm-gpu:8000/v1 and restart server.
+	$(AICSER_AI) --profile aicser-ai-gpu up -d llm-gpu
+aicser-ai-down:
+	$(AICSER_AI) --profile aicser-ai-cpu --profile aicser-ai-gpu stop llm-cpu llm-gpu
+aicser-ai-fetch:
+	# Weights for a catalog model, only when its licence is cleared. MODEL=<catalog id> REPO=<hf repo> FILE=<x.gguf>
+	mkdir -p $(DEPLOY_DIR)/models
+	$(EE) run --rm -v $(DEPLOY_DIR)/models:/models server python -m ee.modules.ai.aicser_ai.fetch --model $(MODEL) \
+		$(if $(REPO),--repo $(REPO)) $(if $(FILE),--file $(FILE)) --out /models $(if $(LICENCE_READ),--licence-read)
+bakeoff:
+	# The same checks for every candidate model. URL=http://llm-cpu:8080/v1 MODELS="qwen3.5-35b-a3b gemma-4-12b"
+	$(EE) exec server python -m ee.modules.ai.aicser_ai.bakeoff --base-url $(or $(URL),http://llm-cpu:8080/v1) \
+		$(foreach m,$(MODELS),--model $(m)) --json /tmp/bakeoff.json --markdown /tmp/bakeoff.md
+.PHONY: aicser-ai-cpu-up aicser-ai-gpu-up aicser-ai-down aicser-ai-fetch bakeoff

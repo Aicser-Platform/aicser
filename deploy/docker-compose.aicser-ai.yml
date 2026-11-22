@@ -1,0 +1,69 @@
+# AicserAI: your own model servers, next to the EE stack (an overlay, used with docker-compose.ee.yml).
+#
+#   make -C deploy aicser-ai-cpu-up      # llama.cpp on CPU (T0/T1 models, GGUF files in ./models)
+#   make -C deploy aicser-ai-gpu-up      # vLLM on an NVIDIA GPU (T2 models from Hugging Face)
+#
+# Then point Aicser at them (deploy/.env.ee):
+#   AISER_MODEL_RUNTIME_URL=http://llm-cpu:8080/v1          # or http://llm-gpu:8000/v1, or both (comma-separated)
+#   AISER_AICSER_AI_ONLY=1                                  # prompts may go to these servers and nowhere else
+#
+# Models come from the vetted catalog (server/ee/modules/ai/aicser_ai/catalog.py); fetch them with
+#   make -C deploy aicser-ai-fetch MODEL=qwen3.5-35b-a3b REPO=<gguf repo> FILE=<file.gguf>
+# which refuses models whose licence isn't cleared. Pin the images below for production (the digest a release
+# was tested with), e.g. LLAMACPP_IMAGE=ghcr.io/ggml-org/llama.cpp@sha256:...
+
+services:
+  llm-cpu:
+    profiles: ["aicser-ai-cpu"]
+    image: ${LLAMACPP_IMAGE:-ghcr.io/ggml-org/llama.cpp:server}
+    container_name: aiser-llm-cpu-ee
+    restart: unless-stopped
+    volumes:
+      - ${AICSER_AI_MODELS_DIR:-./models}:/models:ro
+    # One model per server: run a second service (copy this block) for a second model. Threads: llama.cpp picks
+    # them; set AICSER_AI_CPU_ARGS="-t 8" to choose.
+    command: >
+      -m /models/${AICSER_AI_CPU_FILE:-Qwen3.5-35B-A3B-Q4_K_M.gguf}
+      --alias ${AICSER_AI_CPU_MODEL:-qwen3.5-35b-a3b}
+      --host 0.0.0.0 --port 8080
+      -c ${AICSER_AI_CPU_CONTEXT:-16384}
+      --jinja
+      --parallel ${AICSER_AI_CPU_PARALLEL:-2}
+      ${AICSER_AI_CPU_ARGS:-}
+    environment:
+      LLAMA_ARG_API_KEY: ${AISER_MODEL_RUNTIME_API_KEY:-}
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+
+  llm-gpu:
+    profiles: ["aicser-ai-gpu"]
+    image: ${VLLM_IMAGE:-vllm/vllm-openai:latest}
+    container_name: aiser-llm-gpu-ee
+    restart: unless-stopped
+    ipc: host
+    volumes:
+      - hf_model_cache:/root/.cache/huggingface
+    command: >
+      --model ${AICSER_AI_GPU_REPO:-Qwen/Qwen3.8-27B}
+      --served-model-name ${AICSER_AI_GPU_MODEL:-qwen3.8-27b}
+      --host 0.0.0.0 --port 8000
+      --max-model-len ${AICSER_AI_GPU_CONTEXT:-32768}
+      --enable-auto-tool-choice --tool-call-parser ${AICSER_AI_GPU_TOOL_PARSER:-hermes}
+      ${AICSER_AI_GPU_ARGS:-}
+    environment:
+      VLLM_API_KEY: ${AISER_MODEL_RUNTIME_API_KEY:-}
+      HF_TOKEN: ${HF_TOKEN:-}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: ${AICSER_AI_GPU_COUNT:-1}
+              capabilities: [gpu]
+
+volumes:
+  hf_model_cache:

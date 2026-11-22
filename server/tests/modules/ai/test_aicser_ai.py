@@ -1,0 +1,215 @@
+"""AicserAI: the vetted catalog and the organization's own model server."""
+
+import json
+
+import pytest
+
+pytest.importorskip("ee.modules.ai.aicser_ai.catalog")
+
+from ee.modules.ai.aicser_ai import catalog as C  # noqa: E402
+from ee.modules.ai.aicser_ai import runtime as R  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def clean_env(monkeypatch):
+    for name in ("AISER_MODEL_RUNTIME_URL", "AISER_MODEL_RUNTIME_API_KEY", "AISER_RUNTIME_FAST_MODEL",
+                 "AISER_RUNTIME_REASONING_MODEL", "AISER_AICSER_AI_ONLY", "AISER_ALLOW_REVIEW_LICENCES",
+                 "PRIMARY_MODEL_PROVIDER", "PRIMARY_MODEL_ENDPOINT", "PRIMARY_MODEL_DEPLOYMENT_NAME",
+                 "PRIMARY_MODEL_API_KEY", "REASONING_MODEL_PROVIDER", "REASONING_MODEL_ENDPOINT",
+                 "REASONING_MODEL_DEPLOYMENT_NAME", "REASONING_MODEL_API_KEY", "AISER_PRIVATE_MODELS",
+                 "AISER_AI_RESIDENCY_DEFAULT"):
+        monkeypatch.delenv(name, raising=False)
+    R._reset_for_tests()
+    yield
+    R._reset_for_tests()
+
+
+def test_catalog_ids_are_unique_and_well_formed():
+    ids = [m.id for m in C.CATALOG]
+    assert len(ids) == len(set(ids))
+    for m in C.CATALOG:
+        assert m.tier in C.TIERS, m.id
+        assert m.verdict in ("ok", "review", "avoid"), m.id
+        assert m.roles, m.id
+        if m.active_b is not None:
+            assert m.params_b is not None and m.active_b < m.params_b, m.id
+
+
+def test_served_names_find_their_catalog_entry():
+    assert C.find("qwen3.5-35b-a3b").id == "qwen3.5-35b-a3b"
+    assert C.find("Qwen/Qwen3.5-35B-A3B").id == "qwen3.5-35b-a3b"
+    assert C.find("unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M").id == "qwen3.8-27b"
+    assert C.find("gemma-4-12b-it").id == "gemma-4-12b"
+    assert C.find("openbmb/MiniCPM-o-4_5").id == "minicpm-o-4.5"
+    assert C.find("deepseek-v4.1-flash").id == "deepseek-v4-flash"
+    assert C.find("some-private-finetune") is None
+
+
+def test_roles_and_checklist():
+    assert [m.id for m in C.for_role("omni")] == ["minicpm-o-4.5"]
+    assert "kimi-k3" not in [m.id for m in C.for_role("reasoning")]
+    assert "kimi-k3" in [m.id for m in C.for_role("reasoning", allow_review=True)]
+    checklist = {c["id"] for c in C.licence_checklist()}
+    assert "qwen3.5-35b-a3b" in checklist and "gemma-4-12b" not in checklist  # Gemma's licence was read
+    assert "jina-embeddings-v5" not in checklist  # avoided models are never shipped
+
+
+def _lister(served):
+    return lambda url, key: served[url]
+
+
+def test_runtime_fills_the_tiers_and_refuses_what_the_licence_does_not_allow(monkeypatch):
+    monkeypatch.setenv("AISER_MODEL_RUNTIME_URL", "http://llm-cpu:8080, http://llm-gpu:8000/v1")
+    served = {
+        "http://llm-cpu:8080/v1": ["qwen3.5-35b-a3b", "gemma-4-12b", "jina-embeddings-v5"],
+        "http://llm-gpu:8000/v1": ["qwen3.8-27b", "kimi-k3", "my-finetune"],
+    }
+    p = R.apply_runtime_env(_lister(served))
+    assert p is not None
+    # Fast answers from the lightest chat tier; hard steps from the strongest served tier.
+    assert (p.fast.name, p.reasoning.name) == ("qwen3.5-35b-a3b", "qwen3.8-27b")
+    assert {m.name for m in p.refused} == {"jina-embeddings-v5", "kimi-k3"}
+    import os
+
+    assert os.environ["PRIMARY_MODEL_ENDPOINT"] == "http://llm-cpu:8080/v1"
+    assert os.environ["PRIMARY_MODEL_DEPLOYMENT_NAME"] == "qwen3.5-35b-a3b"
+    assert os.environ["REASONING_MODEL_ENDPOINT"] == "http://llm-gpu:8000/v1"
+    private = json.loads(os.environ["AISER_PRIVATE_MODELS"])
+    by_model = {e["model"]: e for e in private}
+    assert set(by_model) == {"openai/gemma-4-12b", "openai/my-finetune"}
+    assert by_model["openai/gemma-4-12b"]["supports_vision"] is True
+    assert "AISER_AI_RESIDENCY_DEFAULT" not in os.environ
+    # Once per process.
+    assert R.apply_runtime_env(_lister(served)) is None
+
+
+def test_operator_choices_win_and_aicser_ai_only_limits_hosts(monkeypatch):
+    import os
+
+    monkeypatch.setenv("AISER_MODEL_RUNTIME_URL", "http://llm:8080/v1")
+    monkeypatch.setenv("AISER_RUNTIME_FAST_MODEL", "gemma-4-12b")
+    monkeypatch.setenv("REASONING_MODEL_PROVIDER", "openrouter")  # set by the operator: kept
+    monkeypatch.setenv("AISER_AICSER_AI_ONLY", "1")
+    p = R.apply_runtime_env(_lister({"http://llm:8080/v1": ["qwen3.5-35b-a3b", "gemma-4-12b"]}))
+    assert p.fast.name == "gemma-4-12b"
+    assert os.environ["REASONING_MODEL_PROVIDER"] == "openrouter"
+    assert json.loads(os.environ["AISER_AI_RESIDENCY_DEFAULT"]) == {"allowed_hosts": ["llm"], "decision_layer": False}
+    status = R.status()
+    assert status["aicser_ai_only"] is True and status["fast"]["catalog_id"] == "gemma-4-12b"
+
+
+def test_an_unreachable_server_changes_nothing(monkeypatch):
+    import os
+
+    monkeypatch.setenv("AISER_MODEL_RUNTIME_URL", "http://down:8080")
+
+    def boom(url, key):
+        raise ConnectionError("refused")
+
+    p = R.apply_runtime_env(boom)
+    assert p.unreachable == ["http://down:8080/v1"] and p.fast is None
+    assert "PRIMARY_MODEL_PROVIDER" not in os.environ
+
+
+def test_off_without_a_runtime():
+    assert R.apply_runtime_env(_lister({})) is None
+
+
+# ── Bake-off and fetch ─────────────────────────────────────────────────────────────────────────────────
+
+from ee.modules.ai.aicser_ai import bakeoff as B  # noqa: E402
+from ee.modules.ai.aicser_ai import fetch as F  # noqa: E402
+
+
+class _Scripted(B.Client):
+    """A fake model: answers each prompt from a script, the first rule whose words appear in the last message."""
+
+    def __init__(self, script):
+        super().__init__("http://fake/v1", "fake")
+        self.script = script
+
+    def chat(self, messages, *, tools=None, max_tokens=512):
+        last = messages[-1]["content"]
+        for words, reply in self.script:
+            if words in last:
+                if isinstance(reply, dict):
+                    return B.Reply("", [{"function": {"name": "run_sql", "arguments": json.dumps(reply)}}], 0.5, 10)
+                return B.Reply(reply, [], 0.5, 10)
+        return B.Reply("I don't know.", [], 0.5, 10)
+
+
+def test_bakeoff_scores_a_good_and_a_bad_model():
+    pytest.importorskip("duckdb")
+    good = _Scripted([
+        ("coffee?", {"sql": "SELECT region, SUM(qty) FROM sales WHERE product='Coffee' GROUP BY 1 ORDER BY 2 DESC"}),
+        ("2026-10-02", {"sql": "SELECT SUM(qty*price) FROM sales WHERE day='2026-10-02'"}),
+        ("Say hello", "Hello!"),
+        ("total revenue", "SELECT SUM(qty*price) FROM sales"),
+        ("coffees", "```sql\nSELECT SUM(qty) FROM sales WHERE product = 'Coffee';\n```"),
+        ("revenue in Phnom Penh", "SELECT SUM(qty*price) FROM sales WHERE region='Phnom Penh'"),
+        ("Food", "SELECT SUM(qty*price) FROM sales WHERE category='Food'"),
+        ("distinct days", "SELECT COUNT(DISTINCT day) FROM sales"),
+        ("average unit price", "SELECT AVG(price) FROM sales WHERE category='Drinks'"),
+        ("Invoice 1042", '{"vendor": "Lucky Mart", "number": "1042", "total": 125.5}'),
+        ("Classify", '{"label": "complaint", "confident": true}'),
+        ("revenue grow", "It grew by 300 USD, from 1,200 to 1,500."),
+        ("sold most", "Phnom Penh, with 237.5 USD."),
+        ("How many customers", "The context doesn't say."),
+        ("៥ បូក ៧", "ចម្លើយគឺ ១២"),
+        ("កាហ្វេបានសរុប", "សរុប ១០០ កែវ"),
+        ("ប្រាក់ចំណូលកើនឡើង", "កើនឡើង ៣០០ ដុល្លារ"),
+        ("ហេតុអ្វីបានជា", "ការកត់ត្រាជួយឱ្យដឹងថាអ្វីលក់ដាច់ និងពេលណាត្រូវទិញទំនិញបន្ថែម"),
+    ])
+    report = B.evaluate(good)
+    assert report.overall == 1.0, [r for r in report.results if not r["passed"]]
+    assert report.tokens_per_second == 20.0
+
+    bad = _Scripted([
+        ("Say hello", {"sql": "SELECT 1"}),  # a tool call it didn't need
+        ("revenue grow", "It grew by 450 USD."),  # an invented figure
+        ("៥ បូក ៧", "The answer is 12."),  # not in Khmer
+        ("total revenue", "SELECT SUM(qty) FROM sales"),  # wrong answer
+    ])
+    worse = B.evaluate(bad)
+    assert worse.overall < 0.2
+    details = {(r["category"], r["case"]): r["detail"] for r in worse.results}
+    assert details[("tools", "no data needed")] == "called a tool it didn't need"
+    assert "invented [450.0]" in details[("grounding", "growth")]
+    assert details[("khmer", "sum")].startswith("not in Khmer")
+    assert "expected [403]" in details[("sql", "total revenue")]
+    md = B.markdown([report, worse])
+    assert md.splitlines()[2].startswith("| fake | 100%")
+
+
+def test_bakeoff_helpers():
+    assert B.numbers_in("សរុប ១,២០០.៥ ដុល្លារ") == [1200.5]
+    assert B.sql_from("<think>hmm</think>Here:\n```sql\nSELECT 1;\n```") == "SELECT 1"
+    assert B.khmer_share("ហាងកាហ្វេ ok") > 0.7 and B.khmer_share("The answer is 12.") == 0
+    assert B.khmer_share("ចម្លើយគឺ ១២") == 1.0
+    assert abs(sum(r[4] * r[5] for r in B.SALES_ROWS) - 403) < 1e-9
+
+
+def test_fetch_refuses_licences_that_are_not_cleared():
+    assert F.check_licence("qwen3.5-35b-a3b", False).verdict == "ok"
+    with pytest.raises(SystemExit, match="doesn't allow commercial use"):
+        F.check_licence("jina-embeddings-v5", True)
+    with pytest.raises(SystemExit, match="custom licence"):
+        F.check_licence("kimi-k3", False)
+    assert F.check_licence("kimi-k3", True).verdict == "review"
+    with pytest.raises(SystemExit, match="not in the vetted catalog"):
+        F.check_licence("mystery-model", True)
+
+
+def test_kaggle_notebook_carries_the_current_checks(tmp_path):
+    from ee.modules.ai.aicser_ai import kaggle as K
+
+    path = K.write(str(tmp_path), "someone", list(K.DEFAULT_CANDIDATES))
+    nb = json.loads((path / "aicser-bakeoff.ipynb").read_text())
+    sources = ["".join(c["source"]) for c in nb["cells"]]
+    from pathlib import Path
+
+    assert sources[2] == "%%writefile bakeoff.py\n" + (Path(B.__file__)).read_text()
+    meta = json.loads((path / "kernel-metadata.json").read_text())
+    assert meta["is_private"] is True and meta["enable_gpu"] is True
+    with pytest.raises(SystemExit, match="only cleared models"):
+        K.candidates_for(["kimi-k3"])
