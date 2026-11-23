@@ -6,6 +6,7 @@ import { useMenuAudience, useOrgMenu } from '@/hooks/useOrgMenu';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Permission } from '@/constants/permissions';
 import { useSubscriptionStore } from '@/stores/useSubscriptionStore';
+import { useSandboxStatus } from '@/hooks/useSandboxStatus';
 import { isAiFrontendEnabled } from '@/utils/aiAvailability';
 import {
   buildCommunitySidebarItems,
@@ -46,7 +47,7 @@ export function useHasFeature() {
 
 /**
  * Sidebar entries for this person: edition, plan, role and the organization's menu choices (Settings › Menu).
- * People who only view and ask start with the everyday pages ("Show all tools" a click away).
+ * People who only view and ask, and try-it guests, start with the everyday pages ("Show all tools" a click away).
  */
 export function useSidebarItems() {
   const pathname = usePathname();
@@ -77,7 +78,9 @@ export function useSidebarItems() {
     [permissionsLoading, canBuild, canManageData]
   );
 
-  const viewsOnly = isEnterpriseEdition && !permissionsLoading && !canBuild && !canManageData;
+  // A try-it guest starts on the everyday pages too: ask, see, share. The rest is a click away.
+  const sandboxGuest = useSandboxStatus()?.tier === 'guest';
+  const viewsOnly = isEnterpriseEdition && ((!permissionsLoading && !canBuild && !canManageData) || sandboxGuest);
   const [showAllTools, setShowAllTools] = React.useState(false);
   React.useEffect(() => {
     try {

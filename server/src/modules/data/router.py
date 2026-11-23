@@ -1523,7 +1523,8 @@ async def create_data_source(
 
             refusal = await source_refusal(user_id, str(ds_type))
             if refusal:
-                raise HTTPException(status_code=403, detail=refusal)
+                # The code lets the page offer to keep the workspace right where the visitor asked.
+                raise HTTPException(status_code=403, detail={"code": "sandbox_blocked", "message": refusal})
         if ds_type == "sample_duckdb":
             # Bundled, pre-seeded sample dataset: no external credentials or real system
             # access, so it doesn't need the owner-tier (org:delete) gate a real connection

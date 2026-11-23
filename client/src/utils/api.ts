@@ -287,6 +287,18 @@ export const fetchApi = async <T = any>(endpoint: string, options: RequestInit =
       // not JSON — leave parsed as null
     }
 
+    // A try-it workspace hit its edge (sharing, own data, invitations, the end): offer to keep the work
+    // right here. SaveWorkDialog (useSandboxStatus.askToKeepWork) listens; the event name is repeated
+    // so this module stays free of hooks.
+    const sandboxCode = parsed?.code ?? parsed?.detail?.code;
+    if (response.status === 403 && typeof sandboxCode === 'string' && sandboxCode.startsWith('sandbox_') && typeof window !== 'undefined') {
+      const reason = sandboxCode === 'sandbox_ended' ? 'ended'
+        : sandboxCode === 'sandbox_invites_used' || endpoint.includes('invitation') ? 'invite'
+          : endpoint.includes('share') || endpoint.includes('embed') ? 'share'
+            : /(?:^|\/)data\//.test(endpoint) ? 'connect' : 'blocked';
+      window.dispatchEvent(new CustomEvent('aicser:sandbox-save', { detail: { reason } }));
+    }
+
     // App-level validation envelope: { error, message, details[] }
     if (
       parsed &&
@@ -359,9 +371,18 @@ export const fetchApi = async <T = any>(endpoint: string, options: RequestInit =
     throw new Error('API returned 304 (cached) — please retry');
   }
 
+  // Something new was saved (a chart or dashboard created): a try-it workspace takes this as the
+  // moment to offer keeping the work. Nothing else listens.
+  if ((options.method || 'GET').toUpperCase() === 'POST' && SAVED_COLLECTION.test(endpoint) && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('aicser:saved'));
+  }
+
   // Parse and return JSON
   return (await response.json()) as T;
 };
+
+/** Creating a chart or a dashboard: a POST to the collection itself. */
+const SAVED_COLLECTION = /(?:^|\/)(?:charts|dashboards(?:\/from-template)?)\/?(?:\?|$)/;
 
 /**
  * Same auth/routing as fetchApi, but for endpoints that return a binary
