@@ -11,6 +11,7 @@ What read and write mean, per integration, and where each is enforced:
 * microsoft  read: OneDrive/SharePoint files in, Outlook mail and calendar · write: files out to OneDrive
 * google     read: Google Drive files in, Gmail and Google Calendar · write: files out to Google Drive
 * dropbox    read: files in · write: files out                                       drives/service.py
+* apps       read: Facebook, Instagram, ads, and later apps of the same kind       connectors/oauth (no posting, no spend changes)
 """
 
 from __future__ import annotations
@@ -31,10 +32,12 @@ CATALOG: Dict[str, Tuple[str, ...]] = {
     "microsoft": ("read", "write"),
     "google": ("read", "write"),
     "dropbox": ("read", "write"),
+    # One switch for every app-type connection (Meta today). A new app joins this tile, it does not get its own.
+    "apps": ("read",),
 }
-# Storage and mail providers → the integration that governs them.
+# Storage, mail, and app vendors → the integration that governs them.
 PROVIDER_KEY = {"onedrive": "microsoft", "outlook": "microsoft", "google_drive": "google", "gmail": "google",
-                "dropbox": "dropbox"}
+                "dropbox": "dropbox", "meta": "apps", "facebook": "apps", "instagram": "apps"}
 CACHE_SECONDS = 60
 _memo: Dict[str, Tuple[float, Dict[str, Dict[str, bool]]]] = {}
 

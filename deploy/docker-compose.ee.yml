@@ -215,6 +215,11 @@ services:
       SUPABASE_URL: ${SUPABASE_URL}
       SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3001}
+      # Aicser Cloud's Meta app. When both are set, a customer connects Facebook, Instagram, and ads
+      # with one click. OAUTH_CONNECTOR_PUBLIC_URL must be the exact origin registered on that app.
+      DRIVE_META_CLIENT_ID: ${DRIVE_META_CLIENT_ID:-}
+      DRIVE_META_CLIENT_SECRET: ${DRIVE_META_CLIENT_SECRET:-}
+      OAUTH_CONNECTOR_PUBLIC_URL: ${OAUTH_CONNECTOR_PUBLIC_URL:-${NEXT_PUBLIC_API_URL:-}}
       # Docker-internal address for the server's OWN requests to the frontend
       # (Playwright export screenshotting/printing a chrome-free /embed/*
       # route) — "client" is this compose file's frontend service name/port,
@@ -510,7 +515,8 @@ services:
       args:
         EDITION: enterprise
         NEXT_PUBLIC_EDITION: enterprise
-        # "Log in with Telegram" on the sign-in page (the bot's username, without @); empty hides it.
+        # Login Widget username only (no @). Token stays server-side (TELEGRAM_BOT_TOKEN) — never bake it here.
+        # BotFather /setdomain must match the public host users open; localhost always shows "Bot domain invalid".
         NEXT_PUBLIC_TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
         AISER_VERSION: ${AISER_VERSION:-1.1.1}
         NEXT_PUBLIC_AISER_VERSION: ${AISER_VERSION:-1.1.1}

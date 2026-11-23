@@ -5,6 +5,13 @@ import pytest
 from src.shared import integration_access as IA
 
 
+def test_apps_is_a_read_connection():
+    assert IA.CATALOG["apps"] == ("read",)
+    assert IA.PROVIDER_KEY["meta"] == "apps"
+    assert IA.PROVIDER_KEY["facebook"] == "apps"
+    assert IA.PROVIDER_KEY["instagram"] == "apps"
+
+
 def test_clean_keeps_only_what_is_turned_off():
     assert IA.clean({"slack": {"read": False, "write": True}, "email": {"read": False, "write": False}, "nope": {"read": False}}) == {
         "slack": {"read": False}, "email": {"write": False}}

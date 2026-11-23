@@ -168,6 +168,16 @@ if is_ee_enabled():
         logger.warning("Chats router not loaded: %s", _err)
 
     try:
+        # Router already prefixes /connectors/oauth. Salesforce, HubSpot, and Meta (Facebook and Instagram).
+        from src.enterprise.modules.data.router import router as oauth_connectors_router
+        api_router.include_router(
+            oauth_connectors_router, prefix="/api", tags=["oauth-connectors"],
+            dependencies=[Depends(require_valid_license)],
+        )
+    except Exception as _err:
+        logger.warning("OAuth connectors router not loaded: %s", _err)
+
+    try:
         from src.modules.ai.router import router as ai_router
         from src.modules.ai.api_streaming import router as ai_streaming_router
         api_router.include_router(
