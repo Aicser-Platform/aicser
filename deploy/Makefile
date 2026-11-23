@@ -329,6 +329,18 @@ aicser-ai-fetch:
 	mkdir -p $(DEPLOY_DIR)/models
 	$(EE) run --rm -v $(DEPLOY_DIR)/models:/models server python -m ee.modules.ai.aicser_ai.fetch --model $(MODEL) \
 		$(if $(REPO),--repo $(REPO)) $(if $(FILE),--file $(FILE)) --out /models $(if $(LICENCE_READ),--licence-read)
+aicser-ai-verify:
+	# Every model file against aicser-ai.lock.json (licence, commit, SHA-256): offline, before serving a copied folder.
+	$(EE) run --rm -v $(DEPLOY_DIR)/models:/models server python -m ee.modules.ai.aicser_ai.fetch --verify --out /models
+aicser-ai-bundle: aicser-ai-verify
+	# An offline install's AicserAI part: the checked models folder and the model-server images, in aicser-ai-bundle/.
+	# On the other machine: docker load -i <image>.tar; tar -xf models.tar -C deploy; make aicser-ai-verify.
+	mkdir -p $(DEPLOY_DIR)/aicser-ai-bundle
+	tar -C $(DEPLOY_DIR) -cf $(DEPLOY_DIR)/aicser-ai-bundle/models.tar models
+	docker save $${LLAMACPP_IMAGE:-ghcr.io/ggml-org/llama.cpp:server} -o $(DEPLOY_DIR)/aicser-ai-bundle/llama-cpp-server.tar
+	-docker image inspect aiser-ee-aicser-ai-speech >/dev/null 2>&1 && \
+		docker save aiser-ee-aicser-ai-speech -o $(DEPLOY_DIR)/aicser-ai-bundle/speech.tar
+	cd $(DEPLOY_DIR)/aicser-ai-bundle && sha256sum *.tar > SHA256SUMS && cat SHA256SUMS
 aicser-ai-speech-up:
 	# Khmer speech to text (Tha-ASR, MIT) and, with AICSER_AI_TTS=1, VoxCPM2 text to speech, then restart the server.
 	$(AICSER_AI) up -d --build whisper
@@ -337,4 +349,4 @@ bakeoff:
 	# The same checks for every candidate model. URL=http://llm-cpu:8080/v1 MODELS="qwen3.5-35b-a3b gemma-4-12b"
 	$(EE) exec server python -m ee.modules.ai.aicser_ai.bakeoff --base-url $(or $(URL),http://llm-cpu:8080/v1) \
 		$(foreach m,$(MODELS),--model $(m)) --json /tmp/bakeoff.json --markdown /tmp/bakeoff.md
-.PHONY: aicser-ai-cpu-up aicser-ai-gpu-up aicser-ai-down aicser-ai-fetch aicser-ai-speech-up bakeoff
+.PHONY: aicser-ai-cpu-up aicser-ai-gpu-up aicser-ai-down aicser-ai-fetch aicser-ai-verify aicser-ai-bundle aicser-ai-speech-up bakeoff
