@@ -239,6 +239,21 @@ def test_kaggle_notebook_carries_the_current_checks(tmp_path):
         K.candidates_for(["kimi-k3"])
 
 
+def test_minicpm_o_notebook_is_separate_and_compiles(tmp_path):
+    from ee.modules.ai.aicser_ai import kaggle as K
+
+    path = K.write(str(tmp_path), "someone", [], omni=True)
+    meta = json.loads((path / "kernel-metadata.json").read_text())
+    assert meta["id"] == "someone/aicser-minicpm-o" and meta["is_private"] is True and meta["enable_gpu"] is True
+    sources = ["".join(c["source"]) for c in json.loads((path / meta["code_file"]).read_text())["cells"]]
+    build = next(src for src in sources if src.startswith("%%bash"))
+    assert "llama.cpp-omni" in build and "CUDA_cuda_driver_LIBRARY" in build
+    for src in sources:
+        if not src.startswith(("%%", "!", "#")):
+            compile(src, "cell", "exec")
+    assert any("--modalities" in src and "text,vision,audio" in src for src in sources)
+
+
 # ── Reading aloud (POST /ai/speech → the install's own speech service) ─────────────────────────────────────
 
 class _Resp:
