@@ -586,3 +586,90 @@ def test_fetch_lock_and_offline_verify(tmp_path):
     (tmp_path / "m.gguf").unlink()
     assert F.verify(tmp_path) == ["m.gguf: missing"]
     assert F.main(["--verify", "--out", str(tmp_path)]) == 1
+
+
+# ── SQL gym: data sources, checked labels, held-out split ─────────────────────────────────────────────────
+
+def test_sqlgym_domains_build_and_split():
+    pytest.importorskip("duckdb")
+    from ee.modules.ai.aicser_ai import sqlgym as G
+
+    assert {d.split for d in G.DOMAINS} == {"train", "eval"}
+    assert len([d for d in G.DOMAINS if d.split == "eval"]) >= 3
+    for d in G.DOMAINS:
+        con = G.connect(d)
+        for t in d.tables:
+            assert con.execute(f'SELECT COUNT(*) FROM "{t.name}"').fetchone()[0] == t.rows
+        # Every foreign key points at a row that exists.
+        for t in d.tables:
+            for c in t.columns:
+                target = getattr(c.gen, "ref", None)
+                if target:
+                    key = next(x for x in d.tables if x.name == target).columns[0].name
+                    orphans = con.execute(f'SELECT COUNT(*) FROM "{t.name}" WHERE "{c.name}" NOT IN '
+                                          f'(SELECT "{key}" FROM "{target}")').fetchone()[0]
+                    assert orphans == 0, (d.name, t.name, c.name)
+    a, b = G.rows_for(G.get("microfinance"), 0), G.rows_for(G.get("microfinance"), 0)
+    assert a == b and G.rows_for(G.get("microfinance"), 1) != a  # same seed, same data
+    s = G.schema(G.get("coffee_shops"))
+    sales = next(t for t in s["tables"] if t["name"] == "sales")
+    assert sales["columns"][1]["foreign_key"] == "stores.store_id" and sales["sample_data"]
+    assert "TABLE sales (400 rows)" in G.schema_text(s)
+
+
+def test_sqlgym_vote_and_label():
+    pytest.importorskip("duckdb")
+    from ee.modules.ai.aicser_ai import sqlgym as G
+
+    con = G.connect(G.get("coffee_shops"))
+    right = "SELECT SUM(s.qty * p.unit_price) FROM sales s JOIN products p USING (product_id)"
+    same = "select sum(qty*unit_price) from sales join products on sales.product_id = products.product_id"
+    wrong = "SELECT SUM(qty) FROM sales"
+    v = G.vote(con, [("a", right), ("b", same), ("a", wrong), ("b", "SELECT nope FROM sales"),
+                     ("c", "DROP TABLE sales")])
+    assert v.fingerprint and v.support == 2 and v.valid == 3 and v.total == 5 and v.supporters == ["a", "b"]
+    assert v.sql == min(right, same, key=len)
+    assert G.run(con, "SELECT 1; DROP TABLE sales")[1] == "not a single SELECT"
+    assert G.label(con, [("a", right), ("b", same), ("c", wrong)]) is not None
+    assert G.label(con, [("a", right), ("a", same), ("b", wrong)]) is None   # one teacher agreeing with itself
+    assert G.label(con, [("a", right), ("b", wrong), ("c", "SELECT COUNT(*) FROM sales")]) is None
+    # Row order doesn't change a result; values do.
+    assert G.fingerprint([(1, 2.004), (3, 4.0)]) == G.fingerprint([(3, 4.0), (1, 2.0)])
+    ex = G.example("TABLE t", "How many?", "SELECT 1")
+    assert json.loads(ex["messages"][-1]["content"])["sql_query"] == "SELECT 1"
+
+
+def test_sqlgym_examples_keep_eval_domains_out_of_training():
+    from ee.modules.ai.aicser_ai import sqlgym as G
+
+    labels = [{"domain": "coffee_shops", "question": "Total cups?", "sql": "SELECT SUM(qty) FROM sales", "lang": "en"},
+              {"domain": "restaurant", "question": "Guests?", "sql": "SELECT SUM(guests) FROM orders", "lang": "en"},
+              {"domain": "microfinance", "question": "ប្រាក់កម្ចីសរុប?", "en": "Total loans?", "lang": "km",
+               "sql": "SELECT SUM(principal_khr) FROM loans"}]
+    seen = []
+    out = G.build_examples(labels, formatter=lambda s, q: seen.append(q) or f"SCHEMA OF {s['name']}")
+    assert [e["domain"] for e in out["train"]] == ["coffee_shops", "microfinance"]
+    assert [e["domain"] for e in out["eval"]] == ["restaurant"]
+    assert "Total loans?" in seen  # the schema is chosen with the English wording; the question stays Khmer
+    user = out["train"][1]["messages"][1]["content"]
+    assert "SCHEMA OF microfinance" in user and "ប្រាក់កម្ចីសរុប?" in user
+    assert json.loads(out["train"][1]["messages"][2]["content"])["sql_query"].startswith("SELECT SUM(principal_khr)")
+
+
+def test_sqlgym_notebooks_are_private_and_compile(tmp_path):
+    from ee.modules.ai.aicser_ai import kaggle as K
+
+    for kw, slug in (({"sqlgym": True}, "aicser-sqlgym-teachers"),
+                     ({"train": "unsloth/Qwen3.5-4B", "dataset": "someone/aicser-sqlgym-examples"}, "aicser-sqlgym-train")):
+        path = K.write(str(tmp_path / slug), "someone", [], **kw)
+        meta = json.loads((path / "kernel-metadata.json").read_text())
+        assert meta["id"] == f"someone/{slug}" and meta["is_private"] is True and meta["enable_gpu"] is True
+        sources = ["".join(c["source"]) for c in json.loads((path / meta["code_file"]).read_text())["cells"]]
+        for src in sources:
+            if not src.startswith(("%%", "!", "#")):
+                compile(src, slug, "exec")
+        assert any(src.startswith("%%writefile sqlgym.py") for src in sources)
+        if "train" in kw:
+            assert meta["dataset_sources"] == ["someone/aicser-sqlgym-examples"]
+            run = sources[-1]
+            assert "load_in_4bit=False" in run and "tuned_acc > base_acc" in run  # bf16 LoRA, gated save
