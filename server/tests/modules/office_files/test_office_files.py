@@ -116,6 +116,17 @@ def test_body_size_and_details_are_limited(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_saving_a_signed_document_is_refused(shares):
+    f = office_file()
+    f.frozen = True
+    with pytest.raises(HTTPException) as err:
+        await R.update_file(str(f.id), OfficeFileUpdate(title="Changed", version=1), {"id": ME, "organization_id": ORG}, FakeDB(f))
+    assert err.value.status_code == 409 and "signed" in err.value.detail and f.title == "Plan"
+    out = await R.update_file(str(f.id), OfficeFileUpdate(meta={"words": 4}, version=1), {"id": ME, "organization_id": ORG}, FakeDB(f))
+    assert out["version"] == 2 and f.title == "Plan"
+
+
+@pytest.mark.asyncio
 async def test_saving_details_keeps_the_ones_set_at_creation(shares):
     f = office_file()
     f.meta = {"words": 3, "source": "report:c:m"}

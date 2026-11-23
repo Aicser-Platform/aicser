@@ -371,6 +371,9 @@ def _feed_approval_copy(actor: str, metadata: Optional[dict]) -> tuple[str, str]
         return _share_link_copy(actor, metadata or {})
     if (metadata or {}).get("kind") == "ai_agent":
         return _ai_agent_copy(actor, metadata or {})
+    if (metadata or {}).get("kind") == "document_signing":
+        title = (metadata or {}).get("title") or "a document"
+        return "Document · Your signature", f"{actor} asked you to sign {title}."
     status = str((metadata or {}).get("status") or "").lower()
     if status == "approved":
         return "Feed · Approved", "Your post was approved and published."
@@ -406,7 +409,7 @@ async def feed_notifications(db: AsyncSession, user_payload: Optional[dict]) -> 
     for n in result.items:
         actor_name = (n.actor.name if n.actor else None) or "Someone"
         href = f"/feed/{n.postId}" if n.postId else "/feed"
-        is_link = (n.metadata or {}).get("kind") in ("share_link", "ai_agent")
+        is_link = (n.metadata or {}).get("kind") in ("share_link", "ai_agent", "document_signing")
         if is_link:
             href = (n.metadata or {}).get("href") or href
         if n.type == "approval":

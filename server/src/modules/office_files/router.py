@@ -22,11 +22,15 @@ from src.modules.office_files.schemas import MAX_BODY_BYTES, MAX_META_KEYS, Offi
 from src.modules.office_files.sharing import NOUNS
 from src.modules.office_files.sharing_router import router as sharing_router
 from src.modules.office_files.comments_router import router as comments_router
+from src.modules.office_files.seals_router import router as seals_router
+from src.modules.office_files.signing_router import router as signing_router
 
 router = APIRouter()
 # Fixed paths (people, approvals, links, remote) before "/{file_id}".
 router.include_router(sharing_router)
+router.include_router(signing_router)
 router.include_router(comments_router)
+router.include_router(seals_router)
 
 
 def _uuid(value: Optional[str]) -> Optional[uuid.UUID]:
@@ -187,6 +191,10 @@ async def update_file(
     f, role = await load(db, file_id, caller, write=True)
     if body.version != f.version:
         raise HTTPException(status_code=409, detail=f"This {NOUNS[f.kind]} changed somewhere else. Reload to see the latest version.")
+    from src.modules.office_files.seals import FROZEN_MESSAGE, frozen_change
+
+    if frozen_change(f, body.title, body.body):
+        raise HTTPException(status_code=409, detail=FROZEN_MESSAGE)
     if body.title is not None:
         f.title = body.title.strip()[:200] or f.title
     if body.body is not None:

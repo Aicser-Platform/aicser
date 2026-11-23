@@ -49,4 +49,13 @@ ROUTES = {
                                      "it is about).", sku=_SKU),
     "office_files.update_comment": hidden("Editing or resolving comments is done by people in Docs."),
     "office_files.delete_comment": hidden("Deleting comments is done by people in Docs."),
+    "office_files.list_seals": hidden("A person reads the marks on a document in Docs."),
+    "office_files.seal_file": hidden("A person applies their own signature, stamp, or thumbprint in Docs."),
+    "office_files.revise_file": hidden("A person starts a new version after a document is signed."),
+    "office_files.get_signing": hidden("A person reads who was asked to sign a document in Docs."),
+    "office_files.send_signing": hidden("A person sends a document for signature in Docs."),
+    "office_files.act_signing": hidden("A person applies their own mark, or declines, in Docs."),
+    "office_files.guest_view": hidden("An invited guest reads the version they were asked to sign."),
+    "office_files.guest_code": hidden("An invited guest asks for a code at their own address."),
+    "office_files.guest_act": hidden("An invited guest applies their own mark, or declines."),
 }

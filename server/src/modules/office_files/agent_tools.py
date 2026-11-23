@@ -83,6 +83,10 @@ def _check_size(body: Dict[str, Any]) -> Dict[str, Any]:
 
 async def _save(db, f: OfficeFile, *, title: Optional[str] = None, body: Optional[Dict[str, Any]] = None,
                 meta: Optional[Dict[str, Any]] = None) -> None:
+    from src.modules.office_files.seals import FROZEN_MESSAGE, frozen_change
+
+    if frozen_change(f, title, body):
+        raise ToolError(FROZEN_MESSAGE)
     if title is not None:
         f.title = title.strip()[:200] or f.title
     if body is not None:

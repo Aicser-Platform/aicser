@@ -1,4 +1,4 @@
-from sqlalchemy import CheckConstraint, Column, DateTime, ForeignKey, Index, Integer, String, func, text
+from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, ForeignKey, Index, Integer, String, Text, func, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from src.db.base import Base, BaseModel
@@ -24,6 +24,8 @@ class OfficeFile(BaseModel):
     visibility = Column(String(20), nullable=False, server_default="private")
     folder_id = Column(UUID(as_uuid=True), ForeignKey("asset_folders.id", ondelete="SET NULL"), nullable=True, index=True)
     version = Column(Integer, nullable=False, server_default="1")
+    # True while a signature, stamp or thumbprint seals this exact version. A later edit is a new version.
+    frozen = Column(Boolean, nullable=False, server_default=text("false"))
 
     __table_args__ = (
         Index("ix_office_files_scope", "organization_id", "project_id", "kind", "visibility"),
@@ -103,6 +105,99 @@ class OfficeFileVersion(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     __table_args__ = (Index("ix_office_file_versions_file", "file_id", "created_at"),)
+
+
+class OfficeFileSeal(Base):
+    """One person's mark on one exact version of a document. The picture is the mark they recognize;
+    ``payload`` and ``seal`` are the record that version was agreed by that signed-in person."""
+
+    __tablename__ = "office_file_seals"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    file_id = Column(UUID(as_uuid=True), ForeignKey("office_files.id", ondelete="CASCADE"), nullable=False)
+    version = Column(Integer, nullable=False)
+    content_hash = Column(String(64), nullable=False)
+    mark = Column(String(10), nullable=False)  # sign | stamp | thumb
+    mark_image = Column(Text, nullable=False)
+    signer_id = Column(String(64), nullable=False)
+    signer_name = Column(String(200), nullable=False)
+    statement = Column(String(400), nullable=False)
+    disclosure = Column(String(2000), nullable=True)
+    signer_email = Column(String(200), nullable=True)
+    # login: a member's session. email_code: a guest proved they hold the invited inbox.
+    auth_method = Column(String(20), nullable=True)
+    # The exact bytes the seal covers, so a later read checks them without rebuilding the clock.
+    payload = Column(Text, nullable=False)
+    seal = Column(String(64), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+    __table_args__ = (
+        Index("ix_office_file_seals_file", "file_id", "created_at"),
+        CheckConstraint("mark IN ('sign', 'stamp', 'thumb')", name="ck_office_file_seals_mark"),
+    )
+
+
+class OfficeSigningRequest(Base):
+    """One request that parties sign a frozen version, in order or all at once."""
+
+    __tablename__ = "office_signing_requests"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    file_id = Column(UUID(as_uuid=True), ForeignKey("office_files.id", ondelete="CASCADE"), nullable=False)
+    organization_id = Column(UUID(as_uuid=True), nullable=True)
+    version = Column(Integer, nullable=False)
+    content_hash = Column(String(64), nullable=False)
+    # sent | completed | declined | superseded
+    status = Column(String(20), nullable=False)
+    # sequential | parallel
+    order_mode = Column(String(20), nullable=False)
+    created_by = Column(String(64), nullable=False)
+    sender_name = Column(String(200), nullable=False)
+    disclosure = Column(String(2000), nullable=False)
+    sent_at = Column(DateTime(timezone=True), nullable=False)
+    completed_at = Column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        Index("ix_office_signing_requests_file", "file_id", "sent_at"),
+        CheckConstraint("status IN ('sent', 'completed', 'declined', 'superseded')", name="ck_office_signing_status"),
+        CheckConstraint("order_mode IN ('sequential', 'parallel')", name="ck_office_signing_order"),
+    )
+
+
+class OfficeSigningParty(Base):
+    """One person asked to put one mark on a signing request."""
+
+    __tablename__ = "office_signing_parties"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    request_id = Column(UUID(as_uuid=True), ForeignKey("office_signing_requests.id", ondelete="CASCADE"), nullable=False)
+    position = Column(Integer, nullable=False)
+    kind = Column(String(10), nullable=False)  # member | guest
+    user_id = Column(String(64), nullable=True)
+    email = Column(String(200), nullable=False)
+    name = Column(String(200), nullable=False)
+    mark = Column(String(10), nullable=False)
+    # pending | current | signed | declined
+    status = Column(String(20), nullable=False)
+    token_hash = Column(String(64), nullable=True, unique=True)
+    code_hash = Column(String(64), nullable=True)
+    code_expires_at = Column(DateTime(timezone=True), nullable=True)
+    code_sent_count = Column(Integer, nullable=False, server_default="0")
+    code_fails = Column(Integer, nullable=False, server_default="0")
+    auth_method = Column(String(20), nullable=True)
+    disclosure = Column(String(2000), nullable=True)
+    declined_reason = Column(String(500), nullable=True)
+    seal_id = Column(UUID(as_uuid=True), nullable=True)
+    ip_address = Column(String(64), nullable=True)
+    acted_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+    __table_args__ = (
+        Index("ix_office_signing_parties_request", "request_id", "position"),
+        CheckConstraint("kind IN ('member', 'guest')", name="ck_office_signing_party_kind"),
+        CheckConstraint("mark IN ('sign', 'stamp', 'thumb')", name="ck_office_signing_party_mark"),
+        CheckConstraint("status IN ('pending', 'current', 'signed', 'declined')", name="ck_office_signing_party_status"),
+    )
 
 
 class OfficeFileComment(BaseModel):
