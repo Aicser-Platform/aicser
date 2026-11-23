@@ -665,6 +665,8 @@ def test_sqlgym_examples_keep_eval_domains_out_of_training():
     user = out["train"][1]["messages"][1]["content"]
     assert "SCHEMA OF microfinance" in user and "ប្រាក់កម្ចីសរុប?" in user
     assert json.loads(out["train"][1]["messages"][2]["content"])["sql_query"].startswith("SELECT SUM(principal_khr)")
+    weak = [{**labels[0], "support": 4, "valid": 8}, {**labels[0], "support": 7, "valid": 8}]
+    assert len(G.build_examples(weak, formatter=lambda s, q: "")["train"]) == 1  # a 4-of-8 majority is dropped
 
 
 def test_sqlgym_notebooks_are_private_and_compile(tmp_path):
