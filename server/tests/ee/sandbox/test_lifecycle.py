@@ -409,3 +409,84 @@ async def test_the_funnel_counts_each_step_once_per_workspace():
     assert after["by_business"]["saas"]["first_answer"] >= 1
     assert after["by_source"]["share"]["email_added"] >= 1
     assert not [s for s in service._sent if "first_answer" in s[1]]  # funnel steps never email sales
+
+
+async def _account(**fields):
+    """Someone who signed in with Google or Telegram (or already had an account)."""
+    from src.db.session import async_session
+    from src.modules.user.models import User
+
+    new_id = uuid.uuid4()
+    async with async_session() as db:
+        user = User(id=new_id, user_id=new_id, username="tg-person", provider="telegram",
+                    provider_user_id=str(new_id.int)[:12], is_verified=True, **fields)
+        db.add(user)
+        await db.commit()
+        await db.refresh(user)
+    return user
+
+
+async def test_keeping_with_another_sign_in_moves_the_workspace_and_the_work():
+    from fastapi import HTTPException
+
+    from src.db.session import async_session
+    from src.modules.sandbox import service
+    from src.modules.sandbox.models import SandboxWorkspace
+
+    guest, ws = await _provision(business="hospitality")
+    org = ws.organization_id
+    post = uuid.uuid4()
+    async with async_session() as db:
+        await db.execute(text("""insert into feed_posts (id, asset_type, asset_id, organization_id, author_id, status, visibility)
+            values (:p,'post',:a,:o,:u,'approved','organization')"""), {"p": post, "a": uuid.uuid4(), "o": org, "u": guest.id})
+        await db.commit()
+        ticket = service.claim_ticket(await db.get(SandboxWorkspace, ws.id), str(guest.user_id))
+
+    async with async_session() as db:  # changed their mind on the sign-in page: back in as the guest
+        assert (await service.guest_for_ticket(db, ticket)).id == guest.id
+
+    async with async_session() as db:  # the guest's own session can't redeem it
+        with pytest.raises(HTTPException):
+            await service.claim(db, ticket, str(guest.id))
+
+    account = await _account()
+    async with async_session() as db:
+        result = await service.claim(db, ticket, str(account.id))
+    assert result["organization_id"] == str(org) and result["trial"] == "granted"
+    assert await _scalar("select status from sandbox_workspaces where organization_id=:o", o=org) == "kept"
+    assert str(await _scalar("select owner_user_id from sandbox_workspaces where organization_id=:o", o=org)) == str(account.id)
+    assert await _scalar("""select r.name from user_roles ur join roles r on r.id=ur.role_id
+        where ur.organization_id=:o and ur.user_id=:u and ur.project_id is null and ur.is_active""", o=org, u=account.id) == "org_owner"
+    assert await _scalar("select count(*) from user_roles where user_id=:g", g=guest.id) == 0
+    assert str(await _scalar("select author_id from feed_posts where id=:p", p=post)) == str(account.id)  # their work came along
+    assert await _scalar("select count(*) from data_sources where organization_id=:o", o=org) == 1
+    assert await _scalar("select is_active from users where id=:g", g=guest.id) is False
+    assert await _scalar("select onboarding_completed_at is not null from users where id=:u", u=account.id)
+    assert await _scalar("select p.slug from organization_subscriptions s join subscription_plans p on p.id=s.plan_id where s.organization_id=:o", o=org) == "team"
+    assert await service.member_status(str(account.id)) is None  # an ordinary organization now
+
+    async with async_session() as db:  # single use
+        with pytest.raises(HTTPException):
+            await service.claim(db, ticket, str(account.id))
+        with pytest.raises(HTTPException):
+            await service.guest_for_ticket(db, ticket)
+
+
+async def test_only_the_starter_takes_a_ticket_and_another_trial_cannot_redeem_one():
+    from fastapi import HTTPException
+
+    from src.db.session import async_session
+    from src.modules.sandbox import service
+    from src.modules.sandbox.models import SandboxWorkspace
+
+    guest, ws = await _provision()
+    other_guest, _ = await _provision()
+    async with async_session() as db:
+        row = await db.get(SandboxWorkspace, ws.id)
+        with pytest.raises(HTTPException):
+            service.claim_ticket(row, str(other_guest.user_id))
+        ticket = service.claim_ticket(row, str(guest.user_id))
+    async with async_session() as db:
+        with pytest.raises(HTTPException):
+            await service.claim(db, ticket, str(other_guest.id))
+    assert await _scalar("select status from sandbox_workspaces where id=:w", w=ws.id) == "active"

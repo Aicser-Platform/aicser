@@ -12720,7 +12720,7 @@
       },
       "ask": {
         "title": "Pregunta lo que quieras sobre tus datos",
-        "body": "Prueba \"¿Qué productos generan más ingresos?\" y envíalo."
+        "body": "Elige una de las preguntas sugeridas o escribe la tuya, y envíala."
       },
       "publish": {
         "title": "Comparte tus hallazgos",
@@ -12831,7 +12831,14 @@
     "save_verify": "Continue",
     "save_other_email": "Use a different email",
     "save_nudge": "Saved in your trial workspace. Keep it →",
-    "status": "Sandbox: {hours, plural, one {# hour} other {# hours}} and {credits, plural, one {# credit} other {# credits}} left"
+    "status": "Sandbox: {hours, plural, one {# hour} other {# hours}} and {credits, plural, one {# credit} other {# credits}} left",
+    "save_or": "or",
+    "save_with_signin": "Continue with Google, Telegram or my account",
+    "keep_login_lead": "Sign in or create an account to keep your trial workspace. Everything you built comes with you.",
+    "back_to_trial": "Back to my trial workspace",
+    "claiming": "Moving your trial workspace to your account…",
+    "claim_failed_title": "We couldn't keep the trial workspace",
+    "continue_to_app": "Continue to Aicser"
   },
   "license_notice": {
     "ended": "Tu licencia ha finalizado, por lo que Aicser es de solo lectura. Nada ha sido eliminado.",

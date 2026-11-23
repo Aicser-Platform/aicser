@@ -16631,7 +16631,7 @@
       },
       "ask": {
         "title": "Ask anything about your data",
-        "body": "Try \"Which products bring in the most revenue?\" and send it."
+        "body": "Pick one of the suggested questions, or type your own, and send it."
       },
       "publish": {
         "title": "Share what you found",
@@ -16742,7 +16742,14 @@
     "save_steps": "Email, a 6-digit code, then a password.",
     "save_verify": "Continue",
     "save_other_email": "Use a different email",
-    "save_nudge": "Saved in your trial workspace. Keep it →"
+    "save_nudge": "Saved in your trial workspace. Keep it →",
+    "save_or": "or",
+    "save_with_signin": "Continue with Google, Telegram or my account",
+    "keep_login_lead": "Sign in or create an account to keep your trial workspace. Everything you built comes with you.",
+    "back_to_trial": "Back to my trial workspace",
+    "claiming": "Moving your trial workspace to your account…",
+    "claim_failed_title": "We couldn't keep the trial workspace",
+    "continue_to_app": "Continue to Aicser"
   },
   "license_notice": {
     "ending": "Your license ends in {days, plural, =0 {less than a day} one {# day} other {# days}}. Aicser then becomes read-only.",

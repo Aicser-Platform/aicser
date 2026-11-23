@@ -30,6 +30,7 @@ import { Input } from '@/components/aicser-ui/input';
 import { Segmented } from '@/components/aicser-ui/segmented';
 import { Separator } from '@/components/aicser-ui/separator';
 import { Spinner } from '@/components/aicser-ui/spinner';
+import { heldClaimTicket, resumeTrialWorkspace } from '@/lib/sandboxClaim';
 
 export const dynamic = 'force-dynamic';
 
@@ -138,7 +139,14 @@ function PasswordInput({
 
 export default function LoginPage() {
   const t = useTranslations('auth');
+  const ts = useTranslations('sandbox');
   const searchParams = useSearchParams();
+  const nextParam = searchParams?.get('next');
+  const safeNext = nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : null;
+  // Keeping a trial workspace: any sign-in here ends on /keep-workspace (sandboxClaim).
+  const [claimTicket, setClaimTicket] = useState<string | null>(null);
+  const [resuming, setResuming] = useState(false);
+  useEffect(() => setClaimTicket(heldClaimTicket()), []);
   const [sandboxOn, setSandboxOn] = useState(false);
   useEffect(() => {
     fetch('/api/sandbox/config')
@@ -421,7 +429,7 @@ export default function LoginPage() {
               </a>
 
               <h1 className="login-heading">{isSignUp ? t('create_account') : t('welcome_back')}</h1>
-              <p className="login-lead">{isSignUp ? t('signup_lead') : t('signin_lead')}</p>
+              <p className="login-lead">{claimTicket ? ts('keep_login_lead') : isSignUp ? t('signup_lead') : t('signin_lead')}</p>
 
               <Segmented
                 className="auth-mode-tabs"
@@ -623,8 +631,21 @@ export default function LoginPage() {
                 </>
               ) : null}
 
-              <TelegramLoginButton next={getDefaultAppPath()} />
-              {sandboxOn ? <Link href="/try" className="auth-try-link">{t('try_without_account')}</Link> : null}
+              <TelegramLoginButton next={safeNext ?? getDefaultAppPath()} />
+              {claimTicket ? (
+                <Button
+                  type="button"
+                  variant="link"
+                  className="auth-try-link"
+                  disabled={resuming}
+                  onClick={() => {
+                    setResuming(true);
+                    resumeTrialWorkspace(claimTicket).catch(() => setResuming(false));
+                  }}
+                >
+                  {ts('back_to_trial')}
+                </Button>
+              ) : sandboxOn ? <Link href="/try" className="auth-try-link">{t('try_without_account')}</Link> : null}
 
               <p className="terms-privacy-text">
                 {t('terms_agree')}{' '}
