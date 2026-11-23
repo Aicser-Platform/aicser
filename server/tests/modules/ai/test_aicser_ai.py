@@ -503,6 +503,15 @@ def test_gateway_sends_the_switch_and_drops_the_hint(monkeypatch):
     assert out["extra_body"]["chat_template_kwargs"]["enable_thinking"] is True
     cloud = L._apply_aicser_ai_thinking({"model": "gpt-5", "_aicser_think_hint": ("nl2sql", "low")})
     assert cloud == {"model": "gpt-5"}
+    greedy = L._apply_aicser_ai_thinking({"api_base": "http://llm-cpu:8080/v1", "temperature": 0,
+                                          "_aicser_think_hint": ("error_correction", None)})
+    assert greedy["temperature"] == 0.6 and greedy["top_p"] == 0.95  # no greedy thinking: it loops
+    warm = L._apply_aicser_ai_thinking({"api_base": "http://llm-cpu:8080/v1", "temperature": 0.9,
+                                        "_aicser_think_hint": ("error_correction", None)})
+    assert warm["temperature"] == 0.9
+    quick = L._apply_aicser_ai_thinking({"api_base": "http://llm-cpu:8080/v1", "temperature": 0,
+                                         "_aicser_think_hint": ("nl2sql", "low")})
+    assert quick["temperature"] == 0 and "top_p" not in quick
     # A caller's own template settings win over the default.
     own = L._apply_aicser_ai_thinking({"api_base": "http://llm-cpu:8080/v1",
                                        "extra_body": {"chat_template_kwargs": {"enable_thinking": True}}})
