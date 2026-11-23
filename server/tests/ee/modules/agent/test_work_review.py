@@ -139,3 +139,40 @@ def test_review_gate_rounds(monkeypatch):
     assert asyncio.run(loop._review_work(run, None, msgs, None))  # changed again: reviewed again
     msgs += [_call(8, "docs_edit", {"file_id": "d1"}), _result(8, {"file_id": "d1"})]
     assert asyncio.run(loop._review_work(run, None, msgs, None)) is None  # rounds used up
+
+
+def test_visual_review_looks_at_each_drawn_slide(monkeypatch):
+    import src.modules.exports.slide_images as SI
+
+    async def fake_render(body, **kw):
+        return [b"\xff\xd8jpeg"] * 10  # ten slides drawn
+
+    monkeypatch.setattr(SI, "render_slide_images", fake_render)
+
+    class Seeing(_Model):
+        available_models = {"text": {"model": "deepseek-v4-flash"}, "eyes": {"model": "x", "supports_vision": True}}
+        default_model = "text"
+
+    model = Seeing(json.dumps({"issues": [{"slide": 9, "problem": "Title runs off the right edge.",
+                                           "fix": "Shorten it to one line."}]}))
+    work = {"kind": "deck", "title": "Q3", "body": {"slides": [{}] * 10}}
+    problems = asyncio.run(WR.visual_review(model, work))
+    assert len(model.seen) == 2  # eight slides per look
+    assert all(call["model_id"] == "eyes" for call in model.seen)  # the default can't see: one that can
+    images = [p for p in model.seen[1]["messages"][1]["content"] if p["type"] == "image_url"]
+    assert len(images) == 2 and images[0]["image_url"]["url"].startswith("data:image/jpeg;base64,")
+    assert "Slide 9:" in [p["text"] for p in model.seen[1]["messages"][1]["content"] if p["type"] == "text"][1]
+    assert problems[0] == "Slide 9 (as drawn): Title runs off the right edge. Fix: Shorten it to one line."
+
+    class Blind(_Model):
+        available_models = {"text": {"model": "deepseek-v4-flash"}}
+        default_model = "text"
+
+    assert asyncio.run(WR.visual_review(Blind("{}"), work)) == []  # no model can see: skipped
+    assert asyncio.run(WR.visual_review(model, {"kind": "document", "body": {}})) == []
+
+    async def no_browser(body, **kw):
+        return []
+
+    monkeypatch.setattr(SI, "render_slide_images", no_browser)
+    assert asyncio.run(WR.visual_review(Seeing("{}"), work)) == []
