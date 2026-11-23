@@ -246,6 +246,9 @@ def test_minicpm_o_notebook_is_separate_and_compiles(tmp_path):
     meta = json.loads((path / "kernel-metadata.json").read_text())
     assert meta["id"] == "someone/aicser-minicpm-o" and meta["is_private"] is True and meta["enable_gpu"] is True
     sources = ["".join(c["source"]) for c in json.loads((path / meta["code_file"]).read_text())["cells"]]
+    from pathlib import Path
+
+    assert "%%writefile bakeoff.py\n" + Path(B.__file__).read_text() in sources
     build = next(src for src in sources if src.startswith("%%bash"))
     assert "llama.cpp-omni" in build and "CUDA_cuda_driver_LIBRARY" in build
     for src in sources:
