@@ -340,7 +340,17 @@ aicser-ai-bundle: aicser-ai-verify
 	docker save $${LLAMACPP_IMAGE:-ghcr.io/ggml-org/llama.cpp:server} -o $(DEPLOY_DIR)/aicser-ai-bundle/llama-cpp-server.tar
 	-docker image inspect aiser-ee-aicser-ai-speech >/dev/null 2>&1 && \
 		docker save aiser-ee-aicser-ai-speech -o $(DEPLOY_DIR)/aicser-ai-bundle/speech.tar
+	# The server's own local models (embeddings, reranker) download on first boot otherwise: ship their cache too.
+	$(EE) run --rm --no-deps -v $(DEPLOY_DIR)/aicser-ai-bundle:/bundle server tar -C /app/.cache -cf /bundle/hf-cache.tar huggingface
 	cd $(DEPLOY_DIR)/aicser-ai-bundle && sha256sum *.tar > SHA256SUMS && cat SHA256SUMS
+aicser-ai-unbundle:
+	# On the machine without internet, after copying aicser-ai-bundle/ into deploy/: check, load, unpack, verify.
+	cd $(DEPLOY_DIR)/aicser-ai-bundle && sha256sum -c SHA256SUMS
+	docker load -i $(DEPLOY_DIR)/aicser-ai-bundle/llama-cpp-server.tar
+	-test -f $(DEPLOY_DIR)/aicser-ai-bundle/speech.tar && docker load -i $(DEPLOY_DIR)/aicser-ai-bundle/speech.tar
+	tar -C $(DEPLOY_DIR) -xf $(DEPLOY_DIR)/aicser-ai-bundle/models.tar
+	$(EE) run --rm --no-deps -v $(DEPLOY_DIR)/aicser-ai-bundle:/bundle server tar -C /app/.cache -xf /bundle/hf-cache.tar
+	$(MAKE) aicser-ai-verify
 aicser-ai-speech-up:
 	# Khmer speech to text (Tha-ASR, MIT) and, with AICSER_AI_TTS=1, VoxCPM2 text to speech, then restart the server.
 	$(AICSER_AI) up -d --build whisper
@@ -349,4 +359,4 @@ bakeoff:
 	# The same checks for every candidate model. URL=http://llm-cpu:8080/v1 MODELS="qwen3.5-35b-a3b gemma-4-12b"
 	$(EE) exec server python -m ee.modules.ai.aicser_ai.bakeoff --base-url $(or $(URL),http://llm-cpu:8080/v1) \
 		$(foreach m,$(MODELS),--model $(m)) --json /tmp/bakeoff.json --markdown /tmp/bakeoff.md
-.PHONY: aicser-ai-cpu-up aicser-ai-gpu-up aicser-ai-down aicser-ai-fetch aicser-ai-verify aicser-ai-bundle aicser-ai-speech-up bakeoff
+.PHONY: aicser-ai-cpu-up aicser-ai-gpu-up aicser-ai-down aicser-ai-fetch aicser-ai-verify aicser-ai-bundle aicser-ai-unbundle aicser-ai-speech-up bakeoff
