@@ -9897,7 +9897,15 @@
     "notifications_home_intro": "页眉铃铛、邮件、摘要和此设备提醒都在这里。登录提醒仍在安全设置。",
     "notif_section_channels": "如何接收通知",
     "notif_section_channels_desc": "先打开活动铃铛，再选择邮件和此设备。",
-    "notifications_security_pointer": "登录与异常活动提醒在设置 → 安全。"
+    "notifications_security_pointer": "登录与异常活动提醒在设置 → 安全。",
+    "brand_fonts_label": "Brand fonts",
+    "brand_fonts_hint": "Your organization's own typefaces (TrueType, OpenType, WOFF or WOFF2, up to 4 MB). They appear first in every font picker. Upload only fonts your licence lets you use on screens and in documents.",
+    "brand_fonts_upload": "Upload a font",
+    "brand_fonts_added": "{family} added. It's in every font picker now.",
+    "brand_fonts_failed": "The font couldn't be saved. Try again.",
+    "brand_fonts_too_large": "That font is larger than 4 MB.",
+    "brand_fonts_remove": "Remove {family}",
+    "brand_fonts_italic": "italic"
   },
   "settings_appearance": {
     "updated_ok": "外观设置更新成功！",

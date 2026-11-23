@@ -7,6 +7,7 @@ import { ThemeProvider } from './ThemeProvider';
 import { BrandThemeProvider } from '@/ee/components/Providers/BrandThemeProvider';
 import { LocaleProvider } from './LocaleProvider';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { OrgFontsLoader } from '@/hooks/useOrgFonts';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { useAuthStore } from '@/stores/useAuthStore';
 import ClientDebugOverlay from '@/components/DevTools/ClientDebugOverlay';
@@ -94,6 +95,7 @@ export function Providers({ children }: { children: ReactNode }) {
             {/* Outside LocaleProvider: it waits for auth and renders nothing until its messages load. */}
             <AuthInitializer />
             <LocaleProvider>
+              <OrgFontsLoader />
               <ChunkLoadRecovery />
               {children}
               <FeaturebaseMessenger />

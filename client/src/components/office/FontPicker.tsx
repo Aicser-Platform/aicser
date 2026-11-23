@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/aicser-ui/dropdown-menu';
 import { FONT_GROUPS, OFFICE_FONTS, fontStack } from '@/lib/office/fonts';
+import { useOrgFonts } from '@/hooks/useOrgFonts';
 import { ToolButton } from './Toolbar';
 
 // Font name + size controls shared by Sheets, Docs and Slides: one look (menu with English / Khmer groups, each
@@ -40,6 +41,8 @@ export function FontPicker({
   restoreFocus?: boolean;
 }>) {
   const shown = value || defaultLabel;
+  // The organization's own fonts first (Settings › Organization › Brand fonts), one entry per family.
+  const orgFamilies = Array.from(new Set(useOrgFonts().map((f) => f.family)));
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -64,6 +67,21 @@ export function FontPicker({
           {defaultLabel}
           {!value && <Check className="ml-auto" aria-label="Current" />}
         </DropdownMenuItem>
+        {orgFamilies.length > 0 && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="text-xs text-muted-foreground">Organization</DropdownMenuLabel>
+            {orgFamilies.map((name) => (
+              <DropdownMenuItem key={`org-${name}`} onSelect={() => onChange(name)}>
+                <span style={{ fontFamily: fontStack(name) }}>{name}</span>
+                <span className="ml-auto pl-4 text-muted-foreground" style={{ fontFamily: fontStack(name) }} aria-hidden="true">
+                  Aa
+                </span>
+                {sameName(value, name) && <Check aria-label="Current" />}
+              </DropdownMenuItem>
+            ))}
+          </>
+        )}
         {FONT_GROUPS.map((group) => (
           <Fragment key={group}>
             <DropdownMenuSeparator />

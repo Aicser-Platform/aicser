@@ -9897,7 +9897,15 @@
     "notifications_home_intro": "Ein Ort für Glocke, E-Mail, Digest und Gerätealarme. Anmeldehinweise bleiben unter Sicherheit.",
     "notif_section_channels": "Wie Aicser Sie erreicht",
     "notif_section_channels_desc": "Aktivitätsglocke, dann E-Mail und dieses Gerät.",
-    "notifications_security_pointer": "Anmeldehinweise finden Sie unter Einstellungen → Sicherheit."
+    "notifications_security_pointer": "Anmeldehinweise finden Sie unter Einstellungen → Sicherheit.",
+    "brand_fonts_label": "Brand fonts",
+    "brand_fonts_hint": "Your organization's own typefaces (TrueType, OpenType, WOFF or WOFF2, up to 4 MB). They appear first in every font picker. Upload only fonts your licence lets you use on screens and in documents.",
+    "brand_fonts_upload": "Upload a font",
+    "brand_fonts_added": "{family} added. It's in every font picker now.",
+    "brand_fonts_failed": "The font couldn't be saved. Try again.",
+    "brand_fonts_too_large": "That font is larger than 4 MB.",
+    "brand_fonts_remove": "Remove {family}",
+    "brand_fonts_italic": "italic"
   },
   "settings_appearance": {
     "updated_ok": "Erscheinungsbild-Einstellungen erfolgreich aktualisiert!",
