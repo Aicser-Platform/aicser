@@ -138,6 +138,7 @@ if is_ee_enabled():
         from src.modules.ai.decisions.tool_models import AIDecisionDefinition, AIDecisionResult, AIDecisionRun
         from src.modules.ai.evals.history import AIEvalRun
         from src.modules.organizations.identity import IdentityGroup, IdentityGroupMember, ScimToken, ScimUserLink
+        from src.modules.organizations.fonts import OrganizationFont
     except ImportError:
         pass
 
