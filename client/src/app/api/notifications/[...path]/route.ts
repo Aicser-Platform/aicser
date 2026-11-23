@@ -5,24 +5,24 @@ import { buildProxyAuthHeaders } from '@/utils/proxyAuthHeaders';
 /**
  * Proxies /api/notifications/* → FastAPI /api/notifications/* (Activity inbox).
  */
-export async function GET(request: NextRequest, context: { params?: Promise<Record<string, unknown>> | Record<string, unknown> }) {
+export async function GET(request: NextRequest, context: { params: Promise<Record<string, unknown>> }) {
   return proxy(request, context, 'GET');
 }
 
-export async function PUT(request: NextRequest, context: { params?: Promise<Record<string, unknown>> | Record<string, unknown> }) {
+export async function PUT(request: NextRequest, context: { params: Promise<Record<string, unknown>> }) {
   return proxy(request, context, 'PUT');
 }
 
-export async function PATCH(request: NextRequest, context: { params?: Promise<Record<string, unknown>> | Record<string, unknown> }) {
+export async function PATCH(request: NextRequest, context: { params: Promise<Record<string, unknown>> }) {
   return proxy(request, context, 'PATCH');
 }
 
-export async function DELETE(request: NextRequest, context: { params?: Promise<Record<string, unknown>> | Record<string, unknown> }) {
+export async function DELETE(request: NextRequest, context: { params: Promise<Record<string, unknown>> }) {
   return proxy(request, context, 'DELETE');
 }
 
 
-export async function POST(request: NextRequest, context: { params?: Promise<Record<string, unknown>> | Record<string, unknown> }) {
+export async function POST(request: NextRequest, context: { params: Promise<Record<string, unknown>> }) {
   return proxy(request, context, 'POST');
 }
 

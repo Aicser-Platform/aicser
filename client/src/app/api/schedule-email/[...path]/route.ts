@@ -3,23 +3,23 @@ import { getBackendUrlForProxy } from '@/utils/backendUrl';
 import { buildProxyAuthHeaders } from '@/utils/proxyAuthHeaders';
 
 /** Proxies /api/schedule-email/* → FastAPI schedule email routes. */
-export async function GET(request: NextRequest, context: { params?: Promise<Record<string, unknown>> | Record<string, unknown> }) {
+export async function GET(request: NextRequest, context: { params: Promise<Record<string, unknown>> }) {
   return proxy(request, context, 'GET');
 }
 
-export async function POST(request: NextRequest, context: { params?: Promise<Record<string, unknown>> | Record<string, unknown> }) {
+export async function POST(request: NextRequest, context: { params: Promise<Record<string, unknown>> }) {
   return proxy(request, context, 'POST');
 }
 
-export async function PUT(request: NextRequest, context: { params?: Promise<Record<string, unknown>> | Record<string, unknown> }) {
+export async function PUT(request: NextRequest, context: { params: Promise<Record<string, unknown>> }) {
   return proxy(request, context, 'PUT');
 }
 
-export async function PATCH(request: NextRequest, context: { params?: Promise<Record<string, unknown>> | Record<string, unknown> }) {
+export async function PATCH(request: NextRequest, context: { params: Promise<Record<string, unknown>> }) {
   return proxy(request, context, 'PATCH');
 }
 
-export async function DELETE(request: NextRequest, context: { params?: Promise<Record<string, unknown>> | Record<string, unknown> }) {
+export async function DELETE(request: NextRequest, context: { params: Promise<Record<string, unknown>> }) {
   return proxy(request, context, 'DELETE');
 }
 

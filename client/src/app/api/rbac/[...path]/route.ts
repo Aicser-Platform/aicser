@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getBackendUrlForProxy } from '@/utils/backendUrl';
 import { buildProxyAuthHeaders } from '@/utils/proxyAuthHeaders';
 
-type RouteContext = { params?: Promise<Record<string, unknown>> | Record<string, unknown> };
+type RouteContext = { params: Promise<Record<string, unknown>> };
 
 export async function GET(request: NextRequest, context: RouteContext) {
   return proxy(request, context, 'GET');
