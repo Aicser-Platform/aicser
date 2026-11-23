@@ -27,7 +27,7 @@ export async function DELETE(request: NextRequest, context: { params: Promise<Re
 
 async function proxy(
   request: NextRequest,
-  context: { params?: Promise<Record<string, unknown>> | Record<string, unknown> },
+  context: { params: Promise<Record<string, unknown>> | Record<string, unknown> },
   method: string
 ) {
   try {

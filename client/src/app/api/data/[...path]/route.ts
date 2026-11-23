@@ -8,42 +8,42 @@ import { buildProxyAuthHeaders } from '@/utils/proxyAuthHeaders';
  */
 export async function GET(
   request: NextRequest,
-  context: { params?: any }
+  context: { params: any }
 ) {
   return handleDataRequest(request, context, 'GET');
 }
 
 export async function POST(
   request: NextRequest,
-  context: { params?: any }
+  context: { params: any }
 ) {
   return handleDataRequest(request, context, 'POST');
 }
 
 export async function PUT(
   request: NextRequest,
-  context: { params?: any }
+  context: { params: any }
 ) {
   return handleDataRequest(request, context, 'PUT');
 }
 
 export async function PATCH(
   request: NextRequest,
-  context: { params?: any }
+  context: { params: any }
 ) {
   return handleDataRequest(request, context, 'PATCH');
 }
 
 export async function DELETE(
   request: NextRequest,
-  context: { params?: any }
+  context: { params: any }
 ) {
   return handleDataRequest(request, context, 'DELETE');
 }
 
 async function handleDataRequest(
   request: NextRequest,
-  context: { params?: any },
+  context: { params: any },
   method: string
 ) {
   try {

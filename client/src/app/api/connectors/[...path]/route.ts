@@ -6,30 +6,30 @@ import { buildProxyAuthHeaders } from '@/utils/proxyAuthHeaders';
  * Proxy route for /api/connectors/* endpoints
  * Forwards requests to FastAPI backend: GET/POST /api/connectors/*
  */
-export async function GET(request: NextRequest, context: { params?: any }) {
+export async function GET(request: NextRequest, context: { params: any }) {
   return handleConnectorsRequest(request, context, 'GET');
 }
 
-export async function PATCH(request: NextRequest, context: { params?: any }) {
+export async function PATCH(request: NextRequest, context: { params: any }) {
   return handleConnectorsRequest(request, context, 'PATCH');
 }
 
 
-export async function POST(request: NextRequest, context: { params?: any }) {
+export async function POST(request: NextRequest, context: { params: any }) {
   return handleConnectorsRequest(request, context, 'POST');
 }
 
-export async function PUT(request: NextRequest, context: { params?: any }) {
+export async function PUT(request: NextRequest, context: { params: any }) {
   return handleConnectorsRequest(request, context, 'PUT');
 }
 
-export async function DELETE(request: NextRequest, context: { params?: any }) {
+export async function DELETE(request: NextRequest, context: { params: any }) {
   return handleConnectorsRequest(request, context, 'DELETE');
 }
 
 async function handleConnectorsRequest(
   request: NextRequest,
-  context: { params?: any },
+  context: { params: any },
   method: string
 ) {
   try {

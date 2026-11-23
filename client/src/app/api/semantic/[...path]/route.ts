@@ -3,29 +3,29 @@ import { getBackendUrlForApi } from '@/utils/backendUrl';
 import { buildProxyAuthHeaders } from '@/utils/proxyAuthHeaders';
 
 /** Proxy for /api/semantic/*: every method the semantic API uses (edit and delete included). */
-export async function GET(request: NextRequest, context: { params?: any }) {
+export async function GET(request: NextRequest, context: { params: any }) {
   return handleSemanticRequest(request, context, 'GET');
 }
 
-export async function POST(request: NextRequest, context: { params?: any }) {
+export async function POST(request: NextRequest, context: { params: any }) {
   return handleSemanticRequest(request, context, 'POST');
 }
 
-export async function PUT(request: NextRequest, context: { params?: any }) {
+export async function PUT(request: NextRequest, context: { params: any }) {
   return handleSemanticRequest(request, context, 'PUT');
 }
 
-export async function PATCH(request: NextRequest, context: { params?: any }) {
+export async function PATCH(request: NextRequest, context: { params: any }) {
   return handleSemanticRequest(request, context, 'PATCH');
 }
 
-export async function DELETE(request: NextRequest, context: { params?: any }) {
+export async function DELETE(request: NextRequest, context: { params: any }) {
   return handleSemanticRequest(request, context, 'DELETE');
 }
 
 async function handleSemanticRequest(
   request: NextRequest,
-  context: { params?: any },
+  context: { params: any },
   method: string
 ) {
   try {
