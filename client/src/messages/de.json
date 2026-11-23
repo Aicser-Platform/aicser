@@ -12861,7 +12861,12 @@
     "back_to_trial": "Back to my trial workspace",
     "claiming": "Moving your trial workspace to your account…",
     "claim_failed_title": "We couldn't keep the trial workspace",
-    "continue_to_app": "Continue to Aicser"
+    "continue_to_app": "Continue to Aicser",
+    "opening_trial": "Opening a sample workspace…",
+    "opening_trial_body": "Made-up data to try Aicser on. Nothing to set up, no account needed.",
+    "choose_business": "Choose the kind of business",
+    "create_free_account": "Create a free account",
+    "sign_in": "Sign in"
   },
   "license_notice": {
     "ended": "Ihre Lizenz ist abgelaufen, daher ist Aicser schreibgeschützt. Nichts wurde gelöscht.",

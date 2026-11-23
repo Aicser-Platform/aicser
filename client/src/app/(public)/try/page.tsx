@@ -13,6 +13,7 @@ import { Spinner } from '@/components/aicser-ui/spinner';
 import { clearIntentionalLogout } from '@/auth/logoutBarrier';
 import { clearCeBearerToken } from '@/auth/ce/bearerToken';
 import { resetWorkspaceScope } from '@/utils/resetWorkspaceScope';
+import { openAuthModal } from '@/components/auth/AuthModal';
 
 interface Business {
   key: string;
@@ -39,11 +40,24 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data?.message || data?.detail?.message || (typeof data?.detail === 'string' ? data.detail : ''));
+  if (!response.ok) {
+    const error = new Error(data?.message || data?.detail?.message || (typeof data?.detail === 'string' ? data.detail : ''));
+    (error as Error & { code?: string }).code = data?.detail?.code;
+    throw error;
+  }
   return data as T;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const BUSINESS_KEY = 'aicser.try.business';
+
+function rememberedBusiness(): string {
+  try {
+    return localStorage.getItem(BUSINESS_KEY) || 'ecommerce';
+  } catch {
+    return 'ecommerce';
+  }
+}
 
 /** Where the visit came from (?from= or ?utm_source=, e.g. a shared link's badge), for the funnel. */
 function visitSource(): string | undefined {
@@ -70,7 +84,19 @@ const KNOWN: Record<string, LucideIcon> = {
 export default function TryPage() {
   const t = useTranslations('sandbox');
   const [config, setConfig] = useState<SandboxConfig | null | undefined>(undefined);
-  const [business, setBusiness] = useState('ecommerce');
+  const [business, setBusinessState] = useState('ecommerce');
+  // Sent here from /chat while signed out: open a trial straight away (or this browser's own one).
+  const [auto, setAuto] = useState(false);
+  const [errorCode, setErrorCode] = useState('');
+  const autoStarted = useRef(false);
+  const setBusiness = (key: string) => {
+    setBusinessState(key);
+    try {
+      localStorage.setItem(BUSINESS_KEY, key);
+    } catch {
+      // only a convenience
+    }
+  };
   const [withEmail, setWithEmail] = useState(false);
   const [codeFor, setCodeFor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -83,6 +109,8 @@ export default function TryPage() {
   const [fieldError, setFieldError] = useState('');
 
   useEffect(() => {
+    setBusinessState(rememberedBusiness());
+    setAuto(new URLSearchParams(window.location.search).get('auto') === '1');
     call<SandboxConfig>('config').then(setConfig).catch(() => setConfig(null));
   }, []);
 
@@ -104,6 +132,8 @@ export default function TryPage() {
       await work();
     } catch (err) {
       setError((err as Error).message || t('failed'));
+      setErrorCode((err as Error & { code?: string }).code || '');
+      setAuto(false);
       setBusy(false);
     }
   };
@@ -117,8 +147,8 @@ export default function TryPage() {
     window.location.assign('/chat');
   };
 
-  const start = (event: React.FormEvent) => {
-    event.preventDefault();
+  const start = (event?: React.FormEvent) => {
+    event?.preventDefault();
     const address = withEmail ? email.trim() : '';
     if (withEmail && !EMAIL.test(address)) {
       setFieldError(t('email_rule'));
@@ -151,6 +181,17 @@ export default function TryPage() {
     });
   };
 
+  const humanReady = !config?.human_check_site_key || Boolean(humanToken);
+  useEffect(() => {
+    if (!auto || autoStarted.current || !config?.enabled || !humanReady) return;
+    autoStarted.current = true;
+    start();
+    // start reads the current form; it runs once
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, config, humanReady]);
+
+  const signIn = (mode: 'signin' | 'signup' = 'signin') => openAuthModal({ mode, next: '/chat' });
+
   if (config === undefined) {
     return (
       <AicserUi>
@@ -159,7 +200,24 @@ export default function TryPage() {
     );
   }
   const businesses = config?.businesses?.length ? config.businesses : Object.keys(KNOWN).map((key) => ({ key, label: key }));
-  const ready = !config?.human_check_site_key || Boolean(humanToken);
+  const ready = humanReady;
+
+  if (auto && config?.enabled && !error) {
+    return (
+      <AicserUi>
+        <main className="mx-auto flex w-full flex-col items-center gap-4 px-4 text-center" style={{ maxWidth: 440, margin: '18vh auto' }}>
+          <Spinner className="size-7" />
+          <h1 className="m-0 text-xl font-semibold">{t('opening_trial')}</h1>
+          <p className="m-0 text-sm text-muted-foreground">{t('opening_trial_body')}</p>
+          <div ref={humanBox} />
+          <div className="flex flex-wrap items-center justify-center gap-4 text-sm">
+            <Button type="button" variant="link" className="h-auto p-0" onClick={() => setAuto(false)}>{t('choose_business')}</Button>
+            <Button type="button" variant="link" className="h-auto p-0 text-muted-foreground" onClick={() => signIn()}>{t('have_account')}</Button>
+          </div>
+        </main>
+      </AicserUi>
+    );
+  }
 
   return (
     <AicserUi>
@@ -226,6 +284,9 @@ export default function TryPage() {
 
             <div ref={humanBox} />
             {error ? <Alert variant="destructive" title={error} /> : null}
+            {errorCode === 'device_used' ? (
+              <Button type="button" size="lg" className="w-full" onClick={() => signIn('signup')}>{t('create_free_account')}</Button>
+            ) : null}
             <Button type="submit" size="lg" className="w-full" disabled={!ready || busy}>
               {busy ? <Spinner /> : null}
               {withEmail ? t('start_with_email') : t('start_exploring')}
@@ -237,7 +298,16 @@ export default function TryPage() {
               <Button type="button" variant="link" className="h-auto p-0" onClick={() => { setWithEmail((v) => !v); setFieldError(''); }}>
                 {withEmail ? t('without_email') : t('with_email_offer', { days: config.verified_days })}
               </Button>
-              <Link href="/login" className="text-muted-foreground hover:text-foreground">{t('have_account')}</Link>
+              <Link
+                href="/login"
+                className="text-muted-foreground hover:text-foreground"
+                onClick={(event) => {
+                  event.preventDefault();
+                  signIn();
+                }}
+              >
+                {t('have_account')}
+              </Link>
             </div>
           </form>
         )}

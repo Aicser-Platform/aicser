@@ -182,7 +182,7 @@ export async function completeSupabaseRedirectSession(): Promise<boolean> {
   return false;
 }
 export type SupabaseOAuthProvider = 'google' | 'github' | 'azure';
-export async function loginWithSupabaseOAuth(_provider: SupabaseOAuthProvider): Promise<void> {}
+export async function loginWithSupabaseOAuth(_provider: SupabaseOAuthProvider, _nextPath?: string): Promise<void> {}
 export async function getEeApiAuthToken(): Promise<string | null> {
   return null;
 }

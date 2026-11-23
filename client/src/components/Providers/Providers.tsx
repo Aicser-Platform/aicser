@@ -8,6 +8,7 @@ import { BrandThemeProvider } from '@/ee/components/Providers/BrandThemeProvider
 import { LocaleProvider } from './LocaleProvider';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { OrgFontsLoader } from '@/hooks/useOrgFonts';
+import { AuthModal } from '@/components/auth/AuthModal';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { useAuthStore } from '@/stores/useAuthStore';
 import ClientDebugOverlay from '@/components/DevTools/ClientDebugOverlay';
@@ -102,6 +103,8 @@ export function Providers({ children }: { children: ReactNode }) {
               <ClientDebugOverlay />
               {/* One place every "Are you sure?" dialog opens (confirm() and dialog.confirm()). */}
               <DialogHost />
+              {/* Sign in / sign up over any page: public pages and trial workspaces open it (openAuthModal). */}
+              <AuthModal />
               {process.env.NODE_ENV === 'development' && (
                 <ReactQueryDevtools initialIsOpen={false} />
               )}

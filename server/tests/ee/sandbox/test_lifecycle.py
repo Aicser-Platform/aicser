@@ -38,11 +38,11 @@ async def _scalar(sql, **params):
         return await db.scalar(text(sql), params)
 
 
-async def _provision(email=None, business=None, source=None):
+async def _provision(email=None, business=None, source=None, device=None):
     from src.modules.sandbox import service
 
     return await service.provision(email=email, company="Acme", phone=None, ip="203.0.113.9", business=business,
-                                   source=source)
+                                   source=source, device=device)
 
 
 async def test_guest_gets_an_isolated_seeded_workspace():
@@ -490,3 +490,32 @@ async def test_only_the_starter_takes_a_ticket_and_another_trial_cannot_redeem_o
         with pytest.raises(HTTPException):
             await service.claim(db, ticket, str(other_guest.id))
     assert await _scalar("select status from sandbox_workspaces where id=:w", w=ws.id) == "active"
+
+
+async def test_a_returning_browser_reopens_its_own_trial_and_one_browser_has_a_cap(monkeypatch):
+    from fastapi import HTTPException
+
+    from src.db.session import async_session
+    from src.modules.sandbox import service
+
+    device = service.device_hash(uuid.uuid4().hex + uuid.uuid4().hex)
+    async with async_session() as db:
+        assert await service.resume_for_device(db, device) is None
+        await service.check_device_allowed(db, device)  # a new browser may start one
+    guest, ws = await _provision(device=device)
+    assert ws.signals["device"] == device
+    async with async_session() as db:
+        assert (await service.resume_for_device(db, device)).id == guest.id  # the same trial, not a new one
+        assert await service.resume_for_device(db, service.device_hash("someone-else-entirely-xyz")) is None
+
+    monkeypatch.setenv("AISER_SANDBOX_PER_DEVICE", "2")
+    await _provision(device=device)
+    async with async_session() as db:
+        with pytest.raises(HTTPException) as refused:
+            await service.check_device_allowed(db, device)
+    assert refused.value.status_code == 403 and refused.value.detail["code"] == "device_used"
+
+    async with async_session() as db:  # an ended trial is not reopened
+        await db.execute(text("update sandbox_workspaces set status='expired' where signals->>'device' = :d"), {"d": device})
+        await db.commit()
+        assert await service.resume_for_device(db, device) is None

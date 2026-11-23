@@ -48,6 +48,36 @@ const STATIC_PREFIXES = ['/_next/', '/public/', '/icons/', '/images/', '/favicon
 const STATIC_FILE_RE =
   /\.(?:avif|png|jpe?g|gif|webp|svg|ico|js|mjs|css|woff2?|ttf|eot|mp4|webm|map|txt|json|webmanifest)$/i;
 
+/**
+ * Hosted, with trial workspaces on: a signed-out visit to the app's front door (/chat, or / with no
+ * query) opens a trial instead of the sign-in page, so people see the product first. /try starts it
+ * behind the human check and the server's per-browser and per-IP limits.
+ */
+const GUEST_FIRST =
+  ['1', 'true', 'yes'].includes((process.env.AISER_SANDBOX_ENABLED || '').trim().toLowerCase()) &&
+  (process.env.NEXT_PUBLIC_AISER_DEPLOYMENT_MODE || '').trim().toLowerCase() === 'saas';
+/** Set once this browser has been signed in to a real account: a returning person goes to sign-in. */
+const RETURNING_COOKIE = 'aicser_returning';
+
+function opensTrial(request: NextRequest, pathname: string, search: string): boolean {
+  if (!GUEST_FIRST || request.method !== 'GET' || request.cookies.get(RETURNING_COOKIE)) return false;
+  return pathname === '/chat' || (pathname === '/' && !search);
+}
+
+/** The token's email, unverified: only used to tell a trial guest from an account (the server checks
+ * tokens). '' for an account without one (Telegram); null when it isn't a token. */
+function tokenEmail(token: string | undefined): string | null {
+  const part = token?.split('.')[1];
+  if (!part) return null;
+  try {
+    const json = atob(part.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((part.length + 3) % 4));
+    const claims = JSON.parse(json) as { email?: unknown };
+    return typeof claims.email === 'string' ? claims.email : '';
+  } catch {
+    return null;
+  }
+}
+
 function isPublic(pathname: string): boolean {
   if (STATIC_PREFIXES.some((p) => pathname.startsWith(p))) return true;
   if (STATIC_FILE_RE.test(pathname)) return true;
@@ -186,6 +216,9 @@ export function proxy(request: NextRequest) {
   }
 
   const token = request.cookies.get('auth_token');
+  if (!token && opensTrial(request, pathname, search)) {
+    return NextResponse.redirect(new URL('/try?auto=1', request.url));
+  }
   if (!token) {
     const loginUrl = new URL('/login', request.url);
     loginUrl.searchParams.set('next', `${pathname}${search}`);
@@ -197,7 +230,14 @@ export function proxy(request: NextRequest) {
     response.headers.set('Content-Security-Policy', `frame-ancestors 'self' ${TELEGRAM_HOSTS.join(' ')}`);
     return response;
   }
-  return NextResponse.next();
+  const response = NextResponse.next();
+  if (GUEST_FIRST && !request.cookies.get(RETURNING_COOKIE)) {
+    const email = tokenEmail(token.value);
+    if (email !== null && !email.endsWith('@sandbox.invalid')) {
+      response.cookies.set(RETURNING_COOKIE, '1', { maxAge: 400 * 86_400, path: '/', sameSite: 'lax', httpOnly: true });
+    }
+  }
+  return response;
 }
 
 export const config = {
