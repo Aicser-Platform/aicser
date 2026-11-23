@@ -24,13 +24,15 @@ describe('TableWidget virtualization', () => {
   it('does not crash when pageSize is large enough to trigger virtual mode', () => {
     // Even without a real layout engine (jsdom has no ResizeObserver measurements),
     // this must render without throwing and fall back to a sane scroll height.
-    // antd's virtual table uses its own windowed row structure, not plain <tbody><tr>,
-    // so a successful render (no thrown error) is the meaningful assertion here.
+    // The widget draws the Aicser UI table inside a scroll box with a bounded height.
     const { container } = render(
       <TableWidget data={buildData(500)} config={{ pageSize: 500, showPagination: false }} />,
     );
     expect(container.querySelector('.table-widget-container')).toBeTruthy();
-    expect(container.querySelector('.ant-table')).toBeTruthy();
+    expect(container.querySelector('table')).toBeTruthy();
+    const scroller = container.querySelector('.table-widget-container > div') as HTMLElement | null;
+    expect(scroller?.style.overflow).toBe('auto');
+    expect(scroller?.style.maxHeight).not.toBe('');
   });
 
   it('still shows the correct total across all rows when virtualized', () => {
