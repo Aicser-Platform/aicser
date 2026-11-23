@@ -27,7 +27,8 @@ import {
   type ParagraphChild,
 } from 'docx';
 import type { JSONContent } from '@tiptap/react';
-import { KHMER_LANG, OFFICE_FONTS, wordFonts } from '@/lib/office/fonts';
+import { KHMER_DEFAULT, KHMER_LANG, OFFICE_FONTS, hasKhmer, khmerFace, wordFonts } from '@/lib/office/fonts';
+import { fontsToEmbed } from '@/lib/office/embedFonts';
 import { isDataImage, isSafeLink } from './extensions';
 import { pageDimensions, pageMarginsMm, type PageSetup } from './model';
 import { pageBands, SLOTS, type Band } from './pageElements';
@@ -538,6 +539,22 @@ async function pageElements(page: PageSetup, widthTwips: number) {
 
 const ORDERED_FORMATS = [LevelFormat.DECIMAL, LevelFormat.LOWER_LETTER, LevelFormat.LOWER_ROMAN];
 
+/** Font names a document uses: its text styles, plus its header and footer fonts. */
+export function fontsUsed(content: JSONContent, page: PageSetup): string[] {
+  const names = new Set<string>();
+  const walk = (node: JSONContent | undefined) => {
+    if (!node) return;
+    for (const mark of node.marks ?? []) {
+      const name = fontName((mark.attrs as Record<string, unknown> | undefined)?.fontFamily);
+      if (name) names.add(name);
+    }
+    (node.content ?? []).forEach(walk);
+  };
+  walk(content);
+  for (const extra of [page.headerFont, page.footerFont]) if (extra) names.add(extra);
+  return Array.from(names);
+}
+
 /** A document as .docx bytes. */
 export async function documentToDocx(title: string, content: JSONContent, page: PageSetup): Promise<Uint8Array> {
   const { widthMm, heightMm } = pageDimensions(page);
@@ -548,7 +565,19 @@ export async function documentToDocx(title: string, content: JSONContent, page: 
   const children = await blocks(content.content, ctx);
   const elements = await pageElements(page, Math.round(contentMm * TWIPS_PER_MM));
   const hasToc = JSON.stringify(content).includes('"tableOfContents"');
+  // The fonts it uses go inside the file where we can ship them, so it opens the same on any computer.
+  let embedded: Awaited<ReturnType<typeof fontsToEmbed>> = [];
+  try {
+    const used = fontsUsed(content, page);
+    const khmer = hasKhmer(JSON.stringify(content));
+    embedded = await fontsToEmbed(khmer ? [...used, ...used.map(khmerFace), KHMER_DEFAULT] : used, khmer);
+  } catch {
+    embedded = [];
+  }
   const doc = new Document({
+    ...(embedded.length
+      ? { fonts: embedded.map((f) => ({ name: f.name, data: f.data as unknown as Buffer, ...(f.bold ? { bold: f.bold as unknown as Buffer } : {}) })) }
+      : {}),
     title,
     creator: 'Aicser',
     // A table of contents is a field: Word fills it in when the file opens.

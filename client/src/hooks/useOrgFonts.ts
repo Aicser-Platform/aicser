@@ -35,9 +35,14 @@ export function useOrgFonts(): OrgFont[] {
 }
 
 const registered = new Set<string>();
+let known: OrgFont[] = [];
+
+/** The organization's fonts this page knows (for exports that embed them). */
+export const orgFontSources = (): OrgFont[] => known;
 
 /** Makes each font drawable by its family name, everywhere in the app (FontFace API; files load when used). */
 export function registerOrgFonts(fonts: OrgFont[]): void {
+  known = [...known.filter((k) => !fonts.some((f) => f.id === k.id)), ...fonts];
   if (typeof document === 'undefined' || typeof FontFace === 'undefined') return;
   for (const f of fonts) {
     if (registered.has(f.id)) continue;
