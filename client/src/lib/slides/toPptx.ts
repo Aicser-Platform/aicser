@@ -29,6 +29,9 @@ function textProps(el: SlideElement, theme: Theme) {
     bold: el.style.bold,
     italic: el.style.italic,
     ...(el.style.underline ? { underline: { style: 'sng' as const } } : {}),
+    ...(el.style.strike ? { strike: true } : {}),
+    ...(el.style.highlight ? { highlight: hex(el.style.highlight) } : {}),
+    ...(el.href ? { hyperlink: { url: el.href } } : {}),
     align: el.style.align,
     valign: el.style.valign,
   };
@@ -38,7 +41,10 @@ function textRuns(el: SlideElement): PptxGenJS.TextProps[] {
   const lines = el.text.split('\n');
   return lines.map((line, i) => ({
     text: line,
-    options: { ...(el.style.bullets ? { bullet: true } : {}), ...(i < lines.length - 1 ? { breakLine: true } : {}) },
+    options: {
+      ...(el.style.numbered ? { bullet: { type: 'number' as const } } : el.style.bullets ? { bullet: true } : {}),
+      ...(i < lines.length - 1 ? { breakLine: true } : {}),
+    },
   }));
 }
 
@@ -65,7 +71,48 @@ function addSegment(pres: PptxGenJS, slide: Slide, a: { x: number; y: number }, 
   });
 }
 
-function addElement(pres: PptxGenJS, slide: Slide, el: SlideElement, theme: Theme, all: SlideElement[] = []) {
+async function clippedPicture(
+  src: string,
+  shape: string,
+  w: number,
+  h: number,
+  fit: 'contain' | 'cover' | 'fill'
+): Promise<string | null> {
+  if (typeof document === 'undefined' || typeof Path2D === 'undefined' || typeof Image === 'undefined') return null;
+  try {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const scale = 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.save();
+    ctx.clip(new Path2D(shapeDef(shape).path(canvas.width, canvas.height)));
+    const iw = img.naturalWidth || canvas.width;
+    const ih = img.naturalHeight || canvas.height;
+    let dw = canvas.width;
+    let dh = canvas.height;
+    let dx = 0;
+    let dy = 0;
+    if (fit !== 'fill' && iw > 0 && ih > 0) {
+      const factor = fit === 'contain' ? Math.min(canvas.width / iw, canvas.height / ih) : Math.max(canvas.width / iw, canvas.height / ih);
+      dw = iw * factor;
+      dh = ih * factor;
+      dx = (canvas.width - dw) / 2;
+      dy = (canvas.height - dh) / 2;
+    }
+    ctx.drawImage(img, dx, dy, dw, dh);
+    ctx.restore();
+    return canvas.toDataURL('image/png');
+  } catch {
+    return null;
+  }
+}
+
+async function addElement(pres: PptxGenJS, slide: Slide, el: SlideElement, theme: Theme, all: SlideElement[] = []) {
   if (el.kind === 'connector') {
     const { from, fromSide, to, toSide } = connectorEnds(el, all);
     const pts = connectorPoints(from, fromSide, to, toSide, el.routing);
@@ -89,7 +136,14 @@ function addElement(pres: PptxGenJS, slide: Slide, el: SlideElement, theme: Them
     : {};
   const shadow = el.shadow ? { shadow: { type: 'outer' as const, blur: 4, offset: 3, angle: 45, opacity: 0.35, color: '000000' } } : {};
   if (el.kind === 'image') {
-    if (el.src) slide.addImage({ data: el.src.replace(/^data:/, ''), ...box });
+    if (el.src) {
+      const fit = el.pictureFit ?? 'fill';
+      slide.addImage({
+        data: el.src.replace(/^data:/, ''),
+        ...box,
+        ...(fit === 'fill' ? {} : { sizing: { type: fit, w: box.w, h: box.h } }),
+      });
+    }
     return;
   }
   if (el.kind === 'shape' && el.shape === 'line') {
@@ -100,9 +154,25 @@ function addElement(pres: PptxGenJS, slide: Slide, el: SlideElement, theme: Them
     return;
   }
   if (el.kind === 'shape') {
+    if (el.src && el.shape && el.shape !== 'line') {
+      const fit = el.pictureFit === 'contain' ? 'contain' : el.pictureFit === 'fill' ? 'fill' : 'cover';
+      const clipped = await clippedPicture(el.src, el.shape, el.w, el.h, fit);
+      slide.addImage({
+        data: (clipped ?? el.src).replace(/^data:/, ''),
+        ...box,
+        ...(clipped ? {} : { sizing: { type: fit === 'fill' ? 'cover' : fit, w: box.w, h: box.h } }),
+      });
+    }
     const preset = shapeDef(el.shape).pptx as keyof typeof pres.ShapeType;
     const shape = pres.ShapeType[preset] ?? pres.ShapeType.rect;
-    slide.addText(el.text ? textRuns(el) : '', { ...box, shape, ...fill, ...line, ...shadow, ...textProps(el, theme) });
+    slide.addText(el.text ? textRuns(el) : '', {
+      ...box,
+      shape,
+      ...(el.src ? {} : fill),
+      ...line,
+      ...shadow,
+      ...textProps(el, theme),
+    });
     return;
   }
   if (!el.text && !el.fill && !el.stroke) return;
@@ -117,7 +187,7 @@ export async function presentationToPptx(title: string, body: PresentationBody):
   pres.company = 'Aicser';
   pres.theme = { headFontFace: theme.headingFont, bodyFontFace: theme.bodyFont };
   const now = new Date();
-  body.slides.forEach((s, index) => {
+  for (const [index, s] of body.slides.entries()) {
     const slide = pres.addSlide();
     slide.background = { color: hex(s.background ?? theme.background) };
     if (s.hidden) slide.hidden = true;
@@ -125,7 +195,7 @@ export async function presentationToPptx(title: string, body: PresentationBody):
       // The brand logo, top right as in the editor (36 px high, at most 160 px wide).
       slide.addImage({ data: theme.logo.replace(/^data:/, ''), x: inches(SLIDE_WIDTH - 24 - 160), y: inches(20), w: inches(160), h: inches(36), sizing: { type: 'contain', w: inches(160), h: inches(36) } });
     }
-    for (const el of s.elements) addElement(pres, slide, el, theme, s.elements);
+    for (const el of s.elements) await addElement(pres, slide, el, theme, s.elements);
     const footer = slideFooter(body.footer, s, index, now);
     if (footer) {
       // Text in PowerPoint's own footer boxes. The slide number is PowerPoint's field, so it renumbers itself.
@@ -142,12 +212,22 @@ export async function presentationToPptx(title: string, body: PresentationBody):
         h: inches(b.h),
         align: b.align,
       });
+      if (footer.image) {
+        slide.addImage({
+          data: footer.image.replace(/^data:/, ''),
+          x: inches(8),
+          y: inches(504),
+          w: inches(36),
+          h: inches(24),
+          sizing: { type: 'contain', w: inches(36), h: inches(24) },
+        });
+      }
       if (footer.date) slide.addText(footer.date, { ...box(FOOTER_BOXES.date), ...text });
       if (footer.text) slide.addText(footer.text, { ...box(FOOTER_BOXES.text), ...text });
       if (footer.number) slide.slideNumber = { ...box(FOOTER_BOXES.number), ...text };
     }
     if (s.notes.trim()) slide.addNotes(s.notes);
-  });
+  }
   const out = await pres.write({ outputType: 'uint8array' });
   if (out instanceof Uint8Array) return out;
   if (out instanceof ArrayBuffer) return new Uint8Array(out);

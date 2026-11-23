@@ -13,6 +13,7 @@ import {
 } from '@/components/aicser-ui/dialog';
 import { Input } from '@/components/aicser-ui/input';
 import { Label } from '@/components/aicser-ui/label';
+import { pickImages } from '@/lib/office/files';
 import { SlideFooterSchema, type SlideFooter } from '@/lib/slides/model';
 
 /**
@@ -71,6 +72,24 @@ export function SlideFooterDialog({
               value={value.text}
               onChange={(e) => set({ text: e.target.value }, 'slide-footer-text')}
             />
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              disabled={readOnly}
+              onClick={() => {
+                void pickImages(1).then(([image]) => {
+                  if (image) set({ image: image.dataUrl });
+                });
+              }}
+            >
+              Picture
+            </Button>
+            {value.image ? (
+              <Button variant="ghost" disabled={readOnly} onClick={() => set({ image: undefined })}>
+                Remove picture
+              </Button>
+            ) : null}
           </div>
           {check('skipTitle', 'Don’t show on title slides')}
         </div>

@@ -35,8 +35,9 @@ export function LiveChartView({ node, selected }: NodeViewProps) {
   return (
     <NodeViewWrapper
       as="figure"
-      className={`doc-live-chart my-3 rounded-md border bg-white p-2 ${selected ? 'ring-2 ring-primary' : ''}`}
+      className={`doc-live-chart my-3 rounded-md border border-neutral-200 bg-white p-2 ${selected ? 'ring-2 ring-primary' : ''}`}
       data-live-chart-id={chartId}
+      data-chart-color="light"
       contentEditable={false}
     >
       <div className="doc-live-chart__bar mb-1 flex items-center gap-2 text-xs text-neutral-500" data-print-hide>
@@ -64,6 +65,7 @@ export function LiveChartView({ node, selected }: NodeViewProps) {
             chartQuery={chart?.chartQuery}
             isLoading={q.isLoading}
             minHeight={260}
+            colorMode="light"
           />
         </div>
       )}

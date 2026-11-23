@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "postinstall": "node scripts/setup-ee.js && node scripts/generate-pwa-icons.mjs",
+    "postinstall": "node scripts/setup-ee.js && node scripts/generate-pwa-icons.mjs && node scripts/patch-ironcalc-wrap.mjs",
     "prebuild": "node scripts/generate-pwa-icons.mjs",
     "test": "vitest run",
     "test:watch": "vitest",

@@ -1,9 +1,16 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Checkbox, Input, Popover, Segmented, Space, Typography } from 'antd';
+import { Languages, Lightbulb, BookOpen } from 'lucide-react';
 import { notify as message } from '@/lib/ui/notify';
-import { BulbOutlined, ReadOutlined, TranslationOutlined } from '@ant-design/icons';
+import { AicserUiInline } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { Checkbox } from '@/components/aicser-ui/checkbox';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Textarea } from '@/components/aicser-ui/textarea';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Model } from '@ironcalc/wasm';
 import type { DataRange } from '@/services/workbookService';
@@ -13,7 +20,6 @@ import { buildWorkbookFormulaContext } from './sheetFormulaContext';
 import { selectedCellExplainPayload } from './sheetCellExplain';
 import { postFormulaExplanationComment } from './sheetFormulaComment';
 
-const { Text } = Typography;
 const PREVIEW_ROWS = 40;
 const PREVIEW_COLS = 26;
 
@@ -216,103 +222,84 @@ export function FormulaAssistantPanel({
   return (
     <div className="wb-formula">
       <Segmented
-        block
-        size="small"
-        style={{ marginBottom: 10 }}
+        size="sm"
+        className="mb-2.5"
+        label={t('formula_title')}
         value={subMode}
         onChange={(v) => {
-          setSubMode(v as 'write' | 'explain');
+          setSubMode(v);
           setPreview(null);
           setExplain(null);
           setError(null);
         }}
         options={[
-          { value: 'write', label: t('formula_mode_write'), icon: <BulbOutlined /> },
-          { value: 'explain', label: t('formula_mode_explain'), icon: <ReadOutlined /> },
+          { value: 'write', label: <span className="inline-flex items-center gap-1"><Lightbulb className="size-3.5" />{t('formula_mode_write')}</span> },
+          { value: 'explain', label: <span className="inline-flex items-center gap-1"><BookOpen className="size-3.5" />{t('formula_mode_explain')}</span> },
         ]}
       />
       {workbookId ? (
         <>
-          <Checkbox
-            checked={attachComment}
-            onChange={(e) => setAttachComment(e.target.checked)}
-            style={{ marginBottom: 4, fontSize: 12 }}
-          >
+          <label className="mb-1 flex items-center gap-2 text-xs">
+            <Checkbox checked={attachComment} onCheckedChange={(v) => setAttachComment(v === true)} />
             {t('formula_attach_comment')}
-          </Checkbox>
-          <Text type="secondary" style={{ display: 'block', marginBottom: 8, fontSize: 11 }}>
-            {t('formula_cell_note_where')}
-          </Text>
+          </label>
+          <span className="mb-2 block text-[11px] text-muted-foreground">{t('formula_cell_note_where')}</span>
         </>
       ) : null}
       {activeCellLabel ? (
-        <Text type="secondary" className="wb-formula__target">
-          {t('formula_target_cell', { cell: activeCellLabel })}
-        </Text>
+        <span className="wb-formula__target text-muted-foreground">{t('formula_target_cell', { cell: activeCellLabel })}</span>
       ) : null}
       {subMode === 'explain' ? (
         <>
           {cellSnap.cell_formula ? (
             <code className="wb-formula__code">{cellSnap.cell_formula}</code>
           ) : cellSnap.cell_value ? (
-            <Text>
-              <Text type="secondary">{t('formula_explain_value_label')}</Text>{' '}
-              <Text strong>{cellSnap.cell_value}</Text>
-            </Text>
+            <span>
+              <span className="text-muted-foreground">{t('formula_explain_value_label')}</span>{' '}
+              <strong>{cellSnap.cell_value}</strong>
+            </span>
           ) : (
-            <Alert type="info" showIcon title={t('formula_explain_empty')} />
+            <Alert variant="info" title={t('formula_explain_empty')} />
           )}
-          <Space wrap style={{ marginTop: 8 }}>
-            <Button
-              type="primary"
-              icon={<ReadOutlined />}
-              loading={busy}
-              disabled={!hasCellContent}
-              onClick={() => void explainCell('explain')}
-            >
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button disabled={busy || !hasCellContent} onClick={() => void explainCell('explain')}>
+              {busy ? <Spinner /> : <BookOpen />}
               {t('formula_explain_btn')}
             </Button>
-            <Button
-              icon={<TranslationOutlined />}
-              loading={busy}
-              disabled={!hasCellContent}
-              onClick={() => void explainCell('translate')}
-            >
+            <Button variant="outline" disabled={busy || !hasCellContent} onClick={() => void explainCell('translate')}>
+              {busy ? <Spinner /> : <Languages />}
               {t('formula_translate_btn')}
             </Button>
             {cellSnap.cell_formula ? (
-              <Button loading={busy} onClick={() => void explainCell('audit')}>
+              <Button variant="outline" disabled={busy} onClick={() => void explainCell('audit')}>
+                {busy ? <Spinner /> : null}
                 {t('formula_audit_btn')}
               </Button>
             ) : null}
-          </Space>
-          {error ? <Alert type="warning" showIcon title={error} style={{ marginTop: 8 }} /> : null}
+          </div>
+          {error ? <Alert variant="warning" title={error} className="mt-2" /> : null}
           {explain ? (
-            <div className="wb-formula__explain" style={{ marginTop: 10 }}>
-              <Text>{explain.plain_summary}</Text>
+            <div className="wb-formula__explain mt-2.5">
+              <span>{explain.plain_summary}</span>
               {explain.result_meaning ? (
-                <Text type="secondary" style={{ display: 'block', marginTop: 6, fontSize: 12 }}>
+                <span className="mt-1.5 block text-xs text-muted-foreground">
                   {t('formula_explain_result')}: {explain.result_meaning}
-                </Text>
+                </span>
               ) : null}
               {explain.steps?.length ? (
-                <ul style={{ margin: '8px 0 0', paddingLeft: 18, fontSize: 13 }}>
+                <ul className="mt-2 list-disc pl-[18px] text-[13px]">
                   {explain.steps.map((s, i) => (
                     <li key={i}>{s}</li>
                   ))}
                 </ul>
               ) : null}
               {explain.references?.length ? (
-                <Text type="secondary" style={{ display: 'block', marginTop: 8, fontSize: 11 }}>
+                <span className="mt-2 block text-[11px] text-muted-foreground">
                   {t('formula_explain_refs')}: {explain.references.join(' · ')}
-                </Text>
+                </span>
               ) : null}
               {workbookId && explain && !attachComment ? (
-                <Button
-                  size="small"
-                  style={{ marginTop: 8 }}
-                  onClick={() => void postComment(formatExplainForComment(explain), true)}
-                >
+                <Button size="sm" variant="outline" className="mt-2" onClick={() => void postComment(formatExplainForComment(explain), true)}>
                   {t('formula_post_comment')}
                 </Button>
               ) : null}
@@ -322,25 +309,26 @@ export function FormulaAssistantPanel({
       ) : null}
       {subMode === 'write' && !preview ? (
         <>
-          <Input.TextArea
+          <Textarea
             autoFocus={autoFocus}
             value={request}
             onChange={(e) => setRequest(e.target.value)}
-            autoSize={{ minRows: 2, maxRows: 5 }}
+            rows={2}
             placeholder={t('formula_placeholder')}
-            onPressEnter={(e) => {
-              if (!e.shiftKey) {
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
                 if (request.trim()) void ask();
               }
             }}
           />
-          <Text type="secondary" className="wb-formula__note">{t('formula_note_workbook')}</Text>
+          <span className="wb-formula__note text-muted-foreground">{t('formula_note_workbook')}</span>
           <div className="wb-formula__lookup">
-            <Text type="secondary" style={{ fontSize: 12, display: 'block' }}>{t('formula_lookup_title')}</Text>
-            <Space wrap size={4}>
+            <span className="block text-xs text-muted-foreground">{t('formula_lookup_title')}</span>
+            <div className="flex flex-wrap gap-1">
               <Button
-                size="small"
+                size="sm"
+                variant="outline"
                 onClick={() => {
                   const v = model.getSelectedView();
                   put(
@@ -353,7 +341,8 @@ export function FormulaAssistantPanel({
                 {t('formula_lookup_vlookup')}
               </Button>
               <Button
-                size="small"
+                size="sm"
+                variant="outline"
                 onClick={() => {
                   const v = model.getSelectedView();
                   put(
@@ -365,17 +354,12 @@ export function FormulaAssistantPanel({
               >
                 {t('formula_lookup_xlookup')}
               </Button>
-            </Space>
-            <Text type="secondary" style={{ fontSize: 11 }}>{t('formula_lookup_live_hint')}</Text>
+            </div>
+            <span className="text-[11px] text-muted-foreground">{t('formula_lookup_live_hint')}</span>
           </div>
-          {error ? <Alert type="warning" showIcon title={error} /> : null}
-          <Button
-            type="primary"
-            icon={<BulbOutlined />}
-            loading={busy}
-            disabled={!request.trim()}
-            onClick={() => void ask()}
-          >
+          {error ? <Alert variant="warning" title={error} /> : null}
+          <Button disabled={busy || !request.trim()} onClick={() => void ask()}>
+            {busy ? <Spinner /> : <Lightbulb />}
             {t('formula_write')}
           </Button>
         </>
@@ -383,17 +367,16 @@ export function FormulaAssistantPanel({
       {subMode === 'write' && preview ? (
         <>
           <code className="wb-formula__code">{preview.formula}</code>
-          {preview.explanation ? <Text type="secondary">{preview.explanation}</Text> : null}
-          <Text>
+          {preview.explanation ? <span className="text-muted-foreground">{preview.explanation}</span> : null}
+          <span>
             {t('formula_result', { cell: `${columnLetters(preview.column)}${preview.row}` })}{' '}
-            <Text strong type={failed ? 'danger' : undefined}>{preview.value || '—'}</Text>
-          </Text>
-          <Space wrap>
+            <strong className={failed ? 'text-destructive' : undefined}>{preview.value || '—'}</strong>
+          </span>
+          <div className="flex flex-wrap gap-2">
             {failed ? (
-              <Button type="primary" loading={busy} onClick={() => void ask(preview)}>{t('formula_fix')}</Button>
+              <Button disabled={busy} onClick={() => void ask(preview)}>{busy ? <Spinner /> : null}{t('formula_fix')}</Button>
             ) : (
               <Button
-                type="primary"
                 onClick={() => {
                   if (preview.explanation && attachComment && workbookId) {
                     void postComment(`[Formula]\n${preview.formula}\n\n${preview.explanation}`);
@@ -406,8 +389,8 @@ export function FormulaAssistantPanel({
                 {t('formula_keep')}
               </Button>
             )}
-            <Button onClick={discard}>{t('formula_discard')}</Button>
-          </Space>
+            <Button variant="outline" onClick={discard}>{t('formula_discard')}</Button>
+          </div>
         </>
       ) : null}
     </div>
@@ -446,28 +429,27 @@ export function FormulaAssistant({
   };
 
   return (
-    <Popover
-      open={popoverOpen}
-      onOpenChange={close}
-      trigger="click"
-      placement="bottomRight"
-      title={t('formula_title')}
-      content={
-        <FormulaAssistantPanel
-          model={model}
-          ranges={ranges}
-          sheetName={sheetName}
-          onChanged={onChanged}
-          activeCellLabel={activeCellLabel}
-          onDone={() => setPopoverOpen(false)}
-        />
-      }
-    >
-      {showTrigger ? (
-        <Button icon={<BulbOutlined />}>{t('formula_button')}</Button>
-      ) : (
-        <span className="wb-formula__anchor" aria-hidden />
-      )}
-    </Popover>
+    <AicserUiInline>
+      <Popover open={popoverOpen} onOpenChange={close}>
+        <PopoverTrigger asChild>
+          {showTrigger ? (
+            <Button variant="outline"><Lightbulb />{t('formula_button')}</Button>
+          ) : (
+            <span className="wb-formula__anchor" aria-hidden />
+          )}
+        </PopoverTrigger>
+        <PopoverContent side="bottom" align="end" className="w-[min(420px,calc(100vw-2rem))]">
+          <p className="m-0 font-medium">{t('formula_title')}</p>
+          <FormulaAssistantPanel
+            model={model}
+            ranges={ranges}
+            sheetName={sheetName}
+            onChanged={onChanged}
+            activeCellLabel={activeCellLabel}
+            onDone={() => setPopoverOpen(false)}
+          />
+        </PopoverContent>
+      </Popover>
+    </AicserUiInline>
   );
 }

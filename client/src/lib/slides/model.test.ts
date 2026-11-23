@@ -7,6 +7,7 @@ import {
   copyElement,
   elementColor,
   elementFont,
+  applyLayout,
   layoutElements,
   newSlide,
   resizeBox,
@@ -16,6 +17,16 @@ import {
 } from './model';
 
 describe('slides model', () => {
+  it('keeps placeholder text when the layout changes', () => {
+    const slide = newSlide('title');
+    slide.elements[0]!.text = 'Hello';
+    slide.elements.push({ ...slide.elements[0]!, id: 'pic', kind: 'image', placeholder: undefined, text: '', src: 'data:image/png;base64,aaaa' });
+    const next = applyLayout(slide, 'title-content');
+    expect(next.layout).toBe('title-content');
+    expect(next.elements.find((el) => el.placeholder === 'title')?.text).toBe('Hello');
+    expect(next.elements.some((el) => el.kind === 'image' && el.id === 'pic')).toBe(true);
+  });
+
   it('layouts start with placeholder boxes', () => {
     expect(layoutElements('title').map((e) => e.placeholder)).toEqual(['title', 'subtitle']);
     expect(layoutElements('two-content').map((e) => e.placeholder)).toEqual(['title', 'body', 'body']);

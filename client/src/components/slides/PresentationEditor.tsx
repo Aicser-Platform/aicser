@@ -16,18 +16,25 @@ import {
   Bold,
   Copy,
   Download,
+  Highlighter,
   ImagePlus,
   Italic,
+  LayoutTemplate,
+  Link2,
   List,
+  ListOrdered,
   Loader2,
+  Strikethrough,
   NotebookText,
   PaintBucket,
   Palette,
+  PanelTop,
   Pen,
   Play,
   Plus,
   Redo2,
   SendToBack,
+  Sigma,
   Shapes,
   Trash2,
   Type,
@@ -36,13 +43,15 @@ import {
   } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { AicserCaret } from '@/components/office/AicserCaret';
 import { EditorHeader } from '@/components/office/EditorHeader';
 import { FontPicker, FontSizePicker } from '@/components/office/FontPicker';
-import { ColorPicker, ToolButton, ToolSeparator } from '@/components/office/Toolbar';
+import { ColorPicker, ToolButton, ToolGroup } from '@/components/office/Toolbar';
 import { Button } from '@/components/aicser-ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
@@ -54,14 +63,18 @@ import { Input } from '@/components/aicser-ui/input';
 import { Textarea } from '@/components/aicser-ui/textarea';
 import { useOfficeFile, type OfficeSaveState } from '@/hooks/useOfficeFile';
 import { downloadFile, pickImages } from '@/lib/office/files';
+import { deckIsEmpty, STORY_THEME } from '@/lib/slides/autoFormat';
 import { commit, redo, startHistory, undo, type History } from '@/lib/slides/history';
+import { SLIDE_TEMPLATES } from '@/lib/slides/templates';
 import {
   LAYOUTS,
   LAYOUT_LABELS,
+  applyLayout,
   SHAPE_LABELS,
   SLIDE_HEIGHT,
   SLIDE_WIDTH,
   THEMES,
+  SlideFooterSchema,
   TextStyleSchema,
   copyElements,
   cloneSlide,
@@ -86,6 +99,7 @@ import {
 import { slideFooter } from '@/lib/slides/footer';
 import { SHAPE_DEFS, SHAPE_GROUPS, SHAPE_KINDS } from '@/lib/slides/shapes';
 import { SlideTools } from './SlideTools';
+import { SlideElementMenu } from './SlideMenus';
 import { SurfaceAgentPanel } from '@/components/agent-panel/SurfaceAgentPanel';
 import { loadBrandTheme } from '@/lib/slides/brand';
 import { firstChange, flashChanged } from '@/lib/office/followChange';
@@ -168,6 +182,7 @@ function LoadedEditor({
 }>) {
   const router = useRouter();
   const [askOpen, setAskOpen] = useState(false);
+  const [aicserWorking, setAicserWorking] = useState(false);
   // Shared with this person to view: look and present, no changes.
   const readOnly = saveState === 'readonly';
   const [history, setHistory] = useState<History<PresentationBody>>(() =>
@@ -181,6 +196,8 @@ function LoadedEditor({
   const [presenting, setPresenting] = useState<number | null>(null);
   const [exporting, setExporting] = useState(false);
   const [footerOpen, setFooterOpen] = useState(false);
+  const [footerEditing, setFooterEditing] = useState(false);
+  const [elementMenu, setElementMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const clipboardRef = useRef<SlideElement[] | null>(null);
   const historyRef = useRef(history);
 
@@ -318,6 +335,28 @@ function LoadedEditor({
       style: TextStyleSchema.parse({ fontSize: 18, align: 'center', valign: 'middle', color: '#ffffff' }),
     });
 
+  const insertEquation = () =>
+    addElement(
+      textElement({
+        x: 180,
+        y: 220,
+        w: 600,
+        h: 90,
+        text: '$$E = mc^2$$',
+        style: TextStyleSchema.parse({ fontSize: 28, align: 'center', valign: 'middle' }),
+      })
+    );
+
+  const fillShape = async (id: string) => {
+    try {
+      const [image] = await pickImages(1);
+      if (!image) return;
+      updateElement(id, { src: image.dataUrl, pictureFit: 'cover' });
+    } catch (error) {
+      toast.error(`Couldn't add the picture: ${message(error)}`);
+    }
+  };
+
   const insertImage = async () => {
     try {
       const [image] = await pickImages(1);
@@ -327,7 +366,12 @@ function LoadedEditor({
       const fit = Math.min(1, (SLIDE_WIDTH * 0.6) / size.width, (SLIDE_HEIGHT * 0.6) / size.height);
       const w = size.width * fit;
       const h = size.height * fit;
-      addElement({ ...textElement({ x: (SLIDE_WIDTH - w) / 2, y: (SLIDE_HEIGHT - h) / 2, w, h }), kind: 'image', src });
+      addElement({
+        ...textElement({ x: (SLIDE_WIDTH - w) / 2, y: (SLIDE_HEIGHT - h) / 2, w, h }),
+        kind: 'image',
+        src,
+        pictureFit: 'contain',
+      });
     } catch (error) {
       toast.error(`Couldn't add the picture: ${message(error)}`);
     }
@@ -485,6 +529,10 @@ function LoadedEditor({
 
   const hasText =
     selected !== null && selected.kind !== 'image' && !(selected.kind === 'shape' && selected.shape === 'line');
+  const caretOf = useCallback(
+    () => document.querySelector('[data-slide-canvas] .ai-just-changed, [data-slide-canvas]'),
+    []
+  );
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background text-foreground">
@@ -502,27 +550,28 @@ function LoadedEditor({
         onCopy={() => void copy()}
         onDelete={() => void remove()}
         menu={
-          <>
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Present</DropdownMenuLabel>
             <DropdownMenuItem onSelect={() => setPresenting(index)}>
               <Play /> Present from this slide
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-          </>
+          </DropdownMenuGroup>
         }
       >
         {canAsk && (
-          <Button size="sm" variant={askOpen ? 'secondary' : 'outline'} aria-pressed={askOpen} title="Ask Aicser (⌘J)" onClick={() => setAskOpen((v) => !v)}>
-            <AicserAvatar size={16} /> Ask Aicser
+          <Button size="icon-sm" variant={askOpen ? 'secondary' : 'outline'} aria-pressed={askOpen} aria-label="Ask Aicser" title="Ask Aicser (⌘J)" onClick={() => setAskOpen((v) => !v)}>
+            <AicserAvatar size={16} />
           </Button>
         )}
-        <Button size="sm" variant="outline" onClick={() => setFooterOpen(true)}>
-          Header &amp; footer
+        <Button size="icon-sm" variant="outline" aria-label="Header and footer" title="Header and footer" onClick={() => setFooterOpen(true)}>
+          <PanelTop />
         </Button>
-        <Button size="sm" variant="outline" onClick={() => void exportPptx()} disabled={exporting}>
-          {exporting ? <Loader2 className="animate-spin" /> : <Download />} Export .pptx
+        <Button size="icon-sm" variant="outline" aria-label="Export PowerPoint" title="Export .pptx" onClick={() => void exportPptx()} disabled={exporting}>
+          {exporting ? <Loader2 className="animate-spin" /> : <Download />}
         </Button>
-        <Button size="sm" onClick={() => setPresenting(0)}>
-          <Play /> Present
+        <Button size="icon-sm" aria-label="Present" title="Present" onClick={() => setPresenting(0)}>
+          <Play />
         </Button>
       </EditorHeader>
 
@@ -532,242 +581,386 @@ function LoadedEditor({
         aria-label="Slide tools"
         hidden={readOnly}
       >
-        <ToolButton label="Undo" onClick={() => apply(undo(historyRef.current))} disabled={!history.past.length}>
-          <Undo2 />
-        </ToolButton>
-        <ToolButton label="Redo" onClick={() => apply(redo(historyRef.current))} disabled={!history.future.length}>
-          <Redo2 />
-        </ToolButton>
-        <ToolSeparator />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button size="sm" variant="ghost">
-              <Plus /> New slide
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuLabel>Layout</DropdownMenuLabel>
-            {LAYOUTS.map((layout) => (
-              <DropdownMenuItem key={layout} onSelect={() => addSlide(layout)}>
-                {LAYOUT_LABELS[layout]}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <ToolButton label="Text box" onClick={insertText}>
-          <Type />
-        </ToolButton>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button size="icon-sm" variant="ghost" aria-label="Shape">
-              <Shapes />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="max-h-[70vh] overflow-y-auto">
-            {SHAPE_GROUPS.map((group) => (
-              <div key={group} role="group" aria-label={group}>
-                <DropdownMenuLabel>{group}</DropdownMenuLabel>
-                <div className="grid grid-cols-6 gap-0.5 px-1 pb-1">
-                  {SHAPE_KINDS.filter((k) => SHAPE_DEFS[k].group === group).map((shape) => (
-                    <DropdownMenuItem key={shape} className="justify-center p-1" aria-label={SHAPE_LABELS[shape]} title={SHAPE_LABELS[shape]} onSelect={() => insertShape(shape)}>
-                      <svg viewBox="0 0 24 18" className="size-6" aria-hidden="true">
-                        <path d={SHAPE_DEFS[shape].path(22, 16)} transform="translate(1 1)" fill={shape === 'line' ? 'none' : 'currentColor'} fillOpacity={0.15} stroke="currentColor" strokeWidth={1.2} />
-                      </svg>
-                    </DropdownMenuItem>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <ToolButton label="Picture" onClick={() => void insertImage()}>
-          <ImagePlus />
-        </ToolButton>
-        <ToolSeparator />
-        <FontPicker
-          value={selected?.style.fontFamily}
-          defaultLabel="Theme font"
-          defaultFont={selected ? elementFont(selected, theme) : undefined}
-          disabled={!hasText}
-          onChange={(name) => updateStyle({ fontFamily: name ?? undefined })}
-        />
-        <FontSizePicker
-          value={hasText ? (selected?.style.fontSize ?? 18) : null}
-          sizes={FONT_SIZES}
-          min={4}
-          max={400}
-          disabled={!hasText}
-          onChange={(fontSize) => updateStyle({ fontSize })}
-        />
-        <ToolButton
-          label="Bold"
-          disabled={!hasText}
-          pressed={selected?.style.bold}
-          onClick={() => updateStyle({ bold: !selected?.style.bold })}
-        >
-          <Bold />
-        </ToolButton>
-        <ToolButton
-          label="Italic"
-          disabled={!hasText}
-          pressed={selected?.style.italic}
-          onClick={() => updateStyle({ italic: !selected?.style.italic })}
-        >
-          <Italic />
-        </ToolButton>
-        <ToolButton
-          label="Underline"
-          disabled={!hasText}
-          pressed={selected?.style.underline}
-          onClick={() => updateStyle({ underline: !selected?.style.underline })}
-        >
-          <Underline />
-        </ToolButton>
-        <ColorPicker
-          label="Text color"
-          icon={<Pen />}
-          disabled={!hasText}
-          value={selected?.style.color ?? null}
-          onPick={(c) => updateStyle({ color: c ?? undefined })}
-        />
-        <ToolButton
-          label="Bullets"
-          disabled={!hasText}
-          pressed={selected?.style.bullets}
-          onClick={() => updateStyle({ bullets: !selected?.style.bullets })}
-        >
-          <List />
-        </ToolButton>
-        {(
-          [
-            ['left', 'Align left', AlignLeft],
-            ['center', 'Center', AlignCenter],
-            ['right', 'Align right', AlignRight],
-          ] as const
-        ).map(([align, label, Icon]) => (
-          <ToolButton
-            key={align}
-            label={label}
-            disabled={!hasText}
-            pressed={hasText && selected.style.align === align}
-            onClick={() => updateStyle({ align })}
-          >
-            <Icon />
+        <ToolGroup label="History">
+          <ToolButton label="Undo" onClick={() => apply(undo(historyRef.current))} disabled={!history.past.length}>
+            <Undo2 />
           </ToolButton>
-        ))}
-        {(
-          [
-            ['top', 'Align top', AlignVerticalJustifyStart],
-            ['middle', 'Align middle', AlignVerticalJustifyCenter],
-            ['bottom', 'Align bottom', AlignVerticalJustifyEnd],
-          ] as const
-        ).map(([valign, label, Icon]) => (
-          <ToolButton
-            key={valign}
-            label={label}
-            disabled={!hasText}
-            pressed={hasText && selected.style.valign === valign}
-            onClick={() => updateStyle({ valign })}
-          >
-            <Icon />
+          <ToolButton label="Redo" onClick={() => apply(redo(historyRef.current))} disabled={!history.future.length}>
+            <Redo2 />
           </ToolButton>
-        ))}
-        <ToolSeparator />
-        <ColorPicker
-          label="Fill"
-          icon={<PaintBucket />}
-          disabled={!selected || selected.kind === 'image' || selected.shape === 'line'}
-          value={selected?.fill ?? null}
-          onPick={(c) => selected && updateElement(selected.id, { fill: c })}
-        />
-        <ColorPicker
-          label="Outline"
-          icon={<Shapes />}
-          disabled={!selected}
-          value={selected?.stroke ?? null}
-          onPick={(c) =>
-            selected &&
-            updateElement(selected.id, { stroke: c, strokeWidth: c ? Math.max(1, selected.strokeWidth) : 0 })
-          }
-        />
-        <ToolButton label="Bring to front" disabled={!selectedEls.length} onClick={() => reorder(selectedIds, 'front')}>
-          <BringToFront />
-        </ToolButton>
-        <ToolButton label="Send to back" disabled={!selectedEls.length} onClick={() => reorder(selectedIds, 'back')}>
-          <SendToBack />
-        </ToolButton>
-        <SlideTools
-          slide={slide}
-          selected={selectedEls}
-          theme={theme}
-          onUpdate={(fn, merge) => updateElements(fn, selectedIds, merge)}
-          onSlide={(fn, merge) => updateSlide(slide.id, fn, merge)}
-          onAdd={addElements}
-        />
-        <Input
-          aria-label="Rotation (degrees)"
-          type="number"
-          className="h-7 w-16 px-1.5 text-xs"
-          disabled={!selected}
-          value={selected ? Math.round(selected.rotation) : ''}
-          onChange={(e) =>
-            selected &&
-            updateElement(selected.id, { rotation: Number(e.target.value) % 360 || 0 }, `rotate:${selected.id}`)
-          }
-        />
-        <ToolButton label="Delete" disabled={!selectedEls.length} onClick={() => removeElements(selectedIds)}>
-          <Trash2 />
-        </ToolButton>
-        <ToolSeparator />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button size="sm" variant="ghost" aria-label="Presentation theme">
-              <Palette /> Theme
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuRadioGroup
-              value={body.themeId}
-              onValueChange={(themeId) => {
-                if (themeId === BRAND_THEME_ID) {
-                  void loadBrandTheme().then(
-                    (brand) => update((b) => ({ ...b, themeId, brand })),
-                    (e: unknown) => toast.error(e instanceof Error ? e.message : String(e))
-                  );
-                } else {
-                  update((b) => ({ ...b, themeId }));
-                }
-              }}
-            >
-              {isEnterpriseEdition() ? (
-                <DropdownMenuRadioItem value={BRAND_THEME_ID}>
-                  <span
-                    aria-hidden="true"
-                    className="mr-1 inline-block size-4 rounded-sm border"
-                    style={body.brand ? { background: body.brand.background, boxShadow: `inset -6px 0 0 ${body.brand.accent}` } : undefined}
-                  />
-                  Your brand
-                </DropdownMenuRadioItem>
-              ) : null}
-              {THEMES.map((t) => (
-                <DropdownMenuRadioItem key={t.id} value={t.id}>
-                  <span
-                    aria-hidden="true"
-                    className="mr-1 inline-block size-4 rounded-sm border"
-                    style={{ background: t.background, boxShadow: `inset -6px 0 0 ${t.accent}` }}
-                  />
-                  {t.name}
-                </DropdownMenuRadioItem>
+        </ToolGroup>
+        <ToolGroup label="Insert">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" variant="ghost">
+                <Plus /> New slide
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuGroup>
+              <DropdownMenuLabel>Layout</DropdownMenuLabel>
+              {LAYOUTS.map((layout) => (
+                <DropdownMenuItem key={layout} onSelect={() => addSlide(layout)}>
+                  {LAYOUT_LABELS[layout]}
+                </DropdownMenuItem>
               ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <ColorPicker
-          label="Slide background"
-          icon={<PaintBucket />}
-          value={slide.background}
-          onPick={(c) => updateSlide(slide.id, (s) => ({ ...s, background: c }))}
-        />
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" variant="ghost" aria-label="Change layout">
+                <LayoutTemplate /> Layout
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>This slide</DropdownMenuLabel>
+                {LAYOUTS.map((layout) => (
+                  <DropdownMenuItem key={layout} onSelect={() => updateSlide(slide.id, (s) => applyLayout(s, layout))}>
+                    {LAYOUT_LABELS[layout]}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <ToolButton label="Text box" onClick={insertText}>
+            <Type />
+          </ToolButton>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon-sm" variant="ghost" aria-label="Shape">
+                <Shapes />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="max-h-[70vh] overflow-y-auto">
+              {SHAPE_GROUPS.map((group) => (
+                <DropdownMenuGroup key={group}>
+                  <DropdownMenuLabel>{group}</DropdownMenuLabel>
+                  <div className="grid grid-cols-6 gap-0.5 px-1 pb-1">
+                    {SHAPE_KINDS.filter((k) => SHAPE_DEFS[k].group === group).map((shape) => (
+                      <DropdownMenuItem key={shape} className="justify-center p-1" aria-label={SHAPE_LABELS[shape]} title={SHAPE_LABELS[shape]} onSelect={() => insertShape(shape)}>
+                        <svg viewBox="0 0 24 18" className="size-6" aria-hidden="true">
+                          <path d={SHAPE_DEFS[shape].path(22, 16)} transform="translate(1 1)" fill={shape === 'line' ? 'none' : 'currentColor'} fillOpacity={0.15} stroke="currentColor" strokeWidth={1.2} />
+                        </svg>
+                      </DropdownMenuItem>
+                    ))}
+                  </div>
+                </DropdownMenuGroup>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <ToolButton label="Picture" onClick={() => void insertImage()}>
+            <ImagePlus />
+          </ToolButton>
+          <ToolButton label="Equation" onClick={insertEquation}>
+            <Sigma />
+          </ToolButton>
+        </ToolGroup>
+        <ToolGroup label="Format">
+          <FontPicker
+            value={selected?.style.fontFamily}
+            defaultLabel="Theme font"
+            defaultFont={selected ? elementFont(selected, theme) : undefined}
+            disabled={!hasText}
+            onChange={(name) => updateStyle({ fontFamily: name ?? undefined })}
+          />
+          <FontSizePicker
+            value={hasText ? (selected?.style.fontSize ?? 18) : null}
+            sizes={FONT_SIZES}
+            min={4}
+            max={400}
+            disabled={!hasText}
+            onChange={(fontSize) => updateStyle({ fontSize })}
+          />
+          <ToolButton
+            label="Bold"
+            disabled={!hasText}
+            pressed={selected?.style.bold}
+            onClick={() => updateStyle({ bold: !selected?.style.bold })}
+          >
+            <Bold />
+          </ToolButton>
+          <ToolButton
+            label="Italic"
+            disabled={!hasText}
+            pressed={selected?.style.italic}
+            onClick={() => updateStyle({ italic: !selected?.style.italic })}
+          >
+            <Italic />
+          </ToolButton>
+          <ToolButton
+            label="Underline"
+            disabled={!hasText}
+            pressed={selected?.style.underline}
+            onClick={() => updateStyle({ underline: !selected?.style.underline })}
+          >
+            <Underline />
+          </ToolButton>
+          <ColorPicker
+            label="Text color"
+            icon={<Pen />}
+            disabled={!hasText}
+            value={selected?.style.color ?? null}
+            onPick={(c) => updateStyle({ color: c ?? undefined })}
+          />
+          <ToolButton
+            label="Bullets"
+            disabled={!hasText}
+            pressed={selected?.style.bullets && !selected?.style.numbered}
+            onClick={() => updateStyle({ bullets: !selected?.style.bullets, numbered: false })}
+          >
+            <List />
+          </ToolButton>
+          <ToolButton
+            label="Numbered list"
+            disabled={!hasText}
+            pressed={selected?.style.numbered}
+            onClick={() => updateStyle({ numbered: !selected?.style.numbered, bullets: false })}
+          >
+            <ListOrdered />
+          </ToolButton>
+          <ToolButton
+            label="Strikethrough"
+            disabled={!hasText}
+            pressed={selected?.style.strike}
+            onClick={() => updateStyle({ strike: !selected?.style.strike })}
+          >
+            <Strikethrough />
+          </ToolButton>
+          <ColorPicker
+            label="Highlight"
+            icon={<Highlighter />}
+            disabled={!hasText}
+            value={selected?.style.highlight ?? null}
+            onPick={(c) => updateStyle({ highlight: c })}
+          />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon-sm" variant="ghost" aria-label="Link" disabled={!selected || selected.kind === 'connector'} title="Link">
+                <Link2 />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-64 p-2">
+              <Input
+                key={selected?.id ?? 'link'}
+                aria-label="Link address"
+                placeholder="https:// or /docs/…"
+                defaultValue={selected?.href ?? ''}
+                onKeyDown={(e) => e.stopPropagation()}
+                onBlur={(e) => {
+                  if (!selected) return;
+                  const value = e.target.value.trim();
+                  const ok = /^(https?:|mailto:|\/(?!\/))/.test(value);
+                  updateElement(selected.id, { href: value && ok ? value : undefined });
+                }}
+              />
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </ToolGroup>
+        <ToolGroup label="Align">
+          {(
+            [
+              ['left', 'Align left', AlignLeft],
+              ['center', 'Center', AlignCenter],
+              ['right', 'Align right', AlignRight],
+            ] as const
+          ).map(([align, label, Icon]) => (
+            <ToolButton
+              key={align}
+              label={label}
+              disabled={!hasText}
+              pressed={hasText && selected.style.align === align}
+              onClick={() => updateStyle({ align })}
+            >
+              <Icon />
+            </ToolButton>
+          ))}
+          {(
+            [
+              ['top', 'Align top', AlignVerticalJustifyStart],
+              ['middle', 'Align middle', AlignVerticalJustifyCenter],
+              ['bottom', 'Align bottom', AlignVerticalJustifyEnd],
+            ] as const
+          ).map(([valign, label, Icon]) => (
+            <ToolButton
+              key={valign}
+              label={label}
+              disabled={!hasText}
+              pressed={hasText && selected.style.valign === valign}
+              onClick={() => updateStyle({ valign })}
+            >
+              <Icon />
+            </ToolButton>
+          ))}
+        </ToolGroup>
+        <ToolGroup label="Arrange">
+          <ColorPicker
+            label="Fill"
+            icon={<PaintBucket />}
+            disabled={!selected || selected.kind === 'image' || selected.shape === 'line'}
+            value={selected?.fill ?? null}
+            onPick={(c) => selected && updateElement(selected.id, { fill: c })}
+          />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label="Picture style"
+                title="Picture style"
+                disabled={!selected || selected.kind === 'connector' || selected.shape === 'line'}
+              >
+                <ImagePlus />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Picture</DropdownMenuLabel>
+                {selected && (selected.kind === 'image' || selected.src) && (
+                  <>
+                    <DropdownMenuItem onSelect={() => updateElement(selected.id, { pictureFit: 'contain' })}>Fit</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => updateElement(selected.id, { pictureFit: 'cover' })}>Cover</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => updateElement(selected.id, { pictureFit: 'fill' })}>Stretch</DropdownMenuItem>
+                  </>
+                )}
+                {selected && selected.kind === 'shape' && selected.shape !== 'line' && (
+                  <DropdownMenuItem onSelect={() => void fillShape(selected.id)}>Picture fill</DropdownMenuItem>
+                )}
+                {selected?.kind === 'shape' && selected.src && (
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      updateElements((el) => {
+                        if (!selected || el.id !== selected.id) return el;
+                        const { src: _src, ...rest } = el;
+                        return { ...rest, pictureFit: 'fill' };
+                      }, [selected.id])
+                    }
+                  >
+                    Remove picture
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <ColorPicker
+            label="Outline"
+            icon={<Shapes />}
+            disabled={!selected}
+            value={selected?.stroke ?? null}
+            onPick={(c) =>
+              selected &&
+              updateElement(selected.id, { stroke: c, strokeWidth: c ? Math.max(1, selected.strokeWidth) : 0 })
+            }
+          />
+          <ToolButton label="Bring to front" disabled={!selectedEls.length} onClick={() => reorder(selectedIds, 'front')}>
+            <BringToFront />
+          </ToolButton>
+          <ToolButton label="Send to back" disabled={!selectedEls.length} onClick={() => reorder(selectedIds, 'back')}>
+            <SendToBack />
+          </ToolButton>
+          <SlideTools
+            slide={slide}
+            selected={selectedEls}
+            theme={theme}
+            onUpdate={(fn, merge) => updateElements(fn, selectedIds, merge)}
+            onSlide={(fn, merge) => updateSlide(slide.id, fn, merge)}
+            onAdd={addElements}
+          />
+          <Input
+            aria-label="Rotation (degrees)"
+            type="number"
+            className="h-7 w-16 px-1.5 text-xs"
+            disabled={!selected}
+            value={selected ? Math.round(selected.rotation) : ''}
+            onChange={(e) =>
+              selected &&
+              updateElement(selected.id, { rotation: Number(e.target.value) % 360 || 0 }, `rotate:${selected.id}`)
+            }
+          />
+          <ToolButton label="Delete" disabled={!selectedEls.length} onClick={() => removeElements(selectedIds)}>
+            <Trash2 />
+          </ToolButton>
+        </ToolGroup>
+        <ToolGroup label="Format" last>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon-sm" variant="ghost" aria-label="AutoFormat" title="AutoFormat">
+                <Palette />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-72">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Story</DropdownMenuLabel>
+                {SLIDE_TEMPLATES.map((tpl) => (
+                  <DropdownMenuItem
+                    key={tpl.key}
+                    onSelect={() => {
+                      const themeId = STORY_THEME[tpl.key] ?? 'office';
+                      if (deckIsEmpty(body)) {
+                        const made = tpl.make();
+                        update((b) => ({ ...b, ...made.body, themeId }));
+                        if (!title.trim() || title === 'Untitled presentation') onRename(made.title);
+                      } else {
+                        update((b) => ({ ...b, themeId }));
+                        toast.message(`${tpl.name} look applied. The slides you already wrote stay as they are.`);
+                      }
+                    }}
+                  >
+                    <span className="min-w-0">
+                      <span className="block">{tpl.name}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{tpl.description}</span>
+                    </span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Look</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={body.themeId}
+                  onValueChange={(themeId) => {
+                    if (themeId === BRAND_THEME_ID) {
+                      void loadBrandTheme().then(
+                        (brand) => update((b) => ({ ...b, themeId, brand })),
+                        (e: unknown) => toast.error(e instanceof Error ? e.message : String(e))
+                      );
+                    } else {
+                      update((b) => ({ ...b, themeId }));
+                    }
+                  }}
+                >
+                  {isEnterpriseEdition() ? (
+                    <DropdownMenuRadioItem value={BRAND_THEME_ID}>
+                      <span
+                        aria-hidden="true"
+                        className="mr-1 inline-block size-4 rounded-sm border"
+                        style={body.brand ? { background: body.brand.background, boxShadow: `inset -6px 0 0 ${body.brand.accent}` } : undefined}
+                      />
+                      Your brand
+                    </DropdownMenuRadioItem>
+                  ) : null}
+                  {THEMES.map((t) => (
+                    <DropdownMenuRadioItem key={t.id} value={t.id}>
+                      <span
+                        aria-hidden="true"
+                        className="mr-1 inline-block size-4 rounded-sm border"
+                        style={{ background: t.background, boxShadow: `inset -6px 0 0 ${t.accent}` }}
+                      />
+                      {t.name}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <ColorPicker
+            label="Slide background"
+            icon={<PaintBucket />}
+            value={slide.background}
+            onPick={(c) => updateSlide(slide.id, (s) => ({ ...s, background: c }))}
+          />
+        </ToolGroup>
       </div>
 
       <div className="flex min-h-0 flex-1">
@@ -791,8 +984,42 @@ function LoadedEditor({
             slide={slide}
             theme={theme}
             footer={slideFooter(body.footer, slide, index)}
+            footerEditable={!readOnly}
+            footerEditing={footerEditing}
+            onFooterEdit={setFooterEditing}
+            onFooterText={(text) => {
+              const current = body.footer ?? SlideFooterSchema.parse({});
+              update((b) => ({ ...b, footer: { ...current, text } }), 'slide-footer-text');
+            }}
+            footerDateOn={body.footer?.date === true}
+            footerNumbersOn={body.footer?.slideNumbers === true}
+            onFooterDate={() => {
+              const current = body.footer ?? SlideFooterSchema.parse({});
+              update((b) => ({ ...b, footer: { ...current, date: !current.date } }));
+            }}
+            onFooterNumbers={() => {
+              const current = body.footer ?? SlideFooterSchema.parse({});
+              update((b) => ({ ...b, footer: { ...current, slideNumbers: !current.slideNumbers } }));
+            }}
+            onFooterImage={() => {
+              void pickImages(1)
+                .then(([image]) => {
+                  if (!image) return;
+                  const current = historyRef.current.present.footer ?? SlideFooterSchema.parse({});
+                  update((b) => ({ ...b, footer: { ...current, image: image.dataUrl } }));
+                })
+                .catch((error: unknown) => toast.error(message(error)));
+            }}
             selectedIds={selectedIds}
             editingId={editingId}
+            onTextStyle={(id, patch) => {
+              const el = slide.elements.find((item) => item.id === id);
+              if (el) updateElement(id, { style: { ...el.style, ...patch } });
+            }}
+            onElementMenu={(id, x, y) => {
+              setSelectedId(id);
+              setElementMenu({ id, x, y });
+            }}
             onSelect={(ids, toggle) => {
               // Selecting one member of a group selects the group.
               const picked = withGroups(slide.elements, ids);
@@ -846,6 +1073,7 @@ function LoadedEditor({
               getContext={askContext}
               onBeforeRun={onFlush}
               onChanged={showSavedVersion}
+              onPresence={setAicserWorking}
               onClose={() => setAskOpen(false)}
               placeholder="Ask about this deck, or ask for a change: new slides from your data, a tighter story, speaker notes, a consistent look. Aicser makes the change; Undo takes it back."
             />
@@ -861,6 +1089,35 @@ function LoadedEditor({
         onChange={(footer, merge) => update((b) => ({ ...b, footer }), merge)}
       />
 
+      {elementMenu ? (
+        <SlideElementMenu
+          x={elementMenu.x}
+          y={elementMenu.y}
+          canEditText={(() => {
+            const kind = slide.elements.find((item) => item.id === elementMenu.id)?.kind;
+            return kind === 'text' || kind === 'shape';
+          })()}
+          onClose={() => setElementMenu(null)}
+          onEdit={() => setEditingId(elementMenu.id)}
+          onDuplicate={() => {
+            const el = slide.elements.find((item) => item.id === elementMenu.id);
+            if (el) addElements(copyElements([el], 16));
+          }}
+          onDelete={() => removeElements([elementMenu.id])}
+          onForward={() => reorder(elementMenu.id, 'forward')}
+          onBack={() => reorder(elementMenu.id, 'backward')}
+          onBullets={() => {
+            const el = slide.elements.find((item) => item.id === elementMenu.id);
+            if (el) updateElement(el.id, { style: { ...el.style, bullets: !el.style.bullets, numbered: false } });
+          }}
+          onNumbered={() => {
+            const el = slide.elements.find((item) => item.id === elementMenu.id);
+            if (el) updateElement(el.id, { style: { ...el.style, numbered: !el.style.numbered, bullets: false } });
+          }}
+        />
+      ) : null}
+
+      <AicserCaret active={aicserWorking} target={caretOf} />
       {presenting !== null && (
         <PresentMode
           slides={body.slides}

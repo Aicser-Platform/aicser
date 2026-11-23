@@ -29,9 +29,14 @@ export const TextStyleSchema = z.object({
   bold: z.boolean().default(false),
   italic: z.boolean().default(false),
   underline: z.boolean().default(false),
+  strike: z.boolean().default(false),
+  /** A tint behind the text (a highlight), separate from the shape fill. */
+  highlight: color.optional(),
   align: z.enum(['left', 'center', 'right']).default('left'),
   valign: z.enum(['top', 'middle', 'bottom']).default('top'),
   bullets: z.boolean().default(false),
+  /** Numbered lines. When set, bullets are not drawn. */
+  numbered: z.boolean().default(false),
 });
 export type TextStyle = z.infer<typeof TextStyleSchema>;
 
@@ -96,11 +101,19 @@ export const ElementSchema = z.object({
   arrowStart: z.boolean().default(false),
   arrowEnd: z.boolean().default(true),
   animation: AnimationSchema.nullable().default(null),
+  /** A web, mail, or in-app link opened from the slide show. */
+  href: z
+    .string()
+    .max(2000)
+    .regex(/^(https?:|mailto:|\/(?!\/))/)
+    .optional(),
   /** Pictures: inline data only (no remote images: they would track viewers and break .pptx export). */
   src: z
     .string()
     .regex(/^data:image\/(png|jpeg|gif|webp);base64,/)
     .optional(),
+  /** How a picture sits in its box or shape. Older decks omit it and stay stretched. */
+  pictureFit: z.enum(['fill', 'contain', 'cover']).default('fill'),
 });
 export type SlideElement = z.infer<typeof ElementSchema>;
 
@@ -255,6 +268,12 @@ export const SlideFooterSchema = z.object({
   date: z.boolean().default(false),
   /** Not on title slides (PowerPoint's "Don't show on title slide"). */
   skipTitle: z.boolean().default(true),
+  /** A logo or other picture, inline data only. */
+  image: z
+    .string()
+    .max(500_000)
+    .regex(/^data:image\/(png|jpeg|gif|webp);base64,/)
+    .optional(),
 });
 export type SlideFooter = z.infer<typeof SlideFooterSchema>;
 
@@ -315,6 +334,24 @@ export function layoutElements(layout: LayoutKind): SlideElement[] {
     case 'blank':
       return [];
   }
+}
+
+/**
+ * Change a slide's layout and keep the text already typed in matching placeholders
+ * (first title, first subtitle, then each body box). Pictures and shapes stay.
+ */
+export function applyLayout(slide: Slide, layout: LayoutKind): Slide {
+  const next = layoutElements(layout);
+  const used = new Set<string>();
+  const take = (placeholder: NonNullable<SlideElement['placeholder']>) => {
+    const found = slide.elements.find((el) => el.placeholder === placeholder && !used.has(el.id));
+    if (!found) return '';
+    used.add(found.id);
+    return found.text;
+  };
+  const elements = next.map((el) => (el.placeholder ? { ...el, text: take(el.placeholder) } : el));
+  const extras = slide.elements.filter((el) => !used.has(el.id) && !el.placeholder);
+  return { ...slide, layout, elements: [...elements, ...extras] };
 }
 
 export function newSlide(layout: LayoutKind): Slide {

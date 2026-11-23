@@ -326,6 +326,91 @@
   font-style: italic;
 }
 
+.doc-content .doc-callout {
+  display: flex;
+  gap: 0.6em;
+  margin: 0.6em 0;
+  padding: 0.65em 0.8em;
+  border-radius: 6px;
+  background: #e8f1fb;
+}
+.doc-content .doc-callout[data-tone='success'] { background: #e7f6ec; }
+.doc-content .doc-callout[data-tone='warning'] { background: #fff4d6; }
+.doc-content .doc-callout[data-tone='danger'] { background: #fde8e8; }
+.doc-content .doc-callout__emoji {
+  flex: none;
+  font-size: 1.15em;
+  line-height: 1.4;
+  user-select: none;
+}
+.doc-content .doc-callout__body { min-width: 0; flex: 1; }
+.doc-content .doc-callout__body > :first-child { margin-top: 0; }
+.doc-content .doc-callout__body > :last-child { margin-bottom: 0; }
+
+.doc-content .doc-toggle {
+  position: relative;
+  margin: 0.35em 0;
+  padding-left: 1.3em;
+}
+.doc-content .doc-toggle__marker {
+  position: absolute;
+  left: 0;
+  top: 0.15em;
+  width: 1.1em;
+  height: 1.1em;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+.doc-content .doc-toggle[data-open='false'] .doc-toggle__body > :not(:first-child) {
+  display: none;
+}
+
+.doc-content .doc-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25em;
+  margin: 0.6em 0;
+}
+.doc-content .doc-column { min-width: 0; }
+.doc-content .doc-columns.ProseMirror-selectednode {
+  outline: 1px solid rgb(var(--ui-ring));
+  border-radius: 4px;
+}
+
+.doc-slash {
+  position: fixed;
+  z-index: 50;
+  width: 16rem;
+  max-height: 18rem;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid rgb(0 0 0 / 0.12);
+  border-radius: 8px;
+  background: #fff;
+  color: #1f2937;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+.doc-slash__item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.doc-slash__item svg { width: 16px; height: 16px; flex: none; }
+.doc-slash__item--active { background: #eef4ff; }
+
 /* Find: every match, and the current one. */
 .doc-content .doc-match {
   border-radius: 2px;
@@ -337,30 +422,37 @@
   outline: 1px solid #e08a00;
 }
 
-/* Print / Save as PDF: only the pages, without the app around them. */
-@media print {
-  body * {
-    visibility: hidden !important;
-  }
+.doc-table-handle {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  translate: -50% -50%;
+  border: 1px solid rgb(0 0 0 / 0.2);
+  border-radius: 999px;
+  background: #fff;
+  color: #111;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+}
+.doc-table-handle svg { width: 12px; height: 12px; }
+.doc-table-handle:hover { background: #eef4ff; }
 
-  .doc-page,
-  .doc-page * {
-    visibility: visible !important;
+/* Print / Save as PDF uses its own frame (lib/docs/printDocument). This covers a browser print of the page. */
+@media print {
+  .doc-desk {
+    overflow: visible !important;
+    zoom: 1 !important;
+    background: #fff !important;
   }
 
   .doc-page {
-    position: absolute !important;
-    top: 0;
-    left: 0;
-    width: 100% !important;
+    position: relative !important;
     height: auto !important;
-    padding: 0 !important;
-  }
-
-  .doc-desk,
-  .doc-desk > div {
-    overflow: visible !important;
-    zoom: 1 !important;
+    color: #111 !important;
   }
 
   .doc-content .doc-match,
@@ -398,4 +490,43 @@
     background: none;
     border: 0;
   }
+}
+
+.doc-content .doc-math {
+  display: inline-block;
+  vertical-align: middle;
+}
+.doc-content .doc-math--block {
+  display: block;
+  margin: 0.45em 0;
+  text-align: center;
+}
+.doc-content .doc-math__edit {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 16em;
+  max-width: 36em;
+  vertical-align: middle;
+}
+.doc-content .doc-math--block .doc-math__edit {
+  display: flex;
+  width: min(100%, 36em);
+  margin-inline: auto;
+}
+.doc-content .doc-math__input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #bbb;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+.doc-content .doc-math__preview {
+  font-size: 0.95em;
+}
+.doc-content .doc-math__empty {
+  color: #888;
+  font-style: italic;
 }

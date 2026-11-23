@@ -12,6 +12,8 @@ import type { FooterContent } from '@/lib/slides/footer';
 import { textBoxStyle } from '@/lib/slides/textStyle';
 import { connectorEnds } from '@/lib/slides/model';
 import { connectorPoints, shapeDef } from '@/lib/slides/shapes';
+import { latexHtml, splitLatex } from '@/lib/office/math';
+import 'katex/dist/katex.min.css';
 
 // Drawing a slide (thumbnails, the editor canvas, presenting). Everything is laid out on the 960 × 540 canvas and
 // scaled with a transform, so text wraps the same at every size.
@@ -40,22 +42,38 @@ function Fill({ el, id }: Readonly<{ el: SlideElement; id: string }>) {
 
 function ShapeGraphic({ el }: Readonly<{ el: SlideElement }>) {
   const { w, h } = el;
+  const width = Math.max(w, 1);
+  const height = Math.max(h, 1);
   const gradientId = `g-${el.id}`;
+  const clipId = `clip-${el.id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const isLine = el.shape === 'line';
-  const fill = isLine ? 'none' : el.fill ? (el.gradient ? `url(#${gradientId})` : el.fill) : 'none';
+  const path = shapeDef(el.shape).path(width, height);
+  const fill = isLine || el.src ? 'none' : el.fill ? (el.gradient ? `url(#${gradientId})` : el.fill) : 'none';
   const stroke = isLine ? (el.stroke ?? '#000000') : (el.stroke ?? 'none');
   const sw = isLine || el.stroke ? Math.max(el.strokeWidth, 1) : 0;
+  const fit = el.pictureFit ?? 'cover';
+  const preserve = fit === 'contain' ? 'xMidYMid meet' : fit === 'fill' ? 'none' : 'xMidYMid slice';
   return (
     <svg
       className="absolute inset-0 overflow-visible"
-      width={Math.max(w, 1)}
-      height={Math.max(h, 1)}
-      viewBox={`0 0 ${Math.max(w, 1)} ${Math.max(h, 1)}`}
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
       aria-hidden="true"
     >
       <Fill el={el} id={gradientId} />
+      {el.src && !isLine ? (
+        <>
+          <defs>
+            <clipPath id={clipId}>
+              <path d={path} />
+            </clipPath>
+          </defs>
+          <image href={el.src} width={width} height={height} preserveAspectRatio={preserve} clipPath={`url(#${clipId})`} />
+        </>
+      ) : null}
       <path
-        d={shapeDef(el.shape).path(Math.max(w, 1), Math.max(h, 1))}
+        d={path}
         fill={fill}
         stroke={stroke}
         strokeWidth={sw}
@@ -64,6 +82,22 @@ function ShapeGraphic({ el }: Readonly<{ el: SlideElement }>) {
         vectorEffect="non-scaling-stroke"
       />
     </svg>
+  );
+}
+
+function MathLine({ text }: Readonly<{ text: string }>) {
+  const parts = splitLatex(text);
+  if (parts.length === 1 && !parts[0]?.math) return <>{text}</>;
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.math ? (
+          <span key={i} dangerouslySetInnerHTML={{ __html: latexHtml(part.latex, part.display) }} />
+        ) : (
+          <span key={i}>{part.text}</span>
+        )
+      )}
+    </>
   );
 }
 
@@ -112,17 +146,23 @@ export function ElementText({ el, theme, hints }: Readonly<{ el: SlideElement; t
       className="absolute inset-0 flex flex-col overflow-hidden break-words whitespace-pre-wrap"
       style={{ ...textBoxStyle(el, theme), justifyContent: justify, opacity: empty ? 0.5 : 1 }}
     >
-      {lines.map((line, i) =>
-        el.style.bullets ? (
+      {lines.map((line, i) => {
+        const marker = el.style.numbered ? `${i + 1}.` : el.style.bullets ? '•' : null;
+        const highlight = el.style.highlight ? { background: el.style.highlight } : undefined;
+        return marker ? (
           // Index keys: lines have no identity of their own, and the list is redrawn as a whole.
-          <div key={i} className="flex gap-[0.45em]">
-            <span aria-hidden="true">•</span>
-            <span className="min-w-0 flex-1">{line || '​'}</span>
+          <div key={i} className="flex gap-[0.45em]" style={highlight}>
+            <span aria-hidden="true">{marker}</span>
+            <span className="min-w-0 flex-1">
+              <MathLine text={line || '​'} />
+            </span>
           </div>
         ) : (
-          <div key={i}>{line || '​'}</div>
-        )
-      )}
+          <div key={i} style={highlight}>
+            <MathLine text={line || '​'} />
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -155,11 +195,13 @@ export function ElementView({
   return (
     <div
       className="absolute"
+      data-href={el.href || undefined}
       style={{
         left: el.x,
         top: el.y,
         width: el.w,
         height: el.h,
+        cursor: el.href ? 'pointer' : undefined,
         transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined,
         opacity: el.opacity,
         filter: el.shadow ? 'drop-shadow(2px 4px 4px rgba(0,0,0,.35))' : undefined,
@@ -169,7 +211,18 @@ export function ElementView({
       {el.kind === 'image' && el.src ? (
         // Inline data: pictures drawn at slide scale; next/image adds nothing here.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={el.src} alt="" draggable={false} className="pointer-events-none size-full object-fill select-none" />
+        <img
+          src={el.src}
+          alt=""
+          draggable={false}
+          className="pointer-events-none size-full select-none"
+          style={{
+            objectFit: el.pictureFit === 'contain' ? 'contain' : el.pictureFit === 'cover' ? 'cover' : 'fill',
+            borderRadius: el.pictureFit && el.pictureFit !== 'fill' ? 8 : 0,
+            border: el.stroke ? `${Math.max(el.strokeWidth, 1)}px solid ${el.stroke}` : undefined,
+            boxSizing: 'border-box',
+          }}
+        />
       ) : null}
       {el.kind === 'shape' && <ShapeGraphic el={el} />}
       {el.kind === 'text' && (el.fill || el.stroke) && (

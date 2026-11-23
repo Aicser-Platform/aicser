@@ -32,6 +32,7 @@ export function EditorHeader({
   saveState,
   onBack,
   onRename,
+  lockTitle = false,
   onReload,
   onCopy,
   onDelete,
@@ -50,6 +51,8 @@ export function EditorHeader({
   saveState: OfficeSaveState;
   onBack: () => void;
   onRename: (title: string) => void;
+  /** The title stays as it was when this version is sealed. */
+  lockTitle?: boolean;
   onReload: () => void;
   onCopy: () => void;
   onDelete: () => void;
@@ -71,7 +74,7 @@ export function EditorHeader({
       <Input
         aria-label={`${noun[0]?.toUpperCase()}${noun.slice(1)} title`}
         value={title}
-        readOnly={readOnly}
+        readOnly={readOnly || lockTitle}
         className="h-9 max-w-md border-transparent bg-transparent px-1 text-lg font-semibold shadow-none hover:border-input focus-visible:border-input dark:bg-transparent"
         onChange={(e) => onRename(e.target.value)}
       />
@@ -100,8 +103,8 @@ export function EditorHeader({
       <div className="ml-auto flex items-center gap-2">
         {children}
         {owner && (
-          <Button size="sm" variant="outline" onClick={() => setSharing(true)}>
-            <Share2 /> Share
+          <Button size="icon-sm" variant="outline" aria-label="Share" title="Share" onClick={() => setSharing(true)}>
+            <Share2 />
           </Button>
         )}
         <DropdownMenu>

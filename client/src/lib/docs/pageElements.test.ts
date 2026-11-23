@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PageSetup } from './model';
+import { PageSetupSchema, pageMarginsMm, type PageSetup } from './model';
 import { hasPageElements, pageBands, pageNumberText, showsBands } from './pageElements';
 
 const base: PageSetup = { size: 'a4', margins: 'normal', orientation: 'portrait' };
@@ -31,6 +31,26 @@ describe('page elements', () => {
     const { header, footer } = pageBands({ ...base, pageNumbers: 'footer' });
     expect(header).toBeNull();
     expect(footer?.right).toEqual([{ kind: 'number', style: 'number' }]);
+  });
+
+  it('keeps a second line and puts the date opposite the text', () => {
+    const { header } = pageBands({ ...base, header: 'Acme\nConfidential', headerDate: true });
+    expect(header?.left).toEqual([{ kind: 'text', text: 'Acme\nConfidential' }]);
+    expect(header?.right?.[0]?.kind).toBe('text');
+  });
+
+  it('puts a picture on the left of the header', () => {
+    const src = 'data:image/png;base64,aaaa';
+    const { header } = pageBands({ ...base, headerImage: src, header: 'Acme', headerAlign: 'center' });
+    expect(header?.left).toEqual([{ kind: 'image', src }]);
+    expect(header?.center).toEqual([{ kind: 'text', text: 'Acme' }]);
+  });
+
+  it('uses a preset until a side is set, and still reads an older page', () => {
+    expect(pageMarginsMm(base)).toEqual({ top: 25.4, right: 25.4, bottom: 25.4, left: 25.4 });
+    expect(pageMarginsMm({ ...base, marginLeft: 30 }).left).toBe(30);
+    expect(PageSetupSchema.parse({ size: 'letter' }).size).toBe('letter');
+    expect(PageSetupSchema.parse({ size: 'a3', margins: 'moderate' }).margins).toBe('moderate');
   });
 
   it('formats numbers and skips the first page when asked', () => {

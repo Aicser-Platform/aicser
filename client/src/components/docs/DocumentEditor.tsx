@@ -3,6 +3,7 @@
 import { AicserAvatar } from '@/components/ui/AicserAvatar';
 
 import { EditorContent, ReactNodeViewRenderer, useEditor, useEditorState, type Editor, type JSONContent } from '@tiptap/react';
+import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   AlignCenter,
@@ -11,6 +12,9 @@ import {
   AlignRight,
   Bold,
   Code2,
+  Columns2,
+  Lightbulb,
+  SquareChevronDown,
   Download,
   Eraser,
   FilePlus2,
@@ -27,10 +31,11 @@ import {
   Loader2,
   Minus,
   PanelLeft,
-  Printer,
+  PanelTop,
   Quote,
   Redo2,
   Search as SearchIcon,
+  Sigma,
   Strikethrough,
   Subscript as SubscriptIcon,
   Superscript as SuperscriptIcon,
@@ -41,17 +46,21 @@ import {
   RefreshCw,
   CalendarClock,
   MessageSquare,
+  PenLine,
 } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { toast } from 'sonner';
+import { AicserCaret } from '@/components/office/AicserCaret';
 import { EditorHeader } from '@/components/office/EditorHeader';
 import { FontPicker, FontSizePicker } from '@/components/office/FontPicker';
-import { ColorPicker, ToolButton, ToolSeparator } from '@/components/office/Toolbar';
+import { ColorPicker, ToolButton, ToolGroup } from '@/components/office/Toolbar';
 import { ZoomControl } from '@/components/office/ZoomControl';
 import { Button } from '@/components/aicser-ui/button';
+import { Checkbox } from '@/components/aicser-ui/checkbox';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
@@ -62,19 +71,29 @@ import {
 import { Input } from '@/components/aicser-ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
-import { PageElementsDialog, type PageElementField } from '@/components/docs/PageElementsDialog';
+import { InlinePageBand } from '@/components/docs/InlinePageBand';
+import { MathView } from '@/components/docs/MathView';
 import { PageSheets } from '@/components/docs/PageSheets';
 import { FindReplaceBar } from '@/components/docs/FindReplaceBar';
+import { SlashMenu } from '@/components/docs/SlashMenu';
+import { TableHandles } from '@/components/docs/TableHandles';
+import { TableSizeGrid } from '@/components/docs/TableSizeGrid';
 import { NavigationPane } from '@/components/docs/NavigationPane';
 import { AiWriteMenu } from '@/components/docs/AiWriteMenu';
+import { AutoFormatMenu } from '@/components/docs/AutoFormatMenu';
 import { SurfaceAgentPanel } from '@/components/agent-panel/SurfaceAgentPanel';
 import { InsertChartMenu } from '@/components/docs/InsertChartMenu';
 import { CommentsPanel, type DraftThread } from '@/components/docs/CommentsPanel';
+import { SealStrip, SignDialog } from '@/components/docs/SignDialog';
+import { SendDialog, SigningStrip } from '@/components/docs/SigningFlow';
+import { loadSeals, reviseDocument, type SealList } from '@/lib/docs/seals';
+import { actSigning, loadSigning, type SigningRequest } from '@/lib/docs/signing';
 import { PageLinkSearch } from '@/components/docs/PageLinkSearch';
 import { LiveChartView } from '@/components/docs/LiveChartView';
 import { withChartPictures } from '@/lib/docs/liveChartExport';
 import { fetchApi } from '@/utils/api';
 import { firstChange, flashChanged } from '@/lib/office/followChange';
+import { printDocument } from '@/lib/docs/printDocument';
 import { isEnterpriseEdition } from '@/utils/appPaths';
 import { Search } from '@/lib/docs/search';
 import { useOfficeFile, type OfficeSaveState } from '@/hooks/useOfficeFile';
@@ -86,9 +105,11 @@ import {
   countWords,
   documentStore,
   pageDimensions,
+  pageMarginsMm,
   type DocumentBody,
   type PageSetup,
 } from '@/lib/docs/model';
+import type { PageElementField } from '@/lib/docs/pageElements';
 import { Pagination, setPageGeometry } from '@/lib/docs/pagination';
 import { SelectionSync } from '@/lib/docs/selectionSync';
 import { documentToDocx } from '@/lib/docs/toDocx';
@@ -184,7 +205,15 @@ function LoadedEditor({
   onRefresh: () => Promise<{ title: string; body: DocumentBody } | null>;
 }>) {
   const router = useRouter();
+  const tSign = useTranslations('docs_sign');
   const readOnly = saveState === 'readonly';
+  const [seal, setSeal] = useState<SealList | null>(null);
+  const [signing, setSigning] = useState<SigningRequest | null>(null);
+  const [signOpen, setSignOpen] = useState(false);
+  const [sendOpen, setSendOpen] = useState(false);
+  const [partyOpen, setPartyOpen] = useState(false);
+  const frozen = seal?.frozen === true || signing?.status === 'sent' || signing?.status === 'declined';
+  const locked = readOnly || frozen;
   const [page, setPage] = useState<PageSetup>(initial.page);
   const [zoom, setZoom] = useState(1);
   const [exporting, setExporting] = useState(false);
@@ -230,6 +259,8 @@ function LoadedEditor({
   // Comments: `?comment=<thread>` (from a notification) opens the panel on that thread.
   const [focusComment] = useState(() => searchParams?.get('comment') ?? null);
   const [commentsOpen, setCommentsOpen] = useState(() => !!focusComment);
+  const [aicserWorking, setAicserWorking] = useState(false);
+  const caretTarget = useRef<Element | null>(null);
   const [commentDraft, setCommentDraft] = useState<DraftThread>(null);
   const startComment = () => {
     if (editor) {
@@ -241,17 +272,23 @@ function LoadedEditor({
     setAskOpen(false);
     setCommentsOpen(true);
   };
-  const canAsk = isEnterpriseEdition() && !readOnly;
+  const canAsk = isEnterpriseEdition() && !locked;
+  const canSign = isEnterpriseEdition() && role !== 'view';
+  useEffect(() => {
+    let live = true;
+    Promise.all([loadSeals(documentId), loadSigning(documentId)]).then(
+      ([nextSeal, nextSigning]) => { if (live) { setSeal(nextSeal); setSigning(nextSigning); } },
+      () => { if (live) { setSeal(null); setSigning(null); } }
+    );
+    return () => { live = false; };
+  }, [documentId]);
   useEffect(() => {
     if (autoAsk || focusComment) router.replace(`/docs/${encodeURIComponent(documentId)}`, { scroll: false });
     // only on open
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [find, setFind] = useState<{ open: boolean; replace: boolean }>({ open: false, replace: false });
-  const [elements, setElements] = useState<{ open: boolean; focus: PageElementField }>({
-    open: false,
-    focus: 'header',
-  });
+  const [band, setBand] = useState<{ field: PageElementField; page: number } | null>(null);
   // The editor's onUpdate is created once: it reads the latest page setup and callback through refs.
   const pageRef = useRef(page);
   const onChangeRef = useRef(onChange);
@@ -266,7 +303,15 @@ function LoadedEditor({
   };
 
   const editor = useEditor({
-    extensions: [...documentExtensions({ liveChartView: ReactNodeViewRenderer(LiveChartView) }), Pagination, SelectionSync, Search],
+    extensions: [
+      ...documentExtensions({
+        liveChartView: ReactNodeViewRenderer(LiveChartView),
+        mathView: ReactNodeViewRenderer(MathView),
+      }),
+      Pagination,
+      SelectionSync,
+      Search,
+    ],
     content: initial.content,
     // Our styles live in docs.css (as on desktop, where TipTap's own <style> tag would break the CSP).
     injectCSS: false,
@@ -289,6 +334,10 @@ function LoadedEditor({
     onUpdate: ({ editor: e }) => save(e),
   });
 
+  useEffect(() => {
+    editor?.setEditable(!locked);
+  }, [editor, locked]);
+
   // Aicser changed the document: show the saved version in place (the change has its own Undo).
   const showSavedVersion = async () => {
     const before = (editor?.getJSON().content ?? []) as unknown[];
@@ -304,7 +353,14 @@ function LoadedEditor({
       editor.state.doc.forEach((_node, offset, index) => {
         if (index === at) pos = offset;
       });
-      if (pos >= 0) window.requestAnimationFrame(() => flashChanged(editor.view.nodeDOM(pos) as Element | null));
+      if (pos >= 0) {
+        window.requestAnimationFrame(() => {
+          const node = editor.view.nodeDOM(pos);
+          const el = node instanceof Element ? node : null;
+          caretTarget.current = el;
+          flashChanged(el);
+        });
+      }
     }
   };
   const askContext = () => {
@@ -355,13 +411,30 @@ function LoadedEditor({
     }
   };
 
+  const caretOf = useCallback(() => {
+    if (caretTarget.current?.isConnected) return caretTarget.current;
+    if (!editor) return null;
+    try {
+      const dom = editor.view.domAtPos(editor.state.selection.from);
+      return dom.node instanceof Element ? dom.node : dom.node.parentElement;
+    } catch {
+      return null;
+    }
+  }, [editor]);
+
   const { widthMm, heightMm } = pageDimensions(page);
   const pageHeight = heightMm * PX_PER_MM;
-  const margin = PAGE_MARGINS[page.margins].mm * PX_PER_MM;
+  const mm = pageMarginsMm(page);
+  const box = {
+    top: mm.top * PX_PER_MM,
+    right: mm.right * PX_PER_MM,
+    bottom: mm.bottom * PX_PER_MM,
+    left: mm.left * PX_PER_MM,
+  };
   const stride = pageHeight + PAGE_GAP;
   useLayoutEffect(() => {
-    if (editor) setPageGeometry(editor, { stride, contentHeight: pageHeight - 2 * margin }, setPages);
-  }, [editor, stride, pageHeight, margin]);
+    if (editor) setPageGeometry(editor, { stride, contentHeight: pageHeight - box.top - box.bottom }, setPages);
+  }, [editor, stride, pageHeight, box.top, box.bottom]);
 
   return (
     <div
@@ -386,7 +459,7 @@ function LoadedEditor({
           setAskOpen(true);
         } else if (mod && e.altKey && key === 'p') {
           e.preventDefault();
-          window.print();
+          printDocument(pageRef.current);
         }
       }}
     >
@@ -400,12 +473,14 @@ function LoadedEditor({
         saveState={saveState}
         onBack={() => router.push('/docs')}
         onRename={onRename}
+        lockTitle={frozen}
         onReload={onReload}
         onCopy={() => void copy()}
         onDelete={() => void remove()}
         menu={
           canAsk ? (
-            <>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Keep current</DropdownMenuLabel>
               <DropdownMenuItem
                 onSelect={() => {
                   setAskOpen(true);
@@ -421,51 +496,149 @@ function LoadedEditor({
                 <CalendarClock /> Refresh every day
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-            </>
+            </DropdownMenuGroup>
           ) : undefined
         }
       >
+        {canSign && !frozen && signing?.status !== 'sent' && (
+          <Button size="sm" variant="outline" onClick={() => { void onFlush().then(() => setSendOpen(true)); }}>
+            {tSign('send')}
+          </Button>
+        )}
+        {canSign && !frozen && signing?.status !== 'sent' && (
+          <Button size="sm" variant="outline" onClick={() => { void onFlush().then(() => setSignOpen(true)); }}>
+            <PenLine /> {tSign('sign')}
+          </Button>
+        )}
         <Button
-          size="sm"
+          size="icon-sm"
           variant={commentsOpen ? 'secondary' : 'outline'}
           aria-pressed={commentsOpen}
+          aria-label="Comments"
           title="Comments (⌘⌥M comments on the selection)"
           onClick={() => (commentsOpen ? setCommentsOpen(false) : startComment())}
         >
-          <MessageSquare /> Comments
+          <MessageSquare />
         </Button>
         {canAsk && (
           <Button
-            size="sm"
+            size="icon-sm"
             variant={askOpen ? 'secondary' : 'outline'}
             aria-pressed={askOpen}
+            aria-label="Ask Aicser"
             title="Ask Aicser (⌘J)"
             onClick={() => {
               setCommentsOpen(false);
               setAskOpen((v) => !v);
             }}
           >
-            <AicserAvatar size={16} /> Ask Aicser
+            <AicserAvatar size={16} />
           </Button>
         )}
-        <Button size="sm" variant={navOpen ? 'secondary' : 'outline'} aria-pressed={navOpen} onClick={() => setNavOpen((v) => !v)}>
-          <PanelLeft /> Navigation
+        <Button
+          size="icon-sm"
+          variant={navOpen ? 'secondary' : 'outline'}
+          aria-pressed={navOpen}
+          aria-label="Navigation"
+          title="Navigation"
+          onClick={() => setNavOpen((v) => !v)}
+        >
+          <PanelLeft />
         </Button>
-        {!readOnly && (
-          <Button size="sm" variant="outline" onClick={() => setElements({ open: true, focus: 'header' })}>
-            Page elements
-          </Button>
+        {!locked && (
+          <PageSetupMenu page={page} onChange={changePage} onEditBand={() => setBand({ field: 'header', page: 0 })} />
         )}
-        {!readOnly && <PageSetupMenu page={page} onChange={changePage} />}
-        <Button size="sm" onClick={() => void exportDocx()} disabled={exporting}>
-          {exporting ? <Loader2 className="animate-spin" /> : <Download />} Export .docx
-        </Button>
-        <Button size="sm" variant="outline" title="Print, or save as PDF (⌥⌘P)" onClick={() => window.print()}>
-          <Printer /> PDF
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="icon-sm" variant="outline" aria-label="Export" title="Export" disabled={exporting}>
+              {exporting ? <Loader2 className="animate-spin" /> : <Download />}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Export</DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => void exportDocx()}>Word (.docx)</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => printDocument(page)}>PDF / Print</DropdownMenuItem>
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </EditorHeader>
 
-      {editor && !readOnly && <DocToolbar editor={editor} title={title} documentId={documentId} onFind={() => setFind({ open: true, replace: false })} />}
+      {signing ? (
+        <SigningStrip
+          request={signing}
+          frozen={frozen}
+          canRevise={role !== 'view'}
+          onAct={() => setPartyOpen(true)}
+          onDecline={(reason) => {
+            const partyId = signing.you?.party_id;
+            if (!partyId) return;
+            void actSigning(documentId, { party_id: partyId, decline: true, reason })
+              .then(async (next) => {
+                setSigning(next);
+                setSeal(await loadSeals(documentId));
+              })
+              .catch((error: unknown) => toast.error(message(error)));
+          }}
+          onRevise={() => {
+            void reviseDocument(documentId).then(() => onReload()).catch((error: unknown) => toast.error(message(error)));
+          }}
+        />
+      ) : null}
+      {seal && seal.seals.length > 0 ? (
+        <SealStrip
+          seals={seal.seals}
+          frozen={seal.frozen}
+          canRevise={role !== 'view' && !signing}
+          onRevise={() => {
+            void reviseDocument(documentId).then(() => onReload()).catch((error: unknown) => toast.error(message(error)));
+          }}
+        />
+      ) : null}
+      {canSign && (
+        <SignDialog open={signOpen} fileId={documentId} onOpenChange={setSignOpen} onSealed={setSeal} />
+      )}
+      {canSign && (
+        <SendDialog
+          open={sendOpen}
+          fileId={documentId}
+          onOpenChange={setSendOpen}
+          onSent={(next) => {
+            setSigning(next);
+            void loadSeals(documentId).then(setSeal).catch(() => undefined);
+          }}
+        />
+      )}
+      {signing?.you?.can_act && (
+        <SignDialog
+          open={partyOpen}
+          fileId={documentId}
+          fixedMark={signing.you.mark}
+          onOpenChange={setPartyOpen}
+          onSealed={setSeal}
+          onApply={async (image, statement, disclosure) => {
+            const next = await actSigning(documentId, {
+              party_id: signing.you!.party_id,
+              mark_image: image,
+              statement,
+              disclosure,
+            });
+            setSigning(next);
+            setSeal(await loadSeals(documentId));
+          }}
+        />
+      )}
+
+      {editor && !locked && (
+        <DocToolbar
+          editor={editor}
+          title={title}
+          documentId={documentId}
+          onFind={() => setFind({ open: true, replace: false })}
+          onPage={changePage}
+          onTitle={onRename}
+        />
+      )}
       {editor && find.open && (
         <FindReplaceBar editor={editor} replace={find.replace} readOnly={readOnly} onClose={() => setFind({ open: false, replace: false })} />
       )}
@@ -476,18 +649,35 @@ function LoadedEditor({
         <div style={{ zoom }} className="mx-auto w-fit">
           {/* Separate sheets of paper behind one editor; Pagination keeps each block on one sheet. */}
           <div className="relative" style={{ width: `${widthMm}mm`, height: pages * stride - PAGE_GAP }}>
-            <PageSheets page={page} pages={pages} stride={stride} pageHeight={pageHeight} margin={margin} />
+            <PageSheets page={page} pages={pages} stride={stride} pageHeight={pageHeight} box={box} editing={band} />
             <div
               className="doc-page relative h-full text-black"
-              style={{ padding: margin }}
+              style={{ paddingTop: box.top, paddingRight: box.right, paddingBottom: box.bottom, paddingLeft: box.left }}
               // As in Word and Google Docs: double-click a page's top or bottom margin to edit its header or footer.
+              onMouseDown={() => {
+                if (band) setBand(null);
+              }}
               onDoubleClick={(e) => {
-                if (readOnly) return;
-                const band = marginBandAt(e, { stride, pageHeight, margin });
-                if (band) setElements({ open: true, focus: band });
+                if (locked) return;
+                const hit = marginBandAt(e, { stride, pageHeight, top: box.top, bottom: box.bottom });
+                if (hit) setBand(hit);
               }}
             >
               <EditorContent editor={editor} className="h-full" />
+              {!locked && editor && <SlashMenu editor={editor} />}
+              {!locked && editor && <TableHandles editor={editor} />}
+              {!locked && band && (
+                <InlinePageBand
+                  field={band.field}
+                  pageIndex={band.page}
+                  page={page}
+                  box={box}
+                  stride={stride}
+                  pageHeight={pageHeight}
+                  onChange={changePage}
+                  onClose={() => setBand(null)}
+                />
+              )}
             </div>
           </div>
         </div>
@@ -521,6 +711,10 @@ function LoadedEditor({
             getContext={askContext}
             onBeforeRun={onFlush}
             onChanged={showSavedVersion}
+            onPresence={(active) => {
+              if (active) caretTarget.current = null;
+              setAicserWorking(active);
+            }}
             onClose={() => setAskOpen(false)}
             autoAsk={autoAsk}
             placeholder="Ask about this document, or ask for a change: a new section from your data, a tighter summary, a table, a different tone. Aicser makes the change and you can undo it."
@@ -529,14 +723,7 @@ function LoadedEditor({
       )}
       </div>
 
-      <PageElementsDialog
-        open={elements.open}
-        focus={elements.focus}
-        page={page}
-        onOpenChange={(open) => setElements((current) => ({ ...current, open }))}
-        onChange={changePage}
-      />
-
+      <AicserCaret active={aicserWorking} target={caretOf} />
       <footer className="flex items-center gap-4 border-t bg-background px-4 py-1 text-xs text-muted-foreground">
         {editor && <Counts editor={editor} />}
         <span className="ml-auto" />
@@ -552,17 +739,18 @@ function LoadedEditor({
  */
 function marginBandAt(
   e: ReactMouseEvent<HTMLElement>,
-  g: { stride: number; pageHeight: number; margin: number }
-): PageElementField | null {
+  g: { stride: number; pageHeight: number; top: number; bottom: number }
+): { field: PageElementField; page: number } | null {
   const target = e.target as HTMLElement;
   // Clicks in the text are the editor's (select a word); margins are the page box itself or a page gap.
   if (target !== e.currentTarget && !target.closest('.doc-page-gap')) return null;
   const box = e.currentTarget.getBoundingClientRect();
   const scale = e.currentTarget.offsetHeight ? box.height / e.currentTarget.offsetHeight : 1;
   const y = (e.clientY - box.top) / (scale || 1);
-  const inPage = y - Math.floor(y / g.stride) * g.stride;
-  if (inPage < g.margin) return 'header';
-  if (inPage > g.pageHeight - g.margin && inPage <= g.pageHeight) return 'footer';
+  const page = Math.max(0, Math.floor(y / g.stride));
+  const inPage = y - page * g.stride;
+  if (inPage < g.top) return { field: 'header', page };
+  if (inPage > g.pageHeight - g.bottom && inPage <= g.pageHeight) return { field: 'footer', page };
   return null;
 }
 
@@ -581,53 +769,122 @@ function Counts({ editor }: Readonly<{ editor: Editor }>) {
   );
 }
 
-function PageSetupMenu({ page, onChange }: Readonly<{ page: PageSetup; onChange: (page: PageSetup) => void }>) {
+function PageSetupMenu({
+  page,
+  onChange,
+  onEditBand,
+}: Readonly<{ page: PageSetup; onChange: (page: PageSetup) => void; onEditBand: () => void }>) {
+  const sides = pageMarginsMm(page);
+  const custom = page.marginTop != null || page.marginRight != null || page.marginBottom != null || page.marginLeft != null;
+  const setSide = (key: 'marginTop' | 'marginRight' | 'marginBottom' | 'marginLeft' | 'gutter' | 'headerFromEdge' | 'footerFromEdge', raw: string) => {
+    const cm = Number(raw);
+    if (!Number.isFinite(cm)) return;
+    const cap = key.startsWith('margin') ? 100 : 50;
+    onChange({ ...page, [key]: Math.min(cap, Math.max(0, Math.round(cm * 100) / 10)) });
+  };
+  const applyPreset = (margins: PageSetup['margins']) => {
+    const { marginTop: _t, marginRight: _r, marginBottom: _b, marginLeft: _l, ...rest } = page;
+    onChange({ ...rest, margins });
+  };
+  const field = (
+    key: 'marginTop' | 'marginRight' | 'marginBottom' | 'marginLeft' | 'gutter' | 'headerFromEdge' | 'footerFromEdge',
+    label: string,
+    mm: number
+  ) => (
+    <label key={key} className="grid gap-1 text-xs">
+      {label}
+      <Input
+        aria-label={`${label} margin (cm)`}
+        type="number"
+        min={0}
+        max={10}
+        step={0.1}
+        className="h-8"
+        value={Number((mm / 10).toFixed(2))}
+        onChange={(e) => setSide(key, e.target.value)}
+      />
+    </label>
+  );
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button size="sm" variant="outline">
-          Page setup
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button size="icon-sm" variant="outline" aria-label="Page" title="Page">
+          <PanelTop />
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel>Paper size</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={page.size}
-          onValueChange={(v) => onChange({ ...page, size: v as PageSetup['size'] })}
-        >
-          {Object.entries(PAGE_SIZES).map(([key, size]) => (
-            <DropdownMenuRadioItem key={key} value={key}>
-              {size.label}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel>Orientation</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={page.orientation}
-          onValueChange={(v) => onChange({ ...page, orientation: v as PageSetup['orientation'] })}
-        >
-          <DropdownMenuRadioItem value="portrait">Portrait</DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="landscape">Landscape</DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel>Margins</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={page.margins}
-          onValueChange={(v) => onChange({ ...page, margins: v as PageSetup['margins'] })}
-        >
-          {Object.entries(PAGE_MARGINS).map(([key, m]) => (
-            <DropdownMenuRadioItem key={key} value={key}>
-              {m.label}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80 gap-3 p-3">
+        <div className="grid gap-1">
+          <span className="text-xs font-medium">Paper</span>
+          <NativeSelect className="w-full" aria-label="Paper size" value={page.size} onChange={(e) => onChange({ ...page, size: e.target.value as PageSetup['size'] })}>
+            {Object.entries(PAGE_SIZES).map(([key, size]) => (
+              <NativeSelectOption key={key} value={key}>
+                {size.label}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </div>
+        <div className="grid gap-1">
+          <span className="text-xs font-medium">Orientation</span>
+          <NativeSelect className="w-full" aria-label="Orientation" value={page.orientation} onChange={(e) => onChange({ ...page, orientation: e.target.value as PageSetup['orientation'] })}>
+            <NativeSelectOption value="portrait">Portrait</NativeSelectOption>
+            <NativeSelectOption value="landscape">Landscape</NativeSelectOption>
+          </NativeSelect>
+        </div>
+        <div className="grid gap-1">
+          <span className="text-xs font-medium">Margins</span>
+          <div className="grid grid-cols-4 gap-1">
+            {Object.entries(PAGE_MARGINS).map(([key, preset]) => (
+              <Button
+                key={key}
+                size="xs"
+                className="px-1"
+                variant={!custom && page.margins === key ? 'secondary' : 'outline'}
+                onClick={() => applyPreset(key as PageSetup['margins'])}
+              >
+                {preset.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+        <div className="grid grid-cols-4 gap-2">
+          {field('marginTop', 'Top', sides.top)}
+          {field('marginRight', 'Right', sides.right)}
+          {field('marginBottom', 'Bottom', sides.bottom)}
+          {field('marginLeft', 'Left', sides.left)}
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {field('gutter', 'Gutter', page.gutter ?? 0)}
+          {field('headerFromEdge', 'Header', page.headerFromEdge ?? sides.top / 2)}
+          {field('footerFromEdge', 'Footer', page.footerFromEdge ?? sides.bottom / 2)}
+        </div>
+        <label className="flex items-center gap-2 text-xs">
+          <Checkbox checked={page.mirrorMargins === true} onCheckedChange={(checked) => onChange({ ...page, mirrorMargins: checked === true })} />
+          Mirror margins
+        </label>
+        <p className="text-xs text-muted-foreground">Centimetres. A side you type is kept; the preset fills the rest. The gutter stays on the inside when margins mirror.</p>
+        <Button variant="outline" onClick={onEditBand}>
+          Edit header and footer
+        </Button>
+      </PopoverContent>
+    </Popover>
   );
 }
 
-function DocToolbar({ editor, title, onFind, documentId }: Readonly<{ editor: Editor; title: string; onFind: () => void; documentId: string }>) {
+function DocToolbar({
+  editor,
+  title,
+  onFind,
+  documentId,
+  onPage,
+  onTitle,
+}: Readonly<{
+  editor: Editor;
+  title: string;
+  onFind: () => void;
+  documentId: string;
+  onPage: (page: PageSetup) => void;
+  onTitle: (title: string) => void;
+}>) {
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => {
@@ -690,154 +947,174 @@ function DocToolbar({ editor, title, onFind, documentId }: Readonly<{ editor: Ed
   return (
     <div className="flex flex-wrap items-center gap-0.5 border-b px-3 py-1" role="toolbar" aria-label="Formatting">
       {isEnterpriseEdition() && (
-        <>
+        <ToolGroup label="AI">
           <AiWriteMenu editor={editor} title={title} />
-          <ToolSeparator />
-        </>
+        </ToolGroup>
       )}
-      <ToolButton label="Undo" onClick={() => chain().undo().run()} disabled={!s.canUndo}>
-        <Undo2 />
-      </ToolButton>
-      <ToolButton label="Redo" onClick={() => chain().redo().run()} disabled={!s.canRedo}>
-        <Redo2 />
-      </ToolButton>
-      <ToolSeparator />
-      <NativeSelect
-        size="sm"
-        aria-label="Text style"
-        className="w-32"
-        value={s.block}
-        onChange={(e) => setBlock(e.target.value as BlockStyle)}
-      >
-        {BLOCK_STYLES.map(([value, label]) => (
-          <NativeSelectOption key={value} value={value}>
-            {label}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
-      <FontPicker
-        value={font?.name}
-        restoreFocus={false}
-        onChange={(name) => {
-          const next = OFFICE_FONTS.find((f) => f.name === name);
-          if (next) chain().setFontFamily(next.stack).run();
-          else chain().unsetFontFamily().run();
-        }}
-      />
-      <FontSizePicker
-        value={sizePt}
-        sizes={FONT_SIZES}
-        min={1}
-        max={400}
-        restoreFocus={false}
-        onChange={(size) => chain().setFontSize(`${size}pt`).run()}
-      />
-      <ToolSeparator />
-      <ToolButton label="Bold" pressed={s.bold} onClick={() => chain().toggleBold().run()}>
-        <Bold />
-      </ToolButton>
-      <ToolButton label="Italic" pressed={s.italic} onClick={() => chain().toggleItalic().run()}>
-        <Italic />
-      </ToolButton>
-      <ToolButton label="Underline" pressed={s.underline} onClick={() => chain().toggleUnderline().run()}>
-        <UnderlineIcon />
-      </ToolButton>
-      <ToolButton label="Strikethrough" pressed={s.strike} onClick={() => chain().toggleStrike().run()}>
-        <Strikethrough />
-      </ToolButton>
-      <ToolButton label="Subscript" pressed={s.subscript} onClick={() => chain().toggleSubscript().run()}>
-        <SubscriptIcon />
-      </ToolButton>
-      <ToolButton label="Superscript" pressed={s.superscript} onClick={() => chain().toggleSuperscript().run()}>
-        <SuperscriptIcon />
-      </ToolButton>
-      <ColorPicker
-        label="Text color"
-        icon={<Type />}
-        value={s.color}
-        onPick={(c) => (c ? chain().setColor(c).run() : chain().unsetColor().run())}
-      />
-      <ColorPicker
-        label="Highlight"
-        icon={<Highlighter />}
-        value={s.highlight}
-        onPick={(c) => (c ? chain().setHighlight({ color: c }).run() : chain().unsetHighlight().run())}
-      />
-      <LinkButton editor={editor} active={s.link} href={s.href} documentId={documentId} />
-      <ToolSeparator />
-      {(
-        [
-          ['left', 'Align left', AlignLeft],
-          ['center', 'Center', AlignCenter],
-          ['right', 'Align right', AlignRight],
-          ['justify', 'Justify', AlignJustify],
-        ] as const
-      ).map(([align, label, Icon]) => (
-        <ToolButton
-          key={align}
-          label={label}
-          pressed={s.align === align}
-          onClick={() => chain().setTextAlign(align).run()}
-        >
-          <Icon />
+      <ToolGroup label="History">
+        <ToolButton label="Undo" onClick={() => chain().undo().run()} disabled={!s.canUndo}>
+          <Undo2 />
         </ToolButton>
-      ))}
-      <ToolSeparator />
-      <ToolButton label="Bulleted list" pressed={s.bullet} onClick={() => chain().toggleBulletList().run()}>
-        <List />
-      </ToolButton>
-      <ToolButton label="Numbered list" pressed={s.ordered} onClick={() => chain().toggleOrderedList().run()}>
-        <ListOrdered />
-      </ToolButton>
-      <ToolButton label="Checklist" pressed={s.task} onClick={() => chain().toggleTaskList().run()}>
-        <ListChecks />
-      </ToolButton>
-      <ToolButton
-        label="Decrease indent"
-        disabled={!s.canLift}
-        onClick={() =>
-          editor.isActive('taskItem') ? chain().liftListItem('taskItem').run() : chain().liftListItem('listItem').run()
-        }
-      >
-        <IndentDecrease />
-      </ToolButton>
-      <ToolButton
-        label="Increase indent"
-        disabled={!s.canSink}
-        onClick={() =>
-          editor.isActive('taskItem') ? chain().sinkListItem('taskItem').run() : chain().sinkListItem('listItem').run()
-        }
-      >
-        <IndentIncrease />
-      </ToolButton>
-      <ToolSeparator />
-      <ToolButton label="Quote" pressed={s.quote} onClick={() => chain().toggleBlockquote().run()}>
-        <Quote />
-      </ToolButton>
-      <ToolButton label="Code block" pressed={s.code} onClick={() => chain().toggleCodeBlock().run()}>
-        <Code2 />
-      </ToolButton>
-      <ToolButton label="Horizontal line" onClick={() => chain().setHorizontalRule().run()}>
-        <Minus />
-      </ToolButton>
-      <ToolButton label="Page break (⌘Enter)" onClick={() => chain().setPageBreak().run()}>
-        <FilePlus2 />
-      </ToolButton>
-      <ToolButton label="Insert image" onClick={() => void insertImage()}>
-        <ImagePlus />
-      </ToolButton>
-      <InsertChartMenu editor={editor} />
-      <TableMenu editor={editor} inTable={s.table} />
-      <ToolButton label="Table of contents" onClick={() => chain().insertTableOfContents().run()}>
-        <ListTree />
-      </ToolButton>
-      <ToolSeparator />
-      <ToolButton label="Find and replace (⌘F)" onClick={onFind}>
-        <SearchIcon />
-      </ToolButton>
-      <ToolButton label="Clear formatting" onClick={() => chain().unsetAllMarks().clearNodes().run()}>
-        <Eraser />
-      </ToolButton>
+        <ToolButton label="Redo" onClick={() => chain().redo().run()} disabled={!s.canRedo}>
+          <Redo2 />
+        </ToolButton>
+      </ToolGroup>
+      <ToolGroup label="Style">
+        <NativeSelect
+          size="sm"
+          aria-label="Text style"
+          className="w-32"
+          value={s.block}
+          onChange={(e) => setBlock(e.target.value as BlockStyle)}
+        >
+          {BLOCK_STYLES.map(([value, label]) => (
+            <NativeSelectOption key={value} value={value}>
+              {label}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        <FontPicker
+          value={font?.name}
+          restoreFocus={false}
+          onChange={(name) => {
+            const next = OFFICE_FONTS.find((f) => f.name === name);
+            if (next) chain().setFontFamily(next.stack).run();
+            else chain().unsetFontFamily().run();
+          }}
+        />
+        <FontSizePicker
+          value={sizePt}
+          sizes={FONT_SIZES}
+          min={1}
+          max={400}
+          restoreFocus={false}
+          onChange={(size) => chain().setFontSize(`${size}pt`).run()}
+        />
+        <AutoFormatMenu editor={editor} title={title} onPage={onPage} onTitle={onTitle} />
+      </ToolGroup>
+      <ToolGroup label="Format">
+        <ToolButton label="Bold" pressed={s.bold} onClick={() => chain().toggleBold().run()}>
+          <Bold />
+        </ToolButton>
+        <ToolButton label="Italic" pressed={s.italic} onClick={() => chain().toggleItalic().run()}>
+          <Italic />
+        </ToolButton>
+        <ToolButton label="Underline" pressed={s.underline} onClick={() => chain().toggleUnderline().run()}>
+          <UnderlineIcon />
+        </ToolButton>
+        <ToolButton label="Strikethrough" pressed={s.strike} onClick={() => chain().toggleStrike().run()}>
+          <Strikethrough />
+        </ToolButton>
+        <ToolButton label="Subscript" pressed={s.subscript} onClick={() => chain().toggleSubscript().run()}>
+          <SubscriptIcon />
+        </ToolButton>
+        <ToolButton label="Superscript" pressed={s.superscript} onClick={() => chain().toggleSuperscript().run()}>
+          <SuperscriptIcon />
+        </ToolButton>
+        <ColorPicker
+          label="Text color"
+          icon={<Type />}
+          value={s.color}
+          onPick={(c) => (c ? chain().setColor(c).run() : chain().unsetColor().run())}
+        />
+        <ColorPicker
+          label="Highlight"
+          icon={<Highlighter />}
+          value={s.highlight}
+          onPick={(c) => (c ? chain().setHighlight({ color: c }).run() : chain().unsetHighlight().run())}
+        />
+        <LinkButton editor={editor} active={s.link} href={s.href} documentId={documentId} />
+      </ToolGroup>
+      <ToolGroup label="Align">
+        {(
+          [
+            ['left', 'Align left', AlignLeft],
+            ['center', 'Center', AlignCenter],
+            ['right', 'Align right', AlignRight],
+            ['justify', 'Justify', AlignJustify],
+          ] as const
+        ).map(([align, label, Icon]) => (
+          <ToolButton
+            key={align}
+            label={label}
+            pressed={s.align === align}
+            onClick={() => chain().setTextAlign(align).run()}
+          >
+            <Icon />
+          </ToolButton>
+        ))}
+      </ToolGroup>
+      <ToolGroup label="Lists">
+        <ToolButton label="Bulleted list" pressed={s.bullet} onClick={() => chain().toggleBulletList().run()}>
+          <List />
+        </ToolButton>
+        <ToolButton label="Numbered list" pressed={s.ordered} onClick={() => chain().toggleOrderedList().run()}>
+          <ListOrdered />
+        </ToolButton>
+        <ToolButton label="Checklist" pressed={s.task} onClick={() => chain().toggleTaskList().run()}>
+          <ListChecks />
+        </ToolButton>
+        <ToolButton
+          label="Decrease indent"
+          disabled={!s.canLift}
+          onClick={() =>
+            editor.isActive('taskItem') ? chain().liftListItem('taskItem').run() : chain().liftListItem('listItem').run()
+          }
+        >
+          <IndentDecrease />
+        </ToolButton>
+        <ToolButton
+          label="Increase indent"
+          disabled={!s.canSink}
+          onClick={() =>
+            editor.isActive('taskItem') ? chain().sinkListItem('taskItem').run() : chain().sinkListItem('listItem').run()
+          }
+        >
+          <IndentIncrease />
+        </ToolButton>
+      </ToolGroup>
+      <ToolGroup label="Insert">
+        <ToolButton label="Quote" pressed={s.quote} onClick={() => chain().toggleBlockquote().run()}>
+          <Quote />
+        </ToolButton>
+        <ToolButton label="Callout" onClick={() => chain().insertCallout().run()}>
+          <Lightbulb />
+        </ToolButton>
+        <ToolButton label="Toggle" onClick={() => chain().insertToggle().run()}>
+          <SquareChevronDown />
+        </ToolButton>
+        <ToolButton label="Two columns" onClick={() => chain().insertColumns().run()}>
+          <Columns2 />
+        </ToolButton>
+        <ToolButton label="Code block" pressed={s.code} onClick={() => chain().toggleCodeBlock().run()}>
+          <Code2 />
+        </ToolButton>
+        <ToolButton label="Horizontal line" onClick={() => chain().setHorizontalRule().run()}>
+          <Minus />
+        </ToolButton>
+        <ToolButton label="Page break (⌘Enter)" onClick={() => chain().setPageBreak().run()}>
+          <FilePlus2 />
+        </ToolButton>
+        <ToolButton label="Insert image" onClick={() => void insertImage()}>
+          <ImagePlus />
+        </ToolButton>
+        <ToolButton label="Equation" onClick={() => chain().insertMath('E = mc^2').run()}>
+          <Sigma />
+        </ToolButton>
+        <InsertChartMenu editor={editor} />
+        <TableMenu editor={editor} inTable={s.table} />
+        <ToolButton label="Table of contents" onClick={() => chain().insertTableOfContents().run()}>
+          <ListTree />
+        </ToolButton>
+      </ToolGroup>
+      <ToolGroup label="Tools" last>
+        <ToolButton label="Find and replace (⌘F)" onClick={onFind}>
+          <SearchIcon />
+        </ToolButton>
+        <ToolButton label="Clear formatting" onClick={() => chain().unsetAllMarks().clearNodes().run()}>
+          <Eraser />
+        </ToolButton>
+      </ToolGroup>
     </div>
   );
 }
@@ -925,10 +1202,6 @@ function focusedChain(editor: Editor) {
   return editor.chain().focus();
 }
 
-/** The table size grid's columns and rows (Google Docs offers up to 20 × 20; more rows can be added later). */
-const GRID_COLS = 10;
-const GRID_ROWS = 8;
-
 function TableMenu({ editor, inTable }: Readonly<{ editor: Editor; inTable: boolean }>) {
   const [open, setOpen] = useState(false);
   const chain = () => focusedChain(editor);
@@ -949,29 +1222,40 @@ function TableMenu({ editor, inTable }: Readonly<{ editor: Editor; inTable: bool
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" onCloseAutoFocus={(e) => e.preventDefault()}>
-        <DropdownMenuLabel>Insert table</DropdownMenuLabel>
-        <TableSizeGrid onPick={insert} />
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Insert table</DropdownMenuLabel>
+          <TableSizeGrid onPick={insert} />
+        </DropdownMenuGroup>
         {inTable && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => chain().addRowBefore().run()}>Insert row above</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => chain().addRowAfter().run()}>Insert row below</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => chain().addColumnBefore().run()}>Insert column left</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => chain().addColumnAfter().run()}>Insert column right</DropdownMenuItem>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Rows and columns</DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => chain().addRowBefore().run()}>Insert row above</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => chain().addRowAfter().run()}>Insert row below</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => chain().addColumnBefore().run()}>Insert column left</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => chain().addColumnAfter().run()}>Insert column right</DropdownMenuItem>
+            </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => chain().mergeCells().run()} disabled={!editor.can().mergeCells()}>
-              Merge cells
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => chain().splitCell().run()} disabled={!editor.can().splitCell()}>
-              Split cell
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => chain().toggleHeaderRow().run()}>Header row on / off</DropdownMenuItem>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Cells</DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => chain().mergeCells().run()} disabled={!editor.can().mergeCells()}>
+                Merge cells
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => chain().splitCell().run()} disabled={!editor.can().splitCell()}>
+                Split cell
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => chain().toggleHeaderRow().run()}>Header row on / off</DropdownMenuItem>
+            </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => chain().deleteRow().run()}>Delete row</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => chain().deleteColumn().run()}>Delete column</DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onSelect={() => chain().deleteTable().run()}>
-              Delete table
-            </DropdownMenuItem>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Remove</DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => chain().deleteRow().run()}>Delete row</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => chain().deleteColumn().run()}>Delete column</DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" onSelect={() => chain().deleteTable().run()}>
+                Delete table
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
           </>
         )}
       </DropdownMenuContent>
@@ -979,62 +1263,3 @@ function TableMenu({ editor, inTable }: Readonly<{ editor: Editor; inTable: bool
   );
 }
 
-/**
- * Pick a table's size by pointing at a grid (as in Google Docs and Word): the cells up to the pointer light up and
- * the label reads "columns × rows" (as in Word). Arrow keys move the size, Enter inserts.
- */
-function TableSizeGrid({ onPick }: Readonly<{ onPick: (rows: number, cols: number) => void }>) {
-  const [size, setSize] = useState({ rows: 1, cols: 1 });
-  const clamp = (n: number, max: number) => Math.min(max, Math.max(1, n));
-  return (
-    <div className="px-2 pb-2">
-      <div
-        role="group"
-        aria-label="Table size"
-        tabIndex={0}
-        className="grid w-fit gap-0.5 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        style={{ gridTemplateColumns: `repeat(${GRID_COLS}, 1rem)` }}
-        onKeyDown={(e) => {
-          const step: Record<string, [number, number]> = {
-            ArrowRight: [0, 1],
-            ArrowLeft: [0, -1],
-            ArrowDown: [1, 0],
-            ArrowUp: [-1, 0],
-          };
-          const move = step[e.key];
-          if (move) {
-            e.preventDefault();
-            e.stopPropagation();
-            setSize((s) => ({ rows: clamp(s.rows + move[0], GRID_ROWS), cols: clamp(s.cols + move[1], GRID_COLS) }));
-          } else if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onPick(size.rows, size.cols);
-          }
-        }}
-      >
-        {Array.from({ length: GRID_ROWS }, (_, r) =>
-          Array.from({ length: GRID_COLS }, (_, c) => {
-            const lit = r < size.rows && c < size.cols;
-            return (
-              <button
-                key={`${r}-${c}`}
-                type="button"
-                tabIndex={-1}
-                aria-label={`Insert table, ${c + 1} columns by ${r + 1} rows`}
-                className={`size-4 rounded-[3px] border transition-colors ${
-                  lit ? 'border-primary bg-primary/25' : 'border-border bg-background'
-                }`}
-                onMouseEnter={() => setSize({ rows: r + 1, cols: c + 1 })}
-                onFocus={() => setSize({ rows: r + 1, cols: c + 1 })}
-                onClick={() => onPick(r + 1, c + 1)}
-              />
-            );
-          })
-        )}
-      </div>
-      <p className="mt-1.5 text-center text-xs text-muted-foreground" aria-live="polite">
-        {size.cols} × {size.rows}
-      </p>
-    </div>
-  );
-}

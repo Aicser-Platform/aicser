@@ -24,16 +24,26 @@ const font = (name: string, group: FontGroup, families: string[], generic: strin
 });
 
 export const OFFICE_FONTS: OfficeFont[] = [
+  // Bundled — same on every machine
   font('Inter', 'English', ['Inter Variable', 'Inter'], 'sans-serif'),
   font('Roboto', 'English', ['Roboto Variable', 'Roboto'], 'sans-serif'),
   font('Merriweather', 'English', ['Merriweather Variable', 'Merriweather'], 'serif'),
   font('Roboto Mono', 'English', ['Roboto Mono Variable', 'Roboto Mono'], 'monospace'),
-  font('Arial', 'English', ['Arial', 'Helvetica'], 'sans-serif', false),
-  font('Calibri', 'English', ['Calibri', 'Carlito'], 'sans-serif', false),
+  // Widely installed system faces (cross-platform stacks)
+  font('Arial', 'English', ['Arial', 'Helvetica Neue', 'Helvetica'], 'sans-serif', false),
+  font('Helvetica', 'English', ['Helvetica Neue', 'Helvetica', 'Arial'], 'sans-serif', false),
+  font('Calibri', 'English', ['Calibri', 'Carlito', 'Candara'], 'sans-serif', false),
+  font('Segoe UI', 'English', ['Segoe UI', 'SegoeUI', 'system-ui'], 'sans-serif', false),
+  font('Tahoma', 'English', ['Tahoma', 'Geneva'], 'sans-serif', false),
+  font('Trebuchet MS', 'English', ['Trebuchet MS', 'Trebuchet', 'Lucida Sans Unicode'], 'sans-serif', false),
+  font('Verdana', 'English', ['Verdana', 'Geneva'], 'sans-serif', false),
   font('Times New Roman', 'English', ['Times New Roman', 'Times'], 'serif', false),
-  font('Georgia', 'English', ['Georgia'], 'serif', false),
-  font('Verdana', 'English', ['Verdana'], 'sans-serif', false),
+  font('Georgia', 'English', ['Georgia', 'Times'], 'serif', false),
+  font('Garamond', 'English', ['Garamond', 'EB Garamond', 'Palatino Linotype', 'Book Antiqua'], 'serif', false),
+  font('Palatino', 'English', ['Palatino Linotype', 'Palatino', 'Book Antiqua'], 'serif', false),
   font('Courier New', 'English', ['Courier New', 'Courier'], 'monospace', false),
+  font('Consolas', 'English', ['Consolas', 'Menlo', 'Monaco', 'Liberation Mono'], 'monospace', false),
+  // Khmer
   font('Kantumruy Pro', 'Khmer', ['Kantumruy Pro Variable', 'Kantumruy Pro'], 'sans-serif'),
   font('Noto Sans Khmer', 'Khmer', ['Noto Sans Khmer Variable', 'Noto Sans Khmer'], 'sans-serif'),
   font('Noto Serif Khmer', 'Khmer', ['Noto Serif Khmer Variable', 'Noto Serif Khmer'], 'serif'),

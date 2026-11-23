@@ -2,10 +2,11 @@
 
 import React, { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { Button } from 'antd';
-import { CloseOutlined } from '@ant-design/icons';
+import { X } from 'lucide-react';
 import { SharedChartRenderer } from '@/components/charts/SharedChartRenderer';
 import type { SheetVisualEmbed } from './sheetVisualEmbed';
+import { AicserUiInline } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
 
 type Props = {
   embeds: SheetVisualEmbed[];
@@ -52,14 +53,17 @@ export function SheetVisualEmbeds({
           }}
         >
           {!readOnly && onRemove ? (
-            <Button
-              type="text"
-              size="small"
-              className="wb-visual-embed__close"
-              icon={<CloseOutlined />}
-              aria-label="Remove"
-              onClick={() => onRemove(embed.id)}
-            />
+            <AicserUiInline>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="wb-visual-embed__close"
+                aria-label="Remove"
+                onClick={() => onRemove(embed.id)}
+              >
+                <X />
+              </Button>
+            </AicserUiInline>
           ) : null}
           {embed.kind === 'image' && typeof embed.payload.src === 'string' ? (
             <img

@@ -29,8 +29,9 @@ import {
 import type { JSONContent } from '@tiptap/react';
 import { OFFICE_FONTS } from '@/lib/office/fonts';
 import { isDataImage, isSafeLink } from './extensions';
-import { PAGE_MARGINS, pageDimensions, type PageSetup } from './model';
+import { pageDimensions, pageMarginsMm, type PageSetup } from './model';
 import { pageBands, SLOTS, type Band } from './pageElements';
+import { texToMath } from '@/lib/office/omml';
 
 // Docs document (TipTap JSON) → Word .docx, written in the browser with `docx`. Everything the editor makes maps
 // to Word: headings, fonts, sizes, colours, highlight, alignment, lists, checklists, tables, images, links, quotes,
@@ -210,6 +211,10 @@ async function inline(nodes: JSONContent[] = [], ctx: Context, base: Mark[] = []
     } else if (node.type === 'image') {
       const image = await imageRun(node, ctx);
       if (image) out.push(image);
+    } else if (node.type === 'math') {
+      const latex = String(node.attrs?.latex ?? '');
+      const math = texToMath(latex);
+      out.push(math ?? new TextRun({ text: node.attrs?.display === true ? `$$${latex}$$` : `$${latex}$`, italics: true, font: 'Cambria Math' }));
     }
   }
   return out;
@@ -307,6 +312,29 @@ async function blocks(nodes: JSONContent[] = [], ctx: Context, list?: ListState,
       case 'blockquote':
         out.push(...(await blocks(node.content, ctx, list, true)));
         break;
+      case 'callout': {
+        const emoji = String(node.attrs?.emoji ?? '💡');
+        const tone = String(node.attrs?.tone ?? 'info');
+        const fill = tone === 'success' ? 'E7F6EC' : tone === 'warning' ? 'FFF4D6' : tone === 'danger' ? 'FDE8E8' : 'E8F1FB';
+        out.push(
+          new Paragraph({
+            shading: { type: ShadingType.CLEAR, fill, color: 'auto' },
+            children: [new TextRun({ text: emoji })],
+          })
+        );
+        out.push(...(await blocks(node.content, ctx, list)));
+        break;
+      }
+      case 'toggle':
+        out.push(...(await blocks(node.content, ctx, list)));
+        break;
+      case 'columns':
+        out.push(await columnsTable(node, ctx));
+        out.push(new Paragraph({ children: [] }));
+        break;
+      case 'column':
+        out.push(...(await blocks(node.content, ctx, list)));
+        break;
       case 'codeBlock': {
         const text = (node.content ?? []).map((t) => t.text ?? '').join('');
         for (const line of text.split('\n')) {
@@ -348,6 +376,28 @@ async function blocks(nodes: JSONContent[] = [], ctx: Context, list?: ListState,
     }
   }
   return out;
+}
+
+async function columnsTable(node: JSONContent, ctx: Context): Promise<Table> {
+  const cells: TableCell[] = [];
+  for (const column of (node.content ?? []).slice(0, 2)) {
+    const content = (await blocks(column.type === 'column' ? column.content : [column], ctx)).filter(
+      (block): block is Paragraph | Table => block instanceof Paragraph || block instanceof Table
+    );
+    cells.push(
+      new TableCell({
+        width: { size: 50, type: WidthType.PERCENTAGE },
+        children: content.length ? content : [new Paragraph({ children: [] })],
+      })
+    );
+  }
+  while (cells.length < 2) {
+    cells.push(new TableCell({ width: { size: 50, type: WidthType.PERCENTAGE }, children: [new Paragraph({ children: [] })] }));
+  }
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [new TableRow({ children: cells })],
+  });
 }
 
 async function listItem(item: JSONContent, ctx: Context, state: ListState): Promise<Block[]> {
@@ -407,19 +457,54 @@ async function table(node: JSONContent, ctx: Context): Promise<Table> {
  * A header or footer line: left, centre and right slots on one paragraph with a centre and a right tab stop (as
  * Word's own header style). Page numbers are Word fields, so Word counts the pages itself.
  */
-function bandParagraph(band: Band, widthTwips: number): Paragraph {
+async function bandImage(src: string): Promise<ImageRun | null> {
+  let data = src;
+  if (data.startsWith('data:image/webp')) {
+    const png = await webpToPng(data);
+    if (!png) return null;
+    data = png;
+  }
+  const { type, bytes } = dataUrlBytes(data);
+  if (type === 'webp') return null;
+  const natural = imageSize(bytes) ?? { width: 64, height: 32 };
+  const height = 28;
+  const width = Math.max(16, Math.min(120, Math.round((natural.width * height) / Math.max(natural.height, 1))));
+  return new ImageRun({
+    type,
+    data: bytes,
+    transformation: { width, height },
+    altText: { name: 'Page image', description: '', title: '' },
+  });
+}
+
+async function bandParagraph(
+  band: Band,
+  widthTwips: number,
+  look?: { font?: string; sizePt?: number }
+): Promise<Paragraph> {
   const children: ParagraphChild[] = [];
-  const run = { size: 20, color: '595959' };
-  SLOTS.forEach((slot, i) => {
+  const run = { size: Math.round((look?.sizePt ?? 10) * 2), color: '595959', ...(look?.font ? { font: look.font } : {}) };
+  for (let i = 0; i < SLOTS.length; i++) {
+    const slot = SLOTS[i]!;
     if (i > 0) children.push(new TextRun({ ...run, children: [new Tab()] }));
-    band[slot].forEach((item, j) => {
-      if (j > 0) children.push(new TextRun({ ...run, text: '   ' }));
-      if (item.kind === 'text') children.push(new TextRun({ ...run, text: item.text }));
-      else if (item.style === 'pageOf')
+    let seen = 0;
+    for (const item of band[slot]) {
+      if (seen > 0) children.push(new TextRun({ ...run, text: '   ' }));
+      seen += 1;
+      if (item.kind === 'text') {
+        item.text.split('\n').forEach((line, k) => {
+          if (k > 0) children.push(new TextRun({ break: 1 }));
+          if (line) children.push(new TextRun({ ...run, text: line }));
+        });
+      }
+      else if (item.kind === 'image') {
+        const image = await bandImage(item.src);
+        if (image) children.push(image);
+      } else if (item.style === 'pageOf')
         children.push(new TextRun({ ...run, children: ['Page ', PageNumber.CURRENT, ' of ', PageNumber.TOTAL_PAGES] }));
       else children.push(new TextRun({ ...run, children: [PageNumber.CURRENT] }));
-    });
-  });
+    }
+  }
   return new Paragraph({
     children,
     tabStops: [
@@ -430,7 +515,7 @@ function bandParagraph(band: Band, widthTwips: number): Paragraph {
 }
 
 /** The section's headers and footers for the page setup (an empty first page one for "different first page"). */
-function pageElements(page: PageSetup, widthTwips: number) {
+async function pageElements(page: PageSetup, widthTwips: number) {
   const { header, footer } = pageBands(page);
   const blank = () => [new Paragraph({ children: [] })];
   const first = page.differentFirstPage === true;
@@ -438,13 +523,13 @@ function pageElements(page: PageSetup, widthTwips: number) {
     titlePage: first && (header !== null || footer !== null),
     headers: header
       ? {
-          default: new Header({ children: [bandParagraph(header, widthTwips)] }),
+          default: new Header({ children: [await bandParagraph(header, widthTwips, { font: page.headerFont, sizePt: page.headerSize })] }),
           ...(first ? { first: new Header({ children: blank() }) } : {}),
         }
       : undefined,
     footers: footer
       ? {
-          default: new Footer({ children: [bandParagraph(footer, widthTwips)] }),
+          default: new Footer({ children: [await bandParagraph(footer, widthTwips, { font: page.footerFont, sizePt: page.footerSize })] }),
           ...(first ? { first: new Footer({ children: blank() }) } : {}),
         }
       : undefined,
@@ -456,11 +541,12 @@ const ORDERED_FORMATS = [LevelFormat.DECIMAL, LevelFormat.LOWER_LETTER, LevelFor
 /** A document as .docx bytes. */
 export async function documentToDocx(title: string, content: JSONContent, page: PageSetup): Promise<Uint8Array> {
   const { widthMm, heightMm } = pageDimensions(page);
-  const marginMm = PAGE_MARGINS[page.margins].mm;
-  const ctx: Context = { contentWidthPx: (widthMm - 2 * marginMm) * PX_PER_MM, nextList: 1 };
+  const sides = pageMarginsMm(page);
+  const gutter = page.gutter ?? 0;
+  const contentMm = Math.max(20, widthMm - sides.left - sides.right - gutter);
+  const ctx: Context = { contentWidthPx: contentMm * PX_PER_MM, nextList: 1 };
   const children = await blocks(content.content, ctx);
-  const margin = Math.round(marginMm * TWIPS_PER_MM);
-  const elements = pageElements(page, Math.round((widthMm - 2 * marginMm) * TWIPS_PER_MM));
+  const elements = await pageElements(page, Math.round(contentMm * TWIPS_PER_MM));
   const hasToc = JSON.stringify(content).includes('"tableOfContents"');
   const doc = new Document({
     title,
@@ -494,12 +580,13 @@ export async function documentToDocx(title: string, content: JSONContent, page: 
             },
             // Header and footer sit in the middle of the top and bottom margins, as in the editor.
             margin: {
-              top: margin,
-              right: margin,
-              bottom: margin,
-              left: margin,
-              header: Math.round(margin / 2),
-              footer: Math.round(margin / 2),
+              top: Math.round(sides.top * TWIPS_PER_MM),
+              right: Math.round(sides.right * TWIPS_PER_MM),
+              bottom: Math.round(sides.bottom * TWIPS_PER_MM),
+              left: Math.round(sides.left * TWIPS_PER_MM),
+              header: Math.round((page.headerFromEdge ?? sides.top / 2) * TWIPS_PER_MM),
+              footer: Math.round((page.footerFromEdge ?? sides.bottom / 2) * TWIPS_PER_MM),
+              gutter: Math.round(gutter * TWIPS_PER_MM),
             },
           },
           titlePage: elements.titlePage,

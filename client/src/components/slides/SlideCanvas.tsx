@@ -17,6 +17,8 @@ import { SlideFooterLayer } from '@/components/slides/SlideFooterLayer';
 import type { FooterContent } from '@/lib/slides/footer';
 import { cn } from '@/lib/ui/utils';
 import { textBoxStyle } from '@/lib/slides/textStyle';
+import type { TextStyle } from '@/lib/slides/model';
+import { filterSlash, SlideSlashMenu, type SlashItem } from './SlideMenus';
 import { ElementView } from './SlideView';
 
 type Box = Pick<SlideElement, 'x' | 'y' | 'w' | 'h'>;
@@ -58,13 +60,34 @@ export function SlideCanvas({
   onBoxes,
   onStartEdit,
   onEndEdit,
+  onTextStyle,
+  onElementMenu,
   onKeyDown,
   footer = null,
+  footerEditable = false,
+  footerEditing = false,
+  onFooterEdit,
+  onFooterText,
+  onFooterImage,
+  footerDateOn = false,
+  footerNumbersOn = false,
+  onFooterDate,
+  onFooterNumbers,
 }: Readonly<{
   slide: Slide;
   theme: Theme;
   /** The date / footer / slide number row (Header & footer), drawn under the elements. */
   footer?: FooterContent | null;
+  /** Editor: the footer words are typed on the slide. */
+  footerEditable?: boolean;
+  footerEditing?: boolean;
+  onFooterEdit?: (editing: boolean) => void;
+  onFooterText?: (text: string) => void;
+  onFooterImage?: () => void;
+  footerDateOn?: boolean;
+  footerNumbersOn?: boolean;
+  onFooterDate?: () => void;
+  onFooterNumbers?: () => void;
   /** The selection (shift / ⌘-click adds or removes; dragging on the slide draws a selection box). */
   selectedIds: string[];
   editingId: string | null;
@@ -74,6 +97,10 @@ export function SlideCanvas({
   onBoxes: (changes: { id: string; box: Box }[]) => void;
   onStartEdit: (id: string) => void;
   onEndEdit: (id: string, text: string) => void;
+  /** A `/` command in the text box (title, list, equation). */
+  onTextStyle?: (id: string, patch: Partial<TextStyle>) => void;
+  /** Right-click an element. */
+  onElementMenu?: (id: string, x: number, y: number) => void;
   onKeyDown: (e: React.KeyboardEvent) => void;
 }>) {
   const outerRef = useRef<HTMLDivElement>(null);
@@ -224,6 +251,11 @@ export function SlideCanvas({
               beginMarquee(e);
             }
           }}
+          onDoubleClick={(e) => {
+            if (!footerEditable || footer || footerEditing) return;
+            const y = point(e).y;
+            if (y >= SLIDE_HEIGHT - 48) onFooterEdit?.(true);
+          }}
           onPointerMove={moveMarquee}
           onPointerUp={endMarquee}
           style={{
@@ -233,7 +265,22 @@ export function SlideCanvas({
             background: slide.background ?? theme.background,
           }}
         >
-          {footer && <SlideFooterLayer content={footer} theme={theme} />}
+          {(footer || footerEditing) && (
+            <SlideFooterLayer
+              content={footer ?? { date: null, text: null, number: null, image: null }}
+              theme={theme}
+              editable={footerEditable}
+              editing={footerEditing}
+              onStartEdit={() => onFooterEdit?.(true)}
+              onStopEdit={() => onFooterEdit?.(false)}
+              onText={onFooterText}
+              onPickImage={onFooterImage}
+              dateOn={footerDateOn}
+              numbersOn={footerNumbersOn}
+              onToggleDate={onFooterDate}
+              onToggleNumbers={onFooterNumbers}
+            />
+          )}
           {slide.elements.map((el) => {
             // Connectors follow elements while they are being dragged.
             const liveElements = live ? slide.elements.map((e) => ({ ...e, ...(live.get(e.id) ?? {}) })) : slide.elements;
@@ -269,10 +316,24 @@ export function SlideCanvas({
                     outlineWidth: 2 / scale,
                   }}
                   onPointerDown={(e) => begin(e, el, 'move')}
-                  onDoubleClick={() => el.kind !== 'image' && el.h > 0 && onStartEdit(el.id)}
+                  onDoubleClick={(e) => {
+                    e.stopPropagation();
+                    if (el.kind !== 'image' && el.h > 0) onStartEdit(el.id);
+                  }}
+                  onContextMenu={(e) => {
+                    if (!onElementMenu) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onElementMenu(el.id, e.clientX, e.clientY);
+                  }}
                 >
                   {editingId === el.id && (
-                    <TextEditor el={el} theme={theme} onDone={(text) => onEndEdit(el.id, text)} />
+                    <TextEditor
+                      el={el}
+                      theme={theme}
+                      onDone={(text) => onEndEdit(el.id, text)}
+                      onStyle={(patch) => onTextStyle?.(el.id, patch)}
+                    />
                   )}
                   {single &&
                     el.kind !== 'connector' &&
@@ -326,14 +387,26 @@ export function SlideCanvas({
   );
 }
 
+function caretOffset(root: HTMLElement): number {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0 || !root.contains(sel.focusNode)) return root.innerText.length;
+  const range = sel.getRangeAt(0);
+  const pre = range.cloneRange();
+  pre.selectNodeContents(root);
+  pre.setEnd(range.endContainer, range.endOffset);
+  return pre.toString().length;
+}
+
 /** In-place text editing: plain text only (the text is read back with innerText, never as HTML). */
 function TextEditor({
   el,
   theme,
   onDone,
-}: Readonly<{ el: SlideElement; theme: Theme; onDone: (text: string) => void }>) {
+  onStyle,
+}: Readonly<{ el: SlideElement; theme: Theme; onDone: (text: string) => void; onStyle: (patch: Partial<TextStyle>) => void }>) {
   const ref = useRef<HTMLDivElement>(null);
   const doneRef = useRef(false);
+  const [slash, setSlash] = useState<{ query: string; top: number; left: number; index: number } | null>(null);
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
@@ -354,7 +427,41 @@ function TextEditor({
     doneRef.current = true;
     onDone((ref.current?.innerText ?? '').replace(/\n$/, ''));
   };
+  const readSlash = () => {
+    const node = ref.current;
+    if (!node) return;
+    const text = node.innerText.replace(/\n$/, '');
+    const upto = text.slice(0, caretOffset(node));
+    const match = /(?:^|\n)\/([^\s/]*)$/.exec(upto);
+    if (!match || filterSlash(match[1] ?? '').length === 0) {
+      setSlash(null);
+      return;
+    }
+    const rect = node.getBoundingClientRect();
+    setSlash((current) => ({
+      query: match[1] ?? '',
+      top: rect.bottom + 4,
+      left: rect.left,
+      index: current && current.query === (match[1] ?? '') ? current.index : 0,
+    }));
+  };
+  const applySlash = (item: SlashItem) => {
+    const node = ref.current;
+    if (!node) return;
+    const text = node.innerText.replace(/\n$/, '');
+    const offset = caretOffset(node);
+    const upto = text.slice(0, offset);
+    const match = /(?:^|\n)\/([^\s/]*)$/.exec(upto);
+    if (match) {
+      const slashAt = offset - match[1].length - 1;
+      node.textContent = text.slice(0, slashAt) + (item.insert ?? '') + text.slice(offset);
+    }
+    if (item.style) onStyle(item.style);
+    setSlash(null);
+    node.focus();
+  };
   const justify = { top: 'flex-start', middle: 'center', bottom: 'flex-end' }[el.style.valign];
+  const slashItems = slash ? filterSlash(slash.query) : [];
   return (
     <div className="absolute inset-0 flex flex-col" style={{ justifyContent: justify }}>
       <div
@@ -368,15 +475,50 @@ function TextEditor({
         className="max-h-full overflow-hidden break-words whitespace-pre-wrap outline-none"
         style={textBoxStyle(el, theme)}
         onPointerDown={(e) => e.stopPropagation()}
-        onBlur={finish}
+        onInput={readSlash}
+        onBlur={() => {
+          window.setTimeout(() => {
+            if (document.activeElement === ref.current) return;
+            setSlash(null);
+            finish();
+          }, 0);
+        }}
         onKeyDown={(e) => {
           e.stopPropagation();
+          if (slash && slashItems.length > 0) {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault();
+              const step = e.key === 'ArrowDown' ? 1 : -1;
+              setSlash({ ...slash, index: (slash.index + step + slashItems.length) % slashItems.length });
+              return;
+            }
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              const item = slashItems[Math.min(slash.index, slashItems.length - 1)];
+              if (item) applySlash(item);
+              return;
+            }
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              setSlash(null);
+              return;
+            }
+          }
           if (e.key === 'Escape') {
             e.preventDefault();
             finish();
           }
         }}
       />
+      {slash ? (
+        <SlideSlashMenu
+          query={slash.query}
+          top={slash.top}
+          left={slash.left}
+          index={slash.index}
+          onPick={applySlash}
+        />
+      ) : null}
     </div>
   );
 }

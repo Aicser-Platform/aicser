@@ -320,4 +320,60 @@ export const DOC_TEMPLATES: DocTemplate[] = [
       },
     }),
   },
+  {
+    key: 'formal_contract',
+    group: 'Business documents',
+    name: 'Contract',
+    description: 'Parties, recitals, numbered terms and signature blocks',
+    make: () => ({
+      title: 'Contract',
+      body: {
+        page: { ...page, margins: 'narrow' as const },
+        content: doc(
+          styled('title', 'Contract'),
+          styled('subtitle', 'Dated · Between the parties named below'),
+          p('This contract is between Party A (name, address) and Party B (name, address).'),
+          h(1, 'Recitals'),
+          p('The background both parties agree is true, in a few short sentences.'),
+          h(1, '1. Definitions'),
+          p('The words this contract uses with a special meaning.'),
+          h(1, '2. What each party will do'),
+          p('The obligations of each party, written as plainly as the facts allow.'),
+          h(1, '3. Term'),
+          p('When it starts, how long it lasts, and how it can be ended.'),
+          h(1, '4. Price and payment'),
+          p('The price, when it is invoiced, and when it is due.'),
+          h(1, '5. Confidentiality'),
+          p('What must stay private, and for how long.'),
+          h(1, '6. Liability'),
+          p('What each party is responsible for, and any limit that applies.'),
+          h(1, '7. General'),
+          p('Governing law, notices, and that this document is the whole agreement.'),
+          h(1, 'Signatures'),
+          table(['Party', 'Name and title', 'Signature', 'Date'], 2)
+        ),
+      },
+    }),
+  },
+  {
+    key: 'memo',
+    group: 'General',
+    name: 'Memo',
+    description: 'To, from, date, subject and the note itself',
+    make: () => ({
+      title: 'Memo',
+      body: {
+        page,
+        content: doc(
+          styled('title', 'Memo'),
+          table(['To', 'From'], 1),
+          table(['Date', 'Subject'], 1),
+          h(2, 'Note'),
+          p('The point in the first sentence. The rest is the detail someone needs to act on it.'),
+          h(2, 'Asked of you'),
+          bullets([''])
+        ),
+      },
+    }),
+  },
 ];

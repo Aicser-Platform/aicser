@@ -246,6 +246,12 @@ export function PresentMode({
       onClick={(e) => {
         const target = e.target as Node;
         if (notesRef.current?.contains(target) || remoteRef.current?.contains(target)) return;
+        const host = target instanceof Element ? target : target.parentElement;
+        const href = host?.closest('[data-href]')?.getAttribute('data-href') ?? '';
+        if (/^(https?:|mailto:|\/(?!\/))/.test(href)) {
+          window.open(href, '_blank', 'noopener');
+          return;
+        }
         go(index + 1);
       }}
       onKeyDown={(e) => {

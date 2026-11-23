@@ -3,13 +3,21 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Alert, Button, Drawer, Dropdown, Empty, Input, Space, Spin, Tooltip, Typography, theme } from 'antd';
 import { notify } from '@/lib/ui/notify';
-import type { MenuProps } from 'antd';
 import {
-  CheckOutlined, CloudSyncOutlined, CopyOutlined, DatabaseOutlined, DeleteOutlined, DownloadOutlined, DownOutlined,
-  FieldTimeOutlined, HistoryOutlined, ImportOutlined, LockOutlined, MoreOutlined, PlusOutlined, ReloadOutlined,
-  SafetyCertificateOutlined, TeamOutlined,   BarChartOutlined, BulbOutlined, ReadOutlined, TableOutlined, } from '@ant-design/icons';
+  BarChart3, BookOpen, Check, ChevronDown, Clock, Cloud, Copy, Database, Download, History,
+  Lightbulb, Lock, MoreHorizontal, Paintbrush, Plus, RefreshCw, ShieldCheck, Table2, Trash2, Upload, Users,
+} from 'lucide-react';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/aicser-ui/dropdown-menu';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import { AicserCaret } from '@/components/office/AicserCaret';
+import { SheetMath } from './SheetMath';
 import { DocumentToolbar } from '@/components/work-surface/DocumentToolbar';
 import '@/components/work-surface/work-surface.css';
 import { IronCalc, Model, init } from '@ironcalc/workbook';
@@ -30,6 +38,8 @@ import { emptySettings, WorkbookGovernanceDrawer } from './WorkbookGovernanceDra
 import { DashboardCollabCommentsPanel } from '../../dashboards/components/DashboardCollabCommentsPanel';
 import '../../dashboards/styles/comments.css';
 import { clearArea, writeTable } from './cellEncoding';
+import { installWrapFit } from './fitWrapModel';
+import { applySheetFormat, type SheetFormat } from './sheetAutoFormat';
 import { DataRangeDialog, type RangeRequest } from './DataRangeDialog';
 import { DataRangesPanel } from './DataRangesPanel';
 import {
@@ -49,9 +59,8 @@ import { applySheetChanges } from '@/agent/applySheetChanges';
 import type { SurfaceAgentAction, SurfaceSheetChanges } from '@/agent/surfaceAgentTypes';
 import { SurfaceCopilotDrawer, SurfaceInlineAsk } from '@/ee';
 import { AskAicserSheet } from '@/components/agent-panel/AskAicserSheet';
-import { AicserUi } from '@/components/aicser-ui/scope';
 import { inlineAskShortcutLabel, isInlineAskShortcut, type PendingSurfaceQuestion } from '@/agent/inlineAsk';
-import { forDarkGrid, sheetCss, sheetThemeVariables } from './sheetTheme';
+import { forDarkGrid, readSheetThemeToken, sheetCss, sheetThemeVariables } from './sheetTheme';
 import '../sheets.css';
 import { dialog as ask } from '@/lib/ui/dialog';
 
@@ -59,12 +68,59 @@ const LANGUAGE = 'en';
 const POLL_MS = 800;
 const SAVE_DELAY_MS = 1500;
 
-const { Text } = Typography;
-
 let wasmReady: Promise<unknown> | null = null;
 function ensureEngine() {
   wasmReady ??= init();
   return wasmReady;
+}
+
+type MenuEntry = {
+  key?: string;
+  label?: React.ReactNode;
+  icon?: React.ReactNode;
+  title?: string;
+  /** Consecutive items with the same group render under one heading. */
+  group?: string;
+  danger?: boolean;
+  type?: 'divider';
+};
+
+function MenuButton({
+  items,
+  onSelect,
+  children,
+}: {
+  items?: Array<MenuEntry | false | null | undefined>;
+  onSelect: (key: string) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
+      <DropdownMenuContent>
+        {(items ?? []).filter(Boolean).map((item, index, all) => {
+          const entry = item as MenuEntry;
+          const prev = all[index - 1] as MenuEntry | undefined;
+          if (entry.type === 'divider') return <DropdownMenuSeparator key={`sep-${index}`} />;
+          const newGroup = !!entry.group && entry.group !== prev?.group;
+          return (
+            <DropdownMenuGroup key={entry.key ?? index}>
+              {newGroup && index > 0 && prev?.type !== 'divider' ? <DropdownMenuSeparator /> : null}
+              {newGroup ? <DropdownMenuLabel>{entry.group}</DropdownMenuLabel> : null}
+              <DropdownMenuItem
+                variant={entry.danger ? 'destructive' : 'default'}
+                title={entry.title}
+                onSelect={() => { if (entry.key) onSelect(entry.key); }}
+              >
+                {entry.icon}
+                {entry.label}
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
 
 type SaveState = 'saved' | 'dirty' | 'saving' | 'conflict' | 'error' | 'gone';
@@ -76,8 +132,8 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
 
   const message = notify;
   const router = useRouter();
-  const { token } = theme.useToken();
   const { isDarkMode } = useThemeMode();
+  const token = useMemo(() => readSheetThemeToken(isDarkMode), [isDarkMode]);
   const projectId = useProjectStore((s) => s.currentProjectId);
   const { dataSources } = useDataSources();
   const ai = useAiAvailability(false, isEnterpriseEdition());
@@ -87,6 +143,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
   const [model, setModel] = useState<Model | null>(null);
   const [renderKey, setRenderKey] = useState(0);
   const [title, setTitle] = useState('');
+  const [aicserWorking, setAicserWorking] = useState(false);
   const [ranges, setRanges] = useState<DataRange[]>([]);
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
@@ -169,6 +226,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       const data = await workbookService.get(workbookId);
       await ensureEngine();
       const m = Model.from_bytes(fromBase64(data.doc), LANGUAGE);
+      installWrapFit(m);
       m.flushSendQueue(); // nothing to save yet
       modelRef.current = m;
       versionRef.current = data.version;
@@ -572,12 +630,12 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
     setAnalyzeOpen(true);
   };
 
-  const moreItems: MenuProps['items'] = [
-    { key: 'export', icon: <DownloadOutlined />, label: t('export_xlsx') },
+  const moreItems: MenuEntry[] = [
+    { group: t('menu_group_file'), key: 'export', icon: <Download />, label: t('export_xlsx') },
     ...(ai.available && !readOnly
       ? [{
           key: 'ai_sync',
-          icon: <CloudSyncOutlined />,
+          icon: <Cloud />,
           label: (
             <span>
               {t('ai_sync_datasource')}
@@ -585,22 +643,21 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
             </span>
           ),
           title: t('ai_sync_datasource_tooltip'),
+          group: t('menu_group_file'),
         }]
       : []),
-    { type: 'divider' as const },
-    { key: 'history', icon: <HistoryOutlined />, label: t('menu_version_history') },
-    { key: 'governance', icon: <SafetyCertificateOutlined />, label: t('menu_governance') },
+    { group: t('menu_group_workbook'), key: 'history', icon: <History />, label: t('menu_version_history') },
+    { group: t('menu_group_workbook'), key: 'governance', icon: <ShieldCheck />, label: t('menu_governance') },
     ...(isEnterpriseEdition() && !readOnly
-      ? [{ key: 'schedule', icon: <FieldTimeOutlined />, label: t('menu_schedule_refresh') }]
+      ? [{ group: t('menu_group_workbook'), key: 'schedule', icon: <Clock />, label: t('menu_schedule_refresh') }]
       : []),
-    { type: 'divider' as const },
-    { key: 'duplicate', icon: <CopyOutlined />, label: t('duplicate') },
+    { group: t('menu_group_workbook'), key: 'duplicate', icon: <Copy />, label: t('duplicate') },
     ...(isEnterpriseEdition() && !readOnly
-      ? [{ key: 'pipeline', label: t('pipeline_automate'), title: t('pipeline_automate_menu_hint') }]
+      ? [{ group: t('menu_group_workbook'), key: 'pipeline', label: t('pipeline_automate'), title: t('pipeline_automate_menu_hint') }]
       : []),
-    ...(wb?.is_owner ? [{ type: 'divider' as const }, { key: 'delete', icon: <DeleteOutlined />, label: t('delete'), danger: true }] : []),
+    ...(wb?.is_owner ? [{ type: 'divider' as const }, { key: 'delete', icon: <Trash2 />, label: t('delete'), danger: true }] : []),
   ];
-  const onMore: MenuProps['onClick'] = async ({ key }) => {
+  const onMore = async (key: string) => {
     if (!wb) return;
     if (key === 'export') {
       await exportXlsx();
@@ -637,10 +694,19 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
     }
   };
 
+  const caretOf = useCallback(
+    () => document.querySelector('.wb-grid .ic-worksheet-cell-outline') ?? document.querySelector('.wb-grid'),
+    []
+  );
+
   if (loadError) {
-    return <Alert type="error" showIcon title={loadError} action={<Button size="small" onClick={() => void load()}>{t('retry')}</Button>} />;
+    return (
+      <AicserUi>
+        <Alert variant="destructive" title={loadError} action={<Button size="sm" variant="outline" onClick={() => void load()}>{t('retry')}</Button>} />
+      </AicserUi>
+    );
   }
-  if (!wb || !model) return <div className="wb-loading"><Spin /></div>;
+  if (!wb || !model) return <AicserUi><div className="wb-loading"><Spinner className="size-5" /></div></AicserUi>;
 
   const saveLabel = {
     saved: t('saved'), dirty: t('unsaved'), saving: t('saving'), conflict: t('conflict_short'), error: t('save_error_short'), gone: t('gone_short'),
@@ -653,36 +719,68 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
 
   const saveTone = saveState === 'error' || saveState === 'conflict' || saveState === 'gone' ? 'danger' : 'ok';
 
-  const dataMenu: MenuProps['items'] = [
-    ...(!readOnly ? [{ key: 'insert', icon: <ImportOutlined />, label: t('insert_data') }] : []),
+  const dataMenu: MenuEntry[] = [
+    ...(!readOnly ? [{ group: t('menu_group_data'), key: 'insert', icon: <Upload />, label: t('insert_data') }] : []),
     {
       key: 'ranges',
-      icon: <DatabaseOutlined />,
+      icon: <Database />,
       label: (
         <span>
           {t('data_ranges')}{ranges.length ? ` (${ranges.length})` : ''}
         </span>
       ),
+      group: t('menu_group_data'),
     },
-    ...(liveCount && !readOnly ? [{ key: 'refresh', icon: <ReloadOutlined />, label: t('refresh_all') }] : []),
+    ...(liveCount && !readOnly ? [{ group: t('menu_group_data'), key: 'refresh', icon: <RefreshCw />, label: t('refresh_all') }] : []),
   ];
-  const onDataMenu: MenuProps['onClick'] = ({ key }) => {
+  const onDataMenu = (key: string) => {
     if (key === 'insert') setDialog({});
     if (key === 'ranges') setPanelOpen((o) => !o);
     if (key === 'refresh') void refreshAll();
   };
 
-  const analyzeMenu: MenuProps['items'] = [
-    { key: 'pivot', icon: <TableOutlined />, label: t('pivot_table') },
-    { key: 'chart', icon: <BarChartOutlined />, label: t('chart') },
+  const analyzeMenu: MenuEntry[] = [
+    { group: t('menu_group_analyze'), key: 'pivot', icon: <Table2 />, label: t('pivot_table') },
+    { group: t('menu_group_analyze'), key: 'chart', icon: <BarChart3 />, label: t('chart') },
     ...(ai.available && !readOnly
       ? [
-          { key: 'formula', icon: <BulbOutlined />, label: t('formula_button') },
-          { key: 'explain_cell', icon: <ReadOutlined />, label: t('formula_explain_menu') },
+          { group: t('menu_group_formulas'), key: 'formula', icon: <Lightbulb />, label: t('formula_button') },
+          { group: t('menu_group_formulas'), key: 'explain_cell', icon: <BookOpen />, label: t('formula_explain_menu') },
         ]
       : []),
   ];
-  const onAnalyzeMenu: MenuProps['onClick'] = ({ key }) => {
+  const formatMenu: MenuEntry[] = [
+    { group: t('format_group_numbers'), key: 'currency', label: t('format_currency') },
+    { group: t('format_group_numbers'), key: 'accounting', label: t('format_accounting') },
+    { group: t('format_group_numbers'), key: 'percent', label: t('format_percent') },
+    { group: t('format_group_numbers'), key: 'date', label: t('format_date') },
+    { group: t('format_group_numbers'), key: 'number', label: t('format_number') },
+    { group: t('format_group_table'), key: 'header', label: t('format_header') },
+    { group: t('format_group_table'), key: 'banded', label: t('format_banded') },
+    { group: t('format_group_table'), key: 'totals', label: t('format_totals') },
+    { group: t('format_group_table'), key: 'wrap', label: t('format_wrap') },
+    { group: t('format_group_math'), key: 'equation', label: t('format_equation') },
+  ];
+  const onFormat = (key: string) => {
+    if (!model || readOnly) return;
+    if (key === 'equation') {
+      const view = model.getSelectedView();
+      const raw = model.getCellContent(view.sheet, view.row, view.column);
+      const next = raw.trim().startsWith('$') ? raw : `$${raw.trim() || 'E = mc^2'}$`;
+      model.setUserInput(view.sheet, view.row, view.column, next);
+      redraw();
+      message.success(t('format_applied'));
+      return;
+    }
+    const applied = applySheetFormat(model, key as SheetFormat);
+    if (!applied) {
+      message.info(t('format_select_smaller'));
+      return;
+    }
+    redraw();
+    message.success(t('format_applied'));
+  };
+  const onAnalyzeMenu = (key: string) => {
     if (key === 'formula') {
       void openCopilot('formula', 'write');
       return;
@@ -700,6 +798,8 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
   };
 
   return (
+    <AicserUi>
+    <AicserCaret active={aicserWorking} target={caretOf} />
     <div className="wb-editor">
       <DocumentToolbar
         title={title}
@@ -714,17 +814,23 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
         viewOnly={readOnly}
         viewOnlyLabel={t('view_only')}
         menuRow={(
-          <Space wrap size={8}>
-            <Dropdown trigger={['click']} menu={{ items: dataMenu, onClick: onDataMenu }}>
-              <Button type={readOnly ? 'default' : 'primary'} icon={<DatabaseOutlined />}>
-                {t('menu_data')} <DownOutlined />
+          <div className="flex flex-wrap items-center gap-2">
+            <MenuButton items={dataMenu} onSelect={onDataMenu}>
+              <Button variant={readOnly ? 'outline' : 'default'}>
+                <Database />
+                {t('menu_data')} <ChevronDown />
               </Button>
-            </Dropdown>
-            <Space size={4} className="wb-analyze-cluster">
-              <Dropdown trigger={['click']} menu={{ items: analyzeMenu, onClick: onAnalyzeMenu }}>
-                <Button icon={<BarChartOutlined />}>{t('menu_analyze')} <DownOutlined /></Button>
-              </Dropdown>
-            </Space>
+            </MenuButton>
+            <div className="wb-analyze-cluster flex items-center gap-1">
+              <MenuButton items={analyzeMenu} onSelect={onAnalyzeMenu}>
+                <Button variant="outline"><BarChart3 />{t('menu_analyze')} <ChevronDown /></Button>
+              </MenuButton>
+              {!readOnly ? (
+                <MenuButton items={formatMenu} onSelect={onFormat}>
+                  <Button variant="outline"><Paintbrush />{t('menu_format')} <ChevronDown /></Button>
+                </MenuButton>
+              ) : null}
+            </div>
             {ai.available && wb ? (
               // The Agent, working on this workbook: it reads and writes sheets, formats and checks them.
               // ⌘J and the formula helper stay the quick, one-step assistant.
@@ -737,28 +843,28 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
                     await saveNow();
                   }}
                   onChanged={() => load()}
+                  onPresence={setAicserWorking}
                   placeholder="Ask about this workbook, or ask for work: a cleaned table, formulas, a summary sheet from your data, formatting. Aicser checks what it writes."
                 />
               </AicserUi>
             ) : null}
-          </Space>
+          </div>
         )}
         actions={(
           <>
             {wbSettings.parameters.length ? (
-              <Space wrap size={4} className="wb-param-bar">
+              <div className="wb-param-bar flex flex-wrap items-center gap-1">
                 {wbSettings.parameters.map((p) => (
                   <Input
                     key={p.name}
-                    size="small"
-                    style={{ width: 120 }}
+                    className="h-7 w-[120px]"
                     placeholder={p.label || p.name}
                     value={paramValues[p.name] != null ? String(paramValues[p.name]) : ''}
                     onChange={(e) => setParamValues((prev) => ({ ...prev, [p.name]: e.target.value }))}
                     aria-label={p.name}
                   />
                 ))}
-              </Space>
+              </div>
             ) : null}
             <DashboardCollabCommentsPanel
               dashboardId={wb.id}
@@ -777,52 +883,55 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
               }}
             />
             {!readOnly ? (
-              <Dropdown
-                trigger={['click']}
-                menu={{
-                  items: [
-                    { key: 'private', icon: wb.visibility === 'private' ? <CheckOutlined /> : <LockOutlined />, label: t('share_private') },
-                    { key: 'project', icon: wb.visibility === 'project' ? <CheckOutlined /> : <TeamOutlined />, label: t('share_project') },
-                  ],
-                  onClick: ({ key }) => void setVisibility(key as 'private' | 'project'),
-                }}
+              <MenuButton
+                items={[
+                  { key: 'private', icon: wb.visibility === 'private' ? <Check /> : <Lock />, label: t('share_private') },
+                  { key: 'project', icon: wb.visibility === 'project' ? <Check /> : <Users />, label: t('share_project') },
+                ]}
+                onSelect={(key) => void setVisibility(key as 'private' | 'project')}
               >
-                <Tooltip title={t('share')}>
-                  <Button icon={wb.visibility === 'project' ? <TeamOutlined aria-label={t('share')} /> : <LockOutlined />} aria-label={t('share')} />
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="outline" size="icon" aria-label={t('share')}>
+                      {wb.visibility === 'project' ? <Users /> : <Lock />}
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{t('share')}</TooltipContent>
                 </Tooltip>
-              </Dropdown>
+              </MenuButton>
             ) : null}
-            <Dropdown trigger={['click']} menu={{ items: moreItems, onClick: onMore }}>
-              <Button icon={<MoreOutlined />} aria-label={t('more')} />
-            </Dropdown>
+            <MenuButton items={moreItems} onSelect={(key) => void onMore(key)}>
+              <Button variant="outline" size="icon" aria-label={t('more')}>
+                <MoreHorizontal />
+              </Button>
+            </MenuButton>
           </>
         )}
       />
 
       {saveState === 'gone' ? (
         <Alert
-          type="warning"
-          showIcon
+          variant="warning"
           title={t('gone')}
           action={
-            <Space>
-              <Button size="small" onClick={() => void restoreDeleted()}>{t('gone_restore')}</Button>
-              <Button size="small" type="primary" onClick={() => void saveAsNew()}>{t('gone_save_new')}</Button>
-            </Space>
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="outline" onClick={() => void restoreDeleted()}>{t('gone_restore')}</Button>
+              <Button size="sm" onClick={() => void saveAsNew()}>{t('gone_save_new')}</Button>
+            </div>
           }
         />
       ) : null}
       {saveState === 'conflict' ? (
-        <Alert type="warning" showIcon title={t('conflict')} action={<Button size="small" onClick={() => void load()}>{t('reload')}</Button>} />
+        <Alert variant="warning" title={t('conflict')} action={<Button size="sm" variant="outline" onClick={() => void load()}>{t('reload')}</Button>} />
       ) : null}
       {readOnly ? (
-        <Alert type="info" showIcon title={t('read_only')}
-          action={<Button size="small" onClick={() => onMore({ key: 'duplicate' } as never)}>{t('make_copy')}</Button>} />
+        <Alert variant="info" title={t('read_only')}
+          action={<Button size="sm" variant="outline" onClick={() => void onMore('duplicate')}>{t('make_copy')}</Button>} />
       ) : null}
 
       {wbSettings.certification.status === 'approved' ? (
         <div className="wb-meta-strip" aria-label={t('meta_strip')}>
-          <Text type="success">{t('governance_cert_approved_badge')}</Text>
+          <span className="text-sm text-green-700 dark:text-green-400">{t('governance_cert_approved_badge')}</span>
         </div>
       ) : null}
 
@@ -862,6 +971,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
           }}
         >
           {grid}
+          <SheetMath model={model} />
           <SheetVisualEmbeds
             embeds={visualEmbeds}
             activeSheetIndex={model?.getSelectedSheet?.() ?? 0}
@@ -970,9 +1080,10 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
             onEdit={(r) => setDialog({ edit: r })}
             onUnlink={unlinkRange}
             empty={!readOnly ? (
-              <Empty description={t('ranges_empty')}>
-                <Button type="primary" icon={<PlusOutlined />} onClick={() => setDialog({})}>{t('insert_data')}</Button>
-              </Empty>
+              <Empty
+                description={t('ranges_empty')}
+                action={<Button onClick={() => setDialog({})}><Plus />{t('insert_data')}</Button>}
+              />
             ) : <Empty description={t('ranges_empty_view')} />}
           />
         ) : null}
@@ -1081,6 +1192,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
           message.success(t('ai_actions_applied', { count: n }));
           return async () => {
             const restored = Model.from_bytes(before.doc, LANGUAGE);
+            installWrapFit(restored);
             modelRef.current = restored;
             setModel(restored);
             setRanges(before.ranges);
@@ -1091,5 +1203,6 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
         }}
       />
     </div>
+    </AicserUi>
   );
 }

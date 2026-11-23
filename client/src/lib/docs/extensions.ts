@@ -9,8 +9,10 @@ import { TextStyleKit } from '@tiptap/extension-text-style';
 import { CharacterCount, Placeholder } from '@tiptap/extensions';
 import type { Extensions, NodeViewRenderer } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import { Callout, Column, Columns, Toggle } from './blocks';
 import { CommentMark } from './commentMark';
 import { LiveChart } from './liveChart';
+import { MathNode } from './math';
 import { PageBreak } from './pageBreak';
 import { BlockStyles, TableOfContents } from './structure';
 
@@ -34,7 +36,8 @@ export const linkedFileId = (href: string): string | null => /^\/(?:docs|slides)
 export function documentExtensions({
   placeholder = true,
   liveChartView,
-}: { placeholder?: boolean; liveChartView?: NodeViewRenderer } = {}): Extensions {
+  mathView,
+}: { placeholder?: boolean; liveChartView?: NodeViewRenderer; mathView?: NodeViewRenderer } = {}): Extensions {
   return [
     StarterKit.configure({
       link: {
@@ -57,10 +60,15 @@ export function documentExtensions({
       parseHTML: () => [{ tag: 'img[src]', getAttrs: (el) => (isDataImage(el.getAttribute('src')) ? null : false) }],
     }),
     PageBreak,
+    Callout,
+    Toggle,
+    Column,
+    Columns,
     BlockStyles,
     TableOfContents,
     // The editor draws the chart; import, export and tests use the schema alone.
     liveChartView ? LiveChart.extend({ addNodeView: () => liveChartView }) : LiveChart,
+    mathView ? MathNode.extend({ addNodeView: () => mathView }) : MathNode,
     CommentMark,
     CharacterCount,
     ...(placeholder ? [Placeholder.configure({ placeholder: 'Start writing…' })] : []),
