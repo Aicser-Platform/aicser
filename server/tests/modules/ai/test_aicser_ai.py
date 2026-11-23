@@ -150,12 +150,21 @@ def test_bakeoff_scores_a_good_and_a_bad_model():
         ("Food", "SELECT SUM(qty*price) FROM sales WHERE category='Food'"),
         ("distinct days", "SELECT COUNT(DISTINCT day) FROM sales"),
         ("average unit price", "SELECT AVG(price) FROM sales WHERE category='Drinks'"),
+        ("above their target", "SELECT COUNT(*) FROM (SELECT s.region, SUM(qty*price) r, t.target FROM sales s "
+                               "JOIN targets t USING (region) GROUP BY 1, 3) WHERE r > target"),
+        ("far was revenue below", "SELECT t.target - SUM(qty*price) FROM sales s JOIN targets t USING (region) "
+                                  "WHERE region = 'Siem Reap' GROUP BY t.target"),
+        ("second-highest", "SELECT r FROM (SELECT region, SUM(qty*price) r FROM sales GROUP BY 1 ORDER BY 2 DESC) "
+                           "LIMIT 1 OFFSET 1"),
+        ("day with the highest", "SELECT MAX(r) FROM (SELECT day, SUM(qty*price) r FROM sales GROUP BY 1)"),
+        ("ភ្នំពេញ មានប៉ុន្មាន", "SELECT SUM(qty*price) FROM sales WHERE region = 'Phnom Penh'"),
+        ("តើកាហ្វេលក់ច្រើនជាងតែ", "កាហ្វេលក់ច្រើនជាងតែ ៨៥ កែវ"),
         ("Invoice 1042", '{"vendor": "Lucky Mart", "number": "1042", "total": 125.5}'),
         ("Classify", '{"label": "complaint", "confident": true}'),
         ("revenue grow", "It grew by 300 USD, from 1,200 to 1,500."),
         ("sold most", "Phnom Penh, with 237.5 USD."),
         ("How many customers", "The context doesn't say."),
-        ("៥ បូក ៧", "ចម្លើយគឺ ១២"),
+        ("៥ បូក ៧", "១២"),  # a bare Khmer numeral is a fine answer
         ("កាហ្វេបានសរុប", "សរុប ១០០ កែវ"),
         ("ប្រាក់ចំណូលកើនឡើង", "កើនឡើង ៣០០ ដុល្លារ"),
         ("ហេតុអ្វីបានជា", "ការកត់ត្រាជួយឱ្យដឹងថាអ្វីលក់ដាច់ និងពេលណាត្រូវទិញទំនិញបន្ថែម"),
