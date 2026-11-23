@@ -237,7 +237,17 @@ export const useAuthStore = create<AuthState>()((set) => ({
       return result;
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Signup failed';
-      set({ loginError: msg });
+      // Field-level username/email failures are shown under the input; keep the banner clear.
+      const lower = msg.toLowerCase();
+      const fieldLevel =
+        lower.includes('username') ||
+        (lower.includes('email') &&
+          (lower.includes('already') ||
+            lower.includes('registered') ||
+            lower.includes('exists') ||
+            lower.includes('valid') ||
+            lower.includes('invalid')));
+      set({ loginError: fieldLevel ? null : msg });
       throw e;
     } finally {
       set({ actionLoading: false });

@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Form, Input, Segmented } from 'antd';
-import { LockOutlined } from '@ant-design/icons';
+import { Eye, EyeOff } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -11,16 +10,54 @@ import { updateUserPassword } from '@/auth/updatePassword';
 import { MARKETING_HOME_URL, PRIVACY_URL, TERMS_URL } from '@/constants/legalUrls';
 import { PasswordStrengthMeter } from '@/components/auth/PasswordStrengthMeter';
 import '../login/login.css';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { Field, FieldError, FieldLabel } from '@/components/aicser-ui/field';
+import { Input } from '@/components/aicser-ui/input';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Spinner } from '@/components/aicser-ui/spinner';
 
 export const dynamic = 'force-dynamic';
 
 type ResetMode = 'link' | 'code';
 
-interface ResetPasswordValues {
-  email?: string;
-  code?: string;
-  password: string;
-  confirmPassword: string;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function PasswordInput({
+  id,
+  value,
+  onChange,
+  placeholder,
+  invalid,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  invalid?: boolean;
+}) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="login-password">
+      <Input
+        id={id}
+        type={visible ? 'text' : 'password'}
+        value={value}
+        placeholder={placeholder}
+        autoComplete="new-password"
+        aria-invalid={invalid || undefined}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <button
+        type="button"
+        onClick={() => setVisible((v) => !v)}
+        aria-label={visible ? 'Hide password' : 'Show password'}
+      >
+        {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+      </button>
+    </div>
+  );
 }
 
 export default function ResetPasswordPage() {
@@ -34,7 +71,11 @@ export default function ResetPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [newPassword, setNewPassword] = useState('');
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [errors, setErrors] = useState<Partial<Record<'email' | 'code' | 'password' | 'confirmPassword', string>>>({});
 
   useEffect(() => {
     if (!isSupabaseRecovery) return;
@@ -43,19 +84,32 @@ export default function ResetPasswordPage() {
     });
   }, [isSupabaseRecovery]);
 
-  const onFinish = async (values: ResetPasswordValues) => {
+  const onFinish = async () => {
+    const nextErrors: typeof errors = {};
+    if (mode === 'code' && !isSupabaseRecovery) {
+      if (!email.trim()) nextErrors.email = t('email_required');
+      else if (!EMAIL_RE.test(email.trim())) nextErrors.email = t('email_invalid');
+      if (!code.trim()) nextErrors.code = t('recovery_code_required');
+    }
+    if (!password) nextErrors.password = t('new_password_required');
+    else if (password.length < 8) nextErrors.password = t('new_password_min');
+    if (!confirmPassword) nextErrors.confirmPassword = t('confirm_password_required');
+    else if (password !== confirmPassword) nextErrors.confirmPassword = t('passwords_no_match');
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+
     setLoading(true);
     setMessage(null);
     setError(null);
     try {
       if (isSupabaseRecovery) {
-        await updateUserPassword(values.password);
+        await updateUserPassword(password);
         setMessage(t('reset_password_success'));
       } else {
         const payload =
           mode === 'link'
-            ? { token, password: values.password }
-            : { email: values.email, code: values.code, password: values.password };
+            ? { token, password }
+            : { email: email.trim(), code: code.trim(), password };
         const res = await fetch('/api/auth/reset-password', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -76,166 +130,164 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div className="login-page">
-      <div className="login-form-section">
-        <div className="login-auth-panel">
-          <div className="form-card">
-            <a
-              href={MARKETING_HOME_URL}
-              className="logo-section"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={t('logo_home_aria')}
-            >
-              <Image src="/aiser-logo.png" alt={t('logo_alt')} width={40} height={40} priority />
-              <span className="logo-name">Aicser</span>
-            </a>
+    <AicserUi>
+      <div className="login-page">
+        <div className="login-form-section">
+          <div className="login-auth-panel">
+            <div className="form-card">
+              <a
+                href={MARKETING_HOME_URL}
+                className="logo-section"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={t('logo_home_aria')}
+              >
+                <Image src="/aiser-logo.png" alt={t('logo_alt')} width={40} height={40} priority />
+                <span className="logo-name">Aicser</span>
+              </a>
 
-            <h1 className="login-reset-title">{t('reset_password')}</h1>
-            <p className="form-subtitle">{t('reset_password_subtitle')}</p>
+              <h1 className="login-reset-title">{t('reset_password')}</h1>
+              <p className="form-subtitle">{t('reset_password_subtitle')}</p>
 
-            {token && !isSupabaseRecovery ? (
-              <Segmented
-                block
-                size="middle"
-                className="auth-mode-tabs"
-                value={mode}
-                onChange={(value) => setMode(value as ResetMode)}
-                options={[
-                  { label: t('reset_with_link'), value: 'link' },
-                  { label: t('reset_with_code'), value: 'code' },
-                ]}
-              />
-            ) : null}
-
-            {message ? (
-              <Alert
-                type="success"
-                showIcon
-                title={message}
-                className="login-error-alert"
-                action={
-                  <Button size="small" type="link" onClick={() => router.push('/login')}>
-                    {t('go_to_login')}
-                  </Button>
-                }
-              />
-            ) : null}
-            {error ? <Alert type="error" showIcon title={error} className="login-error-alert" /> : null}
-
-            <Form name="reset-password" onFinish={onFinish} layout="vertical" size="large" requiredMark>
-              {mode === 'code' && !isSupabaseRecovery ? (
-                <>
-                  <Form.Item
-                    name="email"
-                    label={t('email')}
-                    required
-                    rules={[
-                      { required: true, message: t('email_required') },
-                      { type: 'email', message: t('email_invalid') },
-                    ]}
-                  >
-                    <Input
-                      placeholder={t('email_placeholder')}
-                      autoComplete="email"
-                      inputMode="email"
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                    />
-                  </Form.Item>
-
-                  <Form.Item
-                    name="code"
-                    label={t('recovery_code')}
-                    required
-                    rules={[{ required: true, message: t('recovery_code_required') }]}
-                  >
-                    <Input placeholder={t('recovery_code_placeholder')} autoComplete="one-time-code" />
-                  </Form.Item>
-                </>
+              {token && !isSupabaseRecovery ? (
+                <Segmented
+                  className="auth-mode-tabs mb-3 w-full"
+                  value={mode}
+                  onChange={setMode}
+                  label={`${t('reset_with_link')} / ${t('reset_with_code')}`}
+                  options={[
+                    { label: t('reset_with_link'), value: 'link' },
+                    { label: t('reset_with_code'), value: 'code' },
+                  ]}
+                />
               ) : null}
 
-              <Form.Item
-                name="password"
-                required
-                label={t('new_password')}
-                rules={[
-                  { required: true, message: t('new_password_required') },
-                  { min: 8, message: t('new_password_min') },
-                ]}
+              {message ? (
+                <Alert
+                  variant="success"
+                  className="login-error-alert"
+                  action={
+                    <Button variant="link" size="sm" onClick={() => router.push('/login')}>
+                      {t('go_to_login')}
+                    </Button>
+                  }
+                >
+                  {message}
+                </Alert>
+              ) : null}
+              {error ? <Alert variant="destructive" className="login-error-alert">{error}</Alert> : null}
+
+              <form
+                className="flex flex-col gap-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void onFinish();
+                }}
               >
-                <Input.Password
-                  prefix={<LockOutlined />}
-                  placeholder={t('new_password')}
-                  autoComplete="new-password"
-                  onChange={(e) => setNewPassword(e.target.value)}
-                />
-              </Form.Item>
+                {mode === 'code' && !isSupabaseRecovery ? (
+                  <>
+                    <Field>
+                      <FieldLabel htmlFor="reset-email">{t('email')}</FieldLabel>
+                      <Input
+                        id="reset-email"
+                        type="email"
+                        placeholder={t('email_placeholder')}
+                        autoComplete="email"
+                        inputMode="email"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        required
+                        aria-invalid={errors.email ? true : undefined}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                      />
+                      {errors.email ? <FieldError>{errors.email}</FieldError> : null}
+                    </Field>
 
-              <PasswordStrengthMeter password={newPassword} />
+                    <Field>
+                      <FieldLabel htmlFor="reset-code">{t('recovery_code')}</FieldLabel>
+                      <Input
+                        id="reset-code"
+                        placeholder={t('recovery_code_placeholder')}
+                        autoComplete="one-time-code"
+                        required
+                        aria-invalid={errors.code ? true : undefined}
+                        value={code}
+                        onChange={(e) => setCode(e.target.value)}
+                      />
+                      {errors.code ? <FieldError>{errors.code}</FieldError> : null}
+                    </Field>
+                  </>
+                ) : null}
 
-              <Form.Item
-                name="confirmPassword"
-                label={t('confirm_password')}
-                required
-                dependencies={['password']}
-                rules={[
-                  { required: true, message: t('confirm_password_required') },
-                  ({ getFieldValue }) => ({
-                    validator(_, value) {
-                      if (!value || getFieldValue('password') === value) return Promise.resolve();
-                      return Promise.reject(new Error(t('passwords_no_match')));
-                    },
-                  }),
-                ]}
-              >
-                <Input.Password
-                  prefix={<LockOutlined />}
-                  placeholder={t('confirm_password')}
-                  autoComplete="new-password"
-                />
-              </Form.Item>
+                <Field>
+                  <FieldLabel htmlFor="reset-password">{t('new_password')}</FieldLabel>
+                  <PasswordInput
+                    id="reset-password"
+                    value={password}
+                    onChange={setPassword}
+                    placeholder={t('new_password')}
+                    invalid={Boolean(errors.password)}
+                  />
+                  {errors.password ? <FieldError>{errors.password}</FieldError> : null}
+                </Field>
 
-              <Form.Item className="login-submit-item">
-                <Button type="primary" htmlType="submit" loading={loading} block size="large" disabled={!!message}>
-                  {t('reset_password_action')}
-                </Button>
-              </Form.Item>
-            </Form>
+                <PasswordStrengthMeter password={password} />
 
-            <p className="terms-privacy-text">
-              <Link href="/login">{t('sign_in_link')}</Link>
-              <span> | </span>
-              <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">
-                {t('terms_of_service')}
-              </a>
-              <span> | </span>
-              <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">
-                {t('privacy_policy')}
-              </a>
+                <Field>
+                  <FieldLabel htmlFor="reset-confirm">{t('confirm_password')}</FieldLabel>
+                  <PasswordInput
+                    id="reset-confirm"
+                    value={confirmPassword}
+                    onChange={setConfirmPassword}
+                    placeholder={t('confirm_password')}
+                    invalid={Boolean(errors.confirmPassword)}
+                  />
+                  {errors.confirmPassword ? <FieldError>{errors.confirmPassword}</FieldError> : null}
+                </Field>
+
+                <div className="login-submit-item">
+                  <Button type="submit" className="w-full" size="lg" disabled={loading || !!message}>
+                    {loading ? <Spinner /> : null}
+                    {t('reset_password_action')}
+                  </Button>
+                </div>
+              </form>
+
+              <p className="terms-privacy-text">
+                <Link href="/login">{t('sign_in_link')}</Link>
+                <span> | </span>
+                <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">
+                  {t('terms_of_service')}
+                </a>
+                <span> | </span>
+                <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">
+                  {t('privacy_policy')}
+                </a>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="login-branding-section">
+          <div className="branding-content">
+            <p className="branding-title">{t('welcome_title')}</p>
+            <p className="branding-subtitle">{t('welcome_subtitle')}</p>
+            <p className="branding-subtitle">
+              <Link href="/discover">{t('explore_discover')}</Link>
             </p>
+            <Image
+              src="/Aiser Demo Gif.gif"
+              alt={t('demo_alt')}
+              width={360}
+              height={300}
+              className="demo-image"
+              priority
+              unoptimized
+            />
           </div>
         </div>
       </div>
-
-      <div className="login-branding-section">
-        <div className="branding-content">
-          <p className="branding-title">{t('welcome_title')}</p>
-          <p className="branding-subtitle">{t('welcome_subtitle')}</p>
-          <p className="branding-subtitle">
-            <Link href="/discover">{t('explore_discover')}</Link>
-          </p>
-          <Image
-            src="/Aiser Demo Gif.gif"
-            alt={t('demo_alt')}
-            width={360}
-            height={300}
-            className="demo-image"
-            priority
-            unoptimized
-          />
-        </div>
-      </div>
-    </div>
+    </AicserUi>
   );
 }

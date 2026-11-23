@@ -1,5 +1,6 @@
 'use client';
 
+import '@/styles/aicser-ui.css';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import React, { useEffect, Suspense } from 'react';

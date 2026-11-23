@@ -13,8 +13,14 @@ function formatValidationDetails(details: AuthErrorBody['details']): string | nu
     : null;
   if (field === 'email') return 'Please enter a valid email address.';
   if (field === 'password') return 'Please enter your password.';
+  if (field === 'username') return 'Use 3–30 letters, numbers, or underscores.';
   if (first?.msg) return String(first.msg);
   return null;
+}
+
+function detailAsValidationList(detail: AuthErrorBody['detail']): AuthErrorBody['details'] {
+  if (!Array.isArray(detail)) return undefined;
+  return detail as AuthErrorBody['details'];
 }
 
 /** Map auth API responses to short, user-facing error text. */
@@ -28,7 +34,9 @@ export function parseAuthResponseError(status: number, body: AuthErrorBody): str
   }
 
   if (body.error === 'validation_error' || status === 422) {
-    const fromDetails = formatValidationDetails(body.details);
+    const fromDetails =
+      formatValidationDetails(body.details) ||
+      formatValidationDetails(detailAsValidationList(body.detail));
     if (fromDetails) return fromDetails;
     if (body.message && body.message !== 'Request validation failed') {
       return body.message;
@@ -39,6 +47,9 @@ export function parseAuthResponseError(status: number, body: AuthErrorBody): str
   if (typeof body.detail === 'string' && body.detail.trim()) {
     return body.detail;
   }
+
+  const fromDetailList = formatValidationDetails(detailAsValidationList(body.detail));
+  if (fromDetailList) return fromDetailList;
 
   if (body.detail && typeof body.detail === 'object' && !Array.isArray(body.detail)) {
     const nested = body.detail as { message?: string };

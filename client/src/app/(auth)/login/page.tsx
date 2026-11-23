@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, type ReactNode } from 'react';
-import { Alert, Button, Form, Input, Modal, Divider, Segmented } from 'antd';
-import { GithubOutlined, GoogleOutlined, LockOutlined, UserOutlined, WindowsOutlined } from '@ant-design/icons';
+import { Eye, EyeOff, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useAuthStore as useAuth } from '@/stores/useAuthStore';
@@ -16,6 +15,21 @@ import type { SupabaseOAuthProvider } from '@/ee';
 import './login.css';
 import { TwoFactorStep } from '@/components/auth/TwoFactorStep';
 import { TWO_FACTOR_EVENT, TwoFactorRequiredError, pendingTwoFactor } from '@/auth/twoFactor';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/aicser-ui/dialog';
+import { Field, FieldError, FieldLabel } from '@/components/aicser-ui/field';
+import { Input } from '@/components/aicser-ui/input';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Separator } from '@/components/aicser-ui/separator';
+import { Spinner } from '@/components/aicser-ui/spinner';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,10 +47,41 @@ const SUPABASE_OAUTH_PROVIDER_LABELS: Record<SupabaseOAuthProvider, string> = {
   azure: 'Microsoft',
 };
 
+function GoogleGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
+      <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M12 8.2v3.3h4.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function GitHubGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
+      <path
+        fill="currentColor"
+        d="M12 2C6.48 2 2 6.58 2 12.26c0 4.52 2.87 8.35 6.84 9.71.5.1.68-.22.68-.49 0-.24-.01-.87-.01-1.71-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.36 1.12 2.94.86.09-.67.35-1.12.63-1.38-2.22-.26-4.55-1.14-4.55-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.32.1-2.75 0 0 .84-.27 2.75 1.05a9.3 9.3 0 0 1 5 0c1.91-1.32 2.75-1.05 2.75-1.05.55 1.43.2 2.49.1 2.75.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.81 0 .27.18.6.69.49A10.04 10.04 0 0 0 22 12.26C22 6.58 17.52 2 12 2z"
+      />
+    </svg>
+  );
+}
+
+function MicrosoftGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
+      <rect x="3" y="3" width="8" height="8" fill="currentColor" />
+      <rect x="13" y="3" width="8" height="8" fill="currentColor" />
+      <rect x="3" y="13" width="8" height="8" fill="currentColor" />
+      <rect x="13" y="13" width="8" height="8" fill="currentColor" />
+    </svg>
+  );
+}
+
 const SUPABASE_OAUTH_PROVIDER_ICONS: Record<SupabaseOAuthProvider, ReactNode> = {
-  google: <GoogleOutlined />,
-  github: <GithubOutlined />,
-  azure: <WindowsOutlined />,
+  google: <GoogleGlyph />,
+  github: <GitHubGlyph />,
+  azure: <MicrosoftGlyph />,
 };
 
 const CONFIGURED_SUPABASE_OAUTH_PROVIDERS: SupabaseOAuthProvider[] = (
@@ -50,15 +95,45 @@ const CONFIGURED_SUPABASE_OAUTH_PROVIDERS: SupabaseOAuthProvider[] = (
 const SUPABASE_OAUTH_PROVIDERS: SupabaseOAuthProvider[] =
   CONFIGURED_SUPABASE_OAUTH_PROVIDERS.length > 0 ? CONFIGURED_SUPABASE_OAUTH_PROVIDERS : ['google'];
 
-interface FormValues {
-  identifier: string;
-  password: string;
-  username?: string;
-  confirmPassword?: string;
-}
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const USERNAME_RE = /^[A-Za-z0-9_]{3,30}$/;
 
-interface ForgotPasswordValues {
-  email: string;
+function PasswordInput({
+  id,
+  value,
+  onChange,
+  placeholder,
+  autoComplete,
+  invalid,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  autoComplete: string;
+  invalid?: boolean;
+}) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="login-password">
+      <Input
+        id={id}
+        type={visible ? 'text' : 'password'}
+        value={value}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+        aria-invalid={invalid || undefined}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <button
+        type="button"
+        onClick={() => setVisible((v) => !v)}
+        aria-label={visible ? 'Hide password' : 'Show password'}
+      >
+        {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+      </button>
+    </div>
+  );
 }
 
 export default function LoginPage() {
@@ -76,16 +151,20 @@ export default function LoginPage() {
     searchParams?.get('mode') === 'signup' ||
     searchParams?.get('mode') === 'register';
   const [isSignUp, setIsSignUp] = useState(initialSignUp);
-  const [signupPassword, setSignupPassword] = useState('');
+  const [identifier, setIdentifier] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [errors, setErrors] = useState<Partial<Record<'identifier' | 'username' | 'password' | 'confirmPassword', string>>>({});
   const [forgotOpen, setForgotOpen] = useState(false);
   const [forgotLoading, setForgotLoading] = useState(false);
   const [forgotMessage, setForgotMessage] = useState<string | null>(null);
   const [forgotError, setForgotError] = useState<string | null>(null);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotEmailError, setForgotEmailError] = useState<string | null>(null);
   const [ssoLoading, setSsoLoading] = useState(false);
   const [oauthLoadingProvider, setOauthLoadingProvider] = useState<SupabaseOAuthProvider | null>(null);
   const [signupMessage, setSignupMessage] = useState<string | null>(null);
-  const [authForm] = Form.useForm<FormValues>();
-  const [forgotForm] = Form.useForm<ForgotPasswordValues>();
   const {
     login,
     signup,
@@ -126,9 +205,8 @@ export default function LoginPage() {
       try {
         await handleCallback(code);
         router.push(getDefaultAppPath());
-      } catch (err: unknown) {
+      } catch {
         clearLoginError();
-        console.error(err);
       } finally {
         setSsoLoading(false);
       }
@@ -167,7 +245,10 @@ export default function LoginPage() {
       setIsSignUp(signUp);
       clearLoginError();
       setSignupMessage(null);
-      setSignupPassword('');
+      setUsername('');
+      setPassword('');
+      setConfirmPassword('');
+      setErrors({});
       const params = new URLSearchParams(window.location.search);
       if (signUp) {
         params.set('mode', 'signup');
@@ -195,13 +276,39 @@ export default function LoginPage() {
     useAuth.getState().init();
   };
 
-  const onFinish = async (values: FormValues) => {
+  const focusField = (id: string) => {
+    if (typeof document === 'undefined') return;
+    requestAnimationFrame(() => document.getElementById(id)?.focus());
+  };
+
+  const onFinish = async () => {
+    const nextErrors: typeof errors = {};
+    if (!identifier.trim()) nextErrors.identifier = t('email_required');
+    else if (!EMAIL_RE.test(identifier.trim())) nextErrors.identifier = t('email_invalid');
+    if (isSignUp) {
+      if (!username.trim()) nextErrors.username = t('username_required');
+      else if (!USERNAME_RE.test(username.trim())) nextErrors.username = t('username_rules');
+    }
+    if (!password) nextErrors.password = t('password_required');
+    else if (password.length < (isSignUp ? 8 : 6)) nextErrors.password = isSignUp ? t('password_min_signup') : t('password_min');
+    if (isSignUp) {
+      if (!confirmPassword) nextErrors.confirmPassword = t('confirm_password_required');
+      else if (password !== confirmPassword) nextErrors.confirmPassword = t('passwords_no_match');
+    }
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) {
+      clearLoginError();
+      if (nextErrors.identifier) focusField('auth-email');
+      else if (nextErrors.username) focusField('auth-username');
+      else if (nextErrors.password) focusField('auth-password');
+      else if (nextErrors.confirmPassword) focusField('auth-confirm');
+      return;
+    }
+
     clearLoginError();
     try {
       if (isSignUp) {
-        if (!values.username) return;
-        if (values.password !== values.confirmPassword) return;
-        const signupResult = await signup(values.identifier, values.username, values.password);
+        const signupResult = await signup(identifier.trim(), username.trim(), password);
         if (signupResult?.is_verified) {
           router.push(getDefaultAppPath());
         } else {
@@ -210,32 +317,55 @@ export default function LoginPage() {
         return;
       }
 
-      await login(values.identifier, values.password);
+      await login(identifier.trim(), password);
       const next = searchParams?.get('next');
       const dest = next && next.startsWith('/') && !next.startsWith('//') ? next : getDefaultAppPath();
       router.push(dest);
     } catch (e) {
-      // loginError is set in the store; a second step isn't an error
-      if (e instanceof TwoFactorRequiredError) setTwoFactorToken(e.loginToken);
+      if (e instanceof TwoFactorRequiredError) {
+        setTwoFactorToken(e.loginToken);
+        return;
+      }
+      const message = e instanceof Error ? e.message : '';
+      const lower = message.toLowerCase();
+      if (isSignUp && (lower.includes('username') || lower.includes('user name'))) {
+        setErrors({ username: t('username_rules') });
+        clearLoginError();
+        focusField('auth-username');
+      } else if (lower.includes('email') && (lower.includes('already') || lower.includes('registered') || lower.includes('exists'))) {
+        setErrors({ identifier: t('email_taken') });
+        clearLoginError();
+        focusField('auth-email');
+      } else if (lower.includes('email') && (lower.includes('valid') || lower.includes('invalid'))) {
+        setErrors({ identifier: t('email_invalid') });
+        clearLoginError();
+        focusField('auth-email');
+      }
     }
   };
 
   const openForgotPassword = () => {
-    const email = authForm.getFieldValue('identifier');
-    if (email) {
-      forgotForm.setFieldsValue({ email });
-    }
+    setForgotEmail(identifier);
+    setForgotEmailError(null);
     setForgotMessage(null);
     setForgotError(null);
     setForgotOpen(true);
   };
 
-  const onForgotFinish = async (values: ForgotPasswordValues) => {
+  const onForgotFinish = async () => {
+    if (!forgotEmail.trim()) {
+      setForgotEmailError(t('email_required'));
+      return;
+    }
+    if (!EMAIL_RE.test(forgotEmail.trim())) {
+      setForgotEmailError(t('email_invalid'));
+      return;
+    }
     setForgotLoading(true);
     setForgotMessage(null);
     setForgotError(null);
     try {
-      const message = await forgotPassword(values.email);
+      const message = await forgotPassword(forgotEmail.trim());
       setForgotMessage(message || t('reset_email_sent'));
     } catch (err) {
       setForgotError(err instanceof Error ? err.message : t('reset_send_failed'));
@@ -250,319 +380,335 @@ export default function LoginPage() {
     try {
       const mod = await import('@/ee-lazy/loginWithSupabaseOAuth');
       await mod.loginWithSupabaseOAuth(provider);
-    } catch (err) {
-      console.error(err);
+    } catch {
       setOauthLoadingProvider(null);
     }
   };
 
+  const reason = searchParams?.get('reason') ?? '';
+
   if (twoFactorToken) {
     return (
-      <div className="login-page">
-        <div className="login-form-section">
-          <div className="login-auth-panel">
-            <div className="form-card">
-              <TwoFactorStep loginToken={twoFactorToken} onDone={finishSignIn} onCancel={() => setTwoFactorToken(null)} />
+      <AicserUi>
+        <div className="login-page">
+          <div className="login-form-section">
+            <div className="login-auth-panel">
+              <div className="form-card">
+                <TwoFactorStep loginToken={twoFactorToken} onDone={finishSignIn} onCancel={() => setTwoFactorToken(null)} />
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </AicserUi>
     );
   }
 
   return (
-    <div className="login-page">
-      <div className="login-form-section">
-        <div className="login-auth-panel">
-          <div className="form-card">
-            <a
-              href={MARKETING_HOME_URL}
-              className="logo-section"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={t('logo_home_aria')}
-            >
-              <Image src="/aiser-logo.png" alt={t('logo_alt')} width={40} height={40} priority />
-              <span className="logo-name">Aicser</span>
-            </a>
-
-            <Segmented
-              block
-              size="middle"
-              className="auth-mode-tabs"
-              value={isSignUp ? 'signup' : 'signin'}
-              onChange={(value) => switchMode(value === 'signup')}
-              options={[
-                { label: t('sign_in'), value: 'signin' },
-                { label: t('sign_up'), value: 'signup' },
-              ]}
-            />
-            {signupMessage ? (
-              <Alert
-                type="success"
-                showIcon
-                title={signupMessage}
-                description="Once confirmed, you'll be signed in automatically."
-                className="login-error-alert"
-                closable
-                onClose={() => setSignupMessage(null)}
-              />
-            ) : loginError ? (
-              <Alert
-                type="error"
-                showIcon
-                title={loginError}
-                className="login-error-alert"
-                closable
-                onClose={clearLoginError}
-              />
-            ) : null}
-
-            {['session_expired', 'session_idle', 'ip_not_allowed', 'account_suspended'].includes(searchParams?.get('reason') ?? '') ? (
-              // Signed out by the organization's sign-in rules: say which, so it isn't a mystery.
-              <Alert type="info" showIcon style={{ marginBottom: 16 }} message={t(`signed_out_${searchParams?.get('reason')}`)} />
-            ) : null}
-            <Form
-              form={authForm}
-              key={isSignUp ? 'signup' : 'signin'}
-              name="auth"
-              onFinish={onFinish}
-              layout="vertical"
-              size="large"
-              requiredMark
-            >
-              <Form.Item
-                name="identifier"
-                label={t('email')}
-                required
-                rules={[
-                  { required: true, message: t('email_required') },
-                  { type: 'email', message: t('email_invalid') },
-                ]}
+    <AicserUi>
+      <div className="login-page">
+        <div className="login-form-section">
+          <div className="login-auth-panel">
+            <div className="form-card">
+              <a
+                href={MARKETING_HOME_URL}
+                className="logo-section"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={t('logo_home_aria')}
               >
+                <Image src="/aiser-logo.png" alt={t('logo_alt')} width={40} height={40} priority />
+                <span className="logo-name">Aicser</span>
+              </a>
+
+              <h1 className="login-heading">{isSignUp ? t('create_account') : t('welcome_back')}</h1>
+              <p className="login-lead">{isSignUp ? t('signup_lead') : t('signin_lead')}</p>
+
+              <Segmented
+                className="auth-mode-tabs"
+                value={isSignUp ? 'signup' : 'signin'}
+                onChange={(value) => switchMode(value === 'signup')}
+                label={`${t('sign_in')} / ${t('sign_up')}`}
+                options={[
+                  { label: t('sign_in'), value: 'signin' },
+                  { label: t('sign_up'), value: 'signup' },
+                ]}
+              />
+              {signupMessage ? (
+                <Alert
+                  variant="success"
+                  title={signupMessage}
+                  className="login-error-alert"
+                  action={
+                    <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={() => setSignupMessage(null)}>
+                      <X />
+                    </Button>
+                  }
+                >
+                  Once confirmed, you&apos;ll be signed in automatically.
+                </Alert>
+              ) : loginError ? (
+                <Alert
+                  variant="destructive"
+                  className="login-error-alert"
+                  action={
+                    <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={clearLoginError}>
+                      <X />
+                    </Button>
+                  }
+                >
+                  {loginError}
+                </Alert>
+              ) : null}
+
+              {['session_expired', 'session_idle', 'ip_not_allowed', 'account_suspended'].includes(reason) ? (
+                <Alert variant="info" className="mb-4">{t(`signed_out_${reason}`)}</Alert>
+              ) : null}
+              <form
+                className="login-form"
+                noValidate
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void onFinish();
+                }}
+              >
+                <Field data-invalid={errors.identifier ? true : undefined}>
+                  <FieldLabel htmlFor="auth-email">{t('email')}</FieldLabel>
+                  <Input
+                    id="auth-email"
+                    type="email"
+                    placeholder={t('email_placeholder')}
+                    autoComplete="email"
+                    inputMode="email"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    aria-invalid={errors.identifier ? true : undefined}
+                    value={identifier}
+                    autoFocus
+                    onChange={(e) => {
+                      setIdentifier(e.target.value);
+                      if (errors.identifier) setErrors((current) => ({ ...current, identifier: undefined }));
+                    }}
+                  />
+                  {errors.identifier ? <FieldError>{errors.identifier}</FieldError> : null}
+                </Field>
+
+                {isSignUp ? (
+                  <Field data-invalid={errors.username ? true : undefined}>
+                    <FieldLabel htmlFor="auth-username">{t('username')}</FieldLabel>
+                    <Input
+                      id="auth-username"
+                      placeholder={t('username_placeholder')}
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      aria-invalid={errors.username ? true : undefined}
+                      value={username}
+                      onChange={(e) => {
+                        setUsername(e.target.value);
+                        if (errors.username) setErrors((current) => ({ ...current, username: undefined }));
+                      }}
+                    />
+                    {errors.username ? <FieldError>{errors.username}</FieldError> : (
+                      <p className="login-field-hint">{t('username_hint')}</p>
+                    )}
+                  </Field>
+                ) : null}
+
+                <Field>
+                  <FieldLabel htmlFor="auth-password">{t('password')}</FieldLabel>
+                  <PasswordInput
+                    id="auth-password"
+                    value={password}
+                    onChange={setPassword}
+                    placeholder={t('password')}
+                    autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                    invalid={Boolean(errors.password)}
+                  />
+                  {errors.password ? <FieldError>{errors.password}</FieldError> : null}
+                </Field>
+
+                {isSignUp ? <PasswordStrengthMeter password={password} /> : null}
+
+                {!isSignUp ? (
+                  <div className="login-forgot-row">
+                    <button type="button" className="login-inline-link" onClick={openForgotPassword}>
+                      {t('forgot_password')}
+                    </button>
+                  </div>
+                ) : null}
+
+                {isSignUp ? (
+                  <Field>
+                    <FieldLabel htmlFor="auth-confirm">{t('confirm_password')}</FieldLabel>
+                    <PasswordInput
+                      id="auth-confirm"
+                      value={confirmPassword}
+                      onChange={setConfirmPassword}
+                      placeholder={t('confirm_password')}
+                      autoComplete="new-password"
+                      invalid={Boolean(errors.confirmPassword)}
+                    />
+                    {errors.confirmPassword ? <FieldError>{errors.confirmPassword}</FieldError> : null}
+                  </Field>
+                ) : null}
+
+                <div className="login-submit-item">
+                  <Button type="submit" className="w-full" size="lg" disabled={loading}>
+                    {loading ? <Spinner /> : null}
+                    {isSignUp ? t('sign_up') : t('sign_in')}
+                  </Button>
+                </div>
+              </form>
+
+              {IS_EE ? (
+                <>
+                  {IS_SUPABASE_AUTH ? (
+                    <>
+                      <div className="login-divider flex items-center gap-3">
+                        <Separator className="flex-1" />
+                        <span>{t('or_continue_with')}</span>
+                        <Separator className="flex-1" />
+                      </div>
+                      <div className="login-oauth-buttons">
+                        {SUPABASE_OAUTH_PROVIDERS.map((provider) => (
+                          <Button
+                            key={provider}
+                            className="login-sso-btn w-full"
+                            size="lg"
+                            variant="outline"
+                            disabled={Boolean(oauthLoadingProvider)}
+                            onClick={() => void onSupabaseOAuth(provider)}
+                          >
+                            {oauthLoadingProvider === provider ? <Spinner /> : SUPABASE_OAUTH_PROVIDER_ICONS[provider]}
+                            {t('continue_with_provider', {
+                              provider: SUPABASE_OAUTH_PROVIDER_LABELS[provider],
+                            })}
+                          </Button>
+                        ))}
+                      </div>
+                    </>
+                  ) : IS_KEYCLOAK_SSO || IS_ENTRA_SSO ? (
+                    <>
+                      <div className="login-divider flex items-center gap-3">
+                        <Separator className="flex-1" />
+                        <span>{t('or_continue_with')}</span>
+                        <Separator className="flex-1" />
+                      </div>
+                      <Button
+                        className="login-sso-btn w-full"
+                        size="lg"
+                        variant="outline"
+                        disabled={ssoLoading}
+                        onClick={async () => {
+                          setSsoLoading(true);
+                          try {
+                            if (IS_ENTRA_SSO) {
+                              const mod = await import('@/ee-lazy/loginWithEntra');
+                              await mod.loginWithEntra();
+                            } else {
+                              const mod = await import('@/ee-lazy/loginWithKeycloak');
+                              mod.loginWithKeycloak();
+                            }
+                          } catch {
+                            setSsoLoading(false);
+                          }
+                        }}
+                      >
+                        {ssoLoading ? <Spinner /> : null}
+                        {IS_ENTRA_SSO ? t('continue_with_microsoft') : t('continue_with_org')}
+                      </Button>
+                    </>
+                  ) : null}
+                </>
+              ) : null}
+
+              <TelegramLoginButton next={getDefaultAppPath()} />
+              {sandboxOn ? <Link href="/try" className="auth-try-link">{t('try_without_account')}</Link> : null}
+
+              <p className="terms-privacy-text">
+                {t('terms_agree')}{' '}
+                <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">
+                  {t('terms_of_service')}
+                </a>{' '}
+                {t('and')}{' '}
+                <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">
+                  {t('privacy_policy')}
+                </a>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="login-branding-section">
+          <div className="branding-content">
+            <p className="branding-title">{t('welcome_title')}</p>
+            <p className="branding-subtitle">{t('welcome_subtitle')}</p>
+            <p className="branding-subtitle">
+              <Link href="/discover">{t('explore_discover')}</Link>
+            </p>
+            <Image
+              src="/images/login-preview.png"
+              alt={t('demo_alt')}
+              width={420}
+              height={232}
+              className="demo-image"
+              priority
+            />
+          </div>
+        </div>
+
+        <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>{t('reset_password')}</DialogTitle>
+              <DialogDescription>{t('reset_instructions')}</DialogDescription>
+            </DialogHeader>
+            {forgotMessage ? <Alert variant="success">{forgotMessage}</Alert> : null}
+            {forgotError ? <Alert variant="destructive">{forgotError}</Alert> : null}
+            {forgotMessage && !IS_SUPABASE_AUTH ? (
+              <Button
+                variant="link"
+                className="w-full"
+                onClick={() => {
+                  setForgotOpen(false);
+                  router.push('/reset-password');
+                }}
+              >
+                {t('reset_with_code')}
+              </Button>
+            ) : null}
+            <form
+              className="flex flex-col gap-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void onForgotFinish();
+              }}
+            >
+              <Field>
+                <FieldLabel htmlFor="forgot-email">{t('email')}</FieldLabel>
                 <Input
+                  id="forgot-email"
+                  type="email"
                   placeholder={t('email_placeholder')}
                   autoComplete="email"
                   inputMode="email"
                   autoCapitalize="none"
                   autoCorrect="off"
+                  aria-invalid={forgotEmailError ? true : undefined}
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
                 />
-              </Form.Item>
-
-              {isSignUp ? (
-                <Form.Item
-                  name="username"
-                  label={t('username')}
-                  required
-                  rules={[
-                    { required: true, message: t('username_required') },
-                    { min: 3, message: t('username_min') },
-                  ]}
-                >
-                  <Input prefix={<UserOutlined />} placeholder={t('username')} autoComplete="username" />
-                </Form.Item>
-              ) : null}
-
-              <Form.Item
-                name="password"
-                required
-                label={t('password')}
-                rules={[
-                  { required: true, message: t('password_required') },
-                  { min: isSignUp ? 8 : 6, message: isSignUp ? t('password_min_signup') : t('password_min') },
-                ]}
-              >
-                <Input.Password
-                  prefix={<LockOutlined />}
-                  placeholder={t('password')}
-                  autoComplete={isSignUp ? 'new-password' : 'current-password'}
-                  onChange={(e) => isSignUp && setSignupPassword(e.target.value)}
-                />
-              </Form.Item>
-
-              {isSignUp ? <PasswordStrengthMeter password={signupPassword} /> : null}
-
-              {!isSignUp ? (
-                <div className="login-forgot-row">
-                  <button type="button" className="login-inline-link" onClick={openForgotPassword}>
-                    {t('forgot_password')}
-                  </button>
-                </div>
-              ) : null}
-
-              {isSignUp ? (
-                <Form.Item
-                  name="confirmPassword"
-                  label={t('confirm_password')}
-                  required
-                  dependencies={['password']}
-                  rules={[
-                    { required: true, message: t('confirm_password_required') },
-                    ({ getFieldValue }) => ({
-                      validator(_, value) {
-                        if (!value || getFieldValue('password') === value) return Promise.resolve();
-                        return Promise.reject(new Error(t('passwords_no_match')));
-                      },
-                    }),
-                  ]}
-                >
-                  <Input.Password
-                    prefix={<LockOutlined />}
-                    placeholder={t('confirm_password')}
-                    autoComplete="new-password"
-                  />
-                </Form.Item>
-              ) : null}
-
-              <Form.Item className="login-submit-item">
-                <Button type="primary" htmlType="submit" loading={loading} block size="large">
-                  {isSignUp ? t('sign_up') : t('sign_in')}
-                </Button>
-              </Form.Item>
-            </Form>
-
-            {IS_EE ? (
-              <>
-                {IS_SUPABASE_AUTH ? (
-                  <>
-                    <Divider plain className="login-divider">
-                      {t('or_continue_with')}
-                    </Divider>
-                    <div className="login-oauth-buttons">
-                      {SUPABASE_OAUTH_PROVIDERS.map((provider) => (
-                        <Button
-                          key={provider}
-                          block
-                          size="large"
-                          type="default"
-                          className="login-sso-btn"
-                          icon={SUPABASE_OAUTH_PROVIDER_ICONS[provider]}
-                          loading={oauthLoadingProvider === provider}
-                          disabled={Boolean(oauthLoadingProvider)}
-                          onClick={() => onSupabaseOAuth(provider)}
-                        >
-                          {t('continue_with_provider', {
-                            provider: SUPABASE_OAUTH_PROVIDER_LABELS[provider],
-                          })}
-                        </Button>
-                      ))}
-                    </div>
-                  </>
-                ) : IS_KEYCLOAK_SSO || IS_ENTRA_SSO ? (
-                  <>
-                    <Divider plain className="login-divider">
-                      {t('or_continue_with')}
-                    </Divider>
-                    <Button
-                      block
-                      size="large"
-                      type="default"
-                      className="login-sso-btn"
-                      loading={ssoLoading}
-                      onClick={async () => {
-                        setSsoLoading(true);
-                        try {
-                          if (IS_ENTRA_SSO) {
-                            const mod = await import('@/ee-lazy/loginWithEntra');
-                            await mod.loginWithEntra();
-                          } else {
-                            const mod = await import('@/ee-lazy/loginWithKeycloak');
-                            mod.loginWithKeycloak();
-                          }
-                        } catch {
-                          setSsoLoading(false);
-                        }
-                      }}
-                    >
-                      {IS_ENTRA_SSO ? t('continue_with_microsoft') : t('continue_with_org')}
-                    </Button>
-                  </>
-                ) : null}
-              </>
-            ) : null}
-
-            <TelegramLoginButton next={getDefaultAppPath()} />
-            {sandboxOn ? <Link href="/try" className="auth-try-link">{t('try_without_account')}</Link> : null}
-
-            <p className="terms-privacy-text">
-              {t('terms_agree')}{' '}
-              <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">
-                {t('terms_of_service')}
-              </a>{' '}
-              {t('and')}{' '}
-              <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">
-                {t('privacy_policy')}
-              </a>
-            </p>
-          </div>
-        </div>
+                {forgotEmailError ? <FieldError>{forgotEmailError}</FieldError> : null}
+              </Field>
+              <Button type="submit" className="w-full" disabled={forgotLoading}>
+                {forgotLoading ? <Spinner /> : null}
+                {t('send_instructions')}
+              </Button>
+            </form>
+          </DialogContent>
+        </Dialog>
       </div>
-
-      <div className="login-branding-section">
-        <div className="branding-content">
-          <p className="branding-title">{t('welcome_title')}</p>
-          <p className="branding-subtitle">{t('welcome_subtitle')}</p>
-          <p className="branding-subtitle">
-            <Link href="/discover">{t('explore_discover')}</Link>
-          </p>
-          <Image
-            src="/images/login-preview.png"
-            alt={t('demo_alt')}
-            width={420}
-            height={232}
-            className="demo-image"
-            priority
-          />
-        </div>
-      </div>
-
-      <Modal
-        title={t('reset_password')}
-        open={forgotOpen}
-        onCancel={() => setForgotOpen(false)}
-        footer={null}
-        destroyOnHidden
-        centered
-        width="min(400px, calc(100vw - 2rem))"
-      >
-        <p className="login-modal-text">{t('reset_instructions')}</p>
-        {forgotMessage ? <Alert type="success" showIcon title={forgotMessage} className="login-error-alert" /> : null}
-        {forgotError ? <Alert type="error" showIcon title={forgotError} className="login-error-alert" /> : null}
-        {forgotMessage && !IS_SUPABASE_AUTH ? (
-          <Button
-            type="link"
-            block
-            onClick={() => {
-              setForgotOpen(false);
-              router.push('/reset-password');
-            }}
-          >
-            {t('reset_with_code')}
-          </Button>
-        ) : null}
-        <Form form={forgotForm} layout="vertical" size="large" onFinish={onForgotFinish}>
-          <Form.Item
-            name="email"
-            label={t('email')}
-            required
-            rules={[
-              { required: true, message: t('email_required') },
-              { type: 'email', message: t('email_invalid') },
-            ]}
-          >
-            <Input
-              placeholder={t('email_placeholder')}
-              autoComplete="email"
-              inputMode="email"
-              autoCapitalize="none"
-              autoCorrect="off"
-            />
-          </Form.Item>
-          <Button type="primary" htmlType="submit" loading={forgotLoading} block>
-            {t('send_instructions')}
-          </Button>
-        </Form>
-      </Modal>
-    </div>
+    </AicserUi>
   );
 }
