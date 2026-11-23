@@ -184,8 +184,8 @@ export function DataModelRelationships({
         to_table: addForm.to_table,
         to_column: addForm.to_column,
         join_type: addForm.join_type || 'LEFT',
-        cardinality: addForm.cardinality || 'one_to_many',
-        cross_filter_direction: addForm.cross_filter_direction || 'single',
+        cardinality: (addForm.cardinality || 'one_to_many') as 'one_to_one' | 'one_to_many' | 'many_to_many',
+        cross_filter_direction: (addForm.cross_filter_direction || 'single') as 'both' | 'single',
         is_active: true,
         assume_integrity: false,
       });
@@ -204,8 +204,8 @@ export function DataModelRelationships({
     try {
       await updateRelationship(dataSourceId, editRow.id, {
         join_type: editForm.join_type,
-        cardinality: editForm.cardinality,
-        cross_filter_direction: editForm.cross_filter_direction,
+        cardinality: editForm.cardinality as 'one_to_one' | 'one_to_many' | 'many_to_many' | undefined,
+        cross_filter_direction: editForm.cross_filter_direction as 'both' | 'single' | undefined,
         assume_integrity: editForm.assume_integrity,
         is_active: editForm.is_active,
       });

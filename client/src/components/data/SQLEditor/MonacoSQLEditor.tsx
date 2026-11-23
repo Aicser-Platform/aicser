@@ -3815,7 +3815,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
                               aria-label={
                                 columnsOmitted.length > 0 ? t('row_column_filters_label') : t('rls_applied_label')
                               }
-                              onKeyDown={(event) => {
+                              onKeyDown={(event: React.KeyboardEvent<HTMLElement>) => {
                                 if (event.key === 'Enter' || event.key === ' ') {
                                   event.preventDefault();
                                   setRlsPopoverOpen((prev) => !prev);

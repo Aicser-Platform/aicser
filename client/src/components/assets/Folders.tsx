@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Ellipsis, Files, Folder, FolderPlus, Inbox, Pencil, Trash2 } from 'lucide-react';
+import { Ellipsis, Files, Folder as FolderIcon, FolderPlus, Inbox, Pencil, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { notify } from '@/lib/ui/notify';
 import { dialog } from '@/lib/ui/dialog';
@@ -62,7 +62,7 @@ function folderChoices(nodes: FolderNode[], parents: string[] = []): ComboboxOpt
       value: node.value,
       label: node.title,
       description: parents.length ? parents.join(' / ') : undefined,
-      icon: <Folder />,
+      icon: <FolderIcon />,
     };
     return [option, ...folderChoices(node.children ?? [], [...parents, node.title])];
   });

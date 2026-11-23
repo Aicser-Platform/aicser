@@ -29,7 +29,8 @@
     "format": "prettier --write .",
     "clean": "rm -rf .next",
     "ui:css": "node scripts/build-ui-css.mjs",
-    "ui:css:check": "node scripts/build-ui-css.mjs --check"
+    "ui:css:check": "node scripts/build-ui-css.mjs --check",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "engines": {
     "node": ">=20.9.0"

@@ -212,7 +212,7 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
       // so a save does not send them. The settings PATCH only updates keys it receives.
       // The header bell lives on Notifications. Sending the copy loaded here
       // would put back an older value when General is saved later.
-      const rest = { ...current };
+      const rest: Record<string, unknown> = { ...current };
       delete rest.notifications;
       await fetchApi('users/settings', {
         method: 'PATCH',

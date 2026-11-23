@@ -108,7 +108,7 @@ export default function TryPage() {
       accepted_terms: accepted, human_token: humanToken || undefined,
     });
     if (next.next === 'code') {
-      setCodeFor({ email: address, company: company || undefined, phone: phone || undefined });
+      setCodeFor({ email: address ?? '', company: company || undefined, phone: phone || undefined });
       setBusy(false);
     } else open();
   });

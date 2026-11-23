@@ -200,7 +200,15 @@ export const TableWidget: React.FC<TableWidgetProps> = ({
   };
   const xField = String(query?.x || 'x');
 
-  type ColEntry = { fieldName: string; column: ColumnsType<any>[number] };
+  type WidgetColumn = {
+    key?: string;
+    title?: React.ReactNode;
+    dataIndex?: string;
+    sorter?: (a: any, b: any) => number;
+    render?: (val: any, record: any, index: number) => React.ReactNode;
+    [extra: string]: any;
+  };
+  type ColEntry = { fieldName: string; column: WidgetColumn };
   const colEntries: ColEntry[] = [];
 
   if (isColumnVisible(xField) || isColumnVisible('x')) {

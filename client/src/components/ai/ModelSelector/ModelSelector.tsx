@@ -514,7 +514,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
                             : modelStatus[selectedModel]?.success === false
                               ? <CircleAlert className="size-3" style={{ color: '#ff4d4f' }} />
                               : null}
-                        {allModels.find(m => m.id === selectedModel)?.id === serverDefault ? <Crown className="size-3" style={{ color: '#f59e0b' }} title={t('platform_default')} /> : null}
+                        {allModels.find(m => m.id === selectedModel)?.id === serverDefault ? <span title={t('platform_default')} className="inline-flex"><Crown className="size-3" style={{ color: '#f59e0b' }} aria-label={t('platform_default')} /></span> : null}
                     </div>
                 )}
 

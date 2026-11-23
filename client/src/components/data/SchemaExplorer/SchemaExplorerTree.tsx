@@ -143,7 +143,7 @@ const SchemaExplorerTree: React.FC<SchemaExplorerTreeProps> = ({
       table: { name: string; schema?: string; columns?: unknown[]; rowCount?: number | null; description?: string },
       schemaName: string
     ): TreeNode | null => {
-      const cols = Array.isArray(table.columns) ? table.columns : [];
+      const cols = (Array.isArray(table.columns) ? table.columns : []) as { name: string; type?: string }[];
       const colChildren = cols
         .map((col: { name: string; type?: string }) =>
           buildColumnNode(col, table.name, schemaName, `${dataSource.id}_${schemaName}_${table.name}_${col.name}`)

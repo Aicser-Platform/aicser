@@ -1655,7 +1655,7 @@ export const ColorPaletteField: React.FC<ColorPaletteFieldProps> = ({
             },
             ...CHART_PALETTE_CATALOG.map((palette) => ({
               value: palette.id,
-              label: palette.labelKey ? t(palette.labelKey as 'palette_default') : (palette.label || palette.id),
+              label: palette.labelKey ? t(palette.labelKey as 'palette_default') : String((palette as { label?: string }).label || (palette as { id: string }).id),
               icon: renderSwatches(palette.colors),
             })),
             { value: 'custom', label: t('palette_custom') },

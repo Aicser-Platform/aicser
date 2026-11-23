@@ -10,7 +10,7 @@ import {
   Braces, CheckCircle2, ChevronDown, ChevronRight, CircleAlert, CircleHelp, Cloud, Code, Columns2,
   Copy, Database, Download, Eye, File, FileText, FlaskConical, Folder, Globe, History, Import, Inbox,
   Info, Lightbulb, LineChart, List, Loader2, Lock, MoreHorizontal, Network, Pencil, Plus, RefreshCw,
-  Rocket, Save, Scissors, Search, Settings, ShieldCheck, Star, Table2, Trash2, TriangleAlert, Upload,
+  Rocket, Save, Scissors, Search, Settings, ShieldCheck, Star, Table2, Trash2, TriangleAlert, Upload as UploadIcon,
   Waypoints, X, XCircle, Zap, type LucideIcon,
 } from 'lucide-react';
 import { AicserUi } from '@/components/aicser-ui/scope';
@@ -33,8 +33,28 @@ import { Textarea } from '@/components/aicser-ui/textarea';
 import { Tooltip as UiTooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { cn } from '@/lib/ui/utils';
 
+// Props stay open (antd-shaped callers pass many); the callbacks are typed so callers' handlers are too.
+type Loose = Record<string, any>;
+export type TextChangeEvent = { target: { value: string } };
+export type TextInputProps = Loose & { onChange?: (e: TextChangeEvent) => void; onPressEnter?: (e: React.KeyboardEvent<HTMLInputElement>) => void; onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void };
+export type SelectProps = Loose & { onChange?: (value: any, option?: any) => void; optionRender?: (option: any) => React.ReactNode };
+export type RadioGroupProps = Loose & { onChange?: (e: { target: { value: any } }) => void };
+export type SwitchProps = Loose & { onChange?: (checked: boolean) => void };
+export type UploadChange = { file: any; fileList: any[] };
+export type UploadProps = Loose & { onChange?: (info: UploadChange) => void; beforeUpload?: (file: any, fileList?: any[]) => any };
+export type TabsProps = Loose & { onChange?: (key: string) => void; onEdit?: (targetKey: any, action: 'add' | 'remove') => void };
+export type ColumnDef = Loose & { render?: (value: any, record: any, index: number) => React.ReactNode; sorter?: boolean | ((a: any, b: any) => number) };
+export type TableProps = Loose & {
+  columns?: ColumnDef[];
+  pagination?: false | (Loose & { showTotal?: (total: number, range: [number, number]) => React.ReactNode });
+  rowKey?: string | ((record: any) => React.Key);
+  onRow?: (record: any, index?: number) => Loose;
+};
+export type PaginationProps = Loose & { onChange?: (page: number, pageSize: number) => void; showTotal?: (total: number, range: [number, number]) => React.ReactNode };
+export type ValueChangeProps<T = any> = Loose & { onChange?: (value: T) => void };
 export type MenuProps = { items?: any[] };
-export type ColumnsType<T = any> = any[];
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- antd-shaped name kept for callers
+export type ColumnsType<T = any> = ColumnDef[];
 export type DataNode = {
   key: React.Key;
   title?: React.ReactNode;
@@ -89,7 +109,7 @@ export const ClusterOutlined = makeIcon(Network);
 export const InboxOutlined = makeIcon(Inbox);
 export const ApiOutlined = makeIcon(Braces);
 export const CheckCircleOutlined = makeIcon(CheckCircle2);
-export const UploadOutlined = makeIcon(Upload);
+export const UploadOutlined = makeIcon(UploadIcon);
 export const SettingOutlined = makeIcon(Settings);
 export const LockOutlined = makeIcon(Lock);
 export const GlobalOutlined = makeIcon(Globe);
@@ -221,7 +241,7 @@ export function Form({ children, className, style, onSubmit }: any) {
 }
 Form.Item = FieldLabel;
 
-function TextInput({ allowClear, value, onChange, prefix, suffix, showCount, maxLength, onPressEnter, addonBefore, addonAfter, size, ...rest }: any) {
+function TextInput({ allowClear, value, onChange, prefix, suffix, showCount, maxLength, onPressEnter, addonBefore, addonAfter, size, ...rest }: TextInputProps) {
   return scope(
     <span className="inline-flex w-full items-center gap-1">
       {addonBefore}
@@ -249,15 +269,15 @@ function TextInput({ allowClear, value, onChange, prefix, suffix, showCount, max
   );
 }
 
-function PasswordInput(props: any) {
+function PasswordInput(props: TextInputProps) {
   return <TextInput {...props} type="password" autoComplete="new-password" />;
 }
 
-function TextAreaInput({ value, onChange, rows, ...rest }: any) {
+function TextAreaInput({ value, onChange, rows, ...rest }: Loose & { onChange?: (e: React.ChangeEvent<HTMLTextAreaElement>) => void }) {
   return scope(<Textarea value={value ?? ''} onChange={onChange} rows={rows} {...rest} />);
 }
 
-export function Input(props: any) {
+export function Input(props: TextInputProps) {
   return <TextInput {...props} />;
 }
 Input.Password = PasswordInput;
@@ -301,7 +321,7 @@ export function Select({
   size,
   id,
   'aria-label': ariaLabel,
-}: any) {
+}: SelectProps) {
   const list = (options?.length ? options : optionNodes(children)) as { value: any; label: React.ReactNode; disabled?: boolean }[];
   const multiple = mode === 'multiple' || mode === 'tags';
   const [query, setQuery] = useState('');
@@ -412,7 +432,7 @@ export function Radio({ value, children, disabled, style }: any) {
 }
 Radio.Button = Radio;
 
-export function RadioGroup({ value, onChange, options, optionType, children, style, className }: any) {
+export function RadioGroup({ value, onChange, options, optionType, children, style, className }: RadioGroupProps) {
   const emit = (next: any) => onChange?.({ target: { value: next } });
   return scope(
     <RadioContext.Provider value={{ value, onChange: emit }}>
@@ -435,7 +455,7 @@ export function RadioGroup({ value, onChange, options, optionType, children, sty
 }
 Radio.Group = RadioGroup;
 
-export function Switch({ checked, onChange, disabled, size, ...rest }: any) {
+export function Switch({ checked, onChange, disabled, size, ...rest }: SwitchProps) {
   return scope(
     <UiSwitch
       checked={Boolean(checked)}
@@ -575,7 +595,7 @@ export function Tabs({
   className,
   onEdit,
   destroyOnHidden,
-}: any) {
+}: TabsProps) {
   const extra = tabBarExtraContent?.right || tabBarExtraContent?.left || (React.isValidElement(tabBarExtraContent) ? tabBarExtraContent : null);
   return (
     <div className={cn('ant-tabs ant-tabs-top flex min-h-0 flex-col', className)}>
@@ -662,9 +682,10 @@ export function Panel(_props: any) {
 }
 Collapse.Panel = Panel;
 
-export function Table({ dataSource = [], columns = [], rowKey, pagination, loading, locale, className, size, onRow }: any) {
-  const pageSize = pagination && pagination !== false ? pagination.pageSize || 10 : dataSource.length || 1;
-  const [page, setPage] = useState(pagination?.current || 1);
+export function Table({ dataSource = [], columns = [], rowKey, pagination, loading, locale, className, size, onRow }: TableProps) {
+  const paged = pagination || undefined;
+  const pageSize = paged ? paged.pageSize || 10 : dataSource.length || 1;
+  const [page, setPage] = useState<number>(paged?.current || 1);
   const rows = pagination === false ? dataSource : dataSource.slice((page - 1) * pageSize, page * pageSize);
   const keyOf = (record: any, index: number) => {
     if (typeof rowKey === 'function') return rowKey(record);
@@ -711,7 +732,7 @@ export function Table({ dataSource = [], columns = [], rowKey, pagination, loadi
   );
 }
 
-export function Pagination({ current = 1, pageSize = 10, total = 0, onChange, showSizeChanger, simple, showTotal, size }: any) {
+export function Pagination({ current = 1, pageSize = 10, total = 0, onChange, showSizeChanger, simple, showTotal, size }: PaginationProps) {
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const from = total === 0 ? 0 : (current - 1) * pageSize + 1;
   const to = Math.min(total, current * pageSize);
@@ -861,7 +882,7 @@ export function Badge({ count, children, status, text, color, size }: any) {
   );
 }
 
-export function Segmented({ value, onChange, options = [], className, size, label }: any) {
+export function Segmented({ value, onChange, options = [], className, size, label }: ValueChangeProps) {
   return scope(
     <div role="radiogroup" aria-label={label || 'segmented'} className={cn('ant-segmented inline-flex gap-0.5 rounded-md bg-muted p-0.5', className)}>
       {options.map((option: any) => (
@@ -884,7 +905,7 @@ export function Progress({ percent = 0, style, className }: any) {
   return scope(<UiProgress value={percent} className={className} style={style} />);
 }
 
-export function Rate({ value = 0, onChange, count = 5, disabled }: any) {
+export function Rate({ value = 0, onChange, count = 5, disabled }: ValueChangeProps<number>) {
   return scope(
     <span className="inline-flex">
       {Array.from({ length: count }, (_, index) => {
@@ -939,7 +960,7 @@ function addFiles(files: File[], multiple: boolean, current: any[], beforeUpload
 
 export function Dragger({
   accept, multiple, beforeUpload, onChange, fileList, children, disabled, style, className,
-}: any) {
+}: UploadProps) {
   const inputRef = React.useRef<HTMLInputElement>(null);
   const take = (list: FileList | null) => {
     if (!list?.length) return;
@@ -973,7 +994,7 @@ export function Dragger({
   );
 }
 
-export function Upload(props: any) {
+export function Upload(props: UploadProps) {
   return <Dragger {...props} />;
 }
 Upload.Dragger = Dragger;
