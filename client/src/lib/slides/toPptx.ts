@@ -11,6 +11,7 @@ import {
   type SlideElement,
   type Theme,
 } from './model';
+import { KHMER_LANG, khmerFace, scriptSegments } from '@/lib/office/fonts';
 
 // Slides presentation → PowerPoint .pptx (pptxgenjs, in the browser). The canvas is PowerPoint's 16:9 size
 // (10 × 5.625 in), so positions map 1:1: 96 px per inch. Empty placeholders (their hints) are not exported.
@@ -37,15 +38,23 @@ function textProps(el: SlideElement, theme: Theme) {
   };
 }
 
-function textRuns(el: SlideElement): PptxGenJS.TextProps[] {
+/** One paragraph per line; Khmer stretches are their own runs in a Khmer face and language (PowerPoint draws
+ *  complex script with the run's font, and an English face has no Khmer letters). */
+export function textRuns(el: SlideElement, theme: Theme): PptxGenJS.TextProps[] {
   const lines = el.text.split('\n');
-  return lines.map((line, i) => ({
-    text: line,
-    options: {
-      ...(el.style.numbered ? { bullet: { type: 'number' as const } } : el.style.bullets ? { bullet: true } : {}),
-      ...(i < lines.length - 1 ? { breakLine: true } : {}),
-    },
-  }));
+  const khmer = khmerFace(elementFont(el, theme));
+  const bullet = el.style.numbered ? { bullet: { type: 'number' as const } } : el.style.bullets ? { bullet: true } : {};
+  return lines.flatMap((line, i) => {
+    const parts = line ? scriptSegments(line) : [{ text: '', khmer: false }];
+    return parts.map((part, j) => ({
+      text: part.text,
+      options: {
+        ...(j === 0 ? bullet : {}),
+        ...(part.khmer ? { fontFace: khmer, lang: KHMER_LANG } : {}),
+        ...(j === parts.length - 1 && i < lines.length - 1 ? { breakLine: true } : {}),
+      },
+    }));
+  });
 }
 
 const PPTX_DASH = { solid: 'solid', dash: 'dash', dot: 'sysDot' } as const;
@@ -165,7 +174,7 @@ async function addElement(pres: PptxGenJS, slide: Slide, el: SlideElement, theme
     }
     const preset = shapeDef(el.shape).pptx as keyof typeof pres.ShapeType;
     const shape = pres.ShapeType[preset] ?? pres.ShapeType.rect;
-    slide.addText(el.text ? textRuns(el) : '', {
+    slide.addText(el.text ? textRuns(el, theme) : '', {
       ...box,
       shape,
       ...(el.src ? {} : fill),
@@ -176,7 +185,7 @@ async function addElement(pres: PptxGenJS, slide: Slide, el: SlideElement, theme
     return;
   }
   if (!el.text && !el.fill && !el.stroke) return;
-  slide.addText(textRuns(el), { ...box, ...fill, ...line, ...shadow, ...textProps(el, theme) });
+  slide.addText(textRuns(el, theme), { ...box, ...fill, ...line, ...shadow, ...textProps(el, theme) });
 }
 
 export async function presentationToPptx(title: string, body: PresentationBody): Promise<Uint8Array> {

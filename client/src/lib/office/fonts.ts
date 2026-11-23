@@ -69,3 +69,34 @@ export function fontStack(name: string | null | undefined): string | undefined {
 }
 
 export const isKnownFont = (name: string | null | undefined) => !!name && BY_NAME.has(name.toLowerCase());
+
+// ── Khmer in Word and PowerPoint files ─────────────────────────────────────────────────────────────────
+// Office draws Khmer with a run's complex-script font. A file that names only an English face (Calibri)
+// leaves Khmer to whatever Word or PowerPoint substitutes; these give Khmer text a Khmer face and language.
+
+const KHMER_CHARS = /[ក-៿᧠-᧿]/;
+const KHMER_RUN = /([ក-៿᧠-᧿]+(?:[ ​]+[ក-៿᧠-᧿]+)*)/;
+/** The Khmer face used when the chosen font has no Khmer letters (bundled in the app, free to install). */
+export const KHMER_DEFAULT = 'Noto Sans Khmer';
+export const KHMER_LANG = 'km-KH';
+
+export const hasKhmer = (text: string) => KHMER_CHARS.test(text);
+
+/** The Khmer face for a font: itself when it is a Khmer font, else Noto Sans Khmer. */
+export function khmerFace(name: string | null | undefined): string {
+  const known = name ? BY_NAME.get(name.toLowerCase()) : undefined;
+  return known?.group === 'Khmer' ? known.name : KHMER_DEFAULT;
+}
+
+/** Word's run fonts: the chosen face for Latin and East Asian text, a Khmer face for complex script. */
+export function wordFonts(name: string): { ascii: string; hAnsi: string; eastAsia: string; cs: string } {
+  return { ascii: name, hAnsi: name, eastAsia: name, cs: khmerFace(name) };
+}
+
+/** Text split into Khmer and other stretches, in order (spaces between Khmer words stay with them). */
+export function scriptSegments(text: string): { text: string; khmer: boolean }[] {
+  return text
+    .split(KHMER_RUN)
+    .filter((part) => part !== '')
+    .map((part) => ({ text: part, khmer: KHMER_CHARS.test(part) }));
+}

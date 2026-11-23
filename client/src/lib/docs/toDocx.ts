@@ -27,7 +27,7 @@ import {
   type ParagraphChild,
 } from 'docx';
 import type { JSONContent } from '@tiptap/react';
-import { OFFICE_FONTS } from '@/lib/office/fonts';
+import { KHMER_LANG, OFFICE_FONTS, wordFonts } from '@/lib/office/fonts';
 import { isDataImage, isSafeLink } from './extensions';
 import { pageDimensions, pageMarginsMm, type PageSetup } from './model';
 import { pageBands, SLOTS, type Band } from './pageElements';
@@ -184,7 +184,7 @@ function runOptions(text: string, marks: Mark[] = []): IRunOptions {
         const size = halfPoints(a.fontSize);
         if (size) opts.size = size;
         const font = fontName(a.fontFamily);
-        if (font) opts.font = font;
+        if (font) opts.font = wordFonts(font);
         const fill = hexColor(a.backgroundColor);
         if (fill) opts.shading = { type: ShadingType.CLEAR, fill, color: 'auto' };
         break;
@@ -483,7 +483,7 @@ async function bandParagraph(
   look?: { font?: string; sizePt?: number }
 ): Promise<Paragraph> {
   const children: ParagraphChild[] = [];
-  const run = { size: Math.round((look?.sizePt ?? 10) * 2), color: '595959', ...(look?.font ? { font: look.font } : {}) };
+  const run = { size: Math.round((look?.sizePt ?? 10) * 2), color: '595959', ...(look?.font ? { font: wordFonts(look.font) } : {}) };
   for (let i = 0; i < SLOTS.length; i++) {
     const slot = SLOTS[i]!;
     if (i > 0) children.push(new TextRun({ ...run, children: [new Tab()] }));
@@ -553,7 +553,8 @@ export async function documentToDocx(title: string, content: JSONContent, page: 
     creator: 'Aicser',
     // A table of contents is a field: Word fills it in when the file opens.
     ...(hasToc ? { features: { updateFields: true } } : {}),
-    styles: { default: { document: { run: { font: 'Calibri', size: 22 } } } },
+    // Khmer text gets a Khmer face and language (Word otherwise substitutes a font and can't break Khmer lines).
+    styles: { default: { document: { run: { font: wordFonts('Calibri'), size: 22, language: { value: 'en-US', bidirectional: KHMER_LANG } } } } },
     numbering: {
       config: [
         {
