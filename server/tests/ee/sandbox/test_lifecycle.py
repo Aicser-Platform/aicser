@@ -453,6 +453,7 @@ async def test_keeping_with_another_sign_in_moves_the_workspace_and_the_work():
     async with async_session() as db:
         result = await service.claim(db, ticket, str(account.id))
     assert result["organization_id"] == str(org) and result["trial"] == "granted"
+    assert await _scalar("select name from organizations where id=:o", o=org) == "Acme"  # a company name they gave stays
     assert await _scalar("select status from sandbox_workspaces where organization_id=:o", o=org) == "kept"
     assert str(await _scalar("select owner_user_id from sandbox_workspaces where organization_id=:o", o=org)) == str(account.id)
     assert await _scalar("""select r.name from user_roles ur join roles r on r.id=ur.role_id

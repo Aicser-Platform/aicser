@@ -31,6 +31,7 @@ function isTelegramWidgetOrigin(hostname: string): boolean {
     return false;
   }
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return false; // bare IPv4
+  if (!host.includes('.')) return false; // an internal name (a container, a machine on the LAN)
   if (host.endsWith('.local') || host.endsWith('.internal')) return false;
   return true;
 }
