@@ -44,8 +44,7 @@ import {
   User,
   Users,
   X,
-  Zap,
-} from 'lucide-react';
+  Zap, Palette } from 'lucide-react';
 import { MOVED_TABS, groupSettingsPages } from './settingsPages';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Input } from '@/components/aicser-ui/input';
@@ -81,6 +80,10 @@ import { CommunityUsageTab } from './components/CommunityUsageTab';
 
 const OrganizationTab = nextDynamic(
   (() => import('@/ee-lazy/OrganizationSettingsTab').then((m) => ({ default: m.OrganizationSettingsTab }))) as any,
+  { ssr: false }
+) as React.ComponentType<TabComponentProps>;
+const BrandingTab = nextDynamic(
+  (() => import('@/ee-lazy/BrandingSettingsTab').then((m) => ({ default: m.BrandingSettingsTab }))) as any,
   { ssr: false }
 ) as React.ComponentType<TabComponentProps>;
 const TeamTab = nextDynamic((() => import('@/ee-lazy/TeamSettingsTab').then((m) => ({ default: m.TeamSettingsTab }))) as any, {
@@ -291,7 +294,16 @@ const NAV_GROUPS: NavGroup[] = [
         eeOnly: true,
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         component: OrganizationTab,
-        description: 'Logo, name, branding',
+        description: 'Name, description and icon',
+      },
+      {
+        key: 'branding',
+        label: 'Branding and appearance',
+        icon: <Palette />,
+        eeOnly: true,
+        requiredPermission: ADMIN_SETTINGS_PERMISSION,
+        component: BrandingTab,
+        description: "Logo, colours, chart palette, fonts and the app's theme for everyone",
       },
       {
         key: 'menu',

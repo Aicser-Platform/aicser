@@ -52,6 +52,7 @@ export function FeatureGate({ children }: ProviderProps & { feature?: string }) 
   return children;
 }
 export const OrganizationSettingsTab = (): null => null;
+export const BrandingSettingsTab = (): null => null;
 export const TeamSettingsTab         = (): null => null;
 export const IntegrationSettingsTab  = (): null => null;
 export const OutboundEmailSettingsTab = (): null => null;
