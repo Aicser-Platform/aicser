@@ -223,9 +223,33 @@ export type NavAccess = {
   hasFeature?: (feature: string) => boolean;
   hasPermission?: (permission: string) => boolean;
   /** What the organization chose to show: settings › Menu. */
-  menu?: Record<string, 'everyone' | 'admins' | 'off'>;
+  menu?: Record<string, string>;
   isAdmin?: boolean;
+  /** Set once members have loaded. Missing means "don't hide member- or group-limited pages yet". */
+  userId?: string;
+  roleIds?: string[];
 };
+
+function menuLevelAllows(level: string | undefined, access: NavAccess): boolean {
+  if (!level || level === 'everyone') return true;
+  if (level === 'off') return false;
+  if (level === 'admins') return Boolean(access.isAdmin);
+  const cut = level.indexOf(':');
+  if (cut < 0) return true;
+  const kind = level.slice(0, cut);
+  const ids = level.slice(cut + 1).split(',').filter(Boolean);
+  // Admins keep a way in, so limiting a page to one group doesn't lock the person who set it.
+  if (access.isAdmin) return true;
+  if (kind === 'members') {
+    if (!access.userId) return true;
+    return ids.includes(access.userId);
+  }
+  if (kind === 'roles') {
+    if (!access.roleIds) return true;
+    return access.roleIds.some((id) => ids.includes(id));
+  }
+  return true;
+}
 
 /** Sidebar key → plan feature that must be on. Everyday Analyze items stay ungated. */
 export const NAV_FEATURE_GATE: Record<string, string> = {
@@ -253,8 +277,7 @@ export const NAV_PERMISSION_GATE: Record<string, string> = {
 
 export function linkAllowed(key: string, access?: NavAccess): boolean {
   if (!access) return true;
-  const level = access.menu?.[key];
-  if (level === 'off' || (level === 'admins' && !access.isAdmin)) return false;
+  if (!menuLevelAllows(access.menu?.[key], access)) return false;
   const feature = NAV_FEATURE_GATE[key];
   if (feature && access.hasFeature && !access.hasFeature(feature)) return false;
   const perm = NAV_PERMISSION_GATE[key];
