@@ -69,3 +69,15 @@ def test_identifier_names():
         assert _looks_like_id(name), name
     for name in ("paid_on", "provider", "width", "valid_from", "paid", "video_url", "idle_minutes"):
         assert not _looks_like_id(name), name
+
+
+def test_stable_order_keeps_the_schema_text_the_same(monkeypatch):
+    monkeypatch.setenv("AISER_STABLE_SCHEMA_ORDER", "1")
+    a = _format_schema_compact(_loans_schema(), "Which province has the most overdue loans?")
+    b = _format_schema_compact(_loans_schema(), "total repaid per month")
+    assert a == b  # the prompt cache reuses it: same text whatever the question
+    assert [line.split()[1] for line in a.splitlines()] == ["borrowers", "loans", "repayments"]
+    loans = _line(a, "loans")
+    assert loans.index("principal_khr:") < loans.index("status:")  # the table's own order
+    monkeypatch.setenv("AISER_STABLE_SCHEMA_ORDER", "0")
+    assert _format_schema_compact(_loans_schema(), "total repaid per month") != a

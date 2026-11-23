@@ -45,3 +45,31 @@ def test_long_descriptions_are_shortened():
     schema = {"tables": [{"name": "t", "columns": [{"name": "c", "type": "TEXT", "description": "word " * 60}]}]}
     line = next(x for x in format_schema_for_llm(schema, max_columns_per_table=None).splitlines() if "- c (" in x)
     assert line.endswith("…") and len(line) < 120
+
+
+def test_stable_order_for_the_prompt_cache(monkeypatch):
+    many = {"tables": [{"name": n, "row_count": 10, "columns": [{"name": f"{n}_id", "type": "INTEGER"},
+                                                              {"name": "amount", "type": "DOUBLE"}]}
+                       for n in ("zebra", "orders", "customers")]}
+    pins = {"time_column": "orders.created_at"}
+    monkeypatch.setenv("AISER_STABLE_SCHEMA_ORDER", "1")
+    a = format_schema_for_llm(many, query="orders by customer", max_columns_per_table=None, delegation_context=pins)
+    b = format_schema_for_llm(many, query="zebra amounts", max_columns_per_table=None, delegation_context=pins)
+    assert a == b
+    assert a.index("TABLE customers") < a.index("TABLE orders") < a.index("TABLE zebra")
+    assert a.rstrip().endswith("created_at")  # per-question pins after the schema, not before it
+    monkeypatch.setenv("AISER_STABLE_SCHEMA_ORDER", "0")
+    c = format_schema_for_llm(many, query="zebra amounts", max_columns_per_table=None)
+    assert c.index("TABLE zebra") < c.index("TABLE customers")  # elsewhere: most relevant first, as before
+
+
+def test_stable_order_is_on_with_an_own_model_server(monkeypatch):
+    from ee.modules.ai.aicser_ai import runtime as R
+
+    monkeypatch.delenv("AISER_STABLE_SCHEMA_ORDER", raising=False)
+    monkeypatch.delenv("AISER_MODEL_RUNTIME_URL", raising=False)
+    assert R.stable_prompt_order() is False
+    monkeypatch.setenv("AISER_MODEL_RUNTIME_URL", "http://llm-cpu:8080/v1")
+    assert R.stable_prompt_order() is True
+    monkeypatch.setenv("AISER_STABLE_SCHEMA_ORDER", "0")
+    assert R.stable_prompt_order() is False

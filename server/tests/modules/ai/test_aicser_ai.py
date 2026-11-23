@@ -12,6 +12,17 @@ from ee.modules.ai.aicser_ai import runtime as R  # noqa: E402
 
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch):
+    # apply_runtime_env writes os.environ directly (tiers, residency, scaled time limits); monkeypatch only
+    # restores names that existed before, so the whole environment is put back after each test.
+    import os
+
+    saved = dict(os.environ)
+    yield from _clean_env(monkeypatch)
+    os.environ.clear()
+    os.environ.update(saved)
+
+
+def _clean_env(monkeypatch):
     for name in ("AISER_MODEL_RUNTIME_URL", "AISER_MODEL_RUNTIME_API_KEY", "AISER_RUNTIME_FAST_MODEL",
                  "AISER_RUNTIME_REASONING_MODEL", "AISER_AICSER_AI_ONLY", "AISER_ALLOW_REVIEW_LICENCES",
                  "PRIMARY_MODEL_PROVIDER", "PRIMARY_MODEL_ENDPOINT", "PRIMARY_MODEL_DEPLOYMENT_NAME",
