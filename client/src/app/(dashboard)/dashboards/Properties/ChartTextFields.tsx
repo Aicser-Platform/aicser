@@ -5,13 +5,13 @@ import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/aicser-ui/button';
 import { Checkbox } from '@/components/aicser-ui/checkbox';
-import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
 import { NumberInput } from '@/components/aicser-ui/number-input';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Segmented } from '@/components/aicser-ui/segmented';
 import { PpLabel } from './PpLabel';
 import { AdvancedCollapse } from './AdvancedCollapse';
-import { TEXT_FONTS } from '../widgets/textStyles';
+import { LEGACY_TEXT_FONT_NAMES } from '../widgets/textStyles';
+import { FontPicker } from '@/components/office/FontPicker';
 import { getWidgetPropertyProfile } from './widgetPropertyProfile';
 
 type Row = {
@@ -107,20 +107,13 @@ export function ChartTextFields({
         <PpLabel>{t('text')}</PpLabel>
         <div className="pp-format-stack">
           <div className="pp-text-row">
-            <NativeSelect
-              size="sm"
-              className="min-w-0 flex-1"
-              aria-label={t('text_font')}
-              value={chartOptions.textFont || 'default'}
-              style={{ fontFamily: TEXT_FONTS[chartOptions.textFont || 'default'] || undefined }}
-              onChange={(e) => set('textFont', e.target.value === 'default' ? undefined : e.target.value)}
-            >
-              {Object.entries(TEXT_FONTS).map(([id, family]) => (
-                <NativeSelectOption key={id} value={id} style={{ fontFamily: family || undefined }}>
-                  {t(`text_font_${id}`)}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+            <div className="min-w-0 flex-1">
+              <FontPicker
+                value={LEGACY_TEXT_FONT_NAMES[chartOptions.textFont || ''] ?? chartOptions.textFont ?? null}
+                onChange={(name) => set('textFont', name ?? undefined)}
+                defaultLabel={t('text_font_default')}
+              />
+            </div>
             <OptionalColor label={t('text')} value={chartOptions.textColor} onChange={(v) => set('textColor', v)} />
           </div>
           <Segmented
