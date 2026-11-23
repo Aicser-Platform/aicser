@@ -218,6 +218,14 @@ def test_kaggle_notebook_carries_the_current_checks(tmp_path):
     assert plan["minicpm5-2b"]["modalities"] == ["text"]
     assert plan["minicpm-v-4.7-35b-a3b"]["think_too"] and plan["qwen3.5-35b-a3b"]["think_too"]
     assert not plan["qwen3.5-4b"]["think_too"]
+    # Every Python cell compiles (the bash and %%writefile cells aside): a run on Kaggle costs GPU quota to find out.
+    for src in sources:
+        if not src.startswith(("%%", "!", "#")) and "cell_type" not in src[:20]:
+            compile(src, "cell", "exec")
+    run_cell = next(src for src in sources if "CANDIDATES = " in src)
+    ns = {}
+    exec(run_cell.split("SERVER = ")[0], ns)  # the imports and the candidate list
+    assert [c["id"] for c in ns["CANDIDATES"]] == list(K.DEFAULT_CANDIDATES)
     with pytest.raises(SystemExit, match="only cleared models"):
         K.candidates_for(["kimi-k3"])
 
