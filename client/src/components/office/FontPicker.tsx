@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/aicser-ui/dropdown-menu';
-import { OFFICE_FONTS, fontStack } from '@/lib/office/fonts';
+import { FONT_GROUPS, OFFICE_FONTS, fontStack } from '@/lib/office/fonts';
 import { ToolButton } from './Toolbar';
 
 // Font name + size controls shared by Sheets, Docs and Slides: one look (menu with English / Khmer groups, each
@@ -64,7 +64,7 @@ export function FontPicker({
           {defaultLabel}
           {!value && <Check className="ml-auto" aria-label="Current" />}
         </DropdownMenuItem>
-        {(['English', 'Khmer'] as const).map((group) => (
+        {FONT_GROUPS.map((group) => (
           <Fragment key={group}>
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="text-xs text-muted-foreground">{group}</DropdownMenuLabel>
