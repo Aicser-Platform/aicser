@@ -3,7 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import Script from 'next/script';
 import { useTranslations } from 'next-intl';
-import { Result, Spin } from 'antd';
+import { Empty } from '@/components/aicser-ui/empty';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { fetchApi } from '@/utils/api';
 
 declare const Office: any;
@@ -23,9 +25,18 @@ export default function OfficeAuth() {
   }, [officeReady]);
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--ant-color-bg-container)' }}>
-      <Script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js" onLoad={() => Office.onReady(() => setOfficeReady(true))} />
-      {error ? <Result status="error" title={t('sign_in_failed')} subTitle={error} /> : <Spin description={t('signing_in')}><div style={{ width: 200, height: 80 }} /></Spin>}
-    </div>
+    <AicserUi>
+      <div className="grid min-h-screen place-items-center bg-background">
+        <Script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js" onLoad={() => Office.onReady(() => setOfficeReady(true))} />
+        {error ? (
+          <Empty title={t('sign_in_failed')} description={error} />
+        ) : (
+          <div className="flex h-20 w-[200px] flex-col items-center justify-center gap-2">
+            <Spinner label={t('signing_in')} />
+            <span className="text-sm text-muted-foreground">{t('signing_in')}</span>
+          </div>
+        )}
+      </div>
+    </AicserUi>
   );
 }

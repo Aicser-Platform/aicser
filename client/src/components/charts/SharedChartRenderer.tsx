@@ -14,6 +14,8 @@ export type SharedChartRendererProps = {
   dashboardId?: string;
   readOnly?: boolean;
   minHeight?: number;
+  /** Force chart colors for fixed surfaces (docs white paper). */
+  colorMode?: 'light' | 'dark';
 };
 
 export function SharedChartRenderer({
@@ -26,6 +28,7 @@ export function SharedChartRenderer({
   dashboardId,
   readOnly = true,
   minHeight = 280,
+  colorMode,
 }: SharedChartRendererProps) {
   return (
     <WidgetRenderer
@@ -38,6 +41,7 @@ export function SharedChartRenderer({
       readOnly={readOnly}
       dashboardId={dashboardId}
       minHeight={minHeight}
+      colorMode={colorMode}
     />
   );
 }

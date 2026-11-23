@@ -1,16 +1,19 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Alert, Collapse, Drawer, Space, Spin, Tag, Typography } from 'antd';
-import { WarningOutlined } from '@ant-design/icons';
+import { TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { DataSourceAccessGrant, DataSourceCLSPolicy, DataSourceRLSPolicy } from '@/api/dataSources';
 import { usePreviewDataSourceRLSPolicy } from '@/hooks/useDataSources';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/aicser-ui/accordion';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/aicser-ui/sheet';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { accessLevelFor, type AccessLevelKey } from './GrantShareBar';
 import AccessSentence from './AccessSentence';
 import { grantEffect, EFFECT_TONE } from './grantEffect';
-
-const { Text, Title } = Typography;
 
 type PreviewState = {
   status: 'idle' | 'loading' | 'success' | 'failed';
@@ -22,8 +25,15 @@ type PreviewState = {
 
 const EMPTY_PREVIEW: PreviewState = { status: 'idle', unresolved: [], masked: false };
 
-const effectColor = (effect?: string) =>
-  effect === 'deny_all' ? 'red' : effect === 'filtered' ? 'green' : 'orange';
+const effectVariant = (effect?: string): 'destructive' | 'default' | 'warning' =>
+  effect === 'deny_all' ? 'destructive' : effect === 'filtered' ? 'default' : 'warning';
+
+const toneVariant = (color: string): 'default' | 'outline' | 'warning' | 'destructive' => {
+  if (color === 'warning') return 'warning';
+  if (color === 'red') return 'destructive';
+  if (color === 'green') return 'default';
+  return 'outline';
+};
 
 const LEVEL_DESCRIPTION_KEY: Record<AccessLevelKey, string> = {
   view: 'effective_access_level_view_desc',
@@ -104,182 +114,128 @@ export const EffectiveAccessDrawer: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, grant?.id, policy?.id, effect?.kind, canSimulate, dataSourceId]);
 
-  if (!grant || !effect) {
-    return <Drawer open={open} onClose={onClose} title={t('effective_access_title')} size={480} />;
-  }
-
-  const level = accessLevelFor(grant.permissions);
-
   return (
-    <Drawer open={open} onClose={onClose} title={t('effective_access_title')} size={480}>
-      <Space orientation="vertical" size={20} style={{ width: '100%' }}>
-        <div>
-          <Text type="secondary" style={{ fontSize: 12 }}>
-            {t('effective_access_grantee_label')}
-          </Text>
-          <div>
-            <Space size={8}>
-              <Text strong>{granteeLabel}</Text>
-              <Tag>{t(`data_source_access_grantee_${grant.grantee_type}`)}</Tag>
-            </Space>
-          </div>
-        </div>
-
-        <div>
-          <Text type="secondary" style={{ fontSize: 12 }}>
-            {t('effective_access_level_label')}
-          </Text>
-          <div style={{ marginTop: 4 }}>
-            {level === 'custom' ? (
-              <Space size={4} wrap>
-                {grant.permissions.map((permission) => (
-                  <Tag key={permission}>{t(`data_source_access_permission_${permission}`)}</Tag>
-                ))}
-              </Space>
-            ) : (
-              <Tag color="blue">{t(`data_source_access_level_${level}`)}</Tag>
-            )}
-          </div>
-          <Text style={{ fontSize: 13 }} type="secondary">
-            {t(LEVEL_DESCRIPTION_KEY[level])}
-          </Text>
-        </div>
-
-        <div>
-          <Text type="secondary" style={{ fontSize: 12 }}>
-            {t('effective_access_rows_label')}
-          </Text>
-          <div style={{ marginTop: 4 }}>
-            <Space size={8} wrap align="start">
-              <Tag color={EFFECT_TONE[effect.kind].color}>{t(EFFECT_TONE[effect.kind].key)}</Tag>
-              {effect.kind === 'filtered' && policy ? <Text strong>{policy.name}</Text> : null}
-              {effect.kind === 'all_rows' ? (
-                <Tag color="warning" icon={<WarningOutlined />} style={{ margin: 0 }}>
-                  {t('row_access_all_rows')}
-                </Tag>
+    <Sheet open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <SheetContent className="w-[480px] sm:max-w-[480px] data-[side=right]:sm:max-w-[480px]">
+        <SheetHeader>
+          <SheetTitle>{t('effective_access_title')}</SheetTitle>
+        </SheetHeader>
+        {grant && effect ? (
+          <AicserUi>
+            <div className="flex flex-col gap-5 overflow-y-auto px-4 pb-4">
+              <div>
+                <p className="m-0 text-xs text-muted-foreground">{t('effective_access_grantee_label')}</p>
+                <span className="inline-flex items-center gap-2">
+                  <span className="font-semibold">{granteeLabel}</span>
+                  <Badge variant="outline">{t(`data_source_access_grantee_${grant.grantee_type}`)}</Badge>
+                </span>
+              </div>
+              <div>
+                <p className="m-0 text-xs text-muted-foreground">{t('effective_access_level_label')}</p>
+                <div className="mt-1">
+                  {levelOf(grant) === 'custom' ? (
+                    <span className="inline-flex flex-wrap gap-1">
+                      {grant.permissions.map((permission) => (
+                        <Badge key={permission} variant="outline">{t(`data_source_access_permission_${permission}`)}</Badge>
+                      ))}
+                    </span>
+                  ) : (
+                    <Badge>{t(`data_source_access_level_${levelOf(grant)}`)}</Badge>
+                  )}
+                </div>
+                <p className="m-0 text-[13px] text-muted-foreground">{t(LEVEL_DESCRIPTION_KEY[levelOf(grant)])}</p>
+              </div>
+              <div>
+                <p className="m-0 text-xs text-muted-foreground">{t('effective_access_rows_label')}</p>
+                <div className="mt-1 flex flex-wrap items-start gap-2">
+                  <Badge variant={toneVariant(EFFECT_TONE[effect.kind].color)}>{t(EFFECT_TONE[effect.kind].key)}</Badge>
+                  {effect.kind === 'filtered' && policy ? <span className="font-semibold">{policy.name}</span> : null}
+                  {effect.kind === 'all_rows' ? (
+                    <Badge variant="warning"><TriangleAlert aria-hidden />{t('row_access_all_rows')}</Badge>
+                  ) : null}
+                </div>
+                {effect.kind === 'metadata_only' ? <p className="m-0 text-[13px] text-muted-foreground">{t('row_access_not_applicable')}</p> : null}
+                {effect.kind === 'all_rows' ? <p className="m-0 text-[13px] text-amber-700 dark:text-amber-300">{t('effect_all_rows_detail')}</p> : null}
+                {effect.kind === 'denies_all' ? <p className="m-0 text-[13px] text-destructive">{t('effect_deny_all_detail')}</p> : null}
+              </div>
+              {effect.rules.length > 0 ? (
+                <div>
+                  <p className="m-0 text-xs text-muted-foreground">{t('effective_access_rules_label')}</p>
+                  <div className="mt-1 flex flex-col gap-1.5">
+                    {effect.rules.map((rule) => (
+                      <AccessSentence key={rule.id} rule={rule} tone="normal" />
+                    ))}
+                  </div>
+                </div>
               ) : null}
-            </Space>
-          </div>
-          {effect.kind === 'metadata_only' ? (
-            <Text style={{ fontSize: 13 }} type="secondary">
-              {t('row_access_not_applicable')}
-            </Text>
-          ) : null}
-          {effect.kind === 'all_rows' ? (
-            <Text style={{ fontSize: 13 }} type="warning">
-              {t('effect_all_rows_detail')}
-            </Text>
-          ) : null}
-          {effect.kind === 'denies_all' ? (
-            <Text style={{ fontSize: 13 }} type="danger">
-              {t('effect_deny_all_detail')}
-            </Text>
-          ) : null}
-        </div>
-
-        {effect.rules.length > 0 ? (
-          <div>
-            <Text type="secondary" style={{ fontSize: 12 }}>
-              {t('effective_access_rules_label')}
-            </Text>
-            <Space orientation="vertical" size={6} style={{ marginTop: 4, width: '100%' }}>
-              {effect.rules.map((rule) => (
-                <AccessSentence key={rule.id} rule={rule} tone="normal" />
-              ))}
-            </Space>
-          </div>
-        ) : null}
-
-        {grant.permissions.includes('query') ? (
-          <div>
-            <Text type="secondary" style={{ fontSize: 12 }}>
-              {t('effective_access_columns_label')}
-            </Text>
-            <div style={{ marginTop: 4 }}>
-              {columnPolicy ? (
-                <Space size={[4, 4]} wrap>
-                  {columnPolicy.rules.map((rule) => (
-                    <Tag key={rule.id} color={rule.action === 'deny' ? 'red' : 'blue'}>
-                      {rule.action === 'deny'
-                        ? t('column_rule_summary_deny', {
-                            column: `${rule.table_name}.${rule.column_name}`,
-                          })
-                        : t('column_rule_summary_mask', {
-                            column: `${rule.table_name}.${rule.column_name}`,
-                            strategy: t(`column_rule_strategy_${rule.mask_strategy ?? 'fixed'}`),
-                          })}
-                    </Tag>
-                  ))}
-                </Space>
-              ) : (
-                <Tag color="warning">{t('column_access_all_columns')}</Tag>
-              )}
-            </div>
-          </div>
-        ) : null}
-
-        {effect.kind === 'filtered' ? (
-          <div>
-            {!canSimulate ? (
-              <Alert type="warning" showIcon title={t('effective_access_role_grantee_warning')} />
-            ) : (
-              <Collapse
-                size="small"
-                ghost
-                defaultActiveKey={['predicate']}
-                items={[
-                  {
-                    key: 'predicate',
-                    label: (
-                      <Title level={5} style={{ margin: 0, fontSize: 13 }}>
-                        {t('data_source_rls_preview_predicate')}
-                      </Title>
-                    ),
-                    children:
-                      preview.status === 'loading' ? (
-                        <Spin size="small" />
-                      ) : preview.status === 'failed' ? (
-                        <Text type="warning" style={{ fontSize: 13 }}>
-                          {t('preview_unavailable')}
-                        </Text>
-                      ) : (
-                        <Space orientation="vertical" size={8} style={{ width: '100%' }}>
-                          {preview.masked ? (
-                            <Alert type="info" showIcon title={t('preview_masked')} />
-                          ) : null}
-                          {preview.unresolved.map((path) => (
-                            <Alert
-                              key={path}
-                              type="warning"
-                              showIcon
-                              title={t('preview_unresolved', { path })}
-                            />
-                          ))}
-                          {preview.effect ? (
-                            <Tag color={effectColor(preview.effect)} style={{ margin: 0 }}>
-                              {t(`effect_${preview.effect}`)}
-                            </Tag>
-                          ) : null}
-                          {preview.predicate ? (
-                            <Text code style={{ fontSize: 12, wordBreak: 'break-all' }}>
-                              {preview.predicate}
-                            </Text>
+              {grant.permissions.includes('query') ? (
+                <div>
+                  <p className="m-0 text-xs text-muted-foreground">{t('effective_access_columns_label')}</p>
+                  <div className="mt-1">
+                    {columnPolicy ? (
+                      <span className="inline-flex flex-wrap gap-1">
+                        {columnPolicy.rules.map((rule) => (
+                          <Badge key={rule.id} variant={rule.action === 'deny' ? 'destructive' : 'secondary'}>
+                            {rule.action === 'deny'
+                              ? t('column_rule_summary_deny', { column: `${rule.table_name}.${rule.column_name}` })
+                              : t('column_rule_summary_mask', {
+                                  column: `${rule.table_name}.${rule.column_name}`,
+                                  strategy: t(`column_rule_strategy_${rule.mask_strategy ?? 'fixed'}`),
+                                })}
+                          </Badge>
+                        ))}
+                      </span>
+                    ) : (
+                      <Badge variant="warning">{t('column_access_all_columns')}</Badge>
+                    )}
+                  </div>
+                </div>
+              ) : null}
+              {effect.kind === 'filtered' ? (
+                <div>
+                  {!canSimulate ? (
+                    <Alert variant="warning" title={t('effective_access_role_grantee_warning')} />
+                  ) : (
+                    <Accordion type="single" collapsible defaultValue="predicate">
+                      <AccordionItem value="predicate">
+                        <AccordionTrigger>
+                          <span className="text-[13px] font-medium">{t('data_source_rls_preview_predicate')}</span>
+                        </AccordionTrigger>
+                        <AccordionContent>
+                          {preview.status === 'loading' ? (
+                            <Spinner />
+                          ) : preview.status === 'failed' ? (
+                            <p className="m-0 text-[13px] text-amber-700 dark:text-amber-300">{t('preview_unavailable')}</p>
                           ) : (
-                            <Text type="secondary" style={{ fontSize: 13 }}>
-                              {t('data_source_rls_preview_empty')}
-                            </Text>
+                            <div className="flex flex-col gap-2">
+                              {preview.masked ? <Alert variant="info" title={t('preview_masked')} /> : null}
+                              {preview.unresolved.map((path) => (
+                                <Alert key={path} variant="warning" title={t('preview_unresolved', { path })} />
+                              ))}
+                              {preview.effect ? <Badge variant={effectVariant(preview.effect)}>{t(`effect_${preview.effect}`)}</Badge> : null}
+                              {preview.predicate ? (
+                                <code className="break-all font-mono text-xs">{preview.predicate}</code>
+                              ) : (
+                                <p className="m-0 text-[13px] text-muted-foreground">{t('data_source_rls_preview_empty')}</p>
+                              )}
+                            </div>
                           )}
-                        </Space>
-                      ),
-                  },
-                ]}
-              />
-            )}
-          </div>
+                        </AccordionContent>
+                      </AccordionItem>
+                    </Accordion>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          </AicserUi>
         ) : null}
-      </Space>
-    </Drawer>
+      </SheetContent>
+    </Sheet>
   );
 };
+
+function levelOf(grant: DataSourceAccessGrant): AccessLevelKey {
+  return accessLevelFor(grant.permissions);
+}
 
 export default EffectiveAccessDrawer;

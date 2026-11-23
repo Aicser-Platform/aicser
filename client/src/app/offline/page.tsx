@@ -1,40 +1,27 @@
 'use client';
 
 import React from 'react';
-import { Button, Typography } from 'antd';
-import { WifiOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Wifi, RotateCw } from 'lucide-react';
 import Image from 'next/image';
-
-const { Title, Paragraph } = Typography;
+import { Button } from '@/components/aicser-ui/button';
+import { AicserUi } from '@/components/aicser-ui/scope';
 
 export default function OfflinePage() {
   return (
-    <div
-      style={{
-        minHeight: '100dvh',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 24,
-        textAlign: 'center',
-        background: 'var(--ant-color-bg-layout, #0d1117)',
-        color: 'var(--ant-color-text, #e6edf3)',
-        gap: 16,
-      }}
-    >
-      <Image src="/icons/icon-192.png" alt="Aicser" width={72} height={72} priority />
-      <WifiOutlined style={{ fontSize: 40, color: 'var(--ant-color-primary, #00c2cb)' }} />
-      <Title level={3} style={{ margin: 0 }}>
-        You&apos;re offline
-      </Title>
-      <Paragraph type="secondary" style={{ maxWidth: 420, margin: 0 }}>
-        Aicser needs a network connection for live data, AI queries, and dashboards.
-        Cached pages may still be available — reconnect to sync.
-      </Paragraph>
-      <Button type="primary" icon={<ReloadOutlined />} onClick={() => window.location.reload()}>
-        Try again
-      </Button>
-    </div>
+    <AicserUi>
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background p-6 text-center text-foreground">
+        <Image src="/icons/icon-192.png" alt="Aicser" width={72} height={72} priority />
+        <Wifi className="size-10 text-primary" />
+        <h3 className="m-0 text-xl font-semibold">You&apos;re offline</h3>
+        <p className="m-0 max-w-[420px] text-sm text-muted-foreground">
+          Aicser needs a network connection for live data, AI queries, and dashboards.
+          Cached pages may still be available — reconnect to sync.
+        </p>
+        <Button onClick={() => window.location.reload()}>
+          <RotateCw />
+          Try again
+        </Button>
+      </div>
+    </AicserUi>
   );
 }

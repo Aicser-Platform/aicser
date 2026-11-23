@@ -1,20 +1,33 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Button, Form, Input, List, Modal, Select, Space, Typography } from 'antd';
-import { notify as message } from '@/lib/ui/notify';
-import type { MenuProps } from 'antd';
-import { DeleteOutlined, MailOutlined, SendOutlined, SettingOutlined } from '@ant-design/icons';
+import { Mail, Send, Settings, Trash2 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/aicser-ui/field';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
 import { isEnterpriseEdition } from '@/hooks/dataSourceKeys';
 import {
   createDestination, deleteDestination, listDestinations, sendResult,
   type DestinationKind, type ResultPayload,
 } from '@/api/actions';
+import { notify as message } from '@/lib/ui/notify';
 
-const { Text } = Typography;
 const MAX_ROWS = 5000;
+
+type SendMenuItem = {
+  key: string;
+  icon?: React.ReactNode;
+  label?: React.ReactNode;
+  disabled?: boolean;
+  onClick?: () => void;
+  children?: SendMenuItem[];
+  type?: 'divider';
+};
 
 /**
  * "Send to…" for any result: a submenu of the organization's destinations (email, webhook, Slack,
@@ -25,8 +38,11 @@ export function useSendTo() {
   const t = useTranslations('actions');
   const qc = useQueryClient();
   const [managing, setManaging] = useState(false);
-  const [form] = Form.useForm();
-  const kind = Form.useWatch('kind', form) as DestinationKind | undefined;
+  const [name, setName] = useState('');
+  const [kind, setKind] = useState<DestinationKind>('email');
+  const [recipients, setRecipients] = useState('');
+  const [url, setUrl] = useState('');
+  const [formError, setFormError] = useState('');
   const { data: destinations } = useQuery({
     queryKey: ['actions', 'destinations'],
     queryFn: listDestinations,
@@ -52,12 +68,12 @@ export function useSendTo() {
     }
   };
 
-  const items = (getResult: () => ResultPayload | null, disabled = false): MenuProps['items'] =>
+  const items = (getResult: () => ResultPayload | null, disabled = false): SendMenuItem[] =>
     isEnterpriseEdition
       ? [
           {
             key: 'send-to',
-            icon: <SendOutlined />,
+            icon: <Send className="size-4" />,
             label: t('send_to'),
             disabled,
             children: [
@@ -66,23 +82,45 @@ export function useSendTo() {
                 label: `${d.name} · ${t(`kind_${d.kind}`)}`,
                 onClick: () => void send(d.id, getResult),
               })),
-              ...((destinations ?? []).length ? [{ type: 'divider' as const }] : []),
-              { key: 'send-manage', icon: <SettingOutlined />, label: t('manage'), onClick: () => setManaging(true) },
+              ...((destinations ?? []).length ? [{ key: 'send-divider', type: 'divider' as const }] : []),
+              { key: 'send-manage', icon: <Settings className="size-4" />, label: t('manage'), onClick: () => setManaging(true) },
             ],
           },
         ]
       : [];
 
+  const reset = () => {
+    setName('');
+    setKind('email');
+    setRecipients('');
+    setUrl('');
+    setFormError('');
+  };
+
   const add = async () => {
-    const v = await form.validateFields();
+    const trimmed = name.trim();
+    if (!trimmed || trimmed.length > 120) {
+      setFormError(t('field_name'));
+      return;
+    }
+    const addressList = recipients.split(/[,;\s]+/).map((s) => s.trim()).filter(Boolean);
+    if (kind === 'email' && !addressList.length) {
+      setFormError(t('field_recipients'));
+      return;
+    }
+    if (kind !== 'email' && !/^https?:\/\/\S+$/i.test(url.trim())) {
+      setFormError(t(`field_url_${kind}`));
+      return;
+    }
+    setFormError('');
     try {
       await createDestination({
-        name: v.name,
-        kind: v.kind,
-        recipients: v.kind === 'email' ? v.recipients : undefined,
-        url: v.kind !== 'email' ? v.url : undefined,
+        name: trimmed,
+        kind,
+        recipients: kind === 'email' ? addressList : undefined,
+        url: kind !== 'email' ? url.trim() : undefined,
       });
-      form.resetFields();
+      reset();
       void qc.invalidateQueries({ queryKey: ['actions', 'destinations'] });
     } catch (err) {
       message.error(err instanceof Error ? err.message : String(err));
@@ -90,61 +128,70 @@ export function useSendTo() {
   };
 
   const manager = (
-    <Modal open={managing} title={t('manage_title')} onCancel={() => setManaging(false)} footer={null} width={560} destroyOnHidden>
-      <List
-        size="small"
-        dataSource={destinations ?? []}
-        locale={{ emptyText: t('none') }}
-        renderItem={(d) => (
-          <List.Item
-            actions={[
+    <Dialog open={managing} onOpenChange={(next) => { if (!next) setManaging(false); }}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{t('manage_title')}</DialogTitle>
+        </DialogHeader>
+        <div className="flex flex-col gap-2">
+          {(destinations ?? []).length === 0 ? <Empty description={t('none')} /> : (destinations ?? []).map((d) => (
+            <div key={d.id} className="flex items-center justify-between gap-2 border-b py-2">
+              <div className="flex min-w-0 flex-col">
+                <span>{d.name}</span>
+                <span className="text-xs text-muted-foreground">
+                  {t(`kind_${d.kind}`)} · {d.kind === 'email' ? d.recipients.join(', ') : d.address}
+                </span>
+              </div>
               <Button
-                key="del"
-                type="text"
-                size="small"
-                icon={<DeleteOutlined />}
+                variant="ghost"
+                size="icon-sm"
                 aria-label={t('remove')}
                 onClick={async () => {
                   await deleteDestination(d.id);
                   void qc.invalidateQueries({ queryKey: ['actions', 'destinations'] });
                 }}
-              />,
-            ]}
-          >
-            <Space orientation="vertical" size={0}>
-              <Text>{d.name}</Text>
-              <Text type="secondary" style={{ fontSize: 12 }}>
-                {t(`kind_${d.kind}`)} · {d.kind === 'email' ? d.recipients.join(', ') : d.address}
-              </Text>
-            </Space>
-          </List.Item>
-        )}
-      />
-      <Form form={form} layout="vertical" initialValues={{ kind: 'email' }} style={{ marginTop: 16 }}>
-        <Space align="start" wrap>
-          <Form.Item name="name" label={t('field_name')} rules={[{ required: true, max: 120 }]}>
-            <Input placeholder={t('field_name_placeholder')} style={{ width: 200 }} />
-          </Form.Item>
-          <Form.Item name="kind" label={t('field_kind')}>
-            <Select
-              style={{ width: 140 }}
-              options={(['email', 'slack', 'teams', 'webhook'] as DestinationKind[]).map((k) => ({ value: k, label: t(`kind_${k}`) }))}
-            />
-          </Form.Item>
-        </Space>
-        {kind === 'email' ? (
-          <Form.Item name="recipients" label={t('field_recipients')} rules={[{ required: true }]}>
-            <Select mode="tags" open={false} tokenSeparators={[',', ' ']} suffixIcon={<MailOutlined />} placeholder="finance@acme.com" />
-          </Form.Item>
-        ) : (
-          <Form.Item name="url" label={t(`field_url_${kind ?? 'webhook'}`)} rules={[{ required: true, type: 'url' }]} extra={t('url_hint')}>
-            <Input placeholder="https://" />
-          </Form.Item>
-        )}
-        <Button type="primary" onClick={() => void add()}>{t('add')}</Button>
-        <Text type="secondary" style={{ display: 'block', fontSize: 12, marginTop: 8 }}>{t('admin_only')}</Text>
-      </Form>
-    </Modal>
+              >
+                <Trash2 />
+              </Button>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 flex flex-col gap-3">
+          <div className="flex flex-wrap items-start gap-2">
+            <Field className="w-56">
+              <FieldLabel htmlFor="send-name">{t('field_name')}</FieldLabel>
+              <Input id="send-name" value={name} placeholder={t('field_name_placeholder')} maxLength={120} onChange={(e) => setName(e.target.value)} />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="send-kind">{t('field_kind')}</FieldLabel>
+              <NativeSelect id="send-kind" className="w-36" value={kind} onChange={(e) => setKind(e.target.value as DestinationKind)}>
+                {(['email', 'slack', 'teams', 'webhook'] as DestinationKind[]).map((k) => (
+                  <NativeSelectOption key={k} value={k}>{t(`kind_${k}`)}</NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+          </div>
+          {kind === 'email' ? (
+            <Field>
+              <FieldLabel htmlFor="send-recipients">{t('field_recipients')}</FieldLabel>
+              <div className="flex items-center gap-2">
+                <Mail className="size-4 text-muted-foreground" />
+                <Input id="send-recipients" value={recipients} placeholder="finance@acme.com" onChange={(e) => setRecipients(e.target.value)} />
+              </div>
+            </Field>
+          ) : (
+            <Field>
+              <FieldLabel htmlFor="send-url">{t(`field_url_${kind}`)}</FieldLabel>
+              <Input id="send-url" value={url} placeholder="https://" onChange={(e) => setUrl(e.target.value)} />
+              <FieldDescription>{t('url_hint')}</FieldDescription>
+            </Field>
+          )}
+          {formError ? <FieldError>{formError}</FieldError> : null}
+          <Button onClick={() => void add()}>{t('add')}</Button>
+          <span className="block text-xs text-muted-foreground">{t('admin_only')}</span>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 
   return { items, manager };

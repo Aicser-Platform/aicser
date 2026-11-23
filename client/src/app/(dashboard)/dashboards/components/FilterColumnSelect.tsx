@@ -1,8 +1,12 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Select, Spin, Typography } from 'antd';
+import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { useDataSourceSchema } from '@/hooks/useDataSources';
 import {
   getAllColumnsForDataSource,
@@ -51,7 +55,7 @@ export function FilterColumnSelect({ dataSourceId, tableName, value, onChange, s
   }, [dataSourceId, tableName, schema]);
 
   const selectOptions = useMemo(() => {
-    const base = options.map((o) => ({ value: o.value, label: o.label }));
+    const base = options.map((o) => ({ value: o.value, label: o.label, disabled: false }));
     if (value && !base.some((c) => c.value === value)) {
       // The saved field no longer exists in the resolved schema (e.g. a
       // column was dropped/renamed) - re-inject it so the picker doesn't
@@ -71,33 +75,32 @@ export function FilterColumnSelect({ dataSourceId, tableName, value, onChange, s
     : t('filter_columns_empty');
 
   return (
-    <Select
-      showSearch
-      allowClear
-      disabled={disabled}
-      loading={isLoading}
-      placeholder={t('filter_field_placeholder')}
-      style={{ width: 160, ...style }}
-      value={value || undefined}
-      onChange={(v) => {
-        if (!v) {
-          onChange('');
-          return;
-        }
-        onChange(v, tableByField.get(v) || tableName, typeByField.get(v));
-      }}
-      options={selectOptions}
-      notFoundContent={
-        isLoading ? (
-          <div style={{ padding: 12, textAlign: 'center' }}>
-            <Spin size="small" />
-          </div>
-        ) : (
-          <Typography.Text type="secondary" style={{ padding: 8, display: 'block', fontSize: 12 }}>
-            {emptyHint}
-          </Typography.Text>
-        )
-      }
-    />
+    <AicserUi>
+      <div className="inline-flex items-center gap-1" style={{ width: 160, ...style }}>
+        <Combobox
+          className="min-w-0 flex-1"
+          size="sm"
+          aria-label={t('filter_field_placeholder')}
+          placeholder={t('filter_field_placeholder')}
+          emptyText={isLoading ? '…' : emptyHint}
+          disabled={disabled || isLoading}
+          value={value || null}
+          options={selectOptions}
+          onChange={(v) => {
+            if (!v) {
+              onChange('');
+              return;
+            }
+            onChange(v, tableByField.get(v) || tableName, typeByField.get(v));
+          }}
+        />
+        {isLoading ? <Spinner className="size-3.5 shrink-0" /> : null}
+        {value ? (
+          <Button variant="ghost" size="icon-xs" aria-label="Clear" disabled={disabled} onClick={() => onChange('')}>
+            <X />
+          </Button>
+        ) : null}
+      </div>
+    </AicserUi>
   );
 }

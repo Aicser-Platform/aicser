@@ -35,12 +35,13 @@ function tableDegree(relationships: DataModelRelationship[]): Map<string, number
 }
 
 function pickFactTable(relationships: DataModelRelationship[]): string | null {
-  if (!relationships.length) return null;
+  if (!relationships?.length) return null;
   const outCount = new Map<string, number>();
   for (const r of relationships) {
     outCount.set(r.from_table, (outCount.get(r.from_table) || 0) + 1);
   }
-  let best = relationships[0].from_table;
+  let best = relationships[0]?.from_table;
+  if (!best) return null;
   let bestScore = -1;
   for (const [table, score] of outCount) {
     if (score > bestScore) {
@@ -54,7 +55,7 @@ function pickFactTable(relationships: DataModelRelationship[]): string | null {
 /** Lightweight star/snowflake layout for relationship visualization (no graph library). */
 export function buildRelationshipGraphLayout(relationships: DataModelRelationship[]): GraphLayout {
   const tables = new Set<string>();
-  relationships.forEach((r) => {
+  (relationships || []).forEach((r) => {
     tables.add(r.from_table);
     tables.add(r.to_table);
   });

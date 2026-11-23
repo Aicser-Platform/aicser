@@ -6,7 +6,10 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 const useMeasureEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 /** How long the canvas width must hold still before the grid lays out again. */
-export const SETTLE_MS = 120;
+export const SETTLE_MS = 180;
+
+/** Ignore sub-pixel / 1px thrash from scrollbars and borders while a panel opens. */
+const WIDTH_EPS = 2;
 
 /**
  * react-grid-layout's WidthProvider, but the grid only re-lays out once the width stops changing.
@@ -30,8 +33,15 @@ export function SettledWidthProvider<P>(Grid: React.ComponentType<P>): React.FC<
         if (!next) return;
         setWidth((current) => {
           if (current === null) return next; // first measure: no wait
+          if (Math.abs(next - current) <= WIDTH_EPS) return current;
           if (timer) clearTimeout(timer);
-          timer = setTimeout(() => setWidth(next), SETTLE_MS);
+          timer = setTimeout(() => {
+            setWidth((held) => {
+              const measured = Math.round(node.clientWidth) || next;
+              if (held !== null && Math.abs(measured - held) <= WIDTH_EPS) return held;
+              return measured;
+            });
+          }, SETTLE_MS);
           return current;
         });
       });

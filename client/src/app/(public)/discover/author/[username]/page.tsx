@@ -3,8 +3,12 @@
 export const dynamic = 'force-dynamic';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Avatar, Button, Empty, Spin } from 'antd';
-import { ArrowLeftOutlined } from '@ant-design/icons';
+import { ArrowLeft } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/aicser-ui/avatar';
+import { Button } from '@/components/aicser-ui/button';
+import { Empty } from '@/components/aicser-ui/empty';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -119,34 +123,38 @@ export default function DiscoverAuthorPage() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-16">
-        <Spin size="large" />
-      </div>
+      <AicserUi>
+        <div className="flex justify-center py-10">
+          <Spinner className="size-8" />
+        </div>
+      </AicserUi>
     );
   }
 
   if (!profile) {
     return (
-      <Empty description={t('author_not_found')}>
-        <Button onClick={() => router.push('/discover')}>{t('back_to_discover')}</Button>
-      </Empty>
+      <AicserUi>
+        <Empty description={t('author_not_found')} action={<Button variant="outline" onClick={() => router.push('/discover')}>{t('back_to_discover')}</Button>} />
+      </AicserUi>
     );
   }
 
   return (
+    <AicserUi>
     <>
       <Button
-        type="text"
-        icon={<ArrowLeftOutlined />}
+        variant="ghost"
         className="discover-detail-back-btn mb-4"
         onClick={() => router.push('/discover')}
       >
+        <ArrowLeft />
         {t('back_to_discover')}
       </Button>
 
       <section className="discover-author-hero">
-        <Avatar size={72} src={profile.author.avatarUrl}>
-          {profile.author.name.charAt(0).toUpperCase()}
+        <Avatar className="size-14">
+          {profile.author.avatarUrl ? <AvatarImage src={profile.author.avatarUrl} alt={profile.author.name} /> : null}
+          <AvatarFallback>{profile.author.name.charAt(0).toUpperCase()}</AvatarFallback>
         </Avatar>
         <div>
           <h1 className="discover-author-name">{profile.author.name}</h1>
@@ -166,15 +174,15 @@ export default function DiscoverAuthorPage() {
           </div>
           {!isAuthenticated ? (
             <Link href={`/login?next=${encodeURIComponent(`/discover/author/${username}`)}`}>
-              <Button type="primary" className="mt-3">
+              <Button className="mt-3">
                 {t('follow_sign_in')}
               </Button>
             </Link>
           ) : profile.author.id ? (
             <Button
-              type={following ? 'default' : 'primary'}
+              variant={following ? 'outline' : 'default'}
               className="mt-3"
-              loading={followPending}
+              disabled={followPending}
               onClick={() => {
                 setFollowPending(true);
                 void socialFeedService
@@ -185,6 +193,7 @@ export default function DiscoverAuthorPage() {
                   .finally(() => setFollowPending(false));
               }}
             >
+              {followPending ? <Spinner /> : null}
               {following ? tf('scope_following') : tf('follow_button_plus')}
             </Button>
           ) : null}
@@ -226,5 +235,6 @@ export default function DiscoverAuthorPage() {
         </div>
       )}
     </>
+    </AicserUi>
   );
 }

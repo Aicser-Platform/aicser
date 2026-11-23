@@ -1,9 +1,12 @@
 'use client';
 
 import React from 'react';
-import { Alert, Progress, Tag } from 'antd';
-import { LoadingOutlined, DashboardOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Progress } from '@/components/aicser-ui/progress';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import type { DashboardBuildProgress } from '../hooks/useDashboardBuildProgress';
 
 type Props = {
@@ -21,42 +24,44 @@ export function DashboardBuildLiveBanner({ progress, isConnected, transport }: P
     progress.percent ??
       (target > 0 ? Math.min(100, (readyCount / target) * 100) : 0),
   );
+  const countLabel = target > 0 ? `${readyCount}/${target}` : `${readyCount}`;
 
   return (
-    <Alert
-      type="info"
-      showIcon
-      icon={<DashboardOutlined />}
-      className="mb-3"
-      title={
-        <span className="flex flex-wrap items-center gap-2">
-          <strong>{t('build_live_title')}</strong>
-          {progress.dashboard_name ? (
-            <span className="text-xs opacity-80">{progress.dashboard_name}</span>
-          ) : null}
-          {isConnected ? (
-            <Tag icon={<LoadingOutlined spin />} color="processing" className="m-0">
-              {transport === 'poll' ? t('build_live_syncing') : t('build_live_connected')}
-            </Tag>
-          ) : null}
-        </span>
-      }
-      description={
+    <AicserUi>
+      <Alert
+        variant="info"
+        className="mb-3"
+        title={
+          <span className="flex flex-wrap items-center gap-2">
+            <strong>{t('build_live_title')}</strong>
+            {progress.dashboard_name ? (
+              <span className="text-xs opacity-80">{progress.dashboard_name}</span>
+            ) : null}
+            {isConnected ? (
+              <Badge>
+                <Spinner className="size-3" />
+                {transport === 'poll' ? t('build_live_syncing') : t('build_live_connected')}
+              </Badge>
+            ) : null}
+          </span>
+        }
+      >
         <div className="mt-1 space-y-2">
-          <div className="text-xs" style={{ color: 'var(--ant-color-text-secondary)' }}>
+          <div className="text-xs text-muted-foreground">
             {progress.message || t('build_live_subtitle')}
           </div>
-          <Progress
-            percent={pct}
-            size="small"
-            status={progress.status === 'failed' ? 'exception' : 'active'}
-            format={() =>
-              target > 0 ? `${readyCount}/${target}` : `${readyCount}`
-            }
-          />
+          <div className="flex items-center gap-2">
+            <Progress
+              value={pct}
+              tone={progress.status === 'failed' ? 'danger' : 'default'}
+              aria-label={countLabel}
+              className="flex-1"
+            />
+            <span className="text-xs tabular-nums text-muted-foreground">{countLabel}</span>
+          </div>
         </div>
-      }
-    />
+      </Alert>
+    </AicserUi>
   );
 }
 

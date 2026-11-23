@@ -3,18 +3,13 @@
 export const dynamic = 'force-dynamic';
 
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Empty, Input } from 'antd';
+import { BarChart3, Compass, Flame, LayoutGrid, Lightbulb, Mail, Search, Trophy } from 'lucide-react';
+import { Button } from '@/components/aicser-ui/button';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { notify as message } from '@/lib/ui/notify';
-import {
-  TrophyOutlined,
-  FireOutlined,
-  MailOutlined,
-  SearchOutlined,
-  CompassOutlined,
-  AppstoreOutlined,
-  BarChartOutlined,
-  BulbOutlined,
-} from '@ant-design/icons';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -83,10 +78,10 @@ function DiscoverPageContent() {
   );
 
   const filterTabs = [
-    { key: 'all', label: t('filter_all'), icon: <CompassOutlined /> },
-    { key: 'dashboard', label: t('filter_dashboards'), icon: <AppstoreOutlined /> },
-    { key: 'chart', label: t('filter_charts'), icon: <BarChartOutlined /> },
-    { key: 'insight', label: t('filter_insights'), icon: <BulbOutlined /> },
+    { key: 'all', label: t('filter_all'), icon: <Compass className="size-3" /> },
+    { key: 'dashboard', label: t('filter_dashboards'), icon: <LayoutGrid className="size-3" /> },
+    { key: 'chart', label: t('filter_charts'), icon: <BarChart3 className="size-3" /> },
+    { key: 'insight', label: t('filter_insights'), icon: <Lightbulb className="size-3" /> },
   ];
 
   const loadPage = useCallback(
@@ -178,11 +173,12 @@ function DiscoverPageContent() {
   };
 
   return (
+    <AicserUi>
     <div className="discover-layout-grid">
       <div className="discover-main-col">
         <section className="discover-hero">
           <span className="discover-hero-pill">
-            <CompassOutlined /> {t('discover_badge')}
+            <Compass className="size-3" /> {t('discover_badge')}
           </span>
           <h1 className="discover-hero-title">{t('hero_title')}</h1>
           <p className="discover-hero-desc">{t('hero_desc')}</p>
@@ -190,7 +186,7 @@ function DiscoverPageContent() {
             <div className="discover-signin-cta">
               <p className="text-base font-semibold mb-2">{t('sign_in_cta')}</p>
               <Link href="/login?mode=signup">
-                <Button type="primary" size="large">
+                <Button size="lg">
                   {t('sign_up_free')}
                 </Button>
               </Link>
@@ -199,16 +195,16 @@ function DiscoverPageContent() {
         </section>
 
         <div className="discover-search-filter-bar mb-6">
-          <Input
-            size="large"
-            prefix={<SearchOutlined style={{ color: 'var(--ant-color-text-tertiary)' }} />}
-            placeholder={t('search_placeholder')}
-            value={searchDraft}
-            onChange={(e) => setSearchDraft(e.target.value)}
-            onPressEnter={() => setSearch(searchDraft)}
-            allowClear
-            className="rounded-xl shadow-sm mb-3.5"
-          />
+          <div className="relative mb-3">
+            <Search className="pointer-events-none absolute left-2 top-2 size-4 text-muted-foreground" />
+            <Input
+              placeholder={t('search_placeholder')}
+              value={searchDraft}
+              onChange={(e) => setSearchDraft(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') setSearch(searchDraft); }}
+              className="rounded-xl pl-8 shadow-sm"
+            />
+          </div>
 
           <div className="discover-filter-pills flex items-center gap-2 overflow-x-auto pb-1">
             {filterTabs.map((tab) => (
@@ -232,7 +228,7 @@ function DiscoverPageContent() {
             ))}
           </div>
         ) : items.length === 0 ? (
-          <Empty description={t('empty')} className="py-12" />
+          <Empty description={t('empty')} className="py-10" />
         ) : (
           <div>
             <div className="discover-feed-list">
@@ -271,7 +267,7 @@ function DiscoverPageContent() {
         {trending.length > 0 && (
           <section className="discover-sidebar-section">
             <h2 className="discover-section-title">
-              <FireOutlined style={{ color: '#f97316' }} /> {t('trending_title')}
+              <Flame style={{ color: '#f97316' }} className="size-4" /> {t('trending_title')}
             </h2>
             <div className="discover-trending-list">
               {trending.map((item) => (
@@ -289,7 +285,7 @@ function DiscoverPageContent() {
         {leaderboard.length > 0 && (
           <section className="discover-sidebar-section">
             <h2 className="discover-section-title">
-              <TrophyOutlined style={{ color: '#eab308' }} /> {t('leaderboard_title')}
+              <Trophy style={{ color: '#eab308' }} className="size-4" /> {t('leaderboard_title')}
             </h2>
             <ol className="discover-leaderboard-list">
               {leaderboard.map((entry) => (
@@ -313,7 +309,7 @@ function DiscoverPageContent() {
 
         <section className="discover-digest-card">
           <h2 className="discover-section-title">
-            <MailOutlined /> {t('digest_title')}
+            <Mail className="size-4" /> {t('digest_title')}
           </h2>
           <p className="discover-digest-desc">{t('digest_desc')}</p>
           <div className="discover-digest-form">
@@ -322,16 +318,18 @@ function DiscoverPageContent() {
               placeholder={t('digest_email_placeholder')}
               value={digestEmail}
               onChange={(e) => setDigestEmail(e.target.value)}
-              onPressEnter={() => void handleDigestSubscribe()}
+              onKeyDown={(e) => { if (e.key === 'Enter') void handleDigestSubscribe(); }}
               className="mb-2"
             />
-            <Button type="primary" block loading={digestSubmitting} onClick={() => void handleDigestSubscribe()}>
+            <Button className="w-full" disabled={digestSubmitting} onClick={() => void handleDigestSubscribe()}>
+              {digestSubmitting ? <Spinner /> : null}
               {t('digest_subscribe')}
             </Button>
           </div>
         </section>
       </aside>
     </div>
+    </AicserUi>
   );
 }
 

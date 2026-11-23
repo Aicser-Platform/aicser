@@ -1,10 +1,13 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, Dropdown, Empty } from 'antd';
-import { BellOutlined } from '@ant-design/icons';
+import { Bell } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/aicser-ui/dropdown-menu';
+import { Empty } from '@/components/aicser-ui/empty';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import { socialFeedService, type FeedNotificationItem } from '@/services/socialFeedService';
 import { formatTimeAgo } from '@/services/socialFeedService';
 
@@ -40,41 +43,45 @@ export function DiscoverNotifications() {
     return t('notif_default', { name });
   };
 
-  const menu = {
-    items: items.length
-      ? items.map((n) => ({
-          key: n.id,
-          label: (
-            <Link
-              href={n.postId ? `/discover/${n.postId}` : '/feed'}
-              className="discover-notif-item"
-              onClick={() => {
-                void socialFeedService.markNotificationRead(n.id).then(() => void load());
-              }}
-            >
-              <span className="discover-notif-text">{labelFor(n)}</span>
-              <span className="discover-notif-time">{formatTimeAgo(n.createdAt)}</span>
-            </Link>
-          ),
-        }))
-      : [{ key: 'empty', label: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('notif_empty')} /> }],
-  };
-
   return (
-    <Dropdown
-      menu={menu}
-      trigger={['click']}
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (next) void load();
-      }}
-      classNames={{ root: "discover-notif-dropdown" }}
-    >
-      <Badge count={unread} size="small" offset={[-2, 2]}>
-        <Button type="text" icon={<BellOutlined />} aria-label={t('notifications')} />
-      </Badge>
-    </Dropdown>
+    <AicserUi>
+      <DropdownMenu
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (next) void load();
+        }}
+      >
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label={t('notifications')} className="relative">
+            <Bell />
+            {unread > 0 ? (
+              <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] text-white">
+                {unread}
+              </span>
+            ) : null}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="discover-notif-dropdown w-72">
+          {items.length ? items.map((n) => (
+            <DropdownMenuItem key={n.id} asChild>
+              <Link
+                href={n.postId ? `/discover/${n.postId}` : '/feed'}
+                className="discover-notif-item"
+                onClick={() => {
+                  void socialFeedService.markNotificationRead(n.id).then(() => void load());
+                }}
+              >
+                <span className="discover-notif-text">{labelFor(n)}</span>
+                <span className="discover-notif-time">{formatTimeAgo(n.createdAt)}</span>
+              </Link>
+            </DropdownMenuItem>
+          )) : (
+            <Empty description={t('notif_empty')} />
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </AicserUi>
   );
 }
 

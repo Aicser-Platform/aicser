@@ -3,24 +3,36 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Button, Dropdown, Tooltip } from 'antd';
-import { notify as message } from '@/lib/ui/notify';
-import type { MenuProps } from 'antd';
 import {
-  AppstoreOutlined,
-  DownloadOutlined,
-  ExclamationCircleOutlined,
-  FileExcelOutlined,
-  FileImageOutlined,
-  FilePdfOutlined,
-  LeftOutlined,
-  LoadingOutlined,
-  MoonOutlined,
-  PrinterOutlined,
-  ReloadOutlined,
-  RightOutlined,
-  SunOutlined,
-} from '@ant-design/icons';
+  CircleAlert,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Image,
+  LayoutGrid,
+  Moon,
+  Printer,
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight,
+  Sun,
+} from 'lucide-react';
+import { Button } from '@/components/aicser-ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import { notify as message } from '@/lib/ui/notify';
 import AicserLogo from '@/components/ui/Logo';
 import { useThemeMode } from '@/components/Providers/ThemeModeContext';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -192,41 +204,6 @@ export function DashboardViewerShell({
     return () => window.clearInterval(id);
   }, [autoRefreshMinutes]);
 
-  const refreshDropdownItems: NonNullable<MenuProps['items']> = [
-    {
-      key: '__refresh_now__',
-      icon: <ReloadOutlined spin={refreshing} />,
-      label: td('refresh_now_action'),
-      disabled: refreshing,
-    },
-  ];
-  if (onAutoRefreshIntervalChange) {
-    refreshDropdownItems.push({ type: 'divider' });
-    refreshDropdownItems.push(
-      ...AUTO_REFRESH_INTERVAL_OPTIONS.map((minutes) => ({
-        key: `interval:${minutes}`,
-        label: minutes === 0 ? td('refresh_auto_off') : td('refresh_auto_every', { minutes }),
-      })),
-    );
-  }
-
-  const handleRefreshMenuClick: MenuProps['onClick'] = ({ key }) => {
-    if (key === '__refresh_now__') {
-      onManualRefresh?.();
-      return;
-    }
-    if (key.startsWith('interval:') && onAutoRefreshIntervalChange) {
-      const minutes = Number(key.slice('interval:'.length));
-      if (!Number.isNaN(minutes)) {
-        onAutoRefreshIntervalChange(minutes);
-      }
-    }
-  };
-
-  const refreshMenuSelectedKeys = onAutoRefreshIntervalChange
-    ? [`interval:${autoRefreshMinutes}`]
-    : [];
-
   const [exportBusy, setExportBusy] = useState(false);
 
   const handleExport = useCallback(
@@ -266,30 +243,11 @@ export function DashboardViewerShell({
     [meta.title, meta.description, t, exportBranding, exportBusy]
   );
 
-  const exportMenuItems: MenuProps['items'] = [
-    {
-      key: 'png',
-      icon: <FileImageOutlined />,
-      label: menuItemWithDescription(t('export_png'), t('export_png_desc')),
-      disabled: exportBusy,
-      onClick: () => void handleExport('png'),
-    },
-    {
-      key: 'pdf',
-      icon: <FilePdfOutlined />,
-      label: menuItemWithDescription(t('export_pdf'), t('export_pdf_desc')),
-      disabled: exportBusy,
-      onClick: () => void handleExport('pdf'),
-    },
-    {
-      key: 'print',
-      icon: <PrinterOutlined />,
-      label: menuItemWithDescription(t('export_print'), t('export_print_desc')),
-      disabled: exportBusy,
-      onClick: () => void handleExport('print'),
-    },
-  ];
-
+  const embedCsvWidgets =
+    variant === 'embed' && download === 'data'
+      ? widgets.filter((w) => w.chartData != null && !w.error && w.title)
+      : [];
+  const showEmbedDownload = variant === 'embed' && download !== 'none';
   const exportRef = useRef(handleExport);
   useEffect(() => {
     exportRef.current = handleExport;
@@ -298,39 +256,6 @@ export function DashboardViewerShell({
     if (!exportRequest || variant !== 'embed' || download === 'none') return;
     void exportRef.current(exportRequest.format);
   }, [exportRequest, variant, download]);
-
-  // Embedded: nothing to save unless the embed's owner allowed it. Pictures show only what's
-  // on screen; data is each chart's own result (summarised, capped, and filtered the same way
-  // the embed is), never the table behind it.
-  const embedDownloadItems = ((): NonNullable<MenuProps['items']> => {
-    if (variant !== 'embed' || download === 'none') return [];
-    const items: NonNullable<MenuProps['items']> = [
-      exportMenuItems[0],
-      exportMenuItems[1],
-    ].filter(Boolean) as NonNullable<MenuProps['items']>;
-    if (download === 'data') {
-      const withData = widgets.filter((w) => w.chartData != null && !w.error && w.title);
-      if (withData.length) {
-        items.push({
-          type: 'group',
-          label: t('embed_download_data'),
-          children: withData.map((w) => ({
-            key: `csv:${w.id}`,
-            icon: <FileExcelOutlined />,
-            label: w.title,
-            onClick: () => {
-              try {
-                exportCSV(w.chartData, w.title || 'chart-data', w);
-              } catch (err) {
-                message.error(err instanceof Error ? err.message : t('export_failed'));
-              }
-            },
-          })),
-        });
-      }
-    }
-    return items;
-  })();
 
   const goHome = useCallback(() => {
     if (isAuthenticated) {
@@ -341,6 +266,7 @@ export function DashboardViewerShell({
   }, [isAuthenticated, router, meta.id, activePageId]);
 
   return (
+    <AicserUi>
     <div
       className={`shared-dashboard-container ${hideChrome ? 'embed-chrome-hidden' : ''}`}
       id="dashboard-viewer-root"
@@ -367,58 +293,98 @@ export function DashboardViewerShell({
           <div className="shared-dashboard-header-right">
             {onManualRefresh && (
               <div className="shared-dashboard-refresh-wrap">
-                <Dropdown
-                  trigger={['click']}
-                  menu={{
-                    items: refreshDropdownItems,
-                    selectedKeys: refreshMenuSelectedKeys,
-                    onClick: handleRefreshMenuClick,
-                  }}
-                >
-                  <Tooltip
-                    title={
-                      lastRefreshedLabel
+                <DropdownMenu>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="icon-only-btn shared-dashboard-refresh-trigger"
+                          disabled={refreshing}
+                          aria-haspopup="menu"
+                          aria-label={td('refresh_menu_aria')}
+                        >
+                          {refreshing ? <Spinner /> : <RefreshCw />}
+                        </Button>
+                      </DropdownMenuTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {lastRefreshedLabel
                         ? `${td('refresh_data')} · ${lastRefreshedLabel}`
-                        : td('refresh_data')
-                    }
-                  >
-                    <Button
-                      type="text"
-                      size="small"
-                      className="icon-only-btn shared-dashboard-refresh-trigger"
-                      icon={<ReloadOutlined spin={refreshing} />}
-                      disabled={refreshing}
-                      aria-haspopup="menu"
-                      aria-label={td('refresh_menu_aria')}
-                    />
+                        : td('refresh_data')}
+                    </TooltipContent>
                   </Tooltip>
-                </Dropdown>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem disabled={refreshing} onSelect={() => onManualRefresh?.()}>
+                      <RefreshCw />
+                      {td('refresh_now_action')}
+                    </DropdownMenuItem>
+                    {onAutoRefreshIntervalChange ? (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuRadioGroup
+                          value={`interval:${autoRefreshMinutes}`}
+                          onValueChange={(key) => {
+                            const minutes = Number(key.slice('interval:'.length));
+                            if (!Number.isNaN(minutes)) onAutoRefreshIntervalChange(minutes);
+                          }}
+                        >
+                          {AUTO_REFRESH_INTERVAL_OPTIONS.map((minutes) => (
+                            <DropdownMenuRadioItem key={minutes} value={`interval:${minutes}`}>
+                              {minutes === 0 ? td('refresh_auto_off') : td('refresh_auto_every', { minutes })}
+                            </DropdownMenuRadioItem>
+                          ))}
+                        </DropdownMenuRadioGroup>
+                      </>
+                    ) : null}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             )}
-            <Dropdown menu={{ items: exportMenuItems }} trigger={['click']} disabled={exportBusy}>
-              <Tooltip title={t('export_menu_tooltip')}>
-                <button
-                  type="button"
-                  className="shared-dashboard-theme-btn"
-                  disabled={exportBusy}
-                  aria-label={t('export_menu')}
-                  aria-haspopup="menu"
-                >
-                  {exportBusy ? <LoadingOutlined spin /> : <DownloadOutlined />}
-                </button>
+            <DropdownMenu>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      className="shared-dashboard-theme-btn"
+                      disabled={exportBusy}
+                      aria-label={t('export_menu')}
+                      aria-haspopup="menu"
+                    >
+                      {exportBusy ? <Spinner /> : <Download />}
+                    </button>
+                  </DropdownMenuTrigger>
+                </TooltipTrigger>
+                <TooltipContent>{t('export_menu_tooltip')}</TooltipContent>
               </Tooltip>
-            </Dropdown>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem disabled={exportBusy} onSelect={() => void handleExport('png')}>
+                  <Image />
+                  {menuItemWithDescription(t('export_png'), t('export_png_desc'))}
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={exportBusy} onSelect={() => void handleExport('pdf')}>
+                  <FileText />
+                  {menuItemWithDescription(t('export_pdf'), t('export_pdf_desc'))}
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={exportBusy} onSelect={() => void handleExport('print')}>
+                  <Printer />
+                  {menuItemWithDescription(t('export_print'), t('export_print_desc'))}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <button
               type="button"
               className="shared-dashboard-theme-btn"
               onClick={() => setIsDarkMode(!isDarkMode)}
               aria-label={isDarkMode ? t('light_mode') : t('dark_mode')}
             >
-              {isDarkMode ? <SunOutlined /> : <MoonOutlined />}
+              {isDarkMode ? <Sun /> : <Moon />}
             </button>
             {isAuthenticated && (
               <button type="button" className="shared-dashboard-go-to-base-btn" onClick={goHome}>
-                <AppstoreOutlined />
+                <LayoutGrid />
                 <span className="btn-label">{t('go_to_studio')}</span>
               </button>
             )}
@@ -426,21 +392,57 @@ export function DashboardViewerShell({
         </header>
       )}
 
-      {embedDownloadItems && embedDownloadItems.length > 0 ? (
+      {showEmbedDownload ? (
         <div className="embed-download-trigger no-print">
-          <Dropdown menu={{ items: embedDownloadItems }} trigger={['click']} disabled={exportBusy} placement="bottomRight">
-            <Tooltip title={t('export_menu')}>
-              <Button
-                size="small"
-                shape="circle"
-                icon={exportBusy ? <LoadingOutlined spin
-                aria-label={t('export_menu')}
-/> : <DownloadOutlined />}
-                aria-label={t('export_menu')}
-                aria-haspopup="menu"
-              />
+          <DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    size="icon-sm"
+                    variant="outline"
+                    className="rounded-full"
+                    disabled={exportBusy}
+                    aria-label={t('export_menu')}
+                    aria-haspopup="menu"
+                  >
+                    {exportBusy ? <Spinner /> : <Download />}
+                  </Button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent>{t('export_menu')}</TooltipContent>
             </Tooltip>
-          </Dropdown>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem disabled={exportBusy} onSelect={() => void handleExport('png')}>
+                <Image />
+                {menuItemWithDescription(t('export_png'), t('export_png_desc'))}
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={exportBusy} onSelect={() => void handleExport('pdf')}>
+                <FileText />
+                {menuItemWithDescription(t('export_pdf'), t('export_pdf_desc'))}
+              </DropdownMenuItem>
+              {embedCsvWidgets.length > 0 ? (
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>{t('embed_download_data')}</DropdownMenuLabel>
+                  {embedCsvWidgets.map((w) => (
+                    <DropdownMenuItem
+                      key={w.id}
+                      onSelect={() => {
+                        try {
+                          exportCSV(w.chartData, w.title || 'chart-data', w);
+                        } catch (err) {
+                          message.error(err instanceof Error ? err.message : t('export_failed'));
+                        }
+                      }}
+                    >
+                      <FileSpreadsheet />
+                      {w.title}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       ) : null}
 
@@ -456,7 +458,8 @@ export function DashboardViewerShell({
 
         <div className="shared-dashboard-toolbar no-print">
           {nav.style === 'tabs' && nav.home ? (
-            <Button type={onHome ? 'primary' : 'text'} size="small" icon={<AppstoreOutlined />} onClick={() => selectPlace(HOME_PAGE_ID)}>
+            <Button size="sm" variant={onHome ? 'default' : 'ghost'} onClick={() => selectPlace(HOME_PAGE_ID)}>
+              <LayoutGrid />
               {td('nav_home')}
             </Button>
           ) : null}
@@ -539,6 +542,7 @@ export function DashboardViewerShell({
         </div>
       </main>
     </div>
+    </AicserUi>
   );
 }
 
@@ -561,11 +565,13 @@ function PagerFooter({
   return (
     <nav className="dashboard-pager no-print" aria-label={td('nav_pages')}>
       {prev ? (
-        <Button type="text" icon={<LeftOutlined />} onClick={() => onSelect(prev.id)}>
+        <Button variant="ghost" onClick={() => onSelect(prev.id)}>
+          <ChevronLeft />
           {prev.name}
         </Button>
       ) : showHome ? (
-        <Button type="text" icon={<AppstoreOutlined />} onClick={() => onSelect(HOME_PAGE_ID)}>
+        <Button variant="ghost" onClick={() => onSelect(HOME_PAGE_ID)}>
+          <LayoutGrid />
           {td('nav_home')}
         </Button>
       ) : (
@@ -573,8 +579,8 @@ function PagerFooter({
       )}
       <span className="dashboard-pager__count">{td('nav_page_of', { n: at + 1, total: pages.length })}</span>
       {next ? (
-        <Button type="text" onClick={() => onSelect(next.id)}>
-          {next.name} <RightOutlined />
+        <Button variant="ghost" onClick={() => onSelect(next.id)}>
+          {next.name} <ChevronRight />
         </Button>
       ) : (
         <span />
@@ -598,7 +604,7 @@ export function DashboardViewerError({
   return (
     <div className="shared-dashboard-error">
       <div className="shared-dashboard-error-icon">
-        <ExclamationCircleOutlined />
+        <CircleAlert />
       </div>
       <div className="shared-dashboard-error-title">{title}</div>
       <div className="shared-dashboard-error-message">{msg}</div>

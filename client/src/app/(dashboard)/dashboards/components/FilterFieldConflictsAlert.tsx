@@ -1,8 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Alert } from 'antd';
 import { useTranslations } from 'next-intl';
+import { Alert } from '@/components/aicser-ui/alert';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import type { FilterFieldConflict } from '../utils/filterConflicts';
 
 type Props = {
@@ -28,13 +29,15 @@ export function FilterFieldConflictsAlert({ conflicts, compact = false }: Props)
     .join(' ');
 
   return (
-    <Alert
-      type="warning"
-      showIcon
-      className={compact ? 'filter-conflicts-alert-compact' : 'filter-conflicts-alert'}
-      title={t('filter_conflict_title')}
-      description={description}
-      style={{ marginBottom: compact ? 8 : 12 }}
-    />
+    <AicserUi>
+      <Alert
+        variant="warning"
+        className={compact ? 'filter-conflicts-alert-compact' : 'filter-conflicts-alert'}
+        title={t('filter_conflict_title')}
+        style={{ marginBottom: compact ? 8 : 12 }}
+      >
+        {description}
+      </Alert>
+    </AicserUi>
   );
 }

@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Card, Empty, Input, Select, Table, Tag, Typography, Tooltip } from 'antd';
+import { Check, Eye, EyeOff, Search, X } from 'lucide-react';
 import { notify as message } from '@/lib/ui/notify';
-import { CheckOutlined, EyeInvisibleOutlined, EyeOutlined, SearchOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useDataSource, useDataSourceSchema, dataSourceKeys } from '@/hooks/useDataSources';
@@ -12,6 +11,18 @@ import { COLUMN_ROLES, ROLE_COLOR, columnEntry, roleFor, type ColumnRole } from 
 import { enhancedDataService } from '@/services/enhancedDataService';
 import { LakehouseComputeSourceNotice } from '@/components/data/LakehouseComputeSourceNotice';
 import { isLakehouseComputeDataSource } from '@/utils/lakehouseComputeSource';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { Skeleton } from '@/components/aicser-ui/skeleton';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import {
   normalizeType,
   friendlyName,
@@ -23,8 +34,6 @@ import {
   type SchemaFieldTable,
 } from '@/utils/schemaFieldHelpers';
 
-const { Text } = Typography;
-
 type PreviewState = {
   status: 'idle' | 'loading' | 'success' | 'error';
   rows?: Record<string, unknown>[];
@@ -33,6 +42,14 @@ type PreviewState = {
 };
 
 const PREVIEW_ROW_LIMIT = 20;
+
+const ROLE_BADGE: Record<string, string> = {
+  green: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300',
+  cyan: 'bg-cyan-500/15 text-cyan-800 dark:text-cyan-300',
+  blue: 'bg-sky-500/15 text-sky-800 dark:text-sky-300',
+  purple: 'bg-violet-500/15 text-violet-800 dark:text-violet-300',
+  default: '',
+};
 
 export const DataSourceSchemaTab: React.FC<{ dataSourceId: string }> = ({ dataSourceId }) => {
   const t = useTranslations('data_source_detail');
@@ -46,18 +63,14 @@ export const DataSourceSchemaTab: React.FC<{ dataSourceId: string }> = ({ dataSo
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [expandedTableId, setExpandedTableId] = useState<string | null>(null);
   const [previews, setPreviews] = useState<Record<string, PreviewState>>({});
-  // Column-description editing: draft text per fieldKey while the user is
-  // typing (only committed on blur/Enter), and which key is mid-save.
   const [descDrafts, setDescDrafts] = useState<Record<string, string>>({});
   const [savingDescKey, setSavingDescKey] = useState<string | null>(null);
-
   const [savingRoleKey, setSavingRoleKey] = useState<string | null>(null);
   const tr = useTranslations('column_roles');
 
   const saveColumnRole = async (key: string, role: ColumnRole) => {
     setSavingRoleKey(key);
     try {
-      // Roles replace as a whole map, like descriptions: send every column's role.
       await updateDataSourceBusinessMetadata(dataSourceId, { column_roles: { ...(businessMetadata.column_roles || {}), [key]: role } });
       await queryClient.invalidateQueries({ queryKey: dataSourceKeys.schema(dataSourceId) });
     } catch (err) {
@@ -69,9 +82,6 @@ export const DataSourceSchemaTab: React.FC<{ dataSourceId: string }> = ({ dataSo
 
   const saveColumnDescription = async (key: string, value: string) => {
     const trimmed = value.trim();
-    // No-op if unchanged from the persisted value - avoids a save round-trip
-    // (and possibly clobbering a concurrent edit elsewhere) on a blur that
-    // didn't actually change anything.
     const current = businessMetadata.column_descriptions?.[key] || '';
     if (trimmed === current) {
       setDescDrafts((prev) => {
@@ -83,10 +93,6 @@ export const DataSourceSchemaTab: React.FC<{ dataSourceId: string }> = ({ dataSo
     }
     setSavingDescKey(key);
     try {
-      // The backend replaces the WHOLE column_descriptions map on this key,
-      // not a per-entry patch (see updateDataSourceBusinessMetadata's own
-      // comment) - so every other column's existing description has to be
-      // sent along, not just the one being edited.
       const merged = { ...(businessMetadata.column_descriptions || {}), [key]: trimmed };
       await updateDataSourceBusinessMetadata(dataSourceId, { column_descriptions: merged });
       await queryClient.invalidateQueries({ queryKey: dataSourceKeys.schema(dataSourceId) });
@@ -170,206 +176,189 @@ export const DataSourceSchemaTab: React.FC<{ dataSourceId: string }> = ({ dataSo
         />
       );
     }
-    return <Empty description={t('schema_unavailable')} image={Empty.PRESENTED_IMAGE_SIMPLE} />;
+    return (
+      <AicserUi>
+        <Empty title={t('schema_unavailable')} />
+      </AicserUi>
+    );
   }
 
   return (
-    <>
+    <AicserUi>
       <LakehouseComputeSourceNotice
         dataSource={dataSource}
         tableCount={tables.length}
         onSchemaRefresh={invalidateSchema}
       />
       {tables.length > 0 ? (
-        <Input
-          allowClear
-          prefix={<SearchOutlined />}
-          placeholder={t('schema_search_placeholder')}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          style={{ marginBottom: 16, maxWidth: 360 }}
-        />
+        <div className="relative mb-4 max-w-[360px]">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            className="pl-8 pr-8"
+            placeholder={t('schema_search_placeholder')}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label={t('schema_search_placeholder')}
+          />
+          {search ? (
+            <button type="button" className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground" onClick={() => setSearch('')} aria-label={t('schema_search_placeholder')}>
+              <X className="size-4" />
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       {!isLoading && tables.length > 0 && visibleTables.length === 0 ? (
-        <Empty description={t('schema_no_match')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
+        <Empty title={t('schema_no_match')} />
       ) : null}
 
       {visibleTables.map((table) => {
         const preview = previews[table.id];
         const isExpanded = expandedTableId === table.id;
         return (
-          <Card
-            key={table.id}
-            title={table.id}
-            size="small"
-            style={{ marginBottom: 16 }}
-            loading={isLoading}
-            extra={
-              <Button
-                size="small"
-                icon={isExpanded ? <EyeInvisibleOutlined /> : <EyeOutlined />}
-                onClick={() => togglePreview(table)}
-              >
-                {isExpanded ? t('preview_data_hide_action') : t('preview_data_action')}
-              </Button>
-            }
-          >
-            <Table<SchemaFieldColumn>
-              rowKey="name"
-              size="small"
-              pagination={false}
-              dataSource={table.columns}
-              columns={[
-                {
-                  title: t('schema_column_name'),
-                  dataIndex: 'name',
-                  key: 'name',
-                  render: (value: string) => {
-                    const display = friendlyName(value);
-                    const raw = String(value || '').trim();
-                    if (!raw) return '—';
-                    if (display === raw) {
-                      return <span style={{ fontWeight: 500 }}>{display}</span>;
-                    }
-                    return (
-                      <>
-                        <div style={{ fontWeight: 500 }}>{display}</div>
-                        <Text type="secondary" style={{ fontSize: 12 }}>{raw}</Text>
-                      </>
-                    );
-                  },
-                },
-                {
-                  title: t('schema_column_role'),
-                  key: 'role',
-                  width: 190,
-                  render: (_: unknown, column: SchemaFieldColumn) => {
-                    // The same roles as Prepare and the semantic model; a guess until someone sets it.
-                    const { role, set } = roleFor(businessMetadata, table.id, column.name, column.type);
-                    return (
-                      <Tooltip title={set ? tr('set_by_people') : tr('suggested')}>
-                        <Select<ColumnRole>
-                          size="small"
-                          variant={set ? 'outlined' : 'borderless'}
-                          style={{ width: 160, fontStyle: set ? undefined : 'italic' }}
-                          value={role}
-                          loading={savingRoleKey === fieldKey(table, column)}
-                          onChange={(next) => void saveColumnRole(fieldKey(table, column), next)}
-                          labelRender={({ value }) => <Tag color={ROLE_COLOR[value as ColumnRole]} bordered={false}>{tr(`role_${value}`)}</Tag>}
-                          options={COLUMN_ROLES.map((r) => ({ value: r, label: tr(`role_${r}`) }))}
-                          aria-label={tr('role')}
-                        />
-                      </Tooltip>
-                    );
-                  },
-                },
-                {
-                  // Business-metadata authoring: the AI already reads
-                  // column_descriptions into its NL2SQL prompts
-                  // (schema_for_llm.py) and the Studio Data tab already
-                  // displays them read-only - this PATCH endpoint
-                  // (business-metadata) existed and worked, but nothing in
-                  // the product could actually write to it, so in practice
-                  // only a heuristic auto-generator or a dbt/Cube import
-                  // ever populated it. Inline-editable here, next to the
-                  // raw column list, mirrors how dbt/Looker treat column
-                  // descriptions as part of browsing the schema, not a
-                  // separate authoring flow.
-                  title: t('schema_column_description'),
-                  key: 'description',
-                  width: 280,
-                  render: (_: unknown, column: SchemaFieldColumn) => {
-                    const key = fieldKey(table, column);
-                    const persisted = columnEntry(businessMetadata.column_descriptions, table.id, column.name) || '';
-                    const value = key in descDrafts ? descDrafts[key] : persisted;
-                    const isSaving = savingDescKey === key;
-                    return (
-                      <Input
-                        size="small"
-                        value={value}
-                        placeholder={t('schema_column_description_placeholder')}
-                        disabled={isSaving}
-                        suffix={isSaving ? <CheckOutlined spin /> : undefined}
-                        onChange={(e) => setDescDrafts((prev) => ({ ...prev, [key]: e.target.value }))}
-                        onBlur={(e) => void saveColumnDescription(key, e.target.value)}
-                        onPressEnter={(e) => (e.target as HTMLInputElement).blur()}
-                      />
-                    );
-                  },
-                },
-                {
-                  title: t('schema_column_type'),
-                  dataIndex: 'type',
-                  key: 'type',
-                  // Friendly kind; the database's own type on hover (the two used to run together
-                  // as "NumberBIGINT").
-                  render: (value: string) => (
-                    <Tooltip title={value}>
-                      <Tag>{normalizeType(value)}</Tag>
-                    </Tooltip>
-                  ),
-                },
-                {
-                  title: t('schema_column_nullable'),
-                  dataIndex: 'nullable',
-                  key: 'nullable',
-                  render: (value?: boolean) => <Text type="secondary">{value === false ? t('schema_required') : '—'}</Text>,
-                },
-              ]}
-            />
-
-            {isExpanded ? (
-              <div style={{ marginTop: 12 }}>
-                {!preview || preview.status === 'loading' ? (
-                  <div style={{ padding: 16, textAlign: 'center' }}>
-                    <Text type="secondary">{t('preview_data_loading')}</Text>
-                  </div>
-                ) : preview.status === 'error' ? (
-                  <Alert type="error" showIcon title={preview.error || t('preview_data_error')} />
-                ) : preview.rows && preview.rows.length > 0 ? (
-                  <div
-                    className="aiser-themed-scrollbar"
-                    style={{
-                      maxHeight: 320,
-                      overflow: 'auto',
-                      border: '1px solid var(--ant-color-border)',
-                      borderRadius: 4,
-                      padding: 8,
-                      background: 'var(--ant-color-bg-container)',
-                    }}
-                  >
-                    <Table
-                      size="small"
-                      pagination={false}
-                      scroll={{ x: 'max-content' }}
-                      dataSource={preview.rows.map((row, idx) => ({ ...row, __rowKey: idx }))}
-                      rowKey="__rowKey"
-                      columns={(preview.columns || []).map((col) => ({
-                        title: col,
-                        dataIndex: col,
-                        key: col,
-                        render: (value: unknown) =>
-                          value === null || value === undefined ? (
-                            <Text type="secondary">—</Text>
-                          ) : (
-                            String(value)
-                          ),
-                      }))}
-                    />
-                    <Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 8 }}>
-                      {t('preview_data_rows_shown', { rows: preview.rows.length })}
-                    </Text>
-                  </div>
-                ) : (
-                  <Empty description={t('preview_data_empty')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
-                )}
+          <Card key={table.id} className="mb-4">
+            <CardContent>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className="font-medium">{table.id}</span>
+                <Button size="sm" variant="outline" onClick={() => togglePreview(table)}>
+                  {isExpanded ? <EyeOff /> : <Eye />}
+                  {isExpanded ? t('preview_data_hide_action') : t('preview_data_action')}
+                </Button>
               </div>
-            ) : null}
+              {isLoading ? (
+                <Skeleton className="h-24 w-full" />
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t('schema_column_name')}</TableHead>
+                      <TableHead className="w-[190px]">{t('schema_column_role')}</TableHead>
+                      <TableHead className="w-[280px]">{t('schema_column_description')}</TableHead>
+                      <TableHead>{t('schema_column_type')}</TableHead>
+                      <TableHead>{t('schema_column_nullable')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {table.columns.map((column: SchemaFieldColumn) => {
+                      const display = friendlyName(column.name);
+                      const raw = String(column.name || '').trim();
+                      const { role, set } = roleFor(businessMetadata, table.id, column.name, column.type);
+                      const key = fieldKey(table, column);
+                      const persisted = columnEntry(businessMetadata.column_descriptions, table.id, column.name) || '';
+                      const value = key in descDrafts ? descDrafts[key] : persisted;
+                      const isSaving = savingDescKey === key;
+                      const roleColor = ROLE_COLOR[role];
+                      return (
+                        <TableRow key={column.name}>
+                          <TableCell>
+                            {!raw ? '—' : display === raw ? (
+                              <span className="font-medium">{display}</span>
+                            ) : (
+                              <>
+                                <div className="font-medium">{display}</div>
+                                <span className="text-xs text-muted-foreground">{raw}</span>
+                              </>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="inline-flex items-center gap-1">
+                                  <NativeSelect
+                                    size="sm"
+                                    className={set ? 'w-40' : 'w-40 italic'}
+                                    value={role}
+                                    disabled={savingRoleKey === key}
+                                    aria-label={tr('role')}
+                                    onChange={(event) => void saveColumnRole(key, event.target.value as ColumnRole)}
+                                  >
+                                    {COLUMN_ROLES.map((r) => (
+                                      <NativeSelectOption key={r} value={r}>{tr(`role_${r}`)}</NativeSelectOption>
+                                    ))}
+                                  </NativeSelect>
+                                  {savingRoleKey === key ? <Spinner /> : (
+                                    <Badge variant="outline" className={ROLE_BADGE[roleColor] || ''}>{tr(`role_${role}`)}</Badge>
+                                  )}
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>{set ? tr('set_by_people') : tr('suggested')}</TooltipContent>
+                            </Tooltip>
+                          </TableCell>
+                          <TableCell>
+                            <span className="flex items-center gap-1">
+                              <Input
+                                value={value}
+                                placeholder={t('schema_column_description_placeholder')}
+                                disabled={isSaving}
+                                onChange={(e) => setDescDrafts((prev) => ({ ...prev, [key]: e.target.value }))}
+                                onBlur={(e) => void saveColumnDescription(key, e.target.value)}
+                                onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+                              />
+                              {isSaving ? <Spinner /> : value.trim() && value.trim() !== persisted ? <Check className="size-3.5 text-muted-foreground" aria-hidden /> : null}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span><Badge variant="outline">{normalizeType(column.type)}</Badge></span>
+                              </TooltipTrigger>
+                              <TooltipContent>{column.type}</TooltipContent>
+                            </Tooltip>
+                          </TableCell>
+                          <TableCell>
+                            <span className="text-muted-foreground">{column.nullable === false ? t('schema_required') : '—'}</span>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              )}
+
+              {isExpanded ? (
+                <div className="mt-3">
+                  {!preview || preview.status === 'loading' ? (
+                    <p className="py-4 text-center text-muted-foreground">{t('preview_data_loading')}</p>
+                  ) : preview.status === 'error' ? (
+                    <Alert variant="destructive" title={preview.error || t('preview_data_error')} />
+                  ) : preview.rows && preview.rows.length > 0 ? (
+                    <div className="aiser-themed-scrollbar max-h-80 overflow-auto rounded border bg-card p-2">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            {(preview.columns || []).map((col) => <TableHead key={col}>{col}</TableHead>)}
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {preview.rows.map((row, idx) => (
+                            <TableRow key={idx}>
+                              {(preview.columns || []).map((col) => (
+                                <TableCell key={col}>
+                                  {row[col] === null || row[col] === undefined ? (
+                                    <span className="text-muted-foreground">—</span>
+                                  ) : (
+                                    String(row[col])
+                                  )}
+                                </TableCell>
+                              ))}
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {t('preview_data_rows_shown', { rows: preview.rows.length })}
+                      </p>
+                    </div>
+                  ) : (
+                    <Empty title={t('preview_data_empty')} />
+                  )}
+                </div>
+              ) : null}
+            </CardContent>
           </Card>
         );
       })}
-    </>
+    </AicserUi>
   );
 };
 

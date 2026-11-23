@@ -1,8 +1,13 @@
 'use client';
 
 import React from 'react';
-import { Button, Card, Skeleton, Space, Tag, Tooltip } from 'antd';
-import { TeamOutlined, DatabaseOutlined, UserOutlined, SwapOutlined, SettingOutlined, CheckCircleFilled } from '@ant-design/icons';
+import { ArrowLeftRight, CircleCheck, Database, Settings, User, Users } from 'lucide-react';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Skeleton } from '@/components/aicser-ui/skeleton';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import type { Project } from '@/types/project';
 
 export interface ProjectCardStats {
@@ -18,6 +23,8 @@ export interface ProjectCardProps {
   loadingStats?: boolean;
   onSelect: (project: Project) => void;
   onSettings?: (project: Project) => void;
+  /** Opens settings on the invite row. */
+  onInvite?: (project: Project) => void;
 }
 
 /** Small muted stat chip — icon + count, with loading/error sub-states. */
@@ -25,20 +32,40 @@ const StatChip: React.FC<{
   icon: React.ReactNode;
   value: number | 'error';
   loading?: boolean;
-}> = ({ icon, value, loading }) => {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ant-color-fill-tertiary)] px-2.5 py-1 text-xs text-[var(--ant-color-text-secondary)]">
-      <span className="shrink-0 text-sm leading-none">{icon}</span>
+  onClick?: () => void;
+  label?: string;
+}> = ({ icon, value, loading, onClick, label }) => {
+  const className = 'inline-flex items-center gap-2 rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground';
+  const body = (
+    <>
+      <span className="shrink-0">{icon}</span>
       {loading ? (
-        <Skeleton.Button size="small" active style={{ width: 24, height: 14 }} />
+        <Skeleton className="h-3 w-6" />
       ) : value === 'error' ? (
-        <Tooltip title="Not available — you may not have access to this project's data">
-          <span>—</span>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span>—</span>
+          </TooltipTrigger>
+          <TooltipContent>Not available — you may not have access to this project&apos;s data</TooltipContent>
         </Tooltip>
       ) : (
         <span>{value}</span>
       )}
-    </span>
+    </>
+  );
+  if (!onClick) return <span className={className}>{body}</span>;
+  return (
+    <button
+      type="button"
+      className={`${className} cursor-pointer hover:bg-accent`}
+      aria-label={label}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+    >
+      {body}
+    </button>
   );
 };
 
@@ -54,27 +81,40 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
   loadingStats = false,
   onSelect,
   onSettings,
+  onInvite,
 }) => {
   const isGrid = layout === 'grid';
   const ownerName = project.owner_name || 'Unknown';
 
   const statChips = (
     <div className={`flex items-center gap-2 ${isGrid ? '' : 'shrink-0'}`}>
-      <StatChip icon={<TeamOutlined />} value={stats.members} loading={loadingStats} />
-      <StatChip icon={<DatabaseOutlined />} value={stats.dataSources} loading={loadingStats} />
+      <StatChip
+        icon={<Users className="size-3" />}
+        value={stats.members}
+        loading={loadingStats}
+        label="Invite members"
+        onClick={onInvite ? () => onInvite(project) : undefined}
+      />
+      <StatChip icon={<Database className="size-3" />} value={stats.dataSources} loading={loadingStats} />
     </div>
   );
 
   const settingsAction = onSettings ? (
-    <Tooltip title="Project settings">
-      <Button
-        size="small"
-        icon={<SettingOutlined />}
-        onClick={(e) => {
-          e.stopPropagation();
-          onSettings(project);
-        }}
-      />
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="outline"
+          size="icon-sm"
+          aria-label="Project settings"
+          onClick={(e) => {
+            e.stopPropagation();
+            onSettings(project);
+          }}
+        >
+          <Settings />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>Project settings</TooltipContent>
     </Tooltip>
   ) : null;
 
@@ -87,17 +127,19 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
   // selected" state.
   const switchAction = !isActive ? (
     <Button
-      size="small"
-      icon={<SwapOutlined />}
+      variant="outline"
+      size="sm"
       onClick={(e) => {
         e.stopPropagation();
         onSelect(project);
       }}
     >
+      <ArrowLeftRight />
       Switch project
     </Button>
   ) : (
-    <Button size="small" icon={<CheckCircleFilled />} disabled>
+    <Button variant="outline" size="sm" disabled>
+      <CircleCheck />
       Current project
     </Button>
   );
@@ -105,69 +147,64 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
   const nameAndDescription = (
     <div className="min-w-0 flex-1">
       <div className="flex items-center gap-2">
-        <span className="truncate text-[15px] font-semibold text-[var(--ant-color-text)]">{project.name}</span>
-        <Tooltip title={`Owned by ${ownerName}`}>
-          <Tag
-            icon={<UserOutlined />}
-            color="default"
-            style={{ marginInlineEnd: 0, maxWidth: 180 }}
-            className="truncate"
-          >
-            Owner: {ownerName}
-          </Tag>
+        <span className="truncate font-semibold">{project.name}</span>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Badge variant="outline" className="max-w-[180px] truncate">
+              <User className="size-3" />
+              Owner: {ownerName}
+            </Badge>
+          </TooltipTrigger>
+          <TooltipContent>{`Owned by ${ownerName}`}</TooltipContent>
         </Tooltip>
         {isActive && (
-          <Tag color="cyan" style={{ marginInlineEnd: 0 }}>
-            Active
-          </Tag>
+          <Badge>Active</Badge>
         )}
       </div>
       {project.description ? (
-        <p className="mb-0 mt-1 line-clamp-2 text-sm text-[var(--ant-color-text-secondary)]">
+        <p className="mb-0 mt-1 line-clamp-2 text-sm text-muted-foreground">
           {project.description}
         </p>
       ) : (
-        <p className="mb-0 mt-1 text-sm text-[var(--ant-color-text-tertiary)]">No description</p>
+        <p className="mb-0 mt-1 text-sm text-muted-foreground">No description</p>
       )}
     </div>
   );
 
   return (
-    <Card
-      variant="outlined"
-      className={`rounded-xl border-[var(--ant-color-border)] transition-colors ${
-        isActive ? 'border-l-[3px] border-l-[var(--ant-color-primary)]' : ''
-      }`}
-      styles={{ body: { padding: 16 } }}
-    >
-      {isGrid ? (
-        <div className="flex flex-col gap-3">
-          {nameAndDescription}
-          {/* flex-wrap, not a fixed row: a 3-column grid leaves each card too
-              narrow to fit both stat chips and the full-width "Switch
-              project"/"Current project" button on one line without either
-              overflowing the card's own padding or the row shrinking them
-              illegibly - wrapping the actions onto their own line keeps
-              everything inside the card at any grid width. */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {statChips}
-            <Space size={8} className="shrink-0">
-              {settingsAction}
-              {switchAction}
-            </Space>
-          </div>
-        </div>
-      ) : (
-        <div className="flex flex-row flex-wrap items-center justify-between gap-4">
-          {nameAndDescription}
-          {statChips}
-          <Space size={8} className="shrink-0">
-            {settingsAction}
-            {switchAction}
-          </Space>
-        </div>
-      )}
-    </Card>
+    <AicserUi>
+      <Card className={isActive ? 'border-l-4 border-primary bg-primary/10 ring-2 ring-primary' : undefined}>
+        <CardContent>
+          {isGrid ? (
+            <div className="flex flex-col gap-3">
+              {nameAndDescription}
+              {/* flex-wrap, not a fixed row: a 3-column grid leaves each card too
+                  narrow to fit both stat chips and the full-width "Switch
+                  project"/"Current project" button on one line without either
+                  overflowing the card's own padding or the row shrinking them
+                  illegibly - wrapping the actions onto their own line keeps
+                  everything inside the card at any grid width. */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {statChips}
+                <div className="flex shrink-0 items-center gap-2">
+                  {settingsAction}
+                  {switchAction}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-row flex-wrap items-center justify-between gap-4">
+              {nameAndDescription}
+              {statChips}
+              <div className="flex shrink-0 items-center gap-2">
+                {settingsAction}
+                {switchAction}
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </AicserUi>
   );
 };
 

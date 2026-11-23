@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Button } from 'antd';
+import { Button } from '@/components/aicser-ui/button';
+import { AicserUiInline } from '@/components/aicser-ui/scope';
 import { notify as message } from '@/lib/ui/notify';
 
 /**
@@ -23,19 +24,21 @@ export function clearFiltersWithUndo<T>(
     type: 'info',
     duration: 6,
     content: (
-      <span>
-        {labels.cleared}{' '}
-        <Button
-          type="link"
-          size="small"
-          onClick={() => {
-            apply(snapshot);
-            message.destroy(key);
-          }}
-        >
-          {labels.undo}
-        </Button>
-      </span>
+      <AicserUiInline>
+        <span>
+          {labels.cleared}{' '}
+          <Button
+            variant="link"
+            size="sm"
+            onClick={() => {
+              apply(snapshot);
+              message.destroy(key);
+            }}
+          >
+            {labels.undo}
+          </Button>
+        </span>
+      </AicserUiInline>
     ),
   });
 }

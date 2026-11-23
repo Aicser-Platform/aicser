@@ -1,65 +1,72 @@
-import React, { useEffect } from 'react';
-import { Card, Form, Button, Space, Divider, Typography } from 'antd';
-import { notify as message } from '@/lib/ui/notify';
-import { GlobalOutlined, SaveOutlined } from '@ant-design/icons';
+import React, { useEffect, useRef, useState } from 'react';
+import { Globe } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { notify } from '@/lib/ui/notify';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { AppearanceForm } from './forms/AppearanceForm';
-
-const { Title, Text } = Typography;
+import type { AppearanceFormValues } from '../types';
 
 export const AppearanceTab: React.FC = () => {
   const t = useTranslations('settings');
-  const [form] = Form.useForm();
   const { appearanceSettings, loading, updateAppearanceSettings } = useSettingsStore();
+  const [values, setValues] = useState<AppearanceFormValues>({
+    compact_mode: false,
+    number_format: '1,234.56',
+  });
+  const ready = useRef(false);
 
   // Data fetching is now handled by the parent SettingsPage based on active tab
 
   useEffect(() => {
     if (appearanceSettings) {
-      form.setFieldsValue({
+      ready.current = true;
+      setValues({
         compact_mode: appearanceSettings.compact_mode ?? false,
         number_format: appearanceSettings.number_format || '1,234.56',
       });
     }
-  }, [appearanceSettings, form]);
+  }, [appearanceSettings]);
 
-  const handleSubmit = async (values: any) => {
+  const handleSubmit = async (current: AppearanceFormValues) => {
+    if (!ready.current) return;
     try {
-      await updateAppearanceSettings(values);
-      message.success(t('appearance_update_success'));
-      message.info(t('appearance_refresh_hint'));
-    } catch (error: any) {
-      message.error(error?.message || t('appearance_update_failed'));
+      await updateAppearanceSettings(current);
+      notify.success(t('appearance_update_success'));
+      notify.info(t('appearance_refresh_hint'));
+    } catch (error: unknown) {
+      notify.error(error instanceof Error ? error.message : t('appearance_update_failed'));
     }
   };
 
   return (
-    <Card
-      title={
-        <Space>
-          <GlobalOutlined />
-          {t('appearance_title')}
-        </Space>
-      }
-      extra={
-        <Button type="primary" icon={<SaveOutlined />} onClick={() => form.submit()} loading={loading}>
-          {t('save_changes')}
-        </Button>
-      }
-    >
-      <div style={{ marginBottom: 24 }}>
-        <Title level={5}>{t('appearance_customize_title')}</Title>
-        <Text type="secondary">{t('appearance_customize_desc')}</Text>
-      </div>
+    <AicserUi>
+      <Card className="max-w-xl">
+        <CardContent className="flex flex-col gap-5">
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="flex items-center gap-2 text-sm font-medium">
+              <Globe className="size-4" />
+              {t('appearance_title')}
+            </h3>
+            <Button disabled={loading} onClick={() => void handleSubmit(values)}>
+              {loading ? <Spinner /> : null}
+              {t('save_changes')}
+            </Button>
+          </div>
 
-      <AppearanceForm form={form} onFinish={handleSubmit} />
+          <div>
+            <p className="text-sm font-medium">{t('appearance_customize_title')}</p>
+            <p className="text-sm text-muted-foreground">{t('appearance_customize_desc')}</p>
+          </div>
 
-      <Divider />
+          <AppearanceForm values={values} onChange={(patch) => setValues((current) => ({ ...current, ...patch }))} />
 
-      <Text type="secondary" style={{ fontSize: '12px' }}>
-        {t('appearance_refresh_hint')}
-      </Text>
-    </Card>
+          <p className="border-t border-border pt-4 text-xs text-muted-foreground">{t('appearance_refresh_hint')}</p>
+        </CardContent>
+      </Card>
+    </AicserUi>
   );
 };

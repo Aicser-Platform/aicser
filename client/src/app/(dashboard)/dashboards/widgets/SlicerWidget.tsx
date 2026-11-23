@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Typography, Button, Space, Switch } from 'antd';
-import { CheckOutlined } from '@ant-design/icons';
+import { Check } from 'lucide-react';
+import { Button } from '@/components/aicser-ui/button';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Switch } from '@/components/aicser-ui/switch';
 import { useTranslations } from 'next-intl';
 import { chartService } from '../services/chartService';
 import { resolveDatePresets } from '../utils/dateFilterPresets';
@@ -177,7 +179,7 @@ export function SlicerWidget({
   if (!fields.length) {
     return (
       <div className="widget-center" style={{ padding: 16 }}>
-        <Typography.Text type="secondary">{t('slicer_pick_field')}</Typography.Text>
+        <span className="text-muted-foreground">{t('slicer_pick_field')}</span>
       </div>
     );
   }
@@ -186,9 +188,9 @@ export function SlicerWidget({
     const labelPrefix = config.slicerLabel || config.label || 'Filters';
     return (
       <div className="slicer-widget slicer-filter-block" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <Typography.Text className="slicer-widget-label" strong>
+        <span className="slicer-widget-label font-semibold">
           {labelPrefix}
-        </Typography.Text>
+        </span>
         {fields.map((fieldName) => (
           <FilterSelectField
             key={fieldName}
@@ -216,25 +218,25 @@ export function SlicerWidget({
     const allValues = options.map((o) => o.value);
     const allSelected = allValues.length > 0 && allValues.every((v) => selected.includes(v));
     return (
+      <AicserUi>
       <div className="slicer-widget slicer-tile" style={{ padding: '8px 12px' }}>
-        <Typography.Text type="secondary" className="slicer-widget-label" style={{ display: 'block', marginBottom: 6 }}>
+        <span className="slicer-widget-label text-muted-foreground" style={{ display: 'block', marginBottom: 6 }}>
           {label}
-        </Typography.Text>
+        </span>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {loading ? (
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            <span className="text-muted-foreground" style={{ fontSize: 12 }}>
               {t('slicer_loading')}
-            </Typography.Text>
+            </span>
           ) : (
             options.map((opt) => {
               const isActive = selected.includes(opt.value);
               return (
                 <Button
                   key={opt.value}
-                  size="small"
-                  type={isActive ? 'primary' : 'default'}
+                  size="sm"
+                  variant={isActive ? 'default' : 'outline'}
                   disabled={readOnly}
-                  icon={isActive ? <CheckOutlined /> : undefined}
                   onClick={() => {
                     if (!onFilter) return;
                     const next = isActive
@@ -242,19 +244,20 @@ export function SlicerWidget({
                       : [...selected, opt.value];
                     onFilter(field, next.length === 0 ? null : next.length === 1 && !isMulti ? next[0] : next);
                   }}
-                  style={{ borderRadius: 20, fontSize: 12 }}
+                  className="rounded-full text-xs"
                 >
+                  {isActive ? <Check className="size-3.5" /> : null}
                   {opt.label}
                 </Button>
               );
             })
           )}
         </div>
-        <Space size={4} style={{ marginTop: 4 }}>
+        <AicserUi><div className="mt-1 flex items-center gap-1">
           {!readOnly && options.length > 1 && (
             <Button
-              type="link"
-              size="small"
+              variant="link"
+              size="sm"
               style={{ padding: 0, fontSize: 11 }}
               onClick={() => {
                 if (!onFilter) return;
@@ -265,21 +268,22 @@ export function SlicerWidget({
             </Button>
           )}
           {selected.length > 0 && (
-            <Button type="link" size="small" style={{ padding: 0, fontSize: 11 }} onClick={() => onFilter?.(field, null)}>
+            <Button variant="link" size="sm" style={{ padding: 0, fontSize: 11 }} onClick={() => onFilter?.(field, null)}>
               {t('clear_filters')}
             </Button>
           )}
-        </Space>
+        </div></AicserUi>
       </div>
+      </AicserUi>
     );
   }
 
   if (isDate) {
     return (
       <div className="slicer-widget" style={{ padding: '8px 12px' }}>
-        <Typography.Text type="secondary" className="slicer-widget-label" style={{ display: 'block', marginBottom: 6 }}>
+        <span className="slicer-widget-label text-muted-foreground" style={{ display: 'block', marginBottom: 6 }}>
           {label}
-        </Typography.Text>
+        </span>
         <FilterSingleDateField
           label={label}
           field={field}
@@ -298,9 +302,9 @@ export function SlicerWidget({
   if (isDateRange) {
     return (
       <div className="slicer-widget slicer-date-range" style={{ padding: '8px 12px' }}>
-        <Typography.Text type="secondary" className="slicer-widget-label" style={{ display: 'block', marginBottom: 6 }}>
+        <span className="slicer-widget-label text-muted-foreground" style={{ display: 'block', marginBottom: 6 }}>
           {label}
-        </Typography.Text>
+        </span>
         <FilterDateRangeField
           label={label}
           field={field}
@@ -345,22 +349,23 @@ export function SlicerWidget({
     const currentMatch = runtimeFilters.find((f) => f.field === field && f.operator === '=');
     const isOn = currentMatch !== undefined && currentMatch.value !== null && currentMatch.value !== false;
     return (
+      <AicserUi>
       <div className="slicer-widget" style={{ padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
-        <Typography.Text type="secondary" className="slicer-widget-label" style={{ flex: 1 }}>
+        <span className="slicer-widget-label text-muted-foreground" style={{ flex: 1 }}>
           {label}
-        </Typography.Text>
+        </span>
         <Switch
           checked={isOn}
           disabled={readOnly}
-          onChange={(checked) => onFilter?.(field, checked ? true : null)}
-          size="small"
+          onCheckedChange={(checked) => onFilter?.(field, checked ? true : null)}
         />
         {isOn && (
-          <Button type="link" size="small" style={{ padding: 0, fontSize: 11 }} onClick={() => onFilter?.(field, null)}>
+          <Button variant="link" size="sm" style={{ padding: 0, fontSize: 11 }} onClick={() => onFilter?.(field, null)}>
             {t('clear_filters')}
           </Button>
         )}
       </div>
+      </AicserUi>
     );
   }
 
@@ -369,9 +374,9 @@ export function SlicerWidget({
     const dropdownVal = activeValue as string | string[] | undefined;
     return (
       <div className="slicer-widget" style={{ padding: 12 }}>
-        <Typography.Text type="secondary" className="slicer-widget-label">
+        <span className="slicer-widget-label text-muted-foreground">
           {label}
-        </Typography.Text>
+        </span>
         <FilterSelectField
           label={label}
           mode={isMulti ? 'multi' : 'single'}
@@ -390,9 +395,9 @@ export function SlicerWidget({
           }}
         />
         {cascadeActive && (
-          <Typography.Text type="secondary" style={{ fontSize: 10, marginTop: 2, display: 'block' }}>
+          <span className="text-muted-foreground" style={{ fontSize: 10, marginTop: 2, display: 'block' }}>
             {t('slicer_cascade_hint', { field: cascadeFromField })}
-          </Typography.Text>
+          </span>
         )}
       </div>
     );

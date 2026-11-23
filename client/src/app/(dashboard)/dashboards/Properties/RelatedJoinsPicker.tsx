@@ -1,8 +1,13 @@
 'use client';
 
 import React from 'react';
-import { Alert, Button, Select, Typography } from 'antd';
+import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import { type DataModelRelationship } from '@/api/dataModel';
 import { useRelationships } from '@/hooks/useDataModelRelationships';
 import { useDataSourceSchema } from '@/hooks/useDataSources';
@@ -93,22 +98,18 @@ export function RelatedJoinsPicker({
   if (relationships.length === 0) {
     if (!multiTable) return null;
     return (
-      <Alert
-        type="info"
-        showIcon
-        style={{ marginTop: 8 }}
-        title={t('joins_need_model_title')}
-        description={
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <AicserUi>
+        <Alert className="mt-2" variant="info" title={t('joins_need_model_title')}>
+          <div className="flex flex-col gap-2">
             <span>{t('joins_need_model_body')}</span>
             {onOpenDataModeling ? (
-              <Button size="small" type="link" style={{ paddingInline: 0, alignSelf: 'flex-start' }} onClick={onOpenDataModeling}>
+              <Button variant="link" size="sm" className="self-start px-0" onClick={onOpenDataModeling}>
                 {t('joins_open_modeling')}
               </Button>
             ) : null}
           </div>
-        }
-      />
+        </Alert>
+      </AicserUi>
     );
   }
 
@@ -130,33 +131,43 @@ export function RelatedJoinsPicker({
     });
 
   if (options.length === 0) {
-    return (
-      <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 8 }}>
-        {t('joins_none_for_table')}
-      </Typography.Text>
-    );
+    return <p className="mt-2 block text-xs text-muted-foreground">{t('joins_none_for_table')}</p>;
   }
 
   const normalizedJoins = joins.map(normalizeJoin);
   const selectedKeys = normalizedJoins.map(joinKey);
 
+  const apply = (keys: string[]) => {
+    onChange(options.filter((o) => keys.includes(o.value)).map((o) => o.join));
+  };
+
   return (
-    <div style={{ marginTop: 8 }}>
-      <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 4 }}>
-        {t('related_tables')}
-      </Typography.Text>
-      <Select
-        mode="multiple"
-        style={{ width: '100%' }}
-        placeholder={t('select_related_tables')}
-        options={options}
-        value={selectedKeys}
-        onChange={(keys) => {
-          const next = options.filter((o) => keys.includes(o.value)).map((o) => o.join);
-          onChange(next);
-        }}
-      />
-    </div>
+    <AicserUi>
+      <div className="mt-2">
+        <p className="mb-1 block text-xs text-muted-foreground">{t('related_tables')}</p>
+        <div className="flex min-h-8 flex-wrap items-center gap-1 rounded-lg border border-input px-1.5 py-1">
+          {selectedKeys.map((key) => (
+            <Badge key={key} variant="secondary" className="gap-0.5">
+              {options.find((o) => o.value === key)?.label ?? key}
+              <button type="button" aria-label={key} onClick={() => apply(selectedKeys.filter((k) => k !== key))}>
+                <X className="size-3" />
+              </button>
+            </Badge>
+          ))}
+          <div className="min-w-[8rem] flex-1">
+            <Combobox
+              size="sm"
+              className="border-0"
+              value=""
+              placeholder={t('select_related_tables')}
+              searchPlaceholder={t('select_related_tables')}
+              options={options.filter((o) => !selectedKeys.includes(o.value)).map((o) => ({ value: o.value, label: o.label }))}
+              onChange={(key) => apply([...selectedKeys, key])}
+            />
+          </div>
+        </div>
+      </div>
+    </AicserUi>
   );
 }
 

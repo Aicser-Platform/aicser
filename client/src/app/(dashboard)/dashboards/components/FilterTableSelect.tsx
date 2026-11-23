@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useEffect, useMemo } from 'react';
-import { Select, Spin } from 'antd';
 import { useTranslations } from 'next-intl';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { useDataSourceSchema } from '@/hooks/useDataSources';
 
 type Props = {
@@ -35,15 +37,22 @@ export function FilterTableSelect({ dataSourceId, value, onChange, style }: Prop
   if (!isLoading && tables.length === 0) return null;
 
   return (
-    <Select
-      placeholder={t('table')}
-      style={{ width: 130, ...style }}
-      allowClear
-      loading={isLoading}
-      value={value}
-      onChange={(v) => onChange(v)}
-      options={tables}
-      notFoundContent={isLoading ? <Spin size="small" /> : undefined}
-    />
+    <AicserUi>
+      <div className="inline-flex items-center gap-1" style={{ width: 130, ...style }}>
+        <NativeSelect
+          aria-label={t('table')}
+          className="w-full"
+          disabled={isLoading}
+          value={value ?? ''}
+          onChange={(e) => onChange(e.target.value || undefined)}
+        >
+          <NativeSelectOption value="">{t('table')}</NativeSelectOption>
+          {tables.map((tbl) => (
+            <NativeSelectOption key={tbl.value} value={tbl.value}>{tbl.label}</NativeSelectOption>
+          ))}
+        </NativeSelect>
+        {isLoading ? <Spinner className="size-3.5" /> : null}
+      </div>
+    </AicserUi>
   );
 }

@@ -215,8 +215,12 @@ export function getDateRangeValue(
   const to = runtimeFilters.find((f) => f.field === field && f.operator === '<=')?.value;
   if (from || to) return [from ? String(from) : null, to ? String(to) : null];
   const between = runtimeFilters.find((f) => f.field === field && f.operator === 'between');
-  if (Array.isArray(between?.value)) {
-    return [between.value[0] ? String(between.value[0]) : null, between.value[1] ? String(between.value[1]) : null];
+  const betweenValue = between?.value;
+  if (Array.isArray(betweenValue) && betweenValue.length >= 2) {
+    return [
+      betweenValue[0] != null && betweenValue[0] !== '' ? String(betweenValue[0]) : null,
+      betweenValue[1] != null && betweenValue[1] !== '' ? String(betweenValue[1]) : null,
+    ];
   }
   return [null, null];
 }

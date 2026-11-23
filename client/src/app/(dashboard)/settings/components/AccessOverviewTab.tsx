@@ -4,11 +4,15 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Alert, Button, Space, Statistic, Table, Tag, Typography } from 'antd';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Skeleton } from '@/components/aicser-ui/skeleton';
+import { Stat } from '@/components/aicser-ui/description-list';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
 import { fetchApi } from '@/utils/api';
 import { useProjectStore } from '@/stores/useProjectStore';
-
-const { Text } = Typography;
 
 type Row = {
   id: string;
@@ -31,61 +35,70 @@ export function AccessOverviewTab() {
     queryKey: ['governance', 'overview', projectId ?? null],
     queryFn: () => fetchApi<Overview>(`/api/governance/overview${projectId ? `?project_id=${encodeURIComponent(String(projectId))}` : ''}`),
   });
+  const sources = data?.sources ?? [];
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <Space size={32} wrap>
-        <Statistic title={t('total_sources')} value={data?.totals.sources ?? 0} />
-        <Statistic title={t('total_row_rules')} value={data?.totals.row_rules ?? 0} />
-        <Statistic title={t('total_masked')} value={data?.totals.masked_columns ?? 0} />
-        <Statistic title={t('total_unprotected')} value={data?.totals.unprotected ?? 0} styles={data?.totals.unprotected ? { content: { color: 'var(--ant-color-warning)' } } : undefined} />
-      </Space>
-      {data?.totals.unprotected ? <Alert type="warning" showIcon title={t('unprotected_alert', { count: data.totals.unprotected })} /> : null}
-      <Table<Row>
-        rowKey="id"
-        loading={isLoading}
-        dataSource={data?.sources ?? []}
-        pagination={false}
-        locale={{ emptyText: t('empty') }}
-        columns={[
-          {
-            title: t('col_connection'),
-            dataIndex: 'name',
-            render: (name: string, r) => (
-              <Space orientation="vertical" size={0}>
-                <Text strong>{name}</Text>
-                <Text type="secondary" style={{ fontSize: 12 }}>{r.kind}</Text>
-              </Space>
-            ),
-          },
-          { title: t('col_row_rules'), dataIndex: 'row_rules', width: 120 },
-          { title: t('col_masked'), dataIndex: 'masked_columns', width: 140 },
-          { title: t('col_grants'), dataIndex: 'grants', width: 110 },
-          {
-            title: t('col_status'),
-            key: 'status',
-            width: 200,
-            render: (_, r) =>
-              r.unfiltered_grants && !r.row_rules ? (
-                <Tag color="warning">{t('status_all_rows', { count: r.unfiltered_grants })}</Tag>
-              ) : r.row_rules || r.masked_columns ? (
-                <Tag color="success">{t('status_protected')}</Tag>
-              ) : (
-                <Tag>{t('status_owner_only')}</Tag>
-              ),
-          },
-          {
-            key: 'open',
-            width: 120,
-            render: (_, r) => (
-              <Button size="small" onClick={() => router.push(`/data/sources/${encodeURIComponent(r.id)}?tab=access`)}>
-                {t('edit_rules')}
-              </Button>
-            ),
-          },
-        ]}
-      />
-    </Space>
+    <AicserUi>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap gap-6">
+          <Stat label={t('total_sources')} value={data?.totals.sources ?? 0} />
+          <Stat label={t('total_row_rules')} value={data?.totals.row_rules ?? 0} />
+          <Stat label={t('total_masked')} value={data?.totals.masked_columns ?? 0} />
+          <Stat
+            label={t('total_unprotected')}
+            value={<span className={data?.totals.unprotected ? 'text-amber-600' : undefined}>{data?.totals.unprotected ?? 0}</span>}
+          />
+        </div>
+        {data?.totals.unprotected ? <Alert variant="warning" title={t('unprotected_alert', { count: data.totals.unprotected })} /> : null}
+        {isLoading ? (
+          <div className="flex flex-col gap-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-8" />)}</div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('col_connection')}</TableHead>
+                <TableHead>{t('col_row_rules')}</TableHead>
+                <TableHead>{t('col_masked')}</TableHead>
+                <TableHead>{t('col_grants')}</TableHead>
+                <TableHead>{t('col_status')}</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {sources.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="whitespace-normal text-center text-muted-foreground">{t('empty')}</TableCell>
+                </TableRow>
+              ) : sources.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell className="whitespace-normal">
+                    <span className="block font-medium">{r.name}</span>
+                    <span className="block text-xs text-muted-foreground">{r.kind}</span>
+                  </TableCell>
+                  <TableCell className="tabular-nums">{r.row_rules}</TableCell>
+                  <TableCell className="tabular-nums">{r.masked_columns}</TableCell>
+                  <TableCell className="tabular-nums">{r.grants}</TableCell>
+                  <TableCell>
+                    {r.unfiltered_grants && !r.row_rules ? (
+                      <Badge variant="warning">{t('status_all_rows', { count: r.unfiltered_grants })}</Badge>
+                    ) : r.row_rules || r.masked_columns ? (
+                      <Badge variant="secondary" className="bg-green-600/15 text-green-700 dark:text-green-400">{t('status_protected')}</Badge>
+                    ) : (
+                      <Badge variant="outline">{t('status_owner_only')}</Badge>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <Button size="sm" variant="outline" onClick={() => router.push(`/data/sources/${encodeURIComponent(r.id)}?tab=access`)}>
+                      {t('edit_rules')}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </div>
+    </AicserUi>
   );
 }
 

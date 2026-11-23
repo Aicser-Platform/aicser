@@ -1,27 +1,21 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Button, Dropdown, Input, Segmented, Tooltip } from 'antd';
-import { notify as message } from '@/lib/ui/notify';
-import type { MenuProps } from 'antd';
 import {
-  ShareAltOutlined,
-  FullscreenOutlined,
-  MoreOutlined,
-  BlockOutlined,
-  DeleteOutlined,
-  GlobalOutlined,
-  LinkOutlined,
-  DashboardOutlined,
-  CopyOutlined,
-  DownloadOutlined,
-  FileExcelOutlined,
-  FileImageOutlined,
-  FileTextOutlined,
-  BarChartOutlined,
-  TableOutlined,
-  HistoryOutlined,
-} from '@ant-design/icons';
+  BarChart3, Blocks, Copy, Download, FileSpreadsheet, FileText, Globe, History, Image, LayoutDashboard,
+  Link, Maximize2, MoreHorizontal, Share2, Table2, Trash2,
+} from 'lucide-react';
+import { Button } from '@/components/aicser-ui/button';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub,
+  DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
+import { Input } from '@/components/aicser-ui/input';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import { notify as message } from '@/lib/ui/notify';
 import { AssetHistoryDrawer } from '@/components/history/AssetHistoryDrawer';
 import { ADD_TO_DASHBOARD_EVENT, TRASH_CHART_EVENT } from './chartDesignerEvents';
 import { useTranslations } from 'next-intl';
@@ -204,79 +198,7 @@ export function ChartDesignerToolbar({ selectedWidget, view = 'chart', onViewCha
     );
   }, [selectedWidget?.chartId]);
 
-  const shareMenuItems: MenuProps['items'] = [
-    {
-      key: 'link',
-      icon: <LinkOutlined />,
-      label: menuItemWithDescription(tShare('open'), tShare('open_desc')),
-      onClick: () => void openShare(),
-    },
-    {
-      key: 'dashboard',
-      icon: <DashboardOutlined />,
-      label: t('add_to_dashboard'),
-      disabled: !selectedWidget?.chartId,
-      onClick: () => dispatchAddToDashboard(),
-    },
-    { type: 'divider' },
-    {
-      key: 'feed',
-      icon: <ShareAltOutlined />,
-      label: menuItemWithDescription(tf('share_to_feed'), tf('share_to_feed_desc')),
-      onClick: () => void handleShareToFeed(),
-    },
-  ];
-
   const title = selectedWidget?.title?.trim() || t('untitled_chart');
-
-  // Everything that isn't sharing: take the data or picture out, copy the chart, or remove it.
-  const moreMenuItems: MenuProps['items'] = [
-    {
-      key: 'copy',
-      icon: <CopyOutlined />,
-      label: tDash('menu_copy_data'),
-      disabled: !selectedWidget?.chartData,
-      onClick: () => void handleDownload('copy'),
-    },
-    {
-      key: 'download',
-      icon: <DownloadOutlined />,
-      label: tDash('menu_download'),
-      disabled: !selectedWidget?.chartData,
-      children: [
-        { key: 'csv', icon: <FileTextOutlined />, label: tDash('menu_download_csv'), onClick: () => void handleDownload('csv') },
-        { key: 'excel', icon: <FileExcelOutlined />, label: tDash('menu_download_excel'), onClick: () => void handleDownload('excel') },
-        { key: 'png', icon: <FileImageOutlined />, label: tDash('menu_download_png'), onClick: () => void handleDownload('png') },
-        { key: 'png-print', icon: <FileImageOutlined />, label: tDash('menu_download_png_print'), onClick: () => void handleDownload('png-print') },
-        { key: 'svg', icon: <FileImageOutlined />, label: tDash('menu_download_svg'), onClick: () => void handleDownload('svg') },
-      ],
-    },
-    { type: 'divider' },
-    {
-      key: 'duplicate',
-      icon: <BlockOutlined />,
-      label: t('duplicate_chart'),
-      disabled: !selectedWidget,
-      onClick: () => selectedWidget && duplicateWidget(selectedWidget.id),
-    },
-    {
-      key: 'history',
-      icon: <HistoryOutlined />,
-      label: t('history'),
-      disabled: !selectedWidget?.chartId,
-      onClick: () => selectedWidget?.chartId && setHistoryChartId(String(selectedWidget.chartId)),
-    },
-    {
-      key: 'trash',
-      icon: <DeleteOutlined />,
-      danger: true,
-      label: t('move_to_trash'),
-      disabled: !selectedWidget?.chartId,
-      onClick: () =>
-        selectedWidget?.chartId &&
-        window.dispatchEvent(new CustomEvent(TRASH_CHART_EVENT, { detail: { chartId: String(selectedWidget.chartId), title } })),
-    },
-  ];
 
   const handleDownload = async (key: string) => {
     if (!selectedWidget) return;
@@ -301,20 +223,20 @@ export function ChartDesignerToolbar({ selectedWidget, view = 'chart', onViewCha
 
   return (
     <>
+      <AicserUi>
       <div className="chart-designer-toolbar">
         {selectedWidget ? (
           // Title with its description underneath, as the chart reads on a dashboard.
           <div className="chart-designer-toolbar-meta">
             <Input
-              className="chart-designer-toolbar-title"
+              className="chart-designer-toolbar-title border-0"
               value={titleDraft}
               onChange={(e) => setTitleDraft(e.target.value)}
               onBlur={commitTitle}
-              onPressEnter={(e) => {
-                (e.target as HTMLInputElement).blur();
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
               }}
               placeholder={t('untitled_chart')}
-              variant="borderless"
               maxLength={120}
             />
             <InlineText
@@ -335,37 +257,105 @@ export function ChartDesignerToolbar({ selectedWidget, view = 'chart', onViewCha
         <div className="chart-designer-toolbar-actions">
           {selectedWidget && onViewChange ? (
             <Segmented
-              size="small"
+              size="sm"
+              label={tDash('view_chart')}
               value={view}
               onChange={(v) => onViewChange(v as 'chart' | 'data')}
               options={[
-                { value: 'chart', icon: <Tooltip title={tDash('view_chart')}><BarChartOutlined aria-label={tDash('view_chart')} /></Tooltip> },
-                { value: 'data', icon: <Tooltip title={tDash('view_data')}><TableOutlined aria-label={tDash('view_data')} /></Tooltip> },
+                { value: 'chart', label: <BarChart3 aria-label={tDash('view_chart')} /> },
+                { value: 'data', label: <Table2 aria-label={tDash('view_data')} /> },
               ]}
             />
           ) : null}
           {onPreview ? (
-            <Tooltip title={t('full_screen')}>
-              <Button size="small" type="text" icon={<FullscreenOutlined />} aria-label={t('full_screen')} onClick={onPreview} disabled={!selectedWidget} />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon-sm" aria-label={t('full_screen')} onClick={onPreview} disabled={!selectedWidget}>
+                  <Maximize2 />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t('full_screen')}</TooltipContent>
             </Tooltip>
           ) : null}
-          <Dropdown menu={{ items: shareMenuItems }} trigger={['click']} disabled={!selectedWidget}>
-            <Button size="small" icon={<ShareAltOutlined />} className="chart-designer-toolbar-share" disabled={!selectedWidget} loading={preparing || isSaving}>
-              {t('share')}
-            </Button>
-          </Dropdown>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" variant="outline" className="chart-designer-toolbar-share" disabled={!selectedWidget || preparing || isSaving}>
+                {(preparing || isSaving) ? <Spinner /> : <Share2 />}
+                {t('share')}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem onSelect={() => void openShare()}>
+                <Link />
+                {menuItemWithDescription(tShare('open'), tShare('open_desc'))}
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={!selectedWidget?.chartId} onSelect={dispatchAddToDashboard}>
+                <LayoutDashboard />
+                {t('add_to_dashboard')}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => void handleShareToFeed()}>
+                <Share2 />
+                {menuItemWithDescription(tf('share_to_feed'), tf('share_to_feed_desc'))}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           {/* Publish: a public link and embed code anyone can open without signing in. */}
-          <Tooltip title={t('publish_tooltip')}>
-            <Button size="small" type="primary" icon={<GlobalOutlined />} disabled={!selectedWidget || !hasConfiguredData(selectedWidget)}
-              onClick={() => void handleShowEmbed()}>
-              {t('publish')}
-            </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button size="sm" disabled={!selectedWidget || !hasConfiguredData(selectedWidget)} onClick={() => void handleShowEmbed()}>
+                <Globe />
+                {t('publish')}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('publish_tooltip')}</TooltipContent>
           </Tooltip>
-          <Dropdown menu={{ items: moreMenuItems }} trigger={['click']} disabled={!selectedWidget}>
-            <Button size="small" type="text" icon={<MoreOutlined />} aria-label={t('more_actions')} disabled={!selectedWidget} />
-          </Dropdown>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon-sm" aria-label={t('more_actions')} disabled={!selectedWidget}>
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem disabled={!selectedWidget?.chartData} onSelect={() => void handleDownload('copy')}>
+                <Copy />
+                {tDash('menu_copy_data')}
+              </DropdownMenuItem>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger disabled={!selectedWidget?.chartData}>
+                  <Download />
+                  {tDash('menu_download')}
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  <DropdownMenuItem onSelect={() => void handleDownload('csv')}><FileText />{tDash('menu_download_csv')}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void handleDownload('excel')}><FileSpreadsheet />{tDash('menu_download_excel')}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void handleDownload('png')}><Image />{tDash('menu_download_png')}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void handleDownload('png-print')}><Image />{tDash('menu_download_png_print')}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void handleDownload('svg')}><Image />{tDash('menu_download_svg')}</DropdownMenuItem>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem disabled={!selectedWidget} onSelect={() => selectedWidget && duplicateWidget(selectedWidget.id)}>
+                <Blocks />
+                {t('duplicate_chart')}
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={!selectedWidget?.chartId} onSelect={() => selectedWidget?.chartId && setHistoryChartId(String(selectedWidget.chartId))}>
+                <History />
+                {t('history')}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                variant="destructive"
+                disabled={!selectedWidget?.chartId}
+                onSelect={() => selectedWidget?.chartId && window.dispatchEvent(new CustomEvent(TRASH_CHART_EVENT, { detail: { chartId: String(selectedWidget.chartId), title } }))}
+              >
+                <Trash2 />
+                {t('move_to_trash')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
+      </AicserUi>
 
       {publishChartId && (
         <PublishToFeedModal

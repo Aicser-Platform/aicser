@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useMemo } from 'react';
-import { AutoComplete } from 'antd';
+import React, { useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import { Input } from '@/components/aicser-ui/input';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import { PpLabel } from './PpLabel';
 
 /** Common currencies first; anything else can be typed (a symbol or a code). */
@@ -49,41 +50,61 @@ export function CurrencySymbolField({
 }) {
   const locale = useLocale();
   const t = useTranslations('chart_specific_fields');
+  const [open, setOpen] = useState(false);
   const options = useMemo(
     () =>
       COMMON_CURRENCIES.map((code) => {
         const symbol = currencySymbolFor(code);
         return {
           value: symbol,
-          label: (
-            <span className="pp-currency-option">
-              <span className="pp-currency-symbol">{symbol.trim()}</span>
-              {currencyName(code, locale)}
-              <span className="pp-currency-code">{code}</span>
-            </span>
-          ),
+          name: currencyName(code, locale),
+          code,
           search: `${code} ${currencyName(code, locale)} ${symbol}`.toLowerCase(),
         };
       }),
     [locale],
   );
+  const shown = options.filter((o) => !value || o.search.includes(value.toLowerCase()) || o.value === value);
 
   return (
-    <div>
-      <PpLabel tip={hint}>{label}</PpLabel>
-      <AutoComplete
-        size="small"
-        style={{ width: '100%' }}
-        value={value}
-        options={options}
-        placeholder={t('currency_placeholder')}
-        onChange={(v) => onChange(String(v ?? ''))}
-        filterOption={(input, option) =>
-          !input || Boolean((option as { search?: string })?.search?.includes(input.toLowerCase()))
-        }
-        allowClear
-        popupMatchSelectWidth={260}
-      />
-    </div>
+    <AicserUi>
+      <div>
+        <PpLabel tip={hint}>{label}</PpLabel>
+        <div className="relative">
+          <Input
+            value={value}
+            placeholder={t('currency_placeholder')}
+            aria-label={label}
+            onChange={(e) => {
+              onChange(e.target.value);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+          />
+          {open && shown.length ? (
+            <ul className="absolute z-50 mt-1 max-h-60 w-[260px] list-none overflow-auto rounded-lg bg-popover p-1 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10">
+              {shown.map((o) => (
+                <li key={o.code}>
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      onChange(o.value);
+                      setOpen(false);
+                    }}
+                  >
+                    <span className="pp-currency-symbol font-medium">{o.value.trim()}</span>
+                    <span className="min-w-0 flex-1 truncate">{o.name}</span>
+                    <span className="pp-currency-code text-xs text-muted-foreground">{o.code}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      </div>
+    </AicserUi>
   );
 }

@@ -1,11 +1,19 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Inbox, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Form, Input, Modal, Select, Table, Tooltip, Typography, Upload } from 'antd';
+import { Button } from '@/components/aicser-ui/button';
+import { Checkbox } from '@/components/aicser-ui/checkbox';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { Field, FieldLabel } from '@/components/aicser-ui/field';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
+import { Textarea } from '@/components/aicser-ui/textarea';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { notify } from '@/lib/ui/notify';
-import { InboxOutlined } from '@ant-design/icons';
 import { useDataSources } from '@/hooks/useDataSources';
 import { fetchApi } from '@/utils/api';
 
@@ -34,6 +42,7 @@ export function ImportReportModal({ open, projectId, onClose }: { open: boolean;
   const [sourceId, setSourceId] = useState<string>();
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const reset = () => {
     setFiles([]);
@@ -90,94 +99,141 @@ export function ImportReportModal({ open, projectId, onClose }: { open: boolean;
   };
 
   const count = files.length > 1 ? selected.length : files.length;
+  const close = () => {
+    reset();
+    onClose();
+  };
+  const selectable = inventory?.filter((r) => !r.error) ?? [];
+  const allChecked = selectable.length > 0 && selectable.every((r) => selected.includes(r.filename));
+
   return (
-    <Modal
-      open={open}
-      title={t('import_report')}
-      okText={count > 1 ? t('import_report_start_many', { count }) : t('import_report_start')}
-      onOk={() => void start()}
-      okButtonProps={{ disabled: !count || !sourceId, loading: busy }}
-      onCancel={() => {
-        reset();
-        onClose();
-      }}
-      width={inventory ? 760 : 520}
-      destroyOnHidden
-    >
-      <Form layout="vertical">
-        <Form.Item>
-          <Upload.Dragger
-            accept={ACCEPT}
-            multiple
-            showUploadList={!inventory}
-            fileList={files.map((f) => ({ uid: f.name, name: f.name, status: 'done' as const }))}
-            beforeUpload={(f, list) => {
-              // Called once per file with the whole drop; act on the drop once.
-              if (f === list[list.length - 1]) onFiles(list as unknown as File[]);
-              return false;
-            }}
-            onRemove={(file) => onFiles(files.filter((f) => f.name !== file.name))}
-          >
-            <p className="ant-upload-drag-icon"><InboxOutlined /></p>
-            <p className="ant-upload-text">{t('import_report_drop')}</p>
-          </Upload.Dragger>
-        </Form.Item>
-        {inventory ? (
-          <Form.Item>
-            <Table<ReportRow>
-              size="small"
-              rowKey="filename"
-              pagination={false}
-              scroll={{ y: 280 }}
-              dataSource={inventory}
-              rowSelection={{
-                selectedRowKeys: selected,
-                onChange: (keys) => setSelected(keys as string[]),
-                getCheckboxProps: (r) => ({ disabled: Boolean(r.error) }),
+    <Dialog open={open} onOpenChange={(next) => { if (!next) close(); }}>
+      <DialogContent className={inventory ? 'sm:max-w-[760px]' : 'sm:max-w-[520px]'}>
+        <DialogHeader>
+          <DialogTitle>{t('import_report')}</DialogTitle>
+        </DialogHeader>
+        {open ? (
+          <div className="flex flex-col gap-4">
+            <div
+              className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-input px-4 py-6 text-center"
+              onClick={() => inputRef.current?.click()}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const dropped = Array.from(e.dataTransfer.files);
+                if (dropped.length) onFiles(dropped);
               }}
-              columns={[
-                {
-                  title: t('import_col_report'),
-                  dataIndex: 'filename',
-                  render: (name: string, r) => (
-                    <>
-                      <Typography.Text ellipsis={{ tooltip: name }} style={{ maxWidth: 260 }}>{name}</Typography.Text>
-                      {r.error ? <Typography.Text type="danger" style={{ display: 'block', fontSize: 12 }}>{r.error}</Typography.Text> : null}
-                    </>
-                  ),
-                },
-                { title: t('import_col_tool'), dataIndex: 'tool', width: 100 },
-                { title: t('import_col_pages'), dataIndex: 'pages', width: 70, align: 'right' },
-                { title: t('import_col_visuals'), dataIndex: 'visuals', width: 70, align: 'right' },
-                {
-                  title: <Tooltip title={t('import_col_shared_tip')}>{t('import_col_calcs')}</Tooltip>,
-                  key: 'calcs',
-                  width: 110,
-                  align: 'right',
-                  render: (_: unknown, r) => r.error ? null : (
-                    <>
-                      {r.calculations}
-                      {r.shared_calculations ? <Typography.Text type="secondary"> · {t('import_shared', { count: r.shared_calculations })}</Typography.Text> : null}
-                    </>
-                  ),
-                },
-              ]}
-            />
-          </Form.Item>
+            >
+              <input
+                ref={inputRef}
+                type="file"
+                hidden
+                accept={ACCEPT}
+                multiple
+                onChange={(e) => {
+                  const picked = Array.from(e.target.files ?? []);
+                  e.target.value = '';
+                  if (picked.length) onFiles(picked);
+                }}
+              />
+              <Inbox className="size-8 text-muted-foreground" />
+              <p className="m-0 text-sm">{t('import_report_drop')}</p>
+            </div>
+            {!inventory && files.length ? (
+              <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
+                {files.map((f) => (
+                  <li key={f.name} className="flex items-center justify-between gap-2">
+                    <span className="truncate">{f.name}</span>
+                    <Button variant="ghost" size="icon-xs" aria-label="Remove" onClick={() => onFiles(files.filter((file) => file.name !== f.name))}>
+                      <X />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {inventory ? (
+              <div className="max-h-[280px] overflow-y-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-8">
+                        <Checkbox
+                          checked={allChecked}
+                          aria-label={t('import_col_report')}
+                          onCheckedChange={(c) => setSelected(c === true ? selectable.map((r) => r.filename) : [])}
+                        />
+                      </TableHead>
+                      <TableHead>{t('import_col_report')}</TableHead>
+                      <TableHead className="w-[100px]">{t('import_col_tool')}</TableHead>
+                      <TableHead className="w-[70px] text-right">{t('import_col_pages')}</TableHead>
+                      <TableHead className="w-[70px] text-right">{t('import_col_visuals')}</TableHead>
+                      <TableHead className="w-[110px] text-right">
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span>{t('import_col_calcs')}</span>
+                          </TooltipTrigger>
+                          <TooltipContent>{t('import_col_shared_tip')}</TooltipContent>
+                        </Tooltip>
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {inventory.map((r) => (
+                      <TableRow key={r.filename} data-state={selected.includes(r.filename) ? 'selected' : undefined}>
+                        <TableCell>
+                          <Checkbox
+                            checked={selected.includes(r.filename)}
+                            disabled={Boolean(r.error)}
+                            aria-label={r.filename}
+                            onCheckedChange={(c) => {
+                              setSelected((prev) => (c === true ? [...prev, r.filename] : prev.filter((name) => name !== r.filename)));
+                            }}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <span className="block max-w-[260px] truncate" title={r.filename}>{r.filename}</span>
+                          {r.error ? <span className="block text-xs text-destructive">{r.error}</span> : null}
+                        </TableCell>
+                        <TableCell>{r.tool}</TableCell>
+                        <TableCell className="text-right">{r.pages}</TableCell>
+                        <TableCell className="text-right">{r.visuals}</TableCell>
+                        <TableCell className="text-right">
+                          {r.error ? null : (
+                            <>
+                              {r.calculations}
+                              {r.shared_calculations ? <span className="text-muted-foreground"> · {t('import_shared', { count: r.shared_calculations })}</span> : null}
+                            </>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            ) : null}
+            <Field>
+              <FieldLabel>{t('import_report_source')}</FieldLabel>
+              <Combobox
+                aria-label={t('import_report_source')}
+                value={sourceId}
+                onChange={setSourceId}
+                options={dataSources.map((s: { id: string; name: string }) => ({ value: s.id, label: s.name }))}
+              />
+            </Field>
+            <Field>
+              <FieldLabel>{t('import_report_note')}</FieldLabel>
+              <Textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} rows={2} />
+            </Field>
+          </div>
         ) : null}
-        <Form.Item label={t('import_report_source')}>
-          <Select
-            value={sourceId}
-            onChange={setSourceId}
-            showSearch
-            optionFilterProp="label"
-            options={dataSources.map((s: { id: string; name: string }) => ({ value: s.id, label: s.name }))}
-          />
-        </Form.Item>
-        <Form.Item label={t('import_report_note')}>
-          <Input.TextArea value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} autoSize={{ minRows: 2, maxRows: 4 }} />
-        </Form.Item>
-      </Form>
-    </Modal>
+        <DialogFooter>
+          <Button variant="outline" onClick={close}>{t('cancel')}</Button>
+          <Button disabled={!count || !sourceId || busy} onClick={() => void start()}>
+            {busy ? <Spinner /> : null}
+            {count > 1 ? t('import_report_start_many', { count }) : t('import_report_start')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

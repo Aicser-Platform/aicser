@@ -65,7 +65,8 @@ export function promoteChartQueryToMultiMetrics(
 ): ChartQuery {
   const raw = { ...(source || {}) } as Record<string, unknown>;
   const rows = opts.queryResult?.length ? opts.queryResult : null;
-  const columns = rows ? Object.keys(rows[0] || {}) : [];
+  const sample = rows?.find((row) => row && typeof row === 'object') || null;
+  const columns = sample ? Object.keys(sample) : [];
 
   let x = String(raw.x || raw.xField || raw.xAxis || raw.x_axis || '').trim() || undefined;
   if (x && columns.length) {

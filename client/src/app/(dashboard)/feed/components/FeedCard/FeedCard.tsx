@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useRef, useState } from 'react';
-import { Card } from 'antd';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Card } from '@/components/aicser-ui/card';
 import { notify as message } from '@/lib/ui/notify';
 import { useRouter } from 'next/navigation';
 import { socialFeedService } from '@/services/socialFeedService';
@@ -186,12 +187,12 @@ const FeedCard: React.FC<FeedCardProps> = ({
   );
 
   return (
+    <AicserUi>
     <div id={`feed-post-${item.id}`}>
     <Card
-      className={`bg-[var(--ant-color-bg-container)] border border-[var(--ant-color-border-secondary)] shadow-sm rounded-xl overflow-hidden hover:shadow-md transition-all duration-300 ${
+      className={`gap-0 py-0 shadow-sm overflow-hidden hover:shadow-md transition-all duration-300 ${
         compact ? '' : 'mb-4'
-      } ${highlighted ? 'ring-2 ring-[var(--ant-color-primary)] bg-[var(--ant-color-primary-bg)]' : ''}`}
-      styles={{ body: { padding: 0 } }}
+      } ${highlighted ? 'ring-2 ring-primary bg-primary/10' : ''}`}
     >
       <FeedCardHeader
         item={item}
@@ -301,6 +302,7 @@ const FeedCard: React.FC<FeedCardProps> = ({
       )}
     </Card>
     </div>
+    </AicserUi>
   );
 };
 

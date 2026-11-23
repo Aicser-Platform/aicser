@@ -1,10 +1,11 @@
 'use client';
 
 import React from 'react';
-import { Steps, Typography } from 'antd';
-import { CheckCircleOutlined } from '@ant-design/icons';
-import { isContentWidgetType, isControlWidgetType } from './widgetPropertyProfile';
+import { CircleCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Steps } from '@/components/aicser-ui/steps';
+import { isContentWidgetType, isControlWidgetType } from './widgetPropertyProfile';
 import type { WidgetInstance } from '../stores/useDashboardStore';
 import { runsOwnSql } from '../utils/chartQueryMode';
 
@@ -47,46 +48,34 @@ export function PropertiesSetupSteps({ widget, onFocusSection }: Props) {
             ? 4
             : 3;
 
-  const items: { title: string; status: 'wait' | 'process' | 'finish' }[] = isSlicer
-    ? [
-        { title: t('setup_step_source'), status: hasSource ? 'finish' : current === 0 ? 'process' : 'wait' },
-        { title: t('slicer_filter_field'), status: hasFields ? 'finish' : current === 1 ? 'process' : 'wait' },
-      ]
-    : [
-        { title: t('setup_step_source'), status: hasSource ? 'finish' : current === 0 ? 'process' : 'wait' },
-        { title: t('setup_step_table'), status: hasTable ? 'finish' : current === 1 ? 'process' : 'wait' },
-        { title: t('setup_step_fields'), status: hasFields ? 'finish' : current === 2 ? 'process' : 'wait' },
-        { title: t('setup_step_style'), status: hasStyle ? 'finish' : current === 3 ? 'process' : 'wait' },
-      ];
+  const titles = isSlicer
+    ? [t('setup_step_source'), t('slicer_filter_field')]
+    : [t('setup_step_source'), t('setup_step_table'), t('setup_step_fields'), t('setup_step_style')];
+
+  const focus = (idx: number) => {
+    if (!onFocusSection) return;
+    if (isSlicer) {
+      onFocusSection(idx === 0 ? 'dataSource' : 'fields');
+      return;
+    }
+    const sections: Array<'dataSource' | 'table' | 'fields' | 'style'> = ['dataSource', 'table', 'fields', 'style'];
+    onFocusSection(sections[idx]);
+  };
 
   return (
-    <div style={{ marginBottom: 12 }}>
-      <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 6 }}>
-        <CheckCircleOutlined style={{ marginRight: 4 }} />
-        {t('setup_progress_hint')}
-      </Typography.Text>
-      <Steps
-        size="small"
-        current={Math.min(current, isSlicer ? 1 : 3)}
-        items={items.map((item, idx) => ({
-          ...item,
-          onClick: () => {
-            if (isSlicer) {
-              onFocusSection?.(idx === 0 ? 'dataSource' : 'fields');
-              return;
-            }
-            const sections: Array<'dataSource' | 'table' | 'fields' | 'style'> = [
-              'dataSource',
-              'table',
-              'fields',
-              'style',
-            ];
-            onFocusSection?.(sections[idx]);
-          },
-          style: { cursor: onFocusSection ? 'pointer' : undefined },
-        }))}
-      />
-    </div>
+    <AicserUi>
+      <div className="mb-3">
+        <p className="mb-1.5 flex items-center gap-1 text-xs text-muted-foreground">
+          <CircleCheck className="size-3.5" />
+          {t('setup_progress_hint')}
+        </p>
+        <Steps
+          current={current}
+          items={titles.map((title) => ({ title }))}
+          onChange={onFocusSection ? focus : undefined}
+        />
+      </div>
+    </AicserUi>
   );
 }
 

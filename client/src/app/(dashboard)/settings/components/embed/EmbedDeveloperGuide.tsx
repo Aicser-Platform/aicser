@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Button, Card, Segmented, Space, Typography } from 'antd';
-import { notify } from '@/lib/ui/notify';
-import { CopyOutlined } from '@ant-design/icons';
+import { Copy } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { notify } from '@/lib/ui/notify';
 import { getBackendUrl } from '@/utils/backendUrl';
-
-const { Paragraph, Text } = Typography;
 
 /**
  * "Embed for your customers": the server-side signing flow (Power BI embed tokens / Looker signed
@@ -90,80 +91,69 @@ const dashboard = embedDashboard(document.getElementById("analytics"), "<DASHBOA
   };
 
   const code = (text: string) => (
-    <div style={{ position: 'relative' }}>
-      <pre
-        style={{
-          margin: 0,
-          padding: '10px 12px',
-          paddingRight: 40,
-          background: 'var(--ant-color-fill-quaternary)',
-          borderRadius: 6,
-          fontSize: 12,
-          overflowX: 'auto',
-          whiteSpace: 'pre',
-        }}
-      >
-        {text}
-      </pre>
+    <div className="relative">
+      <pre className="m-0 overflow-x-auto whitespace-pre rounded-md bg-muted p-3 pr-12 text-xs">{text}</pre>
       <Button
-        size="small"
-        type="text"
-        icon={<CopyOutlined />}
+        variant="ghost"
+        size="icon"
         aria-label={t('copy')}
         onClick={() => void copy(text)}
-        style={{ position: 'absolute', top: 6, right: 6 }}
-      />
+        className="absolute top-1.5 right-1.5"
+      >
+        <Copy />
+      </Button>
     </div>
   );
 
   return (
-    <Card size="small" title={t('title')}>
-      <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-        <Paragraph type="secondary" style={{ margin: 0 }}>
-          {t('intro')}
-        </Paragraph>
-        <div>
-          <Text strong>{t('step1')}</Text>
-          <Paragraph type="secondary" style={{ margin: '2px 0 0' }}>{t('step1_desc')}</Paragraph>
-        </div>
-        <div>
-          <Space style={{ justifyContent: 'space-between', width: '100%' }} wrap>
-            <Text strong>{t('step2')}</Text>
-            <Segmented
-              size="small"
-              value={lang}
-              onChange={(v) => setLang(v as typeof lang)}
-              options={[
-                { value: 'node', label: 'Node.js' },
-                { value: 'python', label: 'Python' },
-                { value: 'curl', label: 'curl' },
-              ]}
-            />
-          </Space>
-          <Paragraph type="secondary" style={{ margin: '2px 0 6px' }}>{t('step2_desc')}</Paragraph>
-          {code(snippets[lang])}
-        </div>
-        <div>
-          <Space style={{ justifyContent: 'space-between', width: '100%' }} wrap>
-            <Text strong>{t('step3')}</Text>
-            <Segmented
-              size="small"
-              value={client}
-              onChange={(v) => setClient(v as typeof client)}
-              options={[
-                { value: 'react', label: 'React' },
-                { value: 'js', label: 'JavaScript' },
-                { value: 'iframe', label: 'iframe' },
-              ]}
-            />
-          </Space>
-          <Paragraph type="secondary" style={{ margin: '2px 0 6px' }}>{t('step3_desc')}</Paragraph>
-          {code(clientSnippets[client])}
-        </div>
-        <Paragraph type="secondary" style={{ margin: 0, fontSize: 12 }}>
-          {t('security_note')}
-        </Paragraph>
-      </Space>
-    </Card>
+    <AicserUi>
+      <Card>
+        <CardContent className="flex flex-col gap-3">
+          <h3 className="m-0 text-sm font-medium">{t('title')}</h3>
+          <p className="m-0 text-sm text-muted-foreground">{t('intro')}</p>
+          <div>
+            <span className="text-sm font-medium">{t('step1')}</span>
+            <p className="m-0 mt-0.5 text-sm text-muted-foreground">{t('step1_desc')}</p>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-medium">{t('step2')}</span>
+              <Segmented
+                size="sm"
+                label={t('step2')}
+                value={lang}
+                onChange={setLang}
+                options={[
+                  { value: 'node', label: 'Node.js' },
+                  { value: 'python', label: 'Python' },
+                  { value: 'curl', label: 'curl' },
+                ]}
+              />
+            </div>
+            <p className="m-0 text-sm text-muted-foreground">{t('step2_desc')}</p>
+            {code(snippets[lang])}
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-medium">{t('step3')}</span>
+              <Segmented
+                size="sm"
+                label={t('step3')}
+                value={client}
+                onChange={setClient}
+                options={[
+                  { value: 'react', label: 'React' },
+                  { value: 'js', label: 'JavaScript' },
+                  { value: 'iframe', label: 'iframe' },
+                ]}
+              />
+            </div>
+            <p className="m-0 text-sm text-muted-foreground">{t('step3_desc')}</p>
+            {code(clientSnippets[client])}
+          </div>
+          <p className="m-0 text-xs text-muted-foreground">{t('security_note')}</p>
+        </CardContent>
+      </Card>
+    </AicserUi>
   );
 }

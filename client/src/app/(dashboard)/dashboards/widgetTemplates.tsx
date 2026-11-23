@@ -1,12 +1,7 @@
 'use client';
 
 import React from 'react';
-import {
-  LineChartOutlined,
-  PieChartFilled,
-  BarChartOutlined,
-  AreaChartOutlined,
-} from '@ant-design/icons';
+import { AreaChart, BarChart3, LineChart, PieChart } from 'lucide-react';
 import { DASHBOARD_SWITCHABLE_CHART_TYPES } from '@/components/charts/chartTypeCatalog';
 
 /**
@@ -19,7 +14,7 @@ export const WIDGET_TEMPLATES = [
     id: 't-line',
     type: 'line',
     name: 'Line',
-    icon: <LineChartOutlined />,
+    icon: <LineChart size="1em" aria-hidden />,
     category: 'Visuals',
     defaultSize: { w: 6, h: 5 },
     description: 'Line chart using sample data for layout verification.',
@@ -28,7 +23,7 @@ export const WIDGET_TEMPLATES = [
     id: 't-bar',
     type: 'bar',
     name: 'Bar',
-    icon: <BarChartOutlined />,
+    icon: <BarChart3 size="1em" aria-hidden />,
     category: 'Visuals',
     defaultSize: { w: 6, h: 5 },
     description: 'Bar chart for comparing categories and discrete values.',
@@ -37,7 +32,7 @@ export const WIDGET_TEMPLATES = [
     id: 't-area',
     type: 'area',
     name: 'Area',
-    icon: <AreaChartOutlined />,
+    icon: <AreaChart size="1em" aria-hidden />,
     category: 'Visuals',
     defaultSize: { w: 6, h: 5 },
     description: 'Area chart for showing trends over time.',
@@ -61,7 +56,7 @@ export const WIDGET_TEMPLATES = [
     id: 't-pie',
     type: 'pie',
     name: 'Pie',
-    icon: <PieChartFilled />,
+    icon: <PieChart size="1em" aria-hidden />,
     category: 'Visuals',
     defaultSize: { w: 6, h: 5 },
     description: 'Pie chart with stubbed data; useful to test chart slots.',

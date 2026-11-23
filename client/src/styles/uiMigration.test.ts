@@ -13,7 +13,12 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const BASELINE = { antdFiles: 509, antOverrides: 1075, important: 3642 };
+const BASELINE = { antdFiles: 2, antOverrides: 1074, important: 3642 };
+/** Theme shells still wrap Ant Design so leftover `.ant-*` CSS and `antd/dist/reset.css` stay themed. */
+const ANTD_REMAINING = [
+  'ee/src/ee/components/Providers/BrandThemeProvider.tsx',
+  'src/components/Providers/ThemeProvider.tsx',
+];
 // Finished: no AntD inside these, ever again.
 const ANTD_FREE = [
   'src/components/aicser-ui',
@@ -38,6 +43,8 @@ const ANTD_FREE = [
   'src/app/(dashboard)/prepare',
   'src/app/(dashboard)/semantic-layer',
   'src/components/layout/UpgradePrompt.tsx',
+  'src/components/assets/Folders.tsx',
+  'src/app/(dashboard)/settings',
   'ee/src/ee/app/(dashboard)/agent/RunHistory.tsx',
   'src/app/(dashboard)/settings/components/SignInPolicyTab.tsx',
   'src/components/PermissionGuard.tsx',
@@ -82,9 +89,17 @@ describe('UI migration ratchet', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('has no more AntD files than before', () => {
-    const count = source().filter(usesAntd).length;
-    expect(count).toBeLessThanOrEqual(BASELINE.antdFiles);
+  it('imports Ant Design only from the theme providers', () => {
+    const rel = source().filter(usesAntd).map((f) => path.relative(ROOT, f)).sort();
+    expect(rel).toEqual([...ANTD_REMAINING].sort());
+    expect(rel.length).toBeLessThanOrEqual(BASELINE.antdFiles);
+  });
+
+  it('imports no Ant Design icons', () => {
+    const icons = source()
+      .filter((f) => /from ['"]@ant-design\/icons['"]/.test(readFileSync(f, 'utf8')))
+      .map((f) => path.relative(ROOT, f));
+    expect(icons).toEqual([]);
   });
 
   it('has no more AntD overrides or !important in CSS than before', () => {

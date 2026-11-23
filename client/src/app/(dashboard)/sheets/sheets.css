@@ -232,7 +232,64 @@ textarea.wb-sql {
   font-size: 12.5px;
   word-break: break-all;
 }
-/* IronCalc paints its in-place/formula editor white regardless of theme. */
+/*
+ * IronCalc hardcodes `.ic-editor-container { background: #fff }` and paints a double ring on the
+ * in-cell editor (outline + border + white inset on the selection). Use palette tokens instead.
+ * Do not force Ant elevated colours on grid textareas: the dark grid is invert-filtered, so a
+ * dark fill would come out white (the rectangular edges in the formula bar / cell).
+ */
+.wb-grid .ic-editor-container,
+.wb-preview .ic-editor-container {
+  background: var(--palette-common-white) !important;
+  color: var(--palette-common-black);
+}
+.wb-grid .ic-editor-container textarea,
+.wb-grid .ic-editor-container [contenteditable='true'],
+.wb-preview .ic-editor-container textarea,
+.wb-preview .ic-editor-container [contenteditable='true'] {
+  background: transparent !important;
+  color: transparent !important;
+  caret-color: var(--palette-common-black) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+.wb-grid .ic-formula-bar-formula-container:focus-within {
+  outline: 1.5px solid var(--palette-primary-main);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.wb-grid .ic-worksheet-editor-wrapper {
+  outline: none !important;
+  border: 2px solid var(--palette-sheet-outline-editing-color, var(--palette-sheet-outline-color)) !important;
+  box-shadow: none !important;
+  border-radius: 3px;
+  background: var(--palette-common-white);
+  overflow: hidden;
+}
+.wb-grid .ic-worksheet-cell-outline {
+  box-shadow: none !important;
+}
+.wb-grid .sheet-math {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding: 0 4px;
+  background: var(--palette-common-white);
+  pointer-events: none;
+}
+.wb-grid .sheet-math .katex {
+  font-size: 13px;
+}
+.wb-grid:has(.ic-editor-container:not(.ic-editor-container--hidden)) .ic-worksheet-cell-outline {
+  border-color: transparent !important;
+  background: transparent !important;
+}
+.wb-grid .ironcalc-cell-handle {
+  border-color: var(--palette-common-white) !important;
+}
 
 .wb-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-bottom: 20px; }
 .wb-template-group { display: flex; flex-direction: column; gap: 6px; }

@@ -1,11 +1,11 @@
 'use client';
 
 import React from 'react';
-import { Drawer } from 'antd';
-import { CompassOutlined } from '@ant-design/icons';
+import { Compass } from 'lucide-react';
 import FeedSidebar from '@/app/(dashboard)/feed/components/FeedSidebar';
 import type { AssetType, FeedSidebarData, LeaderboardSortBy, LeaderboardTimeRange } from '@/services/socialFeedService';
 import { useTranslations } from 'next-intl';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/aicser-ui/sheet';
 
 interface FeedDiscoveryDrawerProps {
   open: boolean;
@@ -43,38 +43,36 @@ const FeedDiscoveryDrawer: React.FC<FeedDiscoveryDrawerProps> = ({
   const t = useTranslations('feed_page');
 
   return (
-    <Drawer
-      title={
-        <span className="flex items-center gap-2">
-          <CompassOutlined />
-          {t('discover_sidebar')}
-        </span>
-      }
-      placement="bottom"
-      size="85vh"
-      open={open}
-      onClose={onClose}
-      destroyOnHidden={false}
-    >
-      <FeedSidebar
-        data={data}
-        loading={loading}
-        timeRange={timeRange}
-        contentType={contentType}
-        sortBy={sortBy}
-        onChangeTimeRange={onChangeTimeRange}
-        onChangeContentType={onChangeContentType}
-        onChangeSortBy={onChangeSortBy}
-        onOpenItem={(postId) => {
-          onOpenItem(postId);
-          onClose();
-        }}
-        onLikeItem={onLikeItem}
-        onSaveItem={onSaveItem}
-        onTagClick={onTagClick}
-        showRecommended
-      />
-    </Drawer>
+    <Sheet open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <SheetContent side="bottom" className="h-[85dvh] max-h-[85dvh] w-full overflow-y-auto sm:max-w-none">
+        <SheetHeader>
+          <SheetTitle className="flex items-center gap-2">
+            <Compass className="size-4" />
+            {t('discover_sidebar')}
+          </SheetTitle>
+        </SheetHeader>
+        <div className="overflow-y-auto px-4 pb-4">
+          <FeedSidebar
+            data={data}
+            loading={loading}
+            timeRange={timeRange}
+            contentType={contentType}
+            sortBy={sortBy}
+            onChangeTimeRange={onChangeTimeRange}
+            onChangeContentType={onChangeContentType}
+            onChangeSortBy={onChangeSortBy}
+            onOpenItem={(postId) => {
+              onOpenItem(postId);
+              onClose();
+            }}
+            onLikeItem={onLikeItem}
+            onSaveItem={onSaveItem}
+            onTagClick={onTagClick}
+            showRecommended
+          />
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 };
 

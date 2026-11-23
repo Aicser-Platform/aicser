@@ -6,14 +6,20 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Button, Dropdown, Input, Tooltip } from 'antd';
+import { Code, Ellipsis, Save, Table2 } from 'lucide-react';
 import { notify as message } from '@/lib/ui/notify';
+import { Button } from '@/components/aicser-ui/button';
 import {
-  SaveOutlined,
-  CodeOutlined,
-  MoreOutlined,
-  TableOutlined,
-} from '@ant-design/icons';
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Textarea } from '@/components/aicser-ui/textarea';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { fetchApi } from '@/utils/api';
@@ -21,8 +27,6 @@ import { createSavedQuery } from '@/services/savedQueryBindService';
 import { useOrganizationStore } from '@/stores/useOrganizationStore';
 import { useProjectStore } from '@/stores/useProjectStore';
 import { dialog } from '@/lib/ui/dialog';
-
-const { TextArea } = Input;
 
 type Props = {
   savedQueryId?: string | number | null;
@@ -197,30 +201,10 @@ export function SavedQuerySqlEditor({
     return null;
   }
 
-  const moreItems = [
-    {
-      key: 'open-qe',
-      icon: <CodeOutlined />,
-      label: savedQueryId ? t('sql_editor_open_bound') : t('sql_editor_open_editor'),
-      onClick: openQueryEditor,
-    },
-    ...(onSwitchToTable
-      ? [
-          { type: 'divider' as const },
-          {
-            key: 'switch-table',
-            icon: <TableOutlined />,
-            danger: true,
-            label: t('switch_to_table_menu'),
-            onClick: confirmSwitchToTable,
-          },
-        ]
-      : []),
-  ];
-
   const bound = Boolean(savedQueryId != null && String(savedQueryId).trim() !== '');
 
   return (
+    <AicserUi>
     <div className="pp-sql-block">
       <div className="pp-sql-toolbar">
         <div className="pp-sql-toolbar-left">
@@ -229,45 +213,65 @@ export function SavedQuerySqlEditor({
           {dirty ? <span className="pp-sql-dirty" title={t('sql_editor_unsaved')} /> : null}
         </div>
         <div className="pp-sql-toolbar-actions">
-          <Tooltip title={bound ? t('sql_editor_save') : t('sql_editor_save_as_query')}>
-            <Button
-              type="text"
-              size="small"
-              className="pp-sql-icon-btn"
-              icon={<SaveOutlined />}
-              loading={saving}
-              disabled={!dirty && bound}
-              onClick={() => void handleSave()}
-              aria-label={t('sql_editor_save')}
-            />
-          </Tooltip>
-          <Dropdown menu={{ items: moreItems }} trigger={['click']} placement="bottomRight">
-            <Tooltip title={t('sql_more_actions')}>
+          <Tooltip>
+            <TooltipTrigger asChild>
               <Button
-                type="text"
-                size="small"
+                variant="ghost"
+                size="icon-sm"
                 className="pp-sql-icon-btn"
-                icon={<MoreOutlined />}
-                aria-label={t('sql_more_actions')}
-              />
+                disabled={saving || (!dirty && bound)}
+                onClick={() => void handleSave()}
+                aria-label={t('sql_editor_save')}
+              >
+                {saving ? <Spinner /> : <Save />}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{bound ? t('sql_editor_save') : t('sql_editor_save_as_query')}</TooltipContent>
+          </Tooltip>
+          <DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon-sm" className="pp-sql-icon-btn" aria-label={t('sql_more_actions')}>
+                    <Ellipsis />
+                  </Button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent>{t('sql_more_actions')}</TooltipContent>
             </Tooltip>
-          </Dropdown>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={openQueryEditor}>
+                <Code />
+                {savedQueryId ? t('sql_editor_open_bound') : t('sql_editor_open_editor')}
+              </DropdownMenuItem>
+              {onSwitchToTable ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onSelect={confirmSwitchToTable}>
+                    <Table2 />
+                    {t('switch_to_table_menu')}
+                  </DropdownMenuItem>
+                </>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
-      <TextArea
-        className="pp-sql-textarea"
+      <Textarea
+        className="pp-sql-textarea min-h-16"
         value={sql}
+        rows={4}
         onChange={(e) => {
           setSql(e.target.value);
           setDirty(true);
           if (!savedQueryId) onSampleSqlChange?.(e.target.value);
         }}
-        autoSize={{ minRows: 2, maxRows: 8 }}
         disabled={loading}
         placeholder={t('sql_editor_placeholder')}
         spellCheck={false}
       />
     </div>
+    </AicserUi>
   );
 }
 

@@ -1,12 +1,15 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Button, Drawer, Select, Typography } from 'antd';
-import { ApartmentOutlined } from '@ant-design/icons';
+import { Network } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
+import { Button } from '@/components/aicser-ui/button';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/aicser-ui/sheet';
 import { DataModelWorkbenchPanel } from '@/components/data/DataModelWorkbenchPanel';
 import { semanticLayerStudioHref } from '@/app/(dashboard)/data/sources/[id]/_components/tabParam';
-import { useRouter } from 'next/navigation';
 
 type Props = {
   dataSourceIds?: string[];
@@ -31,66 +34,70 @@ export function DashboardDataModelButton({
   if (!dataSourceIds.length) return null;
 
   return (
-    <>
+    <AicserUi>
       <Button
-        type="text"
-        block
-        className="!justify-start !text-left text-text-secondary"
-        icon={<ApartmentOutlined />}
+        variant="ghost"
+        className="w-full justify-start text-left"
         onClick={() => {
           if (!modelSourceId && dataSourceIds[0]) setModelSourceId(dataSourceIds[0]);
           setOpen(true);
         }}
       >
+        <Network />
         {t('data_model_view')}
       </Button>
-      <Drawer
-        title={t('data_model_drawer_title')}
-        open={open}
-        onClose={() => setOpen(false)}
-        size={Math.min(720, typeof window !== 'undefined' ? window.innerWidth - 32 : 720)}
-        destroyOnHidden
-      >
-        {dataSourceIds.length > 1 && (
-          <Select
-            style={{ width: '100%', marginBottom: 16 }}
-            value={modelSourceId || undefined}
-            onChange={setModelSourceId}
-            options={dataSourceIds.map((id) => ({
-              value: id,
-              label: dataSourceOptions.find((o) => o.value === id)?.label || id,
-            }))}
-            placeholder={t('data_source')}
-          />
-        )}
-        {modelSourceId ? (
-          <>
-            <Typography.Paragraph type="secondary" style={{ marginBottom: 8 }}>
-              {t('data_model_drawer_desc', { source: sourceLabel })}
-            </Typography.Paragraph>
-            <Button
-              type="link"
-              size="small"
-              style={{ padding: 0, marginBottom: 12 }}
-              onClick={() => {
-                setOpen(false);
-                router.push(semanticLayerStudioHref(modelSourceId, 'joins'));
-              }}
-            >
-              {t('open_semantic_layer_joins')}
-            </Button>
-            <DataModelWorkbenchPanel
-              primarySourceId={modelSourceId}
-              scope="single"
-              showProjectScopeToggle
-              variant="embedded"
-              canvasMinHeight={400}
-              showRelationshipTable
-            />
-          </>
-        ) : null}
-      </Drawer>
-    </>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="right" className="w-[min(720px,calc(100vw-2rem))] sm:max-w-[720px]">
+          <SheetHeader>
+            <SheetTitle>{t('data_model_drawer_title')}</SheetTitle>
+          </SheetHeader>
+          {open ? (
+            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4">
+              {dataSourceIds.length > 1 && (
+                <NativeSelect
+                  aria-label={t('data_source')}
+                  className="w-full"
+                  value={modelSourceId}
+                  onChange={(e) => setModelSourceId(e.target.value)}
+                >
+                  {dataSourceIds.map((id) => (
+                    <NativeSelectOption key={id} value={id}>
+                      {dataSourceOptions.find((o) => o.value === id)?.label || id}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              )}
+              {modelSourceId ? (
+                <>
+                  <p className="m-0 text-sm text-muted-foreground">
+                    {t('data_model_drawer_desc', { source: sourceLabel })}
+                  </p>
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="h-auto justify-start px-0"
+                    onClick={() => {
+                      setOpen(false);
+                      router.push(semanticLayerStudioHref(modelSourceId, 'joins'));
+                    }}
+                  >
+                    {t('open_semantic_layer_joins')}
+                  </Button>
+                  <DataModelWorkbenchPanel
+                    primarySourceId={modelSourceId}
+                    scope="single"
+                    showProjectScopeToggle
+                    variant="embedded"
+                    canvasMinHeight={400}
+                    showRelationshipTable
+                  />
+                </>
+              ) : null}
+            </div>
+          ) : null}
+        </SheetContent>
+      </Sheet>
+    </AicserUi>
   );
 }
 

@@ -1,11 +1,17 @@
 'use client';
 
 import React from 'react';
-import { AutoComplete, Button, Card, Col, Input, Row, Select, Tooltip, Typography } from 'antd';
-import { DeleteOutlined } from '@ant-design/icons';
+import { Trash2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import AccessSentence from '../AccessSentence';
 import type { SchemaInfo } from '@/stores/useDataSourceStore';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import {
   RLS_OPERATORS,
   RLS_VALUE_TYPES,
@@ -15,14 +21,6 @@ import {
   tableOptionsFor,
   type RuleFormValue,
 } from './policyForm';
-
-const { Text } = Typography;
-
-const fieldLabelStyle: React.CSSProperties = {
-  display: 'block',
-  marginBottom: 4,
-  fontSize: 13,
-};
 
 /**
  * One row filter rule: table / column / operator / value type / value, plus
@@ -52,116 +50,121 @@ export const RuleCard: React.FC<{
   };
 
   return (
-    <Card
-      size="small"
-      style={{ marginBottom: 10 }}
-      title={<span style={{ fontSize: 13 }}>{t('rule_n', { n: index + 1 })}</span>}
-      extra={
-        <Tooltip title={canRemove ? undefined : t('policy_editor_last_rule_hint')}>
-          <Button
-            type="text"
-            size="small"
-            danger
-            icon={<DeleteOutlined />}
-            disabled={!canRemove}
-            onClick={onRemove}
-          />
-        </Tooltip>
-      }
-    >
-      <Row gutter={[10, 12]}>
-        <Col xs={24} sm={12} lg={6} xxl={5}>
-          <Text style={fieldLabelStyle}>{t('data_source_rls_table')}</Text>
-          {schemaAvailable ? (
-            <Select
-              style={{ width: '100%' }}
-              showSearch
-              options={schemaTables}
-              value={rule.table_name || undefined}
-              onChange={(value) => set('table_name', value)}
-            />
-          ) : (
-            <AutoComplete
-              style={{ width: '100%' }}
-              placeholder={t('data_source_rls_table')}
-              value={rule.table_name}
-              onChange={(value) => set('table_name', value)}
-            />
-          )}
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Text style={fieldLabelStyle}>{t('data_source_rls_column')}</Text>
-          {schemaAvailable ? (
-            <Select
-              style={{ width: '100%' }}
-              showSearch
-              options={columnOptions}
-              value={rule.column_name || undefined}
-              onChange={(value) => set('column_name', value)}
-            />
-          ) : (
-            <AutoComplete
-              style={{ width: '100%' }}
-              placeholder={t('data_source_rls_column')}
-              value={rule.column_name}
-              onChange={(value) => set('column_name', value)}
-            />
-          )}
-        </Col>
-        <Col xs={12} sm={8} lg={4}>
-          <Text style={fieldLabelStyle}>{t('data_source_rls_operator')}</Text>
-          <Select
-            style={{ width: '100%' }}
-            value={operator}
-            onChange={(value) => set('operator', value)}
-            options={RLS_OPERATORS.map((value) => ({
-              value,
-              label: t(`data_source_rls_operator_${value}`),
-            }))}
-          />
-        </Col>
-        <Col xs={12} sm={8} lg={4}>
-          <Text style={fieldLabelStyle}>{t('data_source_rls_value_type')}</Text>
-          <Select
-            style={{ width: '100%' }}
-            value={valueType}
-            onChange={(value) => set('value_type', value)}
-            options={RLS_VALUE_TYPES.map((value) => ({
-              value,
-              label: t(`data_source_rls_value_type_${value}`),
-            }))}
-          />
-        </Col>
-        <Col xs={24} sm={8} lg={4} xxl={5}>
-          {!isNullOperator(operator) ? (
-            <>
-              <Text style={fieldLabelStyle}>
-                {valueType === 'fixed' ? t('data_source_rls_value') : t('attribute_key_label')}
-              </Text>
-              {valueType === 'fixed' ? (
-                <Input
-                  placeholder={t('data_source_rls_value_fixed_placeholder')}
-                  value={rule.value}
-                  onChange={(event) => set('value', event.target.value)}
+    <AicserUi>
+      <Card className="mb-2.5">
+        <CardContent>
+          <div className="mb-3 flex items-center justify-between">
+            <span className="text-[13px] font-medium">{t('rule_n', { n: index + 1 })}</span>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span>
+                  <Button variant="ghost" size="icon-sm" disabled={!canRemove} onClick={onRemove} aria-label={t('policy_editor_last_rule_hint')}>
+                    <Trash2 />
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              {canRemove ? null : <TooltipContent>{t('policy_editor_last_rule_hint')}</TooltipContent>}
+            </Tooltip>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+            <label className="flex flex-col gap-1 text-[13px] lg:col-span-3">
+              {t('data_source_rls_table')}
+              {schemaAvailable ? (
+                <Combobox
+                  value={rule.table_name || undefined}
+                  onChange={(value) => set('table_name', value)}
+                  options={schemaTables}
+                  aria-label={t('data_source_rls_table')}
                 />
               ) : (
-                <Select
-                  style={{ width: '100%' }}
-                  showSearch
-                  allowClear
-                  placeholder={t('data_source_rls_value_attribute_placeholder')}
-                  value={rule.value || undefined}
-                  onChange={(value) => set('value', value ?? '')}
-                  options={attributeKeyOptions(valueType, projectAttributeKeys)}
+                <Input
+                  placeholder={t('data_source_rls_table')}
+                  value={rule.table_name}
+                  onChange={(event) => set('table_name', event.target.value)}
                 />
               )}
-            </>
-          ) : null}
-        </Col>
-      </Row>
-
-      <AccessSentence rule={rule} />
-    </Card>
+            </label>
+            <label className="flex flex-col gap-1 text-[13px] lg:col-span-3">
+              {t('data_source_rls_column')}
+              {schemaAvailable ? (
+                <Combobox
+                  value={rule.column_name || undefined}
+                  onChange={(value) => set('column_name', value)}
+                  options={columnOptions}
+                  aria-label={t('data_source_rls_column')}
+                />
+              ) : (
+                <Input
+                  placeholder={t('data_source_rls_column')}
+                  value={rule.column_name}
+                  onChange={(event) => set('column_name', event.target.value)}
+                />
+              )}
+            </label>
+            <label className="flex flex-col gap-1 text-[13px] lg:col-span-2">
+              {t('data_source_rls_operator')}
+              <NativeSelect
+                className="w-full"
+                value={operator}
+                aria-label={t('data_source_rls_operator')}
+                onChange={(event) => set('operator', event.target.value as RuleFormValue['operator'])}
+              >
+                {RLS_OPERATORS.map((value) => (
+                  <NativeSelectOption key={value} value={value}>
+                    {t(`data_source_rls_operator_${value}`)}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </label>
+            <label className="flex flex-col gap-1 text-[13px] lg:col-span-2">
+              {t('data_source_rls_value_type')}
+              <NativeSelect
+                className="w-full"
+                value={valueType}
+                aria-label={t('data_source_rls_value_type')}
+                onChange={(event) => set('value_type', event.target.value as RuleFormValue['value_type'])}
+              >
+                {RLS_VALUE_TYPES.map((value) => (
+                  <NativeSelectOption key={value} value={value}>
+                    {t(`data_source_rls_value_type_${value}`)}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </label>
+            <div className="flex flex-col gap-1 text-[13px] lg:col-span-2">
+              {!isNullOperator(operator) ? (
+                <>
+                  <span>{valueType === 'fixed' ? t('data_source_rls_value') : t('attribute_key_label')}</span>
+                  {valueType === 'fixed' ? (
+                    <Input
+                      placeholder={t('data_source_rls_value_fixed_placeholder')}
+                      value={rule.value}
+                      onChange={(event) => set('value', event.target.value)}
+                    />
+                  ) : (
+                    <span className="flex items-center gap-1">
+                      <Combobox
+                        value={rule.value || undefined}
+                        placeholder={t('data_source_rls_value_attribute_placeholder')}
+                        onChange={(value) => set('value', value ?? '')}
+                        options={attributeKeyOptions(valueType, projectAttributeKeys)}
+                        aria-label={t('attribute_key_label')}
+                      />
+                      {rule.value ? (
+                        <Button variant="ghost" size="icon-sm" aria-label={t('attribute_key_label')} onClick={() => set('value', '')}>
+                          <X />
+                        </Button>
+                      ) : null}
+                    </span>
+                  )}
+                </>
+              ) : null}
+            </div>
+          </div>
+          <AccessSentence rule={rule} />
+        </CardContent>
+      </Card>
+    </AicserUi>
   );
 };
 

@@ -49,7 +49,7 @@ export function folderAndDescendants(folders: Folder[], id: string): Set<string>
 
 export type FolderNode = { value: string; title: string; children?: FolderNode[] };
 
-/** antd TreeSelect data for the folder tree. */
+/** Nested folder options (value, title, children) for pickers. */
 export function folderTree(folders: Folder[]): FolderNode[] {
   const byParent = new Map<string | null, Folder[]>();
   for (const f of folders) {

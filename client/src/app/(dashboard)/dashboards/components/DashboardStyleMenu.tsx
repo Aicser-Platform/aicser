@@ -1,10 +1,20 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Button, Dropdown } from 'antd';
-import type { MenuProps } from 'antd';
-import { BgColorsOutlined, DownOutlined, StarFilled } from '@ant-design/icons';
+import { ChevronDown, Palette, Star } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import { LAYOUT_PRESETS, type LayoutPreset } from './LayoutPresetsMenu';
 import { suggestLayoutPreset } from '../utils/layoutScaffolds';
 import type { WidgetInstance } from '../stores/dashboardStoreTypes';
@@ -26,17 +36,12 @@ type Props = {
 
 function PaletteSwatch({ colors }: { colors: readonly string[] }) {
   return (
-    <span style={{ display: 'inline-flex', gap: 2, marginLeft: 8, verticalAlign: 'middle' }}>
+    <span className="ml-2 inline-flex items-center gap-0.5 align-middle">
       {colors.map((color) => (
         <span
           key={color}
-          style={{
-            width: 10,
-            height: 10,
-            borderRadius: 2,
-            backgroundColor: color,
-            border: '1px solid var(--ant-color-border-secondary, #e8e8e8)',
-          }}
+          className="size-2.5 rounded-[2px] border border-border"
+          style={{ backgroundColor: color }}
         />
       ))}
     </span>
@@ -59,76 +64,64 @@ export function DashboardStyleMenu({
   // user reaches for gets the same recommendation instead of two silently
   // divergent notions of "best layout".
   const recommendedId = useMemo(() => suggestLayoutPreset(widgets)?.id ?? null, [widgets]);
-
-  const paletteItems: MenuProps['items'] = CHART_PALETTE_CATALOG.map((palette) => ({
-    key: `palette-${palette.id}`,
-    label: (
-      <span>
-        {t(palette.labelKey as 'palette_default')}
-        <PaletteSwatch colors={palette.colors} />
-      </span>
-    ),
-    onClick: () => onPaletteChange?.(palette.id),
-  }));
-
-  const layoutItems: MenuProps['items'] =
-    hideLayout || !onApplyLayoutPreset
-      ? []
-      : [
-          ...LAYOUT_PRESETS.map((preset) => ({
-            key: `layout-${preset.id}`,
-            label:
-              preset.id === recommendedId ? (
-                <span className="inline-flex items-center gap-1.5">
-                  {t(preset.nameKey as 'preset_executive')}
-                  <StarFilled className="text-brand text-[10px]" aria-label={t('layout_preset_recommended')} />
-                </span>
-              ) : (
-                t(preset.nameKey as 'preset_executive')
-              ),
-            onClick: () => onApplyLayoutPreset(preset),
-          })),
-          ...(onResetLayout && widgetCount > 0
-            ? [
-                { type: 'divider' as const },
-                {
-                  key: 'layout-reset',
-                  label: t('reset_page_layout'),
-                  onClick: onResetLayout,
-                },
-              ]
-            : []),
-        ];
-
-  const menuItems: MenuProps['items'] = [
-    { type: 'group', label: t('style_colors_group'), children: paletteItems },
-    ...(layoutItems.length
-      ? [{ type: 'group' as const, label: t('style_layout_group'), children: layoutItems }]
-      : []),
-  ];
+  const showLayout = !hideLayout && Boolean(onApplyLayoutPreset);
 
   const activePalette =
     CHART_PALETTE_CATALOG.find((p) => p.id === currentPalette) ??
     CHART_PALETTE_CATALOG.find((p) => p.id === DEFAULT_CHART_PALETTE_ID)!;
 
   return (
-    <Dropdown
-      menu={{
-        items: menuItems,
-        selectedKeys: [`palette-${currentPalette}`],
-      }}
-      trigger={['click']}
-    >
-      <Button
-        size="small"
-        type="text"
-        icon={<BgColorsOutlined />}
-        className="!inline-flex !items-center !gap-1 !px-2 !h-8 shrink-0 text-text-secondary"
-        aria-label={t('style_menu_label')}
-      >
-        <PaletteSwatch colors={activePalette.colors.slice(0, 4)} />
-        <DownOutlined style={{ fontSize: 9 }} />
-      </Button>
-    </Dropdown>
+    <AicserUi>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-8 shrink-0 gap-1 px-2 text-text-secondary"
+            aria-label={t('style_menu_label')}
+          >
+            <Palette />
+            <PaletteSwatch colors={activePalette.colors.slice(0, 4)} />
+            <ChevronDown className="size-2.5" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="max-h-96">
+          <DropdownMenuLabel>{t('style_colors_group')}</DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={String(currentPalette)}
+            onValueChange={(id) => onPaletteChange?.(id as ChartPaletteId)}
+          >
+            {CHART_PALETTE_CATALOG.map((palette) => (
+              <DropdownMenuRadioItem key={palette.id} value={palette.id}>
+                {t(palette.labelKey as 'palette_default')}
+                <PaletteSwatch colors={palette.colors} />
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+          {showLayout ? (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>{t('style_layout_group')}</DropdownMenuLabel>
+              {LAYOUT_PRESETS.map((preset) => (
+                <DropdownMenuItem key={preset.id} onSelect={() => onApplyLayoutPreset?.(preset)}>
+                  <span className="inline-flex items-center gap-1.5">
+                    {t(preset.nameKey as 'preset_executive')}
+                    {preset.id === recommendedId ? (
+                      <Star className="size-2.5 fill-current text-brand" aria-label={t('layout_preset_recommended')} />
+                    ) : null}
+                  </span>
+                </DropdownMenuItem>
+              ))}
+              {onResetLayout && widgetCount > 0 ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={onResetLayout}>{t('reset_page_layout')}</DropdownMenuItem>
+                </>
+              ) : null}
+            </>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </AicserUi>
   );
 }

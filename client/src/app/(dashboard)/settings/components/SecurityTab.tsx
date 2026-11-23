@@ -1,62 +1,81 @@
-import React, { useEffect } from 'react';
-import { Card, Form, Button, Alert } from 'antd';
-import { notify as message } from '@/lib/ui/notify';
-import { SaveOutlined } from '@ant-design/icons';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { notify } from '@/lib/ui/notify';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { SecurityForm } from './forms/SecurityForm';
 import { TwoFactorSetting } from './TwoFactorSetting';
 import type { TabComponentProps } from '../page';
+import type { SecurityFormValues } from '../types';
+
+type SecurityFields = Pick<SecurityFormValues, 'session_timeout' | 'login_notifications' | 'suspicious_activity_alerts'>;
 
 export const SecurityTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
   const t = useTranslations('settings');
-  const [form] = Form.useForm();
   const { securitySettings, loading, updateSecuritySettings } = useSettingsStore();
+  const [values, setValues] = useState<SecurityFields>({
+    session_timeout: 60,
+    login_notifications: true,
+    suspicious_activity_alerts: true,
+  });
+  const ready = useRef(false);
+
+  const submitRef = useRef<() => void>(() => {});
+  submitRef.current = () => {
+    void handleSubmit(values);
+  };
 
   useEffect(() => {
     onSetAction?.(
-      <Button type="primary" icon={<SaveOutlined />} onClick={() => form.submit()} loading={loading}>
-        {t('save_changes')}
-      </Button>
+      <AicserUi>
+        <Button disabled={loading} onClick={() => submitRef.current()}>
+          {loading ? <Spinner /> : null}
+          {t('save_changes')}
+        </Button>
+      </AicserUi>,
     );
-  }, [loading, onSetAction]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loading, onSetAction, t]);
 
   // Data fetching is now handled by the parent SettingsPage based on active tab
 
   useEffect(() => {
     if (securitySettings) {
-      form.setFieldsValue({
+      ready.current = true;
+      setValues({
         session_timeout: securitySettings.session_timeout || 60,
         login_notifications: securitySettings.login_notifications !== false,
         suspicious_activity_alerts: securitySettings.suspicious_activity_alerts !== false,
       });
     }
-  }, [securitySettings, form]);
+  }, [securitySettings]);
 
   // Sent here because the organization requires two-step sign-in (utils/api.ts).
   const twoStepRequired = useSearchParams()?.get('two_step') === 'required';
 
-  const handleSubmit = async (values: any) => {
+  const handleSubmit = async (current: SecurityFields) => {
+    if (!ready.current) return;
     try {
-      await updateSecuritySettings(values);
-      message.success(t('security_update_success'));
-    } catch (error: any) {
-      message.error(error?.message || t('security_update_failed'));
+      await updateSecuritySettings(current as SecurityFormValues);
+      notify.success(t('security_update_success'));
+    } catch (error: unknown) {
+      notify.error(error instanceof Error ? error.message : t('security_update_failed'));
     }
   };
 
   return (
-    <Card
-      size="small"
-      variant="borderless"
-      style={{ background: 'var(--color-fill-quaternary)', borderRadius: 8 }}
-    >
-      {twoStepRequired ? (
-        <Alert type="warning" showIcon style={{ marginBottom: 12 }} message={t('two_step_required_by_org')} />
-      ) : null}
-      <TwoFactorSetting />
-      <SecurityForm form={form} onFinish={handleSubmit} />
-    </Card>
+    <AicserUi>
+      <Card className="max-w-xl">
+        <CardContent className="flex flex-col gap-4">
+          {twoStepRequired ? <Alert variant="warning" title={t('two_step_required_by_org')} /> : null}
+          <TwoFactorSetting />
+          <SecurityForm values={values} onChange={(patch) => setValues((current) => ({ ...current, ...patch }))} />
+        </CardContent>
+      </Card>
+    </AicserUi>
   );
 };

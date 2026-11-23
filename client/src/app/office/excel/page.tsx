@@ -3,7 +3,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Script from 'next/script';
 import { useTranslations } from 'next-intl';
-import { Alert, Button, Input, Select, Space, Typography } from 'antd';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Textarea } from '@/components/aicser-ui/textarea';
 import { fetchApi } from '@/utils/api';
 
 type Source = { id: string; name: string };
@@ -97,43 +102,48 @@ export default function ExcelTaskpane() {
   };
 
   return (
-    <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, background: 'var(--ant-color-bg-container)', minHeight: '100vh' }}>
-      <Script
-        src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"
-        onLoad={() => Office.onReady(() => setReady(true))}
-      />
-      <Typography.Title level={4} style={{ margin: 0 }}>{t('title')}</Typography.Title>
-      {needsSignIn ? (
-        <Button type="primary" onClick={signIn} disabled={!ready}>{t('sign_in')}</Button>
-      ) : null}
-      <Select
-        placeholder={t('source')}
-        value={sourceId}
-        onChange={setSourceId}
-        options={sources.map((s) => ({ value: s.id, label: s.name }))}
-        showSearch
-        optionFilterProp="label"
-      />
-      <Input.TextArea
-        value={question}
-        onChange={(e) => setQuestion(e.target.value)}
-        placeholder={t('question')}
-        autoSize={{ minRows: 2, maxRows: 6 }}
-        onPressEnter={(e) => { if (!e.shiftKey) { e.preventDefault(); if (question.trim() && sourceId) void ask(); } }}
-      />
-      <Button type="primary" loading={busy} disabled={!question.trim() || !sourceId} onClick={ask}>{t('ask')}</Button>
-      {error ? <Alert type="error" showIcon title={error} /> : null}
-      {answer ? (
-        <Space orientation="vertical" size={8}>
-          {answer.answer ? <Typography.Paragraph style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{answer.answer}</Typography.Paragraph> : null}
-          {answer.columns.length ? (
-            <Button onClick={() => void insert()} disabled={!ready}>
-              {t('insert', { rows: answer.rows.length })}
-            </Button>
-          ) : null}
-          {!ready ? <Typography.Text type="secondary">{t('open_in_excel')}</Typography.Text> : null}
-        </Space>
-      ) : null}
-    </div>
+    <AicserUi>
+      <div className="flex min-h-screen flex-col gap-3 bg-background p-4">
+        <Script
+          src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"
+          onLoad={() => Office.onReady(() => setReady(true))}
+        />
+        <h3 className="m-0 text-lg font-medium">{t('title')}</h3>
+        {needsSignIn ? (
+          <Button onClick={signIn} disabled={!ready}>{t('sign_in')}</Button>
+        ) : null}
+        <Combobox
+          value={sourceId}
+          onChange={setSourceId}
+          placeholder={t('source')}
+          options={sources.map((s) => ({ value: s.id, label: s.name }))}
+          aria-label={t('source')}
+          className="w-full"
+        />
+        <Textarea
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          placeholder={t('question')}
+          rows={3}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (question.trim() && sourceId) void ask(); } }}
+        />
+        <Button disabled={busy || !question.trim() || !sourceId} onClick={ask}>
+          {busy ? <Spinner /> : null}
+          {t('ask')}
+        </Button>
+        {error ? <Alert variant="destructive" title={error} /> : null}
+        {answer ? (
+          <div className="flex flex-col gap-2">
+            {answer.answer ? <p className="m-0 whitespace-pre-wrap">{answer.answer}</p> : null}
+            {answer.columns.length ? (
+              <Button variant="outline" onClick={() => void insert()} disabled={!ready}>
+                {t('insert', { rows: answer.rows.length })}
+              </Button>
+            ) : null}
+            {!ready ? <p className="m-0 text-sm text-muted-foreground">{t('open_in_excel')}</p> : null}
+          </div>
+        ) : null}
+      </div>
+    </AicserUi>
   );
 }

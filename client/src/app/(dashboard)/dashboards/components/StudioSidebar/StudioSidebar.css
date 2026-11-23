@@ -50,6 +50,11 @@
   /* No width animation: it resized the canvas on every frame and the whole board shook.
      The panel opens at once and its contents fade in. */
   flex-shrink: 0;
+  /* Keep wheel/trackpad scroll inside the panel — do not chain into the canvas. */
+  overscroll-behavior: contain;
+  isolation: isolate;
+  z-index: 5;
+  position: relative;
 }
 
 .studio-sidebar-panel:not(.collapsed) > * {
@@ -129,10 +134,29 @@
   overflow-x: hidden;
 }
 
+/*
+ * Ask overlays the canvas instead of pushing it. Taking 320px out of the flex row
+ * re-measured every widget and fought charts (SettledWidth + ECharts resize).
+ * Absolute keeps board width stable; rail stays 48px in flow.
+ */
 .studio-sidebar-panel--ai {
   --studio-sidebar-panel-width: 320px;
+  /* Out of the flex row so opening Ask never resizes the grid. */
+  position: absolute !important;
+  left: var(--studio-sidebar-rail-width, 48px);
+  top: 0;
+  bottom: 0;
   width: var(--studio-sidebar-panel-width);
   min-width: var(--studio-sidebar-panel-width);
+  max-width: min(360px, calc(100vw - var(--studio-sidebar-rail-width, 48px)));
+  z-index: 40;
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.12);
+  border-right: 1px solid var(--ant-color-border);
+}
+
+html.dark .studio-sidebar-panel--ai,
+[data-theme='dark'] .studio-sidebar-panel--ai {
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.45);
 }
 
 .studio-panel-body--ai {
@@ -141,6 +165,7 @@
   flex-direction: column;
   min-height: 0;
   padding: 0;
+  overscroll-behavior: contain;
 }
 
 .dashboard-ai-sidebar {
@@ -149,6 +174,9 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  overscroll-behavior: contain;
+  /* Stop grid/canvas pointer gestures from stealing clicks inside Ask. */
+  touch-action: pan-y;
 }
 
 .dashboard-drawer {

@@ -1,8 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Select } from 'antd';
 import { useTranslations } from 'next-intl';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { AicserUiInline } from '@/components/aicser-ui/scope';
 import { chartTypeSelectOptions } from './chartTypeCatalog';
 
 export interface ChartTypeSelectProps {
@@ -27,15 +28,19 @@ export const ChartTypeSelect: React.FC<ChartTypeSelectProps> = ({
   const options = chartTypeSelectOptions(availableTypes);
 
   return (
-    <Select
-      className={className ?? 'chart-type-select'}
-      size={size}
-      value={value}
-      options={options}
-      disabled={disabled || options.length <= 1}
-      popupMatchSelectWidth={false}
-      onChange={onChange}
-      aria-label={t('chart_type')}
-    />
+    <AicserUiInline>
+      <NativeSelect
+        className={className ?? 'chart-type-select'}
+        size={size === 'small' ? 'sm' : 'default'}
+        value={value}
+        disabled={disabled || options.length <= 1}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={t('chart_type')}
+      >
+        {options.map((option) => (
+          <NativeSelectOption key={option.value} value={option.value}>{option.label}</NativeSelectOption>
+        ))}
+      </NativeSelect>
+    </AicserUiInline>
   );
 };

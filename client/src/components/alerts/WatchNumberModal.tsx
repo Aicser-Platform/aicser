@@ -1,12 +1,19 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Checkbox, Form, Input, InputNumber, Modal, Segmented, Select, Space, Typography } from 'antd';
-import { notify } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import { Checkbox } from '@/components/aicser-ui/checkbox';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { Field, FieldDescription, FieldLabel } from '@/components/aicser-ui/field';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { NumberInput } from '@/components/aicser-ui/number-input';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { notify } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
-
-const { Text } = Typography;
 
 /**
  * "Watch this number": an alert on a saved chart's number, or on one number column of an AI
@@ -97,58 +104,95 @@ export function WatchNumberModal({ open, target, onClose }: { open: boolean; tar
     }
   };
 
+  const cannotSave = threshold == null || (target?.kind === 'answer' && !column) || saving;
+
   return (
-    <Modal
-      open={open}
-      title={t('title')}
-      okText={t('save')}
-      onOk={() => void save()}
-      okButtonProps={{ disabled: threshold == null || (target?.kind === 'answer' && !column), loading: saving }}
-      onCancel={onClose}
-      destroyOnHidden
-    >
-      {target ? (
-        <Form layout="vertical">
-          <Text type="secondary" style={{ display: 'block', marginBottom: 12 }}>
-            {target.title ? t('intro_named', { name: target.title }) : t('intro')}
-          </Text>
-          {target.kind === 'answer' ? (
-            <Form.Item label={t('number')} required>
-              <Select id="watch-number" value={column} onChange={setColumn} options={target.numberColumns.map((c) => ({ value: c, label: c }))} />
-            </Form.Item>
-          ) : null}
-          <Form.Item label={t('when')} required extra={current != null ? t('now_is', { value: current.toLocaleString() }) : undefined}>
-            <Space.Compact style={{ width: '100%' }}>
-              <Segmented
-                value={direction}
-                onChange={(v) => setDirection(v as 'above' | 'below')}
-                options={[
-                  { label: t('drops_below'), value: 'below' },
-                  { label: t('goes_above'), value: 'above' },
-                ]}
-              />
-              <InputNumber id="watch-threshold" value={threshold} onChange={(v) => setThreshold(v == null ? null : Number(v))} style={{ flex: 1 }} />
-            </Space.Compact>
-          </Form.Item>
-          <Form.Item label={t('check_every')}>
-            <Select
-              id="watch-every"
-              value={every}
-              onChange={setEvery}
-              options={EVERY.map((m) => ({ value: m, label: t(`every_${m}` as never) }))}
-            />
-          </Form.Item>
-          <Form.Item label={t('tell_me')} extra={t('in_app_always')}>
-            <Space orientation="vertical" style={{ width: '100%' }}>
-              <Checkbox checked={email} onChange={(e) => setEmail(e.target.checked)}>{t('channel_email')}</Checkbox>
-              {email ? <Input id="watch-emails" value={emails} onChange={(e) => setEmails(e.target.value)} placeholder={t('emails_placeholder')} /> : null}
-              <Checkbox checked={teams} onChange={(e) => setTeams(e.target.checked)}>{t('channel_teams')}</Checkbox>
-              {teams ? <Input id="watch-teams" value={teamsUrl} onChange={(e) => setTeamsUrl(e.target.value)} placeholder="https://…webhook.office.com/…" /> : null}
-              <Checkbox checked={telegram} onChange={(e) => setTelegram(e.target.checked)}>{t('channel_telegram')}</Checkbox>
-            </Space>
-          </Form.Item>
-        </Form>
-      ) : null}
-    </Modal>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t('title')}</DialogTitle>
+        </DialogHeader>
+        {open && target ? (
+          <AicserUi>
+            <div className="flex flex-col gap-4">
+              <p className="m-0 text-sm text-muted-foreground">
+                {target.title ? t('intro_named', { name: target.title }) : t('intro')}
+              </p>
+              {target.kind === 'answer' ? (
+                <Field>
+                  <FieldLabel htmlFor="watch-number">{t('number')}</FieldLabel>
+                  <NativeSelect
+                    id="watch-number"
+                    className="w-full"
+                    value={column ?? ''}
+                    onChange={(e) => setColumn(e.target.value)}
+                  >
+                    {target.numberColumns.map((c) => (
+                      <NativeSelectOption key={c} value={c}>{c}</NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </Field>
+              ) : null}
+              <Field>
+                <FieldLabel htmlFor="watch-threshold">{t('when')}</FieldLabel>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Segmented
+                    label={t('when')}
+                    value={direction}
+                    onChange={setDirection}
+                    options={[
+                      { label: t('drops_below'), value: 'below' },
+                      { label: t('goes_above'), value: 'above' },
+                    ]}
+                  />
+                  <NumberInput id="watch-threshold" className="flex-1" value={threshold} onChange={setThreshold} />
+                </div>
+                {current != null ? <FieldDescription>{t('now_is', { value: current.toLocaleString() })}</FieldDescription> : null}
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="watch-every">{t('check_every')}</FieldLabel>
+                <NativeSelect
+                  id="watch-every"
+                  className="w-full"
+                  value={String(every)}
+                  onChange={(e) => setEvery(Number(e.target.value))}
+                >
+                  {EVERY.map((m) => (
+                    <NativeSelectOption key={m} value={String(m)}>{t(`every_${m}` as never)}</NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </Field>
+              <Field>
+                <FieldLabel>{t('tell_me')}</FieldLabel>
+                <div className="flex flex-col gap-2">
+                  <label className="flex items-center gap-2 text-sm">
+                    <Checkbox checked={email} onCheckedChange={(checked) => setEmail(checked === true)} />
+                    {t('channel_email')}
+                  </label>
+                  {email ? <Input id="watch-emails" value={emails} onChange={(e) => setEmails(e.target.value)} placeholder={t('emails_placeholder')} /> : null}
+                  <label className="flex items-center gap-2 text-sm">
+                    <Checkbox checked={teams} onCheckedChange={(checked) => setTeams(checked === true)} />
+                    {t('channel_teams')}
+                  </label>
+                  {teams ? <Input id="watch-teams" value={teamsUrl} onChange={(e) => setTeamsUrl(e.target.value)} placeholder="https://…webhook.office.com/…" /> : null}
+                  <label className="flex items-center gap-2 text-sm">
+                    <Checkbox checked={telegram} onCheckedChange={(checked) => setTelegram(checked === true)} />
+                    {t('channel_telegram')}
+                  </label>
+                </div>
+                <FieldDescription>{t('in_app_always')}</FieldDescription>
+              </Field>
+            </div>
+          </AicserUi>
+        ) : null}
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button disabled={cannotSave} onClick={() => void save()}>
+            {saving ? <Spinner /> : null}
+            {t('save')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

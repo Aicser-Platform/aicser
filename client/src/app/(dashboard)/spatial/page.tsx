@@ -4,12 +4,22 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import {
-  Alert, App, Button, Card, Col, Form, Input, InputNumber, Modal, Radio, Row, Segmented, Select, Slider, Space, Statistic, Table, Tooltip, Typography,
-} from 'antd';
-import {
-  AimOutlined, AppstoreOutlined, CarOutlined, EnvironmentOutlined, FireOutlined, GlobalOutlined, RadarChartOutlined, SaveOutlined,
-} from '@ant-design/icons';
+import { Car, Crosshair, Flame, Globe, LayoutGrid, MapPin, Radar, Save } from 'lucide-react';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { Field, FieldDescription, FieldLabel } from '@/components/aicser-ui/field';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { NumberInput } from '@/components/aicser-ui/number-input';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Slider } from '@/components/aicser-ui/slider';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Stat } from '@/components/aicser-ui/description-list';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { DashboardPageHeader, DashboardPageShell } from '@/components/layout/DashboardPageShell';
 import { useThemeMode } from '@/components/Providers/ThemeModeContext';
 import { useProjectStore } from '@/stores/useProjectStore';
@@ -22,14 +32,12 @@ import { notify } from '@/lib/ui/notify';
 
 const BasemapMap = dynamic(() => import('@/components/maps/BasemapMap'), { ssr: false });
 
-const { Paragraph, Text } = Typography;
-
 const QUESTIONS: Array<{ key: SpatialAnalysis; icon: React.ReactNode }> = [
-  { key: 'nearest', icon: <AimOutlined /> },
-  { key: 'coverage', icon: <RadarChartOutlined /> },
-  { key: 'density', icon: <AppstoreOutlined /> },
-  { key: 'hotspots', icon: <FireOutlined /> },
-  { key: 'regions', icon: <GlobalOutlined /> },
+  { key: 'nearest', icon: <Crosshair /> },
+  { key: 'coverage', icon: <Radar /> },
+  { key: 'density', icon: <LayoutGrid /> },
+  { key: 'hotspots', icon: <Flame /> },
+  { key: 'regions', icon: <Globe /> },
 ];
 
 const HEX_SIZES = [
@@ -76,6 +84,7 @@ export default function SpatialPage() {
   const [saveName, setSaveName] = useState('');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<{ id: string; name: string } | null>(null);
+  const [groupPage, setGroupPage] = useState(1);
 
   useEffect(() => {
     spatialService.capabilities().then(setCaps).catch(() => setCaps(null));
@@ -240,112 +249,144 @@ export default function SpatialPage() {
 
   return (
     <DashboardPageShell maxWidth={1440}>
-      <DashboardPageHeader icon={<EnvironmentOutlined />} title={t('title')} description={t('subtitle')} />
-      <Row gutter={[16, 16]} className="spatial-page">
-        <Col xs={24} lg={9} xl={8}>
-          <Card size="small" className="spatial-panel">
-            <Form layout="vertical" requiredMark={false}>
-              <Text strong className="spatial-step">{t('step_question')}</Text>
-              <Radio.Group
-                className="spatial-questions"
-                value={analysis}
-                onChange={(e) => { setAnalysis(e.target.value); setResult(null); }}
-              >
+      <DashboardPageHeader icon={<MapPin />} title={t('title')} description={t('subtitle')} />
+      <AicserUi>
+      <div className="spatial-page" style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+        <div style={{ flex: '1 1 320px', maxWidth: 420 }}>
+          <Card className="spatial-panel">
+            <CardContent>
+              <span className="spatial-step font-medium">{t('step_question')}</span>
+              <div className="spatial-questions ant-radio-group" role="radiogroup" aria-label={t('step_question')}>
                 {QUESTIONS.map((q) => (
-                  <Radio.Button key={q.key} value={q.key} className="spatial-question">
-                    <span className="spatial-question__icon" aria-hidden>{q.icon}</span>
+                  <button
+                    key={q.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={analysis === q.key}
+                    className={`spatial-question ant-radio-button-wrapper${analysis === q.key ? ' ant-radio-button-wrapper-checked' : ''}`}
+                    onClick={() => { setAnalysis(q.key); setResult(null); }}
+                  >
                     <span>
-                      <span className="spatial-question__title">{t(`q_${q.key}`)}</span>
-                      <span className="spatial-question__desc">{t(`q_${q.key}_desc`)}</span>
+                      <span className="spatial-question__icon" aria-hidden>{q.icon}</span>
+                      <span>
+                        <span className="spatial-question__title">{t(`q_${q.key}`)}</span>
+                        <span className="spatial-question__desc">{t(`q_${q.key}_desc`)}</span>
+                      </span>
                     </span>
-                  </Radio.Button>
+                  </button>
                 ))}
-              </Radio.Group>
+              </div>
 
-              <Text strong className="spatial-step">{needsSites ? t('step_places_customers') : t('step_places')}</Text>
+              <span className="spatial-step font-medium">{needsSites ? t('step_places_customers') : t('step_places')}</span>
               <PointSetPicker value={points} onChange={onPoints} valueLabel={t('value_column')} />
 
               {needsSites ? (
                 <>
-                  <Text strong className="spatial-step">{t('step_sites')}</Text>
+                  <span className="spatial-step font-medium">{t('step_sites')}</span>
                   <PointSetPicker value={sites} onChange={onSites} valueLabel={null} />
                 </>
               ) : null}
 
-              <Text strong className="spatial-step">{t('step_options')}</Text>
+              <span className="spatial-step font-medium">{t('step_options')}</span>
               {usesTravel ? (
-                <Form.Item label={t('travel_label')} extra={!routingReady ? t('routing_unavailable') : undefined}>
-                  <Segmented value={effectiveTravel} options={travelOptions} onChange={(v) => setTravel(v as SpatialTravel)} />
-                </Form.Item>
+                <Field className="ant-form-item">
+                  <FieldLabel>{t('travel_label')}</FieldLabel>
+                  <Segmented label={t('travel_label')} value={effectiveTravel} options={travelOptions} onChange={(v) => setTravel(v as SpatialTravel)} />
+                  {!routingReady ? <FieldDescription>{t('routing_unavailable')}</FieldDescription> : null}
+                </Field>
               ) : null}
               {analysis === 'coverage' && effectiveTravel === 'straight' ? (
-                <Form.Item label={t('radius_label', { km: radiusKm })}>
-                  <Slider min={0.5} max={50} step={0.5} value={radiusKm} onChange={setRadiusKm} />
-                </Form.Item>
+                <Field className="ant-form-item">
+                  <FieldLabel>{t('radius_label', { km: radiusKm })}</FieldLabel>
+                  <Slider min={0.5} max={50} step={0.5} value={[radiusKm]} thumbLabel={t('radius_label', { km: radiusKm })} onValueChange={(v) => setRadiusKm(v[0] ?? radiusKm)} />
+                </Field>
               ) : null}
               {analysis === 'coverage' && effectiveTravel !== 'straight' ? (
-                <Form.Item label={t('minutes_label', { minutes })}>
-                  <Slider min={5} max={60} step={5} value={minutes} onChange={setMinutes} />
-                </Form.Item>
+                <Field className="ant-form-item">
+                  <FieldLabel>{t('minutes_label', { minutes })}</FieldLabel>
+                  <Slider min={5} max={60} step={5} value={[minutes]} thumbLabel={t('minutes_label', { minutes })} onValueChange={(v) => setMinutes(v[0] ?? minutes)} />
+                </Field>
               ) : null}
               {analysis === 'hotspots' ? (
-                <Space wrap>
-                  <Form.Item label={t('hotspot_radius')}>
-                    <InputNumber min={0.05} max={50} step={0.1} value={hotspotKm} onChange={(v) => setHotspotKm(Number(v) || 1)} addonAfter={t('unit_km')} />
-                  </Form.Item>
-                  <Form.Item label={t('hotspot_min')}>
-                    <InputNumber min={2} max={1000} value={minPoints} onChange={(v) => setMinPoints(Number(v) || 10)} />
-                  </Form.Item>
-                </Space>
+                <div className="flex flex-wrap gap-3">
+                  <Field className="ant-form-item">
+                    <FieldLabel>{t('hotspot_radius')}</FieldLabel>
+                    <NumberInput min={0.05} max={50} step={0.1} value={hotspotKm} suffix={t('unit_km')} onChange={(v) => setHotspotKm(v || 1)} />
+                  </Field>
+                  <Field className="ant-form-item">
+                    <FieldLabel>{t('hotspot_min')}</FieldLabel>
+                    <NumberInput min={2} max={1000} value={minPoints} onChange={(v) => setMinPoints(v || 10)} />
+                  </Field>
+                </div>
               ) : null}
               {analysis === 'density' ? (
-                <Form.Item label={t('hex_size')}>
-                  <Select value={resolution} options={HEX_SIZES.map((h) => ({ value: h.value, label: t(h.key) }))} onChange={setResolution} />
-                </Form.Item>
+                <Field className="ant-form-item">
+                  <FieldLabel>{t('hex_size')}</FieldLabel>
+                  <NativeSelect className="w-full" value={String(resolution)} onChange={(e) => setResolution(Number(e.target.value))}>
+                    {HEX_SIZES.map((h) => (
+                      <NativeSelectOption key={h.value} value={String(h.value)}>{t(h.key)}</NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </Field>
               ) : null}
               {analysis === 'regions' ? (
-                <Form.Item label={t('level_label')} extra={t('country_auto')}>
-                  <Select value={level} options={LEVELS.map((l) => ({ value: l, label: t(`level_${l}`) }))} onChange={setLevel} />
-                </Form.Item>
+                <Field className="ant-form-item">
+                  <FieldLabel>{t('level_label')}</FieldLabel>
+                  <NativeSelect className="w-full" value={level} onChange={(e) => setLevel(e.target.value)}>
+                    {LEVELS.map((l) => (
+                      <NativeSelectOption key={l} value={l}>{t(`level_${l}`)}</NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                  <FieldDescription>{t('country_auto')}</FieldDescription>
+                </Field>
               ) : null}
 
-              <Tooltip title={!ready ? t('run_needs') : undefined}>
-                <Button type="primary" block size="large" icon={effectiveTravel === 'straight' ? <AimOutlined /> : <CarOutlined />} loading={running} disabled={!ready} onClick={() => void run()}>
-                  {running ? (effectiveTravel === 'straight' ? t('running') : t('running_travel')) : t('run')}
-                </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex w-full">
+                    <Button className="w-full" size="lg" disabled={running || !ready} onClick={() => void run()}>
+                      {running ? <Spinner /> : (effectiveTravel === 'straight' ? <Crosshair /> : <Car />)}
+                      {running ? (effectiveTravel === 'straight' ? t('running') : t('running_travel')) : t('run')}
+                    </Button>
+                  </span>
+                </TooltipTrigger>
+                {!ready ? <TooltipContent>{t('run_needs')}</TooltipContent> : null}
               </Tooltip>
-            </Form>
+            </CardContent>
           </Card>
-        </Col>
+        </div>
 
-        <Col xs={24} lg={15} xl={16}>
-          {error ? <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} /> : null}
+        <div style={{ flex: '2 1 480px', minWidth: 0 }}>
+          {error ? <div className="mb-3"><Alert variant="destructive" title={error} /></div> : null}
           {!result ? (
-            <Card size="small" className="spatial-empty">
-              <BasemapMap ariaLabel={t('map_label')} failedText={t('map_failed')} dark={isDarkMode} height={420} />
-              <Paragraph type="secondary" style={{ margin: '12px 4px 0' }}>{t('empty_hint')}</Paragraph>
+            <Card className="spatial-empty">
+              <CardContent>
+                <BasemapMap ariaLabel={t('map_label')} failedText={t('map_failed')} dark={isDarkMode} height={420} />
+                <p className="m-0 mt-3 text-sm text-muted-foreground">{t('empty_hint')}</p>
+              </CardContent>
             </Card>
           ) : (
-            <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-              <Card size="small">
-                <Space orientation="vertical" size={8} style={{ width: '100%' }}>
-                  <Text className="spatial-headline">{headline}</Text>
-                  <Row gutter={[16, 8]}>
-                    {stats.map((s) => (
-                      <Col key={s.title} xs={12} md={6}>
-                        <Statistic title={s.title} value={s.value} />
-                      </Col>
-                    ))}
-                  </Row>
-                  <Space wrap>
-                    <Button icon={<SaveOutlined />} onClick={() => { setSaveName(t(`q_${result.analysis}`)); setSaveOpen(true); }}>
-                      {t('save')}
-                    </Button>
-                    {saved ? (
-                      <Link href={`/data/sources/${saved.id}`}>{t('open_saved', { name: saved.name })}</Link>
-                    ) : null}
-                  </Space>
-                </Space>
+            <div className="flex flex-col gap-3">
+              <Card>
+                <CardContent>
+                  <div className="flex flex-col gap-2">
+                    <span className="spatial-headline">{headline}</span>
+                    <div className="grid grid-cols-2 gap-4">
+                      {stats.map((s) => (
+                        <Stat key={s.title} label={s.title} value={s.value} />
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button variant="outline" onClick={() => { setSaveName(t(`q_${result.analysis}`)); setSaveOpen(true); setGroupPage(1); }}>
+                        <Save />
+                        {t('save')}
+                      </Button>
+                      {saved ? (
+                        <Link href={`/data/sources/${saved.id}`}>{t('open_saved', { name: saved.name })}</Link>
+                      ) : null}
+                    </div>
+                  </div>
+                </CardContent>
               </Card>
               <BasemapMap
                 ariaLabel={t('map_label')}
@@ -358,39 +399,72 @@ export default function SpatialPage() {
                 describe={describe}
               />
               {result.notes.length || result.attribution || result.boundary_license ? (
-                <Text type="secondary" style={{ fontSize: 12 }}>
+                <p className="m-0 text-xs text-muted-foreground">
                   {result.notes.map((n) => (n.key === 'dropped_rows' ? t('note_dropped', { count: n.count ?? 0 }) : null)).filter(Boolean).join(' ')}
                   {result.attribution ? ` ${result.attribution}.` : ''}
                   {result.boundary_license ? ` ${t('boundaries_license', { license: result.boundary_license })}` : ''}
-                </Text>
+                </p>
               ) : null}
-              <Card size="small" title={t(`groups_${result.analysis}`)}>
-                <Table
-                  size="small"
-                  rowKey={(r) => JSON.stringify(r)}
-                  dataSource={result.groups}
-                  columns={groupColumns}
-                  pagination={{ pageSize: 10, hideOnSinglePage: true }}
-                  scroll={{ x: 'max-content' }}
-                />
-                <Text type="secondary" style={{ fontSize: 12 }}>{t('rows_note', { count: result.row_count })}</Text>
+              <Card>
+                <CardContent>
+                  <h3 className="mb-2 text-sm font-medium">{t(`groups_${result.analysis}`)}</h3>
+                  {(() => {
+                    const pageSize = 10;
+                    const pages = Math.max(1, Math.ceil(result.groups.length / pageSize));
+                    const page = Math.min(groupPage, pages);
+                    const rows = result.groups.slice((page - 1) * pageSize, page * pageSize);
+                    return (
+                      <>
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              {groupColumns.map((column) => <TableHead key={column.key}>{column.title}</TableHead>)}
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {rows.map((row) => (
+                              <TableRow key={JSON.stringify(row)}>
+                                {groupColumns.map((column) => (
+                                  <TableCell key={column.key}>{column.render(row[column.dataIndex])}</TableCell>
+                                ))}
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                        {result.groups.length > pageSize ? (
+                          <div className="mt-2 flex items-center justify-end gap-2">
+                            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setGroupPage(page - 1)}>‹</Button>
+                            <span className="text-xs text-muted-foreground">{page} / {pages}</span>
+                            <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => setGroupPage(page + 1)}>›</Button>
+                          </div>
+                        ) : null}
+                      </>
+                    );
+                  })()}
+                  <p className="m-0 mt-2 text-xs text-muted-foreground">{t('rows_note', { count: result.row_count })}</p>
+                </CardContent>
               </Card>
-            </Space>
+            </div>
           )}
-        </Col>
-      </Row>
-      <Modal
-        open={saveOpen}
-        title={t('save_title')}
-        okText={t('save')}
-        confirmLoading={saving}
-        onOk={() => void save()}
-        onCancel={() => setSaveOpen(false)}
-        destroyOnHidden
-      >
-        <Paragraph type="secondary">{t('save_desc', { count: result?.row_count ?? 0 })}</Paragraph>
-        <Input value={saveName} maxLength={120} onChange={(e) => setSaveName(e.target.value)} aria-label={t('save_name')} />
-      </Modal>
+        </div>
+      </div>
+      </AicserUi>
+      <Dialog open={saveOpen} onOpenChange={(next) => { if (!next) setSaveOpen(false); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('save_title')}</DialogTitle>
+          </DialogHeader>
+          <p className="m-0 text-sm text-muted-foreground">{t('save_desc', { count: result?.row_count ?? 0 })}</p>
+          <Input value={saveName} maxLength={120} onChange={(e) => setSaveName(e.target.value)} aria-label={t('save_name')} />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSaveOpen(false)}>Cancel</Button>
+            <Button disabled={saving} onClick={() => void save()}>
+              {saving ? <Spinner /> : null}
+              {t('save')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </DashboardPageShell>
   );
 }

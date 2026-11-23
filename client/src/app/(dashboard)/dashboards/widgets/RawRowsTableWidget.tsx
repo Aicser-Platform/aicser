@@ -1,16 +1,28 @@
 'use client';
 
-import React from 'react';
-import { Table, Typography, Empty } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
+import React, { useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Button } from '@/components/aicser-ui/button';
+import { Empty } from '@/components/aicser-ui/empty';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
+
+type WidgetColumn = {
+  title?: React.ReactNode;
+  dataIndex?: string;
+  key?: React.Key;
+  align?: 'left' | 'right' | 'center';
+  className?: string;
+  ellipsis?: boolean;
+  sorter?: (a: any, b: any) => number;
+  render?: (val: any, record: any, index: number) => React.ReactNode;
+};
 import { useTranslations } from 'next-intl';
 import { columnHeaderFromKey } from '@/utils/columnLabels';
 import { formatTableCellValue } from '@/utils/userFriendlyMessages';
 import './TableWidget.css';
 import type { ConditionalFormattingRule } from '../Properties/ConditionalFormattingEditor';
 import { getCellStyle, getRowStyle } from './utils/conditionalFormatting';
-
-const { Text } = Typography;
 
 export interface RawRowsTableWidgetProps {
   /** Plain rows (e.g. a chat query_result) — not the {x,y,series} shape TableWidget expects. */
@@ -71,15 +83,21 @@ export const RawRowsTableWidget: React.FC<RawRowsTableWidgetProps> = ({
     conditionalFormatting?: ConditionalFormattingRule[];
   };
 
-  if (!Array.isArray(rows) || rows.length === 0) {
+  const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<{ key: string; dir: 'asc' | 'desc' } | null>(null);
+
+  const firstRow = Array.isArray(rows) ? rows.find((row) => row && typeof row === 'object') : undefined;
+  if (!Array.isArray(rows) || rows.length === 0 || !firstRow) {
     return (
-      <div className="table-widget-container" style={{ height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('no_records')} />
-      </div>
+      <AicserUi>
+        <div className="table-widget-container" style={{ height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+          <Empty title={t('no_records')} className="py-4" />
+        </div>
+      </AicserUi>
     );
   }
 
-  const keys = Object.keys(rows[0]);
+  const keys = Object.keys(firstRow);
   const labelKey = keys[0];
   // Reserve the first column as the "label" column (mirrors TableWidget's x/category
   // column) — never summed, even if numeric, so the totals row has somewhere to put its label.
@@ -88,7 +106,7 @@ export const RawRowsTableWidget: React.FC<RawRowsTableWidgetProps> = ({
   const activeSet = new Set(activeCrossFilterValues.map(String));
   const canCrossFilter = !!crossFilterField && !!onCrossFilter && keys.includes(crossFilterField);
 
-  const columns: ColumnsType<any> = keys.map((key) => {
+  const columns: WidgetColumn[] = keys.map((key) => {
     const isLabelCol = key === labelKey;
     const isNumericCol = numericKeys.includes(key);
     const isCrossFilterCol = canCrossFilter && key === crossFilterField;
@@ -112,7 +130,7 @@ export const RawRowsTableWidget: React.FC<RawRowsTableWidgetProps> = ({
         const isTotalRow = record.key === 'total';
 
         if (isTotalRow && isLabelCol) {
-          return <Text strong style={{ color: 'var(--ant-color-text)' }}>{t('total')}</Text>;
+          return <span style={{ color: 'var(--ant-color-text)' }}>{t('total')}</span>;
         }
 
         const cfStyle = !isTotalRow && cfRules.length
@@ -122,7 +140,7 @@ export const RawRowsTableWidget: React.FC<RawRowsTableWidgetProps> = ({
 
         if (isNumericCol) {
           return (
-            <Text
+            <span
               style={{
                 color: cfStyle.color ?? (isTotalRow ? 'var(--ant-color-text)' : 'var(--ant-color-primary)'),
                 fontWeight: cfStyle.fontWeight ?? (isTotalRow ? 700 : 500),
@@ -133,14 +151,13 @@ export const RawRowsTableWidget: React.FC<RawRowsTableWidgetProps> = ({
               }}
             >
               {display}
-            </Text>
+            </span>
           );
         }
 
         const clickable = isCrossFilterCol && !isTotalRow;
         return (
-          <Text
-            strong={isTotalRow}
+          <span
             style={{
               color: cfStyle.color ?? 'var(--ant-color-text)',
               cursor: clickable ? 'pointer' : undefined,
@@ -159,7 +176,7 @@ export const RawRowsTableWidget: React.FC<RawRowsTableWidgetProps> = ({
             }
           >
             {display}
-          </Text>
+          </span>
         );
       },
     };
@@ -176,51 +193,100 @@ export const RawRowsTableWidget: React.FC<RawRowsTableWidgetProps> = ({
     dataSource.push(totals);
   }
 
+  const bodyRows = dataSource.filter((row) => row.key !== 'total');
+  const totalRow = dataSource.find((row) => row.key === 'total');
+  const sorted = sort
+    ? [...bodyRows].sort((a, b) => {
+        const col = columns.find((c) => String(c.key) === sort.key);
+        if (!col?.sorter) return 0;
+        return (sort.dir === 'asc' ? 1 : -1) * col.sorter!(a, b);
+      })
+    : bodyRows;
+  const pageCount = Math.max(1, Math.ceil(sorted.length / pageSize));
+  const safePage = Math.min(page, pageCount);
+  const visible = showPagination ? sorted.slice((safePage - 1) * pageSize, safePage * pageSize) : sorted;
+  const rangeStart = sorted.length ? (safePage - 1) * pageSize + 1 : 0;
+  const rangeEnd = Math.min(safePage * pageSize, sorted.length);
+
+  const renderRow = (record: any, rowIndex: number) => {
+    const isTotal = record.key === 'total';
+    const rowCfStyle = !isTotal && cfRules.length ? getRowStyle(cfRules, record as Record<string, unknown>) : {};
+    const clickable = canCrossFilter && !isTotal;
+    const className = isTotal
+      ? 'table-row-total'
+      : canCrossFilter && activeSet.has(String(record[crossFilterField!]))
+        ? 'table-row-cross-filter-active'
+        : undefined;
+    return (
+      <TableRow
+        key={String(record.key ?? rowIndex)}
+        className={className}
+        style={{ cursor: clickable ? 'pointer' : undefined, ...rowCfStyle }}
+        onClick={clickable ? () => onCrossFilter!(record[crossFilterField!]) : undefined}
+      >
+        {columns.map((col, index) => {
+          const value = record[col.dataIndex as string];
+          return (
+            <TableCell key={String(col.key ?? index)} className={col.className} style={{ textAlign: col.align }}>
+              {col.render ? col.render(value, record, rowIndex) : (value as React.ReactNode)}
+            </TableCell>
+          );
+        })}
+      </TableRow>
+    );
+  };
+
   return (
-    <div className="table-widget-container">
-      <Table
-        dataSource={dataSource}
-        columns={columns}
-        pagination={
-          showPagination
-            ? {
-                pageSize,
-                size: 'small',
-                showSizeChanger: false,
-                placement: ['bottomEnd'],
-                hideOnSinglePage: false,
-                showTotal: (total, range) => (
-                  <span style={{ fontSize: '12px', color: 'var(--ant-color-text-description)', marginRight: 'auto', fontWeight: 500 }}>
-                    {total > 0 ? t('showing_range', { start: range[0], end: range[1], total }) : t('no_records')}
-                  </span>
-                ),
-              }
-            : false
-        }
-        size={size}
-        bordered={bordered}
-        sticky
-        // antd v6's Spin dropped the `ant-spin-nested-loading` class from its
-        // wrapper unless told to via classNames.root -- TableWidget.css's
-        // flex-fill scroll chain targets that exact class (see the matching
-        // fix + comment in ResultsTabPane.tsx).
-        loading={{ spinning: false, classNames: { root: 'ant-spin-nested-loading' } }}
-        scroll={{ x: 'max-content' }}
-        rowClassName={(record: any) => {
-          if (record.key === 'total') return 'table-row-total';
-          if (canCrossFilter && activeSet.has(String(record[crossFilterField!]))) return 'table-row-cross-filter-active';
-          return '';
-        }}
-        onRow={(record: any) => {
-          const rowCfStyle = record.key !== 'total' && cfRules.length
-            ? getRowStyle(cfRules, record as Record<string, unknown>)
-            : {};
-          const base = canCrossFilter && record.key !== 'total'
-            ? { onClick: () => onCrossFilter!(record[crossFilterField!]), style: { cursor: 'pointer', ...rowCfStyle } }
-            : { style: rowCfStyle };
-          return base;
-        }}
-      />
-    </div>
+    <AicserUi>
+      <div className="table-widget-container ant-spin-nested-loading">
+        <div className="overflow-auto">
+          <Table data-size={size} className={bordered ? 'border' : undefined}>
+            <TableHeader>
+              <TableRow>
+                {columns.map((col, index) => (
+                  <TableHead key={String(col.key ?? index)} className={col.className} style={{ textAlign: col.align }}>
+                    {col.sorter ? (
+                      <button
+                        type="button"
+                        className="font-medium"
+                        onClick={() =>
+                          setSort((prev) =>
+                            prev?.key === String(col.key)
+                              ? { key: String(col.key), dir: prev.dir === 'asc' ? 'desc' : 'asc' }
+                              : { key: String(col.key), dir: 'asc' },
+                          )
+                        }
+                      >
+                        {col.title}
+                      </button>
+                    ) : (
+                      col.title
+                    )}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {visible.map(renderRow)}
+              {totalRow ? renderRow(totalRow, -1) : null}
+            </TableBody>
+          </Table>
+        </div>
+        {showPagination ? (
+          <div className="flex items-center justify-end gap-2 px-2 py-1 text-xs text-muted-foreground">
+            <span className="mr-auto font-medium">
+              {sorted.length > 0 ? t('showing_range', { start: rangeStart, end: rangeEnd, total: sorted.length }) : t('no_records')}
+            </span>
+            <Button type="button" variant="outline" size="icon-sm" aria-label="Previous page" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>
+              <ChevronLeft />
+            </Button>
+            <span>{safePage} / {pageCount}</span>
+            <Button type="button" variant="outline" size="icon-sm" aria-label="Next page" disabled={safePage >= pageCount} onClick={() => setPage(safePage + 1)}>
+              <ChevronRight />
+            </Button>
+          </div>
+        ) : null}
+      </div>
+    </AicserUi>
   );
 };

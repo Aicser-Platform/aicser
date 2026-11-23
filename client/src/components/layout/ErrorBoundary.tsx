@@ -1,10 +1,11 @@
 'use client';
 
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { Result, Button, Card, Typography, Space, Alert } from 'antd';
-import { ReloadOutlined, BugOutlined, HomeOutlined } from '@ant-design/icons';
-
-const { Title, Text, Paragraph } = Typography;
+import { Bug, Home, RotateCw } from 'lucide-react';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { AicserUi } from '@/components/aicser-ui/scope';
 
 interface Props {
   children: ReactNode;
@@ -125,7 +126,7 @@ class ErrorBoundary extends Component<Props, State> {
 
       // Default error UI - Render without layout/header
       return (
-        <div 
+        <div
           data-error-boundary="true"
           style={{
             position: 'fixed',
@@ -133,102 +134,77 @@ class ErrorBoundary extends Component<Props, State> {
             left: 0,
             right: 0,
             bottom: 0,
-            minHeight: '100vh', 
-            display: 'flex', 
-            alignItems: 'center', 
+            minHeight: '100vh',
+            display: 'flex',
+            alignItems: 'center',
             justifyContent: 'center',
             padding: '20px',
             background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
             zIndex: 10000, // Above header
           }}
         >
-        <Card 
-            style={{ 
-              maxWidth: '600px', 
-              width: '100%',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.1)'
-            }}
-          >
-            <Result
-              status="error"
-              icon={<BugOutlined style={{ color: '#ff4d4f' }} />}
-              title="Something went wrong"
-              subTitle={
-                <Space orientation="vertical" size="small">
-                  <Text type="secondary">
-                    We're sorry, but something unexpected happened. Our team has been notified.
-                  </Text>
+          <AicserUi>
+            <Card className="w-full" style={{ maxWidth: 600, boxShadow: '0 20px 40px rgba(0,0,0,0.1)' }}>
+              <CardContent>
+                <div className="flex flex-col items-center gap-3 text-center">
+                  <Bug className="size-10 text-destructive" aria-hidden />
+                  <h2 className="m-0 text-xl font-semibold">Something went wrong</h2>
+                  <p className="m-0 text-sm text-muted-foreground">
+                    We&apos;re sorry, but something unexpected happened. Our team has been notified.
+                  </p>
                   {this.state.error?.message ? (
-                    <Text code style={{ display: 'block', maxWidth: 480, whiteSpace: 'normal' }}>
+                    <code className="block max-w-full whitespace-pre-wrap text-xs">
                       {String(this.state.error.message).slice(0, 280)}
-                    </Text>
+                    </code>
                   ) : null}
                   {process.env.NODE_ENV === 'development' && (
-                    <Alert
-                      title="Development Error Details"
-                      description={
-                        <div>
-                          <Text code>{this.state.error?.message}</Text>
-                          <details style={{ marginTop: '10px' }}>
-                            <summary>Stack Trace</summary>
-                            <pre className="data-content" style={{ 
-                              fontSize: '12px', 
-                              background: '#f5f5f5', 
-                              padding: '10px',
-                              borderRadius: '4px',
-                              overflow: 'auto',
-                              maxHeight: '200px'
-                            }}>
-                              {this.state.error?.stack}
-                            </pre>
-                          </details>
-                        </div>
-                      }
-                      type="warning"
-                      showIcon
-                    />
+                    <Alert variant="warning" title="Development Error Details" className="text-left">
+                      <code>{this.state.error?.message}</code>
+                      <details style={{ marginTop: '10px' }}>
+                        <summary>Stack Trace</summary>
+                        <pre className="data-content" style={{
+                          fontSize: '12px',
+                          background: '#f5f5f5',
+                          padding: '10px',
+                          borderRadius: '4px',
+                          overflow: 'auto',
+                          maxHeight: '200px'
+                        }}>
+                          {this.state.error?.stack}
+                        </pre>
+                      </details>
+                    </Alert>
                   )}
-                </Space>
-              }
-              extra={[
-                <Button 
-                  key="reload" 
-                  type="primary" 
-                  icon={<ReloadOutlined />} 
-                  onClick={this.handleReload}
-                >
-                  Reload Page
-                </Button>,
-                <Button 
-                  key="home" 
-                  icon={<HomeOutlined />} 
-                  onClick={this.handleGoHome}
-                >
-                  Go Home
-                </Button>,
-                <Button 
-                  key="report" 
-                  onClick={this.handleReportBug}
-                >
-                  Report Bug
-                </Button>
-              ]}
-            />
-            
-            {this.state.errorId && (
-              <div style={{ 
-                marginTop: '20px', 
-                padding: '10px', 
-                background: '#f5f5f5', 
-                borderRadius: '4px',
-                textAlign: 'center'
-              }}>
-                <Text type="secondary" style={{ fontSize: '12px' }}>
-                  Error ID: {this.state.errorId}
-                </Text>
-              </div>
-            )}
-          </Card>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Button onClick={this.handleReload}>
+                      <RotateCw />
+                      Reload Page
+                    </Button>
+                    <Button variant="outline" onClick={this.handleGoHome}>
+                      <Home />
+                      Go Home
+                    </Button>
+                    <Button variant="outline" onClick={this.handleReportBug}>
+                      Report Bug
+                    </Button>
+                  </div>
+                </div>
+                {this.state.errorId && (
+                  <div style={{
+                    marginTop: '20px',
+                    padding: '10px',
+                    background: '#f5f5f5',
+                    borderRadius: '4px',
+                    textAlign: 'center'
+                  }}>
+                    <span className="text-xs text-muted-foreground">
+                      Error ID: {this.state.errorId}
+                    </span>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </AicserUi>
         </div>
       );
     }

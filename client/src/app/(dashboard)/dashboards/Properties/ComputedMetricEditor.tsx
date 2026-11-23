@@ -1,9 +1,17 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Button, Divider, Input, Modal, Radio, Segmented, Select, Space, Typography } from 'antd';
+import { Zap } from 'lucide-react';
 import { notify } from '@/lib/ui/notify';
-import { ThunderboltOutlined } from '@ant-design/icons';
+import { Button } from '@/components/aicser-ui/button';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { RadioGroup, RadioGroupItem } from '@/components/aicser-ui/radio-group';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Separator } from '@/components/aicser-ui/separator';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { useLocale, useTranslations } from 'next-intl';
 import { fetchApi } from '@/utils/api';
 import { createCalcField } from '@/api/calcFields';
@@ -12,8 +20,6 @@ import { isEnterpriseEdition } from '@/utils/appPaths';
 import { useProjectStore } from '@/stores/useProjectStore';
 import type { ComputedMetricSide, ComputedMetric, ComputedOperation, MetricValueFormat } from './PropertiesPanelConfig';
 import type { MetricItem } from './FormFields';
-
-const { Text } = Typography;
 
 /**
  * Formula builder without SQL (Tableau / Power BI style): pick two numbers and how to combine
@@ -53,25 +59,29 @@ function SideEditor({
   const t = useTranslations('formula_editor');
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <Text style={{ fontSize: 11, fontWeight: 600 }}>{title}</Text>
-      <div style={{ display: 'flex', gap: 6 }}>
-        <Select
-          size="small"
-          style={{ flex: 1 }}
-          placeholder={t('pick_field')}
-          value={value.field || undefined}
-          onChange={(v: string) => onChange({ ...value, field: v })}
-          options={options}
-          showSearch
-          filterOption={(input, option) => String(option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
-        />
-        <Select
-          size="small"
-          style={{ width: 128 }}
+      <span className="text-[11px] font-semibold">{title}</span>
+      <div className="flex gap-1.5">
+        <div className="min-w-0 flex-1">
+          <Combobox
+            size="sm"
+            placeholder={t('pick_field')}
+            searchPlaceholder={t('pick_field')}
+            value={value.field || ''}
+            onChange={(v) => onChange({ ...value, field: v })}
+            options={options}
+          />
+        </div>
+        <NativeSelect
+          size="sm"
+          className="w-32"
+          aria-label={title}
           value={value.aggregation}
-          onChange={(v: ComputedMetricSide['aggregation']) => onChange({ ...value, aggregation: v })}
-          options={AGGS.map((a) => ({ value: a, label: t(`agg_${a}` as never) }))}
-        />
+          onChange={(e) => onChange({ ...value, aggregation: e.target.value as ComputedMetricSide['aggregation'] })}
+        >
+          {AGGS.map((a) => (
+            <NativeSelectOption key={a} value={a}>{t(`agg_${a}` as never)}</NativeSelectOption>
+          ))}
+        </NativeSelect>
       </div>
     </div>
   );
@@ -225,104 +235,111 @@ export function ComputedMetricEditor({ open, initial, columnOptions, dataSourceI
       : `${sideText(a)} ${SYMBOL[op]} ${sideText(b)}${percentable && multiplier === 100 ? ' × 100' : ''}`;
 
   return (
-    <Modal
-      title={t('title')}
-      open={open}
-      onCancel={onCancel}
-      width={580}
-      destroyOnHidden
-      footer={[
-        dataSourceId ? (
-          <Button key="calc" loading={promoting === 'calc'} disabled={!isValid || promoting !== null} onClick={() => void saveAsCalcField()}>
-            {t('promote_calc_field')}
-          </Button>
-        ) : null,
-        dataSourceId && isEnterpriseEdition() ? (
-          <Button key="semantic" loading={promoting === 'semantic'} disabled={!isValid || promoting !== null} onClick={() => void saveAsSemanticMetric()}>
-            {t('promote_semantic_metric')}
-          </Button>
-        ) : null,
-        <Button key="cancel" onClick={onCancel}>{t('cancel')}</Button>,
-        <Button key="ok" type="primary" disabled={!isValid} onClick={save}>
-          {initial?.computed ? t('save') : t('add')}
-        </Button>,
-      ].filter(Boolean)}
-    >
-      <Space orientation="vertical" style={{ width: '100%' }} size={12}>
-        {isEnterpriseEdition() ? (
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onCancel(); }}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>{t('title')}</DialogTitle>
+        </DialogHeader>
+        <div className="flex flex-col gap-3">
+          {isEnterpriseEdition() ? (
+            <div>
+              <span className="text-[11px] font-semibold">{t('describe')}</span>
+              <div className="mt-1 flex gap-1">
+                <Input
+                  id="formula-describe"
+                  value={describe}
+                  onChange={(e) => setDescribe(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') void suggest(); }}
+                  placeholder={t('describe_placeholder')}
+                />
+                <Button size="sm" disabled={suggesting} onClick={() => void suggest()}>
+                  {suggesting ? <Spinner /> : <Zap />}
+                  {t('suggest')}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
           <div>
-            <Text style={{ fontSize: 11, fontWeight: 600 }}>{t('describe')}</Text>
-            <Space.Compact style={{ width: '100%', marginTop: 4 }}>
-              <Input
-                size="small"
-                id="formula-describe"
-                value={describe}
-                onChange={(e) => setDescribe(e.target.value)}
-                onPressEnter={() => void suggest()}
-                placeholder={t('describe_placeholder')}
-              />
-              <Button size="small" icon={<ThunderboltOutlined />} loading={suggesting} onClick={() => void suggest()}>
-                {t('suggest')}
-              </Button>
-            </Space.Compact>
+            <span className="text-[11px] font-semibold">{t('name')}</span>
+            <Input id="formula-name" className="mt-1" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t('name_placeholder')} />
           </div>
-        ) : null}
 
-        <div>
-          <Text style={{ fontSize: 11, fontWeight: 600 }}>{t('name')}</Text>
-          <Input size="small" id="formula-name" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t('name_placeholder')} style={{ marginTop: 4 }} />
-        </div>
-
-        <Divider style={{ margin: '4px 0', fontSize: 11 }} titlePlacement="left" styles={{ content: { margin: 0 } }}>
-          {t('formula')}
-        </Divider>
-
-        <SideEditor title={t('first_number')} value={a} onChange={setA} options={options} />
-        <Segmented
-          block
-          size="small"
-          value={op}
-          onChange={(v) => setOperation(v as ComputedOperation)}
-          options={OPS.map((o) => ({ value: o, label: t(`op_${o}` as never) }))}
-        />
-        <SideEditor title={t('second_number')} value={b} onChange={setB} options={options} />
-
-        {percentable ? (
-          <div>
-            <Text style={{ fontSize: 11, fontWeight: 600 }}>{t('result')}</Text>
-            <Radio.Group
-              value={multiplier}
-              onChange={(e) => {
-                const m = e.target.value as 1 | 100;
-                setMultiplier(m);
-                if (m === 100 && valueFormat === 'auto') setValueFormat('percent');
-              }}
-              style={{ display: 'flex', gap: 12, marginTop: 4 }}
-              size="small"
-            >
-              <Radio value={1}>{t('result_ratio')}</Radio>
-              <Radio value={100}>{t('result_percent')}</Radio>
-            </Radio.Group>
+          <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+            <Separator className="flex-1" />
+            <span>{t('formula')}</span>
+            <Separator className="flex-1" />
           </div>
-        ) : null}
 
-        <div>
-          <Text style={{ fontSize: 11, fontWeight: 600 }}>{t('format')}</Text>
-          <Select
-            size="small"
-            style={{ width: '100%', marginTop: 4 }}
-            value={valueFormat}
-            onChange={(v: MetricValueFormat) => setValueFormat(v)}
-            options={FORMATS.map((f) => ({ value: f, label: t(`format_${f}` as never) }))}
+          <SideEditor title={t('first_number')} value={a} onChange={setA} options={options} />
+          <Segmented
+            label={t('formula')}
+            size="sm"
+            className="w-full"
+            value={op}
+            onChange={(v) => setOperation(v as ComputedOperation)}
+            options={OPS.map((o) => ({ value: o, label: t(`op_${o}` as never) }))}
           />
-        </div>
+          <SideEditor title={t('second_number')} value={b} onChange={setB} options={options} />
 
-        <div style={{ background: 'var(--ant-color-fill-quaternary)', borderRadius: 6, padding: '6px 10px', fontSize: 12 }}>
-          <Text type="secondary">{t('preview')}: </Text>
-          <Text>{preview}</Text>
+          {percentable ? (
+            <div>
+              <span className="text-[11px] font-semibold">{t('result')}</span>
+              <RadioGroup
+                className="mt-1 flex flex-row gap-3"
+                value={String(multiplier)}
+                onValueChange={(v) => {
+                  const m = Number(v) as 1 | 100;
+                  setMultiplier(m);
+                  if (m === 100 && valueFormat === 'auto') setValueFormat('percent');
+                }}
+              >
+                <RadioGroupItem value="1">{t('result_ratio')}</RadioGroupItem>
+                <RadioGroupItem value="100">{t('result_percent')}</RadioGroupItem>
+              </RadioGroup>
+            </div>
+          ) : null}
+
+          <div>
+            <span className="text-[11px] font-semibold">{t('format')}</span>
+            <NativeSelect
+              size="sm"
+              className="mt-1 w-full"
+              aria-label={t('format')}
+              value={valueFormat}
+              onChange={(e) => setValueFormat(e.target.value as MetricValueFormat)}
+            >
+              {FORMATS.map((f) => (
+                <NativeSelectOption key={f} value={f}>{t(`format_${f}` as never)}</NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </div>
+
+          <div className="rounded-md bg-muted px-2.5 py-1.5 text-xs">
+            <span className="text-muted-foreground">{t('preview')}: </span>
+            <span>{preview}</span>
+          </div>
         </div>
-      </Space>
-    </Modal>
+        <DialogFooter>
+          {dataSourceId ? (
+            <Button variant="outline" disabled={!isValid || promoting !== null} onClick={() => void saveAsCalcField()}>
+              {promoting === 'calc' ? <Spinner /> : null}
+              {t('promote_calc_field')}
+            </Button>
+          ) : null}
+          {dataSourceId && isEnterpriseEdition() ? (
+            <Button variant="outline" disabled={!isValid || promoting !== null} onClick={() => void saveAsSemanticMetric()}>
+              {promoting === 'semantic' ? <Spinner /> : null}
+              {t('promote_semantic_metric')}
+            </Button>
+          ) : null}
+          <Button variant="outline" onClick={onCancel}>{t('cancel')}</Button>
+          <Button disabled={!isValid} onClick={save}>
+            {initial?.computed ? t('save') : t('add')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

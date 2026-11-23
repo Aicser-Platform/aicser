@@ -14,33 +14,53 @@ import PublishToFeedModal from '@/components/Feed/PublishToFeedModal';
 import { buildDashboardAutoDescription } from '@/components/Feed/chatFeedDraft';
 import { chartService, type DashboardTemplate } from '../services/chartService';
 import {
-  PlusOutlined,
-  DashboardOutlined,
-  ExpandOutlined,
-  SearchOutlined,
-  EditOutlined,
-  DeleteOutlined,
-  ExclamationCircleOutlined,
-  CheckOutlined,
-  StarOutlined,
-  StarFilled,
-  CopyOutlined,
-  UndoOutlined,
-  RedoOutlined,
-  ZoomInOutlined,
-  ZoomOutOutlined,
-  HistoryOutlined,
-  FolderOutlined,
-  FolderOpenOutlined,
-  FolderAddOutlined,
-  CaretRightOutlined,
-  TeamOutlined,
-  SyncOutlined,
-  CompassOutlined,
-} from '@ant-design/icons';
-import { Dropdown, Button, Space, Modal, Input, Select, Spin, Divider, Tag, Tooltip } from 'antd';
+  Check,
+  ChevronRight,
+  CircleAlert,
+  Compass,
+  Copy,
+  Folder,
+  FolderOpen,
+  FolderPlus,
+  History,
+  LayoutDashboard,
+  Maximize2,
+  Pencil,
+  Plus,
+  Redo2,
+  RefreshCw,
+  Search,
+  Star,
+  Tag,
+  Trash2,
+  Undo2,
+  Users,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/aicser-ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
+import { Input } from '@/components/aicser-ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Separator } from '@/components/aicser-ui/separator';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { notify as message } from '@/lib/ui/notify';
-import { TagOutlined } from '@ant-design/icons';
 import { useFolderStore } from '../stores/useFolderStore';
 import './DashboardTabs.css';
 import { VersionHistoryDrawer } from './VersionHistoryDrawer';
@@ -654,16 +674,17 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
         setActiveDashboardId(dash.id);
       }}
     >
-      <DashboardOutlined className={`shrink-0 text-base ${dash.id === activeDashboardId ? 'text-brand' : 'text-text-tertiary'}`} />
+      <LayoutDashboard className={`shrink-0 size-4 ${dash.id === activeDashboardId ? 'text-brand' : 'text-text-tertiary'}`} />
       {editingDashboardId === dash.id ? (
         <Input
-          size="small"
+          className="h-7 flex-1 rounded text-[13px]"
           autoFocus
-          className="flex-1 h-7 text-[13px] rounded"
           value={newDashboardName}
           onChange={(e) => setNewDashboardName(e.target.value)}
           onBlur={() => handleConfirmRename(dash.id)}
-          onPressEnter={() => handleConfirmRename(dash.id)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') handleConfirmRename(dash.id);
+          }}
           onClick={(e) => e.stopPropagation()}
         />
       ) : (
@@ -673,37 +694,41 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
             {(dash.tags || []).length > 0 && (
               <div className="flex flex-wrap gap-0.5 mt-0.5">
                 {(dash.tags || []).map((tag) => (
-                  <Tag
+                  <Badge
                     key={tag}
-                    className="!text-[10px] !rounded-md !px-1.5 !leading-4 !mr-0"
+                    variant="outline"
+                    className="cursor-pointer px-1.5 text-[10px] leading-4"
                     onClick={(e) => { e.stopPropagation(); setActiveTagFilter(tag); }}
                   >
                     {tag}
-                  </Tag>
+                  </Badge>
                 ))}
               </div>
             )}
           </div>
           <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
             <Button
-              type="text" size="small"
-              icon={starredDashboardIds.has(dash.id) ? <StarFilled style={{ color: '#faad14' }} /> : <StarOutlined />}
+              variant="ghost"
+              size="icon-xs"
               onClick={(e) => { e.stopPropagation(); toggleStarDashboard(dash.id); }}
               className="icon-only-btn" title={t('star_toggle')}
               aria-label={t('star_toggle')}
-            />
+            >
+              <Star className={starredDashboardIds.has(dash.id) ? 'fill-amber-400 text-amber-400' : undefined} />
+            </Button>
             <Button
-              type="text" size="small" icon={<EditOutlined />}
+              variant="ghost" size="icon-xs"
               onClick={(e) => handleOpenRename(e, { id: dash.id, name: dash.name })}
               className="icon-only-btn" title={t('rename')}
               aria-label={t('rename')}
-            />
+            >
+              <Pencil />
+            </Button>
             <OverflowMenuButton ariaLabel={t('more_dashboard_actions')} title={t('more_actions')}>
               {(closeOverflow) => (
                 <>
                   <Button
-                    type="text" block icon={<TagOutlined />}
-                    className="!justify-start !text-left text-text-secondary"
+                    variant="ghost" className="w-full justify-start text-text-secondary"
                     onClick={(e) => {
                       e.stopPropagation();
                       setEditTagsDashboardId(dash.id);
@@ -712,37 +737,52 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                       closeOverflow();
                     }}
                   >
+                    <Tag />
                     {t('edit_tags')}
                   </Button>
                   {folders.length > 0 && (
-                    <Dropdown
-                      trigger={['click']}
-                      menu={{
-                        onClick: ({ key }) => {
-                          void assignDashboard(dash.id, key === '__root' ? null : key).catch((err) => {
-                            message.error(err instanceof Error ? err.message : t('failed_move_folder'));
-                          });
-                          closeOverflow();
-                        },
-                        items: [
-                          { key: '__root', label: t('no_folder') },
-                          ...folders.map((f) => ({ key: f.id, label: f.name, icon: <FolderOutlined /> })),
-                        ],
-                        selectedKeys: assignments[dash.id] ? [assignments[dash.id]] : ['__root'],
-                      }}
-                    >
-                      <Button
-                        type="text" block icon={<FolderOutlined />}
-                        className="!justify-start !text-left text-text-secondary"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {t('move_to_folder')}
-                      </Button>
-                    </Dropdown>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost" className="w-full justify-start text-text-secondary"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <Folder />
+                          {t('move_to_folder')}
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start">
+                        <DropdownMenuItem
+                          onSelect={() => {
+                            void assignDashboard(dash.id, null).catch((err) => {
+                              message.error(err instanceof Error ? err.message : t('failed_move_folder'));
+                            });
+                            closeOverflow();
+                          }}
+                        >
+                          {!assignments[dash.id] ? <Check /> : null}
+                          {t('no_folder')}
+                        </DropdownMenuItem>
+                        {folders.map((f) => (
+                          <DropdownMenuItem
+                            key={f.id}
+                            onSelect={() => {
+                              void assignDashboard(dash.id, f.id).catch((err) => {
+                                message.error(err instanceof Error ? err.message : t('failed_move_folder'));
+                              });
+                              closeOverflow();
+                            }}
+                          >
+                            <Folder />
+                            {f.name}
+                            {assignments[dash.id] === f.id ? <Check /> : null}
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   )}
                   <Button
-                    type="text" block icon={<CopyOutlined />}
-                    className="!justify-start !text-left text-text-secondary"
+                    variant="ghost" className="w-full justify-start text-text-secondary"
                     onClick={async (e) => {
                       e.stopPropagation();
                       closeOverflow();
@@ -754,16 +794,17 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                       }
                     }}
                   >
+                    <Copy />
                     {t('duplicate')}
                   </Button>
                   <Button
-                    type="text" block danger icon={<DeleteOutlined />}
-                    className="!justify-start !text-left"
+                    variant="ghost" className="w-full justify-start text-destructive"
                     onClick={(e) => {
                       closeOverflow();
                       handleOpenDelete(e, { id: dash.id, name: dash.name });
                     }}
                   >
+                    <Trash2 />
                     {t('delete')}
                   </Button>
                 </>
@@ -779,66 +820,79 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
     <div className="flex flex-col overflow-hidden mt-1 w-80 rounded-lg border border-border-light bg-bg-container shadow-md">
       <div className="flex flex-col gap-2 p-3 border-b border-border-light">
         <Button
-          type="default"
-          block
-          size="small"
-          icon={<PlusOutlined />}
+          variant="outline"
+          size="sm"
+          className="w-full"
           onClick={(e) => {
             e.stopPropagation();
             void addDashboard().catch((err) => message.error(formatApiValidationError(err)));
           }}
         >
+          <Plus />
           {t('new_dashboard')}
         </Button>
         {isEnterpriseEdition ? (
           <Link href={getChatHref({ mode: 'dashboard' })} className="block w-full" onClick={(e) => e.stopPropagation()}>
-            <Button type="default" block size="small" icon={<AicserAvatar size={14} />}>
+            <Button variant="outline" size="sm" className="w-full">
+              <AicserAvatar size={14} />
               {t('new_dashboard_with_ai')}
             </Button>
           </Link>
         ) : null}
-        <Tooltip title={t('new_folder_hint')}>
-          <Button
-            type="text"
-            size="small"
-            icon={<FolderAddOutlined />}
-            onClick={(e) => {
-              e.stopPropagation();
-              void (async () => {
-                try {
-                  const id = await createFolder('New Folder');
-                  setEditingFolderId(id);
-                  setNewFolderName('New Folder');
-                } catch (err) {
-                  message.error(err instanceof Error ? err.message : t('failed_create_folder'));
-                }
-              })();
-            }}
-            title={t('new_folder')}
-            aria-label={t('new_folder')}
-          />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                void (async () => {
+                  try {
+                    const id = await createFolder('New Folder');
+                    setEditingFolderId(id);
+                    setNewFolderName('New Folder');
+                  } catch (err) {
+                    message.error(err instanceof Error ? err.message : t('failed_create_folder'));
+                  }
+                })();
+              }}
+              title={t('new_folder')}
+              aria-label={t('new_folder')}
+            >
+              <FolderPlus />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{t('new_folder_hint')}</TooltipContent>
         </Tooltip>
       </div>
       <div className="p-3 border-b border-border-light">
-        <Input
-          prefix={<SearchOutlined className="text-text-tertiary" />}
-          placeholder={t('search_dashboards')}
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          onClick={(e) => e.stopPropagation()}
-          variant="filled"
-          allowClear
-        />
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-text-tertiary" aria-hidden />
+          <Input
+            className="bg-muted/40 pl-7 pr-7"
+            placeholder={t('search_dashboards')}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            onClick={(e) => e.stopPropagation()}
+            aria-label={t('search_dashboards')}
+          />
+          {searchTerm ? (
+            <button type="button" className="absolute top-1/2 right-1.5 -translate-y-1/2 text-text-tertiary" aria-label="Clear" onClick={(e) => { e.stopPropagation(); setSearchTerm(''); }}>
+              <X className="size-3.5" />
+            </button>
+          ) : null}
+        </div>
         {allTags.length > 0 && (
           <div className="flex flex-wrap gap-1 mt-1.5">
             {allTags.map((tag) => (
-              <Tag
+              <Badge
                 key={tag}
-                className={`!cursor-pointer !rounded-md !text-xs ${activeTagFilter === tag ? '!bg-brand !border-brand !text-white' : ''}`}
+                variant={activeTagFilter === tag ? 'default' : 'outline'}
+                className="cursor-pointer text-xs"
                 onClick={(e) => { e.stopPropagation(); setActiveTagFilter(activeTagFilter === tag ? null : tag); }}
               >
                 {tag}
-              </Tag>
+              </Badge>
             ))}
           </div>
         )}
@@ -846,7 +900,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
       <div className="max-h-80 overflow-y-auto py-1.5">
         {isLoadingDashboards ? (
           <div className="flex items-center justify-center gap-2 px-6 py-6 text-text-tertiary text-[13px]">
-            <Spin size="small" />
+            <Spinner className="size-3.5" />
             <span>{t('loading_dashboards')}</span>
           </div>
         ) : dashboards.length === 0 ? (
@@ -868,17 +922,16 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                     className="flex items-center gap-1 px-2 py-1.5 rounded-md cursor-pointer select-none hover:bg-bg-elevated"
                     onClick={(e) => { e.stopPropagation(); toggleCollapse(folder.id); }}
                   >
-                    <CaretRightOutlined
-                      className="text-text-tertiary transition-transform"
-                      style={{ fontSize: 10, transform: isCollapsed ? 'rotate(0deg)' : 'rotate(90deg)' }}
+                    <ChevronRight
+                      className="size-2.5 text-text-tertiary transition-transform"
+                      style={{ transform: isCollapsed ? 'rotate(0deg)' : 'rotate(90deg)' }}
                     />
-                    {isCollapsed ? <FolderOutlined className="text-brand text-sm" /> : <FolderOpenOutlined className="text-brand text-sm" />}
+                    {isCollapsed ? <Folder className="size-3.5 text-brand" /> : <FolderOpen className="size-3.5 text-brand" />}
                     {editingFolderId === folder.id ? (
                       <Input
-                        size="small"
                         autoFocus
                         value={newFolderName}
-                        className="flex-1 text-xs"
+                        className="h-7 flex-1 text-xs"
                         onChange={(e) => setNewFolderName(e.target.value)}
                         onBlur={() => {
                           if (newFolderName.trim()) {
@@ -888,7 +941,8 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                           }
                           setEditingFolderId(null);
                         }}
-                        onPressEnter={() => {
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Enter') return;
                           if (newFolderName.trim()) {
                             void renameFolder(folder.id, newFolderName).catch((err) => {
                               message.error(err instanceof Error ? err.message : t('failed_rename_folder'));
@@ -905,29 +959,39 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                       </span>
                     )}
                     <div className="flex gap-0.5" onClick={(e) => e.stopPropagation()}>
-                      <Tooltip title={t('rename_folder')}>
-                        <Button type="text" size="small" icon={<EditOutlined />} className="icon-only-btn"
-                          onClick={(e) => { e.stopPropagation(); setEditingFolderId(folder.id); setNewFolderName(folder.name); }}
-                          aria-label={t('rename_folder')}
-                        />
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon-xs" className="icon-only-btn"
+                            onClick={(e) => { e.stopPropagation(); setEditingFolderId(folder.id); setNewFolderName(folder.name); }}
+                            aria-label={t('rename_folder')}
+                          >
+                            <Pencil />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>{t('rename_folder')}</TooltipContent>
                       </Tooltip>
-                      <Tooltip title={t('delete_folder_hint')}>
-                        <Button type="text" size="small" danger icon={<DeleteOutlined />} className="icon-only-btn icon-only-btn--danger"
-                          aria-label={t('delete_folder')}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            dialog.confirm({
-                              title: t('delete_folder_title', { name: folder.name }),
-                              content: t('delete_folder_body'),
-                              okText: t('delete'),
-                              okType: 'danger',
-                              onOk: () =>
-                                deleteFolder(folder.id).catch((err) => {
-                                  message.error(err instanceof Error ? err.message : t('failed_delete_folder'));
-                                }),
-                            });
-                          }}
-                        />
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon-xs" className="icon-only-btn icon-only-btn--danger text-destructive"
+                            aria-label={t('delete_folder')}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              dialog.confirm({
+                                title: t('delete_folder_title', { name: folder.name }),
+                                content: t('delete_folder_body'),
+                                okText: t('delete'),
+                                okType: 'danger',
+                                onOk: () =>
+                                  deleteFolder(folder.id).catch((err) => {
+                                    message.error(err instanceof Error ? err.message : t('failed_delete_folder'));
+                                  }),
+                              });
+                            }}
+                          >
+                            <Trash2 />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>{t('delete_folder_hint')}</TooltipContent>
                       </Tooltip>
                     </div>
                   </div>
@@ -971,12 +1035,12 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
 
       {(isLoadingTemplates || sampleTemplates.length > 0) && (
         <>
-          <Divider className="!my-0" />
+          <Separator />
           <div className="px-3 py-2 max-h-40 overflow-y-auto">
             <div className="text-[11px] font-semibold tracking-wide text-text-disabled mb-1.5">{t('sample_dashboards')}</div>
             {isLoadingTemplates ? (
               <div className="flex items-center gap-2 text-xs text-text-tertiary py-1">
-                <Spin size="small" />
+                <Spinner className="size-3.5" />
                 <span>{t('loading_templates')}</span>
               </div>
             ) : (
@@ -1000,16 +1064,22 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
   );
 
   return (
+    <AicserUi>
     <div className="dashboard-studio-toolbar">
       <div className="toolbar-left">
-        <Dropdown popupRender={() => dashboardNavigator} trigger={[]} open={false}>
-          <Button
-            type="text"
-            className="icon-only-btn icon-only-btn--primary"
-            icon={<DashboardOutlined />}
-            aria-label={t('dashboard')}
-          />
-        </Dropdown>
+        <Popover open={false}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="icon-only-btn icon-only-btn--primary"
+              aria-label={t('dashboard')}
+            >
+              <LayoutDashboard />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-80 p-0">{dashboardNavigator}</PopoverContent>
+        </Popover>
 
         <div className="flex flex-col gap-0 min-w-0 flex-1">
           {isEditMode && editingTitle ? (
@@ -1019,8 +1089,8 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
               autoFocus
               onChange={(e) => setTitleDraft(e.target.value)}
               onBlur={() => void saveTitle()}
-              onPressEnter={() => void saveTitle()}
               onKeyDown={(e) => {
+                if (e.key === 'Enter') void saveTitle();
                 if (e.key === 'Escape') {
                   setTitleDraft(activeDashboard?.name || '');
                   setEditingTitle(false);
@@ -1050,8 +1120,8 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
               autoFocus
               onChange={(e) => setSubtitleDraft(e.target.value)}
               onBlur={() => void saveSubtitle()}
-              onPressEnter={() => void saveSubtitle()}
               onKeyDown={(e) => {
+                if (e.key === 'Enter') void saveSubtitle();
                 if (e.key === 'Escape') {
                   setSubtitleDraft(activeDashboard?.description || '');
                   setEditingSubtitle(false);
@@ -1075,20 +1145,19 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
       </div>
 
       <div className="toolbar-right">
-        <Space size={8} align="center" className="toolbar-actions">
+        <div className="toolbar-actions flex items-center gap-2">
           {isSaving && (
             <div className="flex items-center gap-2 text-text-tertiary text-[13px]">
-              <Spin size="small" />
+              <Spinner className="size-3.5" />
               <span>{t('saving')}</span>
             </div>
           )}
 
           {isEditMode && collabConnected && collabPeerCount > 0 && (
-            <Tooltip
-              title={`${tp('live_sync')} · ${collabPeerCount + 1} ${tp('editors_online')}`}
-            >
+            <Tooltip>
+              <TooltipTrigger asChild>
               <span
-                className="inline-flex items-center gap-1 h-7 px-2 rounded-md text-xs font-medium text-[var(--ant-color-success)] bg-[var(--ant-color-success-bg)] border border-[var(--ant-color-success-border)] cursor-default select-none"
+                className="inline-flex items-center gap-1 h-7 px-2 rounded-md text-xs font-medium text-green-700 bg-green-600/15 border border-green-600/30 cursor-default select-none"
                 role="status"
                 aria-label={`${tp('live_sync')} · ${collabPeerCount + 1} ${tp('editors_online')}`}
               >
@@ -1100,7 +1169,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                       <span
                         key={String(uid)}
                         className="inline-flex items-center justify-center w-[18px] h-[18px] -mr-1 rounded-full border border-bg-container text-white text-[10px] font-semibold leading-none"
-                        style={{ background: u.color || 'var(--ant-color-primary)' }}
+                        style={{ background: u.color || 'var(--brand)' }}
                         title={label}
                       >
                         {label.charAt(0).toUpperCase()}
@@ -1108,9 +1177,11 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                     );
                   })}
                 </span>
-                <TeamOutlined />
+                <Users className="size-3.5" />
                 <span className="leading-none">{collabPeerCount + 1}</span>
               </span>
+              </TooltipTrigger>
+              <TooltipContent>{`${tp('live_sync')} · ${collabPeerCount + 1} ${tp('editors_online')}`}</TooltipContent>
             </Tooltip>
           )}
 
@@ -1130,7 +1201,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                         title={t('undo_shortcut')}
                         aria-label={t('undo')}
                       >
-                        <UndoOutlined />
+                        <Undo2 className="size-3.5" />
                       </button>
                       <button
                         type="button"
@@ -1140,7 +1211,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                         title={t('redo_shortcut')}
                         aria-label={t('redo')}
                       >
-                        <RedoOutlined />
+                        <Redo2 className="size-3.5" />
                       </button>
                     </div>
                   </div>
@@ -1148,15 +1219,14 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
 
                 {isEditMode && (
                   <Button
-                    type="text"
-                    block
-                    icon={<HistoryOutlined />}
-                    className="!justify-start !text-left text-text-secondary"
+                    variant="ghost"
+                    className="w-full justify-start text-text-secondary"
                     onClick={() => {
                       setVersionHistoryOpen(true);
                       closeOverflow();
                     }}
                   >
+                    <History />
                     {t('version_history')}
                   </Button>
                 )}
@@ -1172,7 +1242,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                       title={t('zoom_out')}
                       aria-label={t('zoom_out')}
                     >
-                      <ZoomOutOutlined />
+                      <ZoomOut className="size-3.5" />
                     </button>
                     <button
                       type="button"
@@ -1191,7 +1261,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                       title={t('zoom_in')}
                       aria-label={t('zoom_in')}
                     >
-                      <ZoomInOutlined />
+                      <ZoomIn className="size-3.5" />
                     </button>
                   </div>
                 </div>
@@ -1202,7 +1272,8 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
           {/* Primary edit tools — industry pattern: undo/redo next to mode, not buried in overflow */}
           {isEditMode && (
             <div className="studio-primary-history inline-flex items-center rounded-md border border-border-light overflow-hidden shrink-0">
-              <Tooltip title={t('undo_shortcut')}>
+              <Tooltip>
+                <TooltipTrigger asChild>
                 <button
                   type="button"
                   className="flex items-center justify-center w-8 h-8 text-text-secondary hover:bg-bg-elevated disabled:opacity-35 disabled:pointer-events-none"
@@ -1210,10 +1281,13 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                   onClick={() => undo?.()}
                   aria-label={t('undo')}
                 >
-                  <UndoOutlined />
+                  <Undo2 className="size-3.5" />
                 </button>
+                </TooltipTrigger>
+                <TooltipContent>{t('undo_shortcut')}</TooltipContent>
               </Tooltip>
-              <Tooltip title={t('redo_shortcut')}>
+              <Tooltip>
+                <TooltipTrigger asChild>
                 <button
                   type="button"
                   className="flex items-center justify-center w-8 h-8 text-text-secondary border-l border-border-light hover:bg-bg-elevated disabled:opacity-35 disabled:pointer-events-none"
@@ -1221,8 +1295,10 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                   onClick={() => redo?.()}
                   aria-label={t('redo')}
                 >
-                  <RedoOutlined />
+                  <Redo2 className="size-3.5" />
                 </button>
+                </TooltipTrigger>
+                <TooltipContent>{t('redo_shortcut')}</TooltipContent>
               </Tooltip>
             </div>
           )}
@@ -1239,45 +1315,48 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
             aria-pressed={isEditMode}
             aria-label={isEditMode ? t('mode_view_action') : t('mode_edit_action')}
           >
-            {isEditMode ? <CheckOutlined /> : <EditOutlined />}
+            {isEditMode ? <Check className="size-3.5" /> : <Pencil className="size-3.5" />}
             <span>{isEditMode ? t('mode_view_action') : t('mode_edit_action')}</span>
           </button>
 
           {feedPostId && (
-            <Tooltip
-              title={
-                snapshotOutdated
-                  ? t('snapshot_outdated', { version: snapshotVersion ? `v${snapshotVersion}` : '' })
-                  : t('feed_linked', { version: snapshotVersion ? `v${snapshotVersion}` : '' })
-              }
-            >
+            <Tooltip>
+              <TooltipTrigger asChild>
               {onUpdateSnapshot && snapshotOutdated ? (
                 <Button
-                  size="small"
-                  type="text"
-                  icon={<SyncOutlined spin={updatingSnapshot} style={{ color: '#f59e0b' }} />}
-                  loading={updatingSnapshot}
+                  size="icon-sm"
+                  variant="ghost"
+                  disabled={updatingSnapshot}
                   onClick={onUpdateSnapshot}
                   aria-label={t('update_feed_snapshot')}
-                  className="icon-only-btn"
-                />
+                  className="icon-only-btn text-amber-500"
+                >
+                  {updatingSnapshot ? <Spinner /> : <RefreshCw />}
+                </Button>
               ) : (
                 <Link href={feedPostUrl(feedPostId)}>
                   <Button
-                    size="small"
-                    type="text"
-                    icon={<CompassOutlined />}
+                    size="icon-sm"
+                    variant="ghost"
                     aria-label={t('view_in_feed')}
                     className="icon-only-btn"
-                  />
+                  >
+                    <Compass />
+                  </Button>
                 </Link>
               )}
+              </TooltipTrigger>
+              <TooltipContent>
+                {snapshotOutdated
+                  ? t('snapshot_outdated', { version: snapshotVersion ? `v${snapshotVersion}` : '' })
+                  : t('feed_linked', { version: snapshotVersion ? `v${snapshotVersion}` : '' })}
+              </TooltipContent>
             </Tooltip>
           )}
 
           {isEditMode && (
             renderAddButton ? (
-              renderAddButton(<Button type="primary" icon={<PlusOutlined />}>{t('add')}</Button>)
+              renderAddButton(<Button><Plus />{t('add')}</Button>)
             ) : null
           )}
 
@@ -1328,14 +1407,16 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
           />
 
           <Button
-            type="text"
+            variant="ghost"
+            size="icon"
             className="icon-only-btn"
-            icon={<ExpandOutlined />}
             onClick={toggleFullscreen}
             title={isFullscreen ? t('exit_full_screen') : t('full_screen')}
             aria-label={isFullscreen ? t('exit_full_screen') : t('full_screen')}
-          />
-        </Space>
+          >
+            <Maximize2 />
+          </Button>
+        </div>
       </div>
 
       {/* Feed Modal to Public functions */}
@@ -1356,88 +1437,96 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
         onSuccess={handlePublishSuccess}
       />
 
-      <Modal
-        title={t('remove_dashboard_title')}
-        open={isDeleteModalOpen}
-        onOk={handleConfirmDelete}
-        onCancel={() => setIsDeleteModalOpen(false)}
-        okButtonProps={{ danger: true }}
-        okText={t('remove')}
-        destroyOnHidden
-      >
-        <div className="remove-dashboard-body">
-          <ExclamationCircleOutlined className="remove-dashboard-icon" />
-          <div>
-            <div className="remove-dashboard-heading">{t('remove_dashboard_confirm_title')}</div>
-            <div className="remove-dashboard-text">
-              {t('remove_dashboard_confirm_body', { name: dashboardToEdit?.name ?? '' })}
+      <Dialog open={isDeleteModalOpen} onOpenChange={(next) => { if (!next) setIsDeleteModalOpen(false); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('remove_dashboard_title')}</DialogTitle>
+          </DialogHeader>
+          <div className="remove-dashboard-body">
+            <CircleAlert className="remove-dashboard-icon" />
+            <div>
+              <div className="remove-dashboard-heading">{t('remove_dashboard_confirm_title')}</div>
+              <div className="remove-dashboard-text">
+                {t('remove_dashboard_confirm_body', { name: dashboardToEdit?.name ?? '' })}
+              </div>
             </div>
           </div>
-        </div>
-      </Modal>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDeleteModalOpen(false)}>{t('cancel')}</Button>
+            <Button variant="destructive" onClick={handleConfirmDelete}>{t('remove')}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-      {/* Dashboard tag editor modal */}
-      <Modal
-        title={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <TagOutlined />
-            <span>{t('edit_tags')}</span>
+      <Dialog open={!!editTagsDashboardId} onOpenChange={(next) => { if (!next) setEditTagsDashboardId(null); }}>
+        <DialogContent className="sm:max-w-[420px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Tag />
+              <span>{t('edit_tags')}</span>
+            </DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col gap-3">
+            <div className="flex gap-2">
+              <Input
+                placeholder={t('tag_input_placeholder')}
+                value={tagInput}
+                onChange={(e) => setTagInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return;
+                  const nextTag = tagInput.trim().toLowerCase();
+                  if (nextTag && !pendingTags.includes(nextTag)) {
+                    setPendingTags([...pendingTags, nextTag]);
+                  }
+                  setTagInput('');
+                }}
+              />
+              <Button
+                variant="outline"
+                onClick={() => {
+                  const nextTag = tagInput.trim().toLowerCase();
+                  if (nextTag && !pendingTags.includes(nextTag)) {
+                    setPendingTags([...pendingTags, nextTag]);
+                  }
+                  setTagInput('');
+                }}
+              >
+                {t('add')}
+              </Button>
+            </div>
+            <div className="flex min-h-8 flex-wrap gap-1.5">
+              {pendingTags.length === 0 && (
+                <span className="text-[13px] text-muted-foreground">{t('no_tags_yet')}</span>
+              )}
+              {pendingTags.map((tag) => (
+                <Badge key={tag} variant="outline" className="rounded-full text-[13px]">
+                  {tag}
+                  <button
+                    type="button"
+                    aria-label={t('delete')}
+                    onClick={() => setPendingTags(pendingTags.filter((item) => item !== tag))}
+                  >
+                    <X className="size-3" />
+                  </button>
+                </Badge>
+              ))}
+            </div>
           </div>
-        }
-        open={!!editTagsDashboardId}
-        onCancel={() => setEditTagsDashboardId(null)}
-        onOk={async () => {
-          if (editTagsDashboardId) {
-            await updateDashboardTags(editTagsDashboardId, pendingTags);
-          }
-          setEditTagsDashboardId(null);
-        }}
-        okText={t('save')}
-        width={420}
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <Input
-              placeholder={t('tag_input_placeholder')}
-              value={tagInput}
-              onChange={(e) => setTagInput(e.target.value)}
-              onPressEnter={() => {
-                const nextTag = tagInput.trim().toLowerCase();
-                if (nextTag && !pendingTags.includes(nextTag)) {
-                  setPendingTags([...pendingTags, nextTag]);
-                }
-                setTagInput('');
-              }}
-            />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditTagsDashboardId(null)}>{t('cancel')}</Button>
             <Button
-              onClick={() => {
-                const nextTag = tagInput.trim().toLowerCase();
-                if (nextTag && !pendingTags.includes(nextTag)) {
-                  setPendingTags([...pendingTags, nextTag]);
+              onClick={async () => {
+                if (editTagsDashboardId) {
+                  await updateDashboardTags(editTagsDashboardId, pendingTags);
                 }
-                setTagInput('');
+                setEditTagsDashboardId(null);
               }}
             >
-              {t('add')}
+              {t('save')}
             </Button>
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, minHeight: 32 }}>
-            {pendingTags.length === 0 && (
-              <span style={{ color: 'var(--ant-color-text-quaternary)', fontSize: 13 }}>{t('no_tags_yet')}</span>
-            )}
-            {pendingTags.map((tag) => (
-              <Tag
-                key={tag}
-                closable
-                onClose={() => setPendingTags(pendingTags.filter((t) => t !== tag))}
-                style={{ borderRadius: 12, fontSize: 13 }}
-              >
-                {tag}
-              </Tag>
-            ))}
-          </div>
-        </div>
-      </Modal>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <SchedulePublishModals
         isAutoSendOpen={isAutoSendOpen}
@@ -1477,5 +1566,6 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
         onClose={() => setVersionHistoryOpen(false)}
       />
     </div>
+    </AicserUi>
   );
 };

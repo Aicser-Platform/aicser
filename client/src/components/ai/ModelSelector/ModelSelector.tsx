@@ -1,28 +1,19 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Select, Space, Tag, Button, Tooltip, Alert, Typography, Badge, Spin } from 'antd';
+import { Bot, CircleAlert, CircleCheck, Cloud, Crown, FlaskConical, Home, Settings, Zap } from 'lucide-react';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Combobox, type ComboboxOption } from '@/components/aicser-ui/combobox';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { notify as message } from '@/lib/ui/notify';
-import {
-    RobotOutlined,
-    ThunderboltOutlined,
-    HomeOutlined,
-    CloudOutlined,
-    CrownOutlined,
-    CheckOutlined,
-    CheckCircleOutlined,
-    ExclamationCircleOutlined,
-    ExperimentOutlined,
-    SettingOutlined,
-    StarOutlined,
-    DownOutlined,
-} from '@ant-design/icons';
 import { fetchApi } from '@/utils/api';
 import { getAiProviderLogo } from '@/config/aiProviders';
 import { useTranslations } from 'next-intl';
 
-const { Option } = Select;
-const { Text } = Typography;
 
 export interface ModelInfo {
   id: string;
@@ -84,16 +75,16 @@ const PROVIDER_COLORS: Record<string, string> = {
 };
 
 const PROVIDER_ICONS: Record<string, React.ReactNode> = {
-  azure: <CloudOutlined />,
-  openai: <CloudOutlined />,
-  google: <CloudOutlined />,
-  ollama: <HomeOutlined />,
-  groq: <ThunderboltOutlined />,
-  anthropic: <RobotOutlined />,
-  cohere: <RobotOutlined />,
-  deepseek: <RobotOutlined />,
-  openrouter: <CloudOutlined />,
-  auto: <ExperimentOutlined />,
+  azure: <Cloud />,
+  openai: <Cloud />,
+  google: <Cloud />,
+  ollama: <Home />,
+  groq: <Zap />,
+  anthropic: <Bot />,
+  cohere: <Bot />,
+  deepseek: <Bot />,
+  openrouter: <Cloud />,
+  auto: <FlaskConical />,
 };
 
 function ProviderLogo({ provider, size = 18 }: { provider: string; size?: number }) {
@@ -109,14 +100,7 @@ function ProviderLogo({ provider, size = 18 }: { provider: string; size?: number
       />
     );
   }
-  return <>{PROVIDER_ICONS[provider] || <RobotOutlined style={{ fontSize: size }} />}</>;
-}
-
-function categoryTag(model: ModelInfo): { color: string; label: string } {
-  if (model.is_local) return { color: 'purple', label: 'Local' };
-  if (model.tier === 'reasoning' || model.category === 'Premium') return { color: 'gold', label: 'Premium' };
-  if (model.category === 'Fast' || model.tier === 'fast') return { color: 'blue', label: 'Fast' };
-  return { color: 'default', label: model.category || model.tier || 'Standard' };
+  return <>{PROVIDER_ICONS[provider] || <Bot style={{ width: size, height: size }} />}</>;
 }
 
 // Grouping keeps the dropdown scannable as more providers/BYOK models are added —
@@ -139,14 +123,8 @@ function groupModelsByTier(models: ModelInfo[]): Record<TierKey, ModelInfo[]> {
   return groups;
 }
 
-function modelMatchesSearch(model: ModelInfo, input: string): boolean {
-  const needle = input.trim().toLowerCase();
-  if (!needle) return true;
-  return `${model.name} ${model.provider}`.toLowerCase().includes(needle);
-}
-
 const FALLBACK_DESC: Record<string, string> = {
-  auto: 'Picks the best available LLM — click to choose a specific model',
+  auto: 'Uses the best configured LLM for this workspace',
   azure_gpt41_mini:
     'Fast, cost-effective model for everyday analysis — great for SQL generation, summaries, and quick insights.',
   openai_gpt4o_mini: 'Reliable general-purpose model with good quality and low latency — ideal for daily use.',
@@ -163,7 +141,7 @@ const AUTO_MODEL: ModelInfo = {
   cost_per_1k_tokens: 0,
   available: true,
   category: 'auto',
-  description: 'Picks the best available LLM — click to choose a specific model',
+  description: 'Uses the best configured LLM for this workspace',
 };
 
 /** Composer toolbar: show friendly label; full id stays in tooltip (e.g. "Gemini (gemini-…)" → "Gemini"). */
@@ -172,6 +150,90 @@ export function shortComposerModelDisplayName(name: string): string {
     const i = trimmed.indexOf('(');
     if (i > 0) return trimmed.slice(0, i).trim();
     return trimmed;
+}
+
+/**
+ * Compact picker with a hover tip that never fights the open menu — tooltip
+ * closes as soon as the combobox opens (Radix hover + click conflict).
+ */
+function CompactModelPicker({
+  className,
+  style,
+  value,
+  options,
+  disabled,
+  placeholder,
+  ariaLabel,
+  comboboxClassName,
+  tooltip,
+  onSelect,
+  settingsHref,
+  settingsLabel,
+}: {
+  className?: string;
+  style?: React.CSSProperties;
+  value: string;
+  options: ComboboxOption[];
+  disabled?: boolean;
+  placeholder: string;
+  ariaLabel: string;
+  comboboxClassName?: string;
+  tooltip: string;
+  onSelect: (id: string) => void;
+  settingsHref?: string;
+  settingsLabel: string;
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [tipOpen, setTipOpen] = useState(false);
+
+  return (
+    <div className={className} style={style}>
+      <Tooltip
+        delayDuration={400}
+        open={tipOpen && !menuOpen}
+        onOpenChange={(next) => {
+          if (menuOpen) {
+            setTipOpen(false);
+            return;
+          }
+          setTipOpen(next);
+        }}
+      >
+        <TooltipTrigger asChild>
+          <span>
+            <Combobox
+              value={value}
+              onChange={onSelect}
+              options={options}
+              disabled={disabled}
+              placeholder={placeholder}
+              aria-label={ariaLabel}
+              className={comboboxClassName}
+              onOpenChange={(open) => {
+                setMenuOpen(open);
+                if (open) setTipOpen(false);
+              }}
+            />
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="top" sideOffset={6}>
+          {tooltip}
+        </TooltipContent>
+      </Tooltip>
+      {settingsHref ? (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={settingsLabel}
+          onClick={() => {
+            window.location.href = settingsHref;
+          }}
+        >
+          <Settings />
+        </Button>
+      ) : null}
+    </div>
+  );
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -354,174 +416,57 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
   const allModels = useMemo(() => [AUTO_MODEL, ...visibleModels], [visibleModels]);
   const selectedData = allModels.find((m) => m.id === selectedModel);
 
+    const modelOptions = useMemo<ComboboxOption[]>(() => {
+        const groups = groupModelsByTier(visibleModels);
+        const tierLabelKey: Record<TierKey, string> = {
+            fast: 'tier_group_fast',
+            standard: 'tier_group_standard',
+            reasoning: 'tier_group_premium',
+            local: 'tier_group_local',
+        };
+        const toOption = (model: ModelInfo, group?: string): ComboboxOption => ({
+            value: model.id,
+            label: model.name,
+            description: model.description || (model.is_local ? t('local') : undefined),
+            disabled: !model.available,
+            icon: <ProviderLogo provider={model.provider} size={16} />,
+            group,
+            keywords: [model.provider, model.category, model.tier, model.id].filter(Boolean).join(' '),
+        });
+        return [
+            toOption(AUTO_MODEL),
+            ...TIER_ORDER.flatMap((tierKey) => groups[tierKey].map((model) => toOption(model, t(tierLabelKey[tierKey])))),
+        ];
+    }, [visibleModels, t]);
+
     // ── Compact mode (chat toolbar) ───────────────────────────────────────────
     if (compact) {
-        if (loading && !composerEmbed) return <Spin size="small" style={{ margin: '0 8px' }} />;
-        // Composer embed: always show pill (Auto + options) — no blocking spinner or select loading affordance
+        if (loading && !composerEmbed) return <AicserUi><Spinner className="size-4" /></AicserUi>;
         const sd = selectedData ?? AUTO_MODEL;
         const toolbarName = composerEmbed ? shortComposerModelDisplayName(sd.name) : sd.name;
-        const compactLabel = (
-            <span
-                style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: composerEmbed ? 4 : 5,
-                    minWidth: 0,
-                    maxWidth: '100%',
-                }}
-            >
-                <ProviderLogo provider={sd.provider} size={composerEmbed ? 14 : 16} />
-                <span
-                    style={{
-                        fontSize: composerEmbed ? 11 : 12,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                        minWidth: 0,
-                    }}
-                >
-                    {toolbarName}
-                </span>
-            </span>
-        );
         return (
-            <Tooltip
-                title={
-                    sd.id === 'auto'
-                        ? sd.description
-                        : composerEmbed
-                            ? `${sd.name} · ${sd.provider}`
-                            : `${sd.name} (${sd.provider})`
-                }
-            >
-            <Select
-                value={{
-                    value: sd.id,
-                    label: compactLabel,
-                }}
-                labelInValue
-                onChange={(v: any) => onSelect(typeof v === 'object' ? v.value : v)}
-                loading={composerEmbed ? false : loading}
+            <AicserUi>
+            <CompactModelPicker
+                className={`model-selector-compact inline-flex items-center gap-1${composerEmbed ? ' model-selector-composer-embed' : ''}${className ? ` ${className}` : ''}`}
+                style={style}
+                value={sd.id}
+                options={modelOptions}
                 disabled={disabled}
-                className={`model-selector-compact${composerEmbed ? ' model-selector-composer-embed' : ''}${dropdownWidth ? ' model-selector-narrow' : ''}${className ? ` ${className}` : ''}`}
-                style={
-                    composerEmbed
-                        ? { width: 'auto', maxWidth: '100%', ...style }
-                        : {
-                              minWidth: 72,
-                              maxWidth: 168,
-                              width: 'clamp(72px, 22vw, 168px)',
-                              ...style,
-                          }
+                placeholder={toolbarName || t('ai_model')}
+                ariaLabel={t('ai_model')}
+                comboboxClassName={dropdownWidth ? 'model-selector-narrow' : undefined}
+                tooltip={
+                  sd.id === 'auto'
+                    ? t('model_auto_tooltip')
+                    : composerEmbed
+                      ? `${sd.name} · ${sd.provider}`
+                      : `${sd.name} (${sd.provider})`
                 }
-                placeholder={t('ai_model')}
-                optionLabelProp="label"
-                popupMatchSelectWidth={dropdownWidth ?? false}
-                classNames={{
-                    // The default class forces a fixed 260px (!important) — fine for
-                    // the chat composer's wider pill, but leaves a mostly-empty popup
-                    // ballooning out of a ~72-140px toolbar trigger. When a caller
-                    // passes dropdownWidth, skip that class so antd's own
-                    // popupMatchSelectWidth sizing isn't fought by it.
-                    popup: { root: dropdownWidth ? 'model-selector-dropdown-compact' : 'model-selector-dropdown' },
-                }}
-                variant="borderless"
-                showSearch={allModels.length > 6}
-                filterOption={(input, option) => {
-                    const m = allModels.find(mm => mm.id === option?.value);
-                    return m ? modelMatchesSearch(m, input) : true;
-                }}
-                suffixIcon={
-                    composerEmbed ? (
-                        <DownOutlined className="model-selector-composer-chevron" />
-                    ) : null
-                }
-            >
-                {(() => {
-                    const renderModelOption = (model: ModelInfo) => {
-                        const providerColor = PROVIDER_COLORS[model.provider] || '#6b7280';
-                        const icon = <ProviderLogo provider={model.provider} size={18} />;
-                        const isSelected = model.id === selectedModel;
-                        const isByok = model.id.startsWith('byok_');
-                        return (
-                            <Option
-                                key={model.id}
-                                value={model.id}
-                                disabled={!model.available}
-                                label={
-                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                                        <span style={{ color: providerColor, fontSize: 12 }}>{icon}</span>
-                                        <span style={{ fontSize: 12 }}>{model.name}</span>
-                                    </span>
-                                }
-                            >
-                                <Tooltip
-                                    title={
-                                        <div style={{ fontSize: 12, lineHeight: 1.5, maxWidth: 260 }}>
-                                            <div style={{ fontWeight: 600, marginBottom: 2 }}>{model.name}</div>
-                                            <div style={{ opacity: 0.85 }}>{model.description}</div>
-                                            {model.cost_per_1k_tokens === 0 && model.id !== 'auto' && (
-                                                <div style={{ marginTop: 4, color: '#4ade80' }}>Free (local/private)</div>
-                                            )}
-                                        </div>
-                                    }
-                                    placement="left"
-                                    mouseEnterDelay={0.3}
-                                >
-                                    <div className="model-option-row" style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                                        <span style={{ color: providerColor, fontSize: 13, flexShrink: 0 }}>{icon}</span>
-                                        <span
-                                            className="model-option-name"
-                                            style={{
-                                                flex: 1,
-                                                minWidth: 0,
-                                                fontSize: 13,
-                                                overflow: 'hidden',
-                                                textOverflow: 'ellipsis',
-                                                whiteSpace: 'nowrap',
-                                            }}
-                                        >
-                                            {model.name}
-                                        </span>
-                                        {isByok && (
-                                            <Tag color="processing" style={{ margin: 0, fontSize: 10, lineHeight: '16px', padding: '0 4px', flexShrink: 0 }}>
-                                                {t('byok_tag')}
-                                            </Tag>
-                                        )}
-                                        {isSelected && <CheckOutlined className="model-option-check" style={{ fontSize: 11, color: 'var(--ant-color-primary)', flexShrink: 0 }} />}
-                                        {model.id === 'auto' && (
-                                            <Tooltip title={t('ai_model_settings')}>
-                                                <Button
-                                                    type="text"
-                                                    size="small"
-                                                    icon={<SettingOutlined />}
-                                                    aria-label={t('ai_model_settings')}
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        window.location.href = '/settings?tab=api-keys&subtab=providers';
-                                                    }}
-                                                    style={{ flexShrink: 0, width: 22, height: 22, padding: 0, marginLeft: 2 }}
-                                                />
-                                            </Tooltip>
-                                        )}
-                                    </div>
-                                </Tooltip>
-                            </Option>
-                        );
-                    };
-                    // Tier order still groups models (fast models first, etc.) but without a
-                    // visible section label — the label duplicated info already on the item
-                    // (or was simply unnecessary chrome in this compact dropdown).
-                    const groups = groupModelsByTier(visibleModels);
-                    return (
-                        <>
-                            {renderModelOption(AUTO_MODEL)}
-                            {TIER_ORDER.flatMap(tierKey => groups[tierKey].map(renderModelOption))}
-                        </>
-                    );
-                })()}
-            </Select>
-            </Tooltip>
+                onSelect={(id) => void onSelect(id)}
+                settingsHref={sd.id === 'auto' ? '/settings?tab=api-keys&subtab=providers' : undefined}
+                settingsLabel={t('ai_model_settings')}
+            />
+            </AicserUi>
         );
     }
 
@@ -535,174 +480,65 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
     // label in EmbedAssistantModal. The refresh affordance moves to a small
     // inline link next to the select instead of a Card corner slot.
     return (
+        <AicserUi>
         <div className={className}>
-            <Space orientation="vertical" style={{ width: '100%' }}>
-                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                    <Button
-                        type="link"
-                        size="small"
-                        onClick={loadModels}
-                        loading={loading}
-                        icon={<ThunderboltOutlined />}
-                        style={{ paddingInline: 0, height: 'auto' }}
-                    >
+            <div className="flex flex-col gap-3" style={{ width: '100%' }}>
+                <div className="flex justify-end">
+                    <Button variant="link" size="sm" disabled={loading} onClick={loadModels}>
+                        {loading ? <Spinner /> : <Zap />}
                         {t('refresh')}
                     </Button>
                 </div>
-                <Select
+                <Combobox
                     value={selectedModel}
-                    onChange={onSelect}
-                    loading={loading}
-                    disabled={disabled}
-                    style={{ width: '100%' }}
+                    onChange={(id) => void onSelect(id)}
+                    options={modelOptions}
+                    disabled={disabled || loading}
                     placeholder={t('select_ai_model')}
-                    optionLabelProp="label"
-                    popupMatchSelectWidth={false}
-                    showSearch={allModels.length > 6}
-                    filterOption={(input, option) => {
-                        const m = allModels.find(mm => mm.id === option?.value);
-                        return m ? modelMatchesSearch(m, input) : true;
-                    }}
-                    // No "manage keys" footer here — full mode only renders inside the
-                    // Settings → API Keys → Providers tab itself, so that link would
-                    // just point back at the page already showing.
-                >
-                    {(() => {
-                        const renderModelOption = (model: ModelInfo) => {
-                            const providerColor = PROVIDER_COLORS[model.provider] || '#6b7280';
-                            const icon = <ProviderLogo provider={model.provider} size={18} />;
-                            const tag = categoryTag(model);
-                            const isDefault = model.id === serverDefault;
-                            return (
-                                <Option
-                                    key={model.id}
-                                    value={model.id}
-                                    disabled={!model.available}
-                                    label={
-                                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                                            <span style={{ color: providerColor }}>{icon}</span>
-                                            <span>{model.name}</span>
-                                            {model.is_local && (
-                                                <Tag color="purple" style={{ margin: 0, fontSize: 10, padding: '0 4px' }}>{t('local')}</Tag>
-                                            )}
-                                        </span>
-                                    }
-                                >
-                                    <Tooltip
-                                        title={
-                                            <div style={{ fontSize: 12, lineHeight: 1.5, maxWidth: 280 }}>
-                                                <div style={{ fontWeight: 600, marginBottom: 4 }}>{model.name}</div>
-                                                <div style={{ opacity: 0.85 }}>{model.description}</div>
-                                            </div>
-                                        }
-                                        placement="right"
-                                    >
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '2px 0' }}>
-                                            <span style={{ color: model.available ? providerColor : '#9ca3af', fontSize: 16, flexShrink: 0 }}>
-                                                {icon}
-                                            </span>
-                                            <div style={{ flex: 1, minWidth: 0 }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, opacity: model.available ? 1 : 0.45 }}>
-                                                    <Text strong={selectedModel === model.id} style={{ fontSize: 13 }}>{model.name}</Text>
-                                                    {model.id !== 'auto' && (
-                                                        <Tag
-                                                            color={tag.color}
-                                                            style={{ margin: 0, fontSize: 10, lineHeight: '16px', padding: '0 4px' }}
-                                                        >
-                                                            {tag.label}
-                                                        </Tag>
-                                                    )}
-                                                    {isDefault && (
-                                                        <CrownOutlined style={{ color: '#f59e0b', fontSize: 11 }} title={t('platform_default')} />
-                                                    )}
-                                                    {model.id !== 'auto' && modelStatus[model.id] !== undefined && (
-                                                        modelStatus[model.id]?.success
-                                                            ? <CheckCircleOutlined style={{ color: '#52c41a', fontSize: 11 }} />
-                                                            : <ExclamationCircleOutlined style={{ color: '#ff4d4f', fontSize: 11 }} />
-                                                    )}
-                                                </div>
-                                                <div style={{ fontSize: 11, color: '#9ca3af', lineHeight: 1.4 }}>
-                                                    {model.available
-                                                        ? (model.description || FALLBACK_DESC[model.id] || '')
-                                                        : t('model_not_configured')}
-                                                </div>
-                                            </div>
-                                            {showCostInfo && model.cost_per_1k_tokens === 0 && model.available && model.id !== 'auto' && (
-                                                <Tag color="green" style={{ margin: 0, fontSize: 10, padding: '0 4px' }}>{t('free')}</Tag>
-                                            )}
-                                        </div>
-                                    </Tooltip>
-                                </Option>
-                            );
-                        };
-                        const groups = groupModelsByTier(visibleModels);
-                        const tierLabelKey: Record<TierKey, string> = {
-                            fast: 'tier_group_fast',
-                            standard: 'tier_group_standard',
-                            reasoning: 'tier_group_premium',
-                            local: 'tier_group_local',
-                        };
-                        return (
-                            <>
-                                {renderModelOption(AUTO_MODEL)}
-                                {TIER_ORDER.map(tierKey => (
-                                    groups[tierKey].length > 0 ? (
-                                        <Select.OptGroup key={tierKey} label={t(tierLabelKey[tierKey])}>
-                                            {groups[tierKey].map(renderModelOption)}
-                                        </Select.OptGroup>
-                                    ) : null
-                                ))}
-                            </>
-                        );
-                    })()}
-                </Select>
+                    aria-label={t('select_ai_model')}
+                    className="w-full"
+                />
 
                 {selectedModel && selectedModel !== 'auto' && (
-                    <div>
-                        <Text type="secondary">{t('status')}: </Text>
-                        <Badge
-                            status={
-                                modelStatus[selectedModel]?.available === false
-                                    ? 'error'
-                                    : modelStatus[selectedModel]?.success === false
-                                      ? 'error'
-                                      : 'success'
-                            }
-                            text={allModels.find(m => m.id === selectedModel)?.name || selectedModel}
-                        />
+                    <div className="flex items-center gap-2">
+                        <span className="text-sm text-muted-foreground">{t('status')}: </span>
+                        <Badge variant={
+                            modelStatus[selectedModel]?.available === false || modelStatus[selectedModel]?.success === false
+                                ? 'destructive'
+                                : 'default'
+                        }>
+                            {allModels.find(m => m.id === selectedModel)?.name || selectedModel}
+                        </Badge>
+                        {modelStatus[selectedModel]?.success
+                            ? <CircleCheck className="size-3" style={{ color: '#52c41a' }} />
+                            : modelStatus[selectedModel]?.success === false
+                              ? <CircleAlert className="size-3" style={{ color: '#ff4d4f' }} />
+                              : null}
+                        {allModels.find(m => m.id === selectedModel)?.id === serverDefault ? <Crown className="size-3" style={{ color: '#f59e0b' }} title={t('platform_default')} /> : null}
                     </div>
                 )}
 
                 {selectedModel?.startsWith('byok_') && modelStatus[selectedModel]?.available === false && (
-                    <Alert
-                        type="warning"
-                        showIcon
-                        title={t('api_key_model_invalid')}
-                        description={
-                            <>
-                                {t('update_key_model_under')}{' '}
-                                <a href="/settings?tab=api-keys">Settings → API Keys → AI Provider Keys</a>.
-                            </>
-                        }
-                    />
+                    <Alert variant="warning" title={t('api_key_model_invalid')}>
+                        {t('update_key_model_under')}{' '}
+                        <a href="/settings?tab=api-keys">Settings → API Keys → AI Provider Keys</a>.
+                    </Alert>
                 )}
 
                 {visibleModels.some(m => !m.available) && (
-                    <Alert
-                        title={t('some_models_unavailable')}
-                        description={t('configure_api_keys_enable_models')}
-                        type="warning"
-                        showIcon
-                    />
+                    <Alert variant="warning" title={t('some_models_unavailable')}>
+                        {t('configure_api_keys_enable_models')}
+                    </Alert>
                 )}
 
                 {models.length > 0 && models.some(m => m.is_local) && (
-                    <Text type="secondary" style={{ fontSize: 11 }}>
+                    <p className="m-0 text-xs text-muted-foreground">
                         {t('local_models_available_hint')} <code>AISER_PRIVATE_MODELS</code> {t('or')} <code>OLLAMA_*</code> {t('env_vars_add_more')}.
-                    </Text>
+                    </p>
                 )}
-            </Space>
+            </div>
         </div>
+        </AicserUi>
     );
 };
 

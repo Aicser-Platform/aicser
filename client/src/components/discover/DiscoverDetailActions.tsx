@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useCallback } from 'react';
-import { Button, Tooltip } from 'antd';
-import { notify as message } from '@/lib/ui/notify';
-import { CopyOutlined, ShareAltOutlined } from '@ant-design/icons';
+import { Copy, Share2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import { notify as message } from '@/lib/ui/notify';
 import type { FeedItem } from '@/services/socialFeedService';
 import { socialFeedService } from '@/services/socialFeedService';
 import { buildDiscoverShareUrl, getStoredDiscoverReferral } from '@/hooks/discover/useDiscoverReferral';
@@ -55,26 +57,38 @@ export function DiscoverDetailActions({ item, className }: Props) {
   }, [handleCopyShare, item.description, item.id, item.title, refHandle]);
 
   return (
-    <div className={`discover-detail-actions ${className ?? ''}`}>
-      <Tooltip title={t('share_link')}>
-        <Button
-          type="default"
-          shape="circle"
-          icon={<ShareAltOutlined />}
-          aria-label={t('share_link')}
-          onClick={() => void handleShare()}
-        />
-      </Tooltip>
-      <Tooltip title={t('copy_link')}>
-        <Button
-          type="default"
-          shape="circle"
-          icon={<CopyOutlined />}
-          aria-label={t('copy_link')}
-          onClick={() => void handleCopyShare()}
-        />
-      </Tooltip>
-    </div>
+    <AicserUi>
+      <div className={`discover-detail-actions ${className ?? ''}`}>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon"
+              className="rounded-full"
+              aria-label={t('share_link')}
+              onClick={() => void handleShare()}
+            >
+              <Share2 />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{t('share_link')}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon"
+              className="rounded-full"
+              aria-label={t('copy_link')}
+              onClick={() => void handleCopyShare()}
+            >
+              <Copy />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{t('copy_link')}</TooltipContent>
+        </Tooltip>
+      </div>
+    </AicserUi>
   );
 }
 

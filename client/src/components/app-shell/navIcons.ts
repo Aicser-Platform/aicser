@@ -19,7 +19,6 @@ import {
   LayoutDashboard,
   Lightbulb,
   MapPin,
-  MessageCircleMore,
   Network,
   Presentation,
   Route,
@@ -27,6 +26,7 @@ import {
   Settings,
   Sheet,
   ShieldCheck,
+  Wand2,
   Wrench,
   Zap,
   type LucideIcon,
@@ -34,7 +34,8 @@ import {
 
 /** Sidebar and tab bar icons by nav key (the desktop's icons where it has the page). */
 export const NAV_ICONS: Record<string, LucideIcon> = {
-  chat: MessageCircleMore,
+  // Ask is Magic AI / agent ask — wand, not a chat bubble and not glitter sparkles.
+  chat: Wand2,
   agents: Bot,
   agent: CalendarClock,
   // Not LayoutGrid: next to Dashboards' LayoutDashboard the two read as the same icon.

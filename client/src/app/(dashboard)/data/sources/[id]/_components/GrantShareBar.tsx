@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Button, Card, Select, Space, Typography } from 'antd';
+import { UserPlus, X } from 'lucide-react';
 import { notify as message } from '@/lib/ui/notify';
-import { UserAddOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import type {
   DataSourceAccessGrantRequest,
@@ -18,6 +17,14 @@ import {
   useGranteeDirectory,
   type SupportedGranteeType,
 } from '@/hooks/access/useGranteeOptions';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { Checkbox } from '@/components/aicser-ui/checkbox';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { Input } from '@/components/aicser-ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import RowAccessSelect, {
   ROW_ACCESS_UNSET,
   ROW_ACCESS_ALL,
@@ -103,14 +110,13 @@ export const summarizeGrantResults = (
   return { succeeded, failed };
 };
 
-const { Text } = Typography;
-
 const GROUP_ORDER: SupportedGranteeType[] = ['project', 'user', 'group'];
 
 type GranteeSelectOption = {
   value: string;
   label: string;
   secondary?: string;
+  group: string;
 };
 
 export const GrantShareBar: React.FC<{
@@ -122,6 +128,7 @@ export const GrantShareBar: React.FC<{
   const t = useTranslations('data_source_detail');
   const [selected, setSelected] = useState<string[]>([]);
   const [level, setLevel] = useState<AccessLevelKey>('explore');
+  const [query, setQuery] = useState('');
   // With no rules to choose from, every row and column is the only answer: preselect it. Once rules exist,
   // the admin picks deliberately for each grant.
   const rowDefault: RowAccessValue = policies.length ? ROW_ACCESS_UNSET : ROW_ACCESS_ALL;
@@ -138,21 +145,32 @@ export const GrantShareBar: React.FC<{
     (needsRowAccess && rowAccess === ROW_ACCESS_UNSET) ||
     (needsColumnAccess && columnAccess === COLUMN_ACCESS_UNSET);
 
-  const groupedOptions: Array<{ label: string; options: GranteeSelectOption[] }> = useMemo(
+  const groupedOptions: GranteeSelectOption[] = useMemo(
     () =>
-      GROUP_ORDER.map((type) => ({
-        label: t(`share_group_${type}`),
-        options: optionsByType[type].map((option) => ({
+      GROUP_ORDER.flatMap((type) => {
+        const group = t(`share_group_${type}`);
+        return optionsByType[type].map((option) => ({
           value: encodeGranteeValue(option.type, option.value),
           label: option.label,
           secondary: option.secondary,
-        })),
-      })).filter((group) => group.options.length > 0),
+          group,
+        }));
+      }),
     [optionsByType, t]
   );
 
+  const shown = groupedOptions.filter((option) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return `${option.label} ${option.secondary ?? ''} ${option.group}`.toLowerCase().includes(q);
+  });
+
   const labelFor = (value: string) =>
     flatOptions.find((option) => encodeGranteeValue(option.type, option.value) === value)?.label ?? value;
+
+  const toggle = (value: string, checked: boolean) => {
+    setSelected((current) => (checked ? [...current, value] : current.filter((item) => item !== value)));
+  };
 
   const handleGrant = async () => {
     if (!selected.length || blocked) return;
@@ -171,81 +189,88 @@ export const GrantShareBar: React.FC<{
     setColumnAccess(columnDefault);
   };
 
+  const summary = selected.length
+    ? selected.map(labelFor).join(', ')
+    : t('share_placeholder');
+
   return (
-    <Card size="small" style={{ marginBottom: 16 }}>
-      <Space wrap align="start" style={{ width: '100%' }}>
-        <Select
-          mode="multiple"
-          allowClear
-          virtual
-          listHeight={288}
-          maxTagCount="responsive"
-          value={selected}
-          onChange={setSelected}
-          placeholder={t('share_placeholder')}
-          style={{ minWidth: 360 }}
-          optionFilterProp="label"
-          options={groupedOptions}
-          optionRender={(option) => {
-            // antd types `option.data` as the group for grouped options (it has no
-            // overlap with the leaf shape, hence the `unknown` hop), but it passes
-            // the leaf at runtime. Narrow to the leaf we actually build.
-            const data = option.data as unknown as GranteeSelectOption;
-            return data.secondary ? (
-              <Space orientation="vertical" size={0}>
-                <span>{data.label}</span>
-                <Text type="secondary" style={{ fontSize: 12 }}>
-                  {data.secondary}
-                </Text>
-              </Space>
-            ) : (
-              data.label
-            );
-          }}
-        />
-        <Select<AccessLevelKey>
-          value={level}
-          onChange={(next) => {
-            setLevel(next);
-            setRowAccess(rowDefault);
-            setColumnAccess(columnDefault);
-          }}
-          style={{ minWidth: 180 }}
-          popupMatchSelectWidth={280}
-          options={ACCESS_LEVELS.filter((item) => item.key !== 'custom').map((item) => ({
-            value: item.key,
-            label: t(`data_source_access_level_${item.key}`),
-          }))}
-          optionRender={(option) => (
-            <Space orientation="vertical" size={0}>
-              <span>{option.label}</span>
-              <Text type="secondary" style={{ fontSize: 12, whiteSpace: 'normal' }}>
-                {t(`data_source_access_level_desc_${option.value}`)}
-              </Text>
-            </Space>
-          )}
-        />
-        {needsRowAccess ? (
-          <RowAccessSelect value={rowAccess} onChange={setRowAccess} policies={policies} />
-        ) : null}
-        {needsColumnAccess ? (
-          <ColumnAccessSelect
-            value={columnAccess}
-            onChange={setColumnAccess}
-            policies={columnPolicies}
-          />
-        ) : null}
-        <Button
-          type="primary"
-          icon={<UserAddOutlined />}
-          disabled={!selected.length || blocked}
-          loading={upsertGrant.isPending}
-          onClick={handleGrant}
-        >
-          {t('share_submit')}
-        </Button>
-      </Space>
-    </Card>
+    <AicserUi>
+      <Card className="mb-4">
+        <CardContent>
+          <div className="flex flex-wrap items-start gap-2">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className="min-w-[360px] justify-start font-normal">
+                  <span className="truncate">{summary}</span>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-96" align="start">
+                <Input
+                  value={query}
+                  placeholder={t('share_placeholder')}
+                  onChange={(event) => setQuery(event.target.value)}
+                  aria-label={t('share_placeholder')}
+                />
+                <div className="max-h-72 overflow-y-auto">
+                  {selected.length ? (
+                    <Button variant="ghost" size="icon-sm" aria-label={t('share_placeholder')} onClick={() => setSelected([])}>
+                      <X />
+                    </Button>
+                  ) : null}
+                  {shown.map((option, index) => {
+                    const showGroup = index === 0 || shown[index - 1].group !== option.group;
+                    return (
+                      <div key={option.value}>
+                        {showGroup ? <p className="mb-1 mt-2 text-xs font-medium text-muted-foreground">{option.group}</p> : null}
+                        <label className="flex cursor-pointer items-start gap-2 py-1 text-sm">
+                          <Checkbox
+                            checked={selected.includes(option.value)}
+                            onCheckedChange={(checked) => toggle(option.value, checked === true)}
+                          />
+                          <span>
+                            <span className="block">{option.label}</span>
+                            {option.secondary ? <span className="block text-xs text-muted-foreground">{option.secondary}</span> : null}
+                          </span>
+                        </label>
+                      </div>
+                    );
+                  })}
+                </div>
+              </PopoverContent>
+            </Popover>
+            <Combobox
+              className="min-w-[180px]"
+              value={level}
+              aria-label={t('data_source_access_access_level')}
+              onChange={(next) => {
+                setLevel(next as AccessLevelKey);
+                setRowAccess(rowDefault);
+                setColumnAccess(columnDefault);
+              }}
+              options={ACCESS_LEVELS.filter((item) => item.key !== 'custom').map((item) => ({
+                value: item.key,
+                label: t(`data_source_access_level_${item.key}`),
+                description: t(`data_source_access_level_desc_${item.key}`),
+              }))}
+            />
+            {needsRowAccess ? (
+              <RowAccessSelect value={rowAccess} onChange={setRowAccess} policies={policies} />
+            ) : null}
+            {needsColumnAccess ? (
+              <ColumnAccessSelect
+                value={columnAccess}
+                onChange={setColumnAccess}
+                policies={columnPolicies}
+              />
+            ) : null}
+            <Button disabled={!selected.length || blocked || upsertGrant.isPending} onClick={() => void handleGrant()}>
+              {upsertGrant.isPending ? <Spinner /> : <UserPlus />}
+              {t('share_submit')}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </AicserUi>
   );
 };
 

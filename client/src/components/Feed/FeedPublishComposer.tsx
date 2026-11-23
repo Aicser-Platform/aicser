@@ -2,16 +2,16 @@
 
 import './FeedPublishComposer.css';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Button, Input, Radio, Switch } from 'antd';
+import { ArrowLeft, CircleCheck, Copy, Link as LinkIcon, Paperclip, Send } from 'lucide-react';
 import { notify as message } from '@/lib/ui/notify';
-import {
-  ArrowLeftOutlined,
-  CheckCircleOutlined,
-  CopyOutlined,
-  LinkOutlined,
-  PaperClipOutlined,
-  SendOutlined,
-} from '@ant-design/icons';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Input } from '@/components/aicser-ui/input';
+import { RadioGroup, RadioGroupItem } from '@/components/aicser-ui/radio-group';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Switch } from '@/components/aicser-ui/switch';
+import { Textarea } from '@/components/aicser-ui/textarea';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { clearChatFeedDraft, defaultFeedVisibility, feedPostDetailUrl, feedPostListUrl } from './chatFeedDraft';
@@ -302,9 +302,10 @@ export function FeedPublishComposer({
       ? allProjects.find((p) => String(p.id) === landedProjectId)?.name
       : undefined;
     return (
+      <AicserUi>
       <div className={`feed-publish-success ${layout === 'embedded' ? 'feed-publish-success--embedded' : ''}`}>
         <div className="feed-publish-success-icon">
-          <CheckCircleOutlined />
+          <CircleCheck />
         </div>
         <h2 className="feed-publish-success-title">
           {isPending ? t('success_pending_title') : t('success_live_title')}
@@ -322,22 +323,23 @@ export function FeedPublishComposer({
         {!isPending && (
           <div className="feed-publish-success-actions">
             <Button
-              type="primary"
-              size="large"
-              icon={<LinkOutlined />}
+              size="lg"
               onClick={() => router.push(feedPostListUrl(successResult.publication_id))}
             >
+              <LinkIcon />
               {t('view_in_feed')}
             </Button>
-            <Button size="large" icon={<CopyOutlined />} onClick={() => void handleCopyLink()}>
+            <Button size="lg" variant="outline" onClick={() => void handleCopyLink()}>
+              <Copy />
               {t('copy_link')}
             </Button>
           </div>
         )}
-        <Button type="link" onClick={() => router.push('/feed')} className="feed-publish-back-link">
+        <Button variant="link" onClick={() => router.push('/feed')} className="feed-publish-back-link">
           {t('back_to_feed')}
         </Button>
       </div>
+      </AicserUi>
     );
   }
 
@@ -363,10 +365,11 @@ export function FeedPublishComposer({
   const rootClass = layout === 'embedded' ? 'feed-publish-layout feed-publish-layout--embedded' : 'feed-publish-layout';
 
   return (
+    <AicserUi>
     <div className={rootClass}>
       {layout === 'page' && onBack ? (
         <button type="button" className="feed-publish-back" onClick={handleBack}>
-          <ArrowLeftOutlined />
+          <ArrowLeft />
           <span>{t('back_to_chat')}</span>
         </button>
       ) : null}
@@ -402,48 +405,41 @@ export function FeedPublishComposer({
               onChange={(e) => setTitle(e.target.value)}
               placeholder={t('title_placeholder')}
               maxLength={120}
-              showCount
             />
+            <span className="text-xs text-muted-foreground">{title.length}/120</span>
           </label>
 
           {showDescription ? (
             // eslint-disable-next-line jsx-a11y/label-has-for -- see title field above.
             <label className="feed-publish-field">
               <span className="feed-publish-field-label">{t('description_label')}</span>
-              <Input.TextArea
+              <Textarea
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder={t('description_placeholder')}
                 maxLength={600}
-                showCount
               />
+              <span className="text-xs text-muted-foreground">{description.length}/600</span>
             </label>
           ) : (
-            <Button type="link" className="feed-publish-add-desc" onClick={() => setShowDescription(true)}>
+            <Button variant="link" className="feed-publish-add-desc" onClick={() => setShowDescription(true)}>
               {t('add_description')}
             </Button>
           )}
 
           <div className="feed-publish-field">
             <span className="feed-publish-field-label">{t('visibility_label')}</span>
-            <Radio.Group
+            <Segmented
+              label={t('visibility_label')}
               value={visibility}
-              onChange={(e) => {
-                const next = e.target.value as FeedVisibility;
+              onChange={(next) => {
                 setVisibility(next);
                 if (next !== 'public') setRequiresLogin(true);
               }}
               className="feed-publish-visibility"
-              optionType="button"
-              buttonStyle="solid"
-            >
-              {visibilityOptions.map((opt) => (
-                <Radio.Button key={opt.value} value={opt.value} disabled={opt.disabled}>
-                  {opt.label}
-                </Radio.Button>
-              ))}
-            </Radio.Group>
+              options={visibilityOptions}
+            />
             {visibility === 'project' && isAssetSourceMode ? (
               // publish_asset always attributes a dashboard/chart post to the
               // asset's OWN project server-side, never the header's active
@@ -466,10 +462,10 @@ export function FeedPublishComposer({
               <span className="feed-publish-field-label">{t('require_sign_in_label')}</span>
               <Switch
                 checked={requiresLogin}
-                onChange={setRequiresLogin}
-                checkedChildren={t('require_sign_in_on')}
-                unCheckedChildren={t('require_sign_in_off')}
+                onCheckedChange={setRequiresLogin}
+                aria-label={t('require_sign_in_label')}
               />
+              <span className="text-sm">{requiresLogin ? t('require_sign_in_on') : t('require_sign_in_off')}</span>
               <p className="feed-publish-field-hint">{t('require_sign_in_hint')}</p>
             </div>
           ) : null}
@@ -477,14 +473,14 @@ export function FeedPublishComposer({
           {existingPublication && draft.source.mode === 'asset' ? (
             <div className="feed-publish-field">
               <span className="feed-publish-field-label">{t('publication_mode_label')}</span>
-              <Radio.Group
+              <RadioGroup
                 value={publicationMode}
-                onChange={(e) => setPublicationMode(e.target.value as 'update' | 'create_new')}
+                onValueChange={(value) => setPublicationMode(value as 'update' | 'create_new')}
                 className="feed-publish-visibility"
               >
-                <Radio value="update">{t('publication_mode_update')}</Radio>
-                <Radio value="create_new">{t('publication_mode_new')}</Radio>
-              </Radio.Group>
+                <RadioGroupItem value="update">{t('publication_mode_update')}</RadioGroupItem>
+                <RadioGroupItem value="create_new">{t('publication_mode_new')}</RadioGroupItem>
+              </RadioGroup>
               <p className="feed-publish-field-hint">
                 {publicationMode === 'update'
                   ? t('publication_mode_update_hint', { title: existingPublication.title || t('default_title') })
@@ -494,26 +490,24 @@ export function FeedPublishComposer({
           ) : null}
 
           <Button
-            type="primary"
-            size="large"
-            block
-            icon={<SendOutlined />}
-            loading={submitting}
-            className="feed-publish-submit"
+            size="lg"
+            className="feed-publish-submit w-full"
+            disabled={submitting}
             onClick={() => void handlePublish()}
           >
+            {submitting ? <Spinner /> : <Send />}
             {t('publish_button')}
           </Button>
           {canContinueWithPost ? (
             <>
               <Button
-                size="large"
-                block
-                icon={<PaperClipOutlined />}
-                className="feed-publish-continue-post"
+                size="lg"
+                variant="outline"
+                className="feed-publish-continue-post w-full"
                 disabled={submitting}
                 onClick={handleContinueWithPost}
               >
+                <Paperclip />
                 {t('continue_with_post_button')}
               </Button>
               <p className="feed-publish-field-hint feed-publish-continue-hint">
@@ -524,6 +518,7 @@ export function FeedPublishComposer({
         </section>
       </div>
     </div>
+    </AicserUi>
   );
 }
 

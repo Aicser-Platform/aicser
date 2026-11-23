@@ -15,7 +15,7 @@
   overflow: hidden;
   flex-shrink: 0;
   box-sizing: border-box;
-  transition: width 0.28s ease, min-width 0.28s ease, max-width 0.28s ease, border-color 0.28s ease;
+  /* Instant width: an animated collapse remeasured every widget and stacked the board. */
 }
 
 .properties-panel.collapsed {

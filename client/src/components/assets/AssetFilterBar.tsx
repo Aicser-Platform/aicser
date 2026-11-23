@@ -1,9 +1,11 @@
 'use client';
 
 import React from 'react';
-import { Input, Segmented } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import { Search, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Input } from '@/components/aicser-ui/input';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Segmented } from '@/components/aicser-ui/segmented';
 
 export type AssetScope = 'all' | 'mine' | 'shared';
 
@@ -36,26 +38,40 @@ export function AssetFilterBar({
 }) {
   const t = useTranslations('asset_filter');
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginBottom: 12 }}>
-      {leading}
-      <Input
-        allowClear
-        prefix={<SearchOutlined />}
-        value={query}
-        onChange={(e) => onQuery(e.target.value)}
-        placeholder={placeholder}
-        aria-label={placeholder}
-        style={{ maxWidth: 360, flex: '1 1 240px' }}
-      />
-      <Segmented<AssetScope>
-        value={scope}
-        onChange={onScope}
-        options={[
-          { value: 'all', label: t('all') },
-          { value: 'mine', label: t('mine') },
-          { value: 'shared', label: t('shared') },
-        ]}
-      />
-    </div>
+    <AicserUi>
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        {leading}
+        <div className="relative min-w-[240px] max-w-[360px] flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(e) => onQuery(e.target.value)}
+            placeholder={placeholder}
+            aria-label={placeholder}
+            className="px-8"
+          />
+          {query ? (
+            <button
+              type="button"
+              className="absolute top-1/2 right-2 -translate-y-1/2 border-0 bg-transparent p-0 text-muted-foreground"
+              aria-label="Clear"
+              onClick={() => onQuery('')}
+            >
+              <X className="size-3.5" />
+            </button>
+          ) : null}
+        </div>
+        <Segmented<AssetScope>
+          label={`${t('all')} / ${t('mine')} / ${t('shared')}`}
+          value={scope}
+          onChange={onScope}
+          options={[
+            { value: 'all', label: t('all') },
+            { value: 'mine', label: t('mine') },
+            { value: 'shared', label: t('shared') },
+          ]}
+        />
+      </div>
+    </AicserUi>
   );
 }

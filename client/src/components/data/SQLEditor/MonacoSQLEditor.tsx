@@ -3,37 +3,15 @@
 import { useSendTo } from '@/components/actions/useSendTo';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
-import { Layout, Button, Space, Typography, Select, Table, Tag, Tabs, Input, Tooltip, Popover, Progress, Dropdown, Menu, Collapse, Divider, Alert, Modal, Form, Grid, Pagination, Drawer, Segmented, Badge, Switch, type MenuProps } from 'antd';
+import {
+  Layout, Button, Space, Typography, Select, Table, Tag, Tabs, Input, Tooltip, Popover, Progress, Dropdown, Menu, Collapse, Divider, Alert, Modal, Form, Grid, Pagination, Drawer, Segmented, Badge, Switch, type MenuProps,
+  DatabaseOutlined, TableOutlined, PlusOutlined, SaveOutlined, CopyOutlined, CheckCircleOutlined, CloseCircleOutlined, CloseOutlined, DownloadOutlined, CloudOutlined, ApiOutlined, FileOutlined, RocketOutlined, SafetyCertificateOutlined, ThunderboltOutlined, UnorderedListOutlined, QuestionCircleOutlined, ScissorOutlined, MoreOutlined, CaretRightOutlined, LineChartOutlined, SplitCellsOutlined, CodeOutlined,
+} from '@/components/data/legacyControls';
 import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
 import { CollapsedRail } from '@/components/layout/SidePanel';
 import { AppLoadingIndicator } from '@/components/ui/AppLoadingIndicator';
 import MemoryOptimizedEditor, { type MemoryOptimizedEditorHandle } from '@/components/ai/MemoryOptimizedEditor';
-import {
-  DatabaseOutlined,
-  TableOutlined,
-  PlusOutlined,
-  SaveOutlined,
-  CopyOutlined,
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-  CloseOutlined,
-  DownloadOutlined,
-  CloudOutlined,
-  ApiOutlined,
-  FileOutlined,
-  RocketOutlined,
-  SafetyCertificateOutlined,
-  ThunderboltOutlined,
-  UnorderedListOutlined,
-  QuestionCircleOutlined,
-  ScissorOutlined,
-  MoreOutlined,
-  CaretRightOutlined,
-  LineChartOutlined,
-  SplitCellsOutlined,
-  CodeOutlined,
-} from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 import { enhancedDataService } from '@/services/enhancedDataService';
 import { fetchApi, fetchApiBlob } from '@/utils/api';

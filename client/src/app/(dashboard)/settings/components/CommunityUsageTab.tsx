@@ -1,15 +1,17 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Alert, Card, Progress, Skeleton, Space, Typography } from 'antd';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { Progress } from '@/components/aicser-ui/progress';
+import { Skeleton } from '@/components/aicser-ui/skeleton';
 import { fetchApi } from '@/utils/api';
 import { isEnterpriseEdition } from '@/utils/appPaths';
 import type { TabComponentProps } from '@/app/(dashboard)/settings/page';
 import { useDataSources } from '@/hooks/useDataSources';
-
-const { Text, Title } = Typography;
 
 type CeUsageResponse = {
   success?: boolean;
@@ -52,38 +54,37 @@ export const CommunityUsageTab: React.FC<TabComponentProps> = () => {
   const dsUsed = usage?.data_sources_count?.used ?? dataSources?.length ?? 0;
   const dsLimit = usage?.data_sources_count?.limit ?? 2;
   const dsUnlimited = usage?.data_sources_count?.unlimited ?? false;
+  const percent = dsUnlimited || dsLimit < 0 ? 0 : Math.min(100, Math.round((dsUsed / dsLimit) * 100));
 
   return (
-    <Card variant="borderless" style={{ background: 'var(--color-fill-quaternary)', borderRadius: 8 }}>
-      <Alert
-        type="info"
-        showIcon
-        style={{ marginBottom: 16 }}
-        title={t('surface_ce_self_host_title')}
-        description={t('ce_byok_desc')}
-      />
-      {loading ? (
-        <Skeleton active paragraph={{ rows: 3 }} />
-      ) : (
-        <Space orientation="vertical" size="large" style={{ width: '100%' }}>
-          <div>
-            <Title level={5} style={{ marginTop: 0 }}>{t('ce_footprint_title')}</Title>
-            <Text type="secondary">{t('ce_footprint_desc')}</Text>
-          </div>
-          <div>
-            <Text type="secondary">{t('metric_data_sources')}</Text>
-            <Progress
-              percent={dsUnlimited || dsLimit < 0 ? 0 : Math.min(100, Math.round((dsUsed / dsLimit) * 100))}
-              format={() => (dsUnlimited ? `${dsUsed} / ∞` : `${dsUsed} / ${dsLimit}`)}
-            />
-          </div>
-          <Text type="secondary" style={{ fontSize: 12 }}>
-            {t('ce_llm_hint')}{' '}
-            <Link href="/settings?tab=security">{t('ce_api_keys_link')}</Link>
-          </Text>
-        </Space>
-      )}
-    </Card>
+    <AicserUi>
+      <Card>
+        <CardContent className="flex flex-col gap-4">
+          <Alert variant="info" title={t('surface_ce_self_host_title')}>
+            {t('ce_byok_desc')}
+          </Alert>
+          {loading ? (
+            <div className="flex flex-col gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-8" />)}</div>
+          ) : (
+            <div className="flex flex-col gap-5">
+              <div className="flex flex-col gap-1">
+                <h3 className="m-0 text-sm font-medium">{t('ce_footprint_title')}</h3>
+                <p className="m-0 text-sm text-muted-foreground">{t('ce_footprint_desc')}</p>
+              </div>
+              <div className="flex flex-col gap-2">
+                <span className="text-sm text-muted-foreground">{t('metric_data_sources')}</span>
+                <Progress value={Number.isFinite(percent) ? percent : 0} />
+                <span className="text-sm tabular-nums">{dsUnlimited ? `${dsUsed} / ∞` : `${dsUsed} / ${dsLimit}`}</span>
+              </div>
+              <p className="m-0 text-xs text-muted-foreground">
+                {t('ce_llm_hint')}{' '}
+                <Link href="/settings?tab=security" className="underline">{t('ce_api_keys_link')}</Link>
+              </p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </AicserUi>
   );
 };
 

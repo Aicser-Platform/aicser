@@ -1,9 +1,11 @@
 'use client';
 
 import React from 'react';
-import { Button, Tag } from 'antd';
-import { FilterOutlined } from '@ant-design/icons';
+import { Filter, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import type { RuntimeFilter } from '../../utils/filterOperators';
 import { inferFilterLabel } from '../../utils/filterInference';
 
@@ -68,26 +70,34 @@ function ActiveCrossFilters({
   };
 
   return (
-    <div className="cross-filter-chips" role="status">
-      <FilterOutlined aria-hidden />
-      <span className="cross-filter-chips-label">{t('cross_filter_active')}</span>
-      {active.map((f) => (
-        <Tag
-          key={`${f.field}-${f.operator}`}
-          closable
-          onClose={(e) => {
-            e.preventDefault();
-            onRemove(f.field);
-          }}
-        >
-          {inferFilterLabel(f.field.split('.').pop() || f.field)}: {show(f.value)}
-        </Tag>
-      ))}
-      {active.length > 1 ? (
-        <Button type="link" size="small" onClick={() => (onClearAll ? onClearAll() : active.forEach((f) => onRemove(f.field)))}>
-          {t('cross_filter_clear')}
-        </Button>
-      ) : null}
-    </div>
+    <AicserUi>
+      <div className="cross-filter-chips" role="status">
+        <Filter className="size-3.5" aria-hidden />
+        <span className="cross-filter-chips-label">{t('cross_filter_active')}</span>
+        {active.map((f) => (
+          <Badge key={`${f.field}-${f.operator}`} variant="outline" className="h-auto gap-1 py-0.5">
+            {inferFilterLabel(f.field.split('.').pop() || f.field)}: {show(f.value)}
+            <button
+              type="button"
+              className="inline-flex text-muted-foreground hover:text-foreground"
+              aria-label={t('cross_filter_clear')}
+              onClick={() => onRemove(f.field)}
+            >
+              <X className="size-3" />
+            </button>
+          </Badge>
+        ))}
+        {active.length > 1 ? (
+          <Button
+            variant="link"
+            size="sm"
+            className="h-auto px-1"
+            onClick={() => (onClearAll ? onClearAll() : active.forEach((f) => onRemove(f.field)))}
+          >
+            {t('cross_filter_clear')}
+          </Button>
+        ) : null}
+      </div>
+    </AicserUi>
   );
 }

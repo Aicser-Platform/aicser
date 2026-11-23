@@ -1,15 +1,80 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Input, Modal, QRCode, Space, Tag, Typography } from 'antd';
-import { notify as message } from '@/lib/ui/notify';
+import { Check, Copy } from 'lucide-react';
+import QRCode from 'qrcode';
 import { useTranslations } from 'next-intl';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/aicser-ui/dialog';
+import { Input } from '@/components/aicser-ui/input';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { notify } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
 
 type Status = { enabled: boolean; has_password: boolean; backup_codes_left: number };
 type Enrollment = { secret: string; otpauth_uri: string };
 
-const { Text, Paragraph } = Typography;
+function QrImage({ text }: { text: string }) {
+  const [src, setSrc] = useState('');
+  useEffect(() => {
+    let cancelled = false;
+    void QRCode.toDataURL(text, { width: 176, margin: 1, errorCorrectionLevel: 'M' }).then(
+      (url) => {
+        if (!cancelled) setSrc(url);
+      },
+      () => {
+        if (!cancelled) setSrc('');
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [text]);
+  if (!src) return <Spinner />;
+  return <img src={src} alt="" width={176} height={176} />;
+}
+
+function CodeInput({
+  value,
+  onChange,
+  label,
+  disabled,
+  onSubmit,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  label: string;
+  disabled?: boolean;
+  onSubmit?: () => void;
+}) {
+  return (
+    <div className="flex justify-center">
+      <Input
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        maxLength={6}
+        value={value}
+        disabled={disabled}
+        aria-label={label}
+        className="w-40 text-center font-mono tracking-wider"
+        onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') onSubmit?.();
+        }}
+      />
+    </div>
+  );
+}
 
 /** Turn the authenticator step on or off for this account. */
 export function TwoFactorSetting() {
@@ -21,11 +86,19 @@ export function TwoFactorSetting() {
   const [entry, setEntry] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState<'secret' | 'codes' | null>(null);
 
   const load = useCallback(() => {
     void fetchApi('/api/auth/2fa/status').then((s) => setStatus(s as Status)).catch(() => setStatus(null));
   }, []);
   useEffect(load, [load]);
+
+  const copyText = (which: 'secret' | 'codes', text: string) => {
+    void navigator.clipboard.writeText(text).then(() => {
+      setCopied(which);
+      window.setTimeout(() => setCopied((current) => (current === which ? null : current)), 1500);
+    }).catch(() => undefined);
+  };
 
   const start = async () => {
     setBusy(true);
@@ -34,13 +107,14 @@ export function TwoFactorSetting() {
     try {
       setEnrollment((await fetchApi('/api/auth/2fa/enroll/start', { method: 'POST', body: '{}' })) as Enrollment);
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('two_factor_failed'));
+      notify.error(e instanceof Error ? e.message : t('two_factor_failed'));
     } finally {
       setBusy(false);
     }
   };
 
   const confirm = async () => {
+    if (entry.length !== 6 || busy) return;
     setBusy(true);
     setError(null);
     try {
@@ -59,6 +133,7 @@ export function TwoFactorSetting() {
   };
 
   const turnOff = async () => {
+    if (!entry || busy) return;
     setBusy(true);
     setError(null);
     try {
@@ -68,7 +143,7 @@ export function TwoFactorSetting() {
       });
       setTurningOff(false);
       setEntry('');
-      message.success(t('two_factor_off_done'));
+      notify.success(t('two_factor_off_done'));
       load();
     } catch {
       setError(status?.has_password ? t('two_factor_wrong_password') : t('two_factor_wrong_code'));
@@ -80,79 +155,158 @@ export function TwoFactorSetting() {
   if (!status) return null;
 
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, alignItems: 'center', marginBottom: 24 }}>
-      <Space orientation="vertical" size={0}>
-        <Space size={8}>
-          <Text strong>{t('security_two_factor_title')}</Text>
-          {status.enabled ? <Tag color="success" bordered={false}>{t('two_factor_on')}</Tag> : null}
-        </Space>
-        <Text type="secondary" style={{ fontSize: 12 }}>
-          {status.enabled ? t('two_factor_backup_left', { n: status.backup_codes_left }) : t('security_two_factor_desc')}
-        </Text>
-      </Space>
-      {status.enabled ? (
-        <Button onClick={() => { setEntry(''); setError(null); setTurningOff(true); }}>{t('two_factor_turn_off')}</Button>
-      ) : (
-        <Button loading={busy && !enrollment} onClick={() => void start()}>{t('two_factor_turn_on')}</Button>
-      )}
-
-      <Modal
-        title={t('two_factor_setup_title')}
-        open={Boolean(enrollment)}
-        onCancel={() => setEnrollment(null)}
-        onOk={() => void confirm()}
-        okText={t('two_factor_confirm')}
-        okButtonProps={{ disabled: entry.length !== 6 }}
-        confirmLoading={busy}
-        destroyOnHidden
-      >
-        <Paragraph type="secondary">{t('two_factor_setup_desc')}</Paragraph>
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-          {enrollment ? <QRCode value={enrollment.otpauth_uri} size={176} bordered={false} /> : null}
+    <AicserUi>
+      <div className="mb-6 flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium">{t('security_two_factor_title')}</span>
+            {status.enabled ? (
+              <Badge className="border-green-600/30 bg-green-600/10 text-green-700">
+                {t('two_factor_on')}
+              </Badge>
+            ) : null}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {status.enabled ? t('two_factor_backup_left', { n: status.backup_codes_left }) : t('security_two_factor_desc')}
+          </p>
         </div>
-        <Paragraph type="secondary" style={{ textAlign: 'center' }}>
-          {t('two_factor_manual')} <Text code copyable>{enrollment?.secret}</Text>
-        </Paragraph>
-        {error ? <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} /> : null}
-        <div style={{ display: 'flex', justifyContent: 'center' }}>
-          <Input.OTP length={6} value={entry} onChange={setEntry} aria-label={t('two_factor_code')} />
-        </div>
-      </Modal>
-
-      <Modal
-        title={t('two_factor_codes_title')}
-        open={Boolean(backupCodes)}
-        onCancel={() => setBackupCodes(null)}
-        onOk={() => setBackupCodes(null)}
-        okText={t('two_factor_codes_saved')}
-        cancelButtonProps={{ style: { display: 'none' } }}
-        maskClosable={false}
-        closable={false}
-      >
-        <Paragraph type="secondary">{t('two_factor_codes_desc')}</Paragraph>
-        <Paragraph copyable={{ text: (backupCodes ?? []).join('\n') }}>
-          <pre style={{ margin: 0, columns: 2 }}>{(backupCodes ?? []).join('\n')}</pre>
-        </Paragraph>
-      </Modal>
-
-      <Modal
-        title={t('two_factor_off_title')}
-        open={turningOff}
-        onCancel={() => setTurningOff(false)}
-        onOk={() => void turnOff()}
-        okText={t('two_factor_turn_off')}
-        okButtonProps={{ danger: true, disabled: !entry }}
-        confirmLoading={busy}
-        destroyOnHidden
-      >
-        <Paragraph type="secondary">{status.has_password ? t('two_factor_off_password') : t('two_factor_off_code')}</Paragraph>
-        {error ? <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} /> : null}
-        {status.has_password ? (
-          <Input.Password value={entry} onChange={(e) => setEntry(e.target.value)} autoComplete="current-password" aria-label={t('two_factor_off_title')} />
+        {status.enabled ? (
+          <Button
+            variant="outline"
+            onClick={() => {
+              setEntry('');
+              setError(null);
+              setTurningOff(true);
+            }}
+          >
+            {t('two_factor_turn_off')}
+          </Button>
         ) : (
-          <Input.OTP length={6} value={entry} onChange={setEntry} aria-label={t('two_factor_code')} />
+          <Button variant="outline" disabled={busy && !enrollment} onClick={() => void start()}>
+            {busy && !enrollment ? <Spinner /> : null}
+            {t('two_factor_turn_on')}
+          </Button>
         )}
-      </Modal>
-    </div>
+      </div>
+
+      <Dialog open={Boolean(enrollment)} onOpenChange={(open) => { if (!open) setEnrollment(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('two_factor_setup_title')}</DialogTitle>
+            <DialogDescription>{t('two_factor_setup_desc')}</DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-center">
+            {enrollment ? <QrImage text={enrollment.otpauth_uri} /> : null}
+          </div>
+          <div className="flex items-center justify-center gap-1 text-center text-sm text-muted-foreground">
+            <span>
+              {t('two_factor_manual')}{' '}
+              <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{enrollment?.secret}</code>
+            </span>
+            {enrollment?.secret ? (
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t('copy_key')}
+                onClick={() => copyText('secret', enrollment.secret)}
+              >
+                {copied === 'secret' ? <Check className="size-4" /> : <Copy className="size-4" />}
+              </Button>
+            ) : null}
+          </div>
+          {error ? <Alert variant="destructive" title={error} /> : null}
+          <CodeInput
+            value={entry}
+            onChange={setEntry}
+            label={t('two_factor_code')}
+            disabled={busy}
+            onSubmit={() => void confirm()}
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEnrollment(null)}>
+              {t('cancel')}
+            </Button>
+            <Button disabled={entry.length !== 6 || busy} onClick={() => void confirm()}>
+              {busy ? <Spinner /> : null}
+              {t('two_factor_confirm')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(backupCodes)}>
+        <DialogContent
+          showCloseButton={false}
+          className="sm:max-w-md"
+          onInteractOutside={(e) => e.preventDefault()}
+          onPointerDownOutside={(e) => e.preventDefault()}
+          onEscapeKeyDown={(e) => e.preventDefault()}
+        >
+          <DialogHeader>
+            <DialogTitle>{t('two_factor_codes_title')}</DialogTitle>
+            <DialogDescription>{t('two_factor_codes_desc')}</DialogDescription>
+          </DialogHeader>
+          <div className="flex items-start justify-between gap-2">
+            <div className="grid flex-1 grid-cols-2 gap-x-6 gap-4 font-mono text-sm">
+              {(backupCodes ?? []).map((code, index) => (
+                <span key={`${code}-${index}`}>{code}</span>
+              ))}
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t('copy_key')}
+              onClick={() => copyText('codes', (backupCodes ?? []).join('\n'))}
+            >
+              {copied === 'codes' ? <Check className="size-4" /> : <Copy className="size-4" />}
+            </Button>
+          </div>
+          <DialogFooter>
+            <Button onClick={() => setBackupCodes(null)}>{t('two_factor_codes_saved')}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={turningOff} onOpenChange={(open) => { if (!open) setTurningOff(false); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('two_factor_off_title')}</DialogTitle>
+            <DialogDescription>
+              {status.has_password ? t('two_factor_off_password') : t('two_factor_off_code')}
+            </DialogDescription>
+          </DialogHeader>
+          {error ? <Alert variant="destructive" title={error} /> : null}
+          {status.has_password ? (
+            <Input
+              type="password"
+              value={entry}
+              onChange={(e) => setEntry(e.target.value)}
+              autoComplete="current-password"
+              aria-label={t('two_factor_off_title')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void turnOff();
+              }}
+            />
+          ) : (
+            <CodeInput
+              value={entry}
+              onChange={setEntry}
+              label={t('two_factor_code')}
+              disabled={busy}
+              onSubmit={() => void turnOff()}
+            />
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setTurningOff(false)}>
+              {t('cancel')}
+            </Button>
+            <Button variant="destructive" disabled={!entry || busy} onClick={() => void turnOff()}>
+              {busy ? <Spinner /> : null}
+              {t('two_factor_turn_off')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </AicserUi>
   );
 }

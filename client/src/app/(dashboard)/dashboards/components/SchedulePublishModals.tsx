@@ -1,9 +1,15 @@
 'use client';
 
 import React from 'react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Modal, Button, Space, Spin, Popconfirm, Tag, Empty, Switch } from 'antd';
-import { EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { ConfirmButton } from '@/components/aicser-ui/confirm';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Switch } from '@/components/aicser-ui/switch';
 import { formatRuleText, normalizeScheduleType } from '../hooks/useAutomationManager';
 import { useDataSources } from '@/hooks/useDataSources';
 import { DashboardEmailFields } from './DashboardEmailFields';
@@ -86,189 +92,169 @@ export const SchedulePublishModals: React.FC<SchedulePublishModalsProps> = ({
 
   return (
     <>
-      <Modal
-        title={t('schedule_modal_title')}
-        open={isAutoSendOpen}
-        onCancel={() => setIsAutoSendOpen(false)}
-        onOk={handleSaveAutoSend}
-        okText={t('confirm')}
-        cancelText={t('cancel')}
-        confirmLoading={isSavingAutoSend}
-        okButtonProps={{ disabled: autoSendForm.recipients.length === 0 }}
-        className="auto-send-modal"
-        width={600}
-        // Long form: header and Save/Cancel stay on screen; only the body scrolls.
-        styles={{ body: { maxHeight: 'calc(100vh - 220px)', overflowY: 'auto' } }}
-        destroyOnHidden
-      >
-        <DashboardEmailFields
-          form={autoSendForm}
-          setForm={setAutoSendForm}
-          orgMemberEmails={orgMemberEmails}
-          orgMemberLabelMap={orgMemberLabelMap}
-          isLoadingOrgMembers={isLoadingOrgMembers}
-          dataSourceOptions={dataSourceOptions}
-          sharedDashboardUrl={sharedDashboardUrl}
-          onPreview={handlePreviewDashboard}
-          onCopyLink={handleCopySharedLink}
-        />
-      </Modal>
-
-      <Modal
-        title={t('schedule_list_title')}
-        open={isAutomationListOpen}
-        onCancel={() => setIsAutomationListOpen(false)}
-        footer={null}
-        width={720}
-        // Long form: header and Save/Cancel stay on screen; only the body scrolls.
-        styles={{ body: { maxHeight: 'calc(100vh - 220px)', overflowY: 'auto' } }}
-        destroyOnHidden
-      >
-        {isLoadingScheduledEmails ? (
-          <div style={{ textAlign: 'center', padding: '20px 0' }}>
-            <Spin size="small" />
+      <Dialog open={isAutoSendOpen} onOpenChange={(open) => { if (!open) setIsAutoSendOpen(false); }}>
+        <DialogContent className="auto-send-modal sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>{t('schedule_modal_title')}</DialogTitle>
+          </DialogHeader>
+          <div className="max-h-[calc(100vh-220px)] overflow-y-auto">
+            {isAutoSendOpen ? (
+              <DashboardEmailFields
+                form={autoSendForm}
+                setForm={setAutoSendForm}
+                orgMemberEmails={orgMemberEmails}
+                orgMemberLabelMap={orgMemberLabelMap}
+                isLoadingOrgMembers={isLoadingOrgMembers}
+                dataSourceOptions={dataSourceOptions}
+                sharedDashboardUrl={sharedDashboardUrl}
+                onPreview={handlePreviewDashboard}
+                onCopyLink={handleCopySharedLink}
+              />
+            ) : null}
           </div>
-        ) : scheduledEmails.length === 0 ? (
-          <Empty description={t('schedule_list_empty')} style={{ padding: '20px 0' }} />
-        ) : (
-          <div style={{ maxHeight: '420px', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {scheduledEmails.map((schedule) => (
-                <div
-                  key={schedule.id}
-                  style={{
-                    border: '1px solid var(--ant-color-border)',
-                    borderRadius: 8,
-                    padding: 14,
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'flex-start',
-                  }}
-                >
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                      <Tag color={schedule.enabled ? 'blue' : 'default'}>
-                        {normalizeScheduleType(schedule.schedule_type).toUpperCase()}
-                      </Tag>
-                      {!schedule.enabled && <Tag color="red">{t('schedule_disabled')}</Tag>}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsAutoSendOpen(false)}>{t('cancel')}</Button>
+            <Button disabled={isSavingAutoSend || autoSendForm.recipients.length === 0} onClick={handleSaveAutoSend}>
+              {isSavingAutoSend ? <Spinner /> : null}
+              {t('confirm')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isAutomationListOpen} onOpenChange={(open) => { if (!open) setIsAutomationListOpen(false); }}>
+        <DialogContent className="sm:max-w-[720px]">
+          <DialogHeader>
+            <DialogTitle>{t('schedule_list_title')}</DialogTitle>
+          </DialogHeader>
+          <div className="max-h-[calc(100vh-220px)] overflow-y-auto">
+            {isLoadingScheduledEmails ? (
+              <div className="flex justify-center py-5">
+                <Spinner />
+              </div>
+            ) : scheduledEmails.length === 0 ? (
+              <Empty title={t('schedule_list_empty')} className="py-5" />
+            ) : (
+              <div className="flex max-h-[420px] flex-col gap-2.5 overflow-y-auto">
+                {scheduledEmails.map((schedule) => (
+                  <div key={schedule.id} className="flex items-start justify-between rounded-lg border border-border p-3.5">
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-1 flex items-center gap-2">
+                        <Badge variant={schedule.enabled ? 'default' : 'secondary'}>
+                          {normalizeScheduleType(schedule.schedule_type).toUpperCase()}
+                        </Badge>
+                        {!schedule.enabled && <Badge variant="destructive">{t('schedule_disabled')}</Badge>}
+                      </div>
+                      <div className="mb-1 text-[13px] font-semibold">{schedule.subject}</div>
+                      <div className="mb-1 text-[13px] font-medium">{formatRuleText(schedule)}</div>
+                      <div className="mb-1.5 block max-w-full truncate text-xs text-muted-foreground" title={schedule.body}>
+                        {schedule.body}
+                      </div>
+                      <div className="mb-1 text-xs text-muted-foreground">
+                        {t('schedule_recipients_count', { count: schedule.to_emails.length })}
+                      </div>
+                      <div className="mb-1 text-xs text-muted-foreground">
+                        {normalizeScheduleType(schedule.schedule_type) === 'once'
+                          ? t('schedule_sent_at', {
+                              time: schedule.last_send_at
+                                ? new Date(schedule.last_send_at).toLocaleString()
+                                : t('schedule_pending'),
+                            })
+                          : t('schedule_next_send', { time: new Date(schedule.next_send_at).toLocaleString() })}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground">
+                        {t('schedule_timezone', { zone: schedule.timezone })}
+                      </div>
                     </div>
-                    <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>{schedule.subject}</div>
-                    <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 4 }}>{formatRuleText(schedule)}</div>
-                    <div
-                      style={{
-                        display: 'block',
-                        fontSize: 12,
-                        color: 'var(--ant-color-text-secondary)',
-                        marginBottom: 6,
-                        maxWidth: '100%',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                      }}
-                      title={schedule.body}
-                    >
-                      {schedule.body}
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--ant-color-text-secondary)', marginBottom: 4 }}>
-                      {t('schedule_recipients_count', { count: schedule.to_emails.length })}
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--ant-color-text-secondary)', marginBottom: 4 }}>
-                      {normalizeScheduleType(schedule.schedule_type) === 'once'
-                        ? t('schedule_sent_at', {
-                            time: schedule.last_send_at
-                              ? new Date(schedule.last_send_at).toLocaleString()
-                              : t('schedule_pending'),
-                          })
-                        : t('schedule_next_send', { time: new Date(schedule.next_send_at).toLocaleString() })}
-                    </div>
-                    <div style={{ fontSize: 11, color: 'var(--ant-color-text-secondary)' }}>
-                      {t('schedule_timezone', { zone: schedule.timezone })}
+                    <div className="flex items-center gap-2">
+                      <Button size="sm" variant="outline" onClick={() => openEditAutomationModal(schedule)}>
+                        <Pencil />
+                        {t('schedule_edit')}
+                      </Button>
+                      <Switch
+                        checked={schedule.enabled}
+                        disabled={isTogglingScheduleId === schedule.id}
+                        aria-label={t('schedule_enabled')}
+                        onCheckedChange={(checked) => handleToggleScheduleEnabled(schedule, checked)}
+                      />
+                      <ConfirmButton
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive"
+                        disabled={isDeletingScheduleId === schedule.id}
+                        confirmation={{
+                          title: t('schedule_delete_title'),
+                          description: t('schedule_delete_confirm'),
+                          okText: t('delete'),
+                          cancelText: t('cancel'),
+                          danger: true,
+                        }}
+                        onConfirm={() => handleDeleteSchedule(schedule.id)}
+                      >
+                        {isDeletingScheduleId === schedule.id ? <Spinner className="size-3.5" /> : <Trash2 />}
+                        {t('delete')}
+                      </ConfirmButton>
                     </div>
                   </div>
-                  <Space size={8}>
-                    <Button size="small" icon={<EditOutlined />} onClick={() => openEditAutomationModal(schedule)}>
-                      {t('schedule_edit')}
-                    </Button>
-                    <Switch
-                      size="small"
-                      checked={schedule.enabled}
-                      loading={isTogglingScheduleId === schedule.id}
-                      onChange={(checked) => handleToggleScheduleEnabled(schedule, checked)}
-                    />
-                    <Popconfirm
-                      title={t('schedule_delete_title')}
-                      description={t('schedule_delete_confirm')}
-                      onConfirm={() => handleDeleteSchedule(schedule.id)}
-                      okText={t('delete')}
-                      cancelText={t('cancel')}
-                      okButtonProps={{ danger: true, loading: isDeletingScheduleId === schedule.id }}
-                    >
-                      <Button
-                        type="text"
-                        danger
-                        size="small"
-                        icon={<DeleteOutlined />}
-                        loading={isDeletingScheduleId === schedule.id}
-                      >
-                        {t('delete')}
-                      </Button>
-                    </Popconfirm>
-                  </Space>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
-        )}
-      </Modal>
+        </DialogContent>
+      </Dialog>
 
-      <Modal
-        title={t('schedule_edit_title')}
+      <Dialog
         open={isEditAutomationOpen}
-        width={600}
-        className="edit-automation-modal"
-        // Long form: header and Save/Cancel stay on screen; only the body scrolls.
-        styles={{ body: { maxHeight: 'calc(100vh - 220px)', overflowY: 'auto' } }}
-        onCancel={() => {
-          setIsEditAutomationOpen(false);
-          setEditingAutomationForm(null);
+        onOpenChange={(open) => {
+          if (!open) {
+            setIsEditAutomationOpen(false);
+            setEditingAutomationForm(null);
+          }
         }}
-        footer={
-          <Space>
-            <Button onClick={() => handleUpdateSchedule(false)} loading={isSavingEditAutomation}>
+      >
+        <DialogContent className="edit-automation-modal sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>{t('schedule_edit_title')}</DialogTitle>
+          </DialogHeader>
+          <div className="max-h-[calc(100vh-220px)] overflow-y-auto">
+            {editingAutomationForm && (
+              <>
+                <DashboardEmailFields
+                  form={editingAutomationForm}
+                  setForm={(updater) => setEditingAutomationForm((prev: any) => (prev ? updater(prev) : prev))}
+                  orgMemberEmails={orgMemberEmails}
+                  orgMemberLabelMap={orgMemberLabelMap}
+                  isLoadingOrgMembers={isLoadingOrgMembers}
+                  dataSourceOptions={dataSourceOptions}
+                  sharedDashboardUrl={sharedDashboardUrl}
+                  onPreview={handlePreviewDashboard}
+                  onCopyLink={handleCopySharedLink}
+                />
+                <div className="edit-automation-enabled-row mt-3 flex items-center justify-between">
+                  <span>{t('schedule_enabled')}</span>
+                  <Switch
+                    checked={editingAutomationForm.enabled}
+                    aria-label={t('schedule_enabled')}
+                    onCheckedChange={(checked) =>
+                      setEditingAutomationForm((prev: any) => (prev ? { ...prev, enabled: checked } : prev))
+                    }
+                  />
+                </div>
+              </>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" disabled={isSavingEditAutomation} onClick={() => handleUpdateSchedule(false)}>
+              {isSavingEditAutomation ? <Spinner /> : null}
               {t('schedule_save_only')}
             </Button>
-            <Button type="primary" onClick={() => handleUpdateSchedule(true)} loading={isSavingEditAutomation}>
+            <Button disabled={isSavingEditAutomation} onClick={() => handleUpdateSchedule(true)}>
+              {isSavingEditAutomation ? <Spinner /> : null}
               {t('schedule_save_activate')}
             </Button>
-          </Space>
-        }
-        destroyOnHidden
-      >
-        {editingAutomationForm && (
-          <>
-            <DashboardEmailFields
-              form={editingAutomationForm}
-              setForm={(updater) => setEditingAutomationForm((prev: any) => (prev ? updater(prev) : prev))}
-              orgMemberEmails={orgMemberEmails}
-              orgMemberLabelMap={orgMemberLabelMap}
-              isLoadingOrgMembers={isLoadingOrgMembers}
-              dataSourceOptions={dataSourceOptions}
-              sharedDashboardUrl={sharedDashboardUrl}
-              onPreview={handlePreviewDashboard}
-              onCopyLink={handleCopySharedLink}
-            />
-            <div className="edit-automation-enabled-row">
-              <span>{t('schedule_enabled')}</span>
-              <Switch
-                checked={editingAutomationForm.enabled}
-                onChange={(checked) =>
-                  setEditingAutomationForm((prev: any) => (prev ? { ...prev, enabled: checked } : prev))
-                }
-              />
-            </div>
-          </>
-        )}
-      </Modal>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 };

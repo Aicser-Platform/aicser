@@ -203,21 +203,25 @@ function isNumericCellValue(val: unknown): boolean {
 }
 
 function inferNumericColumns(rows: Record<string, unknown>[]): string[] {
-  if (!rows.length) return [];
-  const keys = Object.keys(rows[0]);
-  return keys.filter((k) => rows.some((r) => isNumericCellValue(r[k])));
+  if (!rows?.length) return [];
+  const sample = rows.find((row) => row && typeof row === 'object');
+  if (!sample) return [];
+  const keys = Object.keys(sample);
+  return keys.filter((k) => rows.some((r) => r && isNumericCellValue(r[k])));
 }
 
 function inferLabelColumn(rows: Record<string, unknown>[], exclude: string[]): string | null {
-  const keys = Object.keys(rows[0] || {});
+  const sample = rows?.find((row) => row && typeof row === 'object');
+  if (!sample) return null;
+  const keys = Object.keys(sample);
   const dateKey = keys.find(
     (k) =>
       !exclude.includes(k) &&
-      typeof rows[0][k] === 'string' &&
-      /^\d{4}-\d{2}/.test(String(rows[0][k])),
+      typeof sample[k] === 'string' &&
+      /^\d{4}-\d{2}/.test(String(sample[k])),
   );
   if (dateKey) return dateKey;
-  return keys.find((k) => !exclude.includes(k) && typeof rows[0][k] === 'string') || null;
+  return keys.find((k) => !exclude.includes(k) && typeof sample[k] === 'string') || null;
 }
 
 function buildScatterFromQueryResult(

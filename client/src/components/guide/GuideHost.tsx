@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Button } from 'antd';
+import { Button } from '@/components/aicser-ui/button';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { CHECKLIST, firstOpenStep, GUIDES, isSkipped, nextItem, onStepPage, shouldAutoStart, skipKey, unfinishedGuide, visibleItems, type ChecklistItem, type Journey, type Guide, type GuideStep } from './guides';
@@ -260,7 +260,7 @@ export function GuideHost() {
         title={t('all_set')}
         closeLabel={t('later')}
         onClose={() => setAllSet(false)}
-        actions={showCommunity ? <Button size="small" href={COMMUNITY_URL} target="_blank" rel="noopener noreferrer">{t('community')}</Button> : undefined}
+        actions={showCommunity ? <Button size="sm" variant="outline" asChild><a href={COMMUNITY_URL} target="_blank" rel="noopener noreferrer">{t('community')}</a></Button> : undefined}
       />
     );
   }
@@ -275,7 +275,7 @@ export function GuideHost() {
         body={t('up_next', { item: t(`checklist.${upNext.step}`) })}
         closeLabel={t('later')}
         onClose={() => setUpNext(null)}
-        actions={<Button size="small" type="primary" onClick={() => begin(upNext.guide)}>{t('continue')}</Button>}
+        actions={<Button size="sm" onClick={() => begin(upNext.guide)}>{t('continue')}</Button>}
       />
     );
   }
@@ -328,8 +328,8 @@ export function GuideHost() {
       onClose={() => finish('dismissed')}
       actions={state === 'point'
         ? step.waitFor
-          ? <Button size="small" type="text" onClick={skip}>{t('skip')}</Button>
-          : <Button size="small" type="primary" onClick={onNext}>{t('next')}</Button>
+          ? <Button size="sm" variant="ghost" onClick={skip}>{t('skip')}</Button>
+          : <Button size="sm" onClick={onNext}>{t('next')}</Button>
         : undefined}
     />
   );

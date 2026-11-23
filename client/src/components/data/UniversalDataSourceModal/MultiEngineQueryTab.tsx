@@ -2,32 +2,16 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import {
-    Card,
-    Row,
-    Col,
-    Typography,
-    Alert,
-    Tag,
-    Progress,
-    Button,
-    Space,
-    Tooltip,
-    Divider,
-} from 'antd';
-import {
-    ThunderboltOutlined,
-    DatabaseOutlined,
-    BarChartOutlined,
-    RocketOutlined,
-    CloudOutlined,
-    CheckCircleOutlined,
-} from '@ant-design/icons';
+import { BarChart3, CheckCircle2, Rocket, Zap } from 'lucide-react';
 import { enhancedDataService } from '@/services/enhancedDataService';
 import { getStoredDataSourcePreference } from '@/stores/useDataSourceStore';
 import { getChatHref } from '@/utils/appPaths';
-
-const { Title, Text, Paragraph } = Typography;
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { Separator } from '@/components/aicser-ui/separator';
 
 const MultiEngineQueryTab: React.FC = () => {
     const t = useTranslations('data_source_modal');
@@ -110,184 +94,124 @@ const MultiEngineQueryTab: React.FC = () => {
         }
     };
 
-    return (
-        <div>
-            <Alert
-                title={t('multi_engine_title')}
-                description={t('multi_engine_desc')}
-                type="info"
-                showIcon
-                style={{ marginBottom: 24 }}
-            />
+    const meter = (label: string, percent: number, color: string) => (
+        <div className="mt-2">
+            <div className="mb-1 flex items-center justify-between text-[10px]">
+                <span>{label}</span>
+                <span>{percent}%</span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                <div className="h-full" style={{ width: `${percent}%`, backgroundColor: color }} />
+            </div>
+        </div>
+    );
 
-            <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
-                {availableEngines.map((engine) => {
-                    const performance = getEnginePerformance(engine.type);
-                    const isHealthy = healthStatus[engine.type] !== false;
-                    
-                    return (
-                        <Col xs={24} sm={12} md={8} key={engine.type}>
+    return (
+        <AicserUi>
+            <div>
+                <Alert title={t('multi_engine_title')} className="mb-6">
+                    <span className="text-muted-foreground">{t('multi_engine_desc')}</span>
+                </Alert>
+
+                <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+                    {availableEngines.map((engine) => {
+                        const performance = getEnginePerformance(engine.type);
+                        const isHealthy = healthStatus[engine.type] !== false;
+                        const color = getEngineColor(engine.type);
+
+                        return (
                             <Card
-                                hoverable
+                                key={engine.type}
                                 style={{
-                                    border: `1px solid ${getEngineColor(engine.type)}20`,
-                                    borderLeft: `4px solid ${getEngineColor(engine.type)}`,
+                                    border: `1px solid ${color}20`,
+                                    borderLeft: `4px solid ${color}`,
                                 }}
                             >
-                                <div style={{ textAlign: 'center', marginBottom: 16 }}>
-                                    <div style={{ fontSize: '32px', marginBottom: 8 }}>
-                                        {getEngineIcon(engine.type)}
-                                    </div>
-                                    <Title level={5} style={{ margin: 0, color: getEngineColor(engine.type) }}>
-                                        {engine.name}
-                                    </Title>
-                                    <Text type="secondary" style={{ fontSize: '12px' }}>
-                                        {engine.description}
-                                    </Text>
-                                    <div style={{ marginTop: 8 }}>
-                                        {isHealthy ? (
-                                            <Tag color="success" icon={<CheckCircleOutlined />}>
-                                                {t('healthy')}
-                                            </Tag>
-                                        ) : (
-                                            <Tag color="warning">
-                                                {t('checking')}
-                                            </Tag>
-                                        )}
-                                    </div>
-                                </div>
-
-                                <Divider style={{ margin: '12px 0' }} />
-
-                                <div style={{ marginBottom: 12 }}>
-                                    <Text strong style={{ fontSize: '11px' }}>{t('performance')}</Text>
-                                    <div style={{ marginTop: 8 }}>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                                            <Text style={{ fontSize: '10px' }}>{t('speed')}</Text>
-                                            <Text style={{ fontSize: '10px' }}>{performance.speed}%</Text>
+                                <CardContent>
+                                    <div className="mb-4 text-center">
+                                        <div className="mb-2 text-[32px]">{getEngineIcon(engine.type)}</div>
+                                        <h3 className="m-0 text-base font-semibold" style={{ color }}>{engine.name}</h3>
+                                        <p className="text-xs text-muted-foreground">{engine.description}</p>
+                                        <div className="mt-2">
+                                            {isHealthy ? (
+                                                <Badge>
+                                                    <CheckCircle2 className="size-3" />
+                                                    {t('healthy')}
+                                                </Badge>
+                                            ) : (
+                                                <Badge variant="warning">{t('checking')}</Badge>
+                                            )}
                                         </div>
-                                        <Progress 
-                                            percent={performance.speed} 
-                                            size="small" 
-                                            strokeColor={getEngineColor(engine.type)}
-                                            showInfo={false}
-                                        />
                                     </div>
-                                    <div style={{ marginTop: 8 }}>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                                            <Text style={{ fontSize: '10px' }}>{t('memory_efficiency')}</Text>
-                                            <Text style={{ fontSize: '10px' }}>{performance.memory}%</Text>
+                                    <Separator className="my-3" />
+                                    <div className="mb-3">
+                                        <div className="text-[11px] font-semibold">{t('performance')}</div>
+                                        {meter(t('speed'), performance.speed, color)}
+                                        {meter(t('memory_efficiency'), performance.memory, color)}
+                                        {meter(t('scalability'), performance.scalability, color)}
+                                    </div>
+                                    <div className="mt-3">
+                                        <div className="text-[11px] font-semibold">{t('best_for')}</div>
+                                        <div className="mt-1.5 flex flex-wrap gap-1">
+                                            {engine.suitable_for.map((use: string) => (
+                                                <Badge key={use} variant="outline" className="text-[9px]">{use}</Badge>
+                                            ))}
                                         </div>
-                                        <Progress 
-                                            percent={performance.memory} 
-                                            size="small" 
-                                            strokeColor={getEngineColor(engine.type)}
-                                            showInfo={false}
-                                        />
                                     </div>
-                                    <div style={{ marginTop: 8 }}>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                                            <Text style={{ fontSize: '10px' }}>{t('scalability')}</Text>
-                                            <Text style={{ fontSize: '10px' }}>{performance.scalability}%</Text>
-                                        </div>
-                                        <Progress 
-                                            percent={performance.scalability} 
-                                            size="small" 
-                                            strokeColor={getEngineColor(engine.type)}
-                                            showInfo={false}
-                                        />
-                                    </div>
-                                </div>
-
-                                <div style={{ marginTop: 12 }}>
-                                    <Text strong style={{ fontSize: '11px' }}>{t('best_for')}</Text>
-                                    <div style={{ marginTop: 6 }}>
-                                        {engine.suitable_for.map((use: string) => (
-                                            <Tag key={use} style={{ margin: '2px', fontSize: '9px' }}>
-                                                {use}
-                                            </Tag>
-                                        ))}
-                                    </div>
-                                </div>
+                                </CardContent>
                             </Card>
-                        </Col>
-                    );
-                })}
-            </Row>
+                        );
+                    })}
+                </div>
 
-            <Card style={{ marginBottom: 16 }}>
-                <Title level={4} style={{ marginBottom: 16 }}>
-                    <ThunderboltOutlined style={{ marginRight: 8 }} />
-                    {t('intelligent_engine_selection')}
-                </Title>
-                <Row gutter={[16, 16]}>
-                    <Col span={12}>
-                        <Card size="small" style={{ background: '#f6ffed', border: '1px solid #b7eb8f' }}>
-                            <Text strong>{t('automatic_selection')}</Text>
-                            <Paragraph style={{ margin: '8px 0 0 0', fontSize: '12px' }}>
-                                {t('automatic_selection_desc')}
-                            </Paragraph>
-                        </Card>
-                    </Col>
-                    <Col span={12}>
-                        <Card size="small" style={{ background: '#f0f5ff', border: '1px solid #adc6ff' }}>
-                            <Text strong>{t('manual_override')}</Text>
-                            <Paragraph style={{ margin: '8px 0 0 0', fontSize: '12px' }}>
-                                {t('manual_override_desc')}
-                            </Paragraph>
-                        </Card>
-                    </Col>
-                </Row>
-            </Card>
+                <Card className="mb-4">
+                    <CardContent>
+                        <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold">
+                            <Zap className="size-4" />
+                            {t('intelligent_engine_selection')}
+                        </h3>
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                            <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 dark:bg-emerald-950/30">
+                                <div className="font-semibold">{t('automatic_selection')}</div>
+                                <p className="mt-2 text-xs">{t('automatic_selection_desc')}</p>
+                            </div>
+                            <div className="rounded-lg border border-indigo-300 bg-indigo-50 p-3 dark:bg-indigo-950/30">
+                                <div className="font-semibold">{t('manual_override')}</div>
+                                <p className="mt-2 text-xs">{t('manual_override_desc')}</p>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
 
-            <Alert
-                title={t('query_engine_optimization')}
-                description={
-                    <div>
-                        <Paragraph style={{ marginBottom: 8 }}>
-                            <strong>{t('small_data_label')}</strong> {t('small_data_desc')}
-                        </Paragraph>
-                        <Paragraph style={{ marginBottom: 8 }}>
-                            <strong>{t('medium_data_label')}</strong> {t('medium_data_desc')}
-                        </Paragraph>
-                        <Paragraph style={{ marginBottom: 8 }}>
-                            <strong>{t('large_data_label')}</strong> {t('large_data_desc')}
-                        </Paragraph>
-                        <Paragraph style={{ marginBottom: 8 }}>
-                            <strong>{t('bi_label')}</strong> {t('bi_desc')}
-                        </Paragraph>
-                        <Paragraph style={{ marginBottom: 0 }}>
-                            <strong>{t('realtime_label')}</strong> {t('realtime_desc')}{' '}
-                            {t('streams_ingestion_hint')}
-                        </Paragraph>
+                <Alert variant="success" title={t('query_engine_optimization')}>
+                    <div className="text-muted-foreground">
+                        <p className="mb-2"><strong>{t('small_data_label')}</strong> {t('small_data_desc')}</p>
+                        <p className="mb-2"><strong>{t('medium_data_label')}</strong> {t('medium_data_desc')}</p>
+                        <p className="mb-2"><strong>{t('large_data_label')}</strong> {t('large_data_desc')}</p>
+                        <p className="mb-2"><strong>{t('bi_label')}</strong> {t('bi_desc')}</p>
+                        <p className="mb-0"><strong>{t('realtime_label')}</strong> {t('realtime_desc')} {t('streams_ingestion_hint')}</p>
                     </div>
-                }
-                type="success"
-                showIcon
-            />
+                </Alert>
 
-            <div style={{ marginTop: 24, textAlign: 'center' }}>
-                <Space>
-                    <Button 
-                        type="primary" 
-                        icon={<RocketOutlined />}
-                        onClick={() => { window.location.href = '/dashboards'; }}
-                    >
+                <div className="mt-6 flex justify-center gap-2">
+                    <Button onClick={() => { window.location.href = '/dashboards'; }}>
+                        <Rocket />
                         {t('try_query_studio')}
                     </Button>
-                    <Button 
-                        icon={<BarChartOutlined />}
+                    <Button
+                        variant="outline"
                         onClick={() => {
                             window.location.href = getChatHref({
                                 data_source_id: getStoredDataSourcePreference().id,
                             });
                         }}
                     >
+                        <BarChart3 />
                         {t('ai_powered_analysis')}
                     </Button>
-                </Space>
+                </div>
             </div>
-        </div>
+        </AicserUi>
     );
 };
 

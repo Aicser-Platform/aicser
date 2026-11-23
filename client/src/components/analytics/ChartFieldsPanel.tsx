@@ -1,9 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Button, Select, Tag, Typography } from 'antd';
-import { CloseOutlined, HolderOutlined } from '@ant-design/icons';
+import { GripVertical, X } from 'lucide-react';
 import type { Agg } from '@/app/(dashboard)/notebooks/components/chartShape';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import {
   assignFieldToChartZone,
   removeFieldFromChart,
@@ -13,7 +16,6 @@ import {
 } from './pivotFieldLayout';
 import './pivot-fields.css';
 
-const { Text } = Typography;
 const DND_TYPE = 'application/x-aicser-chart-field';
 
 export type ChartFieldsLabels = {
@@ -80,54 +82,56 @@ export function ChartFieldsPanel({
   };
 
   return (
-    <div className="pivot-fields pivot-fields--chart">
-      <div className="pivot-fields__list">
-        <Text strong>{labels.fieldsTitle}</Text>
-        <Text type="secondary" className="pivot-fields__hint">{labels.fieldsHint}</Text>
-        <ul className="pivot-fields__items">
-          {columns.map((name) => {
-            const zone = usedInChart(layout, name);
-            return (
-              <li
-                key={name}
-                draggable={!disabled && !zone}
-                className={`pivot-fields__item${zone ? ' pivot-fields__item--used' : ''}`}
-                onDragStart={(e) => {
-                  if (zone) { e.preventDefault(); return; }
-                  e.dataTransfer.setData(DND_TYPE, JSON.stringify({ field: name, fromZone: 'list' }));
-                }}
-              >
-                <span className="pivot-fields__item-name">{name}</span>
-                {!disabled ? (
-                  <span className="pivot-fields__item-actions">
-                    <Button type="text" size="small" disabled={zone === 'category'} onClick={() => add(name, 'category')}>X</Button>
-                    {!hideSeries ? (
-                      <Button type="text" size="small" disabled={zone === 'series'} onClick={() => add(name, 'series')}>S</Button>
-                    ) : null}
-                    <Button type="text" size="small" disabled={zone === 'values'} onClick={() => add(name, 'values')}>Y</Button>
-                  </span>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
+    <AicserUi>
+      <div className="pivot-fields pivot-fields--chart">
+        <div className="pivot-fields__list">
+          <span className="font-medium">{labels.fieldsTitle}</span>
+          <span className="pivot-fields__hint text-sm text-muted-foreground">{labels.fieldsHint}</span>
+          <ul className="pivot-fields__items">
+            {columns.map((name) => {
+              const zone = usedInChart(layout, name);
+              return (
+                <li
+                  key={name}
+                  draggable={!disabled && !zone}
+                  className={`pivot-fields__item${zone ? ' pivot-fields__item--used' : ''}`}
+                  onDragStart={(e) => {
+                    if (zone) { e.preventDefault(); return; }
+                    e.dataTransfer.setData(DND_TYPE, JSON.stringify({ field: name, fromZone: 'list' }));
+                  }}
+                >
+                  <span className="pivot-fields__item-name">{name}</span>
+                  {!disabled ? (
+                    <span className="pivot-fields__item-actions">
+                      <Button variant="ghost" size="xs" disabled={zone === 'category'} onClick={() => add(name, 'category')}>X</Button>
+                      {!hideSeries ? (
+                        <Button variant="ghost" size="xs" disabled={zone === 'series'} onClick={() => add(name, 'series')}>S</Button>
+                      ) : null}
+                      <Button variant="ghost" size="xs" disabled={zone === 'values'} onClick={() => add(name, 'values')}>Y</Button>
+                    </span>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        <div className="pivot-fields__areas">
+          {zones.map((zone) => (
+            <ChartZoneBox
+              key={zone}
+              zone={zone}
+              title={zoneTitle(zone)}
+              fields={zoneFields(layout, zone)}
+              layout={layout}
+              onChange={onChange}
+              disabled={disabled}
+              labels={labels}
+              aggOptions={aggOptions}
+            />
+          ))}
+        </div>
       </div>
-      <div className="pivot-fields__areas">
-        {zones.map((zone) => (
-          <ChartZoneBox
-            key={zone}
-            zone={zone}
-            title={zoneTitle(zone)}
-            fields={zoneFields(layout, zone)}
-            layout={layout}
-            onChange={onChange}
-            disabled={disabled}
-            labels={labels}
-            aggOptions={aggOptions}
-          />
-        ))}
-      </div>
-    </div>
+    </AicserUi>
   );
 }
 
@@ -170,38 +174,48 @@ function ChartZoneBox({
       onDrop={onDrop}
     >
       <div className="pivot-fields__zone-head">
-        <Text strong className="pivot-fields__zone-title">{title}</Text>
+        <span className="pivot-fields__zone-title font-medium">{title}</span>
         {showAgg ? (
-          <Select
-            size="small"
-            variant="borderless"
+          <NativeSelect
+            size="sm"
             value={layout.agg}
-            onChange={(a) => onChange({ ...layout, agg: a })}
-            options={aggOptions.filter((a) => a !== 'none' || layout.values.length === 0).map((a) => ({ value: a, label: labels.aggLabel(a) }))}
-            popupMatchSelectWidth={false}
             disabled={disabled}
-          />
+            aria-label={labels.summarize}
+            onChange={(e) => onChange({ ...layout, agg: e.target.value as Agg })}
+          >
+            {aggOptions.filter((a) => a !== 'none' || layout.values.length === 0).map((a) => (
+              <NativeSelectOption key={a} value={a}>{labels.aggLabel(a)}</NativeSelectOption>
+            ))}
+          </NativeSelect>
         ) : null}
       </div>
       <div className="pivot-fields__zone-body">
         {fields.length === 0 ? (
-          <Text type="secondary" className="pivot-fields__zone-empty">{labels.dragHint}</Text>
+          <span className="pivot-fields__zone-empty text-sm text-muted-foreground">{labels.dragHint}</span>
         ) : (
           fields.map((f) => (
-            <Tag
+            <Badge
               key={`${zone}-${f}`}
+              variant="secondary"
               draggable={!disabled}
               className="pivot-fields__tag pivot-fields__tag--draggable"
-              closable={!disabled}
-              onClose={(e) => { e.preventDefault(); onChange(removeFieldFromChart(layout, f)); }}
-              closeIcon={<CloseOutlined aria-hidden />}
               onDragStart={(e) => {
                 e.dataTransfer.setData(DND_TYPE, JSON.stringify({ field: f, fromZone: zone }));
               }}
-              icon={<HolderOutlined aria-hidden />}
             >
+              <GripVertical className="size-3" aria-hidden />
               {f}
-            </Tag>
+              {!disabled ? (
+                <button
+                  type="button"
+                  className="inline-flex text-muted-foreground"
+                  aria-label={f}
+                  onClick={(e) => { e.preventDefault(); onChange(removeFieldFromChart(layout, f)); }}
+                >
+                  <X className="size-3" aria-hidden />
+                </button>
+              ) : null}
+            </Badge>
           ))
         )}
       </div>

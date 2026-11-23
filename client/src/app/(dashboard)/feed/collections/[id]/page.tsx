@@ -1,17 +1,18 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Button, Card, Empty, List, Spin, Typography } from 'antd';
-import { notify as message } from '@/lib/ui/notify';
-import { ArrowLeftOutlined, DeleteOutlined } from '@ant-design/icons';
-import Link from 'next/link';
+import { ArrowLeft, Trash2 } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { socialFeedService } from '@/services/socialFeedService';
 import { DashboardPageShell } from '@/components/layout/DashboardPageShell';
 import { formatApiValidationError } from '@/utils/validationErrorMessage';
-
-const { Title, Text } = Typography;
+import { notify as message } from '@/lib/ui/notify';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Spinner } from '@/components/aicser-ui/spinner';
 
 type CollectionDetail = {
   id: string;
@@ -65,61 +66,53 @@ export default function FeedCollectionPage() {
 
   return (
     <DashboardPageShell>
-      <div style={{ maxWidth: 880, margin: '0 auto', padding: '16px 20px 40px' }}>
-        <Button
-          type="text"
-          icon={<ArrowLeftOutlined />}
-          onClick={() => router.push('/feed')}
-          style={{ marginBottom: 12 }}
-        >
-          {t('back_to_feed')}
-        </Button>
+      <AicserUi>
+        <div className="mx-auto max-w-[880px] px-5 pb-10 pt-4">
+          <Button variant="ghost" className="mb-3" onClick={() => router.push('/feed')}>
+            <ArrowLeft />
+            {t('back_to_feed')}
+          </Button>
 
-        {loading ? (
-          <div style={{ padding: 48, textAlign: 'center' }}>
-            <Spin />
-          </div>
-        ) : !detail ? (
-          <Empty description={t('collection_not_found')} />
-        ) : (
-          <Card>
-            <Title level={3} style={{ marginTop: 0 }}>
-              {detail.name}
-            </Title>
-            {detail.description ? <Text type="secondary">{detail.description}</Text> : null}
-            <List
-              style={{ marginTop: 16 }}
-              locale={{ emptyText: <Empty description={t('collection_empty')} /> }}
-              dataSource={detail.items || []}
-              renderItem={(item) => (
-                <List.Item
-                  actions={[
-                    <Button
-                      key="open"
-                      type="link"
-                      onClick={() => router.push(`/feed/${item.postId}`)}
-                    >
-                      {t('open')}
-                    </Button>,
-                    <Button
-                      key="remove"
-                      type="text"
-                      danger
-                      icon={<DeleteOutlined />}
-                      onClick={() => void removeItem(item.id)}
-                    />,
-                  ]}
-                >
-                  <List.Item.Meta
-                    title={item.post?.title || item.postId}
-                    description={item.note || item.post?.summary || null}
-                  />
-                </List.Item>
-              )}
-            />
-          </Card>
-        )}
-      </div>
+          {loading ? (
+            <div className="flex justify-center py-12">
+              <Spinner className="size-5" />
+            </div>
+          ) : !detail ? (
+            <Empty description={t('collection_not_found')} />
+          ) : (
+            <Card>
+              <CardContent className="flex flex-col gap-2">
+                <h2 className="m-0 text-lg font-medium">{detail.name}</h2>
+                {detail.description ? <p className="m-0 text-sm text-muted-foreground">{detail.description}</p> : null}
+                <ul className="m-0 mt-2 list-none p-0">
+                  {(detail.items || []).length === 0 ? (
+                    <Empty description={t('collection_empty')} />
+                  ) : (
+                    (detail.items || []).map((item) => (
+                      <li key={item.id} className="flex items-start justify-between gap-3 border-b border-border py-3 last:border-0">
+                        <div className="min-w-0">
+                          <p className="m-0 text-sm font-medium">{item.post?.title || item.postId}</p>
+                          {item.note || item.post?.summary ? (
+                            <p className="m-0 text-sm text-muted-foreground">{item.note || item.post?.summary}</p>
+                          ) : null}
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <Button variant="link" onClick={() => router.push(`/feed/${item.postId}`)}>
+                            {t('open')}
+                          </Button>
+                          <Button variant="ghost" size="icon-sm" aria-label={t('collection_item_removed')} onClick={() => void removeItem(item.id)}>
+                            <Trash2 />
+                          </Button>
+                        </div>
+                      </li>
+                    ))
+                  )}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </AicserUi>
     </DashboardPageShell>
   );
 }

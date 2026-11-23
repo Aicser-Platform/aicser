@@ -363,7 +363,7 @@ export function PreparePage() {
         }
       />
       {!projectId ? (
-        <p className="text-sm text-muted-foreground">Choose a project in the header to see its recipes.</p>
+        <p className="text-sm text-muted-foreground">{t('pick_project')}</p>
       ) : (
         <QueryState query={recipes} feature="Prepare">
           {sourceRows.length > 0 && (

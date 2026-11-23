@@ -1,7 +1,10 @@
 'use client';
 
 import React from 'react';
-import { Button, Empty, List, Typography } from 'antd';
+import { Button } from '@/components/aicser-ui/button';
+import { Empty } from '@/components/aicser-ui/empty';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
 
 export type HistoryEntry = {
   id: string;
@@ -22,27 +25,43 @@ export function HistoryList({ entries, loading, restoreLabel, emptyLabel, restor
   onRestore: (id: string) => void;
 }) {
   if (!loading && entries.length === 0) {
-    return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyLabel} />;
+    return (
+      <AicserUi>
+        <Empty description={emptyLabel} />
+      </AicserUi>
+    );
   }
   return (
-    <List
-      loading={loading}
-      dataSource={entries}
-      renderItem={(e) => (
-        <List.Item
-          actions={[
-            <Button key="restore" size="small" disabled={e.disabled} loading={restoringId === e.id} onClick={() => onRestore(e.id)}>
-              {restoreLabel}
-            </Button>,
-            ...(e.extra ? [e.extra] : []),
-          ]}
-        >
-          <List.Item.Meta
-            title={<Typography.Text ellipsis={{ tooltip: e.title }} style={{ display: 'block', fontWeight: 500 }}>{e.title}</Typography.Text>}
-            description={e.detail}
-          />
-        </List.Item>
-      )}
-    />
+    <AicserUi>
+      <div className="relative">
+        {loading ? (
+          <div className="flex justify-center py-6">
+            <Spinner />
+          </div>
+        ) : null}
+        <ul className="m-0 list-none divide-y p-0">
+          {entries.map((e) => (
+            <li key={e.id} className="flex items-start justify-between gap-3 py-3">
+              <div className="min-w-0">
+                <p className="m-0 truncate font-medium" title={e.title}>{e.title}</p>
+                {e.detail ? <div className="text-sm text-muted-foreground">{e.detail}</div> : null}
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={e.disabled || restoringId === e.id}
+                  onClick={() => onRestore(e.id)}
+                >
+                  {restoringId === e.id ? <Spinner /> : null}
+                  {restoreLabel}
+                </Button>
+                {e.extra}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </AicserUi>
   );
 }

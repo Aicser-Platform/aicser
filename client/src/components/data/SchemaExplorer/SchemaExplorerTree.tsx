@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Tree, Tooltip } from 'antd';
-import type { DataNode } from 'antd/es/tree';
-import { InfoCircleOutlined, TableOutlined } from '@ant-design/icons';
+import { ChevronRight, Info, Table2 } from 'lucide-react';
 import type { DataSource as ContextDataSource, SchemaInfo as ContextSchemaInfo } from '@/stores/useDataSourceStore';
 import { useTranslations } from 'next-intl';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { abbreviateSqlType, ColumnTypeIcon } from './columnTypeMeta';
 
 interface SchemaExplorerTreeProps {
@@ -19,6 +19,13 @@ interface SchemaExplorerTreeProps {
   /** Show SQL type labels next to column names. Off for business users; the type stays in the hover. */
   showTypes?: boolean;
 }
+
+type TreeNode = {
+  key: string;
+  title: React.ReactNode;
+  children?: TreeNode[];
+  isLeaf?: boolean;
+};
 
 function columnMetaTooltip(
   col: { type?: string; primary_key?: boolean; unique?: boolean; foreign_key?: string; nullable?: boolean; default?: unknown },
@@ -39,6 +46,43 @@ function matchesFilter(text: string, filter: string): boolean {
   return text.toLowerCase().includes(filter.trim().toLowerCase());
 }
 
+function ExplorerNodes({
+  nodes,
+  expandedKeys,
+  onToggle,
+}: {
+  nodes: TreeNode[];
+  expandedKeys: string[];
+  onToggle: (key: string) => void;
+}) {
+  return (
+    <ul className="m-0 list-none p-0">
+      {nodes.map((node) => {
+        const open = expandedKeys.includes(node.key);
+        return (
+          <li key={node.key}>
+            <div className="flex items-start gap-1">
+              {node.children?.length ? (
+                <button type="button" className="mt-0.5 text-muted-foreground" aria-expanded={open} onClick={() => onToggle(node.key)}>
+                  <ChevronRight className={`size-3.5 ${open ? 'rotate-90' : ''}`} />
+                </button>
+              ) : (
+                <span className="w-3.5" />
+              )}
+              <div className="min-w-0 flex-1">{node.title}</div>
+            </div>
+            {node.children?.length && open ? (
+              <div className="pl-4">
+                <ExplorerNodes nodes={node.children} expandedKeys={expandedKeys} onToggle={onToggle} />
+              </div>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 const SchemaExplorerTree: React.FC<SchemaExplorerTreeProps> = ({
   dataSource,
   schema,
@@ -55,19 +99,20 @@ const SchemaExplorerTree: React.FC<SchemaExplorerTreeProps> = ({
 
   const { treeData, allExpandableKeys } = useMemo(() => {
     const expandableKeys: string[] = [];
-    if (!schema) return { treeData: [], allExpandableKeys: expandableKeys };
-    if (dataSource.type === 'cube' && schema.cubes) return { treeData: [], allExpandableKeys: expandableKeys };
+    if (!schema) return { treeData: [] as TreeNode[], allExpandableKeys: expandableKeys };
+    if (dataSource.type === 'cube' && schema.cubes) return { treeData: [] as TreeNode[], allExpandableKeys: expandableKeys };
 
-    const nodes: DataNode[] = [];
+    const nodes: TreeNode[] = [];
 
     const buildColumnNode = (
       col: { name: string; type?: string; primary_key?: boolean; unique?: boolean; foreign_key?: string; nullable?: boolean; default?: unknown },
       tableName: string,
       schemaName: string,
       key: string
-    ): DataNode | null => {
+    ): TreeNode | null => {
       const label = `${col.name} ${col.type || ''}`;
       if (filter && !matchesFilter(label, filter)) return null;
+      const tip = columnMetaTooltip(col, t);
       return {
         key,
         title: (
@@ -79,8 +124,11 @@ const SchemaExplorerTree: React.FC<SchemaExplorerTreeProps> = ({
             }}
           >
             <ColumnTypeIcon type={col.type || ''} />
-            <Tooltip title={columnMetaTooltip(col, t)}>
-              <span className="schema-explorer-name">{col.name}</span>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="schema-explorer-name">{col.name}</span>
+              </TooltipTrigger>
+              {tip ? <TooltipContent>{tip}</TooltipContent> : null}
             </Tooltip>
             {showTypes ? (
               <span className="schema-explorer-type-label">({abbreviateSqlType(col.type || '')})</span>
@@ -94,13 +142,13 @@ const SchemaExplorerTree: React.FC<SchemaExplorerTreeProps> = ({
     const buildTableNode = (
       table: { name: string; schema?: string; columns?: unknown[]; rowCount?: number | null; description?: string },
       schemaName: string
-    ): DataNode | null => {
+    ): TreeNode | null => {
       const cols = Array.isArray(table.columns) ? table.columns : [];
       const colChildren = cols
-        .map((col: any) =>
+        .map((col: { name: string; type?: string }) =>
           buildColumnNode(col, table.name, schemaName, `${dataSource.id}_${schemaName}_${table.name}_${col.name}`)
         )
-        .filter(Boolean) as DataNode[];
+        .filter(Boolean) as TreeNode[];
 
       const tableMatches = matchesFilter(table.name, filter) || colChildren.length > 0;
       if (!tableMatches) return null;
@@ -117,13 +165,16 @@ const SchemaExplorerTree: React.FC<SchemaExplorerTreeProps> = ({
               onTableClick?.(table.name, schemaName, dataSource);
             }}
           >
-            <TableOutlined style={{ fontSize: 12, color: 'var(--ant-color-primary)', flexShrink: 0 }} />
+            <Table2 className="size-3 shrink-0 text-primary" aria-hidden />
             <span className="schema-explorer-name" title={table.name}>
               {table.name}
             </span>
             {table.description ? (
-              <Tooltip title={table.description}>
-                <InfoCircleOutlined style={{ fontSize: 11, color: 'var(--ant-color-text-tertiary)', flexShrink: 0 }} />
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Info className="size-3 shrink-0 text-muted-foreground" aria-hidden />
+                </TooltipTrigger>
+                <TooltipContent>{table.description}</TooltipContent>
               </Tooltip>
             ) : null}
             {table.rowCount != null ? (
@@ -139,7 +190,7 @@ const SchemaExplorerTree: React.FC<SchemaExplorerTreeProps> = ({
 
     if (
       (dataSource.type === 'database' || dataSource.type === 'sample_duckdb') &&
-      (schema.schemas?.length || schema.tables?.some((tbl: any) => tbl.schema))
+      (schema.schemas?.length || schema.tables?.some((tbl) => tbl.schema))
     ) {
       const schemaGroups: Record<string, ContextSchemaInfo['tables']> = {};
       schema.tables?.forEach((table) => {
@@ -152,12 +203,12 @@ const SchemaExplorerTree: React.FC<SchemaExplorerTreeProps> = ({
         if (!tables) return;
         const tableChildren = tables
           .map((table) => buildTableNode(table, schemaName))
-          .filter(Boolean) as DataNode[];
+          .filter(Boolean) as TreeNode[];
 
-        const views = ((schema as any).views || []).filter((v: any) => (v.schema || 'public') === schemaName);
+        const views = ((schema as { views?: Array<{ schema?: string; name: string; columns?: unknown[] }> }).views || []).filter((v) => (v.schema || 'public') === schemaName);
         const viewChildren = views
-          .map((view: any) => buildTableNode({ ...view, columns: view.columns || [] }, schemaName))
-          .filter(Boolean) as DataNode[];
+          .map((view) => buildTableNode({ ...view, columns: view.columns || [] }, schemaName))
+          .filter(Boolean) as TreeNode[];
 
         const allChildren = [...tableChildren, ...viewChildren];
         if (filter && allChildren.length === 0 && !matchesFilter(schemaName, filter)) return;
@@ -179,8 +230,8 @@ const SchemaExplorerTree: React.FC<SchemaExplorerTreeProps> = ({
       });
     } else if (schema.tables) {
       const tableChildren = schema.tables
-        .map((table: any) => buildTableNode(table, table.schema || 'public'))
-        .filter(Boolean) as DataNode[];
+        .map((table) => buildTableNode(table, table.schema || 'public'))
+        .filter(Boolean) as TreeNode[];
 
       if (tableChildren.length > 0) {
         const tablesRootKey = `${dataSource.id}_tables`;
@@ -220,7 +271,6 @@ const SchemaExplorerTree: React.FC<SchemaExplorerTreeProps> = ({
 
     const keys: string[] = [];
     const firstNode = treeData[0];
-    // Open the schema level only: a business user scans table names first; columns are a click away.
     if (firstNode?.key && firstNode.children?.some((c) => c.children?.length)) {
       keys.push(String(firstNode.key));
     }
@@ -228,6 +278,10 @@ const SchemaExplorerTree: React.FC<SchemaExplorerTreeProps> = ({
     autoExpandedMarkerRef.current = marker;
     setExpandedKeys(keys);
   }, [filter, allExpandableKeys, treeData, dataSource.id]);
+
+  const toggle = (key: string) => {
+    setExpandedKeys((prev) => (prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]));
+  };
 
   if (!treeData.length) {
     return (
@@ -238,15 +292,11 @@ const SchemaExplorerTree: React.FC<SchemaExplorerTreeProps> = ({
   }
 
   return (
-    <Tree
-      className="schema-explorer-tree"
-      treeData={treeData}
-      expandedKeys={expandedKeys}
-      onExpand={(keys) => setExpandedKeys(keys as string[])}
-      blockNode
-      showIcon={false}
-      showLine={false}
-    />
+    <AicserUi>
+      <div className="schema-explorer-tree">
+        <ExplorerNodes nodes={treeData} expandedKeys={expandedKeys} onToggle={toggle} />
+      </div>
+    </AicserUi>
   );
 };
 

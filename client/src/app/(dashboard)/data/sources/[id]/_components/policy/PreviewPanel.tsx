@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Alert, Button, Card, Empty, Input, Select, Space, Tag, Typography } from 'antd';
+import { X } from 'lucide-react';
 import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
 import { attributePathFor } from '../accessSentence';
@@ -13,8 +13,14 @@ import {
 } from '@/hooks/useDataSources';
 import { useGranteeDirectory } from '@/hooks/access/useGranteeOptions';
 import { useOrganizationStore } from '@/stores/useOrganizationStore';
-
-const { Text, Title } = Typography;
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
 
 type PreviewState = {
   predicate?: string | null;
@@ -26,8 +32,8 @@ type PreviewState = {
 
 const EMPTY_PREVIEW: PreviewState = { unresolved: [], masked: false, failed: false };
 
-const effectColor = (effect?: string) =>
-  effect === 'deny_all' ? 'red' : effect === 'filtered' ? 'green' : 'orange';
+const effectVariant = (effect?: string): 'destructive' | 'default' | 'warning' =>
+  effect === 'deny_all' ? 'destructive' : effect === 'filtered' ? 'default' : 'warning';
 
 /**
  * "Preview as" project/user selectors plus the predicate the draft resolves
@@ -109,142 +115,123 @@ export const PreviewPanel: React.FC<{
   }, [dataSourceId, defaultDeny, rulesKey, simulateProjectId, simulateUserId]);
 
   return (
-    <Card size="small">
-      <Title level={5} style={{ marginTop: 0, marginBottom: 12 }}>
-        {t('data_source_rls_preview')}
-      </Title>
-
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          gap: 12,
-          padding: '10px 12px',
-          marginBottom: 16,
-          borderRadius: 8,
-          background: 'var(--color-bg-subtle, rgba(0,0,0,0.02))',
-          border: '1px solid var(--color-border, rgba(0,0,0,0.06))',
-        }}
-      >
-        <Text strong style={{ fontSize: 13 }}>
-          {t('preview_as')}
-        </Text>
-        <Select
-          allowClear
-          showSearch
-          optionFilterProp="label"
-          style={{ minWidth: 200 }}
-          placeholder={t('data_source_rls_preview_project_placeholder')}
-          value={simulateProjectId}
-          onChange={onSimulateProjectIdChange}
-          options={optionsByType.project.map((option) => ({ value: option.value, label: option.label }))}
-        />
-        <Select
-          allowClear
-          showSearch
-          optionFilterProp="label"
-          style={{ minWidth: 200 }}
-          placeholder={t('preview_as_user')}
-          value={simulateUserId}
-          onChange={onSimulateUserIdChange}
-          options={optionsByType.user.map((option) => ({ value: option.value, label: option.label }))}
-        />
-        {hasPreviewContext ? (
-          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
-            {preview.failed ? (
-              <Text type="warning" style={{ fontSize: 13 }}>
-                {t('preview_unavailable')}
-              </Text>
-            ) : preview.effect ? (
-              <>
-                <Tag color={effectColor(preview.effect)} style={{ margin: 0 }}>
-                  {t(`effect_${preview.effect}`)}
-                </Tag>
-                {preview.predicate ? (
-                  <Text code style={{ fontSize: 12 }}>
-                    {preview.predicate}
-                  </Text>
+    <AicserUi>
+      <Card>
+        <CardContent>
+          <h3 className="mb-3 mt-0 text-sm font-medium">{t('data_source_rls_preview')}</h3>
+          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border bg-muted/40 px-3 py-2.5">
+            <span className="text-[13px] font-semibold">{t('preview_as')}</span>
+            <span className="inline-flex items-center gap-1">
+              <Combobox
+                className="min-w-[200px]"
+                placeholder={t('data_source_rls_preview_project_placeholder')}
+                value={simulateProjectId}
+                onChange={(value) => onSimulateProjectIdChange(value || undefined)}
+                options={optionsByType.project.map((option) => ({ value: option.value, label: option.label }))}
+                aria-label={t('data_source_rls_preview_project_placeholder')}
+              />
+              {simulateProjectId ? (
+                <Button variant="ghost" size="icon-sm" aria-label={t('data_source_rls_preview_project_placeholder')} onClick={() => onSimulateProjectIdChange(undefined)}>
+                  <X />
+                </Button>
+              ) : null}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Combobox
+                className="min-w-[200px]"
+                placeholder={t('preview_as_user')}
+                value={simulateUserId}
+                onChange={(value) => onSimulateUserIdChange(value || undefined)}
+                options={optionsByType.user.map((option) => ({ value: option.value, label: option.label }))}
+                aria-label={t('preview_as_user')}
+              />
+              {simulateUserId ? (
+                <Button variant="ghost" size="icon-sm" aria-label={t('preview_as_user')} onClick={() => onSimulateUserIdChange(undefined)}>
+                  <X />
+                </Button>
+              ) : null}
+            </span>
+            {hasPreviewContext ? (
+              <div className="ml-auto flex items-center gap-2.5">
+                {preview.failed ? (
+                  <span className="text-[13px] text-amber-700 dark:text-amber-300">{t('preview_unavailable')}</span>
+                ) : preview.effect ? (
+                  <>
+                    <Badge variant={effectVariant(preview.effect)}>{t(`effect_${preview.effect}`)}</Badge>
+                    {preview.predicate ? <code className="font-mono text-xs">{preview.predicate}</code> : null}
+                  </>
                 ) : null}
-              </>
+              </div>
             ) : null}
           </div>
-        ) : null}
-      </div>
 
-      {preview.masked ? (
-        <Alert type="info" showIcon style={{ marginBottom: 12 }} title={t('preview_masked')} />
-      ) : null}
+          {preview.masked ? <Alert variant="info" className="mb-3" title={t('preview_masked')} /> : null}
 
-      {!hasPreviewContext ? (
-        <Empty
-          description={t('preview_empty_state')}
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
-          style={{ padding: '32px 0' }}
-        />
-      ) : (
-        <>
-          {preview.unresolved.length ? (
-            <Space orientation="vertical" style={{ width: '100%', marginBottom: 12 }} size={4}>
-              {preview.unresolved.map((path) => (
-                <Alert
-                  key={path}
-                  type="warning"
-                  showIcon
-                  title={t('preview_unresolved', { path })}
-                />
-              ))}
-            </Space>
-          ) : null}
+          {!hasPreviewContext ? (
+            <Empty description={t('preview_empty_state')} className="py-8" />
+          ) : (
+            <>
+              {preview.unresolved.length ? (
+                <div className="mb-3 flex flex-col gap-1">
+                  {preview.unresolved.map((path) => (
+                    <Alert key={path} variant="warning" title={t('preview_unresolved', { path })} />
+                  ))}
+                </div>
+              ) : null}
 
-          {simulateProjectId && projectAttributes.length > 0 ? (
-            <Card size="small" style={{ marginTop: 4 }} title={t('project_attribute_values')}>
-              <Space orientation="vertical" style={{ width: '100%' }} size={8}>
-                {projectAttributes.map((attribute) => (
-                  <Space.Compact key={attribute.key} style={{ width: '100%' }}>
-                    <Input
-                      style={{ width: '35%' }}
-                      value={attribute.key}
-                      disabled
-                      status={attributeFocus === attribute.key ? 'warning' : undefined}
-                    />
-                    <Input
-                      style={{ width: '45%' }}
-                      value={attributeDraft[attribute.key] ?? attribute.value_preview}
-                      onChange={(event) =>
-                        setAttributeDraft((draft) => ({ ...draft, [attribute.key]: event.target.value }))
-                      }
-                    />
-                    <Button
-                      onClick={async () => {
-                        try {
-                          await updateProjectAttribute.mutateAsync({
-                            id: dataSourceId,
-                            projectId: simulateProjectId,
-                            key: attribute.key,
-                            value: (attributeDraft[attribute.key] ?? attribute.value_preview).trim(),
-                          });
-                          setAttributeFocus('');
-                          message.success(t('data_source_rls_project_attribute_saved'));
-                        } catch (error) {
-                          message.error(
-                            error instanceof Error
-                              ? error.message
-                              : t('data_source_rls_project_attribute_save_failed')
-                          );
-                        }
-                      }}
-                    >
-                      {t('data_source_rls_save_project_attribute')}
-                    </Button>
-                  </Space.Compact>
-                ))}
-              </Space>
-            </Card>
-          ) : null}
-        </>
-      )}
-    </Card>
+              {simulateProjectId && projectAttributes.length > 0 ? (
+                <Card className="mt-1">
+                  <CardContent>
+                    <p className="mb-2 font-medium">{t('project_attribute_values')}</p>
+                    <div className="flex flex-col gap-2">
+                      {projectAttributes.map((attribute) => (
+                        <div key={attribute.key} className="flex w-full gap-2">
+                          <Input
+                            className={`w-[35%] ${attributeFocus === attribute.key ? 'border-amber-500' : ''}`}
+                            value={attribute.key}
+                            disabled
+                          />
+                          <Input
+                            className="w-[45%]"
+                            value={attributeDraft[attribute.key] ?? attribute.value_preview}
+                            onChange={(event) =>
+                              setAttributeDraft((draft) => ({ ...draft, [attribute.key]: event.target.value }))
+                            }
+                          />
+                          <Button
+                            variant="outline"
+                            onClick={async () => {
+                              try {
+                                await updateProjectAttribute.mutateAsync({
+                                  id: dataSourceId,
+                                  projectId: simulateProjectId,
+                                  key: attribute.key,
+                                  value: (attributeDraft[attribute.key] ?? attribute.value_preview).trim(),
+                                });
+                                setAttributeFocus('');
+                                message.success(t('data_source_rls_project_attribute_saved'));
+                              } catch (error) {
+                                message.error(
+                                  error instanceof Error
+                                    ? error.message
+                                    : t('data_source_rls_project_attribute_save_failed')
+                                );
+                              }
+                            }}
+                          >
+                            {t('data_source_rls_save_project_attribute')}
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : null}
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </AicserUi>
   );
 };
 

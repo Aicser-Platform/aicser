@@ -1,14 +1,18 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Alert, Button, Drawer, Input, Popconfirm, Space, Tooltip, Typography } from 'antd';
-import { notify as message } from '@/lib/ui/notify';
-import { DeleteOutlined, SaveOutlined } from '@ant-design/icons';
+import { Save, Trash2 } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { ConfirmButton } from '@/components/aicser-ui/confirm';
+import { Input } from '@/components/aicser-ui/input';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/aicser-ui/sheet';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { notify as message } from '@/lib/ui/notify';
 import { HistoryList } from '@/components/history/HistoryList';
 import { useDashboardStore, type DashboardVersion } from '../stores/useDashboardStore';
-
-const { Text } = Typography;
 
 interface VersionHistoryDrawerProps {
   open: boolean;
@@ -77,49 +81,67 @@ export function VersionHistoryDrawer({ open, onClose }: VersionHistoryDrawerProp
   };
 
   return (
-    <Drawer title={t('title')} size={420} open={open} onClose={onClose}>
-      <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 8 }}>{t('snapshot_hint')}</Text>
-      <Space.Compact style={{ width: '100%', marginBottom: 16 }}>
-        <Input
-          placeholder={t('snapshot_label')}
-          value={snapshotLabel}
-          onChange={(e) => setSnapshotLabel(e.target.value)}
-          onPressEnter={handleSave}
-          maxLength={80}
-          disabled={isSaving}
-          prefix={<SaveOutlined style={{ color: 'var(--ant-color-text-tertiary)' }} />}
-        />
-        <Button type="primary" onClick={handleSave} loading={isSaving}>{t('snapshot_save')}</Button>
-      </Space.Compact>
-      {versionsError ? <Alert type="error" showIcon title={versionsError} style={{ marginBottom: 12 }} /> : null}
-      <HistoryList
-        loading={isLoadingVersions && versions.length === 0}
-        restoreLabel={t('restore')}
-        emptyLabel={t('snapshot_empty')}
-        restoringId={restoringId}
-        onRestore={(id) => {
-          const version = versions.find((v) => v.id === id);
-          if (version) void handleRestore(version);
-        }}
-        entries={versions.map((v) => ({
-          id: v.id,
-          title: v.label,
-          disabled: deletingId === v.id,
-          detail: `${format.relativeTime(new Date(v.savedAt))} · ${t('snapshot_charts', { count: v.widgetCount })}`,
-          extra: (
-            <Popconfirm
-              title={t('snapshot_delete_title')}
-              onConfirm={() => handleDelete(v)}
-              okText={t('snapshot_delete')}
-              okButtonProps={{ danger: true }}
-            >
-              <Tooltip title={t('snapshot_delete')}>
-                <Button type="text" size="small" danger icon={<DeleteOutlined />} aria-label={t('snapshot_delete')} loading={deletingId === v.id} />
-              </Tooltip>
-            </Popconfirm>
-          ),
-        }))}
-      />
-    </Drawer>
+    <Sheet open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <SheetContent side="right" className="w-[420px] sm:max-w-[420px]">
+        <SheetHeader>
+          <SheetTitle>{t('title')}</SheetTitle>
+        </SheetHeader>
+        <AicserUi>
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4">
+            <p className="m-0 text-xs text-muted-foreground">{t('snapshot_hint')}</p>
+            <div className="flex gap-2">
+              <div className="relative min-w-0 flex-1">
+                <Save className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                <Input
+                  className="h-8 pl-7"
+                  placeholder={t('snapshot_label')}
+                  value={snapshotLabel}
+                  onChange={(e) => setSnapshotLabel(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') void handleSave(); }}
+                  maxLength={80}
+                  disabled={isSaving}
+                  aria-label={t('snapshot_label')}
+                />
+              </div>
+              <Button disabled={isSaving} onClick={() => void handleSave()}>
+                {isSaving ? <Spinner /> : null}
+                {t('snapshot_save')}
+              </Button>
+            </div>
+            {versionsError ? <Alert variant="destructive" title={versionsError} /> : null}
+            <HistoryList
+              loading={isLoadingVersions && versions.length === 0}
+              restoreLabel={t('restore')}
+              emptyLabel={t('snapshot_empty')}
+              restoringId={restoringId}
+              onRestore={(id) => {
+                const version = versions.find((v) => v.id === id);
+                if (version) void handleRestore(version);
+              }}
+              entries={versions.map((v) => ({
+                id: v.id,
+                title: v.label,
+                disabled: deletingId === v.id,
+                detail: `${format.relativeTime(new Date(v.savedAt))} · ${t('snapshot_charts', { count: v.widgetCount })}`,
+                extra: (
+                  <ConfirmButton
+                    variant="ghost"
+                    size="icon-sm"
+                    className="text-destructive"
+                    aria-label={t('snapshot_delete')}
+                    title={t('snapshot_delete')}
+                    disabled={deletingId === v.id}
+                    confirmation={{ title: t('snapshot_delete_title'), okText: t('snapshot_delete'), danger: true }}
+                    onConfirm={() => { void handleDelete(v); }}
+                  >
+                    {deletingId === v.id ? <Spinner className="size-3.5" /> : <Trash2 />}
+                  </ConfirmButton>
+                ),
+              }))}
+            />
+          </div>
+        </AicserUi>
+      </SheetContent>
+    </Sheet>
   );
 }

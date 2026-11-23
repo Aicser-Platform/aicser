@@ -1,10 +1,13 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Button, Modal, Steps, Typography } from 'antd';
-import { DatabaseOutlined, ExperimentOutlined, LineChartOutlined, RocketOutlined } from '@ant-design/icons';
+import { Database, FlaskConical, LineChart, Rocket } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
+import { Button } from '@/components/aicser-ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Steps } from '@/components/aicser-ui/steps';
 import { useDataSources } from '@/hooks/useDataSources';
 
 const STORAGE_KEY = 'ce_onboarding_completed';
@@ -91,77 +94,79 @@ export function CeOnboardingModal({ onConnectData }: CeOnboardingModalProps) {
   ];
 
   return (
-    <Modal
-      open={open}
-      onCancel={finish}
-      footer={null}
-      width={520}
-      centered
-      destroyOnHidden
-      title={t('modal_title')}
-      mask={{ closable: false }}
-    >
-      <Steps
-        current={step}
-        items={steps}
-        size="small"
-        style={{ marginBottom: 24 }}
-      />
-
-      {step === 0 && (
-        <>
-          <Typography.Paragraph>{t('step_welcome_body')}</Typography.Paragraph>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-            <Button onClick={finish}>{t('skip')}</Button>
-            <Button type="primary" icon={<RocketOutlined />} onClick={() => setStep(1)}>
-              {t('get_started')}
-            </Button>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) finish(); }}>
+      <DialogContent
+        className="sm:max-w-lg"
+        onPointerDownOutside={(event) => event.preventDefault()}
+        onEscapeKeyDown={(event) => event.preventDefault()}
+      >
+        <DialogHeader>
+          <DialogTitle>{t('modal_title')}</DialogTitle>
+        </DialogHeader>
+        <AicserUi>
+          <div className="mb-4">
+            <Steps current={step} items={steps} />
           </div>
-        </>
-      )}
 
-      {step === 1 && (
-        <>
-          <Typography.Paragraph>{t('step_data_body')}</Typography.Paragraph>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
-            <Button onClick={() => setStep(0)}>{t('back')}</Button>
-            <Button onClick={finish}>{t('skip')}</Button>
-            <Button icon={<DatabaseOutlined />} onClick={() => handleConnect()}>
-              {t('connect_data')}
-            </Button>
-            <Button type="primary" icon={<ExperimentOutlined />} onClick={() => handleConnect('sample_duckdb')}>
-              {t('try_sample_data')}
-            </Button>
-          </div>
-        </>
-      )}
+          {step === 0 && (
+            <>
+              <p className="text-sm">{t('step_welcome_body')}</p>
+              <div className="mt-4 flex justify-end gap-2">
+                <Button variant="outline" onClick={finish}>{t('skip')}</Button>
+                <Button onClick={() => setStep(1)}>
+                  <Rocket />
+                  {t('get_started')}
+                </Button>
+              </div>
+            </>
+          )}
 
-      {step === 2 && (
-        <>
-          <Typography.Paragraph>{t('step_explore_body')}</Typography.Paragraph>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
-            <Button onClick={() => setStep(1)}>{t('back')}</Button>
-            <Button
-              type="primary"
-              icon={<LineChartOutlined />}
-              onClick={() => {
-                finish();
-                router.push('/query-editor');
-              }}
-            >
-              {t('open_query_editor')}
-            </Button>
-            <Button
-              onClick={() => {
-                finish();
-                router.push('/dashboards');
-              }}
-            >
-              {t('build_dashboard')}
-            </Button>
-          </div>
-        </>
-      )}
-    </Modal>
+          {step === 1 && (
+            <>
+              <p className="text-sm">{t('step_data_body')}</p>
+              <div className="mt-4 flex flex-wrap justify-end gap-2">
+                <Button variant="outline" onClick={() => setStep(0)}>{t('back')}</Button>
+                <Button variant="outline" onClick={finish}>{t('skip')}</Button>
+                <Button variant="outline" onClick={() => handleConnect()}>
+                  <Database />
+                  {t('connect_data')}
+                </Button>
+                <Button onClick={() => handleConnect('sample_duckdb')}>
+                  <FlaskConical />
+                  {t('try_sample_data')}
+                </Button>
+              </div>
+            </>
+          )}
+
+          {step === 2 && (
+            <>
+              <p className="text-sm">{t('step_explore_body')}</p>
+              <div className="mt-4 flex flex-wrap justify-end gap-2">
+                <Button variant="outline" onClick={() => setStep(1)}>{t('back')}</Button>
+                <Button
+                  onClick={() => {
+                    finish();
+                    router.push('/query-editor');
+                  }}
+                >
+                  <LineChart />
+                  {t('open_query_editor')}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    finish();
+                    router.push('/dashboards');
+                  }}
+                >
+                  {t('build_dashboard')}
+                </Button>
+              </div>
+            </>
+          )}
+        </AicserUi>
+      </DialogContent>
+    </Dialog>
   );
 }

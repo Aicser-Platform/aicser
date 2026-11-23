@@ -3,9 +3,15 @@
 export const dynamic = 'force-dynamic';
 
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
-import { Avatar, Button, Empty, Spin, Tag, Tooltip } from 'antd';
+import { ArrowLeft } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/aicser-ui/avatar';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Empty } from '@/components/aicser-ui/empty';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { notify as message } from '@/lib/ui/notify';
-import { ArrowLeftOutlined } from '@ant-design/icons';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -37,13 +43,15 @@ function DiscoverDetailAuthorRow({ item }: { item: FeedItem }) {
       <div className="discover-detail-author-info">
         {authorHref ? (
           <Link href={authorHref}>
-            <Avatar size={42} src={avatarUrl} className="cursor-pointer hover:opacity-90 transition-opacity">
-              {name.charAt(0).toUpperCase()}
+            <Avatar className="size-10">
+              {avatarUrl ? <AvatarImage src={avatarUrl} alt={name} /> : null}
+              <AvatarFallback>{name.charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
           </Link>
         ) : (
-          <Avatar size={42} src={avatarUrl}>
-            {name.charAt(0).toUpperCase()}
+          <Avatar className="size-10">
+            {avatarUrl ? <AvatarImage src={avatarUrl} alt={name} /> : null}
+            <AvatarFallback>{name.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
         )}
         <div className="discover-detail-author-names">
@@ -69,9 +77,7 @@ function DiscoverDetailAuthorRow({ item }: { item: FeedItem }) {
         </div>
       </div>
       {assetTypeLabel ? (
-        <Tag color="cyan" className="m-0 rounded-full px-2.5 py-0.5 text-xs font-semibold">
-          {assetTypeLabel}
-        </Tag>
+        <Badge className="m-0">{assetTypeLabel}</Badge>
       ) : null}
     </div>
   );
@@ -148,17 +154,19 @@ function DiscoverDetailContent() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-16">
-        <Spin size="large" />
-      </div>
+      <AicserUi>
+        <div className="flex justify-center py-10">
+          <Spinner className="size-8" />
+        </div>
+      </AicserUi>
     );
   }
 
   if (!item) {
     return (
-      <Empty description={tf('detail_not_found')}>
-        <Button onClick={() => router.push('/discover')}>{t('back_to_discover')}</Button>
-      </Empty>
+      <AicserUi>
+        <Empty description={tf('detail_not_found')} action={<Button variant="outline" onClick={() => router.push('/discover')}>{t('back_to_discover')}</Button>} />
+      </AicserUi>
     );
   }
 
@@ -167,17 +175,22 @@ function DiscoverDetailContent() {
   const commenting = Boolean(pendingInteractions[item.id]?.commenting);
 
   return (
+    <AicserUi>
     <>
       <div className="discover-detail-topbar">
-        <Tooltip title={t('back_to_discover')}>
-          <Button
-            type="default"
-            shape="circle"
-            icon={<ArrowLeftOutlined />}
-            className="discover-detail-back-btn"
-            aria-label={t('back_to_discover')}
-            onClick={() => router.push('/discover')}
-          />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon"
+              className="discover-detail-back-btn"
+              aria-label={t('back_to_discover')}
+              onClick={() => router.push('/discover')}
+            >
+              <ArrowLeft />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{t('back_to_discover')}</TooltipContent>
         </Tooltip>
         <DiscoverDetailActions item={item} />
       </div>
@@ -229,11 +242,12 @@ function DiscoverDetailContent() {
         <div id="discover-detail-cta" className="discover-signin-cta my-6">
           <p className="text-base font-semibold mb-2">{t('interact_cta')}</p>
           <Link href={`/login?next=${encodeURIComponent(`/discover/${itemId}`)}`}>
-            <Button type="primary" size="large">{t('sign_in')}</Button>
+            <Button size="lg">{t('sign_in')}</Button>
           </Link>
         </div>
       )}
     </>
+    </AicserUi>
   );
 }
 
@@ -241,9 +255,11 @@ export default function DiscoverDetailPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex justify-center py-16">
-          <Spin size="large" />
-        </div>
+        <AicserUi>
+          <div className="flex justify-center py-10">
+            <Spinner className="size-8" />
+          </div>
+        </AicserUi>
       }
     >
       <DiscoverDetailContent />

@@ -1,31 +1,32 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Tooltip } from 'antd';
 import {
-  AppstoreOutlined,
-  BarChartOutlined,
-  DashboardOutlined,
-  EnvironmentOutlined,
-  FileTextOutlined,
-  FileOutlined,
-  HomeOutlined,
-  MenuFoldOutlined,
-  MenuUnfoldOutlined,
-  TableOutlined,
-} from '@ant-design/icons';
+  BarChart3,
+  File,
+  FileText,
+  Home,
+  LayoutDashboard,
+  LayoutGrid,
+  MapPin,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Table2,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import type { PageIcon, PageSummary } from './pageContents';
 import { HOME_PAGE_ID } from '../../utils/dashboardNavigation';
 import './pages.css';
 
 const ICONS: Record<PageIcon, React.ReactNode> = {
-  kpi: <DashboardOutlined />,
-  chart: <BarChartOutlined />,
-  table: <TableOutlined />,
-  map: <EnvironmentOutlined />,
-  text: <FileTextOutlined />,
-  empty: <FileOutlined />,
+  kpi: <LayoutDashboard className="size-4" />,
+  chart: <BarChart3 className="size-4" />,
+  table: <Table2 className="size-4" />,
+  map: <MapPin className="size-4" />,
+  text: <FileText className="size-4" />,
+  empty: <File className="size-4" />,
 };
 
 const COLLAPSE_KEY = 'aicser:dashboard-nav:collapsed';
@@ -77,8 +78,9 @@ export function DashboardAppNav({
     return (
       <li key={id}>
         {collapsed ? (
-          <Tooltip title={label} placement="right">
-            {button}
+          <Tooltip>
+            <TooltipTrigger asChild>{button}</TooltipTrigger>
+            <TooltipContent side="right">{label}</TooltipContent>
           </Tooltip>
         ) : (
           button
@@ -87,21 +89,23 @@ export function DashboardAppNav({
     );
   };
   return (
-    <nav className={`dashboard-app-nav no-print${collapsed ? ' is-collapsed' : ''}`} aria-label={t('nav_pages')}>
-      <ul>
-        {showHome ? item(HOME_PAGE_ID, <HomeOutlined />, t('nav_home')) : null}
-        {summaries.map((s) => item(s.page.id, ICONS[s.icon], s.page.name))}
-      </ul>
-      <button
-        type="button"
-        className="dashboard-app-nav__collapse"
-        onClick={toggle}
-        aria-label={collapsed ? t('nav_expand') : t('nav_collapse')}
-        aria-expanded={!collapsed}
-      >
-        {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-      </button>
-    </nav>
+    <AicserUi>
+      <nav className={`dashboard-app-nav no-print${collapsed ? ' is-collapsed' : ''}`} aria-label={t('nav_pages')}>
+        <ul>
+          {showHome ? item(HOME_PAGE_ID, <Home className="size-4" />, t('nav_home')) : null}
+          {summaries.map((s) => item(s.page.id, ICONS[s.icon], s.page.name))}
+        </ul>
+        <button
+          type="button"
+          className="dashboard-app-nav__collapse"
+          onClick={toggle}
+          aria-label={collapsed ? t('nav_expand') : t('nav_collapse')}
+          aria-expanded={!collapsed}
+        >
+          {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+        </button>
+      </nav>
+    </AicserUi>
   );
 }
 
@@ -130,7 +134,7 @@ export function DashboardNavChips({
           className={`dashboard-nav-chips__chip${i.id === activeId ? ' is-active' : ''}`}
           onClick={() => onSelect(i.id)}
         >
-          {i.id === HOME_PAGE_ID ? <AppstoreOutlined /> : null}
+          {i.id === HOME_PAGE_ID ? <LayoutGrid className="size-3.5" aria-hidden /> : null}
           {i.name}
         </button>
       ))}

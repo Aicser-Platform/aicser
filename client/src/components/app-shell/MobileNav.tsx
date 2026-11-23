@@ -6,7 +6,7 @@ import { Ellipsis } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/aicser-ui/sheet';
 import { useAiAvailability } from '@/hooks/useAiAvailability';
-import { useOrgMenu } from '@/hooks/useOrgMenu';
+import { useMenuAudience, useOrgMenu } from '@/hooks/useOrgMenu';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Permission } from '@/constants/permissions';
 import { cn } from '@/lib/ui/utils';
@@ -34,6 +34,7 @@ export function MobileNav() {
   const showAiNav = isEnterpriseEdition && aiAvailability.configured;
   const { hasPermission, loading: permissionsLoading } = usePermissions();
   const menu = useOrgMenu();
+  const audience = useMenuAudience();
   const hasFeature = useHasFeature();
   const isAdmin = hasPermission(Permission.ORG_EDIT);
 
@@ -43,7 +44,7 @@ export function MobileNav() {
         ? EE_MOBILE_TABS
         : EE_MOBILE_TABS.filter((tab) => tab.key !== 'chat')
       : CE_MOBILE_TABS
-  ).filter((tab) => linkAllowed(tab.key, { menu, isAdmin }));
+  ).filter((tab) => linkAllowed(tab.key, { menu, isAdmin, userId: audience.userId, roleIds: audience.roleIds }));
   const moreItems = React.useMemo(() => {
     const raw = isEnterpriseEdition ? enterpriseMoreNavItems() : communityMoreNavItems();
     if (!isEnterpriseEdition) return raw;
@@ -52,8 +53,10 @@ export function MobileNav() {
       hasPermission: permissionsLoading ? undefined : (code) => hasPermission(code as Permission),
       menu,
       isAdmin,
+      userId: audience.userId,
+      roleIds: audience.roleIds,
     });
-  }, [hasFeature, hasPermission, permissionsLoading, menu, isAdmin]);
+  }, [hasFeature, hasPermission, permissionsLoading, menu, isAdmin, audience.userId, audience.roleIds]);
   const moreActive = isMoreNavActive(selected, isEnterpriseEdition, showAiNav);
 
   return (

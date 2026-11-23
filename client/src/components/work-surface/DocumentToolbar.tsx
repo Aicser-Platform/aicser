@@ -1,11 +1,12 @@
 'use client';
 
 import React from 'react';
-import { Input, Space, Tag, Tooltip, Typography } from 'antd';
-import { CloudSyncOutlined } from '@ant-design/icons';
+import { CloudSync } from 'lucide-react';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Input } from '@/components/aicser-ui/input';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import './work-surface.css';
-
-const { Text } = Typography;
 
 export type DocumentSaveTone = 'ok' | 'warn' | 'danger';
 
@@ -45,46 +46,54 @@ export function DocumentToolbar({
   menuRow,
   actions,
 }: DocumentToolbarProps) {
-  const saveType = saveTone === 'danger' ? 'danger' : saveTone === 'warn' ? 'warning' : 'secondary';
+  const saveClass = saveTone === 'danger' ? 'text-destructive' : saveTone === 'warn' ? 'text-amber-600' : 'text-muted-foreground';
 
   const toolbarActions = menuRow || actions ? (
-    <Space size={8} wrap className="ws-doc__actions">
+    <div className="ws-doc__actions flex flex-wrap items-center gap-2">
       {menuRow}
       {actions}
-    </Space>
+    </div>
   ) : null;
 
+  const save = (
+    <span className={`ws-doc__save inline-flex items-center gap-1 ${saveClass}`} aria-live="polite">
+      <CloudSync className="size-3.5" /> {saveLabel}
+    </span>
+  );
+
   return (
-    <header className="ws-doc">
-      <div className="ws-doc__row">
-        <div className="ws-doc__title">
-          <Input
-            variant="borderless"
-            className="ws-doc__title-input"
-            value={title}
-            readOnly={titleReadOnly}
-            placeholder={titlePlaceholder}
-            maxLength={200}
-            aria-label={titleAriaLabel}
-            onChange={(e) => onTitleChange?.(e.target.value)}
-            onBlur={onTitleBlur}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === 'Escape') (e.target as HTMLInputElement).blur();
-            }}
-          />
-          {viewOnly ? (
-            <Tag bordered={false}>{viewOnlyLabel}</Tag>
-          ) : saveLabel ? (
-            <Tooltip title={saveTooltip}>
-              <Text type={saveType} className="ws-doc__save" aria-live="polite">
-                <CloudSyncOutlined /> {saveLabel}
-              </Text>
-            </Tooltip>
-          ) : null}
-          {statusTags}
+    <AicserUi>
+      <header className="ws-doc">
+        <div className="ws-doc__row">
+          <div className="ws-doc__title">
+            <Input
+              className="ws-doc__title-input border-0 bg-transparent shadow-none focus-visible:ring-0"
+              value={title}
+              readOnly={titleReadOnly}
+              placeholder={titlePlaceholder}
+              maxLength={200}
+              aria-label={titleAriaLabel}
+              onChange={(e) => onTitleChange?.(e.target.value)}
+              onBlur={onTitleBlur}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === 'Escape') (e.target as HTMLInputElement).blur();
+              }}
+            />
+            {viewOnly ? (
+              <Badge variant="secondary">{viewOnlyLabel}</Badge>
+            ) : saveLabel ? (
+              saveTooltip ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>{save}</TooltipTrigger>
+                  <TooltipContent>{saveTooltip}</TooltipContent>
+                </Tooltip>
+              ) : save
+            ) : null}
+            {statusTags}
+          </div>
+          {toolbarActions}
         </div>
-        {toolbarActions}
-      </div>
-    </header>
+      </header>
+    </AicserUi>
   );
 }

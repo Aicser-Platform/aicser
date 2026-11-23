@@ -3,7 +3,7 @@
 import React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { Drawer } from 'antd';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/aicser-ui/sheet';
 import { notify } from '@/lib/ui/notify';
 import { HistoryList } from './HistoryList';
 import { fetchApi } from '@/utils/api';
@@ -40,19 +40,26 @@ export function AssetHistoryDrawer({ assetType, assetId, onClose, onRestored }: 
 
   const revisions = data?.revisions ?? [];
   return (
-    <Drawer open={!!assetId} onClose={onClose} title={t('title')} size={380} destroyOnHidden>
-      <HistoryList
-        loading={isLoading}
-        restoreLabel={t('restore')}
-        emptyLabel={t('empty')}
-        onRestore={(id) => void restore(id)}
-        entries={revisions.map((r) => ({
-          id: r.id,
-          title: r.at ? new Date(r.at).toLocaleString() : '',
-          disabled: r.changed.length === 0,
-          detail: r.changed.length ? t('differs', { fields: r.changed.join(', ') }) : t('same'),
-        }))}
-      />
-    </Drawer>
+    <Sheet open={!!assetId} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <SheetContent className="w-[380px] sm:max-w-[380px]" style={{ width: 380, maxWidth: '100%' }}>
+        <SheetHeader>
+          <SheetTitle>{t('title')}</SheetTitle>
+        </SheetHeader>
+        <div className="overflow-y-auto px-4 pb-4">
+          <HistoryList
+            loading={isLoading}
+            restoreLabel={t('restore')}
+            emptyLabel={t('empty')}
+            onRestore={(id) => void restore(id)}
+            entries={revisions.map((r) => ({
+              id: r.id,
+              title: r.at ? new Date(r.at).toLocaleString() : '',
+              disabled: r.changed.length === 0,
+              detail: r.changed.length ? t('differs', { fields: r.changed.join(', ') }) : t('same'),
+            }))}
+          />
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }

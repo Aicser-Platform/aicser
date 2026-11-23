@@ -1,9 +1,24 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Avatar, Badge, Button, Checkbox, Drawer, Dropdown, Empty, Input, Segmented, Spin, Tag, Typography } from 'antd';
+import { CheckCircle, Ellipsis, MessageSquare, RotateCcw, Send } from 'lucide-react';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Avatar, AvatarFallback } from '@/components/aicser-ui/avatar';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Checkbox } from '@/components/aicser-ui/checkbox';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
+import { Empty } from '@/components/aicser-ui/empty';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/aicser-ui/sheet';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { notify as message } from '@/lib/ui/notify';
-import { CheckCircleOutlined, CommentOutlined, EllipsisOutlined, RedoOutlined, SendOutlined } from '@ant-design/icons';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { MentionInput, MentionText, fromBody, toBody } from '@/components/mentions/MentionInput';
@@ -182,9 +197,9 @@ export function DashboardCollabCommentsPanel({
       content: (
         <span>
           {t('collab_comments_deleted')}{' '}
-          <Button type="link" size="small" onClick={undo}>
+          <button type="button" className="underline" onClick={undo}>
             {t('collab_comments_undo')}
-          </Button>
+          </button>
         </span>
       ),
     });
@@ -197,9 +212,9 @@ export function DashboardCollabCommentsPanel({
     const name = c.author.name || t('collab_comments_anonymous');
     if (c.deleted) {
       return (
-        <Typography.Text type="secondary" italic className="dashboard-comment-deleted">
+        <p className="dashboard-comment-deleted m-0 text-sm italic text-muted-foreground">
           {t('collab_comments_removed')}
-        </Typography.Text>
+        </p>
       );
     }
     const menuItems = [
@@ -208,34 +223,41 @@ export function DashboardCollabCommentsPanel({
     ];
     return (
       <div className={`dashboard-comment${isReply ? ' dashboard-comment--reply' : ''}`}>
-        <Avatar size={isReply ? 22 : 26} className="dashboard-comment-avatar">
-          {name.slice(0, 1).toUpperCase()}
+        <Avatar size={isReply ? 'sm' : 'default'} className="dashboard-comment-avatar">
+          <AvatarFallback>{name.slice(0, 1).toUpperCase()}</AvatarFallback>
         </Avatar>
         <div className="dashboard-comment-main">
           <div className="dashboard-comment-meta">
-            <Typography.Text strong className="dashboard-comment-author">
+            <span className="dashboard-comment-author font-medium">
               {name}
-            </Typography.Text>
-            <Typography.Text type="secondary" className="dashboard-comment-time">
+            </span>
+            <span className="dashboard-comment-time text-muted-foreground">
               {when(c)}
               {c.edited_at ? ` · ${t('collab_comments_edited')}` : ''}
-            </Typography.Text>
+            </span>
             {menuItems.length ? (
-              <Dropdown
-                trigger={['click']}
-                menu={{
-                  items: menuItems,
-                  onClick: ({ key }) => (key === 'edit' ? startEdit(c) : scheduleDelete(c.id)),
-                }}
-              >
-                <Button
-                  type="text"
-                  size="small"
-                  icon={<EllipsisOutlined />}
-                  className="dashboard-comment-more"
-                  aria-label={t('collab_comments_more')}
-                />
-              </Dropdown>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    className="dashboard-comment-more"
+                    aria-label={t('collab_comments_more')}
+                  >
+                    <Ellipsis />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {mine ? (
+                    <DropdownMenuItem onSelect={() => startEdit(c)}>{t('collab_comments_edit')}</DropdownMenuItem>
+                  ) : null}
+                  {mine || canModerate ? (
+                    <DropdownMenuItem variant="destructive" onSelect={() => scheduleDelete(c.id)}>
+                      {t('collab_comments_delete')}
+                    </DropdownMenuItem>
+                  ) : null}
+                </DropdownMenuContent>
+              </DropdownMenu>
             ) : null}
           </div>
           {editing?.id === c.id ? (
@@ -256,29 +278,28 @@ export function DashboardCollabCommentsPanel({
                 onKeyDown={(e) => enterSends(e, () => void saveEdit())}
               />
               <div className="dashboard-comment-actions">
-                <Button size="small" onClick={() => setEditing(null)}>
+                <Button size="sm" variant="outline" onClick={() => setEditing(null)}>
                   {t('collab_comments_cancel')}
                 </Button>
                 <Button
-                  size="small"
-                  type="primary"
-                  loading={busy === 'edit'}
-                  disabled={!editing.body.trim()}
+                  size="sm"
+                  disabled={busy === 'edit' || !editing.body.trim()}
                   onClick={() => void saveEdit()}
                 >
+                  {busy === 'edit' ? <Spinner /> : null}
                   {t('collab_comments_save')}
                 </Button>
               </div>
             </div>
           ) : (
-            <Typography.Paragraph className="dashboard-comment-body">
+            <p className="dashboard-comment-body m-0">
               <MentionText body={c.body} />
-            </Typography.Paragraph>
+            </p>
           )}
           {!isReply && thread.widget_id && !(selectedWidgetId && onlyWidget) ? (
-            <Tag className="dashboard-comment-widget">
+            <Badge variant="outline" className="dashboard-comment-widget">
               {widgetTitle?.(thread.widget_id) || anchorTerms?.on || t('collab_comments_on_widget')}
-            </Tag>
+            </Badge>
           ) : null}
         </div>
       </div>
@@ -286,41 +307,44 @@ export function DashboardCollabCommentsPanel({
   };
 
   const trigger = (
-    <Badge count={openCount} size="small" offset={[-4, 4]}>
+    <span className="relative inline-flex">
       <Button
-        type="default"
-        size={triggerSize}
-        icon={<CommentOutlined />}
+        variant="outline"
+        size={triggerSize === 'middle' ? 'default' : 'sm'}
         className={`dashboard-collab-comments-trigger no-print no-export${
           variant === 'toolbar' ? ' dashboard-collab-comments-trigger--toolbar' : ''
         }`}
         onClick={() => onOpenChange(true)}
         aria-label={t('collab_comments_open')}
-      />
-    </Badge>
+      >
+        <MessageSquare />
+      </Button>
+      {openCount > 0 ? (
+        <Badge className="absolute -top-1 -right-1 px-1">{openCount}</Badge>
+      ) : null}
+    </span>
   );
 
   return (
-    <>
+    <AicserUi>
       {variant === 'floating' ? (
         <div className="dashboard-collab-comments-anchor no-print no-export">{trigger}</div>
       ) : (
         trigger
       )}
 
-      <Drawer
-        title={t('collab_comments_title')}
-        placement="right"
-        size={380}
-        open={open}
-        onClose={() => onOpenChange(false)}
-        className="dashboard-collab-comments-drawer no-print"
-        rootClassName="no-print"
-        styles={{ body: { display: 'flex', flexDirection: 'column', gap: 12 } }}
-      >
+      <Sheet open={open} onOpenChange={(next) => { if (!next) onOpenChange(false); }}>
+        <SheetContent
+          side="right"
+          className="dashboard-collab-comments-drawer no-print flex w-[380px] flex-col gap-3 sm:max-w-[380px]"
+        >
+          <SheetHeader>
+            <SheetTitle>{t('collab_comments_title')}</SheetTitle>
+          </SheetHeader>
         <div className="dashboard-comments-toolbar">
           <Segmented<Filter>
-            size="small"
+            size="sm"
+            label={t('collab_comments_title')}
             value={filter}
             onChange={setFilter}
             options={[
@@ -329,21 +353,21 @@ export function DashboardCollabCommentsPanel({
             ]}
           />
           {selectedWidgetId ? (
-            <Checkbox checked={onlyWidget} onChange={(e) => setOnlyWidget(e.target.checked)}>
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox checked={onlyWidget} onCheckedChange={(c) => setOnlyWidget(c === true)} />
               {anchorTerms?.only ?? t('collab_comments_only_widget')}
-            </Checkbox>
+            </label>
           ) : null}
         </div>
 
-        {error ? <Alert type="warning" showIcon title={t('collab_comments_load_failed')} /> : null}
+        {error ? <Alert variant="warning" title={t('collab_comments_load_failed')} /> : null}
 
         <div className="dashboard-comments-list">
           {loading && threads.length === 0 ? (
-            <Spin />
+            <Spinner />
           ) : visible.length === 0 ? (
             <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={filter === 'resolved' ? t('collab_comments_empty_resolved') : t('collab_comments_empty')}
+              title={filter === 'resolved' ? t('collab_comments_empty_resolved') : t('collab_comments_empty')}
             />
           ) : (
             visible.map((thread) => (
@@ -376,16 +400,15 @@ export function DashboardCollabCommentsPanel({
                       onKeyDown={(e) => enterSends(e, () => void submitReply(thread.id))}
                     />
                     <div className="dashboard-comment-actions">
-                      <Button size="small" onClick={() => setReplyTo(null)}>
+                      <Button size="sm" variant="outline" onClick={() => setReplyTo(null)}>
                         {t('collab_comments_cancel')}
                       </Button>
                       <Button
-                        size="small"
-                        type="primary"
-                        loading={busy === thread.id}
-                        disabled={!replyDraft.trim()}
+                        size="sm"
+                        disabled={busy === thread.id || !replyDraft.trim()}
                         onClick={() => void submitReply(thread.id)}
                       >
+                        {busy === thread.id ? <Spinner /> : null}
                         {t('collab_comments_reply')}
                       </Button>
                     </div>
@@ -393,8 +416,8 @@ export function DashboardCollabCommentsPanel({
                 ) : (
                   <div className="dashboard-comment-thread-actions">
                     <Button
-                      type="link"
-                      size="small"
+                      variant="link"
+                      size="sm"
                       onClick={() => {
                         setReplyTo(thread.id);
                         setReplyDraft('');
@@ -404,12 +427,12 @@ export function DashboardCollabCommentsPanel({
                     </Button>
                     {!thread.deleted ? (
                       <Button
-                        type="link"
-                        size="small"
-                        icon={thread.resolved_at ? <RedoOutlined /> : <CheckCircleOutlined />}
-                        loading={busy === thread.id}
+                        variant="link"
+                        size="sm"
+                        disabled={busy === thread.id}
                         onClick={() => void run(thread.id, () => setResolved(thread.id, !thread.resolved_at))}
                       >
+                        {busy === thread.id ? <Spinner /> : thread.resolved_at ? <RotateCcw /> : <CheckCircle />}
                         {thread.resolved_at ? t('collab_comments_reopen') : t('collab_comments_resolve')}
                       </Button>
                     ) : null}
@@ -422,13 +445,14 @@ export function DashboardCollabCommentsPanel({
 
         <div className="dashboard-comments-composer">
           {selectedWidgetId ? (
-            <Checkbox checked={attachToWidget} onChange={(e) => setAttachToWidget(e.target.checked)}>
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox checked={attachToWidget} onCheckedChange={(c) => setAttachToWidget(c === true)} />
               {anchorTerms
                 ? anchorTerms.attach(widgetTitle?.(selectedWidgetId) || anchorTerms.selected)
                 : t('collab_comments_attach_widget', {
                     widget: widgetTitle?.(selectedWidgetId) || t('collab_comments_selected_widget'),
                   })}
-            </Checkbox>
+            </label>
           ) : null}
           <MentionInput
             people={people}
@@ -446,18 +470,17 @@ export function DashboardCollabCommentsPanel({
             onKeyDown={(e) => enterSends(e, () => void submit())}
           />
           <Button
-            type="primary"
-            icon={<SendOutlined />}
-            block
-            loading={busy === 'new'}
-            disabled={!draft.trim()}
+            className="w-full"
+            disabled={busy === 'new' || !draft.trim()}
             onClick={() => void submit()}
           >
+            {busy === 'new' ? <Spinner /> : <Send />}
             {t('collab_comments_send')}
           </Button>
         </div>
-      </Drawer>
-    </>
+        </SheetContent>
+      </Sheet>
+    </AicserUi>
   );
 }
 

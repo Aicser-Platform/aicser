@@ -1,10 +1,10 @@
 'use client';
 
 import React from 'react';
-import { Select, Tag } from 'antd';
-import { WarningOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import type { DataSourceCLSPolicy, DataSourceGrantPermission } from '@/api/dataSources';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
 
 export const COLUMN_ACCESS_UNSET = '__unset__';
 export const COLUMN_ACCESS_ALL = '__all__';
@@ -34,33 +34,28 @@ export const ColumnAccessSelect: React.FC<{
   const t = useTranslations('data_source_detail');
 
   return (
-    <Select<ColumnAccessValue>
-      value={value}
-      onChange={onChange}
-      disabled={disabled}
-      style={{ minWidth: 260, ...style }}
-      optionLabelProp="label"
-      options={[
-        ...(value === COLUMN_ACCESS_UNSET
-          ? [{ value: COLUMN_ACCESS_UNSET, label: t('column_access_choose'), disabled: true }]
-          : []),
-        {
-          value: COLUMN_ACCESS_ALL,
-          label: t('column_access_all_columns'),
-          title: t('column_access_all_columns'),
-        },
-        ...policies.map((policy) => ({ value: policy.id, label: policy.name, title: policy.name })),
-      ]}
-      optionRender={(option) =>
-        option.value === COLUMN_ACCESS_ALL ? (
-          <Tag color="warning" icon={<WarningOutlined />} style={{ margin: 0 }}>
-            {option.label}
-          </Tag>
-        ) : (
-          option.label
-        )
-      }
-    />
+    <AicserUi>
+      <NativeSelect
+        value={value}
+        disabled={disabled}
+        aria-label={t('column_access_choose')}
+        className="min-w-[260px]"
+        style={style}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {value === COLUMN_ACCESS_UNSET ? (
+          <NativeSelectOption value={COLUMN_ACCESS_UNSET} disabled>
+            {t('column_access_choose')}
+          </NativeSelectOption>
+        ) : null}
+        <NativeSelectOption value={COLUMN_ACCESS_ALL}>{t('column_access_all_columns')}</NativeSelectOption>
+        {policies.map((policy) => (
+          <NativeSelectOption key={policy.id} value={policy.id}>
+            {policy.name}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+    </AicserUi>
   );
 };
 

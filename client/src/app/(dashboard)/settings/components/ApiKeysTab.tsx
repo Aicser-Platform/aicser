@@ -1,29 +1,6 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, type FormEvent } from 'react';
 import dynamic from 'next/dynamic';
-import {
-  App,
-  Card,
-  Form,
-  Button,
-  Space,
-  Table,
-  Tag,
-  Popconfirm,
-  Modal,
-  Input,
-  Tabs,
-  Typography,
-  Divider,
-  Alert,
-  Select,
-} from 'antd';
-import {
-  PlusOutlined,
-  DeleteOutlined,
-  RobotOutlined,
-  ReloadOutlined,
-  ClearOutlined,
-} from '@ant-design/icons';
+import { Bot, ChevronLeft, ChevronRight, Copy, Eraser, Eye, EyeOff, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { getAiProviderLogo } from '@/config/aiProviders';
 import { fetchApi } from '@/utils/api';
@@ -34,6 +11,22 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { asDynamicComponent } from '@/utils/asDynamicModule';
 import { isEnterpriseEdition } from '@/utils/appPaths';
 import { notify } from '@/lib/ui/notify';
+import type { TabComponentProps } from '../page';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { ConfirmButton } from '@/components/aicser-ui/confirm';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/aicser-ui/field';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { Separator } from '@/components/aicser-ui/separator';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
+import { Tabs, TabsList, TabsTrigger } from '@/components/aicser-ui/tabs';
 
 const ModelSelectorFallback = () => null;
 const ModelSelector = dynamic(
@@ -43,8 +36,6 @@ const ModelSelector = dynamic(
     ),
   { ssr: false },
 );
-
-const { Text } = Typography;
 
 /** Predefined model IDs per AI provider — aligned with LLM Stats & LiteLLM (latest). Default: gpt-5.6-terra. */
 type ProviderModelDef = {
@@ -168,7 +159,26 @@ const PROVIDER_I18N_KEYS: Record<string, { nameKey: string; descKey: string }> =
 
 const PROVIDER_CARD_ORDER = ['openai', 'anthropic', 'google', 'azure_openai', 'deepseek', 'openrouter', 'ollama'] as const;
 
-import type { TabComponentProps } from '../page';
+const API_KEY_PAGE_SIZE = 10;
+
+function RowPager({ page, pageSize, total, onPage }: { page: number; pageSize: number; total: number; onPage: (page: number) => void }) {
+  if (total <= 0) return null;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const safe = Math.min(page, pages - 1);
+  const start = safe * pageSize + 1;
+  const end = Math.min(total, (safe + 1) * pageSize);
+  return (
+    <div className="flex items-center justify-end gap-2">
+      <span className="text-sm text-muted-foreground">{start}–{end} / {total}</span>
+      <Button type="button" variant="outline" size="icon" aria-label="Previous" disabled={safe <= 0} onClick={() => onPage(safe - 1)}>
+        <ChevronLeft />
+      </Button>
+      <Button type="button" variant="outline" size="icon" aria-label="Next" disabled={safe >= pages - 1} onClick={() => onPage(safe + 1)}>
+        <ChevronRight />
+      </Button>
+    </div>
+  );
+}
 
 /** `only` shows one part on its own: AI provider keys live in AI setup, personal API tokens in Security. */
 export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'platform' }> = ({ onSetAction, only }) => {
@@ -187,10 +197,16 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
       return requested;
     }
     return 'providers';
-  }, [searchParams?.get('subtab'), only]);
-  const [apiKeyForm] = Form.useForm();
-  const [providerKeyForm] = Form.useForm();
+  }, [searchParams, only]);
+  const [apiKeyName, setApiKeyName] = useState('');
+  const [apiKeyNameError, setApiKeyNameError] = useState<string | null>(null);
   const [createdKeyOnce, setCreatedKeyOnce] = useState<{ name: string; key: string } | null>(null);
+  const [providerApiKey, setProviderApiKey] = useState('');
+  const [providerEndpoint, setProviderEndpoint] = useState('');
+  const [providerWorkspaceId, setProviderWorkspaceId] = useState('');
+  const [preferredModel, setPreferredModel] = useState<string | undefined>(undefined);
+  const [providerFieldErrors, setProviderFieldErrors] = useState<{ api_key?: string; endpoint?: string }>({});
+  const [showProviderSecret, setShowProviderSecret] = useState(false);
 
   const {
     apiKeys,
@@ -206,7 +222,6 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
     loadProviderApiKeys,
     saveProviderKey,
     deleteProviderKey,
-    availableModels,
   } = useSettingsStore();
 
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -218,6 +233,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
   const [discoveredModels, setDiscoveredModels] = useState<string[]>([]);
   const [discoverLoading, setDiscoverLoading] = useState(false);
   const [clearingProvider, setClearingProvider] = useState(false);
+  const [apiKeyPage, setApiKeyPage] = useState(0);
 
   useEffect(() => {
     loadApiKeys();
@@ -257,11 +273,35 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
     setEnabledModels((prev) => prev.filter((m) => m !== id));
   }, []);
 
-  const handleCreateApiKey = async (values: { name: string }) => {
+  const closeCreateModal = () => {
+    setShowCreateModal(false);
+    setApiKeyName('');
+    setApiKeyNameError(null);
+  };
+
+  const closeProviderModal = () => {
+    setShowProviderKeyModal(false);
+    setEditingProvider(null);
+    setEnabledModels([]);
+    setDiscoveredModels([]);
+    setCustomModelDraft('');
+    setProviderApiKey('');
+    setProviderEndpoint('');
+    setProviderWorkspaceId('');
+    setPreferredModel(undefined);
+    setProviderFieldErrors({});
+    setShowProviderSecret(false);
+  };
+
+  const handleCreateApiKey = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!apiKeyName) {
+      setApiKeyNameError(t('api_key_name_required'));
+      return;
+    }
     try {
-      const created = await createApiKey(values);
-      setShowCreateModal(false);
-      apiKeyForm.resetFields();
+      const created = await createApiKey({ name: apiKeyName });
+      closeCreateModal();
       if (created?.key) {
         setCreatedKeyOnce({ name: created.name || t('api_key_default_display_name'), key: created.key });
       } else {
@@ -277,8 +317,9 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
     try {
       await deleteApiKey(keyId);
       message.success(t('api_key_deleted'));
-    } catch (error: any) {
-      message.error(error?.message || t('api_key_delete_failed'));
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : t('api_key_delete_failed');
+      message.error(msg);
     }
   };
 
@@ -287,34 +328,38 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
     setShowProviderKeyModal(true);
     setCustomModelDraft('');
     setDiscoveredModels([]);
+    setProviderFieldErrors({});
+    setShowProviderSecret(false);
     const existingKey = providerApiKeys[provider];
     const existingModels = modelsFromProviderKey(existingKey);
-    setEnabledModels(existingModels);
     if (existingKey) {
-      providerKeyForm.setFieldsValue({
-        api_key: existingKey.api_key ?? '',
-        endpoint: existingKey.endpoint ?? '',
-        workspace_id: existingKey.workspace_id ?? '',
-        preferred_model: existingModels[0] ?? undefined,
-      });
+      setEnabledModels(existingModels);
+      setProviderApiKey(existingKey.api_key ?? '');
+      setProviderEndpoint(existingKey.endpoint ?? '');
+      setProviderWorkspaceId(existingKey.workspace_id ?? '');
+      setPreferredModel(existingModels[0]);
     } else {
-      providerKeyForm.resetFields();
+      setProviderApiKey('');
+      setProviderWorkspaceId('');
+      setProviderEndpoint(provider === 'ollama' ? 'http://ollama:11434' : '');
       if (provider === 'ollama') {
-        providerKeyForm.setFieldsValue({
-          endpoint: 'http://ollama:11434',
-        });
+        setEnabledModels([]);
+        setPreferredModel(undefined);
       } else {
         const preset = defaultPresetForProvider(provider);
         if (preset) {
           setEnabledModels([preset]);
-          providerKeyForm.setFieldsValue({ preferred_model: preset });
+          setPreferredModel(preset);
+        } else {
+          setEnabledModels([]);
+          setPreferredModel(undefined);
         }
       }
     }
   };
 
   const handleDiscoverOllama = async () => {
-    const endpoint = String(providerKeyForm.getFieldValue('endpoint') || '').trim();
+    const endpoint = providerEndpoint.trim();
     if (!endpoint) {
       message.warning(t('ollama_endpoint_required_discover'));
       return;
@@ -348,11 +393,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
     try {
       await deleteProviderKey(editingProvider);
       setAiModelsReloadNonce((n) => n + 1);
-      setShowProviderKeyModal(false);
-      setEditingProvider(null);
-      setEnabledModels([]);
-      setDiscoveredModels([]);
-      providerKeyForm.resetFields();
+      closeProviderModal();
       message.success(t('provider_config_cleared'));
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : t('provider_config_clear_failed');
@@ -362,19 +403,23 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
     }
   };
 
-  const handleSaveProviderKey = async (values: {
-    api_key?: string;
-    endpoint?: string;
-    workspace_id?: string;
-    preferred_model?: string;
-  }) => {
+  const handleSaveProviderKey = async (event: FormEvent) => {
+    event.preventDefault();
     if (!editingProvider) return;
+    const errors: { api_key?: string; endpoint?: string } = {};
+    if (editingProvider !== 'ollama' && !providerApiKey) errors.api_key = t('api_key_enter_required');
+    if ((editingProvider === 'azure_openai' || editingProvider === 'ollama') && !providerEndpoint) {
+      errors.endpoint = editingProvider === 'ollama' ? t('ollama_endpoint_required') : t('azure_endpoint_required');
+    }
+    setProviderFieldErrors(errors);
+    if (errors.api_key || errors.endpoint) return;
+
     const modelsToSave = [...enabledModels];
     if (editingProvider === 'ollama' && modelsToSave.length === 0) {
       message.warning(t('ollama_models_required'));
       return;
     }
-    let preferred = (values.preferred_model || '').trim();
+    let preferred = (enabledModels.length > 0 ? preferredModel || '' : '').trim();
     if (preferred && !modelsToSave.includes(preferred)) {
       modelsToSave.unshift(preferred);
     }
@@ -388,20 +433,17 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
         : modelsToSave;
 
     const savedProvider = editingProvider;
+    const showEndpoint = savedProvider === 'azure_openai' || savedProvider === 'ollama';
     try {
       await saveProviderKey(savedProvider, {
-        api_key: values.api_key ?? '',
+        api_key: savedProvider === 'ollama' ? '' : providerApiKey,
         model: preferred || ordered[0] || '',
         models: ordered,
-        endpoint: values.endpoint,
-        workspace_id: values.workspace_id,
+        endpoint: showEndpoint ? providerEndpoint : undefined,
+        workspace_id: savedProvider === 'anthropic' ? providerWorkspaceId : undefined,
       });
       setAiModelsReloadNonce((n) => n + 1);
-      setShowProviderKeyModal(false);
-      setEditingProvider(null);
-      setEnabledModels([]);
-      setDiscoveredModels([]);
-      providerKeyForm.resetFields();
+      closeProviderModal();
 
       const byokModels = useSettingsStore
         .getState()
@@ -427,76 +469,32 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
     }
   };
 
-  const apiKeyColumns = [
-    {
-      title: t('name'),
-      dataIndex: 'name',
-      key: 'name',
-    },
-    {
-      title: t('api_key'),
-      dataIndex: 'key',
-      key: 'key',
-      render: (text: string, record: ApiKey) => (
-        // RELIABILITY: the list endpoint (GET /users/api-keys) never returns the
-        // real secret — the backend masks it before storing (mask_key(secret)),
-        // by design (the full key is shown exactly once, at creation). This used
-        // to re-mask that already-masked string on top ('••••••••••••' +
-        // record.key.slice(-4)), which happened to render the same bullets by
-        // coincidence but made toggling "show" a no-op — there was never a real
-        // secret in `record.key` to reveal for a key loaded from the list.
-        <Text code>{record.key}</Text>
-      ),
-    },
-    {
-      title: t('created_at'),
-      dataIndex: 'created_at',
-      key: 'created_at',
-      render: (date: string) => (date ? new Date(date).toLocaleDateString() : t('profile_na')),
-    },
-    {
-      title: t('last_used'),
-      dataIndex: 'last_used',
-      key: 'last_used',
-      render: (date: string) => (date ? new Date(date).toLocaleDateString() : t('never')),
-    },
-    {
-      title: t('status'),
-      dataIndex: 'status',
-      key: 'status',
-      render: (status: string) => (
-        <Tag color={status === 'active' ? 'green' : status === 'expired' ? 'orange' : 'red'}>
-          {status?.toUpperCase() || t('unknown')}
-        </Tag>
-      ),
-    },
-    {
-      align: 'right' as const,
-      key: 'actions',
-      render: (_: any, record: ApiKey) => (
-        <Popconfirm
-          title={t('api_key_delete_confirm_title')}
-          description={t('api_key_delete_confirm_desc')}
-          onConfirm={() => handleDeleteApiKey(record.id)}
-          okText={t('yes')}
-          cancelText={t('no')}
-        >
-          <Button type="text" danger className="icon-only-btn" icon={<DeleteOutlined />} />
-        </Popconfirm>
-      ),
-    },
-  ];
+  const commitCustomModel = () => {
+    const id = customModelDraft.trim();
+    if (!id) return;
+    addEnabledModel(id);
+    if (!preferredModel) setPreferredModel(id);
+    setCustomModelDraft('');
+  };
+
+  const copyText = (value: string) => {
+    void navigator.clipboard.writeText(value);
+    message.success(t('copied_to_clipboard'));
+  };
 
   // Register "Create Key" in page header only on the platform keys tab
   useEffect(() => {
     onSetAction?.(
       activeApiTab === 'platform' ? (
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setShowCreateModal(true)}>
-          {t('create_api_key')}
-        </Button>
+        <AicserUi>
+          <Button type="button" onClick={() => setShowCreateModal(true)}>
+            <Plus />
+            {t('create_api_key')}
+          </Button>
+        </AicserUi>
       ) : null
     );
-  }, [activeApiTab, onSetAction]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [activeApiTab, onSetAction, t]);
 
   const handleApiTabChange = useCallback(
     (nextKey: string) => {
@@ -508,451 +506,456 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
     [router, searchParams]
   );
 
-  return (
-    <div>
-      <Card variant="borderless" style={{ background: 'var(--color-fill-quaternary)', borderRadius: 8 }}>
-        <Tabs
-          className="settings-inline-tabs bg-transparent p-0 shadow-none rounded-none [&_.ant-tabs-body-holder]:block [&_.ant-tabs-body-holder]:h-auto [&_.ant-tabs-body-holder]:min-h-0 [&_.ant-tabs-body-holder]:flex-none [&_.ant-tabs-body-holder]:overflow-visible [&_.ant-tabs-body-holder]:!p-0 [&_.ant-tabs-body]:block [&_.ant-tabs-body]:h-auto [&_.ant-tabs-body]:min-h-0 [&_.ant-tabs-body]:flex-none [&_.ant-tabs-body]:overflow-visible [&_.ant-tabs-content]:!p-0 [&>.ant-tabs-nav]:mb-4 [&>.ant-tabs-nav::before]:border-b-[var(--ant-color-border-secondary)] [&_.ant-tabs-tab]:rounded-md [&_.ant-tabs-tab]:!px-3.5 [&_.ant-tabs-tab]:!py-1.5 [&_.ant-tabs-tab]:text-[13px] [&_.ant-tabs-tab]:border-0 [&_.ant-tabs-tab]:bg-transparent [&_.ant-tabs-tab:hover]:bg-[var(--ant-color-fill-quaternary)] [&_.ant-tabs-tab:hover]:text-[var(--ant-color-text)] [&_.ant-tabs-tab-active]:bg-[var(--ant-color-fill-quaternary)] [&_.ant-tabs-tab-active]:!text-[var(--ant-color-primary)] [&_.ant-tabs-tab-active]:font-medium [&_.ant-tabs-ink-bar]:h-0.5 [&_.ant-tabs-ink-bar]:rounded-sm"
-          activeKey={activeApiTab}
-          onChange={handleApiTabChange}
-          renderTabBar={only ? () => <></> : undefined}
-          destroyOnHidden
-          items={[
-            {
-              key: 'providers',
-              label: t('ai_providers_tab'),
-              children: (
-                <div style={{ paddingTop: 4 }}>
-                  {/* Provider list — flat rows, no stacked full-width cards */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    {providers.map((provider) => (
-                      <div
-                        className="mt-1"
-                        key={provider.key}
-                        onClick={() => !provider.comingSoon && handleOpenProviderKeyModal(provider.key)}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 12,
-                          padding: '10px 12px',
-                          borderRadius: 8,
-                          border: '1px solid var(--ant-color-border)',
-                          background: 'var(--ant-color-bg-container)',
-                          cursor: provider.comingSoon ? 'default' : 'pointer',
-                          opacity: provider.comingSoon ? 0.6 : 1,
-                          transition: 'background 0.12s ease',
-                        }}
-                        onMouseEnter={(e) => {
-                          if (!provider.comingSoon)
-                            (e.currentTarget as HTMLElement).style.background = 'var(--ant-color-fill-tertiary)';
-                        }}
-                        onMouseLeave={(e) => {
-                          (e.currentTarget as HTMLElement).style.background = 'var(--ant-color-bg-container)';
-                        }}
-                      >
-                        {getAiProviderLogo(provider.key) ? (
-                          <img
-                            src={getAiProviderLogo(provider.key)}
-                            alt=""
-                            width={20}
-                            height={20}
-                            style={{ objectFit: 'contain', borderRadius: 3, flexShrink: 0 }}
-                          />
-                        ) : (
-                          <RobotOutlined
-                            style={{ fontSize: 18, color: 'var(--ant-color-text-secondary)', flexShrink: 0 }}
-                          />
-                        )}
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontWeight: 500, fontSize: 13, lineHeight: 1.3 }}>{provider.name}</div>
-                          <Text type="secondary" style={{ fontSize: 11 }}>
-                            {provider.description}
-                          </Text>
-                        </div>
-                        {provider.comingSoon ? (
-                          <Tag style={{ margin: 0, fontSize: 10 }}>{t('coming_soon')}</Tag>
-                        ) : providerApiKeys[provider.key] ? (
-                          <Tag color="green" style={{ margin: 0, fontSize: 10 }}>
-                            {(() => {
-                              const n = modelsFromProviderKey(providerApiKeys[provider.key]).length;
-                              return n > 0
-                                ? t('configured_with_models', { count: n })
-                                : t('configured');
-                            })()}
-                          </Tag>
-                        ) : (
-                          <Tag style={{ margin: 0, fontSize: 10 }}>{t('not_set')}</Tag>
-                        )}
-                      </div>
-                    ))}
-                  </div>
+  const apiKeyPageSafe = Math.min(apiKeyPage, Math.max(0, Math.ceil(apiKeys.length / API_KEY_PAGE_SIZE) - 1));
+  const apiKeyRows = apiKeys.slice(apiKeyPageSafe * API_KEY_PAGE_SIZE, (apiKeyPageSafe + 1) * API_KEY_PAGE_SIZE);
+  const preferredChoices = preferredModel && !enabledModels.includes(preferredModel)
+    ? [preferredModel, ...enabledModels]
+    : enabledModels;
 
-                  {/* Default model lives right below the keys that power it, instead of a separate tab */}
-                  <Divider style={{ margin: '28px 0 20px' }} />
-                  <ModelSelector
-                    persistPreference
-                    reloadNonce={aiModelsReloadNonce}
-                    onChange={() => message.success(t('model_preference_saved'))}
-                  />
-                </div>
-              ),
-            },
-            {
-              key: 'platform',
-              label: t('platform_api_keys'),
-              children: (
-                <div style={{ paddingTop: 4 }}>
-                  <Text type="secondary" style={{ display: 'block', marginBottom: 14, fontSize: 13 }}>
-                    {t('platform_api_keys_desc')}
-                  </Text>
-                  {isEnterpriseEdition() && (
-                    <Alert
-                      type="info"
-                      showIcon
-                      style={{ marginBottom: 14 }}
-                      title={t('platform_api_keys_mcp_title')}
-                      description={
-                        <>
-                          {t('platform_api_keys_mcp_desc')}{' '}
-                          <Text code copyable>{getMcpUrl()}</Text>
-                        </>
-                      }
-                    />
-                  )}
-                  <Table
-                    dataSource={apiKeys}
-                    columns={apiKeyColumns}
-                    rowKey="id"
-                    loading={loading}
-                    pagination={{ pageSize: 10 }}
-                    scroll={{ x: 'max-content' }}
-                  />
-                </div>
-              ),
-            },
-          ]}
-        />
+  const statusBadge = (status?: string) => {
+    const label = status?.toUpperCase() || t('unknown');
+    if (status === 'active') {
+      return <Badge className="border-transparent bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">{label}</Badge>;
+    }
+    if (status === 'expired') return <Badge variant="warning">{label}</Badge>;
+    return <Badge variant="destructive">{label}</Badge>;
+  };
+
+  const providersPanel = (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        {providers.map((provider) => {
+          const logo = getAiProviderLogo(provider.key);
+          const configured = providerApiKeys[provider.key];
+          return (
+            <button
+              key={provider.key}
+              type="button"
+              disabled={provider.comingSoon}
+              onClick={() => !provider.comingSoon && handleOpenProviderKeyModal(provider.key)}
+              className={`flex w-full items-center gap-3 rounded-lg border bg-card px-3 py-2.5 text-left ${provider.comingSoon ? 'cursor-default opacity-60' : 'hover:bg-muted'}`}
+            >
+              {logo ? (
+                <img src={logo} alt="" width={20} height={20} className="size-5 shrink-0 rounded-sm object-contain" />
+              ) : (
+                <Bot className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-medium leading-snug">{provider.name}</div>
+                <p className="m-0 text-xs text-muted-foreground">{provider.description}</p>
+              </div>
+              {provider.comingSoon ? (
+                <Badge variant="outline">{t('coming_soon')}</Badge>
+              ) : configured ? (
+                <Badge className="border-transparent bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                  {(() => {
+                    const n = modelsFromProviderKey(configured).length;
+                    return n > 0 ? t('configured_with_models', { count: n }) : t('configured');
+                  })()}
+                </Badge>
+              ) : (
+                <Badge variant="outline">{t('not_set')}</Badge>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <Separator className="my-2" />
+      <ModelSelector
+        persistPreference
+        reloadNonce={aiModelsReloadNonce}
+        onChange={() => message.success(t('model_preference_saved'))}
+      />
+    </div>
+  );
+
+  const platformPanel = (
+    <div className="flex flex-col gap-3">
+      <p className="m-0 text-sm text-muted-foreground">{t('platform_api_keys_desc')}</p>
+      {isEnterpriseEdition() ? (
+        <Alert variant="info" title={t('platform_api_keys_mcp_title')}>
+          <span>{t('platform_api_keys_mcp_desc')} </span>
+          <span className="mt-1 inline-flex flex-wrap items-center gap-1">
+            <code className="rounded bg-muted px-1 py-0.5 text-xs">{getMcpUrl()}</code>
+            <Button type="button" variant="ghost" size="icon" aria-label={t('copy_key')} onClick={() => copyText(getMcpUrl())}>
+              <Copy />
+            </Button>
+          </span>
+        </Alert>
+      ) : null}
+      {loading ? (
+        <div className="flex justify-center py-2">
+          <Spinner />
+        </div>
+      ) : null}
+      {!loading && apiKeys.length === 0 ? <Empty /> : null}
+      {apiKeys.length > 0 ? (
+        <>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('name')}</TableHead>
+                <TableHead>{t('api_key')}</TableHead>
+                <TableHead>{t('created_at')}</TableHead>
+                <TableHead>{t('last_used')}</TableHead>
+                <TableHead>{t('status')}</TableHead>
+                <TableHead className="text-right">
+                  <span className="sr-only">{t('col_actions')}</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {apiKeyRows.map((record) => (
+                <TableRow key={record.id}>
+                  <TableCell>{record.name}</TableCell>
+                  <TableCell>
+                    {/* RELIABILITY: the list endpoint (GET /users/api-keys) never returns the
+                        real secret — the backend masks it before storing (mask_key(secret)),
+                        by design (the full key is shown exactly once, at creation). Show that
+                        masked value as-is. Never log it. */}
+                    <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{record.key}</code>
+                  </TableCell>
+                  <TableCell>{record.created_at ? new Date(record.created_at).toLocaleDateString() : t('profile_na')}</TableCell>
+                  <TableCell>{record.last_used ? new Date(record.last_used).toLocaleDateString() : t('never')}</TableCell>
+                  <TableCell>{statusBadge(record.status)}</TableCell>
+                  <TableCell className="text-right">
+                    <ConfirmButton
+                      variant="destructive"
+                      size="icon"
+                      aria-label={t('api_key_delete_confirm_title')}
+                      confirmation={{
+                        title: t('api_key_delete_confirm_title'),
+                        description: t('api_key_delete_confirm_desc'),
+                        okText: t('yes'),
+                        cancelText: t('no'),
+                      }}
+                      onConfirm={() => void handleDeleteApiKey(record.id)}
+                    >
+                      <Trash2 />
+                    </ConfirmButton>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <RowPager page={apiKeyPageSafe} pageSize={API_KEY_PAGE_SIZE} total={apiKeys.length} onPage={setApiKeyPage} />
+        </>
+      ) : null}
+    </div>
+  );
+
+  return (
+    <AicserUi>
+      <Card>
+        <CardContent className="flex flex-col gap-4">
+          {!only ? (
+            <Tabs value={activeApiTab} onValueChange={handleApiTabChange}>
+              <TabsList>
+                <TabsTrigger value="providers">{t('ai_providers_tab')}</TabsTrigger>
+                <TabsTrigger value="platform">{t('platform_api_keys')}</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          ) : null}
+          {activeApiTab === 'platform' ? platformPanel : providersPanel}
+        </CardContent>
       </Card>
 
-      {/* Shown once after creating a platform API key — copy and store securely */}
-      <Modal
-        title={t('api_key_created_title')}
-        open={!!createdKeyOnce}
-        onCancel={() => setCreatedKeyOnce(null)}
-        footer={[
-          <Button
-            key="copy"
-            type="primary"
-            onClick={() => {
-              if (createdKeyOnce?.key) {
-                void navigator.clipboard.writeText(createdKeyOnce.key);
-                message.success(t('copied_to_clipboard'));
-              }
-            }}
-          >
-            {t('copy_key')}
-          </Button>,
-          <Button key="done" onClick={() => setCreatedKeyOnce(null)}>
-            {t('done')}
-          </Button>,
-        ]}
-        closable
-      >
-        {createdKeyOnce && (
-          <>
-            <Alert type="warning" title={t('api_key_store_securely')} style={{ marginBottom: 16 }} />
-            <Text strong>{createdKeyOnce.name}</Text>
-            <div style={{ marginTop: 8, wordBreak: 'break-all', fontFamily: 'monospace', fontSize: 12 }}>
-              {createdKeyOnce.key}
+      <Dialog open={!!createdKeyOnce} onOpenChange={(open) => { if (!open) setCreatedKeyOnce(null); }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t('api_key_created_title')}</DialogTitle>
+          </DialogHeader>
+          {createdKeyOnce ? (
+            <div className="flex flex-col gap-3">
+              <Alert variant="warning" title={t('api_key_store_securely')} />
+              <span className="font-medium">{createdKeyOnce.name}</span>
+              <div className="break-all font-mono text-xs">{createdKeyOnce.key}</div>
             </div>
-          </>
-        )}
-      </Modal>
+          ) : null}
+          <DialogFooter className="flex-row justify-end">
+            <Button
+              type="button"
+              onClick={() => {
+                if (createdKeyOnce?.key) copyText(createdKeyOnce.key);
+              }}
+            >
+              <Copy />
+              {t('copy_key')}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setCreatedKeyOnce(null)}>{t('done')}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-      {/* Create API Key Modal */}
-      <Modal
-        title={t('create_api_key')}
-        open={showCreateModal}
-        onCancel={() => {
-          setShowCreateModal(false);
-          apiKeyForm.resetFields();
-        }}
-        footer={null}
-      >
-        <Form form={apiKeyForm} layout="vertical" onFinish={handleCreateApiKey}>
-          <Form.Item
-            name="name"
-            label={t('api_key_name')}
-            rules={[{ required: true, message: t('api_key_name_required') }]}
-          >
-            <Input placeholder={t('api_key_name_placeholder')} />
-          </Form.Item>
-          <Form.Item>
-            <Space>
-              <Button onClick={() => setShowCreateModal(false)}>{t('cancel')}</Button>
-              <Button type="primary" htmlType="submit" loading={loading}>
+      <Dialog open={showCreateModal} onOpenChange={(open) => { if (!open) closeCreateModal(); }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t('create_api_key')}</DialogTitle>
+          </DialogHeader>
+          <form className="flex flex-col gap-4" onSubmit={(event) => void handleCreateApiKey(event)}>
+            <Field data-invalid={apiKeyNameError ? true : undefined}>
+              <FieldLabel htmlFor="platform-api-key-name">{t('api_key_name')}</FieldLabel>
+              <Input
+                id="platform-api-key-name"
+                placeholder={t('api_key_name_placeholder')}
+                value={apiKeyName}
+                aria-invalid={apiKeyNameError ? true : undefined}
+                onChange={(event) => {
+                  setApiKeyName(event.target.value);
+                  setApiKeyNameError(null);
+                }}
+              />
+              <FieldError>{apiKeyNameError}</FieldError>
+            </Field>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={closeCreateModal}>{t('cancel')}</Button>
+              <Button type="submit" disabled={loading}>
+                {loading ? <Spinner /> : null}
                 {t('create_key')}
               </Button>
-            </Space>
-          </Form.Item>
-        </Form>
-      </Modal>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
-      {/* Provider Key Modal */}
-      <Modal
-        title={
-          editingProvider === 'ollama'
-            ? editingProviderDisplayName
-            : t('configure_provider_api_key', { provider: editingProviderDisplayName })
-        }
-        open={showProviderKeyModal}
-        onCancel={() => {
-          setShowProviderKeyModal(false);
-          setEditingProvider(null);
-          setEnabledModels([]);
-          setDiscoveredModels([]);
-          setCustomModelDraft('');
-          providerKeyForm.resetFields();
-        }}
-        footer={null}
-        destroyOnHidden
-        width={560}
-      >
-        <Form form={providerKeyForm} layout="vertical" onFinish={handleSaveProviderKey}>
-          {editingProvider !== 'ollama' && (
-            <Form.Item
-              name="api_key"
-              label={t('api_key')}
-              rules={[{ required: true, message: t('api_key_enter_required') }]}
-              extra={t('api_key_stored_securely')}
-            >
-              <Input.Password placeholder={t('api_key_placeholder')} autoComplete="off" />
-            </Form.Item>
-          )}
-          {(editingProvider === 'azure_openai' || editingProvider === 'ollama') && (
-            <Form.Item
-              name="endpoint"
-              label={t('endpoint_url')}
-              rules={[
-                {
-                  required: true,
-                  message:
-                    editingProvider === 'ollama'
-                      ? t('ollama_endpoint_required')
-                      : t('azure_endpoint_required'),
-                },
-              ]}
-              extra={editingProvider === 'ollama' ? t('ollama_endpoint_help') : undefined}
-            >
-              {editingProvider === 'ollama' ? (
-                <Space.Compact style={{ width: '100%' }}>
+      <Dialog open={showProviderKeyModal} onOpenChange={(open) => { if (!open) closeProviderModal(); }}>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>
+              {editingProvider === 'ollama'
+                ? editingProviderDisplayName
+                : t('configure_provider_api_key', { provider: editingProviderDisplayName })}
+            </DialogTitle>
+          </DialogHeader>
+          <form className="flex flex-col gap-4" onSubmit={(event) => void handleSaveProviderKey(event)}>
+            {editingProvider !== 'ollama' ? (
+              <Field data-invalid={providerFieldErrors.api_key ? true : undefined}>
+                <FieldLabel htmlFor="provider-api-key">{t('api_key')}</FieldLabel>
+                <div className="flex gap-2">
                   <Input
-                    placeholder="http://localhost:11434"
-                    type="url"
+                    id="provider-api-key"
+                    type={showProviderSecret ? 'text' : 'password'}
+                    placeholder={t('api_key_placeholder')}
                     autoComplete="off"
+                    value={providerApiKey}
+                    aria-invalid={providerFieldErrors.api_key ? true : undefined}
+                    onChange={(event) => {
+                      setProviderApiKey(event.target.value);
+                      setProviderFieldErrors((errors) => ({ ...errors, api_key: undefined }));
+                    }}
                   />
                   <Button
-                    icon={<ReloadOutlined />}
-                    loading={discoverLoading}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      void handleDiscoverOllama();
-                    }}
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    aria-label={t('api_key')}
+                    aria-pressed={showProviderSecret}
+                    onClick={() => setShowProviderSecret((shown) => !shown)}
                   >
-                    {t('ollama_discover')}
+                    {showProviderSecret ? <EyeOff /> : <Eye />}
                   </Button>
-                </Space.Compact>
-              ) : (
+                </div>
+                <FieldDescription>{t('api_key_stored_securely')}</FieldDescription>
+                <FieldError>{providerFieldErrors.api_key}</FieldError>
+              </Field>
+            ) : null}
+            {editingProvider === 'azure_openai' || editingProvider === 'ollama' ? (
+              <Field data-invalid={providerFieldErrors.endpoint ? true : undefined}>
+                <FieldLabel htmlFor="provider-endpoint">{t('endpoint_url')}</FieldLabel>
+                <div className="flex gap-2">
+                  <Input
+                    id="provider-endpoint"
+                    type="url"
+                    autoComplete="off"
+                    placeholder={editingProvider === 'ollama' ? 'http://localhost:11434' : t('azure_endpoint_placeholder')}
+                    value={providerEndpoint}
+                    aria-invalid={providerFieldErrors.endpoint ? true : undefined}
+                    onChange={(event) => {
+                      setProviderEndpoint(event.target.value);
+                      setProviderFieldErrors((errors) => ({ ...errors, endpoint: undefined }));
+                    }}
+                    className="min-w-0 flex-1"
+                  />
+                  {editingProvider === 'ollama' ? (
+                    <Button type="button" variant="outline" disabled={discoverLoading} onClick={() => void handleDiscoverOllama()} className="shrink-0">
+                      {discoverLoading ? <Spinner /> : <RefreshCw />}
+                      {t('ollama_discover')}
+                    </Button>
+                  ) : null}
+                </div>
+                {editingProvider === 'ollama' ? <FieldDescription>{t('ollama_endpoint_help')}</FieldDescription> : null}
+                <FieldError>{providerFieldErrors.endpoint}</FieldError>
+              </Field>
+            ) : null}
+
+            <Field>
+              <FieldLabel>
+                {t('enabled_models_label')}
+                {editingProvider === 'ollama' ? <span className="text-destructive">*</span> : null}
+              </FieldLabel>
+              <div className="flex min-h-7 flex-wrap gap-1.5">
+                {enabledModels.length === 0 ? (
+                  <p className="m-0 text-xs text-muted-foreground">{t('enabled_models_empty')}</p>
+                ) : (
+                  enabledModels.map((id) => (
+                    <Badge key={id} variant="secondary" className="h-auto gap-1 overflow-visible py-0.5 pr-1">
+                      {id}
+                      <button
+                        type="button"
+                        className="rounded-full text-muted-foreground hover:text-foreground"
+                        aria-label={id}
+                        onClick={() => {
+                          removeEnabledModel(id);
+                          if (preferredModel === id) {
+                            setPreferredModel(enabledModels.filter((model) => model !== id)[0]);
+                          }
+                        }}
+                      >
+                        <X className="size-3" />
+                      </button>
+                    </Badge>
+                  ))
+                )}
+              </div>
+              {providerPresetDefs.length > 0 ? (
+                <div className="flex flex-col gap-1.5">
+                  <p className="m-0 text-xs text-muted-foreground">{t('suggested_models')}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {providerPresetDefs.map((def) => {
+                      const active = enabledModels.includes(def.value);
+                      return (
+                        <Button
+                          key={def.value}
+                          type="button"
+                          size="sm"
+                          variant={active ? 'default' : 'outline'}
+                          aria-pressed={active}
+                          onClick={() => {
+                            if (active) {
+                              removeEnabledModel(def.value);
+                            } else {
+                              addEnabledModel(def.value);
+                              if (!preferredModel) setPreferredModel(def.value);
+                            }
+                          }}
+                        >
+                          {buildProviderModelLabel(t, def)}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+              {editingProvider === 'ollama' && discoveredModels.length > 0 ? (
+                <div className="flex flex-col gap-1.5">
+                  <p className="m-0 text-xs text-muted-foreground">{t('ollama_discovered_models')}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {discoveredModels.map((id) => {
+                      const active = enabledModels.includes(id);
+                      return (
+                        <Button
+                          key={id}
+                          type="button"
+                          size="sm"
+                          variant={active ? 'default' : 'outline'}
+                          aria-pressed={active}
+                          onClick={() => {
+                            if (active) removeEnabledModel(id);
+                            else {
+                              addEnabledModel(id);
+                              if (!preferredModel) setPreferredModel(id);
+                            }
+                          }}
+                        >
+                          {id}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+              <div className="flex gap-2">
                 <Input
-                  placeholder={t('azure_endpoint_placeholder')}
-                  type="url"
-                  autoComplete="off"
+                  value={customModelDraft}
+                  onChange={(event) => setCustomModelDraft(event.target.value)}
+                  placeholder={editingProvider === 'ollama' ? t('custom_model_id_placeholder_ollama') : t('custom_model_id_placeholder')}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter') return;
+                    event.preventDefault();
+                    commitCustomModel();
+                  }}
                 />
-              )}
-            </Form.Item>
-          )}
-
-          <Form.Item
-            label={t('enabled_models_label')}
-            required={editingProvider === 'ollama'}
-            extra={t('enabled_models_help')}
-          >
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10, minHeight: 28 }}>
-              {enabledModels.length === 0 ? (
-                <Text type="secondary" style={{ fontSize: 12 }}>
-                  {t('enabled_models_empty')}
-                </Text>
-              ) : (
-                enabledModels.map((id) => (
-                  <Tag
-                    key={id}
-                    closable
-                    onClose={(e) => {
-                      e.preventDefault();
-                      removeEnabledModel(id);
-                      const preferred = providerKeyForm.getFieldValue('preferred_model');
-                      if (preferred === id) {
-                        const next = enabledModels.filter((m) => m !== id)[0];
-                        providerKeyForm.setFieldsValue({ preferred_model: next });
-                      }
-                    }}
-                    style={{ margin: 0 }}
-                  >
-                    {id}
-                  </Tag>
-                ))
-              )}
-            </div>
-
-            {providerPresetDefs.length > 0 && (
-              <div style={{ marginBottom: 10 }}>
-                <Text type="secondary" style={{ fontSize: 11, display: 'block', marginBottom: 6 }}>
-                  {t('suggested_models')}
-                </Text>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {providerPresetDefs.map((def) => {
-                    const active = enabledModels.includes(def.value);
-                    return (
-                      <Tag.CheckableTag
-                        key={def.value}
-                        checked={active}
-                        onChange={(checked) => {
-                          if (checked) {
-                            addEnabledModel(def.value);
-                            if (!providerKeyForm.getFieldValue('preferred_model')) {
-                              providerKeyForm.setFieldsValue({ preferred_model: def.value });
-                            }
-                          } else {
-                            removeEnabledModel(def.value);
-                          }
-                        }}
-                      >
-                        {buildProviderModelLabel(t, def)}
-                      </Tag.CheckableTag>
-                    );
-                  })}
-                </div>
+                <Button type="button" variant="outline" className="shrink-0" onClick={commitCustomModel}>
+                  <Plus />
+                  {t('add_model')}
+                </Button>
               </div>
-            )}
+              <FieldDescription>{t('enabled_models_help')}</FieldDescription>
+            </Field>
 
-            {editingProvider === 'ollama' && discoveredModels.length > 0 && (
-              <div style={{ marginBottom: 10 }}>
-                <Text type="secondary" style={{ fontSize: 11, display: 'block', marginBottom: 6 }}>
-                  {t('ollama_discovered_models')}
-                </Text>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {discoveredModels.map((id) => {
-                    const active = enabledModels.includes(id);
-                    return (
-                      <Tag.CheckableTag
-                        key={id}
-                        checked={active}
-                        onChange={(checked) => {
-                          if (checked) {
-                            addEnabledModel(id);
-                            if (!providerKeyForm.getFieldValue('preferred_model')) {
-                              providerKeyForm.setFieldsValue({ preferred_model: id });
-                            }
-                          } else {
-                            removeEnabledModel(id);
-                          }
-                        }}
-                      >
-                        {id}
-                      </Tag.CheckableTag>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            <Space.Compact style={{ width: '100%' }}>
-              <Input
-                value={customModelDraft}
-                onChange={(e) => setCustomModelDraft(e.target.value)}
-                placeholder={
-                  editingProvider === 'ollama'
-                    ? t('custom_model_id_placeholder_ollama')
-                    : t('custom_model_id_placeholder')
-                }
-                onPressEnter={(e) => {
-                  e.preventDefault();
-                  if (!customModelDraft.trim()) return;
-                  addEnabledModel(customModelDraft);
-                  if (!providerKeyForm.getFieldValue('preferred_model')) {
-                    providerKeyForm.setFieldsValue({ preferred_model: customModelDraft.trim() });
-                  }
-                  setCustomModelDraft('');
-                }}
-              />
-              <Button
-                icon={<PlusOutlined />}
-                onClick={() => {
-                  if (!customModelDraft.trim()) return;
-                  addEnabledModel(customModelDraft);
-                  if (!providerKeyForm.getFieldValue('preferred_model')) {
-                    providerKeyForm.setFieldsValue({ preferred_model: customModelDraft.trim() });
-                  }
-                  setCustomModelDraft('');
-                }}
-              >
-                {t('add_model')}
-              </Button>
-            </Space.Compact>
-          </Form.Item>
-
-          {enabledModels.length > 0 && (
-            <Form.Item
-              name="preferred_model"
-              label={t('preferred_model_label')}
-              extra={t('preferred_model_help')}
-            >
-              <Select
-                placeholder={t('preferred_model_placeholder')}
-                options={enabledModels.map((id) => ({ value: id, label: id }))}
-                allowClear
-              />
-            </Form.Item>
-          )}
-          {editingProvider === 'anthropic' && (
-            <Form.Item
-              name="workspace_id"
-              label={t('anthropic_workspace_id')}
-              extra={t('anthropic_workspace_id_help')}
-            >
-              <Input placeholder="wrkspc_..." autoComplete="off" />
-            </Form.Item>
-          )}
-
-          <Divider style={{ margin: '12px 0 16px' }} />
-          <Form.Item style={{ marginBottom: 0 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-              {editingProvider && providerApiKeys[editingProvider] ? (
-                <Popconfirm
-                  title={t('provider_clear_confirm_title')}
-                  description={t('provider_clear_confirm_desc')}
-                  onConfirm={() => void handleClearProviderKey()}
-                  okText={t('yes')}
-                  cancelText={t('no')}
-                  okButtonProps={{ danger: true }}
+            {enabledModels.length > 0 ? (
+              <Field>
+                <FieldLabel htmlFor="provider-preferred-model">{t('preferred_model_label')}</FieldLabel>
+                <NativeSelect
+                  id="provider-preferred-model"
+                  className="w-full"
+                  value={preferredModel ?? ''}
+                  onChange={(event) => setPreferredModel(event.target.value || undefined)}
                 >
-                  <Button danger icon={<ClearOutlined />} loading={clearingProvider}>
-                    {t('clear_provider_config')}
-                  </Button>
-                </Popconfirm>
+                  <NativeSelectOption value="">{t('preferred_model_placeholder')}</NativeSelectOption>
+                  {preferredChoices.map((id) => (
+                    <NativeSelectOption key={id} value={id}>{id}</NativeSelectOption>
+                  ))}
+                </NativeSelect>
+                <FieldDescription>{t('preferred_model_help')}</FieldDescription>
+              </Field>
+            ) : null}
+            {editingProvider === 'anthropic' ? (
+              <Field>
+                <FieldLabel htmlFor="provider-workspace">{t('anthropic_workspace_id')}</FieldLabel>
+                <Input
+                  id="provider-workspace"
+                  placeholder="wrkspc_..."
+                  autoComplete="off"
+                  value={providerWorkspaceId}
+                  onChange={(event) => setProviderWorkspaceId(event.target.value)}
+                />
+                <FieldDescription>{t('anthropic_workspace_id_help')}</FieldDescription>
+              </Field>
+            ) : null}
+
+            <Separator />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {editingProvider && providerApiKeys[editingProvider] ? (
+                <ConfirmButton
+                  variant="destructive"
+                  disabled={clearingProvider}
+                  confirmation={{
+                    title: t('provider_clear_confirm_title'),
+                    description: t('provider_clear_confirm_desc'),
+                    okText: t('yes'),
+                    cancelText: t('no'),
+                    danger: true,
+                  }}
+                  onConfirm={() => void handleClearProviderKey()}
+                >
+                  {clearingProvider ? <Spinner /> : <Eraser />}
+                  {t('clear_provider_config')}
+                </ConfirmButton>
               ) : (
                 <span />
               )}
-              <Space>
-                <Button onClick={() => setShowProviderKeyModal(false)}>{t('cancel')}</Button>
-                <Button type="primary" htmlType="submit" loading={loading}>
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" onClick={closeProviderModal}>{t('cancel')}</Button>
+                <Button type="submit" disabled={loading}>
+                  {loading ? <Spinner /> : null}
                   {t('save_key')}
                 </Button>
-              </Space>
+              </div>
             </div>
-          </Form.Item>
-        </Form>
-      </Modal>
-    </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </AicserUi>
   );
 };

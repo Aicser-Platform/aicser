@@ -1,18 +1,15 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Modal, Input, List, Button, Empty, Spin, Tag, Tabs, Typography, Upload } from 'antd';
+import { ChevronDown, ChevronRight, Image as ImageIcon, LayoutDashboard, Lightbulb, LineChart, Lock, Search } from 'lucide-react';
 import { notify as message } from '@/lib/ui/notify';
-import {
-  BulbOutlined,
-  PictureOutlined,
-  CaretDownOutlined,
-  CaretRightOutlined,
-  DashboardOutlined,
-  LineChartOutlined,
-  LockOutlined,
-  SearchOutlined,
-} from '@ant-design/icons';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/aicser-ui/tabs';
 import { useTranslations } from 'next-intl';
 import { useDashboards, useCharts } from '@/hooks/useDashboards';
 import { useProjects } from '@/hooks/useProjects';
@@ -26,8 +23,6 @@ import {
   type FeedScope,
 } from '@/services/socialFeedService';
 import { buildDashboardAttachmentSnapshot, buildChartAttachmentSnapshot } from './buildAttachmentSnapshot';
-
-const { Text } = Typography;
 
 export interface PickedAttachment extends AttachmentRef {
   title: string;
@@ -308,82 +303,55 @@ export function AttachmentPicker({ open, excludeIds, organizationId, onPick, onP
         ? t('attach_insight_search_published')
         : t('attach_insight_search_dashboards');
 
+  const addButton = (id: string, onClick: () => void) => (
+    <Button size="sm" variant="link" disabled={capturingId !== null && capturingId !== id} onClick={onClick}>
+      {capturingId === id ? <Spinner /> : null}
+      {t('attach_insight_add')}
+    </Button>
+  );
+
   const dashboardList = dashboardsLoading ? (
-    <div style={{ textAlign: 'center', padding: 24 }}>
-      <Spin />
-    </div>
+    <div className="flex justify-center p-6"><Spinner /></div>
   ) : filteredDashboards.length === 0 ? (
-    <Empty description={t('attach_empty_dashboards')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
+    <Empty description={t('attach_empty_dashboards')} />
   ) : (
-    <List
-      dataSource={filteredDashboards}
-      renderItem={(dashboard) => {
+    <div>
+      {filteredDashboards.map((dashboard) => {
         const project = dashboard.project_id ? projectById.get(String(dashboard.project_id)) : undefined;
         const isPrivate = Boolean(project?.is_private);
         const isExpanded = expandedId === dashboard.id;
         return (
-          <div key={dashboard.id} className="border-b border-[var(--ant-color-border-secondary)] last:border-b-0">
-            <List.Item
-              actions={[
-                <Button
-                  key="expand"
-                  type="text"
-                  size="small"
-                  icon={isExpanded ? <CaretDownOutlined /> : <CaretRightOutlined />}
-                  onClick={() => setExpandedId(isExpanded ? null : dashboard.id)}
-                >
-                  {t('attach_insight_show_charts')}
-                </Button>,
-                <Button
-                  key="add"
-                  type="link"
-                  size="small"
-                  loading={capturingId === dashboard.id}
-                  disabled={capturingId !== null && capturingId !== dashboard.id}
-                  onClick={() => void pickDashboard(dashboard)}
-                >
-                  {t('attach_insight_add')}
-                </Button>,
-              ]}
-            >
-              <List.Item.Meta
-                avatar={<DashboardOutlined style={{ fontSize: 18, color: 'var(--ant-color-primary)' }} />}
-                title={dashboard.title}
-                description={
-                  isPrivate ? (
-                    <Tag icon={<LockOutlined />} className="m-0 text-xs">
-                      {t('attach_insight_private_hint', { owner: project?.owner_name || t('attach_insight_you') })}
-                    </Tag>
-                  ) : null
-                }
-              />
-            </List.Item>
+          <div key={dashboard.id} className="border-b last:border-b-0">
+            <div className="flex items-center gap-2 py-2">
+              <LayoutDashboard className="size-[18px] shrink-0 text-primary" />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-medium">{dashboard.title}</div>
+                {isPrivate ? (
+                  <Badge variant="outline" className="mt-1"><Lock />{t('attach_insight_private_hint', { owner: project?.owner_name || t('attach_insight_you') })}</Badge>
+                ) : null}
+              </div>
+              <Button size="sm" variant="ghost" onClick={() => setExpandedId(isExpanded ? null : dashboard.id)}>
+                {isExpanded ? <ChevronDown /> : <ChevronRight />}
+                {t('attach_insight_show_charts')}
+              </Button>
+              {addButton(dashboard.id, () => void pickDashboard(dashboard))}
+            </div>
             {isExpanded && (
               <div className="flex flex-col gap-1 pb-2 pl-9 pr-3">
                 {chartsLoading ? (
-                  <Spin size="small" />
+                  <Spinner className="size-4" />
                 ) : charts.filter((c) => !excludedSet.has(c.id)).length === 0 ? (
-                  <Text type="secondary" style={{ fontSize: 12 }}>
-                    {t('attach_insight_no_charts')}
-                  </Text>
+                  <span className="text-xs text-muted-foreground">{t('attach_insight_no_charts')}</span>
                 ) : (
                   charts
                     .filter((c) => !excludedSet.has(c.id))
                     .map((chart) => (
                       <div key={chart.id} className="flex items-center justify-between gap-2 py-0.5">
                         <span className="flex min-w-0 items-center gap-1.5 truncate text-sm">
-                          <LineChartOutlined style={{ color: 'var(--ant-color-primary)' }} />
+                          <LineChart className="size-3.5 shrink-0 text-primary" />
                           <span className="truncate">{chart.title || t('attachment_untitled_chart')}</span>
                         </span>
-                        <Button
-                          type="link"
-                          size="small"
-                          loading={capturingId === chart.id}
-                          disabled={capturingId !== null && capturingId !== chart.id}
-                          onClick={() => void pickChart(chart, dashboard)}
-                        >
-                          {t('attach_insight_add')}
-                        </Button>
+                        {addButton(chart.id, () => void pickChart(chart, dashboard))}
                       </div>
                     ))
                 )}
@@ -391,173 +359,118 @@ export function AttachmentPicker({ open, excludeIds, organizationId, onPick, onP
             )}
           </div>
         );
-      }}
-    />
+      })}
+    </div>
   );
 
   const chartsList = catalogLoading ? (
-    <div style={{ textAlign: 'center', padding: 24 }}>
-      <Spin />
-    </div>
+    <div className="flex justify-center p-6"><Spinner /></div>
   ) : filteredCharts.length === 0 ? (
-    <Empty description={t('attach_empty_charts')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
+    <Empty description={t('attach_empty_charts')} />
   ) : (
-    <List
-      dataSource={filteredCharts}
-      renderItem={(chart) => (
-        <List.Item
-          actions={[
-            <Button
-              key="add"
-              type="link"
-              size="small"
-              loading={capturingId === chart.id}
-              disabled={capturingId !== null && capturingId !== chart.id}
-              onClick={() =>
-                void pickChart(chart, { id: chart.dashboard_id, title: chart.dashboardTitle })
-              }
-            >
-              {t('attach_insight_add')}
-            </Button>,
-          ]}
-        >
-          <List.Item.Meta
-            avatar={<LineChartOutlined style={{ fontSize: 18, color: 'var(--ant-color-primary)' }} />}
-            title={chart.title || t('attachment_untitled_chart')}
-            description={
-              <Text type="secondary" style={{ fontSize: 12 }}>
-                {chart.dashboardTitle}
-              </Text>
-            }
-          />
-        </List.Item>
-      )}
-    />
+    <div>
+      {filteredCharts.map((chart) => (
+        <div key={chart.id} className="flex items-center gap-2 border-b py-2 last:border-b-0">
+          <LineChart className="size-[18px] shrink-0 text-primary" />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-sm font-medium">{chart.title || t('attachment_untitled_chart')}</div>
+            <div className="truncate text-xs text-muted-foreground">{chart.dashboardTitle}</div>
+          </div>
+          {addButton(chart.id, () => void pickChart(chart, { id: chart.dashboard_id, title: chart.dashboardTitle }))}
+        </div>
+      ))}
+    </div>
   );
 
   const publishedList = publishedLoading ? (
-    <div style={{ textAlign: 'center', padding: 24 }}>
-      <Spin />
-    </div>
+    <div className="flex justify-center p-6"><Spinner /></div>
   ) : filteredPublished.length === 0 ? (
-    <Empty description={t('attach_empty_published')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
+    <Empty description={t('attach_empty_published')} />
   ) : (
-    <List
-      dataSource={filteredPublished}
-      renderItem={(item) => {
-        const Icon =
-          item.assetType === 'dashboard'
-            ? DashboardOutlined
-            : item.assetType === 'insight'
-              ? BulbOutlined
-              : LineChartOutlined;
-        const typeLabel =
-          item.assetType === 'dashboard'
-            ? t('attach_published_dashboard')
-            : item.assetType === 'insight'
-              ? t('attach_published_insight')
-              : t('attach_published_chart');
+    <div>
+      {filteredPublished.map((item) => {
+        const Icon = item.assetType === 'dashboard' ? LayoutDashboard : item.assetType === 'insight' ? Lightbulb : LineChart;
+        const typeLabel = item.assetType === 'dashboard'
+          ? t('attach_published_dashboard')
+          : item.assetType === 'insight'
+            ? t('attach_published_insight')
+            : t('attach_published_chart');
         return (
-          <List.Item
-            actions={[
-              <Button
-                key="add"
-                type="link"
-                size="small"
-                loading={capturingId === item.id}
-                disabled={capturingId !== null && capturingId !== item.id}
-                onClick={() => void pickPublished(item)}
-              >
-                {t('attach_insight_add')}
-              </Button>,
-            ]}
-          >
-            <List.Item.Meta
-              avatar={<Icon style={{ fontSize: 18, color: 'var(--ant-color-primary)' }} />}
-              title={item.title}
-              description={
-                <span className="flex items-center gap-1.5">
-                  <Tag className="m-0 text-xs">{typeLabel}</Tag>
-                  {item.description ? (
-                    <Text type="secondary" ellipsis style={{ fontSize: 12, maxWidth: 240 }}>
-                      {item.description}
-                    </Text>
-                  ) : null}
-                </span>
-              }
-            />
-          </List.Item>
+          <div key={item.id} className="flex items-center gap-2 border-b py-2 last:border-b-0">
+            <Icon className="size-[18px] shrink-0 text-primary" />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-medium">{item.title}</div>
+              <div className="mt-0.5 flex items-center gap-1.5">
+                <Badge variant="secondary">{typeLabel}</Badge>
+                {item.description ? <span className="max-w-[240px] truncate text-xs text-muted-foreground" title={item.description}>{item.description}</span> : null}
+              </div>
+            </div>
+            {addButton(item.id, () => void pickPublished(item))}
+          </div>
         );
-      }}
-    />
+      })}
+    </div>
   );
 
   return (
-    <Modal
-      title={t('attach_insight_title')}
-      open={open}
-      onCancel={onClose}
-      footer={null}
-      width={520}
-      styles={{ body: { maxHeight: '64vh', overflowY: 'auto' } }}
-    >
-      <Input
-        allowClear
-        prefix={<SearchOutlined />}
-        placeholder={searchPlaceholder}
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        style={{ marginBottom: 8 }}
-      />
-      <Tabs
-        activeKey={tab}
-        onChange={(key) => setTab(key as PickerTab)}
-        size="small"
-        items={[
-          {
-            key: 'dashboards',
-            label: t('attach_tab_dashboards'),
-            children: dashboardList,
-          },
-          {
-            key: 'charts',
-            label: t('attach_tab_charts'),
-            children: chartsList,
-          },
-          {
-            key: 'published',
-            label: t('attach_tab_published'),
-            children: publishedList,
-          },
-          ...(onPickImages
-            ? [
-                {
-                  key: 'image',
-                  label: t('attach_tab_image'),
-                  children: (
-                    <Upload.Dragger
-                      accept="image/png,image/jpeg,image/webp,image/gif"
-                      multiple
-                      showUploadList={false}
-                      beforeUpload={(file, fileList) => {
-                        // Called once per file; hand the whole selection over on the last one.
-                        if (file === fileList[fileList.length - 1]) onPickImages(fileList as unknown as File[]);
-                        return false;
-                      }}
-                    >
-                      <p className="ant-upload-drag-icon">
-                        <PictureOutlined />
-                      </p>
-                      <p className="ant-upload-text">{t('image_drop_title')}</p>
-                      <p className="ant-upload-hint">{t('image_drop_hint')}</p>
-                    </Upload.Dragger>
-                  ),
-                },
-              ]
-            : []),
-        ]}
-      />
-    </Modal>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <DialogContent className="sm:max-w-[520px]">
+        <DialogHeader>
+          <DialogTitle>{t('attach_insight_title')}</DialogTitle>
+        </DialogHeader>
+        <div className="max-h-[64vh] overflow-y-auto">
+          <div className="relative mb-2">
+            <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              className="pl-7"
+              placeholder={searchPlaceholder}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label={searchPlaceholder}
+            />
+          </div>
+          <Tabs value={tab} onValueChange={(key) => setTab(key as PickerTab)}>
+            <TabsList>
+              <TabsTrigger value="dashboards">{t('attach_tab_dashboards')}</TabsTrigger>
+              <TabsTrigger value="charts">{t('attach_tab_charts')}</TabsTrigger>
+              <TabsTrigger value="published">{t('attach_tab_published')}</TabsTrigger>
+              {onPickImages ? <TabsTrigger value="image">{t('attach_tab_image')}</TabsTrigger> : null}
+            </TabsList>
+            <TabsContent value="dashboards">{dashboardList}</TabsContent>
+            <TabsContent value="charts">{chartsList}</TabsContent>
+            <TabsContent value="published">{publishedList}</TabsContent>
+            {onPickImages ? (
+              <TabsContent value="image">
+                <label
+                  className="flex cursor-pointer flex-col items-center gap-1 rounded-lg border border-dashed p-8 text-center"
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const files = Array.from(e.dataTransfer.files);
+                    if (files.length) onPickImages(files);
+                  }}
+                >
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    multiple
+                    className="sr-only"
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files ?? []);
+                      if (files.length) onPickImages(files);
+                      e.target.value = '';
+                    }}
+                  />
+                  <ImageIcon className="size-8 text-muted-foreground" />
+                  <p className="m-0">{t('image_drop_title')}</p>
+                  <p className="m-0 text-sm text-muted-foreground">{t('image_drop_hint')}</p>
+                </label>
+              </TabsContent>
+            ) : null}
+          </Tabs>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

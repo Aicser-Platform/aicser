@@ -1,12 +1,29 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Dropdown, Input, Modal, Space, Tooltip, TreeSelect } from 'antd';
-import { notify } from '@/lib/ui/notify';
-import { DeleteOutlined, EditOutlined, FolderAddOutlined, FolderOutlined, MoreOutlined } from '@ant-design/icons';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Ellipsis, Files, Folder, FolderPlus, Inbox, Pencil, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { folderAndDescendants, folderService, folderTree, type Folder, type FolderAsset } from '@/services/folderService';
+import { notify } from '@/lib/ui/notify';
 import { dialog } from '@/lib/ui/dialog';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Combobox, type ComboboxOption } from '@/components/aicser-ui/combobox';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/aicser-ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
+import { Input } from '@/components/aicser-ui/input';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import { folderAndDescendants, folderService, folderTree, type Folder, type FolderAsset, type FolderNode } from '@/services/folderService';
 
 /** What a list shows: every item, the unfiled ones, or one folder (with its subfolders). */
 export type FolderView = 'all' | 'unfiled' | string;
@@ -38,20 +55,68 @@ export function inFolderView<T extends { folder_id?: string | null }>(items: T[]
   return items.filter((it) => it.folder_id && ids.has(it.folder_id));
 }
 
-async function askName(title: string, placeholder: string, initial = ''): Promise<string | null> {
-  let value = initial;
-  return new Promise((resolve) => {
-    dialog.confirm({
-      title,
-      icon: <FolderOutlined />,
-      content: (
-        <Input autoFocus defaultValue={initial} maxLength={120} placeholder={placeholder}
-          onChange={(e) => { value = e.target.value; }} onPressEnter={() => undefined} />
-      ),
-      onOk: () => resolve(value.trim() || null),
-      onCancel: () => resolve(null),
-    });
+/** Flat choices for the searchable picker. Nested folders keep their path as a second line. */
+function folderChoices(nodes: FolderNode[], parents: string[] = []): ComboboxOption[] {
+  return nodes.flatMap((node) => {
+    const option: ComboboxOption = {
+      value: node.value,
+      label: node.title,
+      description: parents.length ? parents.join(' / ') : undefined,
+      icon: <Folder />,
+    };
+    return [option, ...folderChoices(node.children ?? [], [...parents, node.title])];
   });
+}
+
+/** A small name dialog. Resolves the trimmed name, or null when dismissed. */
+function useFolderNameDialog(okLabel: string, cancelLabel: string) {
+  const resolveRef = useRef<((name: string | null) => void) | null>(null);
+  const [state, setState] = useState<null | { title: string; placeholder: string; value: string }>(null);
+
+  const ask = (title: string, placeholder: string, initial = '') =>
+    new Promise<string | null>((resolve) => {
+      resolveRef.current = resolve;
+      setState({ title, placeholder, value: initial });
+    });
+
+  const finish = (name: string | null) => {
+    const resolve = resolveRef.current;
+    resolveRef.current = null;
+    setState(null);
+    resolve?.(name);
+  };
+
+  const nameDialog = (
+    <Dialog open={state !== null} onOpenChange={(open) => { if (!open) finish(null); }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{state?.title}</DialogTitle>
+        </DialogHeader>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            finish(state?.value.trim() || null);
+          }}
+        >
+          <Input
+            autoFocus
+            value={state?.value ?? ''}
+            placeholder={state?.placeholder}
+            aria-label={state?.placeholder}
+            maxLength={120}
+            onFocus={(e) => e.currentTarget.select()}
+            onChange={(e) => setState((current) => (current ? { ...current, value: e.target.value } : current))}
+          />
+          <DialogFooter className="mt-4">
+            <Button variant="outline" type="button" onClick={() => finish(null)}>{cancelLabel}</Button>
+            <Button type="submit">{okLabel}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+
+  return { ask, nameDialog };
 }
 
 /**
@@ -69,12 +134,19 @@ export function FolderFilter({
   canEdit?: boolean;
 }) {
   const t = useTranslations('folders');
+  const tc = useTranslations('common');
   const message = notify;
+  const { ask, nameDialog } = useFolderNameDialog(tc('ok'), tc('cancel'));
   const tree = useMemo(() => folderTree(folders), [folders]);
   const current = value !== 'all' && value !== 'unfiled' ? folders.find((f) => f.id === value) : undefined;
+  const options = useMemo<ComboboxOption[]>(() => [
+    { value: ALL, label: t('all_items'), icon: <Files /> },
+    { value: UNFILED, label: t('unfiled'), icon: <Inbox /> },
+    ...folderChoices(tree).map((option) => ({ ...option, group: t('folder_group') })),
+  ], [t, tree]);
 
   const create = async () => {
-    const name = await askName(current ? t('new_subfolder_in', { name: current.name }) : t('new_folder'), t('folder_name'));
+    const name = await ask(current ? t('new_subfolder_in', { name: current.name }) : t('new_folder'), t('folder_name'));
     if (!name) return;
     try {
       const f = await folderService.create(name, projectId, current?.id ?? null);
@@ -87,7 +159,7 @@ export function FolderFilter({
   };
   const rename = async () => {
     if (!current) return;
-    const name = await askName(t('rename_folder'), t('folder_name'), current.name);
+    const name = await ask(t('rename_folder'), t('folder_name'), current.name);
     if (!name || name === current.name) return;
     try {
       await folderService.rename(current.id, name, projectId);
@@ -115,38 +187,49 @@ export function FolderFilter({
     });
   };
 
+  const selected = value === 'all' ? ALL : value === 'unfiled' ? UNFILED : value;
+
   return (
-    <Space size={6} wrap>
-      <TreeSelect
-        value={value === 'all' ? ALL : value === 'unfiled' ? UNFILED : value}
-        onChange={(v: string) => onChange(v === ALL ? 'all' : v === UNFILED ? 'unfiled' : v)}
-        treeData={[{ value: ALL, title: t('all_items') }, { value: UNFILED, title: t('unfiled') }, ...tree]}
-        treeDefaultExpandAll
-        style={{ minWidth: 180 }}
-        popupMatchSelectWidth={false}
-        prefix={<FolderOutlined />}
-        aria-label={t('folder')}
-      />
-      {canEdit ? (
-        <Tooltip title={current ? t('new_subfolder_in', { name: current.name }) : t('new_folder')}>
-          <Button icon={<FolderAddOutlined />} onClick={() => void create()} aria-label={t('new_folder')} />
-        </Tooltip>
-      ) : null}
-      {canEdit && current ? (
-        <Dropdown
-          trigger={['click']}
-          menu={{
-            items: [
-              { key: 'rename', icon: <EditOutlined />, label: t('rename') },
-              { key: 'delete', icon: <DeleteOutlined />, label: t('delete'), danger: true },
-            ],
-            onClick: ({ key }) => (key === 'rename' ? void rename() : remove()),
-          }}
-        >
-          <Button icon={<MoreOutlined />} aria-label={t('folder_actions')} />
-        </Dropdown>
-      ) : null}
-    </Space>
+    <AicserUi>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Combobox
+          value={selected}
+          onChange={(v) => onChange(v === ALL ? 'all' : v === UNFILED ? 'unfiled' : v)}
+          options={options}
+          aria-label={t('folder')}
+          searchPlaceholder={t('search')}
+          className="w-52"
+        />
+        {canEdit ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="icon" onClick={() => void create()} aria-label={t('new_folder')}>
+                <FolderPlus />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{current ? t('new_subfolder_in', { name: current.name }) : t('new_folder')}</TooltipContent>
+          </Tooltip>
+        ) : null}
+        {canEdit && current ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" aria-label={t('folder_actions')}>
+                <Ellipsis />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => void rename()}>
+                <Pencil /> {t('rename')}
+              </DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" onSelect={remove}>
+                <Trash2 /> {t('delete')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+      </div>
+      {nameDialog}
+    </AicserUi>
   );
 }
 
@@ -164,6 +247,7 @@ export function MoveToFolderModal({
   onMoved: (folderId: string | null) => void;
 }) {
   const t = useTranslations('folders');
+  const tc = useTranslations('common');
   const message = notify;
   const [target, setTarget] = useState<string>(UNFILED);
   const [busy, setBusy] = useState(false);
@@ -171,6 +255,10 @@ export function MoveToFolderModal({
     if (open) setTarget(currentFolderId || UNFILED);
   }, [open, currentFolderId]);
   const tree = useMemo(() => folderTree(folders), [folders]);
+  const options = useMemo<ComboboxOption[]>(() => [
+    { value: UNFILED, label: t('no_folder'), icon: <Inbox /> },
+    ...folderChoices(tree).map((option) => ({ ...option, group: t('folder_group') })),
+  ], [t, tree]);
 
   const move = async () => {
     if (!assetId) return;
@@ -189,16 +277,23 @@ export function MoveToFolderModal({
   };
 
   return (
-    <Modal open={open} onCancel={onClose} onOk={() => void move()} okText={t('move')} confirmLoading={busy}
-      title={t('move_to_folder')} destroyOnHidden>
-      <TreeSelect
-        value={target}
-        onChange={(v: string) => setTarget(v)}
-        treeData={[{ value: UNFILED, title: t('no_folder') }, ...tree]}
-        treeDefaultExpandAll
-        style={{ width: '100%' }}
-        aria-label={t('folder')}
-      />
-    </Modal>
+    <Dialog open={open} onOpenChange={(next) => { if (!next && !busy) onClose(); }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t('move_to_folder')}</DialogTitle>
+        </DialogHeader>
+        <Combobox
+          value={target}
+          onChange={setTarget}
+          options={options}
+          aria-label={t('folder')}
+          searchPlaceholder={t('search')}
+        />
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={busy}>{tc('cancel')}</Button>
+          <Button onClick={() => void move()} disabled={busy || !assetId}>{t('move')}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

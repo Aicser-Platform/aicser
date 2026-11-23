@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Tabs } from 'antd';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Tabs, TabsList, TabsTrigger } from '@/components/aicser-ui/tabs';
 
 /**
  * A page's sections, right under its title (Activity / Runs on its own / Saved; Assets / Glossary).
@@ -14,12 +15,15 @@ export function PageSectionTabs<K extends string>({ value, onChange, items }: {
   items: { key: K; label: React.ReactNode }[];
 }) {
   return (
-    <Tabs
-      className="page-section-tabs"
-      activeKey={value}
-      onChange={(k) => onChange(k as K)}
-      items={items.map((i) => ({ key: i.key, label: i.label }))}
-    />
+    <AicserUi>
+      <Tabs className="page-section-tabs" value={value} onValueChange={(k) => onChange(k as K)}>
+        <TabsList variant="line">
+          {items.map((i) => (
+            <TabsTrigger key={i.key} value={i.key}>{i.label}</TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+    </AicserUi>
   );
 }
 

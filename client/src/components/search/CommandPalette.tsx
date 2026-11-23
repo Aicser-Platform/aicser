@@ -8,41 +8,17 @@
  * so it's available from anywhere in the authenticated app.
  */
 
-import { useOrgMenu } from '@/hooks/useOrgMenu';
+import { useMenuAudience, useOrgMenu } from '@/hooks/useOrgMenu';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Permission } from '@/constants/permissions';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Input, Empty, Typography, Tag } from 'antd';
 import {
-  SearchOutlined,
-  MessageOutlined,
-  CodeOutlined,
-  AppstoreOutlined,
-  DashboardOutlined,
-  AreaChartOutlined,
-  DatabaseOutlined,
-  BookOutlined,
-  BellOutlined,
-  SettingOutlined,
-  CreditCardOutlined,
-  LineChartOutlined,
-  UserOutlined,
-  LockOutlined,
-  ProjectOutlined,
-  BankOutlined,
-  TeamOutlined,
-  SecurityScanOutlined,
-  SafetyCertificateOutlined,
-  LinkOutlined,
-  KeyOutlined,
-  AuditOutlined,
-  ThunderboltOutlined,
-  ApartmentOutlined,
-  SafetyOutlined,
-  FileTextOutlined,
-  FolderOutlined,
-  ArrowRightOutlined,
-} from '@ant-design/icons';
+  ArrowRight, Bell, BookOpen, Code, Code2, CreditCard, Database, FileSearch, FileText, Folder, Key, Landmark, LayoutDashboard, Lightbulb, LineChart, Link2, Lock, Network, ScrollText, Search, Settings, Shield, ShieldCheck, Users, User, Wand2, Zap,
+} from 'lucide-react';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Dialog, DialogContent } from '@/components/aicser-ui/dialog';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
@@ -59,19 +35,17 @@ import { dataSourceKeys } from '@/hooks/dataSourceKeys';
 import { useConversationStore } from '@/stores/useConversationStore';
 import type { Project } from '@/types/project';
 
-const { Text } = Typography;
-
 const isEnterpriseEdition = getIsEnterpriseEdition();
 
 // What each kind of search result is: its icon, and the sidebar word for it when it has no location.
 const ASSET_ICONS: Record<string, React.ReactNode> = {
-  dashboard: <DashboardOutlined />,
-  chart: <AreaChartOutlined />,
-  metric: <LineChartOutlined />,
-  table: <DatabaseOutlined />,
-  data_source: <DatabaseOutlined />,
-  library: <BookOutlined />,
-  recipe: <FileTextOutlined />,
+  dashboard: <LayoutDashboard />,
+  chart: <LineChart />,
+  metric: <LineChart />,
+  table: <Database />,
+  data_source: <Database />,
+  library: <BookOpen />,
+  recipe: <FileText />,
 };
 const ASSET_LABEL: Record<string, string> = {
   dashboard: NAV_LABEL_KEYS.dashboards,
@@ -95,40 +69,41 @@ interface PaletteItem {
 }
 
 const NAV_ICONS: Record<string, React.ReactNode> = {
-  chat: <MessageOutlined />,
-  dashboards: <DashboardOutlined />,
-  feed: <AppstoreOutlined />,
-  'chart-designer': <AreaChartOutlined />,
-  'query-editor': <CodeOutlined />,
-  data: <DatabaseOutlined />,
-  knowledge: <BookOutlined />,
-  alerts: <BellOutlined />,
-  settings: <SettingOutlined />,
-  billing: <CreditCardOutlined />,
+  chat: <Wand2 />,
+  dashboards: <LayoutDashboard />,
+  // Match navIcons: not LayoutGrid (reads as Dashboards).
+  feed: <Lightbulb />,
+  'chart-designer': <LineChart />,
+  'query-editor': <Code2 />,
+  data: <Database />,
+  knowledge: <FileSearch />,
+  alerts: <Bell />,
+  settings: <Settings />,
+  billing: <CreditCard />,
 };
 
 /** Mirrors the tab list in client/src/app/(dashboard)/settings/page.tsx (NAV_GROUPS) —
  * kept as a static list here rather than importing that route module, so the palette
  * (mounted globally) doesn't pull the settings page's EE tab bundles into every page. */
 const SETTINGS_TABS: Array<{ key: string; labelKey: string; icon: React.ReactNode; eeOnly?: boolean }> = [
-  { key: 'profile', labelKey: 'tab_profile', icon: <UserOutlined /> },
-  { key: 'security', labelKey: 'tab_security', icon: <LockOutlined />, eeOnly: true },
-  { key: 'general', labelKey: 'tab_general', icon: <SettingOutlined /> },
-  { key: 'project', labelKey: 'tab_project', icon: <ProjectOutlined />, eeOnly: true },
-  { key: 'organization', labelKey: 'tab_organization', icon: <BankOutlined />, eeOnly: true },
-  { key: 'team', labelKey: 'tab_team', icon: <TeamOutlined />, eeOnly: true },
-  { key: 'roles', labelKey: 'tab_roles', icon: <SecurityScanOutlined />, eeOnly: true },
-  { key: 'usage', labelKey: 'tab_usage', icon: <LineChartOutlined /> },
-  { key: 'billing-subscription', labelKey: 'tab_billing', icon: <CreditCardOutlined />, eeOnly: true },
-  { key: 'license', labelKey: 'tab_license', icon: <SafetyCertificateOutlined />, eeOnly: true },
-  { key: 'integrations', labelKey: 'tab_integrations', icon: <LinkOutlined />, eeOnly: true },
-  { key: 'api-keys', labelKey: 'tab_api_keys', icon: <KeyOutlined /> },
-  { key: 'embed', labelKey: 'tab_embed', icon: <CodeOutlined />, eeOnly: true },
-  { key: 'audit', labelKey: 'tab_audit', icon: <AuditOutlined />, eeOnly: true },
-  { key: 'agent-skills', labelKey: 'tab_agent_skills', icon: <ThunderboltOutlined />, eeOnly: true },
-  { key: 'agent-workflows', labelKey: 'tab_agent_workflows', icon: <ApartmentOutlined />, eeOnly: true },
-  { key: 'agent-capabilities', labelKey: 'tab_agent_capabilities', icon: <SafetyOutlined />, eeOnly: true },
-  { key: 'briefings', labelKey: 'tab_briefings', icon: <FileTextOutlined />, eeOnly: true },
+  { key: 'profile', labelKey: 'tab_profile', icon: <User /> },
+  { key: 'security', labelKey: 'tab_security', icon: <Lock />, eeOnly: true },
+  { key: 'general', labelKey: 'tab_general', icon: <Settings /> },
+  { key: 'project', labelKey: 'tab_project', icon: <Folder />, eeOnly: true },
+  { key: 'organization', labelKey: 'tab_organization', icon: <Landmark />, eeOnly: true },
+  { key: 'team', labelKey: 'tab_team', icon: <Users />, eeOnly: true },
+  { key: 'roles', labelKey: 'tab_roles', icon: <Shield />, eeOnly: true },
+  { key: 'usage', labelKey: 'tab_usage', icon: <LineChart /> },
+  { key: 'billing-subscription', labelKey: 'tab_billing', icon: <CreditCard />, eeOnly: true },
+  { key: 'license', labelKey: 'tab_license', icon: <ShieldCheck />, eeOnly: true },
+  { key: 'integrations', labelKey: 'tab_integrations', icon: <Link2 />, eeOnly: true },
+  { key: 'api-keys', labelKey: 'tab_api_keys', icon: <Key /> },
+  { key: 'embed', labelKey: 'tab_embed', icon: <Code />, eeOnly: true },
+  { key: 'audit', labelKey: 'tab_audit', icon: <ScrollText />, eeOnly: true },
+  { key: 'agent-skills', labelKey: 'tab_agent_skills', icon: <Zap />, eeOnly: true },
+  { key: 'agent-workflows', labelKey: 'tab_agent_workflows', icon: <Network />, eeOnly: true },
+  { key: 'agent-capabilities', labelKey: 'tab_agent_capabilities', icon: <Shield />, eeOnly: true },
+  { key: 'briefings', labelKey: 'tab_briefings', icon: <FileText />, eeOnly: true },
 ];
 
 function isTypingTarget(el: Element | null): boolean {
@@ -220,15 +195,21 @@ export const CommandPalette: React.FC = () => {
   );
 
   const menu = useOrgMenu();
+  const audience = useMenuAudience();
   const { hasPermission } = usePermissions();
   const items = useMemo<PaletteItem[]>(() => {
     const navItems: PaletteItem[] = flattenNavLinks(
       isEnterpriseEdition ? buildEnterpriseSidebarItems(showAiNav) : buildCommunitySidebarItems()
-    ).filter((item) => linkAllowed(item.key, { menu, isAdmin: hasPermission(Permission.ORG_EDIT) })).map((item) => ({
+    ).filter((item) => linkAllowed(item.key, {
+      menu,
+      isAdmin: hasPermission(Permission.ORG_EDIT),
+      userId: audience.userId,
+      roleIds: audience.roleIds,
+    })).map((item) => ({
       id: `nav-${item.key}`,
       group: 'nav' as const,
       label: tNav(item.labelKey),
-      icon: NAV_ICONS[item.key] ?? <ArrowRightOutlined />,
+      icon: NAV_ICONS[item.key] ?? <ArrowRight />,
       onSelect: () => router.push(item.href),
     }));
 
@@ -250,14 +231,14 @@ export const CommandPalette: React.FC = () => {
           group: 'projects' as const,
           label: project.name,
           description: String(project.id) === String(currentProject?.id) ? t('current_project') : undefined,
-          icon: <FolderOutlined style={project.color ? { color: project.color } : undefined} />,
+          icon: <Folder style={project.color ? { color: project.color } : undefined} />,
           keywords: 'project switch',
           onSelect: () => handleSelectProject(project),
         }))
       : [];
 
     return [...navItems, ...settingsItems, ...projectItems];
-  }, [showAiNav, tNav, tSettings, router, projects, currentProject?.id, t, handleSelectProject, menu, hasPermission]);
+  }, [showAiNav, tNav, tSettings, router, projects, currentProject?.id, t, handleSelectProject, menu, hasPermission, audience.userId, audience.roleIds]);
 
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -267,7 +248,7 @@ export const CommandPalette: React.FC = () => {
       group: 'assets' as const,
       label: a.name,
       description: a.context || tNav(ASSET_LABEL[a.type] ?? 'data'),
-      icon: ASSET_ICONS[a.type] ?? <FileTextOutlined />,
+      icon: ASSET_ICONS[a.type] ?? <FileText />,
       onSelect: () => router.push(a.href),
     }));
     return [...found, ...items.filter((item) => {
@@ -314,24 +295,13 @@ export const CommandPalette: React.FC = () => {
   let renderedGroup: PaletteGroup | null = null;
 
   return (
-    <Modal
-      open={open}
-      onCancel={close}
-      footer={null}
-      closable={false}
-      width={640}
-      style={{ top: 96 }}
-      styles={{ body: { padding: 0 } }}
-      destroyOnHidden
-      title={null}
-      className="command-palette-modal"
-    >
-      <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--ant-color-border-secondary)' }}>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) close(); }}>
+      <DialogContent showCloseButton={false} className="command-palette-modal sm:max-w-xl p-0 gap-0">
+      <div className="flex items-center gap-2" style={{ padding: '12px 16px', borderBottom: '1px solid var(--ant-color-border-secondary)' }}>
+        <Search className="size-4 text-muted-foreground" />
         <Input
-          size="large"
-          variant="borderless"
           autoFocus
-          prefix={<SearchOutlined style={{ color: 'var(--ant-color-text-tertiary)' }} />}
+          className="border-0"
           placeholder={t('placeholder')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -340,7 +310,7 @@ export const CommandPalette: React.FC = () => {
       </div>
       <div ref={listRef} style={{ maxHeight: 420, overflowY: 'auto', padding: '8px 0' }}>
         {filteredItems.length === 0 ? (
-          <Empty description={t('no_results')} style={{ padding: '32px 0' }} />
+          <Empty description={t('no_results')} />
         ) : (
           filteredItems.map((item, index) => {
             const showHeader = renderedGroup !== item.group;
@@ -387,12 +357,10 @@ export const CommandPalette: React.FC = () => {
                     {item.icon}
                   </span>
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {item.label}
-                    </Text>
+                    <span className="block truncate">{item.label}</span>
                   </span>
                   {item.description && (
-                    <Tag style={{ marginInlineEnd: 0, flexShrink: 0 }}>{item.description}</Tag>
+                    <Badge variant="outline" className="shrink-0">{item.description}</Badge>
                   )}
                 </div>
               </React.Fragment>
@@ -415,7 +383,8 @@ export const CommandPalette: React.FC = () => {
         <span>↵ {t('hint_select')}</span>
         <span>esc {t('hint_close')}</span>
       </div>
-    </Modal>
+      </DialogContent>
+    </Dialog>
   );
 };
 

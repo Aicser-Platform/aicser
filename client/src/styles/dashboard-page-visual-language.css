@@ -637,10 +637,6 @@
 }
 
 /* Settings page sections: the tab bar's rule doubles as the page divider. */
-.settings-page-tabs > .ant-tabs-nav {
-  margin-bottom: 0;
-}
-
 /* Page sections under the title (PageSectionTabs). */
 .page-section-tabs > .ant-tabs-nav {
   margin: 0 0 var(--page-space-lg, 16px);

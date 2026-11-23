@@ -5,13 +5,25 @@ import { AicserAvatar } from '@/components/ui/AicserAvatar';
 import React, { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import MarkdownRenderer from '@/components/ui/markdown/MarkdownRenderer';
-import { Button, Checkbox, Dropdown, Input, Segmented, Select, Space, Tag, Tooltip, Typography } from 'antd';
-import type { MenuProps } from 'antd';
 import {
-  AppstoreAddOutlined, ArrowDownOutlined, ArrowUpOutlined, BarChartOutlined, DashboardOutlined, TableOutlined, BorderBottomOutlined, BorderTopOutlined, CaretRightOutlined,
-  ClockCircleOutlined, CodeOutlined, ConsoleSqlOutlined, DownloadOutlined, DeleteOutlined, FileTextOutlined, MoreOutlined,
-  StopOutlined,
-} from '@ant-design/icons';
+  ArrowDown, ArrowUp, BarChart3, Clock, Code, Database, Download, FileText, LayoutDashboard,
+  Library, MoreHorizontal, Play, Square, Table2, Trash2,
+} from 'lucide-react';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Checkbox } from '@/components/aicser-ui/checkbox';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub,
+  DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Textarea } from '@/components/aicser-ui/textarea';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { useTranslations } from 'next-intl';
 import type { ChartSpec, NotebookCell as Cell, CellType } from '@/services/notebookService';
 import { CellOutputView, type OutputAction } from './CellOutputView';
@@ -27,17 +39,16 @@ import { registerInlineAi } from './inlineAi';
 import { activeSlashLine, BlockSlashMenu } from './BlockSlashMenu';
 
 const Editor = dynamic(() => import('@monaco-editor/react'), { ssr: false });
-const { Text } = Typography;
 
 export type ResultInfo = { name: string; columns: string[]; rows?: number };
 export type EditorHandle = { focus: () => void; insert: (text: string) => void };
 
 export const TYPE_ICON: Record<CellType, React.ReactNode> = {
-  sql: <ConsoleSqlOutlined />,
-  python: <CodeOutlined />,
-  markdown: <FileTextOutlined />,
-  chart: <BarChartOutlined />,
-  pivot: <TableOutlined />,
+  sql: <Database className="size-3.5" />,
+  python: <Code className="size-3.5" />,
+  markdown: <FileText className="size-3.5" />,
+  chart: <BarChart3 className="size-3.5" />,
+  pivot: <Table2 className="size-3.5" />,
 };
 
 /** A small labelled control, so chart and pivot settings read as a form, not a row of boxes. */
@@ -144,32 +155,14 @@ export function NotebookCell(props: Props) {
     const title = (cell.chart as { title?: string } | undefined)?.title || cell.name || 'Chart';
     await exportChartInstance(chart, title, type);
   };
-  const moreItems: MenuProps['items'] = [
-    ...(publishable ? [
-      { key: 'library', icon: <AppstoreAddOutlined />, label: t('save_to_library') },
-      { key: 'dashboard', icon: <DashboardOutlined />, label: t('add_to_dashboard') },
-      { type: 'divider' as const },
-    ] : []),
-    ...(cell.type === 'chart' ? [
-      {
-        key: 'download',
-        icon: <DownloadOutlined />,
-        label: t('download_chart'),
-        children: [
-          { key: 'img:png', label: 'PNG' },
-          { key: 'img:png-print', label: t('download_png_print') },
-          { key: 'img:svg', label: t('download_svg') },
-        ],
-      },
-      { type: 'divider' as const },
-    ] : []),
-    { key: 'above', icon: <BorderTopOutlined />, label: t('run_above'), disabled: props.index === 0 || props.busy },
-    { key: 'below', icon: <BorderBottomOutlined />, label: t('run_below'), disabled: props.busy },
-    { type: 'divider' },
-    { key: 'up', icon: <ArrowUpOutlined />, label: t('move_up'), disabled: props.index === 0 || readOnly },
-    { key: 'down', icon: <ArrowDownOutlined />, label: t('move_down'), disabled: props.index === props.count - 1 || readOnly },
-    ...(readOnly ? [] : [{ type: 'divider' as const }, { key: 'delete', icon: <DeleteOutlined />, label: t('delete_cell'), danger: true }]),
-  ];
+  const handleMore = (key: string) => {
+    if (key === 'library' || key === 'dashboard') props.onPublish?.(key);
+    if (key.startsWith('img:')) void downloadChart(key.slice(4) as 'png' | 'png-print' | 'svg');
+    if (key === 'above' || key === 'below') props.onRunRange(key);
+    if (key === 'up') props.onMove(-1);
+    if (key === 'down') props.onMove(1);
+    if (key === 'delete') props.onDelete();
+  };
 
   const askAi = async () => {
     if (!aiPrompt.trim()) return;
@@ -236,6 +229,7 @@ export function NotebookCell(props: Props) {
   const runnable = cell.type === 'sql' ? Boolean(cell.data_source_id && cell.source.trim()) : cell.type === 'python' ? Boolean(cell.source.trim()) : false;
 
   return (
+    <AicserUi>
     <section
       className={`nb-cell nb-cell--${cell.type}${running ? ' nb-cell--running' : ''}${props.stale ? ' nb-cell--stale' : ''}${props.selected ? ' nb-cell--selected' : ''}`}
       aria-label={t(`type_${cell.type}`)}
@@ -246,7 +240,8 @@ export function NotebookCell(props: Props) {
       <div className={`nb-cell__shell${code ? ' nb-cell__shell--code' : ''}`}>
         {code ? (
           <div className="nb-cell__gutter">
-            <Tooltip title={t('run_cell_keys')}>
+            <Tooltip>
+              <TooltipTrigger asChild>
               <button
                 type="button"
                 className="nb-cell__gutter-run"
@@ -259,119 +254,166 @@ export function NotebookCell(props: Props) {
                 ) : props.execCount ? (
                   <span className="nb-cell__count" title={t('run_count_help')}>{`[${props.execCount}]`}</span>
                 ) : (
-                  <CaretRightOutlined />
+                  <Play className="size-3.5" />
                 )}
               </button>
+              </TooltipTrigger>
+              <TooltipContent>{t('run_cell_keys')}</TooltipContent>
             </Tooltip>
           </div>
         ) : null}
         <div className="nb-cell__main">
       <header className="nb-cell__bar">
-        <Space size={6} wrap>
-          <Tag icon={TYPE_ICON[cell.type]} bordered={false}>{t(`type_${cell.type}`)}</Tag>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge variant="secondary" className="gap-1">{TYPE_ICON[cell.type]}{t(`type_${cell.type}`)}</Badge>
           {cell.type === 'sql' ? (
-            <Select
-              size="small"
-              showSearch
-              optionFilterProp="label"
-              style={{ minWidth: 180 }}
-              placeholder={t('choose_data')}
+            <Combobox
+              size="sm"
+              className={`min-w-[180px] ${cell.data_source_id && !props.dataSources.some((d) => d.value === cell.data_source_id) ? 'ring-1 ring-amber-500' : ''}`}
+              placeholder={cell.data_source_id ? t('data_unavailable') : t('choose_data')}
               value={cell.data_source_id || undefined}
               options={props.dataSources}
-              labelRender={({ label, value }) => label ?? (value ? t('data_unavailable') : null)}
-              status={cell.data_source_id && !props.dataSources.some((d) => d.value === cell.data_source_id) ? 'warning' : undefined}
               disabled={readOnly}
               onChange={(v) => onChange({ data_source_id: v })}
               aria-label={t('choose_data')}
             />
           ) : null}
           {cell.type === 'sql' ? (
-            <Tooltip title={t('result_name_help')}>
-              <Input
-                size="small"
-                prefix={<Text type="secondary" style={{ fontSize: 12 }}>{t('as')}</Text>}
-                style={{ width: 130 }}
-                value={cell.name || ''}
-                disabled={readOnly}
-                onChange={(e) => onChange({ name: e.target.value.replace(/[^A-Za-z0-9_]/g, '').replace(/^[0-9]+/, '').slice(0, 40) || null })}
-                aria-label={t('result_name')}
-              />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex items-center gap-1">
+                  <span className="text-xs text-muted-foreground">{t('as')}</span>
+                  <Input
+                    className="h-7 w-[130px]"
+                    value={cell.name || ''}
+                    disabled={readOnly}
+                    onChange={(e) => onChange({ name: e.target.value.replace(/[^A-Za-z0-9_]/g, '').replace(/^[0-9]+/, '').slice(0, 40) || null })}
+                    aria-label={t('result_name')}
+                  />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>{t('result_name_help')}</TooltipContent>
             </Tooltip>
           ) : null}
           {props.stale ? (
-            <Tooltip title={t('stale_help')}>
-              <Tag bordered={false} color="warning" icon={<ClockCircleOutlined />}>{t('stale')}</Tag>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge variant="warning"><Clock />{t('stale')}</Badge>
+              </TooltipTrigger>
+              <TooltipContent>{t('stale_help')}</TooltipContent>
             </Tooltip>
           ) : null}
-        </Space>
-        <Space size={4}>
+        </div>
+        <div className="flex items-center gap-1">
           {!readOnly ? (
             <span className="nb-cell__hover-tools nb-cell__secondary">
-              <Tooltip title={t('move_up')}>
-                <Button size="small" type="text" icon={<ArrowUpOutlined />} disabled={props.index === 0} aria-label={t('move_up')} onClick={() => props.onMove(-1)} />
+              <Tooltip>
+                <TooltipTrigger asChild>
+                <Button size="icon-sm" variant="ghost" disabled={props.index === 0} aria-label={t('move_up')} onClick={() => props.onMove(-1)}><ArrowUp /></Button>
+                </TooltipTrigger>
+                <TooltipContent>{t('move_up')}</TooltipContent>
               </Tooltip>
-              <Tooltip title={t('move_down')}>
-                <Button size="small" type="text" icon={<ArrowDownOutlined />} disabled={props.index === props.count - 1} aria-label={t('move_down')} onClick={() => props.onMove(1)} />
+              <Tooltip>
+                <TooltipTrigger asChild>
+                <Button size="icon-sm" variant="ghost" disabled={props.index === props.count - 1} aria-label={t('move_down')} onClick={() => props.onMove(1)}><ArrowDown /></Button>
+                </TooltipTrigger>
+                <TooltipContent>{t('move_down')}</TooltipContent>
               </Tooltip>
-              <Tooltip title={t('delete_cell')}>
-                <Button size="small" type="text" danger icon={<DeleteOutlined />} aria-label={t('delete_cell')} onClick={() => props.onDelete()} />
+              <Tooltip>
+                <TooltipTrigger asChild>
+                <Button size="icon-sm" variant="ghost" className="text-destructive" aria-label={t('delete_cell')} onClick={() => props.onDelete()}><Trash2 /></Button>
+                </TooltipTrigger>
+                <TooltipContent>{t('delete_cell')}</TooltipContent>
               </Tooltip>
             </span>
           ) : null}
           {code && props.aiAvailable && !readOnly ? (
             <span className={aiOpen ? undefined : 'nb-cell__secondary'}>
-              <Button size="small" type={aiOpen ? 'default' : 'text'} icon={<AicserAvatar size={14} active={aiOpen} />} onClick={() => setAiOpen((v) => !v)}>
+              <Button size="sm" variant={aiOpen ? 'outline' : 'ghost'} onClick={() => setAiOpen((v) => !v)}>
+                <AicserAvatar size={14} active={aiOpen} />
                 {t('ask_ai')}
               </Button>
             </span>
           ) : null}
           {code ? (
             running ? (
-              <Button size="small" danger icon={<StopOutlined />} onClick={props.onStop}>{t('stop')}</Button>
+              <Button size="sm" variant="destructive" onClick={props.onStop}><Square />{t('stop')}</Button>
             ) : (
-              <Tooltip title={`${t('run_cell_keys')}`}>
+              <Tooltip>
+                <TooltipTrigger asChild>
                 <Button
-                  size="small"
-                  icon={<CaretRightOutlined />}
+                  size="sm"
+                  variant="outline"
                   disabled={!runnable || props.busy}
                   onClick={() => props.onRun(false)}
                 >
+                  <Play />
                   {t('run')}
                 </Button>
+                </TooltipTrigger>
+                <TooltipContent>{t('run_cell_keys')}</TooltipContent>
               </Tooltip>
             )
           ) : null}
-          <Dropdown
-            trigger={['click']}
-            menu={{
-              items: moreItems,
-              onClick: ({ key }) => {
-                if (key === 'library' || key === 'dashboard') props.onPublish?.(key);
-                if (key.startsWith('img:')) void downloadChart(key.slice(4) as 'png' | 'png-print' | 'svg');
-                if (key === 'above' || key === 'below') props.onRunRange(key);
-                if (key === 'up') props.onMove(-1);
-                if (key === 'down') props.onMove(1);
-                if (key === 'delete') props.onDelete();
-              },
-            }}
-          >
-            <Button size="small" type="text" className="nb-cell__secondary" icon={<MoreOutlined />} aria-label={t('cell_menu')} />
-          </Dropdown>
-        </Space>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon-sm" variant="ghost" className="nb-cell__secondary" aria-label={t('cell_menu')}><MoreHorizontal /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {publishable ? (
+                <>
+                  <DropdownMenuItem onSelect={() => handleMore('library')}><Library />{t('save_to_library')}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => handleMore('dashboard')}><LayoutDashboard />{t('add_to_dashboard')}</DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
+              ) : null}
+              {cell.type === 'chart' ? (
+                <>
+                  <DropdownMenuSub>
+                    <DropdownMenuSubTrigger><Download />{t('download_chart')}</DropdownMenuSubTrigger>
+                    <DropdownMenuSubContent>
+                      <DropdownMenuItem onSelect={() => handleMore('img:png')}>PNG</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => handleMore('img:png-print')}>{t('download_png_print')}</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => handleMore('img:svg')}>{t('download_svg')}</DropdownMenuItem>
+                    </DropdownMenuSubContent>
+                  </DropdownMenuSub>
+                  <DropdownMenuSeparator />
+                </>
+              ) : null}
+              <DropdownMenuItem disabled={props.index === 0 || props.busy} onSelect={() => handleMore('above')}>{t('run_above')}</DropdownMenuItem>
+              <DropdownMenuItem disabled={props.busy} onSelect={() => handleMore('below')}>{t('run_below')}</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem disabled={props.index === 0 || readOnly} onSelect={() => handleMore('up')}><ArrowUp />{t('move_up')}</DropdownMenuItem>
+              <DropdownMenuItem disabled={props.index === props.count - 1 || readOnly} onSelect={() => handleMore('down')}><ArrowDown />{t('move_down')}</DropdownMenuItem>
+              {readOnly ? null : (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onSelect={() => handleMore('delete')}><Trash2 />{t('delete_cell')}</DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </header>
 
       {aiOpen ? (
         <div className="nb-cell__ai">
-          <Input.Search
-            autoFocus
-            placeholder={cell.type === 'sql' ? t('ai_placeholder_sql') : t('ai_placeholder_python')}
-            enterButton={t('ai_write')}
-            loading={aiBusy}
-            value={aiPrompt}
-            onChange={(e) => setAiPrompt(e.target.value)}
-            onSearch={() => void askAi()}
-            onKeyDown={(e) => { if (e.key === 'Escape') setAiOpen(false); }}
-          />
+          <div className="flex gap-2">
+            <Input
+              autoFocus
+              placeholder={cell.type === 'sql' ? t('ai_placeholder_sql') : t('ai_placeholder_python')}
+              value={aiPrompt}
+              onChange={(e) => setAiPrompt(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setAiOpen(false);
+                if (e.key === 'Enter') void askAi();
+              }}
+            />
+            <Button disabled={aiBusy || !aiPrompt.trim()} onClick={() => void askAi()}>
+              {aiBusy ? <Spinner /> : null}
+              {t('ai_write')}
+            </Button>
+          </div>
         </div>
       ) : null}
 
@@ -459,10 +501,10 @@ export function NotebookCell(props: Props) {
       {cell.type === 'markdown' ? (
         editingText && !readOnly ? (
           <div className="nb-cell__text-edit">
-            <Input.TextArea
-              variant="borderless"
+            <Textarea
+              className="border-0 shadow-none focus-visible:ring-0"
               autoFocus
-              autoSize={{ minRows: 2, maxRows: 24 }}
+              rows={2}
               value={cell.source}
               placeholder={t('text_placeholder_notion')}
               onChange={(e) => onChange({ source: e.target.value })}
@@ -480,7 +522,7 @@ export function NotebookCell(props: Props) {
                 onPick={(type) => props.onSlashBlock?.(type)}
               />
             ) : null}
-            <Button size="small" type="link" onClick={() => setEditingText(false)}>{t('done')}</Button>
+            <Button size="sm" variant="link" onClick={() => setEditingText(false)}>{t('done')}</Button>
           </div>
         ) : (
           <div
@@ -496,7 +538,7 @@ export function NotebookCell(props: Props) {
             onKeyDown={(e) => { if (!readOnly && e.key === 'Enter') setEditingText(true); }}
             aria-label={readOnly ? undefined : t('edit_text')}
           >
-            {cell.source ? <MarkdownRenderer content={cell.source} className="nb-prose__md" /> : <Text type="secondary" className="nb-text-empty">{t('text_empty_notion')}</Text>}
+            {cell.source ? <MarkdownRenderer content={cell.source} className="nb-prose__md" /> : <span className="nb-text-empty text-muted-foreground">{t('text_empty_notion')}</span>}
           </div>
         )
       ) : null}
@@ -504,58 +546,82 @@ export function NotebookCell(props: Props) {
       {cell.type === 'chart' || cell.type === 'pivot' ? (
         <div className="nb-cell__chart">
           <div className="nb-chart-controls">
-            <Select
-              size="small"
-              style={{ minWidth: 150 }}
+            <Combobox
+              size="sm"
+              className="min-w-[150px]"
               placeholder={t('chart_from')}
+              emptyText={t('chart_needs_result')}
               value={spec.from}
               disabled={readOnly}
               options={props.results.map((r) => ({ value: r.name, label: r.name }))}
               onChange={(from) => props.onPickChartSource(from)}
               aria-label={t('chart_from')}
-              notFoundContent={t('chart_needs_result')}
             />
             {cell.type === 'chart' ? (
               <Segmented
-                size="small"
-                value={spec.type || 'bar'}
-                disabled={readOnly}
-                options={(['bar', 'line', 'area', 'pie', 'scatter'] as const).map((k) => ({ value: k, label: t(`chart_${k}`) }))}
-                onChange={(type) => onChange({ chart: { ...spec, type: type as ChartSpec['type'] } })}
+                size="sm"
+                label={t('chart')}
+                value={(spec.type || 'bar') as 'bar' | 'line' | 'area' | 'pie' | 'scatter'}
+                options={(['bar', 'line', 'area', 'pie', 'scatter'] as const).map((k) => ({ value: k, label: t(`chart_${k}`), disabled: readOnly }))}
+                onChange={(type) => onChange({ chart: { ...spec, type } })}
               />
             ) : null}
           </div>
           {cell.type === 'chart' ? (
             <div className="nb-chart-controls">
               <Field label={t('chart_x')}>
-                <Select size="small" style={{ minWidth: 140 }} value={spec.x} disabled={readOnly || !columns.length}
-                  options={colOptions} showSearch onChange={(x) => onChange({ chart: { ...spec, x } })} aria-label={t('chart_x')} />
+                <Combobox size="sm" className="min-w-[140px]" value={spec.x} disabled={readOnly || !columns.length}
+                  options={colOptions} onChange={(x) => onChange({ chart: { ...spec, x } })} aria-label={t('chart_x')} />
               </Field>
               <Field label={t('chart_y')}>
-                <Select size="small" mode="multiple" style={{ minWidth: 170 }} value={spec.y ?? []} disabled={readOnly || !columns.length}
-                  maxTagCount="responsive" options={colOptions} onChange={(y) => onChange({ chart: { ...spec, y } })} aria-label={t('chart_y')} />
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm" variant="outline" disabled={readOnly || !columns.length} className="min-w-[170px] justify-start" aria-label={t('chart_y')}>
+                      {(spec.y ?? []).join(', ') || t('chart_y')}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    {colOptions.map((c) => (
+                      <DropdownMenuItem
+                        key={c.value}
+                        onSelect={(e) => {
+                          e.preventDefault();
+                          const current = spec.y ?? [];
+                          const y = current.includes(c.value) ? current.filter((x) => x !== c.value) : [...current, c.value];
+                          onChange({ chart: { ...spec, y } });
+                        }}
+                      >
+                        <Checkbox checked={(spec.y ?? []).includes(c.value)} />
+                        {c.label}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </Field>
               <Field label={t('summarize')}>
-                <Select size="small" style={{ width: 120 }} value={defaultAgg(spec)} disabled={readOnly}
-                  options={AGGS.map((k) => ({ value: k, label: t(`agg_${k}`) }))}
-                  onChange={(agg) => onChange({ chart: { ...spec, agg } })} aria-label={t('summarize')} />
+                <NativeSelect size="sm" className="w-[120px]" value={defaultAgg(spec)} disabled={readOnly} aria-label={t('summarize')}
+                  onChange={(e) => onChange({ chart: { ...spec, agg: e.target.value as ChartSpec['agg'] } })}>
+                  {AGGS.map((k) => <NativeSelectOption key={k} value={k}>{t(`agg_${k}`)}</NativeSelectOption>)}
+                </NativeSelect>
               </Field>
               {spec.type !== 'pie' ? (
                 <Field label={t('split_by')}>
-                  <Select size="small" style={{ minWidth: 130 }} allowClear placeholder={t('none')} value={spec.series ?? undefined}
-                    disabled={readOnly || !columns.length} options={splitOptions}
-                    onChange={(series) => onChange({ chart: { ...spec, series: series ?? null } })} aria-label={t('split_by')} />
+                  <Combobox size="sm" className="min-w-[130px]" placeholder={t('none')} value={spec.series ?? undefined}
+                    disabled={readOnly || !columns.length} options={[{ value: '', label: t('none') }, ...splitOptions]}
+                    onChange={(series) => onChange({ chart: { ...spec, series: series || null } })} aria-label={t('split_by')} />
                 </Field>
               ) : null}
               {spec.type === 'bar' || spec.type === 'area' || spec.type === 'line' || !spec.type ? (
-                <Checkbox checked={Boolean(spec.stacked)} disabled={readOnly} onChange={(e) => onChange({ chart: { ...spec, stacked: e.target.checked } })}>
+                <label className="flex items-center gap-2 text-sm">
+                  <Checkbox checked={Boolean(spec.stacked)} disabled={readOnly} onCheckedChange={(checked) => onChange({ chart: { ...spec, stacked: checked === true } })} />
                   {t('stacked')}
-                </Checkbox>
+                </label>
               ) : null}
               {spec.type === 'bar' || !spec.type ? (
-                <Checkbox checked={Boolean(spec.horizontal)} disabled={readOnly} onChange={(e) => onChange({ chart: { ...spec, horizontal: e.target.checked } })}>
+                <label className="flex items-center gap-2 text-sm">
+                  <Checkbox checked={Boolean(spec.horizontal)} disabled={readOnly} onCheckedChange={(checked) => onChange({ chart: { ...spec, horizontal: checked === true } })} />
                   {t('horizontal')}
-                </Checkbox>
+                </label>
               ) : null}
             </div>
           ) : columns.length ? (
@@ -590,6 +656,7 @@ export function NotebookCell(props: Props) {
         </div>
       </div>
     </section>
+    </AicserUi>
   );
 }
 
@@ -602,7 +669,7 @@ function ChartBody(props: Props & { spec: ChartSpec }) {
   const noteTopFn = React.useCallback((shown: number, total: number) => t('chart_top_only', { shown, total }), [t]);
   // Summaries are only as complete as the rows the notebook holds; say so when a query was capped.
   const partial = chartData?.row_count && chartData.row_count > chartData.rows.length
-    ? <Text type="secondary" className="nb-output-meta">{t('based_on_rows', { shown: chartData.rows.length, total: chartData.row_count })}</Text>
+    ? <span className="nb-output-meta text-muted-foreground">{t('based_on_rows', { shown: chartData.rows.length, total: chartData.row_count })}</span>
     : null;
   if (chartData && props.cell.type === 'pivot' && (spec.rows?.length || spec.columns?.length)) {
     return <>{partial}<PivotView spec={spec} columns={chartData.columns} rows={chartData.rows} fileName={spec.from ?? 'pivot'} /></>;
@@ -632,7 +699,8 @@ function ChartBody(props: Props & { spec: ChartSpec }) {
     if (chartProducer) {
       text = t('chart_not_run', { name: spec.from });
       action = (
-        <Button size="small" icon={<CaretRightOutlined />} disabled={props.busy} onClick={() => props.onRunCell(chartProducer.id)}>
+        <Button size="sm" variant="outline" disabled={props.busy} onClick={() => props.onRunCell(chartProducer.id)}>
+          <Play />
           {t('run_name', { name: spec.from })}
         </Button>
       );
@@ -644,7 +712,7 @@ function ChartBody(props: Props & { spec: ChartSpec }) {
   }
   return (
     <div className="nb-chart-empty">
-      <Text type="secondary">{text}</Text>
+      <span className="text-muted-foreground">{text}</span>
       {action}
     </div>
   );

@@ -9,9 +9,15 @@ import { AicserAvatar } from '@/components/ui/AicserAvatar';
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { GripVertical, Search, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Button, Empty, Input, Popover, Spin, Tabs, Tooltip, Typography } from 'antd';
-import { HolderOutlined, SearchOutlined } from '@ant-design/icons';
+import { Button } from '@/components/aicser-ui/button';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/aicser-ui/tabs';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { useProjectStore } from '@/stores/useProjectStore';
 import { chartBuilderService } from '../../chart-designer/services/chartBuilderService';
 import { getDashboardChartTypeIcon } from '../Properties/dashboardChartTypeSwitcher';
@@ -24,8 +30,6 @@ import type { DashboardFilter } from '@/types/dashboard';
 import type { LayoutPreset } from './LayoutPresetsMenu';
 import type { WidgetInstance } from '../stores/dashboardStoreTypes';
 import './AddPopover.css';
-
-const { Text } = Typography;
 
 export type LibraryChart = { chartId: string; title: string; chartType: string };
 
@@ -42,6 +46,26 @@ type Props = {
   /** Build widgets by describing them (the AI builder in the left rail). */
   onOpenAi: () => void;
 };
+
+function SearchField({ value, onChange, placeholder }: { value: string; onChange: (value: string) => void; placeholder: string }) {
+  return (
+    <div className="relative">
+      <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+      <Input
+        className="h-7 pr-7 pl-7"
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={placeholder}
+      />
+      {value ? (
+        <button type="button" className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground" aria-label="Clear" onClick={() => onChange('')}>
+          <X className="size-3.5" />
+        </button>
+      ) : null}
+    </div>
+  );
+}
 
 function SavedCharts({ widgets, onAdd }: { widgets: WidgetInstance[]; onAdd: (c: LibraryChart) => void }) {
   const t = useTranslations('dashboards_page');
@@ -70,13 +94,12 @@ function SavedCharts({ widgets, onAdd }: { widgets: WidgetInstance[]; onAdd: (c:
   const onBoard = useMemo(() => new Set(widgets.map((w) => String(w.chartId ?? ''))), [widgets]);
   const shown = (charts ?? []).filter((c) => !q.trim() || c.title.toLowerCase().includes(q.trim().toLowerCase()));
 
-  if (charts === null) return <Spin size="small" />;
-  if (!charts.length) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('add_panel_no_charts')} />;
+  if (charts === null) return <Spinner />;
+  if (!charts.length) return <Empty description={t('add_panel_no_charts')} />;
   return (
     <div className="add-panel__charts">
       <div className="add-panel__search-sticky">
-        <Input size="small" allowClear prefix={<SearchOutlined />} placeholder={t('add_panel_search_charts')}
-          value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('add_panel_search_charts')} />
+        <SearchField value={q} onChange={setQ} placeholder={t('add_panel_search_charts')} />
       </div>
       <div className="add-panel__content-scroll">
         <ul className="add-panel__chart-list">
@@ -84,20 +107,23 @@ function SavedCharts({ widgets, onAdd }: { widgets: WidgetInstance[]; onAdd: (c:
             const already = onBoard.has(c.chartId);
             return (
               <li key={c.chartId}>
-                <Tooltip title={already ? t('add_panel_on_board') : t('add_panel_chart_hint')} placement="left" mouseEnterDelay={0.4}>
-                  <button
-                    type="button"
-                    className="add-panel__chart"
-                    disabled={already}
-                    draggable={!already}
-                    onDragStart={(e) => startCanvasDrag(e, { kind: 'chart', chartId: c.chartId, title: c.title, chartType: c.chartType, w: 6, h: 5 })}
-                    onDragEnd={endCanvasDrag}
-                    onClick={() => onAdd(c)}
-                  >
-                    <HolderOutlined className="add-panel__grip" aria-hidden />
-                    <span className="add-panel__chart-icon" aria-hidden>{getDashboardChartTypeIcon(c.chartType)}</span>
-                    <span className="add-panel__chart-title">{c.title}</span>
-                  </button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      className="add-panel__chart"
+                      disabled={already}
+                      draggable={!already}
+                      onDragStart={(e) => startCanvasDrag(e, { kind: 'chart', chartId: c.chartId, title: c.title, chartType: c.chartType, w: 6, h: 5 })}
+                      onDragEnd={endCanvasDrag}
+                      onClick={() => onAdd(c)}
+                    >
+                      <GripVertical className="add-panel__grip size-3.5" aria-hidden />
+                      <span className="add-panel__chart-icon" aria-hidden>{getDashboardChartTypeIcon(c.chartType)}</span>
+                      <span className="add-panel__chart-title">{c.title}</span>
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="left">{already ? t('add_panel_on_board') : t('add_panel_chart_hint')}</TooltipContent>
                 </Tooltip>
               </li>
             );
@@ -141,72 +167,57 @@ export function AddPopover({
     onOpenChange(false);
   };
 
-  const content = (
-    <div className="add-popover">
-      <Text type="secondary" className="add-panel__hint">{t('add_panel_hint')}</Text>
-      <Tabs
-        size="small"
-        tabBarGutter={12}
-        activeKey={tab}
-        onChange={setTab}
-        items={[
-          {
-            key: 'blocks',
-            label: t('add_drawer_blocks'),
-            children: (
-              <div className="add-panel__body">
-                <div className="add-panel__search-sticky">
-                  <Input size="small" allowClear autoFocus prefix={<SearchOutlined />} placeholder={t('search_block_type')}
-                    value={search} onChange={(e) => setSearch(e.target.value)} aria-label={t('search_block_type')} />
-                </div>
-                <div className="add-panel__content-scroll">
-                  <WidgetBlockPicker variant="popover" draggable search={search} onSelect={done(onAddBlock)} />
-                </div>
-              </div>
-            ),
-          },
-          { key: 'charts', label: t('add_panel_saved_charts'), children: <SavedCharts widgets={widgets} onAdd={done(onAddChart)} /> },
-          {
-            key: 'filters',
-            label: t('add_drawer_filters'),
-            children: (
-              <div className="add-panel__body">
-                <div className="add-panel__content-scroll">
-                  <FilterPresetPicker onSelect={done(onAddFilterPreset)} onAdvanced={() => { onOpenChange(false); onOpenFilterManager(); }} />
-                </div>
-              </div>
-            ),
-          },
-          {
-            key: 'layouts',
-            label: t('add_drawer_layouts'),
-            children: (
-              <div className="add-panel__body">
-                <div className="add-panel__content-scroll">
-                  <LayoutPresetPicker widgets={widgets} onSelect={done(onApplyLayoutPreset)} />
-                </div>
-              </div>
-            ),
-          },
-        ]}
-      />
-      <div className="add-popover__footer">
-        <Button block size="small" icon={<AicserAvatar size={16} />} onClick={() => { onOpenChange(false); onOpenAi(); }}>{t('add_panel_ai')}</Button>
-      </div>
-    </div>
-  );
-
   return (
-    <Popover
-      content={content}
-      trigger="click"
-      open={open}
-      onOpenChange={(next) => { if (!dragging) onOpenChange(next); }}
-      placement="bottomRight"
-      arrow={false}
-      classNames={{ root: `add-popover-root${dragging ? ' add-popover-root--dragging' : ''}` }}
-    >
-      {children}
+    <Popover open={open} onOpenChange={(next) => { if (!dragging) onOpenChange(next); }}>
+      <PopoverTrigger asChild>{children}</PopoverTrigger>
+      <PopoverContent
+        align="end"
+        side="bottom"
+        className={`add-popover w-[360px] max-w-[calc(100vw-2rem)] p-3${dragging ? ' add-popover-root--dragging' : ''}`}
+      >
+        <p className="add-panel__hint m-0 text-sm text-muted-foreground">{t('add_panel_hint')}</p>
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList className="w-full">
+            <TabsTrigger value="blocks">{t('add_drawer_blocks')}</TabsTrigger>
+            <TabsTrigger value="charts">{t('add_panel_saved_charts')}</TabsTrigger>
+            <TabsTrigger value="filters">{t('add_drawer_filters')}</TabsTrigger>
+            <TabsTrigger value="layouts">{t('add_drawer_layouts')}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="blocks">
+            <div className="add-panel__body">
+              <div className="add-panel__search-sticky">
+                <SearchField value={search} onChange={setSearch} placeholder={t('search_block_type')} />
+              </div>
+              <div className="add-panel__content-scroll">
+                <WidgetBlockPicker variant="popover" draggable search={search} onSelect={done(onAddBlock)} />
+              </div>
+            </div>
+          </TabsContent>
+          <TabsContent value="charts">
+            <SavedCharts widgets={widgets} onAdd={done(onAddChart)} />
+          </TabsContent>
+          <TabsContent value="filters">
+            <div className="add-panel__body">
+              <div className="add-panel__content-scroll">
+                <FilterPresetPicker onSelect={done(onAddFilterPreset)} onAdvanced={() => { onOpenChange(false); onOpenFilterManager(); }} />
+              </div>
+            </div>
+          </TabsContent>
+          <TabsContent value="layouts">
+            <div className="add-panel__body">
+              <div className="add-panel__content-scroll">
+                <LayoutPresetPicker widgets={widgets} onSelect={done(onApplyLayoutPreset)} />
+              </div>
+            </div>
+          </TabsContent>
+        </Tabs>
+        <div className="add-popover__footer">
+          <Button size="sm" className="w-full" onClick={() => { onOpenChange(false); onOpenAi(); }}>
+            <AicserAvatar size={16} />
+            {t('add_panel_ai')}
+          </Button>
+        </div>
+      </PopoverContent>
     </Popover>
   );
 }

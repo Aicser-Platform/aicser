@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Button, Col, Empty, Row, Space, Spin, Typography } from 'antd';
+import { ArrowLeft, Plus } from 'lucide-react';
 import { notify as message } from '@/lib/ui/notify';
-import { ArrowLeftOutlined, PlusOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import {
@@ -11,14 +10,16 @@ import {
   useDataSourceRLSProjectAttributes,
   useDataSourceSchema,
 } from '@/hooks/useDataSources';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { PolicyForm } from './PolicyForm';
 import { RuleCard } from './RuleCard';
 import { PreviewPanel } from './PreviewPanel';
 import { usePolicyForm } from './usePolicyForm';
 import styles from './PolicyEditorPage.module.css';
 import { dialog } from '@/lib/ui/dialog';
-
-const { Text, Title } = Typography;
 
 const PolicyEditorFrame: React.FC<{
   children: React.ReactNode;
@@ -101,9 +102,11 @@ export const PolicyEditorPage: React.FC<{ dataSourceId: string; policyId?: strin
   if (policyId && policiesLoading) {
     return (
       <PolicyEditorFrame>
-        <div className={styles.loadingState}>
-          <Spin />
-        </div>
+        <AicserUi>
+          <div className={styles.loadingState}>
+            <Spinner />
+          </div>
+        </AicserUi>
       </PolicyEditorFrame>
     );
   }
@@ -111,13 +114,19 @@ export const PolicyEditorPage: React.FC<{ dataSourceId: string; policyId?: strin
   if (policyId && !policy) {
     return (
       <PolicyEditorFrame>
-        <div className={styles.emptyState}>
-          <Empty description={t('data_source_access_no_rls_policy')} image={Empty.PRESENTED_IMAGE_SIMPLE}>
-            <Button icon={<ArrowLeftOutlined />} onClick={goBack}>
-              {t('policy_editor_cancel')}
-            </Button>
-          </Empty>
-        </div>
+        <AicserUi>
+          <div className={styles.emptyState}>
+            <Empty
+              title={t('data_source_access_no_rls_policy')}
+              action={
+                <Button variant="outline" onClick={goBack}>
+                  <ArrowLeft />
+                  {t('policy_editor_cancel')}
+                </Button>
+              }
+            />
+          </div>
+        </AicserUi>
       </PolicyEditorFrame>
     );
   }
@@ -125,61 +134,63 @@ export const PolicyEditorPage: React.FC<{ dataSourceId: string; policyId?: strin
   return (
     <PolicyEditorFrame
       footer={
-        <div className={styles.footerInner}>
-          <Space>
-            <Button onClick={handleCancel}>{t('policy_editor_cancel')}</Button>
-            <Button type="primary" loading={isSaving} onClick={handleSave}>
-              {t('policy_editor_save')}
-            </Button>
-          </Space>
-        </div>
+        <AicserUi>
+          <div className={styles.footerInner}>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={handleCancel}>{t('policy_editor_cancel')}</Button>
+              <Button disabled={isSaving} onClick={() => void handleSave()}>
+                {isSaving ? <Spinner /> : null}
+                {t('policy_editor_save')}
+              </Button>
+            </div>
+          </div>
+        </AicserUi>
       }
     >
-      <header className={styles.header}>
-        <Title level={2} className={styles.title}>
-          {policy ? policy.name : t('policy_new')}
-        </Title>
-        <Text type="secondary" className={styles.description}>
-          {t('data_source_access_rls_policy')}
-        </Text>
-      </header>
+      <AicserUi>
+        <header className={styles.header}>
+          <h2 className={styles.title}>{policy ? policy.name : t('policy_new')}</h2>
+          <p className={`${styles.description} text-muted-foreground`}>{t('data_source_access_rls_policy')}</p>
+        </header>
 
-      <div className={styles.body}>
-        <PolicyForm state={state} setField={setField} />
+        <div className={styles.body}>
+          <PolicyForm state={state} setField={setField} />
 
-        <Row gutter={[16, 16]} className={styles.editorGrid}>
-          <Col xs={24} xl={17} xxl={18}>
-            {state.rules.map((rule, index) => (
-              <RuleCard
-                key={index}
-                index={index}
-                rule={rule}
-                schema={schema}
-                projectAttributeKeys={projectAttributeKeys}
-                canRemove={state.rules.length > 1}
-                onChange={(next) => updateRule(index, next)}
-                onRemove={() => removeRule(index)}
-              />
-            ))}
-            <Button icon={<PlusOutlined />} onClick={addRule}>
-              {t('data_source_rls_add_rule')}
-            </Button>
-          </Col>
-          <Col xs={24} xl={7} xxl={6}>
-            <div className={styles.previewRail}>
-              <PreviewPanel
-                dataSourceId={dataSourceId}
-                rules={state.rules}
-                defaultDeny={state.defaultDeny}
-                simulateProjectId={simulateProjectId}
-                simulateUserId={simulateUserId}
-                onSimulateProjectIdChange={setSimulateProjectId}
-                onSimulateUserIdChange={setSimulateUserId}
-              />
+          <div className={`${styles.editorGrid} grid grid-cols-1 gap-4 xl:grid-cols-12`}>
+            <div className="xl:col-span-8">
+              {state.rules.map((rule, index) => (
+                <RuleCard
+                  key={index}
+                  index={index}
+                  rule={rule}
+                  schema={schema}
+                  projectAttributeKeys={projectAttributeKeys}
+                  canRemove={state.rules.length > 1}
+                  onChange={(next) => updateRule(index, next)}
+                  onRemove={() => removeRule(index)}
+                />
+              ))}
+              <Button variant="outline" onClick={addRule}>
+                <Plus />
+                {t('data_source_rls_add_rule')}
+              </Button>
             </div>
-          </Col>
-        </Row>
-      </div>
+            <div className="xl:col-span-4">
+              <div className={styles.previewRail}>
+                <PreviewPanel
+                  dataSourceId={dataSourceId}
+                  rules={state.rules}
+                  defaultDeny={state.defaultDeny}
+                  simulateProjectId={simulateProjectId}
+                  simulateUserId={simulateUserId}
+                  onSimulateProjectIdChange={setSimulateProjectId}
+                  onSimulateUserIdChange={setSimulateUserId}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </AicserUi>
     </PolicyEditorFrame>
   );
 };

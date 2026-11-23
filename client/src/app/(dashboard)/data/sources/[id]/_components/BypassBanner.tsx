@@ -1,9 +1,11 @@
 'use client';
 
 import React from 'react';
-import { Alert, Button } from 'antd';
 import { useTranslations } from 'next-intl';
 import type { DataSourceAccessGrant } from '@/api/dataSources';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
 import { countBypassGrants } from './RowAccessSelect';
 
 /**
@@ -18,13 +20,14 @@ export const BypassBanner: React.FC<{ grants: DataSourceAccessGrant[]; onOpenAcc
   if (count === 0 || ruleCount === 0) return null;
 
   return (
-    <Alert
-      type="warning"
-      showIcon
-      style={{ marginBottom: 16 }}
-      title={t(onOpenAccess ? 'bypass_banner' : 'bypass_banner_here', { count })}
-      action={onOpenAccess ? <Button size="small" onClick={onOpenAccess}>{t('tab_access')}</Button> : undefined}
-    />
+    <AicserUi>
+      <Alert
+        variant="warning"
+        className="mb-4"
+        title={t(onOpenAccess ? 'bypass_banner' : 'bypass_banner_here', { count })}
+        action={onOpenAccess ? <Button size="sm" variant="outline" onClick={onOpenAccess}>{t('tab_access')}</Button> : undefined}
+      />
+    </AicserUi>
   );
 };
 

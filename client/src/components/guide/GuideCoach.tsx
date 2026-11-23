@@ -2,8 +2,9 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Button, theme } from 'antd';
-import { CheckCircleFilled, CloseOutlined, CompassOutlined, LoadingOutlined } from '@ant-design/icons';
+import { CheckCircle2, Compass, Loader2, X } from 'lucide-react';
+import { Button } from '@/components/aicser-ui/button';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import { openChecklist } from './guideEvents';
 import { placeCard } from './guidePlacement';
 
@@ -50,7 +51,6 @@ function inView(target: HTMLElement, rect: DOMRect): boolean {
  * only animate when the step changes, so scrolling never makes them lag behind.
  */
 export function GuideCoach({ target, stepKey, title, body, progress, checklistLabel, state, actions, closeLabel, onClose }: GuideCoachProps) {
-  const { token } = theme.useToken();
   const ringRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
@@ -119,31 +119,34 @@ export function GuideCoach({ target, stepKey, title, body, progress, checklistLa
   if (!mounted) return null;
 
   const colours = {
-    '--guide-primary': state === 'done' ? token.colorSuccess : token.colorPrimary,
-    '--guide-bg': token.colorBgElevated,
-    '--guide-border': token.colorBorder,
-    '--guide-text': token.colorText,
-    '--guide-muted': token.colorTextSecondary,
-    '--guide-shadow': token.boxShadowSecondary,
+    '--guide-primary': state === 'done' ? 'rgb(var(--ui-file-sheet))' : 'rgb(var(--ui-primary))',
+    '--guide-bg': 'rgb(var(--ui-popover))',
+    '--guide-border': 'rgb(var(--ui-border))',
+    '--guide-text': 'rgb(var(--ui-foreground))',
+    '--guide-muted': 'rgb(var(--ui-muted-foreground))',
+    '--guide-shadow': '0 6px 16px rgb(0 0 0 / 0.12)',
   } as React.CSSProperties;
 
   return createPortal(
-    <>
+    <AicserUi>
       <div ref={ringRef} className="guide-ring" data-state={state} data-visible="false" style={colours} aria-hidden />
       <div ref={cardRef} className="guide-card" data-state={state} data-visible="false" style={colours} role="status">
         <span className="guide-card__arrow" aria-hidden />
         <div key={stepKey} className="guide-card__content">
           <div className="guide-card__head">
-            {state === 'done' && <CheckCircleFilled className="guide-card__tick" aria-hidden />}
-            {state === 'working' && <LoadingOutlined className="guide-card__busy" aria-hidden />}
+            {state === 'done' && <CheckCircle2 className="guide-card__tick" aria-hidden />}
+            {state === 'working' && <Loader2 className="guide-card__busy animate-spin" aria-hidden />}
             <span className="guide-card__title">{title}</span>
-            <Button type="text" size="small" className="guide-card__close" icon={<CloseOutlined />} aria-label={closeLabel} onClick={onClose} />
+            <Button variant="ghost" size="icon-sm" className="guide-card__close" aria-label={closeLabel} onClick={onClose}>
+              <X />
+            </Button>
           </div>
           {body && <p className="guide-card__body">{body}</p>}
           {(progress || actions) && (
             <div className="guide-card__foot">
               {progress && (
-                <Button type="text" size="small" className="guide-card__progress" icon={<CompassOutlined />} aria-label={checklistLabel} title={checklistLabel} onClick={openChecklist}>
+                <Button variant="ghost" size="sm" className="guide-card__progress" aria-label={checklistLabel} title={checklistLabel} onClick={openChecklist}>
+                  <Compass />
                   {progress}
                 </Button>
               )}
@@ -152,7 +155,7 @@ export function GuideCoach({ target, stepKey, title, body, progress, checklistLa
           )}
         </div>
       </div>
-    </>,
+    </AicserUi>,
     document.body,
   );
 }

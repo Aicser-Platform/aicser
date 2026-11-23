@@ -1,21 +1,17 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Alert,
-  Button,
-  Card,
-  Empty,
-  Input,
-  List,
-  Select,
-  Space,
-  Spin,
-  Tabs,
-  Tag,
-  Typography,
-} from 'antd';
-import { MessageOutlined, SearchOutlined } from '@ant-design/icons';
+import { MessageSquare, Search, X } from 'lucide-react';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/aicser-ui/tabs';
 import Link from 'next/link';
 import { getChatHref } from '@/utils/appPaths';
 import { useTranslations } from 'next-intl';
@@ -25,8 +21,6 @@ import { useOrganizationStore } from '@/stores/useOrganizationStore';
 import { useProjectStore } from '@/stores/useProjectStore';
 import { fetchApi } from '@/utils/api';
 import { savedQueriesPath } from '@/utils/savedQueriesPath';
-
-const { Text, Paragraph, Title } = Typography;
 
 type SavedQueryRow = {
   id: string;
@@ -210,51 +204,55 @@ export const UnifiedAISearchPanel: React.FC<UnifiedAISearchPanelProps> = ({
   );
 
   return (
-    <div>
-      <Space orientation="vertical" size="large" style={{ width: '100%' }}>
+    <AicserUi>
+    <div className="flex flex-col gap-4">
         <div>
-          <Title level={3} style={{ marginBottom: 4 }}>
-            {t('title')}
-          </Title>
-          <Text type="secondary">{t('subtitle')}</Text>
+          <h3 className="m-0 mb-1 text-xl font-medium">{t('title')}</h3>
+          <p className="m-0 text-sm text-muted-foreground">{t('subtitle')}</p>
         </div>
 
-        <Alert type="info" showIcon title={t('hint')} />
+        <Alert variant="info" title={t('hint')} />
 
-        <Card size="small">
-          <Space.Compact style={{ width: '100%' }}>
+        <Card>
+          <CardContent>
+          <div className="flex w-full items-center gap-2">
+            <div className="relative flex-1">
             <Input
               placeholder={t('search_placeholder')}
               value={globalQuery}
               onChange={(e) => setGlobalQuery(e.target.value)}
-              onPressEnter={() => {
-                if (activeTab === 'schema') void runSchemaSearch();
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && activeTab === 'schema') void runSchemaSearch();
               }}
-              allowClear
             />
+            {globalQuery ? (
+              <Button variant="ghost" size="icon-sm" className="absolute right-1 top-1" aria-label={t('search')} onClick={() => setGlobalQuery('')}>
+                <X />
+              </Button>
+            ) : null}
+            </div>
             {activeTab === 'schema' ? (
               <Button
-                type="primary"
-                icon={<SearchOutlined />}
-                loading={schemaLoading}
-                disabled={!globalQuery.trim() || !selectedDataSourceId}
+                disabled={schemaLoading || !globalQuery.trim() || !selectedDataSourceId}
                 onClick={() => void runSchemaSearch()}
               >
+                {schemaLoading ? <Spinner /> : <Search />}
                 {t('search')}
               </Button>
             ) : null}
-          </Space.Compact>
+          </div>
+          </CardContent>
         </Card>
 
-        <Tabs
-          activeKey={activeTab}
-          onChange={(k) => setActiveTab(k as typeof activeTab)}
-          items={[
-            {
-              key: 'knowledge',
-              label: t('tab_knowledge'),
-              children: librariesLoading ? (
-                <Spin />
+        <Tabs value={activeTab} onValueChange={(k) => setActiveTab(k as typeof activeTab)}>
+          <TabsList>
+            <TabsTrigger value="knowledge">{t('tab_knowledge')}</TabsTrigger>
+            <TabsTrigger value="schema">{t('tab_schema')}</TabsTrigger>
+            <TabsTrigger value="queries">{t('tab_queries')}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="knowledge">
+              {librariesLoading ? (
+                <Spinner />
               ) : (
                 <KnowledgeSearchPanel
                   dataSourceId={knowledgeDataSourceId ?? null}
@@ -268,106 +266,78 @@ export const UnifiedAISearchPanel: React.FC<UnifiedAISearchPanelProps> = ({
                   showRetrievalHint
                   defaultTopK={8}
                 />
-              ),
-            },
-            {
-              key: 'schema',
-              label: t('tab_schema'),
-              children: (
-                <Space orientation="vertical" style={{ width: '100%' }} size="middle">
-                  <Select
-                    style={{ width: '100%', maxWidth: 420 }}
-                    placeholder={t('select_data_source')}
-                    value={selectedDataSourceId ?? undefined}
+              )}
+          </TabsContent>
+          <TabsContent value="schema">
+                <div className="flex flex-col gap-3">
+                  <Combobox
+                    value={selectedDataSourceId ?? ''}
                     onChange={setSelectedDataSourceId}
                     options={dataSourceOptions}
-                    loading={librariesLoading}
+                    placeholder={librariesLoading ? '…' : t('select_data_source')}
+                    className="w-full"
                   />
                   {schemaLoading ? (
-                    <div style={{ textAlign: 'center', padding: 24 }}>
-                      <Spin />
+                    <div className="flex justify-center py-8">
+                      <Spinner />
                     </div>
                   ) : schemaMatches.length ? (
-                    <List
-                      dataSource={schemaMatches}
-                      renderItem={(item) => (
-                        <List.Item key={`${item.table}.${item.column ?? ''}`}>
-                          <List.Item.Meta
-                            title={
-                              <Space>
-                                <Text strong>{item.table}</Text>
-                                {item.column ? (
-                                  <>
-                                    <Text type="secondary">.</Text>
-                                    <Text code>{item.column}</Text>
-                                  </>
-                                ) : null}
-                                {item.type ? <Tag>{item.type}</Tag> : null}
-                              </Space>
-                            }
-                            description={
-                              globalQuery.trim() ? (
+                    <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                      {schemaMatches.map((item) => (
+                        <li key={`${item.table}.${item.column ?? ''}`} className="border-b pb-3">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-medium">{item.table}</span>
+                            {item.column ? (
+                              <>
+                                <span className="text-muted-foreground">.</span>
+                                <code className="font-mono text-sm">{item.column}</code>
+                              </>
+                            ) : null}
+                            {item.type ? <Badge variant="outline">{item.type}</Badge> : null}
+                          </div>
+                          {globalQuery.trim() ? (
+                            <div className="mt-2">
+                              <Button variant="outline" size="sm" asChild>
                                 <Link href={getChatHref({ prompt: `Describe the ${item.table}${item.column ? `.${item.column}` : ''} column and how it relates to our business` })}>
-                                  <Button size="small" icon={<MessageOutlined />}>
-                                    {t('ask_in_chat')}
-                                  </Button>
+                                  <MessageSquare />
+                                  {t('ask_in_chat')}
                                 </Link>
-                              ) : null
-                            }
-                          />
-                        </List.Item>
-                      )}
-                    />
+                              </Button>
+                            </div>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
                   ) : globalQuery.trim() ? (
                     <Empty description={t('no_schema_results')} />
                   ) : (
                     <Empty description={t('schema_prompt')} />
                   )}
-                </Space>
-              ),
-            },
-            {
-              key: 'queries',
-              label: t('tab_queries'),
-              children: queriesLoading ? (
-                <Spin />
+                </div>
+          </TabsContent>
+          <TabsContent value="queries">
+              {queriesLoading ? (
+                <Spinner />
               ) : filteredQueries.length ? (
-                <List
-                  dataSource={filteredQueries}
-                  renderItem={(item) => (
-                    <List.Item
-                      key={item.id}
-                      actions={[
-                        <Link key="editor" href={`/query-editor?saved_query_id=${encodeURIComponent(item.id)}`}>
-                          {t('open_in_editor')}
-                        </Link>,
-                        <Link
-                          key="chat"
-                          href={getChatHref({ prompt: `Run and explain saved query "${item.name}":\n${item.sql ?? ''}` })}
-                        >
-                          {t('ask_in_chat')}
-                        </Link>,
-                      ]}
-                    >
-                      <List.Item.Meta
-                        title={item.name}
-                        description={
-                          <Paragraph ellipsis={{ rows: 2 }} style={{ marginBottom: 0, fontFamily: 'monospace' }}>
-                            {item.sql || item.description}
-                          </Paragraph>
-                        }
-                      />
-                    </List.Item>
-                  )}
-                />
+                <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                  {filteredQueries.map((item) => (
+                    <li key={item.id} className="border-b pb-3">
+                      <div className="font-medium">{item.name}</div>
+                      <p className="m-0 mt-1 line-clamp-2 font-mono text-sm text-muted-foreground">{item.sql || item.description}</p>
+                      <div className="mt-2 flex gap-3">
+                        <Link href={`/query-editor?saved_query_id=${encodeURIComponent(item.id)}`}>{t('open_in_editor')}</Link>
+                        <Link href={getChatHref({ prompt: `Run and explain saved query "${item.name}":\n${item.sql ?? ''}` })}>{t('ask_in_chat')}</Link>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
               ) : (
                 <Empty description={t('no_query_results')} />
-              ),
-            },
-          ]}
-        />
-      </Space>
+              )}
+          </TabsContent>
+        </Tabs>
     </div>
+    </AicserUi>
   );
 };
 

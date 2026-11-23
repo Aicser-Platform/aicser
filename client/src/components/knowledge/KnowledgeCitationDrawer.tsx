@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useEffect, useMemo } from 'react';
-import { Drawer, Typography, Tag, Spin, Empty } from 'antd';
-import { BookOutlined, FileTextOutlined } from '@ant-design/icons';
+import { BookOpen, FileText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Empty } from '@/components/aicser-ui/empty';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/aicser-ui/sheet';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { useKnowledgeDocument } from '@/hooks/useKnowledge';
-
-const { Text, Paragraph } = Typography;
 
 export interface KnowledgeCitationDrawerProps {
   open: boolean;
@@ -46,80 +48,70 @@ export function KnowledgeCitationDrawer({
   }, [open, documentId, chunkId]);
 
   return (
-    <Drawer
-      title={
-        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <BookOutlined />
-          {t('citation_drawer_title')}
-        </span>
-      }
-      open={open}
-      onClose={onClose}
-      size={440}
-      destroyOnHidden
-    >
-      {isLoading ? (
-        <div style={{ textAlign: 'center', padding: 32 }}>
-          <Spin />
-        </div>
-      ) : !documentId ? (
-        <Empty description={t('citation_no_document')} />
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-              <FileTextOutlined style={{ opacity: 0.6 }} />
-              <Text strong style={{ fontSize: 15 }}>
-                {title}
-              </Text>
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {document?.status === 'ready' ? (
-                <Tag color="success">{t('col_status')}: ready</Tag>
-              ) : document?.status ? (
-                <Tag>{document.status}</Tag>
-              ) : null}
-              {pages ? <Tag>{t('citation_pages', { pages })}</Tag> : null}
-              {sectionLabel ? <Tag color="blue">{sectionLabel}</Tag> : null}
-              {relevanceScore != null && relevanceScore >= 0.3 ? (
-                <Tag color="cyan">{Math.round(relevanceScore * 100)}% match</Tag>
-              ) : null}
-              {chunkId ? (
-                <Tag style={{ fontFamily: 'monospace', fontSize: 10 }}>
-                  chunk {chunkId.slice(0, 8)}…
-                </Tag>
-              ) : null}
-            </div>
+    <Sheet open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <SheetContent className="data-[side=right]:sm:max-w-md" side="right">
+        <SheetHeader>
+          <SheetTitle>
+            <span className="inline-flex items-center gap-2">
+              <BookOpen className="size-4" />
+              {t('citation_drawer_title')}
+            </span>
+          </SheetTitle>
+        </SheetHeader>
+        <AicserUi>
+          <div className="flex flex-1 flex-col gap-4 overflow-auto px-4 pb-4">
+            {isLoading ? (
+              <div className="flex justify-center py-8">
+                <Spinner />
+              </div>
+            ) : !documentId ? (
+              <Empty description={t('citation_no_document')} />
+            ) : (
+              <div className="flex flex-col gap-4">
+                <div>
+                  <div className="mb-2 flex items-center gap-2">
+                    <FileText className="size-4 text-muted-foreground" />
+                    <span className="text-base font-medium">{title}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {document?.status === 'ready' ? (
+                      <Badge variant="secondary">{t('col_status')}: ready</Badge>
+                    ) : document?.status ? (
+                      <Badge variant="outline">{document.status}</Badge>
+                    ) : null}
+                    {pages ? <Badge variant="outline">{t('citation_pages', { pages })}</Badge> : null}
+                    {sectionLabel ? <Badge>{sectionLabel}</Badge> : null}
+                    {relevanceScore != null && relevanceScore >= 0.3 ? (
+                      <Badge variant="secondary">{Math.round(relevanceScore * 100)}% match</Badge>
+                    ) : null}
+                    {chunkId ? (
+                      <Badge variant="outline" className="font-mono text-xs">
+                        chunk {chunkId.slice(0, 8)}…
+                      </Badge>
+                    ) : null}
+                  </div>
+                </div>
+
+                {excerpt ? (
+                  <div className="rounded-lg border-l-4 bg-muted px-3 py-3">
+                    <span className="mb-1 block text-xs text-muted-foreground">{t('citation_passage')}</span>
+                    <p className="m-0 whitespace-pre-wrap text-sm">&ldquo;{excerpt}&rdquo;</p>
+                  </div>
+                ) : (
+                  <Empty description={t('citation_no_excerpt')} />
+                )}
+
+                {document && document.chunk_count > 0 ? (
+                  <p className="m-0 text-xs text-muted-foreground">
+                    {t('kb_chunks_only', { chunkCount: document.chunk_count })}
+                  </p>
+                ) : null}
+              </div>
+            )}
           </div>
-
-          {excerpt ? (
-            <div
-              style={{
-                padding: '12px 14px',
-                borderRadius: 8,
-                background: 'var(--ant-color-fill-quaternary)',
-                borderLeft: '3px solid var(--ant-color-primary)',
-              }}
-            >
-              <Text type="secondary" style={{ fontSize: 11, display: 'block', marginBottom: 6 }}>
-                {t('citation_passage')}
-              </Text>
-              <Paragraph style={{ marginBottom: 0, whiteSpace: 'pre-wrap', fontSize: 13 }}>
-                &ldquo;{excerpt}&rdquo;
-              </Paragraph>
-            </div>
-          ) : (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('citation_no_excerpt')} />
-          )}
-
-          {document && document.chunk_count > 0 ? (
-            <Text type="secondary" style={{ fontSize: 12 }}>
-              {t('kb_chunks_only', { chunkCount: document.chunk_count })}
-            </Text>
-          ) : null}
-        </div>
-      )}
-    </Drawer>
+        </AicserUi>
+      </SheetContent>
+    </Sheet>
   );
 }
 

@@ -4,14 +4,16 @@ import { readStudioMode } from './utils/studioModeStorage';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Typography, ConfigProvider, Button, Divider, Tag, Alert, Modal, Drawer, Spin } from 'antd';
+import { LayoutDashboard, Plus } from 'lucide-react';
 import { notify as message } from '@/lib/ui/notify';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
 import { DashboardLibrarySelect } from './components/DashboardLibrarySelect';
 import { AppLoadingIndicator } from '@/components/ui/AppLoadingIndicator';
-import {
-  PlusOutlined,
-  DashboardOutlined,
-} from '@ant-design/icons';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
 import './DashboardStudio.css';
@@ -87,7 +89,6 @@ import { maxLayoutY, findFreeLayoutPosition } from './utils/layoutSanitize';
 import { formatApiValidationError, isValidUuid } from '@/utils/validationErrorMessage';
 import { DashboardPageShell } from '@/components/layout/DashboardPageShell';
 
-const { Title, Text } = Typography;
 const isEnterpriseEdition = ['enterprise', 'ee'].includes(
   (process.env.NEXT_PUBLIC_EDITION || '').toLowerCase()
 );
@@ -561,6 +562,8 @@ export default function NewDashboardStudio() {
 
   const handleSidebarSectionChange = useCallback((section: SidebarSection | null) => {
     setSidebarSection(section);
+    // Ask overlays the board (absolute). Collapsing properties still animates the
+    // canvas width and react-grid-layout restacks widgets — leave the board width alone.
     try {
       localStorage.setItem(
         'studio_sidebar_state',
@@ -747,7 +750,8 @@ export default function NewDashboardStudio() {
   }, [isEditMode, selectedWidgetId, emitWidgetEditing]);
 
   useEffect(() => {
-    if (!isEditMode || !selectedWidgetId || isPropertiesCollapsed) return;
+    // Skip while Ask is open: panel width settle + scrollIntoView fought the grid.
+    if (!isEditMode || !selectedWidgetId || isPropertiesCollapsed || sidebarSection === 'ai') return;
     const timer = window.setTimeout(() => {
       const el = document.querySelector(
         `.studio-canvas-scroll [data-widget-id="${CSS.escape(selectedWidgetId)}"]`,
@@ -755,7 +759,7 @@ export default function NewDashboardStudio() {
       el?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
     }, 80);
     return () => window.clearTimeout(timer);
-  }, [isEditMode, selectedWidgetId, isPropertiesCollapsed]);
+  }, [isEditMode, selectedWidgetId, isPropertiesCollapsed, sidebarSection]);
 
   // Handle browser fullscreen change
   useEffect(() => {
@@ -1225,88 +1229,50 @@ export default function NewDashboardStudio() {
   // Show error state if fetching failed
   if (dashboardError) {
     return (
-      <ConfigProvider
-        theme={{
-          token: {
-            borderRadius: 6,
-          },
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            minHeight: '100vh',
-            width: '100%',
-            textAlign: 'center',
-            gap: '24px',
-            padding: '48px',
-          }}
-        >
-          <Title level={3} type="danger">
-            {t('failed_load')}
-          </Title>
-          <Text type="secondary">{dashboardError}</Text>
-          <Button type="primary" onClick={() => fetchDashboards()}>
-            {t('retry')}
-          </Button>
+      <AicserUi>
+        <div className="flex min-h-screen w-full flex-col items-center justify-center gap-6 p-12 text-center">
+          <h2 className="text-xl font-semibold text-destructive">{t('failed_load')}</h2>
+          <p className="text-sm text-muted-foreground">{dashboardError}</p>
+          <Button onClick={() => fetchDashboards()}>{t('retry')}</Button>
         </div>
-      </ConfigProvider>
+      </AicserUi>
     );
   }
 
   // Show loading state while fetching dashboards or waiting for project or first load
   if (isLoadingDashboards || (isEnterpriseEdition && !currentProjectId) || !hasLoadedDashboards) {
     return (
-      <ConfigProvider
-        theme={{
-          token: {
-            borderRadius: 6,
-          },
-        }}
-      >
-        <AppLoadingIndicator
-          variant="full"
-          tip={
-            <>
-              <Text type="secondary">
-                {isEnterpriseEdition && !currentProjectId ? t('waiting_project') : t('loading_dashboards')}
-              </Text>
-              {isEnterpriseEdition && !currentProjectId && (
-                <>
-                  <Text type="secondary" style={{ display: 'block', fontSize: 13 }}>
-                    {projectWaitTimedOut ? t('waiting_project_timeout') : t('waiting_project_hint')}
-                  </Text>
-                  {projectWaitTimedOut && (
-                    <Button
-                      type="primary"
-                      style={{ marginTop: 12 }}
-                      onClick={() => router.push('/settings?tab=project')}
-                    >
+      <AppLoadingIndicator
+        variant="full"
+        tip={
+          <>
+            <span className="text-muted-foreground">
+              {isEnterpriseEdition && !currentProjectId ? t('waiting_project') : t('loading_dashboards')}
+            </span>
+            {isEnterpriseEdition && !currentProjectId && (
+              <>
+                <span className="mt-1 block text-[13px] text-muted-foreground">
+                  {projectWaitTimedOut ? t('waiting_project_timeout') : t('waiting_project_hint')}
+                </span>
+                {projectWaitTimedOut && (
+                  <AicserUi>
+                    <Button className="mt-3" onClick={() => router.push('/settings?tab=project')}>
                       {t('waiting_project_cta')}
                     </Button>
-                  )}
-                </>
-              )}
-            </>
-          }
-        />
-      </ConfigProvider>
+                  </AicserUi>
+                )}
+              </>
+            )}
+          </>
+        }
+      />
     );
   }
 
   // Show empty state ONLY when project is selected but has no dashboards
   if (dashboards.length === 0) {
     return (
-      <ConfigProvider
-        theme={{
-          token: {
-            borderRadius: 6,
-          },
-        }}
-      >
+      <AicserUi>
         <div
           style={{
             minHeight: '100vh',
@@ -1315,7 +1281,7 @@ export default function NewDashboardStudio() {
             overflowX: 'hidden',
             boxSizing: 'border-box',
             padding: '48px 24px 64px',
-            background: 'var(--ant-color-bg-container)',
+            background: 'var(--color-background)',
           }}
         >
           <div
@@ -1330,32 +1296,31 @@ export default function NewDashboardStudio() {
               margin: '0 auto',
             }}
           >
-          <DashboardOutlined style={{ fontSize: '64px', color: 'var(--color-brand-primary)' }} />
+          <LayoutDashboard className="size-16 text-primary" />
           <div>
-            <Title level={3} style={{ margin: '0 0 8px 0' }}>
-              {t('create_first_dashboard')}
-            </Title>
-            <Text type="secondary" style={{ fontSize: '14px' }}>
-              {t('create_first_dashboard_desc')}
-            </Text>
+            <h2 className="mb-2 text-xl font-semibold">{t('create_first_dashboard')}</h2>
+            <p className="text-sm text-muted-foreground">{t('create_first_dashboard_desc')}</p>
           </div>
           <Button
-            type="primary"
-            size="large"
-            icon={<PlusOutlined />}
-            loading={creatingDashboard}
+            size="lg"
+            disabled={creatingDashboard}
             data-guide="new-dashboard"
             onClick={() => void handleWizardCreateWithLayout(td('wizard_default_name'), 'blank')}
-            style={{ marginTop: '16px' }}
+            className="mt-4"
           >
+            {creatingDashboard ? <Spinner className="size-4" /> : <Plus />}
             {t('create_dashboard')}
           </Button>
 
-          <Divider style={{ margin: '8px 0 0 0', width: '100%' }}>{td('or_sample_dashboard')}</Divider>
+          <div className="mt-2 flex w-full items-center gap-3 text-sm text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            {td('or_sample_dashboard')}
+            <span className="h-px flex-1 bg-border" />
+          </div>
 
           {isLoadingTemplates ? (
-            <div style={{ marginTop: 16, display: 'flex', justifyContent: 'center' }}>
-              <Spin size="small" />
+            <div className="mt-4 flex justify-center">
+              <Spinner />
             </div>
           ) : sampleTemplates.length > 0 ? (
             <div
@@ -1371,10 +1336,10 @@ export default function NewDashboardStudio() {
                 <div
                   key={template.id}
                   style={{
-                    border: '1px solid var(--ant-color-border)',
+                    border: '1px solid var(--color-border)',
                     borderRadius: 10,
                     padding: 14,
-                    background: 'var(--ant-color-bg-elevated)',
+                    background: 'var(--color-card)',
                     textAlign: 'left',
                     display: 'flex',
                     flexDirection: 'column',
@@ -1383,45 +1348,40 @@ export default function NewDashboardStudio() {
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                    <Text strong style={{ lineHeight: 1.3 }}>
-                      {template.name}
-                    </Text>
-                    <Tag color="cyan" style={{ marginInlineEnd: 0 }}>
-                      {template.category}
-                    </Tag>
+                    <span className="font-medium leading-snug">{template.name}</span>
+                    <Badge>{template.category}</Badge>
                   </div>
 
-                  <Text type="secondary" style={{ fontSize: 12 }}>
-                    {template.description}
-                  </Text>
+                  <p className="text-xs text-muted-foreground">{template.description}</p>
 
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  <div className="flex flex-wrap gap-1.5">
                     {(template.widgets || []).slice(0, 3).map((widget) => (
-                      <Tag key={`${template.id}-${widget.name}`} style={{ marginInlineEnd: 0 }}>
+                      <Badge key={`${template.id}-${widget.name}`} variant="outline">
                         {widget.name}
-                      </Tag>
+                      </Badge>
                     ))}
                   </div>
 
                   <Button
-                    type="default"
-                    loading={creatingTemplateId === template.id}
+                    variant="outline"
+                    className="mt-auto"
+                    disabled={creatingTemplateId === template.id}
                     onClick={() => createFromTemplate(template)}
-                    style={{ marginTop: 'auto' }}
                   >
+                    {creatingTemplateId === template.id ? <Spinner className="size-3" /> : null}
                     Use Template
                   </Button>
                 </div>
               ))}
             </div>
           ) : (
-            <Text type="secondary" style={{ marginTop: 12 }}>
+            <p className="mt-3 text-sm text-muted-foreground">
               {t('no_sample_dashboards')}
-            </Text>
+            </p>
           )}
           </div>
         </div>
-      </ConfigProvider>
+      </AicserUi>
     );
   }
 
@@ -1431,18 +1391,15 @@ export default function NewDashboardStudio() {
       loadingFallback={<AppLoadingIndicator variant="inline" tip={t('loading_dashboards')} />}
       fallback={
         <div style={{ padding: 48, maxWidth: 480, margin: '0 auto' }}>
-          <Alert type="warning" showIcon title={t('no_dashboard_permission')} description={t('no_dashboard_permission_desc')} />
+          <AicserUi>
+            <Alert variant="warning" title={t('no_dashboard_permission')}>
+              {t('no_dashboard_permission_desc')}
+            </Alert>
+          </AicserUi>
         </div>
       }
     >
     <DashboardPageShell fullBleed>
-    <ConfigProvider
-      theme={{
-        token: {
-          borderRadius: 6,
-        },
-      }}
-    >
       <div
         className={`studio-wrapper dashboard-studio-root ${!isEditMode ? 'view-mode' : ''}`}
         id="studio-wrapper"
@@ -1789,22 +1746,26 @@ export default function NewDashboardStudio() {
           ) : null}
         </div>
       </div>
-      <Modal
-        title={t('chart_import_title')}
-        open={chartImport.importOpen}
-        onCancel={chartImport.handleImportCancel}
-        onOk={() => void chartImport.handleImportConfirm()}
-        okText={t('chart_import_confirm')}
-        confirmLoading={chartImport.importing}
-      >
-        <DashboardLibrarySelect
-          value={chartImport.targetDashboardId}
-          onChange={chartImport.setTargetDashboardId}
-          placeholder={t('chart_import_select_dashboard')}
-          defaultFacet="recent"
-        />
-      </Modal>
-    </ConfigProvider>
+      <Dialog open={chartImport.importOpen} onOpenChange={(open) => { if (!open) chartImport.handleImportCancel(); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('chart_import_title')}</DialogTitle>
+          </DialogHeader>
+          <DashboardLibrarySelect
+            value={chartImport.targetDashboardId}
+            onChange={chartImport.setTargetDashboardId}
+            placeholder={t('chart_import_select_dashboard')}
+            defaultFacet="recent"
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={chartImport.handleImportCancel}>Cancel</Button>
+            <Button disabled={chartImport.importing} onClick={() => void chartImport.handleImportConfirm()}>
+              {chartImport.importing ? <Spinner className="size-3" /> : null}
+              {t('chart_import_confirm')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </DashboardPageShell>
     </PermissionGuard>
   );

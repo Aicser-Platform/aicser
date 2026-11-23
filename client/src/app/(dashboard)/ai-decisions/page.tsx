@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import { PageLoading } from '@/components/ui/AppLoadingIndicator';
 import { useTranslations } from 'next-intl';
 import { UpgradePrompt } from '@/components/layout/UpgradePrompt';
-import { ThunderboltOutlined } from '@ant-design/icons';
+import { Zap } from 'lucide-react';
 import { DashboardPageHeader, DashboardPageShell } from '@/components/layout/DashboardPageShell';
 
 import { isEnterpriseEdition } from '@/utils/appPaths';
@@ -20,9 +20,9 @@ function AIDecisionsCEFallback() {
   const t = useTranslations('ai_decisions');
   return (
     <DashboardPageShell>
-      <DashboardPageHeader icon={<ThunderboltOutlined />} title={t('title')} />
+      <DashboardPageHeader icon={<Zap aria-hidden />} title={t('title')} />
       <div className="page-body" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 320 }}>
-        <UpgradePrompt icon={<ThunderboltOutlined />} title={t('ce_title')} description={t('ce_desc')} cta={t('ce_cta')} />
+        <UpgradePrompt icon={<Zap aria-hidden />} title={t('ce_title')} description={t('ce_desc')} cta={t('ce_cta')} />
       </div>
     </DashboardPageShell>
   );

@@ -1,14 +1,15 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Button, Spin, Typography } from 'antd';
-import { FieldTimeOutlined, HistoryOutlined, SafetyCertificateOutlined, DatabaseOutlined } from '@ant-design/icons';
+import React from 'react';
+import { Clock, Database, History, ShieldCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { isEnterpriseEdition } from '@/utils/appPaths';
 import { notebookRuns } from './ScheduleDialog';
-
-const { Text } = Typography;
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { useEffect, useState } from 'react';
 
 export function NotebookRunbookPanel({
   notebookId,
@@ -50,44 +51,48 @@ export function NotebookRunbookPanel({
   }, [ee, notebookId, t]);
 
   return (
-    <div className="nb-side__body nb-runbook">
-      <Text type="secondary" className="nb-side__hint">{t('runbook_intro')}</Text>
-      <ul className="nb-runbook__actions">
-        <li>
-          <Button type="text" block className="nb-runbook__btn" icon={<HistoryOutlined />} onClick={onOpenHistory}>
-            {t('version_history')}
-          </Button>
-        </li>
-        {ee ? (
+    <AicserUi>
+      <div className="nb-side__body nb-runbook">
+        <p className="nb-side__hint m-0 text-sm text-muted-foreground">{t('runbook_intro')}</p>
+        <ul className="nb-runbook__actions">
           <li>
-            <Button type="text" block className="nb-runbook__btn" icon={<FieldTimeOutlined />} onClick={onOpenSchedule}>
-              {t('schedule_menu')}
-              {loadingSchedule ? <Spin size="small" className="nb-runbook__spin" /> : scheduleLabel ? (
-                <Text type="secondary" className="nb-runbook__meta">{scheduleLabel}</Text>
-              ) : null}
+            <Button variant="ghost" className="nb-runbook__btn w-full justify-start" onClick={onOpenHistory}>
+              <History />
+              {t('version_history')}
             </Button>
           </li>
-        ) : null}
-      </ul>
-      {dataSourceId ? (
+          {ee ? (
+            <li>
+              <Button variant="ghost" className="nb-runbook__btn w-full justify-start" onClick={onOpenSchedule}>
+                <Clock />
+                {t('schedule_menu')}
+                {loadingSchedule ? <Spinner className="nb-runbook__spin" /> : scheduleLabel ? (
+                  <span className="nb-runbook__meta text-muted-foreground">{scheduleLabel}</span>
+                ) : null}
+              </Button>
+            </li>
+          ) : null}
+        </ul>
+        {dataSourceId ? (
+          <div className="nb-runbook__section">
+            <p className="nb-runbook__section-title m-0 font-medium">{t('runbook_governance')}</p>
+            <p className="nb-side__hint m-0 text-sm text-muted-foreground">{dataSourceName ?? t('runbook_source')}</p>
+            <Link href={`/data/sources/${encodeURIComponent(dataSourceId)}`} className="nb-runbook__link">
+              <Database className="size-4" /> {t('runbook_open_source')}
+            </Link>
+            <Link href={`/semantic-layer/sources/${encodeURIComponent(dataSourceId)}`} className="nb-runbook__link">
+              <ShieldCheck className="size-4" /> {t('runbook_semantic')}
+            </Link>
+          </div>
+        ) : (
+          <p className="nb-side__hint m-0 text-sm text-muted-foreground">{t('runbook_pick_source')}</p>
+        )}
         <div className="nb-runbook__section">
-          <Text className="nb-runbook__section-title">{t('runbook_governance')}</Text>
-          <Text type="secondary" className="nb-side__hint">{dataSourceName ?? t('runbook_source')}</Text>
-          <Link href={`/data/sources/${encodeURIComponent(dataSourceId)}`} className="nb-runbook__link">
-            <DatabaseOutlined /> {t('runbook_open_source')}
-          </Link>
-          <Link href={`/semantic-layer/sources/${encodeURIComponent(dataSourceId)}`} className="nb-runbook__link">
-            <SafetyCertificateOutlined /> {t('runbook_semantic')}
-          </Link>
+          <p className="nb-runbook__section-title m-0 font-medium">{t('runbook_execution')}</p>
+          <p className="nb-side__hint m-0 text-sm text-muted-foreground">{t('runbook_row_limit', { n: rowPreviewLimit })}</p>
+          <p className="nb-side__hint m-0 text-sm text-muted-foreground">{t('runbook_python_note')}</p>
         </div>
-      ) : (
-        <Text type="secondary" className="nb-side__hint">{t('runbook_pick_source')}</Text>
-      )}
-      <div className="nb-runbook__section">
-        <Text className="nb-runbook__section-title">{t('runbook_execution')}</Text>
-        <Text type="secondary" className="nb-side__hint">{t('runbook_row_limit', { n: rowPreviewLimit })}</Text>
-        <Text type="secondary" className="nb-side__hint">{t('runbook_python_note')}</Text>
       </div>
-    </div>
+    </AicserUi>
   );
 }

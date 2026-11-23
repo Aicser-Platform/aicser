@@ -1,10 +1,10 @@
 'use client';
 
 import React from 'react';
-import { Select, Tag } from 'antd';
-import { WarningOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import type { DataSourceGrantPermission, DataSourceRLSPolicy } from '@/api/dataSources';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
 
 export const ROW_ACCESS_UNSET = '__unset__';
 export const ROW_ACCESS_ALL = '__all__';
@@ -51,33 +51,28 @@ export const RowAccessSelect: React.FC<{
   const t = useTranslations('data_source_detail');
 
   return (
-    <Select<RowAccessValue>
-      value={value}
-      onChange={onChange}
-      disabled={disabled}
-      style={{ minWidth: 260, ...style }}
-      optionLabelProp="label"
-      options={[
-        ...(value === ROW_ACCESS_UNSET
-          ? [{ value: ROW_ACCESS_UNSET, label: t('row_access_choose'), disabled: true }]
-          : []),
-        {
-          value: ROW_ACCESS_ALL,
-          label: t('row_access_all_rows'),
-          title: t('row_access_all_rows'),
-        },
-        ...policies.map((policy) => ({ value: policy.id, label: policy.name, title: policy.name })),
-      ]}
-      optionRender={(option) =>
-        option.value === ROW_ACCESS_ALL ? (
-          <Tag color="warning" icon={<WarningOutlined />} style={{ margin: 0 }}>
-            {option.label}
-          </Tag>
-        ) : (
-          option.label
-        )
-      }
-    />
+    <AicserUi>
+      <NativeSelect
+        value={value}
+        disabled={disabled}
+        aria-label={t('row_access_choose')}
+        className="min-w-[260px]"
+        style={style}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {value === ROW_ACCESS_UNSET ? (
+          <NativeSelectOption value={ROW_ACCESS_UNSET} disabled>
+            {t('row_access_choose')}
+          </NativeSelectOption>
+        ) : null}
+        <NativeSelectOption value={ROW_ACCESS_ALL}>{t('row_access_all_rows')}</NativeSelectOption>
+        {policies.map((policy) => (
+          <NativeSelectOption key={policy.id} value={policy.id}>
+            {policy.name}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+    </AicserUi>
   );
 };
 

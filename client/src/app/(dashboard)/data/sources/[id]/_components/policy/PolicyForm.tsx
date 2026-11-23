@@ -1,19 +1,14 @@
 'use client';
 
 import React from 'react';
-import { Col, Input, Row, Switch, Tooltip, Typography } from 'antd';
-import { QuestionCircleOutlined } from '@ant-design/icons';
+import { CircleHelp } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { PolicyFormState } from './usePolicyForm';
 import { dialog } from '@/lib/ui/dialog';
-
-const { Text } = Typography;
-
-const fieldLabelStyle: React.CSSProperties = {
-  display: 'block',
-  marginBottom: 4,
-  fontSize: 13,
-};
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Input } from '@/components/aicser-ui/input';
+import { Switch } from '@/components/aicser-ui/switch';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 
 /**
  * Name / description / active / default-deny header for a policy. Presentational
@@ -42,43 +37,48 @@ export const PolicyForm: React.FC<{
   };
 
   return (
-    <Row gutter={[16, 16]}>
-      <Col xs={24} md={12} xl={9}>
-        <Text style={fieldLabelStyle}>{t('data_source_rls_policy_name')}</Text>
-        <Input
-          aria-label={t('data_source_rls_policy_name')}
-          value={state.name}
-          onChange={(event) => setField('name', event.target.value)}
-        />
-      </Col>
-      <Col xs={24} md={12} xl={9}>
-        <Text style={fieldLabelStyle}>{t('data_source_rls_policy_description')}</Text>
-        <Input
-          value={state.description}
-          onChange={(event) => setField('description', event.target.value)}
-        />
-      </Col>
-      <Col xs={12} md={6} xl={3}>
-        <Text style={fieldLabelStyle}>{t('policy_active')}</Text>
-        <div>
-          <Switch checked={state.enabled} onChange={handleActiveChange} />
+    <AicserUi>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
+        <label className="flex flex-col gap-1 text-[13px] xl:col-span-4">
+          {t('data_source_rls_policy_name')}
+          <Input
+            aria-label={t('data_source_rls_policy_name')}
+            value={state.name}
+            onChange={(event) => setField('name', event.target.value)}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-[13px] xl:col-span-4">
+          {t('data_source_rls_policy_description')}
+          <Input
+            aria-label={t('data_source_rls_policy_description')}
+            value={state.description}
+            onChange={(event) => setField('description', event.target.value)}
+          />
+        </label>
+        <div className="flex flex-col gap-1 text-[13px] xl:col-span-2">
+          {t('policy_active')}
+          <Switch checked={state.enabled} onCheckedChange={handleActiveChange} aria-label={t('policy_active')} />
         </div>
-      </Col>
-      <Col xs={12} md={6} xl={3}>
-        <Text style={fieldLabelStyle}>
-          {t('data_source_rls_default_deny')}{' '}
-          <Tooltip title={t('default_deny_help')}>
-            <QuestionCircleOutlined />
-          </Tooltip>
-        </Text>
-        <div>
+        <div className="flex flex-col gap-1 text-[13px] xl:col-span-2">
+          <span className="inline-flex items-center gap-1">
+            {t('data_source_rls_default_deny')}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button type="button" className="inline-flex text-muted-foreground" aria-label={t('default_deny_help')}>
+                  <CircleHelp className="size-3.5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>{t('default_deny_help')}</TooltipContent>
+            </Tooltip>
+          </span>
           <Switch
             checked={state.defaultDeny}
-            onChange={(next) => setField('defaultDeny', next)}
+            onCheckedChange={(next) => setField('defaultDeny', next)}
+            aria-label={t('data_source_rls_default_deny')}
           />
         </div>
-      </Col>
-    </Row>
+      </div>
+    </AicserUi>
   );
 };
 

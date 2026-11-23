@@ -1,21 +1,20 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Button, Input, Modal, Dropdown } from 'antd';
-import { notify as message } from '@/lib/ui/notify';
-import type { MenuProps, GetRef } from 'antd';
-
-type InputRef = GetRef<typeof Input>;
-import {
-  PlusOutlined,
-  MoreOutlined,
-  DeleteOutlined,
-  StarOutlined,
-  StarFilled,
-  ArrowLeftOutlined,
-  ArrowRightOutlined,
-} from '@ant-design/icons';
+import { ArrowLeft, ArrowRight, MoreHorizontal, Plus, Star, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
+import { Input } from '@/components/aicser-ui/input';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { notify as message } from '@/lib/ui/notify';
 
 export type DashboardPageItem = {
   id: string;
@@ -55,13 +54,14 @@ export function DashboardPageTabs({
   embedded = false,
 }: Props) {
   const t = useTranslations('dashboards');
+  const tCommon = useTranslations('common');
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState('');
   const [inlineEditId, setInlineEditId] = useState<string | null>(null);
   const [inlineEditValue, setInlineEditValue] = useState('');
   const [deletingPage, setDeletingPage] = useState<DashboardPageItem | null>(null);
   const [moveWidgetsTo, setMoveWidgetsTo] = useState<string | undefined>();
-  const addInputRef = useRef<InputRef>(null);
+  const addInputRef = useRef<HTMLInputElement>(null);
 
   const displayPages =
     pages.length > 0
@@ -73,65 +73,6 @@ export function DashboardPageTabs({
   useEffect(() => {
     if (adding) addInputRef.current?.focus();
   }, [adding]);
-
-  const pageActions = (page: DashboardPageItem): MenuProps['items'] => {
-    if (readOnly || page.id === '__placeholder__') return [];
-    const idx = pages.findIndex((p) => p.id === page.id);
-    return [
-      ...(onSetDefault
-        ? [
-            {
-              key: 'default',
-              icon: defaultPageId === page.id ? <StarFilled /> : <StarOutlined />,
-              label: defaultPageId === page.id ? t('default_page') : t('set_default_page'),
-              disabled: defaultPageId === page.id,
-              onClick: () => void onSetDefault(page.id),
-            },
-          ]
-        : []),
-      ...(onReorder && idx > 0
-        ? [
-            {
-              key: 'move-left',
-              icon: <ArrowLeftOutlined />,
-              label: t('move_page_left'),
-              onClick: () => {
-                const ids = pages.map((p) => p.id);
-                [ids[idx - 1], ids[idx]] = [ids[idx], ids[idx - 1]];
-                void onReorder(ids);
-              },
-            },
-          ]
-        : []),
-      ...(onReorder && idx >= 0 && idx < pages.length - 1
-        ? [
-            {
-              key: 'move-right',
-              icon: <ArrowRightOutlined />,
-              label: t('move_page_right'),
-              onClick: () => {
-                const ids = pages.map((p) => p.id);
-                [ids[idx], ids[idx + 1]] = [ids[idx + 1], ids[idx]];
-                void onReorder(ids);
-              },
-            },
-          ]
-        : []),
-      { type: 'divider' as const },
-      {
-        key: 'delete',
-        icon: <DeleteOutlined />,
-        label: t('delete_page_title'),
-        danger: true,
-        disabled: pages.length <= 1,
-        onClick: () => {
-          setDeletingPage(page);
-          const other = pages.find((p) => p.id !== page.id);
-          setMoveWidgetsTo(other?.id);
-        },
-      },
-    ];
-  };
 
   const commitInlineRename = async (pageId: string) => {
     const name = inlineEditValue.trim();
@@ -168,12 +109,14 @@ export function DashboardPageTabs({
   const activeKey = activePageId || displayPages[0]?.id;
 
   return (
+    <AicserUi>
     <div className={embedded ? 'flex items-center flex-1 min-w-0' : 'flex items-center mb-2.5 py-1 border-b border-border-light'}>
       <div className="flex items-center gap-1 flex-wrap min-w-0">
         {displayPages.map((page) => {
           const isActive = page.id === activeKey;
           const isPlaceholder = page.id === '__placeholder__';
           const isEditing = inlineEditId === page.id;
+          const idx = pages.findIndex((p) => p.id === page.id);
 
           return (
             <div
@@ -183,19 +126,19 @@ export function DashboardPageTabs({
               } ${isPlaceholder ? 'opacity-65' : ''}`}
             >
               {defaultPageId === page.id && !isPlaceholder ? (
-                <StarFilled className="text-[10px] shrink-0 text-[var(--ant-color-warning)]" />
+                <Star className="size-2.5 shrink-0 fill-current text-amber-500" aria-hidden />
               ) : null}
 
               {isEditing ? (
                 <Input
-                  size="small"
-                  className="!w-[100px] !min-w-[80px]"
+                  className="h-7 w-[100px] min-w-[80px]"
                   value={inlineEditValue}
                   autoFocus
+                  aria-label={t('page_rename_hint')}
                   onChange={(e) => setInlineEditValue(e.target.value)}
                   onBlur={() => void commitInlineRename(page.id)}
-                  onPressEnter={() => void commitInlineRename(page.id)}
                   onKeyDown={(e) => {
+                    if (e.key === 'Enter') void commitInlineRename(page.id);
                     if (e.key === 'Escape') setInlineEditId(null);
                   }}
                   onClick={(e) => e.stopPropagation()}
@@ -222,16 +165,57 @@ export function DashboardPageTabs({
               )}
 
               {!readOnly && !isPlaceholder && !isEditing ? (
-                <Dropdown menu={{ items: pageActions(page) }} trigger={['click']}>
-                  <Button
-                    type="text"
-                    size="small"
-                    className="!h-5 !min-w-5 !px-0.5 opacity-45 group-hover:opacity-100"
-                    icon={<MoreOutlined />}
-                    aria-label={t('page_actions')}
-                    onClick={(e) => e.stopPropagation()}
-                  />
-                </Dropdown>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      className="opacity-45 group-hover:opacity-100"
+                      aria-label={t('page_actions')}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <MoreHorizontal />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {onSetDefault ? (
+                      <DropdownMenuItem disabled={defaultPageId === page.id} onSelect={() => void onSetDefault(page.id)}>
+                        <Star className={defaultPageId === page.id ? 'fill-current' : undefined} />
+                        {defaultPageId === page.id ? t('default_page') : t('set_default_page')}
+                      </DropdownMenuItem>
+                    ) : null}
+                    {onReorder && idx > 0 ? (
+                      <DropdownMenuItem onSelect={() => {
+                        const ids = pages.map((p) => p.id);
+                        [ids[idx - 1], ids[idx]] = [ids[idx], ids[idx - 1]];
+                        void onReorder(ids);
+                      }}>
+                        <ArrowLeft /> {t('move_page_left')}
+                      </DropdownMenuItem>
+                    ) : null}
+                    {onReorder && idx >= 0 && idx < pages.length - 1 ? (
+                      <DropdownMenuItem onSelect={() => {
+                        const ids = pages.map((p) => p.id);
+                        [ids[idx], ids[idx + 1]] = [ids[idx + 1], ids[idx]];
+                        void onReorder(ids);
+                      }}>
+                        <ArrowRight /> {t('move_page_right')}
+                      </DropdownMenuItem>
+                    ) : null}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      variant="destructive"
+                      disabled={pages.length <= 1}
+                      onSelect={() => {
+                        setDeletingPage(page);
+                        const other = pages.find((p) => p.id !== page.id);
+                        setMoveWidgetsTo(other?.id);
+                      }}
+                    >
+                      <Trash2 /> {t('delete_page_title')}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               ) : null}
             </div>
           );
@@ -242,8 +226,7 @@ export function DashboardPageTabs({
             {adding ? (
               <Input
                 ref={addInputRef}
-                size="small"
-                className="!w-[120px]"
+                className="h-7 w-[120px]"
                 placeholder={t('page_name_placeholder')}
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
@@ -251,8 +234,8 @@ export function DashboardPageTabs({
                   if (newName.trim()) void handleQuickAdd();
                   else setAdding(false);
                 }}
-                onPressEnter={() => void handleQuickAdd()}
                 onKeyDown={(e) => {
+                  if (e.key === 'Enter') void handleQuickAdd();
                   if (e.key === 'Escape') {
                     setAdding(false);
                     setNewName('');
@@ -261,49 +244,53 @@ export function DashboardPageTabs({
               />
             ) : (
               <Button
-                type="text"
-                size="small"
-                className="!w-7 !h-7 !p-0 !rounded-md shrink-0 text-text-tertiary hover:!text-brand hover:!bg-brand-subtle"
-                icon={<PlusOutlined />}
+                variant="ghost"
+                size="icon-sm"
+                className="shrink-0"
                 aria-label={t('add_page')}
                 onClick={() => setAdding(true)}
-              />
+              >
+                <Plus />
+              </Button>
             )}
           </>
         )}
       </div>
 
-      <Modal
-        title={t('delete_page_title')}
-        open={!!deletingPage}
-        onOk={() => void handleDelete()}
-        onCancel={() => setDeletingPage(null)}
-        okButtonProps={{ danger: true }}
-        okText={t('remove')}
-      >
-        <p>{t('delete_page_confirm', { name: deletingPage?.name || '' })}</p>
-        {pages.length > 2 && (
-          <div className="mt-3">
-            <div className="mb-1.5 text-xs text-text-tertiary">
-              {t('move_widgets_to_page')}
+      <Dialog open={!!deletingPage} onOpenChange={(open) => { if (!open) setDeletingPage(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('delete_page_title')}</DialogTitle>
+          </DialogHeader>
+          <p className="m-0">{t('delete_page_confirm', { name: deletingPage?.name || '' })}</p>
+          {pages.length > 2 && (
+            <div className="mt-3">
+              <div className="mb-1.5 text-xs text-text-tertiary">
+                {t('move_widgets_to_page')}
+              </div>
+              <select
+                className="w-full px-2 py-1.5 rounded-md border border-border-light bg-bg-container text-text"
+                value={moveWidgetsTo || ''}
+                onChange={(e) => setMoveWidgetsTo(e.target.value)}
+              >
+                {pages
+                  .filter((p) => p.id !== deletingPage?.id)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+              </select>
             </div>
-            <select
-              className="w-full px-2 py-1.5 rounded-md border border-border-light bg-bg-container text-text"
-              value={moveWidgetsTo || ''}
-              onChange={(e) => setMoveWidgetsTo(e.target.value)}
-            >
-              {pages
-                .filter((p) => p.id !== deletingPage?.id)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-            </select>
-          </div>
-        )}
-      </Modal>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeletingPage(null)}>{tCommon('cancel')}</Button>
+            <Button variant="destructive" onClick={() => void handleDelete()}>{t('remove')}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
+    </AicserUi>
   );
 }
 

@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { DatePicker } from 'antd';
-import dayjs from 'dayjs';
+import { Input } from '@/components/aicser-ui/input';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import {
   detectDatePresetKey,
   presetRangeByKey,
@@ -28,6 +28,17 @@ type Props = {
   clearLabel?: string;
 };
 
+function toDateInput(value: unknown): string | null {
+  if (value == null || value === '') return null;
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const parsed = value instanceof Date ? value : new Date(value as string | number);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const y = parsed.getFullYear();
+  const m = String(parsed.getMonth() + 1).padStart(2, '0');
+  const d = String(parsed.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export function FilterDateRangeField({
   label,
   field,
@@ -44,15 +55,10 @@ export function FilterDateRangeField({
   const [activePreset, setActivePreset] = useState<DatePresetKey | null>(null);
   const [showCustom, setShowCustom] = useState(false);
   const [from, to] = getDateRangeValue(field, runtimeFilters);
-  const normalizeDate = (value: unknown) => {
-    if (value == null || value === '') return null;
-    const parsed = dayjs(value as string | number | Date);
-    return parsed.isValid() ? parsed.format('YYYY-MM-DD') : null;
-  };
   const displayFrom = from;
   const displayTo = to;
-  const minBound = normalizeDate(displayRange?.[0]);
-  const maxBound = normalizeDate(displayRange?.[1]);
+  const minBound = toDateInput(displayRange?.[0]);
+  const maxBound = toDateInput(displayRange?.[1]);
   const detectedPreset = useMemo(() => detectDatePresetKey(from, to), [from, to]);
   const resolvedPreset = activePreset ?? detectedPreset;
 
@@ -70,26 +76,34 @@ export function FilterDateRangeField({
 
   const showCustomPicker = showCustom || resolvedPreset === 'custom';
 
+  const emit = (nextFrom: string, nextTo: string) => {
+    if (!nextFrom && !nextTo) setActivePreset(null);
+    onChange(nextFrom || null, nextTo || null);
+  };
+
   const rangePicker = (
-    <DatePicker.RangePicker
-      size="small"
-      disabled={disabled}
-      allowClear
-      className="gfb-date-range-picker"
-      style={{ width: '100%' }}
-      value={displayFrom && displayTo ? [dayjs(displayFrom), dayjs(displayTo)] : displayFrom ? [dayjs(displayFrom), null] : null}
-      disabledDate={(current) => {
-        if (!current) return false;
-        if (minBound && current.isBefore(dayjs(minBound), 'day')) return true;
-        if (maxBound && current.isAfter(dayjs(maxBound), 'day')) return true;
-        return false;
-      }}
-      onChange={(_, strings) => {
-        const [f, end] = strings;
-        if (!f && !end) setActivePreset(null);
-        onChange(f || null, end || null);
-      }}
-    />
+    <div className="gfb-date-range-picker flex w-full gap-2">
+      <Input
+        type="date"
+        disabled={disabled}
+        className="h-7 min-w-0 flex-1"
+        aria-label={label}
+        min={minBound ?? undefined}
+        max={displayTo || maxBound || undefined}
+        value={displayFrom ?? ''}
+        onChange={(e) => emit(e.target.value, displayTo ?? '')}
+      />
+      <Input
+        type="date"
+        disabled={disabled}
+        className="h-7 min-w-0 flex-1"
+        aria-label={label}
+        min={displayFrom || minBound || undefined}
+        max={maxBound ?? undefined}
+        value={displayTo ?? ''}
+        onChange={(e) => emit(displayFrom ?? '', e.target.value)}
+      />
+    </div>
   );
 
   const body = presentation === 'range' ? (
@@ -106,7 +120,7 @@ export function FilterDateRangeField({
         }}
       />
       {showCustomPicker && (
-        <div style={{ marginTop: 8 }}>{rangePicker}</div>
+        <div className="mt-2">{rangePicker}</div>
       )}
       {variant === 'slicer' && (resolvedPreset || from) && onClear && clearLabel ? (
         <button type="button" className="filter-field-clear-link" onClick={onClear} disabled={disabled}>
@@ -117,7 +131,7 @@ export function FilterDateRangeField({
   );
 
   if (variant === 'slicer') {
-    return <div className="filter-field-slicer">{body}</div>;
+    return <AicserUi><div className="filter-field-slicer">{body}</div></AicserUi>;
   }
 
   return <FilterControlShell label={label} className="gfb-daterange-control-wrap">{body}</FilterControlShell>;

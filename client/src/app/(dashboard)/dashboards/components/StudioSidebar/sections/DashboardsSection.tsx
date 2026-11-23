@@ -9,22 +9,43 @@ import { AicserAvatar } from '@/components/ui/AicserAvatar';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Button, Collapse, Dropdown, Empty, Input, Modal, Select, Spin, Tooltip } from 'antd';
-import { notify as message } from '@/lib/ui/notify';
 import {
-  CopyOutlined,
-  DashboardOutlined,
-  DeleteOutlined,
-  EditOutlined,
-  FolderOutlined,
-  MoreOutlined,
-  PlusOutlined,
-  ImportOutlined,
-  SearchOutlined,
-  StarFilled,
-  StarOutlined,
-  UndoOutlined,
-} from '@ant-design/icons';
+  Copy,
+  Folder,
+  Import,
+  LayoutDashboard,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Search,
+  Star,
+  Trash2,
+  Undo2,
+  X,
+} from 'lucide-react';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/aicser-ui/accordion';
+import { Button } from '@/components/aicser-ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import { notify as message } from '@/lib/ui/notify';
 import { ImportReportModal } from './ImportReportModal';
 import { useLocale, useTranslations } from 'next-intl';
 import { getChatHref } from '@/utils/appPaths';
@@ -354,70 +375,6 @@ export function DashboardsSection() {
     const name = dashboard.title || dashboard.name || id;
     const isActive = id === activeDashboardId;
     const isStarred = starredDashboardIds.has(id) || Boolean(dashboard.isFavorite);
-    const actionItems =
-      facet === 'trash'
-        ? [
-            {
-              key: 'restore',
-              icon: <UndoOutlined />,
-              label: t('restore'),
-              onClick: () => void handleRestore(id),
-            },
-            {
-              key: 'purge',
-              icon: <DeleteOutlined />,
-              label: t('delete_permanently'),
-              danger: true,
-              onClick: () => handlePurge(id, name),
-            },
-          ]
-        : [
-            {
-              key: 'rename',
-              icon: <EditOutlined />,
-              label: t('rename'),
-              onClick: () => beginRename(id, name),
-            },
-            {
-              key: 'duplicate',
-              icon: <CopyOutlined />,
-              label: t('duplicate'),
-              onClick: async () => {
-                try {
-                  await duplicateDashboard(id);
-                  await loadPage(true);
-                  message.success(t('dashboard_duplicated'));
-                } catch {
-                  message.error(t('dashboard_duplicate_failed'));
-                }
-              },
-            },
-            {
-              key: 'move',
-              icon: <FolderOutlined />,
-              label: t('move_to_folder'),
-              children: [
-                {
-                  key: 'unfiled',
-                  label: t('unassigned'),
-                  onClick: () => void moveToCollection(id, null),
-                },
-                ...collections.map((c) => ({
-                  key: c.id,
-                  label: c.name,
-                  onClick: () => void moveToCollection(id, c.id),
-                })),
-              ],
-            },
-            {
-              key: 'delete',
-              icon: <DeleteOutlined />,
-              label: t('move_to_trash'),
-              danger: true,
-              onClick: () => confirmRemove(id, name),
-            },
-          ];
-
     return (
       <div
         key={id}
@@ -432,15 +389,17 @@ export function DashboardsSection() {
           }
         }}
       >
-        <DashboardOutlined className="dashboard-drawer-row-icon" />
+        <LayoutDashboard className="dashboard-drawer-row-icon size-4" />
         {editingId === id ? (
           <Input
-            size="small"
+            className="h-7"
             value={editingName}
             autoFocus
             onChange={(event) => setEditingName(event.target.value)}
             onBlur={() => void commitRename()}
-            onPressEnter={() => void commitRename()}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') void commitRename();
+            }}
             onClick={(event) => event.stopPropagation()}
           />
         ) : (
@@ -461,52 +420,118 @@ export function DashboardsSection() {
           </div>
         )}
         <div className="dashboard-drawer-row-actions" onClick={(event) => event.stopPropagation()}>
-          <Tooltip title={t('star_toggle')}>
-            <Button
-              type="text"
-              size="small"
-              icon={isStarred ? <StarFilled
-              aria-label={t('star_toggle')}
-/> : <StarOutlined />}
-              aria-label={t('star_toggle')}
-              onClick={() => {
-                toggleStarDashboard(id);
-                setItems((prev) =>
-                  prev.map((d) =>
-                    String(d.id) === id ? { ...d, isFavorite: !isStarred } : d,
-                  ),
-                );
-              }}
-            />
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label={t('star_toggle')}
+                onClick={() => {
+                  toggleStarDashboard(id);
+                  setItems((prev) =>
+                    prev.map((d) =>
+                      String(d.id) === id ? { ...d, isFavorite: !isStarred } : d,
+                    ),
+                  );
+                }}
+              >
+                <Star className={isStarred ? 'fill-current' : undefined} />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('star_toggle')}</TooltipContent>
           </Tooltip>
-          <Dropdown menu={{ items: actionItems }} trigger={['click']}>
-            <Button
-              type="text"
-              size="small"
-              icon={<MoreOutlined />}
-              aria-label={t('more_dashboard_actions')}
-            />
-          </Dropdown>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label={t('more_dashboard_actions')}
+              >
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {facet === 'trash' ? (
+                <>
+                  <DropdownMenuItem onSelect={() => void handleRestore(id)}>
+                    <Undo2 />
+                    {t('restore')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive" onSelect={() => handlePurge(id, name)}>
+                    <Trash2 />
+                    {t('delete_permanently')}
+                  </DropdownMenuItem>
+                </>
+              ) : (
+                <>
+                  <DropdownMenuItem onSelect={() => beginRename(id, name)}>
+                    <Pencil />
+                    {t('rename')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      void (async () => {
+                        try {
+                          await duplicateDashboard(id);
+                          await loadPage(true);
+                          message.success(t('dashboard_duplicated'));
+                        } catch {
+                          message.error(t('dashboard_duplicate_failed'));
+                        }
+                      })();
+                    }}
+                  >
+                    <Copy />
+                    {t('duplicate')}
+                  </DropdownMenuItem>
+                  <DropdownMenuSub>
+                    <DropdownMenuSubTrigger>
+                      <Folder />
+                      {t('move_to_folder')}
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuSubContent>
+                      <DropdownMenuItem onSelect={() => void moveToCollection(id, null)}>
+                        {t('unassigned')}
+                      </DropdownMenuItem>
+                      {collections.map((c) => (
+                        <DropdownMenuItem key={c.id} onSelect={() => void moveToCollection(id, c.id)}>
+                          {c.name}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuSubContent>
+                  </DropdownMenuSub>
+                  <DropdownMenuItem variant="destructive" onSelect={() => confirmRemove(id, name)}>
+                    <Trash2 />
+                    {t('move_to_trash')}
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     );
   };
 
   return (
+    <AicserUi>
     <div className="dashboard-drawer">
       <div className="dashboard-drawer-actions">
-        <Button type="primary" block icon={<PlusOutlined />} onClick={() => void handleCreate()}>
+        <Button className="w-full" onClick={() => void handleCreate()}>
+          <Plus />
           {t('new_dashboard')}
         </Button>
         {isEnterpriseEdition ? (
           <Link href={getChatHref({ mode: 'dashboard' })}>
-            <Button block icon={<AicserAvatar size={16} />} className="dashboard-drawer-create-ai">
+            <Button variant="outline" className="dashboard-drawer-create-ai w-full">
+              <AicserAvatar size={16} />
               {t('new_dashboard_with_ai')}
             </Button>
           </Link>
         ) : null}
         {isEnterpriseEdition ? (
-          <Button block type="text" icon={<ImportOutlined />} onClick={() => setImportOpen(true)}>
+          <Button variant="ghost" className="w-full" onClick={() => setImportOpen(true)}>
+            <Import />
             {t('import_report')}
           </Button>
         ) : null}
@@ -514,25 +539,35 @@ export function DashboardsSection() {
       </div>
 
       <div className="dashboard-drawer-toolbar">
-        <div className="dashboard-drawer-search">
+        <div className="dashboard-drawer-search relative">
+          <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input
-            allowClear
+            className="pr-7 pl-7"
             placeholder={t('search_dashboards')}
-            prefix={<SearchOutlined />}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
+            aria-label={t('search_dashboards')}
           />
+          {search ? (
+            <button type="button" className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground" aria-label="Clear" onClick={() => setSearch('')}>
+              <X className="size-3.5" />
+            </button>
+          ) : null}
         </div>
 
-        <Select
-          size="small"
-          className="dashboard-drawer-facets"
-          style={{ width: '100%' }}
+        <NativeSelect
+          size="sm"
+          className="dashboard-drawer-facets w-full"
           value={facet}
-          onChange={(v) => setFacet(v as DashboardLibraryFacet)}
-          options={facetOptions}
+          onChange={(event) => setFacet(event.target.value as DashboardLibraryFacet)}
           aria-label={t('filter_dashboards')}
-        />
+        >
+          {facetOptions.map((option) => (
+            <NativeSelectOption key={option.value} value={option.value}>
+              {option.label}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
 
         {facet !== 'trash' ? (
           <LibraryCollectionControls
@@ -582,13 +617,12 @@ export function DashboardsSection() {
       <div className="dashboard-drawer-list">
         {loading ? (
           <div className="dashboard-drawer-loading">
-            <Spin size="small" />
+            <Spinner className="size-4" />
             <span>{t('loading_dashboards')}</span>
           </div>
         ) : items.length === 0 ? (
           <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={debouncedSearch ? t('no_dashboards_found') : t('no_dashboards_yet')}
+            title={debouncedSearch ? t('no_dashboards_found') : t('no_dashboards_yet')}
             className="dashboard-drawer-empty"
           />
         ) : (
@@ -596,12 +630,13 @@ export function DashboardsSection() {
             {items.map(renderDashboardRow)}
             {hasMore ? (
               <Button
-                type="link"
-                size="small"
+                variant="link"
+                size="sm"
                 className="dashboard-drawer-load-more"
-                loading={loadingMore}
+                disabled={loadingMore}
                 onClick={() => void loadPage(false)}
               >
+                {loadingMore ? <Spinner /> : null}
                 {t('load_more')}
               </Button>
             ) : null}
@@ -609,17 +644,13 @@ export function DashboardsSection() {
         )}
       </div>
 
-      <Collapse
-        ghost
-        size="small"
-        className="dashboard-drawer-templates"
-        items={[
-          {
-            key: 'templates',
-            label: t('sample_dashboards'),
-            children: isLoadingTemplates ? (
+      <Accordion type="single" collapsible className="dashboard-drawer-templates">
+        <AccordionItem value="templates" className="border-0">
+          <AccordionTrigger className="py-2 text-sm">{t('sample_dashboards')}</AccordionTrigger>
+          <AccordionContent>
+            {isLoadingTemplates ? (
               <div className="dashboard-drawer-loading compact">
-                <Spin size="small" />
+                <Spinner className="size-4" />
                 <span>{t('loading_templates')}</span>
               </div>
             ) : templates.length === 0 ? (
@@ -639,10 +670,11 @@ export function DashboardsSection() {
                   </button>
                 ))}
               </div>
-            ),
-          },
-        ]}
-      />
+            )}
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
     </div>
+    </AicserUi>
   );
 }

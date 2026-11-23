@@ -2,7 +2,16 @@
 
 import React, { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Form, Input, InputNumber, Modal, Radio, Select, Switch, Typography } from 'antd';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/aicser-ui/field';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { NumberInput } from '@/components/aicser-ui/number-input';
+import { RadioGroup, RadioGroupItem } from '@/components/aicser-ui/radio-group';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Switch } from '@/components/aicser-ui/switch';
 import { notify } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
 
@@ -11,6 +20,31 @@ type Compliance = {
   chat_retention_days?: number | null;
   legal_hold: boolean;
   siem: { url?: string | null; format: 'json' | 'splunk_hec'; connected: boolean; last_sent_at?: string | null; last_error?: string | null };
+};
+
+type Keep = 'forever' | 'days';
+type SiemFormat = 'json' | 'splunk_hec';
+
+type FormState = {
+  keep: Keep;
+  audit_retention_days: number | null;
+  chat_keep: Keep;
+  chat_retention_days: number | null;
+  legal_hold: boolean;
+  siem_url: string;
+  siem_format: SiemFormat;
+  siem_token: string;
+};
+
+const INITIAL: FormState = {
+  keep: 'forever',
+  audit_retention_days: 365,
+  chat_keep: 'forever',
+  chat_retention_days: 365,
+  legal_hold: false,
+  siem_url: '',
+  siem_format: 'json',
+  siem_token: '',
 };
 
 /** Audit log › Compliance: stream events to a SIEM, how long the log is kept, and legal hold. */
@@ -22,18 +56,16 @@ export function ComplianceSettingsModal(props: { open: boolean; organizationId?:
 function ComplianceSettingsModalInner({ open, organizationId, onClose }: { open: boolean; organizationId?: string; onClose: () => void }) {
   const t = useTranslations('settings.audit');
   const message = notify;
-  const [form] = Form.useForm();
+  const [form, setForm] = useState<FormState>(INITIAL);
   const [state, setState] = useState<Compliance | null>(null);
   const [saving, setSaving] = useState(false);
-  const keepForever = Form.useWatch('keep', form) !== 'days';
-  const chatForever = Form.useWatch('chat_keep', form) !== 'days';
 
   useEffect(() => {
     if (!open || !organizationId) return;
     fetchApi<Compliance>(`platform/compliance?organization_id=${encodeURIComponent(organizationId)}`)
       .then((c) => {
         setState(c);
-        form.setFieldsValue({
+        setForm({
           keep: c.audit_retention_days ? 'days' : 'forever',
           audit_retention_days: c.audit_retention_days ?? 365,
           chat_keep: c.chat_retention_days ? 'days' : 'forever',
@@ -45,19 +77,18 @@ function ComplianceSettingsModalInner({ open, organizationId, onClose }: { open:
         });
       })
       .catch((e) => message.error(e instanceof Error ? e.message : t('load_error')));
-  }, [open, organizationId, form, message, t]);
+  }, [open, organizationId, message, t]);
 
   const save = async () => {
-    const v = await form.validateFields();
     setSaving(true);
     try {
       setState(await fetchApi<Compliance>(`platform/compliance?organization_id=${encodeURIComponent(String(organizationId))}`, {
         method: 'PUT',
         body: JSON.stringify({
-          audit_retention_days: v.keep === 'days' ? v.audit_retention_days : null,
-          chat_retention_days: v.chat_keep === 'days' ? v.chat_retention_days : null,
-          legal_hold: v.legal_hold,
-          siem: { url: v.siem_url || null, format: v.siem_format, token: v.siem_token || null },
+          audit_retention_days: form.keep === 'days' ? form.audit_retention_days : null,
+          chat_retention_days: form.chat_keep === 'days' ? form.chat_retention_days : null,
+          legal_hold: form.legal_hold,
+          siem: { url: form.siem_url || null, format: form.siem_format, token: form.siem_token || null },
         }),
       }));
       message.success(t('compliance_saved'));
@@ -70,45 +101,134 @@ function ComplianceSettingsModalInner({ open, organizationId, onClose }: { open:
   };
 
   return (
-    <Modal open={open} title={t('compliance_title')} onOk={() => void save()} confirmLoading={saving} onCancel={onClose} okText={t('compliance_save')} destroyOnHidden>
-      <Form form={form} layout="vertical" requiredMark={false}>
-        <Form.Item label={t('retention_label')} name="keep">
-          <Radio.Group options={[{ value: 'forever', label: t('retention_forever') }, { value: 'days', label: t('retention_days') }]} />
-        </Form.Item>
-        {!keepForever ? (
-          <Form.Item name="audit_retention_days" extra={t('retention_min')}>
-            <InputNumber min={365} max={3650} addonAfter={t('days')} />
-          </Form.Item>
-        ) : null}
-        {/* Conversations in Ask and the Agent: deleted after this long (charts saved from them stay). */}
-        <Form.Item label={t('chat_retention_label')} name="chat_keep" extra={t('chat_retention_hint')}>
-          <Radio.Group options={[{ value: 'forever', label: t('retention_forever') }, { value: 'days', label: t('retention_days') }]} />
-        </Form.Item>
-        {!chatForever ? (
-          <Form.Item name="chat_retention_days">
-            <InputNumber min={30} max={3650} addonAfter={t('days')} />
-          </Form.Item>
-        ) : null}
-        <Form.Item name="legal_hold" label={t('legal_hold')} valuePropName="checked" extra={t('legal_hold_hint')}>
-          <Switch />
-        </Form.Item>
-        <Form.Item label={t('siem_url')} name="siem_url" extra={t('siem_hint')}>
-          <Input placeholder="https://http-inputs.example.splunkcloud.com/services/collector" />
-        </Form.Item>
-        <Form.Item label={t('siem_format')} name="siem_format">
-          <Select options={[{ value: 'json', label: 'JSON' }, { value: 'splunk_hec', label: 'Splunk HEC' }]} />
-        </Form.Item>
-        <Form.Item label={t('siem_token')} name="siem_token" extra={state?.siem.connected ? t('siem_token_keep') : undefined}>
-          <Input.Password autoComplete="off" />
-        </Form.Item>
-        {state?.siem.connected ? (
-          state.siem.last_error ? (
-            <Typography.Text type="danger">{t('siem_error', { error: state.siem.last_error })}</Typography.Text>
-          ) : state.siem.last_sent_at ? (
-            <Typography.Text type="secondary">{t('siem_last_sent', { when: new Date(state.siem.last_sent_at).toLocaleString() })}</Typography.Text>
-          ) : null
-        ) : null}
-      </Form>
-    </Modal>
+    <AicserUi>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          if (!next) {
+            setState(null);
+            setForm(INITIAL);
+            onClose();
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t('compliance_title')}</DialogTitle>
+            <DialogDescription className="sr-only">{t('compliance_title')}</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-4">
+            <Field>
+              <FieldLabel>{t('retention_label')}</FieldLabel>
+              <RadioGroup
+                value={form.keep}
+                onValueChange={(v) => setForm((f) => ({ ...f, keep: v === 'days' ? 'days' : 'forever' }))}
+                className="flex flex-row gap-4"
+              >
+                <RadioGroupItem value="forever">{t('retention_forever')}</RadioGroupItem>
+                <RadioGroupItem value="days">{t('retention_days')}</RadioGroupItem>
+              </RadioGroup>
+            </Field>
+            {form.keep === 'days' ? (
+              <Field>
+                <NumberInput
+                  aria-label={t('retention_label')}
+                  value={form.audit_retention_days}
+                  min={365}
+                  max={3650}
+                  suffix={t('days')}
+                  className="w-52"
+                  onChange={(n) => setForm((f) => ({ ...f, audit_retention_days: n }))}
+                />
+                <FieldDescription>{t('retention_min')}</FieldDescription>
+              </Field>
+            ) : null}
+            {/* Conversations in Ask and the Agent: deleted after this long (charts saved from them stay). */}
+            <Field>
+              <FieldLabel>{t('chat_retention_label')}</FieldLabel>
+              <RadioGroup
+                value={form.chat_keep}
+                onValueChange={(v) => setForm((f) => ({ ...f, chat_keep: v === 'days' ? 'days' : 'forever' }))}
+                className="flex flex-row gap-4"
+              >
+                <RadioGroupItem value="forever">{t('retention_forever')}</RadioGroupItem>
+                <RadioGroupItem value="days">{t('retention_days')}</RadioGroupItem>
+              </RadioGroup>
+              <FieldDescription>{t('chat_retention_hint')}</FieldDescription>
+            </Field>
+            {form.chat_keep === 'days' ? (
+              <Field>
+                <NumberInput
+                  aria-label={t('chat_retention_label')}
+                  value={form.chat_retention_days}
+                  min={30}
+                  max={3650}
+                  suffix={t('days')}
+                  className="w-52"
+                  onChange={(n) => setForm((f) => ({ ...f, chat_retention_days: n }))}
+                />
+              </Field>
+            ) : null}
+            <Field orientation="horizontal">
+              <FieldContent>
+                <FieldLabel htmlFor="compliance-hold">{t('legal_hold')}</FieldLabel>
+                <FieldDescription>{t('legal_hold_hint')}</FieldDescription>
+              </FieldContent>
+              <Switch
+                id="compliance-hold"
+                checked={form.legal_hold}
+                onCheckedChange={(checked) => setForm((f) => ({ ...f, legal_hold: checked }))}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="siem-url">{t('siem_url')}</FieldLabel>
+              <Input
+                id="siem-url"
+                placeholder="https://http-inputs.example.splunkcloud.com/services/collector"
+                value={form.siem_url}
+                onChange={(e) => setForm((f) => ({ ...f, siem_url: e.target.value }))}
+              />
+              <FieldDescription>{t('siem_hint')}</FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="siem-format">{t('siem_format')}</FieldLabel>
+              <NativeSelect
+                id="siem-format"
+                className="w-full"
+                value={form.siem_format}
+                onChange={(e) => setForm((f) => ({ ...f, siem_format: e.target.value === 'splunk_hec' ? 'splunk_hec' : 'json' }))}
+              >
+                <NativeSelectOption value="json">JSON</NativeSelectOption>
+                <NativeSelectOption value="splunk_hec">Splunk HEC</NativeSelectOption>
+              </NativeSelect>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="siem-token">{t('siem_token')}</FieldLabel>
+              <Input
+                id="siem-token"
+                type="password"
+                autoComplete="off"
+                value={form.siem_token}
+                onChange={(e) => setForm((f) => ({ ...f, siem_token: e.target.value }))}
+              />
+              {state?.siem.connected ? <FieldDescription>{t('siem_token_keep')}</FieldDescription> : null}
+            </Field>
+            {state?.siem.connected ? (
+              state.siem.last_error ? (
+                <p className="m-0 text-sm text-destructive">{t('siem_error', { error: state.siem.last_error })}</p>
+              ) : state.siem.last_sent_at ? (
+                <p className="m-0 text-sm text-muted-foreground">{t('siem_last_sent', { when: new Date(state.siem.last_sent_at).toLocaleString() })}</p>
+              ) : null
+            ) : null}
+          </div>
+          <DialogFooter>
+            <Button disabled={saving} onClick={() => void save()}>
+              {saving ? <Spinner /> : null}
+              {t('compliance_save')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </AicserUi>
   );
 }

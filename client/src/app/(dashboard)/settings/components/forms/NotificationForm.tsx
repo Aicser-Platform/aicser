@@ -1,55 +1,45 @@
 import React from 'react';
-import { Form, Switch, Typography } from 'antd';
 import { useTranslations } from 'next-intl';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/aicser-ui/field';
+import { Switch } from '@/components/aicser-ui/switch';
 import { NotificationFormValues } from '../../types';
 
-const { Text } = Typography;
-export const ROW: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '12px 0', borderBottom: '1px solid var(--ant-color-split)' };
-
 interface NotificationFormProps {
-  form: any;
-  initialValues?: Partial<NotificationFormValues>;
-  onFinish: (values: NotificationFormValues) => void;
+  values: NotificationFormValues;
+  onChange: (patch: Partial<NotificationFormValues>) => void;
   disabled?: boolean;
 }
 
-export const NotificationForm: React.FC<NotificationFormProps> = ({
-  form,
-  initialValues,
-  onFinish,
-  disabled = false,
-}) => {
+export const NotificationForm: React.FC<NotificationFormProps> = ({ values, onChange, disabled = false }) => {
   const t = useTranslations('settings');
   // One row per setting: what it is on the left, its switch on the right (same as Alerts on this device).
+  // Header bell first: that is the control people look for when "notifications don't work".
+  const rows = [
+    ['push_notifications', 'notif_push_title', 'notif_push_desc_short'],
+    ['email_notifications', 'notif_email_title', 'notif_email_desc_short'],
+    ['daily_digest', 'notif_digest_title', 'notif_digest_desc_short'],
+  ] as const;
+
   return (
-    <Form
-      form={form}
-      layout="vertical"
-      onFinish={onFinish}
-      initialValues={initialValues}
-      disabled={disabled}
-    >
-      <div style={ROW}>
-        <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-          <Text strong>{t('notif_email_title')}</Text>
-          <Text type="secondary" style={{ fontSize: 12 }}>{t('notif_email_desc_short')}</Text>
-        </div>
-        <Form.Item name="email_notifications" valuePropName="checked" noStyle><Switch aria-label={t('notif_email_title')} /></Form.Item>
-      </div>
-      <div style={ROW}>
-        <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-          <Text strong>{t('notif_push_title')}</Text>
-          <Text type="secondary" style={{ fontSize: 12 }}>{t('notif_push_desc_short')}</Text>
-        </div>
-        <Form.Item name="push_notifications" valuePropName="checked" noStyle><Switch aria-label={t('notif_push_title')} /></Form.Item>
-      </div>
-      <div style={ROW}>
-        <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-          <Text strong>{t('notif_digest_title')}</Text>
-          <Text type="secondary" style={{ fontSize: 12 }}>{t('notif_digest_desc_short')}</Text>
-        </div>
-        <Form.Item name="daily_digest" valuePropName="checked" noStyle><Switch aria-label={t('notif_digest_title')} /></Form.Item>
-      </div>
-    </Form>
+    <AicserUi>
+    <div className="flex flex-col">
+      {rows.map(([name, title, desc]) => (
+        <Field key={name} orientation="horizontal" className="border-b border-border py-3">
+          <FieldContent>
+            <FieldLabel htmlFor={`notif-${name}`}>{t(title)}</FieldLabel>
+            <FieldDescription>{t(desc)}</FieldDescription>
+          </FieldContent>
+          <Switch
+            id={`notif-${name}`}
+            aria-label={t(title)}
+            checked={Boolean(values[name])}
+            disabled={disabled}
+            onCheckedChange={(checked) => onChange({ [name]: checked })}
+          />
+        </Field>
+      ))}
+    </div>
+    </AicserUi>
   );
 };

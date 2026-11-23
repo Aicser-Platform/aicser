@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useOrgMenu } from '@/hooks/useOrgMenu';
+import { useMenuAudience, useOrgMenu } from '@/hooks/useOrgMenu';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Permission } from '@/constants/permissions';
 import { useSubscriptionStore } from '@/stores/useSubscriptionStore';
@@ -53,6 +53,7 @@ export function useSidebarItems() {
   const hasFeature = useHasFeature();
   const { hasPermission, loading: permissionsLoading } = usePermissions();
   const menu = useOrgMenu();
+  const audience = useMenuAudience();
   const showAiNav = isEnterpriseEdition && isAiFrontendEnabled();
 
   const enterpriseItems = React.useMemo<NavItemDef[]>(
@@ -62,8 +63,10 @@ export function useSidebarItems() {
         hasPermission: permissionsLoading ? undefined : (code) => hasPermission(code as Permission),
         menu,
         isAdmin: hasPermission(Permission.ORG_EDIT),
+        userId: audience.userId,
+        roleIds: audience.roleIds,
       }),
-    [showAiNav, hasFeature, hasPermission, permissionsLoading, menu]
+    [showAiNav, hasFeature, hasPermission, permissionsLoading, menu, audience.userId, audience.roleIds]
   );
   const communityItems = React.useMemo(() => buildCommunitySidebarItems(), []);
 

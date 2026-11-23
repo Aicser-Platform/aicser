@@ -4,7 +4,7 @@ import { Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { UpgradePrompt } from '@/components/layout/UpgradePrompt';
-import { DatabaseOutlined } from '@ant-design/icons';
+import { Database } from 'lucide-react';
 import { DashboardPageHeader, DashboardPageShell } from '@/components/layout/DashboardPageShell';
 import { isEnterpriseEdition } from '@/utils/appPaths';
 
@@ -12,8 +12,8 @@ function LakehouseCEFallback() {
   const t = useTranslations('warehouse');
   return (
     <DashboardPageShell className="lakehouse-page">
-      <DashboardPageHeader icon={<DatabaseOutlined />} title={t('title')} />
-      <UpgradePrompt icon={<DatabaseOutlined />} title={t('ce_title')} description={t('ce_desc')} cta={t('ce_cta')} />
+      <DashboardPageHeader icon={<Database aria-hidden />} title={t('title')} />
+      <UpgradePrompt icon={<Database aria-hidden />} title={t('ce_title')} description={t('ce_desc')} cta={t('ce_cta')} />
     </DashboardPageShell>
   );
 }

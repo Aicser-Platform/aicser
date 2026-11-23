@@ -1,17 +1,46 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { approveShareLink, declineShareLink, organizationShareLinks, turnShareLinkOff, type ShareLink } from '@/services/shareLinks';
 import { useTranslations } from 'next-intl';
 import { FeatureGate } from '@/ee';
-import { Button, Form, InputNumber, Segmented, Space, Switch, Table, Tag, Tooltip } from 'antd';
+import { AicserUi, AicserUiInline } from '@/components/aicser-ui/scope';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Field, FieldContent, FieldLabel } from '@/components/aicser-ui/field';
+import { NumberInput } from '@/components/aicser-ui/number-input';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Switch } from '@/components/aicser-ui/switch';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { notify } from '@/lib/ui/notify';
 import { InfoHint } from '@/components/ui/InfoHint';
 import { fetchApi } from '@/utils/api';
 
 type Policy = { public: 'off' | 'approval' | 'members'; expiry_days: number | null; second_approver: boolean };
 const post = (body?: unknown) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+
+function ExpiryDays({ days, onCommit }: { days: number | null; onCommit: (v: number | null) => void }) {
+  const t = useTranslations('settings');
+  const [value, setValue] = useState<number | null>(days);
+  return (
+    <NumberInput
+      aria-label={t('publishing_expiry_label')}
+      value={value}
+      min={1}
+      max={3650}
+      placeholder={t('publishing_expiry_never')}
+      className="w-40"
+      onChange={setValue}
+      onBlur={(e) => {
+        // Same as the old InputNumber blur: empty or 0 becomes null, otherwise the number.
+        const v = Number(e.currentTarget.value) || null;
+        if (v !== days) onCommit(v);
+      }}
+    />
+  );
+}
 
 /** Who may publish outside the organization, for how long, and the off switch. */
 export default function PublishingTab() {
@@ -31,37 +60,73 @@ export default function PublishingTab() {
     message.open({ type: 'success', key: 'taken-down', duration: 12, content: (
       <span>
         {t('publishing_taken_down', { count: taken.posts.length + taken.dashboards.length + (taken.links?.length ?? 0) })}{' '}
-        <Button type="link" size="small" onClick={() => { void fetchApi('/api/feed/publishing/take-down/undo', post()); message.destroy('taken-down'); }}>
-          {t('publishing_undo')}
-        </Button>
+        <AicserUiInline>
+          <Button variant="ghost" size="sm" onClick={() => { void fetchApi('/api/feed/publishing/take-down/undo', post()); message.destroy('taken-down'); }}>
+            {t('publishing_undo')}
+          </Button>
+        </AicserUiInline>
       </span>
     ) });
   };
 
   return (
-    <Form layout="vertical" style={{ maxWidth: 520 }}>
-      <Form.Item label={<>{t('publishing_public_label')}<InfoHint text={t('publishing_public_tip')} /></>}>
-        <Segmented value={policy.data?.public ?? 'approval'} onChange={(v) => void save({ public: v as Policy['public'] })}
-          options={[{ value: 'off', label: t('publishing_mode_off') }, { value: 'approval', label: t('publishing_mode_approval') }, { value: 'members', label: t('publishing_mode_members') }]} />
-      </Form.Item>
-      <Form.Item label={<>{t('publishing_second_label')}<InfoHint text={t('publishing_second_tip')} /></>}>
-        <FeatureGate
-          feature="compliance"
-          fallback={<Tooltip title={t('enterprise_only_second_approver')}><Switch checked={false} disabled aria-label={t('publishing_second_label')} /></Tooltip>}
-        >
-          <Switch checked={policy.data?.second_approver ?? false} onChange={(v) => void save({ second_approver: v })} aria-label={t('publishing_second_label')} />
-        </FeatureGate>
-      </Form.Item>
-      <Form.Item label={t('publishing_expiry_label')}>
-        <InputNumber key={String(policy.data?.expiry_days)} min={1} max={3650} defaultValue={policy.data?.expiry_days ?? undefined} placeholder={t('publishing_expiry_never')}
-          style={{ width: 160 }} onBlur={(e) => { const v = Number(e.target.value) || null; if (v !== (policy.data?.expiry_days ?? null)) void save({ expiry_days: v }); }} />
-      </Form.Item>
-      <Space>
-        <Button danger onClick={() => void takeDown()}>{t('publishing_take_down')}</Button>
-        <InfoHint text={t('publishing_take_down_tip')} />
-      </Space>
-      <ShareLinksList />
-    </Form>
+    <AicserUi>
+      <div className="flex max-w-xl flex-col gap-5">
+        <Field>
+          <FieldLabel>
+            {t('publishing_public_label')}
+            <InfoHint text={t('publishing_public_tip')} />
+          </FieldLabel>
+          <Segmented<Policy['public']>
+            label={t('publishing_public_label')}
+            value={policy.data?.public ?? 'approval'}
+            onChange={(v) => void save({ public: v })}
+            options={[
+              { value: 'off', label: t('publishing_mode_off') },
+              { value: 'approval', label: t('publishing_mode_approval') },
+              { value: 'members', label: t('publishing_mode_members') },
+            ]}
+          />
+        </Field>
+        <Field orientation="horizontal">
+          <FieldContent>
+            <FieldLabel htmlFor="pub-second">
+              {t('publishing_second_label')}
+              <InfoHint text={t('publishing_second_tip')} />
+            </FieldLabel>
+          </FieldContent>
+          <FeatureGate
+            feature="compliance"
+            fallback={(
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex">
+                    <Switch checked={false} disabled aria-label={t('publishing_second_label')} />
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>{t('enterprise_only_second_approver')}</TooltipContent>
+              </Tooltip>
+            )}
+          >
+            <Switch
+              id="pub-second"
+              checked={policy.data?.second_approver ?? false}
+              onCheckedChange={(v) => void save({ second_approver: v })}
+              aria-label={t('publishing_second_label')}
+            />
+          </FeatureGate>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="pub-expiry">{t('publishing_expiry_label')}</FieldLabel>
+          <ExpiryDays key={String(policy.data?.expiry_days ?? '')} days={policy.data?.expiry_days ?? null} onCommit={(v) => void save({ expiry_days: v })} />
+        </Field>
+        <div className="flex items-center gap-2">
+          <Button variant="destructive" onClick={() => void takeDown()}>{t('publishing_take_down')}</Button>
+          <InfoHint text={t('publishing_take_down_tip')} />
+        </div>
+        <ShareLinksList />
+      </div>
+    </AicserUi>
   );
 }
 
@@ -79,36 +144,54 @@ function ShareLinksList() {
       message.error(e instanceof Error ? e.message : t('save_failed'));
     }
   };
-  if (!links.data?.length) return null;
+  const rows = links.data ?? [];
+  if (rows.length === 0) return null;
   return (
-    <Table
-      style={{ marginTop: 24 }}
-      size="small"
-      rowKey="id"
-      pagination={false}
-      dataSource={links.data}
-      columns={[
-        { title: t('links_title'), dataIndex: 'title', render: (v: string, r: ShareLink) => <a href={`/s/${r.slug}`} target="_blank" rel="noopener noreferrer">{v || r.slug}</a> },
-        { title: t('who'), dataIndex: 'access', render: (v: string, r: ShareLink) => (r.status === 'pending' ? <Tag color="gold">{t('waiting')}</Tag> : t(v === 'public' ? 'who_public' : 'who_organization')) },
-        { title: t('views_title'), dataIndex: 'view_count', width: 80 },
-        {
-          title: '',
-          key: 'actions',
-          align: 'right' as const,
-          render: (_: unknown, r: ShareLink) => (
-            <Space size={4}>
-              {r.status === 'pending' ? (
-                <Tooltip title={r.review?.can_approve ? undefined : t('own_link_tip', { names: r.review?.approvers.join(', ') ?? '' })}>
-                  <Button type="link" size="small" disabled={!r.review?.can_approve} onClick={() => void act(approveShareLink(r.id))}>{t('approve')}</Button>
-                </Tooltip>
-              ) : null}
-              {r.status === 'pending' && r.review?.can_approve
-                ? <Button type="link" size="small" danger onClick={() => void act(declineShareLink(r.id))}>{t('decline')}</Button>
-                : <Button type="link" size="small" danger onClick={() => void act(turnShareLinkOff(r.id))}>{t('turn_off')}</Button>}
-            </Space>
-          ),
-        },
-      ]}
-    />
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t('links_title')}</TableHead>
+          <TableHead>{t('who')}</TableHead>
+          <TableHead className="text-right">{t('views_title')}</TableHead>
+          <TableHead />
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((r: ShareLink) => (
+          <TableRow key={r.id}>
+            <TableCell className="whitespace-normal">
+              <a href={`/s/${r.slug}`} target="_blank" rel="noopener noreferrer" className="underline">{r.title || r.slug}</a>
+            </TableCell>
+            <TableCell>
+              {r.status === 'pending' ? <Badge variant="warning">{t('waiting')}</Badge> : t(r.access === 'public' ? 'who_public' : 'who_organization')}
+            </TableCell>
+            <TableCell className="text-right tabular-nums">{r.view_count}</TableCell>
+            <TableCell>
+              <div className="flex items-center justify-end gap-1">
+                {r.status === 'pending' ? (
+                  r.review?.can_approve ? (
+                    <Button variant="ghost" size="sm" onClick={() => void act(approveShareLink(r.id))}>{t('approve')}</Button>
+                  ) : (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="inline-flex">
+                          <Button variant="ghost" size="sm" disabled>{t('approve')}</Button>
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent>{t('own_link_tip', { names: r.review?.approvers.join(', ') ?? '' })}</TooltipContent>
+                    </Tooltip>
+                  )
+                ) : null}
+                {r.status === 'pending' && r.review?.can_approve ? (
+                  <Button variant="destructive" size="sm" onClick={() => void act(declineShareLink(r.id))}>{t('decline')}</Button>
+                ) : (
+                  <Button variant="destructive" size="sm" onClick={() => void act(turnShareLinkOff(r.id))}>{t('turn_off')}</Button>
+                )}
+              </div>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }

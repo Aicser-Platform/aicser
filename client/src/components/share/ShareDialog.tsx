@@ -1,11 +1,22 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Alert, Button, Collapse, Input, Modal, Radio, Select, Skeleton, Space, Typography } from 'antd';
-import { notify as message } from '@/lib/ui/notify';
-import { CopyOutlined, ExportOutlined } from '@ant-design/icons';
+import { Copy, ExternalLink, X } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/aicser-ui/accordion';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { RadioGroup, RadioGroupItem } from '@/components/aicser-ui/radio-group';
+import { AicserUiInline } from '@/components/aicser-ui/scope';
+import { Skeleton } from '@/components/aicser-ui/skeleton';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Textarea } from '@/components/aicser-ui/textarea';
+import { notify as message } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
 import {
   approveShareLink,
@@ -34,6 +45,60 @@ const currentSettings = (link: ShareLink | null, access: ShareAccess): ShareLink
   expires_in_days: daysLeft(link?.expires_at),
   allowed_domains: link?.allowed_domains ?? [],
 });
+
+function DomainTags({
+  value,
+  onChange,
+  placeholder,
+  ariaLabel,
+  disabled,
+}: {
+  value: string[];
+  onChange: (next: string[]) => void;
+  placeholder: string;
+  ariaLabel: string;
+  disabled?: boolean;
+}) {
+  const [draft, setDraft] = useState('');
+  const commit = (raw: string) => {
+    const parts = raw.split(/[,\s]+/).map((part) => part.trim()).filter(Boolean);
+    if (!parts.length) return;
+    onChange(Array.from(new Set([...value, ...parts])));
+    setDraft('');
+  };
+  return (
+    <div className="flex min-h-8 flex-wrap items-center gap-1 rounded-lg border px-2 py-1">
+      {value.map((item) => (
+        <Badge key={item} variant="secondary">
+          {item}
+          <button type="button" aria-label={item} disabled={disabled} onClick={() => onChange(value.filter((entry) => entry !== item))}>
+            <X className="size-3" />
+          </button>
+        </Badge>
+      ))}
+      <input
+        className="h-7 min-w-0 flex-1 border-0 bg-transparent text-sm outline-none"
+        disabled={disabled}
+        value={draft}
+        placeholder={value.length ? '' : placeholder}
+        aria-label={ariaLabel}
+        onChange={(e) => {
+          if (/[,\s]$/.test(e.target.value)) commit(e.target.value);
+          else setDraft(e.target.value);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commit(draft);
+          } else if (e.key === 'Backspace' && !draft && value.length) {
+            onChange(value.slice(0, -1));
+          }
+        }}
+        onBlur={() => commit(draft)}
+      />
+    </div>
+  );
+}
 
 /**
  * One place to share a chart or dashboard: choose who can open it, and the link is ready to send.
@@ -116,11 +181,11 @@ export function ShareDialog({
       type: 'success',
       duration: 8,
       content: (
-        <>
+        <AicserUiInline>
           {t('turned_off')}{' '}
           <Button
-            type="link"
-            size="small"
+            variant="link"
+            size="sm"
             onClick={() => {
               message.destroy('share-off');
               void run(() => turnShareLinkOn(id));
@@ -128,7 +193,7 @@ export function ShareDialog({
           >
             {t('undo')}
           </Button>
-        </>
+        </AicserUiInline>
       ),
     });
   };
@@ -137,164 +202,175 @@ export function ShareDialog({
   const ready = link && who !== 'me';
   const pending = link?.status === 'pending';
   const url = ready ? shareUrl(link.slug) : '';
+  const expiryValue = link?.expires_at ? 'keep' : 'never';
 
   return (
-    <Modal open={open} onCancel={onClose} footer={null} title={t('title', { name: title })} width={520} destroyOnHidden>
-      {loading ? (
-        <Skeleton active paragraph={{ rows: 3 }} title={false} />
-      ) : (
-        <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
-          <div>
-            <Typography.Text strong>{t('who')}</Typography.Text>
-            <Select
-              style={{ width: '100%', marginTop: 6 }}
-              value={who}
-              loading={saving}
-              disabled={saving}
-              aria-label={t('who')}
-              onChange={(v) => setWho(v as Who)}
-              options={[
-                { value: 'me', label: t('who_me') },
-                { value: 'organization', label: t('who_organization') },
-                { value: 'public', label: publicOff ? t('who_public_off') : t('who_public'), disabled: publicOff },
-              ]}
-            />
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{t('title', { name: title })}</DialogTitle>
+        </DialogHeader>
+        {open ? (loading ? (
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-40" />
           </div>
+        ) : (
+          <div className="flex w-full flex-col gap-4">
+            <div>
+              <span className="font-medium">{t('who')}</span>
+              <NativeSelect
+                className="mt-1 w-full"
+                value={who}
+                disabled={saving}
+                aria-label={t('who')}
+                onChange={(e) => setWho(e.target.value as Who)}
+              >
+                <NativeSelectOption value="me">{t('who_me')}</NativeSelectOption>
+                <NativeSelectOption value="organization">{t('who_organization')}</NativeSelectOption>
+                <NativeSelectOption value="public" disabled={publicOff}>{publicOff ? t('who_public_off') : t('who_public')}</NativeSelectOption>
+              </NativeSelect>
+            </div>
 
-          {pending ? (
-            <Alert
-              type="info"
-              showIcon
-              title={link.review?.approvers?.length
-                ? t('pending_with', { names: link.review.approvers.join(', ') })
-                : t('pending')}
-              action={link.review?.can_approve ? (
-                <Button size="small" type="primary" loading={saving} onClick={() => void approveHere(link.id)}>{t('approve')}</Button>
-              ) : undefined}
-            />
-          ) : null}
+            {pending && link ? (
+              <Alert
+                variant="info"
+                title={link.review?.approvers?.length
+                  ? t('pending_with', { names: link.review.approvers.join(', ') })
+                  : t('pending')}
+                action={link.review?.can_approve ? (
+                  <Button size="sm" disabled={saving} onClick={() => void approveHere(link.id)}>
+                    {saving ? <Spinner /> : null}
+                    {t('approve')}
+                  </Button>
+                ) : undefined}
+              />
+            ) : null}
 
-          {ready ? (
-            <>
-              <Space.Compact style={{ width: '100%' }}>
-                <Input readOnly value={url} aria-label={t('link')} onFocus={(e) => e.target.select()} />
-                <Button type="primary" icon={<CopyOutlined />} disabled={pending} onClick={() => void copy(url)}>
-                  {t('copy')}
-                </Button>
-                <Button icon={<ExportOutlined />} disabled={pending} href={url} target="_blank" rel="noopener noreferrer">
-                  {t('preview')}
-                </Button>
-              </Space.Compact>
-              <Typography.Text type="secondary">{t('views', { count: link.view_count })}</Typography.Text>
+            {ready && link ? (
+              <>
+                <div className="flex items-center gap-2">
+                  <Input readOnly value={url} aria-label={t('link')} onFocus={(e) => e.target.select()} />
+                  <Button disabled={pending} onClick={() => void copy(url)}>
+                    <Copy />
+                    {t('copy')}
+                  </Button>
+                  <Button variant="outline" disabled={pending} asChild>
+                    <a href={url} target="_blank" rel="noopener noreferrer">
+                      <ExternalLink />
+                      {t('preview')}
+                    </a>
+                  </Button>
+                </div>
+                <p className="m-0 text-sm text-muted-foreground">{t('views', { count: link.view_count })}</p>
 
-              <Collapse
-                ghost
-                size="small"
-                items={[
-                  {
-                    key: 'options',
-                    label: t('options'),
-                    children: (
-                      <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
+                <Accordion type="multiple">
+                  <AccordionItem value="options">
+                    <AccordionTrigger>{t('options')}</AccordionTrigger>
+                    <AccordionContent>
+                      <div className="flex flex-col gap-4">
                         <div>
-                          <Typography.Text strong>{t('data')}</Typography.Text>
-                          <Radio.Group
-                            style={{ display: 'flex', flexDirection: 'column', marginTop: 6 }}
+                          <span className="font-medium">{t('data')}</span>
+                          <RadioGroup
+                            className="mt-1"
                             value={link.live_data ? 'live' : 'saved'}
                             disabled={saving}
-                            onChange={(e) => void change({ live_data: e.target.value === 'live' })}
-                            options={[
-                              { value: 'saved', label: t('data_saved') },
-                              { value: 'live', label: t('data_live') },
-                            ]}
-                          />
+                            onValueChange={(value) => void change({ live_data: value === 'live' })}
+                          >
+                            <RadioGroupItem value="saved">{t('data_saved')}</RadioGroupItem>
+                            <RadioGroupItem value="live">{t('data_live')}</RadioGroupItem>
+                          </RadioGroup>
                         </div>
                         <div>
-                          <Typography.Text strong>{t('expires')}</Typography.Text>
-                          <Select
-                            style={{ width: '100%', marginTop: 6 }}
-                            value={link.expires_at ? 'keep' : 'never'}
+                          <span className="font-medium">{t('expires')}</span>
+                          <NativeSelect
+                            className="mt-1 w-full"
+                            value={expiryValue}
                             disabled={saving}
                             aria-label={t('expires')}
-                            onChange={(v) => {
-                              if (v !== 'keep') void change({ expires_in_days: v === 'never' ? null : Number(v) });
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              if (value !== 'keep') void change({ expires_in_days: value === 'never' ? null : Number(value) });
                             }}
-                            options={[
-                              ...(link.expires_at
-                                ? [{ value: 'keep', label: new Date(link.expires_at).toLocaleDateString() }]
-                                : []),
-                              { value: 'never', label: t('expires_never') },
-                              ...EXPIRY_DAYS.map((d) => ({ value: String(d), label: t('expires_days', { count: d }) })),
-                            ]}
-                          />
+                          >
+                            {link.expires_at ? (
+                              <NativeSelectOption value="keep">{new Date(link.expires_at).toLocaleDateString()}</NativeSelectOption>
+                            ) : null}
+                            <NativeSelectOption value="never">{t('expires_never')}</NativeSelectOption>
+                            {EXPIRY_DAYS.map((d) => (
+                              <NativeSelectOption key={d} value={String(d)}>{t('expires_days', { count: d })}</NativeSelectOption>
+                            ))}
+                          </NativeSelect>
                         </div>
                         <div>
-                          <Typography.Text strong>{t('password')}</Typography.Text>
-                          <Space.Compact style={{ width: '100%', marginTop: 6 }}>
-                            <Input.Password
+                          <span className="font-medium">{t('password')}</span>
+                          <div className="mt-1 flex items-center gap-2">
+                            <Input
+                              type="password"
                               value={password}
                               aria-label={t('password')}
                               placeholder={link.has_password ? t('password_set') : t('password_none')}
                               onChange={(e) => setPassword(e.target.value)}
                             />
                             <Button
+                              variant="outline"
                               disabled={saving || password.length < 4}
                               onClick={() => void change({ password }).then(() => setPassword(''))}
                             >
                               {t('password_save')}
                             </Button>
                             {link.has_password ? (
-                              <Button disabled={saving} onClick={() => void change({ clear_password: true })}>
+                              <Button variant="outline" disabled={saving} onClick={() => void change({ clear_password: true })}>
                                 {t('password_remove')}
                               </Button>
                             ) : null}
-                          </Space.Compact>
+                          </div>
                         </div>
-                        <Button danger type="link" style={{ padding: 0 }} onClick={() => void turnOff()}>
+                        <Button variant="link" className="justify-start px-0 text-destructive" onClick={() => void turnOff()}>
                           {t('turn_off')}
                         </Button>
-                      </Space>
-                    ),
-                  },
-                  {
-                    key: 'embed',
-                    label: t('embed'),
-                    children: (
-                      <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
-                        <Input.TextArea readOnly autoSize value={shareEmbedCode(link.slug, title)} aria-label={t('embed')} />
-                        <Space wrap>
-                          <Button icon={<CopyOutlined />} onClick={() => void copy(shareEmbedCode(link.slug, title))}>
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+                  <AccordionItem value="embed">
+                    <AccordionTrigger>{t('embed')}</AccordionTrigger>
+                    <AccordionContent>
+                      <div className="flex flex-col gap-3">
+                        <Textarea readOnly rows={4} value={shareEmbedCode(link.slug, title)} aria-label={t('embed')} />
+                        <div className="flex flex-wrap gap-2">
+                          <Button variant="outline" onClick={() => void copy(shareEmbedCode(link.slug, title))}>
+                            <Copy />
                             {t('copy_code')}
                           </Button>
                           {onAdvancedEmbed ? (
-                            <Button type="link" onClick={onAdvancedEmbed}>
+                            <Button variant="link" onClick={onAdvancedEmbed}>
                               {t('embed_advanced')}
                             </Button>
                           ) : null}
-                        </Space>
-                        <div>
-                          <Typography.Text strong>{t('sites')}</Typography.Text>
-                          <Select
-                            mode="tags"
-                            style={{ width: '100%', marginTop: 6 }}
-                            value={link.allowed_domains}
-                            disabled={saving}
-                            placeholder={t('sites_any')}
-                            aria-label={t('sites')}
-                            open={false}
-                            onChange={(v: string[]) => void change({ allowed_domains: v })}
-                          />
                         </div>
-                      </Space>
-                    ),
-                  },
-                ]}
-              />
-            </>
-          ) : null}
-        </Space>
-      )}
-    </Modal>
+                        <div>
+                          <span className="font-medium">{t('sites')}</span>
+                          <div className="mt-1">
+                            <DomainTags
+                              value={link.allowed_domains}
+                              disabled={saving}
+                              placeholder={t('sites_any')}
+                              ariaLabel={t('sites')}
+                              onChange={(domains) => void change({ allowed_domains: domains })}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              </>
+            ) : null}
+          </div>
+        )) : null}
+      </DialogContent>
+    </Dialog>
   );
 }
 

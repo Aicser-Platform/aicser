@@ -1,7 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Button, Result } from 'antd';
+import { Button } from '@/components/aicser-ui/button';
+import { Empty } from '@/components/aicser-ui/empty';
+import { AicserUi } from '@/components/aicser-ui/scope';
 
 interface ErrorFallbackProps {
   onRetry: () => void;
@@ -14,20 +16,21 @@ interface ErrorFallbackProps {
 // the moment it's actually needed.
 export function ErrorFallback({ onRetry }: ErrorFallbackProps) {
   return (
-    <div style={{ padding: 24, minHeight: '40vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <Result
-        status="error"
-        title="Something went wrong"
-        subTitle="The app hit an unexpected error. You can try again or return to your dashboards."
-        extra={[
-          <Button type="primary" key="retry" onClick={onRetry}>
-            Try again
-          </Button>,
-          <Button key="home" href="/dashboards">
-            Go to dashboards
-          </Button>,
-        ]}
-      />
-    </div>
+    <AicserUi>
+      <div className="flex min-h-[40vh] items-center justify-center p-6">
+        <Empty
+          title="Something went wrong"
+          description="The app hit an unexpected error. You can try again or return to your dashboards."
+          action={(
+            <div className="flex justify-center gap-2">
+              <Button onClick={onRetry}>Try again</Button>
+              <Button variant="outline" asChild>
+                <a href="/dashboards">Go to dashboards</a>
+              </Button>
+            </div>
+          )}
+        />
+      </div>
+    </AicserUi>
   );
 }

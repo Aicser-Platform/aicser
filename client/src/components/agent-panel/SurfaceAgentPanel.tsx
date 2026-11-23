@@ -45,6 +45,8 @@ export interface SurfaceAgentPanelProps {
   onBeforeRun?: () => Promise<void>;
   /** The agent changed the file: show the new version. */
   onChanged: () => void | Promise<void>;
+  /** True while Aicser is working on the file, so the editor can show its cursor. */
+  onPresence?: (active: boolean) => void;
   onClose: () => void;
   /** Words for the empty panel ("Ask about this document or have it rewritten…"). */
   placeholder?: string;
@@ -70,7 +72,7 @@ const toolWords = (name: string) => {
  * file and the data, changes the file through its tools (saved as versions), and reports back here;
  * the editor reloads the file when it changed, and every change has an Undo.
  */
-export function SurfaceAgentPanel({ surface, getContext, onBeforeRun, onChanged, onClose, placeholder, autoAsk }: SurfaceAgentPanelProps) {
+export function SurfaceAgentPanel({ surface, getContext, onBeforeRun, onChanged, onClose, placeholder, autoAsk, onPresence }: SurfaceAgentPanelProps) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState('');
   const [starting, setStarting] = useState(false);
@@ -79,6 +81,12 @@ export function SurfaceAgentPanel({ surface, getContext, onBeforeRun, onChanged,
   const endRef = useRef<HTMLDivElement>(null);
   const live = turns.at(-1)?.task;
   const running = !!live && !TASK_DONE_STATUSES.includes(live.status) && live.status !== 'waiting_approval';
+  const presenceRef = useRef(onPresence);
+  presenceRef.current = onPresence;
+  useEffect(() => {
+    presenceRef.current?.(running || starting);
+  }, [running, starting]);
+  useEffect(() => () => presenceRef.current?.(false), []);
   const selection = getContext?.().selection?.trim();
 
   useEffect(() => () => stopRef.current?.(), []);

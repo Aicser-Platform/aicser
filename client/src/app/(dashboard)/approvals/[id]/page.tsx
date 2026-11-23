@@ -2,8 +2,9 @@
 
 import dynamic from 'next/dynamic';
 import { useParams } from 'next/navigation';
-import { Result } from 'antd';
 import { useTranslations } from 'next-intl';
+import { Empty } from '@/components/aicser-ui/empty';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import { PageLoading } from '@/components/ui/AppLoadingIndicator';
 import { DashboardPageShell } from '@/components/layout/DashboardPageShell';
 import { isEnterpriseEdition } from '@/utils/appPaths';
@@ -22,7 +23,9 @@ export default function ApprovalPage() {
   if (!isEE) {
     return (
       <DashboardPageShell>
-        <Result status="404" title={t('missing_title')} />
+        <AicserUi>
+          <Empty title={t('missing_title')} />
+        </AicserUi>
       </DashboardPageShell>
     );
   }

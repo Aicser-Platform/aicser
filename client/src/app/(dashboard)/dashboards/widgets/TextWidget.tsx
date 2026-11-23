@@ -1,18 +1,22 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useTranslations } from 'next-intl';
-import { Button, Tooltip, Select, ColorPicker, Input } from 'antd';
 import {
-  BoldOutlined,
-  ItalicOutlined,
-  UnderlineOutlined,
-  StrikethroughOutlined,
-  AlignLeftOutlined,
-  AlignCenterOutlined,
-  AlignRightOutlined,
-  UnorderedListOutlined,
-  OrderedListOutlined,
-  FontColorsOutlined,
-} from '@ant-design/icons';
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Bold,
+  Italic,
+  List,
+  ListOrdered,
+  Strikethrough,
+  Type,
+  Underline,
+} from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { textWidgetHtml } from '../utils/textWidgetContent';
 import './TextWidget.css';
 
@@ -180,6 +184,7 @@ export const TextWidget: React.FC<TextWidgetProps> = ({
   const heading = title.trim();
 
   return (
+    <AicserUi>
     <div
       className={`text-widget-wrapper${isEditing ? ' is-editing' : ''}${isSelected ? ' is-selected' : ''}${readOnly ? ' is-readonly' : ''}`}
     >
@@ -190,15 +195,14 @@ export const TextWidget: React.FC<TextWidgetProps> = ({
               value={titleDraft}
               onChange={(e) => setTitleDraft(e.target.value)}
               onBlur={commitTitle}
-              onPressEnter={commitTitle}
               onKeyDown={(e) => {
+                if (e.key === 'Enter') commitTitle();
                 if (e.key === 'Escape') {
                   setTitleDraft(title);
                   setEditingTitle(false);
                 }
               }}
               autoFocus
-              size="small"
               className="text-widget-heading-input"
               onClick={(e) => e.stopPropagation()}
               placeholder={t('text_title_placeholder', { defaultMessage: 'Section title' })}
@@ -232,108 +236,101 @@ export const TextWidget: React.FC<TextWidgetProps> = ({
       ) : null}
 
       {showToolbar && (
+        <AicserUi>
         <div
           className="text-widget-toolbar"
           onMouseDown={(e) => e.preventDefault()}
           onClick={(e) => e.stopPropagation()}
         >
           <div className="text-widget-toolbar-group">
-            <Tooltip title={t('bold')}>
-              <Button size="small" type="text" icon={<BoldOutlined />} aria-label={t('bold')} onMouseDown={(e) => applyCommand(e, 'bold')} />
+            {([
+              ['bold', Bold, 'bold'],
+              ['italic', Italic, 'italic'],
+              ['underline', Underline, 'underline'],
+              ['strike', Strikethrough, 'strikeThrough'],
+            ] as const).map(([key, Icon, cmd]) => (
+              <Tooltip key={key}>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon-sm" aria-label={t(key)} onMouseDown={(e) => applyCommand(e, cmd)}>
+                    <Icon />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{t(key)}</TooltipContent>
+              </Tooltip>
+            ))}
+          </div>
+          <ToolbarSep />
+          <div className="text-widget-toolbar-group">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon-sm" aria-label={t('bullet_list')} onMouseDown={(e) => applyCommand(e, 'insertUnorderedList')}>
+                  <List />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t('bullet_list')}</TooltipContent>
             </Tooltip>
-            <Tooltip title={t('italic')}>
-              <Button size="small" type="text" icon={<ItalicOutlined />} aria-label={t('italic')} onMouseDown={(e) => applyCommand(e, 'italic')} />
-            </Tooltip>
-            <Tooltip title={t('underline')}>
-              <Button size="small" type="text" icon={<UnderlineOutlined />} aria-label={t('underline')} onMouseDown={(e) => applyCommand(e, 'underline')} />
-            </Tooltip>
-            <Tooltip title={t('strike')}>
-              <Button
-                size="small"
-                type="text"
-                icon={<StrikethroughOutlined />} aria-label={t('strike')}
-                onMouseDown={(e) => applyCommand(e, 'strikeThrough')}
-              />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon-sm" aria-label={t('number_list')} onMouseDown={(e) => applyCommand(e, 'insertOrderedList')}>
+                  <ListOrdered />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t('number_list')}</TooltipContent>
             </Tooltip>
           </div>
-
           <ToolbarSep />
-
           <div className="text-widget-toolbar-group">
-            <Tooltip title={t('bullet_list')}>
-              <Button
-                size="small"
-                type="text"
-                icon={<UnorderedListOutlined />} aria-label={t('bullet_list')}
-                onMouseDown={(e) => applyCommand(e, 'insertUnorderedList')}
-              />
-            </Tooltip>
-            <Tooltip title={t('number_list')}>
-              <Button
-                size="small"
-                type="text"
-                icon={<OrderedListOutlined />} aria-label={t('number_list')}
-                onMouseDown={(e) => applyCommand(e, 'insertOrderedList')}
-              />
-            </Tooltip>
+            {([
+              ['align_left', AlignLeft, 'justifyLeft'],
+              ['align_center', AlignCenter, 'justifyCenter'],
+              ['align_right', AlignRight, 'justifyRight'],
+            ] as const).map(([key, Icon, cmd]) => (
+              <Tooltip key={key}>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon-sm" aria-label={t(key)} onMouseDown={(e) => applyCommand(e, cmd)}>
+                    <Icon />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{t(key)}</TooltipContent>
+              </Tooltip>
+            ))}
           </div>
-
           <ToolbarSep />
-
           <div className="text-widget-toolbar-group">
-            <Tooltip title={t('align_left')}>
-              <Button size="small" type="text" icon={<AlignLeftOutlined />} aria-label={t('align_left')} onMouseDown={(e) => applyCommand(e, 'justifyLeft')} />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <label className="text-widget-color-trigger inline-flex" onMouseDown={(e) => e.stopPropagation()}>
+                  <Type className="size-4" />
+                  <input
+                    type="color"
+                    aria-label={t('text_color')}
+                    className="absolute size-0 opacity-0"
+                    onChange={(e) => {
+                      const dummyEvent = { preventDefault: () => {}, stopPropagation: () => {} };
+                      applyCommand(dummyEvent, 'foreColor', e.target.value);
+                    }}
+                  />
+                </label>
+              </TooltipTrigger>
+              <TooltipContent>{t('text_color')}</TooltipContent>
             </Tooltip>
-            <Tooltip title={t('align_center')}>
-              <Button
-                size="small"
-                type="text"
-                icon={<AlignCenterOutlined />} aria-label={t('align_center')}
-                onMouseDown={(e) => applyCommand(e, 'justifyCenter')}
-              />
-            </Tooltip>
-            <Tooltip title={t('align_right')}>
-              <Button
-                size="small"
-                type="text"
-                icon={<AlignRightOutlined />} aria-label={t('align_right')}
-                onMouseDown={(e) => applyCommand(e, 'justifyRight')}
-              />
-            </Tooltip>
-          </div>
-
-          <ToolbarSep />
-
-          <div className="text-widget-toolbar-group">
-            <Tooltip title={t('text_color')}>
-              <div onMouseDown={(e) => e.stopPropagation()} className="text-widget-color-trigger">
-                <ColorPicker
-                  size="small"
-                  onChange={(color: { toHexString: () => string }) => {
-                    const dummyEvent = { preventDefault: () => {}, stopPropagation: () => {} };
-                    applyCommand(dummyEvent, 'foreColor', color.toHexString());
-                  }}
-                >
-                  <Button size="small" type="text" icon={<FontColorsOutlined />} onMouseDown={(e) => e.preventDefault()} />
-                </ColorPicker>
-              </div>
-            </Tooltip>
-
-            <Select
-              size="small"
-              value={configFontSize}
-              variant="borderless"
+            <NativeSelect
+              size="sm"
               className="font-size-select"
-              onChange={(val) => {
+              aria-label={t('text_color')}
+              value={String(configFontSize)}
+              onChange={(e) => {
                 const dummyEvent = { preventDefault: () => {}, stopPropagation: () => {} };
-                applyCommand(dummyEvent, 'fontSize', val);
+                applyCommand(dummyEvent, 'fontSize', Number(e.target.value));
               }}
-              options={FONT_SIZES.map((s) => ({ label: `${s}px`, value: s }))}
-              styles={{ popup: { root: { zIndex: 2000 } } }}
-              popupMatchSelectWidth={false}
-            />
+            >
+              {FONT_SIZES.map((s) => (
+                <NativeSelectOption key={s} value={String(s)}>{s}px</NativeSelectOption>
+              ))}
+            </NativeSelect>
           </div>
         </div>
+        </AicserUi>
       )}
 
       <div
@@ -353,5 +350,6 @@ export const TextWidget: React.FC<TextWidgetProps> = ({
         suppressContentEditableWarning
       />
     </div>
+    </AicserUi>
   );
 };

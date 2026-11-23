@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Mentions } from 'antd';
+import { MentionTextarea } from '@/components/aicser-ui/mention-textarea';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import { listOrganizationMembers, type OrganizationMember } from '@/api/organizations';
 import { useOrganizationStore } from '@/stores/useOrganizationStore';
 
@@ -46,15 +47,24 @@ export function MentionText({ body }: { body: string }) {
 
 let membersCache: { org: string; members: OrganizationMember[] } | null = null;
 
-type Props = Omit<React.ComponentProps<typeof Mentions>, 'onChange' | 'value' | 'options'> & {
+type Props = {
   value: string;
   onChange: (text: string) => void;
   /** Filled as people are picked, so the caller can save with toBody(). */
   people: React.MutableRefObject<Record<string, string>>;
+  onSelect?: (...args: unknown[]) => void;
+  onSearch?: (...args: unknown[]) => void;
+  autoSize?: { minRows?: number; maxRows?: number };
+  placeholder?: string;
+  maxLength?: number;
+  autoFocus?: boolean;
+  onKeyDown?: React.KeyboardEventHandler<HTMLTextAreaElement>;
+  className?: string;
+  disabled?: boolean;
 };
 
 /** A text box where typing @ offers the organization's members. */
-export function MentionInput({ value, onChange, people, onSelect, ...rest }: Props) {
+export function MentionInput({ value, onChange, people, onSelect, onSearch, autoSize, ...rest }: Props) {
   const orgId = useOrganizationStore((s) => s.currentOrganization?.id ?? null);
   const [members, setMembers] = useState<OrganizationMember[]>(membersCache?.org === orgId ? membersCache.members : []);
   const loaded = useRef(false);
@@ -71,16 +81,25 @@ export function MentionInput({ value, onChange, people, onSelect, ...rest }: Pro
   }, [orgId]);
 
   return (
-    <Mentions
-      {...rest}
-      value={value}
-      onChange={onChange}
-      onSelect={(option, prefix) => {
-        const m = members.find((x) => x.user_id === option.key);
-        if (m) people.current[displayName(m)] = m.user_id;
-        onSelect?.(option, prefix);
-      }}
-      options={members.map((m) => ({ key: m.user_id, value: displayName(m), label: displayName(m) }))}
-    />
+    <AicserUi>
+      <MentionTextarea
+        {...rest}
+        minRows={autoSize?.minRows}
+        maxRows={autoSize?.maxRows}
+        value={value}
+        options={members.map((m) => ({ value: displayName(m), label: displayName(m) }))}
+        onChange={(text) => {
+          if (/@\S*$/.test(text)) onSearch?.();
+          for (const m of members) {
+            const name = displayName(m);
+            if (text.includes(`@${name}`) && !value.includes(`@${name}`)) {
+              people.current[name] = m.user_id;
+              onSelect?.({ key: m.user_id, value: name }, '@');
+            }
+          }
+          onChange(text);
+        }}
+      />
+    </AicserUi>
   );
 }

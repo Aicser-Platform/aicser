@@ -584,3 +584,22 @@ textarea.ant-input:focus-visible {
     outline: 2px solid rgb(124 58 237 / 0.6);
   }
 }
+
+/* Aicser's cursor while it is editing a document, deck, sheet or notebook. */
+.aicser-caret {
+  position: fixed;
+  z-index: 80;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  pointer-events: none;
+  translate: -4px -18px;
+  transition: left 0.18s ease, top 0.18s ease;
+}
+.aicser-caret__bar {
+  width: 2px;
+  height: 1.15em;
+  margin-top: 16px;
+  background: #00c2cb;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.8);
+}

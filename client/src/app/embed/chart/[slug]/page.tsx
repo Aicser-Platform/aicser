@@ -3,7 +3,9 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import nextDynamic from 'next/dynamic';
 import { useParams } from 'next/navigation';
-import { Alert, Spin, Typography } from 'antd';
+import { Alert } from '@/components/aicser-ui/alert';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { notifyEmbedError, notifyEmbedReady, notifyEmbedResize, parseEmbedErrorDetail } from '@/utils/embedMessaging';
 import { useEmbedTheme } from '@/hooks/useEmbedTheme';
 import { useEmbedHostCommands, useEmbedSession, type EmbedSessionState } from '@/hooks/useEmbedSession';
@@ -16,8 +18,6 @@ const ChartRenderer = nextDynamic(
   () => import('@/app/embedded/chart/[slug]/components/ChartRenderer'),
   { ssr: false }
 );
-
-const { Title } = Typography;
 
 // The backend used to (incorrectly) return a pre-built `echarts_option` from
 // a `widgets.config` column that doesn't exist (see the router fix). The
@@ -98,19 +98,25 @@ function EmbedChartView({ slug, session }: { slug: string; session: EmbedSession
 
   if (loading) {
     return (
-      <div style={themeStyle} data-theme={dataTheme}>
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 360 }}>
-          <Spin size="large" description="Loading chart..." />
+      <AicserUi>
+        <div style={themeStyle} data-theme={dataTheme}>
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 360 }}>
+            <Spinner className="size-8" label="Loading chart..." />
+          </div>
         </div>
-      </div>
+      </AicserUi>
     );
   }
 
   if (error) {
     return (
-      <div style={themeStyle} data-theme={dataTheme}>
-        <Alert type="error" title="Unable to load chart" description={error} showIcon style={{ margin: 24 }} />
-      </div>
+      <AicserUi>
+        <div style={themeStyle} data-theme={dataTheme}>
+          <div style={{ margin: 24 }}>
+            <Alert variant="destructive" title="Unable to load chart">{error}</Alert>
+          </div>
+        </div>
+      </AicserUi>
     );
   }
 
@@ -130,22 +136,26 @@ function EmbedChartView({ slug, session }: { slug: string; session: EmbedSession
 
   if (!optionJson) {
     return (
-      <div style={themeStyle} data-theme={dataTheme}>
-        <Alert type="warning" title="Chart has no renderable options" showIcon style={{ margin: 24 }} />
-      </div>
+      <AicserUi>
+        <div style={themeStyle} data-theme={dataTheme}>
+          <div style={{ margin: 24 }}>
+            <Alert variant="warning" title="Chart has no renderable options" />
+          </div>
+        </div>
+      </AicserUi>
     );
   }
 
   return (
-    <div style={{ ...themeStyle, width: '100%', minHeight: 480 }} data-theme={dataTheme}>
-      {chart?.title ? (
-        <Title level={4} style={{ padding: '12px 16px', margin: 0 }}>
-          {chart.title}
-        </Title>
-      ) : null}
-      <ChartRenderer value={optionJson} />
-      <EmbedBrandingFooter hidden={theme?.hide_aicser_branding} />
-    </div>
+    <AicserUi>
+      <div style={{ ...themeStyle, width: '100%', minHeight: 480 }} data-theme={dataTheme}>
+        {chart?.title ? (
+          <h3 className="m-0 px-4 py-3 text-lg font-medium">{chart.title}</h3>
+        ) : null}
+        <ChartRenderer value={optionJson} />
+        <EmbedBrandingFooter hidden={theme?.hide_aicser_branding} />
+      </div>
+    </AicserUi>
   );
 }
 
@@ -153,7 +163,7 @@ export default function EmbedChartPage() {
   const routeParams = useParams();
   const slug = typeof routeParams?.slug === 'string' ? routeParams.slug : '';
   return (
-    <Suspense fallback={<Spin style={{ margin: 48 }} />}>
+    <Suspense fallback={<AicserUi><div style={{ margin: 48 }}><Spinner className="size-8" /></div></AicserUi>}>
       <EmbedChartContent slug={slug} />
     </Suspense>
   );

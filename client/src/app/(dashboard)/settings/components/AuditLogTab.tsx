@@ -1,9 +1,22 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Button, Card, DatePicker, Table, Tag, Typography, Empty, Skeleton, Alert, Descriptions, Select, Space, Tooltip } from 'antd';
+import { ChevronDown, ChevronRight, Copy, Download, RefreshCw, ShieldCheck } from 'lucide-react';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { DescriptionList } from '@/components/aicser-ui/description-list';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Field, FieldLabel } from '@/components/aicser-ui/field';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { Skeleton } from '@/components/aicser-ui/skeleton';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { notify as message } from '@/lib/ui/notify';
-import { ReloadOutlined, DownloadOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { ComplianceSettingsModal } from './ComplianceSettingsModal';
 import { useTranslations } from 'next-intl';
 import { useProjectStore } from '@/stores/useProjectStore';
@@ -11,11 +24,8 @@ import { useOrganizationStore } from '@/stores/useOrganizationStore';
 import { PermissionGuard } from '@/components/PermissionGuard';
 import { FeatureGate } from '@/ee';
 import { Permission } from '@/hooks/usePermissions';
-import dayjs, { type Dayjs } from 'dayjs';
 import { fetchApi, fetchApiBlob, handleUpgradeRequiredError } from '@/utils/api';
 import type { TabComponentProps } from '../page';
-
-const { Title, Text, Paragraph } = Typography;
 
 /** True when an entry has anything worth expanding a row for — resource
  * reference or metadata beyond an empty object. Avoids showing an expand
@@ -50,6 +60,7 @@ export interface AuditLogEntry {
 // page back means there could be another one, matching the backend's own
 // `limit`/`offset` pagination (server/ee/modules/platform/router.py's /audit).
 const PAGE_SIZE = 100;
+const TABLE_PAGE = 20;
 
 // Same categories AuditLogTab already colors via categoryColor() below —
 // kept as the filter's option list too, so filtering never offers a category
@@ -77,6 +88,49 @@ function mapAuditRow(row: Record<string, unknown>): AuditLogEntry {
 
 const ACTOR_KINDS = ['person', 'agent', 'automation', 'ai', 'form', 'approval', 'email', 'sample'] as const;
 
+function formatYmd(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function shiftDays(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return formatYmd(d);
+}
+
+/** Local start or end of a YYYY-MM-DD, matching the old range picker's startOf/endOf('day').toISOString(). */
+function dayBoundaryIso(ymd: string, end: boolean): string {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = end ? new Date(y, m - 1, d, 23, 59, 59, 999) : new Date(y, m - 1, d, 0, 0, 0, 0);
+  return dt.toISOString();
+}
+
+function categoryBadge(category?: string): { variant: 'secondary' | 'outline' | 'warning'; className?: string } {
+  switch ((category || '').toLowerCase()) {
+    case 'auth':
+      return { variant: 'secondary', className: 'bg-violet-500/10 text-violet-600 dark:text-violet-400' };
+    case 'ai':
+      return { variant: 'secondary', className: 'bg-sky-500/10 text-sky-700 dark:text-sky-400' };
+    case 'data':
+      return { variant: 'secondary', className: 'bg-green-600/15 text-green-700 dark:text-green-400' };
+    case 'admin':
+      return { variant: 'warning', className: 'bg-orange-500/15 text-orange-700 dark:text-orange-300' };
+    case 'billing':
+      return { variant: 'warning' };
+    default:
+      return { variant: 'outline' };
+  }
+}
+
+function actorBadge(kind?: string): { variant: 'secondary' | 'outline'; className?: string } {
+  if (kind === 'agent') return { variant: 'secondary', className: 'bg-sky-500/10 text-sky-700 dark:text-sky-400' };
+  if (kind === 'person') return { variant: 'outline' };
+  return { variant: 'secondary', className: 'bg-violet-500/10 text-violet-600 dark:text-violet-400' };
+}
+
 export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
   const t = useTranslations('settings.audit');
   const { currentProject } = useProjectStore();
@@ -87,10 +141,13 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
   const [error, setError] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string | undefined>(undefined);
   const [actorFilter, setActorFilter] = useState<string | undefined>(undefined);
-  const [range, setRange] = useState<[Dayjs | null, Dayjs | null] | null>(null);
+  const [since, setSince] = useState('');
+  const [until, setUntil] = useState('');
   const [hasMore, setHasMore] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [complianceOpen, setComplianceOpen] = useState(false);
+  const [tablePage, setTablePage] = useState(1);
+  const [openRows, setOpenRows] = useState<Record<string, boolean>>({});
 
   const buildParams = useCallback(
     (offset: number) => {
@@ -99,11 +156,11 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
       if (currentOrganization?.id) params.set('organization_id', String(currentOrganization.id));
       if (categoryFilter) params.set('category', categoryFilter);
       if (actorFilter) params.set('actor_kind', actorFilter);
-      if (range?.[0]) params.set('since', range[0].startOf('day').toISOString());
-      if (range?.[1]) params.set('until', range[1].endOf('day').toISOString());
+      if (since) params.set('since', dayBoundaryIso(since, false));
+      if (until) params.set('until', dayBoundaryIso(until, true));
       return params;
     },
-    [currentProject?.id, currentOrganization?.id, categoryFilter, actorFilter, range]
+    [currentProject?.id, currentOrganization?.id, categoryFilter, actorFilter, since, until]
   );
 
   // Resets to the first page — used on mount, on Refresh, and whenever the
@@ -113,6 +170,7 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
     if (!currentOrganization?.id && !currentProject?.id) return;
     setLoading(true);
     setError(null);
+    setTablePage(1);
     try {
       // fetchApi centralizes CE/EE auth-token resolution and org-header
       // injection — hand-rolling `Authorization: Bearer session.access_token`
@@ -187,212 +245,243 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
 
   useEffect(() => {
     onSetAction?.(
-      <Space>
-        <FeatureGate
-          feature="compliance"
-          fallback={
-            <Tooltip title={t('enterprise_only_audit')}>
-              <Button icon={<DownloadOutlined />} disabled>{t('export_csv')}</Button>
-            </Tooltip>
-          }
-        >
-          <PermissionGuard permission={Permission.ORG_EDIT} fallback={null}>
-            <Button icon={<SafetyCertificateOutlined />} onClick={() => setComplianceOpen(true)}>
-              {t('compliance_button')}
+      <AicserUi>
+        <div className="flex items-center gap-2">
+          <FeatureGate
+            feature="compliance"
+            fallback={
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex">
+                    <Button variant="outline" disabled>
+                      <Download />
+                      {t('export_csv')}
+                    </Button>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>{t('enterprise_only_audit')}</TooltipContent>
+              </Tooltip>
+            }
+          >
+            <PermissionGuard permission={Permission.ORG_EDIT} fallback={null}>
+              <Button variant="outline" onClick={() => setComplianceOpen(true)}>
+                <ShieldCheck />
+                {t('compliance_button')}
+              </Button>
+            </PermissionGuard>
+            <Button variant="outline" disabled={exporting} onClick={() => void handleExport()}>
+              {exporting ? <Spinner /> : <Download />}
+              {t('export_csv')}
             </Button>
-          </PermissionGuard>
-          <Button icon={<DownloadOutlined />} onClick={() => void handleExport()} loading={exporting}>
-            {t('export_csv')}
-          </Button>
-        </FeatureGate>
-        <Tooltip title={t('refresh')}>
-          <Button icon={<ReloadOutlined />} aria-label={t('refresh')} onClick={() => void fetchAuditLogs()} loading={loading} />
-        </Tooltip>
-      </Space>
+          </FeatureGate>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="inline-flex">
+                <Button variant="outline" size="icon" aria-label={t('refresh')} disabled={loading} onClick={() => void fetchAuditLogs()}>
+                  {loading ? <Spinner /> : <RefreshCw />}
+                </Button>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>{t('refresh')}</TooltipContent>
+          </Tooltip>
+        </div>
+      </AicserUi>
     );
   }, [loading, exporting, onSetAction, fetchAuditLogs, handleExport]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const renderExpandedDetail = (entry: AuditLogEntry) => {
     const metadataEntries = Object.entries(entry.metadata || {});
+    const metadataText = JSON.stringify(entry.metadata, null, 2);
+    const facts = [
+      entry.resourceType
+        ? { key: 'resource', label: t('details_resource'), value: `${entry.resourceType}${entry.resourceId ? ` · ${entry.resourceId}` : ''}` }
+        : null,
+      entry.orgId ? { key: 'org', label: t('details_org'), value: entry.orgId } : null,
+    ].filter((item): item is { key: string; label: string; value: string } => item != null);
     return (
-      <div style={{ padding: '4px 8px' }}>
-        {(entry.resourceType || entry.resourceId || entry.orgId) && (
-          <Descriptions size="small" column={1} style={{ marginBottom: metadataEntries.length ? 12 : 0 }}>
-            {entry.resourceType && (
-              <Descriptions.Item label={t('details_resource')}>
-                {entry.resourceType}
-                {entry.resourceId ? ` · ${entry.resourceId}` : ''}
-              </Descriptions.Item>
-            )}
-            {entry.orgId && <Descriptions.Item label={t('details_org')}>{entry.orgId}</Descriptions.Item>}
-          </Descriptions>
-        )}
-        {metadataEntries.length > 0 && (
+      <div className="flex flex-col gap-3 py-1">
+        {facts.length > 0 ? <DescriptionList items={facts} /> : null}
+        {metadataEntries.length > 0 ? (
           <div>
-            <Text strong style={{ fontSize: 12 }}>
-              {t('details_metadata')}
-            </Text>
-            <Paragraph copyable={{ text: JSON.stringify(entry.metadata, null, 2) }} style={{ marginBottom: 0, marginTop: 4 }}>
-              <Text code style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', display: 'block', maxHeight: 260, overflow: 'auto' }}>
-                {JSON.stringify(entry.metadata, null, 2)}
-              </Text>
-            </Paragraph>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium">{t('details_metadata')}</span>
+              <Button variant="ghost" size="icon" aria-label={t('details_metadata')} onClick={() => void navigator.clipboard.writeText(metadataText)}>
+                <Copy />
+              </Button>
+            </div>
+            <pre className="m-0 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded bg-muted p-2 font-mono text-xs">{metadataText}</pre>
           </div>
-        )}
-        {!entry.resourceType && !entry.resourceId && !entry.orgId && metadataEntries.length === 0 && (
-          <Text type="secondary">{t('details_none')}</Text>
-        )}
+        ) : null}
+        {!entry.resourceType && !entry.resourceId && !entry.orgId && metadataEntries.length === 0 ? (
+          <p className="m-0 text-sm text-muted-foreground">{t('details_none')}</p>
+        ) : null}
       </div>
     );
   };
 
-  const categoryColor = (category?: string) => {
-    switch ((category || '').toLowerCase()) {
-      case 'auth':
-        return 'purple';
-      case 'ai':
-        return 'blue';
-      case 'data':
-        return 'green';
-      case 'admin':
-        return 'orange';
-      case 'billing':
-        return 'gold';
-      default:
-        return 'default';
-    }
+  const pageCount = Math.max(1, Math.ceil(entries.length / TABLE_PAGE));
+  const safePage = Math.min(tablePage, pageCount);
+  const visible = entries.slice((safePage - 1) * TABLE_PAGE, safePage * TABLE_PAGE);
+  const applyRange = (startOffset: number) => {
+    const end = shiftDays(0);
+    setSince(startOffset === 0 ? end : shiftDays(startOffset));
+    setUntil(end);
   };
 
   return (
-    <PermissionGuard permission={Permission.AUDIT_VIEW} fallback={<Alert type="warning" title={t('no_permission')} showIcon />}>
-      <ComplianceSettingsModal open={complianceOpen} organizationId={currentOrganization?.id ? String(currentOrganization.id) : undefined} onClose={() => setComplianceOpen(false)} />
-      <Card size="small" variant="borderless" style={{ background: 'var(--color-fill-quaternary)', borderRadius: 8 }}>
-        <Text type="secondary" style={{ display: 'block', marginBottom: 16 }}>
-          {t('subtitle')}
-        </Text>
+    <AicserUi>
+      <PermissionGuard permission={Permission.AUDIT_VIEW} fallback={<Alert variant="warning" title={t('no_permission')} />}>
+        <ComplianceSettingsModal open={complianceOpen} organizationId={currentOrganization?.id ? String(currentOrganization.id) : undefined} onClose={() => setComplianceOpen(false)} />
+        <Card>
+          <CardContent className="flex flex-col gap-4">
+            <p className="m-0 text-sm text-muted-foreground">{t('subtitle')}</p>
 
-        <Select
-          allowClear
-          placeholder={t('filter_category_all')}
-          value={categoryFilter}
-          onChange={(v) => setCategoryFilter(v)}
-          style={{ width: 200, marginBottom: 16 }}
-          aria-label={t('filter_category_label')}
-          options={FILTERABLE_CATEGORIES.map((c) => ({ value: c, label: c }))}
-        />
-        <Select
-          allowClear
-          placeholder={t('filter_actor_all')}
-          value={actorFilter}
-          onChange={(v) => setActorFilter(v)}
-          style={{ width: 200, marginBottom: 16, marginLeft: 8 }}
-          aria-label={t('filter_actor_label')}
-          options={ACTOR_KINDS.map((k) => ({ value: k, label: t(`actor_${k}`) }))}
-        />
-        <DatePicker.RangePicker
-          value={range}
-          onChange={(v) => setRange(v as [Dayjs | null, Dayjs | null] | null)}
-          style={{ marginBottom: 16, marginLeft: 8 }}
-          aria-label={t('filter_dates')}
-          presets={[
-            { label: t('range_today'), value: [dayjs().startOf('day'), dayjs()] },
-            { label: t('range_7d'), value: [dayjs().subtract(7, 'day'), dayjs()] },
-            { label: t('range_30d'), value: [dayjs().subtract(30, 'day'), dayjs()] },
-          ]}
-        />
+            <div className="flex flex-wrap items-end gap-2">
+              <Field className="w-52">
+                <FieldLabel htmlFor="audit-category">{t('filter_category_label')}</FieldLabel>
+                <NativeSelect
+                  id="audit-category"
+                  aria-label={t('filter_category_label')}
+                  value={categoryFilter ?? ''}
+                  onChange={(e) => setCategoryFilter(e.target.value || undefined)}
+                >
+                  <NativeSelectOption value="">{t('filter_category_all')}</NativeSelectOption>
+                  {FILTERABLE_CATEGORIES.map((c) => (
+                    <NativeSelectOption key={c} value={c}>{c}</NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </Field>
+              <Field className="w-52">
+                <FieldLabel htmlFor="audit-actor">{t('filter_actor_label')}</FieldLabel>
+                <NativeSelect
+                  id="audit-actor"
+                  aria-label={t('filter_actor_label')}
+                  value={actorFilter ?? ''}
+                  onChange={(e) => setActorFilter(e.target.value || undefined)}
+                >
+                  <NativeSelectOption value="">{t('filter_actor_all')}</NativeSelectOption>
+                  {ACTOR_KINDS.map((k) => (
+                    <NativeSelectOption key={k} value={k}>{t(`actor_${k}`)}</NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </Field>
+              <Field className="w-40">
+                <FieldLabel htmlFor="audit-since">{t('filter_dates')}</FieldLabel>
+                <Input id="audit-since" type="date" aria-label={t('filter_dates')} value={since} onChange={(e) => setSince(e.target.value)} />
+              </Field>
+              <Field className="w-40">
+                <FieldLabel htmlFor="audit-until">{t('filter_dates')}</FieldLabel>
+                <Input id="audit-until" type="date" aria-label={t('filter_dates')} value={until} onChange={(e) => setUntil(e.target.value)} />
+              </Field>
+              <Button variant="outline" size="sm" onClick={() => applyRange(0)}>{t('range_today')}</Button>
+              <Button variant="outline" size="sm" onClick={() => applyRange(-7)}>{t('range_7d')}</Button>
+              <Button variant="outline" size="sm" onClick={() => applyRange(-30)}>{t('range_30d')}</Button>
+            </div>
 
-        {error ? <Alert type="error" title={error} style={{ marginBottom: 16 }} showIcon /> : null}
+            {error ? <Alert variant="destructive" title={error} /> : null}
 
-        {loading ? (
-          <Skeleton active paragraph={{ rows: 8 }} title={false} />
-        ) : entries.length === 0 ? (
-          <Empty description={t('empty')} />
-        ) : (
-          <Table
-            size="small"
-            rowKey="id"
-            pagination={{ pageSize: 20, showSizeChanger: false }}
-            dataSource={entries}
-            scroll={{ x: true }}
-            expandable={{
-              expandedRowRender: renderExpandedDetail,
-              rowExpandable: hasExpandableDetail,
-            }}
-            columns={[
-              {
-                title: t('col_time'),
-                dataIndex: 'createdAt',
-                key: 'createdAt',
-                width: 180,
-                render: (v: string) => (v ? new Date(v).toLocaleString() : '—'),
-              },
-              {
-                title: t('col_category'),
-                dataIndex: 'category',
-                key: 'category',
-                width: 100,
-                render: (v: string) => <Tag color={categoryColor(v)}>{v || 'api'}</Tag>,
-              },
-              {
-                title: t('col_event'),
-                dataIndex: 'eventType',
-                key: 'eventType',
-                width: 160,
-                ellipsis: true,
-              },
-              {
-                title: t('col_action'),
-                dataIndex: 'action',
-                key: 'action',
-                ellipsis: true,
-              },
-              {
-                title: t('col_by'),
-                dataIndex: 'actorKind',
-                key: 'actorKind',
-                width: 120,
-                render: (v: string) => <Tag color={v === 'agent' ? 'geekblue' : v === 'person' ? 'default' : 'purple'}>{t(`actor_${v || 'person'}`)}</Tag>,
-              },
-              {
-                title: t('col_user'),
-                dataIndex: 'userId',
-                key: 'userId',
-                width: 180,
-                ellipsis: true,
-                render: (v: string, row: AuditLogEntry) => row.userName || v || '—',
-              },
-              {
-                title: t('col_status'),
-                dataIndex: 'statusCode',
-                key: 'statusCode',
-                width: 80,
-                render: (v: number) =>
-                  v != null ? (
-                    <Tag color={v >= 400 ? 'error' : v >= 300 ? 'warning' : 'success'}>{v}</Tag>
-                  ) : (
-                    '—'
-                  ),
-              },
-              {
-                title: t('col_duration'),
-                dataIndex: 'durationMs',
-                key: 'durationMs',
-                width: 90,
-                render: (v: number) => (v != null ? `${v}ms` : '—'),
-              },
-            ]}
-          />
-        )}
+            {loading ? (
+              <div className="flex flex-col gap-2">{[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <Skeleton key={i} className="h-8" />)}</div>
+            ) : entries.length === 0 ? (
+              <Empty description={t('empty')} />
+            ) : (
+              <>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-8" />
+                      <TableHead>{t('col_time')}</TableHead>
+                      <TableHead>{t('col_category')}</TableHead>
+                      <TableHead>{t('col_event')}</TableHead>
+                      <TableHead>{t('col_action')}</TableHead>
+                      <TableHead>{t('col_by')}</TableHead>
+                      <TableHead>{t('col_user')}</TableHead>
+                      <TableHead>{t('col_status')}</TableHead>
+                      <TableHead>{t('col_duration')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {visible.map((entry) => {
+                      const category = categoryBadge(entry.category);
+                      const actor = actorBadge(entry.actorKind);
+                      const expanded = Boolean(openRows[entry.id]);
+                      const status = entry.statusCode;
+                      return (
+                        <React.Fragment key={entry.id}>
+                          <TableRow>
+                            <TableCell>
+                              {hasExpandableDetail(entry) ? (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-expanded={expanded}
+                                  aria-label={t('details_metadata')}
+                                  onClick={() => setOpenRows((rows) => ({ ...rows, [entry.id]: !rows[entry.id] }))}
+                                >
+                                  {expanded ? <ChevronDown /> : <ChevronRight />}
+                                </Button>
+                              ) : null}
+                            </TableCell>
+                            <TableCell>{entry.createdAt ? new Date(entry.createdAt).toLocaleString() : '—'}</TableCell>
+                            <TableCell>
+                              <Badge variant={category.variant} className={category.className}>{entry.category || 'api'}</Badge>
+                            </TableCell>
+                            <TableCell className="max-w-xs truncate" title={entry.eventType || undefined}>{entry.eventType}</TableCell>
+                            <TableCell className="max-w-xs truncate" title={entry.action || undefined}>{entry.action}</TableCell>
+                            <TableCell>
+                              <Badge variant={actor.variant} className={actor.className}>{t(`actor_${entry.actorKind || 'person'}`)}</Badge>
+                            </TableCell>
+                            <TableCell className="max-w-xs truncate" title={entry.userName || entry.userId || undefined}>
+                              {entry.userName || entry.userId || '—'}
+                            </TableCell>
+                            <TableCell>
+                              {status != null ? (
+                                <Badge
+                                  variant={status >= 400 ? 'destructive' : status >= 300 ? 'warning' : 'secondary'}
+                                  className={status < 300 ? 'bg-green-600/15 text-green-700 dark:text-green-400' : undefined}
+                                >
+                                  {status}
+                                </Badge>
+                              ) : '—'}
+                            </TableCell>
+                            <TableCell>{entry.durationMs != null ? `${entry.durationMs}ms` : '—'}</TableCell>
+                          </TableRow>
+                          {expanded ? (
+                            <TableRow>
+                              <TableCell colSpan={9} className="whitespace-normal bg-muted/50">
+                                {renderExpandedDetail(entry)}
+                              </TableCell>
+                            </TableRow>
+                          ) : null}
+                        </React.Fragment>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+                {entries.length > TABLE_PAGE ? (
+                  <div className="flex items-center justify-end gap-2">
+                    <span className="text-sm text-muted-foreground">
+                      {(safePage - 1) * TABLE_PAGE + 1}–{Math.min(safePage * TABLE_PAGE, entries.length)} of {entries.length}
+                    </span>
+                    <Button variant="outline" size="sm" disabled={safePage <= 1} onClick={() => setTablePage(safePage - 1)}>Previous</Button>
+                    <Button variant="outline" size="sm" disabled={safePage >= pageCount} onClick={() => setTablePage(safePage + 1)}>Next</Button>
+                  </div>
+                ) : null}
+              </>
+            )}
 
-        {!loading && hasMore && entries.length > 0 && (
-          <div style={{ textAlign: 'center', marginTop: 12 }}>
-            <Button onClick={() => void loadMore()} loading={loadingMore}>
-              {t('load_more')}
-            </Button>
-          </div>
-        )}
-      </Card>
-    </PermissionGuard>
+            {!loading && hasMore && entries.length > 0 ? (
+              <div className="flex justify-center">
+                <Button variant="outline" disabled={loadingMore} onClick={() => void loadMore()}>
+                  {loadingMore ? <Spinner /> : null}
+                  {t('load_more')}
+                </Button>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      </PermissionGuard>
+    </AicserUi>
   );
 };
 

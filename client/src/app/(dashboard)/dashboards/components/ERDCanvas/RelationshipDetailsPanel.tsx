@@ -1,16 +1,14 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Button, Select, Switch, Typography, Alert } from 'antd';
+import { ArrowRight, Filter, Link2, ArrowLeftRight, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import {
-  ArrowRightOutlined,
-  CloseOutlined,
-  FilterOutlined,
-  InfoCircleOutlined,
-  LinkOutlined,
-  SwapOutlined,
-} from '@ant-design/icons';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Switch } from '@/components/aicser-ui/switch';
 import {
   useUpdateRelationship,
   useDeleteRelationship,
@@ -18,8 +16,6 @@ import {
 import type { DataModelRelationship } from '@/api/dataModel';
 import { useDashboardStore, type WidgetInstance } from '../../stores/useDashboardStore';
 import { dialog } from '@/lib/ui/dialog';
-
-const { Text } = Typography;
 
 // Strip UUID data-source prefix from table IDs: "uuid__sheet_name" → "sheet_name"
 const UUID_PREFIX_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}__/i;
@@ -172,194 +168,99 @@ export function RelationshipDetailsPanel({ relationship, onClose, onChanged }: R
   };
 
   return (
-    <div
-      style={{
-        width: 360,
-        minWidth: 360,
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        background: 'var(--ant-color-bg-container)',
-        borderLeft: '1px solid var(--ant-color-border)',
-        overflow: 'hidden',
-      }}
-    >
-      <div
-        style={{
-          minHeight: 68,
-          padding: '0 20px',
-          borderBottom: '1px solid var(--ant-color-border)',
-          fontWeight: 600,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        <span>{t('erd_relationship_details_title')}</span>
-        <Button type="text" size="small" icon={<CloseOutlined />} onClick={onClose} />
-      </div>
-      <div
-        style={{
-          flex: 1,
-          overflowY: 'auto',
-          padding: 24,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 20,
-        }}
-      >
-        {/* From → To */}
-        <div
-          style={{
-            background: 'var(--ant-color-primary-bg)',
-            border: '1px solid var(--ant-color-primary-border)',
-            borderRadius: 6,
-            padding: 16,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 14,
-            fontSize: 13,
-            fontWeight: 600,
-          }}
-        >
-          <div
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: 6,
-              background: 'var(--ant-color-info-bg)',
-              color: 'var(--ant-color-primary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: 20,
-              flexShrink: 0,
-            }}
-          >
-            <LinkOutlined />
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 15 }}>
-              {shortTableName(relationship.from_table)} <ArrowRightOutlined /> {shortTableName(relationship.to_table)}
+    <AicserUi>
+      <div className="flex h-full w-[360px] min-w-[360px] flex-col overflow-hidden border-l border-border bg-background">
+        <div className="flex min-h-[68px] items-center justify-between border-b border-border px-5 font-semibold">
+          <span>{t('erd_relationship_details_title')}</span>
+          <Button variant="ghost" size="icon-sm" aria-label={tCommon('close')} onClick={onClose}>
+            <X />
+          </Button>
+        </div>
+        <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-6">
+          <div className="flex items-center gap-3.5 rounded-md border border-primary/30 bg-primary/10 p-4 text-[13px] font-semibold">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-md bg-primary/15 text-xl text-primary">
+              <Link2 />
             </div>
-            <Text type="secondary" style={{ fontSize: 12 }}>
-              {relationship.from_column} → {relationship.to_column}
-            </Text>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1 text-[15px]">
+                {shortTableName(relationship.from_table)} <ArrowRight className="size-3.5" /> {shortTableName(relationship.to_table)}
+              </div>
+              <p className="m-0 text-xs text-muted-foreground">
+                {relationship.from_column} → {relationship.to_column}
+              </p>
+            </div>
           </div>
-        </div>
 
-        {/* Cardinality */}
-        <div>
-          <div
-            style={{
-              fontSize: 11,
-              fontWeight: 600,
-              color: 'var(--ant-color-text-secondary)',
-              marginBottom: 6,
-              letterSpacing: '0.12em',
-            }}
+          <div>
+            <div className="mb-1.5 flex items-center text-[11px] font-semibold tracking-[0.12em] text-muted-foreground">
+              <ArrowLeftRight className="mr-1.5 size-3.5" />
+              {t('erd_cardinality')}
+            </div>
+            <NativeSelect
+              aria-label={t('erd_cardinality')}
+              className="w-full"
+              value={cardinality}
+              onChange={(e) => setCardinality(e.target.value as typeof cardinality)}
+            >
+              {cardinalityOptions.map((o) => (
+                <NativeSelectOption key={o.value} value={o.value}>{o.label}</NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </div>
+
+          <div>
+            <div className="mb-1.5 flex items-center text-[11px] font-semibold tracking-[0.12em] text-muted-foreground">
+              <Filter className="mr-1.5 size-3.5" />
+              {t('erd_cross_filter')}
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              {(['single', 'both'] as const).map((dir) => (
+                <Button
+                  key={dir}
+                  variant={crossFilter === dir ? 'default' : 'outline'}
+                  onClick={() => setCrossFilter(dir)}
+                >
+                  {dir === 'single' ? t('erd_cross_filter_single') : t('erd_cross_filter_both')}
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-border pt-4">
+            <span className="text-[13px]">{t('erd_relationship_active')}</span>
+            <Switch checked={isActive} onCheckedChange={setIsActive} aria-label={t('erd_relationship_active')} />
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-[13px]">{t('erd_assume_integrity')}</span>
+            <Switch checked={assumeIntegrity} onCheckedChange={setAssumeIntegrity} aria-label={t('erd_assume_integrity')} />
+          </div>
+
+          <Alert
+            variant="warning"
+            title={t('erd_relationship_connects', {
+              from: shortTableName(relationship.from_table),
+              to: shortTableName(relationship.to_table),
+            })}
           >
-            <SwapOutlined style={{ marginRight: 6 }} />
-            {t('erd_cardinality')}
-          </div>
-          <Select
-            size="middle"
-            style={{ width: '100%' }}
-            value={cardinality}
-            onChange={setCardinality}
-            options={cardinalityOptions}
-          />
+            {t('erd_relationship_validate_hint')}
+          </Alert>
+
+          {updateMutation.isError ? (
+            <Alert variant="destructive" title={t('erd_relationship_save_failed')} />
+          ) : null}
         </div>
 
-        {/* Cross Filter Direction */}
-        <div>
-          <div
-            style={{
-              fontSize: 11,
-              fontWeight: 600,
-              color: 'var(--ant-color-text-secondary)',
-              marginBottom: 6,
-              letterSpacing: '0.12em',
-            }}
-          >
-            <FilterOutlined style={{ marginRight: 6 }} />
-            {t('erd_cross_filter')}
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            {(['single', 'both'] as const).map((dir) => (
-              <Button
-                key={dir}
-                size="middle"
-                type={crossFilter === dir ? 'primary' : 'default'}
-                onClick={() => setCrossFilter(dir)}
-              >
-                {dir === 'single' ? t('erd_cross_filter_single') : t('erd_cross_filter_both')}
-              </Button>
-            ))}
-          </div>
+        <div className="flex gap-3 border-t border-border px-4 py-3">
+          <Button variant="outline" className="flex-1" disabled={deleteMutation.isPending} onClick={handleDelete}>
+            {deleteMutation.isPending ? <Spinner /> : null}
+            {tCommon('delete')}
+          </Button>
+          <Button className="flex-1" disabled={updateMutation.isPending} onClick={() => void handleSave()}>
+            {updateMutation.isPending ? <Spinner /> : null}
+            {tCommon('save')}
+          </Button>
         </div>
-
-        {/* Toggles */}
-        <div
-          style={{
-            borderTop: '1px solid var(--ant-color-border)',
-            paddingTop: 16,
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <span style={{ fontSize: 13 }}>{t('erd_relationship_active')}</span>
-          <Switch checked={isActive} onChange={setIsActive} />
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: 13 }}>{t('erd_assume_integrity')}</span>
-          <Switch checked={assumeIntegrity} onChange={setAssumeIntegrity} />
-        </div>
-
-        <Alert
-          type="warning"
-          showIcon
-          icon={<InfoCircleOutlined />}
-          title={t('erd_relationship_connects', {
-            from: shortTableName(relationship.from_table),
-            to: shortTableName(relationship.to_table),
-          })}
-          description={t('erd_relationship_validate_hint')}
-        />
-
-        {updateMutation.isError && (
-          <Alert type="error" title={t('erd_relationship_save_failed')} showIcon />
-        )}
       </div>
-
-      {/* Footer */}
-      <div
-        style={{
-          padding: '12px 16px',
-          borderTop: '1px solid var(--ant-color-border)',
-          display: 'flex',
-          gap: 12,
-        }}
-      >
-        <Button
-          size="middle"
-          style={{ flex: 1 }}
-          loading={deleteMutation.isPending}
-          onClick={handleDelete}
-        >
-          {tCommon('delete')}
-        </Button>
-        <Button
-          type="primary"
-          size="middle"
-          style={{ flex: 1 }}
-          loading={updateMutation.isPending}
-          onClick={() => void handleSave()}
-        >
-          {tCommon('save')}
-        </Button>
-      </div>
-    </div>
+    </AicserUi>
   );
 }

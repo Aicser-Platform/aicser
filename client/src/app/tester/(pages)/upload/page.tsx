@@ -3,12 +3,12 @@
 // Simple dynamic configuration that actually works
 
 import React, { useState } from 'react';
-import { Upload, Button, Card, Space, Typography } from 'antd';
+import { FileText, Trash2, Upload } from 'lucide-react';
 import { notify as message } from '@/lib/ui/notify';
-import { UploadOutlined, DeleteOutlined, FileTextOutlined } from '@ant-design/icons';
-
-const { Title, Text } = Typography;
-const { Dragger } = Upload;
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { FileButton } from '@/components/aicser-ui/file-button';
+import { AicserUi } from '@/components/aicser-ui/scope';
 
 interface UploadedFile {
     name: string;
@@ -19,17 +19,25 @@ interface UploadedFile {
 export default function TestUpload() {
     const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
 
-    const handleUpload = (info: any) => {
-        if (info.file.status === 'done') {
-            message.success(`${info.file.name} file uploaded successfully`);
+    const uploadOne = async (file: File) => {
+        const body = new FormData();
+        body.append('file', file);
+        try {
+            const res = await fetch('/api/upload', { method: 'POST', body });
+            if (!res.ok) throw new Error('upload failed');
+            message.success(`${file.name} file uploaded successfully`);
             setUploadedFiles(prev => [...prev, {
-                name: info.file.name,
-                size: info.file.size,
-                type: info.file.type
+                name: file.name,
+                size: file.size,
+                type: file.type,
             }]);
-        } else if (info.file.status === 'error') {
-            message.error(`${info.file.name} file upload failed.`);
+        } catch {
+            message.error(`${file.name} file upload failed.`);
         }
+    };
+
+    const handleFiles = (files: File[]) => {
+        files.forEach((file) => { void uploadOne(file); });
     };
 
     const handleDelete = (index: number) => {
@@ -37,64 +45,68 @@ export default function TestUpload() {
         message.success('File removed');
     };
 
-    const uploadProps = {
-        name: 'file',
-        multiple: true,
-        action: '/api/upload', // This would need to be implemented
-        onChange: handleUpload,
-        onDrop(e: any) {
-            console.log('Dropped files', e.dataTransfer.files);
-        },
-    };
-
     return (
-        <div style={{ padding: '24px' }}>
-            <Title level={2}>File Upload Test</Title>
-            
-            <Space orientation="vertical" size="large" style={{ width: '100%' }}>
-                <Card title="Upload Files">
-                    <Dragger {...uploadProps}>
-                        <p className="ant-upload-drag-icon">
-                            <UploadOutlined />
-                        </p>
-                        <p className="ant-upload-text">Click or drag file to this area to upload</p>
-                        <p className="ant-upload-hint">
-                            Support for a single or bulk upload. Strictly prohibited from uploading company data or other
-                            banned files.
-                        </p>
-                    </Dragger>
-                </Card>
-
-                {uploadedFiles.length > 0 && (
-                    <Card title="Uploaded Files">
-                        <Space orientation="vertical" style={{ width: '100%' }}>
-                            {uploadedFiles.map((file, index) => (
-                                <Card 
-                                    key={index} 
-                                    size="small" 
-                                    title={
-                                        <Space>
-                                            <FileTextOutlined />
-                                            {file.name}
-                                        </Space>
-                                    }
-                                    extra={
-                                        <Button
-                                            type="text"
-                                            danger
-                                            icon={<DeleteOutlined />}
-                                            onClick={() => handleDelete(index)}
-                                        />
-                                    }
-                                >
-                                    <Text>Size: {(file.size / 1024).toFixed(2)} KB</Text><br />
-                                    <Text>Type: {file.type}</Text>
-                                </Card>
-                            ))}
-                        </Space>
+        <AicserUi>
+            <div className="p-6">
+                <h2 className="m-0 mb-4 text-2xl font-semibold">File Upload Test</h2>
+                <div className="flex w-full flex-col gap-6">
+                    <Card>
+                        <CardContent>
+                            <h3 className="m-0 mb-3 text-sm font-medium">Upload Files</h3>
+                            <div
+                                className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-8 text-center"
+                                onDragOver={(e) => e.preventDefault()}
+                                onDrop={(e) => {
+                                    e.preventDefault();
+                                    handleFiles(Array.from(e.dataTransfer.files));
+                                }}
+                            >
+                                <Upload className="size-8 text-muted-foreground" />
+                                <p className="m-0">Click or drag file to this area to upload</p>
+                                <p className="m-0 text-sm text-muted-foreground">
+                                    Support for a single or bulk upload. Strictly prohibited from uploading company data or other
+                                    banned files.
+                                </p>
+                                <FileButton multiple onFiles={handleFiles}>
+                                    <Upload />
+                                    Select files
+                                </FileButton>
+                            </div>
+                        </CardContent>
                     </Card>
-                )}
-            </Space>
-        </div>
+
+                    {uploadedFiles.length > 0 && (
+                        <Card>
+                            <CardContent className="flex flex-col gap-3">
+                                <h3 className="m-0 text-sm font-medium">Uploaded Files</h3>
+                                {uploadedFiles.map((file, index) => (
+                                    <Card key={index} className="py-3">
+                                        <CardContent className="flex items-start justify-between gap-3">
+                                            <div>
+                                                <p className="m-0 flex items-center gap-2 font-medium">
+                                                    <FileText className="size-4" />
+                                                    {file.name}
+                                                </p>
+                                                <p className="m-0 mt-1 text-sm">Size: {(file.size / 1024).toFixed(2)} KB</p>
+                                                <p className="m-0 text-sm">Type: {file.type}</p>
+                                            </div>
+                                            <Button
+                                                variant="ghost"
+                                                size="icon-sm"
+                                                className="text-destructive"
+                                                aria-label="Delete"
+                                                onClick={() => handleDelete(index)}
+                                            >
+                                                <Trash2 />
+                                            </Button>
+                                        </CardContent>
+                                    </Card>
+                                ))}
+                            </CardContent>
+                        </Card>
+                    )}
+                </div>
+            </div>
+        </AicserUi>
     );
 }

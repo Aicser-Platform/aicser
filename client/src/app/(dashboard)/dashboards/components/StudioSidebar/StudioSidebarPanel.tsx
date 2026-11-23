@@ -2,8 +2,10 @@
 
 import { useTranslations } from 'next-intl';
 import React from 'react';
-import { Button, Tooltip } from 'antd';
-import { MenuFoldOutlined } from '@ant-design/icons';
+import { PanelLeftClose } from 'lucide-react';
+import { Button } from '@/components/aicser-ui/button';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import type { SidebarSection } from './StudioSidebarRail';
 import './StudioSidebar.css';
 
@@ -38,27 +40,33 @@ export function StudioSidebarPanel({
     .filter(Boolean)
     .join(' ');
   return (
-    <div className={cls}>
-      {isOpen && (
-        <>
-          <div className="studio-panel-header">
-            <span className="studio-panel-header-label">{t(SECTION_LABEL_KEYS[activeSection] as never)}</span>
-            {onCollapse ? (
-              <Tooltip title="Collapse panel" placement="bottom">
-                <Button
-                  type="text"
-                  size="small"
-                  className="studio-panel-collapse-btn"
-                  icon={<MenuFoldOutlined />}
-                  aria-label="Collapse panel"
-                  onClick={onCollapse}
-                />
-              </Tooltip>
-            ) : null}
-          </div>
-          <div className={`studio-panel-body${activeSection === 'ai' ? ' studio-panel-body--ai' : ''}`}>{children}</div>
-        </>
-      )}
-    </div>
+    <AicserUi>
+      <div className={cls}>
+        {isOpen && (
+          <>
+            <div className="studio-panel-header">
+              <span className="studio-panel-header-label">{t(SECTION_LABEL_KEYS[activeSection] as never)}</span>
+              {onCollapse ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className="studio-panel-collapse-btn"
+                      aria-label="Collapse panel"
+                      onClick={onCollapse}
+                    >
+                      <PanelLeftClose />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">Collapse panel</TooltipContent>
+                </Tooltip>
+              ) : null}
+            </div>
+            <div className={`studio-panel-body${activeSection === 'ai' ? ' studio-panel-body--ai' : ''}`}>{children}</div>
+          </>
+        )}
+      </div>
+    </AicserUi>
   );
 }

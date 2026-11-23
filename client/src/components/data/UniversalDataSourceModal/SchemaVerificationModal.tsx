@@ -2,17 +2,11 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import { Modal, Steps, Card, Table, Button, Form, Input, Switch, Select, Tag, Alert, Space, Typography, Divider, Collapse, Tooltip, Progress, Row, Col } from 'antd';
-import { notify as message } from '@/lib/ui/notify';
 import {
-    CheckCircleOutlined,
-    ExclamationCircleOutlined,
-    EditOutlined,
-    EyeOutlined,
-    DownloadOutlined,
-    InfoCircleOutlined,
-    WarningOutlined,
-} from '@ant-design/icons';
+    Modal, Steps, Card, Table, Button, Form, Input, Switch, Select, Tag, Alert, Space, Typography, Divider, Collapse, Tooltip, Progress, Row, Col,
+    CheckCircleOutlined, ExclamationCircleOutlined, EditOutlined, EyeOutlined, DownloadOutlined, InfoCircleOutlined, WarningOutlined,
+} from '@/components/data/legacyControls';
+import { notify as message } from '@/lib/ui/notify';
 
 const { Title, Text, Paragraph } = Typography;
 const { Option } = Select;

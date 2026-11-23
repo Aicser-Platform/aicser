@@ -3,7 +3,16 @@
 import dynamic from 'next/dynamic';
 import { Suspense, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, Modal } from 'antd';
+import { Button } from '@/components/aicser-ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/aicser-ui/dialog';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import { ChatPageSkeleton } from '@/components/ui/ChatPageSkeleton';
 import { useTranslations } from 'next-intl';
 import { useAiAvailability } from '@/hooks/useAiAvailability';
@@ -46,35 +55,32 @@ export default function ChatPageClient() {
             <EEChatPage />
           </Suspense>
         </div>
-        <Modal
-          open
-          centered
-          closable={false}
-          title={t('ai_provider_key_required_title')}
-          footer={[
-            // A non-technical user landing here may not be the person who can (or
-            // should) set up a provider key — leaving them with only that one
-            // unclosable path was a dead end. This lets them leave and use the rest
-            // of the app while they sort it out with a teammate.
-            <Button key="dismiss" onClick={() => router.push('/dashboards')}>
-              {t('ai_provider_key_required_dismiss')}
-            </Button>,
-            <Button key="data" onClick={() => router.push('/data')}>
-              {t('connect_data_action')}
-            </Button>,
-            <Button
-              key="configure"
-              type="primary"
-              onClick={() => router.push('/settings?tab=api-keys&subtab=providers')}
+        <AicserUi>
+          <Dialog open>
+            <DialogContent
+              showCloseButton={false}
+              className="sm:max-w-md"
+              onPointerDownOutside={(event) => event.preventDefault()}
+              onEscapeKeyDown={(event) => event.preventDefault()}
             >
-              {t('configure_api_key_action')}
-            </Button>,
-          ]}
-        >
-          <p className="mb-0 text-sm text-[var(--ant-color-text-secondary)]">
-            {t('ai_provider_key_required_desc')}
-          </p>
-        </Modal>
+              <DialogHeader>
+                <DialogTitle>{t('ai_provider_key_required_title')}</DialogTitle>
+                <DialogDescription>{t('ai_provider_key_required_desc')}</DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => router.push('/dashboards')}>
+                  {t('ai_provider_key_required_dismiss')}
+                </Button>
+                <Button variant="outline" onClick={() => router.push('/data')}>
+                  {t('connect_data_action')}
+                </Button>
+                <Button onClick={() => router.push('/settings?tab=api-keys&subtab=providers')}>
+                  {t('configure_api_key_action')}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </AicserUi>
       </div>
     );
   }

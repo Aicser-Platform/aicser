@@ -21,14 +21,9 @@ import {
   Typography,
   Divider,
   Table,
-} from 'antd';
-import { useTranslations } from 'next-intl';
-import {
   DatabaseOutlined,
-  CloudOutlined,
   ClusterOutlined,
   InboxOutlined,
-  ApiOutlined,
   CheckCircleOutlined,
   UploadOutlined,
   SettingOutlined,
@@ -40,12 +35,12 @@ import {
   LoadingOutlined,
   InfoCircleOutlined,
   EditOutlined,
-  ExperimentOutlined,
-} from '@ant-design/icons';
+} from '@/components/data/legacyControls';
+import { useTranslations } from 'next-intl';
 import { fetchApi, handlePlanLimitError, ApiError } from '@/utils/api';
 import { useAuthenticatedFetch } from '@/hooks/useAuthenticatedFetch';
 import { useProjectStore } from '@/stores/useProjectStore';
-import { DataSourceIcon } from '@/utils/dataSourceIcons';
+import { categoryMarks, connectorMark } from '@/utils/connectorMarks';
 import EnterpriseConnectorTab from './EnterpriseConnectorTab';
 import {
   WarehouseConnectionFields,
@@ -359,28 +354,28 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
     {
       key: 'file',
       label: t('type_file_label'),
-      icon: <InboxOutlined />,
+      icon: categoryMarks('file', 24),
       description: t('type_file_desc'),
       color: 'blue',
     },
     {
       key: 'database',
       label: t('type_database_label'),
-      icon: <DatabaseOutlined />,
+      icon: categoryMarks('database', 24),
       description: t('type_database_desc'),
       color: 'green',
     },
     {
       key: 'warehouse',
       label: t('type_warehouse_label'),
-      icon: <CloudOutlined />,
+      icon: categoryMarks('warehouse', 24),
       description: t('type_warehouse_desc'),
       color: 'purple',
     },
     {
       key: 'api',
       label: t('type_api_label'),
-      icon: <ApiOutlined />,
+      icon: categoryMarks('api', 28),
       description: t('type_api_desc'),
       color: 'orange',
     },
@@ -389,14 +384,14 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
           {
             key: 'knowledge_base',
             label: t('type_knowledge_base_label'),
-            icon: <FileOutlined />,
+            icon: categoryMarks('knowledge_base', 28),
             description: t('type_knowledge_base_desc'),
             color: 'cyan',
           },
           {
             key: 'sample_duckdb',
             label: t('type_sample_duckdb_label'),
-            icon: <ExperimentOutlined />,
+            icon: categoryMarks('sample_duckdb', 28),
             description: t('type_sample_duckdb_desc'),
             color: 'geekblue',
           },
@@ -404,7 +399,7 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
           {
             key: 'sensors',
             label: t('type_sensors_label'),
-            icon: <ClusterOutlined />,
+            icon: <ClusterOutlined style={{ fontSize: 28 }} />,
             description: t('type_sensors_desc'),
             color: 'cyan',
           },
@@ -441,12 +436,10 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
     };
   }, []);
 
-  // Real vendor logos come from the same @/utils/dataSourceIcons registry
-  // the chat Sources panel and query editor already use, instead of a
-  // locally-scoped duplicate of the same lookup.
+  // Same brand marks as Pipelines (inline SVG → CDN via connectorMark).
   const DatabaseLogo: React.FC<{ dbType: string; size?: number }> = ({ dbType, size = 20 }) => (
-    <span style={{ marginRight: 8, display: 'inline-flex' }}>
-      <DataSourceIcon type="warehouse" dbType={dbType} size={size} />
+    <span style={{ marginRight: 8, display: 'inline-flex', alignItems: 'center' }}>
+      {connectorMark({ value: dbType, icon: dbType }, size)}
     </span>
   );
 
@@ -2353,19 +2346,10 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
               >
                 <div
                   style={{
-                    fontSize: '32px',
-                    height: 32,
+                    minHeight: 32,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color:
-                      type.color === 'blue'
-                        ? '#1890ff'
-                        : type.color === 'green'
-                          ? '#52c41a'
-                          : type.color === 'purple'
-                            ? '#722ed1'
-                            : '#fa8c16',
                   }}
                 >
                   {type.icon}
@@ -2487,11 +2471,20 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
           onChange={(e) => setFileSourceKind(e.target.value)}
           optionType="button"
           buttonStyle="solid"
-          options={[
-            { label: t('upload_file_option'), value: 'upload' },
-            { label: t('google_sheet_option'), value: 'google_sheet' },
-          ]}
-        />
+        >
+          <Radio.Button value="upload">
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              {categoryMarks('file', 16)}
+              {t('upload_file_option')}
+            </span>
+          </Radio.Button>
+          <Radio.Button value="google_sheet">
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              {connectorMark({ value: 'google_sheets', icon: 'google_sheets' }, 16)}
+              {t('google_sheet_option')}
+            </span>
+          </Radio.Button>
+        </Radio.Group>
       </Form.Item>
       {/* File Upload */}
       <Form.Item label={t('select_file')} required>
@@ -2504,8 +2497,10 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
           showUploadList={false}
           style={{ padding: '24px 0' }}
         >
-          <p className="ant-upload-drag-icon">
-            <UploadOutlined style={{ fontSize: '48px', color: '#1890ff' }} />
+          <p className="ant-upload-drag-icon" style={{ marginBottom: 12 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+              {categoryMarks('file', 36)}
+            </span>
           </p>
           <p className="ant-upload-text">
             {uploadedFile ? uploadedFile.name : t('click_or_drag_upload')}

@@ -1,58 +1,81 @@
 import { PushToggle } from '@/components/notifications/PushToggle';
-import React, { useEffect } from 'react';
-import { Card, Form, Button } from 'antd';
-import { notify as message } from '@/lib/ui/notify';
-import { SaveOutlined } from '@ant-design/icons';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { notify } from '@/lib/ui/notify';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { NotificationForm } from './forms/NotificationForm';
 import type { TabComponentProps } from '../page';
-
+import type { NotificationFormValues } from '../types';
 
 export const NotificationsTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
   const t = useTranslations('settings');
-  const [form] = Form.useForm();
   const { notificationSettings, loading, updateNotificationSettings } = useSettingsStore();
+  const [values, setValues] = useState<NotificationFormValues>({
+    email_notifications: true,
+    push_notifications: true,
+    daily_digest: false,
+  });
+  const ready = useRef(false);
+
+  const submitRef = useRef<() => void>(() => {});
+  submitRef.current = () => {
+    void handleSubmit(values);
+  };
 
   useEffect(() => {
     onSetAction?.(
-      <Button type="primary" icon={<SaveOutlined />} onClick={() => form.submit()} loading={loading}>
-        {t('save_changes')}
-      </Button>
+      <AicserUi>
+        <Button disabled={loading} onClick={() => submitRef.current()}>
+          {loading ? <Spinner /> : null}
+          {t('save_changes')}
+        </Button>
+      </AicserUi>,
     );
-  }, [loading, onSetAction]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Data fetching is now handled by the parent SettingsPage based on active tab
+  }, [loading, onSetAction, t]);
 
   useEffect(() => {
     if (notificationSettings) {
-      form.setFieldsValue({
+      ready.current = true;
+      setValues({
         email_notifications: notificationSettings.email_notifications !== false,
         push_notifications: notificationSettings.push_notifications !== false,
         daily_digest: notificationSettings.daily_digest === true,
       });
     }
-  }, [notificationSettings, form]);
+  }, [notificationSettings]);
 
-  const handleSubmit = async (values: any) => {
+  const handleSubmit = async (current: NotificationFormValues) => {
+    if (!ready.current) return;
     try {
-      await updateNotificationSettings(values);
-      message.success(t('notifications_update_success'));
-    } catch (error: any) {
-      message.error(error?.message || t('notifications_update_failed'));
+      await updateNotificationSettings(current);
+      window.dispatchEvent(new CustomEvent('aicser-notifications-change', { detail: current.push_notifications }));
+      notify.success(t('notifications_update_success'));
+    } catch (error: unknown) {
+      notify.error(error instanceof Error ? error.message : t('notifications_update_failed'));
     }
   };
 
   return (
-    <Card
-      size="small"
-      variant="borderless"
-      style={{ background: 'var(--color-fill-quaternary)', borderRadius: 8 }}
-    >
-      <PushToggle />
-
-      <NotificationForm form={form} onFinish={handleSubmit} />
-
-    </Card>
+    <AicserUi>
+      <div className="flex max-w-xl flex-col gap-4">
+        <p className="m-0 text-sm text-muted-foreground">{t('notifications_home_intro')}</p>
+        <Card>
+          <CardContent className="flex flex-col gap-1">
+            <span className="pt-1 text-sm font-medium">{t('notif_section_channels')}</span>
+            <p className="m-0 mb-1 text-xs text-muted-foreground">{t('notif_section_channels_desc')}</p>
+            <NotificationForm
+              values={values}
+              onChange={(patch) => setValues((current) => ({ ...current, ...patch }))}
+            />
+            <PushToggle />
+          </CardContent>
+        </Card>
+        <p className="m-0 text-xs text-muted-foreground">{t('notifications_security_pointer')}</p>
+      </div>
+    </AicserUi>
   );
 };

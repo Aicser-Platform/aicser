@@ -1,16 +1,23 @@
 'use client';
 
-import React from 'react';
-import { Button, Checkbox, Collapse, Input, Select, Space, Spin, Typography } from 'antd';
-import { notify } from '@/lib/ui/notify';
-import { CopyOutlined, EyeOutlined } from '@ant-design/icons';
+import React, { useState } from 'react';
+import { Copy, Eye, X } from 'lucide-react';
 import type { Dayjs } from 'dayjs';
 import { useFormatter, useTranslations } from 'next-intl';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/aicser-ui/accordion';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Checkbox } from '@/components/aicser-ui/checkbox';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Textarea } from '@/components/aicser-ui/textarea';
+import { notify } from '@/lib/ui/notify';
 import { GuidedForm, GuidedStep, GuidedSummary } from '@/components/guided/GuidedForm';
 import { ScheduleWhen } from '@/components/guided/ScheduleWhen';
 import { EMAIL_REGEX, normalizeScheduleType } from '../hooks/useAutomationManager';
-
-const { Text } = Typography;
 
 export type DashboardEmailForm = {
   scheduleAt: Dayjs | null;
@@ -83,85 +90,178 @@ export function DashboardEmailFields({
     .map((email) => ({ value: email, label: t('email_outside', { email }) }));
 
   return (
-    <GuidedForm>
-      <GuidedStep n={1} title={t('email_step_when')}>
-        <Space wrap align="start">
-          <Select
-            value={frequency}
-            style={{ width: 150 }}
-            onChange={(v) => patch({ frequency: v })}
-            options={(['once', 'daily', 'weekly', 'monthly'] as const).map((f) => ({ value: f, label: t(`email_freq_${f}`) }))}
-          />
-          <ScheduleWhen frequency={frequency} value={form.scheduleAt} onChange={(v) => patch({ scheduleAt: v })} />
-        </Space>
-      </GuidedStep>
+    <AicserUi>
+      <GuidedForm>
+        <GuidedStep n={1} title={t('email_step_when')}>
+          <div className="flex flex-wrap items-start gap-2">
+            <NativeSelect
+              aria-label={t('email_step_when')}
+              className="w-[150px]"
+              value={frequency}
+              onChange={(e) => patch({ frequency: e.target.value })}
+            >
+              {(['once', 'daily', 'weekly', 'monthly'] as const).map((f) => (
+                <NativeSelectOption key={f} value={f}>{t(`email_freq_${f}`)}</NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <ScheduleWhen frequency={frequency} value={form.scheduleAt} onChange={(v) => patch({ scheduleAt: v })} />
+          </div>
+        </GuidedStep>
 
-      <GuidedStep n={2} title={t('email_step_who')} hint={t('email_who_hint')}>
-        <Select
-          mode="tags"
-          value={form.recipients}
-          onChange={setRecipients}
-          tokenSeparators={[',', ';', ' ']}
-          options={[...members, ...outside]}
-          optionFilterProp="label"
-          placeholder={t('email_who_placeholder')}
-          notFoundContent={isLoadingOrgMembers ? <Spin size="small" /> : null}
-          style={{ width: '100%' }}
-          maxTagCount="responsive"
+        <GuidedStep n={2} title={t('email_step_who')} hint={t('email_who_hint')}>
+          <RecipientTags
+            value={form.recipients}
+            options={[...members, ...outside]}
+            loading={isLoadingOrgMembers}
+            placeholder={t('email_who_placeholder')}
+            onChange={setRecipients}
+          />
+        </GuidedStep>
+
+        <GuidedStep n={3} title={t('email_step_what')}>
+          <div className="flex flex-wrap items-center gap-1.5 text-sm">
+            <span>{t('email_link')}</span>
+            <Button size="sm" onClick={onPreview} disabled={!sharedDashboardUrl}><Eye />{t('preview')}</Button>
+            <Button size="sm" variant="outline" onClick={onCopyLink} disabled={!sharedDashboardUrl}><Copy />{t('copy')}</Button>
+          </div>
+          <label className="mt-2 flex items-center gap-2 text-sm">
+            <Checkbox checked={Boolean(form.attachPdfReport)} onCheckedChange={(c) => patch({ attachPdfReport: c === true })} />
+            {t('email_attach_pdf')}
+          </label>
+          <label className="mt-2 flex items-center gap-2 text-sm">
+            <Checkbox checked={form.refreshDataBeforeSend} onCheckedChange={(c) => patch({ refreshDataBeforeSend: c === true })} />
+            {t('email_refresh')}
+          </label>
+          {form.refreshDataBeforeSend ? (
+            <div className="mt-2 flex items-center gap-1">
+              <Combobox
+                className="min-w-0 flex-1"
+                aria-label={t('email_refresh_source')}
+                placeholder={t('email_refresh_source')}
+                value={form.dataSourceId}
+                options={dataSourceOptions}
+                onChange={(v) => patch({ dataSourceId: v || null })}
+              />
+              {form.dataSourceId ? (
+                <Button variant="ghost" size="icon-sm" aria-label="Clear" onClick={() => patch({ dataSourceId: null })}>
+                  <X />
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+          {form.refreshDataBeforeSend && !form.dataSourceId ? (
+            <p className="guided-form__hint m-0 text-sm text-amber-700">{t('email_refresh_pick')}</p>
+          ) : null}
+        </GuidedStep>
+
+        <Accordion type="single" collapsible>
+          <AccordionItem value="message">
+            <AccordionTrigger>{t('email_customise')}</AccordionTrigger>
+            <AccordionContent>
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="shrink-0 text-sm text-muted-foreground">{t('schedule_subject')}</span>
+                  <Input value={form.subject} onChange={(e) => patch({ subject: e.target.value })} maxLength={255}
+                    placeholder={t('schedule_subject_placeholder')} aria-label={t('schedule_subject')} />
+                </div>
+                <Textarea value={form.body} onChange={(e) => patch({ body: e.target.value })}
+                  rows={3} placeholder={t('schedule_message_placeholder')} aria-label={t('schedule_message')} />
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+
+        <GuidedSummary missing={form.recipients.length ? undefined : t('email_need_who')}>{sentence}</GuidedSummary>
+      </GuidedForm>
+    </AicserUi>
+  );
+}
+
+/** Tags select: pick an org member or type an address. Comma, semicolon, space and Enter commit a token. */
+function RecipientTags({
+  value,
+  options,
+  loading,
+  placeholder,
+  onChange,
+}: {
+  value: string[];
+  options: Array<{ value: string; label: string }>;
+  loading: boolean;
+  placeholder: string;
+  onChange: (values: string[]) => void;
+}) {
+  const [draft, setDraft] = useState('');
+  const [open, setOpen] = useState(false);
+  const commit = (raw: string) => {
+    const parts = raw.split(/[,;\s]+/).map((s) => s.trim()).filter(Boolean);
+    if (!parts.length) return;
+    onChange([...value, ...parts]);
+    setDraft('');
+  };
+  const q = draft.trim().toLowerCase();
+  const suggestions = options.filter((o) => {
+    if (value.some((v) => v.toLowerCase() === o.value.toLowerCase())) return false;
+    if (!q) return true;
+    return `${o.label} ${o.value}`.toLowerCase().includes(q);
+  }).slice(0, 8);
+
+  return (
+    <div>
+      <div className="flex min-h-8 flex-wrap items-center gap-1 rounded-lg border border-input px-2 py-1">
+        {value.map((email) => (
+          <Badge key={email} variant="secondary" className="h-auto gap-1 py-0.5">
+            {options.find((o) => o.value.toLowerCase() === email.toLowerCase())?.label || email}
+            <button
+              type="button"
+              aria-label="Remove"
+              onClick={() => onChange(value.filter((v) => v !== email))}
+            >
+              <X className="size-3" />
+            </button>
+          </Badge>
+        ))}
+        <input
+          className="h-6 min-w-[8rem] flex-1 bg-transparent text-sm outline-none"
+          value={draft}
+          placeholder={value.length ? '' : placeholder}
+          aria-label={placeholder}
+          onFocus={() => setOpen(true)}
+          onBlur={() => {
+            if (draft.trim()) commit(draft);
+            setOpen(false);
+          }}
+          onChange={(e) => {
+            const next = e.target.value;
+            if (/[,;\s]$/.test(next)) commit(next);
+            else setDraft(next);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              commit(draft);
+            } else if (e.key === 'Backspace' && !draft && value.length) {
+              onChange(value.slice(0, -1));
+            }
+          }}
         />
-      </GuidedStep>
-
-      <GuidedStep n={3} title={t('email_step_what')}>
-        <Space size={6} wrap>
-          <Text>{t('email_link')}</Text>
-          <Button size="small" icon={<EyeOutlined />} onClick={onPreview} disabled={!sharedDashboardUrl}>{t('preview')}</Button>
-          <Button size="small" icon={<CopyOutlined />} onClick={onCopyLink} disabled={!sharedDashboardUrl}>{t('copy')}</Button>
-        </Space>
-        <Checkbox checked={Boolean(form.attachPdfReport)} onChange={(e) => patch({ attachPdfReport: e.target.checked })}>
-          {t('email_attach_pdf')}
-        </Checkbox>
-        <Checkbox
-          checked={form.refreshDataBeforeSend}
-          onChange={(e) => patch({ refreshDataBeforeSend: e.target.checked })}
-        >
-          {t('email_refresh')}
-        </Checkbox>
-        {form.refreshDataBeforeSend ? (
-          <Select
-            allowClear
-            showSearch
-            optionFilterProp="label"
-            placeholder={t('email_refresh_source')}
-            value={form.dataSourceId ?? undefined}
-            onChange={(v) => patch({ dataSourceId: v ?? null })}
-            options={dataSourceOptions}
-            style={{ width: '100%' }}
-            status={form.dataSourceId ? undefined : 'warning'}
-          />
-        ) : null}
-        {form.refreshDataBeforeSend && !form.dataSourceId ? (
-          <Text type="warning" className="guided-form__hint">{t('email_refresh_pick')}</Text>
-        ) : null}
-      </GuidedStep>
-
-      <Collapse
-        ghost
-        size="small"
-        items={[{
-          key: 'message',
-          label: t('email_customise'),
-          children: (
-            <Space orientation="vertical" size={8} style={{ width: '100%' }}>
-              <Input value={form.subject} onChange={(e) => patch({ subject: e.target.value })} maxLength={255}
-                addonBefore={t('schedule_subject')} placeholder={t('schedule_subject_placeholder')} />
-              <Input.TextArea value={form.body} onChange={(e) => patch({ body: e.target.value })}
-                autoSize={{ minRows: 3, maxRows: 8 }} placeholder={t('schedule_message_placeholder')} aria-label={t('schedule_message')} />
-            </Space>
-          ),
-        }]}
-      />
-
-      <GuidedSummary missing={form.recipients.length ? undefined : t('email_need_who')}>{sentence}</GuidedSummary>
-    </GuidedForm>
+        {loading ? <Spinner className="size-3.5" /> : null}
+      </div>
+      {open && suggestions.length > 0 ? (
+        <div className="mt-1 max-h-40 overflow-y-auto rounded-lg border bg-popover p-1 shadow-md">
+          {suggestions.map((o) => (
+            <button
+              key={o.value}
+              type="button"
+              className="block w-full rounded-md px-2 py-1 text-left text-sm hover:bg-muted"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => onChange([...value, o.value])}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }

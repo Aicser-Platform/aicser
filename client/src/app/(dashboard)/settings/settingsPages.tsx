@@ -4,16 +4,17 @@
  */
 import React from 'react';
 import {
-  BankOutlined,
-  CreditCardOutlined,
-  LineChartOutlined,
-  LinkOutlined,
-  LockOutlined,
-  SafetyCertificateOutlined, SafetyOutlined,
-  TeamOutlined,
-  UserOutlined,
-  ProjectOutlined,
-} from '@ant-design/icons';
+  BadgeCheck,
+  Bot,
+  Building2,
+  CreditCard,
+  FolderKanban,
+  Link,
+  Lock,
+  ShieldCheck,
+  Users,
+  User,
+} from 'lucide-react';
 
 export interface SettingsPageDef {
   id: string;
@@ -29,9 +30,9 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     id: 'account',
     label: 'Me',
     pages: [
-      { id: 'profile', label: 'Profile', description: 'Name, avatar, language, timezone and formats', icon: <UserOutlined />, keys: ['profile', 'general'] },
+      { id: 'profile', label: 'Profile', description: 'Name, avatar, language, timezone and formats', icon: <User />, keys: ['profile', 'general'] },
       { id: 'notifications', label: 'Notifications', description: 'What reaches you, and where. Security and billing messages may still be sent when required.', keys: ['notifications'] },
-      { id: 'security', label: 'Security', description: 'Password, two-step sign-in, sessions and API keys', icon: <LockOutlined />, keys: ['security', 'api-keys'] },
+      { id: 'security', label: 'Security', description: 'Password, two-step sign-in, sessions and API keys', icon: <Lock />, keys: ['security', 'api-keys'] },
       { id: 'ai-memory', label: 'AI memory', keys: ['ai-memory'] },
       { id: 'personal-license', label: 'Aicser Personal', keys: ['personal-license'] },
     ],
@@ -40,15 +41,15 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     id: 'project',
     label: 'Project',
     pages: [
-      { id: 'project', label: 'Project', icon: <ProjectOutlined />, keys: ['project', 'releases'] },
+      { id: 'project', label: 'Project', icon: <FolderKanban />, keys: ['project', 'releases'] },
     ],
   },
   {
     id: 'organization',
     label: 'Organization',
     pages: [
-      { id: 'organization', label: 'Organization', description: 'Name, branding, menu and license', icon: <BankOutlined />, keys: ['organization', 'menu', 'license'] },
-      { id: 'team', label: 'Team', description: 'Members, roles, ownership, sign-in rules and directory sync', icon: <TeamOutlined />, keys: ['team', 'roles', 'sign-in', 'identity'] },
+      { id: 'organization', label: 'Organization', description: 'Name, branding, menu and license', icon: <Building2 />, keys: ['organization', 'menu', 'license'] },
+      { id: 'team', label: 'Team', description: 'Members, roles, ownership, sign-in rules and directory sync', icon: <Users />, keys: ['team', 'roles', 'sign-in', 'identity'] },
       { id: 'adoption', label: 'Adoption', keys: ['adoption'] },
       { id: 'lakehouse', label: 'Lakehouse', keys: ['lakehouse'] },
     ],
@@ -57,7 +58,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     id: 'ai',
     label: 'AI',
     pages: [
-      { id: 'ai-rules', label: 'AI setup', description: 'Providers and models, how AI answers, skills and outside tools', icon: <SafetyOutlined />, keys: ['ai-providers', 'answer-style', 'ai-decision-layer', 'agent-skills', 'agent-mcp'] },
+      { id: 'ai-rules', label: 'AI setup', description: 'Providers and models, how AI answers, skills and outside tools', icon: <Bot />, keys: ['ai-providers', 'answer-style', 'ai-decision-layer', 'agent-skills', 'agent-mcp'] },
       { id: 'agents', label: 'Agents and devices', keys: ['agent-rules'] },
       { id: 'ai-oversight', label: 'AI quality', keys: ['ai-quality'] },
     ],
@@ -67,7 +68,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     label: 'Connect',
     pages: [
       { id: 'plugins', label: 'Plug-ins', keys: ['plugins'] },
-      { id: 'integrations', label: 'Integrations', description: 'Email, Slack, Teams, Microsoft and Google', icon: <LinkOutlined />, keys: ['integrations'] },
+      { id: 'integrations', label: 'Integrations', description: 'Email, Slack, Teams, Microsoft and Google', icon: <Link />, keys: ['integrations'] },
       { id: 'sharing', label: 'Embed', keys: ['embed'] },
     ],
   },
@@ -76,8 +77,8 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     label: 'Governance',
     pages: [
       // One place for each question: what needs a person's sign-off; who and what can reach the data; what happened.
-      { id: 'approvals', label: 'Approvals', description: 'What AI may do on its own, and what may be published outside. Requests wait in My work.', icon: <SafetyCertificateOutlined />, keys: ['agent-capabilities', 'publishing'] },
-      { id: 'access', label: 'Data access', description: 'Who has access, row and column rules, partner shares, privacy requests and residency', icon: <LockOutlined />, keys: ['access-review', 'access-overview', 'data-shares', 'privacy', 'ai-residency'] },
+      { id: 'approvals', label: 'Approvals', description: 'What AI may do on its own, and what may be published outside. Requests wait in My work.', icon: <BadgeCheck />, keys: ['agent-capabilities', 'publishing'] },
+      { id: 'access', label: 'Data access', description: 'Who has access, row and column rules, partner shares, privacy requests and residency', icon: <ShieldCheck />, keys: ['access-review', 'access-overview', 'data-shares', 'privacy', 'ai-residency'] },
       { id: 'audit', label: 'Audit log', keys: ['audit'] },
     ],
   },
@@ -85,7 +86,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     id: 'billing',
     label: 'Billing',
     pages: [
-      { id: 'usage', label: 'Usage and billing', description: 'Usage, plan, invoices and AI spend', icon: <CreditCardOutlined />, keys: ['usage', 'billing-subscription', 'agent-budget'] },
+      { id: 'usage', label: 'Usage and billing', description: 'Usage, plan, invoices and AI spend', icon: <CreditCard />, keys: ['usage', 'billing-subscription', 'agent-budget'] },
     ],
   },
 ];

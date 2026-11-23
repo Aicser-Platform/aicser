@@ -2,9 +2,12 @@
 
 import React, { useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Button, ConfigProvider, Segmented, Spin, Typography } from 'antd';
+import { X } from 'lucide-react';
+import { Button } from '@/components/aicser-ui/button';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { notify as message } from '@/lib/ui/notify';
-import { CloseOutlined } from '@ant-design/icons';
 import { SharedChartRenderer } from '@/components/charts/SharedChartRenderer';
 import { usePanelCollapsed } from '@/components/layout/SidePanel';
 import 'react-grid-layout/css/styles.css';
@@ -42,10 +45,10 @@ function EmptyDesignerState({ onSelect }: { onSelect: (template: any) => void })
   return (
     <div className="canvas-empty">
       <div className="canvas-empty-content animate-in chart-designer-empty">
-        <Typography.Title level={4} style={{ marginBottom: 4 }}>{t('empty_title')}</Typography.Title>
-        <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 20 }}>
+        <h3 className="mb-1 text-lg font-medium">{t('empty_title')}</h3>
+        <p className="mb-4 text-sm text-muted-foreground">
           {t('empty_subtitle')}
-        </Typography.Text>
+        </p>
         <WidgetBlockPicker variant="canvas" chartsOnly title={null} onSelect={onSelect} />
       </div>
     </div>
@@ -68,20 +71,22 @@ function ChartPreview({ widget, onClose }: { widget: ChartDesignerWidget; onClos
   const subtitle = typeof widget.chartOptions?.subtitle === 'string' ? widget.chartOptions.subtitle : '';
   // Rendered on <body>: inside the studio it would sit under the app header (stacking context).
   return createPortal(
+    <AicserUi>
     <div className="chart-designer-preview" role="dialog" aria-modal="true" aria-label={t('full_screen')}>
       <div className="chart-designer-preview__bar">
         <Segmented
-          size="small"
+          size="sm"
+          label={t('full_screen')}
           value={size}
-          onChange={(v) => setSize(v as PreviewWidth)}
+          onChange={setSize}
           options={(['desktop', 'tablet', 'phone'] as PreviewWidth[]).map((k) => ({ value: k, label: t(`preview_${k}`) }))}
         />
-        <Button icon={<CloseOutlined />} onClick={onClose}>{t('preview_close')}</Button>
+        <Button variant="outline" onClick={onClose}><X />{t('preview_close')}</Button>
       </div>
       <div className="chart-designer-preview__stage">
         <article className="chart-designer-preview__frame" style={width ? { width } : undefined}>
-          <Typography.Title level={4} style={{ margin: 0 }}>{widget.title || t('untitled_chart')}</Typography.Title>
-          {subtitle ? <Typography.Text type="secondary">{subtitle}</Typography.Text> : null}
+          <h3 className="m-0 text-lg font-medium">{widget.title || t('untitled_chart')}</h3>
+          {subtitle ? <p className="m-0 text-sm text-muted-foreground">{subtitle}</p> : null}
           <div className="chart-designer-preview__chart">
             <SharedChartRenderer
               chartType={widget.chartType}
@@ -95,7 +100,8 @@ function ChartPreview({ widget, onClose }: { widget: ChartDesignerWidget; onClos
           </div>
         </article>
       </div>
-    </div>,
+    </div>
+    </AicserUi>,
     document.body,
   );
 }
@@ -283,20 +289,17 @@ export default function ChartDesignerStudio() {
 
   if (isLoading) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', width: '100%' }}>
-        <Spin size="large" description={t('loading_designer')} />
-      </div>
+      <AicserUi>
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', width: '100%', gap: 8 }}>
+          <Spinner className="size-8" label={t('loading_designer')} />
+          <span className="text-sm text-muted-foreground">{t('loading_designer')}</span>
+        </div>
+      </AicserUi>
     );
   }
 
   return (
-    <ConfigProvider
-      theme={{
-        token: {
-          borderRadius: 6,
-        },
-      }}
-    >
+    <AicserUi>
       <div className="studio-wrapper designer-theme designer-simplified chart-designer-studio" id="designer-wrapper">
         <div className="studio-body">
           {/* Left Sidebar - Chart List */}
@@ -370,6 +373,6 @@ export default function ChartDesignerStudio() {
         </div>
         {previewing && selectedWidget ? <ChartPreview widget={selectedWidget} onClose={() => setPreviewing(false)} /> : null}
       </div>
-    </ConfigProvider>
+    </AicserUi>
   );
 }

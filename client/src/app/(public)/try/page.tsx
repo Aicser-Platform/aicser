@@ -1,8 +1,15 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Checkbox, Divider, Form, Input, Spin, Typography } from 'antd';
 import { useTranslations } from 'next-intl';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { Checkbox } from '@/components/aicser-ui/checkbox';
+import { Field, FieldError, FieldLabel } from '@/components/aicser-ui/field';
+import { Input } from '@/components/aicser-ui/input';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Separator } from '@/components/aicser-ui/separator';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { clearIntentionalLogout } from '@/auth/logoutBarrier';
 import { clearCeBearerToken } from '@/auth/ce/bearerToken';
 import { resetWorkspaceScope } from '@/utils/resetWorkspaceScope';
@@ -30,6 +37,8 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   return data as T;
 }
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 /** Try Aicser without an account: an address gets three days, no address gets one. */
 export default function TryPage() {
   const t = useTranslations('sandbox');
@@ -40,7 +49,12 @@ export default function TryPage() {
   const [humanToken, setHumanToken] = useState('');
   const [accepted, setAccepted] = useState(false);
   const humanBox = useRef<HTMLDivElement>(null);
-  const [form] = Form.useForm();
+  const [email, setEmail] = useState('');
+  const [company, setCompany] = useState('');
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [codeError, setCodeError] = useState('');
 
   useEffect(() => {
     call<SandboxConfig>('config').then(setConfig).catch(() => setConfig(null));
@@ -78,60 +92,120 @@ export default function TryPage() {
   };
 
   const start = (withEmail: boolean) => run(async () => {
-    const values = form.getFieldsValue();
-    const email = withEmail ? (await form.validateFields(['email'])).email : undefined;
+    let address: string | undefined;
+    if (withEmail) {
+      const next = email.trim();
+      if (!EMAIL.test(next)) {
+        setEmailError(t('email_rule'));
+        setBusy(false);
+        return;
+      }
+      setEmailError('');
+      address = next;
+    }
     const next = await call<{ next: string }>('start', {
-      email, company: values.company || undefined, phone: values.phone || undefined,
+      email: address, company: company || undefined, phone: phone || undefined,
       accepted_terms: accepted, human_token: humanToken || undefined,
     });
     if (next.next === 'code') {
-      setCodeFor({ email, company: values.company || undefined, phone: values.phone || undefined });
+      setCodeFor({ email: address, company: company || undefined, phone: phone || undefined });
       setBusy(false);
     } else open();
   });
 
-  const verify = (values: { code: string }) => run(async () => {
-    await call('verify', { ...codeFor, code: values.code });
-    open();
-  });
+  const verify = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!/^\d{6}$/.test(code)) {
+      setCodeError(t('code_rule'));
+      return;
+    }
+    setCodeError('');
+    void run(async () => {
+      await call('verify', { ...codeFor, code });
+      open();
+    });
+  };
 
-  if (config === undefined) return <Spin style={{ display: 'block', margin: '20vh auto' }} />;
+  if (config === undefined) {
+    return (
+      <AicserUi>
+        <div className="flex justify-center" style={{ paddingTop: '20vh', paddingBottom: '20vh' }}><Spinner className="size-8" /></div>
+      </AicserUi>
+    );
+  }
   const ready = accepted && (!config?.human_check_site_key || Boolean(humanToken));
 
   return (
-    <main style={{ maxWidth: 420, margin: '8vh auto', padding: '0 16px' }}>
-      <Typography.Title level={2}>{t('try_title')}</Typography.Title>
-      {!config?.enabled ? (
-        <Alert type="info" showIcon title={t('unavailable')} />
-      ) : codeFor ? (
-        <Form layout="vertical" onFinish={verify} requiredMark={false}>
-          <Form.Item name="code" label={t('code_label', { email: codeFor.email })} rules={[{ required: true, pattern: /^\d{6}$/, message: t('code_rule') }]}>
-            <Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus />
-          </Form.Item>
-          {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
-          <Button type="primary" htmlType="submit" block loading={busy}>{t('verify')}</Button>
-        </Form>
-      ) : (
-        <Form form={form} layout="vertical" requiredMark={false}>
-          <Form.Item name="email" label={t('email')} rules={[{ required: true, type: 'email', message: t('email_rule') }]}>
-            <Input autoComplete="email" />
-          </Form.Item>
-          <Form.Item name="company" label={t('company_optional')}>
-            <Input autoComplete="organization" maxLength={120} />
-          </Form.Item>
-          <Form.Item name="phone" label={t('phone_optional')}>
-            <Input autoComplete="tel" maxLength={30} />
-          </Form.Item>
-          <Form.Item>
-            <Checkbox checked={accepted} onChange={(e) => setAccepted(e.target.checked)}>{t('terms')}</Checkbox>
-          </Form.Item>
-          <div ref={humanBox} />
-          {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
-          <Button type="primary" block disabled={!ready} loading={busy} onClick={() => start(true)}>{t('start_with_email')}</Button>
-          <Divider plain>{t('or')}</Divider>
-          <Button block disabled={!ready} loading={busy} onClick={() => start(false)}>{t('start_as_guest', { days: config.guest_days })}</Button>
-        </Form>
-      )}
-    </main>
+    <AicserUi>
+      <main className="mx-auto max-w-md px-4 py-16" style={{ maxWidth: 420, margin: '8vh auto' }}>
+        <h2 className="mb-4 text-2xl font-semibold">{t('try_title')}</h2>
+        {!config?.enabled ? (
+          <Alert variant="info" title={t('unavailable')} />
+        ) : codeFor ? (
+          <form className="flex flex-col gap-4" onSubmit={verify}>
+            <Field>
+              <FieldLabel htmlFor="try-code">{t('code_label', { email: codeFor.email })}</FieldLabel>
+              <Input
+                id="try-code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                autoFocus
+                value={code}
+                aria-invalid={Boolean(codeError)}
+                onChange={(e) => { setCode(e.target.value); setCodeError(''); }}
+              />
+              {codeError ? <FieldError>{codeError}</FieldError> : null}
+            </Field>
+            {error ? <Alert variant="destructive" title={error} /> : null}
+            <Button type="submit" className="w-full" disabled={busy}>
+              {busy ? <Spinner /> : null}
+              {t('verify')}
+            </Button>
+          </form>
+        ) : (
+          <div className="flex flex-col gap-4">
+            <Field>
+              <FieldLabel htmlFor="try-email">{t('email')}</FieldLabel>
+              <Input
+                id="try-email"
+                autoComplete="email"
+                value={email}
+                aria-invalid={Boolean(emailError)}
+                onChange={(e) => { setEmail(e.target.value); setEmailError(''); }}
+              />
+              {emailError ? <FieldError>{emailError}</FieldError> : null}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="try-company">{t('company_optional')}</FieldLabel>
+              <Input id="try-company" autoComplete="organization" maxLength={120} value={company} onChange={(e) => setCompany(e.target.value)} />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="try-phone">{t('phone_optional')}</FieldLabel>
+              <Input id="try-phone" autoComplete="tel" maxLength={30} value={phone} onChange={(e) => setPhone(e.target.value)} />
+            </Field>
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox checked={accepted} onCheckedChange={(checked) => setAccepted(checked === true)} />
+              {t('terms')}
+            </label>
+            <div ref={humanBox} />
+            {error ? <Alert variant="destructive" title={error} /> : null}
+            <Button className="w-full" disabled={!ready || busy} onClick={() => start(true)}>
+              {busy ? <Spinner /> : null}
+              {t('start_with_email')}
+            </Button>
+            <div className="flex items-center gap-3 text-sm text-muted-foreground">
+              <Separator className="flex-1" />
+              {t('or')}
+              <Separator className="flex-1" />
+            </div>
+            <Button variant="outline" className="w-full" disabled={!ready || busy} onClick={() => start(false)}>
+              {busy ? <Spinner /> : null}
+              {t('start_as_guest', { days: config.guest_days })}
+            </Button>
+          </div>
+        )}
+      </main>
+    </AicserUi>
   );
 }

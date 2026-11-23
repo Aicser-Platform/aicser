@@ -1,8 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Tag } from 'antd';
 import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/aicser-ui/badge';
+import { AicserUiInline } from '@/components/aicser-ui/scope';
 import { PageThumbnail } from './PageThumbnail';
 import type { PageSummary } from './pageContents';
 import './pages.css';
@@ -32,7 +33,11 @@ export function PageCard({
         <span className="dashboard-pages-overview__name">
           <span className="dashboard-pages-overview__num">{index + 1}</span>
           <span className="dashboard-pages-overview__label">{s.page.name}</span>
-          {start ? <Tag bordered={false} color="processing">{t('pages_start')}</Tag> : null}
+          {start ? (
+            <AicserUiInline>
+              <Badge>{t('pages_start')}</Badge>
+            </AicserUiInline>
+          ) : null}
         </span>
         <span className="dashboard-pages-overview__story">
           {s.titles.length ? s.titles.slice(0, 3).join(' · ') : t('pages_empty')}

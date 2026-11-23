@@ -50,7 +50,8 @@ folder or file listed in `ANTD_FREE` never gets AntD back.
 | Progress, Steps, Slider, Avatar, Card, Divider | `progress`, `steps`, `slider`, `avatar`, `card`, `separator` |
 | Upload (button) | `file-button` |
 
-**Order**: shared foundation (done: page header, empty, loading, InfoHint, StatusTag, SidePanel, permission and
-access notices, upgrade screen, every toast, every simple confirm) → shared cards/dialogs (AgentTaskCard, SkillEditor, PublishToFeedModal,
-AddChartToDashboardModal, Folders) → Automations → Settings (shell and all pages together) → Apps → Data and
-Catalog → Feed, Notebooks, Sheets, Chat.
+**Order**: shared foundation, settings, dashboards, data, feed, notebooks, sheets, chat, apps, catalog,
+and the other product screens are on the kit. Two files still import `antd`: `ThemeProvider` and
+`BrandThemeProvider`. They keep `ConfigProvider` so `antd/dist/reset.css` and the remaining `.ant-*`
+stylesheets (including `legacyControls`) stay themed. Remove those providers only after that CSS is gone.
+Icons are lucide-react; `@ant-design/icons` is not used in product code.

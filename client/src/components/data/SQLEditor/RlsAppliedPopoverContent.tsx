@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Space, Spin, Typography } from 'antd';
 import { useTranslations } from 'next-intl';
 import type { DataSourceRLSPolicy } from '@/api/dataSources';
 import {
@@ -12,8 +11,8 @@ import {
 } from '@/hooks/useDataSources';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useProjectStore } from '@/stores/useProjectStore';
-
-const { Text, Paragraph } = Typography;
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
 
 type PreviewEntry = { status: 'loading' | 'success' | 'failed'; predicate?: string | null };
 
@@ -121,123 +120,89 @@ export const RlsAppliedPopoverContent: React.FC<{
   const adminUnavailable = Boolean(grantsError || policiesError) || (!adminLoading && candidates.length === 0);
 
   return (
-    <div style={{ maxWidth: 320 }}>
-      <Paragraph style={{ marginBottom: 8, fontSize: 12 }} type="secondary">
-        {t('rls_applied_explainer')}
-      </Paragraph>
-      {primaryLoading ? (
-        <Spin size="small" />
-      ) : primaryUsable ? (
-        myRowAccess!.unrestricted ? (
-          <Text style={{ fontSize: 12 }} type="secondary">
-            {t('rls_applied_my_unrestricted')}
-          </Text>
-        ) : (
-          <Space orientation="vertical" size={8} style={{ width: '100%' }}>
-            <Text style={{ fontSize: 12 }}>
-              {myPolicies.length === 1
-                ? t('rls_applied_single_policy', { name: myPolicies[0].name })
-                : t('rls_applied_my_multiple_policies', {
-                    names: myPolicies.map((policy) => policy.name).join(', '),
-                  })}
-            </Text>
-            {myPolicies.map((policy) => (
-              <div key={policy.id}>
-                <Text strong style={{ fontSize: 12 }}>
-                  {policy.name}
-                </Text>
-                {policy.predicates.length === 0 ? (
-                  <div>
-                    <Text type="secondary" style={{ fontSize: 12 }}>
-                      {t('rls_applied_predicate_unavailable')}
-                    </Text>
-                  </div>
-                ) : (
-                  policy.predicates.map((predicate) => (
-                    <div key={`${policy.id}-${predicate.table}`}>
-                      <Text type="secondary" style={{ fontSize: 11 }}>
-                        {predicate.table}
-                      </Text>
-                      <div>
-                        <Text code style={{ fontSize: 11, wordBreak: 'break-all' }}>
-                          {predicate.sql}
-                        </Text>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            ))}
-          </Space>
-        )
-      ) : adminLoading ? (
-        <Spin size="small" />
-      ) : adminUnavailable ? (
-        <Text style={{ fontSize: 12 }} type="secondary">
-          {t('rls_applied_unavailable')}
-        </Text>
-      ) : (
-        <Space orientation="vertical" size={8} style={{ width: '100%' }}>
-          <Text style={{ fontSize: 12 }}>
-            {candidates.length === 1
-              ? t('rls_applied_single_policy', { name: candidates[0].name })
-              : t('rls_applied_multiple_policies', { names: candidates.map((policy) => policy.name).join(', ') })}
-          </Text>
-          {candidates.map((policy) => {
-            const preview = previews[policy.id];
-            return (
-              <div key={policy.id}>
-                <Text strong style={{ fontSize: 12 }}>
-                  {policy.name}
-                </Text>
-                <div>
-                  {!preview || preview.status === 'loading' ? (
-                    <Spin size="small" />
-                  ) : preview.status === 'failed' || !preview.predicate ? (
-                    <Text type="secondary" style={{ fontSize: 12 }}>
-                      {t('rls_applied_predicate_unavailable')}
-                    </Text>
+    <AicserUi>
+      <div className="max-w-80 text-xs">
+        <p className="mb-2 text-muted-foreground">{t('rls_applied_explainer')}</p>
+        {primaryLoading ? (
+          <Spinner />
+        ) : primaryUsable ? (
+          myRowAccess!.unrestricted ? (
+            <p className="m-0 text-muted-foreground">{t('rls_applied_my_unrestricted')}</p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <p className="m-0">
+                {myPolicies.length === 1
+                  ? t('rls_applied_single_policy', { name: myPolicies[0].name })
+                  : t('rls_applied_my_multiple_policies', {
+                      names: myPolicies.map((policy) => policy.name).join(', '),
+                    })}
+              </p>
+              {myPolicies.map((policy) => (
+                <div key={policy.id}>
+                  <p className="m-0 font-semibold">{policy.name}</p>
+                  {policy.predicates.length === 0 ? (
+                    <p className="m-0 text-muted-foreground">{t('rls_applied_predicate_unavailable')}</p>
                   ) : (
-                    <Text code style={{ fontSize: 11, wordBreak: 'break-all' }}>
-                      {preview.predicate}
-                    </Text>
+                    policy.predicates.map((predicate) => (
+                      <div key={`${policy.id}-${predicate.table}`}>
+                        <p className="m-0 text-[11px] text-muted-foreground">{predicate.table}</p>
+                        <code className="break-all font-mono text-[11px]">{predicate.sql}</code>
+                      </div>
+                    ))
                   )}
                 </div>
+              ))}
+            </div>
+          )
+        ) : adminLoading ? (
+          <Spinner />
+        ) : adminUnavailable ? (
+          <p className="m-0 text-muted-foreground">{t('rls_applied_unavailable')}</p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <p className="m-0">
+              {candidates.length === 1
+                ? t('rls_applied_single_policy', { name: candidates[0].name })
+                : t('rls_applied_multiple_policies', { names: candidates.map((policy) => policy.name).join(', ') })}
+            </p>
+            {candidates.map((policy) => {
+              const preview = previews[policy.id];
+              return (
+                <div key={policy.id}>
+                  <p className="m-0 font-semibold">{policy.name}</p>
+                  {!preview || preview.status === 'loading' ? (
+                    <Spinner />
+                  ) : preview.status === 'failed' || !preview.predicate ? (
+                    <p className="m-0 text-muted-foreground">{t('rls_applied_predicate_unavailable')}</p>
+                  ) : (
+                    <code className="break-all font-mono text-[11px]">{preview.predicate}</code>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {uniqueDeniedColumns.length > 0 || maskedColumns.length > 0 ? (
+          <div className="mt-2.5 flex flex-col gap-1.5">
+            <p className="m-0 font-semibold">{t('column_filters_applied')}</p>
+            {uniqueDeniedColumns.length > 0 ? (
+              <div>
+                <p className="m-0 text-muted-foreground">{t('column_filters_omitted')}</p>
+                <code className="break-all font-mono text-[11px]">{uniqueDeniedColumns.join(', ')}</code>
               </div>
-            );
-          })}
-        </Space>
-      )}
-      {uniqueDeniedColumns.length > 0 || maskedColumns.length > 0 ? (
-        <Space orientation="vertical" size={6} style={{ width: '100%', marginTop: 10 }}>
-          <Text strong style={{ fontSize: 12 }}>
-            {t('column_filters_applied')}
-          </Text>
-          {uniqueDeniedColumns.length > 0 ? (
-            <div>
-              <Text type="secondary" style={{ fontSize: 12 }}>
-                {t('column_filters_omitted')}
-              </Text>
-              <Paragraph code style={{ marginBottom: 0, fontSize: 11, wordBreak: 'break-all' }}>
-                {uniqueDeniedColumns.join(', ')}
-              </Paragraph>
-            </div>
-          ) : null}
-          {maskedColumns.length > 0 ? (
-            <div>
-              <Text type="secondary" style={{ fontSize: 12 }}>
-                {t('column_filters_masked')}
-              </Text>
-              <Paragraph code style={{ marginBottom: 0, fontSize: 11, wordBreak: 'break-all' }}>
-                {maskedColumns
-                  .map((item) => `${item.column}${item.strategy ? ` (${item.strategy})` : ''}`)
-                  .join(', ')}
-              </Paragraph>
-            </div>
-          ) : null}
-        </Space>
-      ) : null}
-    </div>
+            ) : null}
+            {maskedColumns.length > 0 ? (
+              <div>
+                <p className="m-0 text-muted-foreground">{t('column_filters_masked')}</p>
+                <code className="break-all font-mono text-[11px]">
+                  {maskedColumns.map((item) => `${item.column}${item.strategy ? ` (${item.strategy})` : ''}`).join(', ')}
+                </code>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </AicserUi>
   );
 };
 

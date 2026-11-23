@@ -1,15 +1,25 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Button, Dropdown, Input, Select, Tooltip } from 'antd';
-import type { MenuProps } from 'antd';
-import { AppstoreOutlined, DeleteOutlined, EditOutlined, MoreOutlined, PlusOutlined, StarFilled, StarOutlined } from '@ant-design/icons';
+import { LayoutGrid, MoreHorizontal, Pencil, Plus, Star, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import { dialog } from '@/lib/ui/dialog';
 import { PageThumbnail } from './PageThumbnail';
 import type { PageSummary } from './pageContents';
 import type { DashboardNavigation, HomeSetting, NavigationStyle } from '../../utils/dashboardNavigation';
 import './pages.css';
-import { dialog } from '@/lib/ui/dialog';
 
 export type PageHandlers = {
   onSelect: (pageId: string) => void;
@@ -76,6 +86,7 @@ export function DashboardPagesPanel({
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
+  const [menuId, setMenuId] = useState<string | null>(null);
   const ids = summaries.map((s) => s.page.id);
 
   const commitRename = async () => {
@@ -85,11 +96,7 @@ export function DashboardPagesPanel({
     setRenaming(null);
     if (name && page && name !== page.name) await handlers.onRename?.(renaming.id, name);
   };
-  const menu = (id: string): MenuProps['items'] => [
-    ...(handlers.onRename ? [{ key: 'rename', icon: <EditOutlined />, label: t('pages_rename') }] : []),
-    ...(handlers.onSetDefault && id !== defaultPageId ? [{ key: 'default', icon: <StarOutlined />, label: t('pages_make_start') }] : []),
-    ...(handlers.onDelete && summaries.length > 1 ? [{ type: 'divider' as const }, { key: 'delete', icon: <DeleteOutlined />, danger: true, label: t('pages_delete') }] : []),
-  ];
+
   const onMenu = (id: string, key: string) => {
     const page = summaries.find((s) => s.page.id === id)?.page;
     if (key === 'rename' && page) setRenaming({ id, name: page.name });
@@ -98,129 +105,177 @@ export function DashboardPagesPanel({
   };
 
   return (
-    <div className="dashboard-pages-panel">
-      <div className="dashboard-pages-panel__bar">
-        <Tooltip title={t('pages_overview_hint')}>
-          <Button size="small" icon={<AppstoreOutlined />} onClick={onOverview}>
-            {t('pages_overview')}
-          </Button>
-        </Tooltip>
-        {!readOnly && handlers.onCreate ? (
-          <Tooltip title={t('pages_add')}>
-            <Button
-              size="small"
-              type="text"
-              icon={<PlusOutlined />}
-              aria-label={t('pages_add')}
-              onClick={() => void handlers.onCreate?.(t('pages_new_name', { n: summaries.length + 1 }))}
-            />
+    <AicserUi>
+      <div className="dashboard-pages-panel">
+        <div className="dashboard-pages-panel__bar">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button size="sm" onClick={onOverview}>
+                <LayoutGrid />
+                {t('pages_overview')}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('pages_overview_hint')}</TooltipContent>
           </Tooltip>
-        ) : null}
-      </div>
-      <ol className="dashboard-pages-panel__list" aria-label={t('pages_title')}>
-        {summaries.map((s, i) => {
-          const active = s.page.id === activePageId;
-          const items = readOnly ? [] : menu(s.page.id);
-          return (
-            <li
-              key={s.page.id}
-              className={[
-                'dashboard-pages-panel__item',
-                active && 'is-active',
-                over === s.page.id && dragging && dragging !== s.page.id && 'is-over',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              draggable={!readOnly && !!handlers.onReorder && !renaming}
-              onDragStart={(e) => {
-                setDragging(s.page.id);
-                e.dataTransfer.effectAllowed = 'move';
-                e.dataTransfer.setData('text/plain', s.page.id);
-              }}
-              onDragEnd={() => {
-                setDragging(null);
-                setOver(null);
-              }}
-              onDragOver={(e) => {
-                if (!dragging) return;
-                e.preventDefault();
-                setOver(s.page.id);
-              }}
-              onDrop={(e) => {
-                e.preventDefault();
-                if (dragging && dragging !== s.page.id) void handlers.onReorder?.(moveTo(ids, dragging, s.page.id));
-                setDragging(null);
-                setOver(null);
-              }}
-            >
-              <Dropdown trigger={['contextMenu']} disabled={!items?.length} menu={{ items, onClick: ({ key }) => onMenu(s.page.id, key) }}>
+          {!readOnly && handlers.onCreate ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={t('pages_add')}
+                  onClick={() => void handlers.onCreate?.(t('pages_new_name', { n: summaries.length + 1 }))}
+                >
+                  <Plus />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t('pages_add')}</TooltipContent>
+            </Tooltip>
+          ) : null}
+        </div>
+        <ol className="dashboard-pages-panel__list" aria-label={t('pages_title')}>
+          {summaries.map((s, i) => {
+            const active = s.page.id === activePageId;
+            const canRename = !readOnly && !!handlers.onRename;
+            const canDefault = !readOnly && !!handlers.onSetDefault && s.page.id !== defaultPageId;
+            const canDelete = !readOnly && !!handlers.onDelete && summaries.length > 1;
+            const hasMenu = canRename || canDefault || canDelete;
+            return (
+              <li
+                key={s.page.id}
+                className={[
+                  'dashboard-pages-panel__item',
+                  active && 'is-active',
+                  over === s.page.id && dragging && dragging !== s.page.id && 'is-over',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                draggable={!readOnly && !!handlers.onReorder && !renaming}
+                onDragStart={(e) => {
+                  setDragging(s.page.id);
+                  e.dataTransfer.effectAllowed = 'move';
+                  e.dataTransfer.setData('text/plain', s.page.id);
+                }}
+                onDragEnd={() => {
+                  setDragging(null);
+                  setOver(null);
+                }}
+                onDragOver={(e) => {
+                  if (!dragging) return;
+                  e.preventDefault();
+                  setOver(s.page.id);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (dragging && dragging !== s.page.id) void handlers.onReorder?.(moveTo(ids, dragging, s.page.id));
+                  setDragging(null);
+                  setOver(null);
+                }}
+              >
                 <button
                   type="button"
                   className="dashboard-pages-panel__open"
                   aria-current={active ? 'page' : undefined}
                   onClick={() => handlers.onSelect(s.page.id)}
-                  onDoubleClick={() => !readOnly && handlers.onRename && setRenaming({ id: s.page.id, name: s.page.name })}
+                  onDoubleClick={() => canRename && setRenaming({ id: s.page.id, name: s.page.name })}
+                  onContextMenu={(e) => {
+                    if (!hasMenu) return;
+                    e.preventDefault();
+                    setMenuId(s.page.id);
+                  }}
                 >
                   <span className="dashboard-pages-panel__num">{i + 1}</span>
                   <span className="dashboard-pages-panel__thumb">
                     <PageThumbnail summary={s} height={64} />
                   </span>
                 </button>
-              </Dropdown>
-              <div className="dashboard-pages-panel__meta">
-                {renaming?.id === s.page.id ? (
-                  <Input
-                    size="small"
-                    autoFocus
-                    value={renaming.name}
-                    maxLength={80}
-                    aria-label={t('pages_rename')}
-                    onChange={(e) => setRenaming({ id: s.page.id, name: e.target.value })}
-                    onBlur={() => void commitRename()}
-                    onPressEnter={() => void commitRename()}
-                    onKeyDown={(e) => e.key === 'Escape' && setRenaming(null)}
-                  />
-                ) : (
-                  <span className="dashboard-pages-panel__name" title={s.page.name}>
-                    {s.page.id === defaultPageId ? <StarFilled className="dashboard-pages-panel__start" aria-label={t('pages_start')} /> : null}
-                    {s.page.name}
-                  </span>
-                )}
-                {items?.length && renaming?.id !== s.page.id ? (
-                  <Dropdown trigger={['click']} menu={{ items, onClick: ({ key }) => onMenu(s.page.id, key) }}>
-                    <Button size="small" type="text" icon={<MoreOutlined />} aria-label={t('pages_actions', { name: s.page.name })} />
-                  </Dropdown>
-                ) : null}
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-      {!readOnly && onNavigationChange ? (
-        <div className="dashboard-pages-panel__settings">
-          <span className="dashboard-pages-panel__settings-title">{t('nav_settings')}</span>
-          <label className="dashboard-pages-panel__setting">
-            <span>{t('nav_style')}</span>
-            <Select<NavigationStyle>
-              size="small"
-              value={navigation?.style ?? 'auto'}
-              onChange={(style) => onNavigationChange({ ...navigation, style })}
-              options={(['auto', 'tabs', 'side', 'none'] as NavigationStyle[]).map((v) => ({ value: v, label: t(`nav_style_${v}`) }))}
-              popupMatchSelectWidth={false}
-            />
-          </label>
-          <label className="dashboard-pages-panel__setting">
-            <span>{t('nav_home')}</span>
-            <Select<HomeSetting>
-              size="small"
-              value={navigation?.home ?? 'auto'}
-              onChange={(home) => onNavigationChange({ ...navigation, home })}
-              options={(['auto', 'on', 'off'] as HomeSetting[]).map((v) => ({ value: v, label: t(`nav_home_${v}`) }))}
-              popupMatchSelectWidth={false}
-            />
-          </label>
-        </div>
-      ) : null}
-    </div>
+                <div className="dashboard-pages-panel__meta">
+                  {renaming?.id === s.page.id ? (
+                    <Input
+                      className="h-7"
+                      autoFocus
+                      value={renaming.name}
+                      maxLength={80}
+                      aria-label={t('pages_rename')}
+                      onChange={(e) => setRenaming({ id: s.page.id, name: e.target.value })}
+                      onBlur={() => void commitRename()}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') void commitRename();
+                        if (e.key === 'Escape') setRenaming(null);
+                      }}
+                    />
+                  ) : (
+                    <span className="dashboard-pages-panel__name" title={s.page.name}>
+                      {s.page.id === defaultPageId ? <Star className="dashboard-pages-panel__start size-3 fill-current" aria-label={t('pages_start')} /> : null}
+                      {s.page.name}
+                    </span>
+                  )}
+                  {hasMenu && renaming?.id !== s.page.id ? (
+                    <DropdownMenu open={menuId === s.page.id} onOpenChange={(next) => setMenuId(next ? s.page.id : null)}>
+                      <DropdownMenuTrigger asChild>
+                        <Button size="icon-sm" variant="ghost" aria-label={t('pages_actions', { name: s.page.name })}>
+                          <MoreHorizontal />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {canRename ? (
+                          <DropdownMenuItem onSelect={() => onMenu(s.page.id, 'rename')}>
+                            <Pencil /> {t('pages_rename')}
+                          </DropdownMenuItem>
+                        ) : null}
+                        {canDefault ? (
+                          <DropdownMenuItem onSelect={() => onMenu(s.page.id, 'default')}>
+                            <Star /> {t('pages_make_start')}
+                          </DropdownMenuItem>
+                        ) : null}
+                        {canDelete ? (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem variant="destructive" onSelect={() => onMenu(s.page.id, 'delete')}>
+                              <Trash2 /> {t('pages_delete')}
+                            </DropdownMenuItem>
+                          </>
+                        ) : null}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+        {!readOnly && onNavigationChange ? (
+          <div className="dashboard-pages-panel__settings">
+            <span className="dashboard-pages-panel__settings-title">{t('nav_settings')}</span>
+            <label className="dashboard-pages-panel__setting">
+              <span>{t('nav_style')}</span>
+              <NativeSelect
+                size="sm"
+                aria-label={t('nav_style')}
+                value={navigation?.style ?? 'auto'}
+                onChange={(e) => onNavigationChange({ ...navigation, style: e.target.value as NavigationStyle })}
+              >
+                {(['auto', 'tabs', 'side', 'none'] as NavigationStyle[]).map((v) => (
+                  <NativeSelectOption key={v} value={v}>{t(`nav_style_${v}`)}</NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </label>
+            <label className="dashboard-pages-panel__setting">
+              <span>{t('nav_home')}</span>
+              <NativeSelect
+                size="sm"
+                aria-label={t('nav_home')}
+                value={navigation?.home ?? 'auto'}
+                onChange={(e) => onNavigationChange({ ...navigation, home: e.target.value as HomeSetting })}
+              >
+                {(['auto', 'on', 'off'] as HomeSetting[]).map((v) => (
+                  <NativeSelectOption key={v} value={v}>{t(`nav_home_${v}`)}</NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </label>
+          </div>
+        ) : null}
+      </div>
+    </AicserUi>
   );
 }

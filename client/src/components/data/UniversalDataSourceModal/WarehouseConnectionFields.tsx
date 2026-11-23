@@ -1,8 +1,12 @@
 'use client';
 
 import React from 'react';
-import { Col, Form, Input, Row, Switch } from 'antd';
 import { useTranslations } from 'next-intl';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Field, FieldLabel } from '@/components/aicser-ui/field';
+import { Input } from '@/components/aicser-ui/input';
+import { Switch } from '@/components/aicser-ui/switch';
+import { Textarea } from '@/components/aicser-ui/textarea';
 
 /**
  * Connection fields for warehouses and enterprise databases, in each engine's own terms
@@ -14,7 +18,7 @@ import { useTranslations } from 'next-intl';
 export const WAREHOUSE_TYPES = ['databricks', 'oracle', 'trino', 'athena', 'bigquery', 'snowflake'] as const;
 export type WarehouseType = (typeof WAREHOUSE_TYPES)[number];
 
-type Field = {
+type FieldSpec = {
   key: string;
   label: string; // data_source_modal key
   placeholder?: string;
@@ -25,7 +29,7 @@ type Field = {
   half?: boolean;
 };
 
-export const WAREHOUSE_FIELDS: Record<WarehouseType, Field[]> = {
+export const WAREHOUSE_FIELDS: Record<WarehouseType, FieldSpec[]> = {
   databricks: [
     { key: 'host', label: 'wh_server_hostname', placeholder: 'adb-1234567890.1.azuredatabricks.net', required: true },
     { key: 'http_path', label: 'wh_http_path', placeholder: '/sql/1.0/warehouses/abc123', required: true },
@@ -116,43 +120,43 @@ export function WarehouseConnectionFields({
   const t = useTranslations('data_source_modal');
   const set = (key: string, value: string) => onChange({ ...values, [key]: value });
   return (
-    <Row gutter={12}>
-      {WAREHOUSE_FIELDS[type].map((f) => (
-        <Col key={f.key} span={f.half ? 12 : 24}>
-          <Form.Item label={t(f.label as never)} required={f.required}>
+    <AicserUi>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {WAREHOUSE_FIELDS[type].map((f) => (
+          <Field key={f.key} className={f.half ? '' : 'sm:col-span-2'}>
+            <FieldLabel htmlFor={`wh-${type}-${f.key}`}>
+              {t(f.label as never)}
+              {f.required ? <span className="text-destructive"> *</span> : null}
+            </FieldLabel>
             {f.toggle ? (
               <Switch
                 id={`wh-${type}-${f.key}`}
                 checked={values[f.key] !== 'off'}
-                onChange={(on) => set(f.key, on ? 'on' : 'off')}
+                onCheckedChange={(on) => set(f.key, on ? 'on' : 'off')}
               />
             ) : f.multiline ? (
-              <Input.TextArea
+              <Textarea
                 id={`wh-${type}-${f.key}`}
                 rows={4}
                 value={values[f.key] ?? ''}
                 placeholder={t('wh_service_account_key_placeholder')}
                 onChange={(e) => set(f.key, e.target.value)}
-                style={{ fontFamily: 'var(--font-mono, monospace)', fontSize: 12 }}
-              />
-            ) : f.secret ? (
-              <Input.Password
-                id={`wh-${type}-${f.key}`}
-                value={values[f.key] ?? ''}
-                autoComplete="new-password"
-                onChange={(e) => set(f.key, e.target.value)}
+                className="font-mono text-xs"
+                autoComplete="off"
               />
             ) : (
               <Input
                 id={`wh-${type}-${f.key}`}
+                type={f.secret ? 'password' : 'text'}
                 value={values[f.key] ?? ''}
                 placeholder={f.placeholder}
+                autoComplete={f.secret ? 'new-password' : 'off'}
                 onChange={(e) => set(f.key, e.target.value)}
               />
             )}
-          </Form.Item>
-        </Col>
-      ))}
-    </Row>
+          </Field>
+        ))}
+      </div>
+    </AicserUi>
   );
 }

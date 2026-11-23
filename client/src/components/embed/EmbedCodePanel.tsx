@@ -1,19 +1,17 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Alert, Button, Input, Segmented, Spin, Typography } from 'antd';
-import { notify as message } from '@/lib/ui/notify';
-import {
-  CopyOutlined,
-  CodeOutlined,
-  ExportOutlined,
-  LinkOutlined,
-} from '@ant-design/icons';
+import { Code, Copy, ExternalLink, Link } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Textarea } from '@/components/aicser-ui/textarea';
+import { notify as message } from '@/lib/ui/notify';
 import { buildIframeSnippet, copyEmbedText } from '@/utils/embedSnippet';
 import './EmbedCodePanel.css';
-
-const { Paragraph } = Typography;
 
 export type EmbedCodePanelProps = {
   embedUrl: string;
@@ -57,104 +55,112 @@ export function EmbedCodePanel({
 
   if (loading) {
     return (
-      <div className="embed-code-panel" style={{ textAlign: 'center', padding: 24 }}>
-        <Spin description={t('embed_generating')} />
-      </div>
+      <AicserUi>
+        <div className="embed-code-panel flex flex-col items-center gap-2 py-6">
+          <Spinner label={t('embed_generating')} />
+          <span className="text-sm text-muted-foreground">{t('embed_generating')}</span>
+        </div>
+      </AicserUi>
     );
   }
 
   if (!embedUrl) {
-    return <Alert type="info" showIcon title={t('embed_no_url')} />;
+    return (
+      <AicserUi>
+        <Alert variant="info" title={t('embed_no_url')} />
+      </AicserUi>
+    );
   }
 
   return (
-    <div className="embed-code-panel">
-      {hint ? (
-        <Paragraph type="secondary" className="embed-code-panel__hint">
-          {hint}
-        </Paragraph>
-      ) : (
-        <Paragraph type="secondary" className="embed-code-panel__hint">
-          {t('embed_instructions')}
-        </Paragraph>
-      )}
+    <AicserUi>
+      <div className="embed-code-panel flex flex-col gap-3">
+        <p className="embed-code-panel__hint m-0 text-sm text-muted-foreground">
+          {hint || t('embed_instructions')}
+        </p>
 
-      <Segmented
-        value={view}
-        onChange={(value) => setView(value as typeof view)}
-        options={[
-          { label: t('embed_iframe_code'), value: 'iframe', icon: <CodeOutlined /> },
-          { label: t('embed_direct_url'), value: 'url', icon: <LinkOutlined /> },
-          ...(showPreview
-            ? [{ label: t('embed_preview'), value: 'preview' as const, icon: <ExportOutlined /> }]
-            : []),
-        ]}
-      />
+        <Segmented
+          label={t('embed_instructions')}
+          value={view}
+          onChange={setView}
+          options={[
+            { label: <><Code />{t('embed_iframe_code')}</>, value: 'iframe' },
+            { label: <><Link />{t('embed_direct_url')}</>, value: 'url' },
+            ...(showPreview
+              ? [{ label: <><ExternalLink />{t('embed_preview')}</>, value: 'preview' as const }]
+              : []),
+          ]}
+        />
 
-      {view === 'iframe' ? (
-        <>
-          <Input.TextArea
-            className="embed-code-panel__code"
-            value={iframeCode}
-            readOnly
-            autoSize={{ minRows: 5, maxRows: 10 }}
-            aria-label={t('embed_iframe_code')}
-          />
-          <div className="embed-code-panel__actions">
-            <Button type="primary" icon={<CopyOutlined />} onClick={() => void copy(iframeCode, 'embed_snippet_copied')}>
-              {t('embed_copy_iframe')}
-            </Button>
-            {openable ? (
-              <Button icon={<ExportOutlined />} href={embedUrl} target="_blank" rel="noopener noreferrer">
-                {t('embed_open_preview')}
+        {view === 'iframe' ? (
+          <>
+            <Textarea
+              className="embed-code-panel__code"
+              value={iframeCode}
+              readOnly
+              rows={5}
+              aria-label={t('embed_iframe_code')}
+            />
+            <div className="embed-code-panel__actions flex flex-wrap gap-2">
+              <Button onClick={() => void copy(iframeCode, 'embed_snippet_copied')}>
+                <Copy />
+                {t('embed_copy_iframe')}
               </Button>
-            ) : null}
-          </div>
-        </>
-      ) : null}
+              {openable ? (
+                <Button variant="outline" asChild>
+                  <a href={embedUrl} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink />
+                    {t('embed_open_preview')}
+                  </a>
+                </Button>
+              ) : null}
+            </div>
+          </>
+        ) : null}
 
-      {view === 'url' ? (
-        <>
-          <Input.TextArea
-            className="embed-code-panel__code"
-            value={embedUrl}
-            readOnly
-            autoSize={{ minRows: 3, maxRows: 6 }}
-            aria-label={t('embed_direct_url')}
-          />
-          <div className="embed-code-panel__actions">
-            <Button type="primary" icon={<CopyOutlined />} onClick={() => void copy(embedUrl, 'embed_url_copied')}>
-              {t('embed_copy_url')}
+        {view === 'url' ? (
+          <>
+            <Textarea
+              className="embed-code-panel__code"
+              value={embedUrl}
+              readOnly
+              rows={3}
+              aria-label={t('embed_direct_url')}
+            />
+            <div className="embed-code-panel__actions">
+              <Button onClick={() => void copy(embedUrl, 'embed_url_copied')}>
+                <Copy />
+                {t('embed_copy_url')}
+              </Button>
+            </div>
+          </>
+        ) : null}
+
+        {view === 'preview' && showPreview ? (
+          <div className="embed-code-panel__preview">
+            <div className="embed-code-panel__preview-label">{t('embed_preview_note')}</div>
+            <iframe
+              className="embed-code-panel__preview-frame"
+              src={embedUrl}
+              title={title || t('embed_preview')}
+              style={{ height: iframeHeight }}
+              allow="clipboard-write"
+            />
+          </div>
+        ) : null}
+
+        {token ? (
+          <>
+            <p className="m-0 font-medium">{t('embed_token_label_public')}</p>
+            <div className="embed-code-panel__token">{token}</div>
+            <Button size="sm" variant="outline" onClick={() => void copy(token, 'copied_clipboard')}>
+              <Copy />
+              {t('embed_copy_token')}
             </Button>
-          </div>
-        </>
-      ) : null}
-
-      {view === 'preview' && showPreview ? (
-        <div className="embed-code-panel__preview">
-          <div className="embed-code-panel__preview-label">{t('embed_preview_note')}</div>
-          <iframe
-            className="embed-code-panel__preview-frame"
-            src={embedUrl}
-            title={title || t('embed_preview')}
-            style={{ height: iframeHeight }}
-            allow="clipboard-write"
-          />
-        </div>
-      ) : null}
-
-      {token ? (
-        <>
-          <Paragraph strong style={{ marginBottom: 4, marginTop: 4 }}>
-            {t('embed_token_label_public')}
-          </Paragraph>
-          <div className="embed-code-panel__token">{token}</div>
-          <Button size="small" icon={<CopyOutlined />} onClick={() => void copy(token, 'copied_clipboard')}>
-            {t('embed_copy_token')}
-          </Button>
-        </>
-      ) : null}
-    </div>
+          </>
+        ) : null}
+      </div>
+    </AicserUi>
   );
 }
 
