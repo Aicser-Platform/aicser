@@ -176,3 +176,30 @@ def test_visual_review_looks_at_each_drawn_slide(monkeypatch):
 
     monkeypatch.setattr(SI, "render_slide_images", no_browser)
     assert asyncio.run(WR.visual_review(Seeing("{}"), work)) == []
+
+
+def test_eval_judges_the_deliverable(monkeypatch):
+    E = pytest.importorskip("ee.modules.agent.evals.run_agent_eval")
+    import ee.modules.ai.services.litellm_service as L
+
+    class Run:
+        messages = [_call(1, "slides_create", {}), _result(1, {"file_id": "s1"})]
+
+    async def fake_load(caller, kind, ident):
+        return {"kind": "deck", "id": ident, "title": "Pitch", "text": "Problem\nSolution", "body": {"slides": [{}] * 6}}
+
+    async def fake_review(llm, caller, request, work, evidence, results):
+        return [{"kind": "deck", "id": "s1", "problems": ["a", "b", "c"]}]
+
+    monkeypatch.setattr(WR, "load", fake_load)
+    monkeypatch.setattr(WR, "review", fake_review)
+    monkeypatch.setattr(L, "LiteLLMService", lambda: None)
+    task = {"goal": "pitch", "expect_deliverable": {"kind": "deck", "min_slides": 10, "language": "km"}}
+    out = asyncio.run(E.judge_deliverable(task, Run(), {"user_id": "u", "org": "o"}))
+    assert "not written in Khmer" in out["problems"]
+    assert "6 slides; asked for at least 10" in out["problems"]
+    assert any(p.startswith("an expert would still fix 3 things") for p in out["problems"])
+    assert out["summary"]["issues_left"] == ["a", "b", "c"]
+    none = asyncio.run(E.judge_deliverable({"goal": "x", "expect_deliverable": {"kind": "sheet"}}, Run(),
+                                           {"user_id": "u", "org": "o"}))
+    assert none["problems"] == ["made no sheet"]
