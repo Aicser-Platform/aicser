@@ -13,6 +13,10 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { useAuthStore } from '@/stores/useAuthStore';
 import ClientDebugOverlay from '@/components/DevTools/ClientDebugOverlay';
 import { Toaster } from '@/components/aicser-ui/sonner';
+import { installGateToastFilter } from '@/lib/ui/gatePrompts';
+
+// A gate's prompt (keep your work, plans) replaces the screen's own error toast about it (lib/ui/gatePrompts).
+if (typeof window !== 'undefined') installGateToastFilter();
 import { DialogHost } from '@/components/aicser-ui/confirm';
 
 const FeaturebaseMessenger = dynamic(

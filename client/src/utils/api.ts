@@ -50,6 +50,7 @@ export class ApiError extends Error {
  */
 export function handlePlanLimitError(error: unknown): boolean {
   if (!(error instanceof ApiError) || error.status !== 403) return false;
+  if ((error as ApiError & { prompted?: boolean }).prompted) return true; // fetchApi already opened plans
   const detail = error.detail;
   const limitErrors = ['project_limit_reached', 'data_source_limit_reached', 'ai_credit_limit_reached'];
   if (!detail || !limitErrors.includes(detail.error)) return false;
@@ -78,6 +79,7 @@ export function handlePlanLimitError(error: unknown): boolean {
  */
 export function handleUpgradeRequiredError(error: unknown): boolean {
   if (!(error instanceof ApiError) || error.status !== 402) return false;
+  if ((error as ApiError & { prompted?: boolean }).prompted) return true; // fetchApi already opened plans
   const detail = error.detail;
   if (!detail || typeof detail !== 'object' || !detail.upgrade_required) return false;
 
@@ -265,6 +267,51 @@ export async function buildApiRequest(
  * @returns Parsed JSON data
  */
 export const fetchApi = async <T = any>(endpoint: string, options: RequestInit = {}): Promise<T> => {
+  try {
+    return await fetchApiOnce<T>(endpoint, options);
+  } catch (error) {
+    if (error instanceof ApiError) promptForGate(error, endpoint);
+    throw error;
+  }
+};
+
+/**
+ * A gate the person can move past opens its prompt here, for every caller: a trial's edge → keep your work (sign up);
+ * a plan limit or a plan feature → plans, with the Team trial. The error is marked ``prompted`` (the helpers below
+ * don't prompt twice) and the screen's own error toast repeating it is dropped (lib/ui/gatePrompts).
+ */
+export function promptForGate(error: ApiError, endpoint = ''): void {
+  if (typeof window === 'undefined' || (error as ApiError & { prompted?: boolean }).prompted) return;
+  const detail = error.detail && typeof error.detail === 'object' ? error.detail : {};
+  const code = typeof detail.code === 'string' ? detail.code : '';
+  let opened = false;
+  if (error.status === 403 && code.startsWith('sandbox_')) {
+    // A try-it workspace hit its edge (sharing, own data, invitations, the end): offer to keep the work right here.
+    // SaveWorkDialog (useSandboxStatus.askToKeepWork) listens; the event name is repeated so this module stays free of hooks.
+    const reason = code === 'sandbox_ended' ? 'ended'
+      : code === 'sandbox_invites_used' || endpoint.includes('invitation') ? 'invite'
+        : endpoint.includes('share') || endpoint.includes('embed') ? 'share'
+          : /(?:^|\/)data\//.test(endpoint) ? 'connect' : 'blocked';
+    window.dispatchEvent(new CustomEvent('aicser:sandbox-save', { detail: { reason } }));
+    opened = true;
+  } else if (error.status === 403 && ['project_limit_reached', 'data_source_limit_reached', 'ai_credit_limit_reached'].includes(detail.error)) {
+    window.dispatchEvent(new CustomEvent('open-pricing-modal', {
+      detail: { reason: typeof detail.message === 'string' ? detail.message : undefined, feature: detail.feature },
+    }));
+    opened = true;
+  } else if (error.status === 402) {
+    window.dispatchEvent(new CustomEvent('open-pricing-modal', {
+      detail: { reason: error.message, feature: typeof detail.feature === 'string' ? detail.feature : undefined },
+    }));
+    opened = true;
+  }
+  if (opened) {
+    (error as ApiError & { prompted?: boolean }).prompted = true;
+    void import('@/lib/ui/gatePrompts').then(({ noteGatePrompt }) => noteGatePrompt(error.message));
+  }
+}
+
+const fetchApiOnce = async <T = any>(endpoint: string, options: RequestInit = {}): Promise<T> => {
   const { url, headers: defaultHeaders } = await buildApiRequest(endpoint, options);
 
   const response = await fetch(url, {
@@ -287,16 +334,10 @@ export const fetchApi = async <T = any>(endpoint: string, options: RequestInit =
       // not JSON — leave parsed as null
     }
 
-    // A try-it workspace hit its edge (sharing, own data, invitations, the end): offer to keep the work
-    // right here. SaveWorkDialog (useSandboxStatus.askToKeepWork) listens; the event name is repeated
-    // so this module stays free of hooks.
-    const sandboxCode = parsed?.code ?? parsed?.detail?.code;
-    if (response.status === 403 && typeof sandboxCode === 'string' && sandboxCode.startsWith('sandbox_') && typeof window !== 'undefined') {
-      const reason = sandboxCode === 'sandbox_ended' ? 'ended'
-        : sandboxCode === 'sandbox_invites_used' || endpoint.includes('invitation') ? 'invite'
-          : endpoint.includes('share') || endpoint.includes('embed') ? 'share'
-            : /(?:^|\/)data\//.test(endpoint) ? 'connect' : 'blocked';
-      window.dispatchEvent(new CustomEvent('aicser:sandbox-save', { detail: { reason } }));
+    // A trial's edge: {"detail": "…", "code": "sandbox_<reason>"} — keep the code for promptForGate.
+    if (parsed && typeof parsed.code === 'string' && parsed.code.startsWith('sandbox_')) {
+      const message = typeof parsed.detail === 'string' ? parsed.detail : String(parsed.message || '');
+      throw new ApiError(response.status, { code: parsed.code, message }, errorText);
     }
 
     // App-level validation envelope: { error, message, details[] }
