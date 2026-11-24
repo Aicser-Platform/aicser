@@ -8,14 +8,13 @@ import { MathView } from '@/components/docs/MathView';
 import { documentExtensions } from '@/lib/docs/extensions';
 import { pageDimensions, pageMarginsMm, type DocumentBody } from '@/lib/docs/model';
 import { Pagination, setPageGeometry } from '@/lib/docs/pagination';
-import { clampZoom } from '@/lib/office/zoom';
+import { useFitZoom } from '@/lib/office/useFitZoom';
 
 const PX_PER_MM = 96 / 25.4;
 const PAGE_GAP = 24;
 
 /** A document read-only, on the same pages as the editor (view links). */
 export function DocumentReader({ body }: Readonly<{ body: DocumentBody }>) {
-  const [zoom, setZoom] = useState(1);
   const [pages, setPages] = useState(1);
   const editor = useEditor({
     extensions: [...documentExtensions({ placeholder: false, mathView: ReactNodeViewRenderer(MathView) }), Pagination],
@@ -27,6 +26,7 @@ export function DocumentReader({ body }: Readonly<{ body: DocumentBody }>) {
     editorProps: { attributes: { class: 'doc-content', 'aria-label': 'Document', 'aria-readonly': 'true' } },
   });
   const { widthMm, heightMm } = pageDimensions(body.page);
+  const { deskRef, zoom, setZoom } = useFitZoom(widthMm * PX_PER_MM);
   const pageHeight = heightMm * PX_PER_MM;
   const mm = pageMarginsMm(body.page);
   const box = {
@@ -42,7 +42,7 @@ export function DocumentReader({ body }: Readonly<{ body: DocumentBody }>) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="doc-desk min-h-0 flex-1 overflow-auto bg-muted/60 py-8">
+      <div ref={deskRef} className="doc-desk min-h-0 flex-1 overflow-auto bg-muted/60 py-4 sm:py-8">
         <div style={{ zoom }} className="mx-auto w-fit">
           <div className="relative" style={{ width: `${widthMm}mm`, height: pages * stride - PAGE_GAP }}>
             <PageSheets page={body.page} pages={pages} stride={stride} pageHeight={pageHeight} box={box} />
@@ -60,7 +60,7 @@ export function DocumentReader({ body }: Readonly<{ body: DocumentBody }>) {
           {pages} {pages === 1 ? 'page' : 'pages'}
         </span>
         <span className="ml-auto" />
-        <ZoomControl zoom={zoom} onZoom={(z) => setZoom(clampZoom(z))} />
+        <ZoomControl zoom={zoom} onZoom={setZoom} />
       </footer>
     </div>
   );

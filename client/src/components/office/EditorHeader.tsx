@@ -100,13 +100,16 @@ export function EditorHeader({
           <Copy /> Make a copy to edit
         </Button>
       )}
-      <div className="ml-auto flex items-center gap-2">
-        {children}
-        {owner && (
-          <Button size="icon-sm" variant="outline" aria-label="Share" title="Share" onClick={() => setSharing(true)}>
-            <Share2 />
-          </Button>
-        )}
+      <div className="ml-auto flex min-w-0 max-w-full items-center gap-2">
+        {/* On a phone the actions scroll sideways; the More menu stays in reach. */}
+        <div className="flex min-w-0 items-center gap-2 overflow-x-auto">
+          {children}
+          {owner && (
+            <Button size="icon-sm" variant="outline" aria-label="Share" title="Share" onClick={() => setSharing(true)}>
+              <Share2 />
+            </Button>
+          )}
+        </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button size="icon-sm" variant="ghost" aria-label={`More ${noun} actions`}>

@@ -114,7 +114,7 @@ import { Pagination, setPageGeometry } from '@/lib/docs/pagination';
 import { SelectionSync } from '@/lib/docs/selectionSync';
 import { documentToDocx } from '@/lib/docs/toDocx';
 import { OFFICE_FONTS } from '@/lib/office/fonts';
-import { clampZoom } from '@/lib/office/zoom';
+import { useFitZoom } from '@/lib/office/useFitZoom';
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -215,7 +215,6 @@ function LoadedEditor({
   const frozen = seal?.frozen === true || signing?.status === 'sent' || signing?.status === 'declined';
   const locked = readOnly || frozen;
   const [page, setPage] = useState<PageSetup>(initial.page);
-  const [zoom, setZoom] = useState(1);
   const [exporting, setExporting] = useState(false);
   const [pages, setPages] = useState(1);
   const [navOpen, setNavOpen] = useState(false);
@@ -423,6 +422,7 @@ function LoadedEditor({
   }, [editor]);
 
   const { widthMm, heightMm } = pageDimensions(page);
+  const { deskRef, zoom, setZoom } = useFitZoom(widthMm * PX_PER_MM);
   const pageHeight = heightMm * PX_PER_MM;
   const mm = pageMarginsMm(page);
   const box = {
@@ -645,7 +645,7 @@ function LoadedEditor({
 
       <div className="flex min-h-0 flex-1">
       {editor && navOpen && <NavigationPane editor={editor} documentId={documentId} onClose={() => setNavOpen(false)} />}
-      <div className="doc-desk min-h-0 flex-1 overflow-auto bg-muted/60 py-8">
+      <div ref={deskRef} className="doc-desk min-h-0 flex-1 overflow-auto bg-muted/60 py-4 sm:py-8">
         <div style={{ zoom }} className="mx-auto w-fit">
           {/* Separate sheets of paper behind one editor; Pagination keeps each block on one sheet. */}
           <div className="relative" style={{ width: `${widthMm}mm`, height: pages * stride - PAGE_GAP }}>
@@ -727,7 +727,7 @@ function LoadedEditor({
       <footer className="flex items-center gap-4 border-t bg-background px-4 py-1 text-xs text-muted-foreground">
         {editor && <Counts editor={editor} />}
         <span className="ml-auto" />
-        <ZoomControl zoom={zoom} onZoom={(z) => setZoom(clampZoom(z))} />
+        <ZoomControl zoom={zoom} onZoom={setZoom} />
       </footer>
     </div>
   );
@@ -945,7 +945,7 @@ function DocToolbar({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-0.5 border-b px-3 py-1" role="toolbar" aria-label="Formatting">
+    <div className="flex flex-nowrap items-center gap-0.5 overflow-x-auto border-b px-3 py-1 sm:flex-wrap sm:overflow-visible" role="toolbar" aria-label="Formatting">
       {isEnterpriseEdition() && (
         <ToolGroup label="AI">
           <AiWriteMenu editor={editor} title={title} />
