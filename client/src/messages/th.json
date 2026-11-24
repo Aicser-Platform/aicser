@@ -12513,7 +12513,17 @@
     "calc_cell": "{column} ของ {label}",
     "calc_total": "ผลรวมของ {column}",
     "calc_rows": "จำนวนแถวในผลลัพธ์",
-    "calc_share": "{part} จาก {total} ({column})"
+    "calc_share": "{part} จาก {total} ({column})",
+    "memory_use": "ใช้สิ่งที่ฉันสอน Aicser",
+    "memory_use_hint": "ข้อเท็จจริง ความชอบ และกฎของคุณถูกใช้ในคำตอบ กฎของโปรเจกต์และองค์กรใช้เสมอ",
+    "memory_learn": "เรียนรู้จากสิ่งที่ฉันสอน",
+    "memory_learn_hint": "Aicser บันทึกสิ่งที่ยังจริงในระยะยาว (นิยาม ความชอบ) ปิด: บันทึกเฉพาะที่คุณขอให้จำ",
+    "memory_org": "ความจำขององค์กร",
+    "memory_org_hint": "ปิด: ไม่จดจำอะไรให้ใคร นอกจากกฎที่เขียนไว้",
+    "memory_org_learn": "การเรียนรู้ในองค์กร",
+    "memory_org_learn_hint": "ปิด: Aicser บันทึกเฉพาะที่ถูกขอให้จำ",
+    "memory_org_off_hint": "ผู้ดูแลปิดไว้สำหรับองค์กรของคุณ",
+    "memory_switch_failed": "บันทึกการตั้งค่าไม่สำเร็จ"
   },
   "billing_seats": {
     "seats_used": "ใช้แล้ว {used} จาก {capacity} ที่นั่ง",

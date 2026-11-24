@@ -12536,7 +12536,17 @@
     "calc_cell": "{label} の {column}",
     "calc_total": "{column} の合計",
     "calc_rows": "結果の行数",
-    "calc_share": "{total} のうち {part}（{column}）"
+    "calc_share": "{total} のうち {part}（{column}）",
+    "memory_use": "Aicser に教えた内容を使う",
+    "memory_use_hint": "あなたの事実・好み・ルールを回答に使います。プロジェクトと組織のルールは常に適用されます。",
+    "memory_learn": "教えた内容から学ぶ",
+    "memory_learn_hint": "Aicser は長く有効な内容（定義、好み）を保存します。オフ：頼んだものだけ保存。",
+    "memory_org": "組織のメモリ",
+    "memory_org_hint": "オフ：書かれたルール以外、誰についても記憶しません。",
+    "memory_org_learn": "組織での学習",
+    "memory_org_learn_hint": "オフ：頼まれたものだけ保存します。",
+    "memory_org_off_hint": "管理者が組織でオフにしています。",
+    "memory_switch_failed": "設定を保存できませんでした。"
   },
   "billing_seats": {
     "seats_used": "{capacity} シート中 {used} 使用中",

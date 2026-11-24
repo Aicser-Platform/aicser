@@ -12513,7 +12513,17 @@
     "calc_cell": "{column} de {label}",
     "calc_total": "Total de {column}",
     "calc_rows": "Número de filas del resultado",
-    "calc_share": "{part} de {total} ({column})"
+    "calc_share": "{part} de {total} ({column})",
+    "memory_use": "Usar lo que le enseñé a Aicser",
+    "memory_use_hint": "Sus datos, preferencias y reglas se usan en sus respuestas. Las reglas del proyecto y la organización siempre se aplican.",
+    "memory_learn": "Aprender de lo que le enseño",
+    "memory_learn_hint": "Aicser guarda lo duradero que le dice (una definición, una preferencia). Desactivado: solo guarda lo que pida recordar.",
+    "memory_org": "Memoria de la organización",
+    "memory_org_hint": "Desactivado: no se recuerda nada para nadie, salvo las reglas escritas.",
+    "memory_org_learn": "Aprendizaje en la organización",
+    "memory_org_learn_hint": "Desactivado: Aicser solo guarda lo que se le pide recordar.",
+    "memory_org_off_hint": "Desactivado para su organización por un administrador.",
+    "memory_switch_failed": "No se pudo guardar el ajuste."
   },
   "billing_seats": {
     "seats_used": "{used} de {capacity} plazas en uso",

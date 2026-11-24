@@ -12536,7 +12536,17 @@
     "calc_cell": "{label} 的 {column}",
     "calc_total": "{column} 的总和",
     "calc_rows": "结果的行数",
-    "calc_share": "{total} 中的 {part}（{column}）"
+    "calc_share": "{total} 中的 {part}（{column}）",
+    "memory_use": "使用我教给 Aicser 的内容",
+    "memory_use_hint": "您的事实、偏好和规则会用于回答。项目和组织规则始终适用。",
+    "memory_learn": "从我教的内容中学习",
+    "memory_learn_hint": "Aicser 会保存长期有效的内容（定义、偏好）。关闭：只保存您要求记住的内容。",
+    "memory_org": "组织记忆",
+    "memory_org_hint": "关闭：除书面规则外，不为任何人记住任何内容。",
+    "memory_org_learn": "组织内学习",
+    "memory_org_learn_hint": "关闭：只保存被要求记住的内容。",
+    "memory_org_off_hint": "管理员已为您的组织关闭。",
+    "memory_switch_failed": "无法保存设置。"
   },
   "billing_seats": {
     "seats_used": "已使用 {used}/{capacity} 个席位",

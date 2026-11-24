@@ -12513,7 +12513,17 @@
     "calc_cell": "{column} untuk {label}",
     "calc_total": "Total {column}",
     "calc_rows": "Jumlah baris dalam hasil",
-    "calc_share": "{part} dari {total} ({column})"
+    "calc_share": "{part} dari {total} ({column})",
+    "memory_use": "Gunakan yang saya ajarkan ke Aicser",
+    "memory_use_hint": "Fakta, preferensi, dan aturan Anda dipakai dalam jawaban. Aturan proyek dan organisasi selalu berlaku.",
+    "memory_learn": "Belajar dari yang saya ajarkan",
+    "memory_learn_hint": "Aicser menyimpan hal yang tetap berlaku (definisi, preferensi). Mati: hanya yang Anda minta diingat.",
+    "memory_org": "Memori organisasi",
+    "memory_org_hint": "Mati: tidak ada yang diingat untuk siapa pun, selain aturan tertulis.",
+    "memory_org_learn": "Pembelajaran di organisasi",
+    "memory_org_learn_hint": "Mati: Aicser hanya menyimpan yang diminta.",
+    "memory_org_off_hint": "Dimatikan untuk organisasi Anda oleh admin.",
+    "memory_switch_failed": "Pengaturan tidak dapat disimpan."
   },
   "billing_seats": {
     "seats_used": "{used} dari {capacity} kursi terpakai",

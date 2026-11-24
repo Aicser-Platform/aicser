@@ -13428,7 +13428,17 @@
     "calc_cell": "{column} của {label}",
     "calc_total": "Tổng {column}",
     "calc_rows": "Số hàng trong kết quả",
-    "calc_share": "{part} trên {total} ({column})"
+    "calc_share": "{part} trên {total} ({column})",
+    "memory_use": "Dùng những gì tôi đã dạy Aicser",
+    "memory_use_hint": "Dữ kiện, sở thích và quy tắc của bạn được dùng trong câu trả lời. Quy tắc dự án và tổ chức luôn áp dụng.",
+    "memory_learn": "Học từ những gì tôi dạy",
+    "memory_learn_hint": "Aicser lưu những điều còn đúng lâu dài (định nghĩa, sở thích). Tắt: chỉ lưu khi bạn yêu cầu.",
+    "memory_org": "Bộ nhớ của tổ chức",
+    "memory_org_hint": "Tắt: không ghi nhớ gì cho ai, ngoài các quy tắc đã viết.",
+    "memory_org_learn": "Học trong tổ chức",
+    "memory_org_learn_hint": "Tắt: Aicser chỉ lưu khi được yêu cầu.",
+    "memory_org_off_hint": "Quản trị viên đã tắt cho tổ chức của bạn.",
+    "memory_switch_failed": "Không lưu được cài đặt."
   },
   "billing_seats": {
     "seats_used": "Đã dùng {used}/{capacity} chỗ",

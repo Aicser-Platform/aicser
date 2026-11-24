@@ -16331,7 +16331,17 @@
     "event_agent_run_finished": "an agent task finishes",
     "history_kind_trigger": "Started by an event",
     "status_waiting": "Waiting for {reason}",
-    "status_waiting_until": "Waiting for {reason} — until {until}"
+    "status_waiting_until": "Waiting for {reason} — until {until}",
+    "memory_use": "Use what I've taught Aicser",
+    "memory_use_hint": "Your own facts, preferences and rules are used in your answers. Project and organization rules always apply.",
+    "memory_learn": "Learn from what I teach",
+    "memory_learn_hint": "Aicser saves lasting things you tell it (a definition, a preference). Off: it saves only what you ask it to remember.",
+    "memory_org": "Memory for the organization",
+    "memory_org_hint": "Off: nothing is remembered or recalled for anyone here, beyond the rules people wrote.",
+    "memory_org_learn": "Learning in the organization",
+    "memory_org_learn_hint": "Off: Aicser saves only what people ask it to remember.",
+    "memory_org_off_hint": "Turned off for your organization by an admin.",
+    "memory_switch_failed": "The setting couldn't be saved."
   },
   "billing_seats": {
     "seats_used": "{used} of {capacity} seats in use",

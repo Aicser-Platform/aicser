@@ -12536,7 +12536,17 @@
     "calc_cell": "{column} für {label}",
     "calc_total": "Summe von {column}",
     "calc_rows": "Anzahl der Zeilen im Ergebnis",
-    "calc_share": "{part} von {total} ({column})"
+    "calc_share": "{part} von {total} ({column})",
+    "memory_use": "Nutzen, was ich Aicser beigebracht habe",
+    "memory_use_hint": "Ihre Fakten, Vorlieben und Regeln fließen in Ihre Antworten. Projekt- und Organisationsregeln gelten immer.",
+    "memory_learn": "Aus dem lernen, was ich beibringe",
+    "memory_learn_hint": "Aicser merkt sich Dauerhaftes (eine Definition, eine Vorliebe). Aus: nur, worum Sie bitten.",
+    "memory_org": "Gedächtnis der Organisation",
+    "memory_org_hint": "Aus: Für niemanden wird etwas gemerkt, außer geschriebenen Regeln.",
+    "memory_org_learn": "Lernen in der Organisation",
+    "memory_org_learn_hint": "Aus: Aicser merkt sich nur, worum gebeten wird.",
+    "memory_org_off_hint": "Für Ihre Organisation von einer Admin-Person ausgeschaltet.",
+    "memory_switch_failed": "Die Einstellung konnte nicht gespeichert werden."
   },
   "billing_seats": {
     "seats_used": "{used} von {capacity} Plätzen belegt",
