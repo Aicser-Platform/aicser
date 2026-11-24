@@ -43,6 +43,9 @@ class KnowledgeDocument(Base):
     status = Column(String(20), nullable=True, server_default=text("'processing'"))  # processing, ready, failed
     error_message = Column(Text, nullable=True)
     doc_metadata = Column("metadata", JSONB, nullable=True)  # page_count, word_count, etc.
+    # Who the source (Google Drive, OneDrive, SharePoint…) shows this file to: {"owner_email", "emails", "groups",
+    # "domains", "anyone"}. Search shows it only to them (knowledge.access.acl_allows); NULL: the library's access only.
+    source_acl = Column(JSONB, nullable=True)
 
     created_at = Column(DateTime(timezone=True), nullable=True, server_default=func.now())
     updated_at = Column(DateTime(timezone=True), nullable=True, server_default=func.now(), onupdate=func.now())

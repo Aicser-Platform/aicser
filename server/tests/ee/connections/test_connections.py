@@ -4,6 +4,7 @@ import json
 import uuid
 
 import httpx
+import src.db.registry  # noqa: F401  (every model mapped, whatever ran before)
 import pytest
 
 from src.modules.connections import catalog as C
