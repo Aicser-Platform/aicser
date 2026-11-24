@@ -4651,7 +4651,8 @@
     "source_type_sample_duckdb": "ข้อมูลตัวอย่าง",
     "source_type_google_sheets": "Google Sheets",
     "status_failed": "ล้มเหลว",
-    "status_not_checked": "ยังไม่ได้ตรวจสอบ"
+    "status_not_checked": "ยังไม่ได้ตรวจสอบ",
+    "filter_apps": "แอป"
   },
   "data_panel_legacy": {
     "data_panel": "แผงข้อมูล",
@@ -13114,5 +13115,33 @@
     "need_party": "Add at least one party.",
     "need_notice": "Confirm the notice to continue.",
     "limit": "This is an electronic signature kept with the document. It is not a digital certificate from a government-licensed certification authority. Some acts still need that certificate or a signature on paper."
+  },
+  "connections_apps": {
+    "unavailable": "การเชื่อมต่อแอปเป็นส่วนหนึ่งของ Aicser Enterprise",
+    "connected": "เชื่อมต่อ {app} แล้ว",
+    "search": "ค้นหาแอป",
+    "connected_count": "{count, plural, =0 {ยังไม่ได้เชื่อมต่อแอป} other {เชื่อมต่อแล้ว # แอป}}",
+    "categories": "หมวดหมู่",
+    "none_match": "ไม่มีแอปที่ตรงกัน ลองคำอื่น",
+    "yours": "ของคุณ",
+    "for_everyone": "สำหรับทุกคน",
+    "disconnect": "ยกเลิกการเชื่อมต่อ",
+    "open": "เปิด",
+    "connect": "เชื่อมต่อ",
+    "connect_for_everyone": "สำหรับทุกคน",
+    "connect_for_everyone_hint": "เชื่อมต่อครั้งเดียวสำหรับทั้งองค์กร (ผู้ดูแล)",
+    "disconnect_everyone": "ยกเลิกสำหรับทุกคน",
+    "connect_failed": "เชื่อมต่อแอปไม่สำเร็จ",
+    "gateway_opened": "ลงชื่อเข้าใช้ในหน้าที่เปิดขึ้น แล้วกลับมาที่นี่",
+    "cat_all": "ทั้งหมด",
+    "cat_productivity": "ประสิทธิภาพการทำงาน",
+    "cat_communication": "การสื่อสาร",
+    "cat_files": "ไฟล์",
+    "cat_crm": "ลูกค้า",
+    "cat_finance": "การเงิน",
+    "cat_design": "การออกแบบ",
+    "cat_code": "โค้ด",
+    "cat_commerce": "การค้า",
+    "cat_other": "อื่นๆ"
   }
 }

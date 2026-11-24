@@ -4651,7 +4651,8 @@
     "source_type_sample_duckdb": "示例数据",
     "source_type_google_sheets": "Google 表格",
     "status_failed": "失败",
-    "status_not_checked": "未检查"
+    "status_not_checked": "未检查",
+    "filter_apps": "应用"
   },
   "data_panel_legacy": {
     "data_panel": "数据面板",
@@ -13137,5 +13138,33 @@
     "need_party": "Add at least one party.",
     "need_notice": "Confirm the notice to continue.",
     "limit": "This is an electronic signature kept with the document. It is not a digital certificate from a government-licensed certification authority. Some acts still need that certificate or a signature on paper."
+  },
+  "connections_apps": {
+    "unavailable": "连接应用是 Aicser 企业版的功能。",
+    "connected": "{app} 已连接。",
+    "search": "搜索应用",
+    "connected_count": "{count, plural, =0 {尚未连接应用} other {已连接 # 个应用}}",
+    "categories": "类别",
+    "none_match": "没有匹配的应用，请换个词试试。",
+    "yours": "您的",
+    "for_everyone": "所有人",
+    "disconnect": "断开",
+    "open": "打开",
+    "connect": "连接",
+    "connect_for_everyone": "为所有人",
+    "connect_for_everyone_hint": "为整个组织连接一次（管理员）",
+    "disconnect_everyone": "为所有人断开",
+    "connect_failed": "无法连接该应用。",
+    "gateway_opened": "请在打开的页面登录，然后返回这里。",
+    "cat_all": "全部",
+    "cat_productivity": "效率",
+    "cat_communication": "沟通",
+    "cat_files": "文件",
+    "cat_crm": "客户",
+    "cat_finance": "财务",
+    "cat_design": "设计",
+    "cat_code": "代码",
+    "cat_commerce": "商务",
+    "cat_other": "更多"
   }
 }

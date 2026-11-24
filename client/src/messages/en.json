@@ -4806,7 +4806,8 @@
     "source_type_sample_duckdb": "Sample data",
     "source_type_google_sheets": "Google Sheets",
     "status_failed": "Failed",
-    "status_not_checked": "Not checked"
+    "status_not_checked": "Not checked",
+    "filter_apps": "Apps"
   },
   "data_panel_legacy": {
     "data_panel": "Data panel",
@@ -18151,5 +18152,33 @@
     "need_party": "Add at least one party.",
     "need_notice": "Confirm the notice to continue.",
     "limit": "This is an electronic signature kept with the document. It is not a digital certificate from a government-licensed certification authority. Some acts still need that certificate or a signature on paper."
+  },
+  "connections_apps": {
+    "unavailable": "Connecting apps is part of Aicser Enterprise.",
+    "connected": "{app} is connected.",
+    "search": "Search apps",
+    "connected_count": "{count, plural, =0 {No apps connected} one {# app connected} other {# apps connected}}",
+    "categories": "Categories",
+    "none_match": "No app matches. Try other words.",
+    "yours": "Yours",
+    "for_everyone": "For everyone",
+    "disconnect": "Disconnect",
+    "open": "Open",
+    "connect": "Connect",
+    "connect_for_everyone": "For everyone",
+    "connect_for_everyone_hint": "Connect it once for everyone in the organization (admins)",
+    "disconnect_everyone": "Disconnect for everyone",
+    "connect_failed": "The app couldn't be connected.",
+    "gateway_opened": "Sign in on the page that opened, then come back here.",
+    "cat_all": "All",
+    "cat_productivity": "Productivity",
+    "cat_communication": "Communication",
+    "cat_files": "Files",
+    "cat_crm": "Customers",
+    "cat_finance": "Finance",
+    "cat_design": "Design",
+    "cat_code": "Code",
+    "cat_commerce": "Commerce",
+    "cat_other": "More"
   }
 }

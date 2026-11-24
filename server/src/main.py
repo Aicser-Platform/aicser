@@ -210,6 +210,7 @@ if is_ee_enabled():
         ("src.modules.apps.router", "router", "/api", "Apps"),
         ("src.modules.apps.shop_router", "shop_router", "/api", "Shop"),
         ("src.modules.drives.router", "router", "/api", "Drives"),
+        ("src.modules.connections.router", "router", "/api", "Connections"),
         ("src.modules.drives.webdav", "router", "/api", "WebDAV"),
         ("src.modules.drives.mail_routes", "router", "/api", "Mail and calendar"),
         ("src.modules.warehouse.iceberg_rest", "router", "/api/warehouse/iceberg", "Iceberg REST catalog"),

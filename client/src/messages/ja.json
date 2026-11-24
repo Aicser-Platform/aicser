@@ -4651,7 +4651,8 @@
     "source_type_sample_duckdb": "サンプルデータ",
     "source_type_google_sheets": "Google スプレッドシート",
     "status_failed": "失敗",
-    "status_not_checked": "未確認"
+    "status_not_checked": "未確認",
+    "filter_apps": "アプリ"
   },
   "data_panel_legacy": {
     "data_panel": "データパネル",
@@ -13137,5 +13138,33 @@
     "need_party": "Add at least one party.",
     "need_notice": "Confirm the notice to continue.",
     "limit": "This is an electronic signature kept with the document. It is not a digital certificate from a government-licensed certification authority. Some acts still need that certificate or a signature on paper."
+  },
+  "connections_apps": {
+    "unavailable": "アプリ連携は Aicser Enterprise の機能です。",
+    "connected": "{app} を接続しました。",
+    "search": "アプリを検索",
+    "connected_count": "{count, plural, =0 {接続済みのアプリはありません} other {# 個のアプリを接続済み}}",
+    "categories": "カテゴリ",
+    "none_match": "一致するアプリがありません。別の言葉でお試しください。",
+    "yours": "あなた",
+    "for_everyone": "全員",
+    "disconnect": "切断",
+    "open": "開く",
+    "connect": "接続",
+    "connect_for_everyone": "全員に",
+    "connect_for_everyone_hint": "組織全体に一度接続（管理者）",
+    "disconnect_everyone": "全員から切断",
+    "connect_failed": "アプリを接続できませんでした。",
+    "gateway_opened": "開いたページでサインインしてから、ここに戻ってください。",
+    "cat_all": "すべて",
+    "cat_productivity": "生産性",
+    "cat_communication": "コミュニケーション",
+    "cat_files": "ファイル",
+    "cat_crm": "顧客",
+    "cat_finance": "財務",
+    "cat_design": "デザイン",
+    "cat_code": "コード",
+    "cat_commerce": "コマース",
+    "cat_other": "その他"
   }
 }

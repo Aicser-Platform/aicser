@@ -5260,7 +5260,8 @@
     "source_type_sample_duckdb": "Dữ liệu mẫu",
     "source_type_google_sheets": "Google Sheets",
     "status_failed": "Lỗi",
-    "status_not_checked": "Chưa kiểm tra"
+    "status_not_checked": "Chưa kiểm tra",
+    "filter_apps": "Ứng dụng"
   },
   "data_panel_legacy": {
     "data_panel": "Bảng dữ liệu",
@@ -14709,5 +14710,33 @@
     "need_party": "Thêm ít nhất một bên.",
     "need_notice": "Xác nhận thông báo để tiếp tục.",
     "limit": "Đây là chữ ký điện tử được giữ cùng tài liệu. Đây không phải chứng thư số của tổ chức chứng thực được nhà nước cấp phép. Một số giao dịch vẫn cần chứng thư đó hoặc chữ ký trên giấy."
+  },
+  "connections_apps": {
+    "unavailable": "Kết nối ứng dụng là một phần của Aicser Enterprise.",
+    "connected": "{app} đã kết nối.",
+    "search": "Tìm ứng dụng",
+    "connected_count": "{count, plural, =0 {Chưa kết nối ứng dụng nào} other {Đã kết nối # ứng dụng}}",
+    "categories": "Danh mục",
+    "none_match": "Không có ứng dụng phù hợp. Hãy thử từ khác.",
+    "yours": "Của bạn",
+    "for_everyone": "Cho mọi người",
+    "disconnect": "Ngắt kết nối",
+    "open": "Mở",
+    "connect": "Kết nối",
+    "connect_for_everyone": "Cho mọi người",
+    "connect_for_everyone_hint": "Kết nối một lần cho cả tổ chức (quản trị viên)",
+    "disconnect_everyone": "Ngắt cho mọi người",
+    "connect_failed": "Không kết nối được ứng dụng.",
+    "gateway_opened": "Đăng nhập ở trang vừa mở rồi quay lại đây.",
+    "cat_all": "Tất cả",
+    "cat_productivity": "Năng suất",
+    "cat_communication": "Liên lạc",
+    "cat_files": "Tệp",
+    "cat_crm": "Khách hàng",
+    "cat_finance": "Tài chính",
+    "cat_design": "Thiết kế",
+    "cat_code": "Mã",
+    "cat_commerce": "Thương mại",
+    "cat_other": "Khác"
   }
 }

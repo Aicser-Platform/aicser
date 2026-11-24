@@ -4651,7 +4651,8 @@
     "source_type_sample_duckdb": "Données d’exemple",
     "source_type_google_sheets": "Google Sheets",
     "status_failed": "Échec",
-    "status_not_checked": "Non vérifiée"
+    "status_not_checked": "Non vérifiée",
+    "filter_apps": "Applis"
   },
   "data_panel_legacy": {
     "data_panel": "Panneau de données",
@@ -13137,5 +13138,33 @@
     "need_party": "Add at least one party.",
     "need_notice": "Confirm the notice to continue.",
     "limit": "This is an electronic signature kept with the document. It is not a digital certificate from a government-licensed certification authority. Some acts still need that certificate or a signature on paper."
+  },
+  "connections_apps": {
+    "unavailable": "La connexion d'applis fait partie d'Aicser Enterprise.",
+    "connected": "{app} est connectée.",
+    "search": "Rechercher des applis",
+    "connected_count": "{count, plural, =0 {Aucune appli connectée} one {# appli connectée} other {# applis connectées}}",
+    "categories": "Catégories",
+    "none_match": "Aucune appli ne correspond. Essayez d'autres mots.",
+    "yours": "À vous",
+    "for_everyone": "Pour tous",
+    "disconnect": "Déconnecter",
+    "open": "Ouvrir",
+    "connect": "Connecter",
+    "connect_for_everyone": "Pour tous",
+    "connect_for_everyone_hint": "La connecter une fois pour toute l'organisation (administrateurs)",
+    "disconnect_everyone": "Déconnecter pour tous",
+    "connect_failed": "L'appli n'a pas pu être connectée.",
+    "gateway_opened": "Connectez-vous sur la page ouverte, puis revenez ici.",
+    "cat_all": "Toutes",
+    "cat_productivity": "Productivité",
+    "cat_communication": "Communication",
+    "cat_files": "Fichiers",
+    "cat_crm": "Clients",
+    "cat_finance": "Finance",
+    "cat_design": "Design",
+    "cat_code": "Code",
+    "cat_commerce": "Commerce",
+    "cat_other": "Plus"
   }
 }

@@ -4651,7 +4651,8 @@
     "source_type_sample_duckdb": "ទិន្នន័យគំរូ",
     "source_type_google_sheets": "Google Sheets",
     "status_failed": "បរាជ័យ",
-    "status_not_checked": "មិនទាន់ពិនិត្យ"
+    "status_not_checked": "មិនទាន់ពិនិត្យ",
+    "filter_apps": "កម្មវិធី"
   },
   "data_panel_legacy": {
     "data_panel": "ផ្ទាំងទិន្នន័យ",
@@ -13838,5 +13839,33 @@
     "need_party": "បន្ថែមភាគីយ៉ាងហោចណាស់ម្នាក់។",
     "need_notice": "បញ្ជាក់សេចក្តីជូនដំណឹងដើម្បីបន្ត។",
     "limit": "នេះជាហត្ថលេខាអេឡិចត្រូនិកដែលរក្សាជាមួយឯកសារ។ វាមិនមែនជាវិញ្ញាបនបត្រឌីជីថលពីអាជ្ញាធរបញ្ជាក់ដែលរដ្ឋផ្តល់អាជ្ញាប័ណ្ណទេ។ ទង្វើខ្លះនៅតែត្រូវការវិញ្ញាបនបត្រនោះ ឬហត្ថលេខាលើក្រដាស។"
+  },
+  "connections_apps": {
+    "unavailable": "ការភ្ជាប់កម្មវិធី គឺជាផ្នែកមួយនៃ Aicser Enterprise។",
+    "connected": "{app} ត្រូវបានភ្ជាប់។",
+    "search": "ស្វែងរកកម្មវិធី",
+    "connected_count": "{count, plural, =0 {មិនទាន់ភ្ជាប់កម្មវិធី} other {បានភ្ជាប់ # កម្មវិធី}}",
+    "categories": "ប្រភេទ",
+    "none_match": "គ្មានកម្មវិធីត្រូវគ្នា។ សាកពាក្យផ្សេង។",
+    "yours": "របស់អ្នក",
+    "for_everyone": "សម្រាប់អ្នកទាំងអស់",
+    "disconnect": "ផ្តាច់",
+    "open": "បើក",
+    "connect": "ភ្ជាប់",
+    "connect_for_everyone": "សម្រាប់អ្នកទាំងអស់",
+    "connect_for_everyone_hint": "ភ្ជាប់ម្តងសម្រាប់អ្នកទាំងអស់ក្នុងស្ថាប័ន (អ្នកគ្រប់គ្រង)",
+    "disconnect_everyone": "ផ្តាច់សម្រាប់អ្នកទាំងអស់",
+    "connect_failed": "មិនអាចភ្ជាប់កម្មវិធីបានទេ។",
+    "gateway_opened": "ចូលនៅទំព័រដែលបានបើក រួចត្រឡប់មកវិញ។",
+    "cat_all": "ទាំងអស់",
+    "cat_productivity": "ផលិតភាព",
+    "cat_communication": "ទំនាក់ទំនង",
+    "cat_files": "ឯកសារ",
+    "cat_crm": "អតិថិជន",
+    "cat_finance": "ហិរញ្ញវត្ថុ",
+    "cat_design": "រចនា",
+    "cat_code": "កូដ",
+    "cat_commerce": "ពាណិជ្ជកម្ម",
+    "cat_other": "ផ្សេងៗ"
   }
 }

@@ -4651,7 +4651,8 @@
     "source_type_sample_duckdb": "Data contoh",
     "source_type_google_sheets": "Google Sheets",
     "status_failed": "Gagal",
-    "status_not_checked": "Belum dicek"
+    "status_not_checked": "Belum dicek",
+    "filter_apps": "Aplikasi"
   },
   "data_panel_legacy": {
     "data_panel": "Panel Data",
@@ -13114,5 +13115,33 @@
     "need_party": "Add at least one party.",
     "need_notice": "Confirm the notice to continue.",
     "limit": "This is an electronic signature kept with the document. It is not a digital certificate from a government-licensed certification authority. Some acts still need that certificate or a signature on paper."
+  },
+  "connections_apps": {
+    "unavailable": "Menghubungkan aplikasi adalah bagian dari Aicser Enterprise.",
+    "connected": "{app} terhubung.",
+    "search": "Cari aplikasi",
+    "connected_count": "{count, plural, =0 {Belum ada aplikasi terhubung} other {# aplikasi terhubung}}",
+    "categories": "Kategori",
+    "none_match": "Tidak ada aplikasi yang cocok. Coba kata lain.",
+    "yours": "Milik Anda",
+    "for_everyone": "Untuk semua",
+    "disconnect": "Putuskan",
+    "open": "Buka",
+    "connect": "Hubungkan",
+    "connect_for_everyone": "Untuk semua",
+    "connect_for_everyone_hint": "Hubungkan sekali untuk seluruh organisasi (admin)",
+    "disconnect_everyone": "Putuskan untuk semua",
+    "connect_failed": "Aplikasi tidak dapat dihubungkan.",
+    "gateway_opened": "Masuk di halaman yang terbuka, lalu kembali ke sini.",
+    "cat_all": "Semua",
+    "cat_productivity": "Produktivitas",
+    "cat_communication": "Komunikasi",
+    "cat_files": "File",
+    "cat_crm": "Pelanggan",
+    "cat_finance": "Keuangan",
+    "cat_design": "Desain",
+    "cat_code": "Kode",
+    "cat_commerce": "Niaga",
+    "cat_other": "Lainnya"
   }
 }

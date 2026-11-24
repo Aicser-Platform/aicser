@@ -66,6 +66,7 @@ import { isEnterpriseEdition } from '@/hooks/dataSourceKeys';
 import { getDataSource } from '@/api/dataSources';
 import { useFormatUserError } from '@/hooks/useFormatUserError';
 import { DashboardPageHeader, DashboardPageShell } from '@/components/layout/DashboardPageShell';
+import { AppsCatalog } from '@/components/connections/AppsCatalog';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuthenticatedFetch } from '@/hooks/useAuthenticatedFetch';
 import { useSubscriptionStore as useSubscription } from '@/stores/useSubscriptionStore';
@@ -112,12 +113,16 @@ const DataSourcesPage: React.FC = () => {
     const [selectedDataSource, setSelectedDataSource] = useState<DataSource | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
     // Documents (unstructured files in libraries) is one of the kinds here, not a page of its own.
-    const [typeFilter, setTypeFilter] = useState<'all' | DataSource['type']>(
-        searchParams?.get('tab') === 'documents' ? 'knowledge_base' : 'all',
-    );
+    // Apps (connected with people's own sign-in) sit beside the data kinds: one Connections page.
+    const tabFromUrl = (): 'all' | 'apps' | DataSource['type'] =>
+        searchParams?.get('tab') === 'documents' ? 'knowledge_base' : searchParams?.get('tab') === 'apps' ? 'apps' : 'all';
+    const [typeFilter, setTypeFilter] = useState<'all' | 'apps' | DataSource['type']>(tabFromUrl);
     const showDocuments = typeFilter === 'knowledge_base';
+    const showApps = typeFilter === 'apps';
     useEffect(() => {
-        if (searchParams?.get('tab') === 'documents') setTypeFilter('knowledge_base');
+        const tab = searchParams?.get('tab');
+        if (tab === 'documents') setTypeFilter('knowledge_base');
+        if (tab === 'apps') setTypeFilter('apps');
     }, [searchParams]);
     const [pricingModalVisible, setPricingModalVisible] = useState(false);
     const [profileDataSource, setProfileDataSource] = useState<DataSource | null>(null);
@@ -426,7 +431,7 @@ const DataSourcesPage: React.FC = () => {
                             value={typeFilter}
                             onChange={(value) => {
                                 setTypeFilter(value as typeof typeFilter);
-                                router.replace(value === 'knowledge_base' ? '/data?tab=documents' : '/data', { scroll: false });
+                                router.replace(value === 'knowledge_base' ? '/data?tab=documents' : value === 'apps' ? '/data?tab=apps' : '/data', { scroll: false });
                             }}
                             options={[
                                 { label: t('filter_all_types'), value: 'all' },
@@ -434,9 +439,10 @@ const DataSourcesPage: React.FC = () => {
                                 { label: t('filter_files'), value: 'file' },
                                 { label: t('filter_apis'), value: 'api' },
                                 { label: t('filter_documents'), value: 'knowledge_base' },
+                                ...(isEnterpriseEdition ? [{ label: t('filter_apps'), value: 'apps' }] : []),
                             ]}
                         />
-                        {showDocuments ? null : (
+                        {showDocuments || showApps ? null : (
                             <div className="page-panel-toolbar__search relative">
                                 <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
                                 <Input
@@ -455,7 +461,7 @@ const DataSourcesPage: React.FC = () => {
                         )}
                     </div>
                 </div>
-                {showDocuments ? <DocumentLibraries embedded /> : (<>
+                {showApps ? <AppsCatalog /> : showDocuments ? <DocumentLibraries embedded /> : (<>
                 {isEnterpriseEdition && <OtherProjectConnections projectSourceIds={projectSourceIds} />}
                 <div>
                     {isLoading ? (
