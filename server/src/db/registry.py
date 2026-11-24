@@ -81,7 +81,7 @@ if is_ee_enabled():
         from src.modules.apps.models import (  # noqa: F401
             AppDefinition, AppFormDraft, AppFormEvent, AppRecordComment, AppTimerFired, AppVersion, AppView, AppWorkItem)
         from src.modules.drives.models import DriveAccount, DriveLink, DriveRun  # noqa: F401
-        from src.modules.connections.models import AppConnection  # noqa: F401
+        from src.modules.connections.models import AppConnection, WatchedFolder  # noqa: F401
     except ImportError:
         pass
     try:
