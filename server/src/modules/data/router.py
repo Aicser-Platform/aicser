@@ -1781,6 +1781,16 @@ async def upload_file(
         try:
             if preview_only:
                 options["preview_only"] = True
+            # What the file looks like inside (one table, or a report with title rows and blocks): stored on the
+            # source so Auto and every answer can plan with it. Facts only; never fails the upload.
+            file_profile = None
+            if not preview_only:
+                try:
+                    from src.modules.files.profile import describe as describe_file_layout
+
+                    file_profile = await asyncio.to_thread(describe_file_layout, tmp_upload_path, file.filename or "")
+                except Exception as profile_exc:  # noqa: BLE001
+                    logger.debug("File layout not described: %s", profile_exc)
             result = await data_service.upload_file_from_path(
                 tmp_file_path=tmp_upload_path,
                 filename=file.filename,
@@ -1833,6 +1843,14 @@ async def upload_file(
             data_source = result["data_source"]
             if "user_id" not in data_source:
                 data_source["user_id"] = user_id
+            if file_profile and data_source.get("id"):
+                try:
+                    from src.modules.files.profile import save_profile
+
+                    await save_profile(str(data_source["id"]), file_profile)
+                    data_source["file_profile"] = file_profile
+                except Exception as profile_exc:  # noqa: BLE001
+                    logger.debug("File layout not stored: %s", profile_exc)
             return {
                 "success": True,
                 "data_source": data_source,
