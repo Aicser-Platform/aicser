@@ -12396,6 +12396,8 @@
     "output_file": "ファイル",
     "output_alert": "アラート",
     "output_schedule": "定期メール",
+    "output_automation": "自動で実行",
+    "output_app": "アプリ",
     "output_recipe": "レシピの下書き · Prepare で確認",
     "output_draft": "下書き · 確認",
     "output_discarded": "破棄済み",

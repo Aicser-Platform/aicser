@@ -883,3 +883,26 @@ async def test_find_tools_makes_a_non_core_tool_callable_and_remembers_it(store,
     assert await L.run_agent(rid, resumed) == "completed"
     assert seen_found[-1] == ["pipeline__list_pipelines"]
     assert "pipeline__list_pipelines" in resumed.tools[0]
+
+
+@pytest.mark.asyncio
+async def test_a_tool_the_model_names_but_was_never_offered_is_offered_once(monkeypatch):
+    """Live: a playbook named docs_create, the run never searched for it, said it would use it, then wrote
+    the whole document into its answer. Now the tool is offered and the model is told to call it."""
+    from src.core.tool_registry import ToolSpec, ToolTier
+    from src.modules.agent import loop as L
+
+    async def _noop(*a, **k):
+        return None
+
+    monkeypatch.setattr(L.W, "update_run", _noop)
+    spec = ToolSpec(name="docs_create", description="Create a document.", input_schema={"type": "object"},
+                    handler=_noop, tier=ToolTier.WORKSPACE)
+    run = types.SimpleNamespace(id="r1", context={})
+    run.__dict__["_all_specs"] = {"docs_create": spec, "run_query": spec}
+    run.__dict__["_schemas"] = [{"function": {"name": "run_query"}}]
+    text = "I will now create the plan with the `docs_create` tool, after run_query."
+    assert await L._load_named_tools(run, text) == ["docs_create"]
+    assert "docs_create" in {s["function"]["name"] for s in run.__dict__["_schemas"]}
+    assert run.context["found_tools"] == ["docs_create"]
+    assert await L._load_named_tools(run, text) == []  # once

@@ -12396,6 +12396,8 @@
     "output_file": "Fichier",
     "output_alert": "Alerte",
     "output_schedule": "E-mail planifié",
+    "output_automation": "S'exécute seule",
+    "output_app": "Appli",
     "output_recipe": "Recette brouillon · à vérifier dans Prepare",
     "output_draft": "Brouillon · à vérifier",
     "output_discarded": "Supprimé",

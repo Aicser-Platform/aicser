@@ -274,8 +274,8 @@ eval-router:
 	# Gate A: Auto workflow router (Chat / Analyze / Agent) vs labelled requests and the old keyword rules.
 	$(EE) exec server python -m ee.modules.ai.evals.run_router_eval --min-accuracy $(or $(MIN),0.85) --json /tmp/router_eval.json
 eval-agent:
-	# Gate B: Aicser Agent on real tasks per task pack. Options: ONLY=finance-pack MIN=0.8
-	$(EE) exec server python -m ee.modules.agent.evals.run_agent_eval $(if $(ONLY),--only "$(ONLY)") --min-success $(or $(MIN),0.8) --json /tmp/agent_eval.json
+	# Gate B: Aicser Agent on real tasks per task pack. Options: ONLY=finance-pack PACK=apps,automations MIN=0.8
+	$(EE) exec server python -m ee.modules.agent.evals.run_agent_eval $(if $(ONLY),--only "$(ONLY)") $(if $(PACK),--pack "$(PACK)") --min-success $(or $(MIN),0.8) --json /tmp/agent_eval.json
 eval-agent-candidates:
 	# Learning loop: recent failed / not-helpful agent runs as eval-case candidates.
 	$(EE) exec server python -m ee.modules.agent.evals.export_candidates --days $(or $(DAYS),7) --out /tmp/agent_eval_candidates.json

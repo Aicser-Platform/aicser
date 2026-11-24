@@ -12373,6 +12373,8 @@
     "output_file": "Archivo",
     "output_alert": "Alerta",
     "output_schedule": "Correo programado",
+    "output_automation": "Se ejecuta sola",
+    "output_app": "App",
     "output_recipe": "Receta borrador · revisar en Prepare",
     "output_draft": "Borrador · revisar",
     "output_discarded": "Descartado",

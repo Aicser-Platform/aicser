@@ -12373,6 +12373,8 @@
     "output_file": "ไฟล์",
     "output_alert": "การแจ้งเตือน",
     "output_schedule": "อีเมลตามกำหนด",
+    "output_automation": "ทำงานเอง",
+    "output_app": "แอป",
     "output_recipe": "ร่างสูตร · ตรวจทานใน Prepare",
     "output_draft": "ฉบับร่าง · ตรวจทาน",
     "output_discarded": "ทิ้งแล้ว",

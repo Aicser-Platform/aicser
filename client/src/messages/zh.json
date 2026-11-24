@@ -12396,6 +12396,8 @@
     "output_file": "文件",
     "output_alert": "警报",
     "output_schedule": "定时邮件",
+    "output_automation": "自动运行",
+    "output_app": "应用",
     "output_recipe": "配方草稿 · 在 Prepare 中审核",
     "output_draft": "草稿 · 审核",
     "output_discarded": "已丢弃",

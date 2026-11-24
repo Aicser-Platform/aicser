@@ -13288,6 +13288,8 @@
     "output_file": "Tệp",
     "output_alert": "Cảnh báo",
     "output_schedule": "Email theo lịch",
+    "output_automation": "Tự chạy",
+    "output_app": "Ứng dụng",
     "output_recipe": "Bản nháp công thức · xem lại trong Prepare",
     "output_draft": "Bản nháp · xem lại",
     "output_discarded": "Đã loại bỏ",

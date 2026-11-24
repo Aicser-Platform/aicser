@@ -16081,6 +16081,8 @@
     "output_file": "File",
     "output_alert": "Alert",
     "output_schedule": "Scheduled email",
+    "output_automation": "Runs on its own",
+    "output_app": "App",
     "output_recipe": "Draft recipe · review in Prepare",
     "output_draft": "Draft · review",
     "output_discarded": "Discarded",

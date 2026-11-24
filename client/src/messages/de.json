@@ -12396,6 +12396,8 @@
     "output_file": "Datei",
     "output_alert": "Alarm",
     "output_schedule": "Geplante E-Mail",
+    "output_automation": "Läuft von selbst",
+    "output_app": "App",
     "output_recipe": "Rezeptentwurf · in Prepare prüfen",
     "output_draft": "Entwurf · prüfen",
     "output_discarded": "Verworfen",

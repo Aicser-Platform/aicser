@@ -12421,6 +12421,8 @@
     "output_file": "ឯកសារ",
     "output_alert": "ការជូនដំណឹង",
     "output_schedule": "អ៊ីមែលតាមកាលវិភាគ",
+    "output_automation": "ដំណើរការដោយខ្លួនឯង",
+    "output_app": "កម្មវិធី",
     "output_recipe": "សេចក្តីព្រាងរូបមន្ត · ពិនិត្យក្នុង Prepare",
     "output_draft": "សេចក្តីព្រាង · ពិនិត្យ",
     "output_discarded": "បានបោះបង់",

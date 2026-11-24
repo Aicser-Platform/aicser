@@ -12373,6 +12373,8 @@
     "output_file": "File",
     "output_alert": "Peringatan",
     "output_schedule": "Email terjadwal",
+    "output_automation": "Berjalan otomatis",
+    "output_app": "Aplikasi",
     "output_recipe": "Draf resep · tinjau di Prepare",
     "output_draft": "Draf · tinjau",
     "output_discarded": "Dibuang",
