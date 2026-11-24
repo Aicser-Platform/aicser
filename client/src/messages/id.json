@@ -2957,7 +2957,12 @@
     "voice_denied": "Izinkan mikrofon di browser Anda untuk menggunakan suara.",
     "voice_unavailable": "Input suara tidak tersedia saat ini. Ketik pertanyaan Anda saja.",
     "voice_empty": "Tidak terdengar. Coba lagi sedikit lebih dekat ke mikrofon.",
-    "app_unreachable": "Aicser tidak dapat dijangkau saat ini. Periksa koneksi Anda dan coba lagi sebentar lagi."
+    "app_unreachable": "Aicser tidak dapat dijangkau saat ini. Periksa koneksi Anda dan coba lagi sebentar lagi.",
+    "composer_plus_documents": "Dokumen yang dipakai",
+    "composer_scope_picked": "Hanya yang saya pilih",
+    "composer_scope_me": "Milik saya",
+    "composer_scope_project": "Proyek ini",
+    "composer_scope_organization": "Organisasi saya"
   },
   "chat_sql_editor": {
     "enter_sql": "Silakan masukkan query SQL",

@@ -2957,7 +2957,12 @@
     "voice_denied": "请在浏览器中允许麦克风权限以使用语音。",
     "voice_unavailable": "语音输入暂时不可用。请改为输入您的问题。",
     "voice_empty": "未听清。请靠近麦克风再试一次。",
-    "app_unreachable": "目前无法连接到 Aicser。请检查网络连接，稍后再试。"
+    "app_unreachable": "目前无法连接到 Aicser。请检查网络连接，稍后再试。",
+    "composer_plus_documents": "参考的文档",
+    "composer_scope_picked": "仅我选择的",
+    "composer_scope_me": "我的",
+    "composer_scope_project": "本项目的",
+    "composer_scope_organization": "我组织的"
   },
   "chat_sql_editor": {
     "enter_sql": "请输入 SQL 查询",

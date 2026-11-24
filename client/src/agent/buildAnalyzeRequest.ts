@@ -1,6 +1,7 @@
 import { activeChatAgent } from './activeChatAgent';
 import type { SurfaceContext } from '@/agent/surfaceContext';
 import { analysisModeForSurface } from '@/agent/surfaceContext';
+import { knowledgeScope } from './knowledgeScope';
 
 export type AnalyzeRequestLifecycle = {
   target_dashboard_id?: string;
@@ -99,6 +100,8 @@ export function buildChatAnalyzeRequestBody(opts: {
           kb_data_source_ids: opts.kbDataSourceIds ?? [],
         }
       : {}),
+    // Libraries picked for this question win; otherwise the documents in the person's chosen scope.
+    ...(!opts.kbLibraryIds?.length && knowledgeScope() ? { knowledge_scope: knowledgeScope() } : {}),
     ...(opts.actionsApproved ? { actions_approved: true } : {}),
     ...(opts.attachments?.length ? { attachments: opts.attachments } : {}),
   };

@@ -130,6 +130,23 @@ class ChunkData:
 _OCR_MAX_PAGES = int(os.getenv("KNOWLEDGE_OCR_MAX_PAGES", "30"))
 
 
+def _link_in_graph_later(doc_id: str) -> None:
+    """Enterprise: link the ready document into the knowledge graph (the things it talks about, the notes it links
+    to), in the background (ontology.linking). Never in the way of ingestion."""
+    from src.core.edition import is_ee_enabled
+
+    if not is_ee_enabled():
+        return
+    try:
+        import asyncio
+        import importlib
+
+        linking = importlib.import_module("src.modules.ontology.linking")
+        asyncio.get_running_loop().create_task(linking.link_document_safely(doc_id))
+    except Exception:  # noqa: BLE001
+        logger.debug("Graph linking not scheduled for %s", doc_id, exc_info=True)
+
+
 class DocumentIngestionService:
     """
     End-to-end document ingestion: parse → chunk → embed → store.
@@ -361,6 +378,12 @@ class DocumentIngestionService:
                 "pages_without_text": int(parse_meta.get("pages_without_text") or 0),
             }
 
+            # Merged, not replaced: whatever set metadata at upload (a mirrored note's path, [[links]] and #tags)
+            # stays; ingestion adds what it measured.
+            earlier = (await self._session.execute(
+                select(KnowledgeDocument.doc_metadata).where(KnowledgeDocument.id == doc_id))).scalar()
+            if isinstance(earlier, dict):
+                doc_metadata = {**earlier, **doc_metadata}
             await self._session.execute(
                 update(KnowledgeDocument)
                 .where(KnowledgeDocument.id == doc_id)
@@ -374,6 +397,7 @@ class DocumentIngestionService:
             doc.status = "ready"
             doc.chunk_count = stored
             logger.info("Ingested %s: %d chunks stored", resolved_filename, stored)
+            _link_in_graph_later(str(doc_id))
 
         except Exception as exc:
             logger.exception("Ingestion failed for %s", resolved_filename)

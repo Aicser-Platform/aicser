@@ -2957,7 +2957,12 @@
     "voice_denied": "Autorisez le microphone dans votre navigateur pour utiliser la voix.",
     "voice_unavailable": "La saisie vocale n'est pas disponible pour le moment. Veuillez taper votre question.",
     "voice_empty": "Je n'ai pas compris. Réessayez un peu plus près du microphone.",
-    "app_unreachable": "Aicser est injoignable pour le moment. Vérifiez votre connexion et réessayez dans un instant."
+    "app_unreachable": "Aicser est injoignable pour le moment. Vérifiez votre connexion et réessayez dans un instant.",
+    "composer_plus_documents": "Documents à utiliser",
+    "composer_scope_picked": "Seulement ma sélection",
+    "composer_scope_me": "Les miens",
+    "composer_scope_project": "Ceux du projet",
+    "composer_scope_organization": "Ceux de mon organisation"
   },
   "chat_sql_editor": {
     "enter_sql": "Veuillez saisir une requête SQL",
