@@ -104,3 +104,15 @@ def test_escalation_looks_past_a_good_average(monkeypatch):
     monkeypatch.setenv("OCR_LANGUAGES", "en,km")  # Khmer documents: any unclear line escalates
     one_low = good + [_box("Anns", 0, 300, 40, 315, 0.53)]
     assert ocr.needs_better_reader(ocr.OcrPage(text="ok", confidence=0.93, engine="local", lines=one_low))
+
+
+def test_a_price_list_keeps_each_item_with_its_price():
+    """Live (OCR bench): a two-column price list came out as all names, then all prices."""
+    names = ["Cooking oil", "Fish sauce", "Soap", "Fresh milk", "Rice 5kg", "Green tea"]
+    lines = []
+    for i, (name, price) in enumerate(zip(names, ["3.75", "3.75", "3.75", "2.00", "1.25", "៛4,500"])):
+        y = 100 + i * 40
+        lines.append({"text": name, "box": [20, y, 20 + 12 * len(name), y + 24], "score": 0.99})
+        lines.append({"text": price, "box": [600, y, 660, y + 24], "score": 0.99})
+    text = ocr.lines_to_text(lines)
+    assert text.splitlines()[0] == "Cooking oil\t3.75" and "Green tea\t៛4,500" in text

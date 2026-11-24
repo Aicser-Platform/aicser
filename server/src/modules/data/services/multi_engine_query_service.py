@@ -1166,6 +1166,11 @@ class MultiEngineQueryService:
 
         if private_targets_allowed():
             return None
+        if str((data_source or {}).get("type") or "").lower() == "warehouse":
+            # Recorded as duckdb, but nothing in its config is opened: the warehouse engine finds the warehouse by
+            # this source's id and reads only its registered Gold (and live app) tables. Live: every warehouse
+            # query was refused on hosted Aicser as a "server file".
+            return None
         config, kind = config_of_data_source(data_source or {})
         reason = await datasource_target_refusal(config, kind) if kind else None
         if not reason:

@@ -22,6 +22,7 @@ import functools
 import io
 import logging
 import os
+import re
 from dataclasses import dataclass, field
 from typing import Any, List, Optional, Tuple
 
@@ -85,9 +86,25 @@ def _split_columns(lines: List[dict]) -> List[List[dict]]:
             continue
         lo = max(min(l["box"][1] for l in left), min(l["box"][1] for l in right))
         hi = min(max(l["box"][3] for l in left), max(l["box"][3] for l in right))
-        if (hi - lo) / height >= 0.5:
+        if (hi - lo) / height >= 0.5 and not _table_columns(left, right):
             return _split_columns(left) + _split_columns(right)
     return [lines]
+
+
+_VALUE = re.compile(r"^[\s$€£¥៛%#x×.,:/()+\-0-9០-៩]*(?:usd|khr|riel|រៀល|ដុល្លារ)?[\s.]*$", re.IGNORECASE)
+
+
+def _table_columns(left: List[dict], right: List[dict]) -> bool:
+    """A table's columns, not two documents side by side: nearly every right-hand box shares a row with a
+    left-hand one and holds a short value (a price, a quantity, a date). Splitting would separate each item
+    from its price."""
+    def same_row(a: dict, b: dict) -> bool:
+        overlap = min(a["box"][3], b["box"][3]) - max(a["box"][1], b["box"][1])
+        return overlap >= 0.5 * min(a["box"][3] - a["box"][1], b["box"][3] - b["box"][1])
+
+    aligned = sum(1 for r in right if any(same_row(r, l) for l in left))
+    values = sum(1 for r in right if len(r["text"]) <= 14 and _VALUE.match(r["text"].strip()))
+    return aligned >= 0.8 * len(right) and values >= 0.7 * len(right)
 
 
 def _rows(lines: List[dict]) -> List[str]:
