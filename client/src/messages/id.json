@@ -9937,7 +9937,20 @@
     "branding_saved": "Branding saved.",
     "branding_save_failed": "Branding couldn't be saved. Try again.",
     "branding_color_invalid": "Colours are written like #1A73E8.",
-    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance"
+    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
+    "library_title": "Pustaka model",
+    "library_subtitle": "Model terbuka yang bisa dijalankan di Ollama Anda sendiri. Hanya lisensi yang mengizinkan penggunaan bisnis yang ditawarkan.",
+    "library_connect_ollama": "Hubungkan Ollama Anda di atas untuk memasang model.",
+    "library_unreachable": "Ollama Anda tidak dapat dijangkau saat ini.",
+    "library_custom_licence": "Lisensi khusus",
+    "library_params": "{b}B parameter",
+    "library_ram": "butuh memori {gb} GB",
+    "library_installed": "Terpasang",
+    "library_install": "Pasang",
+    "library_install_title": "Pasang {model}",
+    "library_install_body": "Diunduh dari Hugging Face ke Ollama Anda dan butuh sekitar {gb} GB memori. Lisensi: {licence}.",
+    "library_accept": "Saya menerima lisensi {licence} untuk organisasi saya.",
+    "library_install_failed": "Model tidak dapat dipasang."
   },
   "settings_appearance": {
     "updated_ok": "Pengaturan tampilan berhasil diperbarui!",

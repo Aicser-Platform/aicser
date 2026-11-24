@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { asDynamicComponent } from '@/utils/asDynamicModule';
 import { isEnterpriseEdition } from '@/utils/appPaths';
+import { ModelLibrary } from '@/components/settings/ModelLibrary';
 import { notify } from '@/lib/ui/notify';
 import type { TabComponentProps } from '../page';
 import { AicserUi } from '@/components/aicser-ui/scope';
@@ -560,6 +561,12 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
           );
         })}
       </div>
+      {isEnterpriseEdition() ? (
+        <>
+          <Separator className="my-2" />
+          <ModelLibrary />
+        </>
+      ) : null}
       <Separator className="my-2" />
       <ModelSelector
         persistPreference

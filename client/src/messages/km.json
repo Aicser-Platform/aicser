@@ -9975,7 +9975,20 @@
     "branding_saved": "បានរក្សាទុកម៉ាក។",
     "branding_save_failed": "មិនអាចរក្សាទុកម៉ាកបានទេ។ សូមព្យាយាមម្តងទៀត។",
     "branding_color_invalid": "ពណ៌ត្រូវសរសេរដូចជា #1A73E8។",
-    "org_logo_in_branding": "ផ្លាស់ប្ដូរឡូហ្គោ ពណ៌ និងពុម្ពអក្សរនៅក្នុង ម៉ាក និងរូបរាង"
+    "org_logo_in_branding": "ផ្លាស់ប្ដូរឡូហ្គោ ពណ៌ និងពុម្ពអក្សរនៅក្នុង ម៉ាក និងរូបរាង",
+    "library_title": "បណ្ណាល័យម៉ូដែល",
+    "library_subtitle": "ម៉ូដែលបើកចំហដែលអ្នកអាចដំណើរការលើ Ollama ផ្ទាល់ខ្លួន។ ផ្តល់ជូនតែអាជ្ញាប័ណ្ណដែលអនុញ្ញាតឱ្យប្រើក្នុងអាជីវកម្មប៉ុណ្ណោះ។",
+    "library_connect_ollama": "ភ្ជាប់ Ollama របស់អ្នកខាងលើ ដើម្បីដំឡើងម៉ូដែល។",
+    "library_unreachable": "មិនអាចភ្ជាប់ទៅ Ollama របស់អ្នកបានទេឥឡូវនេះ។",
+    "library_custom_licence": "អាជ្ញាប័ណ្ណផ្ទាល់",
+    "library_params": "ប៉ារ៉ាម៉ែត្រ {b}B",
+    "library_ram": "ត្រូវការអង្គចងចាំ {gb} GB",
+    "library_installed": "បានដំឡើង",
+    "library_install": "ដំឡើង",
+    "library_install_title": "ដំឡើង {model}",
+    "library_install_body": "វាទាញយកពី Hugging Face ទៅ Ollama របស់អ្នក ហើយត្រូវការអង្គចងចាំប្រហែល {gb} GB។ អាជ្ញាប័ណ្ណ៖ {licence}។",
+    "library_accept": "ខ្ញុំទទួលយកអាជ្ញាប័ណ្ណ {licence} សម្រាប់ស្ថាប័នរបស់ខ្ញុំ។",
+    "library_install_failed": "មិនអាចដំឡើងម៉ូដែលបានទេ។"
   },
   "settings_appearance": {
     "updated_ok": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់រូបរាងដោយជោគជ័យ!",

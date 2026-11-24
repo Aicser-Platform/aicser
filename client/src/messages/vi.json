@@ -10754,7 +10754,20 @@
     "branding_saved": "Branding saved.",
     "branding_save_failed": "Branding couldn't be saved. Try again.",
     "branding_color_invalid": "Colours are written like #1A73E8.",
-    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance"
+    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
+    "library_title": "Thư viện mô hình",
+    "library_subtitle": "Các mô hình mở chạy trên Ollama của bạn. Chỉ cung cấp giấy phép cho phép dùng cho kinh doanh.",
+    "library_connect_ollama": "Kết nối Ollama của bạn ở trên để cài mô hình.",
+    "library_unreachable": "Hiện không kết nối được Ollama của bạn.",
+    "library_custom_licence": "Giấy phép riêng",
+    "library_params": "{b}B tham số",
+    "library_ram": "cần {gb} GB bộ nhớ",
+    "library_installed": "Đã cài",
+    "library_install": "Cài đặt",
+    "library_install_title": "Cài {model}",
+    "library_install_body": "Mô hình được tải từ Hugging Face về Ollama của bạn và cần khoảng {gb} GB bộ nhớ. Giấy phép: {licence}.",
+    "library_accept": "Tôi chấp nhận giấy phép {licence} cho tổ chức của mình.",
+    "library_install_failed": "Không cài được mô hình."
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",

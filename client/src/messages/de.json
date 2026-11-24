@@ -9938,7 +9938,20 @@
     "branding_saved": "Branding saved.",
     "branding_save_failed": "Branding couldn't be saved. Try again.",
     "branding_color_invalid": "Colours are written like #1A73E8.",
-    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance"
+    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
+    "library_title": "Modellbibliothek",
+    "library_subtitle": "Offene Modelle für Ihr eigenes Ollama. Angeboten werden nur Lizenzen, die geschäftliche Nutzung erlauben.",
+    "library_connect_ollama": "Verbinden Sie oben Ihr Ollama, um Modelle zu installieren.",
+    "library_unreachable": "Ihr Ollama ist gerade nicht erreichbar.",
+    "library_custom_licence": "Eigene Lizenz",
+    "library_params": "{b} Mrd. Parameter",
+    "library_ram": "braucht {gb} GB Speicher",
+    "library_installed": "Installiert",
+    "library_install": "Installieren",
+    "library_install_title": "{model} installieren",
+    "library_install_body": "Es wird von Hugging Face in Ihr Ollama geladen und braucht etwa {gb} GB Speicher. Lizenz: {licence}.",
+    "library_accept": "Ich akzeptiere die Lizenz {licence} für meine Organisation.",
+    "library_install_failed": "Das Modell konnte nicht installiert werden."
   },
   "settings_appearance": {
     "updated_ok": "Erscheinungsbild-Einstellungen erfolgreich aktualisiert!",
