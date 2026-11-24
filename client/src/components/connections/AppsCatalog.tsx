@@ -33,6 +33,8 @@ export interface CatalogApp {
   origin: 'mcp' | 'builtin' | 'gateway';
   url?: string | null;
   can?: string[];
+  /** The app's logo (a path on this site, or an https address for gateway apps). */
+  logo?: string | null;
   personal?: AppConnectionInfo | null;
   organization?: AppConnectionInfo | null;
 }
@@ -52,6 +54,24 @@ export function filterApps(apps: CatalogApp[], query: string, category: string):
   return apps.filter((a) =>
     (category === 'all' || a.category === category)
     && words.every((w) => `${a.name} ${a.description} ${a.category}`.toLowerCase().includes(w)));
+}
+
+/** The app's own logo on a white tile (logos are drawn for light backgrounds); its initial when there is none. */
+export function AppLogo({ app }: { app: Pick<CatalogApp, 'name' | 'logo'> }) {
+  const [broken, setBroken] = useState(false);
+  if (!app.logo || broken) {
+    return (
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-sm font-semibold" aria-hidden>
+        {app.name.slice(0, 1)}
+      </span>
+    );
+  }
+  return (
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-md border bg-white" aria-hidden>
+      {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/no-noninteractive-element-interactions -- small static logos; onError is a load event */}
+      <img src={app.logo} alt="" width={20} height={20} loading="lazy" className="size-5 object-contain" onError={() => setBroken(true)} />
+    </span>
+  );
 }
 
 export function AppsCatalog() {
@@ -151,9 +171,7 @@ export function AppsCatalog() {
           const problem = (mine?.status && mine.status !== 'connected' ? mine : null) || (org?.status && org.status !== 'connected' ? org : null);
           return (
             <li key={app.id} className="flex items-center gap-3 rounded-lg border px-3 py-2.5">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-sm font-semibold" aria-hidden>
-                {app.name.slice(0, 1)}
-              </span>
+              <AppLogo app={app} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
                   {app.name}

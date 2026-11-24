@@ -12,6 +12,17 @@ from src.modules.connections import gateway as G
 from src.modules.connections import oauth as O
 
 
+def test_every_catalog_app_has_its_logo_on_the_web_app():
+    import pathlib
+
+    public = pathlib.Path(__file__).resolve().parents[4] / "client" / "public"
+    for app in C.APPS:
+        logo = app.to_dict()["logo"]
+        assert logo.startswith("/logos/apps/"), app.id
+        if public.is_dir():  # the server image has no client folder
+            assert (public / logo.lstrip("/")).is_file(), logo
+
+
 def test_catalog_entries_are_unique_and_mcp_ones_are_https():
     ids = [a.id for a in C.APPS]
     assert len(ids) == len(set(ids))
