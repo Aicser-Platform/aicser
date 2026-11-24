@@ -3122,7 +3122,8 @@
     "voice_working": "Đang chuyển giọng nói thành văn bản…",
     "voice_denied": "Cho phép truy cập micro trong trình duyệt để dùng tính năng giọng nói.",
     "voice_unavailable": "Tính năng nhập giọng nói hiện không khả dụng. Vui lòng gõ câu hỏi của bạn.",
-    "voice_empty": "Không nghe rõ. Hãy thử lại gần micro hơn."
+    "voice_empty": "Không nghe rõ. Hãy thử lại gần micro hơn.",
+    "app_unreachable": "Hiện không kết nối được Aicser. Hãy kiểm tra kết nối và thử lại sau giây lát."
   },
   "chat_sql_editor": {
     "enter_sql": "Vui lòng nhập truy vấn SQL",
@@ -7688,7 +7689,8 @@
     "plan_time_ms": "{ms} ms",
     "plan_time_ms_loops": "{ms} ms × {loops} loops",
     "generate_sql": "Tạo SQL",
-    "generate_python": "Tạo Python"
+    "generate_python": "Tạo Python",
+    "ai_help_tooltip": "Trợ giúp AI: giải thích hoặc tăng tốc truy vấn này"
   },
   "nav": {
     "ai_engine": "Hỏi",

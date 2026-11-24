@@ -84,6 +84,9 @@
 .aicser-ui .-top-2 {
   top: -0.5rem;
 }
+.aicser-ui .-top-7 {
+  top: -1.75rem;
+}
 .aicser-ui .bottom-0 {
   bottom: 0px;
 }
@@ -818,6 +821,9 @@
 .aicser-ui .max-h-\[64vh\] {
   max-height: 64vh;
 }
+.aicser-ui .max-h-\[70\%\] {
+  max-height: 70%;
+}
 .aicser-ui .max-h-\[70vh\] {
   max-height: 70vh;
 }
@@ -835,6 +841,9 @@
 }
 .aicser-ui .max-h-\[92dvh\] {
   max-height: 92dvh;
+}
+.aicser-ui .max-h-\[92vh\] {
+  max-height: 92vh;
 }
 .aicser-ui .max-h-\[calc\(100\%-2rem\)\] {
   max-height: calc(100% - 2rem);
@@ -1361,6 +1370,9 @@
 .aicser-ui .max-w-24 {
   max-width: 6rem;
 }
+.aicser-ui .max-w-28 {
+  max-width: 7rem;
+}
 .aicser-ui .max-w-2xl {
   max-width: 42rem;
 }
@@ -1477,6 +1489,9 @@
 }
 .aicser-ui .max-w-\[calc\(100vw-2rem\)\] {
   max-width: calc(100vw - 2rem);
+}
+.aicser-ui .max-w-\[calc\(100vw-4rem\)\] {
+  max-width: calc(100vw - 4rem);
 }
 .aicser-ui .max-w-\[min\(1200px\2c 92vw\)\] {
   max-width: min(1200px, 92vw);
@@ -1673,6 +1688,9 @@
 .aicser-ui .select-none {
   user-select: none;
 }
+.aicser-ui .select-all {
+  user-select: all;
+}
 .aicser-ui .resize-none {
   resize: none;
 }
@@ -1762,6 +1780,9 @@
 }
 .aicser-ui .flex-wrap {
   flex-wrap: wrap;
+}
+.aicser-ui .flex-nowrap {
+  flex-wrap: nowrap;
 }
 .aicser-ui .place-content-center {
   place-content: center;
@@ -2112,10 +2133,6 @@
 .aicser-ui .border-amber-700\/40 {
   border-color: rgb(180 83 9 / 0.4);
 }
-.aicser-ui .border-background {
-  --tw-border-opacity: 1;
-  border-color: rgb(var(--ui-background) / var(--tw-border-opacity, 1));
-}
 .aicser-ui .border-blue-500 {
   --tw-border-opacity: 1;
   border-color: rgb(59 130 246 / var(--tw-border-opacity, 1));
@@ -2159,6 +2176,10 @@
 .aicser-ui .border-input {
   --tw-border-opacity: 1;
   border-color: rgb(var(--ui-input) / var(--tw-border-opacity, 1));
+}
+.aicser-ui .border-neutral-200 {
+  --tw-border-opacity: 1;
+  border-color: rgb(229 229 229 / var(--tw-border-opacity, 1));
 }
 .aicser-ui .border-primary {
   --tw-border-opacity: 1;
@@ -2284,9 +2305,6 @@
 }
 .aicser-ui .bg-black\/40 {
   background-color: rgb(0 0 0 / 0.4);
-}
-.aicser-ui .bg-black\/5 {
-  background-color: rgb(0 0 0 / 0.05);
 }
 .aicser-ui .bg-black\/70 {
   background-color: rgb(0 0 0 / 0.7);
@@ -2525,6 +2543,9 @@
   --tw-bg-opacity: 1;
   background-color: rgb(255 255 255 / var(--tw-bg-opacity, 1));
 }
+.aicser-ui .bg-white\/90 {
+  background-color: rgb(255 255 255 / 0.9);
+}
 .aicser-ui .bg-gradient-to-br {
   background-image: linear-gradient(to bottom right, var(--tw-gradient-stops));
 }
@@ -2594,9 +2615,6 @@
 }
 .aicser-ui .object-cover {
   object-fit: cover;
-}
-.aicser-ui .object-fill {
-  object-fit: fill;
 }
 .aicser-ui .object-top {
   object-position: top;
@@ -2937,9 +2955,6 @@
 .aicser-ui .text-\[0\.92em\] {
   font-size: 0.92em;
 }
-.aicser-ui .text-\[10pt\] {
-  font-size: 10pt;
-}
 .aicser-ui .text-\[10px\] {
   font-size: 10px;
 }
@@ -3017,6 +3032,9 @@
 }
 .aicser-ui .leading-4 {
   line-height: 1rem;
+}
+.aicser-ui .leading-5 {
+  line-height: 1.25rem;
 }
 .aicser-ui .leading-6 {
   line-height: 1.5rem;
@@ -3268,6 +3286,14 @@
   --tw-text-opacity: 1;
   color: rgb(82 82 82 / var(--tw-text-opacity, 1));
 }
+.aicser-ui .text-neutral-700 {
+  --tw-text-opacity: 1;
+  color: rgb(64 64 64 / var(--tw-text-opacity, 1));
+}
+.aicser-ui .text-neutral-800 {
+  --tw-text-opacity: 1;
+  color: rgb(38 38 38 / var(--tw-text-opacity, 1));
+}
 .aicser-ui .text-orange-400 {
   --tw-text-opacity: 1;
   color: rgb(251 146 60 / var(--tw-text-opacity, 1));
@@ -3411,6 +3437,9 @@
 }
 .aicser-ui .no-underline {
   text-decoration-line: none;
+}
+.aicser-ui .underline-offset-2 {
+  text-underline-offset: 2px;
 }
 .aicser-ui .underline-offset-4 {
   text-underline-offset: 4px;
@@ -3869,10 +3898,6 @@ html[data-theme='dark'] {
   transition-duration: 150ms;
 }
 
-.aicser-ui .last\:flex-none:last-child {
-  flex: none;
-}
-
 .aicser-ui .last\:border-0:last-child {
   border-width: 0px;
 }
@@ -4152,6 +4177,10 @@ html[data-theme='dark'] {
   border-color: rgb(var(--ui-ring) / var(--tw-border-opacity, 1));
 }
 
+.aicser-ui .focus-visible\:border-transparent:focus-visible {
+  border-color: transparent;
+}
+
 .aicser-ui .focus-visible\:bg-accent:focus-visible {
   --tw-bg-opacity: 1;
   background-color: rgb(var(--ui-accent) / var(--tw-bg-opacity, 1));
@@ -4173,6 +4202,12 @@ html[data-theme='dark'] {
 .aicser-ui .focus-visible\:ring-0:focus-visible {
   --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
   --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+}
+
+.aicser-ui .focus-visible\:ring-1:focus-visible {
+  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color);
   box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
 }
 
@@ -4927,6 +4962,9 @@ html[data-theme='dark'] {
   .aicser-ui .sm\:table-cell {
     display: table-cell;
   }
+  .aicser-ui .sm\:\!w-\[28rem\] {
+    width: 28rem !important;
+  }
   .aicser-ui .sm\:w-48 {
     width: 12rem;
   }
@@ -4938,6 +4976,9 @@ html[data-theme='dark'] {
   }
   .aicser-ui .sm\:w-auto {
     width: auto;
+  }
+  .aicser-ui .sm\:\!max-w-\[28rem\] {
+    max-width: 28rem !important;
   }
   .aicser-ui .sm\:max-w-2xl {
     max-width: 42rem;
@@ -5050,6 +5091,9 @@ html[data-theme='dark'] {
   .aicser-ui .sm\:flex-row {
     flex-direction: row;
   }
+  .aicser-ui .sm\:flex-wrap {
+    flex-wrap: wrap;
+  }
   .aicser-ui .sm\:flex-nowrap {
     flex-wrap: nowrap;
   }
@@ -5071,6 +5115,9 @@ html[data-theme='dark'] {
   .aicser-ui .sm\:self-auto {
     align-self: auto;
   }
+  .aicser-ui .sm\:overflow-visible {
+    overflow: visible;
+  }
   .aicser-ui .sm\:p-6 {
     padding: 1.5rem;
   }
@@ -5085,6 +5132,10 @@ html[data-theme='dark'] {
   .aicser-ui .sm\:px-6 {
     padding-left: 1.5rem;
     padding-right: 1.5rem;
+  }
+  .aicser-ui .sm\:py-8 {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
   }
   .aicser-ui .sm\:text-3xl {
     font-size: 1.875rem;

@@ -3004,7 +3004,8 @@
     "voice_working": "Turning your voice into text…",
     "voice_denied": "Allow the microphone in your browser to use voice.",
     "voice_unavailable": "Voice input isn't available right now. Type your question instead.",
-    "voice_empty": "Didn't catch that. Try again a little closer to the microphone."
+    "voice_empty": "Didn't catch that. Try again a little closer to the microphone.",
+    "app_unreachable": "Aicser can't be reached right now. Check your connection and try again in a moment."
   },
   "chat_sql_editor": {
     "enter_sql": "Please enter a SQL query",
@@ -7249,7 +7250,8 @@
     "open_as_sheet": "Open as sheet",
     "open_as_sheet_failed": "Couldn't open a sheet.",
     "generate_sql": "Generate SQL",
-    "generate_python": "Generate Python"
+    "generate_python": "Generate Python",
+    "ai_help_tooltip": "AI help: explain or speed up this query"
   },
   "nav": {
     "ai_engine": "Ask",

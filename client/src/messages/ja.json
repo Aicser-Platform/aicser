@@ -2956,7 +2956,8 @@
     "voice_working": "音声をテキストに変換中…",
     "voice_denied": "音声を使用するには、ブラウザでマイクを許可してください。",
     "voice_unavailable": "現在、音声入力は利用できません。代わりに質問を入力してください。",
-    "voice_empty": "聞き取れませんでした。マイクにもう少し近づいてもう一度お試しください。"
+    "voice_empty": "聞き取れませんでした。マイクにもう少し近づいてもう一度お試しください。",
+    "app_unreachable": "現在 Aicser に接続できません。接続を確認して、しばらくしてからもう一度お試しください。"
   },
   "chat_sql_editor": {
     "enter_sql": "SQLクエリを入力してください",
@@ -6961,7 +6962,8 @@
     "open_as_sheet": "スプレッドシートで開く",
     "open_as_sheet_failed": "スプレッドシートを開けませんでした。",
     "generate_sql": "SQL を生成",
-    "generate_python": "Python を生成"
+    "generate_python": "Python を生成",
+    "ai_help_tooltip": "AI ヘルプ：このクエリを説明・高速化"
   },
   "nav": {
     "ai_engine": "質問する",

@@ -2956,7 +2956,8 @@
     "voice_working": "Convirtiendo tu voz a texto…",
     "voice_denied": "Permite el micrófono en tu navegador para usar la voz.",
     "voice_unavailable": "La entrada de voz no está disponible ahora. Escribe tu pregunta.",
-    "voice_empty": "No te he entendido. Inténtalo de nuevo más cerca del micrófono."
+    "voice_empty": "No te he entendido. Inténtalo de nuevo más cerca del micrófono.",
+    "app_unreachable": "No se puede conectar con Aicser ahora. Revise su conexión e inténtelo de nuevo en un momento."
   },
   "chat_sql_editor": {
     "enter_sql": "Por favor, introduzca una consulta SQL",
@@ -6961,7 +6962,8 @@
     "open_as_sheet": "Abrir como hoja de cálculo",
     "open_as_sheet_failed": "No se pudo abrir una hoja de cálculo.",
     "generate_sql": "Generar SQL",
-    "generate_python": "Generar Python"
+    "generate_python": "Generar Python",
+    "ai_help_tooltip": "Ayuda de IA: explicar o acelerar esta consulta"
   },
   "nav": {
     "ai_engine": "Preguntar",

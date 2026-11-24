@@ -2956,7 +2956,8 @@
     "voice_working": "Sprache in Text umwandeln…",
     "voice_denied": "Erlauben Sie dem Mikrofon in Ihrem Browser, Sprache zu verwenden.",
     "voice_unavailable": "Spracheingabe ist derzeit nicht verfügbar. Geben Sie stattdessen Ihre Frage ein.",
-    "voice_empty": "Nicht verstanden. Versuchen Sie es noch einmal, etwas näher am Mikrofon."
+    "voice_empty": "Nicht verstanden. Versuchen Sie es noch einmal, etwas näher am Mikrofon.",
+    "app_unreachable": "Aicser ist gerade nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es gleich noch einmal."
   },
   "chat_sql_editor": {
     "enter_sql": "Bitte geben Sie eine SQL-Abfrage ein",
@@ -6961,7 +6962,8 @@
     "open_as_sheet": "Als Tabelle öffnen",
     "open_as_sheet_failed": "Tabelle konnte nicht geöffnet werden.",
     "generate_sql": "SQL generieren",
-    "generate_python": "Python generieren"
+    "generate_python": "Python generieren",
+    "ai_help_tooltip": "KI-Hilfe: diese Abfrage erklären oder beschleunigen"
   },
   "nav": {
     "ai_engine": "Fragen",

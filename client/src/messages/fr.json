@@ -2956,7 +2956,8 @@
     "voice_working": "Conversion de votre voix en texte…",
     "voice_denied": "Autorisez le microphone dans votre navigateur pour utiliser la voix.",
     "voice_unavailable": "La saisie vocale n'est pas disponible pour le moment. Veuillez taper votre question.",
-    "voice_empty": "Je n'ai pas compris. Réessayez un peu plus près du microphone."
+    "voice_empty": "Je n'ai pas compris. Réessayez un peu plus près du microphone.",
+    "app_unreachable": "Aicser est injoignable pour le moment. Vérifiez votre connexion et réessayez dans un instant."
   },
   "chat_sql_editor": {
     "enter_sql": "Veuillez saisir une requête SQL",
@@ -6961,7 +6962,8 @@
     "open_as_sheet": "Ouvrir comme feuille de calcul",
     "open_as_sheet_failed": "Impossible d’ouvrir une feuille de calcul.",
     "generate_sql": "Générer le SQL",
-    "generate_python": "Générer le Python"
+    "generate_python": "Générer le Python",
+    "ai_help_tooltip": "Aide IA : expliquer ou accélérer cette requête"
   },
   "nav": {
     "ai_engine": "Demander",

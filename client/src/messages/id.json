@@ -2956,7 +2956,8 @@
     "voice_working": "Mengubah suara Anda menjadi teks...",
     "voice_denied": "Izinkan mikrofon di browser Anda untuk menggunakan suara.",
     "voice_unavailable": "Input suara tidak tersedia saat ini. Ketik pertanyaan Anda saja.",
-    "voice_empty": "Tidak terdengar. Coba lagi sedikit lebih dekat ke mikrofon."
+    "voice_empty": "Tidak terdengar. Coba lagi sedikit lebih dekat ke mikrofon.",
+    "app_unreachable": "Aicser tidak dapat dijangkau saat ini. Periksa koneksi Anda dan coba lagi sebentar lagi."
   },
   "chat_sql_editor": {
     "enter_sql": "Silakan masukkan query SQL",
@@ -6961,7 +6962,8 @@
     "open_as_sheet": "Buka sebagai spreadsheet",
     "open_as_sheet_failed": "Tidak dapat membuka spreadsheet.",
     "generate_sql": "Buat SQL",
-    "generate_python": "Buat Python"
+    "generate_python": "Buat Python",
+    "ai_help_tooltip": "Bantuan AI: jelaskan atau percepat kueri ini"
   },
   "nav": {
     "ai_engine": "Tanya",

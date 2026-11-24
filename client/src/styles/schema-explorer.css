@@ -235,9 +235,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* SVG icons size by width/height, not font-size: without these they drew at Lucide's 24px default. */
 .schema-explorer-type-icon {
   flex-shrink: 0;
-  font-size: 12px;
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
 }
 
 .schema-explorer-type-icon--time {
@@ -307,6 +310,11 @@
   flex-shrink: 0;
   line-height: 0;
   color: var(--ant-color-text-quaternary);
+}
+
+.schema-explorer-caret-slot svg {
+  width: 12px;
+  height: 12px;
 }
 
 .schema-explorer-caret-slot .anticon {

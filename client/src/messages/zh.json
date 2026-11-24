@@ -2956,7 +2956,8 @@
     "voice_working": "正在将您的语音转为文字…",
     "voice_denied": "请在浏览器中允许麦克风权限以使用语音。",
     "voice_unavailable": "语音输入暂时不可用。请改为输入您的问题。",
-    "voice_empty": "未听清。请靠近麦克风再试一次。"
+    "voice_empty": "未听清。请靠近麦克风再试一次。",
+    "app_unreachable": "目前无法连接到 Aicser。请检查网络连接，稍后再试。"
   },
   "chat_sql_editor": {
     "enter_sql": "请输入 SQL 查询",
@@ -6961,7 +6962,8 @@
     "open_as_sheet": "以表格打开",
     "open_as_sheet_failed": "无法打开表格。",
     "generate_sql": "生成 SQL",
-    "generate_python": "生成 Python"
+    "generate_python": "生成 Python",
+    "ai_help_tooltip": "AI 帮助：解释或加速此查询"
   },
   "nav": {
     "ai_engine": "提问",

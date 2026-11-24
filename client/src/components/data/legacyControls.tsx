@@ -133,6 +133,7 @@ export const QuestionCircleOutlined = makeIcon(CircleHelp);
 export const ScissorOutlined = makeIcon(Scissors);
 export const MoreOutlined = makeIcon(MoreHorizontal);
 export const CaretRightOutlined = makeIcon(ChevronRight);
+export const DownOutlined = makeIcon(ChevronDown);
 export const LineChartOutlined = makeIcon(LineChart);
 export const SplitCellsOutlined = makeIcon(Columns2);
 export const CodeOutlined = makeIcon(Code);
