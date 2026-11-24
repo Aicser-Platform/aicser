@@ -9544,7 +9544,8 @@
       "siem_token": "Token",
       "siem_token_keep": "Để trống để giữ token đã lưu.",
       "siem_error": "Lần gửi gần nhất thất bại: {error}",
-      "siem_last_sent": "Gửi lần cuối {when}"
+      "siem_last_sent": "Gửi lần cuối {when}",
+      "include_reads": "Gồm cả lượt xem"
     },
     "auto_save": "Tự động lưu thay đổi",
     "awaiting_acceptance": "Đang chờ chấp nhận",
@@ -13730,7 +13731,7 @@
     }
   },
   "sandbox": {
-    "unavailable": "Hộp cát hiện không khả dụng.",
+    "unavailable": "Hiện chưa thể dùng thử.",
     "failed": "Đã xảy ra lỗi. Vui lòng thử lại.",
     "email": "Email công việc",
     "email_rule": "Nhập địa chỉ email hợp lệ.",
@@ -13739,7 +13740,7 @@
     "code_label": "Nhập mã 6 chữ số đã gửi đến {email}",
     "code_rule": "Nhập 6 chữ số từ email.",
     "verify": "Mở không gian làm việc của tôi",
-    "ended": "Hộp cát này đã kết thúc. Giữ lại để tiếp tục, nếu không sẽ bị xóa.",
+    "ended": "Bản dùng thử đã kết thúc. Hãy giữ lại để tiếp tục, nếu không sẽ bị xóa.",
     "password": "Mật khẩu",
     "password_rule": "Sử dụng ít nhất 10 ký tự.",
     "keep_confirm": "Bắt đầu dùng thử Team",
@@ -13773,7 +13774,7 @@
     "save_verify": "Continue",
     "save_other_email": "Use a different email",
     "save_nudge": "Saved in your trial workspace. Keep it →",
-    "status": "Sandbox: {hours, plural, one {# hour} other {# hours}} and {credits, plural, one {# credit} other {# credits}} left",
+    "status": "Dùng thử: còn {hours} giờ và {credits} tín dụng",
     "save_or": "or",
     "save_with_signin": "Continue with Google, Telegram or my account",
     "keep_login_lead": "Sign in or create an account to keep your trial workspace. Everything you built comes with you.",

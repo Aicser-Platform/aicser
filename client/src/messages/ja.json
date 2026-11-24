@@ -8728,7 +8728,8 @@
       "siem_token": "トークン",
       "siem_token_keep": "空欄のままなら保存済みトークンを使います。",
       "siem_error": "前回の送信に失敗: {error}",
-      "siem_last_sent": "最終送信 {when}"
+      "siem_last_sent": "最終送信 {when}",
+      "include_reads": "閲覧も表示"
     },
     "auto_save": "変更を自動保存",
     "awaiting_acceptance": "承認待ち",
@@ -12838,7 +12839,7 @@
     }
   },
   "sandbox": {
-    "unavailable": "サンドボックスは現在利用できません。",
+    "unavailable": "現在お試しはご利用いただけません。",
     "failed": "問題が発生しました。もう一度お試しください。",
     "email": "勤務先のメールアドレス",
     "email_rule": "有効なメールアドレスを入力してください。",
@@ -12847,7 +12848,7 @@
     "code_label": "{email} に送信された6桁のコードを入力",
     "code_rule": "メールに記載されている6桁の数字を入力してください。",
     "verify": "ワークスペースを開く",
-    "ended": "このサンドボックスは終了しました。継続するには保存してください。保存しない場合、削除されます。",
+    "ended": "お試し期間が終了しました。続けるには保存してください。保存しない場合は削除されます。",
     "password": "パスワード",
     "password_rule": "10文字以上を使用してください。",
     "keep_confirm": "チームトライアルを開始",
@@ -12881,7 +12882,7 @@
     "save_verify": "Continue",
     "save_other_email": "Use a different email",
     "save_nudge": "Saved in your trial workspace. Keep it →",
-    "status": "Sandbox: {hours, plural, one {# hour} other {# hours}} and {credits, plural, one {# credit} other {# credits}} left",
+    "status": "お試し：残り {hours} 時間・{credits} クレジット",
     "save_or": "or",
     "save_with_signin": "Continue with Google, Telegram or my account",
     "keep_login_lead": "Sign in or create an account to keep your trial workspace. Everything you built comes with you.",

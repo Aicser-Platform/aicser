@@ -9610,7 +9610,8 @@
       "range_7d": "Last 7 days",
       "range_30d": "Last 30 days",
       "chat_retention_label": "Keep Ask and Agent conversations",
-      "chat_retention_hint": "Older conversations are deleted every night (not while legal hold is on). Charts and files saved from them stay."
+      "chat_retention_hint": "Older conversations are deleted every night (not while legal hold is on). Charts and files saved from them stay.",
+      "include_reads": "Include reads"
     },
     "auto_save": "Auto-save changes",
     "awaiting_acceptance": "Awaiting acceptance",
@@ -16726,7 +16727,7 @@
     }
   },
   "sandbox": {
-    "unavailable": "The sandbox isn't available right now.",
+    "unavailable": "Trials aren't available right now.",
     "failed": "Something went wrong. Please try again.",
     "email": "Work email",
     "email_rule": "Enter a valid email address.",
@@ -16735,8 +16736,8 @@
     "code_label": "Enter the 6-digit code sent to {email}",
     "code_rule": "Enter the 6 digits from the email.",
     "verify": "Open my workspace",
-    "status": "Sandbox: {hours, plural, one {# hour} other {# hours}} and {credits, plural, one {# credit} other {# credits}} left",
-    "ended": "This sandbox has ended. Keep it to carry on, or it will be deleted.",
+    "status": "Trial: {hours, plural, one {# hour} other {# hours}} and {credits, plural, one {# credit} other {# credits}} left",
+    "ended": "This trial has ended. Keep it to carry on, or it will be deleted.",
     "password": "Password",
     "password_rule": "Use at least 10 characters.",
     "keep_confirm": "Start Team trial",

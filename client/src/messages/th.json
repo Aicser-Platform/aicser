@@ -8727,7 +8727,8 @@
       "siem_token": "โทเค็น",
       "siem_token_keep": "เว้นว่างเพื่อใช้โทเค็นที่บันทึกไว้",
       "siem_error": "การส่งล่าสุดล้มเหลว: {error}",
-      "siem_last_sent": "ส่งล่าสุด {when}"
+      "siem_last_sent": "ส่งล่าสุด {when}",
+      "include_reads": "รวมการอ่าน"
     },
     "auto_save": "บันทึกการเปลี่ยนแปลงโดยอัตโนมัติ",
     "awaiting_acceptance": "รอการยอมรับ",
@@ -12815,7 +12816,7 @@
     }
   },
   "sandbox": {
-    "unavailable": "Sandbox ไม่พร้อมใช้งานในขณะนี้",
+    "unavailable": "ยังทดลองใช้ไม่ได้ในขณะนี้",
     "failed": "เกิดข้อผิดพลาด โปรดลองอีกครั้ง",
     "email": "อีเมลที่ทำงาน",
     "email_rule": "กรุณากรอกที่อยู่อีเมลที่ถูกต้อง",
@@ -12824,7 +12825,7 @@
     "code_label": "ป้อนรหัส 6 หลักที่ส่งไปที่ {email}",
     "code_rule": "ป้อนรหัส 6 หลักจากอีเมล",
     "verify": "เปิดพื้นที่ทำงานของฉัน",
-    "ended": "Sandbox นี้สิ้นสุดแล้ว เก็บไว้เพื่อใช้งานต่อ หรือจะถูกลบ",
+    "ended": "การทดลองใช้สิ้นสุดแล้ว เก็บไว้เพื่อใช้ต่อ มิฉะนั้นจะถูกลบ",
     "password": "รหัสผ่าน",
     "password_rule": "ใช้อักขระอย่างน้อย 10 ตัว",
     "keep_confirm": "เริ่มทดลองใช้ Team",
@@ -12858,7 +12859,7 @@
     "save_verify": "Continue",
     "save_other_email": "Use a different email",
     "save_nudge": "Saved in your trial workspace. Keep it →",
-    "status": "Sandbox: {hours, plural, one {# hour} other {# hours}} and {credits, plural, one {# credit} other {# credits}} left",
+    "status": "ทดลองใช้: เหลือ {hours} ชั่วโมง และ {credits} เครดิต",
     "save_or": "or",
     "save_with_signin": "Continue with Google, Telegram or my account",
     "keep_login_lead": "Sign in or create an account to keep your trial workspace. Everything you built comes with you.",

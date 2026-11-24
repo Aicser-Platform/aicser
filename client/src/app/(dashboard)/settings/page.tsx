@@ -45,7 +45,7 @@ import {
   Users,
   X,
   Zap, Palette } from 'lucide-react';
-import { MOVED_TABS, groupSettingsPages } from './settingsPages';
+import { MOVED_TABS, TRIAL_SETTINGS_KEYS, groupSettingsPages } from './settingsPages';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Input } from '@/components/aicser-ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/aicser-ui/sheet';
@@ -53,6 +53,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/aicser-ui/tabs';
 import { cn } from '@/lib/ui/utils';
 import { AppLoadingIndicator } from '@/components/ui/AppLoadingIndicator';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useSandboxStatus } from '@/hooks/useSandboxStatus';
 import { useTranslations } from 'next-intl';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { useSubscriptionStore } from '@/stores/useSubscriptionStore';
@@ -684,6 +685,8 @@ const SettingsPage: React.FC = () => {
   // Upgrade CTAs (open-pricing-modal) are handled once by GlobalPricingModal in the dashboard layout.
 
   const tNav = useTranslations('settings_nav');
+  // A trial workspace shows the settings a visitor can use; the organization's settings come once it's kept.
+  const inTrial = !!useSandboxStatus();
   const visibleItems = useMemo(() => {
     const tr = (key: string, fallback: string) => (tNav.has(key as any) ? tNav(key as any) : fallback);
     return NAV_GROUPS.flatMap((group) => group.items)
@@ -694,6 +697,7 @@ const SettingsPage: React.FC = () => {
           (item.key !== 'personal-license' || (showHostedBilling && (planSlug === 'free' || planSlug === 'pro'))) &&
           (item.key !== 'license' || isSelfHostMode) && // Cloud has a subscription, not a license
           (!item.eeOnly || isEE) &&
+          (!inTrial || TRIAL_SETTINGS_KEYS.has(item.key)) &&
           hasRequiredPermission(item, hasPermission, hasAnyPermission)
       )
       .map((item) => ({
@@ -701,7 +705,7 @@ const SettingsPage: React.FC = () => {
         label: tr(`${item.key}_label`, item.label),
         description: item.description ? tr(`${item.key}_desc`, item.description) : item.description,
       }));
-  }, [hasPermission, hasAnyPermission, showHostedBilling, isSelfHostMode, planSlug, tNav]);
+  }, [hasPermission, hasAnyPermission, showHostedBilling, isSelfHostMode, planSlug, tNav, inTrial]);
   // The sidebar lists pages; a page holding several settings shows them as tabs.
   const visiblePageGroups = useMemo(
     () => groupSettingsPages(visibleItems, (key, fallback) => (tNav.has(key as any) ? tNav(key as any) : fallback)),

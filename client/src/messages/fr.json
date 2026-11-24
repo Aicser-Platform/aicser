@@ -8728,7 +8728,8 @@
       "siem_token": "Jeton",
       "siem_token_keep": "Laissez vide pour conserver le jeton enregistré.",
       "siem_error": "Dernier envoi échoué : {error}",
-      "siem_last_sent": "Dernier envoi {when}"
+      "siem_last_sent": "Dernier envoi {when}",
+      "include_reads": "Inclure les lectures"
     },
     "auto_save": "Auto-save",
     "awaiting_acceptance": "En attente d'acceptation",
@@ -12838,7 +12839,7 @@
     }
   },
   "sandbox": {
-    "unavailable": "Le bac à sable n'est pas disponible pour le moment.",
+    "unavailable": "L'essai n'est pas disponible pour le moment.",
     "failed": "Un problème est survenu. Veuillez réessayer.",
     "email": "E-mail professionnel",
     "email_rule": "Entrez une adresse e-mail valide.",
@@ -12847,7 +12848,7 @@
     "code_label": "Entrez le code à 6 chiffres envoyé à {email}",
     "code_rule": "Entrez les 6 chiffres de l'e-mail.",
     "verify": "Ouvrir mon espace de travail",
-    "ended": "Ce bac à sable est terminé. Conservez-le pour continuer, sinon il sera supprimé.",
+    "ended": "Cet essai est terminé. Conservez-le pour continuer, sinon il sera supprimé.",
     "password": "Mot de passe",
     "password_rule": "Utilisez au moins 10 caractères.",
     "keep_confirm": "Démarrer l'essai Équipe",
@@ -12881,7 +12882,7 @@
     "save_verify": "Continue",
     "save_other_email": "Use a different email",
     "save_nudge": "Saved in your trial workspace. Keep it →",
-    "status": "Sandbox: {hours, plural, one {# hour} other {# hours}} and {credits, plural, one {# credit} other {# credits}} left",
+    "status": "Essai : {hours, plural, one {# heure} other {# heures}} et {credits, plural, one {# crédit} other {# crédits}} restants",
     "save_or": "or",
     "save_with_signin": "Continue with Google, Telegram or my account",
     "keep_login_lead": "Sign in or create an account to keep your trial workspace. Everything you built comes with you.",

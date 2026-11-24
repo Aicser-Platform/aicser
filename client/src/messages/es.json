@@ -8727,7 +8727,8 @@
       "siem_token": "Token",
       "siem_token_keep": "Déjalo vacío para conservar el token guardado.",
       "siem_error": "El último envío falló: {error}",
-      "siem_last_sent": "Último envío {when}"
+      "siem_last_sent": "Último envío {when}",
+      "include_reads": "Incluir lecturas"
     },
     "auto_save": "Autoguardado",
     "awaiting_acceptance": "Esperando aceptación",
@@ -12815,7 +12816,7 @@
     }
   },
   "sandbox": {
-    "unavailable": "El entorno de pruebas no está disponible en este momento.",
+    "unavailable": "Las pruebas no están disponibles en este momento.",
     "failed": "Algo salió mal. Inténtalo de nuevo.",
     "email": "Correo electrónico de trabajo",
     "email_rule": "Introduce una dirección de correo electrónico válida.",
@@ -12824,7 +12825,7 @@
     "code_label": "Introduce el código de 6 dígitos enviado a {email}",
     "code_rule": "Introduce los 6 dígitos del correo electrónico.",
     "verify": "Abrir mi espacio de trabajo",
-    "ended": "Este entorno de pruebas ha finalizado. Mantenlo para continuar, o se eliminará.",
+    "ended": "Esta prueba ha terminado. Consérvela para continuar o se eliminará.",
     "password": "Contraseña",
     "password_rule": "Usa al menos 10 caracteres.",
     "keep_confirm": "Iniciar prueba de equipo",
@@ -12858,7 +12859,7 @@
     "save_verify": "Continue",
     "save_other_email": "Use a different email",
     "save_nudge": "Saved in your trial workspace. Keep it →",
-    "status": "Sandbox: {hours, plural, one {# hour} other {# hours}} and {credits, plural, one {# credit} other {# credits}} left",
+    "status": "Prueba: quedan {hours, plural, one {# hora} other {# horas}} y {credits, plural, one {# crédito} other {# créditos}}",
     "save_or": "or",
     "save_with_signin": "Continue with Google, Telegram or my account",
     "keep_login_lead": "Sign in or create an account to keep your trial workspace. Everything you built comes with you.",

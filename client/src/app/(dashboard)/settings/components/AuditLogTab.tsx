@@ -19,6 +19,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/
 import { notify as message } from '@/lib/ui/notify';
 import { ComplianceSettingsModal } from './ComplianceSettingsModal';
 import { useTranslations } from 'next-intl';
+import { Switch } from '@/components/aicser-ui/switch';
 import { useProjectStore } from '@/stores/useProjectStore';
 import { useOrganizationStore } from '@/stores/useOrganizationStore';
 import { PermissionGuard } from '@/components/PermissionGuard';
@@ -59,6 +60,16 @@ export interface AuditLogEntry {
 // Server page size — also doubles as the "there might be more" signal: a full
 // page back means there could be another one, matching the backend's own
 // `limit`/`offset` pagination (server/ee/modules/platform/router.py's /audit).
+/** What was done, readable: a route id ("data.get_data_source") becomes "Get data source"; older entries named
+ * by method and a path full of ids ("get_0bbf…") stay as they are. */
+export function eventLabel(eventType?: string): string {
+  const value = (eventType || '').trim();
+  const fn = /^[a-z0-9_]+(\.[a-z0-9_]+)+$/.test(value) ? value.split('.').pop() || '' : '';
+  if (!fn) return value;
+  const words = fn.replace(/_+/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 const PAGE_SIZE = 100;
 const TABLE_PAGE = 20;
 
@@ -143,6 +154,8 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
   const [actorFilter, setActorFilter] = useState<string | undefined>(undefined);
   const [since, setSince] = useState('');
   const [until, setUntil] = useState('');
+  // Reads (every page and list opened) are logged but hidden by default: they bury who changed what.
+  const [includeReads, setIncludeReads] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [complianceOpen, setComplianceOpen] = useState(false);
@@ -158,9 +171,10 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
       if (actorFilter) params.set('actor_kind', actorFilter);
       if (since) params.set('since', dayBoundaryIso(since, false));
       if (until) params.set('until', dayBoundaryIso(until, true));
+      if (includeReads) params.set('include_reads', 'true');
       return params;
     },
-    [currentProject?.id, currentOrganization?.id, categoryFilter, actorFilter, since, until]
+    [currentProject?.id, currentOrganization?.id, categoryFilter, actorFilter, since, until, includeReads]
   );
 
   // Resets to the first page — used on mount, on Refresh, and whenever the
@@ -376,6 +390,10 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
               <Button variant="outline" size="sm" onClick={() => applyRange(0)}>{t('range_today')}</Button>
               <Button variant="outline" size="sm" onClick={() => applyRange(-7)}>{t('range_7d')}</Button>
               <Button variant="outline" size="sm" onClick={() => applyRange(-30)}>{t('range_30d')}</Button>
+              <label htmlFor="audit-reads" className="flex items-center gap-2 text-sm">
+                <Switch id="audit-reads" checked={includeReads} onCheckedChange={setIncludeReads} />
+                {t('include_reads')}
+              </label>
             </div>
 
             {error ? <Alert variant="destructive" title={error} /> : null}
@@ -426,7 +444,7 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
                             <TableCell>
                               <Badge variant={category.variant} className={category.className}>{entry.category || 'api'}</Badge>
                             </TableCell>
-                            <TableCell className="max-w-xs truncate" title={entry.eventType || undefined}>{entry.eventType}</TableCell>
+                            <TableCell className="max-w-xs truncate" title={entry.eventType || undefined}>{eventLabel(entry.eventType)}</TableCell>
                             <TableCell className="max-w-xs truncate" title={entry.action || undefined}>{entry.action}</TableCell>
                             <TableCell>
                               <Badge variant={actor.variant} className={actor.className}>{t(`actor_${entry.actorKind || 'person'}`)}</Badge>

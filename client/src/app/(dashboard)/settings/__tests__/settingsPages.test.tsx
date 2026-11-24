@@ -33,3 +33,13 @@ describe('Settings pages', () => {
     expect(MOVED_TABS.briefings).toBe('/agent?tab=schedules');
   });
 });
+
+describe('settings in a trial workspace', () => {
+  it('offers what a visitor can use, not running an organization', async () => {
+    const { TRIAL_SETTINGS_KEYS } = await import('../settingsPages');
+    expect(TRIAL_SETTINGS_KEYS.has('ai-memory') && TRIAL_SETTINGS_KEYS.has('profile')).toBe(true);
+    for (const adminOnly of ['team', 'audit-log', 'billing-subscription', 'integrations', 'lakehouse']) {
+      expect(TRIAL_SETTINGS_KEYS.has(adminOnly)).toBe(false);
+    }
+  });
+});

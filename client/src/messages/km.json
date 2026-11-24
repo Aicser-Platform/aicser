@@ -8765,7 +8765,8 @@
       "siem_token": "Token",
       "siem_token_keep": "Leave empty to keep the saved token.",
       "siem_error": "Last send failed: {error}",
-      "siem_last_sent": "Last sent {when}"
+      "siem_last_sent": "Last sent {when}",
+      "include_reads": "បង្ហាញការអានផង"
     },
     "auto_save": "រក្សាទុកការផ្លាស់ប្តូរស្វ័យប្រវត្តិ",
     "awaiting_acceptance": "កំពុងរង់ចាំការទទួលយក",
@@ -12859,7 +12860,7 @@
     }
   },
   "sandbox": {
-    "unavailable": "Sandbox មិនមាននៅពេលនេះទេ។",
+    "unavailable": "ការសាកល្បងមិនអាចប្រើបានទេឥឡូវនេះ។",
     "failed": "មានអ្វីមួយខុសប្រក្រតី។ សូមព្យាយាមម្តងទៀត។",
     "email": "អ៊ីមែលការងារ",
     "email_rule": "បញ្ចូលអាសយដ្ឋានអ៊ីមែលដែលមានសុពលភាព។",
@@ -12868,7 +12869,7 @@
     "code_label": "បញ្ចូលលេខកូដ 6 ខ្ទង់ដែលបានផ្ញើទៅ {email}",
     "code_rule": "បញ្ចូលលេខ 6 ខ្ទង់ពីអ៊ីមែល។",
     "verify": "បើក workspace របស់ខ្ញុំ",
-    "ended": "Sandbox នេះបានបញ្ចប់ហើយ។ រក្សាទុកវាដើម្បីបន្ត ឬវានឹងត្រូវបានលុប។",
+    "ended": "ការសាកល្បងនេះបានបញ្ចប់ហើយ។ រក្សាទុកវាដើម្បីបន្ត បើមិនដូច្នោះទេវានឹងត្រូវលុប។",
     "password": "ពាក្យសម្ងាត់",
     "password_rule": "ប្រើយ៉ាងហោចណាស់ 10 តួអក្សរ។",
     "keep_confirm": "ចាប់ផ្តើមការសាកល្បងក្រុម",
@@ -12902,7 +12903,7 @@
     "save_verify": "បន្ត",
     "save_other_email": "ប្រើអ៊ីមែលផ្សេង",
     "save_nudge": "បានរក្សាទុកក្នុងកន្លែងធ្វើការសាកល្បង។ រក្សាវា →",
-    "status": "កន្លែងសាកល្បង៖ នៅសល់ {hours, plural, other {# ម៉ោង}} និង {credits, plural, other {# ក្រេឌីត}}",
+    "status": "សាកល្បង៖ នៅសល់ {hours} ម៉ោង និង {credits} ក្រេឌីត",
     "save_or": "ឬ",
     "save_with_signin": "បន្តជាមួយ Google, Telegram ឬគណនីរបស់ខ្ញុំ",
     "keep_login_lead": "ចូល ឬបង្កើតគណនី ដើម្បីរក្សាកន្លែងធ្វើការសាកល្បងរបស់អ្នក។ អ្វីៗដែលអ្នកបានបង្កើតនឹងទៅជាមួយអ្នក។",

@@ -8728,7 +8728,8 @@
       "siem_token": "Token",
       "siem_token_keep": "Leer lassen, um das gespeicherte Token zu behalten.",
       "siem_error": "Letzter Versand fehlgeschlagen: {error}",
-      "siem_last_sent": "Zuletzt gesendet {when}"
+      "siem_last_sent": "Zuletzt gesendet {when}",
+      "include_reads": "Lesezugriffe zeigen"
     },
     "auto_save": "Änderungen automatisch speichern",
     "awaiting_acceptance": "Wartet auf Annahme",
@@ -12838,7 +12839,7 @@
     }
   },
   "sandbox": {
-    "unavailable": "Die Sandbox ist derzeit nicht verfügbar.",
+    "unavailable": "Testzugänge sind derzeit nicht verfügbar.",
     "failed": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
     "email": "Geschäfts-E-Mail",
     "email_rule": "Geben Sie eine gültige E-Mail-Adresse ein.",
@@ -12847,7 +12848,7 @@
     "code_label": "Geben Sie den 6-stelligen Code ein, der an {email} gesendet wurde",
     "code_rule": "Geben Sie die 6 Ziffern aus der E-Mail ein.",
     "verify": "Meinen Arbeitsbereich öffnen",
-    "ended": "Diese Sandbox ist abgelaufen. Behalten Sie sie, um fortzufahren, oder sie wird gelöscht.",
+    "ended": "Dieser Test ist abgelaufen. Behalten Sie ihn, um weiterzumachen, sonst wird er gelöscht.",
     "password": "Passwort",
     "password_rule": "Verwenden Sie mindestens 10 Zeichen.",
     "keep_confirm": "Team-Testversion starten",
@@ -12881,7 +12882,7 @@
     "save_verify": "Continue",
     "save_other_email": "Use a different email",
     "save_nudge": "Saved in your trial workspace. Keep it →",
-    "status": "Sandbox: {hours, plural, one {# hour} other {# hours}} and {credits, plural, one {# credit} other {# credits}} left",
+    "status": "Test: noch {hours, plural, one {# Stunde} other {# Stunden}} und {credits, plural, one {# Credit} other {# Credits}}",
     "save_or": "or",
     "save_with_signin": "Continue with Google, Telegram or my account",
     "keep_login_lead": "Sign in or create an account to keep your trial workspace. Everything you built comes with you.",

@@ -8728,7 +8728,8 @@
       "siem_token": "令牌",
       "siem_token_keep": "留空以保留已保存的令牌。",
       "siem_error": "上次发送失败：{error}",
-      "siem_last_sent": "上次发送 {when}"
+      "siem_last_sent": "上次发送 {when}",
+      "include_reads": "包括读取"
     },
     "auto_save": "自动保存更改",
     "awaiting_acceptance": "等待接受",
@@ -12838,7 +12839,7 @@
     }
   },
   "sandbox": {
-    "unavailable": "沙盒目前不可用。",
+    "unavailable": "目前无法试用。",
     "failed": "出错了。请再试一次。",
     "email": "工作邮箱",
     "email_rule": "请输入有效的电子邮件地址。",
@@ -12847,7 +12848,7 @@
     "code_label": "输入发送到 {email} 的 6 位验证码",
     "code_rule": "输入电子邮件中的 6 位数字。",
     "verify": "打开我的工作区",
-    "ended": "此沙盒已结束。保留它以继续，否则它将被删除。",
+    "ended": "试用已结束。保留即可继续，否则将被删除。",
     "password": "密码",
     "password_rule": "至少使用 10 个字符。",
     "keep_confirm": "开始团队试用",
@@ -12881,7 +12882,7 @@
     "save_verify": "Continue",
     "save_other_email": "Use a different email",
     "save_nudge": "Saved in your trial workspace. Keep it →",
-    "status": "Sandbox: {hours, plural, one {# hour} other {# hours}} and {credits, plural, one {# credit} other {# credits}} left",
+    "status": "试用：剩余 {hours} 小时和 {credits} 点额度",
     "save_or": "or",
     "save_with_signin": "Continue with Google, Telegram or my account",
     "keep_login_lead": "Sign in or create an account to keep your trial workspace. Everything you built comes with you.",

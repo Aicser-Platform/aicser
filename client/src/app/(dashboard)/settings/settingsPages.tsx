@@ -16,6 +16,10 @@ import {
   User,
 } from 'lucide-react';
 
+/** In a trial workspace (Try Aicser): what a visitor can use. Running an organization (team, audit, billing,
+ * integrations, governance) comes once they keep the workspace. */
+export const TRIAL_SETTINGS_KEYS = new Set(['profile', 'general', 'notifications', 'ai-memory', 'project']);
+
 export interface SettingsPageDef {
   id: string;
   label: string;

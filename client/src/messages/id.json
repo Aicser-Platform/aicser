@@ -8727,7 +8727,8 @@
       "siem_token": "Token",
       "siem_token_keep": "Biarkan kosong untuk menyimpan token yang ada.",
       "siem_error": "Pengiriman terakhir gagal: {error}",
-      "siem_last_sent": "Terakhir dikirim {when}"
+      "siem_last_sent": "Terakhir dikirim {when}",
+      "include_reads": "Sertakan akses baca"
     },
     "auto_save": "Simpan perubahan secara otomatis",
     "awaiting_acceptance": "Menunggu Persetujuan",
@@ -12815,7 +12816,7 @@
     }
   },
   "sandbox": {
-    "unavailable": "Kotak pasir tidak tersedia saat ini.",
+    "unavailable": "Uji coba tidak tersedia saat ini.",
     "failed": "Terjadi kesalahan. Silakan coba lagi.",
     "email": "Email kantor",
     "email_rule": "Masukkan alamat email yang valid.",
@@ -12824,7 +12825,7 @@
     "code_label": "Masukkan 6 digit kode yang dikirim ke {email}",
     "code_rule": "Masukkan 6 digit dari email.",
     "verify": "Buka ruang kerja saya",
-    "ended": "Kotak pasir ini telah berakhir. Pertahankan untuk melanjutkan, atau akan dihapus.",
+    "ended": "Uji coba ini telah berakhir. Simpan untuk melanjutkan, atau akan dihapus.",
     "password": "Kata sandi",
     "password_rule": "Gunakan setidaknya 10 karakter.",
     "keep_confirm": "Mulai uji coba Tim",
@@ -12858,7 +12859,7 @@
     "save_verify": "Continue",
     "save_other_email": "Use a different email",
     "save_nudge": "Saved in your trial workspace. Keep it →",
-    "status": "Sandbox: {hours, plural, one {# hour} other {# hours}} and {credits, plural, one {# credit} other {# credits}} left",
+    "status": "Uji coba: sisa {hours} jam dan {credits} kredit",
     "save_or": "or",
     "save_with_signin": "Continue with Google, Telegram or my account",
     "keep_login_lead": "Sign in or create an account to keep your trial workspace. Everything you built comes with you.",
