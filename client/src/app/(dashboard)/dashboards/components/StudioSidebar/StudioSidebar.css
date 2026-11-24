@@ -149,7 +149,10 @@
   width: var(--studio-sidebar-panel-width);
   min-width: var(--studio-sidebar-panel-width);
   max-width: min(360px, calc(100vw - var(--studio-sidebar-rail-width, 48px)));
-  z-index: 40;
+  /* Above everything on the canvas, the dashboard's title and tabs bar included (z-index 40, later in the page:
+     it painted through the panel's header); below menus, popovers and dialogs (1100+). */
+  z-index: 60;
+  background: var(--ant-color-bg-container);
   box-shadow: 4px 0 24px rgba(0, 0, 0, 0.12);
   border-right: 1px solid var(--ant-color-border);
 }
