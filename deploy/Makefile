@@ -17,6 +17,7 @@ CE         := $(COMPOSE) -f $(DEPLOY_DIR)/docker-compose.ce.yml
 EE_ENV_FILES := $(if $(wildcard $(DEPLOY_DIR)/.env),--env-file $(DEPLOY_DIR)/.env) $(if $(wildcard $(DEPLOY_DIR)/.env.ee),--env-file $(DEPLOY_DIR)/.env.ee)
 EE         := $(COMPOSE) $(EE_ENV_FILES) -f $(DEPLOY_DIR)/docker-compose.ee.yml
 EE_MINIO   := $(EE) -f $(DEPLOY_DIR)/docker-compose.ee.minio.yml
+EE_CONNECT := $(EE) -f $(DEPLOY_DIR)/docker-compose.connect.yml
 EE_SELF_HOST := $(COMPOSE) -f $(DEPLOY_DIR)/docker-compose.ee.self-host.yml
 EE_SELF_HOST_LOCAL_ENV ?= $(DEPLOY_DIR)/.env.ee.self-host.local.example
 EE_SELF_HOST_LOCAL := $(COMPOSE) --env-file $(EE_SELF_HOST_LOCAL_ENV) -f $(DEPLOY_DIR)/docker-compose.ee.self-host.yml -f $(DEPLOY_DIR)/docker-compose.ee.self-host.local.yml
@@ -220,6 +221,13 @@ ee-minio-down:
 	$(EE_MINIO) down
 ee-logs:
 	$(EE) logs -f
+# Optional OpenConnector gateway (Connections > Apps, the long tail); see docker-compose.connect.yml for the keys
+# it needs in .env.ee. Server and worker are recreated only when .env.ee changed.
+ee-connect:
+	COMPOSE_PARALLEL_LIMIT=1 $(EE_CONNECT) build open-connector
+	$(EE_CONNECT) up -d open-connector server worker
+ee-connect-down:
+	$(EE_CONNECT) stop open-connector
 # Optional, opt-in self-hosted model server (CPU-only Ollama). Off unless
 # asked for -- see docker-compose.ee.yml / .env.ee.example for wiring.
 ee-ollama:
@@ -359,4 +367,4 @@ bakeoff:
 	# The same checks for every candidate model. URL=http://llm-cpu:8080/v1 MODELS="qwen3.5-35b-a3b gemma-4-12b"
 	$(EE) exec server python -m ee.modules.ai.aicser_ai.bakeoff --base-url $(or $(URL),http://llm-cpu:8080/v1) \
 		$(foreach m,$(MODELS),--model $(m)) --json /tmp/bakeoff.json --markdown /tmp/bakeoff.md
-.PHONY: aicser-ai-cpu-up aicser-ai-gpu-up aicser-ai-down aicser-ai-fetch aicser-ai-verify aicser-ai-bundle aicser-ai-unbundle aicser-ai-speech-up bakeoff
+.PHONY: aicser-ai-cpu-up aicser-ai-gpu-up aicser-ai-down aicser-ai-fetch aicser-ai-verify aicser-ai-bundle aicser-ai-unbundle aicser-ai-speech-up bakeoff ee-connect ee-connect-down
