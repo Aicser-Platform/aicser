@@ -39,6 +39,17 @@ describe('signed-out visits to the front door open a trial (hosted, trials on)',
     expect(guest.headers.get('set-cookie') || '').not.toMatch(/aicser_returning/);
   });
 
+  it('a real sign-in with a trial waiting keeps it once, from any tab; a guest is never sent there', async () => {
+    const proxy = await load(true);
+    const member = `auth_token=${jwt({ sub: 'u1', email: 'ana@example.org' })}`;
+    const kept = visit(proxy, 'https://app.example/chat', `${member}; aicser_keep=1`);
+    expect(location(kept)).toBe('https://app.example/keep-workspace');
+    expect(kept.headers.get('set-cookie')).toMatch(/aicser_keep=;.*Max-Age=0/i);
+    expect(location(visit(proxy, 'https://app.example/dashboards', `${member}; aicser_keep=1`))).toBe('');
+    const guest = `auth_token=${jwt({ sub: 'g', email: 'guest-1@sandbox.invalid' })}; aicser_keep=1`;
+    expect(location(visit(proxy, 'https://app.example/chat', guest))).toBe('');
+  });
+
   it('changes nothing when trials are off', async () => {
     const proxy = await load(false);
     expect(location(visit(proxy, 'https://app.example/chat'))).toContain('/login?next=%2Fchat');

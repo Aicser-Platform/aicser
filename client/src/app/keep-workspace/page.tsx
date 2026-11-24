@@ -11,7 +11,7 @@ import { dropClaimTicket, heldClaimTicket, resumeTrialWorkspace } from '@/lib/sa
 import { useOrganizationStore } from '@/stores/useOrganizationStore';
 import { useProjectStore } from '@/stores/useProjectStore';
 import type { Organization } from '@/types/organization.type';
-import { fetchApi } from '@/utils/api';
+import { ApiError, fetchApi } from '@/utils/api';
 
 /**
  * Where sign-in lands someone keeping a trial workspace: the workspace, and everything they made in it,
@@ -20,6 +20,7 @@ import { fetchApi } from '@/utils/api';
 export default function KeepWorkspacePage() {
   const t = useTranslations('sandbox');
   const [problem, setProblem] = useState<string | null>(null);
+  // This tab's ticket, or '' when the browser's cookie carries it (sign-up confirmed from an email, in another tab).
   const [ticket, setTicket] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const started = useRef(false);
@@ -27,17 +28,13 @@ export default function KeepWorkspacePage() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    const held = heldClaimTicket();
-    if (!held) {
-      window.location.replace('/chat');
-      return;
-    }
+    const held = heldClaimTicket() ?? '';
     setTicket(held);
     void (async () => {
       try {
         const kept = await fetchApi<{ organization_id: string }>('/api/sandbox/claim', {
           method: 'POST',
-          body: JSON.stringify({ ticket: held }),
+          body: JSON.stringify(held ? { ticket: held } : {}),
         });
         dropClaimTicket();
         try {
@@ -53,13 +50,17 @@ export default function KeepWorkspacePage() {
         }
         window.location.assign('/chat');
       } catch (error) {
+        if (error instanceof ApiError && error.detail?.code === 'no_ticket') {
+          window.location.replace('/chat'); // nothing waiting to be kept
+          return;
+        }
         setProblem((error instanceof Error && error.message) || t('failed'));
       }
     })();
   }, [t]);
 
   const backToTrial = async () => {
-    if (!ticket) return;
+    if (ticket === null) return;
     setBusy(true);
     try {
       await resumeTrialWorkspace(ticket);
@@ -77,7 +78,7 @@ export default function KeepWorkspacePage() {
             <h1 className="m-0 text-xl font-semibold">{t('claim_failed_title')}</h1>
             <Alert variant="destructive" title={problem} />
             <div className="flex flex-wrap gap-2">
-              {ticket ? (
+              {ticket !== null ? (
                 <Button onClick={() => void backToTrial()} disabled={busy}>
                   {busy ? <Spinner /> : null}
                   {t('back_to_trial')}

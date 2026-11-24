@@ -58,6 +58,10 @@ const GUEST_FIRST =
   (process.env.NEXT_PUBLIC_AISER_DEPLOYMENT_MODE || '').trim().toLowerCase() === 'saas';
 /** Set once this browser has been signed in to a real account: a returning person goes to sign-in. */
 const RETURNING_COOKIE = 'aicser_returning';
+/** Set by the server while a trial waits to be kept with another sign-in (no secret in it; the ticket is
+ * its own httpOnly cookie on /api/sandbox). Lets a sign-up confirmed from an email link, in another tab,
+ * still keep the trial. */
+const KEEP_COOKIE = 'aicser_keep';
 
 function opensTrial(request: NextRequest, pathname: string, search: string): boolean {
   if (!GUEST_FIRST || request.method !== 'GET' || request.cookies.get(RETURNING_COOKIE)) return false;
@@ -230,10 +234,17 @@ export function proxy(request: NextRequest) {
     response.headers.set('Content-Security-Policy', `frame-ancestors 'self' ${TELEGRAM_HOSTS.join(' ')}`);
     return response;
   }
+  const email = tokenEmail(token.value);
+  const realAccount = email !== null && !email.endsWith('@sandbox.invalid');
+  if (realAccount && request.method === 'GET' && request.cookies.get(KEEP_COOKIE) && (pathname === '/chat' || pathname === '/')) {
+    // Signed in to their own account with a trial waiting: keep it. One shot: the flag goes with this redirect.
+    const keep = NextResponse.redirect(new URL('/keep-workspace', request.url));
+    keep.cookies.set(KEEP_COOKIE, '', { maxAge: 0, path: '/' });
+    return keep;
+  }
   const response = NextResponse.next();
   if (GUEST_FIRST && !request.cookies.get(RETURNING_COOKIE)) {
-    const email = tokenEmail(token.value);
-    if (email !== null && !email.endsWith('@sandbox.invalid')) {
+    if (realAccount) {
       response.cookies.set(RETURNING_COOKIE, '1', { maxAge: 400 * 86_400, path: '/', sameSite: 'lax', httpOnly: true });
     }
   }
