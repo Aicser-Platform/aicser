@@ -332,8 +332,29 @@
   padding-left: 0 !important;
 }
 
-.query-editor-workspace .qe-tab-add-btn {
-  margin-right: 0 !important;
+/* New query tab: right after the last tab, like a browser's. */
+.query-editor-workspace .query-editor-query-tabs .ant-tabs-nav-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ant-color-text-tertiary);
+  cursor: pointer;
+}
+
+.query-editor-workspace .query-editor-query-tabs .ant-tabs-nav-add:hover {
+  color: var(--ant-color-text);
+  background: var(--ant-color-fill-secondary);
+}
+
+.query-editor-workspace .query-editor-query-tabs .ant-tabs-nav-add:focus-visible {
+  outline: 2px solid var(--ant-color-primary);
+  outline-offset: 1px;
 }
 
 .query-editor-workspace .qe-tab-toolbar.ant-space {

@@ -42,7 +42,13 @@ export type RadioGroupProps = Loose & { onChange?: (e: { target: { value: any } 
 export type SwitchProps = Loose & { onChange?: (checked: boolean) => void };
 export type UploadChange = { file: any; fileList: any[] };
 export type UploadProps = Loose & { onChange?: (info: UploadChange) => void; beforeUpload?: (file: any, fileList?: any[]) => any };
-export type TabsProps = Loose & { onChange?: (key: string) => void; onEdit?: (targetKey: any, action: 'add' | 'remove') => void };
+export type TabsProps = Loose & {
+  onChange?: (key: string) => void;
+  onEdit?: (targetKey: any, action: 'add' | 'remove') => void;
+  hideAdd?: boolean;
+  /** The new-tab button's name (tooltip and screen readers). */
+  addLabel?: string;
+};
 export type ColumnDef = Loose & { render?: (value: any, record: any, index: number) => React.ReactNode; sorter?: boolean | ((a: any, b: any) => number) };
 export type TableProps = Loose & {
   columns?: ColumnDef[];
@@ -596,12 +602,16 @@ export function Tabs({
   className,
   onEdit,
   destroyOnHidden,
+  hideAdd,
+  addLabel,
 }: TabsProps) {
   const extra = tabBarExtraContent?.right || tabBarExtraContent?.left || (React.isValidElement(tabBarExtraContent) ? tabBarExtraContent : null);
+  // A new-tab button right after the last tab (as in a browser); the tab list shrinks and scrolls before it moves.
+  const canAdd = Boolean(onEdit) && !hideAdd;
   return (
     <div className={cn('ant-tabs ant-tabs-top flex min-h-0 flex-col', className)}>
       <div className="ant-tabs-nav flex items-center gap-2">
-        <div className="ant-tabs-nav-wrap min-w-0 flex-1 overflow-auto">
+        <div className={cn('ant-tabs-nav-wrap min-w-0 overflow-auto', canAdd ? 'flex-initial' : 'flex-1')}>
           <div className="ant-tabs-nav-list flex" role="tablist">
             {items.map((item: any) => {
               const active = item.key === activeKey;
@@ -630,6 +640,20 @@ export function Tabs({
             })}
           </div>
         </div>
+        {canAdd ? (
+          <>
+            <button
+              type="button"
+              className="ant-tabs-nav-add shrink-0"
+              aria-label={addLabel || 'New tab'}
+              title={addLabel || 'New tab'}
+              onClick={() => onEdit?.(undefined, 'add')}
+            >
+              <Plus className="size-3.5" />
+            </button>
+            <div className="flex-1" />
+          </>
+        ) : null}
         {extra ? <div className="ant-tabs-extra-content ant-tabs-nav-extra-content shrink-0">{extra}</div> : null}
       </div>
       <div className="ant-tabs-content-holder ant-tabs-body-holder min-h-0 flex-1">

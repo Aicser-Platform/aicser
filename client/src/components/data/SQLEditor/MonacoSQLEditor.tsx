@@ -5,7 +5,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import dynamic from 'next/dynamic';
 import {
   Layout, Button, Space, Typography, Select, Table, Tag, Tabs, Input, Tooltip, Popover, Progress, Dropdown, Menu, Collapse, Divider, Alert, Modal, Form, Grid, Pagination, Drawer, Segmented, Badge, Switch, type MenuProps,
-  DatabaseOutlined, TableOutlined, PlusOutlined, SaveOutlined, CopyOutlined, CheckCircleOutlined, CloseCircleOutlined, CloseOutlined, DownloadOutlined, CloudOutlined, ApiOutlined, FileOutlined, RocketOutlined, SafetyCertificateOutlined, ThunderboltOutlined, UnorderedListOutlined, QuestionCircleOutlined, MoreOutlined, CaretRightOutlined, DownOutlined, LineChartOutlined, SplitCellsOutlined, CodeOutlined,
+  DatabaseOutlined, TableOutlined, SaveOutlined, CopyOutlined, CheckCircleOutlined, CloseCircleOutlined, CloseOutlined, DownloadOutlined, CloudOutlined, ApiOutlined, FileOutlined, RocketOutlined, SafetyCertificateOutlined, ThunderboltOutlined, UnorderedListOutlined, QuestionCircleOutlined, MoreOutlined, CaretRightOutlined, DownOutlined, LineChartOutlined, SplitCellsOutlined, CodeOutlined,
 } from '@/components/data/legacyControls';
 import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
@@ -3327,11 +3327,6 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
                       </Tooltip>
                     ) : null}
 
-                    {/* Always visible, however many tabs are open (tabs that don't fit go to the ⋯ menu). */}
-                    <Tooltip title={t('new_query_tab')}>
-                      <Button type="text" size="small" icon={<PlusOutlined />} className="qe-tab-add-btn"
-                        aria-label={t('new_query_tab')} onClick={() => addQueryTabRef.current?.()} />
-                    </Tooltip>
                     {isExecuting ? (
                       <Tooltip title={t('cancel_query_tooltip')}>
                         <Button
@@ -3530,7 +3525,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
                     latestEditorContentRef.current = nextContent;
                   }
                 }}
-                hideAdd
+                addLabel={t('new_query_tab')}
                 onEdit={(targetKey, action) => {
                   if (action === 'add') {
                     addQueryTab();
