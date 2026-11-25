@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { ChevronUp, Search } from 'lucide-react';
+import { Rows3, Search } from 'lucide-react';
 import { Button } from '@/components/aicser-ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/aicser-ui/dropdown-menu';
 import { Input } from '@/components/aicser-ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
 import { cn } from '@/lib/ui/utils';
@@ -16,6 +17,10 @@ export interface OfficeTab {
   /** Only while something is selected (a table, a picture, a shape): shown in colour, after the others. */
   context?: boolean;
 }
+
+/** How much room the tools take. */
+type ToolSize = 'labels' | 'compact' | 'hidden';
+const SIZE_KEY = 'aicser.office.tools';
 
 interface Found {
   tab: OfficeTab;
@@ -50,11 +55,10 @@ function press(el: HTMLElement): void {
 /**
  * The tools of an office editor, by what people are doing (the same in Docs, Slides and Sheets). Every tool is in one
  * place; what belongs to the thing selected has its own tab while it is selected; any tool can be found by typing its
- * name. Double-click a tab, or the arrow, to fold the tools away and write.
+ * name. The tools show with their names, as
+ * icons only, or not at all (a double-click on a tab), as each person likes; that is remembered for all the editors.
  */
-export function OfficeTabs({ editor, tabs, end, label, onTab }: Readonly<{
-  /** Remembers the fold per editor. */
-  editor: 'docs' | 'slides' | 'sheets';
+export function OfficeTabs({ tabs, end, label, onTab }: Readonly<{
   tabs: OfficeTab[];
   /** Always at hand, at the end of the row of tabs. */
   end?: ReactNode;
@@ -62,9 +66,11 @@ export function OfficeTabs({ editor, tabs, end, label, onTab }: Readonly<{
   onTab?: (id: string, folded: boolean) => void;
 }>) {
   const t = useTranslations('office_tabs');
-  const key = `aicser.office.${editor}.folded`;
   const [active, setActive] = useState(tabs[0]?.id ?? '');
-  const [folded, setFolded] = useState(false);
+  const [size, setSize] = useState<ToolSize>('labels');
+  /** What to go back to when hidden tools are shown again. */
+  const open = useRef<ToolSize>('labels');
+  const folded = size === 'hidden';
   const [finding, setFinding] = useState(false);
   const panels = useRef(new Map<string, HTMLElement | null>());
   const buttons = useRef(new Map<string, HTMLButtonElement | null>());
@@ -72,19 +78,23 @@ export function OfficeTabs({ editor, tabs, end, label, onTab }: Readonly<{
 
   useEffect(() => {
     try {
-      setFolded(localStorage.getItem(key) === '1');
+      const kept = localStorage.getItem(SIZE_KEY);
+      if (kept === 'labels' || kept === 'compact' || kept === 'hidden') setSize(kept);
+      if (kept === 'compact') open.current = kept;
     } catch {
       // only a convenience
     }
-  }, [key]);
-  const fold = (next: boolean) => {
-    setFolded(next);
+  }, []);
+  const choose = (next: ToolSize) => {
+    if (next !== 'hidden') open.current = next;
+    setSize(next);
     try {
-      localStorage.setItem(key, next ? '1' : '0');
+      localStorage.setItem(SIZE_KEY, next);
     } catch {
       // only a convenience
     }
   };
+  const fold = (next: boolean) => choose(next ? 'hidden' : open.current);
   const onTabRef = useRef(onTab);
   onTabRef.current = onTab;
   useEffect(() => onTabRef.current?.(shown, folded), [shown, folded]);
@@ -153,9 +163,20 @@ export function OfficeTabs({ editor, tabs, end, label, onTab }: Readonly<{
         <div className="ml-auto flex shrink-0 items-center gap-0.5 py-0.5">
           <FindTool open={finding} onOpenChange={setFinding} tools={() => toolsOf(panels.current, tabs)} onPick={pick} />
           {end}
-          <Button size="icon-sm" variant="ghost" aria-label={folded ? t('unfold') : t('fold')} title={folded ? t('unfold') : t('fold')} aria-expanded={!folded} onClick={() => fold(!folded)}>
-            <ChevronUp className={cn('transition-transform', folded && 'rotate-180')} />
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon-sm" variant="ghost" aria-label={t('size_tools')} title={t('size_tools')}>
+                <Rows3 />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuRadioGroup value={size} onValueChange={(v) => choose(v as ToolSize)}>
+                <DropdownMenuRadioItem value="labels">{t('labels')}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="compact">{t('compact')}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="hidden">{t('hidden')}</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
       {tabs.map((tab) => (
@@ -167,7 +188,7 @@ export function OfficeTabs({ editor, tabs, end, label, onTab }: Readonly<{
           aria-labelledby={`tools-tab-${tab.id}`}
           hidden={folded || tab.id !== shown || !tab.content}
         >
-          <div role="toolbar" aria-label={tab.label} className={cn('flex min-h-10 flex-nowrap items-center gap-0.5 overflow-x-auto border-t px-3 py-1', tab.id !== 'home' && 'office-labels')}>
+          <div role="toolbar" aria-label={tab.label} className={cn('flex min-h-9 flex-nowrap items-center gap-0.5 overflow-x-auto border-t px-3 py-1', tab.id !== 'home' && size === 'labels' && 'office-labels')}>
             {tab.content}
           </div>
         </div>

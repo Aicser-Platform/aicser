@@ -1468,7 +1468,7 @@ function DocToolbar({
     ...(s.table ? [{ id: 'table', label: tTabs('table'), context: true, content: <TableTools editor={editor} /> }] : []),
     ...(s.picture ? [{ id: 'picture', label: tTabs('picture'), context: true, content: <PictureTools editor={editor} contentWidth={contentWidth} /> }] : []),
   ];
-  return <OfficeTabs editor="docs" tabs={tabs} label={tTabs('tools')} end={end} />;
+  return <OfficeTabs tabs={tabs} label={tTabs('tools')} end={end} />;
 }
 
 function LinkButton({ editor, active, href, documentId }: Readonly<{ editor: Editor; active: boolean; href: string; documentId?: string }>) {

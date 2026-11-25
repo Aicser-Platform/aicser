@@ -690,7 +690,6 @@ function LoadedEditor({
 
       {readOnly ? null : (
         <OfficeTabs
-          editor="slides"
           label={tTabs('tools')}
           tabs={[
             {

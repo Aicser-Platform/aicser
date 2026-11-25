@@ -5,8 +5,10 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { notify } from '@/lib/ui/notify';
 import {
-  BarChart3, BookOpen, Check, Clock, Cloud, Copy, Database, Download, History, Lightbulb, Lock, MoreHorizontal, Plus, RefreshCw, ShieldCheck, Table2, Trash2, Upload, Users, ArrowDownToLine, ArrowLeftToLine, ArrowRightToLine, ArrowUpToLine, Grid3x3, ImagePlus, PanelBottom, PanelLeftDashed, PanelTop, PanelTopDashed, Rows3, Sigma, TableColumnsSplit, TableRowsSplit, WrapText,
+  BarChart3, BookOpen, Check, Clock, Cloud, Copy, Database, Download, History, Lightbulb, Lock, MoreHorizontal, Plus, RefreshCw, ShieldCheck, Table2, Trash2, Upload, Users, ArrowDownToLine, ArrowLeftToLine, ArrowRightToLine, ArrowUpToLine, Grid3x3, ImagePlus, PanelBottom, PanelLeftDashed, PanelTop, PanelTopDashed, Rows3, Sigma, TableColumnsSplit, TableRowsSplit, WrapText, ArrowDownAZ, Columns2, CopyMinus, ListFilter, ListRestart, RemoveFormatting, Search,
 } from 'lucide-react';
+import { FindDialog, SortFilterDialog, SplitDialog } from './SheetDataDialogs';
+import { filterRegion, looksLikeHeader, regionAt, removeDuplicates, splitColumn, trimSpaces, type DataModel, type Region } from './sheetDataTools';
 import { OfficeTabs, type OfficeTab } from '@/components/office/OfficeTabs';
 import { ToolButton, ToolGroup } from '@/components/office/Toolbar';
 import { pickImages } from '@/lib/office/files';
@@ -216,6 +218,9 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
   const chromeVars = useMemo(() => sheetThemeVariables(token, isDarkMode), [token, isDarkMode]);
   const themeVariables = useMemo(() => (isDarkMode ? forDarkGrid(chromeVars) : chromeVars), [chromeVars, isDarkMode]);
   const tTabs = useTranslations('office_tabs');
+  const tData = useTranslations('sheet_data');
+  const tFind = useTranslations('office_find');
+  const [dataTool, setDataTool] = useState<{ kind: 'sort' | 'filter' | 'find' | 'split'; region: Region; start: number } | null>(null);
   const [engineTools, setEngineTools] = useState(true);
   const sheetStyles = useMemo(() => sheetCss(themeVariables, isDarkMode ? chromeVars : null), [chromeVars, themeVariables, isDarkMode]);
   const markDirty = useCallback(() => setSaveState((s) => (s === 'conflict' || s === 'gone' ? s : 'dirty')), []);
@@ -890,6 +895,18 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       })
       .catch((e: unknown) => message.info(e instanceof Error ? e.message : String(e)));
   };
+  /** The block the person is in, for the data tools. */
+  const openData = (kind: 'sort' | 'filter' | 'find' | 'split') => () => {
+    if (!model || readOnly) return;
+    const region = regionAt(model as unknown as DataModel);
+    if (region.rows < 2 && kind !== 'find' && kind !== 'split') return void message.info(tData('pick_table'));
+    setDataTool({ kind, region, start: Math.min(Math.max(0, model.getSelectedView().column - region.column), region.columns - 1) });
+    return undefined;
+  };
+  const data = (fn: (m: DataModel, g: Region) => string) => change((m) => {
+    const g = regionAt(m as unknown as DataModel);
+    message.success(fn(m as unknown as DataModel, g));
+  });
   const frozen = model ? { rows: model.getFrozenRowsCount(model.getSelectedSheet()), columns: model.getFrozenColumnsCount(model.getSelectedSheet()) } : { rows: 0, columns: 0 };
   const sheetTabs: OfficeTab[] = [
     // The engine's own formatting tools are this tab; they show under it (and only then).
@@ -923,6 +940,15 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
             <Button size="sm" variant="ghost" aria-label={t('insert_data')} onClick={() => setDialog({})}><Upload /> {t('insert_data')}</Button>
             <ToolButton label={t('data_ranges')} pressed={panelOpen} onClick={() => setPanelOpen((o) => !o)}><Database /></ToolButton>
             {liveCount ? <ToolButton label={t('refresh_all')} onClick={() => void refreshAll()}><RefreshCw /></ToolButton> : null}
+          </ToolGroup>
+          <ToolGroup label={tData('tools')}>
+            <ToolButton label={tData('sort')} onClick={openData('sort')}><ArrowDownAZ /></ToolButton>
+            <ToolButton label={tData('filter')} onClick={openData('filter')}><ListFilter /></ToolButton>
+            <ToolButton label={tData('show_all')} onClick={data((m, g) => { filterRegion(m, g, 0, false, null); return tData('showing', { count: g.rows }); })}><ListRestart /></ToolButton>
+            <ToolButton label={tFind('title')} onClick={openData('find')}><Search /></ToolButton>
+            <ToolButton label={tData('duplicates')} onClick={data((m, g) => tData('removed', { count: removeDuplicates(m, g, looksLikeHeader(m, g)) }))}><CopyMinus /></ToolButton>
+            <ToolButton label={tData('trim')} onClick={data((m, g) => tData('tidied', { count: trimSpaces(m, g) }))}><RemoveFormatting /></ToolButton>
+            <ToolButton label={tData('split')} onClick={openData('split')}><Columns2 /></ToolButton>
           </ToolGroup>
           <ToolGroup label={t('format_group_table')} last>
             <ToolButton label={t('format_header')} onClick={() => onFormat('header')}><PanelTop /></ToolButton>
@@ -1080,7 +1106,30 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
         </div>
       ) : null}
 
-      {readOnly ? null : <OfficeTabs editor="sheets" label={tTabs('tools')} tabs={sheetTabs} onTab={(id, folded) => setEngineTools(id === 'home' && !folded)} />}
+      {dataTool && model && (dataTool.kind === 'sort' || dataTool.kind === 'filter') ? (
+        <SortFilterDialog model={model as unknown as DataModel} region={dataTool.region} kind={dataTool.kind} start={dataTool.start} onDone={(m) => { redraw(); markDirty(); message.success(m); }} onClose={() => setDataTool(null)} />
+      ) : null}
+      {dataTool && model && dataTool.kind === 'find' ? (
+        <FindDialog
+          model={model as unknown as DataModel}
+          region={dataTool.region}
+          onGo={(hit) => { model.setSelectedCell(hit.row, hit.column); model.setTopLeftVisibleCell(Math.max(1, hit.row - 4), Math.max(1, hit.column - 2)); redraw(); }}
+          onDone={(m) => { redraw(); markDirty(); message.success(m); }}
+          onClose={() => setDataTool(null)}
+        />
+      ) : null}
+      {dataTool && model && dataTool.kind === 'split' ? (
+        <SplitDialog
+          onSplit={(separator) => {
+            const done = splitColumn(model as unknown as DataModel, { ...dataTool.region, column: model.getSelectedView().column, columns: 1 }, separator);
+            redraw();
+            if (done) markDirty();
+            message[done ? 'success' : 'info'](tData(done ? 'split_done' : 'split_blocked'));
+          }}
+          onClose={() => setDataTool(null)}
+        />
+      ) : null}
+      {readOnly ? null : <OfficeTabs label={tTabs('tools')} tabs={sheetTabs} onTab={(id, folded) => setEngineTools(id === 'home' && !folded)} />}
 
       <div className={`wb-body${panelOpen || analyzeOpen ? ' wb-body--panel' : ''}${analyzeOpen ? ' wb-body--analyze' : ''}`}>
         <style>{sheetStyles}</style>

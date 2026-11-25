@@ -69,7 +69,7 @@ export function EditorHeader({
   const failed = saveState === 'error' || saveState === 'conflict';
   const StatusIcon = saveState === 'saving' ? Loader2 : failed ? CloudAlert : Cloud;
   return (
-    <header className="flex flex-wrap items-center gap-2 border-b bg-background px-4 py-2">
+    <header className="flex flex-wrap items-center gap-2 border-b bg-background px-3 py-1">
       <Button variant="ghost" size="icon-sm" aria-label={`Back to ${listLabel}`} onClick={onBack}>
         <ArrowLeft />
       </Button>
@@ -78,7 +78,7 @@ export function EditorHeader({
         aria-label={`${noun[0]?.toUpperCase()}${noun.slice(1)} title`}
         value={title}
         readOnly={readOnly || lockTitle}
-        className="h-9 max-w-md border-transparent bg-transparent px-1 text-lg font-semibold shadow-none hover:border-input focus-visible:border-input dark:bg-transparent"
+        className="h-8 max-w-md border-transparent bg-transparent px-1 text-base font-semibold shadow-none hover:border-input focus-visible:border-input dark:bg-transparent"
         onChange={(e) => onRename(e.target.value)}
       />
       <span
