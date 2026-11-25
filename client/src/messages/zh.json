@@ -8502,7 +8502,14 @@
       "enabled_summary": "{enabled} of {total} enabled",
       "unsaved": "Unsaved changes",
       "no_description": "No description provided",
-      "last_saved": "上次保存于 {when}"
+      "last_saved": "上次保存于 {when}",
+      "trust_title": "Aicser 记录的建议",
+      "trust_auto": "按记录自动调整",
+      "trust_auto_hint": "每天，记录良好的内部更改无需询问即可运行，被撤销的会再次询问。对外操作始终由你决定。",
+      "trust_none": "无需更改。",
+      "trust_clean": "{days} 天内 {approved} 次全部批准，无撤销。",
+      "trust_poor": "{days} 天内：撤销 {undone}，失败 {failed}。",
+      "trust_later": "暂不"
     },
     "agent_skills": {
       "desc": "Upload Markdown skill files to extend org-wide AI agent behavior.",
@@ -9889,7 +9896,19 @@
       "col_question": "问题",
       "col_times": "次数",
       "col_metric": "指标",
-      "col_charts": "图表"
+      "col_charts": "图表",
+      "work_title": "Aicser 的工作",
+      "work_finished": "完成的任务",
+      "work_success": "完成率",
+      "work_on_its_own": "自主运行",
+      "work_asks_per_task": "每任务询问次数",
+      "work_undone": "被人撤销",
+      "work_actions_ok": "成功的操作",
+      "work_median_seconds": "典型耗时",
+      "work_credits": "AI 额度",
+      "work_before": "之前：{value}",
+      "work_seconds": "{n} 秒",
+      "work_failing": "失败最多：{list}"
     },
     "integration_email_name": "电子邮件",
     "integration_apps_name": "应用",
@@ -12571,7 +12590,11 @@
     "doc_do_simpler": "用简单的词和短句重写，保留所有事实。",
     "doc_do_proofread": "只修正拼写、语法和标点。",
     "status_outage": "已暂停：AI 模型无法响应，将在 {time} 重试。",
-    "try_now": "立即重试"
+    "try_now": "立即重试",
+    "habit_why": "你已请求 {times} 次。要在 {when} 运行吗？",
+    "habit_turn_on": "开启",
+    "habit_not_now": "暂不",
+    "habit_on": "现在会自动运行。"
   },
   "billing_seats": {
     "seats_used": "已使用 {used}/{capacity} 个席位",

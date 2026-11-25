@@ -8502,7 +8502,14 @@
       "enabled_summary": "{enabled} of {total} enabled",
       "unsaved": "Unsaved changes",
       "no_description": "No description provided",
-      "last_saved": "Dernier enregistrement {when}"
+      "last_saved": "Dernier enregistrement {when}",
+      "trust_title": "Ce que suggère l’historique d’Aicser",
+      "trust_auto": "Suivre l’historique",
+      "trust_auto_hint": "Chaque jour, les changements internes sans reproche s’exécutent sans demander ; ceux qu’on annule redemandent. Tout ce qui sort d’Aicser passe par vous.",
+      "trust_none": "Rien à changer : historique trop court ou déjà en accord.",
+      "trust_clean": "Approuvé {approved} fois sur {approved} en {days} jours, rien d’annulé.",
+      "trust_poor": "En {days} jours : {undone} annulés, {failed} échoués.",
+      "trust_later": "Plus tard"
     },
     "agent_skills": {
       "desc": "Upload Markdown skill files to extend org-wide AI agent behavior.",
@@ -9889,7 +9896,19 @@
       "col_question": "Question",
       "col_times": "Fois",
       "col_metric": "Mesure",
-      "col_charts": "Graphiques"
+      "col_charts": "Graphiques",
+      "work_title": "Le travail d’Aicser",
+      "work_finished": "Tâches terminées",
+      "work_success": "Terminées sur closes",
+      "work_on_its_own": "De lui-même",
+      "work_asks_per_task": "Questions par tâche",
+      "work_undone": "Annulé par des personnes",
+      "work_actions_ok": "Actions réussies",
+      "work_median_seconds": "Durée habituelle",
+      "work_credits": "Crédits IA",
+      "work_before": "avant : {value}",
+      "work_seconds": "{n} s",
+      "work_failing": "Échouent le plus : {list}"
     },
     "integration_email_name": "E-mail",
     "integration_apps_name": "Apps",
@@ -12571,7 +12590,11 @@
     "doc_do_simpler": "Réécris-le en mots simples et phrases courtes, sans perdre de faits.",
     "doc_do_proofread": "Corrige seulement l’orthographe, la grammaire et la ponctuation.",
     "status_outage": "En pause : le modèle d’IA ne répond pas. Nouvel essai à {time}.",
-    "try_now": "Réessayer"
+    "try_now": "Réessayer",
+    "habit_why": "Demandé {times} fois. L’exécuter {when} ?",
+    "habit_turn_on": "Activer",
+    "habit_not_now": "Plus tard",
+    "habit_on": "Cela s’exécute maintenant tout seul."
   },
   "billing_seats": {
     "seats_used": "{used} sièges utilisés sur {capacity}",

@@ -56,7 +56,8 @@ async def _load(db, caller: ToolCaller, file_id: Any, *, kind: str, write: bool,
     try:
         f, role = await load(db, str(fid), _caller(caller), write=write)
     except HTTPException as exc:
-        raise ToolError(str(exc.detail))
+        raise ToolError(f"{exc.detail}. If write_document made it, it is a canvas document: use open_document and "
+                        "write_document with document_id." if exc.status_code == 404 else str(exc.detail))
     if f.kind != kind:
         raise ToolError(f"That is a {'document' if f.kind == 'document' else 'presentation'}, not a "
                         f"{'document' if kind == 'document' else 'presentation'}.")
@@ -178,7 +179,7 @@ def _section(blocks: List[Dict[str, Any]], heading: str) -> Tuple[int, int]:
     pick = exact or partial
     if not pick:
         names = ", ".join(f'"{M.node_text(b)}"' for _, b in found[:12]) or "none"
-        raise ToolError(f'No heading "{heading}". Headings: {names}.')
+        raise ToolError(f'No heading "{heading}". Headings: {names}. To add text before the first heading use prepend.')
     if len(pick) > 1 and not exact:
         raise ToolError(f'"{heading}" matches several headings; use the full heading text.')
     start, node = pick[0]
@@ -220,6 +221,9 @@ def apply_doc_operations(doc: Dict[str, Any], title: str, operations: List[Dict[
         elif kind == "prepend":
             blocks[0:0] = M.markdown_to_blocks(md)
             changes.append("Added text at the start")
+        elif kind == "insert_after_heading" and not str(op.get("heading") or "").strip():
+            blocks[0:0] = M.markdown_to_blocks(md)  # no heading named: before the first one
+            changes.append("Added text at the start")
         elif kind == "insert_after_heading":
             start, end = _section(blocks, str(op.get("heading") or ""))
             blocks[end:end] = M.markdown_to_blocks(md)
@@ -240,6 +244,13 @@ def apply_doc_operations(doc: Dict[str, Any], title: str, operations: List[Dict[
             if not find:
                 raise ToolError("replace_text needs the text to find.")
             n = _replace_text({"content": blocks}, find, str(op.get("replace") or ""))
+            if not n:
+                # A block that reads as its Markdown line: a contents list, a page break, a chart.
+                for at, block in enumerate(blocks):
+                    if M.doc_to_markdown({"type": "doc", "content": [block]}).strip() == find.strip():
+                        blocks[at:at + 1] = M.markdown_to_blocks(str(op.get("replace") or ""))
+                        n = 1
+                        break
             if not n:
                 raise ToolError(f'"{find}" isn\'t in the document.')
             changes.append(f'Replaced "{find[:60]}" {n} time{"s" if n != 1 else ""}')

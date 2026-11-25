@@ -243,6 +243,20 @@ def check_sql_routine_ddl_safety(query: str) -> Optional[str]:
     return None
 
 
+_QUOTED = re.compile(r"\"(?:[^\"]|\"\")*\"|'(?:[^']|'')*'")
+# Text where quotes may not mean what they seem (escapes, comments, dollar quoting): it is checked whole.
+_UNSURE_QUOTING = re.compile(r"\\|--|/\*|#|`|\$\w*\$")
+
+
+def _outside_literals(query: str) -> str:
+    """The query without the words inside its text values, so a label like 'Restructure, then call the client' isn't
+    read as a command. The whole query when its quoting could be read two ways."""
+    if _UNSURE_QUOTING.search(query):
+        return query
+    out = _QUOTED.sub(lambda m: "''" if m.group().startswith("'") else m.group(), query)
+    return query if out.count("'") % 2 else out
+
+
 def check_sql_read_only_safety(query: str, dialect: Optional[str] = None) -> Optional[str]:
     """Return an error message if `query` is not a single read-only SELECT.
 
@@ -258,12 +272,14 @@ def check_sql_read_only_safety(query: str, dialect: Optional[str] = None) -> Opt
 
     try:
         ast_error = _assert_read_only_select_ast(stripped, dialect=dialect)
+        checked = _outside_literals(stripped)  # only when it parsed as one SELECT
     except Exception:
         ast_error = None
+        checked = stripped
     if ast_error:
         return ast_error
 
-    if _SQL_DANGEROUS_PATTERN.search(stripped) or _SQL_DANGEROUS_PREFIX_PATTERN.search(stripped):
+    if _SQL_DANGEROUS_PATTERN.search(checked) or _SQL_DANGEROUS_PREFIX_PATTERN.search(checked):
         return "Read-only mode: DDL/DML and system operations are not allowed. Only SELECT queries are permitted."
     return None
 

@@ -97,6 +97,9 @@ class ToolSpec:
     # Arguments that need no approval for this call (e.g. a shell command on the admin
     # allowlist). Never applies to tier 4 or after untrusted content (see approval_for).
     auto_approve: Optional[Callable[[Dict[str, Any]], bool]] = None
+    # Only makes something new of the person's own, which Undo takes back: in a task the person started it runs
+    # without asking, unless the organization says it asks (agent policy, "ask_first").
+    makes_new: bool = False
     # For changes to existing work: what the call would change, as {"title", "changes": [{"field",
     # "before", "after"}]}, shown to the person before they approve it.
     preview: Optional[Callable[["ToolCaller", Dict[str, Any]], Awaitable[Dict[str, Any]]]] = None

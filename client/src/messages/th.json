@@ -8501,7 +8501,14 @@
       "enabled_summary": "{enabled} of {total} enabled",
       "unsaved": "Unsaved changes",
       "no_description": "No description provided",
-      "last_saved": "บันทึกล่าสุด {when}"
+      "last_saved": "บันทึกล่าสุด {when}",
+      "trust_title": "สิ่งที่ประวัติของ Aicser แนะนำ",
+      "trust_auto": "ทำตามประวัติ",
+      "trust_auto_hint": "ทุกวัน การเปลี่ยนแปลงใน Aicser ที่ประวัติดีจะทำโดยไม่ถาม ส่วนที่ถูกยกเลิกจะถามอีก สิ่งที่ออกภายนอกต้องให้คุณตัดสินเสมอ",
+      "trust_none": "ไม่มีอะไรต้องเปลี่ยน",
+      "trust_clean": "อนุมัติ {approved} จาก {approved} ครั้งใน {days} วัน ไม่มีการยกเลิก",
+      "trust_poor": "ใน {days} วัน: ยกเลิก {undone} ล้มเหลว {failed}",
+      "trust_later": "ไว้ก่อน"
     },
     "agent_skills": {
       "desc": "Upload Markdown skill files to extend org-wide AI agent behavior.",
@@ -9888,7 +9895,19 @@
       "col_question": "คำถาม",
       "col_times": "ครั้ง",
       "col_metric": "เมตริก",
-      "col_charts": "แผนภูมิ"
+      "col_charts": "แผนภูมิ",
+      "work_title": "งานของ Aicser",
+      "work_finished": "งานที่เสร็จ",
+      "work_success": "สัดส่วนที่สำเร็จ",
+      "work_on_its_own": "ทำเอง",
+      "work_asks_per_task": "คำถามต่องาน",
+      "work_undone": "ถูกคนยกเลิก",
+      "work_actions_ok": "การกระทำที่สำเร็จ",
+      "work_median_seconds": "เวลาปกติ",
+      "work_credits": "เครดิต AI",
+      "work_before": "ก่อนหน้า: {value}",
+      "work_seconds": "{n} วิ",
+      "work_failing": "ล้มเหลวมากสุด: {list}"
     },
     "integration_email_name": "อีเมล",
     "integration_apps_name": "แอป",
@@ -12548,7 +12567,11 @@
     "doc_do_simpler": "เขียนใหม่ด้วยคำง่ายและประโยคสั้น คงข้อเท็จจริงทั้งหมด",
     "doc_do_proofread": "แก้เฉพาะตัวสะกด ไวยากรณ์ และเครื่องหมายวรรคตอน",
     "status_outage": "หยุดพัก: โมเดล AI ตอบไม่ได้ ลองใหม่เวลา {time}",
-    "try_now": "ลองตอนนี้"
+    "try_now": "ลองตอนนี้",
+    "habit_why": "คุณขอสิ่งนี้ {times} ครั้ง ให้ทำ {when} ไหม",
+    "habit_turn_on": "เปิด",
+    "habit_not_now": "ไว้ก่อน",
+    "habit_on": "ตอนนี้ทำเองแล้ว"
   },
   "billing_seats": {
     "seats_used": "ใช้แล้ว {used} จาก {capacity} ที่นั่ง",

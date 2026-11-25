@@ -248,6 +248,8 @@ def _aicser_check_size(df, cap=None):
         raise ValueError(f"{len(df):,} rows is more than a notebook sends at once ({cap:,}). Filter or sample it first.")
 
 aicser = _Aicser()
+sys.modules["aicser"] = aicser  # "import aicser" and "from aicser import sql" work too
+inputs = {}  # earlier results handed to this code, by name
 _aicser_sources = []
 
 class _AicserAwait(_ast.NodeTransformer):

@@ -93,7 +93,8 @@ async def org_tool_policy(caller: ToolCaller) -> Dict[str, Any]:
         pol = await P.get_policy(caller.organization_id)
         roles = await P.role_names(caller.user_id, caller.organization_id)
         return {"pre_approved": P.pre_approved_for(pol, roles), "max_tier": P.max_tier_for(pol, roles),
-                "device": pol.get("device") or {}, "autonomy": pol.get("autonomy") or {}}
+                "device": pol.get("device") or {}, "autonomy": pol.get("autonomy") or {},
+                "ask_first": (pol.get("pre_approvals") or {}).get("!ask") or []}
     except Exception as exc:
         logger.debug("Agent policy unavailable: %s", exc)
         return {"pre_approved": [], "max_tier": 2, "device": {}}

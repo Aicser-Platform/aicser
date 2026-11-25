@@ -8501,7 +8501,14 @@
       "enabled_summary": "{enabled} of {total} enabled",
       "unsaved": "Unsaved changes",
       "no_description": "No description provided",
-      "last_saved": "Guardado por última vez {when}"
+      "last_saved": "Guardado por última vez {when}",
+      "trust_title": "Lo que sugiere el historial de Aicser",
+      "trust_auto": "Seguir el historial",
+      "trust_auto_hint": "Cada día, los cambios dentro de Aicser con historial limpio se ejecutan sin preguntar y los que se deshacen vuelven a preguntar. Lo que sale fuera siempre te necesita.",
+      "trust_none": "Nada que cambiar: el historial aún es corto o ya encaja.",
+      "trust_clean": "Aprobado {approved} de {approved} veces en {days} días, nada deshecho.",
+      "trust_poor": "En {days} días: {undone} deshechos, {failed} fallidos.",
+      "trust_later": "Ahora no"
     },
     "agent_skills": {
       "desc": "Upload Markdown skill files to extend org-wide AI agent behavior.",
@@ -9888,7 +9895,19 @@
       "col_question": "Pregunta",
       "col_times": "Veces",
       "col_metric": "Métrica",
-      "col_charts": "Gráficos"
+      "col_charts": "Gráficos",
+      "work_title": "El trabajo de Aicser",
+      "work_finished": "Tareas terminadas",
+      "work_success": "Terminadas sobre cerradas",
+      "work_on_its_own": "Por su cuenta",
+      "work_asks_per_task": "Preguntas por tarea",
+      "work_undone": "Deshecho por personas",
+      "work_actions_ok": "Acciones correctas",
+      "work_median_seconds": "Tiempo habitual",
+      "work_credits": "Créditos de IA",
+      "work_before": "antes: {value}",
+      "work_seconds": "{n} s",
+      "work_failing": "Lo que más falla: {list}"
     },
     "integration_email_name": "Correo",
     "integration_apps_name": "Apps",
@@ -12548,7 +12567,11 @@
     "doc_do_simpler": "Reescríbelo con palabras sencillas y frases cortas, sin perder datos.",
     "doc_do_proofread": "Corrige solo ortografía, gramática y puntuación; nada más.",
     "status_outage": "En pausa: el modelo de IA no responde. Reintenta a las {time}.",
-    "try_now": "Reintentar ahora"
+    "try_now": "Reintentar ahora",
+    "habit_why": "Lo pediste {times} veces. ¿Ejecutarlo {when}?",
+    "habit_turn_on": "Activar",
+    "habit_not_now": "Ahora no",
+    "habit_on": "Ahora se ejecuta solo."
   },
   "billing_seats": {
     "seats_used": "{used} de {capacity} plazas en uso",

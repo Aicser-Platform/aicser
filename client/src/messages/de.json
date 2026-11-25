@@ -8502,7 +8502,14 @@
       "enabled_summary": "{enabled} of {total} enabled",
       "unsaved": "Unsaved changes",
       "no_description": "No description provided",
-      "last_saved": "Zuletzt gespeichert {when}"
+      "last_saved": "Zuletzt gespeichert {when}",
+      "trust_title": "Was die Bilanz von Aicser nahelegt",
+      "trust_auto": "Der Bilanz folgen",
+      "trust_auto_hint": "Täglich laufen interne Änderungen mit sauberer Bilanz ohne Rückfrage; zurückgenommene fragen wieder. Alles nach außen braucht immer Sie.",
+      "trust_none": "Nichts zu ändern: Die Bilanz ist noch kurz oder passt schon.",
+      "trust_clean": "In {days} Tagen {approved} von {approved} genehmigt, nichts zurückgenommen.",
+      "trust_poor": "In {days} Tagen: {undone} zurückgenommen, {failed} fehlgeschlagen.",
+      "trust_later": "Nicht jetzt"
     },
     "agent_skills": {
       "desc": "Laden Sie Markdown-Fähigkeitsdateien hoch, um das Verhalten von KI-Agenten in der gesamten Organisation zu erweitern.",
@@ -9889,7 +9896,19 @@
       "col_question": "Frage",
       "col_times": "Mal",
       "col_metric": "Kennzahl",
-      "col_charts": "Diagramme"
+      "col_charts": "Diagramme",
+      "work_title": "Aicsers eigene Arbeit",
+      "work_finished": "Erledigte Aufgaben",
+      "work_success": "Davon erfolgreich",
+      "work_on_its_own": "Selbstständig",
+      "work_asks_per_task": "Rückfragen je Aufgabe",
+      "work_undone": "Von Menschen zurückgenommen",
+      "work_actions_ok": "Gelungene Aktionen",
+      "work_median_seconds": "Übliche Dauer",
+      "work_credits": "KI-Credits",
+      "work_before": "zuvor: {value}",
+      "work_seconds": "{n} s",
+      "work_failing": "Am häufigsten fehlgeschlagen: {list}"
     },
     "integration_email_name": "E-Mail",
     "integration_apps_name": "Apps",
@@ -12571,7 +12590,11 @@
     "doc_do_simpler": "Schreibe es in einfachen Worten und kurzen Sätzen um; alle Fakten bleiben.",
     "doc_do_proofread": "Korrigiere nur Rechtschreibung, Grammatik und Zeichensetzung.",
     "status_outage": "Pausiert: Das KI-Modell antwortet nicht. Neuer Versuch um {time}.",
-    "try_now": "Jetzt versuchen"
+    "try_now": "Jetzt versuchen",
+    "habit_why": "{times}-mal gefragt. {when} ausführen?",
+    "habit_turn_on": "Einschalten",
+    "habit_not_now": "Nicht jetzt",
+    "habit_on": "Das läuft jetzt von selbst."
   },
   "billing_seats": {
     "seats_used": "{used} von {capacity} Plätzen belegt",

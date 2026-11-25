@@ -1109,9 +1109,10 @@ async def agent_daily_upkeep(ctx: Dict[str, Any]) -> Dict[str, Any]:
     try:
         from src.modules.agent.compliance import purge_expired
         from src.modules.agent.org_agents import pause_orphans
+        from src.modules.agent.trust import daily as review_trust
     except Exception:
         return {"skipped": "Aicser Agent is part of the Enterprise edition"}
-    return {**await pause_orphans(), **await purge_expired()}
+    return {**await pause_orphans(), **await purge_expired(), "trust": await review_trust()}
 
 
 async def bill_platform_overage(ctx: Dict[str, Any]) -> Dict[str, Any]:

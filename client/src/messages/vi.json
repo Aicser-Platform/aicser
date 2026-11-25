@@ -9318,7 +9318,14 @@
       "enabled_summary": "{enabled} of {total} enabled",
       "unsaved": "Unsaved changes",
       "no_description": "No description provided",
-      "last_saved": "Lưu lần cuối {when}"
+      "last_saved": "Lưu lần cuối {when}",
+      "trust_title": "Gợi ý từ lịch sử của Aicser",
+      "trust_auto": "Theo lịch sử",
+      "trust_auto_hint": "Mỗi ngày, thay đổi trong Aicser có lịch sử tốt sẽ chạy không hỏi; thay đổi bị hoàn tác sẽ hỏi lại. Việc ra bên ngoài luôn cần bạn.",
+      "trust_none": "Không cần thay đổi.",
+      "trust_clean": "Được duyệt {approved}/{approved} lần trong {days} ngày, không hoàn tác.",
+      "trust_poor": "Trong {days} ngày: {undone} hoàn tác, {failed} lỗi.",
+      "trust_later": "Để sau"
     },
     "agent_skills": {
       "desc": "Upload Markdown skill files to extend org-wide AI agent behavior.",
@@ -10705,7 +10712,19 @@
       "col_question": "Câu hỏi",
       "col_times": "Lần",
       "col_metric": "Chỉ số",
-      "col_charts": "Biểu đồ"
+      "col_charts": "Biểu đồ",
+      "work_title": "Công việc của Aicser",
+      "work_finished": "Việc hoàn thành",
+      "work_success": "Tỷ lệ hoàn thành",
+      "work_on_its_own": "Tự chạy",
+      "work_asks_per_task": "Câu hỏi mỗi việc",
+      "work_undone": "Người dùng hoàn tác",
+      "work_actions_ok": "Hành động thành công",
+      "work_median_seconds": "Thời gian thường",
+      "work_credits": "Tín dụng AI",
+      "work_before": "trước: {value}",
+      "work_seconds": "{n} giây",
+      "work_failing": "Lỗi nhiều nhất: {list}"
     },
     "integration_email_name": "Email",
     "integration_apps_name": "Ứng dụng",
@@ -13463,7 +13482,11 @@
     "doc_do_simpler": "Viết lại bằng từ đơn giản, câu ngắn, giữ mọi dữ kiện.",
     "doc_do_proofread": "Chỉ sửa chính tả, ngữ pháp và dấu câu.",
     "status_outage": "Tạm dừng: mô hình AI không trả lời. Thử lại lúc {time}.",
-    "try_now": "Thử ngay"
+    "try_now": "Thử ngay",
+    "habit_why": "Bạn đã hỏi {times} lần. Chạy {when}?",
+    "habit_turn_on": "Bật",
+    "habit_not_now": "Để sau",
+    "habit_on": "Giờ nó tự chạy."
   },
   "billing_seats": {
     "seats_used": "Đã dùng {used}/{capacity} chỗ",

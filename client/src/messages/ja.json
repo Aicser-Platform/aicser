@@ -8502,7 +8502,14 @@
       "enabled_summary": "{enabled} of {total} enabled",
       "unsaved": "Unsaved changes",
       "no_description": "No description provided",
-      "last_saved": "最終保存 {when}"
+      "last_saved": "最終保存 {when}",
+      "trust_title": "Aicser の実績からの提案",
+      "trust_auto": "実績に従う",
+      "trust_auto_hint": "毎日、実績の良い Aicser 内の変更は確認なしで実行し、取り消された操作は再び確認します。外部に出るものは必ずあなたが決めます。",
+      "trust_none": "変更はありません。",
+      "trust_clean": "{days} 日間で {approved} 回中 {approved} 回承認、取り消しなし。",
+      "trust_poor": "{days} 日間：取り消し {undone}、失敗 {failed}。",
+      "trust_later": "後で"
     },
     "agent_skills": {
       "desc": "Upload Markdown skill files to extend org-wide AI agent behavior.",
@@ -9889,7 +9896,19 @@
       "col_question": "質問",
       "col_times": "回数",
       "col_metric": "指標",
-      "col_charts": "チャート"
+      "col_charts": "チャート",
+      "work_title": "Aicser の仕事",
+      "work_finished": "完了したタスク",
+      "work_success": "完了率",
+      "work_on_its_own": "自動実行",
+      "work_asks_per_task": "タスクあたりの確認",
+      "work_undone": "人が取り消し",
+      "work_actions_ok": "成功した操作",
+      "work_median_seconds": "通常の時間",
+      "work_credits": "AI クレジット",
+      "work_before": "前期：{value}",
+      "work_seconds": "{n} 秒",
+      "work_failing": "失敗が多い操作：{list}"
     },
     "integration_email_name": "メール",
     "integration_apps_name": "アプリ",
@@ -12571,7 +12590,11 @@
     "doc_do_simpler": "やさしい言葉と短い文で書き直し、事実はすべて残してください。",
     "doc_do_proofread": "誤字・文法・句読点だけを直してください。",
     "status_outage": "一時停止中：AI モデルが応答しません。{time} に再試行します。",
-    "try_now": "今すぐ試す"
+    "try_now": "今すぐ試す",
+    "habit_why": "{times} 回依頼されました。{when} に実行しますか？",
+    "habit_turn_on": "オンにする",
+    "habit_not_now": "後で",
+    "habit_on": "自動で実行されます。"
   },
   "billing_seats": {
     "seats_used": "{capacity} シート中 {used} 使用中",

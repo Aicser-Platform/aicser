@@ -9271,7 +9271,14 @@
       "tier_1": "Read and make drafts or files",
       "tier_2": "Also change shared records (asks once per task)",
       "tier_3": "Also reach outside the company (asks every time)",
-      "tier_4": "Everything; payments, deletions and sign-ins stay with the person"
+      "tier_4": "Everything; payments, deletions and sign-ins stay with the person",
+      "trust_title": "What Aicser’s record suggests",
+      "trust_auto": "Follow the record",
+      "trust_auto_hint": "Each day, changes inside Aicser with a clean record run without asking, and those people undo ask again. Anything that reaches outside always needs you.",
+      "trust_none": "Nothing to change: the record isn’t long enough, or the settings already fit it.",
+      "trust_clean": "Approved {approved} of {approved} times in {days} days, none undone.",
+      "trust_poor": "In {days} days: {undone} undone, {failed} failed.",
+      "trust_later": "Not now"
     },
     "agent_skills": {
       "desc": "Upload Markdown skill files (agentskills.io) that teach the org agent how to behave for recurring tasks.",
@@ -10825,7 +10832,19 @@
       "outcome_results_sent": "Results sent to other tools",
       "outcome_rows_predicted": "Rows predicted",
       "outcome_app_records_changed": "App records added or changed",
-      "outcome_group_goals": "Workflow goals — each against its own baseline"
+      "outcome_group_goals": "Workflow goals — each against its own baseline",
+      "work_title": "Aicser’s own work",
+      "work_finished": "Tasks finished",
+      "work_success": "Finished of those ended",
+      "work_on_its_own": "Ran on its own",
+      "work_asks_per_task": "Questions per task",
+      "work_undone": "Undone by people",
+      "work_actions_ok": "Actions that worked",
+      "work_median_seconds": "Typical time",
+      "work_credits": "AI credits",
+      "work_before": "before: {value}",
+      "work_seconds": "{n} s",
+      "work_failing": "Failing most: {list}"
     },
     "integration_email_name": "Email",
     "integration_apps_name": "Apps",
@@ -16364,7 +16383,11 @@
     "doc_do_simpler": "Rewrite it in plain words and short sentences, keeping every fact.",
     "doc_do_proofread": "Fix spelling, grammar and punctuation only; change nothing else.",
     "status_outage": "Paused: the AI model can’t answer. Tries again at {time}.",
-    "try_now": "Try now"
+    "try_now": "Try now",
+    "habit_why": "You asked for this {times} times. Run it {when}?",
+    "habit_turn_on": "Turn on",
+    "habit_not_now": "Not now",
+    "habit_on": "It runs on its own now."
   },
   "billing_seats": {
     "seats_used": "{used} of {capacity} seats in use",

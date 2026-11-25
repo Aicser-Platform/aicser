@@ -8539,7 +8539,14 @@
       "enabled_summary": "{enabled} of {total} enabled",
       "unsaved": "Unsaved changes",
       "no_description": "No description provided",
-      "last_saved": "រក្សាទុកចុងក្រោយ {when}"
+      "last_saved": "រក្សាទុកចុងក្រោយ {when}",
+      "trust_title": "អ្វីដែលកំណត់ត្រារបស់ Aicser ណែនាំ",
+      "trust_auto": "ធ្វើតាមកំណត់ត្រា",
+      "trust_auto_hint": "រៀងរាល់ថ្ងៃ ការផ្លាស់ប្តូរក្នុង Aicser ដែលមានកំណត់ត្រាល្អដំណើរការដោយមិនសួរ ហើយអ្វីដែលត្រូវបានត្រឡប់វិញនឹងសួរម្តងទៀត។ អ្វីដែលចេញក្រៅត្រូវការអ្នកជានិច្ច។",
+      "trust_none": "គ្មានអ្វីត្រូវប្តូរ។",
+      "trust_clean": "បានអនុញ្ញាត {approved} ក្នុង {approved} ដង ក្នុង {days} ថ្ងៃ គ្មានត្រូវបានត្រឡប់វិញ។",
+      "trust_poor": "ក្នុង {days} ថ្ងៃ៖ ត្រឡប់វិញ {undone} បរាជ័យ {failed}។",
+      "trust_later": "មិនទាន់"
     },
     "agent_skills": {
       "desc": "បង្ហោះឯកសារ Markdown ដើម្បីបង្រៀន AI នូវជំនាញ ឬដែនសមត្ថកិច្ចថ្មីៗ។",
@@ -9926,7 +9933,19 @@
       "col_question": "សំណួរ",
       "col_times": "ដង",
       "col_metric": "មាត្រដ្ឋាន",
-      "col_charts": "គំនូសតាង"
+      "col_charts": "គំនូសតាង",
+      "work_title": "ការងាររបស់ Aicser",
+      "work_finished": "កិច្ចការបានបញ្ចប់",
+      "work_success": "អត្រាបញ្ចប់",
+      "work_on_its_own": "ដំណើរការដោយខ្លួនឯង",
+      "work_asks_per_task": "សំណួរក្នុងមួយកិច្ចការ",
+      "work_undone": "ត្រឡប់វិញដោយមនុស្ស",
+      "work_actions_ok": "សកម្មភាពដែលបានជោគជ័យ",
+      "work_median_seconds": "ពេលវេលាធម្មតា",
+      "work_credits": "ក្រេឌីត AI",
+      "work_before": "ពីមុន៖ {value}",
+      "work_seconds": "{n} វិ",
+      "work_failing": "បរាជ័យច្រើនបំផុត៖ {list}"
     },
     "integration_email_name": "អ៊ីមែល",
     "integration_apps_name": "កម្មវិធី",
@@ -12596,7 +12615,11 @@
     "doc_do_simpler": "សរសេរឡើងវិញដោយពាក្យសាមញ្ញ និងប្រយោគខ្លី រក្សាការពិតទាំងអស់។",
     "doc_do_proofread": "កែតែអក្ខរាវិរុទ្ធ វេយ្យាករណ៍ និងវណ្ណយុត្តិ កុំប្តូរអ្វីផ្សេង។",
     "status_outage": "ផ្អាក៖ ម៉ូដែល AI មិនអាចឆ្លើយ។ ព្យាយាមម្តងទៀតនៅ {time}។",
-    "try_now": "ព្យាយាមឥឡូវ"
+    "try_now": "ព្យាយាមឥឡូវ",
+    "habit_why": "អ្នកបានសុំ {times} ដង។ ដំណើរការ {when}?",
+    "habit_turn_on": "បើក",
+    "habit_not_now": "មិនទាន់",
+    "habit_on": "វាដំណើរការដោយខ្លួនឯងហើយ។"
   },
   "billing_seats": {
     "seats_used": "កំពុងប្រើ {used} ក្នុងចំណោម {capacity} កៅអី",
