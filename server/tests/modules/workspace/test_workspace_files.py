@@ -66,7 +66,7 @@ async def test_filters(calls):
     assert [f["id"] for f in (await service.list_files(object(), caller, q="rev"))["files"]] == ["c1"]
     assert [f["id"] for f in (await service.list_files(object(), caller, mine=True))["files"]] == ["d1", "p1"]
     only = await service.list_files(object(), caller, category="office")
-    assert {r for r, _ in calls[-3:]} <= {"office_files.list_files", "workbooks.list_workbooks"}
+    assert {r for r, _ in calls[-4:]} <= {"office_files.list_files", "workbooks.list_workbooks", "recordings.list_recordings"}
     assert [f["type"] for f in only["files"]] == ["doc"]
 
 

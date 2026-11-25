@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import uuid
-from typing import Optional
+from typing import Any, Optional, Union
 
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -39,19 +39,34 @@ async def load_workbook(
     workbook_id: str,
     caller: Caller,
     *,
-    write: bool,
+    write: Union[bool, str],
 ) -> Workbook:
+    """``write=True``: the owner only; ``write="content"``: whoever may edit what is in it (may_edit)."""
     wb = await db.get(Workbook, workbook_uuid(workbook_id))
     if not wb or wb.is_deleted:
         raise HTTPException(status_code=404, detail="Workbook not found")
     if str(wb.user_id) == caller.user_id:
         return wb
-    shared = wb.visibility == "project" and (
+    shared = wb.visibility in ("project", "project_edit") and (
         (wb.organization_id and caller.organization_id and str(wb.organization_id) == caller.organization_id)
         or (not wb.organization_id and not caller.organization_id)
     )
     if not shared or not await can_read_project_workbook(caller, wb.project_id):
         raise HTTPException(status_code=404, detail="Workbook not found")
-    if write:
+    if write and (write != "content" or not await may_edit(db, wb, caller)):
         raise HTTPException(status_code=403, detail="Only the owner can change this workbook. Make a copy to edit it.")
     return wb
+
+
+async def may_edit(db: AsyncSession, wb: Any, caller: Caller) -> bool:
+    """The owner; and, when it is shared for editing, whoever may save work in its project."""
+    if str(wb.user_id) == caller.user_id:
+        return True
+    if wb.visibility != "project_edit":
+        return False
+    try:
+        await require_permission(caller.user_id, "query:save", organization_id=caller.organization_id,
+                                 project_id=str(wb.project_id) if wb.project_id else None)
+        return True
+    except HTTPException:
+        return False

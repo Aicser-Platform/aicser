@@ -138,7 +138,7 @@ async def list_workbooks(
         Workbook.is_deleted.is_not(True),
         Workbook.organization_id == org if org else Workbook.organization_id.is_(None),
         Workbook.project_id == proj if proj else Workbook.project_id.is_(None),
-        or_(Workbook.user_id == _uuid(caller.user_id), Workbook.visibility == "project"),
+        or_(Workbook.user_id == _uuid(caller.user_id), Workbook.visibility.in_(("project", "project_edit"))),
     ]
     if q and q.strip():
         conds.append(Workbook.title.ilike(f"%{q.strip()}%"))
@@ -238,7 +238,10 @@ async def get_workbook(
     db: AsyncSession = Depends(get_async_session),
 ) -> Dict[str, Any]:
     caller = caller_from_token(current_token)
-    return _serialize(await _load(db, workbook_id, caller, write=False), caller)
+    item = await _load(db, workbook_id, caller, write=False)
+    from src.modules.workbooks.workbook_access import may_edit
+
+    return {**_serialize(item, caller), "can_edit": await may_edit(db, item, caller)}
 
 
 @router.put("/{workbook_id}")
@@ -250,7 +253,7 @@ async def update_workbook(
 ) -> Dict[str, Any]:
     """Save changes; ``version`` must match, so two tabs can't silently overwrite each other."""
     caller = caller_from_token(current_token)
-    wb = await _load(db, workbook_id, caller, write=True)
+    wb = await _load(db, workbook_id, caller, write="content")
     if settings_locked(parse_settings(getattr(wb, "settings", None))):
         raise HTTPException(status_code=403, detail="This workbook is certified and locked for editing.")
     if body.version != wb.version:
@@ -268,7 +271,9 @@ async def update_workbook(
         wb.description = body.description
     if body.ranges is not None:
         wb.ranges = [r.model_dump() for r in body.ranges]
-    if body.visibility is not None:
+    if body.visibility is not None and body.visibility != wb.visibility:
+        if str(wb.user_id) != caller.user_id:
+            raise HTTPException(status_code=403, detail="Only the owner can change who may open or edit this workbook.")
         wb.visibility = body.visibility
     wb.version += 1
     wb.updated_at = datetime.now(timezone.utc)
@@ -531,7 +536,7 @@ async def restore_version(
     db: AsyncSession = Depends(get_async_session),
 ) -> Dict[str, Any]:
     caller = caller_from_token(current_token)
-    wb = await _load(db, workbook_id, caller, write=True)
+    wb = await _load(db, workbook_id, caller, write="content")
     v = await db.get(WorkbookVersion, _uuid(version_id))
     if not v or v.workbook_id != wb.id:
         raise HTTPException(status_code=404, detail="Version not found")

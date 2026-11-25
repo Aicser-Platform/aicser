@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from src.core.cache import cache
+from src.core.request_id import LIVE_SESSION as _LIVE_SESSION
 from src.core.request_id import REQUEST_ID as _REQUEST_ID  # noqa: F401 -- re-exported, see below
 
 logger = logging.getLogger(__name__)
@@ -110,10 +111,13 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
         request_id = incoming.strip() if incoming and incoming.strip() else str(uuid.uuid4())
         request.state.request_id = request_id
         token = _REQUEST_ID.set(request_id)
+        live = request.headers.get("X-Live-Session") or ""
+        live_token = _LIVE_SESSION.set(live if re.fullmatch(r"[A-Za-z0-9_-]{8,40}", live) else "")
         try:
             response = await call_next(request)
         finally:
             _REQUEST_ID.reset(token)
+            _LIVE_SESSION.reset(live_token)
         response.headers["X-Request-ID"] = request_id
         return response
 

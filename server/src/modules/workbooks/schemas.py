@@ -42,5 +42,5 @@ class WorkbookUpdate(BaseModel):
     description: Optional[str] = Field(None, max_length=2000)
     doc: Optional[str] = Field(None, max_length=MAX_DOC_B64)  # base64 of the IronCalc document
     ranges: Optional[List[DataRange]] = Field(None, max_length=MAX_RANGES)
-    visibility: Optional[Literal["private", "project"]] = None
+    visibility: Optional[Literal["private", "project", "project_edit"]] = None
     version: int

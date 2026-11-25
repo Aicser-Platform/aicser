@@ -79,7 +79,7 @@ class NotebookUpdate(BaseModel):
     title: Optional[str] = Field(None, min_length=1, max_length=200)
     description: Optional[str] = Field(None, max_length=2000)
     cells: Optional[List[Cell]] = Field(None, max_length=MAX_CELLS)
-    visibility: Optional[Literal["private", "project"]] = None
+    visibility: Optional[Literal["private", "project", "project_edit"]] = None
     version: int = Field(..., ge=1)
 
 

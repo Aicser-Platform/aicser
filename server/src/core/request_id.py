@@ -21,6 +21,9 @@ from typing import Any
 # same event loop never see each other's ID. Read by RequestIDLogFilter's
 # replacement below and set per-request by RequestIDMiddleware (middleware.py).
 REQUEST_ID: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="-")
+# The live-editing socket of the tab that sent this request (header X-Live-Session), so a room can tell its own
+# saves from others' (ee/modules/collaboration/live.py).
+LIVE_SESSION: contextvars.ContextVar[str] = contextvars.ContextVar("live_session", default="")
 
 
 def install_request_id_log_record_factory() -> None:

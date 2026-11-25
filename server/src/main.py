@@ -143,7 +143,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=[
         "Authorization", "Content-Type", "X-Requested-With",
-        "Accept", "X-Embed-Token", "X-Request-ID", "X-Organization-Id", "Idempotency-Key",
+        "Accept", "X-Embed-Token", "X-Request-ID", "X-Organization-Id", "Idempotency-Key", "X-Live-Session",
     ],
     expose_headers=["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset"],
 )
