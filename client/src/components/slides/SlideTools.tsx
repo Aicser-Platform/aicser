@@ -45,7 +45,10 @@ export function SlideTools({
   onUpdate,
   onSlide,
   onAdd,
+  part,
 }: Readonly<{
+  /** The selected things' own tools, or the slide's. */
+  part: 'selection' | 'slide';
   slide: Slide;
   selected: SlideElement[];
   theme: Theme;
@@ -62,11 +65,46 @@ export function SlideTools({
   };
   const nextOrder = Math.max(-1, ...slide.elements.map((e) => e.animation?.order ?? -1)) + 1;
 
+  if (part === 'slide') {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button size="sm" variant="ghost" aria-label="Transition" data-find="Section|Hide slide">
+            Transition
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <DropdownMenuRadioGroup
+            value={slide.transition?.effect ?? 'none'}
+            onValueChange={(v) => onSlide((s) => ({ ...s, transition: { effect: v as (typeof TRANSITIONS)[number], durationMs: s.transition?.durationMs ?? 600 } }))}
+          >
+            {TRANSITIONS.map((t) => (
+              <DropdownMenuRadioItem key={t} value={t}>
+                {TRANSITION_LABELS[t]}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => onSlide((s) => ({ ...s, hidden: !s.hidden }))}>
+            {slide.hidden ? 'Show this slide in the slide show' : 'Hide this slide in the slide show'}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => {
+              const name = window.prompt('Section name (empty to remove the section)', slide.section ?? '');
+              if (name !== null) onSlide((s) => ({ ...s, section: name.trim() || null }));
+            }}
+          >
+            {slide.section ? `Rename section “${slide.section}”…` : 'Start a section here…'}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="sm" variant="ghost" disabled={!selected.length} aria-label="Arrange">
+          <Button size="sm" variant="ghost" disabled={!selected.length} aria-label="Arrange" data-find="Align objects|Distribute|Group|Ungroup|Connect with an arrow">
             <AlignHorizontalSpaceAround /> Arrange
           </Button>
         </DropdownMenuTrigger>
@@ -109,8 +147,8 @@ export function SlideTools({
 
       <Popover>
         <PopoverTrigger asChild>
-          <Button size="sm" variant="ghost" disabled={!selected.length} aria-label="Format">
-            <SlidersHorizontal /> Format
+          <Button size="sm" variant="ghost" disabled={!selected.length} aria-label="Effects" data-find="Gradient|Line width|Line style|Shadow|Transparency">
+            <SlidersHorizontal /> Effects
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-72">
@@ -242,38 +280,6 @@ export function SlideTools({
               </DropdownMenuItem>
             </>
           ) : null}
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button size="sm" variant="ghost" aria-label="Slide transition">
-            Transition
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuRadioGroup
-            value={slide.transition?.effect ?? 'none'}
-            onValueChange={(v) => onSlide((s) => ({ ...s, transition: { effect: v as (typeof TRANSITIONS)[number], durationMs: s.transition?.durationMs ?? 600 } }))}
-          >
-            {TRANSITIONS.map((t) => (
-              <DropdownMenuRadioItem key={t} value={t}>
-                {TRANSITION_LABELS[t]}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => onSlide((s) => ({ ...s, hidden: !s.hidden }))}>
-            {slide.hidden ? 'Show this slide in the slide show' : 'Hide this slide in the slide show'}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() => {
-              const name = window.prompt('Section name (empty to remove the section)', slide.section ?? '');
-              if (name !== null) onSlide((s) => ({ ...s, section: name.trim() || null }));
-            }}
-          >
-            {slide.section ? `Rename section “${slide.section}”…` : 'Start a section here…'}
-          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </>

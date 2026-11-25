@@ -215,9 +215,14 @@ export function SignDialog({
     loadMyMarks().then((marks) => { if (live) setSaved(marks); }).catch(() => undefined);
     return () => { live = false; };
   }, [open, guest]);
+  // The kept mark first, unless the person already chose how to make one.
+  const chosen = useRef(false);
   useEffect(() => {
-    setWay(saved[active] ? 'saved' : 'draw');
-  }, [saved, active]);
+    chosen.current = false;
+  }, [open, active]);
+  useEffect(() => {
+    if (!chosen.current) setWay(saved[active] ? 'saved' : 'draw');
+  }, [saved, active, open]);
 
   const apply = async () => {
     const image = way === 'saved' ? saved[active] : canvasRef.current && markPng(canvasRef.current);
@@ -258,10 +263,16 @@ export function SignDialog({
           mark={active}
           saved={saved[active] ?? null}
           way={way}
-          onWay={setWay}
+          onWay={(next) => {
+            chosen.current = true;
+            setWay(next);
+          }}
           canvasRef={canvasRef}
           onForget={() => {
-            void forgetMyMark(active).then(() => setSaved(({ [active]: _, ...rest }) => rest));
+            void forgetMyMark(active).then(() => {
+              chosen.current = false;
+              setSaved(({ [active]: _, ...rest }) => rest);
+            });
           }}
         />
         {!guest && way !== 'saved' ? (

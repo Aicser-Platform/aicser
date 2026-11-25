@@ -47,6 +47,7 @@ import { toast } from 'sonner';
 import { AicserCaret } from '@/components/office/AicserCaret';
 import { EditorHeader } from '@/components/office/EditorHeader';
 import { FontPicker, FontSizePicker } from '@/components/office/FontPicker';
+import { OfficeTabs } from '@/components/office/OfficeTabs';
 import { ColorPicker, ToolButton, ToolGroup } from '@/components/office/Toolbar';
 import { Button } from '@/components/aicser-ui/button';
 import {
@@ -209,6 +210,7 @@ function LoadedEditor({
   const [aicserWorking, setAicserWorking] = useState(false);
   // Shared with this person to view: look and present, no changes.
   const tLive = useTranslations('live');
+  const tTabs = useTranslations('office_tabs');
   const readOnly = saveState === 'readonly' || room?.role === 'view';
   // Together: the deck is shared; each slide, element and text merges on its own (lib/live/json).
   const shared = useMemo(
@@ -645,12 +647,16 @@ function LoadedEditor({
         </Button>
       </EditorHeader>
 
-      <div
-        className="flex flex-wrap items-center gap-0.5 border-b px-3 py-1"
-        role="toolbar"
-        aria-label="Slide tools"
-        hidden={readOnly}
-      >
+      {readOnly ? null : (
+        <OfficeTabs
+          editor="slides"
+          label={tTabs('tools')}
+          tabs={[
+            {
+              id: 'home',
+              label: tTabs('home'),
+              content: (
+                <>
         <ToolGroup label="History">
           <ToolButton label="Undo" onClick={() => apply(undo(historyRef.current))} disabled={!history.past.length}>
             <Undo2 />
@@ -659,7 +665,7 @@ function LoadedEditor({
             <Redo2 />
           </ToolButton>
         </ToolGroup>
-        <ToolGroup label="Insert">
+                  <ToolGroup label="Slides">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="sm" variant="ghost">
@@ -694,40 +700,8 @@ function LoadedEditor({
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
-          <ToolButton label="Text box" onClick={insertText}>
-            <Type />
-          </ToolButton>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="icon-sm" variant="ghost" aria-label="Shape">
-                <Shapes />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="max-h-[70vh] overflow-y-auto">
-              {SHAPE_GROUPS.map((group) => (
-                <DropdownMenuGroup key={group}>
-                  <DropdownMenuLabel>{group}</DropdownMenuLabel>
-                  <div className="grid grid-cols-6 gap-0.5 px-1 pb-1">
-                    {SHAPE_KINDS.filter((k) => SHAPE_DEFS[k].group === group).map((shape) => (
-                      <DropdownMenuItem key={shape} className="justify-center p-1" aria-label={SHAPE_LABELS[shape]} title={SHAPE_LABELS[shape]} onSelect={() => insertShape(shape)}>
-                        <svg viewBox="0 0 24 18" className="size-6" aria-hidden="true">
-                          <path d={SHAPE_DEFS[shape].path(22, 16)} transform="translate(1 1)" fill={shape === 'line' ? 'none' : 'currentColor'} fillOpacity={0.15} stroke="currentColor" strokeWidth={1.2} />
-                        </svg>
-                      </DropdownMenuItem>
-                    ))}
-                  </div>
-                </DropdownMenuGroup>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <ToolButton label="Picture" onClick={() => void insertImage()}>
-            <ImagePlus />
-          </ToolButton>
-          <ToolButton label="Equation" onClick={insertEquation}>
-            <Sigma />
-          </ToolButton>
-        </ToolGroup>
-        <ToolGroup label="Format">
+                  </ToolGroup>
+        <ToolGroup label="Text">
           <FontPicker
             value={selected?.style.fontFamily}
             defaultLabel="Theme font"
@@ -805,30 +779,8 @@ function LoadedEditor({
             value={selected?.style.highlight ?? null}
             onPick={(c) => updateStyle({ highlight: c })}
           />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="icon-sm" variant="ghost" aria-label="Link" disabled={!selected || selected.kind === 'connector'} title="Link">
-                <Link2 />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-64 p-2">
-              <Input
-                key={selected?.id ?? 'link'}
-                aria-label="Link address"
-                placeholder="https:// or /docs/…"
-                defaultValue={selected?.href ?? ''}
-                onKeyDown={(e) => e.stopPropagation()}
-                onBlur={(e) => {
-                  if (!selected) return;
-                  const value = e.target.value.trim();
-                  const ok = /^(https?:|mailto:|\/(?!\/))/.test(value);
-                  updateElement(selected.id, { href: value && ok ? value : undefined });
-                }}
-              />
-            </DropdownMenuContent>
-          </DropdownMenu>
         </ToolGroup>
-        <ToolGroup label="Align">
+        <ToolGroup label="Align" last>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="icon-sm" variant="ghost" aria-label="Alignment" title="Alignment" disabled={!hasText}>
@@ -864,95 +816,79 @@ function LoadedEditor({
             </DropdownMenuContent>
           </DropdownMenu>
         </ToolGroup>
-        <ToolGroup label="Arrange">
-          <ColorPicker
-            label="Fill"
-            icon={<PaintBucket />}
-            disabled={!selected || selected.kind === 'image' || selected.shape === 'line'}
-            value={selected?.fill ?? null}
-            onPick={(c) => selected && updateElement(selected.id, { fill: c })}
-          />
+                </>
+              ),
+            },
+            {
+              id: 'insert',
+              label: tTabs('insert'),
+              content: (
+                <>
+                  <ToolGroup label="Insert" last>
+          <ToolButton label="Text box" onClick={insertText}>
+            <Type />
+          </ToolButton>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label="Picture style"
-                title="Picture style"
-                disabled={!selected || selected.kind === 'connector' || selected.shape === 'line'}
-              >
-                <ImagePlus />
+              <Button size="icon-sm" variant="ghost" aria-label="Shape">
+                <Shapes />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Picture</DropdownMenuLabel>
-                {selected && (selected.kind === 'image' || selected.src) && (
-                  <>
-                    <DropdownMenuItem onSelect={() => updateElement(selected.id, { pictureFit: 'contain' })}>Fit</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => updateElement(selected.id, { pictureFit: 'cover' })}>Cover</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => updateElement(selected.id, { pictureFit: 'fill' })}>Stretch</DropdownMenuItem>
-                  </>
-                )}
-                {selected && selected.kind === 'shape' && selected.shape !== 'line' && (
-                  <DropdownMenuItem onSelect={() => void fillShape(selected.id)}>Picture fill</DropdownMenuItem>
-                )}
-                {selected?.kind === 'shape' && selected.src && (
-                  <DropdownMenuItem
-                    onSelect={() =>
-                      updateElements((el) => {
-                        if (!selected || el.id !== selected.id) return el;
-                        const { src: _src, ...rest } = el;
-                        return { ...rest, pictureFit: 'fill' };
-                      }, [selected.id])
-                    }
-                  >
-                    Remove picture
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuGroup>
+            <DropdownMenuContent align="start" className="max-h-[70vh] overflow-y-auto">
+              {SHAPE_GROUPS.map((group) => (
+                <DropdownMenuGroup key={group}>
+                  <DropdownMenuLabel>{group}</DropdownMenuLabel>
+                  <div className="grid grid-cols-6 gap-0.5 px-1 pb-1">
+                    {SHAPE_KINDS.filter((k) => SHAPE_DEFS[k].group === group).map((shape) => (
+                      <DropdownMenuItem key={shape} className="justify-center p-1" aria-label={SHAPE_LABELS[shape]} title={SHAPE_LABELS[shape]} onSelect={() => insertShape(shape)}>
+                        <svg viewBox="0 0 24 18" className="size-6" aria-hidden="true">
+                          <path d={SHAPE_DEFS[shape].path(22, 16)} transform="translate(1 1)" fill={shape === 'line' ? 'none' : 'currentColor'} fillOpacity={0.15} stroke="currentColor" strokeWidth={1.2} />
+                        </svg>
+                      </DropdownMenuItem>
+                    ))}
+                  </div>
+                </DropdownMenuGroup>
+              ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          <ColorPicker
-            label="Outline"
-            icon={<Shapes />}
-            disabled={!selected}
-            value={selected?.stroke ?? null}
-            onPick={(c) =>
-              selected &&
-              updateElement(selected.id, { stroke: c, strokeWidth: c ? Math.max(1, selected.strokeWidth) : 0 })
-            }
-          />
-          <ToolButton label="Bring to front" disabled={!selectedEls.length} onClick={() => reorder(selectedIds, 'front')}>
-            <BringToFront />
+          <ToolButton label="Picture" onClick={() => void insertImage()}>
+            <ImagePlus />
           </ToolButton>
-          <ToolButton label="Send to back" disabled={!selectedEls.length} onClick={() => reorder(selectedIds, 'back')}>
-            <SendToBack />
+          <ToolButton label="Equation" onClick={insertEquation}>
+            <Sigma />
           </ToolButton>
-          <SlideTools
-            slide={slide}
-            selected={selectedEls}
-            theme={theme}
-            onUpdate={(fn, merge) => updateElements(fn, selectedIds, merge)}
-            onSlide={(fn, merge) => updateSlide(slide.id, fn, merge)}
-            onAdd={addElements}
-          />
-          <Input
-            aria-label="Rotation (degrees)"
-            type="number"
-            className="h-7 w-16 px-1.5 text-xs"
-            disabled={!selected}
-            value={selected ? Math.round(selected.rotation) : ''}
-            onChange={(e) =>
-              selected &&
-              updateElement(selected.id, { rotation: Number(e.target.value) % 360 || 0 }, `rotate:${selected.id}`)
-            }
-          />
-          <ToolButton label="Delete" disabled={!selectedEls.length} onClick={() => removeElements(selectedIds)}>
-            <Trash2 />
-          </ToolButton>
-        </ToolGroup>
-        <ToolGroup label="Format" last>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon-sm" variant="ghost" aria-label="Link" disabled={!selected || selected.kind === 'connector'} title="Link">
+                <Link2 />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-64 p-2">
+              <Input
+                key={selected?.id ?? 'link'}
+                aria-label="Link address"
+                placeholder="https:// or /docs/…"
+                defaultValue={selected?.href ?? ''}
+                onKeyDown={(e) => e.stopPropagation()}
+                onBlur={(e) => {
+                  if (!selected) return;
+                  const value = e.target.value.trim();
+                  const ok = /^(https?:|mailto:|\/(?!\/))/.test(value);
+                  updateElement(selected.id, { href: value && ok ? value : undefined });
+                }}
+              />
+            </DropdownMenuContent>
+          </DropdownMenu>
+                  </ToolGroup>
+                </>
+              ),
+            },
+            {
+              id: 'design',
+              label: tTabs('design'),
+              content: (
+                <>
+        <ToolGroup label="Design" last>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="icon-sm" variant="ghost" aria-label="AutoFormat" title="AutoFormat">
@@ -1030,13 +966,127 @@ function LoadedEditor({
             value={slide.background}
             onPick={(c) => updateSlide(slide.id, (s) => ({ ...s, background: c }))}
           />
-        </ToolGroup>
-        <span className="flex items-center gap-0.5 sm:ml-auto">
           <ToolButton label="Header and footer" onClick={() => setFooterOpen(true)}>
             <PanelTop />
           </ToolButton>
-        </span>
-      </div>
+          <SlideTools
+            part="slide"
+            slide={slide}
+            selected={selectedEls}
+            theme={theme}
+            onUpdate={(fn, merge) => updateElements(fn, selectedIds, merge)}
+            onSlide={(fn, merge) => updateSlide(slide.id, fn, merge)}
+            onAdd={addElements}
+          />
+        </ToolGroup>
+                </>
+              ),
+            },
+            ...(selectedEls.length
+              ? [
+                  {
+                    id: 'selection',
+                    label: tTabs(selected?.kind === 'image' ? 'picture' : selected?.kind === 'connector' || selected?.kind === 'shape' ? 'shape' : 'object'),
+                    context: true,
+                    content: (
+                      <>
+        <ToolGroup label="Selection" last>
+          <ColorPicker
+            label="Fill"
+            icon={<PaintBucket />}
+            disabled={!selected || selected.kind === 'image' || selected.shape === 'line'}
+            value={selected?.fill ?? null}
+            onPick={(c) => selected && updateElement(selected.id, { fill: c })}
+          />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label="Picture style"
+                title="Picture style"
+                disabled={!selected || selected.kind === 'connector' || selected.shape === 'line'}
+              >
+                <ImagePlus />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Picture</DropdownMenuLabel>
+                {selected && (selected.kind === 'image' || selected.src) && (
+                  <>
+                    <DropdownMenuItem onSelect={() => updateElement(selected.id, { pictureFit: 'contain' })}>Fit</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => updateElement(selected.id, { pictureFit: 'cover' })}>Cover</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => updateElement(selected.id, { pictureFit: 'fill' })}>Stretch</DropdownMenuItem>
+                  </>
+                )}
+                {selected && selected.kind === 'shape' && selected.shape !== 'line' && (
+                  <DropdownMenuItem onSelect={() => void fillShape(selected.id)}>Picture fill</DropdownMenuItem>
+                )}
+                {selected?.kind === 'shape' && selected.src && (
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      updateElements((el) => {
+                        if (!selected || el.id !== selected.id) return el;
+                        const { src: _src, ...rest } = el;
+                        return { ...rest, pictureFit: 'fill' };
+                      }, [selected.id])
+                    }
+                  >
+                    Remove picture
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <ColorPicker
+            label="Outline"
+            icon={<Shapes />}
+            disabled={!selected}
+            value={selected?.stroke ?? null}
+            onPick={(c) =>
+              selected &&
+              updateElement(selected.id, { stroke: c, strokeWidth: c ? Math.max(1, selected.strokeWidth) : 0 })
+            }
+          />
+          <ToolButton label="Bring to front" disabled={!selectedEls.length} onClick={() => reorder(selectedIds, 'front')}>
+            <BringToFront />
+          </ToolButton>
+          <ToolButton label="Send to back" disabled={!selectedEls.length} onClick={() => reorder(selectedIds, 'back')}>
+            <SendToBack />
+          </ToolButton>
+          <SlideTools
+            part="selection"
+            slide={slide}
+            selected={selectedEls}
+            theme={theme}
+            onUpdate={(fn, merge) => updateElements(fn, selectedIds, merge)}
+            onSlide={(fn, merge) => updateSlide(slide.id, fn, merge)}
+            onAdd={addElements}
+          />
+          <Input
+            aria-label="Rotation (degrees)"
+            type="number"
+            className="h-7 w-16 px-1.5 text-xs"
+            disabled={!selected}
+            value={selected ? Math.round(selected.rotation) : ''}
+            onChange={(e) =>
+              selected &&
+              updateElement(selected.id, { rotation: Number(e.target.value) % 360 || 0 }, `rotate:${selected.id}`)
+            }
+          />
+          <ToolButton label="Delete" disabled={!selectedEls.length} onClick={() => removeElements(selectedIds)}>
+            <Trash2 />
+          </ToolButton>
+        </ToolGroup>
+                      </>
+                    ),
+                  },
+                ]
+              : []),
+          ]}
+        />
+      )}
 
       <div className="flex min-h-0 flex-1">
         <SlideList

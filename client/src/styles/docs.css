@@ -26,7 +26,8 @@
 
 /* Paper is white in light and dark mode: headings never take the theme's text colour. */
 .doc-content :is(h1, h2, h3, h4, h5, h6) {
-  color: inherit;
+  /* The app's own headings force their colour. */
+  color: inherit !important;
   letter-spacing: normal;
 }
 
@@ -580,3 +581,7 @@
   .doc-field--person, .doc-field--date, .doc-field--variable { background: none; color: inherit; padding: 0; }
   .doc-field__sign { display: none; }
 }
+
+/* Pictures: where they stand on the page. */
+.doc-content img[data-align='center'] { display: block; margin-left: auto; margin-right: auto; }
+.doc-content img[data-align='right'] { display: block; margin-left: auto; }

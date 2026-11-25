@@ -5,9 +5,11 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { notify } from '@/lib/ui/notify';
 import {
-  BarChart3, BookOpen, Check, ChevronDown, Clock, Cloud, Copy, Database, Download, History,
-  Lightbulb, Lock, MoreHorizontal, Plus, RefreshCw, ShieldCheck, Table2, Trash2, Upload, Users,
+  BarChart3, BookOpen, Check, Clock, Cloud, Copy, Database, Download, History, Lightbulb, Lock, MoreHorizontal, Plus, RefreshCw, ShieldCheck, Table2, Trash2, Upload, Users, ArrowDownToLine, ArrowLeftToLine, ArrowRightToLine, ArrowUpToLine, Grid3x3, ImagePlus, PanelBottom, PanelLeftDashed, PanelTop, PanelTopDashed, Rows3, Sigma, TableColumnsSplit, TableRowsSplit, WrapText,
 } from 'lucide-react';
+import { OfficeTabs, type OfficeTab } from '@/components/office/OfficeTabs';
+import { ToolButton, ToolGroup } from '@/components/office/Toolbar';
+import { pickImages } from '@/lib/office/files';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Alert } from '@/components/aicser-ui/alert';
 import { Button } from '@/components/aicser-ui/button';
@@ -213,6 +215,8 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
   // grid palette is pre-filtered so it still looks exactly like the dark theme (sheetTheme.ts).
   const chromeVars = useMemo(() => sheetThemeVariables(token, isDarkMode), [token, isDarkMode]);
   const themeVariables = useMemo(() => (isDarkMode ? forDarkGrid(chromeVars) : chromeVars), [chromeVars, isDarkMode]);
+  const tTabs = useTranslations('office_tabs');
+  const [engineTools, setEngineTools] = useState(true);
   const sheetStyles = useMemo(() => sheetCss(themeVariables, isDarkMode ? chromeVars : null), [chromeVars, themeVariables, isDarkMode]);
   const markDirty = useCallback(() => setSaveState((s) => (s === 'conflict' || s === 'gone' ? s : 'dirty')), []);
   const redraw = useCallback(() => setRenderKey((k) => k + 1), []);
@@ -823,46 +827,6 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
 
   const saveTone = saveState === 'error' || saveState === 'conflict' || saveState === 'gone' ? 'danger' : 'ok';
 
-  const dataMenu: MenuEntry[] = [
-    ...(!readOnly ? [{ group: t('menu_group_data'), key: 'insert', icon: <Upload />, label: t('insert_data') }] : []),
-    {
-      key: 'ranges',
-      icon: <Database />,
-      label: (
-        <span>
-          {t('data_ranges')}{ranges.length ? ` (${ranges.length})` : ''}
-        </span>
-      ),
-      group: t('menu_group_data'),
-    },
-    ...(!readOnly
-      ? [
-          { group: t('format_group_table'), key: 'header', label: t('format_header') },
-          { group: t('format_group_table'), key: 'banded', label: t('format_banded') },
-          { group: t('format_group_table'), key: 'totals', label: t('format_totals') },
-          { group: t('format_group_table'), key: 'wrap', label: t('format_wrap') },
-          { group: t('format_group_math'), key: 'equation', label: t('format_equation') },
-        ]
-      : []),
-    ...(liveCount && !readOnly ? [{ group: t('menu_group_data'), key: 'refresh', icon: <RefreshCw />, label: t('refresh_all') }] : []),
-  ];
-  const onDataMenu = (key: string) => {
-    if (key === 'insert') setDialog({});
-    if (key === 'ranges') setPanelOpen((o) => !o);
-    if (key === 'refresh') void refreshAll();
-    if (['header', 'banded', 'totals', 'wrap', 'equation'].includes(key)) onFormat(key);
-  };
-
-  const analyzeMenu: MenuEntry[] = [
-    { group: t('menu_group_analyze'), key: 'pivot', icon: <Table2 />, label: t('pivot_table') },
-    { group: t('menu_group_analyze'), key: 'chart', icon: <BarChart3 />, label: t('chart') },
-    ...(ai.available && !readOnly
-      ? [
-          { group: t('menu_group_formulas'), key: 'formula', icon: <Lightbulb />, label: t('formula_button') },
-          { group: t('menu_group_formulas'), key: 'explain_cell', icon: <BookOpen />, label: t('formula_explain_menu') },
-        ]
-      : []),
-  ];
   const onFormat = (key: string) => {
     if (!model || readOnly) return;
     if (key === 'equation') {
@@ -899,6 +863,99 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
     }
   };
 
+  /** The selection as rows and columns, for the sheet's own tools. */
+  const at = () => {
+    if (!model) return null;
+    const v = model.getSelectedView();
+    const [r1, c1, r2, c2] = v.range;
+    return { sheet: v.sheet, row: Math.min(r1, r2), column: Math.min(c1, c2), rows: Math.abs(r2 - r1) + 1, columns: Math.abs(c2 - c1) + 1 };
+  };
+  const change = (fn: (m: NonNullable<typeof model>, a: NonNullable<ReturnType<typeof at>>) => void) => () => {
+    const a = at();
+    if (!model || !a || readOnly) return;
+    try {
+      fn(model, a);
+      redraw();
+    } catch (e) {
+      message.info(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const insertImage = () => {
+    pickImages(1)
+      .then(([image]) => {
+        const a = at();
+        if (!image || !a) return;
+        const embed: WorkbookVisualEmbed = { id: newVisualEmbedId(), kind: 'image', sheet_index: a.sheet, row: a.row, column: a.column, width: 320, height: 200, payload: { src: image.dataUrl, alt: image.name } };
+        void persistVisualEmbeds([...visualEmbeds, embed]);
+      })
+      .catch((e: unknown) => message.info(e instanceof Error ? e.message : String(e)));
+  };
+  const frozen = model ? { rows: model.getFrozenRowsCount(model.getSelectedSheet()), columns: model.getFrozenColumnsCount(model.getSelectedSheet()) } : { rows: 0, columns: 0 };
+  const sheetTabs: OfficeTab[] = [
+    // The engine's own formatting tools are this tab; they show under it (and only then).
+    { id: 'home', label: tTabs('home'), content: null },
+    {
+      id: 'insert',
+      label: tTabs('insert'),
+      content: (
+        <>
+          <ToolGroup label={t('menu_group_analyze')}>
+            <ToolButton label={t('chart')} onClick={() => onAnalyzeMenu('chart')}><BarChart3 /></ToolButton>
+            <ToolButton label={t('pivot_table')} onClick={() => onAnalyzeMenu('pivot')}><Table2 /></ToolButton>
+            <ToolButton label={tTabs('image')} onClick={insertImage}><ImagePlus /></ToolButton>
+            <ToolButton label={t('format_equation')} onClick={() => onFormat('equation')}><Sigma /></ToolButton>
+          </ToolGroup>
+          {ai.available ? (
+            <ToolGroup label={t('menu_group_formulas')} last>
+              <ToolButton label={t('formula_button')} onClick={() => onAnalyzeMenu('formula')}><Lightbulb /></ToolButton>
+              <ToolButton label={t('formula_explain_menu')} onClick={() => onAnalyzeMenu('explain_cell')}><BookOpen /></ToolButton>
+            </ToolGroup>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      id: 'data',
+      label: tTabs('data'),
+      content: (
+        <>
+          <ToolGroup label={t('menu_group_data')}>
+            <Button size="sm" variant="ghost" aria-label={t('insert_data')} onClick={() => setDialog({})}><Upload /> {t('insert_data')}</Button>
+            <ToolButton label={t('data_ranges')} pressed={panelOpen} onClick={() => setPanelOpen((o) => !o)}><Database /></ToolButton>
+            {liveCount ? <ToolButton label={t('refresh_all')} onClick={() => void refreshAll()}><RefreshCw /></ToolButton> : null}
+          </ToolGroup>
+          <ToolGroup label={t('format_group_table')} last>
+            <ToolButton label={t('format_header')} onClick={() => onFormat('header')}><PanelTop /></ToolButton>
+            <ToolButton label={t('format_banded')} onClick={() => onFormat('banded')}><Rows3 /></ToolButton>
+            <ToolButton label={t('format_totals')} onClick={() => onFormat('totals')}><PanelBottom /></ToolButton>
+          </ToolGroup>
+        </>
+      ),
+    },
+    {
+      id: 'layout',
+      label: tTabs('layout'),
+      content: (
+        <>
+          <ToolGroup label={tTabs('rows_columns')}>
+            <ToolButton label={tTabs('row_above')} onClick={change((m, a) => m.insertRows(a.sheet, a.row, a.rows))}><ArrowUpToLine /></ToolButton>
+            <ToolButton label={tTabs('row_below')} onClick={change((m, a) => m.insertRows(a.sheet, a.row + a.rows, a.rows))}><ArrowDownToLine /></ToolButton>
+            <ToolButton label={tTabs('column_left')} onClick={change((m, a) => m.insertColumns(a.sheet, a.column, a.columns))}><ArrowLeftToLine /></ToolButton>
+            <ToolButton label={tTabs('column_right')} onClick={change((m, a) => m.insertColumns(a.sheet, a.column + a.columns, a.columns))}><ArrowRightToLine /></ToolButton>
+            <ToolButton label={tTabs('delete_row')} onClick={change((m, a) => m.deleteRows(a.sheet, a.row, a.rows))}><TableRowsSplit /></ToolButton>
+            <ToolButton label={tTabs('delete_column')} onClick={change((m, a) => m.deleteColumns(a.sheet, a.column, a.columns))}><TableColumnsSplit /></ToolButton>
+          </ToolGroup>
+          <ToolGroup label={tTabs('view')} last>
+            <ToolButton label={tTabs('freeze_rows')} pressed={frozen.rows > 0} onClick={change((m, a) => m.setFrozenRowsCount(a.sheet, frozen.rows > 0 ? 0 : a.row === 1 ? 1 : a.row - 1))}><PanelTopDashed /></ToolButton>
+            <ToolButton label={tTabs('freeze_columns')} pressed={frozen.columns > 0} onClick={change((m, a) => m.setFrozenColumnsCount(a.sheet, frozen.columns > 0 ? 0 : a.column === 1 ? 1 : a.column - 1))}><PanelLeftDashed /></ToolButton>
+            <ToolButton label={tTabs('gridlines')} pressed={model ? model.getShowGridLines(model.getSelectedSheet()) : true} onClick={change((m, a) => m.setShowGridLines(a.sheet, !m.getShowGridLines(a.sheet)))}><Grid3x3 /></ToolButton>
+            <ToolButton label={t('format_wrap')} onClick={() => onFormat('wrap')}><WrapText /></ToolButton>
+          </ToolGroup>
+        </>
+      ),
+    },
+  ];
+
   return (
     <AicserUi>
     <AicserCaret active={aicserWorking} target={caretOf} />
@@ -917,17 +974,6 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
         viewOnlyLabel={t('view_only')}
         menuRow={(
           <div className="flex flex-wrap items-center gap-2">
-            <MenuButton items={dataMenu} onSelect={onDataMenu}>
-              <Button variant={readOnly ? 'outline' : 'default'}>
-                <Database />
-                {t('menu_data')} <ChevronDown />
-              </Button>
-            </MenuButton>
-            <div className="wb-analyze-cluster flex items-center gap-1">
-              <MenuButton items={analyzeMenu} onSelect={onAnalyzeMenu}>
-                <Button variant="outline"><BarChart3 />{t('menu_analyze')} <ChevronDown /></Button>
-              </MenuButton>
-            </div>
             {ai.available && wb ? (
               // The Agent, working on this workbook: it reads and writes sheets, formats and checks them.
               // ⌘J and the formula helper stay the quick, one-step assistant.
@@ -1034,11 +1080,13 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
         </div>
       ) : null}
 
+      {readOnly ? null : <OfficeTabs editor="sheets" label={tTabs('tools')} tabs={sheetTabs} onTab={(id, folded) => setEngineTools(id === 'home' && !folded)} />}
+
       <div className={`wb-body${panelOpen || analyzeOpen ? ' wb-body--panel' : ''}${analyzeOpen ? ' wb-body--analyze' : ''}`}>
         <style>{sheetStyles}</style>
         <div
           ref={setGridEl}
-          className={`wb-grid${isDarkMode ? ' wb-grid--dark' : ''}`}
+          className={`wb-grid${isDarkMode ? ' wb-grid--dark' : ''}${engineTools ? '' : ' wb-grid--tools-away'}`}
           onDoubleClick={() => {
             if (!model || readOnly) return;
             const v = model.getSelectedView();

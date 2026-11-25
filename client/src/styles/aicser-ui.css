@@ -3972,6 +3972,12 @@ html[data-theme='dark'] {
   right: 0px;
 }
 
+.aicser-ui .after\:inset-x-2::after {
+  content: var(--tw-content);
+  left: 0.5rem;
+  right: 0.5rem;
+}
+
 .aicser-ui .after\:inset-y-0::after {
   content: var(--tw-content);
   top: 0px;
@@ -3981,6 +3987,11 @@ html[data-theme='dark'] {
 .aicser-ui .after\:-bottom-px::after {
   content: var(--tw-content);
   bottom: -1px;
+}
+
+.aicser-ui .after\:bottom-0::after {
+  content: var(--tw-content);
+  bottom: 0px;
 }
 
 .aicser-ui .after\:left-1\/2::after {
@@ -3996,6 +4007,11 @@ html[data-theme='dark'] {
 .aicser-ui .after\:w-\[2px\]::after {
   content: var(--tw-content);
   width: 2px;
+}
+
+.aicser-ui .after\:rounded-full::after {
+  content: var(--tw-content);
+  border-radius: 9999px;
 }
 
 .aicser-ui .after\:bg-primary::after {
@@ -5244,9 +5260,6 @@ html[data-theme='dark'] {
   .aicser-ui .sm\:flex-col {
     flex-direction: column;
   }
-  .aicser-ui .sm\:flex-wrap {
-    flex-wrap: wrap;
-  }
   .aicser-ui .sm\:flex-nowrap {
     flex-wrap: nowrap;
   }
@@ -5267,9 +5280,6 @@ html[data-theme='dark'] {
   }
   .aicser-ui .sm\:self-auto {
     align-self: auto;
-  }
-  .aicser-ui .sm\:overflow-visible {
-    overflow: visible;
   }
   .aicser-ui .sm\:border-l {
     border-left-width: 1px;

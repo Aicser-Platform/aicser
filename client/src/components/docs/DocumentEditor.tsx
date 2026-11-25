@@ -50,7 +50,6 @@ import {
   CalendarDays,
   FingerprintPattern,
   PenLine,
-  Plus,
   Send,
   Stamp,
   UserRound,
@@ -70,8 +69,6 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/aicser-ui/dropdown-menu';
@@ -127,6 +124,8 @@ import CollaborationCaret from '@tiptap/extension-collaboration-caret';
 import { useLiveRoom } from '@/hooks/useLiveRoom';
 import type { LiveRoom } from '@/lib/live/room';
 import { LiveValue } from '@/lib/live/value';
+import { PictureTools, TableTools } from '@/components/docs/DocContextTools';
+import { OfficeTabs, type OfficeTab } from '@/components/office/OfficeTabs';
 import { FieldMenu } from '@/components/docs/FieldMenu';
 import { SigningPlacesProvider, type SigningPlaces } from '@/components/docs/signingPlaces';
 import { SmartFieldView } from '@/components/docs/SmartFieldView';
@@ -583,7 +582,6 @@ function LoadedEditor({
       >
         <PanelLeft />
       </Button>
-      {!locked && <PageSetupMenu page={page} onChange={changePage} onEditBand={() => setBand({ field: 'header', page: 0 })} />}
       <Button
         size="icon-sm"
         variant={toolVariant(commentsOpen)}
@@ -794,6 +792,8 @@ function LoadedEditor({
           onPage={changePage}
           onTitle={onRename}
           tools={documentTools}
+          pageTools={<PageSetupMenu page={page} onChange={changePage} onEditBand={() => setBand({ field: 'header', page: 0 })} />}
+          contentWidth={Math.round(widthMm * PX_PER_MM - box.left - box.right)}
           canSign={canSign}
         />
       )}
@@ -1044,8 +1044,12 @@ function DocToolbar({
   onPage,
   onTitle,
   tools,
+  pageTools,
+  contentWidth,
   canSign,
 }: Readonly<{
+  pageTools: ReactNode;
+  contentWidth: number;
   canSign: boolean;
   /** The document's own tools, after the formatting ones. */
   tools: ReactNode;
@@ -1057,6 +1061,7 @@ function DocToolbar({
   onTitle: (title: string) => void;
 }>) {
   const tFields = useTranslations('docs_fields');
+  const tTabs = useTranslations('office_tabs');
   const [naming, setNaming] = useState(false);
   const s = useEditorState({
     editor,
@@ -1086,6 +1091,7 @@ function DocToolbar({
         task: e.isActive('taskList'),
         quote: e.isActive('blockquote'),
         code: e.isActive('codeBlock'),
+        picture: e.isActive('image'),
         table: e.isActive('table'),
         canUndo: e.can().undo(),
         canRedo: e.can().redo(),
@@ -1117,13 +1123,8 @@ function DocToolbar({
     }
   };
 
-  return (
-    <div className="flex flex-nowrap items-center gap-0.5 overflow-x-auto border-b px-3 py-1 sm:flex-wrap sm:overflow-visible" role="toolbar" aria-label="Formatting">
-      {isEnterpriseEdition() && (
-        <ToolGroup label="AI">
-          <AiWriteMenu editor={editor} title={title} />
-        </ToolGroup>
-      )}
+  const home = (
+    <>
       <ToolGroup label="History">
         <ToolButton label="Undo" onClick={() => chain().undo().run()} disabled={!s.canUndo}>
           <Undo2 />
@@ -1163,7 +1164,6 @@ function DocToolbar({
           restoreFocus={false}
           onChange={(size) => chain().setFontSize(`${size}pt`).run()}
         />
-        <AutoFormatMenu editor={editor} title={title} onPage={onPage} onTitle={onTitle} />
       </ToolGroup>
       <ToolGroup label="Format">
         <ToolButton label="Bold" pressed={s.bold} onClick={() => chain().toggleBold().run()}>
@@ -1196,7 +1196,9 @@ function DocToolbar({
           value={s.highlight}
           onPick={(c) => (c ? chain().setHighlight({ color: c }).run() : chain().unsetHighlight().run())}
         />
-        <LinkButton editor={editor} active={s.link} href={s.href} documentId={documentId} />
+        <ToolButton label="Clear formatting" onClick={() => chain().unsetAllMarks().clearNodes().run()}>
+          <Eraser />
+        </ToolButton>
       </ToolGroup>
       <ToolGroup label="Align">
         <DropdownMenu>
@@ -1217,7 +1219,7 @@ function DocToolbar({
           </DropdownMenuContent>
         </DropdownMenu>
       </ToolGroup>
-      <ToolGroup label="Lists">
+      <ToolGroup label="Lists" last>
         <ToolButton label="Bulleted list" pressed={s.bullet} onClick={() => chain().toggleBulletList().run()}>
           <List />
         </ToolButton>
@@ -1246,53 +1248,64 @@ function DocToolbar({
           <IndentIncrease />
         </ToolButton>
       </ToolGroup>
-      <ToolGroup label="Insert">
-        <ToolButton label="Insert image" onClick={() => void insertImage()}>
+    </>
+  );
+  const insert = (
+    <>
+      <ToolGroup label={tFields('media')}>
+        <ToolButton label="Image" onClick={() => void insertImage()}>
           <ImagePlus />
         </ToolButton>
-        <TableMenu editor={editor} inTable={s.table} />
+        <TableMenu editor={editor} />
         <InsertChartMenu editor={editor} />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button size="sm" variant="ghost" onMouseDown={(e) => e.preventDefault()}>
-              <Plus /> {tFields('insert')}
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="max-h-[70vh] overflow-y-auto" onCloseAutoFocus={(e) => e.preventDefault()}>
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>{tFields('fields')}</DropdownMenuLabel>
-              <DropdownMenuItem onSelect={() => chain().insertContent(' @').run()}>
-                <UserRound /> {tFields('person')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => insertField(editor, { kind: 'date', value: today() })}>
-                <CalendarDays /> {tFields('date')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setNaming(true)}>
-                <Braces /> {tFields('variable')}
-              </DropdownMenuItem>
-              {canSign
-                ? ([['sign', PenLine], ['stamp', Stamp], ['thumb', FingerprintPattern]] as const).map(([mark, Icon]) => (
-                    <DropdownMenuItem key={mark} onSelect={() => insertField(editor, { kind: 'signature', id: newFieldId(), mark })}>
-                      <Icon /> {tFields(`place_${mark}`)}
-                    </DropdownMenuItem>
-                  ))
-                : null}
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>{tFields('blocks')}</DropdownMenuLabel>
-              <DropdownMenuItem onSelect={() => chain().toggleBlockquote().run()}><Quote /> Quote</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => chain().insertCallout().run()}><Lightbulb /> Callout</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => chain().insertToggle().run()}><SquareChevronDown /> Toggle</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => chain().insertColumns().run()}><Columns2 /> Two columns</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => chain().toggleCodeBlock().run()}><Code2 /> Code block</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => chain().insertMath('E = mc^2').run()}><Sigma /> Equation</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => chain().setHorizontalRule().run()}><Minus /> Horizontal line</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => chain().setPageBreak().run()}><FilePlus2 /> Page break</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => chain().insertTableOfContents().run()}><ListTree /> Table of contents</DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ToolButton label="Equation" onClick={() => chain().insertMath('E = mc^2').run()}>
+          <Sigma />
+        </ToolButton>
+        <LinkButton editor={editor} active={s.link} href={s.href} documentId={documentId} />
+      </ToolGroup>
+      <ToolGroup label={tFields('blocks')}>
+        <ToolButton label="Quote" pressed={s.quote} onClick={() => chain().toggleBlockquote().run()}>
+          <Quote />
+        </ToolButton>
+        <ToolButton label="Callout" onClick={() => chain().insertCallout().run()}>
+          <Lightbulb />
+        </ToolButton>
+        <ToolButton label="Toggle" onClick={() => chain().insertToggle().run()}>
+          <SquareChevronDown />
+        </ToolButton>
+        <ToolButton label="Two columns" onClick={() => chain().insertColumns().run()}>
+          <Columns2 />
+        </ToolButton>
+        <ToolButton label="Code block" pressed={s.code} onClick={() => chain().toggleCodeBlock().run()}>
+          <Code2 />
+        </ToolButton>
+        <ToolButton label="Horizontal line" onClick={() => chain().setHorizontalRule().run()}>
+          <Minus />
+        </ToolButton>
+        <ToolButton label="Page break" onClick={() => chain().setPageBreak().run()}>
+          <FilePlus2 />
+        </ToolButton>
+        <ToolButton label="Table of contents" onClick={() => chain().insertTableOfContents().run()}>
+          <ListTree />
+        </ToolButton>
+      </ToolGroup>
+      <ToolGroup label={tFields('fields')} last>
+        <ToolButton label={tFields('person')} onClick={() => chain().insertContent(' @').run()}>
+          <UserRound />
+        </ToolButton>
+        <ToolButton label={tFields('date')} onClick={() => insertField(editor, { kind: 'date', value: today() })}>
+          <CalendarDays />
+        </ToolButton>
+        <ToolButton label={tFields('variable')} onClick={() => setNaming(true)}>
+          <Braces />
+        </ToolButton>
+        {canSign
+          ? ([['sign', PenLine], ['stamp', Stamp], ['thumb', FingerprintPattern]] as const).map(([mark, Icon]) => (
+              <ToolButton key={mark} label={tFields(`place_${mark}`)} onClick={() => insertField(editor, { kind: 'signature', id: newFieldId(), mark })}>
+                <Icon />
+              </ToolButton>
+            ))
+          : null}
         <Popover open={naming} onOpenChange={setNaming}>
           <PopoverTrigger asChild><span aria-hidden className="h-7 w-0" /></PopoverTrigger>
           <PopoverContent className="w-72">
@@ -1317,17 +1330,46 @@ function DocToolbar({
           </PopoverContent>
         </Popover>
       </ToolGroup>
-      <ToolGroup label="Tools" last>
-        <ToolButton label="Find and replace (⌘F)" onClick={onFind}>
-          <SearchIcon />
-        </ToolButton>
-        <ToolButton label="Clear formatting" onClick={() => chain().unsetAllMarks().clearNodes().run()}>
-          <Eraser />
-        </ToolButton>
-      </ToolGroup>
-      <span className="flex items-center gap-0.5 sm:ml-auto">{tools}</span>
-    </div>
+    </>
   );
+  const tabs: OfficeTab[] = [
+    { id: 'home', label: tTabs('home'), content: home },
+    { id: 'insert', label: tTabs('insert'), content: insert },
+    {
+      id: 'layout',
+      label: tTabs('layout'),
+      content: (
+        <>
+          <ToolGroup label={tTabs('layout')} last>
+            {pageTools}
+            <AutoFormatMenu editor={editor} title={title} onPage={onPage} onTitle={onTitle} />
+          </ToolGroup>
+        </>
+      ),
+    },
+    {
+      id: 'review',
+      label: tTabs('review'),
+      content: (
+        <>
+      {isEnterpriseEdition() && (
+        <ToolGroup label="AI">
+          <AiWriteMenu editor={editor} title={title} />
+        </ToolGroup>
+      )}
+          <ToolGroup label={tTabs('review')} last>
+            <ToolButton label="Find and replace" onClick={onFind}>
+              <SearchIcon />
+            </ToolButton>
+            {tools}
+          </ToolGroup>
+        </>
+      ),
+    },
+    ...(s.table ? [{ id: 'table', label: tTabs('table'), context: true, content: <TableTools editor={editor} /> }] : []),
+    ...(s.picture ? [{ id: 'picture', label: tTabs('picture'), context: true, content: <PictureTools editor={editor} contentWidth={contentWidth} /> }] : []),
+  ];
+  return <OfficeTabs editor="docs" tabs={tabs} label={tTabs('tools')} />;
 }
 
 function LinkButton({ editor, active, href, documentId }: Readonly<{ editor: Editor; active: boolean; href: string; documentId?: string }>) {
@@ -1413,64 +1455,26 @@ function focusedChain(editor: Editor) {
   return editor.chain().focus();
 }
 
-function TableMenu({ editor, inTable }: Readonly<{ editor: Editor; inTable: boolean }>) {
+function TableMenu({ editor }: Readonly<{ editor: Editor }>) {
   const [open, setOpen] = useState(false);
-  const chain = () => focusedChain(editor);
-  const insert = (rows: number, cols: number) => {
-    setOpen(false);
-    chain().insertTable({ rows, cols, withHeaderRow: true }).run();
-  };
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant={inTable ? 'secondary' : 'ghost'}
-          size="icon-sm"
-          aria-label="Table"
-          onMouseDown={(e) => e.preventDefault()}
-        >
+        <Button variant="ghost" size="icon-sm" aria-label="Table" title="Table" onMouseDown={(e) => e.preventDefault()}>
           <Table2 />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" onCloseAutoFocus={(e) => e.preventDefault()}>
         <DropdownMenuGroup>
           <DropdownMenuLabel>Insert table</DropdownMenuLabel>
-          <TableSizeGrid onPick={insert} />
+          <TableSizeGrid
+            onPick={(rows, cols) => {
+              setOpen(false);
+              focusedChain(editor).insertTable({ rows, cols, withHeaderRow: true }).run();
+            }}
+          />
         </DropdownMenuGroup>
-        {inTable && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>Rows and columns</DropdownMenuLabel>
-              <DropdownMenuItem onSelect={() => chain().addRowBefore().run()}>Insert row above</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => chain().addRowAfter().run()}>Insert row below</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => chain().addColumnBefore().run()}>Insert column left</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => chain().addColumnAfter().run()}>Insert column right</DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>Cells</DropdownMenuLabel>
-              <DropdownMenuItem onSelect={() => chain().mergeCells().run()} disabled={!editor.can().mergeCells()}>
-                Merge cells
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => chain().splitCell().run()} disabled={!editor.can().splitCell()}>
-                Split cell
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => chain().toggleHeaderRow().run()}>Header row on / off</DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>Remove</DropdownMenuLabel>
-              <DropdownMenuItem onSelect={() => chain().deleteRow().run()}>Delete row</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => chain().deleteColumn().run()}>Delete column</DropdownMenuItem>
-              <DropdownMenuItem variant="destructive" onSelect={() => chain().deleteTable().run()}>
-                Delete table
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </>
-        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
-

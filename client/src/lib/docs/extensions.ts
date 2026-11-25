@@ -3,7 +3,7 @@ import Image from '@tiptap/extension-image';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import Subscript from '@tiptap/extension-subscript';
 import Superscript from '@tiptap/extension-superscript';
-import { TableKit } from '@tiptap/extension-table';
+import { TableCell, TableHeader, TableKit } from '@tiptap/extension-table';
 import TextAlign from '@tiptap/extension-text-align';
 import { TextStyleKit } from '@tiptap/extension-text-style';
 import { CharacterCount, Placeholder } from '@tiptap/extensions';
@@ -16,6 +16,14 @@ import { MathNode } from './math';
 import { PageBreak } from './pageBreak';
 import { SmartField } from './smartField';
 import { BlockStyles, TableOfContents } from './structure';
+
+/** The colour behind a table cell. */
+const CELL_COLOR = {
+  default: null,
+  parseHTML: (el: HTMLElement) => /^#[0-9a-f]{6}$/i.exec(el.getAttribute('data-background') ?? '')?.[0] ?? null,
+  renderHTML: (attrs: Record<string, unknown>) =>
+    typeof attrs.background === 'string' && /^#[0-9a-f]{6}$/i.test(attrs.background) ? { 'data-background': attrs.background, style: `background-color: ${attrs.background}` } : {},
+};
 
 /** Images a document may hold: inline `data:` images only (no remote images: they would track readers and break .docx export). */
 export const isDataImage = (src: unknown): src is string =>
@@ -59,8 +67,21 @@ export function documentExtensions({
     Superscript,
     TaskList,
     TaskItem.configure({ nested: true }),
-    TableKit.configure({ table: { resizable: true } }),
+    TableKit.configure({ table: { resizable: true }, tableCell: false, tableHeader: false }),
+    TableCell.extend({ addAttributes() { return { ...this.parent?.(), background: CELL_COLOR }; } }),
+    TableHeader.extend({ addAttributes() { return { ...this.parent?.(), background: CELL_COLOR }; } }),
     Image.configure({ allowBase64: true, inline: false }).extend({
+      addAttributes() {
+        return {
+          ...this.parent?.(),
+          // Where it stands on the page; its width is in pixels, as Word keeps it.
+          align: {
+            default: null,
+            parseHTML: (el) => (['center', 'right'].includes(el.getAttribute('data-align') ?? '') ? el.getAttribute('data-align') : null),
+            renderHTML: (attrs) => (attrs.align ? { 'data-align': attrs.align } : {}),
+          },
+        };
+      },
       // Drop images that aren't inline data (e.g. a pasted <img src="https://…">).
       parseHTML: () => [{ tag: 'img[src]', getAttrs: (el) => (isDataImage(el.getAttribute('src')) ? null : false) }],
     }),

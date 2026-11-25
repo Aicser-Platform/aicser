@@ -366,7 +366,8 @@ async function blocks(nodes: JSONContent[] = [], ctx: Context, list?: ListState,
         break;
       case 'image': {
         const image = await imageRun(node, ctx);
-        if (image) out.push(new Paragraph({ children: [image] }));
+        const align = ALIGN[String(node.attrs?.align ?? '')];
+        if (image) out.push(new Paragraph({ children: [image], ...(align ? { alignment: align } : {}) }));
         break;
       }
       case 'table':
@@ -445,7 +446,11 @@ async function table(node: JSONContent, ctx: Context): Promise<Table> {
           columnSpan: Number(cell.attrs?.colspan) || 1,
           rowSpan: Number(cell.attrs?.rowspan) || 1,
           ...(widthPx ? { width: { size: Math.round(widthPx * 15), type: WidthType.DXA } } : {}),
-          ...(header ? { shading: { type: ShadingType.CLEAR, fill: 'F1F3F5', color: 'auto' } } : {}),
+          ...(hexColor(cell.attrs?.background)
+            ? { shading: { type: ShadingType.CLEAR, fill: hexColor(cell.attrs?.background), color: 'auto' } }
+            : header
+              ? { shading: { type: ShadingType.CLEAR, fill: 'F1F3F5', color: 'auto' } }
+              : {}),
         })
       );
     }

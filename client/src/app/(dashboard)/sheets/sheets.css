@@ -300,3 +300,6 @@ textarea.wb-sql {
 .wb-template:hover { border-color: var(--ant-color-primary); }
 .wb-template:disabled { opacity: 0.6; cursor: default; }
 .wb-template__desc.ant-typography { font-size: 12px; }
+
+/* The engine's own tools belong to the Home tab. */
+.wb-grid--tools-away .ic-toolbar-wrapper { display: none !important; }
