@@ -168,36 +168,121 @@ async def test_connect_use_and_disconnect_a_personal_app(monkeypatch, table):
     assert await S.disconnect(conn["id"], user, org, is_admin=False)
 
 
-@pytest.mark.asyncio
-async def test_the_gateway_gives_each_person_a_scoped_token_and_reads_its_catalog(monkeypatch, table):
+class FakeGateway:
+    """OpenConnector v1.9.4 as the adapter sees it: one administrator; tokens limited by allowedConnections."""
+
+    def __init__(self, honour_policy=True):
+        self.honour = honour_policy
+        self.tokens, self.conns, self.requests, self.seen = {}, {}, {}, []
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        path, method = request.url.path, request.method
+        body = json.loads(request.content) if request.content else {}
+        self.seen.append((method, path))
+        assert request.headers["authorization"] == "Bearer admin"
+        if path == "/api/providers":
+            return httpx.Response(200, json=[
+                {"service": "trello", "displayName": "Trello", "categories": ["Productivity"], "authTypes": ["oauth2"]},
+                {"service": "freshdesk", "displayName": "Freshdesk", "categories": ["Communication"], "authTypes": ["api_key"],
+                 "homepageUrl": "https://www.freshdesk.com/x", "iconUrl": "http://plain.example/x.png"},
+                {"service": "jira_x", "displayName": "Other OAuth", "authTypes": ["oauth2"]},
+                {"service": "notion", "displayName": "Notion", "authTypes": ["api_key"]}])
+        if path == "/api/oauth/configs":
+            return httpx.Response(200, json=[{"service": "trello", "configured": True}, {"service": "jira_x", "configured": False}])
+        if path == "/api/runtime-tokens":
+            tid = f"t{len(self.tokens) + 1}"
+            self.tokens[tid] = body["allowedConnections"] if self.honour else []
+            return httpx.Response(200, json={"token": f"oct_{tid}", "record": {"id": tid, "allowedConnections": self.tokens[tid]}})
+        if path.startswith("/api/runtime-tokens/"):
+            tid = path.rsplit("/", 1)[1]
+            if tid not in self.tokens:
+                return httpx.Response(404, json={})
+            if method == "DELETE":
+                del self.tokens[tid]
+                return httpx.Response(200, json={"id": tid})
+            self.tokens[tid] = body["allowedConnections"]
+            return httpx.Response(200, json={"id": tid, "allowedConnections": self.tokens[tid]})
+        if path.endswith("/connect"):
+            rid = f"r{len(self.requests) + 1}"
+            self.requests[rid] = {"status": "initiated"}
+            return httpx.Response(200, json={"data": {"authorizationUrl": "https://trello.com/auth?x", "connectionRequestId": rid}})
+        if path.endswith("/connect/api-key"):
+            if body["apiKey"] == "bad":
+                return httpx.Response(400, json={"success": False, "message": "The key was refused.", "data": None})
+            return httpx.Response(200, json={"data": self.connect("freshdesk")})
+        if path.startswith("/v1/connection-requests/"):
+            return httpx.Response(200, json={"data": self.requests[path.rsplit("/", 1)[1]]})
+        if path.startswith("/v1/connections/by-id/"):
+            return httpx.Response(200, json={"data": self.conns[path.rsplit("/", 1)[1]]})
+        if path.startswith("/api/connections/") and method == "DELETE":
+            self.conns = {k: v for k, v in self.conns.items() if v["alias"] != body["connectionName"]}
+            return httpx.Response(200, json={})
+        return httpx.Response(404, json={})
+
+    def connect(self, service):
+        cid = f"c{len(self.seen)}"
+        self.conns[cid] = {"id": cid, "service": service, "alias": f"alias-{cid}", "status": "active", "displayName": "Me"}
+        return self.conns[cid]
+
+
+@pytest.fixture
+def gateway(monkeypatch, table):
     monkeypatch.setenv("OPEN_CONNECTOR_URL", "https://oc.example")
     monkeypatch.setenv("OPEN_CONNECTOR_ADMIN_TOKEN", "admin")
-    seen = []
-
-    def handle(request: httpx.Request) -> httpx.Response:
-        seen.append((request.method, request.url.path, request.headers.get("authorization"),
-                     json.loads(request.content) if request.content else None))
-        if request.url.path == "/api/runtime-tokens":
-            return httpx.Response(201, json={"data": {"token": "oct_abc"}})
-        if request.url.path == "/v1/providers":
-            return httpx.Response(200, json={"data": {"providers": [{"service": "trello", "displayName": "Trello",
-                                                                     "category": {"id": "productivity"}}]}})
-        if request.url.path == "/v1/connections/trello/connect":
-            return httpx.Response(200, json={"data": {"authorizationUrl": "https://trello.com/auth?x", "connectionRequestId": "r1"}})
-        return httpx.Response(404)
-
+    fake = FakeGateway()
     real = httpx.AsyncClient
-    monkeypatch.setattr(G.httpx, "AsyncClient", lambda *a, **k: real(*a, **{**k, "transport": httpx.MockTransport(handle)}))
+    monkeypatch.setattr(G.httpx, "AsyncClient", lambda *a, **k: real(*a, **{**k, "transport": httpx.MockTransport(fake.handle)}))
     from src.core.cache import cache
 
-    cache.delete("openconnector:providers")
-    apps = await G.catalog()
-    assert apps[0]["id"] == "oc:trello" and apps[0]["category"] == "productivity"
-    user, org = str(uuid.uuid4()), str(uuid.uuid4())
-    out = await G.start("trello", org, user)
-    assert out["authorize_url"].startswith("https://trello.com/") and out["request_id"] == "r1"
-    minted = next(s for s in seen if s[1] == "/api/runtime-tokens")
-    assert minted[2] == "Bearer admin" and minted[3]["scope"] == G.scope_for(org, user) and minted[3]["allowConnect"]
-    connect = next(s for s in seen if s[1].endswith("/connect"))
-    assert connect[2] == "Bearer oct_abc"  # the person's own token, not the admin's
-    assert await G.runtime_token(org, user, create=False) == "oct_abc"
+    cache.delete("openconnector:apps")
+    return fake
+
+
+async def test_the_gateway_lists_only_apps_people_can_connect_and_not_aicsers_own(gateway):
+    apps = {a["id"]: a for a in await G.catalog()}
+    assert set(apps) == {"oc:trello", "oc:freshdesk"}  # no OAuth app set up: not offered; Notion is Aicser's own
+    assert apps["oc:trello"]["methods"] == ["oauth"] and apps["oc:trello"]["category"] == "productivity"
+    assert apps["oc:freshdesk"]["methods"] == ["key"] and apps["oc:freshdesk"]["description"] == "freshdesk.com"
+    assert apps["oc:freshdesk"]["logo"] is None  # https logos only
+
+
+async def test_each_persons_gateway_token_names_exactly_their_own_accounts(gateway):
+    org, ana, ben = (str(uuid.uuid4()) for _ in range(3))
+    assert await G.runtime_token(org, ana) is None  # nothing connected: no token at all
+    await G.connect_key("freshdesk", org, ana, "api_key", {"apiKey": "k"})
+    await G.connect_key("freshdesk", org, ben, "api_key", {"apiKey": "k"})
+    a, b = (await G.connections(org, ana)), (await G.connections(org, ben))
+    assert [gateway.tokens[t] for t in ("t1", "t2")] == [[a[0]["id"]], [b[0]["id"]]] and a[0]["id"] != b[0]["id"]
+    assert not any(v == [] for v in gateway.tokens.values())
+    # Someone else's account can't be disconnected; one's own takes the token with it.
+    assert await G.disconnect(org, ana, b[0]["id"]) is False
+    assert await G.disconnect(org, ana, a[0]["id"]) is True
+    assert "t1" not in gateway.tokens and a[0]["id"] not in gateway.conns and await G.runtime_token(org, ana) is None
+    assert await G.runtime_token(org, ben) == "oct_t2"
+
+
+async def test_a_gateway_sign_in_becomes_the_persons_account_when_it_finishes(gateway):
+    org, ana, ben = (str(uuid.uuid4()) for _ in range(3))
+    assert (await G.start("trello", org, ana))["authorize_url"].startswith("https://trello.com/")
+    assert await G.connections(org, ana) == [] and await G.runtime_token(org, ana) is None
+    made = gateway.connect("trello")
+    gateway.requests["r1"] = {"status": "connected", "appId": made["id"]}
+    assert [c["id"] for c in await G.connections(org, ana)] == [made["id"]] and await G.connections(org, ben) == []
+    assert gateway.tokens["t1"] == [made["id"]]
+
+
+async def test_a_gateway_that_ignores_the_limit_is_never_used(gateway):
+    gateway.honour = False
+    org, ana = str(uuid.uuid4()), str(uuid.uuid4())
+    with pytest.raises(G.ToolError, match="limit the token"):
+        await G.connect_key("freshdesk", org, ana, "api_key", {"apiKey": "k"})
+    assert gateway.tokens == {} and gateway.conns == {} and await G.runtime_token(org, ana) is None
+
+
+async def test_a_refused_key_says_why_and_odd_app_names_never_reach_the_gateway(gateway):
+    org, ana = str(uuid.uuid4()), str(uuid.uuid4())
+    with pytest.raises(G.ToolError, match="refused"):
+        await G.connect_key("freshdesk", org, ana, "api_key", {"apiKey": "bad"})
+    for bad in ("../api/runtime-tokens", "a/b", "", "a?b"):
+        with pytest.raises(G.ToolError):
+            await G.start(bad, org, ana)

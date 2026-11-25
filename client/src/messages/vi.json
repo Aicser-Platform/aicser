@@ -14732,7 +14732,6 @@
     "connect_for_everyone_hint": "Kết nối một lần cho cả tổ chức (quản trị viên)",
     "disconnect_everyone": "Ngắt cho mọi người",
     "connect_failed": "Không kết nối được ứng dụng.",
-    "gateway_opened": "Đăng nhập ở trang vừa mở rồi quay lại đây.",
     "cat_all": "Tất cả",
     "cat_productivity": "Năng suất",
     "cat_communication": "Liên lạc",
@@ -14742,6 +14741,13 @@
     "cat_design": "Thiết kế",
     "cat_code": "Mã",
     "cat_commerce": "Thương mại",
-    "cat_other": "Khác"
+    "cat_other": "Khác",
+    "show_more": "Hiện thêm ({count})",
+    "key_title": "Kết nối {app}",
+    "key_hint": "Khóa của bạn được kiểm tra với ứng dụng rồi lưu ở dạng mã hóa. Chỉ bạn và Agent của bạn dùng khóa này.",
+    "key_ways": "Cách kết nối",
+    "key_api_key": "Khóa API",
+    "key_other": "Thông tin xác thực khác",
+    "cancel": "Hủy"
   }
 }

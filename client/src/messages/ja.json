@@ -13160,7 +13160,6 @@
     "connect_for_everyone_hint": "組織全体に一度接続（管理者）",
     "disconnect_everyone": "全員から切断",
     "connect_failed": "アプリを接続できませんでした。",
-    "gateway_opened": "開いたページでサインインしてから、ここに戻ってください。",
     "cat_all": "すべて",
     "cat_productivity": "生産性",
     "cat_communication": "コミュニケーション",
@@ -13170,6 +13169,13 @@
     "cat_design": "デザイン",
     "cat_code": "コード",
     "cat_commerce": "コマース",
-    "cat_other": "その他"
+    "cat_other": "その他",
+    "show_more": "さらに表示（{count}）",
+    "key_title": "{app} を接続",
+    "key_hint": "キーはアプリで確認したうえで暗号化して保存します。使うのはあなたとあなたの Agent だけです。",
+    "key_ways": "接続方法",
+    "key_api_key": "API キー",
+    "key_other": "その他の認証情報",
+    "cancel": "キャンセル"
   }
 }

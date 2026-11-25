@@ -13160,7 +13160,6 @@
     "connect_for_everyone_hint": "为整个组织连接一次（管理员）",
     "disconnect_everyone": "为所有人断开",
     "connect_failed": "无法连接该应用。",
-    "gateway_opened": "请在打开的页面登录，然后返回这里。",
     "cat_all": "全部",
     "cat_productivity": "效率",
     "cat_communication": "沟通",
@@ -13170,6 +13169,13 @@
     "cat_design": "设计",
     "cat_code": "代码",
     "cat_commerce": "商务",
-    "cat_other": "更多"
+    "cat_other": "更多",
+    "show_more": "显示更多（{count}）",
+    "key_title": "连接 {app}",
+    "key_hint": "密钥会先由该应用验证，再加密保存，仅供您和您的 Agent 使用。",
+    "key_ways": "连接方式",
+    "key_api_key": "API 密钥",
+    "key_other": "其他凭据",
+    "cancel": "取消"
   }
 }

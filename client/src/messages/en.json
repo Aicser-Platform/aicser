@@ -18174,7 +18174,6 @@
     "connect_for_everyone_hint": "Connect it once for everyone in the organization (admins)",
     "disconnect_everyone": "Disconnect for everyone",
     "connect_failed": "The app couldn't be connected.",
-    "gateway_opened": "Sign in on the page that opened, then come back here.",
     "cat_all": "All",
     "cat_productivity": "Productivity",
     "cat_communication": "Communication",
@@ -18184,6 +18183,13 @@
     "cat_design": "Design",
     "cat_code": "Code",
     "cat_commerce": "Commerce",
-    "cat_other": "More"
+    "cat_other": "More",
+    "show_more": "Show more ({count})",
+    "key_title": "Connect {app}",
+    "key_hint": "Your key is checked with the app, then kept encrypted. Only you and your Agent use it.",
+    "key_ways": "Ways to connect",
+    "key_api_key": "API key",
+    "key_other": "Other credentials",
+    "cancel": "Cancel"
   }
 }

@@ -13160,7 +13160,6 @@
     "connect_for_everyone_hint": "Einmal für die ganze Organisation verbinden (Admins)",
     "disconnect_everyone": "Für alle trennen",
     "connect_failed": "Die App konnte nicht verbunden werden.",
-    "gateway_opened": "Melden Sie sich auf der geöffneten Seite an und kommen Sie dann zurück.",
     "cat_all": "Alle",
     "cat_productivity": "Produktivität",
     "cat_communication": "Kommunikation",
@@ -13170,6 +13169,13 @@
     "cat_design": "Design",
     "cat_code": "Code",
     "cat_commerce": "Handel",
-    "cat_other": "Mehr"
+    "cat_other": "Mehr",
+    "show_more": "Mehr anzeigen ({count})",
+    "key_title": "{app} verbinden",
+    "key_hint": "Der Schlüssel wird bei der App geprüft und dann verschlüsselt gespeichert. Nur Sie und Ihr Agent verwenden ihn.",
+    "key_ways": "Verbindungsarten",
+    "key_api_key": "API-Schlüssel",
+    "key_other": "Andere Zugangsdaten",
+    "cancel": "Abbrechen"
   }
 }

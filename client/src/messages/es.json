@@ -13137,7 +13137,6 @@
     "connect_for_everyone_hint": "Conectarla una vez para toda la organización (administradores)",
     "disconnect_everyone": "Desconectar para todos",
     "connect_failed": "No se pudo conectar la app.",
-    "gateway_opened": "Inicie sesión en la página que se abrió y vuelva aquí.",
     "cat_all": "Todas",
     "cat_productivity": "Productividad",
     "cat_communication": "Comunicación",
@@ -13147,6 +13146,13 @@
     "cat_design": "Diseño",
     "cat_code": "Código",
     "cat_commerce": "Comercio",
-    "cat_other": "Más"
+    "cat_other": "Más",
+    "show_more": "Mostrar más ({count})",
+    "key_title": "Conectar {app}",
+    "key_hint": "La clave se comprueba con la aplicación y se guarda cifrada. Solo la usáis tú y tu Agente.",
+    "key_ways": "Formas de conectar",
+    "key_api_key": "Clave API",
+    "key_other": "Otras credenciales",
+    "cancel": "Cancelar"
   }
 }

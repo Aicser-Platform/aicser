@@ -13137,7 +13137,6 @@
     "connect_for_everyone_hint": "Hubungkan sekali untuk seluruh organisasi (admin)",
     "disconnect_everyone": "Putuskan untuk semua",
     "connect_failed": "Aplikasi tidak dapat dihubungkan.",
-    "gateway_opened": "Masuk di halaman yang terbuka, lalu kembali ke sini.",
     "cat_all": "Semua",
     "cat_productivity": "Produktivitas",
     "cat_communication": "Komunikasi",
@@ -13147,6 +13146,13 @@
     "cat_design": "Desain",
     "cat_code": "Kode",
     "cat_commerce": "Niaga",
-    "cat_other": "Lainnya"
+    "cat_other": "Lainnya",
+    "show_more": "Tampilkan lagi ({count})",
+    "key_title": "Hubungkan {app}",
+    "key_hint": "Kunci Anda diperiksa ke aplikasi, lalu disimpan terenkripsi. Hanya Anda dan Agent Anda yang memakainya.",
+    "key_ways": "Cara menghubungkan",
+    "key_api_key": "Kunci API",
+    "key_other": "Kredensial lain",
+    "cancel": "Batal"
   }
 }

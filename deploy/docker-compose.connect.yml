@@ -12,6 +12,7 @@
 # Needs in deploy/.env.ee (generate each with `openssl rand -hex 32`):
 #   OPEN_CONNECTOR_ADMIN_TOKEN=...      # Aicser's server uses it; also guards the console at the public URL
 #   OPEN_CONNECTOR_ENCRYPTION_KEY=...   # encrypts stored sign-ins; keep it, losing it loses every connection
+#   OPEN_CONNECTOR_RUNTIME_TOKEN=...    # required: until one exists, its action endpoints answer without a token
 #   OPEN_CONNECTOR_URL=http://open-connector:3000   # turns it on in Aicser; remove the line to turn it off
 # Optional:
 #   OPEN_CONNECTOR_PUBLIC_URL=https://connect.example.com   # where browsers reach it for OAuth (default below)
@@ -30,6 +31,7 @@ services:
       OOMOL_CONNECT_DATA_DIR: /app/data  # SQLite on the volume; set OOMOL_CONNECT_DATABASE_URL for Postgres
       OOMOL_CONNECT_ORIGIN: ${OPEN_CONNECTOR_PUBLIC_URL:-http://localhost:3300}
       OOMOL_CONNECT_ADMIN_TOKEN: ${OPEN_CONNECTOR_ADMIN_TOKEN:?set OPEN_CONNECTOR_ADMIN_TOKEN in deploy/.env.ee}
+      OOMOL_CONNECT_RUNTIME_TOKEN: ${OPEN_CONNECTOR_RUNTIME_TOKEN:?set OPEN_CONNECTOR_RUNTIME_TOKEN in deploy/.env.ee}
       OOMOL_CONNECT_ENCRYPTION_KEY: ${OPEN_CONNECTOR_ENCRYPTION_KEY:?set OPEN_CONNECTOR_ENCRYPTION_KEY in deploy/.env.ee}
     ports:
       # Browsers come here only for providers' sign-in pages; bound to this machine. Put a TLS proxy in front

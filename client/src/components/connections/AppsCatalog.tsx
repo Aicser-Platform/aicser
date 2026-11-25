@@ -10,6 +10,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Search } from 'lucide-react';
+import { AppLogo } from '@/components/connections/AppLogo';
+import { AppKeyDialog } from '@/components/connections/AppKeyDialog';
 import { Alert } from '@/components/aicser-ui/alert';
 import { Badge } from '@/components/aicser-ui/badge';
 import { Button } from '@/components/aicser-ui/button';
@@ -35,15 +37,24 @@ export interface CatalogApp {
   can?: string[];
   /** The app's logo (a path on this site, or an https address for gateway apps). */
   logo?: string | null;
+  /** Gateway apps: signing in, or a key of one's own. */
+  methods?: ('oauth' | 'key')[];
   personal?: AppConnectionInfo | null;
   organization?: AppConnectionInfo | null;
+}
+
+interface GatewayConnection {
+  id: string;
+  service: string;
+  name: string;
+  status?: string;
 }
 
 interface AppsListing {
   apps: CatalogApp[];
   connected: number;
   can_manage_organization: boolean;
-  gateway: { configured: boolean; apps: CatalogApp[]; connections?: { service: string; name: string }[] };
+  gateway: { configured: boolean; apps: CatalogApp[]; connections?: GatewayConnection[] };
 }
 
 export const APP_CATEGORIES = ['productivity', 'communication', 'files', 'crm', 'finance', 'design', 'code', 'commerce', 'other'] as const;
@@ -56,23 +67,8 @@ export function filterApps(apps: CatalogApp[], query: string, category: string):
     && words.every((w) => `${a.name} ${a.description} ${a.category}`.toLowerCase().includes(w)));
 }
 
-/** The app's own logo on a white tile (logos are drawn for light backgrounds); its initial when there is none. */
-export function AppLogo({ app }: { app: Pick<CatalogApp, 'name' | 'logo'> }) {
-  const [broken, setBroken] = useState(false);
-  if (!app.logo || broken) {
-    return (
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-sm font-semibold" aria-hidden>
-        {app.name.slice(0, 1)}
-      </span>
-    );
-  }
-  return (
-    <span className="flex size-9 shrink-0 items-center justify-center rounded-md border bg-white" aria-hidden>
-      {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/no-noninteractive-element-interactions -- small static logos; onError is a load event */}
-      <img src={app.logo} alt="" width={20} height={20} loading="lazy" className="size-5 object-contain" onError={() => setBroken(true)} />
-    </span>
-  );
-}
+/** At most this many apps are drawn at once (the gateway lists over a thousand); searching narrows them. */
+export const SHOWN_AT_ONCE = 60;
 
 export function AppsCatalog() {
   const t = useTranslations('connections_apps');
@@ -83,6 +79,8 @@ export function AppsCatalog() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [busy, setBusy] = useState<string | null>(null);
+  const [limit, setLimit] = useState(SHOWN_AT_ONCE);
+  const [keyFor, setKeyFor] = useState<CatalogApp | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -98,6 +96,16 @@ export function AppsCatalog() {
   // Back from an app's sign-in page.
   useEffect(() => {
     const connected = params?.get('connected');
+    // A gateway app's sign-in comes back with the app and how it went.
+    const service = params?.get('service');
+    const gatewayStatus = service ? params?.get('status') : null;
+    const refused = service && params?.get('code');
+    if (gatewayStatus) {
+      if (refused) notify.error(params?.get('message') || t('connect_failed'));
+      else notify.success(t('connected', { app: service as string }));
+      router.replace('/data?tab=apps', { scroll: false });
+      return;
+    }
     const error = params?.get('error');
     if (connected) notify.success(t('connected', { app: connected }));
     if (error) notify.error(error);
@@ -106,7 +114,12 @@ export function AppsCatalog() {
 
   const all = useMemo(() => [...(data?.apps ?? []), ...(data?.gateway.apps ?? [])], [data]);
   const shown = useMemo(() => filterApps(all, query, category), [all, query, category]);
-  const gatewayConnected = new Set((data?.gateway.connections ?? []).map((c) => `oc:${c.service}`));
+  const visible = shown.slice(0, limit);
+  const gatewayConnected = useMemo(() => {
+    const map = new Map<string, GatewayConnection>();
+    for (const c of data?.gateway.connections ?? []) map.set(`oc:${c.service}`, c);
+    return map;
+  }, [data]);
 
   if (missing) return <Alert title={t('unavailable')} />;
   if (!data) return <div className="flex justify-center p-8"><Spinner /></div>;
@@ -116,19 +129,17 @@ export function AppsCatalog() {
       router.push(app.url);
       return;
     }
+    if (app.origin === 'gateway' && !app.methods?.includes('oauth')) {
+      setKeyFor(app);
+      return;
+    }
     setBusy(app.id);
     try {
       const out = await fetchApi<{ authorize_url: string }>(`connections/apps/${encodeURIComponent(app.id)}/connect`, {
         method: 'POST',
         body: JSON.stringify({ for_organization: forOrganization }),
       });
-      if (app.origin === 'gateway') {
-        // The gateway's sign-in page opens beside Aicser; come back and the app shows as connected.
-        window.open(out.authorize_url, '_blank', 'noopener');
-        notify.info(t('gateway_opened'));
-      } else {
-        window.location.assign(out.authorize_url);
-      }
+      window.location.assign(out.authorize_url);
     } catch (error) {
       notify.error(error instanceof Error ? error.message : t('connect_failed'));
     } finally {
@@ -145,29 +156,38 @@ export function AppsCatalog() {
     }
   };
 
+  const disconnectGateway = async (conn: GatewayConnection) => {
+    try {
+      await fetchApi(`connections/apps/gateway/${encodeURIComponent(conn.id)}`, { method: 'DELETE' });
+      void load();
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : t('connect_failed'));
+    }
+  };
+
   const categories = ['all', ...APP_CATEGORIES.filter((c) => all.some((a) => a.category === c))];
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-60 flex-1">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input className="pl-8" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('search')} aria-label={t('search')} />
+          <Input className="pl-8" value={query} onChange={(e) => { setQuery(e.target.value); setLimit(SHOWN_AT_ONCE); }} placeholder={t('search')} aria-label={t('search')} />
         </div>
         <span className="text-sm text-muted-foreground">{t('connected_count', { count: data.connected })}</span>
       </div>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('categories')}>
         {categories.map((c) => (
-          <Button key={c} size="sm" variant={category === c ? 'default' : 'outline'} className="rounded-full" onClick={() => setCategory(c)}>
+          <Button key={c} size="sm" variant={category === c ? 'default' : 'outline'} className="rounded-full" onClick={() => { setCategory(c); setLimit(SHOWN_AT_ONCE); }}>
             {t(`cat_${c}` as never)}
           </Button>
         ))}
       </div>
       {shown.length === 0 ? <p className="m-0 text-sm text-muted-foreground">{t('none_match')}</p> : null}
       <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 md:grid-cols-2">
-        {shown.map((app) => {
+        {visible.map((app) => {
           const mine = app.personal;
           const org = app.organization;
-          const viaGateway = app.origin === 'gateway' && gatewayConnected.has(app.id);
+          const viaGateway = app.origin === 'gateway' ? gatewayConnected.get(app.id) : undefined;
           const problem = (mine?.status && mine.status !== 'connected' ? mine : null) || (org?.status && org.status !== 'connected' ? org : null);
           return (
             <li key={app.id} className="flex items-center gap-3 rounded-lg border px-3 py-2.5">
@@ -184,7 +204,9 @@ export function AppsCatalog() {
               </div>
               {mine ? (
                 <Button size="sm" variant="ghost" onClick={() => void disconnect(mine)}>{t('disconnect')}</Button>
-              ) : viaGateway ? null : (
+              ) : viaGateway ? (
+                <Button size="sm" variant="ghost" onClick={() => void disconnectGateway(viaGateway)}>{t('disconnect')}</Button>
+              ) : (
                 <div className="flex gap-1">
                   <Button size="sm" variant="outline" disabled={busy === app.id} onClick={() => void connect(app)}>
                     {busy === app.id ? <Spinner /> : null}
@@ -204,6 +226,22 @@ export function AppsCatalog() {
           );
         })}
       </ul>
+      {shown.length > visible.length ? (
+        <Button variant="outline" size="sm" className="self-center" onClick={() => setLimit((n) => n + SHOWN_AT_ONCE)}>
+          {t('show_more', { count: shown.length - visible.length })}
+        </Button>
+      ) : null}
+      {keyFor ? (
+        <AppKeyDialog
+          app={keyFor}
+          onClose={() => setKeyFor(null)}
+          onConnected={() => {
+            notify.success(t('connected', { app: keyFor.name }));
+            setKeyFor(null);
+            void load();
+          }}
+        />
+      ) : null}
     </div>
   );
 }
