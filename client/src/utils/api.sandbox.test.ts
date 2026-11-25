@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/ee/auth/authClient', () => ({ getEeApiAuthToken: async () => null }));
 
 import { fetchApi } from './api';
+import { clearTrialEnded, isTrialEnded } from '@/lib/trialEnded';
 
 function reply(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -31,15 +32,17 @@ describe('fetchApi and try-it workspaces', () => {
     const answers = [
       reply(403, { detail: 'This isnt available in the sandbox.', code: 'sandbox_blocked' }),
       reply(403, { detail: { code: 'sandbox_blocked', message: 'Start a Team trial to connect your own systems.' } }),
-      reply(403, { detail: 'This sandbox has ended.', code: 'sandbox_ended' }),
       reply(403, { detail: 'Not allowed' }),
+      reply(403, { detail: 'This sandbox has ended.', code: 'sandbox_ended' }),
     ];
     vi.stubGlobal('fetch', vi.fn(async () => answers.shift()));
     await expect(fetchApi('api/share-links', { method: 'POST', body: '{}' })).rejects.toThrow();
     await expect(fetchApi('data/sources', { method: 'POST', body: '{}' })).rejects.toThrow('connect your own systems');
-    await expect(fetchApi('charts', { method: 'POST', body: '{}' })).rejects.toThrow();
     await expect(fetchApi('charts', { method: 'POST', body: '{}' })).rejects.toThrow('Not allowed');
-    expect(asks).toEqual(['share', 'connect', 'ended']); // an ordinary 403 asks nothing
+    await expect(fetchApi('charts', { method: 'POST', body: '{}' })).rejects.toThrow('sandbox has ended');
+    expect(asks).toEqual(['share', 'connect']); // an ordinary 403 asks nothing; the end closes the app instead
+    expect(isTrialEnded()).toBe(true);
+    clearTrialEnded();
   });
 
   it('creating a chart or dashboard is a save; reading or changing one is not', async () => {
