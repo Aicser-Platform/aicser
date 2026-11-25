@@ -218,6 +218,12 @@ async def update_notebook(
     if body.visibility is not None and body.visibility != nb.visibility:
         if str(nb.user_id) != caller.user_id:
             raise HTTPException(status_code=403, detail="Only the owner can change who may open or edit this notebook.")
+        if body.visibility == "project_edit":
+            from src.shared.coediting import SHARED_FOR_EDITING, has_schedule
+
+            if await has_schedule(db, "notebook", nb.id):
+                raise HTTPException(status_code=409, detail="This notebook runs on a schedule with your access. Turn the schedule off before letting others edit it.")
+            await log_notebook_event(db, notebook_id=nb.id, user_id=_uuid(caller.user_id), action=SHARED_FOR_EDITING)
         nb.visibility = body.visibility
     nb.version = nb.version + 1
     nb.updated_at = datetime.now(timezone.utc)

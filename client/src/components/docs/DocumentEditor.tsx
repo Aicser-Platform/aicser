@@ -336,7 +336,7 @@ function LoadedEditor({
       ...(room
         ? [
             Collaboration.configure({ document: room.doc, field: 'body' }),
-            CollaborationCaret.configure({ provider: { awareness: room.awareness }, user: liveUser(room), render: liveCaret }),
+            CollaborationCaret.configure({ provider: { awareness: room.awareness }, user: liveUser(room), render: liveCaret(room) }),
           ]
         : []),
       Pagination,

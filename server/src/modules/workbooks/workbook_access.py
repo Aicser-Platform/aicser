@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.authentication.rbac.guard import require_permission
 from src.modules.data.services.governed_sql import Caller
+from src.shared.coediting import has_schedule
 from src.modules.workbooks.models import Workbook
 
 
@@ -62,8 +63,8 @@ async def may_edit(db: AsyncSession, wb: Any, caller: Caller) -> bool:
     """The owner; and, when it is shared for editing, whoever may save work in its project."""
     if str(wb.user_id) == caller.user_id:
         return True
-    if wb.visibility != "project_edit":
-        return False
+    if wb.visibility != "project_edit" or await has_schedule(db, "workbook", wb.id):
+        return False  # a schedule runs it with the owner's access (src/shared/coediting.py)
     try:
         await require_permission(caller.user_id, "query:save", organization_id=caller.organization_id,
                                  project_id=str(wb.project_id) if wb.project_id else None)

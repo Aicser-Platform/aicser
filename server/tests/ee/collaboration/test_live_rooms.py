@@ -35,7 +35,7 @@ class FakeSio:
 def world(monkeypatch):
     roles = {"ana": "edit", "bo": "edit", "cy": "view"}
 
-    async def access(kind, file_id, user_id):
+    async def access(kind, file_id, user_id, organization_id=None):
         return roles.get(user_id), "org"
 
     async def allowed(org, user_id=None):

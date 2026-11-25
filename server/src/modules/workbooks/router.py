@@ -274,6 +274,12 @@ async def update_workbook(
     if body.visibility is not None and body.visibility != wb.visibility:
         if str(wb.user_id) != caller.user_id:
             raise HTTPException(status_code=403, detail="Only the owner can change who may open or edit this workbook.")
+        if body.visibility == "project_edit":
+            from src.shared.coediting import SHARED_FOR_EDITING, has_schedule
+
+            if await has_schedule(db, "workbook", wb.id):
+                raise HTTPException(status_code=409, detail="This workbook runs on a schedule with your access. Turn the schedule off before letting others edit it.")
+            await log_workbook_event(db, workbook_id=wb.id, user_id=_uuid(caller.user_id), action=SHARED_FOR_EDITING)
         wb.visibility = body.visibility
     wb.version += 1
     wb.updated_at = datetime.now(timezone.utc)
