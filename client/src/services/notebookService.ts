@@ -49,11 +49,13 @@ export type NotebookSummary = {
   id: string;
   title: string;
   description?: string | null;
-  visibility: 'private' | 'project';
+  visibility: 'private' | 'project' | 'project_edit';
   version: number;
   project_id?: string | null;
   folder_id?: string | null;
   is_owner: boolean;
+  /** Owner, or shared with the project for editing and this person may save there. */
+  can_edit?: boolean;
   cell_count: number;
   created_at?: string | null;
   updated_at?: string | null;

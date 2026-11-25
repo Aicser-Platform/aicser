@@ -63,6 +63,12 @@ import { inlineAskShortcutLabel, isInlineAskShortcut, type PendingSurfaceQuestio
 import { forDarkGrid, readSheetThemeToken, sheetCss, sheetThemeVariables } from './sheetTheme';
 import '../sheets.css';
 import { dialog as ask } from '@/lib/ui/dialog';
+import * as Y from 'yjs';
+import { useLiveRoom } from '@/hooks/useLiveRoom';
+import type { LiveRoom } from '@/lib/live/room';
+import { LivePeers } from '@/components/live/LivePeers';
+
+const LIVE_LOCAL = Symbol('this tab');
 
 const LANGUAGE = 'en';
 const POLL_MS = 800;
@@ -190,8 +196,12 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
   rangesRef.current = ranges;
   const titleRef = useRef('');
   titleRef.current = title;
+  // Edited together: every change goes to the room as the engine's own diffs; one person's tab saves.
+  const live = useLiveRoom('workbook', workbookId, Boolean(wb));
+  const room = live.room;
+  const liveDiffsRef = useRef<((changes: Uint8Array) => void) | null>(null);
   const readOnly = wb
-    ? !wb.is_owner || (wbSettings.certification.status === 'approved' && Boolean(wbSettings.certification.locks_edits))
+    ? !(wb.can_edit ?? wb.is_owner) || room?.role === 'view' || (wbSettings.certification.status === 'approved' && Boolean(wbSettings.certification.locks_edits))
     : true;
   const paramValuesRef = useRef(paramValues);
   paramValuesRef.current = paramValues;
@@ -253,6 +263,10 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
   const saveNow = useCallback(async () => {
     const m = modelRef.current;
     if (!m || !wb || readOnly) return;
+    if (room && !room.saves) {
+      setSaveState('saved'); // the room's saver writes everyone's changes
+      return;
+    }
     setSaveState('saving');
     try {
       const saved = await workbookService.update(wb.id, {
@@ -269,14 +283,104 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       setSaveProblem(typeof status === 'number' && status >= 400 && status < 500 && err instanceof Error ? err.message : null);
       setSaveState(status === 409 ? 'conflict' : status === 404 ? 'gone' : 'error');
     }
-  }, [wb, readOnly]);
+  }, [wb, readOnly, room]);
+
+  const builtForRef = useRef<LiveRoom | null>(null);
+  useEffect(() => {
+    if (!room || !model) return undefined;
+    const sheet = room.doc.getMap<unknown>('sheet');
+    const rebuild = () => {
+      const base = sheet.get('base');
+      const diffs = sheet.get('diffs') as Y.Array<Uint8Array> | undefined;
+      if (!(base instanceof Uint8Array)) return false;
+      const m = Model.from_bytes(base, LANGUAGE);
+      installWrapFit(m);
+      for (const d of diffs?.toArray() ?? []) m.applyExternalDiffs(d);
+      m.flushSendQueue();
+      modelRef.current = m;
+      setModel(m);
+      redraw();
+      return true;
+    };
+    if (builtForRef.current !== room) {
+      builtForRef.current = room;
+      if (room.seed) {
+        room.fill(() => {
+          sheet.set('base', model.toBytes());
+          sheet.set('diffs', new Y.Array<Uint8Array>());
+        });
+      } else if (rebuild()) {
+        return undefined; // runs again with the room's model
+      }
+    }
+    const diffs = sheet.get('diffs') as Y.Array<Uint8Array>;
+    let saver = room.saves;
+    liveDiffsRef.current = room.role === 'edit'
+      ? (changes) => {
+          room.doc.transact(() => {
+            diffs.push([changes]);
+            // Now and then the whole workbook takes the place of the diffs so far (others' new ones stay).
+            if (room.saves && diffs.length > 1000) {
+              sheet.set('base', model.toBytes());
+              diffs.delete(0, diffs.length);
+            }
+          }, LIVE_LOCAL);
+        }
+      : null;
+    const onDiffs = (event: Y.YArrayEvent<Uint8Array>, tr: Y.Transaction) => {
+      if (tr.origin === LIVE_LOCAL) return;
+      let applied = false;
+      for (const part of event.changes.delta) {
+        for (const d of (part.insert as Uint8Array[] | undefined) ?? []) {
+          model.applyExternalDiffs(d);
+          applied = true;
+        }
+      }
+      if (!applied) return;
+      window.dispatchEvent(new Event('resize')); // the grid repaints without being rebuilt
+      if (room.saves) markDirty();
+    };
+    const onSheet = (event: Y.YMapEvent<unknown>, tr: Y.Transaction) => {
+      if (tr.origin !== LIVE_LOCAL && event.keysChanged.has('base') && !tr.local) rebuild();
+    };
+    diffs.observe(onDiffs);
+    sheet.observe(onSheet);
+    const offPeers = room.onChange(() => {
+      if (room.saves && !saver) markDirty();
+      saver = room.saves;
+    });
+    const offSaved = room.onSavedElsewhere((saved) => {
+      if (saved.session === room.sid) return;
+      versionRef.current = Math.max(versionRef.current, saved.version);
+      setSaveState((st) => (st === 'conflict' ? 'saved' : st));
+      if (room.peers.some((p) => p.sid === saved.session) || !room.saves) return;
+      // A refresh run, a restore or Aicser changed the saved file: the saver puts it in the room for everyone.
+      void workbookService.get(workbookId).then((latest) => {
+        versionRef.current = latest.version;
+        room.doc.transact(() => {
+          sheet.set('base', fromBase64(latest.doc));
+          diffs.delete(0, diffs.length);
+        });
+      });
+    });
+    return () => {
+      diffs.unobserve(onDiffs);
+      sheet.unobserve(onSheet);
+      offPeers();
+      offSaved();
+      liveDiffsRef.current = null;
+    };
+  }, [room, model]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Edits made in the grid show up in the engine's change queue; drain it and save shortly after.
   useEffect(() => {
     if (!model) return;
     const timer = window.setInterval(() => {
       const changes = model.flushSendQueue();
-      if (changes.length > 1 && !readOnly) markDirty();
+      if (changes.length > 1 && !readOnly) {
+        markDirty();
+        liveDiffsRef.current?.(changes);
+      }
       const v = model.getSelectedView();
       const name = model.getWorksheetsProperties()[v.sheet]?.name ?? 'Sheet1';
       setSelectedRef(cellRef(name, v.row, v.column));
@@ -610,13 +714,13 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
     }
   }, [ensureWorkbookDataSource, router, message, t]);
 
-  const setVisibility = async (visibility: 'private' | 'project') => {
+  const setVisibility = async (visibility: 'private' | 'project' | 'project_edit') => {
     if (!wb) return;
     try {
       const saved = await workbookService.update(wb.id, { visibility, version: versionRef.current });
       versionRef.current = saved.version;
       setWb({ ...wb, visibility });
-      message.success(visibility === 'project' ? t('shared_project') : t('shared_private'));
+      message.success(visibility === 'private' ? t('shared_private') : visibility === 'project_edit' ? t('shared_project_edit') : t('shared_project'));
     } catch (err) {
       message.error(err instanceof Error ? err.message : t('save_error'));
     }
@@ -866,6 +970,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
                 ))}
               </div>
             ) : null}
+            <LivePeers room={room} />
             <DashboardCollabCommentsPanel
               dashboardId={wb.id}
               apiRoot="/api/workbooks"
@@ -887,13 +992,14 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
                 items={[
                   { key: 'private', icon: wb.visibility === 'private' ? <Check /> : <Lock />, label: t('share_private') },
                   { key: 'project', icon: wb.visibility === 'project' ? <Check /> : <Users />, label: t('share_project') },
+                  { key: 'project_edit', icon: wb.visibility === 'project_edit' ? <Check /> : <Users />, label: t('share_project_edit') },
                 ]}
-                onSelect={(key) => void setVisibility(key as 'private' | 'project')}
+                onSelect={(key) => void setVisibility(key as 'private' | 'project' | 'project_edit')}
               >
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button variant="outline" size="icon" aria-label={t('share')}>
-                      {wb.visibility === 'project' ? <Users /> : <Lock />}
+                      {wb.visibility !== 'private' ? <Users /> : <Lock />}
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>{t('share')}</TooltipContent>

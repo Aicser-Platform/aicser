@@ -530,3 +530,27 @@
   color: #888;
   font-style: italic;
 }
+
+/* Other people's carets and selections while editing together (CollaborationCaret, components/live/carets.ts). */
+.doc-content .live-caret {
+  position: relative;
+  margin-left: -1px;
+  margin-right: -1px;
+  border-left: 2px solid;
+  word-break: normal;
+  pointer-events: none;
+}
+.doc-content .live-caret__label {
+  position: absolute;
+  top: -1.35em;
+  left: -2px;
+  padding: 0 4px;
+  border-radius: 3px 3px 3px 0;
+  color: #fff;
+  font: 600 11px/1.4 var(--font-sans, system-ui, sans-serif);
+  white-space: nowrap;
+  user-select: none;
+}
+.doc-content .collaboration-carets__selection {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}

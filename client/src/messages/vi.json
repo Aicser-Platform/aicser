@@ -11847,7 +11847,10 @@
     "run_results_shown": "{n, plural, other {Đang hiển thị kết quả của # ô từ lần chạy lúc {when}.}}",
     "run_results_failed": "Lần chạy lúc {when} thất bại: {error}",
     "search_placeholder": "Tìm sổ tay",
-    "no_match": "Không có sổ tay phù hợp."
+    "no_match": "Không có sổ tay phù hợp.",
+    "share_can_edit": "Thành viên dự án có thể sửa",
+    "share_can_edit_help": "Cùng sửa trực tiếp. Chỉ bạn mới xóa được hoặc đổi quyền chia sẻ.",
+    "live_on_cell": "Ô {n}"
   },
   "warehouse": {
     "title": "Kho dữ liệu",
@@ -12394,7 +12397,9 @@
     "use_as_recipe_failed": "Could not open a cleaning recipe for this sheet.",
     "formula_target_cell": "Selected cell: {cell}",
     "chart_select_first": "Select cells on the sheet first, then open Chart from Analyze.",
-    "import_macros": "Tệp này có {n} macro; chúng không được nhập (macro không bao giờ chạy ở đây). Hãy nhờ Tác tử giải thích hoặc dựng lại."
+    "import_macros": "Tệp này có {n} macro; chúng không được nhập (macro không bao giờ chạy ở đây). Hãy nhờ Tác tử giải thích hoặc dựng lại.",
+    "share_project_edit": "Dự án của tôi (có thể sửa)",
+    "shared_project_edit": "Mọi người trong dự án giờ có thể cùng bạn sửa trang tính này."
   },
   "guided_schedule": {
     "day_n": "Ngày {n}",
@@ -14866,5 +14871,10 @@
     "put_away": "{count} mục cũ đã được cất đi. Bất kỳ gói trả phí nào cũng khôi phục chúng.",
     "choose_plan": "Chọn gói",
     "close": "Đóng"
+  },
+  "live": {
+    "here": "{count} người khác đang ở đây",
+    "viewing": "đang xem",
+    "on_slide": "Trang chiếu {n}"
   }
 }

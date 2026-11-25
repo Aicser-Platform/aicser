@@ -11031,7 +11031,10 @@
     "run_results_shown": "{n, plural, one {Ergebnisse von # Zelle aus dem Lauf um {when}.} other {Ergebnisse von # Zellen aus dem Lauf um {when}.}}",
     "run_results_failed": "Der Lauf um {when} ist fehlgeschlagen: {error}",
     "search_placeholder": "Notebooks durchsuchen",
-    "no_match": "Keine passenden Notebooks."
+    "no_match": "Keine passenden Notebooks.",
+    "share_can_edit": "Projektmitglieder können bearbeiten",
+    "share_can_edit_help": "Gemeinsam live bearbeiten. Nur Sie können es löschen oder die Freigabe ändern.",
+    "live_on_cell": "Zelle {n}"
   },
   "warehouse": {
     "title": "Warehouse",
@@ -11578,7 +11581,9 @@
     "use_as_recipe_failed": "Could not open a cleaning recipe for this sheet.",
     "formula_target_cell": "Selected cell: {cell}",
     "chart_select_first": "Select cells on the sheet first, then open Chart from Analyze.",
-    "import_macros": "{n, plural, one {Diese Datei enthält # Makro; es wurde nicht übernommen (Makros laufen hier nie). Der Agent kann es erklären oder nachbauen.} other {Diese Datei enthält # Makros; sie wurden nicht übernommen (Makros laufen hier nie). Der Agent kann sie erklären oder nachbauen.}}"
+    "import_macros": "{n, plural, one {Diese Datei enthält # Makro; es wurde nicht übernommen (Makros laufen hier nie). Der Agent kann es erklären oder nachbauen.} other {Diese Datei enthält # Makros; sie wurden nicht übernommen (Makros laufen hier nie). Der Agent kann sie erklären oder nachbauen.}}",
+    "share_project_edit": "Mein Projekt (kann bearbeiten)",
+    "shared_project_edit": "Personen in diesem Projekt können dieses Blatt jetzt mit Ihnen bearbeiten."
   },
   "guided_schedule": {
     "day_n": "Tag {n}",
@@ -13294,5 +13299,10 @@
     "put_away": "{count, plural, one {# älteres Element ist} other {# ältere Elemente sind}} zurückgelegt. Jeder bezahlte Tarif bringt sie zurück.",
     "choose_plan": "Tarif wählen",
     "close": "Schließen"
+  },
+  "live": {
+    "here": "{count, plural, one {# weitere Person hier} other {# weitere Personen hier}}",
+    "viewing": "schaut zu",
+    "on_slide": "Folie {n}"
   }
 }

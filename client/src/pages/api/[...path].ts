@@ -164,6 +164,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (idempotencyKey) {
       headers['Idempotency-Key'] = Array.isArray(idempotencyKey) ? idempotencyKey[0] : String(idempotencyKey);
     }
+    // Which live room saved (collaboration): the room hears the save came from inside it.
+    const liveSession = req.headers['x-live-session'];
+    if (typeof liveSession === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(liveSession)) headers['X-Live-Session'] = liveSession;
     const organizationId = req.headers['x-organization-id'];
     if (organizationId) {
       headers['X-Organization-Id'] = Array.isArray(organizationId) ? organizationId[0] : String(organizationId);

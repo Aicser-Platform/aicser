@@ -11030,7 +11030,10 @@
     "run_results_shown": "{n, plural, one {Mostrando los resultados de # celda de la ejecución de {when}.} other {Mostrando los resultados de # celdas de la ejecución de {when}.}}",
     "run_results_failed": "La ejecución de {when} falló: {error}",
     "search_placeholder": "Buscar cuadernos",
-    "no_match": "Ningún cuaderno coincide."
+    "no_match": "Ningún cuaderno coincide.",
+    "share_can_edit": "Los miembros del proyecto pueden editar",
+    "share_can_edit_help": "Editad juntos en directo. Solo tú puedes eliminarlo o cambiar el uso compartido.",
+    "live_on_cell": "Celda {n}"
   },
   "warehouse": {
     "title": "Almacén de datos",
@@ -11577,7 +11580,9 @@
     "use_as_recipe_failed": "Could not open a cleaning recipe for this sheet.",
     "formula_target_cell": "Selected cell: {cell}",
     "chart_select_first": "Select cells on the sheet first, then open Chart from Analyze.",
-    "import_macros": "{n, plural, one {Este archivo tiene # macro; no se importó (aquí nunca se ejecutan macros). Pide al Agente que la explique o la reconstruya.} other {Este archivo tiene # macros; no se importaron (aquí nunca se ejecutan macros). Pide al Agente que las explique o reconstruya.}}"
+    "import_macros": "{n, plural, one {Este archivo tiene # macro; no se importó (aquí nunca se ejecutan macros). Pide al Agente que la explique o la reconstruya.} other {Este archivo tiene # macros; no se importaron (aquí nunca se ejecutan macros). Pide al Agente que las explique o reconstruya.}}",
+    "share_project_edit": "Mi proyecto (puede editar)",
+    "shared_project_edit": "Las personas de este proyecto ya pueden editar esta hoja contigo."
   },
   "guided_schedule": {
     "day_n": "Día {n}",
@@ -13271,5 +13276,10 @@
     "put_away": "{count, plural, one {# elemento antiguo está guardado} other {# elementos antiguos están guardados}} aparte. Cualquier plan de pago lo recupera.",
     "choose_plan": "Elegir un plan",
     "close": "Cerrar"
+  },
+  "live": {
+    "here": "{count, plural, one {# persona más aquí} other {# personas más aquí}}",
+    "viewing": "viendo",
+    "on_slide": "Diapositiva {n}"
   }
 }

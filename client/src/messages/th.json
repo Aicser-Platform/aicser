@@ -11030,7 +11030,10 @@
     "run_results_shown": "{n, plural, other {แสดงผลลัพธ์ของ # เซลล์จากการทำงานเมื่อ {when}}}",
     "run_results_failed": "การทำงานเมื่อ {when} ล้มเหลว: {error}",
     "search_placeholder": "ค้นหาโน้ตบุ๊ก",
-    "no_match": "ไม่มีโน้ตบุ๊กที่ตรงกัน"
+    "no_match": "ไม่มีโน้ตบุ๊กที่ตรงกัน",
+    "share_can_edit": "สมาชิกโครงการแก้ไขได้",
+    "share_can_edit_help": "แก้ไขพร้อมกันแบบสด มีเพียงคุณที่ลบหรือเปลี่ยนการแชร์ได้",
+    "live_on_cell": "เซลล์ {n}"
   },
   "warehouse": {
     "title": "คลังข้อมูล",
@@ -11577,7 +11580,9 @@
     "use_as_recipe_failed": "Could not open a cleaning recipe for this sheet.",
     "formula_target_cell": "Selected cell: {cell}",
     "chart_select_first": "Select cells on the sheet first, then open Chart from Analyze.",
-    "import_macros": "ไฟล์นี้มีมาโคร {n} รายการ ซึ่งไม่ได้นำเข้า (ที่นี่ไม่รันมาโคร) ให้เอเจนต์อธิบายหรือสร้างใหม่ได้"
+    "import_macros": "ไฟล์นี้มีมาโคร {n} รายการ ซึ่งไม่ได้นำเข้า (ที่นี่ไม่รันมาโคร) ให้เอเจนต์อธิบายหรือสร้างใหม่ได้",
+    "share_project_edit": "โครงการของฉัน (แก้ไขได้)",
+    "shared_project_edit": "คนในโครงการนี้แก้ไขชีตนี้ร่วมกับคุณได้แล้ว"
   },
   "guided_schedule": {
     "day_n": "วันที่ {n}",
@@ -13271,5 +13276,10 @@
     "put_away": "เก็บรายการเก่าไว้ {count} รายการ แผนแบบชำระเงินใด ๆ จะนำกลับมา",
     "choose_plan": "เลือกแผน",
     "close": "ปิด"
+  },
+  "live": {
+    "here": "มีคนอื่นอยู่ที่นี่ {count} คน",
+    "viewing": "กำลังดู",
+    "on_slide": "สไลด์ {n}"
   }
 }

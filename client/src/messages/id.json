@@ -11030,7 +11030,10 @@
     "run_results_shown": "{n, plural, other {Menampilkan hasil # sel dari eksekusi pada {when}.}}",
     "run_results_failed": "Eksekusi pada {when} gagal: {error}",
     "search_placeholder": "Cari notebook",
-    "no_match": "Tidak ada notebook yang cocok."
+    "no_match": "Tidak ada notebook yang cocok.",
+    "share_can_edit": "Anggota proyek dapat mengedit",
+    "share_can_edit_help": "Edit bersama secara langsung. Hanya Anda yang dapat menghapus atau mengubah berbagi.",
+    "live_on_cell": "Sel {n}"
   },
   "warehouse": {
     "title": "Gudang data",
@@ -11577,7 +11580,9 @@
     "use_as_recipe_failed": "Could not open a cleaning recipe for this sheet.",
     "formula_target_cell": "Selected cell: {cell}",
     "chart_select_first": "Select cells on the sheet first, then open Chart from Analyze.",
-    "import_macros": "File ini berisi {n} makro; tidak dibawa (makro tidak pernah dijalankan di sini). Minta Agen untuk menjelaskan atau membangunnya ulang."
+    "import_macros": "File ini berisi {n} makro; tidak dibawa (makro tidak pernah dijalankan di sini). Minta Agen untuk menjelaskan atau membangunnya ulang.",
+    "share_project_edit": "Proyek saya (dapat mengedit)",
+    "shared_project_edit": "Orang di proyek ini kini dapat mengedit sheet ini bersama Anda."
   },
   "guided_schedule": {
     "day_n": "Hari ke-{n}",
@@ -13271,5 +13276,10 @@
     "put_away": "{count} item lama disimpan. Paket berbayar mana pun mengembalikannya.",
     "choose_plan": "Pilih paket",
     "close": "Tutup"
+  },
+  "live": {
+    "here": "{count} orang lain di sini",
+    "viewing": "melihat",
+    "on_slide": "Slide {n}"
   }
 }

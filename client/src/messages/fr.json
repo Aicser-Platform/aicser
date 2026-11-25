@@ -11031,7 +11031,10 @@
     "run_results_shown": "{n, plural, one {Résultats de # cellule de l’exécution du {when}.} other {Résultats de # cellules de l’exécution du {when}.}}",
     "run_results_failed": "L’exécution du {when} a échoué : {error}",
     "search_placeholder": "Rechercher des notebooks",
-    "no_match": "Aucun notebook ne correspond."
+    "no_match": "Aucun notebook ne correspond.",
+    "share_can_edit": "Les membres du projet peuvent modifier",
+    "share_can_edit_help": "Modifiez ensemble, en direct. Vous seul pouvez le supprimer ou changer le partage.",
+    "live_on_cell": "Cellule {n}"
   },
   "warehouse": {
     "title": "Entrepôt de données",
@@ -11578,7 +11581,9 @@
     "use_as_recipe_failed": "Could not open a cleaning recipe for this sheet.",
     "formula_target_cell": "Selected cell: {cell}",
     "chart_select_first": "Select cells on the sheet first, then open Chart from Analyze.",
-    "import_macros": "{n, plural, one {Ce fichier contient # macro ; elle n'a pas été importée (aucune macro ne s'exécute ici). Demandez à l'Agent de l'expliquer ou de la reconstruire.} other {Ce fichier contient # macros ; elles n'ont pas été importées (aucune macro ne s'exécute ici). Demandez à l'Agent de les expliquer ou de les reconstruire.}}"
+    "import_macros": "{n, plural, one {Ce fichier contient # macro ; elle n'a pas été importée (aucune macro ne s'exécute ici). Demandez à l'Agent de l'expliquer ou de la reconstruire.} other {Ce fichier contient # macros ; elles n'ont pas été importées (aucune macro ne s'exécute ici). Demandez à l'Agent de les expliquer ou de les reconstruire.}}",
+    "share_project_edit": "Mon projet (peut modifier)",
+    "shared_project_edit": "Les membres de ce projet peuvent maintenant modifier cette feuille avec vous."
   },
   "guided_schedule": {
     "day_n": "Jour {n}",
@@ -13294,5 +13299,10 @@
     "put_away": "{count, plural, one {# ancien élément est mis} other {# anciens éléments sont mis}} de côté. Tout forfait payant les rétablit.",
     "choose_plan": "Choisir un forfait",
     "close": "Fermer"
+  },
+  "live": {
+    "here": "{count, plural, one {# autre personne ici} other {# autres personnes ici}}",
+    "viewing": "consulte",
+    "on_slide": "Diapositive {n}"
   }
 }

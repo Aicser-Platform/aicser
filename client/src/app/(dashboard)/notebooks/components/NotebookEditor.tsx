@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
-  Check, Code, Copy, Database, Download, Eraser, FileText, Globe, History, Lock, MoreHorizontal,
+  Check, Code, Copy, Database, Download, Eraser, FileText, Globe, History, Users, Lock, MoreHorizontal,
   Play, Plus, RefreshCw, Save, Share2, ShieldCheck, Square, Clock, Trash2,
 } from 'lucide-react';
 import { notify } from '@/lib/ui/notify';
@@ -35,7 +35,12 @@ import {
 } from '@/services/notebookService';
 import { defaultParamValues, substituteParameters } from '../utils/parameters';
 import { NotebookGovernanceDrawer, emptySettings } from './NotebookGovernanceDrawer';
-import { useNotebookPresence } from '../hooks/useNotebookPresence';
+import { useLiveRoom } from '@/hooks/useLiveRoom';
+import { LiveValue } from '@/lib/live/value';
+import { rebase } from '@/lib/live/json';
+import { LivePeers } from '@/components/live/LivePeers';
+
+const NOTEBOOK_SYNC = { textKeys: new Set(['source']), listKeys: new Set(['cells']) };
 import { usePythonRuntime, type Frame } from '../hooks/usePythonRuntime';
 import { NotebookCell, TYPE_ICON, type EditorHandle, type ResultInfo } from './NotebookCell';
 import { toCsv, toTsv, type OutputAction } from './CellOutputView';
@@ -157,7 +162,10 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
   // ⌘J at a cell: a one-line question about that cell, answered (and applied) by the AI panel.
   const [inlineAskCell, setInlineAskCell] = useState<string | null>(null);
   const [pendingQuestion, setPendingQuestion] = useState<PendingSurfaceQuestion | null>(null);
-  const { peers, emitFocus } = useNotebookPresence(notebookId);
+  // Edited together: cells, their code and the title merge as people type (lib/live); one person's tab saves.
+  const live = useLiveRoom('notebook', notebookId, Boolean(nb));
+  const room = live.room;
+  const emitFocus = useCallback((cellId: string | null) => room?.awareness.setLocalStateField('cell', cellId), [room]);
 
   const results = useRef(new Map<string, Result>());
   const versionRef = useRef(1);
@@ -171,7 +179,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
   const pendingFocus = useRef<string | null>(null);
   const sidebarSourceRef = useRef<string | null>(null);
   const readOnly = nb
-    ? !nb.is_owner ||
+    ? !(nb.can_edit ?? nb.is_owner) || room?.role === 'view' ||
       (notebookSettings.certification.status === 'approved' &&
         notebookSettings.certification.locks_edits === true)
     : true;
@@ -187,6 +195,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
       setNotebookSettings(settings);
       setParamValues(defaultParamValues(settings.parameters));
       versionRef.current = data.version;
+      lastSavedRef.current = { title: data.title, cells: data.cells || [] };
       setSaveState('saved');
       setLoadError(null);
     } catch (err) {
@@ -200,12 +209,19 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
 
   const titleRef = useRef(title);
   titleRef.current = title;
+  const lastSavedRef = useRef<{ title: string; cells: Cell[] } | null>(null);
   const saveNow = useCallback(async () => {
     if (!nb || readOnly) return;
+    if (room && !room.saves) {
+      setSaveState('saved'); // the room's saver writes everyone's changes
+      return;
+    }
     setSaveState('saving');
     try {
-      const saved = await notebookService.update(nb.id, { title: titleRef.current, cells: cellsRef.current, version: versionRef.current });
+      const snapshot = { title: titleRef.current, cells: cellsRef.current };
+      const saved = await notebookService.update(nb.id, { ...snapshot, version: versionRef.current });
       versionRef.current = saved.version;
+      lastSavedRef.current = snapshot;
       setSaveProblem(null);
       setSaveState((s) => (s === 'saving' ? 'saved' : s));
     } catch (err) {
@@ -216,7 +232,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
       setSaveProblem(reason);
       setSaveState(status === 409 ? 'conflict' : 'error');
     }
-  }, [nb, readOnly]);
+  }, [nb, readOnly, room]);
 
   // A save that failed for a passing reason tries again; one the server refused waits for an edit.
   useEffect(() => {
@@ -242,6 +258,61 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
   }, [saveState]);
 
   const markDirty = () => setSaveState((s) => (s === 'conflict' ? s : 'dirty'));
+
+  const sharedRef = useRef<LiveValue<{ title: string; cells: Cell[] }> | null>(null);
+  const remoteRef = useRef<{ title: string; cells: Cell[] } | null>(null);
+  useEffect(() => {
+    if (!room || !nb) return undefined;
+    const shared = new LiveValue<{ title: string; cells: Cell[] }>(room, NOTEBOOK_SYNC, { title: titleRef.current, cells: cellsRef.current });
+    sharedRef.current = shared;
+    const show = (next: { title: string; cells: Cell[] }) => {
+      remoteRef.current = next;
+      setCells(next.cells);
+      setTitle(next.title);
+    };
+    show(shared.current);
+    let saver = room.saves;
+    const offRemote = shared.onRemote((next) => {
+      show(next);
+      if (room.saves) markDirty();
+    });
+    const offPeers = room.onChange(() => {
+      if (room.saves && !saver) markDirty(); // this tab now saves for the room
+      saver = room.saves;
+    });
+    const offSaved = room.onSavedElsewhere((saved) => {
+      if (saved.session === room.sid) return;
+      versionRef.current = Math.max(versionRef.current, saved.version);
+      setSaveState((st) => (st === 'conflict' ? 'saved' : st));
+      if (room.peers.some((p) => p.sid === saved.session) || !room.saves) return;
+      // Aicser, a restore or a run changed it: the saver brings that into the room, on top of what was typed since.
+      void notebookService.get(notebookId).then((latest) => {
+        const base = lastSavedRef.current ?? { title: latest.title, cells: [] };
+        const theirs = { title: latest.title, cells: latest.cells || [] };
+        const merged = rebase(base as never, theirs as never, shared.current as never) as unknown as { title: string; cells: Cell[] };
+        versionRef.current = latest.version;
+        lastSavedRef.current = theirs;
+        shared.set(merged);
+        show(merged);
+        markDirty();
+      });
+    });
+    return () => {
+      offRemote();
+      offPeers();
+      offSaved();
+      shared.stop();
+      sharedRef.current = null;
+    };
+  }, [room, Boolean(nb)]); // eslint-disable-line react-hooks/exhaustive-deps
+  // This person's edits go to the room (what just came from the room is not sent back).
+  useEffect(() => {
+    const shared = sharedRef.current;
+    if (!shared || readOnly) return;
+    const remote = remoteRef.current;
+    if (remote && remote.cells === cells && remote.title === title) return;
+    shared.set({ title, cells });
+  }, [cells, title, readOnly]);
 
   const patchCell = useCallback((id: string, patch: Partial<Cell>) => {
     setCells((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
@@ -982,10 +1053,10 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
     }
   };
 
-  const setVisibility = async (on: boolean) => {
+  const setVisibility = async (visibility: 'private' | 'project' | 'project_edit') => {
     if (!nb) return;
     try {
-      const saved = await notebookService.update(nb.id, { visibility: on ? 'project' : 'private', version: versionRef.current });
+      const saved = await notebookService.update(nb.id, { visibility, version: versionRef.current });
       versionRef.current = saved.version;
       setNb({ ...nb, visibility: saved.visibility, version: saved.version });
     } catch (err) {
@@ -1136,13 +1207,23 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
                   <p className="m-0 font-medium">{t('share_title')}</p>
                   <div className="nb-share">
                     <label className="nb-share__row">
-                      <span className="nb-share__icon" aria-hidden>{nb.visibility === 'project' ? <Globe className="size-4" /> : <Lock className="size-4" />}</span>
+                      <span className="nb-share__icon" aria-hidden>{nb.visibility !== 'private' ? <Globe className="size-4" /> : <Lock className="size-4" />}</span>
                       <span className="nb-share__text">
                         <strong>{t('share_with_project')}</strong>
                         <span className="text-muted-foreground">{t('share_help')}</span>
                       </span>
-                      <Switch checked={nb.visibility === 'project'} onCheckedChange={(on) => void setVisibility(on)} aria-label={t('share_with_project')} />
+                      <Switch checked={nb.visibility !== 'private'} onCheckedChange={(on) => void setVisibility(on ? 'project' : 'private')} aria-label={t('share_with_project')} />
                     </label>
+                    {nb.visibility !== 'private' ? (
+                      <label className="nb-share__row">
+                        <span className="nb-share__icon" aria-hidden><Users className="size-4" /></span>
+                        <span className="nb-share__text">
+                          <strong>{t('share_can_edit')}</strong>
+                          <span className="text-muted-foreground">{t('share_can_edit_help')}</span>
+                        </span>
+                        <Switch checked={nb.visibility === 'project_edit'} onCheckedChange={(on) => void setVisibility(on ? 'project_edit' : 'project')} aria-label={t('share_can_edit')} />
+                      </label>
+                    ) : null}
                   </div>
                 </PopoverContent>
               </Popover>
@@ -1277,9 +1358,18 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
               ))}
             </div>
           ) : null}
-          {peers.length > 1 ? (
-            <span className="nb-presence text-muted-foreground">{t('governance_peers', { n: peers.length })}</span>
-          ) : null}
+          <LivePeers
+            room={room}
+            where={(p) => {
+              const at = p.client_id != null ? (room?.awareness.getStates().get(p.client_id) as { cell?: string } | undefined)?.cell : undefined;
+              const n = cells.findIndex((c) => c.id === at);
+              return n >= 0 ? t('live_on_cell', { n: n + 1 }) : null;
+            }}
+            onFollow={(p) => {
+              const at = p.client_id != null ? (room?.awareness.getStates().get(p.client_id) as { cell?: string } | undefined)?.cell : undefined;
+              if (at) document.querySelector(`[data-cell-id="${CSS.escape(at)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }}
+          />
           {pyLabel ? (
             <Tooltip>
               <TooltipTrigger asChild>

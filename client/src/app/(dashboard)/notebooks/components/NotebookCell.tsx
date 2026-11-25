@@ -139,6 +139,23 @@ export function NotebookCell(props: Props) {
   }, [cell.type, cell.data_source_id]);
 
   useEffect(() => () => props.registerEditor(null), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // The code changed elsewhere (someone editing with you, Aicser, a restore): only the changed stretch is replaced,
+  // so this person's cursor and undo stay where they are.
+  useEffect(() => {
+    const model = editorRef.current?.getModel();
+    if (!model) return;
+    const from = model.getValue();
+    const to = cell.source;
+    if (from === to) return;
+    let start = 0;
+    const most = Math.min(from.length, to.length);
+    while (start < most && from[start] === to[start]) start += 1;
+    let end = 0;
+    while (end < most - start && from[from.length - 1 - end] === to[to.length - 1 - end]) end += 1;
+    const a = model.getPositionAt(start);
+    const b = model.getPositionAt(from.length - end);
+    model.pushEditOperations([], [{ range: { startLineNumber: a.lineNumber, startColumn: a.column, endLineNumber: b.lineNumber, endColumn: b.column }, text: to.slice(start, to.length - end) }], () => null);
+  }, [cell.source]);
   useEffect(() => {
     if (cell.type !== 'markdown' || readOnly) return;
     props.registerEditor({ focus: () => setEditingText(true), insert: () => undefined });
@@ -423,7 +440,7 @@ export function NotebookCell(props: Props) {
             height={height}
             language={cell.type === 'sql' ? 'sql' : 'python'}
             theme={dark ? 'aicser-dark' : 'aicser-light'}
-            value={cell.source}
+            defaultValue={cell.source}
             onChange={(v) => onChange({ source: v ?? '' })}
             beforeMount={(monaco) => {
               defineNotebookThemes(monaco as never);

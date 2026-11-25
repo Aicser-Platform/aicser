@@ -37,8 +37,11 @@ export function EditorHeader({
   onCopy,
   onDelete,
   menu,
+  presence,
   children,
 }: Readonly<{
+  /** Who else has it open (live editing). */
+  presence?: ReactNode;
   fileId: string;
   /** owner | edit | view (shared with this person). */
   role: 'owner' | 'edit' | 'view';
@@ -85,6 +88,7 @@ export function EditorHeader({
         <StatusIcon className={cn('size-3.5', saveState === 'saving' && 'animate-spin')} aria-hidden="true" />
         {SAVE_LABELS[saveState]}
       </span>
+      {presence}
       {!owner && (
         <Badge variant="outline" title="Shared with you">
           {role === 'edit' ? 'Shared with you · can edit' : 'Shared with you · view only'}

@@ -23,11 +23,13 @@ export type WorkbookSummary = {
   id: string;
   title: string;
   description?: string | null;
-  visibility: 'private' | 'project';
+  visibility: 'private' | 'project' | 'project_edit';
   version: number;
   project_id: string | null;
   folder_id?: string | null;
   is_owner: boolean;
+  /** Owner, or shared with the project for editing and this person may save there. */
+  can_edit?: boolean;
   size: number;
   range_count: number;
   locale: string;
@@ -118,7 +120,7 @@ export const workbookService = {
   templates: () => fetchApi<{ templates: { key: string; name: string; group: string; description: string }[] }>(`${base}/templates`).then((r) => r.templates ?? []),
   create: (body: { title: string; project_id?: string | null; locale?: string; timezone?: string; ranges?: DataRange[]; template?: string }) =>
     fetchApi<Workbook>(base, { method: 'POST', body: JSON.stringify(body) }),
-  update: (id: string, body: { title?: string; doc?: string; ranges?: DataRange[]; visibility?: 'private' | 'project'; version: number }) =>
+  update: (id: string, body: { title?: string; doc?: string; ranges?: DataRange[]; visibility?: 'private' | 'project' | 'project_edit'; version: number }) =>
     fetchApi<WorkbookSummary & { ranges: DataRange[] }>(`${base}/${enc(id)}`, { method: 'PUT', body: JSON.stringify(body) }),
   remove: (id: string) => fetchApi<void>(`${base}/${enc(id)}`, { method: 'DELETE' }),
   restore: (id: string) => fetchApi<WorkbookSummary>(`${base}/${enc(id)}/restore`, { method: 'POST' }),

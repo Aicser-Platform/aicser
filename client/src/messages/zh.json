@@ -11031,7 +11031,10 @@
     "run_results_shown": "{n, plural, other {正在显示 {when} 运行中 # 个单元格的结果。}}",
     "run_results_failed": "{when} 的运行失败：{error}",
     "search_placeholder": "搜索笔记本",
-    "no_match": "没有匹配的笔记本。"
+    "no_match": "没有匹配的笔记本。",
+    "share_can_edit": "项目成员可以编辑",
+    "share_can_edit_help": "实时共同编辑。只有你可以删除或更改共享设置。",
+    "live_on_cell": "第 {n} 个单元"
   },
   "warehouse": {
     "title": "数据仓库",
@@ -11578,7 +11581,9 @@
     "use_as_recipe_failed": "Could not open a cleaning recipe for this sheet.",
     "formula_target_cell": "Selected cell: {cell}",
     "chart_select_first": "Select cells on the sheet first, then open Chart from Analyze.",
-    "import_macros": "此文件包含 {n} 个宏，未导入（此处从不运行宏）。可以让智能体解释或重建它们。"
+    "import_macros": "此文件包含 {n} 个宏，未导入（此处从不运行宏）。可以让智能体解释或重建它们。",
+    "share_project_edit": "我的项目（可编辑）",
+    "shared_project_edit": "此项目中的成员现在可以和你一起编辑此表格。"
   },
   "guided_schedule": {
     "day_n": "{n} 日",
@@ -13294,5 +13299,10 @@
     "put_away": "已收起 {count} 个较早的项目。任何付费套餐都可恢复。",
     "choose_plan": "选择套餐",
     "close": "关闭"
+  },
+  "live": {
+    "here": "还有 {count} 人在此",
+    "viewing": "正在查看",
+    "on_slide": "第 {n} 张幻灯片"
   }
 }

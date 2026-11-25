@@ -48,7 +48,7 @@ import {
   MessageSquare,
   PenLine,
 } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { toast } from 'sonner';
 import { AicserCaret } from '@/components/office/AicserCaret';
 import { EditorHeader } from '@/components/office/EditorHeader';
@@ -115,6 +115,13 @@ import { SelectionSync } from '@/lib/docs/selectionSync';
 import { documentToDocx } from '@/lib/docs/toDocx';
 import { OFFICE_FONTS } from '@/lib/office/fonts';
 import { useFitZoom } from '@/lib/office/useFitZoom';
+import Collaboration from '@tiptap/extension-collaboration';
+import CollaborationCaret from '@tiptap/extension-collaboration-caret';
+import { useLiveRoom } from '@/hooks/useLiveRoom';
+import type { LiveRoom } from '@/lib/live/room';
+import { LiveValue } from '@/lib/live/value';
+import { LivePeers } from '@/components/live/LivePeers';
+import { liveCaret, liveUser } from '@/components/live/carets';
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -142,7 +149,13 @@ const BLOCK_STYLES: [BlockStyle, string][] = [
 export function DocumentEditor({ documentId }: Readonly<{ documentId: string }>) {
   const item = useOfficeFile(documentStore, documentId);
   const router = useRouter();
-  if (item.state.status === 'loading') {
+  const live = useLiveRoom('document', documentId, item.state.status === 'ready');
+  const { reload } = item;
+  // The room went on without this tab: start again from the saved file.
+  useEffect(() => {
+    if (live.generation > 0) reload();
+  }, [live.generation]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (item.state.status === 'loading' || (item.state.status === 'ready' && live.status === 'connecting')) {
     return (
       <p className="flex items-center gap-2 p-6 text-sm text-muted-foreground" role="status">
         <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Opening document…
@@ -166,6 +179,10 @@ export function DocumentEditor({ documentId }: Readonly<{ documentId: string }>)
   }
   return (
     <LoadedEditor
+      key={live.generation}
+      room={live.room}
+      onSaver={item.setSaver}
+      onAdopt={item.adopt}
       documentId={documentId}
       title={item.state.title}
       initial={item.state.body}
@@ -181,6 +198,9 @@ export function DocumentEditor({ documentId }: Readonly<{ documentId: string }>)
 }
 
 function LoadedEditor({
+  room,
+  onSaver,
+  onAdopt,
   documentId,
   title,
   initial,
@@ -192,6 +212,10 @@ function LoadedEditor({
   onReload,
   onRefresh,
 }: Readonly<{
+  /** Edited together with whoever else has it open; null alone. */
+  room: LiveRoom | null;
+  onSaver: (saves: () => boolean) => void;
+  onAdopt: (version: number) => void;
   documentId: string;
   title: string;
   initial: DocumentBody;
@@ -297,6 +321,7 @@ function LoadedEditor({
   });
 
   const save = (editor: Editor, nextPage = pageRef.current) => {
+    if (room && !room.saves) return; // the room's saver writes everyone's changes
     const text = editor.getText();
     onChangeRef.current({ content: editor.getJSON(), page: nextPage }, { words: countWords(text) });
   };
@@ -306,12 +331,23 @@ function LoadedEditor({
       ...documentExtensions({
         liveChartView: ReactNodeViewRenderer(LiveChartView),
         mathView: ReactNodeViewRenderer(MathView),
+        collaborative: Boolean(room),
       }),
+      ...(room
+        ? [
+            Collaboration.configure({ document: room.doc, field: 'body' }),
+            CollaborationCaret.configure({ provider: { awareness: room.awareness }, user: liveUser(room), render: liveCaret }),
+          ]
+        : []),
       Pagination,
       SelectionSync,
       Search,
     ],
-    content: initial.content,
+    // Together, the content comes from the room; an empty room is filled from the saved file (onCreate).
+    content: room ? undefined : initial.content,
+    onCreate: ({ editor: e }) => {
+      if (room?.seed) room.fill(() => e.commands.setContent(initial.content, { emitUpdate: false }));
+    },
     // Our styles live in docs.css (as on desktop, where TipTap's own <style> tag would break the CSP).
     injectCSS: false,
     editable: !readOnly,
@@ -334,8 +370,41 @@ function LoadedEditor({
   });
 
   useEffect(() => {
-    editor?.setEditable(!locked);
-  }, [editor, locked]);
+    editor?.setEditable(!locked && (!room || room.role === 'edit'));
+  }, [editor, locked, room]);
+
+  // Together: the page setup is shared, the saver writes, and saves made elsewhere come in.
+  const shared = useMemo(() => (room ? new LiveValue<{ page: PageSetup }>(room, {}, { page: initial.page }) : null), [room]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!room || !editor) return undefined;
+    let saver = room.saves;
+    onSaver(() => room.saves);
+    if (shared) {
+      setPage(shared.current.page);
+      pageRef.current = shared.current.page;
+    }
+    const offPage = shared?.onRemote((next) => {
+      setPage(next.page);
+      pageRef.current = next.page;
+      if (room.saves) save(editor, next.page);
+    });
+    const offPeers = room.onChange(() => {
+      if (room.saves && !saver) save(editor); // this tab just became the one who saves
+      saver = room.saves;
+    });
+    const offSaved = room.onSavedElsewhere((saved) => {
+      if (saved.session === room.sid) return;
+      if (room.peers.some((p) => p.sid === saved.session) || !room.saves) onAdopt(saved.version);
+      else void showSavedVersion(); // Aicser, a restore or another tool: the saver brings it into the room
+    });
+    return () => {
+      offPage?.();
+      offPeers();
+      offSaved();
+      shared?.stop();
+      onSaver(() => true);
+    };
+  }, [room, editor, shared]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Aicser changed the document: show the saved version in place (the change has its own Undo).
   const showSavedVersion = async () => {
@@ -372,6 +441,7 @@ function LoadedEditor({
   const changePage = (next: PageSetup) => {
     setPage(next);
     pageRef.current = next;
+    shared?.set({ page: next });
     if (editor) save(editor, next);
   };
 
@@ -477,6 +547,7 @@ function LoadedEditor({
         onReload={onReload}
         onCopy={() => void copy()}
         onDelete={() => void remove()}
+        presence={<LivePeers room={room} />}
         menu={
           canAsk ? (
             <DropdownMenuGroup>
@@ -710,7 +781,7 @@ function LoadedEditor({
             surface={{ kind: 'doc', id: documentId, title }}
             getContext={askContext}
             onBeforeRun={onFlush}
-            onChanged={showSavedVersion}
+            onChanged={room ? () => undefined : showSavedVersion}
             onPresence={(active) => {
               if (active) caretTarget.current = null;
               setAicserWorking(active);

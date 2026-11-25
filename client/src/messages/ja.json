@@ -11031,7 +11031,10 @@
     "run_results_shown": "{n, plural, other {{when} の実行から # 個のセルの結果を表示しています。}}",
     "run_results_failed": "{when} の実行が失敗しました: {error}",
     "search_placeholder": "ノートブックを検索",
-    "no_match": "一致するノートブックはありません。"
+    "no_match": "一致するノートブックはありません。",
+    "share_can_edit": "プロジェクトのメンバーが編集可能",
+    "share_can_edit_help": "リアルタイムで一緒に編集できます。削除と共有設定の変更はあなただけができます。",
+    "live_on_cell": "セル {n}"
   },
   "warehouse": {
     "title": "ウェアハウス",
@@ -11578,7 +11581,9 @@
     "use_as_recipe_failed": "Could not open a cleaning recipe for this sheet.",
     "formula_target_cell": "Selected cell: {cell}",
     "chart_select_first": "Select cells on the sheet first, then open Chart from Analyze.",
-    "import_macros": "このファイルには {n} 件のマクロがあります。取り込んでいません（ここではマクロを実行しません）。エージェントに説明や作り直しを依頼できます。"
+    "import_macros": "このファイルには {n} 件のマクロがあります。取り込んでいません（ここではマクロを実行しません）。エージェントに説明や作り直しを依頼できます。",
+    "share_project_edit": "マイプロジェクト（編集可）",
+    "shared_project_edit": "このプロジェクトのメンバーがあなたと一緒にこのシートを編集できるようになりました。"
   },
   "guided_schedule": {
     "day_n": "{n}日",
@@ -13294,5 +13299,10 @@
     "put_away": "古い項目 {count} 件を保管しています。有料プランにすると元に戻ります。",
     "choose_plan": "プランを選ぶ",
     "close": "閉じる"
+  },
+  "live": {
+    "here": "ほかに {count} 人が開いています",
+    "viewing": "閲覧中",
+    "on_slide": "スライド {n}"
   }
 }

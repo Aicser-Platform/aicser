@@ -12250,7 +12250,10 @@
     "run_results_shown": "{n, plural, one {Showing the results of # cell from the run at {when}.} other {Showing the results of # cells from the run at {when}.}}",
     "run_results_failed": "The run at {when} failed: {error}",
     "search_placeholder": "Search notebooks",
-    "no_match": "No notebooks match."
+    "no_match": "No notebooks match.",
+    "share_can_edit": "Project members can edit",
+    "share_can_edit_help": "Edit together, live. Only you can delete it or change sharing.",
+    "live_on_cell": "Cell {n}"
   },
   "lakehouse_hub": {
     "tab_overview": "Overview",
@@ -13263,7 +13266,9 @@
     "grain_fiscal_quarter": "Fiscal quarter",
     "grain_fiscal_year": "Fiscal year",
     "import_macros": "{n, plural, one {This file has # macro; it wasn't brought over (macros never run here). Ask the Agent to explain or rebuild it.} other {This file has # macros; they weren't brought over (macros never run here). Ask the Agent to explain or rebuild them.}}",
-    "start_from": "Start from a template"
+    "start_from": "Start from a template",
+    "share_project_edit": "My project (can edit)",
+    "shared_project_edit": "People in this project can now edit this sheet with you."
   },
   "guided_schedule": {
     "day_n": "Day {n}",
@@ -18306,5 +18311,10 @@
     "put_away": "{count, plural, one {# older item is} other {# older items are}} put away. Any paid plan brings {count, plural, one {it} other {them}} back.",
     "choose_plan": "Choose a plan",
     "close": "Close"
+  },
+  "live": {
+    "here": "{count, plural, one {# other person here} other {# other people here}}",
+    "viewing": "viewing",
+    "on_slide": "Slide {n}"
   }
 }

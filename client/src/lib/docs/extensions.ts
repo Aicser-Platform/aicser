@@ -37,9 +37,12 @@ export function documentExtensions({
   placeholder = true,
   liveChartView,
   mathView,
-}: { placeholder?: boolean; liveChartView?: NodeViewRenderer; mathView?: NodeViewRenderer } = {}): Extensions {
+  collaborative = false,
+}: { placeholder?: boolean; liveChartView?: NodeViewRenderer; mathView?: NodeViewRenderer; collaborative?: boolean } = {}): Extensions {
   return [
     StarterKit.configure({
+      // Edited together: Yjs keeps each person's own undo (Collaboration), the built-in history would undo others.
+      ...(collaborative ? { undoRedo: false as const } : {}),
       link: {
         openOnClick: false,
         autolink: true,

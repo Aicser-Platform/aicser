@@ -11068,7 +11068,10 @@
     "run_results_shown": "{n, plural, other {កំពុងបង្ហាញលទ្ធផលនៃ # ក្រឡាពីការដំណើរការនៅ {when}។}}",
     "run_results_failed": "ការដំណើរការនៅ {when} បរាជ័យ៖ {error}",
     "search_placeholder": "ស្វែងរកសៀវភៅកត់ត្រា",
-    "no_match": "គ្មានសៀវភៅកត់ត្រាត្រូវគ្នាទេ។"
+    "no_match": "គ្មានសៀវភៅកត់ត្រាត្រូវគ្នាទេ។",
+    "share_can_edit": "សមាជិកគម្រោងអាចកែសម្រួលបាន",
+    "share_can_edit_help": "កែសម្រួលជាមួយគ្នាផ្ទាល់។ មានតែអ្នកទេដែលអាចលុប ឬប្ដូរការចែករំលែក។",
+    "live_on_cell": "ក្រឡា {n}"
   },
   "warehouse": {
     "title": "ឃ្លាំងទិន្នន័យ",
@@ -11615,7 +11618,9 @@
     "use_as_recipe_failed": "Could not open a cleaning recipe for this sheet.",
     "formula_target_cell": "Selected cell: {cell}",
     "chart_select_first": "Select cells on the sheet first, then open Chart from Analyze.",
-    "import_macros": "ឯកសារនេះមានម៉ាក្រូ {n}។ មិនបាននាំចូលទេ (ម៉ាក្រូមិនដំណើរការនៅទីនេះ)។ សុំឱ្យភ្នាក់ងារពន្យល់ ឬបង្កើតឡើងវិញ។"
+    "import_macros": "ឯកសារនេះមានម៉ាក្រូ {n}។ មិនបាននាំចូលទេ (ម៉ាក្រូមិនដំណើរការនៅទីនេះ)។ សុំឱ្យភ្នាក់ងារពន្យល់ ឬបង្កើតឡើងវិញ។",
+    "share_project_edit": "គម្រោងរបស់ខ្ញុំ (អាចកែសម្រួល)",
+    "shared_project_edit": "មនុស្សក្នុងគម្រោងនេះអាចកែសម្រួលសន្លឹកនេះជាមួយអ្នកឥឡូវនេះ។"
   },
   "guided_schedule": {
     "day_n": "ថ្ងៃទី {n}",
@@ -13995,5 +14000,10 @@
     "put_away": "ធាតុចាស់ {count} ត្រូវបានទុកសិន។ គម្រោងបង់ប្រាក់ណាមួយនឹងយកវាមកវិញ។",
     "choose_plan": "ជ្រើសរើសគម្រោង",
     "close": "បិទ"
+  },
+  "live": {
+    "here": "មានអ្នកផ្សេងទៀត {count} នាក់នៅទីនេះ",
+    "viewing": "កំពុងមើល",
+    "on_slide": "ស្លាយ {n}"
   }
 }

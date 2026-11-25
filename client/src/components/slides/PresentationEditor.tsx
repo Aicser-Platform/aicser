@@ -41,7 +41,8 @@ import {
   Underline,
   Undo2,
   } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { AicserCaret } from '@/components/office/AicserCaret';
 import { EditorHeader } from '@/components/office/EditorHeader';
@@ -110,6 +111,13 @@ import { PresentMode } from './PresentMode';
 import { SlideFooterDialog } from './SlideFooterDialog';
 import { SlideCanvas } from './SlideCanvas';
 import { SlideView } from './SlideView';
+import { useLiveRoom } from '@/hooks/useLiveRoom';
+import type { LivePeer, LiveRoom } from '@/lib/live/room';
+import { LiveValue } from '@/lib/live/value';
+import { rebase } from '@/lib/live/json';
+import { LivePeers } from '@/components/live/LivePeers';
+
+const SLIDE_SYNC = { textKeys: new Set(['text', 'notes']), listKeys: new Set(['slides', 'elements']) };
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const FONT_SIZES = [10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44, 54, 60, 72, 96];
@@ -118,7 +126,12 @@ const FONT_SIZES = [10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44, 54, 60, 72, 
 export function PresentationEditor({ presentationId }: Readonly<{ presentationId: string }>) {
   const item = useOfficeFile(presentationStore, presentationId);
   const router = useRouter();
-  if (item.state.status === 'loading') {
+  const live = useLiveRoom('presentation', presentationId, item.state.status === 'ready');
+  const { reload } = item;
+  useEffect(() => {
+    if (live.generation > 0) reload(); // the room went on without this tab: start again from the saved file
+  }, [live.generation]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (item.state.status === 'loading' || (item.state.status === 'ready' && live.status === 'connecting')) {
     return (
       <p className="flex items-center gap-2 p-6 text-sm text-muted-foreground" role="status">
         <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Opening presentation…
@@ -142,6 +155,10 @@ export function PresentationEditor({ presentationId }: Readonly<{ presentationId
   }
   return (
     <LoadedEditor
+      key={live.generation}
+      room={live.room}
+      onSaver={item.setSaver}
+      onAdopt={item.adopt}
       presentationId={presentationId}
       title={item.state.title}
       initial={item.state.body}
@@ -157,6 +174,9 @@ export function PresentationEditor({ presentationId }: Readonly<{ presentationId
 }
 
 function LoadedEditor({
+  room,
+  onSaver,
+  onAdopt,
   presentationId,
   title,
   initial,
@@ -168,6 +188,10 @@ function LoadedEditor({
   onReload,
   onRefresh,
 }: Readonly<{
+  /** Edited together with whoever else has it open; null alone. */
+  room: LiveRoom | null;
+  onSaver: (saves: () => boolean) => void;
+  onAdopt: (version: number) => void;
   presentationId: string;
   title: string;
   initial: PresentationBody;
@@ -184,9 +208,15 @@ function LoadedEditor({
   const [askOpen, setAskOpen] = useState(false);
   const [aicserWorking, setAicserWorking] = useState(false);
   // Shared with this person to view: look and present, no changes.
-  const readOnly = saveState === 'readonly';
+  const tLive = useTranslations('live');
+  const readOnly = saveState === 'readonly' || room?.role === 'view';
+  // Together: the deck is shared; each slide, element and text merges on its own (lib/live/json).
+  const shared = useMemo(
+    () => (room ? new LiveValue<PresentationBody>(room, SLIDE_SYNC, initial.slides.length ? initial : { ...initial, slides: [newSlide('title')] }) : null),
+    [room] // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const [history, setHistory] = useState<History<PresentationBody>>(() =>
-    startHistory(initial.slides.length ? initial : { ...initial, slides: [newSlide('title')] })
+    startHistory(shared ? shared.current : initial.slides.length ? initial : { ...initial, slides: [newSlide('title')] })
   );
   const body = history.present;
   const [currentId, setCurrentId] = useState(() => body.slides[0]?.id ?? '');
@@ -216,10 +246,42 @@ function LoadedEditor({
       if (next === historyRef.current || readOnly) return;
       historyRef.current = next;
       setHistory(next);
+      shared?.set(next.present);
       onChange(next.present, { slides: next.present.slides.length });
     },
-    [onChange, readOnly]
+    [onChange, readOnly, shared]
   );
+
+  useEffect(() => {
+    if (!room || !shared) return undefined;
+    let saver = room.saves;
+    onSaver(() => room.saves);
+    // Others' changes: shown, and folded into this person's undo steps so Undo never takes them back.
+    const offRemote = shared.onRemote((next, prev) => {
+      const h = historyRef.current;
+      const carry = (b: PresentationBody) => rebase(prev as never, next as never, b as never) as unknown as PresentationBody;
+      const moved: History<PresentationBody> = { past: h.past.map(carry), present: next, future: h.future.map(carry), lastMerge: null };
+      historyRef.current = moved;
+      setHistory(moved);
+      if (room.saves) onChange(next, { slides: next.slides.length });
+    });
+    const offPeers = room.onChange(() => {
+      if (room.saves && !saver) onChange(historyRef.current.present, { slides: historyRef.current.present.slides.length });
+      saver = room.saves;
+    });
+    const offSaved = room.onSavedElsewhere((saved) => {
+      if (saved.session === room.sid) return;
+      if (room.peers.some((p) => p.sid === saved.session) || !room.saves) onAdopt(saved.version);
+      else void showSavedVersion();
+    });
+    return () => {
+      offRemote();
+      offPeers();
+      offSaved();
+      shared.stop();
+      onSaver(() => true);
+    };
+  }, [room, shared]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const update = (fn: (b: PresentationBody) => PresentationBody, merge?: string) =>
     apply(commit(historyRef.current, fn(historyRef.current.present), merge));
@@ -497,6 +559,15 @@ function LoadedEditor({
   };
 
   const canAsk = isEnterpriseEdition() && !readOnly;
+  // Which slide this person is on, for the faces in the header.
+  useEffect(() => {
+    room?.awareness.setLocalStateField('slide', currentId);
+  }, [room, currentId]);
+  const slideOf = (peer: LivePeer) => {
+    const at = peer.client_id != null ? (room?.awareness.getStates().get(peer.client_id) as { slide?: string } | undefined)?.slide : undefined;
+    const n = body.slides.findIndex((x) => x.id === at);
+    return n >= 0 ? n : null;
+  };
   useEffect(() => {
     if (!canAsk) return undefined;
     const onKey = (e: KeyboardEvent) => {
@@ -516,6 +587,7 @@ function LoadedEditor({
     const next = commit(historyRef.current, latest.body);
     historyRef.current = next;
     setHistory(next);
+    shared?.set(latest.body);
     // Follow Aicser: go to the first slide it changed.
     const at = firstChange(before, latest.body.slides);
     const target = at >= 0 ? latest.body.slides[at] : latest.body.slides.find((s) => s.id === currentId);
@@ -549,6 +621,7 @@ function LoadedEditor({
         onReload={onReload}
         onCopy={() => void copy()}
         onDelete={() => void remove()}
+        presence={<LivePeers room={room} where={(p) => { const n = slideOf(p); return n == null ? null : tLive('on_slide', { n: n + 1 }); }} onFollow={(p) => { const n = slideOf(p); if (n != null) setCurrentId(body.slides[n]!.id); }} />}
         menu={
           <DropdownMenuGroup>
             <DropdownMenuLabel>Present</DropdownMenuLabel>
@@ -1072,7 +1145,7 @@ function LoadedEditor({
               surface={{ kind: 'slides', id: presentationId, title }}
               getContext={askContext}
               onBeforeRun={onFlush}
-              onChanged={showSavedVersion}
+              onChanged={room ? () => undefined : showSavedVersion}
               onPresence={setAicserWorking}
               onClose={() => setAskOpen(false)}
               placeholder="Ask about this deck, or ask for a change: new slides from your data, a tighter story, speaker notes, a consistent look. Aicser makes the change; Undo takes it back."

@@ -5,6 +5,7 @@ import { getCeBearerToken, setCeBearerToken } from '@/auth/ce/bearerToken';
 // and leave ChatPanel undefined ("Something went wrong" on /chat).
 import { getEeApiAuthToken } from '@/ee/auth/authClient';
 import { allowedAfterTrial, isTrialEnded, markTrialEnded } from '@/lib/trialEnded';
+import { liveSession } from '@/lib/live/session';
 
 /**
  * Structured API error with status code and parsed detail.
@@ -186,6 +187,8 @@ export async function buildApiRequest(
       };
 
   if (typeof window !== 'undefined') {
+    const live = liveSession();
+    if (live) defaultHeaders['X-Live-Session'] = live;
     const organizationId = getSelectedOrganizationId();
     if (organizationId) {
       defaultHeaders['X-Organization-Id'] = organizationId;
