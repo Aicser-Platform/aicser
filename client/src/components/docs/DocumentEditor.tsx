@@ -365,16 +365,16 @@ function LoadedEditor({
     // Together, the content comes from the room; an empty room is filled from the saved file (onCreate).
     content: room ? undefined : initial.content,
     onCreate: ({ editor: e }) => {
-      room?.fill('body', () => e.commands.setContent(initial.content, { emitUpdate: false }));
-      const bare = () => Boolean(room) && e.isEmpty && hasText(initial.content);
-      loaded.current = !bare();
-      // Whoever was filling the room may have left halfway: nothing is saved until the text is in, and then this tab puts it in.
-      if (!loaded.current) {
-        window.setTimeout(() => {
-          if (!e.isDestroyed && bare() && room?.role === 'edit') room.doc.transact(() => e.commands.setContent(initial.content, { emitUpdate: false }), 'seed');
-          loaded.current = true;
-        }, 4000);
-      }
+      // The text and the page setup together: one change in the room.
+      room?.fill(() => {
+        e.commands.setContent(initial.content, { emitUpdate: false });
+        shared?.write();
+      });
+      loaded.current = !(room && e.isEmpty && hasText(initial.content));
+    },
+    // Nothing is saved while the room hasn't given its text yet.
+    onTransaction: ({ editor: e }) => {
+      if (!loaded.current && !e.isEmpty) loaded.current = true;
     },
     // Our styles live in docs.css (as on desktop, where TipTap's own <style> tag would break the CSP).
     injectCSS: false,
@@ -402,7 +402,7 @@ function LoadedEditor({
   }, [editor, locked, room]);
 
   // Together: the page setup is shared, the saver writes, and saves made elsewhere come in.
-  const shared = useMemo(() => (room ? new LiveValue<{ page: PageSetup }>(room, {}, { page: initial.page }) : null), [room]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shared = useMemo(() => (room ? new LiveValue<{ page: PageSetup }>(room, {}, { page: initial.page }, { fill: false }) : null), [room]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!room || !editor) return undefined;
     let saver = room.saves;

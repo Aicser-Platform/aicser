@@ -18509,8 +18509,8 @@
     "alt_text": "Describe the picture",
     "replace_picture": "Replace picture",
     "delete_picture": "Delete picture",
-    "freeze_rows": "Freeze rows above",
-    "freeze_columns": "Freeze columns to the left",
+    "freeze_rows": "Freeze rows",
+    "freeze_columns": "Freeze columns",
     "gridlines": "Gridlines"
   }
 }

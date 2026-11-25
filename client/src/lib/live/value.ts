@@ -8,11 +8,17 @@ export class LiveValue<T extends object> {
   private map: Y.Map<unknown>;
   private listeners = new Set<(next: T, prev: T) => void>();
 
-  constructor(private room: LiveRoom, private options: LiveJsonOptions, saved: T) {
+  /** `fill: false` when the room holds more than this value: whoever fills it writes all of it at once (`write`). */
+  constructor(private room: LiveRoom, private options: LiveJsonOptions, private saved: T, { fill = true }: { fill?: boolean } = {}) {
     this.map = room.doc.getMap('value');
-    room.fill('value', () => writeJson(this.map, saved as unknown as { [k: string]: Json }, options));
+    if (fill) room.fill(() => this.write());
     this.current = this.map.size ? reuse(saved, readJson(this.map) as unknown as T) : saved;
     this.map.observeDeep(this.onDeep);
+  }
+
+  /** Writes the saved value into the room (inside `room.fill`). */
+  write(): void {
+    writeJson(this.map, this.saved as unknown as { [k: string]: Json }, this.options);
   }
 
   /** This person's change. */

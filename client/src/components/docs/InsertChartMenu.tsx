@@ -35,7 +35,7 @@ export function InsertChartMenu({ editor }: Readonly<{ editor: Editor }>) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button size="icon-sm" variant="ghost" aria-label="Insert a live chart" title="Insert a live chart">
+        <Button size="icon-sm" variant="ghost" aria-label="Chart" title="Insert a live chart">
           <BarChart3 />
         </Button>
       </PopoverTrigger>

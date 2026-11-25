@@ -19,25 +19,31 @@ describe('an empty room filled from the saved file', () => {
   it('gets the text and the page setup, whichever is first', async () => {
     const room = new LiveRoom('document', 'x', socket, () => undefined);
     room.seed = true;
-    const shared = new LiveValue<{ page: object }>(room, {}, { page: { size: 'a4' } }); // as the editor does, while it renders
+    const shared = new LiveValue<{ page: object }>(room, {}, { page: { size: 'a4' } }, { fill: false }); // as the editor does, while it renders
+    let updates = 0;
+    room.doc.on('update', () => { updates += 1; });
     const editor = new Editor({
       extensions: [...documentExtensions({ collaborative: true } as never), Collaboration.configure({ document: room.doc, field: 'body' })],
-      onCreate: ({ editor: e }) => room.fill('body', () => e.commands.setContent(saved, { emitUpdate: false })),
+      onCreate: ({ editor: e }) => room.fill(() => {
+        e.commands.setContent(saved, { emitUpdate: false });
+        shared.write();
+      }),
     });
     await new Promise((r) => setTimeout(r, 100));
     expect(editor.getText()).toContain('Hello heading');
     expect(room.doc.getXmlFragment('body').toString()).toContain('Words');
+    expect(updates).toBe(1); // never half of it
+    expect(room.doc.getMap('value').size).toBe(1);
     expect(shared.current.page).toEqual({ size: 'a4' });
     editor.destroy();
   });
   it('is filled once, and only by whoever has the turn', () => {
     const room = new LiveRoom('document', 'x', socket, () => undefined);
     let writes = 0;
-    room.fill('a', () => { writes += 1; });
+    room.fill(() => { writes += 1; });
     room.seed = true;
-    room.fill('a', () => { writes += 1; });
-    room.fill('a', () => { writes += 1; });
-    room.fill('b', () => { writes += 1; });
-    expect(writes).toBe(2);
+    room.fill(() => { writes += 1; });
+    room.fill(() => { writes += 1; });
+    expect(writes).toBe(1);
   });
 });

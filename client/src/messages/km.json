@@ -14198,8 +14198,8 @@
     "alt_text": "ពិពណ៌នារូបភាព",
     "replace_picture": "ប្តូររូបភាព",
     "delete_picture": "លុបរូបភាព",
-    "freeze_rows": "បង្កកជួរខាងលើ",
-    "freeze_columns": "បង្កកជួរឈរខាងឆ្វេង",
+    "freeze_rows": "បង្កកជួរដេក",
+    "freeze_columns": "បង្កកជួរឈរ",
     "gridlines": "បន្ទាត់ក្រឡា"
   }
 }

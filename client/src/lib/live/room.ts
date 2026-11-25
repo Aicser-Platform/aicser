@@ -44,9 +44,8 @@ export class LiveRoom {
   role: 'edit' | 'view' = 'view';
   peers: LivePeer[] = [];
   sid = '';
-  /** Nothing in the room yet: whoever holds the seed fills it from the saved file, each part of it once. */
+  /** Nothing in the room yet: whoever holds the seed fills it from the saved file. */
   seed = false;
-  private filledParts = new Set<string>();
   connected = false;
   private epoch = '';
   private queue: Uint8Array[] = [];
@@ -111,7 +110,6 @@ export class LiveRoom {
     this.role = reply.role;
     this.sid = reply.sid;
     this.seed = reply.seed && this.empty;
-    this.filledParts.clear();
     this.connected = true;
     if (updates.length) Y.applyUpdate(this.doc, Y.mergeUpdates(updates), 'remote');
     // What this tab has and the room doesn't (typed while away, or a room that restarted).
@@ -126,12 +124,12 @@ export class LiveRoom {
   }
 
   /**
-   * Put one part of the saved file in an empty room (its text, its page setup…). Filling one part leaves the turn for the
-   * others: a document has two, and the first to come once took the turn, so the text was never put in.
+   * Put the saved file in an empty room: all of it in one change, so nobody ever sees half of it (a document's text once
+   * came after its page setup, or not at all).
    */
-  fill(part: string, write: () => void): void {
-    if (!this.seed || this.filledParts.has(part)) return;
-    this.filledParts.add(part);
+  fill(write: () => void): void {
+    if (!this.seed) return;
+    this.seed = false;
     this.doc.transact(write, 'seed');
   }
 
