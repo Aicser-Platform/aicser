@@ -35,6 +35,7 @@ import { useDataSourceStore } from '@/stores/useDataSourceStore';
 import { dataSourceKeys } from '@/hooks/dataSourceKeys';
 import { useConversationStore } from '@/stores/useConversationStore';
 import type { Project } from '@/types/project';
+import { openRecorder } from '@/recorder/open';
 
 const isEnterpriseEdition = getIsEnterpriseEdition();
 
@@ -221,7 +222,7 @@ export const CommandPalette: React.FC = () => {
         label: tNav('recordings'),
         icon: <CircleDot />,
         keywords: 'record screen video loom sop',
-        onSelect: () => window.dispatchEvent(new CustomEvent('open-recorder')),
+        onSelect: () => openRecorder(),
       });
     }
 

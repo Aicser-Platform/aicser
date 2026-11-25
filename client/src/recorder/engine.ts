@@ -157,7 +157,7 @@ export class RecorderEngine {
   go(part: Box | null): void {
     this.part = part;
     // A part of the screen is kept as sharp as the screen is, not as the whole would be at that height.
-    if (part) void this.display?.getVideoTracks()[0]?.applyConstraints({ frameRate: { ideal: this.options.fps } }).catch(() => undefined);
+    if (part) void this.display?.getVideoTracks()[0]?.applyConstraints({ width: { ideal: 3840 }, height: { ideal: 2160 }, frameRate: { ideal: this.options.fps } }).catch(() => undefined);
     this.ready?.go();
     this.ready = null;
   }
@@ -414,7 +414,8 @@ export class RecorderEngine {
       const canvas = image;
       const ctx = canvas.getContext('2d');
       const line = Math.max(3, canvas.width * 0.004);
-      if (ctx && control && control.w * control.h < 0.2) {
+      const outlined = Boolean(control && control.w * control.h < 0.2);
+      if (ctx && control && outlined) {
         // What was clicked, outlined with a little room.
         ctx.lineWidth = line;
         ctx.strokeStyle = '#e11d48';
@@ -422,7 +423,7 @@ export class RecorderEngine {
         ctx.roundRect(control.x * canvas.width - line * 2, control.y * canvas.height - line * 2, control.w * canvas.width + line * 4, control.h * canvas.height + line * 4, line * 2);
         ctx.stroke();
       }
-      if (ctx && at) {
+      if (ctx && at && !outlined) {
         ctx.beginPath();
         ctx.arc(at.x * canvas.width, at.y * canvas.height, Math.max(10, canvas.width * 0.012), 0, Math.PI * 2);
         ctx.lineWidth = line;

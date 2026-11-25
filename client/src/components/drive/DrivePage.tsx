@@ -64,6 +64,7 @@ import {
   useDropTarget,
 } from './FileViews';
 import { useDrive } from './useDrive';
+import { openRecorder } from '@/recorder/open';
 
 type View = 'home' | 'files' | 'shared' | DriveCategory;
 type Layout = 'grid' | 'list';
@@ -296,7 +297,7 @@ export function DrivePage() {
         await fileInto('notebook', item.id);
         router.push(`/notebooks/${encodeURIComponent(item.id)}`);
       } else if (what === 'recording') {
-        window.dispatchEvent(new CustomEvent('open-recorder'));
+        openRecorder();
       } else {
         const where: Partial<Record<DriveKind, string>> = {
           query: '/query-editor',

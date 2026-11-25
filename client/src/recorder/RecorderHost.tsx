@@ -15,6 +15,7 @@ import { isAiFrontendEnabled } from '@/utils/aiAvailability';
 import { fetchApi } from '@/utils/api';
 import { clock, RecorderBar } from './RecorderBar';
 import { RecorderDialog } from './RecorderDialog';
+import { askedFor } from './open';
 import { useRecorder } from './store';
 import { announceTab } from './tabs';
 import type { RecordingInfo } from './types';
@@ -33,6 +34,7 @@ export function RecorderHost() {
   useEffect(() => {
     load();
     const open = () => {
+      askedFor();
       if (useRecorder.getState().phase === 'idle') setOpen(true);
     };
     const onKey = (e: KeyboardEvent) => {
@@ -47,6 +49,7 @@ export function RecorderHost() {
       else return;
       e.preventDefault();
     };
+    if (askedFor()) open();
     window.addEventListener('open-recorder', open);
     window.addEventListener('keydown', onKey);
     return () => {

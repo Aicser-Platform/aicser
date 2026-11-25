@@ -19,6 +19,7 @@ import { asDynamicModule } from '@/utils/asDynamicModule';
 import { UserMenu } from './UserMenu';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 import { isEnterpriseEdition, useSelectedNavKey } from './useNavItems';
+import { openRecorder } from '@/recorder/open';
 
 const ThemeCustomizer = dynamic(
   () =>
@@ -180,7 +181,7 @@ export function AppHeader({
               className={recording ? 'text-red-500' : undefined}
               aria-label={t('record')}
               disabled={recording}
-              onClick={() => window.dispatchEvent(new CustomEvent('open-recorder'))}
+              onClick={() => openRecorder()}
             >
               <CircleDot />
             </Button>
