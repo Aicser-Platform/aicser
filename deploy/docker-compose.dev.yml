@@ -37,6 +37,9 @@ x-client-command: &client-command
 services:
   postgres:
     image: postgres:15-alpine
+    # An init process: without one, a health check that times out under load is taken for a crashed database process,
+    # and Postgres restarts itself (2026-11-25).
+    init: true
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-aiser_world_db}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}

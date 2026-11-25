@@ -3,6 +3,9 @@ name: aiser-ce
 services:
   postgres:
     image: postgres:16-alpine
+    # An init process: without one, a health check that times out under load is taken for a crashed database process,
+    # and Postgres restarts itself (2026-11-25).
+    init: true
     container_name: aiser-postgres-ce
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-aiser}
