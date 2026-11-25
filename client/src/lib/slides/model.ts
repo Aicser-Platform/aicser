@@ -70,7 +70,7 @@ export type Animation = z.infer<typeof AnimationSchema>;
 
 export const ElementSchema = z.object({
   id: z.string(),
-  kind: z.enum(['text', 'shape', 'image', 'connector']),
+  kind: z.enum(['text', 'shape', 'image', 'connector', 'table']),
   x: z.number(),
   y: z.number(),
   w: z.number().min(1),
@@ -79,6 +79,10 @@ export const ElementSchema = z.object({
   rotation: z.number().default(0),
   /** A layout's title / subtitle / body box: theme fonts and a hint while empty. */
   placeholder: z.enum(['title', 'subtitle', 'body']).optional(),
+  /** Tables: the first row is a header. */
+  header: z.boolean().optional(),
+  /** A picture of an Aicser chart: which one, so it can be drawn again with today's data. */
+  chartId: z.string().max(64).optional(),
   shape: z.enum(SHAPES).optional(),
   fill: color.default(null),
   stroke: color.default(null),

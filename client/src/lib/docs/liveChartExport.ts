@@ -1,7 +1,7 @@
 import type { JSONContent } from '@tiptap/react';
 
 /** A drawn chart as a PNG data URL: its canvas, or its SVG drawn onto one. */
-async function pictureOf(el: Element): Promise<string | null> {
+export async function pictureOf(el: Element): Promise<string | null> {
   const canvas = el.querySelector('canvas');
   if (canvas) {
     try {

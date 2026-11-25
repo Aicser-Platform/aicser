@@ -9,6 +9,7 @@ import {
 } from '@/lib/slides/model';
 import { SlideFooterLayer } from '@/components/slides/SlideFooterLayer';
 import type { FooterContent } from '@/lib/slides/footer';
+import { cellsOf } from '@/lib/slides/table';
 import { textBoxStyle } from '@/lib/slides/textStyle';
 import { connectorEnds } from '@/lib/slides/model';
 import { connectorPoints, shapeDef } from '@/lib/slides/shapes';
@@ -167,6 +168,39 @@ export function ElementText({ el, theme, hints }: Readonly<{ el: SlideElement; t
   );
 }
 
+/** A table, filling its box: a header in the theme's accent, lines between rows. */
+function TableGraphic({ el, theme }: Readonly<{ el: SlideElement; theme: Theme }>) {
+  const cells = cellsOf(el);
+  const line = el.stroke ?? `${theme.text}55`;
+  const base = textBoxStyle(el, theme);
+  return (
+    <table className="absolute inset-0 size-full border-collapse" style={{ tableLayout: 'fixed', fontFamily: base.fontFamily, fontSize: base.fontSize, color: base.color, lineHeight: 1.2 }}>
+      <tbody>
+        {cells.map((row, r) => (
+          <tr key={r}>
+            {row.map((c, i) => (
+              <td
+                key={i}
+                style={{
+                  border: `1px solid ${line}`,
+                  padding: '3px 8px',
+                  textAlign: el.style.align,
+                  verticalAlign: 'middle',
+                  overflow: 'hidden',
+                  overflowWrap: 'anywhere',
+                  ...(r === 0 && el.header !== false ? { background: el.fill ?? theme.accent, color: '#ffffff', fontWeight: 700 } : { fontWeight: base.fontWeight }),
+                }}
+              >
+                {c}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 export function ElementView({
   el,
   theme,
@@ -224,6 +258,7 @@ export function ElementView({
           }}
         />
       ) : null}
+      {el.kind === 'table' && <TableGraphic el={el} theme={theme} />}
       {el.kind === 'shape' && <ShapeGraphic el={el} />}
       {el.kind === 'text' && (el.fill || el.stroke) && (
         <div
@@ -234,7 +269,7 @@ export function ElementView({
           }}
         />
       )}
-      {el.kind !== 'image' && !hideText && (
+      {el.kind !== 'image' && el.kind !== 'table' && !hideText && (
         el.kind === 'shape' && text ? (
           // The shape's text area (inside a star, a diamond, a callout's bubble).
           <div className="absolute" style={{ left: `${text.x * 100}%`, top: `${text.y * 100}%`, width: `${text.w * 100}%`, height: `${text.h * 100}%` }}>

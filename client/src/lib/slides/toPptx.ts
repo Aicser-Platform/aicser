@@ -1,6 +1,8 @@
 import PptxGenJS from 'pptxgenjs';
 import { FOOTER_BOXES, FOOTER_FONT_PT, slideFooter } from './footer';
 import { connectorPoints, shapeDef } from './shapes';
+import { cellsOf } from './table';
+import { shownDeck } from '@/lib/office/mergeFields';
 import {
   SLIDE_WIDTH,
   connectorEnds,
@@ -184,11 +186,36 @@ async function addElement(pres: PptxGenJS, slide: Slide, el: SlideElement, theme
     });
     return;
   }
+  if (el.kind === 'table') {
+    const cells = cellsOf(el);
+    const props = textProps(el, theme);
+    slide.addTable(
+      cells.map((row, r) =>
+        row.map((text) => ({
+          text,
+          options: {
+            align: el.style.align,
+            valign: 'middle' as const,
+            ...(r === 0 && el.header !== false ? { bold: true, color: 'FFFFFF', fill: { color: hex(el.fill ?? theme.accent) } } : { bold: el.style.bold, color: hex(el.style.color ?? theme.text) }),
+          },
+        }))
+      ),
+      {
+        x: box.x, y: box.y, w: box.w, h: box.h,
+        fontSize: el.style.fontSize,
+        ...(props.fontFace ? { fontFace: props.fontFace } : {}),
+        border: { type: 'solid', pt: 0.75, color: hex(el.stroke ?? '#BFBFBF') },
+        rowH: cells.map(() => box.h / cells.length),
+      }
+    );
+    return;
+  }
   if (!el.text && !el.fill && !el.stroke) return;
   slide.addText(textRuns(el, theme), { ...box, ...fill, ...line, ...shadow, ...textProps(el, theme) });
 }
 
-export async function presentationToPptx(title: string, body: PresentationBody): Promise<Uint8Array> {
+export async function presentationToPptx(title: string, deck: PresentationBody): Promise<Uint8Array> {
+  const body = shownDeck(deck);
   const theme = themeOf(body);
   const pres = new PptxGenJS();
   pres.layout = 'LAYOUT_16x9';

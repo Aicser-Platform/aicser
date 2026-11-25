@@ -40,13 +40,29 @@ import {
   Type,
   Underline,
   Undo2,
-  } from 'lucide-react';
+  History as HistoryIcon,
+  RefreshCw,
+  Rows4,
+  Table2,
+  TableProperties,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { AicserCaret } from '@/components/office/AicserCaret';
 import { EditorHeader } from '@/components/office/EditorHeader';
 import { FontPicker, FontSizePicker } from '@/components/office/FontPicker';
+import { ChartMenu } from '@/components/docs/InsertChartMenu';
+import { PresentationViewer } from '@/components/slides/PresentationViewer';
+import { DeckFind } from '@/components/slides/DeckFind';
+import { DeckValues } from '@/components/slides/DeckValues';
+import { SlideChartDialog } from '@/components/slides/SlideChartDialog';
+import { TableEditor } from '@/components/slides/TableEditor';
+import { FillFromList } from '@/components/office/FillFromList';
+import { HistoryPanel } from '@/components/office/HistoryPanel';
+import { SymbolMenu } from '@/components/office/SymbolMenu';
+import { deckVariables, fillDeck, shownDeck } from '@/lib/office/mergeFields';
+import { useProjectStore } from '@/stores/useProjectStore';
 import { OfficeTabs } from '@/components/office/OfficeTabs';
 import { ColorPicker, ToolButton, ToolGroup } from '@/components/office/Toolbar';
 import { Button } from '@/components/aicser-ui/button';
@@ -97,6 +113,7 @@ import {
   type SlideElement,
   type SlideFooter,
   type TextStyle,
+  PresentationBodySchema,
 } from '@/lib/slides/model';
 import { slideFooter } from '@/lib/slides/footer';
 import { SHAPE_DEFS, SHAPE_GROUPS, SHAPE_KINDS } from '@/lib/slides/shapes';
@@ -224,7 +241,18 @@ function LoadedEditor({
   const [currentId, setCurrentId] = useState(() => body.slides[0]?.id ?? '');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const setSelectedId = (id: string | null) => setSelectedIds(id ? [id] : []);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingId, setEditingText] = useState<string | null>(null);
+  const [tableId, setTableId] = useState<string | null>(null);
+  const [chart, setChart] = useState<{ chartId: string; replace: string | null } | null>(null);
+  const [filling, setFilling] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const tFields = useTranslations('docs_fields');
+  const tHistory = useTranslations('office_history');
+  /** Text is written where it is; a table opens its cells. */
+  const setEditingId = (id: string | null) => {
+    if (id && slide.elements.find((e) => e.id === id)?.kind === 'table') setTableId(id);
+    else setEditingText(id);
+  };
   const [presenting, setPresenting] = useState<number | null>(null);
   const [exporting, setExporting] = useState(false);
   const [footerOpen, setFooterOpen] = useState(false);
@@ -398,6 +426,19 @@ function LoadedEditor({
       strokeWidth: shape === 'line' ? 2 : 0,
       style: TextStyleSchema.parse({ fontSize: 18, align: 'center', valign: 'middle', color: '#ffffff' }),
     });
+
+  const insertTable = () =>
+    addElement({
+      ...textElement({ x: 130, y: 150, w: 700, h: 200, text: '\t\t\n\t\t\n\t\t', style: TextStyleSchema.parse({ fontSize: 16 }) }),
+      kind: 'table',
+      header: true,
+    });
+
+  /** Into the selected text, or a new text box. */
+  const insertWords = (words: string) => {
+    if (selected && (selected.kind === 'text' || selected.kind === 'shape')) updateElement(selected.id, { text: `${selected.text}${words}` });
+    else addElement(textElement({ x: 280, y: 220, w: 400, h: 80, text: words, style: TextStyleSchema.parse({ fontSize: 24 }) }));
+  };
 
   const insertEquation = () =>
     addElement(
@@ -857,6 +898,15 @@ function LoadedEditor({
           <ToolButton label="Equation" onClick={insertEquation}>
             <Sigma />
           </ToolButton>
+          <ToolButton label={tTabs('table')} onClick={insertTable}>
+            <Table2 />
+          </ToolButton>
+          <ChartMenu onPick={(c) => setChart({ chartId: c.id, replace: null })} />
+          <SymbolMenu onPick={(c) => insertWords(c)} />
+          <DeckValues body={body} onInsert={insertWords} onValues={(variables) => update((b) => ({ ...b, variables }))} />
+          <ToolButton label={tFields('fill')} onClick={() => setFilling(true)}>
+            <Rows4 />
+          </ToolButton>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="icon-sm" variant="ghost" aria-label="Link" disabled={!selected || selected.kind === 'connector'} title="Link">
@@ -982,15 +1032,42 @@ function LoadedEditor({
                 </>
               ),
             },
+            {
+              id: 'review',
+              label: tTabs('review'),
+              content: (
+                <ToolGroup label={tTabs('review')} last>
+                  <DeckFind body={body} onGo={setCurrentId} onReplace={(next) => update(() => next)} />
+                  <ToolButton label={tHistory('title')} pressed={historyOpen} onClick={() => setHistoryOpen((v) => !v)}>
+                    <HistoryIcon />
+                  </ToolButton>
+                </ToolGroup>
+              ),
+            },
             ...(selectedEls.length
               ? [
                   {
                     id: 'selection',
-                    label: tTabs(selected?.kind === 'image' ? 'picture' : selected?.kind === 'connector' || selected?.kind === 'shape' ? 'shape' : 'object'),
+                    label: tTabs(selected?.kind === 'table' ? 'table' : selected?.kind === 'image' ? 'picture' : selected?.kind === 'connector' || selected?.kind === 'shape' ? 'shape' : 'object'),
                     context: true,
                     content: (
                       <>
         <ToolGroup label="Selection" last>
+          {selected?.kind === 'table' ? (
+            <>
+              <ToolButton label={tTabs('edit_cells')} onClick={() => setTableId(selected.id)}>
+                <TableProperties />
+              </ToolButton>
+              <ToolButton label={tTabs('header_row')} pressed={selected.header !== false} onClick={() => updateElement(selected.id, { header: selected.header === false })}>
+                <PanelTop />
+              </ToolButton>
+            </>
+          ) : null}
+          {selected?.chartId ? (
+            <ToolButton label={tTabs('refresh_chart')} onClick={() => setChart({ chartId: selected.chartId!, replace: selected.id })}>
+              <RefreshCw />
+            </ToolButton>
+          ) : null}
           <ColorPicker
             label="Fill"
             icon={<PaintBucket />}
@@ -1191,6 +1268,21 @@ function LoadedEditor({
             />
           </div>
         </div>
+        {historyOpen ? (
+          <div className="w-80 max-w-[45vw] shrink-0">
+            <HistoryPanel
+              fileId={presentationId}
+              canEdit={!readOnly}
+              before={onFlush}
+              preview={(saved) => {
+                const read = PresentationBodySchema.safeParse(saved);
+                return read.success ? <PresentationViewer body={read.data as PresentationBody} /> : null;
+              }}
+              onRestored={() => void showSavedVersion()}
+              onClose={() => setHistoryOpen(false)}
+            />
+          </div>
+        ) : null}
         {askOpen && canAsk && (
           <div className="w-96 max-w-[45vw] shrink-0">
             <SurfaceAgentPanel
@@ -1242,10 +1334,36 @@ function LoadedEditor({
         />
       ) : null}
 
+      {tableId && slide.elements.some((e) => e.id === tableId) ? (
+        <TableEditor element={slide.elements.find((e) => e.id === tableId)!} onSave={(text) => updateElement(tableId, { text })} onClose={() => setTableId(null)} />
+      ) : null}
+      {chart ? (
+        <SlideChartDialog
+          chartId={chart.chartId}
+          onClose={() => setChart(null)}
+          onPicture={(src) => {
+            if (chart.replace) updateElement(chart.replace, { src });
+            else addElement({ ...textElement({ x: 130, y: 110, w: 700, h: 350 }), kind: 'image', src, chartId: chart.chartId, pictureFit: 'contain' });
+          }}
+        />
+      ) : null}
+      {filling ? (
+        <FillFromList
+          open
+          onOpenChange={setFilling}
+          title={title}
+          variables={deckVariables(body)}
+          make={async (name, values) => {
+            const project = useProjectStore.getState().currentProject?.id;
+            await presentationStore.create({ title: name, body: fillDeck(body, values) }, project ? String(project) : null);
+          }}
+          onDone={() => router.push('/slides')}
+        />
+      ) : null}
       <AicserCaret active={aicserWorking} target={caretOf} />
       {presenting !== null && (
         <PresentMode
-          slides={body.slides}
+          slides={shownDeck(body).slides}
           theme={theme}
           footer={body.footer}
           fileId={presentationId}

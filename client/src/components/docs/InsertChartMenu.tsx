@@ -10,10 +10,15 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/
 import { useProjectStore } from '@/stores/useProjectStore';
 import { fetchApi } from '@/utils/api';
 
-type ChartRow = { id: string; title?: string; chartType?: string };
+export type ChartRow = { id: string; title?: string; chartType?: string };
 
 /** Insert › Chart: one of the project's saved charts, placed live in the document. */
 export function InsertChartMenu({ editor }: Readonly<{ editor: Editor }>) {
+  return <ChartMenu onPick={(c) => editor.chain().focus().insertContent({ type: 'liveChart', attrs: { chartId: c.id, caption: c.title || null } }).run()} />;
+}
+
+/** Finds one of the project's saved charts. */
+export function ChartMenu({ onPick }: Readonly<{ onPick: (chart: ChartRow) => void }>) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const needle = useDeferredValue(q.trim());
@@ -29,7 +34,7 @@ export function InsertChartMenu({ editor }: Readonly<{ editor: Editor }>) {
     },
   });
   const insert = (c: ChartRow) => {
-    editor.chain().focus().insertContent({ type: 'liveChart', attrs: { chartId: c.id, caption: c.title || null } }).run();
+    onPick(c);
     setOpen(false);
   };
   return (
