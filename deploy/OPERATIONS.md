@@ -56,6 +56,16 @@ For a standby region, replicate PostgreSQL (read replica promoted on failover) a
 3. `helm upgrade` (or `make ee-serial` on Docker Compose). Migrations run first; pods roll one at a time.
 4. Roll back by deploying the previous version **and** restoring the database if a migration changed data. Migrations are forward-only.
 
+## Rotating the encryption key
+
+`ENCRYPTION_KEY` encrypts stored connection passwords and tokens. Keep it apart from database backups.
+
+1. Set the new key as `ENCRYPTION_KEY` and the old one as `ENCRYPTION_KEYS_OLD`; restart server and worker.
+2. `docker compose exec server python -m src.core.rotate_encryption_key` shows what would change; add `--apply` to change it.
+3. When it reports 0, remove `ENCRYPTION_KEYS_OLD` and restart. Keep the old key as long as you keep older backups.
+
+`SECRET_KEY` and `JWT_SECRET_KEY` can be replaced at any time: people sign in again, and embed links are made again. Audit seals use a key derived from `SECRET_KEY` unless `AUDIT_SEAL_KEY` is set: set it, and keep it, before replacing `SECRET_KEY`.
+
 ## Monitoring
 
 - `GET /health` on the server and client for load balancers and uptime checks.

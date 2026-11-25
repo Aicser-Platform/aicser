@@ -226,6 +226,9 @@ ee-logs:
 ee-connect:
 	COMPOSE_PARALLEL_LIMIT=1 $(EE_CONNECT) build open-connector
 	$(EE_CONNECT) up -d open-connector server worker
+# THIRD_PARTY_NOTICES.md and sbom.cdx.json for the built images; fails on a licence that needs a decision.
+notices:
+	python3 $(DEPLOY_DIR)/../scripts/third_party_notices.py aiser-ee-server
 ee-connect-down:
 	$(EE_CONNECT) stop open-connector
 # Optional, opt-in self-hosted model server (CPU-only Ollama). Off unless
@@ -367,4 +370,4 @@ bakeoff:
 	# The same checks for every candidate model. URL=http://llm-cpu:8080/v1 MODELS="qwen3.5-35b-a3b gemma-4-12b"
 	$(EE) exec server python -m ee.modules.ai.aicser_ai.bakeoff --base-url $(or $(URL),http://llm-cpu:8080/v1) \
 		$(foreach m,$(MODELS),--model $(m)) --json /tmp/bakeoff.json --markdown /tmp/bakeoff.md
-.PHONY: aicser-ai-cpu-up aicser-ai-gpu-up aicser-ai-down aicser-ai-fetch aicser-ai-verify aicser-ai-bundle aicser-ai-unbundle aicser-ai-speech-up bakeoff ee-connect ee-connect-down
+.PHONY: aicser-ai-cpu-up aicser-ai-gpu-up aicser-ai-down aicser-ai-fetch aicser-ai-verify aicser-ai-bundle aicser-ai-unbundle aicser-ai-speech-up bakeoff ee-connect ee-connect-down notices
