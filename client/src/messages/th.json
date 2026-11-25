@@ -9979,7 +9979,11 @@
     "branding_saved": "Branding saved.",
     "branding_save_failed": "Branding couldn't be saved. Try again.",
     "branding_color_invalid": "Colours are written like #1A73E8.",
-    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance"
+    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
+    "integration_connect_apps_name": "แอปที่แต่ละคนเชื่อมต่อ",
+    "integration_connect_apps_purpose": "แต่ละคนเชื่อมต่อบัญชีของตน และ Agent ใช้ในนามคนนั้น",
+    "integration_sign_ins_name": "การเข้าสู่ระบบแอป",
+    "integration_sign_ins_purpose": "{count, plural, =0 {ให้เชื่อมต่อแอปด้วยการเข้าสู่ระบบ ยังไม่ได้ตั้งค่า} other {# แอปเชื่อมต่อได้ด้วยการเข้าสู่ระบบ}}"
   },
   "settings_appearance": {
     "updated_ok": "อัปเดตการตั้งค่าการแสดงผลสำเร็จ!",
@@ -13281,5 +13285,28 @@
     "here": "มีคนอื่นอยู่ที่นี่ {count} คน",
     "viewing": "กำลังดู",
     "on_slide": "สไลด์ {n}"
+  },
+  "app_sign_ins": {
+    "unavailable": "ไม่มีให้ใช้ที่นี่",
+    "intro": "ลงทะเบียน Aicser กับแอปครั้งเดียว แล้วทุกคนเชื่อมต่อได้ด้วยการเข้าสู่ระบบ แอปที่ใช้คีย์ไม่ต้องทำอะไร",
+    "search": "ค้นหาแอป",
+    "on": "เปิด",
+    "set_up": "ตั้งค่า",
+    "change": "เปลี่ยน",
+    "back": "แอปทั้งหมด",
+    "site": "เปิดเว็บไซต์",
+    "step_register": "สร้างแอป OAuth ในการตั้งค่านักพัฒนาของ {app}",
+    "step_redirect": "ใส่ที่อยู่เปลี่ยนเส้นทางด้านล่าง",
+    "step_paste": "วาง client ID และ secret ที่ได้รับ",
+    "redirect": "ที่อยู่เปลี่ยนเส้นทาง",
+    "copy": "คัดลอก",
+    "copied": "คัดลอกแล้ว",
+    "client_id": "Client ID",
+    "client_secret": "Client secret",
+    "kept": "เว้นว่างเพื่อใช้ค่าเดิม",
+    "scopes": "ขอสิทธิ์ {count} รายการ",
+    "remove": "ลบ",
+    "save": "บันทึก",
+    "failed": "บันทึกไม่ได้ ลองอีกครั้ง"
   }
 }

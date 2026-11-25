@@ -10796,7 +10796,11 @@
     "branding_saved": "Branding saved.",
     "branding_save_failed": "Branding couldn't be saved. Try again.",
     "branding_color_invalid": "Colours are written like #1A73E8.",
-    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance"
+    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
+    "integration_connect_apps_name": "Ứng dụng mọi người kết nối",
+    "integration_connect_apps_purpose": "Mỗi người kết nối tài khoản của mình và Agent dùng thay họ.",
+    "integration_sign_ins_name": "Đăng nhập ứng dụng",
+    "integration_sign_ins_purpose": "{count, plural, =0 {Cho phép kết nối bằng đăng nhập. Chưa thiết lập.} other {# ứng dụng kết nối bằng đăng nhập}}"
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",
@@ -14876,5 +14880,28 @@
     "here": "{count} người khác đang ở đây",
     "viewing": "đang xem",
     "on_slide": "Trang chiếu {n}"
+  },
+  "app_sign_ins": {
+    "unavailable": "Không khả dụng ở đây.",
+    "intro": "Đăng ký Aicser một lần với ứng dụng, rồi mọi người có thể kết nối bằng cách đăng nhập. Ứng dụng dùng khóa không cần gì từ bạn.",
+    "search": "Tìm ứng dụng",
+    "on": "Bật",
+    "set_up": "Thiết lập",
+    "change": "Thay đổi",
+    "back": "Tất cả ứng dụng",
+    "site": "Mở trang",
+    "step_register": "Tạo ứng dụng OAuth trong cài đặt nhà phát triển của {app}.",
+    "step_redirect": "Nhập địa chỉ chuyển hướng bên dưới.",
+    "step_paste": "Dán client ID và secret nhận được.",
+    "redirect": "Địa chỉ chuyển hướng",
+    "copy": "Sao chép",
+    "copied": "Đã sao chép",
+    "client_id": "Client ID",
+    "client_secret": "Client secret",
+    "kept": "Để trống để giữ nguyên",
+    "scopes": "{count} quyền được yêu cầu",
+    "remove": "Gỡ bỏ",
+    "save": "Lưu",
+    "failed": "Không lưu được. Hãy thử lại."
   }
 }

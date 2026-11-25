@@ -9979,7 +9979,11 @@
     "branding_saved": "Branding saved.",
     "branding_save_failed": "Branding couldn't be saved. Try again.",
     "branding_color_invalid": "Colours are written like #1A73E8.",
-    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance"
+    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
+    "integration_connect_apps_name": "Apps que conecta cada persona",
+    "integration_connect_apps_purpose": "Cada persona conecta sus cuentas y el Agente las usa en su nombre.",
+    "integration_sign_ins_name": "Inicios de sesión de apps",
+    "integration_sign_ins_purpose": "{count, plural, =0 {Permite conectar apps iniciando sesión. Ninguna configurada.} one {# app se conecta iniciando sesión} other {# apps se conectan iniciando sesión}}"
   },
   "settings_appearance": {
     "updated_ok": "¡Configuración de apariencia actualizada!",
@@ -13281,5 +13285,28 @@
     "here": "{count, plural, one {# persona más aquí} other {# personas más aquí}}",
     "viewing": "viendo",
     "on_slide": "Diapositiva {n}"
+  },
+  "app_sign_ins": {
+    "unavailable": "No disponible aquí.",
+    "intro": "Registra Aicser una vez en una app y todos podrán conectarla iniciando sesión. Las apps con clave no necesitan nada de ti.",
+    "search": "Buscar apps",
+    "on": "Activo",
+    "set_up": "Configurar",
+    "change": "Cambiar",
+    "back": "Todas las apps",
+    "site": "Abrir sitio",
+    "step_register": "Crea una app OAuth en los ajustes de desarrollador de {app}.",
+    "step_redirect": "Indica la dirección de redirección de abajo.",
+    "step_paste": "Pega el ID de cliente y el secreto que te dé.",
+    "redirect": "Dirección de redirección",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "client_id": "ID de cliente",
+    "client_secret": "Secreto de cliente",
+    "kept": "Déjalo vacío para conservar el actual",
+    "scopes": "{count, plural, one {# permiso} other {# permisos}} que pide",
+    "remove": "Quitar",
+    "save": "Guardar",
+    "failed": "No se pudo guardar. Inténtalo de nuevo."
   }
 }

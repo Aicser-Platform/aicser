@@ -9979,7 +9979,11 @@
     "branding_saved": "Branding saved.",
     "branding_save_failed": "Branding couldn't be saved. Try again.",
     "branding_color_invalid": "Colours are written like #1A73E8.",
-    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance"
+    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
+    "integration_connect_apps_name": "Aplikasi yang dihubungkan orang",
+    "integration_connect_apps_purpose": "Setiap orang menghubungkan akunnya, dan Agent memakainya sebagai orang itu.",
+    "integration_sign_ins_name": "Masuk aplikasi",
+    "integration_sign_ins_purpose": "{count, plural, =0 {Izinkan menghubungkan aplikasi dengan masuk. Belum ada.} other {# aplikasi dapat dihubungkan dengan masuk}}"
   },
   "settings_appearance": {
     "updated_ok": "Pengaturan tampilan berhasil diperbarui!",
@@ -13281,5 +13285,28 @@
     "here": "{count} orang lain di sini",
     "viewing": "melihat",
     "on_slide": "Slide {n}"
+  },
+  "app_sign_ins": {
+    "unavailable": "Tidak tersedia di sini.",
+    "intro": "Daftarkan Aicser sekali pada aplikasi, lalu semua orang dapat menghubungkannya dengan masuk. Aplikasi berkunci tidak memerlukan apa pun.",
+    "search": "Cari aplikasi",
+    "on": "Aktif",
+    "set_up": "Siapkan",
+    "change": "Ubah",
+    "back": "Semua aplikasi",
+    "site": "Buka situs",
+    "step_register": "Buat aplikasi OAuth di setelan pengembang {app}.",
+    "step_redirect": "Berikan alamat pengalihan di bawah.",
+    "step_paste": "Tempel client ID dan secret yang diberikan.",
+    "redirect": "Alamat pengalihan",
+    "copy": "Salin",
+    "copied": "Disalin",
+    "client_id": "Client ID",
+    "client_secret": "Client secret",
+    "kept": "Kosongkan untuk mempertahankan",
+    "scopes": "{count} izin yang diminta",
+    "remove": "Hapus",
+    "save": "Simpan",
+    "failed": "Tidak dapat disimpan. Coba lagi."
   }
 }

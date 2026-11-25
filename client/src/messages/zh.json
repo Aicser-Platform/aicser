@@ -9980,7 +9980,11 @@
     "branding_saved": "Branding saved.",
     "branding_save_failed": "Branding couldn't be saved. Try again.",
     "branding_color_invalid": "Colours are written like #1A73E8.",
-    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance"
+    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
+    "integration_connect_apps_name": "个人连接的应用",
+    "integration_connect_apps_purpose": "每个人连接自己的账户，Agent 以其身份使用。",
+    "integration_sign_ins_name": "应用登录",
+    "integration_sign_ins_purpose": "{count, plural, =0 {允许通过登录连接应用。尚未设置。} other {# 个应用可登录连接}}"
   },
   "settings_appearance": {
     "updated_ok": "外观设置更新成功！",
@@ -13304,5 +13308,28 @@
     "here": "还有 {count} 人在此",
     "viewing": "正在查看",
     "on_slide": "第 {n} 张幻灯片"
+  },
+  "app_sign_ins": {
+    "unavailable": "此处不可用。",
+    "intro": "在应用中注册一次 Aicser，所有人即可登录连接。使用密钥的应用无需设置。",
+    "search": "搜索应用",
+    "on": "已启用",
+    "set_up": "设置",
+    "change": "更改",
+    "back": "所有应用",
+    "site": "打开网站",
+    "step_register": "在 {app} 的开发者设置中创建 OAuth 应用。",
+    "step_redirect": "填写下方的重定向地址。",
+    "step_paste": "粘贴其提供的客户端 ID 和密钥。",
+    "redirect": "重定向地址",
+    "copy": "复制",
+    "copied": "已复制",
+    "client_id": "客户端 ID",
+    "client_secret": "客户端密钥",
+    "kept": "留空则保留当前值",
+    "scopes": "请求 {count} 项权限",
+    "remove": "移除",
+    "save": "保存",
+    "failed": "无法保存。请重试。"
   }
 }

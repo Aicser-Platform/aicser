@@ -10969,7 +10969,11 @@
     "branding_saved": "Branding saved.",
     "branding_save_failed": "Branding couldn't be saved. Try again.",
     "branding_color_invalid": "Colours are written like #1A73E8.",
-    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance"
+    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
+    "integration_connect_apps_name": "Apps people connect",
+    "integration_connect_apps_purpose": "Each person connects their own accounts, and the Agent uses them as that person.",
+    "integration_sign_ins_name": "App sign-ins",
+    "integration_sign_ins_purpose": "{count, plural, =0 {Let people connect apps by signing in. None set up yet.} one {# app can be connected by signing in} other {# apps can be connected by signing in}}"
   },
   "settings_appearance": {
     "updated_ok": "Appearance settings updated successfully!",
@@ -18316,5 +18320,28 @@
     "here": "{count, plural, one {# other person here} other {# other people here}}",
     "viewing": "viewing",
     "on_slide": "Slide {n}"
+  },
+  "app_sign_ins": {
+    "unavailable": "Not available here.",
+    "intro": "Register Aicser once with an app, and everyone here can connect it by signing in. Apps that use a key need nothing from you.",
+    "search": "Search apps",
+    "on": "On",
+    "set_up": "Set up",
+    "change": "Change",
+    "back": "All apps",
+    "site": "Open site",
+    "step_register": "Create an OAuth app in {app}'s developer settings.",
+    "step_redirect": "Give it the redirect address below.",
+    "step_paste": "Paste the client ID and secret it gives you.",
+    "redirect": "Redirect address",
+    "copy": "Copy",
+    "copied": "Copied",
+    "client_id": "Client ID",
+    "client_secret": "Client secret",
+    "kept": "Leave empty to keep the current one",
+    "scopes": "{count, plural, one {# permission} other {# permissions}} it asks for",
+    "remove": "Remove",
+    "save": "Save",
+    "failed": "It couldn't be saved. Please try again."
   }
 }

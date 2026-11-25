@@ -9980,7 +9980,11 @@
     "branding_saved": "Branding saved.",
     "branding_save_failed": "Branding couldn't be saved. Try again.",
     "branding_color_invalid": "Colours are written like #1A73E8.",
-    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance"
+    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
+    "integration_connect_apps_name": "各自が接続するアプリ",
+    "integration_connect_apps_purpose": "各自が自分のアカウントを接続し、Agent は本人として使います。",
+    "integration_sign_ins_name": "アプリのサインイン",
+    "integration_sign_ins_purpose": "{count, plural, =0 {サインインで接続できるようにします。未設定です。} other {# 個のアプリがサインインで接続可能}}"
   },
   "settings_appearance": {
     "updated_ok": "外観の設定を更新しました！",
@@ -13304,5 +13308,28 @@
     "here": "ほかに {count} 人が開いています",
     "viewing": "閲覧中",
     "on_slide": "スライド {n}"
+  },
+  "app_sign_ins": {
+    "unavailable": "ここでは利用できません。",
+    "intro": "アプリに Aicser を一度登録すると、全員がサインインで接続できます。キーを使うアプリは設定不要です。",
+    "search": "アプリを検索",
+    "on": "有効",
+    "set_up": "設定",
+    "change": "変更",
+    "back": "すべてのアプリ",
+    "site": "サイトを開く",
+    "step_register": "{app} の開発者設定で OAuth アプリを作成します。",
+    "step_redirect": "下のリダイレクト先を登録します。",
+    "step_paste": "発行されたクライアント ID とシークレットを貼り付けます。",
+    "redirect": "リダイレクト先",
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "client_id": "クライアント ID",
+    "client_secret": "クライアント シークレット",
+    "kept": "空欄なら現在の値を保持",
+    "scopes": "要求する権限 {count} 件",
+    "remove": "削除",
+    "save": "保存",
+    "failed": "保存できませんでした。もう一度お試しください。"
   }
 }

@@ -9980,7 +9980,11 @@
     "branding_saved": "Branding saved.",
     "branding_save_failed": "Branding couldn't be saved. Try again.",
     "branding_color_invalid": "Colours are written like #1A73E8.",
-    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance"
+    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
+    "integration_connect_apps_name": "Apps, die Personen verbinden",
+    "integration_connect_apps_purpose": "Jede Person verbindet eigene Konten; der Agent nutzt sie in ihrem Namen.",
+    "integration_sign_ins_name": "App-Anmeldungen",
+    "integration_sign_ins_purpose": "{count, plural, =0 {Apps per Anmeldung verbinden lassen. Noch keine eingerichtet.} one {# App per Anmeldung verbindbar} other {# Apps per Anmeldung verbindbar}}"
   },
   "settings_appearance": {
     "updated_ok": "Erscheinungsbild-Einstellungen erfolgreich aktualisiert!",
@@ -13304,5 +13308,28 @@
     "here": "{count, plural, one {# weitere Person hier} other {# weitere Personen hier}}",
     "viewing": "schaut zu",
     "on_slide": "Folie {n}"
+  },
+  "app_sign_ins": {
+    "unavailable": "Hier nicht verfügbar.",
+    "intro": "Registrieren Sie Aicser einmal bei einer App, dann kann sie jeder per Anmeldung verbinden. Apps mit Schlüssel brauchen nichts von Ihnen.",
+    "search": "Apps suchen",
+    "on": "Aktiv",
+    "set_up": "Einrichten",
+    "change": "Ändern",
+    "back": "Alle Apps",
+    "site": "Website öffnen",
+    "step_register": "Erstellen Sie eine OAuth-App in den Entwicklereinstellungen von {app}.",
+    "step_redirect": "Geben Sie die Weiterleitungsadresse unten an.",
+    "step_paste": "Fügen Sie die Client-ID und das Secret ein.",
+    "redirect": "Weiterleitungsadresse",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "client_id": "Client-ID",
+    "client_secret": "Client-Secret",
+    "kept": "Leer lassen, um das aktuelle zu behalten",
+    "scopes": "{count, plural, one {# angeforderte Berechtigung} other {# angeforderte Berechtigungen}}",
+    "remove": "Entfernen",
+    "save": "Speichern",
+    "failed": "Konnte nicht gespeichert werden. Bitte erneut versuchen."
   }
 }
