@@ -13151,7 +13151,8 @@
     "guest_waiting": "It is not your turn yet. Keep this page.",
     "need_party": "Add at least one party.",
     "need_notice": "Confirm the notice to continue.",
-    "limit": "This is an electronic signature kept with the document. It is not a digital certificate from a government-licensed certification authority. Some acts still need that certificate or a signature on paper."
+    "limit": "This is an electronic signature kept with the document. It is not a digital certificate from a government-licensed certification authority. Some acts still need that certificate or a signature on paper.",
+    "signatures": "Unterschriften"
   },
   "connections_apps": {
     "unavailable": "Apps verbinden ist Teil von Aicser Enterprise.",

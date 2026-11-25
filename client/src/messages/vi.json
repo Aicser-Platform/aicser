@@ -14723,7 +14723,8 @@
     "guest_waiting": "Chưa đến lượt bạn. Hãy giữ trang này.",
     "need_party": "Thêm ít nhất một bên.",
     "need_notice": "Xác nhận thông báo để tiếp tục.",
-    "limit": "Đây là chữ ký điện tử được giữ cùng tài liệu. Đây không phải chứng thư số của tổ chức chứng thực được nhà nước cấp phép. Một số giao dịch vẫn cần chứng thư đó hoặc chữ ký trên giấy."
+    "limit": "Đây là chữ ký điện tử được giữ cùng tài liệu. Đây không phải chứng thư số của tổ chức chứng thực được nhà nước cấp phép. Một số giao dịch vẫn cần chứng thư đó hoặc chữ ký trên giấy.",
+    "signatures": "Chữ ký"
   },
   "connections_apps": {
     "unavailable": "Kết nối ứng dụng là một phần của Aicser Enterprise.",

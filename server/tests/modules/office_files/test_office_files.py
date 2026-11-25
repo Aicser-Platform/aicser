@@ -132,3 +132,17 @@ async def test_saving_details_keeps_the_ones_set_at_creation(shares):
     f.meta = {"words": 3, "source": "report:c:m"}
     await R.update_file(str(f.id), OfficeFileUpdate(meta={"words": 9}, version=1), {"id": ME, "organization_id": ORG}, FakeDB(f))
     assert f.meta == {"words": 9, "source": "report:c:m"}
+
+
+async def test_a_save_that_takes_most_away_keeps_what_was_there(shares):
+    full = {"content": {"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "word " * 300}]}]}}
+    kept = []
+    db = SimpleNamespace(add=kept.append)
+    f = office_file()
+    f.body = full
+    R.keep_before_big_loss(db, f, {"content": {"type": "doc", "content": []}}, caller())
+    assert [(v.version, v.body, v.source) for v in kept] == [(1, full, "editor")]
+    R.keep_before_big_loss(db, f, {"content": {"type": "doc", "content": full["content"]["content"][:1]}}, caller())
+    f.body = {"content": {}}
+    R.keep_before_big_loss(db, f, {"content": {}}, caller())
+    assert len(kept) == 1  # ordinary editing keeps nothing extra

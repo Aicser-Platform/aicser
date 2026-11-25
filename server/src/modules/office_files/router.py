@@ -3,6 +3,7 @@ the editor's JSON with the same owner / project rules as notebooks and sheets.""
 
 from __future__ import annotations
 
+import copy
 import json
 import uuid
 from datetime import datetime, timezone
@@ -17,7 +18,7 @@ from src.modules.authentication.deps.auth_bearer import JWTCookieBearer
 from src.modules.authentication.rbac.guard import require_permission
 from src.modules.data.services.governed_sql import Caller, caller_from_token
 from src.modules.office_files import sharing
-from src.modules.office_files.models import OfficeFile, OfficeFileShare
+from src.modules.office_files.models import OfficeFile, OfficeFileShare, OfficeFileVersion
 from src.modules.office_files.schemas import MAX_BODY_BYTES, MAX_META_KEYS, OfficeFileCreate, OfficeFileUpdate, OfficeKind
 from src.modules.office_files.sharing import NOUNS
 from src.modules.office_files.sharing_router import router as sharing_router
@@ -178,6 +179,20 @@ async def get_file(
     return serialize(f, caller, role=role)
 
 
+def keep_before_big_loss(db: AsyncSession, f: OfficeFile, new: Dict[str, Any], caller: Caller) -> None:
+    """A save that takes most of a file away keeps what was there, so it can be restored: emptied by mistake, by a fault
+    in an editor, or by someone else."""
+    before, after = len(json.dumps(f.body or {})), len(json.dumps(new))
+    if before < 600 or after >= before * 0.4:
+        return
+    try:
+        who = uuid.UUID(str(caller.user_id))
+    except ValueError:
+        return
+    db.add(OfficeFileVersion(file_id=f.id, version=f.version, title=f.title, body=copy.deepcopy(f.body or {}), meta=dict(f.meta or {}),
+                             changed_by=who, source="editor", summary="Before most of it was removed"))
+
+
 @router.put("/{file_id}")
 async def update_file(
     file_id: str,
@@ -198,7 +213,9 @@ async def update_file(
     if body.title is not None:
         f.title = body.title.strip()[:200] or f.title
     if body.body is not None:
-        f.body = check_body(body.body)
+        checked = check_body(body.body)
+        keep_before_big_loss(db, f, checked, caller)
+        f.body = checked
     if body.meta is not None:
         # Merged, not replaced: autosave sends counts (words, slides), and details set at creation (e.g. the
         # report a file was made from) must survive it.

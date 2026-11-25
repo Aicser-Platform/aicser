@@ -10,7 +10,7 @@ export class LiveValue<T extends object> {
 
   constructor(private room: LiveRoom, private options: LiveJsonOptions, saved: T) {
     this.map = room.doc.getMap('value');
-    if (room.seed) room.fill(() => writeJson(this.map, saved as unknown as { [k: string]: Json }, options));
+    room.fill('value', () => writeJson(this.map, saved as unknown as { [k: string]: Json }, options));
     this.current = this.map.size ? reuse(saved, readJson(this.map) as unknown as T) : saved;
     this.map.observeDeep(this.onDeep);
   }

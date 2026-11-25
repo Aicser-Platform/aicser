@@ -47,8 +47,9 @@ import {
   CalendarClock,
   MessageSquare,
   PenLine,
+  Send,
 } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { AicserCaret } from '@/components/office/AicserCaret';
 import { EditorHeader } from '@/components/office/EditorHeader';
@@ -320,8 +321,9 @@ function LoadedEditor({
     onChangeRef.current = onChange;
   });
 
+  const loaded = useRef(!room);
   const save = (editor: Editor, nextPage = pageRef.current) => {
-    if (room && !room.saves) return; // the room's saver writes everyone's changes
+    if (room && (!room.saves || !loaded.current)) return; // the room's saver writes everyone's changes, once the text is in
     const text = editor.getText();
     onChangeRef.current({ content: editor.getJSON(), page: nextPage }, { words: countWords(text) });
   };
@@ -346,7 +348,8 @@ function LoadedEditor({
     // Together, the content comes from the room; an empty room is filled from the saved file (onCreate).
     content: room ? undefined : initial.content,
     onCreate: ({ editor: e }) => {
-      if (room?.seed) room.fill(() => e.commands.setContent(initial.content, { emitUpdate: false }));
+      room?.fill('body', () => e.commands.setContent(initial.content, { emitUpdate: false }));
+      loaded.current = true;
     },
     // Our styles live in docs.css (as on desktop, where TipTap's own <style> tag would break the CSP).
     injectCSS: false,
@@ -506,6 +509,51 @@ function LoadedEditor({
     if (editor) setPageGeometry(editor, { stride, contentHeight: pageHeight - box.top - box.bottom }, setPages);
   }, [editor, stride, pageHeight, box.top, box.bottom]);
 
+  // Beside the formatting tools: the header keeps what is for the whole file (Aicser, export, sharing).
+  const toolVariant = (on: boolean) => (on ? 'secondary' : locked ? 'outline' : 'ghost');
+  const documentTools = (
+    <>
+      <Button
+        size="icon-sm"
+        variant={toolVariant(navOpen)}
+        aria-pressed={navOpen}
+        aria-label="Navigation"
+        title="Navigation"
+        onClick={() => setNavOpen((v) => !v)}
+      >
+        <PanelLeft />
+      </Button>
+      {!locked && <PageSetupMenu page={page} onChange={changePage} onEditBand={() => setBand({ field: 'header', page: 0 })} />}
+      <Button
+        size="icon-sm"
+        variant={toolVariant(commentsOpen)}
+        aria-pressed={commentsOpen}
+        aria-label="Comments"
+        title="Comments (⌘⌥M comments on the selection)"
+        onClick={() => (commentsOpen ? setCommentsOpen(false) : startComment())}
+      >
+        <MessageSquare />
+      </Button>
+      {canSign && !frozen && signing?.status !== 'sent' && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="icon-sm" variant={locked ? 'outline' : 'ghost'} aria-label={tSign('signatures')} title={tSign('signatures')}>
+              <PenLine />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => { void onFlush().then(() => setSignOpen(true)); }}>
+              <PenLine /> {tSign('sign')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => { void onFlush().then(() => setSendOpen(true)); }}>
+              <Send /> {tSign('send')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </>
+  );
+
   return (
     <div
       className="flex h-full min-h-0 flex-col bg-background text-foreground"
@@ -571,26 +619,7 @@ function LoadedEditor({
           ) : undefined
         }
       >
-        {canSign && !frozen && signing?.status !== 'sent' && (
-          <Button size="sm" variant="outline" onClick={() => { void onFlush().then(() => setSendOpen(true)); }}>
-            {tSign('send')}
-          </Button>
-        )}
-        {canSign && !frozen && signing?.status !== 'sent' && (
-          <Button size="sm" variant="outline" onClick={() => { void onFlush().then(() => setSignOpen(true)); }}>
-            <PenLine /> {tSign('sign')}
-          </Button>
-        )}
-        <Button
-          size="icon-sm"
-          variant={commentsOpen ? 'secondary' : 'outline'}
-          aria-pressed={commentsOpen}
-          aria-label="Comments"
-          title="Comments (⌘⌥M comments on the selection)"
-          onClick={() => (commentsOpen ? setCommentsOpen(false) : startComment())}
-        >
-          <MessageSquare />
-        </Button>
+        {locked ? documentTools : null}
         {canAsk && (
           <Button
             size="icon-sm"
@@ -605,19 +634,6 @@ function LoadedEditor({
           >
             <AicserAvatar size={16} />
           </Button>
-        )}
-        <Button
-          size="icon-sm"
-          variant={navOpen ? 'secondary' : 'outline'}
-          aria-pressed={navOpen}
-          aria-label="Navigation"
-          title="Navigation"
-          onClick={() => setNavOpen((v) => !v)}
-        >
-          <PanelLeft />
-        </Button>
-        {!locked && (
-          <PageSetupMenu page={page} onChange={changePage} onEditBand={() => setBand({ field: 'header', page: 0 })} />
         )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -708,6 +724,7 @@ function LoadedEditor({
           onFind={() => setFind({ open: true, replace: false })}
           onPage={changePage}
           onTitle={onRename}
+          tools={documentTools}
         />
       )}
       {editor && find.open && (
@@ -879,7 +896,7 @@ function PageSetupMenu({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button size="icon-sm" variant="outline" aria-label="Page" title="Page">
+        <Button size="icon-sm" variant="ghost" aria-label="Page" title="Page">
           <PanelTop />
         </Button>
       </PopoverTrigger>
@@ -948,7 +965,10 @@ function DocToolbar({
   documentId,
   onPage,
   onTitle,
+  tools,
 }: Readonly<{
+  /** The document's own tools, after the formatting ones. */
+  tools: ReactNode;
   editor: Editor;
   title: string;
   onFind: () => void;
@@ -1186,6 +1206,7 @@ function DocToolbar({
           <Eraser />
         </ToolButton>
       </ToolGroup>
+      <span className="flex items-center gap-0.5 sm:ml-auto">{tools}</span>
     </div>
   );
 }

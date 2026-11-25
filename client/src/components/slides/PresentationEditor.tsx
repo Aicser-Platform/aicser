@@ -637,9 +637,6 @@ function LoadedEditor({
             <AicserAvatar size={16} />
           </Button>
         )}
-        <Button size="icon-sm" variant="outline" aria-label="Header and footer" title="Header and footer" onClick={() => setFooterOpen(true)}>
-          <PanelTop />
-        </Button>
         <Button size="icon-sm" variant="outline" aria-label="Export PowerPoint" title="Export .pptx" onClick={() => void exportPptx()} disabled={exporting}>
           {exporting ? <Loader2 className="animate-spin" /> : <Download />}
         </Button>
@@ -1034,6 +1031,11 @@ function LoadedEditor({
             onPick={(c) => updateSlide(slide.id, (s) => ({ ...s, background: c }))}
           />
         </ToolGroup>
+        <span className="flex items-center gap-0.5 sm:ml-auto">
+          <ToolButton label="Header and footer" onClick={() => setFooterOpen(true)}>
+            <PanelTop />
+          </ToolButton>
+        </span>
       </div>
 
       <div className="flex min-h-0 flex-1">

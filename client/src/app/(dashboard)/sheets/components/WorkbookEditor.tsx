@@ -305,7 +305,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
     if (builtForRef.current !== room) {
       builtForRef.current = room;
       if (room.seed) {
-        room.fill(() => {
+        room.fill('sheet', () => {
           sheet.set('base', model.toBytes());
           sheet.set('diffs', new Y.Array<Uint8Array>());
         });
