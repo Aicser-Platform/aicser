@@ -124,6 +124,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         from src.core.production import require_encryption_key_in_production
 
         require_encryption_key_in_production()
+        from src.core.os_sandbox import hide_memory
+
+        hide_memory()  # other processes of the app's user can't read this one's secrets (/proc, ptrace)
         from src.core.deployment_mode import get_deployment_mode
         from src.core.runtime_env import environment
 

@@ -234,6 +234,9 @@ async def startup(ctx: dict) -> None:
 
     setup_observability(os.getenv("OTEL_SERVICE_NAME", "aiser-worker"))
     logger.info("ARQ worker starting up")
+    from src.core.os_sandbox import hide_memory
+
+    hide_memory()
     await _write_heartbeat()
     # The search model loads on first use (seconds) and leaves when idle: holding it here cost ~500 MB
     # in a process that often doesn't need it.

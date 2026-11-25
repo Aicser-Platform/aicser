@@ -29,12 +29,15 @@ async def render_slide_images(body: Dict[str, Any], *, max_slides: int = MAX_SLI
     try:
         from playwright.async_api import async_playwright  # type: ignore
 
+        from src.shared.browser import guard, launch_chromium
+
         from src.modules.exports.playwright_export_service import browser_slot
 
         async with browser_slot(), async_playwright() as pw:
-            browser = await pw.chromium.launch(args=["--no-sandbox", "--disable-setuid-sandbox"])
+            browser = await launch_chromium(pw)
             try:
                 page = await browser.new_page(viewport={"width": 960, "height": 540}, device_scale_factor=1)
+                await guard(page)
                 await page.goto(f"{base}/embed/slide-render", wait_until="load", timeout=30000)
                 await page.wait_for_function("() => typeof window.__renderSlides === 'function'", timeout=20000)
                 drawn = await page.evaluate("(b) => window.__renderSlides(b)", payload)
