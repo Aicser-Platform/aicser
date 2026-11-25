@@ -809,14 +809,14 @@
 .aicser-ui .max-h-\[420px\] {
   max-height: 420px;
 }
+.aicser-ui .max-h-\[46vh\] {
+  max-height: 46vh;
+}
 .aicser-ui .max-h-\[480px\] {
   max-height: 480px;
 }
 .aicser-ui .max-h-\[50vh\] {
   max-height: 50vh;
-}
-.aicser-ui .max-h-\[60vh\] {
-  max-height: 60vh;
 }
 .aicser-ui .max-h-\[64vh\] {
   max-height: 64vh;
@@ -4961,6 +4961,9 @@ html[data-theme='dark'] {
   }
   .aicser-ui .sm\:flex {
     display: flex;
+  }
+  .aicser-ui .sm\:inline-flex {
+    display: inline-flex;
   }
   .aicser-ui .sm\:table-cell {
     display: table-cell;

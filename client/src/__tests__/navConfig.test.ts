@@ -22,8 +22,8 @@ describe('job-first navigation', () => {
     const sections = items.filter((i) => i.kind === 'section').map((i) => i.kind === 'section' && [i.key, i.children.map((c) => c.key)]);
     expect(sections).toEqual([
       ['sec-office', ['docs', 'sheets', 'slides']],
-      ['sec-analyze', ['chart-designer', 'query-editor', 'notebooks']], // Maps is off by default (NEXT_PUBLIC_FEATURE_MAPS)
       ['sec-work', ['apps', 'agent', 'alerts', 'agents']],
+      ['sec-analyze', ['chart-designer', 'query-editor', 'notebooks']], // Maps is off by default (NEXT_PUBLIC_FEATURE_MAPS)
       ['sec-predict', ['models', 'ai-decisions']],
       ['sec-data', ['data', 'prepare', 'pipelines', 'semantic-layer', 'catalog']],
     ]);

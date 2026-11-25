@@ -20,10 +20,9 @@ type Props = {
   tableName?: string;
   value?: string;
   onChange: (field: string, tableName?: string, columnType?: string) => void;
-  style?: React.CSSProperties;
 };
 
-export function FilterColumnSelect({ dataSourceId, tableName, value, onChange, style }: Props) {
+export function FilterColumnSelect({ dataSourceId, tableName, value, onChange }: Props) {
   const t = useTranslations('dashboards');
   const { schema, isLoading } = useDataSourceSchema(dataSourceId || null);
 
@@ -76,10 +75,9 @@ export function FilterColumnSelect({ dataSourceId, tableName, value, onChange, s
 
   return (
     <AicserUi>
-      <div className="inline-flex items-center gap-1" style={{ width: 160, ...style }}>
+      <div className="flex min-w-0 items-center gap-1">
         <Combobox
           className="min-w-0 flex-1"
-          size="sm"
           aria-label={t('filter_field_placeholder')}
           placeholder={t('filter_field_placeholder')}
           emptyText={isLoading ? '…' : emptyHint}

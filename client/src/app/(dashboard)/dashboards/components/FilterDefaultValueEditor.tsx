@@ -23,10 +23,10 @@ export function FilterDefaultValueEditor({ filter, onChange }: Props) {
         : null;
     return (
       <AicserUi>
-        <div className="flex w-[220px] gap-1">
+        <div className="flex w-full gap-1">
           <Input
             type="date"
-            className="h-7 min-w-0 flex-1"
+            className="min-w-0 flex-1"
             aria-label={t('filter_default_from')}
             value={range?.[0] ?? ''}
             onChange={(e) => {
@@ -38,7 +38,7 @@ export function FilterDefaultValueEditor({ filter, onChange }: Props) {
           />
           <Input
             type="date"
-            className="h-7 min-w-0 flex-1"
+            className="min-w-0 flex-1"
             aria-label={t('filter_default_to')}
             value={range?.[1] ?? ''}
             onChange={(e) => {
@@ -62,7 +62,7 @@ export function FilterDefaultValueEditor({ filter, onChange }: Props) {
       <AicserUi>
         <Input
           type="date"
-          className="h-7 w-[140px]"
+          className="w-full"
           value={val}
           onChange={(e) => onChange(e.target.value || undefined)}
         />
@@ -77,7 +77,7 @@ export function FilterDefaultValueEditor({ filter, onChange }: Props) {
         : [filter.numericMin ?? 0, filter.numericMax ?? 100];
     return (
       <AicserUi>
-        <div className="flex w-40 gap-1">
+        <div className="flex w-full gap-1">
           <NumberInput
             className="min-w-0 flex-1"
             aria-label={t('filter_slider_min')}
@@ -104,7 +104,7 @@ export function FilterDefaultValueEditor({ filter, onChange }: Props) {
     return (
       <AicserUi>
         <Input
-          className="h-7 w-[140px]"
+          className="w-full"
           placeholder={t('filter_default_multi_hint')}
           value={raw}
           onChange={(e) => {
@@ -122,7 +122,7 @@ export function FilterDefaultValueEditor({ filter, onChange }: Props) {
   return (
     <AicserUi>
       <Input
-        className="h-7 w-[120px]"
+        className="w-full"
         placeholder={t('filter_default_placeholder')}
         value={filter.defaultValue != null ? String(filter.defaultValue) : ''}
         onChange={(e) => onChange(e.target.value || undefined)}

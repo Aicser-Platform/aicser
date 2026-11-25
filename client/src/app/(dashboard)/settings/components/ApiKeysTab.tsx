@@ -232,6 +232,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
   const [enabledModels, setEnabledModels] = useState<string[]>([]);
   const [customModelDraft, setCustomModelDraft] = useState('');
   const [discoveredModels, setDiscoveredModels] = useState<string[]>([]);
+  const [localTab, setLocalTab] = useState<'connection' | 'library'>('connection');
   const [discoverLoading, setDiscoverLoading] = useState(false);
   const [clearingProvider, setClearingProvider] = useState(false);
   const [apiKeyPage, setApiKeyPage] = useState(0);
@@ -331,6 +332,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
     setDiscoveredModels([]);
     setProviderFieldErrors({});
     setShowProviderSecret(false);
+    setLocalTab('connection');
     const existingKey = providerApiKeys[provider];
     const existingModels = modelsFromProviderKey(existingKey);
     if (existingKey) {
@@ -561,12 +563,6 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
           );
         })}
       </div>
-      {isEnterpriseEdition() ? (
-        <>
-          <Separator className="my-2" />
-          <ModelLibrary />
-        </>
-      ) : null}
       <Separator className="my-2" />
       <ModelSelector
         persistPreference
@@ -734,6 +730,17 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
                 : t('configure_provider_api_key', { provider: editingProviderDisplayName })}
             </DialogTitle>
           </DialogHeader>
+          {editingProvider === 'ollama' && isEnterpriseEdition() ? (
+            <Tabs value={localTab} onValueChange={(v) => setLocalTab(v as 'connection' | 'library')}>
+              <TabsList>
+                <TabsTrigger value="connection">{t('local_tab_connection')}</TabsTrigger>
+                <TabsTrigger value="library">{t('library_title')}</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          ) : null}
+          {editingProvider === 'ollama' && localTab === 'library' ? (
+            <ModelLibrary onInstalled={(id) => addEnabledModel(id)} />
+          ) : (
           <form className="flex flex-col gap-4" onSubmit={(event) => void handleSaveProviderKey(event)}>
             {editingProvider !== 'ollama' ? (
               <Field data-invalid={providerFieldErrors.api_key ? true : undefined}>
@@ -961,6 +968,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
               </div>
             </div>
           </form>
+          )}
         </DialogContent>
       </Dialog>
     </AicserUi>

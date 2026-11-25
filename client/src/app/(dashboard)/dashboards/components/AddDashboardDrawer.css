@@ -29,18 +29,6 @@
   margin-bottom: 12px;
 }
 
-.filter-editor-usage-tag {
-  font-size: 11px;
-}
-
-.filter-editor-smart-row {
-  padding: 12px;
-  border: 1px solid var(--ant-color-border);
-  border-radius: 8px;
-  margin-bottom: 8px;
-  background: var(--ant-color-bg-container);
-}
-
 .dashboard-canvas-slot-placeholder .widget-card {
   border: 2px dashed var(--ant-color-primary-border) !important;
   background: var(--ant-color-primary-bg) !important;

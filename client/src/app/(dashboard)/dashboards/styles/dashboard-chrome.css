@@ -110,15 +110,6 @@
   font-size: 12px;
 }
 
-.filter-editor-row {
-  padding: 8px 0;
-  border-bottom: 1px solid var(--ant-color-border);
-}
-
-.filter-editor-row:last-of-type {
-  border-bottom: none;
-}
-
 .filter-conflicts-alert-compact {
   margin-top: 8px;
 }

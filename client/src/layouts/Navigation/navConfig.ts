@@ -202,8 +202,9 @@ const section = (key: string, children: string[]): NavItemDef => ({
 export function buildEnterpriseSidebarItems(showAiNav: boolean): NavItemDef[] {
   // By how often people use each page, then by how data flows:
   // 1. every day — ask, what waits for me, files, dashboards, what the team shared;
-  // 2. Office and Analyze — making documents and analysis;
-  // 3. Work and automate — the apps people work in, and what runs by itself (automations, alerts, assistants);
+  // 2. Office — making documents; Work and automate — the apps people work in, and what runs by itself
+  //    (automations, alerts, assistants);
+  // 3. Analyze — making analysis;
   // 4. Predict — models and AI decisions; 5. Data — in setup order: connect → prepare → move → model → find.
   return [
     ...(showAiNav ? [top('chat')] : []),
@@ -212,8 +213,8 @@ export function buildEnterpriseSidebarItems(showAiNav: boolean): NavItemDef[] {
     top('dashboards'),
     top('feed'),
     section('sec-office', officeTools()),
-    section('sec-analyze', analyzeTools()),
     section('sec-work', ['apps', ...(showAiNav ? ['agent'] : []), 'alerts', ...(showAiNav ? ['agents'] : [])]),
+    section('sec-analyze', analyzeTools()),
     ...(showAiNav ? [section('sec-predict', ['models', 'ai-decisions'])] : [section('sec-predict', ['models'])]),
     section('sec-data', ['data', 'prepare', 'pipelines', 'semantic-layer', 'catalog']),
   ];
