@@ -33,6 +33,7 @@ class _LLM:
 async def db():
     from src.db import session as db_session
 
+    await db_session.async_engine.dispose()  # each test has its own event loop
     async with db_session.async_engine.begin() as conn:
         await conn.execute(text("ALTER TABLE knowledge_documents ADD COLUMN IF NOT EXISTS source_acl jsonb"))
     yield db_session

@@ -29,6 +29,7 @@ async def ctx(monkeypatch):
             removed.append(key)
 
     monkeypatch.setattr(R, "UploadDatasourceStorageService", Storage)
+    await S.async_engine.dispose()  # each test has its own event loop
     async with S.async_session() as db:
         await db.execute(text("""CREATE TABLE IF NOT EXISTS retention_hidden (kind varchar(16) NOT NULL, item_id varchar(64) NOT NULL,
             organization_id uuid NOT NULL, last_used timestamptz NOT NULL, hidden_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (kind, item_id))"""))
