@@ -303,3 +303,5 @@ textarea.wb-sql {
 
 /* The engine's own tools belong to the Home tab. */
 .wb-grid--tools-away .ic-toolbar-wrapper { display: none !important; }
+.wb-grid--tools-away .ic-root,
+.wb-grid--tools-away .ic-workbook-container { --toolbar-height: 0px !important; }

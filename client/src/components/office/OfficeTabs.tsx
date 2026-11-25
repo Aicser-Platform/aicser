@@ -7,6 +7,7 @@ import { Button } from '@/components/aicser-ui/button';
 import { Input } from '@/components/aicser-ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
 import { cn } from '@/lib/ui/utils';
+import './officeTabs.css';
 
 export interface OfficeTab {
   id: string;
@@ -166,7 +167,7 @@ export function OfficeTabs({ editor, tabs, end, label, onTab }: Readonly<{
           aria-labelledby={`tools-tab-${tab.id}`}
           hidden={folded || tab.id !== shown || !tab.content}
         >
-          <div role="toolbar" aria-label={tab.label} className="flex min-h-10 flex-nowrap items-center gap-0.5 overflow-x-auto border-t px-3 py-1">
+          <div role="toolbar" aria-label={tab.label} className={cn('flex min-h-10 flex-nowrap items-center gap-0.5 overflow-x-auto border-t px-3 py-1', tab.id !== 'home' && 'office-labels')}>
             {tab.content}
           </div>
         </div>

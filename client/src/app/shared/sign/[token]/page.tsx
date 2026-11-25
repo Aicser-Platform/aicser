@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/aicser-ui/button';
 import { Input } from '@/components/aicser-ui/input';
+import '@/styles/docs.css';
 import { DocumentReader } from '@/components/docs/DocumentReader';
 import { SignDialog } from '@/components/docs/SignDialog';
 import { guestAct, guestCode, guestView, type GuestView } from '@/lib/docs/signing';
