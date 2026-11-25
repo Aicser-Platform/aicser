@@ -4479,6 +4479,15 @@ html[data-theme='dark'] {
   color: rgb(var(--ui-secondary-foreground) / var(--tw-text-opacity, 1));
 }
 
+.aicser-ui .aria-pressed\:border-primary[aria-pressed="true"] {
+  --tw-border-opacity: 1;
+  border-color: rgb(var(--ui-primary) / var(--tw-border-opacity, 1));
+}
+
+.aicser-ui .aria-pressed\:bg-primary\/10[aria-pressed="true"] {
+  background-color: rgb(var(--ui-primary) / 0.1);
+}
+
 .aicser-ui .aria-pressed\:outline[aria-pressed="true"] {
   outline-style: solid;
 }

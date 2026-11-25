@@ -13,6 +13,8 @@ import { isEnterpriseEdition } from '@/utils/appPaths';
 import { notify } from '@/lib/ui/notify';
 import type { TabComponentProps } from '../page';
 import { Tabs, TabsList, TabsTrigger } from '@/components/aicser-ui/tabs';
+import { LocalModelsPanel, type LocalSetup } from '@/components/settings/LocalModelsPanel';
+import { dialog } from '@/lib/ui/dialog';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Alert } from '@/components/aicser-ui/alert';
 import { Badge } from '@/components/aicser-ui/badge';
@@ -106,14 +108,6 @@ const PROVIDER_MODEL_DEFS: Record<string, ProviderModelDef[]> = {
     { value: 'qwen/qwen3.8-flash', labelKey: 'ai_model_qwen3_8_flash' },
     { value: 'qwen/qwen3.8-max', labelKey: 'ai_model_qwen3_8_max' },
     { value: 'meta/muse-glimmer-30b', labelKey: 'ai_model_muse_glimmer_30b' },
-  ],
-  // Suggested local tags only — never auto-enabled in chat until the user
-  // adds them (or discovers them from a running Ollama). Tags must match
-  // `ollama pull` / `ollama list` exactly.
-  ollama: [
-    { value: 'qwen3.8:27b', labelKey: 'ai_model_qwen3_8_27b' },
-    { value: 'muse-glimmer:30b', labelKey: 'ai_model_muse_glimmer_30b' },
-    { value: 'llama3.2:1b', labelKey: 'ai_model_llama3_2_1b' },
   ],
 };
 
@@ -230,8 +224,6 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
   /** Enabled model ids for the provider currently being edited */
   const [enabledModels, setEnabledModels] = useState<string[]>([]);
   const [customModelDraft, setCustomModelDraft] = useState('');
-  const [discoveredModels, setDiscoveredModels] = useState<string[]>([]);
-  const [discoverLoading, setDiscoverLoading] = useState(false);
   const [clearingProvider, setClearingProvider] = useState(false);
   const [apiKeyPage, setApiKeyPage] = useState(0);
 
@@ -283,7 +275,6 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
     setShowProviderKeyModal(false);
     setEditingProvider(null);
     setEnabledModels([]);
-    setDiscoveredModels([]);
     setCustomModelDraft('');
     setProviderApiKey('');
     setProviderEndpoint('');
@@ -327,7 +318,6 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
     setEditingProvider(provider);
     setShowProviderKeyModal(true);
     setCustomModelDraft('');
-    setDiscoveredModels([]);
     setProviderFieldErrors({});
     setShowProviderSecret(false);
     const existingKey = providerApiKeys[provider];
@@ -355,35 +345,6 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
           setPreferredModel(undefined);
         }
       }
-    }
-  };
-
-  const handleDiscoverOllama = async () => {
-    const endpoint = providerEndpoint.trim();
-    if (!endpoint) {
-      message.warning(t('ollama_endpoint_required_discover'));
-      return;
-    }
-    setDiscoverLoading(true);
-    try {
-      const qs = new URLSearchParams({ endpoint });
-      const data = await fetchApi<{ models?: { id?: string; name?: string }[] }>(
-        `users/ai-provider-keys/ollama/tags?${qs.toString()}`,
-      );
-      const ids = (data?.models ?? [])
-        .map((m) => String(m.id || m.name || '').trim())
-        .filter(Boolean);
-      setDiscoveredModels(ids);
-      if (!ids.length) {
-        message.info(t('ollama_discover_empty'));
-      } else {
-        message.success(t('ollama_discover_found', { count: ids.length }));
-      }
-    } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : t('ollama_discover_failed');
-      message.error(msg);
-    } finally {
-      setDiscoverLoading(false);
     }
   };
 
@@ -466,6 +427,17 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : t('api_keys_provider_save_failed');
       message.error(msg);
+    }
+  };
+
+  const saveLocalModels = async (setup: LocalSetup) => {
+    try {
+      await saveProviderKey('ollama', { ...setup, api_key: setup.api_key.startsWith('••') ? '' : setup.api_key });
+      setAiModelsReloadNonce((n) => n + 1);
+      closeProviderModal();
+      message.success(t('api_key_provider_saved'));
+    } catch (error: unknown) {
+      message.error(error instanceof Error ? error.message : t('api_keys_provider_save_failed'));
     }
   };
 
@@ -727,6 +699,17 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
                 : t('configure_provider_api_key', { provider: editingProviderDisplayName })}
             </DialogTitle>
           </DialogHeader>
+          {editingProvider === 'ollama' ? (
+            <LocalModelsPanel
+              saved={providerApiKeys.ollama}
+              saving={loading}
+              onSave={(setup) => void saveLocalModels(setup)}
+              onClear={() => dialog.confirm({
+                title: t('provider_clear_confirm_title'), content: t('provider_clear_confirm_desc'), okText: t('yes'), cancelText: t('no'), okType: 'danger',
+                onOk: () => handleClearProviderKey(),
+              })}
+            />
+          ) : (
           <form className="flex flex-col gap-4" onSubmit={(event) => void handleSaveProviderKey(event)}>
             {editingProvider !== 'ollama' ? (
               <Field data-invalid={providerFieldErrors.api_key ? true : undefined}>
@@ -759,7 +742,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
                 <FieldError>{providerFieldErrors.api_key}</FieldError>
               </Field>
             ) : null}
-            {editingProvider === 'azure_openai' || editingProvider === 'ollama' ? (
+            {editingProvider === 'azure_openai' ? (
               <Field data-invalid={providerFieldErrors.endpoint ? true : undefined}>
                 <FieldLabel htmlFor="provider-endpoint">{t('endpoint_url')}</FieldLabel>
                 <div className="flex gap-2">
@@ -767,7 +750,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
                     id="provider-endpoint"
                     type="url"
                     autoComplete="off"
-                    placeholder={editingProvider === 'ollama' ? 'http://localhost:11434' : t('azure_endpoint_placeholder')}
+                    placeholder={t('azure_endpoint_placeholder')}
                     value={providerEndpoint}
                     aria-invalid={providerFieldErrors.endpoint ? true : undefined}
                     onChange={(event) => {
@@ -776,14 +759,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
                     }}
                     className="min-w-0 flex-1"
                   />
-                  {editingProvider === 'ollama' ? (
-                    <Button type="button" variant="outline" disabled={discoverLoading} onClick={() => void handleDiscoverOllama()} className="shrink-0">
-                      {discoverLoading ? <Spinner /> : <RefreshCw />}
-                      {t('ollama_discover')}
-                    </Button>
-                  ) : null}
                 </div>
-                {editingProvider === 'ollama' ? <FieldDescription>{t('ollama_endpoint_help')}</FieldDescription> : null}
                 <FieldError>{providerFieldErrors.endpoint}</FieldError>
               </Field>
             ) : null}
@@ -791,7 +767,6 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
             <Field>
               <FieldLabel>
                 {t('enabled_models_label')}
-                {editingProvider === 'ollama' ? <span className="text-destructive">*</span> : null}
               </FieldLabel>
               <div className="flex min-h-7 flex-wrap gap-1.5">
                 {enabledModels.length === 0 ? (
@@ -846,39 +821,11 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
                   </div>
                 </div>
               ) : null}
-              {editingProvider === 'ollama' && discoveredModels.length > 0 ? (
-                <div className="flex flex-col gap-1.5">
-                  <p className="m-0 text-xs text-muted-foreground">{t('ollama_discovered_models')}</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {discoveredModels.map((id) => {
-                      const active = enabledModels.includes(id);
-                      return (
-                        <Button
-                          key={id}
-                          type="button"
-                          size="sm"
-                          variant={active ? 'default' : 'outline'}
-                          aria-pressed={active}
-                          onClick={() => {
-                            if (active) removeEnabledModel(id);
-                            else {
-                              addEnabledModel(id);
-                              if (!preferredModel) setPreferredModel(id);
-                            }
-                          }}
-                        >
-                          {id}
-                        </Button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ) : null}
               <div className="flex gap-2">
                 <Input
                   value={customModelDraft}
                   onChange={(event) => setCustomModelDraft(event.target.value)}
-                  placeholder={editingProvider === 'ollama' ? t('custom_model_id_placeholder_ollama') : t('custom_model_id_placeholder')}
+                  placeholder={t('custom_model_id_placeholder')}
                   onKeyDown={(event) => {
                     if (event.key !== 'Enter') return;
                     event.preventDefault();
@@ -954,6 +901,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
               </div>
             </div>
           </form>
+          )}
         </DialogContent>
       </Dialog>
     </AicserUi>

@@ -1,3 +1,4 @@
+import type { LocalOptions, LocalSetup } from '@/components/settings/LocalModelsPanel';
 /**
  * Type definitions for Settings module
  */
@@ -64,6 +65,9 @@ export interface ProviderApiKey {
   models?: string[];
   endpoint?: string;
   workspace_id?: string;
+  /** Local models: which server this is, and how to run it. */
+  kind?: LocalSetup['kind'];
+  options?: LocalOptions;
   scope?: 'personal' | 'organization';
 }
 
@@ -81,6 +85,8 @@ export interface ProviderKeyFormValues {
   models?: string[];
   endpoint?: string;
   workspace_id?: string;
+  kind?: LocalSetup['kind'];
+  options?: LocalOptions;
   preferred_model?: string;
 }
 
