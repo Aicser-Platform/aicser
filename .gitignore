@@ -95,4 +95,5 @@ crash.*.log
 *.log
 tmp/
 temp/
-.cache/sbom.cdx.json
+.cache/
+sbom.cdx.json

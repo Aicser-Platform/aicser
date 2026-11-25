@@ -47,6 +47,8 @@ async def test_first_trial_for_user_and_org_is_granted():
         _result(one=SimpleNamespace(id=uuid.uuid4())),
         _result(mapping=_free_row()),
         _result(one=None),                   # user never trialed anywhere
+        _result(one=None),                   # nor anyone with the same mailbox
+        MagicMock(scalar=lambda: "a@b.example"),  # not a throwaway address
         _result(one=(uuid.uuid4(),)),        # users.trial_used_at claimed
         MagicMock(),                         # subscription UPDATE
     ]
@@ -54,9 +56,9 @@ async def test_first_trial_for_user_and_org_is_granted():
     out = await grant_trial_once(db, uuid.uuid4(), "team", user_id=str(uuid.uuid4()))
 
     assert out["outcome"] == GRANTED
-    claim_sql = str(db.execute.await_args_list[3].args[0])
+    claim_sql = str(db.execute.await_args_list[5].args[0])
     assert "UPDATE users" in claim_sql and "trial_used_at IS NULL" in claim_sql
-    assert "trial_used_at = :now" in str(db.execute.await_args_list[4].args[0])
+    assert "trial_used_at = :now" in str(db.execute.await_args_list[6].args[0])
 
 
 async def test_concurrent_second_trial_for_same_user_is_refused_without_writing():
@@ -68,6 +70,8 @@ async def test_concurrent_second_trial_for_same_user_is_refused_without_writing(
         _result(one=SimpleNamespace(id=uuid.uuid4())),
         _result(mapping=_free_row()),
         _result(one=None),   # check: not used yet
+        _result(one=None),   # nor the same mailbox
+        MagicMock(scalar=lambda: "a@b.example"),
         _result(one=None),   # claim: lost the race, nothing updated
         _result(one=(1,)),   # the users row exists
     ]
@@ -134,3 +138,34 @@ async def test_prefill_never_defaults_to_a_trial():
     assert out["plan"]["enableTeamTrial"] is False
     assert out["plan"]["enableProTrial"] is False
     assert out["plan"]["selectedPlan"] == "free"
+
+
+async def test_the_same_mailbox_spelled_differently_and_throwaway_ones_are_refused():
+    import os
+
+    import pytest
+    from sqlalchemy import text
+
+    if not os.getenv("SANDBOX_TEST_DATABASE"):
+        pytest.skip("needs the test database")
+    import src.db.registry  # noqa: F401
+    from src.db import session as S
+    from src.shared.trial_grant import user_has_used_trial
+
+    async with S.async_session() as db:
+        async def person(email, used=False):
+            uid = uuid.uuid4()
+            await db.execute(text("INSERT INTO users (id, user_id, email, username, trial_used_at) VALUES (:i, :i, :e, :n, :u)"),
+                             {"i": uid, "e": email, "n": f"u{uid.hex[:12]}", "u": datetime.now(timezone.utc) if used else None})
+            return str(uid)
+
+        tag = uuid.uuid4().hex[:8]
+        await person(f"Sok.Dara{tag}+one@gmail.com", used=True)
+        assert await user_has_used_trial(db, await person(f"sokdara{tag}+two@googlemail.com"))
+        await person(f"ana{tag}@shop.example", used=True)
+        assert await user_has_used_trial(db, await person(f"ana{tag}+again@shop.example"))
+        assert not await user_has_used_trial(db, await person(f"an.a{tag}@shop.example"))  # dots mean something elsewhere
+        assert not await user_has_used_trial(db, await person(f"new{tag}@shop.example"))
+        assert await user_has_used_trial(db, await person(f"x{tag}@mailinator.com"))
+        await db.rollback()
+    await S.async_engine.dispose()
