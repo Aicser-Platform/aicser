@@ -250,6 +250,9 @@
 .aicser-ui .z-\[2000\] {
   z-index: 2000;
 }
+.aicser-ui .order-last {
+  order: 9999;
+}
 .aicser-ui .col-span-2 {
   grid-column: span 2 / span 2;
 }
@@ -755,6 +758,9 @@
 }
 .aicser-ui .h-\[560px\] {
   height: 560px;
+}
+.aicser-ui .h-\[60vh\] {
+  height: 60vh;
 }
 .aicser-ui .h-\[70vh\] {
   height: 70vh;
@@ -1427,6 +1433,9 @@
 }
 .aicser-ui .max-w-44 {
   max-width: 11rem;
+}
+.aicser-ui .max-w-4xl {
+  max-width: 56rem;
 }
 .aicser-ui .max-w-60 {
   max-width: 15rem;

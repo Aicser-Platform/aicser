@@ -16,6 +16,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from markdown_it import MarkdownIt
 
+from src.modules.office_files.fields import split_text, text_of, to_markdown
+
 _SAFE_LINK = re.compile(r"^(https?:|mailto:)", re.I)
 _DATA_IMAGE = re.compile(r"^data:image/(png|jpeg|gif|webp);base64,", re.I)
 _TASK = re.compile(r"^\[( |x|X)\]\s+")
@@ -69,7 +71,7 @@ def _inline(tokens: List[Any]) -> List[Node]:
             node["marks"] = [m for m in node["marks"] if m["type"] != "_nolink"] or None
             if node["marks"] is None:
                 del node["marks"]
-    return _merge_text(out)
+    return [n for node in _merge_text(out) for n in (split_text(node) if node.get("type") == "text" else [node])]
 
 
 def _merge_text(nodes: List[Node]) -> List[Node]:
@@ -268,6 +270,9 @@ def inline_markdown(nodes: List[Node]) -> str:
         if node.get("type") == "hardBreak":
             parts.append("  \n")
             continue
+        if node.get("type") == "smartField":
+            parts.append(to_markdown(node.get("attrs") or {}))
+            continue
         if node.get("type") != "text":
             continue
         text = node.get("text") or ""
@@ -292,6 +297,8 @@ def node_text(node: Node) -> str:
     """Plain text of any node (for search, word counts and previews)."""
     if node.get("type") == "text":
         return node.get("text") or ""
+    if node.get("type") == "smartField":
+        return text_of(node.get("attrs") or {})
     return " ".join(t for t in (node_text(c) for c in node.get("content") or []) if t)
 
 

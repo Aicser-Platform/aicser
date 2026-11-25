@@ -249,7 +249,7 @@ export function proxyEePricingRequest() {
 
 // ── Store stubs ──────────────────────────────────────────────────────────────
 // Minimal no-op stores so CE code that subscribes to these doesn't crash.
-type UsageMetric = { used?: number; unlimited?: boolean; limit?: number; percentage?: number };
+type UsageMetric = { used?: number; counted?: boolean; unlimited?: boolean; limit?: number; percentage?: number };
 const noop = async () => {};
 const noopOpts = async (_opts?: unknown) => {};
 

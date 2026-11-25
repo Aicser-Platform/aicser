@@ -46,8 +46,14 @@ import {
   RefreshCw,
   CalendarClock,
   MessageSquare,
+  Braces,
+  CalendarDays,
+  FingerprintPattern,
   PenLine,
+  Plus,
   Send,
+  Stamp,
+  UserRound,
 } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
@@ -86,7 +92,7 @@ import { SurfaceAgentPanel } from '@/components/agent-panel/SurfaceAgentPanel';
 import { InsertChartMenu } from '@/components/docs/InsertChartMenu';
 import { CommentsPanel, type DraftThread } from '@/components/docs/CommentsPanel';
 import { SealStrip, SignDialog } from '@/components/docs/SignDialog';
-import { SendDialog, SigningStrip } from '@/components/docs/SigningFlow';
+import { SendDialog, SigningStrip, type PlannedParty } from '@/components/docs/SigningFlow';
 import { loadSeals, reviseDocument, type SealList } from '@/lib/docs/seals';
 import { actSigning, loadSigning, type SigningRequest } from '@/lib/docs/signing';
 import { PageLinkSearch } from '@/components/docs/PageLinkSearch';
@@ -121,6 +127,10 @@ import CollaborationCaret from '@tiptap/extension-collaboration-caret';
 import { useLiveRoom } from '@/hooks/useLiveRoom';
 import type { LiveRoom } from '@/lib/live/room';
 import { LiveValue } from '@/lib/live/value';
+import { FieldMenu } from '@/components/docs/FieldMenu';
+import { SigningPlacesProvider, type SigningPlaces } from '@/components/docs/signingPlaces';
+import { SmartFieldView } from '@/components/docs/SmartFieldView';
+import { addSignaturePlace, fieldsOf, insertField, newFieldId, today, withFieldText } from '@/lib/docs/smartField';
 import { LivePeers } from '@/components/live/LivePeers';
 import { liveCaret, liveUser } from '@/components/live/carets';
 
@@ -134,6 +144,13 @@ const PX_PER_MM = 96 / 25.4;
 const PAGE_GAP = 24;
 
 const sameFont = (a: string, b: string) => a.replace(/"/g, "'") === b.replace(/"/g, "'");
+
+const ALIGNS = [
+  ['left', 'Align left', AlignLeft],
+  ['center', 'Center', AlignCenter],
+  ['right', 'Align right', AlignRight],
+  ['justify', 'Justify', AlignJustify],
+] as const;
 
 type BlockStyle = 'paragraph' | 'title' | 'subtitle' | 'h1' | 'h2' | 'h3' | 'h4';
 const BLOCK_STYLES: [BlockStyle, string][] = [
@@ -234,7 +251,7 @@ function LoadedEditor({
   const readOnly = saveState === 'readonly';
   const [seal, setSeal] = useState<SealList | null>(null);
   const [signing, setSigning] = useState<SigningRequest | null>(null);
-  const [signOpen, setSignOpen] = useState(false);
+  const [signAt, setSignAt] = useState<string | null>(null);
   const [sendOpen, setSendOpen] = useState(false);
   const [partyOpen, setPartyOpen] = useState(false);
   const frozen = seal?.frozen === true || signing?.status === 'sent' || signing?.status === 'declined';
@@ -333,6 +350,7 @@ function LoadedEditor({
       ...documentExtensions({
         liveChartView: ReactNodeViewRenderer(LiveChartView),
         mathView: ReactNodeViewRenderer(MathView),
+        fieldView: ReactNodeViewRenderer(SmartFieldView),
         collaborative: Boolean(room),
       }),
       ...(room
@@ -349,7 +367,15 @@ function LoadedEditor({
     content: room ? undefined : initial.content,
     onCreate: ({ editor: e }) => {
       room?.fill('body', () => e.commands.setContent(initial.content, { emitUpdate: false }));
-      loaded.current = true;
+      const bare = () => Boolean(room) && e.isEmpty && hasText(initial.content);
+      loaded.current = !bare();
+      // Whoever was filling the room may have left halfway: nothing is saved until the text is in, and then this tab puts it in.
+      if (!loaded.current) {
+        window.setTimeout(() => {
+          if (!e.isDestroyed && bare() && room?.role === 'edit') room.doc.transact(() => e.commands.setContent(initial.content, { emitUpdate: false }), 'seed');
+          loaded.current = true;
+        }, 4000);
+      }
     },
     // Our styles live in docs.css (as on desktop, where TipTap's own <style> tag would break the CSP).
     injectCSS: false,
@@ -453,7 +479,7 @@ function LoadedEditor({
     setExporting(true);
     try {
       // Word can't run a live chart: each one goes in as a picture of how it looks now.
-      const content = await withChartPictures(editor.getJSON() as JSONContent, editor.view.dom);
+      const content = withFieldText(await withChartPictures(editor.getJSON() as JSONContent, editor.view.dom), seal?.seals.filter((x) => x.matches_current) ?? []);
       const bytes = await documentToDocx(title, content, page);
       downloadFile(`${title.trim() || 'Document'}.docx`, bytes, 'docx');
     } catch (error) {
@@ -509,6 +535,40 @@ function LoadedEditor({
     if (editor) setPageGeometry(editor, { stride, contentHeight: pageHeight - box.top - box.bottom }, setPages);
   }, [editor, stride, pageHeight, box.top, box.bottom]);
 
+  const sealedHere = useMemo(() => (seal?.seals ?? []).filter((x) => x.matches_current && frozen), [seal, frozen]);
+  const openPlace = (fieldId: string) => {
+    if (signing?.you?.can_act) setPartyOpen(true);
+    else void onFlush().then(() => setSignAt(fieldId));
+  };
+  const places: SigningPlaces = useMemo(
+    () => ({
+      seals: sealedHere,
+      canSign: (id) =>
+        signing?.status === 'sent' && signing.matches_current
+          ? Boolean(signing.you?.can_act && signing.you.field_id === id)
+          : canSign && !sealedHere.some((x) => x.field_id === id),
+      onSign: (id) => openPlaceRef.current(id),
+    }),
+    [sealedHere, signing, canSign],
+  );
+  // The places to sign read this while the editor keeps its own copy of what it was first given.
+  const openPlaceRef = useRef(openPlace);
+  useLayoutEffect(() => {
+    openPlaceRef.current = openPlace;
+  });
+  /** Signs where the document has a place for it; a document with none gets one at its end. */
+  const signSomewhere = () => {
+    if (!editor) return;
+    const free = fieldsOf(editor, 'signature').find((f) => f.id && !sealedHere.some((x) => x.field_id === f.id));
+    const id = free?.id ?? (locked ? null : addSignaturePlace(editor, '', 'sign'));
+    if (!id) return;
+    editor.view.dom.querySelector(`[data-field-id="${id}"], .doc-field--mine`)?.scrollIntoView({ block: 'center' });
+    void onFlush().then(() => setSignAt(id));
+  };
+  const placedParties: PlannedParty[] = editor && sendOpen
+    ? fieldsOf(editor, 'signature').map((f) => ({ name: f.label, email: f.email ?? '', mark: f.mark ?? 'sign', field_id: f.id }))
+    : [];
+
   // Beside the formatting tools: the header keeps what is for the whole file (Aicser, export, sharing).
   const toolVariant = (on: boolean) => (on ? 'secondary' : locked ? 'outline' : 'ghost');
   const documentTools = (
@@ -542,7 +602,7 @@ function LoadedEditor({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => { void onFlush().then(() => setSignOpen(true)); }}>
+            <DropdownMenuItem onSelect={signSomewhere}>
               <PenLine /> {tSign('sign')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => { void onFlush().then(() => setSendOpen(true)); }}>
@@ -683,12 +743,20 @@ function LoadedEditor({
         />
       ) : null}
       {canSign && (
-        <SignDialog open={signOpen} fileId={documentId} onOpenChange={setSignOpen} onSealed={setSeal} />
+        <SignDialog
+          open={signAt !== null}
+          fileId={documentId}
+          fieldId={signAt}
+          fixedMark={(editor && fieldsOf(editor, 'signature').find((f) => f.id === signAt)?.mark) || undefined}
+          onOpenChange={(open) => !open && setSignAt(null)}
+          onSealed={setSeal}
+        />
       )}
       {canSign && (
         <SendDialog
           open={sendOpen}
           fileId={documentId}
+          places={placedParties}
           onOpenChange={setSendOpen}
           onSent={(next) => {
             setSigning(next);
@@ -703,12 +771,13 @@ function LoadedEditor({
           fixedMark={signing.you.mark}
           onOpenChange={setPartyOpen}
           onSealed={setSeal}
-          onApply={async (image, statement, disclosure) => {
+          onApply={async (image, statement, disclosure, keep) => {
             const next = await actSigning(documentId, {
               party_id: signing.you!.party_id,
               mark_image: image,
               statement,
               disclosure,
+              keep,
             });
             setSigning(next);
             setSeal(await loadSeals(documentId));
@@ -725,6 +794,7 @@ function LoadedEditor({
           onPage={changePage}
           onTitle={onRename}
           tools={documentTools}
+          canSign={canSign}
         />
       )}
       {editor && find.open && (
@@ -751,8 +821,11 @@ function LoadedEditor({
                 if (hit) setBand(hit);
               }}
             >
-              <EditorContent editor={editor} className="h-full" />
-              {!locked && editor && <SlashMenu editor={editor} />}
+              <SigningPlacesProvider value={places}>
+                <EditorContent editor={editor} className="h-full" />
+              </SigningPlacesProvider>
+              {!locked && editor && <SlashMenu editor={editor} canSign={canSign} />}
+              {!locked && editor && <FieldMenu editor={editor} canSign={canSign} />}
               {!locked && editor && <TableHandles editor={editor} />}
               {!locked && band && (
                 <InlinePageBand
@@ -958,6 +1031,11 @@ function PageSetupMenu({
   );
 }
 
+/** Whether saved content says anything (a document can be just its page setup). */
+function hasText(node: JSONContent | undefined): boolean {
+  return Boolean(node && ((node.type === 'text' && node.text) || (node.type !== 'doc' && node.type !== 'paragraph' && node.type !== 'text') || node.content?.some(hasText)));
+}
+
 function DocToolbar({
   editor,
   title,
@@ -966,7 +1044,9 @@ function DocToolbar({
   onPage,
   onTitle,
   tools,
+  canSign,
 }: Readonly<{
+  canSign: boolean;
   /** The document's own tools, after the formatting ones. */
   tools: ReactNode;
   editor: Editor;
@@ -976,6 +1056,8 @@ function DocToolbar({
   onPage: (page: PageSetup) => void;
   onTitle: (title: string) => void;
 }>) {
+  const tFields = useTranslations('docs_fields');
+  const [naming, setNaming] = useState(false);
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => {
@@ -1117,23 +1199,23 @@ function DocToolbar({
         <LinkButton editor={editor} active={s.link} href={s.href} documentId={documentId} />
       </ToolGroup>
       <ToolGroup label="Align">
-        {(
-          [
-            ['left', 'Align left', AlignLeft],
-            ['center', 'Center', AlignCenter],
-            ['right', 'Align right', AlignRight],
-            ['justify', 'Justify', AlignJustify],
-          ] as const
-        ).map(([align, label, Icon]) => (
-          <ToolButton
-            key={align}
-            label={label}
-            pressed={s.align === align}
-            onClick={() => chain().setTextAlign(align).run()}
-          >
-            <Icon />
-          </ToolButton>
-        ))}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="icon-sm" variant="ghost" aria-label="Alignment" title="Alignment" onMouseDown={(e) => e.preventDefault()}>
+              {(() => {
+                const Icon = ALIGNS.find(([align]) => align === s.align)?.[2] ?? AlignLeft;
+                return <Icon />;
+              })()}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" onCloseAutoFocus={(e) => e.preventDefault()}>
+            {ALIGNS.map(([align, label, Icon]) => (
+              <DropdownMenuItem key={align} onSelect={() => chain().setTextAlign(align).run()}>
+                <Icon /> {label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </ToolGroup>
       <ToolGroup label="Lists">
         <ToolButton label="Bulleted list" pressed={s.bullet} onClick={() => chain().toggleBulletList().run()}>
@@ -1165,38 +1247,75 @@ function DocToolbar({
         </ToolButton>
       </ToolGroup>
       <ToolGroup label="Insert">
-        <ToolButton label="Quote" pressed={s.quote} onClick={() => chain().toggleBlockquote().run()}>
-          <Quote />
-        </ToolButton>
-        <ToolButton label="Callout" onClick={() => chain().insertCallout().run()}>
-          <Lightbulb />
-        </ToolButton>
-        <ToolButton label="Toggle" onClick={() => chain().insertToggle().run()}>
-          <SquareChevronDown />
-        </ToolButton>
-        <ToolButton label="Two columns" onClick={() => chain().insertColumns().run()}>
-          <Columns2 />
-        </ToolButton>
-        <ToolButton label="Code block" pressed={s.code} onClick={() => chain().toggleCodeBlock().run()}>
-          <Code2 />
-        </ToolButton>
-        <ToolButton label="Horizontal line" onClick={() => chain().setHorizontalRule().run()}>
-          <Minus />
-        </ToolButton>
-        <ToolButton label="Page break (⌘Enter)" onClick={() => chain().setPageBreak().run()}>
-          <FilePlus2 />
-        </ToolButton>
         <ToolButton label="Insert image" onClick={() => void insertImage()}>
           <ImagePlus />
         </ToolButton>
-        <ToolButton label="Equation" onClick={() => chain().insertMath('E = mc^2').run()}>
-          <Sigma />
-        </ToolButton>
-        <InsertChartMenu editor={editor} />
         <TableMenu editor={editor} inTable={s.table} />
-        <ToolButton label="Table of contents" onClick={() => chain().insertTableOfContents().run()}>
-          <ListTree />
-        </ToolButton>
+        <InsertChartMenu editor={editor} />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" variant="ghost" onMouseDown={(e) => e.preventDefault()}>
+              <Plus /> {tFields('insert')}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="max-h-[70vh] overflow-y-auto" onCloseAutoFocus={(e) => e.preventDefault()}>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>{tFields('fields')}</DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => chain().insertContent(' @').run()}>
+                <UserRound /> {tFields('person')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => insertField(editor, { kind: 'date', value: today() })}>
+                <CalendarDays /> {tFields('date')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setNaming(true)}>
+                <Braces /> {tFields('variable')}
+              </DropdownMenuItem>
+              {canSign
+                ? ([['sign', PenLine], ['stamp', Stamp], ['thumb', FingerprintPattern]] as const).map(([mark, Icon]) => (
+                    <DropdownMenuItem key={mark} onSelect={() => insertField(editor, { kind: 'signature', id: newFieldId(), mark })}>
+                      <Icon /> {tFields(`place_${mark}`)}
+                    </DropdownMenuItem>
+                  ))
+                : null}
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>{tFields('blocks')}</DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => chain().toggleBlockquote().run()}><Quote /> Quote</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => chain().insertCallout().run()}><Lightbulb /> Callout</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => chain().insertToggle().run()}><SquareChevronDown /> Toggle</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => chain().insertColumns().run()}><Columns2 /> Two columns</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => chain().toggleCodeBlock().run()}><Code2 /> Code block</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => chain().insertMath('E = mc^2').run()}><Sigma /> Equation</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => chain().setHorizontalRule().run()}><Minus /> Horizontal line</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => chain().setPageBreak().run()}><FilePlus2 /> Page break</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => chain().insertTableOfContents().run()}><ListTree /> Table of contents</DropdownMenuItem>
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Popover open={naming} onOpenChange={setNaming}>
+          <PopoverTrigger asChild><span aria-hidden className="h-7 w-0" /></PopoverTrigger>
+          <PopoverContent className="w-72">
+            <form
+              className="flex flex-col gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const data = new FormData(e.currentTarget);
+                const label = String(data.get('name') ?? '').trim();
+                if (!label) return;
+                const known = fieldsOf(editor, 'variable').find((f) => f.label === label);
+                insertField(editor, { kind: 'variable', label, value: String(data.get('value') ?? '').trim() || known?.value || '' });
+                setNaming(false);
+              }}
+            >
+              <Input name="name" maxLength={80} autoFocus placeholder={tFields('variable_name')} aria-label={tFields('variable_name')} list="doc-variables" />
+              <datalist id="doc-variables">{[...new Set(fieldsOf(editor, 'variable').map((f) => f.label))].map((l) => <option key={l} value={l} />)}</datalist>
+              <Input name="value" maxLength={500} placeholder={tFields('variable_value')} aria-label={tFields('variable_value')} />
+              <p className="m-0 text-xs text-muted-foreground">{tFields('variable_hint')}</p>
+              <Button type="submit" size="sm">{tFields('insert')}</Button>
+            </form>
+          </PopoverContent>
+        </Popover>
       </ToolGroup>
       <ToolGroup label="Tools" last>
         <ToolButton label="Find and replace (⌘F)" onClick={onFind}>

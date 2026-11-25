@@ -14,6 +14,7 @@ import { CommentMark } from './commentMark';
 import { LiveChart } from './liveChart';
 import { MathNode } from './math';
 import { PageBreak } from './pageBreak';
+import { SmartField } from './smartField';
 import { BlockStyles, TableOfContents } from './structure';
 
 /** Images a document may hold: inline `data:` images only (no remote images: they would track readers and break .docx export). */
@@ -37,8 +38,9 @@ export function documentExtensions({
   placeholder = true,
   liveChartView,
   mathView,
+  fieldView,
   collaborative = false,
-}: { placeholder?: boolean; liveChartView?: NodeViewRenderer; mathView?: NodeViewRenderer; collaborative?: boolean } = {}): Extensions {
+}: { placeholder?: boolean; liveChartView?: NodeViewRenderer; mathView?: NodeViewRenderer; fieldView?: NodeViewRenderer; collaborative?: boolean } = {}): Extensions {
   return [
     StarterKit.configure({
       // Edited together: Yjs keeps each person's own undo (Collaboration), the built-in history would undo others.
@@ -72,6 +74,7 @@ export function documentExtensions({
     // The editor draws the chart; import, export and tests use the schema alone.
     liveChartView ? LiveChart.extend({ addNodeView: () => liveChartView }) : LiveChart,
     mathView ? MathNode.extend({ addNodeView: () => mathView }) : MathNode,
+    SmartField.configure({ view: fieldView ?? null }),
     CommentMark,
     CharacterCount,
     ...(placeholder ? [Placeholder.configure({ placeholder: 'Start writing…' })] : []),

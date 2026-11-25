@@ -1,5 +1,6 @@
 import { fetchApi } from '@/utils/api';
-import type { MarkKind } from '@/lib/docs/seals';
+import type { DocumentBody } from '@/lib/docs/model';
+import type { DocumentSeal, MarkKind } from '@/lib/docs/seals';
 
 export interface SigningParty {
   id: string;
@@ -8,6 +9,7 @@ export interface SigningParty {
   email: string;
   kind: 'member' | 'guest';
   mark: MarkKind;
+  field_id: string | null;
   status: 'pending' | 'current' | 'signed' | 'declined';
   is_you: boolean;
   declined_reason: string;
@@ -26,12 +28,15 @@ export interface SigningRequest {
   sent_at: string | null;
   completed_at: string | null;
   parties: SigningParty[];
-  you: { party_id: string; can_act: boolean; mark: MarkKind } | null;
+  you: { party_id: string; can_act: boolean; mark: MarkKind; field_id: string | null } | null;
 }
 
 export interface GuestView {
   title: string;
   text: string;
+  body: DocumentBody;
+  field_id: string | null;
+  seals: Pick<DocumentSeal, 'id' | 'field_id' | 'mark' | 'mark_image' | 'signer_name' | 'created_at'>[];
   hash_short: string;
   status: string;
   your_status: string;
@@ -52,7 +57,7 @@ export async function loadSigning(fileId: string): Promise<SigningRequest | null
 
 export async function sendSigning(
   fileId: string,
-  parties: { name: string; email: string; mark: MarkKind }[],
+  parties: { name: string; email: string; mark: MarkKind; field_id: string | null }[],
   order: 'sequential' | 'parallel',
   disclosure: string,
 ): Promise<SigningRequest> {
@@ -72,6 +77,7 @@ export async function actSigning(
     mark_image?: string;
     statement?: string;
     disclosure?: string;
+    keep?: boolean;
   },
 ): Promise<SigningRequest> {
   const data = await fetchApi<{ request: SigningRequest }>(`${BASE}/${encodeURIComponent(fileId)}/signing/act`, {

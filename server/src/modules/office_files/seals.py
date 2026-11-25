@@ -23,6 +23,9 @@ from src.core.config import settings
 # The words the person confirms. The server accepts only these, so the stored sentence is one
 # they were shown (English, Khmer, or Vietnamese).
 STATEMENTS = frozenset({
+    "I have read this document and agree to sign it electronically under the signing terms.",
+    "ខ្ញុំបានអានឯកសារនេះ ហើយយល់ព្រមចុះហត្ថលេខាតាមអេឡិចត្រូនិកតាមលក្ខខណ្ឌចុះហត្ថលេខា។",
+    "Tôi đã đọc tài liệu này và đồng ý ký điện tử theo điều khoản ký.",
     "I agree this version is complete, and I am applying my mark to it.",
     "ខ្ញុំយល់ព្រមថាកំណែនេះគ្រប់គ្រាន់ ហើយខ្ញុំកំពុងដាក់ស្លាកសញ្ញារបស់ខ្ញុំលើវា។",
     "Tôi đồng ý phiên bản này là đầy đủ, và tôi đang đóng dấu của mình lên nó.",
@@ -68,6 +71,11 @@ def sign_payload(payload: str) -> str:
 
 def payload_for(file_id: str, version: int, content_hash: str, mark: str, signer_id: str, statement: str, stamp: str) -> str:
     return f"v1|{file_id}|{version}|{content_hash}|{mark}|{signer_id}|{statement}|{stamp}"
+
+
+def with_field(payload: str, field_id: Optional[str]) -> str:
+    """The place in the document is part of what is sealed."""
+    return f"{payload}|field:{field_id}" if field_id else payload
 
 
 def ceremony_payload(

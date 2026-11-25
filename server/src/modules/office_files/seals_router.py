@@ -9,7 +9,7 @@ from __future__ import annotations
 import copy
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, Union
+from typing import Any, Dict, Optional, Union
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -19,7 +19,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.db.session import get_async_session
 from src.modules.authentication.deps.auth_bearer import JWTCookieBearer
 from src.modules.data.services.governed_sql import caller_from_token
-from src.modules.office_files.models import OfficeFileSeal, OfficeFileVersion
+from src.modules.data.utils.credentials import decrypt_text, encrypt_text
+from src.modules.office_files.fields import accept_field
+from src.modules.office_files.models import OfficeFileSeal, OfficeFileVersion, OfficeUserMark
 from src.modules.office_files.seals import (
     MARKS,
     STATEMENTS,
@@ -29,6 +31,7 @@ from src.modules.office_files.seals import (
     payload_for,
     sign_payload,
     verified,
+    with_field,
 )
 from src.modules.office_files.signing import accept_disclosure
 from src.modules.pricing.feature_gate import require_plan_feature
@@ -43,6 +46,60 @@ class SealIn(BaseModel):
     mark_image: str
     statement: str = Field(..., max_length=400)
     disclosure: str = Field(..., max_length=2000)
+    field_id: Optional[str] = Field(None, max_length=64)
+    keep: bool = Field(False, description="Keep the mark to use again")
+
+
+async def keep_mark(db: AsyncSession, user_id: str, mark: str, image: str) -> None:
+    row = await db.get(OfficeUserMark, (str(user_id), mark))
+    if row is None:
+        db.add(OfficeUserMark(user_id=str(user_id), mark=mark, image=encrypt_text(image)))
+    else:
+        row.image, row.updated_at = encrypt_text(image), datetime.now(timezone.utc)
+
+
+class MarkIn(BaseModel):
+    image: str
+
+
+@router.get("/me/marks")
+async def my_marks(current_token: Union[str, dict] = Depends(JWTCookieBearer()), db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    """This person's own kept signature, stamp and thumbprint image."""
+    caller = caller_from_token(current_token)
+    rows = (await db.execute(select(OfficeUserMark).where(OfficeUserMark.user_id == str(caller.user_id)))).scalars().all()
+    marks = {}
+    for row in rows:
+        try:
+            marks[row.mark] = decrypt_text(row.image)
+        except Exception:  # noqa: BLE001 - kept under a key that is gone: they draw it again
+            continue
+    return {"marks": marks}
+
+
+@router.put("/me/marks/{mark}")
+async def keep_my_mark(mark: str, body: MarkIn, current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+                       db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    """Keep a mark to use again."""
+    if mark not in MARKS:
+        raise HTTPException(status_code=400, detail="Choose a signature, a stamp, or a thumbprint.")
+    try:
+        image = clean_mark(body.image)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    await keep_mark(db, caller_from_token(current_token).user_id, mark, image)
+    await db.commit()
+    return {"kept": True}
+
+
+@router.delete("/me/marks/{mark}")
+async def forget_my_mark(mark: str, current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+                         db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    """Forget a kept mark. Documents already signed keep theirs."""
+    row = await db.get(OfficeUserMark, (str(caller_from_token(current_token).user_id), mark))
+    if row is not None:
+        await db.delete(row)
+        await db.commit()
+    return {"kept": False}
 
 
 def _public(row: OfficeFileSeal, current_hash: str) -> Dict[str, Any]:
@@ -57,6 +114,7 @@ def _public(row: OfficeFileSeal, current_hash: str) -> Dict[str, Any]:
         "verified": ok,
         "matches_current": ok and row.content_hash == current_hash,
         "mark_image": row.mark_image,
+        "field_id": row.field_id,
     }
 
 
@@ -139,14 +197,20 @@ async def seal_file(
 
     if await _open_request(db, f.id):
         raise HTTPException(status_code=409, detail="This document was sent for signature. Each party applies their own mark.")
+    try:
+        field_id = accept_field(f.body, body.field_id, body.mark)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     content_hash = document_hash(f.title or "", f.body or {})
+    if field_id and any(r.field_id == field_id and r.content_hash == content_hash for r in await _rows(db, f.id)):
+        raise HTTPException(status_code=409, detail="That place is already signed.")
     existing = next((
         row for row in await _rows(db, f.id)
-        if row.signer_id == caller.user_id and row.mark == body.mark and row.content_hash == content_hash
+        if row.signer_id == caller.user_id and row.mark == body.mark and row.content_hash == content_hash and row.field_id == field_id
     ), None)
     if existing is None:
         stamp = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-        payload = payload_for(str(f.id), f.version, content_hash, body.mark, caller.user_id, statement, stamp)
+        payload = with_field(payload_for(str(f.id), f.version, content_hash, body.mark, caller.user_id, statement, stamp), field_id)
         row = OfficeFileSeal(
             file_id=f.id,
             version=f.version,
@@ -158,12 +222,15 @@ async def seal_file(
             statement=statement,
             disclosure=disclosure,
             auth_method="login",
+            field_id=field_id,
             payload=payload,
             seal=sign_payload(payload),
             created_at=datetime.fromisoformat(stamp),
         )
         db.add(row)
         f.frozen = True
+        if body.keep:
+            await keep_mark(db, caller.user_id, body.mark, image)
         await db.commit()
         await log_audit_event(
             "document_sealed",

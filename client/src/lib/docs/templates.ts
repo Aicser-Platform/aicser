@@ -1,11 +1,26 @@
 import type { JSONContent } from '@tiptap/react';
 import type { DocumentBody } from './model';
+import { newFieldId, today, type FieldAttrs, type FieldKind } from './smartField';
 
 /** Starting points for a new document: structure and prompts, no made-up content to delete. */
 
 const text = (t: string, marks?: JSONContent['marks']): JSONContent => ({ type: 'text', text: t, ...(marks ? { marks } : {}) });
 const p = (t = ''): JSONContent => ({ type: 'paragraph', content: t ? [text(t)] : undefined });
-const styled = (style: 'title' | 'subtitle', t: string): JSONContent => ({ type: 'paragraph', attrs: { blockStyle: style }, content: [text(t)] });
+const styled = (style: 'title' | 'subtitle', ...parts: (string | JSONContent)[]): JSONContent => ({ type: 'paragraph', attrs: { blockStyle: style }, content: parts.map((x) => (typeof x === 'string' ? text(x) : x)) });
+/** Fields: a value typed once and shown everywhere it is used, today's date, a place to sign. */
+const field = (attrs: Partial<FieldAttrs> & { kind: FieldKind }): JSONContent => ({ type: 'smartField', attrs: { id: null, label: '', value: '', mark: null, email: null, ...attrs } });
+const para = (...parts: (string | JSONContent)[]): JSONContent => ({ type: 'paragraph', content: parts.map((x) => (typeof x === 'string' ? text(x) : x)) });
+const value = (label: string): JSONContent => field({ kind: 'variable', label });
+const dated = (): JSONContent => field({ kind: 'date', value: today() });
+const signHere = (label: string): JSONContent => field({ kind: 'signature', id: newFieldId(), label, mark: 'sign' });
+const signatures = (...parties: string[]): JSONContent => ({
+  type: 'table',
+  content: [
+    { type: 'tableRow', content: parties.map((c) => ({ type: 'tableHeader', content: [p(c)] })) },
+    { type: 'tableRow', content: parties.map((c) => ({ type: 'tableCell', content: [{ type: 'paragraph', content: [signHere(c)] }] })) },
+    { type: 'tableRow', content: parties.map(() => ({ type: 'tableCell', content: [p('Name and title:')] })) },
+  ],
+});
 const h = (level: number, t: string): JSONContent => ({ type: 'heading', attrs: { level }, content: [text(t)] });
 const bullets = (items: string[]): JSONContent => ({
   type: 'bulletList',
@@ -46,7 +61,7 @@ export const DOC_TEMPLATES: DocTemplate[] = [
         page,
         content: doc(
           styled('title', 'Report title'),
-          styled('subtitle', 'Prepared for … · Date'),
+          styled('subtitle', 'Prepared for ', value('Prepared for'), ' · ', dated()),
           { type: 'tableOfContents', attrs: { maxLevel: 2 } },
           h(1, 'Summary'),
           p('The answer in two or three sentences: what you found and what you recommend.'),
@@ -180,7 +195,7 @@ export const DOC_TEMPLATES: DocTemplate[] = [
         page,
         content: doc(
           styled('title', 'Quote'),
-          styled('subtitle', 'Quote no. · Date · Valid until'),
+          styled('subtitle', 'Quote no. ', value('Quote number'), ' · ', dated(), ' · Valid until ', value('Valid until')),
           table(['From', 'To'], 1),
           h(2, 'What you get'),
           table(['Item', 'Description', 'Qty', 'Unit price', 'Amount'], 3),
@@ -190,7 +205,7 @@ export const DOC_TEMPLATES: DocTemplate[] = [
           bullets(['Prices are valid until the date above.', 'Payment terms: e.g. 50% on acceptance, 50% on delivery.', 'Delivery or start date once accepted.']),
           h(2, 'To accept'),
           p('Sign and date below, or reply with the quote number.'),
-          table(['Accepted by', 'Signature', 'Date'], 1)
+          signatures('Accepted by')
         ),
       },
     }),
@@ -228,8 +243,8 @@ export const DOC_TEMPLATES: DocTemplate[] = [
       body: {
         page,
         content: doc(
-          styled('title', 'Proposal for client name'),
-          styled('subtitle', 'Prepared by · Date · Valid until'),
+          styled('title', 'Proposal for ', value('Client name')),
+          styled('subtitle', 'Prepared by ', value('Prepared by'), ' · ', dated(), ' · Valid until ', value('Valid until')),
           h(1, 'Summary'),
           p('In three sentences: their goal, what you will do, and the result they can expect.'),
           h(1, 'Their situation'),
@@ -262,7 +277,7 @@ export const DOC_TEMPLATES: DocTemplate[] = [
         content: doc(
           styled('title', 'Service agreement'),
           styled('subtitle', 'A starting structure — have it reviewed for your jurisdiction before signing.'),
-          p('This agreement is made on date between Provider (name, address, registration no.) and Client (name, address, registration no.).'),
+          para('This agreement is made on ', dated(), ' between ', value('Provider'), ' and ', value('Client'), '.'),
           h(2, '1. Services'),
           p('What the Provider will do, as set out in the statement of work (schedule A).'),
           h(2, '2. Fees and payment'),
@@ -282,7 +297,7 @@ export const DOC_TEMPLATES: DocTemplate[] = [
           h(2, '9. General'),
           p('Governing law, disputes, notices, assignment, entire agreement.'),
           h(2, 'Signatures'),
-          table(['Party', 'Name and title', 'Signature', 'Date'], 2)
+          signatures('First party', 'Second party')
         ),
       },
     }),
@@ -332,7 +347,7 @@ export const DOC_TEMPLATES: DocTemplate[] = [
         content: doc(
           styled('title', 'Contract'),
           styled('subtitle', 'Dated · Between the parties named below'),
-          p('This contract is between Party A (name, address) and Party B (name, address).'),
+          para('This contract is made on ', dated(), ' between ', value('Party A'), ' and ', value('Party B'), '.'),
           h(1, 'Recitals'),
           p('The background both parties agree is true, in a few short sentences.'),
           h(1, '1. Definitions'),
@@ -350,7 +365,7 @@ export const DOC_TEMPLATES: DocTemplate[] = [
           h(1, '7. General'),
           p('Governing law, notices, and that this document is the whole agreement.'),
           h(1, 'Signatures'),
-          table(['Party', 'Name and title', 'Signature', 'Date'], 2)
+          signatures('First party', 'Second party')
         ),
       },
     }),

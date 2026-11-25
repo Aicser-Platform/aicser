@@ -5,6 +5,8 @@ import { useLayoutEffect, useState } from 'react';
 import { PageSheets } from '@/components/docs/PageSheets';
 import { ZoomControl } from '@/components/office/ZoomControl';
 import { MathView } from '@/components/docs/MathView';
+import { SigningPlacesProvider, type SigningPlaces } from '@/components/docs/signingPlaces';
+import { SmartFieldView } from '@/components/docs/SmartFieldView';
 import { documentExtensions } from '@/lib/docs/extensions';
 import { pageDimensions, pageMarginsMm, type DocumentBody } from '@/lib/docs/model';
 import { Pagination, setPageGeometry } from '@/lib/docs/pagination';
@@ -14,10 +16,10 @@ const PX_PER_MM = 96 / 25.4;
 const PAGE_GAP = 24;
 
 /** A document read-only, on the same pages as the editor (view links). */
-export function DocumentReader({ body }: Readonly<{ body: DocumentBody }>) {
+export function DocumentReader({ body, places }: Readonly<{ body: DocumentBody; places?: SigningPlaces }>) {
   const [pages, setPages] = useState(1);
   const editor = useEditor({
-    extensions: [...documentExtensions({ placeholder: false, mathView: ReactNodeViewRenderer(MathView) }), Pagination],
+    extensions: [...documentExtensions({ placeholder: false, mathView: ReactNodeViewRenderer(MathView), fieldView: ReactNodeViewRenderer(SmartFieldView) }), Pagination],
     content: body.content,
     injectCSS: false,
     editable: false,
@@ -50,7 +52,7 @@ export function DocumentReader({ body }: Readonly<{ body: DocumentBody }>) {
               className="doc-page relative h-full text-black"
               style={{ paddingTop: box.top, paddingRight: box.right, paddingBottom: box.bottom, paddingLeft: box.left }}
             >
-              <EditorContent editor={editor} className="h-full" />
+              {places ? <SigningPlacesProvider value={places}><EditorContent editor={editor} className="h-full" /></SigningPlacesProvider> : <EditorContent editor={editor} className="h-full" />}
             </div>
           </div>
         </div>

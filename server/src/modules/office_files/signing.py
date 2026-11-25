@@ -16,12 +16,20 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from src.modules.office_files.fields import FIELD_ID, text_of
 from src.modules.office_files.seals import MARKS
 
 # The sender and every party confirm this sentence. The three wordings are the
 # English, Khmer and Vietnamese text in the product; any of them is a valid consent.
+# The current terms, then the earlier wording (signatures made under it stay valid).
+TERMS = (
+    "Signing terms. I agree to sign this document electronically and to receive it as an electronic record. My signature, stamp or thumbprint image applies to this version only; a later edit is a new, unsigned version. The document, the signer, the time and the method used to identify me are kept as evidence, and everyone who can open the document can see my mark. The image is never used to identify me by biometrics. This is an electronic signature, not a certificate from a licensed certification authority. Some documents, such as land transfers, wills, and certain family or court papers, may still require such a certificate or a signature on paper.",
+    "លក្ខខណ្ឌចុះហត្ថលេខា។ ខ្ញុំយល់ព្រមចុះហត្ថលេខាលើឯកសារនេះតាមអេឡិចត្រូនិក និងទទួលវាជាកំណត់ត្រាអេឡិចត្រូនិក។ ហត្ថលេខា ត្រា ឬរូបស្នាមមេដៃរបស់ខ្ញុំអនុវត្តចំពោះកំណែនេះតែប៉ុណ្ណោះ ការកែប្រែក្រោយមកគឺជាកំណែថ្មីដែលមិនទាន់ចុះហត្ថលេខា។ ឯកសារ អ្នកចុះហត្ថលេខា ពេលវេលា និងវិធីបញ្ជាក់អត្តសញ្ញាណត្រូវបានរក្សាទុកជាភស្តុតាង ហើយអ្នកដែលអាចបើកឯកសារអាចឃើញស្លាករបស់ខ្ញុំ។ រូបភាពនេះមិនត្រូវបានប្រើដើម្បីកំណត់អត្តសញ្ញាណតាមជីវមាត្រទេ។ នេះជាហត្ថលេខាអេឡិចត្រូនិក មិនមែនវិញ្ញាបនបត្រពីអាជ្ញាធរបញ្ជាក់ដែលមានអាជ្ញាប័ណ្ណទេ។ ឯកសារខ្លះ ដូចជាការផ្ទេរដី មតកសាសន៍ និងឯកសារគ្រួសារ ឬតុលាការមួយចំនួន អាចនៅតែត្រូវការវិញ្ញាបនបត្រនោះ ឬហត្ថលេខាលើក្រដាស។",
+    "Điều khoản ký. Tôi đồng ý ký tài liệu này bằng điện tử và nhận nó dưới dạng hồ sơ điện tử. Chữ ký, con dấu hoặc hình vân tay của tôi chỉ áp dụng cho phiên bản này; chỉnh sửa sau đó là một phiên bản mới, chưa ký. Tài liệu, người ký, thời điểm và cách xác định danh tính được lưu làm bằng chứng, và mọi người mở được tài liệu đều thấy dấu của tôi. Hình ảnh không bao giờ được dùng để nhận dạng sinh trắc học. Đây là chữ ký điện tử, không phải chứng thư của tổ chức chứng thực được cấp phép. Một số giấy tờ, như chuyển nhượng đất, di chúc và một số giấy tờ gia đình hoặc tòa án, có thể vẫn cần chứng thư đó hoặc chữ ký trên giấy.",
+)
 DISCLOSURES = frozenset(
     {
+        *TERMS,
         "I agree to use an electronic record for this document. My mark is my electronic signature on this exact version. A copied picture does not sign anything else. A thumbprint here is ink I place, not a fingerprint that is stored or matched. This record is kept with the document and the audit trail. It is not a digital certificate from a government-licensed certification authority. Some acts still need that certificate or a signature on paper, including in many places a transfer of land, a will, and certain family or court documents.",
         "ខ្ញុំយល់ព្រមប្រើកំណត់ត្រាអេឡិចត្រូនិកសម្រាប់ឯកសារនេះ។ ស្លាកសញ្ញារបស់ខ្ញុំគឺជាហត្ថលេខាអេឡិចត្រូនិករបស់ខ្ញុំលើកំណែនេះ។ រូបដែលចម្លងមកមិនចុះហត្ថលេខាអ្វីផ្សេងទេ។ ស្នាមមេដៃនៅទីនេះគឺជាទឹកខ្មៅដែលខ្ញុំដាក់ មិនមែនជាស្នាមម្រាមដៃដែលត្រូវរក្សាទុក ឬផ្គូផ្គងទេ។ កំណត់ត្រានេះត្រូវបានរក្សាជាមួយឯកសារ និងកំណត់ហេតុសវនកម្ម។ វាមិនមែនជាវិញ្ញាបនបត្រឌីជីថលពីអាជ្ញាធរបញ្ជាក់ដែលរដ្ឋផ្តល់អាជ្ញាប័ណ្ណទេ។ ទង្វើខ្លះនៅតែត្រូវការវិញ្ញាបនបត្រនោះ ឬហត្ថលេខាលើក្រដាស រួមទាំងនៅកន្លែងជាច្រើន ការផ្ទេរដី ឆន្ទៈចុងក្រោយ និងឯកសារគ្រួសារ ឬតុលាការមួយចំនួន។",
         "Tôi đồng ý dùng một hồ sơ điện tử cho tài liệu này. Dấu của tôi là chữ ký điện tử của tôi trên đúng phiên bản này. Một hình sao chép không ký được việc gì khác. Vân tay ở đây là mực tôi đặt, không phải vân tay được lưu hay đối chiếu. Hồ sơ này được giữ cùng tài liệu và nhật ký kiểm tra. Đây không phải chứng thư số của một tổ chức chứng thực được nhà nước cấp phép. Một số giao dịch vẫn cần chứng thư đó hoặc chữ ký trên giấy, ở nhiều nơi gồm chuyển nhượng đất, di chúc, và một số giấy tờ gia đình hoặc tòa án.",
@@ -49,7 +57,8 @@ def clean_party(raw: dict) -> dict | None:
     mark = str(raw.get("mark") or "sign")
     if not name or not _EMAIL.match(email) or mark not in MARKS:
         return None
-    return {"name": name, "email": email, "mark": mark}
+    field = str(raw.get("field_id") or "").strip()
+    return {"name": name, "email": email, "mark": mark, "field_id": field if FIELD_ID.match(field) else None}
 
 
 def open_turns(parties: list[dict], order: str) -> None:
@@ -124,6 +133,8 @@ def plain_text(body: Any) -> str:
             return
         if node.get("type") == "text":
             parts.append(str(node.get("text") or ""))
+        elif node.get("type") == "smartField":
+            parts.append(text_of(node.get("attrs") or {}))
         walk(node.get("content") or [])
         if node.get("type") in ("paragraph", "heading"):
             parts.append("\n")

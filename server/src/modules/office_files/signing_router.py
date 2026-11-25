@@ -28,7 +28,9 @@ from src.modules.office_files.seals import (
     clean_mark,
     document_hash,
     sign_payload,
+    with_field,
 )
+from src.modules.office_files.fields import accept_field, for_guest
 from src.modules.office_files.signing import (
     CODE_FAIL_LIMIT,
     CODE_SEND_LIMIT,
@@ -56,6 +58,7 @@ class PartyIn(BaseModel):
     name: str = Field(..., max_length=200)
     email: str = Field(..., max_length=200)
     mark: str = Field("sign", max_length=10)
+    field_id: Optional[str] = Field(None, max_length=64)
 
 
 class SendIn(BaseModel):
@@ -71,6 +74,7 @@ class ActIn(BaseModel):
     mark_image: str = ""
     statement: str = Field("", max_length=400)
     disclosure: str = Field("", max_length=2000)
+    keep: bool = False
 
 
 class GuestActIn(BaseModel):
@@ -94,6 +98,7 @@ def _party_view(party: OfficeSigningParty, *, reveal_email: bool, is_you: bool) 
         "email": party.email if reveal_email else mask_email(party.email),
         "kind": party.kind,
         "mark": party.mark,
+        "field_id": party.field_id,
         "status": party.status,
         "is_you": is_you,
         "declined_reason": party.declined_reason or "",
@@ -133,6 +138,7 @@ def _request_view(
             "party_id": str(you.id),
             "can_act": request_row.status == "sent" and you.status == "current",
             "mark": you.mark,
+            "field_id": you.field_id,
         },
     }
 
@@ -275,6 +281,7 @@ async def send_signing(
         raise HTTPException(status_code=400, detail="Choose in order, or all at once.")
     named = []
     seen = set()
+    fields_used: set = set()
     for raw in body.parties:
         party = clean_party(raw.model_dump())
         if party is None:
@@ -282,6 +289,9 @@ async def send_signing(
         if party["email"] in seen:
             raise HTTPException(status_code=400, detail="Each party needs their own email.")
         seen.add(party["email"])
+        if party["field_id"] and party["field_id"] in fields_used:
+            raise HTTPException(status_code=400, detail="Two people can't sign in the same place.")
+        fields_used.add(party["field_id"])
         named.append(party)
     if len(named) > 12:
         raise HTTPException(status_code=400, detail="Ask at most 12 parties.")
@@ -292,6 +302,11 @@ async def send_signing(
         raise HTTPException(status_code=404, detail="Only a document can be signed.")
     if await _open_request(db, f.id):
         raise HTTPException(status_code=409, detail="This document is already out for signature.")
+    for party in named:
+        try:
+            accept_field(f.body, party["field_id"], party["mark"])
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     resolved = []
     for party in named:
@@ -340,6 +355,7 @@ async def send_signing(
             email=party["email"],
             name=party["name"],
             mark=party["mark"],
+            field_id=party["field_id"],
             status="pending",
             token_hash=party.get("token_hash"),
             code_sent_count=0,
@@ -437,6 +453,9 @@ async def guest_view(token: str, db: AsyncSession = Depends(get_async_session)) 
     return {
         "title": f.title or "Document",
         "text": plain_text(f.body or {}),
+        "body": for_guest(f.body or {}),
+        "field_id": party.field_id,
+        "seals": await _guest_seals(db, f, request_row),
         "hash_short": request_row.content_hash[:12],
         "status": request_row.status,
         "your_status": party.status,
@@ -494,6 +513,14 @@ async def guest_act(
     return {"status": request_row.status, "your_status": party.status}
 
 
+async def _guest_seals(db: AsyncSession, f, request_row) -> List[Dict[str, Any]]:
+    """The marks already on this version, shown in their places."""
+    rows = (await db.execute(select(OfficeFileSeal).where(
+        OfficeFileSeal.file_id == f.id, OfficeFileSeal.content_hash == request_row.content_hash))).scalars().all()
+    return [{"id": str(r.id), "mark": r.mark, "mark_image": r.mark_image, "signer_name": r.signer_name, "field_id": r.field_id,
+             "created_at": r.created_at.isoformat() if r.created_at else None} for r in rows]
+
+
 async def _guest(db: AsyncSession, token: str):
     from src.modules.office_files.models import OfficeFile
 
@@ -536,9 +563,9 @@ async def _act(db, f, request_row, parties, party, body, *, signer_id: str, auth
     if content_hash != request_row.content_hash:
         raise HTTPException(status_code=409, detail="This version changed. Ask the sender to send it again.")
     stamp = now.replace(microsecond=0).isoformat()
-    payload = ceremony_payload(
+    payload = with_field(ceremony_payload(
         str(f.id), f.version, content_hash, party.mark, signer_id, party.email, auth, statement, stamp
-    )
+    ), party.field_id)
     seal = OfficeFileSeal(
         file_id=f.id,
         version=f.version,
@@ -549,6 +576,7 @@ async def _act(db, f, request_row, parties, party, body, *, signer_id: str, auth
         signer_name=party.name[:200],
         signer_email=party.email,
         auth_method=auth,
+        field_id=party.field_id,
         statement=statement,
         disclosure=disclosure,
         payload=payload,
@@ -557,6 +585,10 @@ async def _act(db, f, request_row, parties, party, body, *, signer_id: str, auth
     )
     db.add(seal)
     await db.flush()
+    if getattr(body, "keep", False) and auth == "login":
+        from src.modules.office_files.seals_router import keep_mark
+
+        await keep_mark(db, signer_id, party.mark, image)
     party.status = "signed"
     party.seal_id = seal.id
     party.disclosure = disclosure

@@ -126,6 +126,8 @@ class OfficeFileSeal(Base):
     signer_email = Column(String(200), nullable=True)
     # login: a member's session. email_code: a guest proved they hold the invited inbox.
     auth_method = Column(String(20), nullable=True)
+    # The place in the document it was put in (a signature field); null: on the document as a whole.
+    field_id = Column(String(64), nullable=True)
     # The exact bytes the seal covers, so a later read checks them without rebuilding the clock.
     payload = Column(Text, nullable=False)
     seal = Column(String(64), nullable=False)
@@ -135,6 +137,18 @@ class OfficeFileSeal(Base):
         Index("ix_office_file_seals_file", "file_id", "created_at"),
         CheckConstraint("mark IN ('sign', 'stamp', 'thumb')", name="ck_office_file_seals_mark"),
     )
+
+
+class OfficeUserMark(Base):
+    """A person's own signature, stamp or thumbprint image, kept to use again. Encrypted; only they can read it, and using
+    it is still signing: they agree each time."""
+
+    __tablename__ = "office_user_marks"
+
+    user_id = Column(String(64), primary_key=True)
+    mark = Column(String(10), primary_key=True)
+    image = Column(Text, nullable=False)
+    updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
 class OfficeSigningRequest(Base):
@@ -177,6 +191,7 @@ class OfficeSigningParty(Base):
     email = Column(String(200), nullable=False)
     name = Column(String(200), nullable=False)
     mark = Column(String(10), nullable=False)
+    field_id = Column(String(64), nullable=True)
     # pending | current | signed | declined
     status = Column(String(20), nullable=False)
     token_hash = Column(String(64), nullable=True, unique=True)

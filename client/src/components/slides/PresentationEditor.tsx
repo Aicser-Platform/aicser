@@ -829,40 +829,40 @@ function LoadedEditor({
           </DropdownMenu>
         </ToolGroup>
         <ToolGroup label="Align">
-          {(
-            [
-              ['left', 'Align left', AlignLeft],
-              ['center', 'Center', AlignCenter],
-              ['right', 'Align right', AlignRight],
-            ] as const
-          ).map(([align, label, Icon]) => (
-            <ToolButton
-              key={align}
-              label={label}
-              disabled={!hasText}
-              pressed={hasText && selected.style.align === align}
-              onClick={() => updateStyle({ align })}
-            >
-              <Icon />
-            </ToolButton>
-          ))}
-          {(
-            [
-              ['top', 'Align top', AlignVerticalJustifyStart],
-              ['middle', 'Align middle', AlignVerticalJustifyCenter],
-              ['bottom', 'Align bottom', AlignVerticalJustifyEnd],
-            ] as const
-          ).map(([valign, label, Icon]) => (
-            <ToolButton
-              key={valign}
-              label={label}
-              disabled={!hasText}
-              pressed={hasText && selected.style.valign === valign}
-              onClick={() => updateStyle({ valign })}
-            >
-              <Icon />
-            </ToolButton>
-          ))}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon-sm" variant="ghost" aria-label="Alignment" title="Alignment" disabled={!hasText}>
+                {hasText && selected.style.align === 'center' ? <AlignCenter /> : hasText && selected.style.align === 'right' ? <AlignRight /> : <AlignLeft />}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuGroup>
+                {(
+                  [
+                    ['left', 'Align left', AlignLeft],
+                    ['center', 'Center', AlignCenter],
+                    ['right', 'Align right', AlignRight],
+                  ] as const
+                ).map(([align, label, Icon]) => (
+                  <DropdownMenuItem key={align} onSelect={() => updateStyle({ align })}>
+                    <Icon /> {label}
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
+                {(
+                  [
+                    ['top', 'Align top', AlignVerticalJustifyStart],
+                    ['middle', 'Align middle', AlignVerticalJustifyCenter],
+                    ['bottom', 'Align bottom', AlignVerticalJustifyEnd],
+                  ] as const
+                ).map(([valign, label, Icon]) => (
+                  <DropdownMenuItem key={valign} onSelect={() => updateStyle({ valign })}>
+                    <Icon /> {label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </ToolGroup>
         <ToolGroup label="Arrange">
           <ColorPicker

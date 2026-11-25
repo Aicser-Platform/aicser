@@ -45,8 +45,7 @@ def test_a_party_needs_a_name_an_email_and_a_known_mark():
     assert clean_party({"name": " Ara ", "email": "Ara@Example.com", "mark": "stamp"}) == {
         "name": "Ara",
         "email": "ara@example.com",
-        "mark": "stamp",
-    }
+        "mark": "stamp", "field_id": None}
     assert clean_party({"name": "", "email": "a@b.co", "mark": "sign"}) is None
     assert clean_party({"name": "Ara", "email": "not-an-email", "mark": "sign"}) is None
     assert mask_email("ara@example.com") == "a***@example.com"

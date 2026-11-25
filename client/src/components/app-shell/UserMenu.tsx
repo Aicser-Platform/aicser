@@ -269,7 +269,7 @@ export function UserMenu() {
             used={poolUsed}
             limit={poolLimit}
             sub={
-              teamPlan && usage.ai_credits_user
+              teamPlan && usage.ai_credits_user && usage.ai_credits_user.counted !== false && members.length > 1
                 ? t('you_used', { n: Number(usage.ai_credits_user.used ?? 0).toLocaleString(locale) })
                 : null
             }

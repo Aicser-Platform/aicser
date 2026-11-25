@@ -24,6 +24,12 @@
   margin-top: 0.5em;
 }
 
+/* Paper is white in light and dark mode: headings never take the theme's text colour. */
+.doc-content :is(h1, h2, h3, h4, h5, h6) {
+  color: inherit;
+  letter-spacing: normal;
+}
+
 .doc-content h1 {
   font-size: 20pt;
   font-weight: 700;
@@ -553,4 +559,24 @@
 }
 .doc-content .collaboration-carets__selection {
   background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+/* Fields in the text: people, dates, named values, places to sign. */
+.doc-field { white-space: nowrap; border-radius: 4px; }
+.doc-field--person, .doc-field--date, .doc-field--variable { background: #eef4ff; color: #1e3a8a; padding: 0 3px; }
+.doc-field--selected { outline: 2px solid var(--ring, #06b6d4); outline-offset: 1px; }
+.doc-field__value, .doc-field__who { all: unset; cursor: pointer; }
+.doc-field__who:disabled { cursor: default; }
+.doc-field__who svg { display: inline; width: 14px; height: 14px; vertical-align: -2px; }
+.doc-field__input { font: inherit; color: inherit; border: 1px solid #94a3b8; border-radius: 4px; padding: 0 4px; background: #fff; max-width: 14em; }
+.doc-field--place { display: inline-flex; align-items: center; gap: 8px; min-width: 200px; padding: 10px 8px 2px; border-bottom: 1.5px solid #64748b; color: #64748b; font-size: 0.85em; vertical-align: bottom; }
+.doc-field--mine { border-bottom-color: #0e7490; background: #ecfeff; }
+.doc-field__sign { all: unset; cursor: pointer; background: #0e7490; color: #fff; border-radius: 4px; padding: 1px 8px; font-size: 0.95em; }
+.doc-field__sign:focus-visible, .doc-field__value:focus-visible, .doc-field__who:focus-visible { outline: 2px solid #0e7490; outline-offset: 2px; }
+.doc-field--signed { display: inline-flex; flex-direction: column; align-items: flex-start; vertical-align: bottom; min-width: 160px; }
+.doc-field--signed img { height: 56px; max-width: 220px; object-fit: contain; object-position: left bottom; margin: 0; }
+.doc-field__line { border-top: 1px solid #64748b; width: 100%; font-size: 0.75em; line-height: 1.5; color: #475569; }
+@media print {
+  .doc-field--person, .doc-field--date, .doc-field--variable { background: none; color: inherit; padding: 0; }
+  .doc-field__sign { display: none; }
 }

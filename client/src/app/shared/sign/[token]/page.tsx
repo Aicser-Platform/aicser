@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/aicser-ui/button';
 import { Input } from '@/components/aicser-ui/input';
+import { DocumentReader } from '@/components/docs/DocumentReader';
 import { SignDialog } from '@/components/docs/SignDialog';
 import { guestAct, guestCode, guestView, type GuestView } from '@/lib/docs/signing';
 
@@ -45,13 +46,18 @@ export default function GuestSignPage() {
             : view.can_act ? '' : t('guest_waiting'));
 
   return (
-    <main className="mx-auto max-w-2xl space-y-4 p-6">
+    <main className="mx-auto max-w-4xl space-y-4 p-6">
       <header>
         <p className="text-sm text-muted-foreground">{view.sender_name}</p>
         <h1 className="text-xl font-semibold">{view.title}</h1>
         <p className="text-xs text-muted-foreground">{t('check', { code: view.hash_short })}</p>
       </header>
-      <article className="whitespace-pre-wrap rounded-md border bg-white p-4 text-sm leading-6 text-black">{view.text}</article>
+      <div className="flex h-[60vh] overflow-hidden rounded-md border">
+        <DocumentReader
+          body={view.body}
+          places={{ seals: view.seals, canSign: (id) => view.can_act && !done && code.trim().length >= 6 && id === view.field_id, onSign: () => setPadOpen(true) }}
+        />
+      </div>
       <ul className="flex flex-wrap gap-2 text-xs">
         {view.parties.map((party, index) => (
           <li key={`${party.name}-${index}`} className="rounded-md border px-2 py-1">
@@ -64,7 +70,6 @@ export default function GuestSignPage() {
           </li>
         ))}
       </ul>
-      <div className="rounded-md border bg-muted/40 p-3 text-xs leading-5">{view.disclosure}</div>
       {status ? <p className="text-sm">{status}</p> : null}
       {view.can_act && !done ? (
         <div className="space-y-2">
@@ -106,11 +111,13 @@ export default function GuestSignPage() {
             fileId={token}
             fixedMark={view.mark}
             disclosureText={view.disclosure}
+            guest
             onOpenChange={setPadOpen}
             onSealed={() => undefined}
             onApply={async (image, statement, disclosure) => {
               await guestAct(token, { code: code.trim(), mark_image: image, statement, disclosure });
               setDone(t('guest_done'));
+              guestView(token).then(setView, () => undefined);
             }}
           />
         </div>

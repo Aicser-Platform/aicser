@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { notify } from '@/lib/ui/notify';
 import {
   BarChart3, BookOpen, Check, ChevronDown, Clock, Cloud, Copy, Database, Download, History,
-  Lightbulb, Lock, MoreHorizontal, Paintbrush, Plus, RefreshCw, ShieldCheck, Table2, Trash2, Upload, Users,
+  Lightbulb, Lock, MoreHorizontal, Plus, RefreshCw, ShieldCheck, Table2, Trash2, Upload, Users,
 } from 'lucide-react';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Alert } from '@/components/aicser-ui/alert';
@@ -835,12 +835,22 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       ),
       group: t('menu_group_data'),
     },
+    ...(!readOnly
+      ? [
+          { group: t('format_group_table'), key: 'header', label: t('format_header') },
+          { group: t('format_group_table'), key: 'banded', label: t('format_banded') },
+          { group: t('format_group_table'), key: 'totals', label: t('format_totals') },
+          { group: t('format_group_table'), key: 'wrap', label: t('format_wrap') },
+          { group: t('format_group_math'), key: 'equation', label: t('format_equation') },
+        ]
+      : []),
     ...(liveCount && !readOnly ? [{ group: t('menu_group_data'), key: 'refresh', icon: <RefreshCw />, label: t('refresh_all') }] : []),
   ];
   const onDataMenu = (key: string) => {
     if (key === 'insert') setDialog({});
     if (key === 'ranges') setPanelOpen((o) => !o);
     if (key === 'refresh') void refreshAll();
+    if (['header', 'banded', 'totals', 'wrap', 'equation'].includes(key)) onFormat(key);
   };
 
   const analyzeMenu: MenuEntry[] = [
@@ -852,18 +862,6 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
           { group: t('menu_group_formulas'), key: 'explain_cell', icon: <BookOpen />, label: t('formula_explain_menu') },
         ]
       : []),
-  ];
-  const formatMenu: MenuEntry[] = [
-    { group: t('format_group_numbers'), key: 'currency', label: t('format_currency') },
-    { group: t('format_group_numbers'), key: 'accounting', label: t('format_accounting') },
-    { group: t('format_group_numbers'), key: 'percent', label: t('format_percent') },
-    { group: t('format_group_numbers'), key: 'date', label: t('format_date') },
-    { group: t('format_group_numbers'), key: 'number', label: t('format_number') },
-    { group: t('format_group_table'), key: 'header', label: t('format_header') },
-    { group: t('format_group_table'), key: 'banded', label: t('format_banded') },
-    { group: t('format_group_table'), key: 'totals', label: t('format_totals') },
-    { group: t('format_group_table'), key: 'wrap', label: t('format_wrap') },
-    { group: t('format_group_math'), key: 'equation', label: t('format_equation') },
   ];
   const onFormat = (key: string) => {
     if (!model || readOnly) return;
@@ -929,11 +927,6 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
               <MenuButton items={analyzeMenu} onSelect={onAnalyzeMenu}>
                 <Button variant="outline"><BarChart3 />{t('menu_analyze')} <ChevronDown /></Button>
               </MenuButton>
-              {!readOnly ? (
-                <MenuButton items={formatMenu} onSelect={onFormat}>
-                  <Button variant="outline"><Paintbrush />{t('menu_format')} <ChevronDown /></Button>
-                </MenuButton>
-              ) : null}
             </div>
             {ai.available && wb ? (
               // The Agent, working on this workbook: it reads and writes sheets, formats and checks them.

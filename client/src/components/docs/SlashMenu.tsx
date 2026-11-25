@@ -20,7 +20,14 @@ import {
   Table2,
   Type,
   Lightbulb,
+  CalendarDays,
+  FingerprintPattern,
+  PenLine,
+  Stamp,
+  UserRound,
 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { insertField, newFieldId, today } from '@/lib/docs/smartField';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { LucideIcon } from 'lucide-react';
@@ -84,7 +91,8 @@ interface SlashState {
 }
 
 /** The `/` menu: type a slash at the start of a line (or after a space) and pick a block. */
-export function SlashMenu({ editor }: Readonly<{ editor: Editor }>) {
+export function SlashMenu({ editor, canSign = false }: Readonly<{ editor: Editor; canSign?: boolean }>) {
+  const t = useTranslations('docs_fields');
   const [slash, setSlash] = useState<SlashState | null>(null);
   const [index, setIndex] = useState(0);
   const [sizing, setSizing] = useState(false);
@@ -130,8 +138,17 @@ export function SlashMenu({ editor }: Readonly<{ editor: Editor }>) {
 
   const items = useMemo(() => {
     const q = (slash?.query ?? '').toLowerCase();
-    return ITEMS.filter((item) => item.label.toLowerCase().includes(q) || item.id.includes(q));
-  }, [slash?.query]);
+    const fields: Item[] = [
+      { id: 'person', label: t('person'), hint: t('person_hint'), icon: UserRound, run: (e) => e.chain().focus().insertContent('@').run() },
+      { id: 'date', label: t('date'), hint: t('date_hint'), icon: CalendarDays, run: (e) => insertField(e, { kind: 'date', value: today() }) },
+      ...(canSign
+        ? ([['sign', PenLine], ['stamp', Stamp], ['thumb', FingerprintPattern]] as const).map(([mark, icon]): Item => ({
+            id: `sign-${mark}`, label: t(`place_${mark}`), hint: t('place_hint'), icon, run: (e) => insertField(e, { kind: 'signature', id: newFieldId(), mark }),
+          }))
+        : []),
+    ];
+    return [...ITEMS, ...fields].filter((item) => item.label.toLowerCase().includes(q) || item.id.includes(q));
+  }, [slash?.query, canSign, t]);
 
   useEffect(() => {
     setIndex(0);

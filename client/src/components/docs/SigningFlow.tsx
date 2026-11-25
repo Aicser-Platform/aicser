@@ -1,33 +1,51 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/aicser-ui/button';
 import { Checkbox } from '@/components/aicser-ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
 import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { Segmented } from '@/components/aicser-ui/segmented';
 import type { MarkKind } from '@/lib/docs/seals';
 import { sendSigning, type SigningRequest } from '@/lib/docs/signing';
 
 const MARKS: MarkKind[] = ['sign', 'stamp', 'thumb'];
 
-function blankParty() {
-  return { name: '', email: '', mark: 'sign' as MarkKind };
+export interface PlannedParty {
+  name: string;
+  email: string;
+  mark: MarkKind;
+  /** The place in the document they sign. */
+  field_id: string | null;
 }
+
+const blankParty = (): PlannedParty => ({ name: '', email: '', mark: 'sign', field_id: null });
 
 export function SendDialog({
   open,
   fileId,
+  places,
   onOpenChange,
   onSent,
 }: Readonly<{
+  /** The places to sign in the document: one party each, to begin with. */
+  places: PlannedParty[];
   open: boolean;
   fileId: string;
   onOpenChange: (open: boolean) => void;
   onSent: (request: SigningRequest) => void;
 }>) {
   const t = useTranslations('docs_sign');
-  const [parties, setParties] = useState([blankParty()]);
+  const [parties, setParties] = useState<PlannedParty[]>([blankParty()]);
+  useEffect(() => {
+    if (open) {
+      setParties(places.length ? places : [blankParty()]);
+      setReadNotice(false);
+      setError('');
+    }
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const [order, setOrder] = useState<'sequential' | 'parallel'>('sequential');
   const [readNotice, setReadNotice] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -36,7 +54,7 @@ export function SendDialog({
 
   const send = async () => {
     const named = parties
-      .map((party) => ({ name: party.name.trim(), email: party.email.trim(), mark: party.mark }))
+      .map((party) => ({ name: party.name.trim(), email: party.email.trim(), mark: party.mark, field_id: party.field_id }))
       .filter((party) => party.name || party.email);
     if (named.length === 0) {
       setError(t('need_party'));
@@ -67,7 +85,7 @@ export function SendDialog({
         </DialogHeader>
         <div className="space-y-2">
           {parties.map((party, index) => (
-            <div key={index} className="flex flex-wrap gap-2">
+            <div key={index} className="flex gap-2">
               <Input
                 value={party.name}
                 placeholder={t('party_name')}
@@ -80,16 +98,9 @@ export function SendDialog({
                 aria-label={t('party_email')}
                 onChange={(e) => setParties((rows) => rows.map((row, i) => (i === index ? { ...row, email: e.target.value } : row)))}
               />
-              <select
-                className="h-9 rounded-md border bg-background px-2 text-sm"
-                aria-label={t('signature')}
-                value={party.mark}
-                onChange={(e) => setParties((rows) => rows.map((row, i) => (i === index ? { ...row, mark: e.target.value as MarkKind } : row)))}
-              >
-                {MARKS.map((mark) => (
-                  <option key={mark} value={mark}>{markLabel(mark)}</option>
-                ))}
-              </select>
+              <NativeSelect size="sm" aria-label={t('kind')} disabled={party.field_id !== null} value={party.mark} onChange={(e) => setParties((rows) => rows.map((row, i) => (i === index ? { ...row, mark: e.target.value as MarkKind } : row)))}>
+                {MARKS.map((mark) => <NativeSelectOption key={mark} value={mark}>{markLabel(mark)}</NativeSelectOption>)}
+              </NativeSelect>
               {parties.length > 1 ? (
                 <Button type="button" variant="ghost" onClick={() => setParties((rows) => rows.filter((_, i) => i !== index))}>
                   {t('remove')}
@@ -103,20 +114,19 @@ export function SendDialog({
             </Button>
           ) : null}
         </div>
-        <div className="flex gap-2">
-          <Button type="button" size="sm" variant={order === 'sequential' ? 'default' : 'outline'} onClick={() => setOrder('sequential')}>
-            {t('order_sequential')}
-          </Button>
-          <Button type="button" size="sm" variant={order === 'parallel' ? 'default' : 'outline'} onClick={() => setOrder('parallel')}>
-            {t('order_parallel')}
-          </Button>
+        {parties.length > 1 ? (
+          <Segmented<'sequential' | 'parallel'> label={t('order')} size="sm" value={order} onChange={setOrder} options={[{ value: 'sequential', label: t('order_sequential') }, { value: 'parallel', label: t('order_parallel') }]} />
+        ) : null}
+        <div className="flex flex-col gap-1">
+          <label className="flex items-start gap-2 text-sm">
+            <Checkbox checked={readNotice} onCheckedChange={(value) => setReadNotice(value === true)} className="mt-0.5" />
+            <span>{t('agree_send')}</span>
+          </label>
+          <details className="pl-6 text-sm">
+            <summary className="cursor-pointer text-primary">{t('terms')}</summary>
+            <p className="m-0 mt-1 max-h-40 overflow-auto text-xs leading-5 text-muted-foreground">{t('disclosure')}</p>
+          </details>
         </div>
-        <div className="max-h-36 overflow-auto rounded-md border bg-muted/40 p-3 text-xs leading-5">{t('disclosure')}</div>
-        <label className="flex items-start gap-2 text-sm">
-          <Checkbox checked={readNotice} onCheckedChange={(value) => setReadNotice(value === true)} className="mt-0.5" />
-          <span>{t('read_notice')}</span>
-        </label>
-        <p className="text-xs text-muted-foreground">{t('limit')}</p>
         {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
         <DialogFooter>
           <Button type="button" disabled={busy} onClick={() => void send()}>{t('send')}</Button>
