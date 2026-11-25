@@ -10,9 +10,9 @@ import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { asDynamicComponent } from '@/utils/asDynamicModule';
 import { isEnterpriseEdition } from '@/utils/appPaths';
-import { ModelLibrary } from '@/components/settings/ModelLibrary';
 import { notify } from '@/lib/ui/notify';
 import type { TabComponentProps } from '../page';
+import { Tabs, TabsList, TabsTrigger } from '@/components/aicser-ui/tabs';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Alert } from '@/components/aicser-ui/alert';
 import { Badge } from '@/components/aicser-ui/badge';
@@ -27,7 +27,6 @@ import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-
 import { Separator } from '@/components/aicser-ui/separator';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
-import { Tabs, TabsList, TabsTrigger } from '@/components/aicser-ui/tabs';
 
 const ModelSelectorFallback = () => null;
 const ModelSelector = dynamic(
@@ -232,7 +231,6 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
   const [enabledModels, setEnabledModels] = useState<string[]>([]);
   const [customModelDraft, setCustomModelDraft] = useState('');
   const [discoveredModels, setDiscoveredModels] = useState<string[]>([]);
-  const [localTab, setLocalTab] = useState<'connection' | 'library'>('connection');
   const [discoverLoading, setDiscoverLoading] = useState(false);
   const [clearingProvider, setClearingProvider] = useState(false);
   const [apiKeyPage, setApiKeyPage] = useState(0);
@@ -332,7 +330,6 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
     setDiscoveredModels([]);
     setProviderFieldErrors({});
     setShowProviderSecret(false);
-    setLocalTab('connection');
     const existingKey = providerApiKeys[provider];
     const existingModels = modelsFromProviderKey(existingKey);
     if (existingKey) {
@@ -730,17 +727,6 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
                 : t('configure_provider_api_key', { provider: editingProviderDisplayName })}
             </DialogTitle>
           </DialogHeader>
-          {editingProvider === 'ollama' && isEnterpriseEdition() ? (
-            <Tabs value={localTab} onValueChange={(v) => setLocalTab(v as 'connection' | 'library')}>
-              <TabsList>
-                <TabsTrigger value="connection">{t('local_tab_connection')}</TabsTrigger>
-                <TabsTrigger value="library">{t('library_title')}</TabsTrigger>
-              </TabsList>
-            </Tabs>
-          ) : null}
-          {editingProvider === 'ollama' && localTab === 'library' ? (
-            <ModelLibrary onInstalled={(id) => addEnabledModel(id)} />
-          ) : (
           <form className="flex flex-col gap-4" onSubmit={(event) => void handleSaveProviderKey(event)}>
             {editingProvider !== 'ollama' ? (
               <Field data-invalid={providerFieldErrors.api_key ? true : undefined}>
@@ -968,7 +954,6 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
               </div>
             </div>
           </form>
-          )}
         </DialogContent>
       </Dialog>
     </AicserUi>

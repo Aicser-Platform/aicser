@@ -814,7 +814,8 @@
     "spend_col_cost": "Cost",
     "embed_views": "今月の埋め込み表示数",
     "embed_views_unlimited": "{used} / 無制限",
-    "tab_seats": "シートとクレジット"
+    "tab_seats": "シートとクレジット",
+    "no_usage_in_days": "過去 {days} 日間の AI 利用はありません"
   },
   "ce_onboarding": {
     "modal_title": "Welcome to Aicser",
@@ -2963,7 +2964,8 @@
     "composer_scope_picked": "選んだものだけ",
     "composer_scope_me": "自分の",
     "composer_scope_project": "このプロジェクトの",
-    "composer_scope_organization": "組織の"
+    "composer_scope_organization": "組織の",
+    "composer_pick_documents": "ドキュメントを選ぶ…"
   },
   "chat_sql_editor": {
     "enter_sql": "SQLクエリを入力してください",
@@ -3047,7 +3049,14 @@
     "agent_set_up": "エージェントに設定を任せる",
     "upgrade_needed_ce_title": "Aicser Enterprise の機能です",
     "upgrade_needed_ce": "Community 版はこれからも無料でそのまま使えます。この機能は Aicser Enterprise に含まれます（当社ホスト、または自社サーバーで 30 日間トライアル）。",
-    "upgrade_needed_ce_open": "Enterprise を見る"
+    "upgrade_needed_ce_open": "Enterprise を見る",
+    "date_any": "期間指定なし",
+    "date_since": "{date} 以降",
+    "date_until": "{date} まで",
+    "date_from": "開始",
+    "date_to": "終了",
+    "date_clear": "日付をクリア",
+    "dates": "日付"
   },
   "connect_model_wizard": {
     "title": "Connect → Model → Visualize",
@@ -9971,22 +9980,7 @@
     "branding_saved": "Branding saved.",
     "branding_save_failed": "Branding couldn't be saved. Try again.",
     "branding_color_invalid": "Colours are written like #1A73E8.",
-    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
-    "library_title": "モデルライブラリ",
-    "library_connect_ollama": "モデルをインストールするには「接続」タブで Ollama を接続してください。",
-    "library_unreachable": "現在 Ollama に接続できません。",
-    "library_custom_licence": "独自ライセンス",
-    "library_params": "{b}B パラメータ",
-    "library_ram": "メモリ {gb} GB が必要",
-    "library_installed": "インストール済み",
-    "library_install": "インストール",
-    "library_install_body": "Hugging Face から Ollama にダウンロードされ、約 {gb} GB のメモリが必要です。ライセンス: {licence}。",
-    "library_accept": "組織として {licence} ライセンスに同意します。",
-    "library_install_failed": "モデルをインストールできませんでした。",
-    "local_tab_connection": "接続",
-    "library_search": "モデルを検索",
-    "library_none_match": "一致するモデルがありません。",
-    "library_unavailable": "モデルライブラリはここでは利用できません。"
+    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance"
   },
   "settings_appearance": {
     "updated_ok": "外観の設定を更新しました！",

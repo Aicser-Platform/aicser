@@ -40,7 +40,8 @@ function Segmented<T extends string>({
       aria-label={label}
       data-slot="segmented"
       className={cn(
-        'inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border bg-background p-0.5',
+        // Wraps when it doesn't fit: a scroller hid choices, and let a flex column squeeze it to nothing.
+        'inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-lg border bg-background p-0.5',
         className
       )}
     >

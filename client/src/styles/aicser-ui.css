@@ -850,9 +850,6 @@
 .aicser-ui .max-h-\[420px\] {
   max-height: 420px;
 }
-.aicser-ui .max-h-\[46vh\] {
-  max-height: 46vh;
-}
 .aicser-ui .max-h-\[480px\] {
   max-height: 480px;
 }
@@ -1452,6 +1449,9 @@
 }
 .aicser-ui .max-w-\[140px\] {
   max-width: 140px;
+}
+.aicser-ui .max-w-\[14ch\] {
+  max-width: 14ch;
 }
 .aicser-ui .max-w-\[150px\] {
   max-width: 150px;
@@ -5075,6 +5075,9 @@ html[data-theme='dark'] {
   .aicser-ui .sm\:\!w-\[28rem\] {
     width: 28rem !important;
   }
+  .aicser-ui .sm\:w-36 {
+    width: 9rem;
+  }
   .aicser-ui .sm\:w-48 {
     width: 12rem;
   }
@@ -5201,6 +5204,9 @@ html[data-theme='dark'] {
   .aicser-ui .sm\:flex-row {
     flex-direction: row;
   }
+  .aicser-ui .sm\:flex-col {
+    flex-direction: column;
+  }
   .aicser-ui .sm\:flex-wrap {
     flex-wrap: wrap;
   }
@@ -5228,6 +5234,9 @@ html[data-theme='dark'] {
   .aicser-ui .sm\:overflow-visible {
     overflow: visible;
   }
+  .aicser-ui .sm\:border-l {
+    border-left-width: 1px;
+  }
   .aicser-ui .sm\:p-6 {
     padding: 1.5rem;
   }
@@ -5246,6 +5255,9 @@ html[data-theme='dark'] {
   .aicser-ui .sm\:py-8 {
     padding-top: 2rem;
     padding-bottom: 2rem;
+  }
+  .aicser-ui .sm\:pl-3 {
+    padding-left: 0.75rem;
   }
   .aicser-ui .sm\:text-3xl {
     font-size: 1.875rem;

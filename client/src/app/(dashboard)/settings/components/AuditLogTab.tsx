@@ -10,7 +10,7 @@ import { Card, CardContent } from '@/components/aicser-ui/card';
 import { DescriptionList } from '@/components/aicser-ui/description-list';
 import { Empty } from '@/components/aicser-ui/empty';
 import { Field, FieldLabel } from '@/components/aicser-ui/field';
-import { Input } from '@/components/aicser-ui/input';
+import { DateRange } from '@/components/aicser-ui/date-range';
 import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
 import { Skeleton } from '@/components/aicser-ui/skeleton';
 import { Spinner } from '@/components/aicser-ui/spinner';
@@ -98,19 +98,6 @@ function mapAuditRow(row: Record<string, unknown>): AuditLogEntry {
 }
 
 const ACTOR_KINDS = ['person', 'agent', 'automation', 'ai', 'form', 'approval', 'email', 'sample'] as const;
-
-function formatYmd(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-function shiftDays(days: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  return formatYmd(d);
-}
 
 /** Local start or end of a YYYY-MM-DD, matching the old range picker's startOf/endOf('day').toISOString(). */
 function dayBoundaryIso(ymd: string, end: boolean): string {
@@ -336,11 +323,6 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
   const pageCount = Math.max(1, Math.ceil(entries.length / TABLE_PAGE));
   const safePage = Math.min(tablePage, pageCount);
   const visible = entries.slice((safePage - 1) * TABLE_PAGE, safePage * TABLE_PAGE);
-  const applyRange = (startOffset: number) => {
-    const end = shiftDays(0);
-    setSince(startOffset === 0 ? end : shiftDays(startOffset));
-    setUntil(end);
-  };
 
   return (
     <AicserUi>
@@ -379,17 +361,10 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
                   ))}
                 </NativeSelect>
               </Field>
-              <Field className="w-40">
-                <FieldLabel htmlFor="audit-since">{t('filter_dates')}</FieldLabel>
-                <Input id="audit-since" type="date" aria-label={t('filter_dates')} value={since} onChange={(e) => setSince(e.target.value)} />
+              <Field className="w-auto">
+                <FieldLabel htmlFor="audit-dates">{t('filter_dates')}</FieldLabel>
+                <DateRange id="audit-dates" from={since} to={until} onChange={(from, to) => { setSince(from); setUntil(to); }} />
               </Field>
-              <Field className="w-40">
-                <FieldLabel htmlFor="audit-until">{t('filter_dates')}</FieldLabel>
-                <Input id="audit-until" type="date" aria-label={t('filter_dates')} value={until} onChange={(e) => setUntil(e.target.value)} />
-              </Field>
-              <Button variant="outline" size="sm" onClick={() => applyRange(0)}>{t('range_today')}</Button>
-              <Button variant="outline" size="sm" onClick={() => applyRange(-7)}>{t('range_7d')}</Button>
-              <Button variant="outline" size="sm" onClick={() => applyRange(-30)}>{t('range_30d')}</Button>
               <label htmlFor="audit-reads" className="flex items-center gap-2 text-sm">
                 <Switch id="audit-reads" checked={includeReads} onCheckedChange={setIncludeReads} />
                 {t('include_reads')}

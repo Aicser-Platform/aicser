@@ -812,7 +812,8 @@
     "spend_col_cost": "Cost",
     "embed_views": "Lượt xem nhúng tháng này",
     "embed_views_unlimited": "{used} / Không giới hạn",
-    "tab_seats": "Chỗ ngồi & tín dụng"
+    "tab_seats": "Chỗ ngồi & tín dụng",
+    "no_usage_in_days": "Không dùng AI trong {days} ngày qua"
   },
   "ce_onboarding": {
     "modal_title": "Welcome to Aicser",
@@ -3129,7 +3130,8 @@
     "composer_scope_picked": "Chỉ những gì tôi chọn",
     "composer_scope_me": "Của tôi",
     "composer_scope_project": "Của dự án này",
-    "composer_scope_organization": "Của tổ chức tôi"
+    "composer_scope_organization": "Của tổ chức tôi",
+    "composer_pick_documents": "Chọn tài liệu…"
   },
   "chat_sql_editor": {
     "enter_sql": "Vui lòng nhập truy vấn SQL",
@@ -3213,7 +3215,14 @@
     "agent_set_up": "Để Agent thiết lập",
     "upgrade_needed_ce_title": "Thuộc Aicser Enterprise",
     "upgrade_needed_ce": "Bản Community vẫn miễn phí và đầy đủ. Tính năng này có trong Aicser Enterprise, do chúng tôi vận hành hoặc trên máy chủ của bạn với 30 ngày dùng thử.",
-    "upgrade_needed_ce_open": "Xem Enterprise"
+    "upgrade_needed_ce_open": "Xem Enterprise",
+    "date_any": "Mọi lúc",
+    "date_since": "Từ {date}",
+    "date_until": "Đến {date}",
+    "date_from": "Từ",
+    "date_to": "Đến",
+    "date_clear": "Xóa ngày",
+    "dates": "Ngày"
   },
   "connect_model_wizard": {
     "title": "Connect → Model → Visualize",
@@ -10787,22 +10796,7 @@
     "branding_saved": "Branding saved.",
     "branding_save_failed": "Branding couldn't be saved. Try again.",
     "branding_color_invalid": "Colours are written like #1A73E8.",
-    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
-    "library_title": "Thư viện mô hình",
-    "library_connect_ollama": "Kết nối Ollama trong thẻ Kết nối để cài mô hình.",
-    "library_unreachable": "Hiện không kết nối được Ollama của bạn.",
-    "library_custom_licence": "Giấy phép riêng",
-    "library_params": "{b}B tham số",
-    "library_ram": "cần {gb} GB bộ nhớ",
-    "library_installed": "Đã cài",
-    "library_install": "Cài đặt",
-    "library_install_body": "Mô hình được tải từ Hugging Face về Ollama của bạn và cần khoảng {gb} GB bộ nhớ. Giấy phép: {licence}.",
-    "library_accept": "Tôi chấp nhận giấy phép {licence} cho tổ chức của mình.",
-    "library_install_failed": "Không cài được mô hình.",
-    "local_tab_connection": "Kết nối",
-    "library_search": "Tìm mô hình",
-    "library_none_match": "Không có mô hình phù hợp.",
-    "library_unavailable": "Thư viện mô hình không khả dụng ở đây."
+    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance"
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",

@@ -814,7 +814,8 @@
     "spend_col_cost": "Cost",
     "embed_views": "本月嵌入浏览量",
     "embed_views_unlimited": "{used} / 无限制",
-    "tab_seats": "席位与积分"
+    "tab_seats": "席位与积分",
+    "no_usage_in_days": "最近 {days} 天没有使用 AI"
   },
   "ce_onboarding": {
     "modal_title": "Welcome to Aicser",
@@ -2963,7 +2964,8 @@
     "composer_scope_picked": "仅我选择的",
     "composer_scope_me": "我的",
     "composer_scope_project": "本项目的",
-    "composer_scope_organization": "我组织的"
+    "composer_scope_organization": "我组织的",
+    "composer_pick_documents": "选择文档…"
   },
   "chat_sql_editor": {
     "enter_sql": "请输入 SQL 查询",
@@ -3047,7 +3049,14 @@
     "agent_set_up": "让智能体来设置",
     "upgrade_needed_ce_title": "Aicser Enterprise 功能",
     "upgrade_needed_ce": "社区版仍然免费且完整。此功能包含在 Aicser Enterprise 中，可由我们托管，或在您自己的服务器上试用 30 天。",
-    "upgrade_needed_ce_open": "查看 Enterprise"
+    "upgrade_needed_ce_open": "查看 Enterprise",
+    "date_any": "任意时间",
+    "date_since": "{date} 起",
+    "date_until": "截至 {date}",
+    "date_from": "从",
+    "date_to": "到",
+    "date_clear": "清除日期",
+    "dates": "日期"
   },
   "connect_model_wizard": {
     "title": "Connect → Model → Visualize",
@@ -9971,22 +9980,7 @@
     "branding_saved": "Branding saved.",
     "branding_save_failed": "Branding couldn't be saved. Try again.",
     "branding_color_invalid": "Colours are written like #1A73E8.",
-    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
-    "library_title": "模型库",
-    "library_connect_ollama": "请在“连接”选项卡中连接您的 Ollama 以安装模型。",
-    "library_unreachable": "目前无法连接到您的 Ollama。",
-    "library_custom_licence": "自定义许可证",
-    "library_params": "{b}B 参数",
-    "library_ram": "需要 {gb} GB 内存",
-    "library_installed": "已安装",
-    "library_install": "安装",
-    "library_install_body": "将从 Hugging Face 下载到您的 Ollama，运行约需 {gb} GB 内存。许可证：{licence}。",
-    "library_accept": "我代表组织接受 {licence} 许可证。",
-    "library_install_failed": "无法安装该模型。",
-    "local_tab_connection": "连接",
-    "library_search": "搜索模型",
-    "library_none_match": "没有匹配的模型。",
-    "library_unavailable": "此处无法使用模型库。"
+    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance"
   },
   "settings_appearance": {
     "updated_ok": "外观设置更新成功！",

@@ -814,7 +814,8 @@
     "spend_col_cost": "Cost",
     "embed_views": "Tampilan sematan bulan ini",
     "embed_views_unlimited": "{used} / Tanpa batas",
-    "tab_seats": "Kursi & kredit"
+    "tab_seats": "Kursi & kredit",
+    "no_usage_in_days": "Tidak ada penggunaan AI dalam {days} hari terakhir"
   },
   "ce_onboarding": {
     "modal_title": "Welcome to Aicser",
@@ -2963,7 +2964,8 @@
     "composer_scope_picked": "Hanya yang saya pilih",
     "composer_scope_me": "Milik saya",
     "composer_scope_project": "Proyek ini",
-    "composer_scope_organization": "Organisasi saya"
+    "composer_scope_organization": "Organisasi saya",
+    "composer_pick_documents": "Pilih dokumen…"
   },
   "chat_sql_editor": {
     "enter_sql": "Silakan masukkan query SQL",
@@ -3047,7 +3049,14 @@
     "agent_set_up": "Biarkan Agent menyiapkannya",
     "upgrade_needed_ce_title": "Bagian dari Aicser Enterprise",
     "upgrade_needed_ce": "Edisi Community tetap gratis dan lengkap. Ini tersedia di Aicser Enterprise, kami hosting atau di server Anda dengan uji coba 30 hari.",
-    "upgrade_needed_ce_open": "Lihat Enterprise"
+    "upgrade_needed_ce_open": "Lihat Enterprise",
+    "date_any": "Kapan saja",
+    "date_since": "Sejak {date}",
+    "date_until": "Sampai {date}",
+    "date_from": "Dari",
+    "date_to": "Sampai",
+    "date_clear": "Hapus tanggal",
+    "dates": "Tanggal"
   },
   "connect_model_wizard": {
     "title": "Connect → Model → Visualize",
@@ -9970,22 +9979,7 @@
     "branding_saved": "Branding saved.",
     "branding_save_failed": "Branding couldn't be saved. Try again.",
     "branding_color_invalid": "Colours are written like #1A73E8.",
-    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
-    "library_title": "Pustaka model",
-    "library_connect_ollama": "Hubungkan Ollama Anda di tab Koneksi untuk memasang model.",
-    "library_unreachable": "Ollama Anda tidak dapat dijangkau saat ini.",
-    "library_custom_licence": "Lisensi khusus",
-    "library_params": "{b}B parameter",
-    "library_ram": "butuh memori {gb} GB",
-    "library_installed": "Terpasang",
-    "library_install": "Pasang",
-    "library_install_body": "Diunduh dari Hugging Face ke Ollama Anda dan butuh sekitar {gb} GB memori. Lisensi: {licence}.",
-    "library_accept": "Saya menerima lisensi {licence} untuk organisasi saya.",
-    "library_install_failed": "Model tidak dapat dipasang.",
-    "local_tab_connection": "Koneksi",
-    "library_search": "Cari model",
-    "library_none_match": "Tidak ada model yang cocok.",
-    "library_unavailable": "Pustaka model tidak tersedia di sini."
+    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance"
   },
   "settings_appearance": {
     "updated_ok": "Pengaturan tampilan berhasil diperbarui!",

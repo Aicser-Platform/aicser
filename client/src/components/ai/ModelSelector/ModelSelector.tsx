@@ -442,6 +442,8 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
     // ── Compact mode (chat toolbar) ───────────────────────────────────────────
     if (compact) {
         if (loading && !composerEmbed) return <AicserUi><Spinner className="size-4" /></AicserUi>;
+        // Nothing to choose: Aicser picks ("Best available"), and only a person's own models are ever listed.
+        if (allModels.length <= 1 && (selectedModel === 'auto' || !selectedModel)) return null;
         const sd = selectedData ?? AUTO_MODEL;
         const toolbarName = composerEmbed ? shortComposerModelDisplayName(sd.name) : sd.name;
         return (
@@ -471,6 +473,10 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
     }
 
     // ── Full (settings) mode ──────────────────────────────────────────────────
+    if (!loading && allModels.filter((m) => m.id === 'auto' || m.id.startsWith('byok_')).length <= 1) {
+        // Nothing to choose: not shown in settings; as a form field it says what is used.
+        return shouldPersist ? null : <AicserUi><span className="text-sm text-muted-foreground">{AUTO_MODEL.name}</span></AicserUi>;
+    }
     // Deliberately no self-titled Card here: every real caller (Settings → API
     // Keys → Providers, EmbedAssistantModal's "Preferred Model" Form.Item)
     // already sits inside its own Card/Form.Item framing, so this used to

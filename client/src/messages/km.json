@@ -814,7 +814,8 @@
     "spend_col_cost": "Cost",
     "embed_views": "ការមើលដែលបានបង្កប់ក្នុងខែនេះ",
     "embed_views_unlimited": "{used} / គ្មានដែនកំណត់",
-    "tab_seats": "កៅអី និងក្រេឌីត"
+    "tab_seats": "កៅអី និងក្រេឌីត",
+    "no_usage_in_days": "គ្មានការប្រើ AI ក្នុងរយៈពេល {days} ថ្ងៃចុងក្រោយ"
   },
   "ce_onboarding": {
     "modal_title": "សូមស្វាគមន៍មកកាន់ Aicser",
@@ -2963,7 +2964,8 @@
     "composer_scope_picked": "តែអ្វីដែលខ្ញុំជ្រើស",
     "composer_scope_me": "របស់ខ្ញុំ",
     "composer_scope_project": "របស់គម្រោងនេះ",
-    "composer_scope_organization": "របស់ស្ថាប័នខ្ញុំ"
+    "composer_scope_organization": "របស់ស្ថាប័នខ្ញុំ",
+    "composer_pick_documents": "ជ្រើសរើសឯកសារ…"
   },
   "chat_sql_editor": {
     "enter_sql": "សូមបញ្ចូលសំណួរ SQL",
@@ -3047,7 +3049,14 @@
     "agent_set_up": "ឱ្យភ្នាក់ងាររៀបចំ",
     "upgrade_needed_ce_title": "ផ្នែកមួយនៃ Aicser Enterprise",
     "upgrade_needed_ce": "កំណែ Community នៅតែឥតគិតថ្លៃ និងពេញលេញ។ មុខងារនេះមានក្នុង Aicser Enterprise ដែលយើងបង្ហោះឱ្យ ឬលើម៉ាស៊ីនមេរបស់អ្នក ជាមួយការសាកល្បង 30 ថ្ងៃ។",
-    "upgrade_needed_ce_open": "មើល Enterprise"
+    "upgrade_needed_ce_open": "មើល Enterprise",
+    "date_any": "គ្រប់ពេល",
+    "date_since": "ចាប់ពី {date}",
+    "date_until": "រហូតដល់ {date}",
+    "date_from": "ពី",
+    "date_to": "ដល់",
+    "date_clear": "សម្អាតកាលបរិច្ឆេទ",
+    "dates": "កាលបរិច្ឆេទ"
   },
   "connect_model_wizard": {
     "title": "តភ្ជាប់ → គំរូ → បង្ហាញជាទិដ្ឋភាព",
@@ -10008,22 +10017,7 @@
     "branding_saved": "បានរក្សាទុកម៉ាក។",
     "branding_save_failed": "មិនអាចរក្សាទុកម៉ាកបានទេ។ សូមព្យាយាមម្តងទៀត។",
     "branding_color_invalid": "ពណ៌ត្រូវសរសេរដូចជា #1A73E8។",
-    "org_logo_in_branding": "ផ្លាស់ប្ដូរឡូហ្គោ ពណ៌ និងពុម្ពអក្សរនៅក្នុង ម៉ាក និងរូបរាង",
-    "library_title": "បណ្ណាល័យម៉ូដែល",
-    "library_connect_ollama": "ភ្ជាប់ Ollama របស់អ្នកក្នុងផ្ទាំង ការតភ្ជាប់ ដើម្បីដំឡើងម៉ូដែល។",
-    "library_unreachable": "មិនអាចភ្ជាប់ទៅ Ollama របស់អ្នកបានទេឥឡូវនេះ។",
-    "library_custom_licence": "អាជ្ញាប័ណ្ណផ្ទាល់",
-    "library_params": "ប៉ារ៉ាម៉ែត្រ {b}B",
-    "library_ram": "ត្រូវការអង្គចងចាំ {gb} GB",
-    "library_installed": "បានដំឡើង",
-    "library_install": "ដំឡើង",
-    "library_install_body": "វាទាញយកពី Hugging Face ទៅ Ollama របស់អ្នក ហើយត្រូវការអង្គចងចាំប្រហែល {gb} GB។ អាជ្ញាប័ណ្ណ៖ {licence}។",
-    "library_accept": "ខ្ញុំទទួលយកអាជ្ញាប័ណ្ណ {licence} សម្រាប់ស្ថាប័នរបស់ខ្ញុំ។",
-    "library_install_failed": "មិនអាចដំឡើងម៉ូដែលបានទេ។",
-    "local_tab_connection": "ការតភ្ជាប់",
-    "library_search": "ស្វែងរកម៉ូដែល",
-    "library_none_match": "គ្មានម៉ូដែលត្រូវគ្នា។",
-    "library_unavailable": "បណ្ណាល័យម៉ូដែលមិនមាននៅទីនេះទេ។"
+    "org_logo_in_branding": "ផ្លាស់ប្ដូរឡូហ្គោ ពណ៌ និងពុម្ពអក្សរនៅក្នុង ម៉ាក និងរូបរាង"
   },
   "settings_appearance": {
     "updated_ok": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់រូបរាងដោយជោគជ័យ!",

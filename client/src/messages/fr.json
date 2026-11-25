@@ -814,7 +814,8 @@
     "spend_col_cost": "Cost",
     "embed_views": "Vues intégrées ce mois-ci",
     "embed_views_unlimited": "{used} / Illimité",
-    "tab_seats": "Sièges et crédits"
+    "tab_seats": "Sièges et crédits",
+    "no_usage_in_days": "Aucune utilisation de l'IA ces {days} derniers jours"
   },
   "ce_onboarding": {
     "modal_title": "Welcome to Aicser",
@@ -2963,7 +2964,8 @@
     "composer_scope_picked": "Seulement ma sélection",
     "composer_scope_me": "Les miens",
     "composer_scope_project": "Ceux du projet",
-    "composer_scope_organization": "Ceux de mon organisation"
+    "composer_scope_organization": "Ceux de mon organisation",
+    "composer_pick_documents": "Choisir des documents…"
   },
   "chat_sql_editor": {
     "enter_sql": "Veuillez saisir une requête SQL",
@@ -3047,7 +3049,14 @@
     "agent_set_up": "Laisser l'Agent le configurer",
     "upgrade_needed_ce_title": "Inclus dans Aicser Enterprise",
     "upgrade_needed_ce": "L'édition Community reste gratuite et complète. Ceci est inclus dans Aicser Enterprise, hébergé par nous ou sur vos serveurs avec 30 jours d'essai.",
-    "upgrade_needed_ce_open": "Voir Enterprise"
+    "upgrade_needed_ce_open": "Voir Enterprise",
+    "date_any": "Toute date",
+    "date_since": "Depuis le {date}",
+    "date_until": "Jusqu'au {date}",
+    "date_from": "Du",
+    "date_to": "Au",
+    "date_clear": "Effacer les dates",
+    "dates": "Dates"
   },
   "connect_model_wizard": {
     "title": "Connect → Model → Visualize",
@@ -9971,22 +9980,7 @@
     "branding_saved": "Branding saved.",
     "branding_save_failed": "Branding couldn't be saved. Try again.",
     "branding_color_invalid": "Colours are written like #1A73E8.",
-    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
-    "library_title": "Bibliothèque de modèles",
-    "library_connect_ollama": "Connectez votre Ollama dans l'onglet Connexion pour installer des modèles.",
-    "library_unreachable": "Votre Ollama est injoignable pour le moment.",
-    "library_custom_licence": "Licence spécifique",
-    "library_params": "{b} Md de paramètres",
-    "library_ram": "nécessite {gb} Go de mémoire",
-    "library_installed": "Installé",
-    "library_install": "Installer",
-    "library_install_body": "Il est téléchargé depuis Hugging Face vers votre Ollama et nécessite environ {gb} Go de mémoire. Licence : {licence}.",
-    "library_accept": "J'accepte la licence {licence} pour mon organisation.",
-    "library_install_failed": "Le modèle n'a pas pu être installé.",
-    "local_tab_connection": "Connexion",
-    "library_search": "Rechercher des modèles",
-    "library_none_match": "Aucun modèle ne correspond.",
-    "library_unavailable": "La bibliothèque de modèles n'est pas disponible ici."
+    "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance"
   },
   "settings_appearance": {
     "updated_ok": "Paramètres d'apparence mis à jour avec succès !",
