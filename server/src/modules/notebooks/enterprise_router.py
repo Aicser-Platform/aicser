@@ -125,11 +125,13 @@ async def export_audit_csv(
     caller = caller_from_token(current_token)
     nb = await _load(db, notebook_id, caller, write=False)
     items = await list_notebook_audit(db, nb.id, limit=500)
+    from src.shared.spreadsheet_safe import csv_row
+
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["created_at", "action", "user_id", "metadata"])
     for row in items:
-        w.writerow([row.get("created_at"), row.get("action"), row.get("user_id"), row.get("metadata")])
+        w.writerow(csv_row([row.get("created_at"), row.get("action"), row.get("user_id"), row.get("metadata")]))
     buf.seek(0)
     return StreamingResponse(
         iter([buf.getvalue()]),

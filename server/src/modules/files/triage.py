@@ -69,6 +69,9 @@ def _sheet_is_table(path: str) -> Tuple[bool, Dict[str, Any]]:
     try:
         from openpyxl import load_workbook
 
+        from src.shared.safe_archive import check_upload
+
+        check_upload(path)
         wb = load_workbook(path, read_only=True, data_only=True)
     except Exception as exc:  # not a readable workbook: let knowledge try
         return False, {"reason": f"unreadable workbook: {str(exc)[:80]}"}

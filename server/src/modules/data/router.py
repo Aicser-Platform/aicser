@@ -6929,6 +6929,11 @@ async def test_kafka_brokers(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={"message": "kafka_brokers is required"},
         )
+    from src.shared.datasource_target import brokers_refusal
+
+    refusal = await brokers_refusal(brokers)
+    if refusal:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"message": refusal})
     try:
         from kafka import KafkaAdminClient  # type: ignore
     except ImportError:

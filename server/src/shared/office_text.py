@@ -6,7 +6,10 @@ from __future__ import annotations
 import re
 import zipfile
 from typing import List, Tuple
-from xml.etree import ElementTree as ET
+
+from defusedxml import ElementTree as ET
+
+from src.shared.safe_archive import check_archive
 
 _A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 MAX_ROWS_PER_SHEET = 2000
@@ -30,6 +33,7 @@ def _paragraphs(xml: bytes) -> List[str]:
 
 def pptx_slides(path: str) -> List[Tuple[int, str]]:
     """(slide number, text) in slide order: the slide's paragraphs, then its speaker notes."""
+    check_archive(path)
     with zipfile.ZipFile(path) as z:
         names = sorted((n for n in z.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)), key=_slide_number)
         notes = {_slide_number(n): n for n in z.namelist() if re.fullmatch(r"ppt/notesSlides/notesSlide\d+\.xml", n)}
@@ -56,6 +60,7 @@ def xlsx_sheets(path: str) -> List[Tuple[str, str]]:
     """(sheet name, Markdown table) for each sheet; empty rows and columns dropped."""
     from openpyxl import load_workbook
 
+    check_archive(path)
     wb = load_workbook(path, read_only=True, data_only=True)
     out = []
     try:

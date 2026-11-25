@@ -28,7 +28,7 @@ NETWORK_DB_TYPES = frozenset({
     "clickhouse", "snowflake", "databricks", "trino", "presto", "mongodb", "cockroachdb",
     "timescaledb", "greenplum", "vertica", "elasticsearch", "opensearch", "cassandra", "redis",
     "db2", "teradata", "singlestore", "starrocks", "doris", "druid", "pinot", "hive", "impala",
-    "exasol", "questdb", "influxdb", "couchbase", "neo4j",
+    "exasol", "questdb", "influxdb", "couchbase", "neo4j", "kafka",
 })
 # Engines addressed by host. Others above (snowflake account, databricks workspace) may omit it.
 HOST_REQUIRED_TYPES = NETWORK_DB_TYPES - {"snowflake", "databricks"}
@@ -39,7 +39,8 @@ LOCAL_FILE_REFUSED = "DuckDB and SQLite files on the server can't be used on hos
 # data_sources.type values for sources that connect to a database (others: file, lakehouse, api…).
 _DATABASE_SOURCE_TYPES = frozenset({"database", "warehouse", "enterprise_connector", "db"})
 
-_HOST_KEYS = ("host", "hostname", "server", "server_hostname", "address", "endpoint", "hosts")
+_HOST_KEYS = ("host", "hostname", "server", "server_hostname", "address", "endpoint", "hosts",
+              "kafka_brokers", "bootstrap_servers", "brokers")
 _URI_KEYS = ("uri", "url", "connection_string", "connection_url", "dsn", "jdbc_url", "sqlalchemy_url")
 _INTERNAL_SUFFIXES = (".internal", ".local", ".localhost", ".localdomain", ".svc", ".cluster.local", ".lan", ".home.arpa")
 _DSN_HOST = re.compile(r"(?:^|\s)host\s*=\s*'?([^\s']+)", re.IGNORECASE)
@@ -109,8 +110,29 @@ def _ip_refused(ip: ipaddress._BaseAddress) -> bool:
     return not ip.is_global or ip.is_multicast
 
 
+async def brokers_refusal(brokers: str) -> Optional[str]:
+    """A user-facing reason these message brokers ("a:9092,b:9092") may not be connected to, or None."""
+    if private_targets_allowed():
+        return None
+    hosts = [b.strip() for b in (brokers or "").split(",") if b.strip()]
+    if not hosts:
+        return MISSING_HOST
+    for host in hosts:
+        reason = await _host_refusal(host)
+        if reason:
+            return reason
+    return None
+
+
 async def _host_refusal(host: str) -> Optional[str]:
-    name = host.strip().strip("[]").rstrip(".").lower()
+    text = host.strip()
+    if "://" in text:  # PLAINTEXT://broker:9092
+        text = text.split("://", 1)[1]
+    if text.startswith("["):  # [ipv6]:port
+        text = text[1:].split("]", 1)[0]
+    elif text.count(":") == 1:
+        text = text.split(":", 1)[0]
+    name = text.rstrip(".").lower()
     if not name:
         return MISSING_HOST
     try:

@@ -39,7 +39,13 @@ async def _logo_data(url: Optional[str]) -> Optional[str]:
             return None
         import httpx
 
-        async with httpx.AsyncClient(timeout=8.0, follow_redirects=True) as client:
+        from src.shared.datasource_target import private_targets_allowed
+        from src.shared.outbound import safe_destination
+
+        # No redirects: one could point inward after the check.
+        if not private_targets_allowed() and not await safe_destination(url):
+            return None
+        async with httpx.AsyncClient(timeout=8.0, follow_redirects=False) as client:
             res = await client.get(url)
         ctype = (res.headers.get("content-type") or "").split(";")[0].strip()
         if res.status_code != 200 or ctype not in _IMAGE_TYPES or len(res.content) > MAX_LOGO_BYTES:

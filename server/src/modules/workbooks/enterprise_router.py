@@ -77,11 +77,13 @@ async def export_audit_csv(workbook_id: str, current_token: Union[str, dict] = D
     caller = caller_from_token(current_token)
     wb = await _load(db, workbook_id, caller, write=False)
     items = await list_workbook_audit(db, wb.id, limit=500)
+    from src.shared.spreadsheet_safe import csv_row
+
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["created_at", "action", "user_id", "metadata"])
     for row in items:
-        w.writerow([row.get("created_at"), row.get("action"), row.get("user_id"), row.get("metadata")])
+        w.writerow(csv_row([row.get("created_at"), row.get("action"), row.get("user_id"), row.get("metadata")]))
     buf.seek(0)
     return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv", headers={"Content-Disposition": f'attachment; filename="workbook-{workbook_id}-audit.csv"'})
 
