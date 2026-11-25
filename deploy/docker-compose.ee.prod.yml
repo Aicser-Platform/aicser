@@ -10,8 +10,6 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
     volumes:
       - postgres_ee_prod_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
     healthcheck:
       test:
         [
@@ -26,6 +24,10 @@ services:
   redis:
     image: redis:7-alpine
     container_name: aiser-redis-ee-prod
+    # A password when REDIS_PASSWORD is set (new installs: scripts/setup-env.sh); never published to the host.
+    command: ["sh", "-c", "exec redis-server $${REDISCLI_AUTH:+--requirepass $$REDISCLI_AUTH}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-}
     volumes:
       - redis_ee_prod_data:/data
     healthcheck:
@@ -93,11 +95,12 @@ services:
       POSTGRES_PORT: "5432"
       REDIS_HOST: redis
       REDIS_PORT: "6379"
-      REDIS_URL: redis://redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_URL: redis://${REDIS_PASSWORD:+:${REDIS_PASSWORD}@}redis:6379
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is required}
       JWT_ALGORITHM: HS256
       JWT_EXPIRY_SECONDS: "604800"
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY is required}
       JWT_SECRET: ${JWT_SECRET:-}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:?ENCRYPTION_KEY is required}
       SUPABASE_URL: ${SUPABASE_URL:-}
@@ -208,7 +211,7 @@ services:
       POSTGRES_PORT: "5432"
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is required}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
-      REDIS_URL: redis://redis:6379
+      REDIS_URL: redis://${REDIS_PASSWORD:+:${REDIS_PASSWORD}@}redis:6379
       OTEL_SERVICE_NAME: aiser-worker
     depends_on:
       postgres:

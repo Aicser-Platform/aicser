@@ -124,6 +124,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         from src.core.production import require_encryption_key_in_production
 
         require_encryption_key_in_production()
+        from src.core.deployment_mode import get_deployment_mode
+        from src.core.runtime_env import environment
+
+        logger.info("Environment: %s; deployment mode: %s", environment(), get_deployment_mode())
 
         # Check predictive analytics dependencies
         predictive_ok = _check_predictive_deps()

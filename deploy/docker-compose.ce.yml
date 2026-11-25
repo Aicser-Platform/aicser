@@ -7,12 +7,10 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-aiser}
       POSTGRES_USER: ${POSTGRES_USER:-aiser}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aiser_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required (run scripts/setup-env.sh)}
     volumes:
       - postgres_ce_data:/var/lib/postgresql/data
     restart: unless-stopped
-    ports:
-      - "5432:5432"
     healthcheck:
       test:
         [
@@ -26,6 +24,10 @@ services:
   redis:
     image: redis:7-alpine
     container_name: aiser-redis-ce
+    # A password when REDIS_PASSWORD is set (new installs: scripts/setup-env.sh); never published to the host.
+    command: ["sh", "-c", "exec redis-server $${REDISCLI_AUTH:+--requirepass $$REDISCLI_AUTH}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-}
     volumes:
       - redis_ce_data:/data
     restart: unless-stopped
@@ -74,19 +76,20 @@ services:
     environment:
       ROUTING_URL: ${ROUTING_URL:-http://routing:8002}
       AISER_EDITION: CE
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-aiser}:${POSTGRES_PASSWORD:-aiser_password}@postgres:5432/${POSTGRES_DB:-aiser}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-aiser}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required (run scripts/setup-env.sh)}@postgres:5432/${POSTGRES_DB:-aiser}
       POSTGRES_SERVER: postgres
       POSTGRES_DB: ${POSTGRES_DB:-aiser}
       POSTGRES_USER: ${POSTGRES_USER:-aiser}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aiser_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required (run scripts/setup-env.sh)}
       POSTGRES_PORT: "5432"
       REDIS_HOST: redis
       REDIS_PORT: "6379"
-      REDIS_URL: redis://redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_URL: redis://${REDIS_PASSWORD:+:${REDIS_PASSWORD}@}redis:6379
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is required}
       JWT_ALGORITHM: HS256
       JWT_EXPIRY_SECONDS: "604800"
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY is required (run scripts/setup-env.sh)}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
       ENVIRONMENT: production
       COOKIE_SECURE: ${COOKIE_SECURE:-false}

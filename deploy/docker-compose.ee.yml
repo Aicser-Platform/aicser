@@ -16,7 +16,7 @@ services:
     volumes:
       - postgres_ee_data:/var/lib/postgresql/data
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"  # this machine only
     healthcheck:
       test:
         [
@@ -31,6 +31,10 @@ services:
   redis:
     image: redis:7-alpine
     container_name: aiser-redis-ee
+    # A password when REDIS_PASSWORD is set (new installs: scripts/setup-env.sh); never published to the host.
+    command: ["sh", "-c", "exec redis-server $${REDISCLI_AUTH:+--requirepass $$REDISCLI_AUTH}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-}
     volumes:
       - redis_ee_data:/data
     healthcheck:
@@ -181,7 +185,8 @@ services:
       POSTGRES_PORT: "5432"
       REDIS_HOST: redis
       REDIS_PORT: "6379"
-      REDIS_URL: redis://redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_URL: redis://${REDIS_PASSWORD:+:${REDIS_PASSWORD}@}redis:6379
       AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY}
       AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT}
       AZURE_OPENAI_API_VERSION: ${AZURE_OPENAI_API_VERSION:-2024-10-21}

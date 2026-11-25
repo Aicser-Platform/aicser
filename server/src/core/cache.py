@@ -435,7 +435,8 @@ def initialize_cache():
     redis_url = settings.REDIS_URL
     if redis_url == "redis://localhost:6379" or "localhost" in redis_url:
         # Fallback to Docker service name for containerized environments
-        redis_url = f"redis://{settings.REDIS_HOST}:{settings.REDIS_PORT}/{settings.REDIS_DB}"
+        auth = f":{settings.REDIS_PASSWORD}@" if settings.REDIS_PASSWORD else ""
+        redis_url = f"redis://{auth}{settings.REDIS_HOST}:{settings.REDIS_PORT}/{settings.REDIS_DB}"
     
     cache = RedisCache(redis_url=redis_url)
     return cache
