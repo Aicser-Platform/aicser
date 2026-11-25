@@ -14,6 +14,7 @@ import { Permission } from '@/constants/permissions';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, Bell, BookOpen, Code, Code2, CreditCard, Database, FileSearch, FileText, Folder, Key, Landmark, LayoutDashboard, Lightbulb, LineChart, Link2, Lock, Network, ScrollText, Search, Settings, Shield, ShieldCheck, Users, User, Wand2, Zap,
+  CircleDot,
 } from 'lucide-react';
 import { Badge } from '@/components/aicser-ui/badge';
 import { Dialog, DialogContent } from '@/components/aicser-ui/dialog';
@@ -212,6 +213,17 @@ export const CommandPalette: React.FC = () => {
       icon: NAV_ICONS[item.key] ?? <ArrowRight />,
       onSelect: () => router.push(item.href),
     }));
+
+    if (linkAllowed('recordings', { menu, isAdmin: hasPermission(Permission.ORG_EDIT), userId: audience.userId, roleIds: audience.roleIds })) {
+      navItems.push({
+        id: 'action-record',
+        group: 'nav',
+        label: tNav('recordings'),
+        icon: <CircleDot />,
+        keywords: 'record screen video loom sop',
+        onSelect: () => window.dispatchEvent(new CustomEvent('open-recorder')),
+      });
+    }
 
     const settingsItems: PaletteItem[] = SETTINGS_TABS.filter((tab) => !tab.eeOnly || isEnterpriseEdition).map(
       (tab) => ({

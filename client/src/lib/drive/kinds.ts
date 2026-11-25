@@ -13,6 +13,7 @@ import {
   Presentation,
   Route,
   Sheet,
+  Video,
   Wrench,
   Zap,
 } from 'lucide-react';
@@ -23,6 +24,7 @@ export type DriveKind =
   | 'doc'
   | 'slides'
   | 'sheet'
+  | 'recording'
   | 'notebook'
   | 'query'
   | 'chart'
@@ -60,6 +62,8 @@ export const KINDS: Record<DriveKind, KindInfo> = {
     formats: [f('xlsx', 'Excel (.xlsx)')] },
   slides: { label: 'Presentation', plural: 'Slides', icon: Presentation, tile: 'bg-file-slides/10 text-file-slides',
     category: 'office', formats: [f('pptx', 'PowerPoint (.pptx)')] },
+  recording: { label: 'Recording', plural: 'Recordings', icon: Video, category: 'office',
+    tile: 'bg-red-500/10 text-red-600 dark:text-red-400', formats: [f('original', 'Video', '')] },
   notebook: { label: 'Notebook', plural: 'Notebooks', icon: BookOpen, category: 'analyze',
     tile: 'bg-violet-500/10 text-violet-600 dark:text-violet-400', formats: [f('ipynb', 'Jupyter (.ipynb)')] },
   query: { label: 'SQL query', plural: 'SQL queries', icon: Code2, category: 'analyze',
@@ -87,7 +91,7 @@ export const KINDS: Record<DriveKind, KindInfo> = {
 };
 
 export const CATEGORIES: { key: DriveCategory; label: string; kinds: DriveKind[] }[] = [
-  { key: 'office', label: 'Office', kinds: ['doc', 'sheet', 'slides'] },
+  { key: 'office', label: 'Office', kinds: ['doc', 'sheet', 'slides', 'recording'] },
   { key: 'uploads', label: 'Uploads', kinds: ['upload', 'knowledge'] },
   { key: 'analyze', label: 'Analyze', kinds: ['dashboard', 'chart', 'query', 'notebook'] },
   { key: 'data', label: 'Data', kinds: ['app', 'recipe', 'pipeline'] },

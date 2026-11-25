@@ -45,8 +45,59 @@ async function proxyWebDav(req: NextApiRequest, res: NextApiResponse, pathSegmen
   res.end(Buffer.from(await upstream.arrayBuffer()));
 }
 
+/** Recordings (/api/recordings/…/parts, audio, media, images): raw bytes both ways, streamed, with Range kept so video plays
+ * from any point without being held here. */
+async function proxyBytes(req: NextApiRequest, res: NextApiResponse, pathSegment: string) {
+  const headers = buildProxyAuthHeadersFromRaw(req.headers.cookie, req.headers.authorization);
+  for (const name of ['content-type', 'range', 'x-organization-id']) {
+    const value = req.headers[name];
+    if (typeof value === 'string') headers[name] = value;
+  }
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    const piece = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += piece.length;
+    if (size > 9 * 1024 * 1024) return res.status(413).json({ detail: 'That piece is too large.' });
+    chunks.push(piece);
+  }
+  const upstream = await fetch(`${INTERNAL_BACKEND.replace(/\/$/, '')}/api/${pathSegment}`, {
+    method: req.method,
+    headers,
+    body: size && req.method !== 'GET' && req.method !== 'HEAD' ? Buffer.concat(chunks) : undefined,
+  });
+  res.status(upstream.status);
+  upstream.headers.forEach((value, key) => {
+    if (!['content-encoding', 'transfer-encoding', 'connection', 'set-cookie'].includes(key.toLowerCase())) res.setHeader(key, value);
+  });
+  // Video is already compressed, and compressing it would drop the length players seek by.
+  if (!res.getHeader('cache-control')?.toString().includes('no-transform')) {
+    res.setHeader('Cache-Control', [res.getHeader('cache-control'), 'no-transform'].filter(Boolean).join(', '));
+  }
+  if (!upstream.body) return res.end();
+  const reader = upstream.body.getReader();
+  req.on('close', () => void reader.cancel().catch(() => undefined));
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!res.write(Buffer.from(value))) await new Promise((resolve) => res.once('drain', resolve));
+  }
+  res.end();
+}
+
+/** The recordings paths that carry bytes; the rest (lists, edits) are JSON like any other. */
+const RECORDING_BYTES = /^recordings\/[0-9a-f-]+\/(parts|audio|media|images|download)(\/|\?|$)/;
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const davPath = String(req.url || '').replace(/^\/api\/?/, '');
+  if (RECORDING_BYTES.test(davPath)) {
+    try {
+      return await proxyBytes(req, res, davPath);
+    } catch (error) {
+      if (res.headersSent) return res.end();
+      return res.status(502).json({ detail: String(error) });
+    }
+  }
   // Raw pass-through: WebDAV, the drive sign-in return (its redirect goes back to the browser,
   // not followed here) and signed downloads (binary, no sign-in).
   if (davPath === 'dav' || davPath.startsWith('dav/') || davPath.startsWith('dav?')

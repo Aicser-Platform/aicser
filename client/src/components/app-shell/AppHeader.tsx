@@ -5,13 +5,15 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ChevronRight, Plus, Search, TriangleAlert } from 'lucide-react';
+import { ChevronRight, CircleDot, Plus, Search, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/aicser-ui/button';
 import { Separator } from '@/components/aicser-ui/separator';
 import { SidebarTrigger, useSidebar } from '@/components/aicser-ui/sidebar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { GuideLauncher } from '@/components/guide/GuideLauncher';
 import { NAV_LABEL_KEYS, NAV_ROUTES } from '@/layouts/Navigation/navConfig';
+import { useCanRecord } from '@/recorder/useCanRecord';
+import { useRecorder } from '@/recorder/store';
 import { useHeaderStore } from '@/stores/useHeaderStore';
 import { asDynamicModule } from '@/utils/asDynamicModule';
 import { UserMenu } from './UserMenu';
@@ -85,6 +87,8 @@ export function AppHeader({
   const router = useRouter();
   const { open } = useSidebar();
   const { extraLeft, extraRight } = useHeaderStore();
+  const canRecord = useCanRecord() && !isMobile;
+  const recording = useRecorder((s) => s.phase !== 'idle');
   const [customizerOpen, setCustomizerOpen] = React.useState(false);
   const [shortcut, setShortcut] = React.useState('Ctrl K');
 
@@ -165,6 +169,20 @@ export function AppHeader({
               {highlightConnectData ? (
                 <span aria-hidden className="absolute right-1 top-1 size-1.5 rounded-full bg-destructive" />
               ) : null}
+            </Button>
+          </IconAction>
+        ) : null}
+        {canRecord ? (
+          <IconAction label={t('record')}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className={recording ? 'text-red-500' : undefined}
+              aria-label={t('record')}
+              disabled={recording}
+              onClick={() => window.dispatchEvent(new CustomEvent('open-recorder'))}
+            >
+              <CircleDot />
             </Button>
           </IconAction>
         ) : null}

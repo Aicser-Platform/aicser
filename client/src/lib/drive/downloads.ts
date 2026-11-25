@@ -109,6 +109,10 @@ async function build(file: DriveFile, projectId: string | null): Promise<{ blob:
       const qs = projectId ? `?project_id=${enc(projectId)}` : '';
       return { blob: (await fetchApiBlob(`/api/files/${id}/download${qs}`)).blob, ext: extOf(file.name) };
     }
+    case 'recording': {
+      const { blob } = await fetchApiBlob(`/api/recordings/${id}/download`);
+      return { blob, ext: blob.type.includes('mp4') ? 'mp4' : 'webm' };
+    }
     case 'knowledge':
       return { blob: (await fetchApiBlob(`/knowledge/documents/${id}/download`)).blob, ext: extOf(file.name) };
   }

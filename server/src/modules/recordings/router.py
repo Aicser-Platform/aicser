@@ -41,6 +41,17 @@ async def _ai_on(caller: Caller) -> bool:
     return is_ee_enabled() and await _may(caller, "ai:use")
 
 
+async def _not_switched_off(caller: Caller) -> None:
+    """Settings › Menu › Screen recorder: off."""
+    if not is_ee_enabled() or not caller.organization_id:
+        return
+    from src.modules.ai.services.org_ai_settings import read_section
+
+    items = (await read_section(caller.organization_id, "menu") or {}).get("items") or {}
+    if items.get("recordings") == "off":
+        raise HTTPException(status_code=403, detail="Your organization turned the screen recorder off.")
+
+
 # ── making one ───────────────────────────────────────────────────────────────
 
 class NewRecording(BaseModel):
@@ -55,6 +66,7 @@ async def create_recording(body: NewRecording, current_token: Token = Depends(JW
     """Start keeping a recording; its video arrives in parts while it is made."""
     caller = await _caller(current_token, db, body.project_id)
     await require_permission(caller.user_id, "query:save", organization_id=caller.organization_id, project_id=caller.project_id)
+    await _not_switched_off(caller)
     r = Recording(title=body.title.strip(), mime=body.mime, user_id=S.uid(caller.user_id), organization_id=S.uid(caller.organization_id),
                   project_id=S.uid(caller.project_id), parts=[], steps=[], images={}, cuts=[], audio=[], transcript={}, ai={}, documents=[])
     db.add(r)

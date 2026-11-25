@@ -295,6 +295,8 @@ export function DrivePage() {
         const item = await notebookService.create({ title: t('untitled_notebook'), project_id: projectId });
         await fileInto('notebook', item.id);
         router.push(`/notebooks/${encodeURIComponent(item.id)}`);
+      } else if (what === 'recording') {
+        window.dispatchEvent(new CustomEvent('open-recorder'));
       } else {
         const where: Partial<Record<DriveKind, string>> = {
           query: '/query-editor',
@@ -394,7 +396,7 @@ export function DrivePage() {
           <FolderPlus /> {t('new_folder')}
         </DropdownMenuItem>
         {CATEGORIES.map((c) => {
-          const kinds = c.kinds.filter((k) => available.has(k) || ['doc', 'sheet', 'slides', 'notebook'].includes(k));
+          const kinds = c.kinds.filter((k) => available.has(k) || ['doc', 'sheet', 'slides', 'recording', 'notebook'].includes(k));
           if (!kinds.length) return null;
           return (
             <div key={c.key}>

@@ -1,0 +1,26 @@
+/** What a click in Aicser is called, for a step: the words on the control, never what was typed into it. */
+const CONTROL = 'button,a[href],[role="button"],[role="menuitem"],[role="tab"],[role="option"],[role="checkbox"],[role="switch"],[role="combobox"],summary,select,input,textarea,[contenteditable="true"]';
+
+export type ClickKind = 'click' | 'fill';
+
+function words(text: string | null | undefined): string {
+  return (text ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
+}
+
+/** The control's name, and whether it is something to fill in. Null for clicks on nothing, or on the recorder itself. */
+export function describeClick(target: EventTarget | null): { kind: ClickKind; name: string } | null {
+  if (!(target instanceof Element) || target.closest('[data-recorder]')) return null;
+  const el = target.closest<HTMLElement>(CONTROL);
+  if (!el) return null;
+  const field = el.matches('input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]),textarea,[contenteditable="true"]');
+  const labelled = el.getAttribute('aria-labelledby');
+  const label = words(
+    el.getAttribute('aria-label')
+      || (labelled ? labelled.split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? '').join(' ') : '')
+      || ('labels' in el ? (el as HTMLInputElement).labels?.[0]?.textContent : '')
+      || (field ? el.getAttribute('placeholder') || el.getAttribute('name') : el.textContent)
+      || el.getAttribute('title'),
+  );
+  if (!label) return null;
+  return { kind: field ? 'fill' : 'click', name: label };
+}

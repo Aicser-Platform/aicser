@@ -1,0 +1,64 @@
+/** What a person chose before recording. Remembered (not the devices' labels) for the next time. */
+export interface RecorderOptions {
+  /** What is filmed. "tab" records this Aicser tab, where clicks can be noticed and shown. */
+  source: 'screen' | 'tab' | 'camera';
+  camera: boolean;
+  cameraId: string | null;
+  mic: boolean;
+  micId: string | null;
+  systemAudio: boolean;
+  /** Lines of video; 0 is the screen's own. */
+  height: 720 | 1080 | 0;
+  fps: 15 | 30 | 60;
+  countdown: boolean;
+  /** Keep a picture of each click in Aicser and each new screen, for a step-by-step document. */
+  steps: boolean;
+  /** Let AI read the voice: transcript, summary, chapters. */
+  transcript: boolean;
+}
+
+export const DEFAULT_OPTIONS: RecorderOptions = {
+  source: 'screen', camera: false, cameraId: null, mic: true, micId: null, systemAudio: true, height: 1080, fps: 30,
+  countdown: true, steps: true, transcript: true,
+};
+
+export type Phase = 'idle' | 'starting' | 'countdown' | 'recording' | 'paused' | 'saving';
+
+export interface Bubble {
+  corner: 'bl' | 'br' | 'tl' | 'tr';
+  size: 's' | 'm' | 'l';
+}
+
+export interface Step {
+  id: string;
+  at_ms: number;
+  kind: 'mark' | 'click' | 'screen';
+  text: string;
+  image?: string | null;
+}
+
+export interface RecordingInfo {
+  id: string;
+  title: string;
+  status: 'recording' | 'ready';
+  visibility: 'private' | 'project' | 'organization';
+  source: 'person' | 'agent';
+  mime: string;
+  size: number;
+  duration_ms: number;
+  is_owner: boolean;
+  project_id: string | null;
+  poster: string | null;
+  transcript_status: 'none' | 'waiting' | 'ready' | 'failed';
+  steps_count: number;
+  documents: { file_id: string; title: string }[];
+  created_at: string | null;
+}
+
+export interface RecordingDetail extends RecordingInfo {
+  steps: Step[];
+  cuts: [number, number][];
+  transcript: { status?: string; segments?: { at_ms: number; end_ms: number; text: string }[]; error?: string };
+  ai: { summary?: string; chapters?: { at_ms: number; title: string }[] };
+  ai_on: boolean;
+}

@@ -14,6 +14,9 @@ import { GuideHost } from '@/components/guide/GuideHost';
 import { UploadReadinessWatcher } from '@/components/prep/UploadReadinessWatcher';
 import '@/app/globals.css';
 
+/** The screen recorder: above every page, so a recording goes on while moving around. */
+const RecorderHost = dynamic(() => import('@/recorder/RecorderHost').then((m) => m.RecorderHost), { ssr: false, loading: () => null });
+
 const isEE = ['enterprise', 'ee'].includes((process.env.NEXT_PUBLIC_EDITION || '').toLowerCase());
 
 const BillingSuccessHandler = dynamic(
@@ -111,6 +114,7 @@ const DashboardLayout: React.FC<{ children: React.ReactNode }> = React.memo(({ c
       <GlobalPricingModal />
       <CommandPalette />
       <UploadReadinessWatcher />
+      <RecorderHost />
     </ProtectedRoute>
   );
 });

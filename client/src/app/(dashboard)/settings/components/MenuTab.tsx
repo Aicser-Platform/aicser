@@ -20,7 +20,7 @@ const MENU_KEYS = new Set([
   'chat', 'work', 'drive', 'dashboards', 'feed', 'docs', 'sheets', 'slides',
   'chart-designer', 'query-editor', 'notebooks', 'spatial',
   'apps', 'agent', 'alerts', 'agents', 'models', 'ai-decisions',
-  'data', 'prepare', 'pipelines', 'semantic-layer', 'catalog',
+  'data', 'prepare', 'pipelines', 'semantic-layer', 'catalog', 'recordings',
 ]);
 
 type Shown = 'everyone' | 'admins' | 'limited';
@@ -181,6 +181,7 @@ export default function MenuTab() {
             </div>
           );
         })}
+        <div className="mt-4">{row('recordings', 'recordings')}</div>
       </div>
     </AicserUi>
   );
