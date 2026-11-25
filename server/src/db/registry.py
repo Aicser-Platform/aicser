@@ -61,6 +61,7 @@ from src.modules.folders.models import AssetFolder
 from src.modules.notebooks.models import Notebook
 from src.modules.workbooks.models import Workbook, WorkbookComment, WorkbookVersion
 from src.modules.office_files.models import OfficeFile, OfficeFileShare, OfficeFileVersion, OfficeRemoteSession  # noqa: F401
+from src.modules.recordings.models import Recording  # noqa: F401
 from src.modules.files.models import ExtractionTemplate, FileExtraction, WorkspaceFile  # noqa: F401
 from src.modules.prep.models import PrepRecipe, PrepRecipeVersion  # noqa: F401
 from src.modules.semantic_domains.models import SemanticDomain, SemanticDomainSource  # noqa: F401

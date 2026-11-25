@@ -32,6 +32,12 @@ async def run_data_retention_cleanup(ctx: Dict[str, Any]) -> Dict[str, Any]:
             except Exception as exc:
                 orphan_images = 0
                 logger.warning("Orphan feed image purge skipped: %s", exc)
+        try:
+            from src.modules.recordings.service import purge_deleted
+
+            await purge_deleted()
+        except Exception as exc:
+            logger.warning("Deleted recordings purge skipped: %s", exc)
         logger.info(
             "Retention cleanup complete: %s data sources, %s conversations affected",
             affected, affected_conversations,
@@ -696,6 +702,17 @@ async def process_workspace_file(ctx: Dict[str, Any], file_id: str) -> Dict[str,
     from src.modules.files.pipeline import process
 
     return await process(file_id)
+
+
+async def transcribe_recording(ctx: Dict[str, Any], recording_id: str) -> Dict[str, Any]:
+    """Read a recording's voice, then its summary and chapters (EE: modules/recordings/ai.py)."""
+    from src.core.edition import is_ee_enabled
+
+    if not is_ee_enabled():
+        return {"skipped": True}
+    import importlib
+
+    return await importlib.import_module("src.enterprise.modules.recordings.ai").transcribe(recording_id)
 
 
 async def run_file_extraction(ctx: Dict[str, Any], extraction_id: str) -> Dict[str, Any]:

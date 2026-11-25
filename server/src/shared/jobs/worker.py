@@ -80,6 +80,7 @@ from src.shared.jobs.tasks import (
     classify_data_source_columns,
     ingest_knowledge_document,
     process_workspace_file,
+    transcribe_recording,
     run_file_extraction,
     fill_app_ai_fields,
     draft_semantic_model,
@@ -163,6 +164,7 @@ _JOB_FUNCTIONS = [
     classify_data_source_columns,    # on-demand: LLM column classification cache population (see column_semantic_classifier.py)
     ingest_knowledge_document,       # on-demand: parse+chunk+embed one KB upload (see knowledge/router.py's /create, /upload)
     process_workspace_file,          # on-demand: triage one Drive upload into its lane (files/pipeline.py)
+    transcribe_recording,            # on-demand: a screen recording's voice, summary and chapters (EE)
     run_file_extraction,             # on-demand: read one file's fields with an extraction template
     fill_app_ai_fields,              # on-demand: fill an app's AI fields after saves or on request (EE Apps)
     draft_semantic_model,            # on-demand: a new connection's starter semantic model (EE)

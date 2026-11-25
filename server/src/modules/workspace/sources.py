@@ -66,6 +66,11 @@ def _upload_detail(r: Item) -> Optional[str]:
     return " · ".join(x for x in (ext, kind, status) if x) or None
 
 
+def _clock(ms: Any) -> Optional[str]:
+    s = int(ms or 0) // 1000
+    return f"{s // 60}:{s % 60:02d}" if s else None
+
+
 SOURCES: List[Source] = [
     Source("upload", "uploads", "files.list_files", "/drive?file={id}", _list("items"), folder_type="workspace_file",
            export=Export("files.download_file", "file_id", "", raw=True),
@@ -81,6 +86,9 @@ SOURCES: List[Source] = [
            folder_type="office_file", export=Export("office_files.get_file", "file_id", "json")),
     Source("sheet", "office", "workbooks.list_workbooks", "/sheets/{id}", _list("items"), folder_type="sheet",
            export=Export("workbooks.export_xlsx", "workbook_id", "xlsx", raw=True)),
+    Source("recording", "office", "recordings.list_recordings", "/recordings/{id}", _list("items"), folder_type="recording",
+           export=Export("recordings.download_recording", "recording_id", "", raw=True),
+           detail=lambda r: _text(_clock(r.get("duration_ms")))),
     Source("notebook", "analyze", "notebooks.list_notebooks", "/notebooks/{id}", _list("items"), folder_type="notebook",
            export=Export("notebooks.export_notebook", "notebook_id", "ipynb")),
     Source("query", "analyze", "queries.list_saved_queries", "/query-editor?queryId={id}", _list("items"),
