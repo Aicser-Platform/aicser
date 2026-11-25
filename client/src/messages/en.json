@@ -16384,7 +16384,7 @@
     "doc_do_proofread": "Fix spelling, grammar and punctuation only; change nothing else.",
     "status_outage": "Paused: the AI model can’t answer. Tries again at {time}.",
     "try_now": "Try now",
-    "habit_why": "You asked for this {times} times. Run it {when}?",
+    "habit_why": "Asked {times} times. Suggested: {when}",
     "habit_turn_on": "Turn on",
     "habit_not_now": "Not now",
     "habit_on": "It runs on its own now."

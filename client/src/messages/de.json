@@ -12591,7 +12591,7 @@
     "doc_do_proofread": "Korrigiere nur Rechtschreibung, Grammatik und Zeichensetzung.",
     "status_outage": "Pausiert: Das KI-Modell antwortet nicht. Neuer Versuch um {time}.",
     "try_now": "Jetzt versuchen",
-    "habit_why": "{times}-mal gefragt. {when} ausführen?",
+    "habit_why": "{times}-mal gefragt. Vorschlag: {when}",
     "habit_turn_on": "Einschalten",
     "habit_not_now": "Nicht jetzt",
     "habit_on": "Das läuft jetzt von selbst."

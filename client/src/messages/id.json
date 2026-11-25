@@ -12568,7 +12568,7 @@
     "doc_do_proofread": "Perbaiki hanya ejaan, tata bahasa, dan tanda baca.",
     "status_outage": "Dijeda: model AI tidak menjawab. Coba lagi pukul {time}.",
     "try_now": "Coba sekarang",
-    "habit_why": "Anda meminta ini {times} kali. Jalankan {when}?",
+    "habit_why": "Diminta {times} kali. Saran: {when}",
     "habit_turn_on": "Aktifkan",
     "habit_not_now": "Nanti",
     "habit_on": "Sekarang berjalan sendiri."

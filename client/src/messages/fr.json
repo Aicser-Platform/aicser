@@ -12591,7 +12591,7 @@
     "doc_do_proofread": "Corrige seulement l’orthographe, la grammaire et la ponctuation.",
     "status_outage": "En pause : le modèle d’IA ne répond pas. Nouvel essai à {time}.",
     "try_now": "Réessayer",
-    "habit_why": "Demandé {times} fois. L’exécuter {when} ?",
+    "habit_why": "Demandé {times} fois. Suggestion : {when}",
     "habit_turn_on": "Activer",
     "habit_not_now": "Plus tard",
     "habit_on": "Cela s’exécute maintenant tout seul."

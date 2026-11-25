@@ -12568,7 +12568,7 @@
     "doc_do_proofread": "Corrige solo ortografía, gramática y puntuación; nada más.",
     "status_outage": "En pausa: el modelo de IA no responde. Reintenta a las {time}.",
     "try_now": "Reintentar ahora",
-    "habit_why": "Lo pediste {times} veces. ¿Ejecutarlo {when}?",
+    "habit_why": "Pedido {times} veces. Sugerencia: {when}",
     "habit_turn_on": "Activar",
     "habit_not_now": "Ahora no",
     "habit_on": "Ahora se ejecuta solo."

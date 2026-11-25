@@ -12591,7 +12591,7 @@
     "doc_do_proofread": "誤字・文法・句読点だけを直してください。",
     "status_outage": "一時停止中：AI モデルが応答しません。{time} に再試行します。",
     "try_now": "今すぐ試す",
-    "habit_why": "{times} 回依頼されました。{when} に実行しますか？",
+    "habit_why": "{times} 回依頼。提案：{when}",
     "habit_turn_on": "オンにする",
     "habit_not_now": "後で",
     "habit_on": "自動で実行されます。"

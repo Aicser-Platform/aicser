@@ -12591,7 +12591,7 @@
     "doc_do_proofread": "只修正拼写、语法和标点。",
     "status_outage": "已暂停：AI 模型无法响应，将在 {time} 重试。",
     "try_now": "立即重试",
-    "habit_why": "你已请求 {times} 次。要在 {when} 运行吗？",
+    "habit_why": "已请求 {times} 次。建议：{when}",
     "habit_turn_on": "开启",
     "habit_not_now": "暂不",
     "habit_on": "现在会自动运行。"

@@ -13483,7 +13483,7 @@
     "doc_do_proofread": "Chỉ sửa chính tả, ngữ pháp và dấu câu.",
     "status_outage": "Tạm dừng: mô hình AI không trả lời. Thử lại lúc {time}.",
     "try_now": "Thử ngay",
-    "habit_why": "Bạn đã hỏi {times} lần. Chạy {when}?",
+    "habit_why": "Đã hỏi {times} lần. Gợi ý: {when}",
     "habit_turn_on": "Bật",
     "habit_not_now": "Để sau",
     "habit_on": "Giờ nó tự chạy."
