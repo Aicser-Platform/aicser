@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
-import { Camera, CameraOff, Crop, Flag, Mic, MicOff, Pause, PictureInPicture2, Play, Square, Trash2 } from 'lucide-react';
+import { Camera, CameraOff, Crop, Flag, Mic, MicOff, Pause, PictureInPicture2, Play, Square, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Button } from '@/components/aicser-ui/button';
 import { Input } from '@/components/aicser-ui/input';
@@ -42,7 +42,7 @@ function usePopOut(): { body: HTMLElement | null; canPop: boolean; pop: () => vo
   const api = typeof window === 'undefined' ? undefined : (window as unknown as { documentPictureInPicture?: PipApi }).documentPictureInPicture;
   const pop = useCallback(() => {
     if (!api) return;
-    void api.requestWindow({ width: 420, height: 72 }).then((w) => {
+    void api.requestWindow({ width: 470, height: 72 }).then((w) => {
       win.current = w;
       for (const sheet of Array.from(document.styleSheets)) {
         try {
@@ -79,6 +79,7 @@ function Controls({ popped, onPop, onStop, onDiscard }: { popped: boolean; onPop
   const ms = useElapsed();
   const [note, setNote] = useState('');
   const [marking, setMarking] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
   const [area, setArea] = useState<Box | null | false>(false); // false: not choosing
   const saving = phase === 'saving';
   const mark = (box: Box | null = null) => {
@@ -154,6 +155,11 @@ function Controls({ popped, onPop, onStop, onDiscard }: { popped: boolean; onPop
               </PopoverContent>
             </Popover>
           )}
+          {engine?.canZoom ? (
+            <Button size="icon-sm" variant="ghost" aria-pressed={zoomed} onClick={() => setZoomed(engine.toggleZoom())} aria-label={zoomed ? t('zoom_out') : t('zoom_in')} title={zoomed ? t('zoom_out') : t('zoom_in')}>
+              {zoomed ? <ZoomOut /> : <ZoomIn />}
+            </Button>
+          ) : null}
           {engine?.hasMic ? (
             <Button size="icon-sm" variant="ghost" onClick={toggleMic} aria-pressed={mic} aria-label={mic ? t('mic_off') : t('mic_on')} title={mic ? t('mic_off') : t('mic_on')} className="relative overflow-hidden">
               {mic ? <span aria-hidden className="absolute inset-x-1 bottom-0.5 h-0.5 origin-left rounded bg-emerald-500" style={{ transform: `scaleX(${level})` }} /> : null}

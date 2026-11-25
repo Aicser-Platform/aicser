@@ -13,6 +13,12 @@ export interface RecorderOptions {
   countdown: boolean;
   /** What comes out: the video, a step-by-step guide made by itself when recording stops, or both. */
   outcome: Outcome;
+  /** Behind the person in the camera: as it is, blurred, a paint's name, or 'picture' (their own, kept in this browser). */
+  cameraBackground: string;
+  /** Around the screen in the video: 'none' or a paint's name. */
+  backdrop: string;
+  /** Move in on each click, and out again. */
+  zoomClicks: boolean;
   /** Let AI read the voice: transcript, summary, chapters. */
   transcript: boolean;
 }
@@ -21,15 +27,21 @@ export type Outcome = 'video' | 'guide' | 'both';
 
 export const DEFAULT_OPTIONS: RecorderOptions = {
   source: 'screen', camera: false, cameraId: null, mic: true, micId: null, systemAudio: true, height: 1080, fps: 30,
-  countdown: true, outcome: 'both', transcript: true,
+  countdown: true, outcome: 'both', cameraBackground: 'none', backdrop: 'none', zoomClicks: false, transcript: true,
 };
 
 export type Phase = 'idle' | 'starting' | 'area' | 'countdown' | 'recording' | 'paused' | 'saving';
 
+export type CameraShape = 'circle' | 'rounded' | 'square' | 'wide' | 'tall';
+
 export interface Bubble {
   corner: 'bl' | 'br' | 'tl' | 'tr';
   size: 's' | 'm' | 'l';
+  shape: CameraShape;
 }
+
+/** A colour, or two for a gradient from the top left to the bottom right. */
+export type Paint = [string] | [string, string];
 
 /** The part of a step's picture that matters, as shares of it (0–1). */
 export interface Box {

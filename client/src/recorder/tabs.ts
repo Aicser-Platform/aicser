@@ -29,21 +29,40 @@ let mine: string | null = null;
 
 /** Listens for clicks and says what they were; `press` comes first, before anything on the page changes. */
 function listen(press: () => void, click: (c: TabClick) => void): () => void {
+  let down: { e: PointerEvent; click: TabClick } | null = null;
   const onDown = (e: PointerEvent) => {
-    if (describeClick(e.target)) press();
+    const what = describeClick(e.target);
+    down = null;
+    if (!what) return;
+    press();
+    down = { e, click: { ...what, x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight, control: controlBox(e.target), around: clickBox(e.target) } };
+  };
+  // A menu that opens on the press covers its button, and the browser then makes no click on it: the press was one.
+  const onUp = (e: PointerEvent) => {
+    const pressed = down;
+    if (!pressed) return;
+    const still = Math.hypot(e.clientX - pressed.e.clientX, e.clientY - pressed.e.clientY) < 8;
+    window.setTimeout(() => {
+      if (down !== pressed) return; // a click came
+      down = null;
+      if (still) click(pressed.click);
+    }, 60);
   };
   const onClick = (e: MouseEvent) => {
     const what = describeClick(e.target);
     if (!what) return;
+    down = null;
     // Pressing Enter or Space on a control is a click at 0,0: the control is the place.
     const control = controlBox(e.target);
     const at = e.detail === 0 && control ? { x: control.x + control.w / 2, y: control.y + control.h / 2 } : { x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight };
     click({ ...what, ...at, control, around: clickBox(e.target) });
   };
   document.addEventListener('pointerdown', onDown, true);
+  document.addEventListener('pointerup', onUp, true);
   document.addEventListener('click', onClick, true);
   return () => {
     document.removeEventListener('pointerdown', onDown, true);
+    document.removeEventListener('pointerup', onUp, true);
     document.removeEventListener('click', onClick, true);
   };
 }

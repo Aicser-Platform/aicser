@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { besidePart, boxInPart, inPart, shaped } from './areas';
 import { dragBox } from './BoxEditor';
 import { clickBox, describeClick } from './clicks';
-import { bubbleBox, drawFrame, partSize, RING_MS } from './composite';
+import { alphaOf } from './camera';
+import { bubbleBox, drawFrame, easeZoom, partSize, RING_MS, ZOOM, zoomed } from './composite';
 import { pickType } from './engine';
 import { changedBox, difference, roomy, ScreenWatcher, SMALL_H, SMALL_W } from './screens';
 import { watchTab } from './tabs';
@@ -104,10 +107,10 @@ describe('small things', () => {
   });
   it('keeps the camera inside the picture, in its corner', () => {
     for (const corner of ['tl', 'tr', 'bl', 'br'] as const) {
-      const b = bubbleBox(1920, 1080, { corner, size: 'l' });
+      const b = bubbleBox(1920, 1080, { corner, size: 'l', shape: 'wide' });
       expect(b.x).toBeGreaterThan(0);
-      expect(b.x + b.d).toBeLessThan(1920);
-      expect(b.y + b.d).toBeLessThan(1080);
+      expect(b.x + b.w).toBeLessThan(1920);
+      expect(b.y + b.h).toBeLessThan(1080);
     }
   });
   it('does not send silence', async () => {
@@ -185,10 +188,45 @@ describe('the part of the screen that is recorded', () => {
     const calls: string[] = [];
     const ctx = new Proxy({}, { get: (_, name: string) => (...a: unknown[]) => calls.push(`${name}:${a.filter((v) => typeof v === 'number').join(',')}`), set: () => true });
     const alone = new Function(`return (${drawFrame.toString()})`)() as typeof drawFrame;
-    alone(ctx as CanvasRenderingContext2D, 500, 250, {} as CanvasImageSource, 1000, 500, { x: 0.5, y: 0.5, w: 0.5, h: 0.5 }, null, 0, 0, null, [{ x: 0.75, y: 0.75, at: 0 }, { x: 0, y: 0, at: -9999 }], 100, RING_MS, bubbleBox);
-    expect(calls[0]).toBe('drawImage:500,250,500,250,0,0,500,250');
+    alone(ctx as CanvasRenderingContext2D, 500, 250, {} as CanvasImageSource, 1000, 500, { x: 0.5, y: 0.5, w: 0.5, h: 0.5 }, null, 0, 0, null, [{ x: 0.75, y: 0.75, at: 0 }, { x: 0, y: 0, at: -9999 }], 100, RING_MS, bubbleBox, null);
+    expect(calls.find((c) => c.startsWith('drawImage'))).toBe('drawImage:500,250,500,250,0,0,500,250');
     expect(calls.filter((c) => c.startsWith('arc:250,125'))).toHaveLength(1);
     expect(calls.filter((c) => c.startsWith('arc'))).toHaveLength(1);
+  });
+});
+
+describe('zoom, backgrounds and the camera', () => {
+  it('moves in on a place without showing anything outside the area, and out again', () => {
+    const v = zoomed({ x: 0.2, y: 0.2, w: 0.5, h: 0.5 }, 2, 0.21, 0.69);
+    expect(v).toEqual({ w: 0.25, h: 0.25, x: 0.2, y: expect.closeTo(0.45) });
+    const zoom = { z: 1, x: 0.5, y: 0.5, to: { z: ZOOM, x: 0.9, y: 0.1 } };
+    let steps = 0;
+    while (easeZoom(zoom, 33) && steps < 200) steps += 1;
+    expect(zoom.z).toBe(ZOOM);
+    expect(steps).toBeGreaterThan(5);
+    expect(steps).toBeLessThan(60);
+    zoom.to = { z: 1, x: 0.5, y: 0.5 };
+    while (easeZoom(zoom, 33) && steps < 400) steps += 1;
+    expect(zoom).toMatchObject({ z: 1, x: expect.closeTo(0.9) });
+  });
+  it('draws the screen inside the background', () => {
+    const calls: string[] = [];
+    const ctx = new Proxy({}, { get: (_, name: string) => (...a: unknown[]) => {
+      calls.push(`${name}:${a.filter((v) => typeof v === 'number').map((n) => Math.round(n as number)).join(',')}`);
+      return { addColorStop: () => undefined };
+    }, set: () => true });
+    drawFrame(ctx as CanvasRenderingContext2D, 1000, 500, {} as CanvasImageSource, 1000, 500, null, null, 0, 0, null, [], 0, RING_MS, bubbleBox, ['#fff', '#000']);
+    expect(calls).toContain('fillRect:0,0,1000,500');
+    expect(calls.find((c) => c.startsWith('drawImage'))).toBe('drawImage:0,0,1000,500,60,30,880,440');
+  });
+  it('keeps the person and softens the edge', () => {
+    expect([alphaOf(0), alphaOf(0.3), alphaOf(1)]).toEqual([0, 0, 255]);
+    expect(alphaOf(0.55)).toBeGreaterThan(80);
+    expect(alphaOf(0.55)).toBeLessThan(180);
+  });
+  it('never sends anything about the camera anywhere', () => {
+    const bundle = readFileSync(resolve(process.cwd(), 'node_modules/@mediapipe/tasks-vision/vision_bundle.mjs'), 'utf8');
+    expect(bundle).not.toMatch(/odml\.pa|clearcut|sendBeacon|\/v1\/log/);
   });
 });
 
@@ -206,5 +244,20 @@ describe('clicks in the filmed tab', () => {
     stop();
     document.getElementById('b')!.click();
     expect(seen).toHaveLength(1);
+  });
+  it('count a menu that opens on the press, and not a drag', async () => {
+    document.body.innerHTML = '<button id="b">New</button><button id="s">Slide</button>';
+    const seen: string[] = [];
+    const stop = watchTab('this', () => undefined, (c) => seen.push(c.name));
+    const send = (el: Element, type: string, x: number) => el.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { clientX: x, clientY: 5 }));
+    send(document.getElementById('b')!, 'pointerdown', 10);
+    send(document.body, 'pointerup', 11); // the menu covers the button: no click follows
+    await new Promise((r) => setTimeout(r, 90));
+    send(document.getElementById('s')!, 'pointerdown', 10);
+    send(document.body, 'pointerup', 200);
+    await new Promise((r) => setTimeout(r, 90));
+    document.getElementById('b')!.click();
+    expect(seen).toEqual(['New', 'New']);
+    stop();
   });
 });

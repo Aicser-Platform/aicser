@@ -5,7 +5,9 @@
 import { fetchApi } from '@/utils/api';
 import { boxInPart, inPart } from './areas';
 import type { ClickKind } from './clicks';
+import { withBackground, type Camera } from './camera';
 import { composite, steadyTimer, type Composite } from './composite';
+import { paintOf } from './paints';
 import { changedBox, grey, ScreenWatcher, SMALL_H, SMALL_W } from './screens';
 import { filmedTab, watchTab, type TabClick } from './tabs';
 import type { Box, Bubble, Phase, RecorderOptions, RecordingDetail, RecordingInfo } from './types';
@@ -67,9 +69,17 @@ export class RecorderEngine {
   private ai = false;
   private tab: string | null = null;
   private part: Box | null = null;
+  private cameraView: Camera | null = null;
+  private lastPlace: { x: number; y: number } | null = null;
+  private zoomTimer = 0;
+  private zoomKept = false;
   private press: Promise<HTMLCanvasElement | null> | null = null;
   private ready: { go: () => void; cancel: (why: Error) => void } | null = null;
   private offscreen = typeof document === 'undefined' ? null : document.createElement('canvas');
+
+  setOptions(options: RecorderOptions): void {
+    this.options = options;
+  }
 
   constructor(private options: RecorderOptions, private bubble: Bubble, private events: EngineEvents) {}
 
@@ -105,6 +115,7 @@ export class RecorderEngine {
           video: { ...(o.cameraId ? { deviceId: { ideal: o.cameraId } } : {}), width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
         });
       }
+      if (this.camera && o.cameraBackground !== 'none') this.cameraView = await withBackground(this.camera.getVideoTracks()[0], o.cameraBackground);
       const screen = this.display?.getVideoTracks()[0];
       if (screen) {
         this.tab = o.source === 'tab' ? 'this' : filmedTab(screen);
@@ -182,11 +193,13 @@ export class RecorderEngine {
   private begin(mime: string): void {
     const o = this.options;
     const screen = this.display?.getVideoTracks()[0] ?? null;
-    const cam = this.camera?.getVideoTracks()[0] ?? null;
+    const cam = this.cameraView?.track ?? this.camera?.getVideoTracks()[0] ?? null;
     if (!screen && !cam) throw new Error('nothing to record');
     let video = (screen ?? cam) as MediaStreamTrack;
-    if (screen && (cam || this.part || this.tab)) {
-      this.mixed = composite(screen, cam, this.bubble, o.fps, this.part);
+    // Where frames can be drawn even when this page is behind another window, the zoom is always at hand; elsewhere
+    // the screen is recorded as it is unless something has to be drawn.
+    if (screen && (cam || this.part || this.tab || o.backdrop !== 'none' || 'MediaStreamTrackGenerator' in globalThis)) {
+      this.mixed = composite(screen, cam, this.bubble, o.fps, this.part, paintOf(o.backdrop));
       video = this.mixed.track;
     }
     const tracks: MediaStreamTrack[] = [video];
@@ -256,11 +269,24 @@ export class RecorderEngine {
     this.still.srcObject = new MediaStream([screen]);
     void this.still.play().catch(() => undefined);
     const steps = this.options.outcome !== 'video';
-    if (steps) this.stops.push(steadyTimer(LOOK_EVERY_MS, () => void this.look()));
+    this.stops.push(steadyTimer(LOOK_EVERY_MS, () => void this.look(steps)));
+    if (this.tab === 'this') {
+      const onMove = (e: PointerEvent) => {
+        if (e.target instanceof Element && e.target.closest('[data-recorder]')) return;
+        this.lastPlace = { x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight };
+        if (this.zoomKept) this.mixed?.zoom(this.lastPlace);
+      };
+      document.addEventListener('pointermove', onMove);
+      this.stops.push(() => document.removeEventListener('pointermove', onMove));
+    }
     const click = (c: TabClick) => {
       const at = inPart(c, this.part);
       if (!this.running || (this.tab && !at)) return;
-      if (this.tab) this.mixed?.ring(c.x, c.y);
+      if (this.tab) {
+        this.mixed?.ring(c.x, c.y);
+        this.lastPlace = { x: c.x, y: c.y };
+        if (this.options.zoomClicks || this.zoomKept) this.moveIn(this.lastPlace);
+      }
       const picture = this.press;
       this.press = null;
       // Pictures of that tab can show where; of another window, the place would be wrong.
@@ -311,12 +337,18 @@ export class RecorderEngine {
     return grey(ctx.getImageData(0, 0, SMALL_W, SMALL_H).data);
   }
 
-  private async look(): Promise<void> {
+  private async look(steps: boolean): Promise<void> {
     if (!this.running) return;
     const image = await this.frame();
     const now = image && this.small(image);
     const before = this.watcher.kept;
-    if (image && now && this.watcher.look(now)) await this.send('screen', '', image, null, before ? changedBox(before, now) : null, null);
+    if (!this.tab && now && before) {
+      // In another window, where something changes is where the person works.
+      const at = changedBox(before, now);
+      if (at) this.lastPlace = this.wholePlace({ x: at.x + at.w / 2, y: at.y + at.h / 2 });
+    }
+    const fresh = now && this.watcher.look(now);
+    if (steps && image && now && fresh) await this.send('screen', '', image, null, before ? changedBox(before, now) : null, null);
   }
 
   private async step(kind: 'mark' | 'click', text: string, at: { x: number; y: number } | null, box: Box | null, control: Box | null = null, taken: Promise<HTMLCanvasElement | null> | null = null): Promise<void> {
@@ -324,6 +356,35 @@ export class RecorderEngine {
     const now = image && this.small(image);
     if (now) this.watcher.seen(now);
     await this.send(kind, text, image, at, box, control);
+  }
+
+  private wholePlace(p: { x: number; y: number }): { x: number; y: number } {
+    const part = this.part ?? { x: 0, y: 0, w: 1, h: 1 };
+    return { x: part.x + p.x * part.w, y: part.y + p.y * part.h };
+  }
+
+  /** Closer to a place; after a click, out again when nothing else is clicked for a while. */
+  private moveIn(at: { x: number; y: number }): void {
+    window.clearTimeout(this.zoomTimer);
+    this.mixed?.zoom(at);
+    if (!this.zoomKept) this.zoomTimer = window.setTimeout(() => this.mixed?.zoom(null), 2800);
+  }
+
+  get canZoom(): boolean {
+    return Boolean(this.mixed);
+  }
+
+  get zoomedIn(): boolean {
+    return this.zoomKept;
+  }
+
+  /** Closer to where the person works, until they choose out. */
+  toggleZoom(): boolean {
+    this.zoomKept = !this.zoomKept;
+    window.clearTimeout(this.zoomTimer);
+    if (this.zoomKept) this.moveIn(this.lastPlace ?? this.wholePlace({ x: 0.5, y: 0.5 }));
+    else this.mixed?.zoom(null);
+    return this.zoomKept;
   }
 
   /** A moment the person marks, with their own words (or none) and the part they drew (or all of it). */
@@ -334,6 +395,11 @@ export class RecorderEngine {
   /** Whether a box drawn on this page is the same place in the picture. */
   get filmsThisTab(): boolean {
     return this.tab === 'this';
+  }
+
+  /** Whether clicks in what is recorded can be seen (an Aicser tab). */
+  get seesClicks(): boolean {
+    return this.tab !== null;
   }
 
   private async send(kind: 'mark' | 'click' | 'screen', text: string, image: HTMLCanvasElement | null, at: { x: number; y: number } | null, box: Box | null, control: Box | null): Promise<void> {
@@ -460,8 +526,11 @@ export class RecorderEngine {
   private release(): void {
     this.stops.forEach((s) => s());
     this.stops = [];
+    window.clearTimeout(this.zoomTimer);
     this.mixed?.stop();
     this.mixed = null;
+    this.cameraView?.stop();
+    this.cameraView = null;
     for (const s of [this.display, this.user, this.camera]) s?.getTracks().forEach((t) => t.stop());
     this.display = null;
     this.user = null;

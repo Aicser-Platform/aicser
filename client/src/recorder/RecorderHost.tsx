@@ -42,6 +42,7 @@ export function RecorderHost() {
       else if (e.code === 'KeyP' && now === 'recording') engine?.pause();
       else if (e.code === 'KeyP' && now === 'paused') engine?.resume();
       else if (e.code === 'KeyM' && (now === 'recording' || now === 'paused')) engine?.mark();
+      else if (e.code === 'KeyZ' && now === 'recording') engine?.toggleZoom();
       else if (e.code === 'KeyS' && (now === 'recording' || now === 'paused')) window.dispatchEvent(new CustomEvent('aicser:recorder-stop'));
       else return;
       e.preventDefault();

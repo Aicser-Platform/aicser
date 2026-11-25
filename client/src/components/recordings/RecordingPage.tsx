@@ -46,6 +46,11 @@ export function RecordingPage({ id }: { id: string }) {
   const video = useRef<HTMLVideoElement>(null);
   const params = useSearchParams();
   const guide = useRef<{ ai: boolean; open: boolean } | null>(params?.get('guide') ? { ai: params.get('guide') === 'ai', open: params.get('open') === '1' } : null);
+  const [late, setLate] = useState(false); // the voice takes too long: the guide is made without it
+  useEffect(() => {
+    const timer = window.setTimeout(() => setLate(true), 5 * 60_000);
+    return () => window.clearTimeout(timer);
+  }, []);
   const [guiding, setGuiding] = useState(guide.current !== null);
 
   const load = useCallback(async () => {
@@ -70,7 +75,7 @@ export function RecordingPage({ id }: { id: string }) {
   // Recorded for a guide: it is made once the voice has been read, with AI when it is on, else from the steps.
   useEffect(() => {
     const wanted = guide.current;
-    if (!wanted || !rec || waiting || rec.status !== 'ready') return;
+    if (!wanted || !rec || (waiting && !late) || rec.status !== 'ready') return;
     guide.current = null;
     router.replace(`/recordings/${id}`);
     const write = (ai: boolean) => fetchApi<{ url: string }>(`recordings/${id}/document`, { method: 'POST', body: JSON.stringify({ ai, instructions: '' }) });
@@ -86,7 +91,7 @@ export function RecordingPage({ id }: { id: string }) {
       })
       .catch(() => notify.error(t('document_failed')))
       .finally(() => setGuiding(false));
-  }, [rec, waiting, id, router, load, t]);
+  }, [rec, waiting, late, id, router, load, t]);
 
   const cuts = useMemo<Cut[]>(() => rec?.cuts ?? [], [rec]);
   const total = rec?.duration_ms || 1;

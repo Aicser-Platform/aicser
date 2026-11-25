@@ -10,9 +10,12 @@ import { Input } from '@/components/aicser-ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
 import { Segmented } from '@/components/aicser-ui/segmented';
 import { Switch } from '@/components/aicser-ui/switch';
+import { cn } from '@/lib/ui/utils';
+import { withBackground } from './camera';
 import { recordingSupported, screenSupported } from './engine';
 import { useRecorder } from './store';
-import type { Outcome, RecorderOptions } from './types';
+import { Swatches } from './Swatches';
+import type { CameraShape, Outcome, RecorderOptions } from './types';
 
 type Device = { id: string; label: string };
 
@@ -36,25 +39,44 @@ function useDevices(open: boolean): { mics: Device[]; cameras: Device[] } {
   return devices;
 }
 
-function CameraPreview({ id }: { id: string | null }) {
+const SHAPES: { value: CameraShape; className: string }[] = [
+  { value: 'circle', className: 'size-3.5 rounded-full' },
+  { value: 'rounded', className: 'size-3.5 rounded' },
+  { value: 'square', className: 'size-3.5' },
+  { value: 'wide', className: 'h-3 w-5 rounded-sm' },
+  { value: 'tall', className: 'h-4 w-3 rounded-sm' },
+];
+const SHAPE_CLASS: Record<CameraShape, string> = {
+  circle: 'size-24 rounded-full',
+  rounded: 'size-24 rounded-2xl',
+  square: 'size-24',
+  wide: 'h-20 w-32 rounded-xl',
+  tall: 'h-28 w-20 rounded-xl',
+};
+
+function CameraPreview({ id, shape, background }: { id: string | null; shape: CameraShape; background: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
-    let stream: MediaStream | null = null;
+    const ends: (() => void)[] = [];
     let live = true;
-    navigator.mediaDevices
-      .getUserMedia({ video: id ? { deviceId: { ideal: id } } : true })
-      .then((s) => {
-        if (!live) return s.getTracks().forEach((t) => t.stop());
-        stream = s;
-        if (ref.current) ref.current.srcObject = s;
-      })
-      .catch(() => undefined);
+    const run = async () => {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: id ? { deviceId: { ideal: id } } : true });
+      ends.push(() => stream.getTracks().forEach((t) => t.stop()));
+      if (live) {
+        if (ref.current) ref.current.srcObject = stream;
+        const view = await withBackground(stream.getVideoTracks()[0], background);
+        ends.push(view.stop);
+        if (live && ref.current) ref.current.srcObject = new MediaStream([view.track]);
+      }
+      if (!live) ends.forEach((end) => end());
+    };
+    run().catch(() => undefined);
     return () => {
       live = false;
-      stream?.getTracks().forEach((t) => t.stop());
+      ends.forEach((end) => end());
     };
-  }, [id]);
-  return <video ref={ref} autoPlay muted playsInline className="size-20 shrink-0 -scale-x-100 rounded-full bg-muted object-cover" />;
+  }, [id, background]);
+  return <video ref={ref} autoPlay muted playsInline className={cn('shrink-0 -scale-x-100 bg-muted object-cover', SHAPE_CLASS[shape])} />;
 }
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
@@ -157,13 +179,17 @@ export function RecorderDialog({ aiAvailable, onStart }: { aiAvailable: boolean;
             ) : null}
             {camera && open ? (
               <div className="flex items-center gap-3 rounded-lg border p-2.5">
-                <CameraPreview id={o.cameraId} />
-                {source !== 'camera' ? (
-                  <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <CameraPreview id={o.cameraId} shape={source === 'camera' ? 'wide' : bubble.shape} background={o.cameraBackground} />
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <Swatches camera label={t('camera_background')} value={o.cameraBackground} onChange={(cameraBackground) => set({ cameraBackground })} />
+                  {source !== 'camera' ? (
+                    <>
+                    <Segmented label={t('camera_shape')} size="sm" value={bubble.shape} onChange={(shape) => setBubble({ shape })} options={SHAPES.map(({ value, className }) => ({ value, label: <span role="img" aria-label={t(`shape_${value}`)} title={t(`shape_${value}`)} className={cn('block border-2 border-current', className)} /> }))} />
                     <Segmented label={t('bubble_place')} size="sm" value={bubble.corner} onChange={(corner) => setBubble({ corner })} options={(['tl', 'tr', 'bl', 'br'] as const).map((c) => ({ value: c, label: t(`corner_${c}`) }))} />
                     <Segmented label={t('bubble_size')} size="sm" value={bubble.size} onChange={(size) => setBubble({ size })} options={(['s', 'm', 'l'] as const).map((c) => ({ value: c, label: t(`size_${c}`) }))} />
-                  </div>
-                ) : null}
+                    </>
+                  ) : null}
+                </div>
               </div>
             ) : null}
             {aiAvailable && o.mic ? (

@@ -5,7 +5,7 @@ import { DEFAULT_OPTIONS, type Box, type Bubble, type Phase, type RecorderOption
 const KEY = 'aicser.recorder';
 
 function remembered(): { options: RecorderOptions; bubble: Bubble } {
-  const base = { options: DEFAULT_OPTIONS, bubble: { corner: 'bl', size: 'm' } as Bubble };
+  const base = { options: DEFAULT_OPTIONS, bubble: { corner: 'bl', size: 'm', shape: 'circle' } as Bubble };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || '{}') as Partial<typeof base>;
     return { options: { ...base.options, ...saved.options }, bubble: { ...base.bubble, ...saved.bubble } };
@@ -58,12 +58,13 @@ export const useRecorder = create<RecorderState>((set, get) => ({
   lastArea: null,
   setLastArea: (lastArea) => set({ lastArea }),
   options: DEFAULT_OPTIONS,
-  bubble: { corner: 'bl', size: 'm' },
+  bubble: { corner: 'bl', size: 'm', shape: 'circle' },
   load: () => set(remembered()),
   setOpen: (open) => set({ open }),
   setOptions: (patch) => {
     const options = { ...get().options, ...patch };
     set({ options });
+    get().engine?.setOptions(options);
     remember(options, get().bubble);
   },
   setBubble: (patch) => {

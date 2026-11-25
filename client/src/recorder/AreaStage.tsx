@@ -5,10 +5,12 @@ import { useTranslations } from 'next-intl';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Button } from '@/components/aicser-ui/button';
 import { Segmented } from '@/components/aicser-ui/segmented';
+import { Switch } from '@/components/aicser-ui/switch';
 import { cn } from '@/lib/ui/utils';
 import { shaped, SHAPES, type Shape } from './areas';
 import { BoxEditor } from './BoxEditor';
 import { useRecorder } from './store';
+import { Swatches } from './Swatches';
 import type { Box } from './types';
 
 /** Before the countdown: what is shared, and a box to draw, move and resize around the part to record. */
@@ -22,6 +24,9 @@ export function AreaStage({ onStart, onCancel }: { onStart: (area: Box | null) =
   const video = useRef<HTMLVideoElement | null>(null);
   const start = useRef<HTMLButtonElement>(null);
   const here = engine?.filmsThisTab ?? false;
+  const tracked = engine?.seesClicks ?? false;
+  const options = useRecorder((s) => s.options);
+  const setOptions = useRecorder((s) => s.setOptions);
 
   const show = useCallback((el: HTMLVideoElement | null) => {
     video.current = el;
@@ -55,6 +60,13 @@ export function AreaStage({ onStart, onCancel }: { onStart: (area: Box | null) =
         onChange={pick}
         options={SHAPES.map((s) => ({ value: s, label: s === 'whole' ? t('area_whole') : s === 'free' ? t('area_free') : s }))}
       />
+      <Swatches label={t('backdrop')} value={options.backdrop} onChange={(backdrop) => setOptions({ backdrop })} />
+      {tracked ? (
+        <label className="flex items-center gap-1.5 text-sm">
+          <Switch checked={options.zoomClicks} onCheckedChange={(zoomClicks) => setOptions({ zoomClicks })} aria-label={t('zoom_clicks')} />
+          {t('zoom_clicks')}
+        </label>
+      ) : null}
       <Button size="sm" variant="ghost" onClick={onCancel}>{t('cancel')}</Button>
       <Button ref={start} size="sm" onClick={() => onStart(area)}>
         <span className="size-2.5 rounded-full bg-red-500" aria-hidden />
