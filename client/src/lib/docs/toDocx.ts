@@ -6,7 +6,9 @@ import {
   Footer,
   Header,
   HeadingLevel,
+  DeletedTextRun,
   ImageRun,
+  InsertedTextRun,
   LevelFormat,
   Packer,
   PageBreak,
@@ -26,6 +28,7 @@ import {
   type IRunOptions,
   type ParagraphChild,
 } from 'docx';
+import { suggestionBy } from './suggest';
 import type { JSONContent } from '@tiptap/react';
 import { KHMER_DEFAULT, KHMER_LANG, OFFICE_FONTS, hasKhmer, khmerFace, wordFonts } from '@/lib/office/fonts';
 import { fontsToEmbed } from '@/lib/office/embedFonts';
@@ -50,6 +53,8 @@ interface Context {
   contentWidthPx: number;
   /** Ordered lists each restart numbering: one numbering instance per list. */
   nextList: number;
+  /** Word numbers its tracked changes. */
+  changes?: number;
 }
 
 /** `#abc`, `#aabbcc` or `rgb(r, g, b)` → `AABBCC` (Word colours); anything else is dropped. */
@@ -203,6 +208,15 @@ async function inline(nodes: JSONContent[] = [], ctx: Context, base: Mark[] = []
       const marks = [...base, ...(node.marks ?? [])];
       const link = marks.find((m) => m.type === 'link');
       const href = typeof link?.attrs?.href === 'string' ? link.attrs.href : '';
+      const added = marks.find((m) => m.type === 'insertion');
+      const taken = marks.find((m) => m.type === 'deletion');
+      if (added || taken) {
+        // Word's own tracked changes: who and when travel with them.
+        const by = suggestionBy((added ?? taken)!.attrs?.id);
+        const change = { ...runOptions(node.text, marks), id: (ctx.changes = (ctx.changes ?? 0) + 1), author: by.name || 'Aicser', date: new Date(by.at || Date.now()).toISOString() };
+        out.push(added ? new InsertedTextRun(change) : new DeletedTextRun(change as ConstructorParameters<typeof DeletedTextRun>[0]));
+        continue;
+      }
       const run = new TextRun(runOptions(node.text, marks));
       // Links to other pages of the app become full addresses (Word opens them in the browser).
       const target = href.startsWith('/') && typeof window !== 'undefined' ? `${window.location.origin}${href}` : href;
@@ -268,6 +282,8 @@ async function paragraph(node: JSONContent, ctx: Context, extras: ParagraphExtra
   const align = ALIGN[String(node.attrs?.textAlign ?? '')];
   const options: ParagraphExtras = { ...extras, children: await inline(node.content, ctx) };
   if (align) options.alignment = align;
+  const lines = Number(node.attrs?.lineSpacing);
+  if (lines >= 1 && lines < 4) options.spacing = { ...(options.spacing ?? {}), line: Math.round(lines * 240) };
   if (node.type === 'heading') {
     const level = Math.min(6, Math.max(1, Number(node.attrs?.level) || 1));
     options.heading = HEADINGS[level - 1];

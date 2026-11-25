@@ -42,6 +42,15 @@ class FakeDB:
     async def refresh(self, _obj):
         pass
 
+    last_kept = None
+
+    async def execute(self, _statement):
+        db = self
+        return SimpleNamespace(scalar=lambda: db.last_kept, scalars=lambda: SimpleNamespace(all=list))
+
+    def add(self, row):
+        self.kept = getattr(self, "kept", []) + [row]
+
 
 @pytest.fixture
 def shares(monkeypatch):
@@ -141,8 +150,23 @@ async def test_a_save_that_takes_most_away_keeps_what_was_there(shares):
     f = office_file()
     f.body = full
     R.keep_before_big_loss(db, f, {"content": {"type": "doc", "content": []}}, caller())
-    assert [(v.version, v.body, v.source) for v in kept] == [(1, full, "editor")]
+    assert [(v.version, v.body, v.source) for v in kept] == [(1, full, "before_loss")]
     R.keep_before_big_loss(db, f, {"content": {"type": "doc", "content": full["content"]["content"][:1]}}, caller())
     f.body = {"content": {}}
     R.keep_before_big_loss(db, f, {"content": {}}, caller())
     assert len(kept) == 1  # ordinary editing keeps nothing extra
+
+
+async def test_what_a_file_was_is_kept_every_half_hour_of_editing(shares):
+    from datetime import datetime, timedelta, timezone
+
+    f = office_file()
+    db = FakeDB(f)
+    db.last_kept = datetime.now(timezone.utc) - timedelta(minutes=5)
+    await R.keep_now_and_then(db, f, caller())
+    assert not getattr(db, "kept", [])
+    db.last_kept = datetime.now(timezone.utc) - timedelta(minutes=40)
+    await R.keep_now_and_then(db, f, caller())
+    assert [(v.source, v.version) for v in db.kept] == [("editor", 1)]
+    await R.keep_now_and_then(db, f, caller(user="guest"))  # not a person: nothing to say who
+    assert len(db.kept) == 1

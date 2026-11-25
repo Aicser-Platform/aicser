@@ -11,10 +11,12 @@ import type { Extensions, NodeViewRenderer } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Callout, Column, Columns, Toggle } from './blocks';
 import { CommentMark } from './commentMark';
+import { LineSpacing } from './lineSpacing';
 import { LiveChart } from './liveChart';
 import { MathNode } from './math';
 import { PageBreak } from './pageBreak';
 import { SmartField } from './smartField';
+import { SuggestionMarks } from './suggest';
 import { BlockStyles, TableOfContents } from './structure';
 
 /** The colour behind a table cell. */
@@ -91,12 +93,14 @@ export function documentExtensions({
     Column,
     Columns,
     BlockStyles,
+    LineSpacing,
     TableOfContents,
     // The editor draws the chart; import, export and tests use the schema alone.
     liveChartView ? LiveChart.extend({ addNodeView: () => liveChartView }) : LiveChart,
     mathView ? MathNode.extend({ addNodeView: () => mathView }) : MathNode,
     SmartField.configure({ view: fieldView ?? null }),
     CommentMark,
+    ...SuggestionMarks,
     CharacterCount,
     ...(placeholder ? [Placeholder.configure({ placeholder: 'Start writing…' })] : []),
   ];

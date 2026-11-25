@@ -48,7 +48,11 @@ import {
   MessageSquare,
   Braces,
   CalendarDays,
+  FileDiff,
   FingerprintPattern,
+  History as HistoryIcon,
+  ListChevronsUpDown,
+  Rows4,
   PenLine,
   Send,
   Stamp,
@@ -69,6 +73,8 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/aicser-ui/dropdown-menu';
@@ -111,8 +117,7 @@ import {
   pageDimensions,
   pageMarginsMm,
   type DocumentBody,
-  type PageSetup,
-} from '@/lib/docs/model';
+  type PageSetup, DocumentBodySchema } from '@/lib/docs/model';
 import type { PageElementField } from '@/lib/docs/pageElements';
 import { Pagination, setPageGeometry } from '@/lib/docs/pagination';
 import { SelectionSync } from '@/lib/docs/selectionSync';
@@ -126,6 +131,16 @@ import type { LiveRoom } from '@/lib/live/room';
 import { LiveValue } from '@/lib/live/value';
 import { PictureTools, TableTools } from '@/components/docs/DocContextTools';
 import { OfficeTabs, type OfficeTab } from '@/components/office/OfficeTabs';
+import { BlocksMenu } from '@/components/docs/BlocksMenu';
+import { DocumentReader } from '@/components/docs/DocumentReader';
+import { SuggestionsPanel } from '@/components/docs/SuggestionsPanel';
+import { FillFromList } from '@/components/office/FillFromList';
+import { HistoryPanel } from '@/components/office/HistoryPanel';
+import { SymbolMenu } from '@/components/office/SymbolMenu';
+import { isSuggesting, setSuggesting, Suggesting } from '@/lib/docs/suggest';
+import { docVariables, fillDoc } from '@/lib/office/mergeFields';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { useProjectStore } from '@/stores/useProjectStore';
 import { FieldMenu } from '@/components/docs/FieldMenu';
 import { SigningPlacesProvider, type SigningPlaces } from '@/components/docs/signingPlaces';
 import { SmartFieldView } from '@/components/docs/SmartFieldView';
@@ -298,6 +313,14 @@ function LoadedEditor({
   const [askOpen, setAskOpen] = useState(() => !!autoAsk);
   // Comments: `?comment=<thread>` (from a notification) opens the panel on that thread.
   const [focusComment] = useState(() => searchParams?.get('comment') ?? null);
+  const [mode, setMode] = useState<'edit' | 'suggest' | 'view'>('edit');
+  const [side, setSide] = useState<'suggestions' | 'history' | null>(null);
+  const [filling, setFilling] = useState(false);
+  const me = useAuthStore((s) => s.user);
+  const whoRef = useRef('');
+  whoRef.current = room ? liveUser(room).name : (me?.name || me?.username || me?.email || '');
+  const tSuggest = useTranslations('docs_suggest');
+  const tHistory = useTranslations('office_history');
   const [commentsOpen, setCommentsOpen] = useState(() => !!focusComment);
   const [aicserWorking, setAicserWorking] = useState(false);
   const caretTarget = useRef<Element | null>(null);
@@ -358,6 +381,8 @@ function LoadedEditor({
             CollaborationCaret.configure({ provider: { awareness: room.awareness }, user: liveUser(room), render: liveCaret(room) }),
           ]
         : []),
+      // Who suggested something: their own name, as everyone in the room sees it.
+      Suggesting.configure({ who: () => whoRef.current }),
       Pagination,
       SelectionSync,
       Search,
@@ -398,8 +423,9 @@ function LoadedEditor({
   });
 
   useEffect(() => {
-    editor?.setEditable(!locked && (!room || room.role === 'edit'));
-  }, [editor, locked, room]);
+    editor?.setEditable(!locked && mode !== 'view' && (!room || room.role === 'edit'));
+    if (editor && !editor.isDestroyed && isSuggesting(editor) !== (mode === 'suggest' && !locked)) setSuggesting(editor, mode === 'suggest' && !locked);
+  }, [editor, locked, room, mode]);
 
   // Together: the page setup is shared, the saver writes, and saves made elsewhere come in.
   const shared = useMemo(() => (room ? new LiveValue<{ page: PageSetup }>(room, {}, { page: initial.page }, { fill: false }) : null), [room]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -439,7 +465,8 @@ function LoadedEditor({
     const before = (editor?.getJSON().content ?? []) as unknown[];
     const latest = await onRefresh();
     if (!latest || !editor || editor.isDestroyed) return;
-    editor.commands.setContent(latest.body.content, { emitUpdate: false });
+    // What was saved, as it is: not a suggestion of this person's.
+    editor.chain().setMeta('notSuggested', true).setContent(latest.body.content, { emitUpdate: false }).run();
     setPage(latest.body.page);
     pageRef.current = latest.body.page;
     // Follow Aicser: bring the first changed block into view and mark it for a moment.
@@ -591,6 +618,12 @@ function LoadedEditor({
         onClick={() => (commentsOpen ? setCommentsOpen(false) : startComment())}
       >
         <MessageSquare />
+      </Button>
+      <Button size="icon-sm" variant={toolVariant(side === 'suggestions')} aria-pressed={side === 'suggestions'} aria-label={tSuggest('title')} title={tSuggest('title')} onClick={() => setSide((v) => (v === 'suggestions' ? null : 'suggestions'))}>
+        <FileDiff />
+      </Button>
+      <Button size="icon-sm" variant={toolVariant(side === 'history')} aria-pressed={side === 'history'} aria-label={tHistory('title')} title={tHistory('title')} onClick={() => setSide((v) => (v === 'history' ? null : 'history'))}>
+        <HistoryIcon />
       </Button>
       {canSign && !frozen && signing?.status !== 'sent' && (
         <DropdownMenu>
@@ -795,8 +828,29 @@ function LoadedEditor({
           pageTools={<PageSetupMenu page={page} onChange={changePage} onEditBand={() => setBand({ field: 'header', page: 0 })} />}
           contentWidth={Math.round(widthMm * PX_PER_MM - box.left - box.right)}
           canSign={canSign}
+          onFill={() => setFilling(true)}
+          end={
+            <NativeSelect size="sm" aria-label={tSuggest('mode')} className="w-28" value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
+              <NativeSelectOption value="edit">{tSuggest('mode_edit')}</NativeSelectOption>
+              <NativeSelectOption value="suggest">{tSuggest('mode_suggest')}</NativeSelectOption>
+              <NativeSelectOption value="view">{tSuggest('mode_view')}</NativeSelectOption>
+            </NativeSelect>
+          }
         />
       )}
+      {filling && editor ? (
+        <FillFromList
+          open
+          onOpenChange={setFilling}
+          title={title}
+          variables={docVariables(editor.getJSON() as JSONContent)}
+          make={async (name, values) => {
+            const body = { content: fillDoc(editor.getJSON() as JSONContent, values, newFieldId), page: pageRef.current } as DocumentBody;
+            await documentStore.create({ title: name, body }, useProjectStore.getState().currentProject?.id ? String(useProjectStore.getState().currentProject?.id) : null);
+          }}
+          onDone={() => router.push('/docs')}
+        />
+      ) : null}
       {editor && find.open && (
         <FindReplaceBar editor={editor} replace={find.replace} readOnly={readOnly} onClose={() => setFind({ open: false, replace: false })} />
       )}
@@ -843,6 +897,26 @@ function LoadedEditor({
           </div>
         </div>
       </div>
+      {side === 'suggestions' && editor && (
+        <div className="w-80 max-w-[45vw] shrink-0">
+          <SuggestionsPanel editor={editor} canDecide={!locked && (!room || room.role === 'edit')} onClose={() => setSide(null)} />
+        </div>
+      )}
+      {side === 'history' && (
+        <div className="w-80 max-w-[45vw] shrink-0">
+          <HistoryPanel
+            fileId={documentId}
+            canEdit={!locked}
+            before={onFlush}
+            preview={(body) => {
+              const read = DocumentBodySchema.safeParse(body);
+              return read.success ? <DocumentReader body={read.data as DocumentBody} /> : null;
+            }}
+            onRestored={() => void showSavedVersion()}
+            onClose={() => setSide(null)}
+          />
+        </div>
+      )}
       {commentsOpen && editor && (
         <div className="w-80 max-w-[40vw] shrink-0">
           <CommentsPanel
@@ -1047,7 +1121,12 @@ function DocToolbar({
   pageTools,
   contentWidth,
   canSign,
+  onFill,
+  end,
 }: Readonly<{
+  onFill: () => void;
+  /** Beside the tabs, always at hand. */
+  end: ReactNode;
   pageTools: ReactNode;
   contentWidth: number;
   canSign: boolean;
@@ -1091,6 +1170,7 @@ function DocToolbar({
         task: e.isActive('taskList'),
         quote: e.isActive('blockquote'),
         code: e.isActive('codeBlock'),
+        spacing: String(e.getAttributes('paragraph').lineSpacing ?? e.getAttributes('heading').lineSpacing ?? '1.5'),
         picture: e.isActive('image'),
         table: e.isActive('table'),
         canUndo: e.can().undo(),
@@ -1203,6 +1283,20 @@ function DocToolbar({
       <ToolGroup label="Align">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
+            <Button size="icon-sm" variant="ghost" aria-label={tTabs('line_spacing')} title={tTabs('line_spacing')} onMouseDown={(e) => e.preventDefault()}>
+              <ListChevronsUpDown />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" onCloseAutoFocus={(e) => e.preventDefault()}>
+            <DropdownMenuRadioGroup value={s.spacing} onValueChange={(v) => chain().setLineSpacing(v === '1.5' ? null : v).run()}>
+              {['1', '1.15', '1.5', '2', '2.5'].map((v) => (
+                <DropdownMenuRadioItem key={v} value={v}>{v}</DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
             <Button size="icon-sm" variant="ghost" aria-label="Alignment" title="Alignment" onMouseDown={(e) => e.preventDefault()}>
               {(() => {
                 const Icon = ALIGNS.find(([align]) => align === s.align)?.[2] ?? AlignLeft;
@@ -1261,6 +1355,8 @@ function DocToolbar({
         <ToolButton label="Equation" onClick={() => chain().insertMath('E = mc^2').run()}>
           <Sigma />
         </ToolButton>
+        <SymbolMenu onPick={(c) => chain().insertContent(c).run()} />
+        <BlocksMenu editor={editor} />
         <LinkButton editor={editor} active={s.link} href={s.href} documentId={documentId} />
       </ToolGroup>
       <ToolGroup label={tFields('blocks')}>
@@ -1298,6 +1394,9 @@ function DocToolbar({
         </ToolButton>
         <ToolButton label={tFields('variable')} onClick={() => setNaming(true)}>
           <Braces />
+        </ToolButton>
+        <ToolButton label={tFields('fill')} onClick={onFill}>
+          <Rows4 />
         </ToolButton>
         {canSign
           ? ([['sign', PenLine], ['stamp', Stamp], ['thumb', FingerprintPattern]] as const).map(([mark, Icon]) => (
@@ -1369,7 +1468,7 @@ function DocToolbar({
     ...(s.table ? [{ id: 'table', label: tTabs('table'), context: true, content: <TableTools editor={editor} /> }] : []),
     ...(s.picture ? [{ id: 'picture', label: tTabs('picture'), context: true, content: <PictureTools editor={editor} contentWidth={contentWidth} /> }] : []),
   ];
-  return <OfficeTabs editor="docs" tabs={tabs} label={tTabs('tools')} />;
+  return <OfficeTabs editor="docs" tabs={tabs} label={tTabs('tools')} end={end} />;
 }
 
 function LinkButton({ editor, active, href, documentId }: Readonly<{ editor: Editor; active: boolean; href: string; documentId?: string }>) {

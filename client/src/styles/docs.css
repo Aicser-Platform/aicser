@@ -585,3 +585,9 @@
 /* Pictures: where they stand on the page. */
 .doc-content img[data-align='center'] { display: block; margin-left: auto; margin-right: auto; }
 .doc-content img[data-align='right'] { display: block; margin-left: auto; }
+
+/* Suggestions: what is added and what is taken away, until decided. */
+.doc-insertion { color: #15803d; text-decoration: underline; text-decoration-thickness: 1.5px; }
+.doc-deletion { color: #b91c1c; text-decoration: line-through; }
+.doc-modification { border-bottom: 1.5px dotted #b45309; }
+@media print { .doc-deletion { display: none; } .doc-insertion { color: inherit; text-decoration: none; } }

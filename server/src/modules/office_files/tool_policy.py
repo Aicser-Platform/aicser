@@ -49,6 +49,8 @@ ROUTES = {
                                      "it is about).", sku=_SKU),
     "office_files.update_comment": hidden("Editing or resolving comments is done by people in Docs."),
     "office_files.delete_comment": hidden("Deleting comments is done by people in Docs."),
+    "office_files.name_version": hidden("A person names a version in the editor's history."),
+    "office_files.get_file_version": hidden("The editor's history preview; docs_read and slides_read cover the current file."),
     "office_files.my_marks": hidden("A person's own kept signature; only they use it."),
     "office_files.keep_my_mark": hidden("A person keeps their own signature in Docs."),
     "office_files.forget_my_mark": hidden("A person removes their own kept signature in Docs."),

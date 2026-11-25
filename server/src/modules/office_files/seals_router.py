@@ -20,7 +20,7 @@ from src.db.session import get_async_session
 from src.modules.authentication.deps.auth_bearer import JWTCookieBearer
 from src.modules.data.services.governed_sql import caller_from_token
 from src.modules.data.utils.credentials import decrypt_text, encrypt_text
-from src.modules.office_files.fields import accept_field
+from src.modules.office_files.fields import accept_field, undecided
 from src.modules.office_files.models import OfficeFileSeal, OfficeFileVersion, OfficeUserMark
 from src.modules.office_files.seals import (
     MARKS,
@@ -197,6 +197,8 @@ async def seal_file(
 
     if await _open_request(db, f.id):
         raise HTTPException(status_code=409, detail="This document was sent for signature. Each party applies their own mark.")
+    if undecided(f.body or {}):
+        raise HTTPException(status_code=409, detail="Accept or reject the suggestions first: people sign a finished document.")
     try:
         field_id = accept_field(f.body, body.field_id, body.mark)
     except ValueError as exc:

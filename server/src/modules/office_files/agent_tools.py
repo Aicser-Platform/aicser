@@ -456,9 +456,12 @@ async def list_versions(caller: ToolCaller, file_id: Any) -> Dict[str, Any]:
         f, _ = await _load_any(db, caller, file_id, write=False)
         rows = (await db.execute(select(OfficeFileVersion).where(OfficeFileVersion.file_id == f.id)
                                  .order_by(OfficeFileVersion.created_at.desc()).limit(100))).scalars().all()
+        from src.modules.office_files.seals_router import _signer_name
+
+        names = {u: await _signer_name(db, u) for u in {str(v.changed_by) for v in rows}}
         return {"file_id": str(f.id), "current_version": f.version, "versions": [
             {"id": str(v.id), "version": v.version, "title": v.title, "source": v.source, "summary": v.summary,
-             "changed_by": str(v.changed_by), "created_at": v.created_at.isoformat() if v.created_at else None}
+             "changed_by": str(v.changed_by), "changed_by_name": names[str(v.changed_by)], "created_at": v.created_at.isoformat() if v.created_at else None}
             for v in rows]}
 
 

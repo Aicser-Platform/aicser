@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from markdown_it import MarkdownIt
 
-from src.modules.office_files.fields import split_text, text_of, to_markdown
+from src.modules.office_files.fields import removed, split_text, text_of, to_markdown
 
 _SAFE_LINK = re.compile(r"^(https?:|mailto:)", re.I)
 _DATA_IMAGE = re.compile(r"^data:image/(png|jpeg|gif|webp);base64,", re.I)
@@ -273,7 +273,7 @@ def inline_markdown(nodes: List[Node]) -> str:
         if node.get("type") == "smartField":
             parts.append(to_markdown(node.get("attrs") or {}))
             continue
-        if node.get("type") != "text":
+        if node.get("type") != "text" or removed(node):
             continue
         text = node.get("text") or ""
         marks = {m.get("type"): m for m in node.get("marks") or []}
@@ -296,7 +296,7 @@ def inline_markdown(nodes: List[Node]) -> str:
 def node_text(node: Node) -> str:
     """Plain text of any node (for search, word counts and previews)."""
     if node.get("type") == "text":
-        return node.get("text") or ""
+        return "" if removed(node) else node.get("text") or ""
     if node.get("type") == "smartField":
         return text_of(node.get("attrs") or {})
     return " ".join(t for t in (node_text(c) for c in node.get("content") or []) if t)

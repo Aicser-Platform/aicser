@@ -6,11 +6,12 @@ from __future__ import annotations
 import copy
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional, Union
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import Text, and_, cast, or_, select
+from pydantic import BaseModel, Field
+from sqlalchemy import Text, and_, cast, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.session import get_async_session
@@ -179,18 +180,50 @@ async def get_file(
     return serialize(f, caller, role=role)
 
 
-def keep_before_big_loss(db: AsyncSession, f: OfficeFile, new: Dict[str, Any], caller: Caller) -> None:
+VERSION_EVERY = timedelta(minutes=30)
+VERSIONS_KEPT, VERSIONS_KEPT_LARGE, LARGE_BODY = 60, 12, 1_500_000
+
+
+def _who(caller: Caller) -> Optional[uuid.UUID]:
+    try:
+        return uuid.UUID(str(caller.user_id))
+    except ValueError:
+        return None
+
+
+def _version(f: OfficeFile, who: uuid.UUID, source: str, summary: str) -> OfficeFileVersion:
+    return OfficeFileVersion(file_id=f.id, version=f.version, title=f.title, body=copy.deepcopy(f.body or {}), meta=dict(f.meta or {}),
+                             changed_by=who, source=source, summary=summary[:500])
+
+
+async def keep_now_and_then(db: AsyncSession, f: OfficeFile, caller: Caller) -> None:
+    """While a file is being edited, what it was is kept every half hour, so people can go back. Older ones make room
+    (fewer for files full of pictures); named versions and those before the Agent's changes stay."""
+    who = _who(caller)
+    if who is None or not f.body:
+        return
+    last = (await db.execute(select(func.max(OfficeFileVersion.created_at)).where(OfficeFileVersion.file_id == f.id))).scalar()
+    since = last or f.created_at
+    if since is not None and datetime.now(timezone.utc) - since < VERSION_EVERY:
+        return
+    db.add(_version(f, who, "editor", ""))
+    size = len(json.dumps(f.body))
+    old = (await db.execute(select(OfficeFileVersion.id).where(OfficeFileVersion.file_id == f.id, OfficeFileVersion.source == "editor")
+                            .order_by(OfficeFileVersion.created_at.desc())
+                            .offset((VERSIONS_KEPT_LARGE if size > LARGE_BODY else VERSIONS_KEPT) - 1))).scalars().all()
+    if old:
+        await db.execute(delete(OfficeFileVersion).where(OfficeFileVersion.id.in_(old)))
+
+
+def keep_before_big_loss(db: AsyncSession, f: OfficeFile, new: Dict[str, Any], caller: Caller) -> bool:
     """A save that takes most of a file away keeps what was there, so it can be restored: emptied by mistake, by a fault
     in an editor, or by someone else."""
     before, after = len(json.dumps(f.body or {})), len(json.dumps(new))
-    if before < 600 or after >= before * 0.4:
-        return
-    try:
-        who = uuid.UUID(str(caller.user_id))
-    except ValueError:
-        return
-    db.add(OfficeFileVersion(file_id=f.id, version=f.version, title=f.title, body=copy.deepcopy(f.body or {}), meta=dict(f.meta or {}),
-                             changed_by=who, source="editor", summary="Before most of it was removed"))
+    who = _who(caller)
+    if before < 600 or after >= before * 0.4 or who is None:
+        return False
+    db.add(_version(f, who, "before_loss", "Before most of it was removed"))
+    return True
 
 
 @router.put("/{file_id}")
@@ -214,7 +247,8 @@ async def update_file(
         f.title = body.title.strip()[:200] or f.title
     if body.body is not None:
         checked = check_body(body.body)
-        keep_before_big_loss(db, f, checked, caller)
+        if not keep_before_big_loss(db, f, checked, caller):
+            await keep_now_and_then(db, f, caller)
         f.body = checked
     if body.meta is not None:
         # Merged, not replaced: autosave sends counts (words, slides), and details set at creation (e.g. the
@@ -228,6 +262,49 @@ async def update_file(
     await db.commit()
     await db.refresh(f)
     return serialize(f, caller, with_body=False, role=role)
+
+
+class NameVersion(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+
+
+@router.post("/{file_id}/versions", status_code=201)
+async def name_version(
+    file_id: str,
+    body: NameVersion,
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+    db: AsyncSession = Depends(get_async_session),
+) -> Dict[str, Any]:
+    """Keep the file as it is now, under a name."""
+    caller = caller_from_token(current_token)
+    f, _role = await load(db, file_id, caller, write=True)
+    who = _who(caller)
+    if who is None:
+        raise HTTPException(status_code=403, detail="Sign in to name a version.")
+    row = _version(f, who, "named", body.name.strip())
+    db.add(row)
+    await db.commit()
+    await db.refresh(row)
+    return {"id": str(row.id), "version": row.version, "summary": row.summary}
+
+
+@router.get("/{file_id}/versions/{version_id}")
+async def get_file_version(
+    file_id: str,
+    version_id: str,
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+    db: AsyncSession = Depends(get_async_session),
+) -> Dict[str, Any]:
+    """One kept version, to look at before restoring it."""
+    caller = caller_from_token(current_token)
+    f, _role = await load(db, file_id, caller, write=False)
+    try:
+        row = await db.get(OfficeFileVersion, uuid.UUID(version_id))
+    except ValueError:
+        row = None
+    if row is None or row.file_id != f.id:
+        raise HTTPException(status_code=404, detail="That version isn't part of this file.")
+    return {"id": str(row.id), "version": row.version, "title": row.title, "body": row.body or {}}
 
 
 @router.get("/{file_id}/versions")

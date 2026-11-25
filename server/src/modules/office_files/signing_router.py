@@ -30,7 +30,7 @@ from src.modules.office_files.seals import (
     sign_payload,
     with_field,
 )
-from src.modules.office_files.fields import accept_field, for_guest
+from src.modules.office_files.fields import accept_field, for_guest, undecided
 from src.modules.office_files.signing import (
     CODE_FAIL_LIMIT,
     CODE_SEND_LIMIT,
@@ -302,6 +302,8 @@ async def send_signing(
         raise HTTPException(status_code=404, detail="Only a document can be signed.")
     if await _open_request(db, f.id):
         raise HTTPException(status_code=409, detail="This document is already out for signature.")
+    if undecided(f.body or {}):
+        raise HTTPException(status_code=409, detail="Accept or reject the suggestions first: people sign a finished document.")
     for party in named:
         try:
             accept_field(f.body, party["field_id"], party["mark"])

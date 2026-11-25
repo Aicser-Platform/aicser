@@ -24,6 +24,17 @@ def walk(node: Any) -> Iterator[Dict[str, Any]]:
         yield from walk(node.get("content") or [])
 
 
+def undecided(node: Any) -> bool:
+    """Whether there are suggestions nobody has accepted or rejected."""
+    content = node.get("content") if isinstance(node, dict) and "type" not in node else node
+    return any(m.get("type") in ("insertion", "deletion", "modification") for n in walk(content) for m in n.get("marks") or [])
+
+
+def removed(node: Dict[str, Any]) -> bool:
+    """Text someone suggests removing: not part of what the document says."""
+    return any(m.get("type") == "deletion" for m in node.get("marks") or [])
+
+
 def text_of(attrs: Dict[str, Any]) -> str:
     """What a field says, for plain text."""
     kind = attrs.get("kind")

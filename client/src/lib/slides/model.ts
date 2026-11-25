@@ -284,12 +284,15 @@ export const PresentationBodySchema = z.object({
   footer: SlideFooterSchema.optional(),
   /** The organization's look, when the theme is "Your brand". */
   brand: BrandThemeSchema.nullable().optional(),
+  /** Values shown wherever {{Name}} is written. */
+  variables: z.record(z.string().max(80), z.string().max(500)).optional(),
 });
 export interface PresentationBody extends Record<string, unknown> {
   themeId: string;
   slides: Slide[];
   footer?: SlideFooter;
   brand?: BrandTheme | null;
+  variables?: Record<string, string>;
 }
 
 export const presentationStore = officeStore<PresentationBody>(

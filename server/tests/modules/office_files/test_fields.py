@@ -70,3 +70,11 @@ def test_a_party_may_have_a_place():
     ok = {"name": "Dara", "email": "d@x.co", "mark": "sign"}
     assert clean_party({**ok, "field_id": "sig-000001"})["field_id"] == "sig-000001"
     assert clean_party({**ok, "field_id": "../../x"})["field_id"] is None
+
+
+def test_suggestions_are_undecided_and_removed_text_is_not_what_it_says():
+    body = doc({"type": "text", "text": "Price "}, {"type": "text", "text": "ten", "marks": [{"type": "deletion", "attrs": {"id": "a"}}]},
+               {"type": "text", "text": "twelve", "marks": [{"type": "insertion", "attrs": {"id": "b"}}]})
+    assert F.undecided(body) and not F.undecided(doc({"type": "text", "text": "x", "marks": [{"type": "bold"}]}))
+    assert plain_text(body) == "Price twelve"
+    assert inline_markdown(body["content"]["content"][0]["content"]) == "Price twelve"

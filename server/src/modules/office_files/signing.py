@@ -16,7 +16,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from src.modules.office_files.fields import FIELD_ID, text_of
+from src.modules.office_files.fields import FIELD_ID, removed, text_of
 from src.modules.office_files.seals import MARKS
 
 # The sender and every party confirm this sentence. The three wordings are the
@@ -131,7 +131,7 @@ def plain_text(body: Any) -> str:
             return
         if not isinstance(node, dict):
             return
-        if node.get("type") == "text":
+        if node.get("type") == "text" and not removed(node):
             parts.append(str(node.get("text") or ""))
         elif node.get("type") == "smartField":
             parts.append(text_of(node.get("attrs") or {}))
