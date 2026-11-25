@@ -61,6 +61,8 @@ def test_which_failures_are_worth_trying_elsewhere_or_later():
     assert _provider_down("litellm.APIConnectionError: Connection error.")
     assert _provider_down("Error code: 402 - insufficient credits", 402)
     assert _provider_down("upstream", 503)
+    # A gateway refusing the whole account is an outage, not a bad request.
+    assert _provider_down("Request path cannot be relayed", 400) and _try_later("Request path cannot be relayed", 400)
     assert not _provider_down("context_length_exceeded", 400)
     assert _try_later("Connection error.") and _try_later("rate limit", 429)
     assert not _try_later("This model's maximum context length is 8192", 400)
