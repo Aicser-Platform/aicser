@@ -102,3 +102,13 @@ async def test_a_payment_screenshot_pays_the_matching_order(store):
     assert got["order"]["id"] == order["id"] and got["reference"] == "001234567"
     none = await SF.match_payment(APP, customer["id"], "-9,999 KHR", llm=LLM({"amount": 9999, "reference": None}))
     assert none is None
+
+
+def test_never_promises_more_than_is_left():
+    from src.modules.apps.shop_orders import price_lines
+
+    menu = [{"id": "c", "name": "Coke", "price": 2, "in_stock": True, "left": 5}, {"id": "t", "name": "Tea", "price": 1, "in_stock": None, "left": None}]
+    out = price_lines(menu, [{"product": "coke", "quantity": 3}, {"product": "Coke", "quantity": 3}, {"product": "Tea", "quantity": 50}])
+    assert [(x["name"], x["quantity"]) for x in out["lines"]] == [("Coke", 3), ("Tea", 50)]
+    assert out["problems"] == ["Only 2 Coke left."]
+    assert price_lines(menu, [{"product": "Coke", "quantity": 5}])["total"] == 10
