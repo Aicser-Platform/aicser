@@ -8508,7 +8508,8 @@
       "trust_none": "Tak ada yang perlu diubah.",
       "trust_clean": "Disetujui {approved} dari {approved} kali dalam {days} hari, tak ada yang dibatalkan.",
       "trust_poor": "Dalam {days} hari: {undone} dibatalkan, {failed} gagal.",
-      "trust_later": "Nanti"
+      "trust_later": "Nanti",
+      "trust_run": "Jalankan tanpa bertanya"
     },
     "agent_skills": {
       "desc": "Upload Markdown skill files to extend org-wide AI agent behavior.",
@@ -9897,8 +9898,7 @@
       "col_metric": "Metrik",
       "col_charts": "Grafik",
       "work_title": "Pekerjaan Aicser",
-      "work_finished": "Tugas selesai",
-      "work_success": "Selesai dari yang berakhir",
+      "work_success": "Tugas yang berhasil",
       "work_on_its_own": "Berjalan sendiri",
       "work_asks_per_task": "Pertanyaan per tugas",
       "work_undone": "Dibatalkan orang",

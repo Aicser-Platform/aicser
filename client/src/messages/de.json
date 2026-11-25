@@ -8509,7 +8509,8 @@
       "trust_none": "Nichts zu ändern: Die Bilanz ist noch kurz oder passt schon.",
       "trust_clean": "In {days} Tagen {approved} von {approved} genehmigt, nichts zurückgenommen.",
       "trust_poor": "In {days} Tagen: {undone} zurückgenommen, {failed} fehlgeschlagen.",
-      "trust_later": "Nicht jetzt"
+      "trust_later": "Nicht jetzt",
+      "trust_run": "Ohne Rückfrage ausführen"
     },
     "agent_skills": {
       "desc": "Laden Sie Markdown-Fähigkeitsdateien hoch, um das Verhalten von KI-Agenten in der gesamten Organisation zu erweitern.",
@@ -9898,8 +9899,7 @@
       "col_metric": "Kennzahl",
       "col_charts": "Diagramme",
       "work_title": "Aicsers eigene Arbeit",
-      "work_finished": "Erledigte Aufgaben",
-      "work_success": "Davon erfolgreich",
+      "work_success": "Erfolgreiche Aufgaben",
       "work_on_its_own": "Selbstständig",
       "work_asks_per_task": "Rückfragen je Aufgabe",
       "work_undone": "Von Menschen zurückgenommen",

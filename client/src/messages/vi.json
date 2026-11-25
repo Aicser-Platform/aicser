@@ -9325,7 +9325,8 @@
       "trust_none": "Không cần thay đổi.",
       "trust_clean": "Được duyệt {approved}/{approved} lần trong {days} ngày, không hoàn tác.",
       "trust_poor": "Trong {days} ngày: {undone} hoàn tác, {failed} lỗi.",
-      "trust_later": "Để sau"
+      "trust_later": "Để sau",
+      "trust_run": "Chạy không cần hỏi"
     },
     "agent_skills": {
       "desc": "Upload Markdown skill files to extend org-wide AI agent behavior.",
@@ -10714,8 +10715,7 @@
       "col_metric": "Chỉ số",
       "col_charts": "Biểu đồ",
       "work_title": "Công việc của Aicser",
-      "work_finished": "Việc hoàn thành",
-      "work_success": "Tỷ lệ hoàn thành",
+      "work_success": "Việc thành công",
       "work_on_its_own": "Tự chạy",
       "work_asks_per_task": "Câu hỏi mỗi việc",
       "work_undone": "Người dùng hoàn tác",

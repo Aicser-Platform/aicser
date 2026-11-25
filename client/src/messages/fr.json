@@ -8509,7 +8509,8 @@
       "trust_none": "Rien à changer : historique trop court ou déjà en accord.",
       "trust_clean": "Approuvé {approved} fois sur {approved} en {days} jours, rien d’annulé.",
       "trust_poor": "En {days} jours : {undone} annulés, {failed} échoués.",
-      "trust_later": "Plus tard"
+      "trust_later": "Plus tard",
+      "trust_run": "Exécuter sans demander"
     },
     "agent_skills": {
       "desc": "Upload Markdown skill files to extend org-wide AI agent behavior.",
@@ -9898,8 +9899,7 @@
       "col_metric": "Mesure",
       "col_charts": "Graphiques",
       "work_title": "Le travail d’Aicser",
-      "work_finished": "Tâches terminées",
-      "work_success": "Terminées sur closes",
+      "work_success": "Tâches réussies",
       "work_on_its_own": "De lui-même",
       "work_asks_per_task": "Questions par tâche",
       "work_undone": "Annulé par des personnes",

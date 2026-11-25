@@ -8509,7 +8509,8 @@
       "trust_none": "変更はありません。",
       "trust_clean": "{days} 日間で {approved} 回中 {approved} 回承認、取り消しなし。",
       "trust_poor": "{days} 日間：取り消し {undone}、失敗 {failed}。",
-      "trust_later": "後で"
+      "trust_later": "後で",
+      "trust_run": "確認なしで実行"
     },
     "agent_skills": {
       "desc": "Upload Markdown skill files to extend org-wide AI agent behavior.",
@@ -9898,8 +9899,7 @@
       "col_metric": "指標",
       "col_charts": "チャート",
       "work_title": "Aicser の仕事",
-      "work_finished": "完了したタスク",
-      "work_success": "完了率",
+      "work_success": "成功したタスク",
       "work_on_its_own": "自動実行",
       "work_asks_per_task": "タスクあたりの確認",
       "work_undone": "人が取り消し",

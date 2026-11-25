@@ -8546,7 +8546,8 @@
       "trust_none": "គ្មានអ្វីត្រូវប្តូរ។",
       "trust_clean": "បានអនុញ្ញាត {approved} ក្នុង {approved} ដង ក្នុង {days} ថ្ងៃ គ្មានត្រូវបានត្រឡប់វិញ។",
       "trust_poor": "ក្នុង {days} ថ្ងៃ៖ ត្រឡប់វិញ {undone} បរាជ័យ {failed}។",
-      "trust_later": "មិនទាន់"
+      "trust_later": "មិនទាន់",
+      "trust_run": "ដំណើរការដោយមិនសួរ"
     },
     "agent_skills": {
       "desc": "បង្ហោះឯកសារ Markdown ដើម្បីបង្រៀន AI នូវជំនាញ ឬដែនសមត្ថកិច្ចថ្មីៗ។",
@@ -9935,8 +9936,7 @@
       "col_metric": "មាត្រដ្ឋាន",
       "col_charts": "គំនូសតាង",
       "work_title": "ការងាររបស់ Aicser",
-      "work_finished": "កិច្ចការបានបញ្ចប់",
-      "work_success": "អត្រាបញ្ចប់",
+      "work_success": "កិច្ចការដែលបានជោគជ័យ",
       "work_on_its_own": "ដំណើរការដោយខ្លួនឯង",
       "work_asks_per_task": "សំណួរក្នុងមួយកិច្ចការ",
       "work_undone": "ត្រឡប់វិញដោយមនុស្ស",

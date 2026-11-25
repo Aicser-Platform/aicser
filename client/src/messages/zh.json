@@ -8509,7 +8509,8 @@
       "trust_none": "无需更改。",
       "trust_clean": "{days} 天内 {approved} 次全部批准，无撤销。",
       "trust_poor": "{days} 天内：撤销 {undone}，失败 {failed}。",
-      "trust_later": "暂不"
+      "trust_later": "暂不",
+      "trust_run": "无需询问即运行"
     },
     "agent_skills": {
       "desc": "Upload Markdown skill files to extend org-wide AI agent behavior.",
@@ -9898,8 +9899,7 @@
       "col_metric": "指标",
       "col_charts": "图表",
       "work_title": "Aicser 的工作",
-      "work_finished": "完成的任务",
-      "work_success": "完成率",
+      "work_success": "成功的任务",
       "work_on_its_own": "自主运行",
       "work_asks_per_task": "每任务询问次数",
       "work_undone": "被人撤销",

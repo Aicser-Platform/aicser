@@ -9278,7 +9278,8 @@
       "trust_none": "Nothing to change: the record isn’t long enough, or the settings already fit it.",
       "trust_clean": "Approved {approved} of {approved} times in {days} days, none undone.",
       "trust_poor": "In {days} days: {undone} undone, {failed} failed.",
-      "trust_later": "Not now"
+      "trust_later": "Not now",
+      "trust_run": "Run without asking"
     },
     "agent_skills": {
       "desc": "Upload Markdown skill files (agentskills.io) that teach the org agent how to behave for recurring tasks.",
@@ -10834,8 +10835,7 @@
       "outcome_app_records_changed": "App records added or changed",
       "outcome_group_goals": "Workflow goals — each against its own baseline",
       "work_title": "Aicser’s own work",
-      "work_finished": "Tasks finished",
-      "work_success": "Finished of those ended",
+      "work_success": "Tasks that succeeded",
       "work_on_its_own": "Ran on its own",
       "work_asks_per_task": "Questions per task",
       "work_undone": "Undone by people",
