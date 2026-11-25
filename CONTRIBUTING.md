@@ -141,6 +141,36 @@ make -C deploy ee-up             # start without rebuilding
 # Give Docker Desktop / WSL ≥ 8 GB RAM; server pip layer is ~5 GB with CPU torch (not CUDA).
 ```
 
+### Working on a 16 GB machine
+
+The dev loop is memory-bound long before it is CPU-bound. On a 16 GB laptop the
+Podman/Docker VM, `next dev`, an IDE and a browser together push the machine into
+swap, which shows up as a slow editor rather than an obvious failure.
+
+```bash
+# Measure before changing anything: swap, compressed pages, top processes, podman disk
+make -C deploy dx-measure
+
+# Run the client with a 1 GB heap and Turbopack instead of the default 4 GB webpack dev
+cd client && npm run dev:turbo:lite
+```
+
+The container VM holds its whole memory allocation while it runs, even when idle,
+so stop it whenever the work is frontend-only or translation-only:
+
+```bash
+make -C deploy dx-vm-stop    # returns the VM's allocation to the host
+make -C deploy dx-vm-start   # before backend tests, `make dev-lite`, or any image build
+```
+
+Builds leave dangling images behind. `make -C deploy dx-prune` removes those and the
+superseded `dev-lite` images, and nothing else — **never** run `podman system prune -a`
+or `podman volume prune` here, because the same VM usually holds images and volumes
+from other projects.
+
+Also close unrelated heavy applications (another IDE, a Gradle or Xcode build) during
+an Aicser session. They are often the second largest consumer after the VM.
+
 Optional services stay stopped during normal development:
 
 ```bash

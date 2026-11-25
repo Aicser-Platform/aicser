@@ -28,6 +28,8 @@ import { useActivePlugins } from '@/plugins/usePlugins';
 import { DisabledVisualPlaceholder } from '@/plugins/DisabledVisualPlaceholder';
 import { PluginVisual } from '@/plugins/PluginVisual';
 
+const PLUGIN_OWNED_TYPES = new Set(['sankey']);
+
 const widgetChunkLoading = () => (
   <div className="animate-pulse" style={{ minHeight: 200, height: '100%', borderRadius: 8, background: 'var(--ant-color-fill-quaternary)' }} />
 );
@@ -159,7 +161,7 @@ export const WidgetRenderer: React.FC<WidgetRendererProps> = ({
   runtimeFilters = [],
 }) => {
   const t = useTranslations('dashboard_viewer');
-  const { data: activePluginsData } = useActivePlugins();
+  const { data: activePluginsData, isLoading: isPluginsLoading } = useActivePlugins();
   const normalizedType = String(type || '').trim().toLowerCase();
   const disabledLabel = activePluginsData?.disabled_chart_types?.[normalizedType];
   const activePluginVisual = React.useMemo(
@@ -176,6 +178,14 @@ export const WidgetRenderer: React.FC<WidgetRendererProps> = ({
       : config,
     [config, metricFormats]
   );
+
+  if (isPluginsLoading && !activePluginsData && PLUGIN_OWNED_TYPES.has(normalizedType)) {
+    return (
+      <div className="widget-content-root" data-testid="plugin-visual-loading-gate">
+        {widgetChunkLoading()}
+      </div>
+    );
+  }
 
   if (disabledLabel !== undefined) {
     return (

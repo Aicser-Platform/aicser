@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
 import { echarts } from '@/components/charts/echartsHost';
 import {
   getColorsFromPalette,
@@ -27,16 +28,28 @@ export function loadVisualModule(url: string): Promise<VisualPlugin> {
       process.env.NODE_ENV === 'development'
         ? `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`
         : url;
-    cached = import(/* webpackIgnore: true */ importUrl).then((mod) => {
-      const resolved = mod?.default ?? mod;
-      if (!resolved || typeof resolved.mount !== 'function') {
-        throw new Error(`Plug-in bundle at ${url} does not export a valid VisualPlugin with mount()`);
-      }
-      return resolved as VisualPlugin;
-    });
+    cached = import(/* webpackIgnore: true */ importUrl)
+      .then((mod) => {
+        const resolved = mod?.default ?? mod;
+        if (!resolved || typeof resolved.mount !== 'function') {
+          throw new Error(`Plug-in bundle at ${url} does not export a valid VisualPlugin with mount()`);
+        }
+        return resolved as VisualPlugin;
+      })
+      .catch((err) => {
+        moduleCache.delete(url);
+        throw err;
+      });
     moduleCache.set(url, cached);
   }
   return cached;
+}
+
+export function prefetchVisualModule(url: string): void {
+  if (!url || moduleCache.has(url)) return;
+  void loadVisualModule(url).catch(() => {
+    // Non-fatal prefetch failure; cache entry is already cleared for real mount retry.
+  });
 }
 
 function normalizeTabularData(rawData: any): VisualContext['data'] {
@@ -115,9 +128,15 @@ const PluginVisualInner: React.FC<PluginVisualProps> = ({
   data,
   config = {},
   minHeight = 240,
+  onChartReady,
 }) => {
+  const locale = useLocale();
+  const t = useTranslations('plugins');
+  const intlLocale = locale === 'id' ? 'id-ID' : locale || 'en-US';
   const containerRef = useRef<HTMLDivElement>(null);
   const instanceRef = useRef<VisualInstance | null>(null);
+  const onChartReadyRef = useRef(onChartReady);
+  onChartReadyRef.current = onChartReady;
   const [loadError, setLoadError] = useState<Error | null>(null);
   const [darkMode, setDarkMode] = useState<boolean>(() =>
     typeof document !== 'undefined' ? isDark() : false,
@@ -161,9 +180,9 @@ const PluginVisualInner: React.FC<PluginVisualProps> = ({
       t: (_key: string, defaultText?: string) => defaultText || _key,
       format: {
         number: (val: number, opts?: Intl.NumberFormatOptions) =>
-          Number(val ?? 0).toLocaleString(undefined, opts),
+          Number(val ?? 0).toLocaleString(intlLocale, opts),
         date: (val: Date | string | number, opts?: Intl.DateTimeFormatOptions) =>
-          new Date(val).toLocaleDateString(undefined, opts),
+          new Date(val).toLocaleDateString(intlLocale, opts),
       },
       echarts,
     };
@@ -179,8 +198,19 @@ const PluginVisualInner: React.FC<PluginVisualProps> = ({
       .then((plugin) => {
         if (cancelled || !containerRef.current) return;
         try {
-          const ctx = buildContext(containerRef.current);
-          instanceRef.current = plugin.mount(containerRef.current, ctx);
+          const elNow = containerRef.current;
+          const ctx = buildContext(elNow);
+          instanceRef.current = plugin.mount(elNow, ctx);
+          const chartEl = elNow.hasAttribute('_echarts_instance_')
+            ? elNow
+            : (elNow.querySelector('[_echarts_instance_]') as HTMLElement | null);
+          const chartInstance =
+            (instanceRef.current as { getChart?: () => unknown; chart?: unknown } | null)?.getChart?.() ??
+            (instanceRef.current as { chart?: unknown } | null)?.chart ??
+            (chartEl ? echarts.getInstanceByDom(chartEl) : undefined);
+          if (chartInstance) {
+            onChartReadyRef.current?.(chartInstance);
+          }
         } catch (err) {
           setLoadError(err instanceof Error ? err : new Error(String(err)));
         }
@@ -241,6 +271,8 @@ const PluginVisualInner: React.FC<PluginVisualProps> = ({
     <div className="widget-chart-shell" data-testid={`plugin-visual-${chartType}`}>
       <div
         ref={containerRef}
+        role="img"
+        aria-label={t('visual_canvas_label', { type: chartType })}
         className="widget-chart-canvas"
         style={{ width: '100%', height: '100%', minHeight: `${minHeight}px` }}
       />

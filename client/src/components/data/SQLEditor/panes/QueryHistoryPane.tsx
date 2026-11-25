@@ -5,6 +5,7 @@ import { Badge, Button, Input, Select, Table, Tooltip, message } from 'antd';
 import { DeleteOutlined, EditOutlined, PlayCircleOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
 import type { ColumnsType } from 'antd/es/table';
+import { formatNumber as formatLocaleNumber } from '@/utils/localeFormat';
 
 export interface QueryHistoryPaneProps {
   queryHistory: any[];
@@ -112,7 +113,9 @@ export function QueryHistoryPane({
         width: 64,
         align: 'right',
         render: (value: number) => (
-          <span className="qe-history-cell qe-history-mono">{value?.toLocaleString() ?? '—'}</span>
+          <span className="qe-history-cell qe-history-mono">
+            {value != null ? formatLocaleNumber(value) : '—'}
+          </span>
         ),
       },
       {

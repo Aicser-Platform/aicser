@@ -1,4 +1,4 @@
-import * as echarts from 'echarts';
+import { echarts } from '@/components/charts/echartsHost';
 import React from 'react';
 
 function ChartRenderer({ value }: { value: string }) {

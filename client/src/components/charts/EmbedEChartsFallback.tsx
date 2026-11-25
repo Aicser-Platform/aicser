@@ -15,7 +15,7 @@ export function EmbedEChartsFallback({ config, minHeight = 240 }: EmbedEChartsFa
     let disposed = false;
     let instance: { dispose: () => void; setOption: (o: unknown) => void; resize: () => void } | null = null;
 
-    void import('echarts').then((echarts) => {
+    void import('@/components/charts/echartsHost').then(({ echarts }) => {
       if (disposed || !chartRef.current) return;
       instance = echarts.init(chartRef.current);
       instance.setOption(config);

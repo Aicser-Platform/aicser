@@ -12,6 +12,7 @@
 8. [Component Patterns](#component-patterns)
 9. [TypeScript Conventions](#typescript-conventions)
 10. [Adding New Features](#adding-new-features)
+11. [Running on a Low-Memory Machine](#running-on-a-low-memory-machine)
 
 ---
 
@@ -484,3 +485,27 @@ See also `NEXT16_REACT19_UPGRADE.md` for the Next 16 / React 19 upgrade notes.
 - [ ] No auth checks inside pages — the layout handles it
 - [ ] EE components loaded with `dynamic(..., { ssr: false })` in CE layouts
 - [ ] New stores use `devtools` middleware
+
+---
+
+## Running on a Low-Memory Machine
+
+`npm run dev` asks for a 4 GB Node heap and uses webpack. On a 16 GB laptop that
+competes with the container VM, the IDE and the browser, and the machine starts
+swapping. Use the Turbopack low-memory script instead — it is already in
+`package.json`, so nothing needs changing:
+
+```bash
+cd client && npm run dev:turbo:lite   # 1 GB heap, NEXT_LOW_MEM=1, Turbopack
+```
+
+Two habits matter more than any flag:
+
+- Stop the container VM when the work is frontend-only: `make -C deploy dx-vm-stop`.
+  It holds its full memory allocation while running, idle or not.
+- Close unrelated heavy applications (another IDE, a Gradle or Xcode build) during
+  an Aicser session.
+
+`make -C deploy dx-measure` prints swap, compressed pages, the largest processes and
+Podman disk usage in one block, so a slow session can be measured instead of guessed at.
+See [CONTRIBUTING.md](../CONTRIBUTING.md) for the container-side detail.

@@ -3,7 +3,8 @@
  * Makes it easy to add new chart types or modify existing ones
  */
 
-import * as echarts from 'echarts';
+import { echarts } from '@/components/charts/echartsHost';
+import { formatNumber as formatLocaleNumber } from '@/utils/localeFormat';
 import { ChartConfig, ChartData, ChartValueFormat, CHART_COLORS, legendSide, formatByValueFormat, getCartesianEmphasis, getCartesianBlur } from './WidgetRendererConfig';
 import { getPieLayout, getChartSliceBorderColor } from './chartLayoutUtils';
 import { getSeriesPointColors } from './utils/conditionalFormatting';
@@ -597,7 +598,7 @@ export const buildPieSeries = (data: ChartData, config: ChartConfig, colors?: st
           formatter: (params: any) => {
             const percentage = total > 0 ? ((params.value / total) * 100).toFixed(1) : '0.0';
             // Show raw value in tooltip for precision
-            const rawValue = typeof params.value === 'number' ? params.value.toLocaleString() : params.value;
+            const rawValue = typeof params.value === 'number' ? formatLocaleNumber(params.value) : params.value;
             return `<strong>${s.name}</strong><br/>${params.name}: ${rawValue} (${percentage}%)`;
           },
         },
@@ -861,7 +862,7 @@ export const buildScatterSeries = (data: ChartData, config: ChartConfig) => {
             config.axisLabelColor === 'default'
               ? CHART_COLORS.text.primary
               : (config.axisLabelColor ?? CHART_COLORS.text.primary),
-          formatter: (params: any) => params.data[1]?.toLocaleString() ?? '',
+          formatter: (params: any) => params.data[1] != null ? formatLocaleNumber(params.data[1]) : '',
         },
         data: points,
       }));

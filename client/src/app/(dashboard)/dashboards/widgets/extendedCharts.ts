@@ -6,6 +6,7 @@
  */
 import type { ChartData } from './WidgetRendererConfig';
 import { CHART_COLORS } from './WidgetRendererConfig';
+import { formatNumber as formatLocaleNumber } from '@/utils/localeFormat';
 
 /** Words these charts draw themselves; translated by the widget, English as a fallback. */
 export type ChartText = {
@@ -149,7 +150,7 @@ export function histogramParts(data: ChartData, color: string, fmt: Fmt, text: C
       confine: true,
       formatter: (p: { dataIndex: number }) => {
         const c = counts[p.dataIndex] ?? 0;
-        return `${esc(labels[p.dataIndex])}<br/><strong>${esc(fill(text.rows, { count: c.toLocaleString() }))}</strong> · ${esc(fill(text.ofTotal, { pct: pct(c, total) }))}`;
+        return `${esc(labels[p.dataIndex])}<br/><strong>${esc(fill(text.rows, { count: formatLocaleNumber(c) }))}</strong> · ${esc(fill(text.ofTotal, { pct: pct(c, total) }))}`;
       },
     },
     series: [

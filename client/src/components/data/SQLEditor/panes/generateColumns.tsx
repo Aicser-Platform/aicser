@@ -2,6 +2,7 @@ import React from 'react';
 import { message, Tooltip, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { columnHeaderFromKey } from '@/utils/columnLabels';
+import { formatNumber as formatLocaleNumber } from '@/utils/localeFormat';
 
 type TranslateFn = (key: string, values?: Record<string, string | number>) => string;
 
@@ -61,7 +62,7 @@ export function generateColumns(data: Record<string, unknown>[], t: TranslateFn)
         );
       }
       if (typeof value === 'number') {
-        return <span style={{ fontVariantNumeric: 'tabular-nums' }}>{value.toLocaleString()}</span>;
+        return <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatLocaleNumber(value)}</span>;
       }
       if (typeof value === 'boolean') {
         return <span style={{ fontFamily: 'monospace', fontSize: 12 }}>{value ? 'TRUE' : 'FALSE'}</span>;

@@ -192,10 +192,11 @@ const nextConfig = {
     optimizePackageImports: [
       'antd',
       '@ant-design/icons',
-      'recharts',
       'lodash-es',
-      'react-syntax-highlighter',
       '@tanstack/react-query',
+      'lucide-react',
+      'dayjs',
+      '@xyflow/react',
     ],
   },
 

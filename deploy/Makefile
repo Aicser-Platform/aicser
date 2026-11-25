@@ -1,6 +1,6 @@
 DEPLOY_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
-# Container runtime: docker when installed, else podman. Override: make CONTAINER=podman ...
-CONTAINER  ?= $(if $(shell command -v docker 2>/dev/null),docker,podman)
+# Container runtime: docker by default (works with Kiri/Docker Desktop). Override: make CONTAINER=podman ...
+CONTAINER  ?= docker
 COMPOSE    := $(CONTAINER) compose --project-directory $(DEPLOY_DIR)
 # Hide podman's "Executing external compose provider" banner.
 export PODMAN_COMPOSE_WARNING_LOGS ?= false
@@ -278,6 +278,37 @@ eval-decisions:
 migrate-ee:
 	$(EE) exec server alembic upgrade heads
 
+# ── Local DX (developer machine: memory and disk) ─────────────────────────────
+# These targets touch the developer's own machine, not any deployed stack.
+# NEVER add `podman system prune -a` or `podman volume prune` here: this VM is
+# shared with other projects, and the volumes it holds are all still in use.
+
+# Start the Podman VM. Needed for backend tests, `make dev-lite` and image builds.
+dx-vm-start:
+	-podman machine start
+	podman machine list
+
+# Stop the Podman VM. On Apple silicon this returns its full memory allocation
+# (4.19 GiB by default) to the host. Frontend and translation work does not need it.
+dx-vm-stop:
+	-podman machine stop
+	podman machine list
+
+# Remove dangling images plus the superseded dev-lite images. Nothing else.
+# The dev-lite sizes are recorded in the project baseline, so the images
+# themselves are no longer needed as evidence.
+dx-prune:
+	podman system df
+	-podman container prune -f
+	-podman image prune -f
+	-podman rmi docker.io/library/aiser-server:dev-lite localhost/aiser-client:dev-lite
+	podman system df
+
+# Print memory and disk pressure on this machine in one pasteable block.
+dx-measure:
+	$(DEPLOY_DIR)/scripts/dx-measure.sh
+
+
 # ── RBAC seed ─────────────────────────────────────────────────────────────────
 # Run inside the already-running EE container (prod build)
 seed-rbac-ee:
@@ -299,4 +330,5 @@ seed-rbac-dev:
         ee-recreate ee-reset ee-self-host-build ee-self-host-up \
         ee-self-host-pull ee-self-host-logs ee-self-host-down \
         ee-self-host-local-up ee-self-host-local-logs ee-self-host-local-down \
-        seed-rbac-ee seed-rbac-dev
+        seed-rbac-ee seed-rbac-dev \
+        dx-vm-start dx-vm-stop dx-prune dx-measure

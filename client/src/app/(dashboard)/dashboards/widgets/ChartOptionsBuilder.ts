@@ -2,6 +2,7 @@
  * Builds complete ECharts options configuration
  * Combines all configuration pieces into a complete chart option
  */
+import { formatNumber as formatLocaleNumber } from '@/utils/localeFormat';
 import {
   ChartConfig,
   ChartData,
@@ -56,13 +57,13 @@ function fmtVal(v: unknown, valueFormat?: string, style?: NumberStyle): string {
       if (abs >= 1_000_000_000) return `${(num / 1_000_000_000).toFixed(1)}B`;
       if (abs >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
       if (abs >= 1_000) return `${(num / 1_000).toFixed(1)}K`;
-      return num.toLocaleString();
+      return formatLocaleNumber(num);
     }
     case 'currency': {
       // Tooltips show the full amount in the chart's own currency symbol.
       const d = style?.valueDecimals;
-      const amount = Math.abs(num).toLocaleString(
-        undefined,
+      const amount = formatLocaleNumber(
+        Math.abs(num),
         d === undefined ? { maximumFractionDigits: 2 } : { minimumFractionDigits: d, maximumFractionDigits: d },
       );
       return `${num < 0 ? '-' : ''}${style?.currencySymbol || '$'}${amount}`;
@@ -74,8 +75,8 @@ function fmtVal(v: unknown, valueFormat?: string, style?: NumberStyle): string {
       // Tooltips read the exact value; fixed decimals when the author set them.
       const d = style?.valueDecimals;
       return d === undefined
-        ? num.toLocaleString()
-        : num.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+        ? formatLocaleNumber(num)
+        : formatLocaleNumber(num, { minimumFractionDigits: d, maximumFractionDigits: d });
     }
   }
 }
@@ -212,8 +213,8 @@ export const buildChartOptions = (type: string, data: ChartData, config: Partial
         const yVal = item.data[1];
         const xLabel = finalConfig.xAxisLabel || 'X';
         const yLabel = finalConfig.yAxisLabel || 'Y';
-        const xStr = typeof xVal === 'number' ? xVal.toLocaleString() : (xVal ?? '');
-        const yStr = typeof yVal === 'number' ? yVal.toLocaleString() : (yVal ?? '');
+        const xStr = typeof xVal === 'number' ? formatLocaleNumber(xVal) : (xVal ?? '');
+        const yStr = typeof yVal === 'number' ? formatLocaleNumber(yVal) : (yVal ?? '');
 
         return `<strong>${item.seriesName || ''}</strong><br/>
                 ${xLabel}: ${xStr}<br/>
@@ -246,7 +247,7 @@ export const buildChartOptions = (type: string, data: ChartData, config: Partial
           });
 
           // Add total line for better context
-          const formattedTotal = typeof rawTotal === 'number' ? rawTotal.toLocaleString() : rawTotal;
+          const formattedTotal = typeof rawTotal === 'number' ? formatLocaleNumber(rawTotal) : rawTotal;
           tooltip += `<br/><strong>Total: ${formattedTotal}</strong>`;
           return tooltip;
         } else if (params && !Array.isArray(params)) {
@@ -758,7 +759,7 @@ export const buildChartOptions = (type: string, data: ChartData, config: Partial
         fontSize: 22,
         fontWeight: 700,
         color: chartColors[0],
-        formatter: (v: number) => `${v.toLocaleString()}${gaugeUnit}`,
+        formatter: (v: number) => `${formatLocaleNumber(v)}${gaugeUnit}`,
         offsetCenter: [0, '25%'],
       },
       title: { show: !!gaugeName, offsetCenter: [0, '45%'], fontSize: 12, color: CHART_COLORS.text.secondary },

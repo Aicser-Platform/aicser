@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import dynamicImport from 'next/dynamic';
-import * as echarts from 'echarts';
+import { echarts } from '@/components/charts/echartsHost';
 
 // Dynamically import AceEditor to avoid SSR issues
 const AceEditor = dynamicImport(() => import('react-ace'), {

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import * as echarts from 'echarts';
+import type { ECharts, EChartsOption } from 'echarts';
+import { initEChart } from '@/components/charts/echartsHost';
 import { Empty, Spin, Tooltip } from 'antd';
 import { GlobalOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
@@ -35,7 +36,7 @@ export interface GeoMapWidgetProps {
     currencySymbol?: string;
     valueDecimals?: number;
   };
-  onChartReady?: (chart: echarts.ECharts) => void;
+  onChartReady?: (chart: ECharts) => void;
   minHeight?: number;
 }
 
@@ -52,7 +53,7 @@ function homeRegion(): string | undefined {
 export function GeoMapWidget({ data, config = {}, onChartReady, minHeight }: GeoMapWidgetProps) {
   const t = useTranslations('dashboards');
   const chartRef = useRef<HTMLDivElement>(null);
-  const instanceRef = useRef<echarts.ECharts | null>(null);
+  const instanceRef = useRef<ECharts | null>(null);
   const onChartReadyRef = useRef(onChartReady);
   onChartReadyRef.current = onChartReady;
   const [view, setView] = useState<MapView | null>(null);
@@ -147,7 +148,7 @@ export function GeoMapWidget({ data, config = {}, onChartReady, minHeight }: Geo
       return name;
     };
 
-    if (!instanceRef.current) instanceRef.current = echarts.init(chartRef.current, null, { renderer: 'canvas' });
+    if (!instanceRef.current) instanceRef.current = initEChart(chartRef.current, null, { renderer: 'canvas' });
     instanceRef.current.setOption(
       {
         backgroundColor: 'transparent',
@@ -222,7 +223,7 @@ export function GeoMapWidget({ data, config = {}, onChartReady, minHeight }: Geo
               },
             ]
           : [{ type: 'map', geoIndex: 0, data: items }],
-      } as echarts.EChartsOption,
+      } as EChartsOption,
       { notMerge: true },
     );
     onChartReadyRef.current?.(instanceRef.current);

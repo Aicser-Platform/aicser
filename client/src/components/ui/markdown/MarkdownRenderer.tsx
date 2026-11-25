@@ -7,10 +7,6 @@ import rehypeHighlight from 'rehype-highlight';
 import 'highlight.js/styles/github-dark.css';
 import './MarkdownRenderer.css';
 import { useThemeMode } from '@/components/Providers/ThemeModeContext';
-
-import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
-import 'katex/dist/katex.min.css';
 import {
   escapeCurrencyDollarsForMarkdown,
   repairCollapsedMarkdown,
@@ -124,15 +120,42 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
         () => escapeCurrencyDollarsForMarkdown(repairCollapsedMarkdown(content || '')),
         [content],
     );
+    const hasMath = React.useMemo(() => /\$\$|\\\[|\\\(/.test(prepared), [prepared]);
+    const [mathPlugins, setMathPlugins] = React.useState<{
+        remarkMath: unknown;
+        rehypeKatex: unknown;
+    } | null>(null);
+
+    React.useEffect(() => {
+        if (!hasMath || mathPlugins) return;
+        let cancelled = false;
+        void Promise.all([
+            import('remark-math'),
+            import('rehype-katex'),
+            import('katex/dist/katex.min.css'),
+        ]).then(([rm, rk]) => {
+            if (!cancelled) {
+                setMathPlugins({ remarkMath: rm.default, rehypeKatex: rk.default });
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [hasMath, mathPlugins]);
 
     return (
         <div className={`markdown-content ${className}`}>
             <ReactMarkdown
-                remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: false }]]}
-                rehypePlugins={[
-                    rehypeHighlight,
-                    [rehypeKatex, { strict: false, throwOnError: false }],
-                ]}
+                remarkPlugins={
+                    mathPlugins
+                        ? [remarkGfm, [mathPlugins.remarkMath as never, { singleDollarTextMath: false }]]
+                        : [remarkGfm]
+                }
+                rehypePlugins={
+                    mathPlugins
+                        ? [rehypeHighlight, [mathPlugins.rehypeKatex as never, { strict: false, throwOnError: false }]]
+                        : [rehypeHighlight]
+                }
                 components={{
                     code: ({ inline, className, children, ...props }: any) => {
                         const cls = typeof className === 'string' ? className : '';
