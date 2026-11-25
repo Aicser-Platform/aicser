@@ -8685,7 +8685,7 @@
     "api_keys_provider_desc_azure": "OpenAI โมเดลที่รันบนระบบ Azure",
     "api_keys_provider_desc_deepseek": "DeepSeek V4 Flash and Pro models",
     "api_keys_provider_desc_google": "Gemini 2.5, 2.0 และ 1.5",
-    "api_keys_provider_desc_ollama": "ใช้งานโมเดล AI ภายในเครื่องของคุณด้วย Ollama",
+    "api_keys_provider_desc_ollama": "Ollama, LM Studio, MLX, vLLM, SGLang และอื่น ๆ",
     "api_keys_provider_desc_openai": "GPT-4o, o1 และโมเดลล่าสุดจาก OpenAI",
     "api_keys_provider_desc_openrouter": "Route to any OpenRouter-hosted model (GLM, Llama, Qwen, and more)",
     "api_keys_provider_name_anthropic": "Anthropic",

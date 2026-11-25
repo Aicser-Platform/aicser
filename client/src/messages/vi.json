@@ -9502,7 +9502,7 @@
     "api_keys_provider_desc_azure": "Các mô hình OpenAI trên nền tảng Azure",
     "api_keys_provider_desc_deepseek": "DeepSeek V4 Flash and Pro models",
     "api_keys_provider_desc_google": "Gemini 2.5, 2.0, và 1.5",
-    "api_keys_provider_desc_ollama": "Chạy mô hình cục bộ với Ollama",
+    "api_keys_provider_desc_ollama": "Ollama, LM Studio, MLX, vLLM, SGLang và hơn nữa",
     "api_keys_provider_desc_openai": "GPT-4o, o1, và các mẫu OpenAI mới nhất",
     "api_keys_provider_desc_openrouter": "Route to any OpenRouter-hosted model (GLM, Llama, Qwen, and more)",
     "api_keys_provider_name_anthropic": "Anthropic",

@@ -8723,7 +8723,7 @@
     "api_keys_provider_desc_azure": "ម៉ូដែល OpenAI ដែលបង្ហោះលើ Azure",
     "api_keys_provider_desc_deepseek": "DeepSeek V4 Flash and Pro models",
     "api_keys_provider_desc_google": "ម៉ូដែល Gemini 2.5, 2.0 និង 1.5",
-    "api_keys_provider_desc_ollama": "ដំណើរការម៉ូដែលក្នុងមូលដ្ឋានជាមួយ Ollama",
+    "api_keys_provider_desc_ollama": "Ollama, LM Studio, MLX, vLLM, SGLang និងផ្សេងទៀត",
     "api_keys_provider_desc_openai": "ម៉ូដែល GPT-4o, o1 និង OpenAI ចុងក្រោយបំផុត",
     "api_keys_provider_desc_openrouter": "Route to any OpenRouter-hosted model (GLM, Llama, Qwen, and more)",
     "api_keys_provider_name_anthropic": "Anthropic",

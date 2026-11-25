@@ -8686,7 +8686,7 @@
     "api_keys_provider_desc_azure": "Azure-hosted OpenAI Modelle",
     "api_keys_provider_desc_deepseek": "DeepSeek V4 Flash and Pro models",
     "api_keys_provider_desc_google": "Gemini 2.5, 2.0 & 1.5",
-    "api_keys_provider_desc_ollama": "Lokale Modelle mit Ollama nutzen",
+    "api_keys_provider_desc_ollama": "Ollama, LM Studio, MLX, vLLM, SGLang und mehr",
     "api_keys_provider_desc_openai": "GPT-4o, o1 und neueste Modelle",
     "api_keys_provider_desc_openrouter": "Route to any OpenRouter-hosted model (GLM, Llama, Qwen, and more)",
     "api_keys_provider_name_anthropic": "Anthropic",
