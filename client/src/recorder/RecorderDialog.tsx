@@ -12,7 +12,7 @@ import { Segmented } from '@/components/aicser-ui/segmented';
 import { Switch } from '@/components/aicser-ui/switch';
 import { recordingSupported, screenSupported } from './engine';
 import { useRecorder } from './store';
-import type { RecorderOptions } from './types';
+import type { Outcome, RecorderOptions } from './types';
 
 type Device = { id: string; label: string };
 
@@ -113,6 +113,18 @@ export function RecorderDialog({ aiAvailable, onStart }: { aiAvailable: boolean;
                 { value: 'camera', label: <span className="flex items-center gap-1.5"><Video className="size-4" />{t('source_camera')}</span> },
               ]}
             />
+            {source !== 'camera' ? (
+              <div className="flex flex-col gap-1">
+                <Segmented<Outcome>
+                  label={t('outcome')}
+                  className="w-full"
+                  value={o.outcome}
+                  onChange={(outcome) => set({ outcome })}
+                  options={(['video', 'guide', 'both'] as const).map((v) => ({ value: v, label: t(`outcome_${v}`) }))}
+                />
+                {o.outcome === 'video' ? null : <p className="m-0 text-xs text-muted-foreground">{t(source === 'tab' ? 'outcome_hint_tab' : 'outcome_hint')}</p>}
+              </div>
+            ) : null}
             <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('name_placeholder')} aria-label={t('name_placeholder')} maxLength={200} />
             <Row label={t('mic')}>
               <div className="flex min-w-0 items-center gap-2">
@@ -153,11 +165,6 @@ export function RecorderDialog({ aiAvailable, onStart }: { aiAvailable: boolean;
                   </div>
                 ) : null}
               </div>
-            ) : null}
-            {source !== 'camera' ? (
-              <Row label={t('steps')} hint={t('steps_hint')}>
-                <Switch checked={o.steps} onCheckedChange={(steps) => set({ steps })} aria-label={t('steps')} />
-              </Row>
             ) : null}
             {aiAvailable && o.mic ? (
               <Row label={t('transcript')} hint={t('transcript_hint')}>

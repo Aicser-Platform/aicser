@@ -2,7 +2,7 @@
 
 /** One recording: watch it, cut it, read what was said, edit its steps, and turn it into a step-by-step document. */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Captions, Crop, Download, FileText, Pause, Play, Scissors, Sparkles, Trash2, X } from 'lucide-react';
@@ -44,6 +44,9 @@ export function RecordingPage({ id }: { id: string }) {
   const [making, setMaking] = useState<'choose' | 'steps' | 'ai' | null>(null);
   const [instructions, setInstructions] = useState('');
   const video = useRef<HTMLVideoElement>(null);
+  const params = useSearchParams();
+  const guide = useRef<{ ai: boolean; open: boolean } | null>(params?.get('guide') ? { ai: params.get('guide') === 'ai', open: params.get('open') === '1' } : null);
+  const [guiding, setGuiding] = useState(guide.current !== null);
 
   const load = useCallback(async () => {
     try {
@@ -63,6 +66,27 @@ export function RecordingPage({ id }: { id: string }) {
     const timer = window.setInterval(() => void load(), 4000);
     return () => window.clearInterval(timer);
   }, [waiting, load]);
+
+  // Recorded for a guide: it is made once the voice has been read, with AI when it is on, else from the steps.
+  useEffect(() => {
+    const wanted = guide.current;
+    if (!wanted || !rec || waiting || rec.status !== 'ready') return;
+    guide.current = null;
+    router.replace(`/recordings/${id}`);
+    const write = (ai: boolean) => fetchApi<{ url: string }>(`recordings/${id}/document`, { method: 'POST', body: JSON.stringify({ ai, instructions: '' }) });
+    const ai = wanted.ai && rec.ai_on;
+    write(ai)
+      .catch((error: unknown) => {
+        if (ai) return write(false);
+        throw error;
+      })
+      .then((out) => {
+        if (wanted.open) router.push(out.url);
+        else void load();
+      })
+      .catch(() => notify.error(t('document_failed')))
+      .finally(() => setGuiding(false));
+  }, [rec, waiting, id, router, load, t]);
 
   const cuts = useMemo<Cut[]>(() => rec?.cuts ?? [], [rec]);
   const total = rec?.duration_ms || 1;
@@ -159,7 +183,7 @@ export function RecordingPage({ id }: { id: string }) {
             {mine ? (
               <Button variant="outline" size="icon" aria-label={t('delete')} title={t('delete')} onClick={() => void remove()}><Trash2 /></Button>
             ) : null}
-            <Button onClick={() => setMaking('choose')}><FileText />{t('make_document')}</Button>
+            <Button disabled={guiding} onClick={() => setMaking('choose')}>{guiding ? <Spinner /> : <FileText />}{t(guiding ? 'guide_making' : 'make_document')}</Button>
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">

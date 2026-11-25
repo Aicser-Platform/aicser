@@ -14781,8 +14781,6 @@
     "size_s": "S",
     "size_m": "M",
     "size_l": "L",
-    "steps": "Nhận biết các bước",
-    "steps_hint": "Giữ ảnh mỗi lần nhấp trong Aicser và mỗi màn hình mới.",
     "transcript": "Bản chép lời và tóm tắt",
     "transcript_hint": "AI đọc giọng nói của bạn. Âm thanh bị xóa sau khi đọc.",
     "quality": "Chất lượng",
@@ -14867,7 +14865,16 @@
     "area": "Chọn vùng",
     "area_hint": "Kéo để vẽ khung; kéo cạnh để chỉnh.",
     "area_all": "Toàn màn hình",
-    "area_save": "Dùng vùng này"
+    "area_save": "Dùng vùng này",
+    "outcome": "Bạn muốn gì",
+    "outcome_video": "Video",
+    "outcome_guide": "Hướng dẫn",
+    "outcome_both": "Cả hai",
+    "outcome_hint_tab": "Mỗi lần nhấp là một bước với hình được tô sáng. Hướng dẫn được tạo khi bạn dừng.",
+    "outcome_hint": "Các lần nhấp trong Aicser và mỗi màn hình mới thành bước. Ở chương trình khác, hãy đánh dấu bước bằng lá cờ.",
+    "guide_making": "Đang tạo hướng dẫn…",
+    "area_whole": "Toàn bộ",
+    "area_free": "Vẽ"
   },
   "trial_notice": {
     "ending": "Bản dùng thử {plan} kết thúc sau {days} ngày. Không có gì bị xóa.",

@@ -1,4 +1,4 @@
-"""Model servers people already run: Ollama, LM Studio, llama.cpp, vLLM, or anything OpenAI-compatible.
+"""Model servers people already run: Ollama, LM Studio, llama.cpp, MLX, vLLM, SGLang, or anything OpenAI-compatible.
 
 Find them, see which models they have, download a model into Ollama, and search Hugging Face for one. Everything a
 person types as an address goes through ``api_url_refusal`` (hosted Aicser reaches public addresses only).
@@ -15,9 +15,10 @@ from typing import Any, Callable, Dict, List, Optional
 
 import httpx
 
-KINDS = ("ollama", "lmstudio", "llamacpp", "vllm", "openai")
-NAMES = {"ollama": "Ollama", "lmstudio": "LM Studio", "llamacpp": "llama.cpp", "vllm": "vLLM", "openai": "OpenAI-compatible"}
-_PORTS = {11434: "ollama", 1234: "lmstudio", 8080: "llamacpp", 8000: "vllm", 1337: "openai"}
+KINDS = ("ollama", "lmstudio", "llamacpp", "mlx", "vllm", "sglang", "openai")
+NAMES = {"ollama": "Ollama", "lmstudio": "LM Studio", "llamacpp": "llama.cpp", "mlx": "MLX", "vllm": "vLLM",
+         "sglang": "SGLang", "openai": "OpenAI-compatible"}
+_PORTS = {11434: "ollama", 1234: "lmstudio", 8080: "llamacpp", 8000: "vllm", 30000: "sglang", 1337: "openai"}
 PULL_TTL_S = 6 * 3600
 # A model's name in Ollama: "qwen3:4b", "hf.co/owner/repo:Q4_K_M". Nothing that could be a path or an option.
 MODEL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,180}(:[A-Za-z0-9._-]{1,60})?")
@@ -63,7 +64,10 @@ async def identify(endpoint: str, key: Optional[str] = None, *, timeout: float =
                 return None
             data = [m for m in listed["data"] if isinstance(m, dict) and m.get("id")]
             owners = {str(m.get("owned_by") or "").lower() for m in data}
-            kind = "vllm" if "vllm" in owners else "llamacpp" if "llamacpp" in owners else "openai"
+            kind = next((k for k in ("vllm", "sglang", "llamacpp") if k in owners), "openai")
+            # MLX's server names no owner; its health check tells it from others that don't.
+            if kind == "openai" and data and owners == {""} and await _json(client, f"{base}/health", key) == {"status": "ok"}:
+                kind = "mlx"
             return _found(kind, base, [{"id": str(m["id"]), "size": None} for m in data])
         except (httpx.HTTPError, httpx.InvalidURL):
             return None

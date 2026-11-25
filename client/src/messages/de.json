@@ -13209,8 +13209,6 @@
     "size_s": "S",
     "size_m": "M",
     "size_l": "L",
-    "steps": "Schritte erkennen",
-    "steps_hint": "Behält ein Bild von jedem Klick in Aicser und jedem neuen Bildschirm.",
     "transcript": "Transkript und Zusammenfassung",
     "transcript_hint": "Die KI liest Ihre Stimme. Der Ton wird danach gelöscht.",
     "quality": "Qualität",
@@ -13295,7 +13293,16 @@
     "area": "Bereich wählen",
     "area_hint": "Ziehen Sie einen Rahmen auf; die Kanten lassen sich anpassen.",
     "area_all": "Ganzer Bildschirm",
-    "area_save": "Diesen Bereich nutzen"
+    "area_save": "Diesen Bereich nutzen",
+    "outcome": "Was Sie möchten",
+    "outcome_video": "Video",
+    "outcome_guide": "Anleitung",
+    "outcome_both": "Beides",
+    "outcome_hint_tab": "Jeder Klick wird ein Schritt mit markiertem Bild. Die Anleitung entsteht beim Stoppen.",
+    "outcome_hint": "Klicks in Aicser und jeder neue Bildschirm werden Schritte. In anderen Programmen markieren Sie Schritte mit der Flagge.",
+    "guide_making": "Anleitung wird erstellt…",
+    "area_whole": "Alles",
+    "area_free": "Zeichnen"
   },
   "trial_notice": {
     "ending": "Ihr {plan}-Test endet in {days, plural, one {# Tag} other {# Tagen}}. Dabei wird nichts gelöscht.",

@@ -11,18 +11,20 @@ export interface RecorderOptions {
   height: 720 | 1080 | 0;
   fps: 15 | 30 | 60;
   countdown: boolean;
-  /** Keep a picture of each click in Aicser and each new screen, for a step-by-step document. */
-  steps: boolean;
+  /** What comes out: the video, a step-by-step guide made by itself when recording stops, or both. */
+  outcome: Outcome;
   /** Let AI read the voice: transcript, summary, chapters. */
   transcript: boolean;
 }
 
+export type Outcome = 'video' | 'guide' | 'both';
+
 export const DEFAULT_OPTIONS: RecorderOptions = {
   source: 'screen', camera: false, cameraId: null, mic: true, micId: null, systemAudio: true, height: 1080, fps: 30,
-  countdown: true, steps: true, transcript: true,
+  countdown: true, outcome: 'both', transcript: true,
 };
 
-export type Phase = 'idle' | 'starting' | 'countdown' | 'recording' | 'paused' | 'saving';
+export type Phase = 'idle' | 'starting' | 'area' | 'countdown' | 'recording' | 'paused' | 'saving';
 
 export interface Bubble {
   corner: 'bl' | 'br' | 'tl' | 'tr';

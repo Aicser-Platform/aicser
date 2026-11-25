@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
+import { besidePart, boxInPart, inPart, shaped } from './areas';
 import { dragBox } from './BoxEditor';
 import { clickBox, describeClick } from './clicks';
-import { bubbleBox } from './composite';
+import { bubbleBox, drawFrame, partSize, RING_MS } from './composite';
 import { pickType } from './engine';
 import { changedBox, difference, roomy, ScreenWatcher, SMALL_H, SMALL_W } from './screens';
+import { watchTab } from './tabs';
 import { PART_BYTES, PartUploader } from './upload';
 import { hasSound, wav } from './voice';
 import { readSize, withDuration } from './webm';
@@ -148,5 +150,61 @@ describe('the part of a picture that matters', () => {
     const nw = dragBox(b, 'nw', -5, -5);
     expect([nw.x, nw.y]).toEqual([0, 0]);
     expect(nw.w).toBeCloseTo(0.6);
+  });
+});
+
+describe('the part of the screen that is recorded', () => {
+  it('can be a shape, in the middle and as large as fits', () => {
+    expect(shaped('whole', 1920, 1080)).toBeNull();
+    expect(shaped('16:9', 1920, 1080)).toEqual({ x: 0, y: 0, w: 1, h: 1 });
+    const tall = shaped('9:16', 1920, 1080)!;
+    expect((tall.w * 1920) / (tall.h * 1080)).toBeCloseTo(9 / 16);
+    expect(tall.x * 2 + tall.w).toBeCloseTo(1);
+    const square = shaped('1:1', 800, 1600)!;
+    expect(square.w).toBe(1);
+    expect(square.h * 1600).toBeCloseTo(800);
+  });
+  it('makes a video with even sides', () => {
+    expect(partSize(1001, 701, { x: 0, y: 0, w: 0.5, h: 0.5 })).toEqual({ w: 500, h: 350 });
+    expect(partSize(1921, 1081, null)).toEqual({ w: 1920, h: 1080 });
+  });
+  it('knows where a click is in it, and leaves out clicks outside it', () => {
+    const part = { x: 0.5, y: 0, w: 0.5, h: 0.5 };
+    expect(inPart({ x: 0.75, y: 0.25 }, part)).toEqual({ x: 0.5, y: 0.5 });
+    expect(inPart({ x: 0.2, y: 0.2 }, part)).toBeNull();
+    expect(boxInPart({ x: 0.4, y: 0.1, w: 0.2, h: 0.1 }, part)).toEqual({ x: 0, y: 0.2, w: expect.closeTo(0.2), h: expect.closeTo(0.2) });
+    expect(boxInPart({ x: 0, y: 0.8, w: 0.1, h: 0.1 }, part)).toBeNull();
+  });
+  it('leaves room for the controls outside it when there is some', () => {
+    expect(besidePart(null, 900)).toBeNull();
+    expect(besidePart({ x: 0, y: 0.1, w: 1, h: 0.9 }, 900)).toBe('top');
+    expect(besidePart({ x: 0, y: 0, w: 1, h: 0.9 }, 900)).toBe('bottom');
+    expect(besidePart({ x: 0, y: 0, w: 1, h: 1 }, 900)).toBeNull();
+  });
+  it('is drawn with rings at clicks, from nothing but what it is given (it also runs in a worker)', () => {
+    const calls: string[] = [];
+    const ctx = new Proxy({}, { get: (_, name: string) => (...a: unknown[]) => calls.push(`${name}:${a.filter((v) => typeof v === 'number').join(',')}`), set: () => true });
+    const alone = new Function(`return (${drawFrame.toString()})`)() as typeof drawFrame;
+    alone(ctx as CanvasRenderingContext2D, 500, 250, {} as CanvasImageSource, 1000, 500, { x: 0.5, y: 0.5, w: 0.5, h: 0.5 }, null, 0, 0, null, [{ x: 0.75, y: 0.75, at: 0 }, { x: 0, y: 0, at: -9999 }], 100, RING_MS, bubbleBox);
+    expect(calls[0]).toBe('drawImage:500,250,500,250,0,0,500,250');
+    expect(calls.filter((c) => c.startsWith('arc:250,125'))).toHaveLength(1);
+    expect(calls.filter((c) => c.startsWith('arc'))).toHaveLength(1);
+  });
+});
+
+describe('clicks in the filmed tab', () => {
+  it('are told with their place and the control, and never the recorder’s own', () => {
+    document.body.innerHTML = '<button id="b">Save</button><div data-recorder><button id="own">Stop</button></div>';
+    const seen: string[] = [];
+    const press = vi.fn();
+    const stop = watchTab('this', press, (c) => seen.push(`${c.kind}:${c.name}:${c.x}`));
+    document.getElementById('b')!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    document.getElementById('b')!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: window.innerWidth / 2 }));
+    document.getElementById('own')!.click();
+    expect(press).toHaveBeenCalledTimes(1);
+    expect(seen).toEqual(['click:Save:0.5']);
+    stop();
+    document.getElementById('b')!.click();
+    expect(seen).toHaveLength(1);
   });
 });

@@ -18221,8 +18221,6 @@
     "size_s": "S",
     "size_m": "M",
     "size_l": "L",
-    "steps": "Notice the steps",
-    "steps_hint": "Keeps a picture of each click in Aicser and each new screen.",
     "transcript": "Transcript and summary",
     "transcript_hint": "AI reads your voice. The sound is deleted after it is read.",
     "quality": "Quality",
@@ -18307,7 +18305,16 @@
     "area": "Choose the area",
     "area_hint": "Drag to draw a box; drag its edges to adjust.",
     "area_all": "Whole screen",
-    "area_save": "Use this area"
+    "area_save": "Use this area",
+    "outcome": "What you want",
+    "outcome_video": "Video",
+    "outcome_guide": "Guide",
+    "outcome_both": "Both",
+    "outcome_hint_tab": "Each click becomes a step with a highlighted picture. The guide is made when you stop.",
+    "outcome_hint": "Clicks in Aicser and each new screen become steps. In other programs, mark a step with the flag.",
+    "guide_making": "Making the guide…",
+    "area_whole": "Whole",
+    "area_free": "Draw"
   },
   "trial_notice": {
     "ending": "Your {plan} trial ends in {days, plural, one {# day} other {# days}}. Nothing is deleted when it does.",

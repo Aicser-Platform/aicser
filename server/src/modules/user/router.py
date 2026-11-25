@@ -431,7 +431,7 @@ class ProviderKeyPayload(BaseModel):
     # Enabled model ids for the chat picker (multi-model BYOK). When omitted on
     # update, existing models are preserved; when [] the list is cleared.
     models: Optional[List[str]] = None
-    # Local models: which server this is (ollama, lmstudio, llamacpp, vllm, openai) and how to run it.
+    # Local models: which server this is (ollama, lmstudio, llamacpp, mlx, vllm, sglang, openai) and how to run it.
     kind: Optional[str] = None
     options: Optional[Dict[str, Any]] = None
 

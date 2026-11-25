@@ -26,7 +26,7 @@ def slugify_model_id(model_id: str) -> str:
     return slug[:48] if slug else "model"
 
 
-LOCAL_KINDS = ("ollama", "lmstudio", "llamacpp", "vllm", "openai")
+LOCAL_KINDS = ("ollama", "lmstudio", "llamacpp", "mlx", "vllm", "sglang", "openai")
 # Settings of a local model server: name → (type, least, most).
 _LOCAL_OPTIONS = {"context": (int, 1024, 1_048_576), "gpu_layers": (int, 0, 999), "keep_alive_minutes": (int, 0, 10_080),
                   "max_tokens": (int, 256, 131_072)}

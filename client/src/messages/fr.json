@@ -13209,8 +13209,6 @@
     "size_s": "S",
     "size_m": "M",
     "size_l": "L",
-    "steps": "Repérer les étapes",
-    "steps_hint": "Garde une image de chaque clic dans Aicser et de chaque nouvel écran.",
     "transcript": "Transcription et résumé",
     "transcript_hint": "L'IA lit votre voix. Le son est supprimé ensuite.",
     "quality": "Qualité",
@@ -13295,7 +13293,16 @@
     "area": "Choisir la zone",
     "area_hint": "Faites glisser pour dessiner un cadre ; ajustez ses bords.",
     "area_all": "Écran entier",
-    "area_save": "Utiliser cette zone"
+    "area_save": "Utiliser cette zone",
+    "outcome": "Ce que vous voulez",
+    "outcome_video": "Vidéo",
+    "outcome_guide": "Guide",
+    "outcome_both": "Les deux",
+    "outcome_hint_tab": "Chaque clic devient une étape avec une image surlignée. Le guide est créé à l’arrêt.",
+    "outcome_hint": "Les clics dans Aicser et chaque nouvel écran deviennent des étapes. Dans d’autres programmes, marquez une étape avec le drapeau.",
+    "guide_making": "Création du guide…",
+    "area_whole": "Tout",
+    "area_free": "Dessiner"
   },
   "trial_notice": {
     "ending": "Votre essai {plan} se termine dans {days, plural, one {# jour} other {# jours}}. Rien n'est supprimé.",

@@ -28,6 +28,16 @@ export function describeClick(target: EventTarget | null): { kind: ClickKind; na
   return { kind: field ? 'fill' : 'click', name: label };
 }
 
+/** The control that was clicked, as shares of this tab. */
+export function controlBox(target: EventTarget | null): Box | null {
+  const el = target instanceof Element ? target.closest(CONTROL) : null;
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  const x = Math.max(0, r.left / window.innerWidth);
+  const y = Math.max(0, r.top / window.innerHeight);
+  return { x, y, w: Math.min(1 - x, r.width / window.innerWidth), h: Math.min(1 - y, r.height / window.innerHeight) };
+}
+
 /** The part of this tab a click belongs to: the dialog, menu, form, card or section around it. */
 export function clickBox(target: EventTarget | null): Box | null {
   if (!(target instanceof Element)) return null;

@@ -235,6 +235,9 @@
 .aicser-ui .z-\[1070\] {
   z-index: 1070;
 }
+.aicser-ui .z-\[1090\] {
+  z-index: 1090;
+}
 .aicser-ui .z-\[1100\] {
   z-index: 1100;
 }
@@ -870,6 +873,9 @@
 }
 .aicser-ui .max-h-\[75vh\] {
   max-height: 75vh;
+}
+.aicser-ui .max-h-\[78vh\] {
+  max-height: 78vh;
 }
 .aicser-ui .max-h-\[85dvh\] {
   max-height: 85dvh;
@@ -2274,6 +2280,10 @@
 }
 .aicser-ui .border-primary\/60 {
   border-color: rgb(var(--ui-primary) / 0.6);
+}
+.aicser-ui .border-red-500 {
+  --tw-border-opacity: 1;
+  border-color: rgb(239 68 68 / var(--tw-border-opacity, 1));
 }
 .aicser-ui .border-ring {
   --tw-border-opacity: 1;
@@ -4015,6 +4025,10 @@ html[data-theme='dark'] {
 
 .aicser-ui .odd\:bg-\[var\(--ant-color-fill-quaternary\2c rgba\(0\2c 0\2c 0\2c 0\.02\)\)\]:nth-child(odd) {
   background-color: var(--ant-color-fill-quaternary,rgba(0,0,0,0.02));
+}
+
+.aicser-ui .focus-within\:pointer-events-auto:focus-within {
+  pointer-events: auto;
 }
 
 .aicser-ui .focus-within\:border-\[var\(--ant-color-primary\2c \#00c2cb\)\]:focus-within {

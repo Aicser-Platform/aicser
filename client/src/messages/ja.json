@@ -13209,8 +13209,6 @@
     "size_s": "小",
     "size_m": "中",
     "size_l": "大",
-    "steps": "手順を記録",
-    "steps_hint": "Aicser でのクリックと新しい画面ごとに画像を残します。",
     "transcript": "文字起こしと要約",
     "transcript_hint": "AI が音声を読み取ります。音声は読み取り後に削除されます。",
     "quality": "画質",
@@ -13295,7 +13293,16 @@
     "area": "範囲を選ぶ",
     "area_hint": "ドラッグして枠を描き、端をドラッグして調整します。",
     "area_all": "画面全体",
-    "area_save": "この範囲を使う"
+    "area_save": "この範囲を使う",
+    "outcome": "作るもの",
+    "outcome_video": "動画",
+    "outcome_guide": "手順書",
+    "outcome_both": "両方",
+    "outcome_hint_tab": "クリックごとに強調した画像付きの手順になります。停止すると手順書ができます。",
+    "outcome_hint": "Aicser でのクリックと新しい画面が手順になります。ほかのプログラムでは旗で手順を付けます。",
+    "guide_making": "手順書を作成中…",
+    "area_whole": "全体",
+    "area_free": "描く"
   },
   "trial_notice": {
     "ending": "{plan} のトライアルはあと {days} 日で終了します。終了してもデータは削除されません。",

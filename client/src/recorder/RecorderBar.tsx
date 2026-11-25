@@ -10,6 +10,8 @@ import { Input } from '@/components/aicser-ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { cn } from '@/lib/ui/utils';
+import { AreaEdge, AreaStage } from './AreaStage';
+import { besidePart } from './areas';
 import { BoxEditor } from './BoxEditor';
 import { useRecorder } from './store';
 import type { Box } from './types';
@@ -63,6 +65,10 @@ function usePopOut(): { body: HTMLElement | null; canPop: boolean; pop: () => vo
       setBody(w.document.body);
     }).catch(() => undefined);
   }, [api]);
+  const phase = useRecorder((s) => s.phase);
+  useEffect(() => {
+    if (phase === 'idle') win.current?.close();
+  }, [phase]);
   useEffect(() => () => win.current?.close(), []);
   return { body, canPop: Boolean(api), pop };
 }
@@ -171,7 +177,24 @@ function Controls({ popped, onPop, onStop, onDiscard }: { popped: boolean; onPop
   );
 }
 
-/** The floating controls while recording; the countdown before. */
+const NEAR = 110;
+
+/** Whether the pointer is near that edge of the page. */
+function useNearEdge(on: boolean, edge: 'top' | 'bottom'): boolean {
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const onMove = (e: PointerEvent) => setNear(edge === 'top' ? e.clientY < NEAR : e.clientY > window.innerHeight - NEAR);
+    window.addEventListener('pointermove', onMove);
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [on, edge]);
+  return near;
+}
+
+/**
+ * Choosing the area, the countdown, then the controls. They stay out of the picture: in their own window over the others
+ * when the browser has one, else beside the recorded area, else away until the pointer comes to the top of the page.
+ */
 export function RecorderBar({ onStop, onDiscard }: { onStop: () => void; onDiscard: () => void }) {
   const t = useTranslations('recorder');
   const phase = useRecorder((s) => s.phase);
@@ -180,7 +203,28 @@ export function RecorderBar({ onStop, onDiscard }: { onStop: () => void; onDisca
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   const drag = useRef<{ dx: number; dy: number } | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const engine = useRecorder((s) => s.engine);
+  const setLastArea = useRecorder((s) => s.setLastArea);
+  const area = engine?.filmsThisTab ? engine.area : null;
+  const beside = besidePart(area, typeof window === 'undefined' ? 0 : window.innerHeight);
+  const hides = Boolean(engine?.filmsControls) && !beside && !body && phase === 'recording';
+  const near = useNearEdge(hides, 'top');
+  const hidden = hides && !near && !at;
 
+  if (phase === 'area') {
+    return createPortal(
+      <AreaStage
+        onCancel={() => void useRecorder.getState().discard()}
+        onStart={(chosen) => {
+          setLastArea(chosen);
+          // Opening a window needs this click. When everything on the monitor is recorded it would be too.
+          if (canPop && engine?.filmsControls && !engine.filmsEverything) pop();
+          engine?.go(chosen);
+        }}
+      />,
+      document.body,
+    );
+  }
   if (phase === 'idle' || phase === 'starting') return null;
   if (phase === 'countdown') {
     return createPortal(
@@ -190,13 +234,15 @@ export function RecorderBar({ onStop, onDiscard }: { onStop: () => void; onDisca
       document.body,
     );
   }
-  if (body) return createPortal(<div data-recorder><AicserUi><div className="flex h-[72px] items-center justify-center bg-background text-foreground"><Controls popped onStop={onStop} onDiscard={onDiscard} /></div></AicserUi></div>, body);
+  const edge = area ? <AreaEdge area={area} /> : null;
+  if (body) return <>{edge ? createPortal(edge, document.body) : null}{createPortal(<div data-recorder><AicserUi><div className="flex h-[72px] items-center justify-center bg-background text-foreground"><Controls popped onStop={onStop} onDiscard={onDiscard} /></div></AicserUi></div>, body)}</>;
   return createPortal(
     <div data-recorder>
+      {edge}
       <AicserUi>
         <div
           ref={box}
-          className={cn('fixed z-[1100] flex cursor-grab touch-none items-center rounded-full border bg-background p-1 text-foreground shadow-lg active:cursor-grabbing', !at && 'left-1/2 top-14 -translate-x-1/2')}
+          className={cn('fixed z-[1100] flex cursor-grab touch-none items-center rounded-full border bg-background p-1 text-foreground shadow-lg active:cursor-grabbing', !at && 'left-1/2 -translate-x-1/2', !at && (beside === 'bottom' ? 'bottom-2' : beside === 'top' ? 'top-2' : 'top-14'), hidden && 'pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100')}
           style={at ? { left: at.x, top: at.y } : undefined}
           aria-label={t('controls')}
           onPointerDown={(e) => {

@@ -37,13 +37,21 @@ def net(monkeypatch):
     ("/api/v0/models", {"data": [{"id": "a"}, {"id": "emb", "type": "embeddings"}]}, "lmstudio", ["a"]),
     ("/v1/models", {"data": [{"id": "m", "owned_by": "llamacpp"}]}, "llamacpp", ["m"]),
     ("/v1/models", {"data": [{"id": "m", "owned_by": "vllm"}]}, "vllm", ["m"]),
+    ("/v1/models", {"data": [{"id": "m", "owned_by": "sglang"}]}, "sglang", ["m"]),
     ("/v1/models", {"data": [{"id": "m", "owned_by": "me"}]}, "openai", ["m"]),
+    ("/v1/models", {"data": [{"id": "m"}]}, "openai", ["m"]),
 ])
 async def test_what_answers_is_recognised(net, path, body, kind, models):
     net[("GET", "box:1111", path)] = body
     found = await E.identify("http://box:1111/v1/")
     assert (found["kind"], [m["id"] for m in found["models"]], found["endpoint"]) == (kind, models, "http://box:1111")
     assert await E.identify("http://nobody:9") is None
+
+
+async def test_mlx_is_recognised(net):
+    net[("GET", "mac:8080", "/v1/models")] = {"object": "list", "data": [{"id": "mlx-community/Qwen3-4B-4bit", "object": "model", "created": 1}]}
+    net[("GET", "mac:8080", "/health")] = {"status": "ok"}
+    assert (await E.identify("http://mac:8080/v1"))["kind"] == "mlx"
 
 
 async def test_detection_lists_each_server_once_and_not_aicser_itself(net):

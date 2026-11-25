@@ -13186,8 +13186,6 @@
     "size_s": "S",
     "size_m": "M",
     "size_l": "L",
-    "steps": "Catat langkah",
-    "steps_hint": "Menyimpan gambar setiap klik di Aicser dan setiap layar baru.",
     "transcript": "Transkrip dan ringkasan",
     "transcript_hint": "AI membaca suara Anda. Suara dihapus setelah dibaca.",
     "quality": "Kualitas",
@@ -13272,7 +13270,16 @@
     "area": "Pilih area",
     "area_hint": "Seret untuk membuat kotak; seret tepinya untuk menyesuaikan.",
     "area_all": "Seluruh layar",
-    "area_save": "Gunakan area ini"
+    "area_save": "Gunakan area ini",
+    "outcome": "Yang Anda inginkan",
+    "outcome_video": "Video",
+    "outcome_guide": "Panduan",
+    "outcome_both": "Keduanya",
+    "outcome_hint_tab": "Setiap klik menjadi langkah dengan gambar yang disorot. Panduan dibuat saat Anda berhenti.",
+    "outcome_hint": "Klik di Aicser dan setiap layar baru menjadi langkah. Di program lain, tandai langkah dengan bendera.",
+    "guide_making": "Membuat panduan…",
+    "area_whole": "Semua",
+    "area_free": "Gambar"
   },
   "trial_notice": {
     "ending": "Uji coba {plan} Anda berakhir dalam {days} hari. Tidak ada yang dihapus.",

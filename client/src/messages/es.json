@@ -13186,8 +13186,6 @@
     "size_s": "S",
     "size_m": "M",
     "size_l": "L",
-    "steps": "Detectar los pasos",
-    "steps_hint": "Guarda una imagen de cada clic en Aicser y de cada pantalla nueva.",
     "transcript": "Transcripción y resumen",
     "transcript_hint": "La IA lee tu voz. El sonido se borra después.",
     "quality": "Calidad",
@@ -13272,7 +13270,16 @@
     "area": "Elegir la zona",
     "area_hint": "Arrastra para dibujar un recuadro; ajusta sus bordes.",
     "area_all": "Pantalla completa",
-    "area_save": "Usar esta zona"
+    "area_save": "Usar esta zona",
+    "outcome": "Qué quieres",
+    "outcome_video": "Vídeo",
+    "outcome_guide": "Guía",
+    "outcome_both": "Ambos",
+    "outcome_hint_tab": "Cada clic es un paso con una imagen resaltada. La guía se crea al detener.",
+    "outcome_hint": "Los clics en Aicser y cada pantalla nueva son pasos. En otros programas, marca un paso con la bandera.",
+    "guide_making": "Creando la guía…",
+    "area_whole": "Todo",
+    "area_free": "Dibujar"
   },
   "trial_notice": {
     "ending": "Tu prueba de {plan} termina en {days, plural, one {# día} other {# días}}. No se elimina nada.",

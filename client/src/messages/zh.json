@@ -13209,8 +13209,6 @@
     "size_s": "小",
     "size_m": "中",
     "size_l": "大",
-    "steps": "记录步骤",
-    "steps_hint": "保留在 Aicser 中每次点击和每个新画面的图片。",
     "transcript": "转录与摘要",
     "transcript_hint": "AI 会读取您的声音，读取后即删除录音。",
     "quality": "画质",
@@ -13295,7 +13293,16 @@
     "area": "选择区域",
     "area_hint": "拖动绘制方框，拖动边缘调整。",
     "area_all": "整个屏幕",
-    "area_save": "使用此区域"
+    "area_save": "使用此区域",
+    "outcome": "您想要什么",
+    "outcome_video": "视频",
+    "outcome_guide": "指南",
+    "outcome_both": "两者",
+    "outcome_hint_tab": "每次点击都会成为带高亮图片的步骤。停止后自动生成指南。",
+    "outcome_hint": "Aicser 中的点击和每个新画面都会成为步骤。在其他程序中，请用旗标标记步骤。",
+    "guide_making": "正在生成指南…",
+    "area_whole": "全部",
+    "area_free": "自由绘制"
   },
   "trial_notice": {
     "ending": "您的 {plan} 试用将在 {days} 天后结束。结束时不会删除任何内容。",

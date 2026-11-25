@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { RecorderEngine } from './engine';
-import { DEFAULT_OPTIONS, type Bubble, type Phase, type RecorderOptions, type RecordingDetail } from './types';
+import { DEFAULT_OPTIONS, type Box, type Bubble, type Phase, type RecorderOptions, type RecordingDetail } from './types';
 
 const KEY = 'aicser.recorder';
 
@@ -34,6 +34,9 @@ interface RecorderState {
   bubble: Bubble;
   problem: 'upload' | 'too_long' | null;
   engine: RecorderEngine | null;
+  /** The area chosen last time, offered again. */
+  lastArea: Box | null;
+  setLastArea: (area: Box | null) => void;
   setOpen: (open: boolean) => void;
   setOptions: (patch: Partial<RecorderOptions>) => void;
   setBubble: (patch: Partial<Bubble>) => void;
@@ -52,6 +55,8 @@ export const useRecorder = create<RecorderState>((set, get) => ({
   ...REST,
   open: false,
   problem: null,
+  lastArea: null,
+  setLastArea: (lastArea) => set({ lastArea }),
   options: DEFAULT_OPTIONS,
   bubble: { corner: 'bl', size: 'm' },
   load: () => set(remembered()),

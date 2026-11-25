@@ -3,9 +3,11 @@
  * the steps. It knows nothing of React; the store (store.ts) shows its state and calls it.
  */
 import { fetchApi } from '@/utils/api';
-import { clickBox, describeClick } from './clicks';
+import { boxInPart, inPart } from './areas';
+import type { ClickKind } from './clicks';
 import { composite, steadyTimer, type Composite } from './composite';
 import { changedBox, grey, ScreenWatcher, SMALL_H, SMALL_W } from './screens';
+import { filmedTab, watchTab, type TabClick } from './tabs';
 import type { Box, Bubble, Phase, RecorderOptions, RecordingDetail, RecordingInfo } from './types';
 import { PartUploader, putRaw } from './upload';
 import { RATE, VoicePieces } from './voice';
@@ -39,7 +41,7 @@ export interface EngineEvents {
   onEnded: () => void;
   onLevel: (level: number) => void;
   onProblem: (message: 'upload' | 'too_long') => void;
-  stepText: (kind: 'click' | 'fill', name: string) => string;
+  stepText: (kind: ClickKind, name: string) => string;
 }
 
 export class RecorderEngine {
@@ -63,6 +65,10 @@ export class RecorderEngine {
   private steps = 0;
   private cancelled = false;
   private ai = false;
+  private tab: string | null = null;
+  private part: Box | null = null;
+  private press: Promise<HTMLCanvasElement | null> | null = null;
+  private ready: { go: () => void; cancel: (why: Error) => void } | null = null;
   private offscreen = typeof document === 'undefined' ? null : document.createElement('canvas');
 
   constructor(private options: RecorderOptions, private bubble: Bubble, private events: EngineEvents) {}
@@ -99,6 +105,12 @@ export class RecorderEngine {
           video: { ...(o.cameraId ? { deviceId: { ideal: o.cameraId } } : {}), width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
         });
       }
+      const screen = this.display?.getVideoTracks()[0];
+      if (screen) {
+        this.tab = o.source === 'tab' ? 'this' : filmedTab(screen);
+        await this.chooseArea(screen);
+        if (this.cancelled) return;
+      }
       const mime = pickType((t) => MediaRecorder.isTypeSupported(t)) ?? '';
       const made = await fetchApi<RecordingInfo & { ai: boolean }>('recordings', {
         method: 'POST',
@@ -108,12 +120,55 @@ export class RecorderEngine {
       this.ai = made.ai;
       if (o.countdown) await this.countdown();
       if (this.cancelled) return;
+      // The count (and the box around the area) leave the page before the first picture.
+      this.events.onPhase('starting');
+      await new Promise((r) => setTimeout(r, 200));
+      if (this.cancelled) return;
       this.begin(mime);
     } catch (error) {
       this.release();
+      if (this.cancelled) return;
       if (this.id) void fetchApi(`recordings/${this.id}`, { method: 'DELETE' }).catch(() => undefined);
       throw error;
     }
+  }
+
+  /** What is shared is shown with a box around what will be recorded, until the person starts. */
+  private chooseArea(screen: MediaStreamTrack): Promise<void> {
+    return new Promise((go, cancel) => {
+      this.ready = { go, cancel };
+      screen.addEventListener('ended', () => cancel(new DOMException('', 'NotAllowedError')), { once: true });
+      this.events.onPhase('area');
+    });
+  }
+
+  /** Start recording this part of what is shared (null: all of it). */
+  go(part: Box | null): void {
+    this.part = part;
+    // A part of the screen is kept as sharp as the screen is, not as the whole would be at that height.
+    if (part) void this.display?.getVideoTracks()[0]?.applyConstraints({ frameRate: { ideal: this.options.fps } }).catch(() => undefined);
+    this.ready?.go();
+    this.ready = null;
+  }
+
+  get preview(): MediaStream | null {
+    const screen = this.display?.getVideoTracks()[0];
+    return screen ? new MediaStream([screen]) : null;
+  }
+
+  get area(): Box | null {
+    return this.part;
+  }
+
+  /** Whether the controls on this page would be in the picture. */
+  get filmsControls(): boolean {
+    const surface = (this.display?.getVideoTracks()[0]?.getSettings() as { displaySurface?: string } | undefined)?.displaySurface;
+    return this.tab === 'this' || surface === 'monitor';
+  }
+
+  /** A small window over everything else is in the picture only when the whole monitor is. */
+  get filmsEverything(): boolean {
+    return (this.display?.getVideoTracks()[0]?.getSettings() as { displaySurface?: string } | undefined)?.displaySurface === 'monitor';
   }
 
   private async countdown(): Promise<void> {
@@ -130,8 +185,8 @@ export class RecorderEngine {
     const cam = this.camera?.getVideoTracks()[0] ?? null;
     if (!screen && !cam) throw new Error('nothing to record');
     let video = (screen ?? cam) as MediaStreamTrack;
-    if (screen && cam) {
-      this.mixed = composite(screen, cam, this.bubble, o.fps);
+    if (screen && (cam || this.part || this.tab)) {
+      this.mixed = composite(screen, cam, this.bubble, o.fps, this.part);
       video = this.mixed.track;
     }
     const tracks: MediaStreamTrack[] = [video];
@@ -155,7 +210,7 @@ export class RecorderEngine {
     this.startedAt = performance.now();
     this.running = true;
     this.events.onPhase('recording');
-    if (o.steps && screen) this.watchSteps(screen);
+    if (screen) this.watchSteps(screen);
     if (o.transcript && this.ai && sound) void this.readVoice(sound);
   }
 
@@ -200,30 +255,50 @@ export class RecorderEngine {
     this.still.playsInline = true;
     this.still.srcObject = new MediaStream([screen]);
     void this.still.play().catch(() => undefined);
-    this.stops.push(steadyTimer(LOOK_EVERY_MS, () => void this.look()));
-    const onClick = (e: MouseEvent) => {
-      if (!this.running) return;
-      const what = describeClick(e.target);
-      if (!what) return;
-      // Pictures of this tab can show where; of another window, the place would be wrong.
-      const at = this.options.source === 'tab' ? { x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight } : null;
-      void this.step('click', this.events.stepText(what.kind, what.name), at, at ? clickBox(e.target) : null);
+    const steps = this.options.outcome !== 'video';
+    if (steps) this.stops.push(steadyTimer(LOOK_EVERY_MS, () => void this.look()));
+    const click = (c: TabClick) => {
+      const at = inPart(c, this.part);
+      if (!this.running || (this.tab && !at)) return;
+      if (this.tab) this.mixed?.ring(c.x, c.y);
+      const picture = this.press;
+      this.press = null;
+      // Pictures of that tab can show where; of another window, the place would be wrong.
+      if (steps) void this.step('click', this.events.stepText(c.kind, c.name), this.tab ? at : null, this.tab ? boxInPart(c.around, this.part) : null, this.tab ? boxInPart(c.control, this.part) : null, picture);
     };
-    document.addEventListener('click', onClick, true);
-    this.stops.push(() => document.removeEventListener('click', onClick, true));
+    // The picture is taken as the button goes down: a menu or page that opens isn't in it yet.
+    const press = () => {
+      if (this.running && steps) this.press = this.frame();
+    };
+    this.stops.push(watchTab(this.tab ?? 'this', press, click));
   }
 
-  private async frame(): Promise<CanvasImageSource & { width: number; height: number } | null> {
+  /** The recorded part of what is on the screen now. */
+  private async frame(): Promise<HTMLCanvasElement | null> {
     const track = this.display?.getVideoTracks()[0];
     const Capture = (window as unknown as { ImageCapture?: new (t: MediaStreamTrack) => { grabFrame: () => Promise<ImageBitmap> } }).ImageCapture;
+    let image: (CanvasImageSource & { width: number; height: number }) | null = null;
     if (track && Capture && track.readyState === 'live') {
       try {
-        return await new Capture(track).grabFrame();
+        const late = new Promise<null>((r) => setTimeout(() => r(null), 400)); // a screen that stands still may send nothing
+        image = await Promise.race([new Capture(track).grabFrame(), late]);
       } catch {
         // fall back to the video element
       }
     }
-    return this.still?.videoWidth ? Object.assign(this.still, { width: this.still.videoWidth, height: this.still.videoHeight }) : null;
+    const v = this.still;
+    const w = image ? image.width : (v?.videoWidth ?? 0);
+    const h = image ? image.height : (v?.videoHeight ?? 0);
+    const from = image ?? v;
+    if (!from || !w || !h) return null;
+    const p = this.part ?? { x: 0, y: 0, w: 1, h: 1 };
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1, PICTURE_WIDTH / (w * p.w));
+    canvas.width = Math.max(1, Math.round(w * p.w * scale));
+    canvas.height = Math.max(1, Math.round(h * p.h * scale));
+    canvas.getContext('2d')?.drawImage(from, p.x * w, p.y * h, p.w * w, p.h * h, 0, 0, canvas.width, canvas.height);
+    if (image instanceof ImageBitmap) image.close();
+    return canvas;
   }
 
   private small(image: CanvasImageSource): Uint8Array | null {
@@ -241,27 +316,27 @@ export class RecorderEngine {
     const image = await this.frame();
     const now = image && this.small(image);
     const before = this.watcher.kept;
-    if (image && now && this.watcher.look(now)) await this.send('screen', '', image, null, before ? changedBox(before, now) : null);
+    if (image && now && this.watcher.look(now)) await this.send('screen', '', image, null, before ? changedBox(before, now) : null, null);
   }
 
-  private async step(kind: 'mark' | 'click', text: string, at: { x: number; y: number } | null, box: Box | null): Promise<void> {
-    const image = await this.frame();
+  private async step(kind: 'mark' | 'click', text: string, at: { x: number; y: number } | null, box: Box | null, control: Box | null = null, taken: Promise<HTMLCanvasElement | null> | null = null): Promise<void> {
+    const image = (await taken) ?? (await this.frame());
     const now = image && this.small(image);
     if (now) this.watcher.seen(now);
-    await this.send(kind, text, image, at, box);
+    await this.send(kind, text, image, at, box, control);
   }
 
   /** A moment the person marks, with their own words (or none) and the part they drew (or all of it). */
   mark(text = '', box: Box | null = null): void {
-    if (this.recorder && this.recorder.state !== 'inactive') void this.step('mark', text, null, box);
+    if (this.recorder && this.recorder.state !== 'inactive') void this.step('mark', text, null, boxInPart(box, this.part));
   }
 
   /** Whether a box drawn on this page is the same place in the picture. */
   get filmsThisTab(): boolean {
-    return this.options.source === 'tab';
+    return this.tab === 'this';
   }
 
-  private async send(kind: 'mark' | 'click' | 'screen', text: string, image: (CanvasImageSource & { width: number; height: number }) | null, at: { x: number; y: number } | null, box: Box | null): Promise<void> {
+  private async send(kind: 'mark' | 'click' | 'screen', text: string, image: HTMLCanvasElement | null, at: { x: number; y: number } | null, box: Box | null, control: Box | null): Promise<void> {
     if (this.steps >= 200 || !this.id) return;
     this.steps += 1;
     const form = new FormData();
@@ -270,16 +345,23 @@ export class RecorderEngine {
     form.set('text', text);
     if (box) form.set('box', JSON.stringify(box));
     if (image) {
-      const scale = Math.min(1, PICTURE_WIDTH / image.width);
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(image.width * scale);
-      canvas.height = Math.round(image.height * scale);
+      const canvas = image;
       const ctx = canvas.getContext('2d');
-      ctx?.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const line = Math.max(3, canvas.width * 0.004);
+      if (ctx && control && control.w * control.h < 0.2) {
+        // What was clicked, outlined with a little room.
+        ctx.lineWidth = line;
+        ctx.strokeStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.roundRect(control.x * canvas.width - line * 2, control.y * canvas.height - line * 2, control.w * canvas.width + line * 4, control.h * canvas.height + line * 4, line * 2);
+        ctx.stroke();
+      }
       if (ctx && at) {
         ctx.beginPath();
-        ctx.arc(at.x * canvas.width, at.y * canvas.height, Math.max(14, canvas.width * 0.018), 0, Math.PI * 2);
-        ctx.lineWidth = Math.max(3, canvas.width * 0.004);
+        ctx.arc(at.x * canvas.width, at.y * canvas.height, Math.max(10, canvas.width * 0.012), 0, Math.PI * 2);
+        ctx.lineWidth = line;
+        ctx.fillStyle = 'rgba(225,29,72,0.25)';
+        ctx.fill();
         ctx.strokeStyle = '#e11d48';
         ctx.stroke();
       }
@@ -353,6 +435,8 @@ export class RecorderEngine {
   async discard(): Promise<void> {
     this.cancelled = true;
     this.running = false;
+    this.ready?.cancel(new Error('cancelled'));
+    this.ready = null;
     if (this.recorder && this.recorder.state !== 'inactive') {
       this.recorder.ondataavailable = null;
       this.recorder.stop();

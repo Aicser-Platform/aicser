@@ -16,6 +16,7 @@ import { fetchApi } from '@/utils/api';
 import { clock, RecorderBar } from './RecorderBar';
 import { RecorderDialog } from './RecorderDialog';
 import { useRecorder } from './store';
+import { announceTab } from './tabs';
 import type { RecordingInfo } from './types';
 
 const EE = ['enterprise', 'ee'].includes((process.env.NEXT_PUBLIC_EDITION || '').toLowerCase());
@@ -26,6 +27,8 @@ export function RecorderHost() {
   const projectId = useProjectStore((s) => s.currentProject?.id ?? null);
   const phase = useRecorder((s) => s.phase);
   const { setOpen, start, stop, discard, load } = useRecorder.getState();
+
+  useEffect(announceTab, []);
 
   useEffect(() => {
     load();
@@ -52,9 +55,14 @@ export function RecorderHost() {
   }, [load, setOpen]);
 
   const onStop = useCallback(async () => {
+    const { options } = useRecorder.getState();
     try {
       const made = await stop();
-      if (made) router.push(`/recordings/${made.id}`);
+      if (!made) return;
+      const { outcome, source, transcript } = options;
+      const guide = source !== 'camera' && outcome !== 'video' && made.steps.length > 0;
+      // The page makes the guide by itself, once the voice has been read.
+      router.push(`/recordings/${made.id}${guide ? `?guide=${transcript ? 'ai' : 'steps'}${outcome === 'guide' ? '&open=1' : ''}` : ''}`);
     } catch {
       notify.error(t('save_failed'));
     }

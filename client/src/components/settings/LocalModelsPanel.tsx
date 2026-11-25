@@ -2,7 +2,7 @@
 
 /**
  * Models on the organization's own machines, in three steps that need no typing when things are where they usually
- * are: the model servers found on this machine (Ollama, LM Studio, llama.cpp, vLLM), which of their models Aicser may
+ * are: the model servers found on this machine (Ollama, LM Studio, llama.cpp, MLX, vLLM, SGLang), which of their models Aicser may
  * use, and, for Ollama, finding and downloading another one. How a model runs is under one fold, with the server's own
  * defaults. On hosted Aicser, which can't reach people's computers, it says where those models do work.
  */
@@ -23,7 +23,7 @@ import { dialog } from '@/lib/ui/dialog';
 import { fetchApi } from '@/utils/api';
 
 export interface LocalServer {
-  kind: 'ollama' | 'lmstudio' | 'llamacpp' | 'vllm' | 'openai';
+  kind: 'ollama' | 'lmstudio' | 'llamacpp' | 'mlx' | 'vllm' | 'sglang' | 'openai';
   name: string;
   endpoint: string;
   models: { id: string; size: number | null }[];
