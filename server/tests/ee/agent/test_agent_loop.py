@@ -654,10 +654,11 @@ async def test_a_failed_model_call_is_retried_then_uses_the_default_model(store,
 
 
 @pytest.mark.asyncio
-async def test_a_task_still_fails_when_the_model_keeps_failing(store, monkeypatch):
+async def test_a_task_fails_only_when_the_model_stays_away_past_the_limit(store, monkeypatch):
     _ctx(monkeypatch)
     monkeypatch.setattr(L, "MODEL_RETRY_WAIT_S", 0)
     rid = store.new_run()
+    store.runs[rid].context = {"outage": {"since": "2026-01-01T00:00:00+00:00", "tries": 9}}
     assert await L.run_agent(rid, FlakyLLM([], 10)) == "failed"
     assert store.runs[rid].status == "failed"
 

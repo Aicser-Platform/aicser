@@ -12569,7 +12569,9 @@
     "doc_do_shorter": "Kürze es um etwa ein Drittel, ohne Fakten zu verlieren.",
     "doc_do_longer": "Führe aus, wo es dem Leser hilft; erfinde nichts.",
     "doc_do_simpler": "Schreibe es in einfachen Worten und kurzen Sätzen um; alle Fakten bleiben.",
-    "doc_do_proofread": "Korrigiere nur Rechtschreibung, Grammatik und Zeichensetzung."
+    "doc_do_proofread": "Korrigiere nur Rechtschreibung, Grammatik und Zeichensetzung.",
+    "status_outage": "Pausiert: Das KI-Modell antwortet nicht. Neuer Versuch um {time}.",
+    "try_now": "Jetzt versuchen"
   },
   "billing_seats": {
     "seats_used": "{used} von {capacity} Plätzen belegt",

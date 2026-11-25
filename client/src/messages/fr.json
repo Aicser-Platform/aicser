@@ -12569,7 +12569,9 @@
     "doc_do_shorter": "Raccourcis-le d’environ un tiers sans perdre de faits.",
     "doc_do_longer": "Développe là où cela aide le lecteur ; n’invente rien.",
     "doc_do_simpler": "Réécris-le en mots simples et phrases courtes, sans perdre de faits.",
-    "doc_do_proofread": "Corrige seulement l’orthographe, la grammaire et la ponctuation."
+    "doc_do_proofread": "Corrige seulement l’orthographe, la grammaire et la ponctuation.",
+    "status_outage": "En pause : le modèle d’IA ne répond pas. Nouvel essai à {time}.",
+    "try_now": "Réessayer"
   },
   "billing_seats": {
     "seats_used": "{used} sièges utilisés sur {capacity}",

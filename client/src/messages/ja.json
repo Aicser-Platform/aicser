@@ -12569,7 +12569,9 @@
     "doc_do_shorter": "事実を失わずに約3分の1短くしてください。",
     "doc_do_longer": "読み手に役立つ所を詳しく。作り話はしないでください。",
     "doc_do_simpler": "やさしい言葉と短い文で書き直し、事実はすべて残してください。",
-    "doc_do_proofread": "誤字・文法・句読点だけを直してください。"
+    "doc_do_proofread": "誤字・文法・句読点だけを直してください。",
+    "status_outage": "一時停止中：AI モデルが応答しません。{time} に再試行します。",
+    "try_now": "今すぐ試す"
   },
   "billing_seats": {
     "seats_used": "{capacity} シート中 {used} 使用中",

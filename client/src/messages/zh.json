@@ -12569,7 +12569,9 @@
     "doc_do_shorter": "在不丢失事实的前提下缩短约三分之一。",
     "doc_do_longer": "在有助于读者之处展开，不要编造。",
     "doc_do_simpler": "用简单的词和短句重写，保留所有事实。",
-    "doc_do_proofread": "只修正拼写、语法和标点。"
+    "doc_do_proofread": "只修正拼写、语法和标点。",
+    "status_outage": "已暂停：AI 模型无法响应，将在 {time} 重试。",
+    "try_now": "立即重试"
   },
   "billing_seats": {
     "seats_used": "已使用 {used}/{capacity} 个席位",

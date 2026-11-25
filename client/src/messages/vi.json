@@ -13461,7 +13461,9 @@
     "doc_do_shorter": "Rút ngắn khoảng một phần ba mà không mất dữ kiện.",
     "doc_do_longer": "Viết chi tiết hơn chỗ có ích cho người đọc; không bịa.",
     "doc_do_simpler": "Viết lại bằng từ đơn giản, câu ngắn, giữ mọi dữ kiện.",
-    "doc_do_proofread": "Chỉ sửa chính tả, ngữ pháp và dấu câu."
+    "doc_do_proofread": "Chỉ sửa chính tả, ngữ pháp và dấu câu.",
+    "status_outage": "Tạm dừng: mô hình AI không trả lời. Thử lại lúc {time}.",
+    "try_now": "Thử ngay"
   },
   "billing_seats": {
     "seats_used": "Đã dùng {used}/{capacity} chỗ",

@@ -16362,7 +16362,9 @@
     "doc_do_shorter": "Make it about a third shorter without losing facts.",
     "doc_do_longer": "Go into more detail where it helps the reader; invent nothing.",
     "doc_do_simpler": "Rewrite it in plain words and short sentences, keeping every fact.",
-    "doc_do_proofread": "Fix spelling, grammar and punctuation only; change nothing else."
+    "doc_do_proofread": "Fix spelling, grammar and punctuation only; change nothing else.",
+    "status_outage": "Paused: the AI model can’t answer. Tries again at {time}.",
+    "try_now": "Try now"
   },
   "billing_seats": {
     "seats_used": "{used} of {capacity} seats in use",

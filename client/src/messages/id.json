@@ -12546,7 +12546,9 @@
     "doc_do_shorter": "Persingkat sekitar sepertiga tanpa kehilangan fakta.",
     "doc_do_longer": "Perinci di bagian yang membantu pembaca; jangan mengarang.",
     "doc_do_simpler": "Tulis ulang dengan kata sederhana dan kalimat pendek, semua fakta tetap.",
-    "doc_do_proofread": "Perbaiki hanya ejaan, tata bahasa, dan tanda baca."
+    "doc_do_proofread": "Perbaiki hanya ejaan, tata bahasa, dan tanda baca.",
+    "status_outage": "Dijeda: model AI tidak menjawab. Coba lagi pukul {time}.",
+    "try_now": "Coba sekarang"
   },
   "billing_seats": {
     "seats_used": "{used} dari {capacity} kursi terpakai",

@@ -12546,7 +12546,9 @@
     "doc_do_shorter": "Acórtalo alrededor de un tercio sin perder datos.",
     "doc_do_longer": "Amplía donde ayude al lector; no inventes nada.",
     "doc_do_simpler": "Reescríbelo con palabras sencillas y frases cortas, sin perder datos.",
-    "doc_do_proofread": "Corrige solo ortografía, gramática y puntuación; nada más."
+    "doc_do_proofread": "Corrige solo ortografía, gramática y puntuación; nada más.",
+    "status_outage": "En pausa: el modelo de IA no responde. Reintenta a las {time}.",
+    "try_now": "Reintentar ahora"
   },
   "billing_seats": {
     "seats_used": "{used} de {capacity} plazas en uso",

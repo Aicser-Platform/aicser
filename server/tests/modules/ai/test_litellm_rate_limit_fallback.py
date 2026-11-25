@@ -213,3 +213,54 @@ async def test_generate_streaming_completion_does_not_loop_when_both_fail(monkey
     # Each model tried exactly once — no loop back to an already-failed model.
     assert calls["primary"] == 1
     assert calls["backup"] == 1
+
+
+class _Down(Exception):
+    def __init__(self, message, status_code=None):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+@pytest.mark.parametrize("failure", [
+    _Down("litellm.APIConnectionError: Connection error."),
+    _Down("Error code: 402 - insufficient credits", 402),
+    _Down("service unavailable", 503),
+    svc_mod._LLMCircuitBreakerOpen("open"),
+], ids=["network", "no credit", "failing", "breaker open"])
+@pytest.mark.asyncio
+async def test_generate_completion_with_tools_falls_back_when_the_provider_cannot_answer(monkeypatch, failure):
+    """skill_executor_node's Phase -1 skill matcher and business_journey_nodes'
+    LLM phase classifier both go through this method — it had no fallback
+    logic at all before, unlike generate_completion/generate_streaming_completion."""
+    calls = {"primary": 0, "backup": 0}
+
+    async def fake_acompletion(**params):
+        model = params.get("model", "")
+        if "deepseek" in model:
+            calls["primary"] += 1
+            raise failure
+        calls["backup"] += 1
+        import types
+
+        tool_call = types.SimpleNamespace(
+            function=types.SimpleNamespace(name="classify_journey_phase", arguments='{"phase": "assess"}')
+        )
+        msg = types.SimpleNamespace(content="", tool_calls=[tool_call])
+        choice = types.SimpleNamespace(message=msg)
+        return types.SimpleNamespace(choices=[choice], usage=None)
+
+    monkeypatch.setattr(svc_mod, "acompletion", fake_acompletion)
+
+    service = _make_service()
+    result = await service.generate_completion_with_tools(
+        prompt="track progress and set up alerts",
+        system_context="classify",
+        tools=[{"type": "function", "function": {"name": "classify_journey_phase"}}],
+        model_id="fake_primary",
+    )
+
+    assert calls["primary"] == 1
+    assert calls["backup"] == 1
+    assert result.get("success") is True
+    assert result["tool_calls"][0]["name"] == "classify_journey_phase"
+    assert result["tool_calls"][0]["arguments"] == {"phase": "assess"}
