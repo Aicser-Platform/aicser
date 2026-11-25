@@ -38,7 +38,7 @@ def world(monkeypatch):
     async def access(kind, file_id, user_id):
         return roles.get(user_id), "org"
 
-    async def allowed(org):
+    async def allowed(org, user_id=None):
         return True
 
     async def name(user_id):
