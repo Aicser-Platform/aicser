@@ -224,7 +224,7 @@ async def save_document(db: AsyncSession, r: Recording, caller: Caller, title: s
     c = Caller(user_id=str(caller.user_id), organization_id=str(r.organization_id) if r.organization_id else None,
                project_id=str(r.project_id) if r.project_id else None, payload={})
     recording_id = r.id
-    f = await _create(db, c, OfficeFileCreate(kind="document", title=title[:200] or "How to", body=body,
+    f = await _create(db, c, OfficeFileCreate(kind="document", title=title[:200] or "How to", body={"content": body},
                                               meta={"recording_id": str(recording_id)}, project_id=c.project_id))
     made = {"file_id": str(f.id), "title": f.title}
     fresh = (await db.execute(select(Recording).where(Recording.id == recording_id).with_for_update())).scalars().first()

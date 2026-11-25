@@ -163,7 +163,7 @@ export function RecorderBar({ onStop, onDiscard }: { onStop: () => void; onDisca
       <AicserUi>
         <div
           ref={box}
-          className={cn('fixed z-[1100] flex cursor-grab touch-none items-center rounded-full border bg-background p-1 text-foreground shadow-lg active:cursor-grabbing', !at && 'bottom-5 left-1/2 -translate-x-1/2')}
+          className={cn('fixed z-[1100] flex cursor-grab touch-none items-center rounded-full border bg-background p-1 text-foreground shadow-lg active:cursor-grabbing', !at && 'left-1/2 top-14 -translate-x-1/2')}
           style={at ? { left: at.x, top: at.y } : undefined}
           aria-label={t('controls')}
           onPointerDown={(e) => {

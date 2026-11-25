@@ -103,9 +103,6 @@
 .aicser-ui .bottom-2 {
   bottom: 0.5rem;
 }
-.aicser-ui .bottom-5 {
-  bottom: 1.25rem;
-}
 .aicser-ui .bottom-full {
   bottom: 100%;
 }
@@ -168,6 +165,9 @@
 }
 .aicser-ui .top-1\/2 {
   top: 50%;
+}
+.aicser-ui .top-14 {
+  top: 3.5rem;
 }
 .aicser-ui .top-2 {
   top: 0.5rem;

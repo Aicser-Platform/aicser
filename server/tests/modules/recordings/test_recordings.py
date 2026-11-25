@@ -166,7 +166,8 @@ async def test_steps_make_a_document_in_the_persons_words_without_ai(api, monkey
     saved = {}
 
     async def create(db, caller, body):
-        saved.update(title=body.title, body=body.body, meta=body.meta)
+        assert body.body["content"]["type"] == "doc"  # what the Docs editor opens
+        saved.update(title=body.title, body=body.body["content"], meta=body.meta)
         return type("F", (), {"id": uuid.uuid4(), "title": body.title})()
 
     monkeypatch.setattr("src.modules.office_files.router._create", create)
@@ -223,7 +224,7 @@ async def test_ai_reads_the_voice_writes_the_procedure_and_forgets_the_voice(api
     saved = {}
 
     async def create(db, caller, body):
-        saved.update(body=body.body)
+        saved.update(body=body.body["content"])
         return type("F", (), {"id": uuid.uuid4(), "title": body.title})()
 
     monkeypatch.setattr("src.modules.office_files.router._create", create)
