@@ -564,7 +564,8 @@
     "username_placeholder": "your_name",
     "username_hint": "3〜30文字。英数字とアンダースコアのみ。",
     "username_rules": "英数字とアンダースコアで3〜30文字にしてください。",
-    "email_taken": "このメールは既に登録されています。サインインしてください。"
+    "email_taken": "このメールは既に登録されています。サインインしてください。",
+    "signed_out_trial_over": "トライアルのワークスペースは終了しました。サインインするか、無料アカウントを作成してください。"
   },
   "bi_dashboard": {
     "title": "ビジネスインテリジェンス・ダッシュボード",
@@ -3043,7 +3044,10 @@
     "brand_logo_alt": "Aicser Logo",
     "desktop_recommended": "This workspace works best on a larger screen.",
     "other": "その他",
-    "agent_set_up": "エージェントに設定を任せる"
+    "agent_set_up": "エージェントに設定を任せる",
+    "upgrade_needed_ce_title": "Aicser Enterprise の機能です",
+    "upgrade_needed_ce": "Community 版はこれからも無料でそのまま使えます。この機能は Aicser Enterprise に含まれます（当社ホスト、または自社サーバーで 30 日間トライアル）。",
+    "upgrade_needed_ce_open": "Enterprise を見る"
   },
   "connect_model_wizard": {
     "title": "Connect → Model → Visualize",
@@ -7517,7 +7521,12 @@
     "buy_personal": "${price} で購入",
     "add_ai": "Aicser AI を追加（+${extra}/月）",
     "team_total_period": "/月（{n} 名）",
-    "own_model_keys": "ご自身のモデルキー"
+    "own_model_keys": "ご自身のモデルキー",
+    "checkout_unavailable": "お支払いを開始できませんでした。もう一度試すか、お問い合わせください。",
+    "trial_already_used": "無料トライアルはすでに利用済みです。プランを選んで続けてください。",
+    "trial_failed": "トライアルを開始できませんでした。もう一度お試しください。",
+    "trial_started": "{plan} のトライアルを開始しました。",
+    "portal_failed": "お支払いページを開けませんでした。もう一度お試しください。"
   },
   "profile": {
     "title": "プロフィール",
@@ -10215,31 +10224,6 @@
     "feature_available": "「{feature}」は {plan} 以上のプランで利用可能です。",
     "free_trial": "14 日間の無料トライアルが含まれています"
   },
-  "upgrade_modal": {
-    "title": "{plan}にアップグレード",
-    "subtitle": "請求と支払い方法を選択してサブスクリプションを開始します。いつでも切り替え可能です。",
-    "trial_tag": "14日間無料トライアル",
-    "billing_cycle": "請求サイクル",
-    "monthly": "月額",
-    "yearly_save": "年額（17%節約）",
-    "payment_method": "支払い方法",
-    "card_stripe": "カード（Stripe）",
-    "card_stripe_desc": "クレジットカードまたはデビットカードで即時支払い。",
-    "aba_bank": "ABA銀行",
-    "aba_desc": "ABA Payを通じたカンボジアのローカル銀行振込。",
-    "aba_notice": "ABAでの支払いはモバイルアプリでの確認が必要な場合があります。",
-    "summary_plan": "プラン",
-    "summary_billing": "請求",
-    "summary_payment": "支払い",
-    "summary_total": "合計",
-    "billing_monthly": "月額",
-    "billing_yearly": "年額",
-    "pay_stripe": "カード（Stripe）",
-    "pay_aba": "ABA Pay",
-    "proceed_checkout": "チェックアウトへ進む",
-    "trial_footer": "有料プランには14日間の無料トライアルが含まれます。いつでもキャンセル可能です。",
-    "checkout_failed": "チェックアウトの開始に失敗しました"
-  },
   "user_profile_dropdown": {
     "join_community": "Aicsertics コミュニティに参加",
     "user": "ユーザー",
@@ -12871,7 +12855,6 @@
     "code_label": "{email} に送信された6桁のコードを入力",
     "code_rule": "メールに記載されている6桁の数字を入力してください。",
     "verify": "ワークスペースを開く",
-    "ended": "お試し期間が終了しました。続けるには保存してください。保存しない場合は削除されます。",
     "password": "パスワード",
     "password_rule": "10文字以上を使用してください。",
     "keep_confirm": "チームトライアルを開始",
@@ -12917,7 +12900,13 @@
     "opening_trial_body": "Made-up data to try Aicser on. Nothing to set up, no account needed.",
     "choose_business": "Choose the kind of business",
     "create_free_account": "Create a free account",
-    "sign_in": "Sign in"
+    "sign_in": "Sign in",
+    "ended_made": "会話 {conversations} 件、グラフ {charts} 件、ダッシュボード {dashboards} 件を作成しました。Team の無料トライアルで残せます（カード不要）。残さない場合は {date} に削除されます。",
+    "ended_empty": "残しておけば、ご自身のデータで続けられます（Team の無料トライアル、カード不要）。残さない場合は {date} に削除されます。",
+    "ended_member": "残せるのは開始した人だけです（{date} まで）。ご自身の無料ワークスペースを開くこともできます。",
+    "ended_extended": "パスワードを設定すれば、そのまま Team の無料トライアルになります（カード不要）。",
+    "ended_continue": "先にトライアルを続ける",
+    "ended_leave": "サインアウト"
   },
   "license_notice": {
     "ended": "ライセンスの有効期限が切れました。Aicser は読み取り専用です。何も削除されていません。",
@@ -13304,5 +13293,12 @@
     "area_hint": "ドラッグして枠を描き、端をドラッグして調整します。",
     "area_all": "画面全体",
     "area_save": "この範囲を使う"
+  },
+  "trial_notice": {
+    "ending": "{plan} のトライアルはあと {days} 日で終了します。終了してもデータは削除されません。",
+    "ended": "トライアルが終了し、Free プランになりました。削除されたものはありません。{date} 以降、30 日間使われていない項目は、プランを選ぶまで保管されます。",
+    "put_away": "古い項目 {count} 件を保管しています。有料プランにすると元に戻ります。",
+    "choose_plan": "プランを選ぶ",
+    "close": "閉じる"
   }
 }

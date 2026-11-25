@@ -562,7 +562,8 @@
     "username_placeholder": "ten_cua_ban",
     "username_hint": "3–30 ký tự: chữ, số và gạch dưới.",
     "username_rules": "Dùng 3–30 chữ cái, số hoặc gạch dưới.",
-    "email_taken": "Email này đã có tài khoản. Hãy đăng nhập."
+    "email_taken": "Email này đã có tài khoản. Hãy đăng nhập.",
+    "signed_out_trial_over": "Không gian dùng thử đã kết thúc. Đăng nhập hoặc tạo tài khoản miễn phí."
   },
   "bi_dashboard": {
     "title": "Bảng điều khiển Trí tuệ doanh nghiệp",
@@ -3209,7 +3210,10 @@
     "brand_logo_alt": "Aicser Logo",
     "desktop_recommended": "This workspace works best on a larger screen.",
     "other": "Khác",
-    "agent_set_up": "Để Agent thiết lập"
+    "agent_set_up": "Để Agent thiết lập",
+    "upgrade_needed_ce_title": "Thuộc Aicser Enterprise",
+    "upgrade_needed_ce": "Bản Community vẫn miễn phí và đầy đủ. Tính năng này có trong Aicser Enterprise, do chúng tôi vận hành hoặc trên máy chủ của bạn với 30 ngày dùng thử.",
+    "upgrade_needed_ce_open": "Xem Enterprise"
   },
   "connect_model_wizard": {
     "title": "Connect → Model → Visualize",
@@ -8245,7 +8249,12 @@
     "buy_personal": "Mua với ${price}",
     "add_ai": "Thêm Aicser AI (+${extra}/tháng)",
     "team_total_period": "/tháng cho {n} thành viên",
-    "own_model_keys": "Khóa mô hình của riêng bạn"
+    "own_model_keys": "Khóa mô hình của riêng bạn",
+    "checkout_unavailable": "Không thể bắt đầu thanh toán. Hãy thử lại hoặc liên hệ với chúng tôi.",
+    "trial_already_used": "Bạn đã dùng bản dùng thử miễn phí. Chọn gói để tiếp tục.",
+    "trial_failed": "Không thể bắt đầu dùng thử. Hãy thử lại.",
+    "trial_started": "Bản dùng thử {plan} đã bắt đầu.",
+    "portal_failed": "Không thể mở trang thanh toán. Hãy thử lại."
   },
   "profile": {
     "title": "Hồ sơ cá nhân",
@@ -11031,31 +11040,6 @@
     "feature_available": "{feature} có sẵn trong gói {plan} trở lên.",
     "free_trial": "Bao gồm 14 ngày dùng thử miễn phí"
   },
-  "upgrade_modal": {
-    "title": "Nâng cấp lên {plan}",
-    "subtitle": "Chọn chu kỳ thanh toán và phương thức thanh toán để bắt đầu đăng ký. Bạn có thể thay đổi bất cứ lúc nào.",
-    "trial_tag": "Dùng thử miễn phí 14 ngày",
-    "billing_cycle": "Chu kỳ thanh toán",
-    "monthly": "Hàng tháng",
-    "yearly_save": "Hàng năm (Tiết kiệm 17%)",
-    "payment_method": "Phương thức thanh toán",
-    "card_stripe": "Thẻ (Stripe)",
-    "card_stripe_desc": "Thanh toán ngay lập tức bằng thẻ tín dụng hoặc thẻ ghi nợ.",
-    "aba_bank": "Ngân hàng ABA",
-    "aba_desc": "Chuyển khoản ngân hàng nội địa Campuchia qua ABA Pay.",
-    "aba_notice": "Thanh toán qua ABA có thể yêu cầu xác nhận trong ứng dụng di động của bạn.",
-    "summary_plan": "Gói",
-    "summary_billing": "Thanh toán",
-    "summary_payment": "Phương thức thanh toán",
-    "summary_total": "Tổng cộng",
-    "billing_monthly": "Hàng tháng",
-    "billing_yearly": "Hàng năm",
-    "pay_stripe": "Thẻ (Stripe)",
-    "pay_aba": "ABA Pay",
-    "proceed_checkout": "Tiến hành thanh toán",
-    "trial_footer": "Bao gồm dùng thử miễn phí 14 ngày trên các gói trả phí. Hủy bất cứ lúc nào.",
-    "checkout_failed": "Khởi tạo thanh toán thất bại"
-  },
   "user_profile_dropdown": {
     "join_community": "Tham gia cộng đồng Aicsertics",
     "user": "Người dùng",
@@ -13763,7 +13747,6 @@
     "code_label": "Nhập mã 6 chữ số đã gửi đến {email}",
     "code_rule": "Nhập 6 chữ số từ email.",
     "verify": "Mở không gian làm việc của tôi",
-    "ended": "Bản dùng thử đã kết thúc. Hãy giữ lại để tiếp tục, nếu không sẽ bị xóa.",
     "password": "Mật khẩu",
     "password_rule": "Sử dụng ít nhất 10 ký tự.",
     "keep_confirm": "Bắt đầu dùng thử Team",
@@ -13809,7 +13792,13 @@
     "opening_trial_body": "Made-up data to try Aicser on. Nothing to set up, no account needed.",
     "choose_business": "Choose the kind of business",
     "create_free_account": "Create a free account",
-    "sign_in": "Sign in"
+    "sign_in": "Sign in",
+    "ended_made": "Bạn đã tạo {conversations} cuộc trò chuyện, {charts} biểu đồ và {dashboards} bảng điều khiển. Giữ lại bằng bản dùng thử Team, không cần thẻ. Nếu không, chúng sẽ bị xóa vào {date}.",
+    "ended_empty": "Giữ lại để tiếp tục với dữ liệu của bạn: bản dùng thử Team, không cần thẻ. Nếu không, nó sẽ bị xóa vào {date}.",
+    "ended_member": "Chỉ người đã bắt đầu mới có thể giữ lại, đến {date}. Bạn có thể mở không gian làm việc miễn phí của riêng mình.",
+    "ended_extended": "Chọn mật khẩu và nó là của bạn: bản dùng thử Team với mọi thứ bên trong, không cần thẻ.",
+    "ended_continue": "Tiếp tục dùng thử trước",
+    "ended_leave": "Đăng xuất"
   },
   "license_notice": {
     "ended": "Giấy phép của bạn đã hết hạn, vì vậy Aicser chỉ đọc. Không có gì bị xóa.",
@@ -14876,5 +14865,12 @@
     "area_hint": "Kéo để vẽ khung; kéo cạnh để chỉnh.",
     "area_all": "Toàn màn hình",
     "area_save": "Dùng vùng này"
+  },
+  "trial_notice": {
+    "ending": "Bản dùng thử {plan} kết thúc sau {days} ngày. Không có gì bị xóa.",
+    "ended": "Bản dùng thử đã kết thúc và bạn đang dùng gói Free. Không có gì bị xóa. Từ {date}, nội dung không dùng trong 30 ngày sẽ được cất đi cho đến khi bạn chọn gói.",
+    "put_away": "{count} mục cũ đã được cất đi. Bất kỳ gói trả phí nào cũng khôi phục chúng.",
+    "choose_plan": "Chọn gói",
+    "close": "Đóng"
   }
 }

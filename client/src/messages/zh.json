@@ -564,7 +564,8 @@
     "username_placeholder": "your_name",
     "username_hint": "3–30 个字符：字母、数字和下划线。",
     "username_rules": "请使用 3–30 个字母、数字或下划线。",
-    "email_taken": "该邮箱已有账户。请直接登录。"
+    "email_taken": "该邮箱已有账户。请直接登录。",
+    "signed_out_trial_over": "您的试用工作区已结束。请登录，或创建免费账户开始使用。"
   },
   "bi_dashboard": {
     "title": "商业智能仪表板",
@@ -3043,7 +3044,10 @@
     "brand_logo_alt": "Aicser Logo",
     "desktop_recommended": "This workspace works best on a larger screen.",
     "other": "其他",
-    "agent_set_up": "让智能体来设置"
+    "agent_set_up": "让智能体来设置",
+    "upgrade_needed_ce_title": "Aicser Enterprise 功能",
+    "upgrade_needed_ce": "社区版仍然免费且完整。此功能包含在 Aicser Enterprise 中，可由我们托管，或在您自己的服务器上试用 30 天。",
+    "upgrade_needed_ce_open": "查看 Enterprise"
   },
   "connect_model_wizard": {
     "title": "Connect → Model → Visualize",
@@ -7517,7 +7521,12 @@
     "buy_personal": "以 ${price} 购买",
     "add_ai": "添加 Aicser AI（+${extra}/月）",
     "team_total_period": "/月（{n} 名成员）",
-    "own_model_keys": "您自己的模型密钥"
+    "own_model_keys": "您自己的模型密钥",
+    "checkout_unavailable": "无法开始付款。请重试或联系我们。",
+    "trial_already_used": "免费试用已使用过。请选择套餐以继续。",
+    "trial_failed": "无法开始试用。请重试。",
+    "trial_started": "您的 {plan} 试用已开始。",
+    "portal_failed": "无法打开账单页面。请重试。"
   },
   "profile": {
     "title": "个人中心",
@@ -10215,31 +10224,6 @@
     "feature_available": "{feature} 仅在 {plan} 及以上方案中可用。",
     "free_trial": "包含 14 天免费试用"
   },
-  "upgrade_modal": {
-    "title": "升级到 {plan}",
-    "subtitle": "选择计费和支付方式以开始订阅。您可以随时切换。",
-    "trial_tag": "14天免费试用",
-    "billing_cycle": "计费周期",
-    "monthly": "按月",
-    "yearly_save": "按年付费（节省17%）",
-    "payment_method": "支付方式",
-    "card_stripe": "信用卡（Stripe）",
-    "card_stripe_desc": "使用信用卡或借记卡即时支付。",
-    "aba_bank": "ABA 银行",
-    "aba_desc": "通过 ABA Pay 进行柬埔寨本地银行转账。",
-    "aba_notice": "通过 ABA 支付可能需要在您的手机应用中确认。",
-    "summary_plan": "计划",
-    "summary_billing": "计费",
-    "summary_payment": "支付",
-    "summary_total": "总计",
-    "billing_monthly": "按月",
-    "billing_yearly": "按年",
-    "pay_stripe": "信用卡（Stripe）",
-    "pay_aba": "ABA Pay",
-    "proceed_checkout": "继续结账",
-    "trial_footer": "付费计划包含14天免费试用。随时取消。",
-    "checkout_failed": "启动结账失败"
-  },
   "user_profile_dropdown": {
     "join_community": "加入 Aicsertics 社区",
     "user": "用户",
@@ -12871,7 +12855,6 @@
     "code_label": "输入发送到 {email} 的 6 位验证码",
     "code_rule": "输入电子邮件中的 6 位数字。",
     "verify": "打开我的工作区",
-    "ended": "试用已结束。保留即可继续，否则将被删除。",
     "password": "密码",
     "password_rule": "至少使用 10 个字符。",
     "keep_confirm": "开始团队试用",
@@ -12917,7 +12900,13 @@
     "opening_trial_body": "Made-up data to try Aicser on. Nothing to set up, no account needed.",
     "choose_business": "Choose the kind of business",
     "create_free_account": "Create a free account",
-    "sign_in": "Sign in"
+    "sign_in": "Sign in",
+    "ended_made": "您创建了 {conversations} 个对话、{charts} 个图表和 {dashboards} 个仪表板。开始 Team 试用即可保留，无需银行卡。否则将于 {date} 删除。",
+    "ended_empty": "保留后即可用自己的数据继续：Team 试用，无需银行卡。否则将于 {date} 删除。",
+    "ended_member": "只有创建者可以保留，截止 {date}。您可以打开自己的免费工作区。",
+    "ended_extended": "设置密码后它就属于您：包含全部内容的 Team 试用，无需银行卡。",
+    "ended_continue": "先继续试用",
+    "ended_leave": "退出登录"
   },
   "license_notice": {
     "ended": "您的许可证已到期，因此 Aicser 为只读。没有任何内容被删除。",
@@ -13304,5 +13293,12 @@
     "area_hint": "拖动绘制方框，拖动边缘调整。",
     "area_all": "整个屏幕",
     "area_save": "使用此区域"
+  },
+  "trial_notice": {
+    "ending": "您的 {plan} 试用将在 {days} 天后结束。结束时不会删除任何内容。",
+    "ended": "试用已结束，您现在使用 Free。没有删除任何内容。从 {date} 起，30 天未使用的内容将被收起，直到您选择套餐。",
+    "put_away": "已收起 {count} 个较早的项目。任何付费套餐都可恢复。",
+    "choose_plan": "选择套餐",
+    "close": "关闭"
   }
 }

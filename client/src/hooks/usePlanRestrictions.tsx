@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback } from 'react';
+import { useCallback } from 'react';
 import type { PricingPlanKey } from '@/utils/pricingPlans';
 
 import { isSelfHostDeploymentFromEnv } from '@/utils/deploymentMode';
@@ -11,8 +11,6 @@ import { isSelfHostDeploymentFromEnv } from '@/utils/deploymentMode';
  */
 export function usePlanRestrictions() {
   const showUpgradePrompt = useCallback((_feature: string, _message?: string) => {}, []);
-
-  const UpgradeModal = useCallback(() => null as React.ReactElement | null, []);
 
   const hasFeature = useCallback((_feature: string) => true, []);
   const canPerformAction = useCallback(
@@ -31,7 +29,6 @@ export function usePlanRestrictions() {
     canPerformAction,
     getRequiredPlan,
     showUpgradePrompt,
-    UpgradeModal,
     isFreePlan: !isSelfHost,
     canUseFeature: hasFeature,
   };

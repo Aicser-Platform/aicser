@@ -572,7 +572,8 @@
     "username_placeholder": "your_name",
     "username_hint": "3–30 characters: letters, numbers, and underscores.",
     "username_rules": "Use 3–30 letters, numbers, or underscores.",
-    "email_taken": "That email already has an account. Sign in instead."
+    "email_taken": "That email already has an account. Sign in instead.",
+    "signed_out_trial_over": "Your trial workspace has ended. Sign in, or create a free account to start your own."
   },
   "bi_dashboard": {
     "title": "Business intelligence dashboard",
@@ -3093,7 +3094,10 @@
     "other": "Other",
     "panel_expand": "Show {name}",
     "panel_collapse": "Hide {name}",
-    "agent_set_up": "Let the Agent set this up"
+    "agent_set_up": "Let the Agent set this up",
+    "upgrade_needed_ce_title": "Part of Aicser Enterprise",
+    "upgrade_needed_ce": "The Community edition stays free and complete as it is. This comes with Aicser Enterprise, hosted by us or on your own servers with a 30-day trial.",
+    "upgrade_needed_ce_open": "See Enterprise"
   },
   "connect_model_wizard": {
     "title": "Connect → Model → Visualize",
@@ -8005,7 +8009,12 @@
     "buy_personal": "Buy for ${price}",
     "add_ai": "Add Aicser AI (+${extra}/month)",
     "team_total_period": "/month for {n} members",
-    "own_model_keys": "Your own model keys"
+    "own_model_keys": "Your own model keys",
+    "checkout_unavailable": "Checkout couldn't start. Please try again, or contact us.",
+    "trial_already_used": "Your free trial has already been used. Choose a plan to continue.",
+    "trial_failed": "The trial couldn't start. Please try again.",
+    "trial_started": "Your {plan} trial has started.",
+    "portal_failed": "The billing page couldn't open. Please try again."
   },
   "profile": {
     "title": "Profile",
@@ -11203,31 +11212,6 @@
     "premium_feature": "Premium feature",
     "feature_available": "{feature} is available on {plan} and above.",
     "free_trial": "14-day free trial included"
-  },
-  "upgrade_modal": {
-    "title": "Upgrade to {plan}",
-    "subtitle": "Choose billing and payment method to start your subscription. You can switch anytime.",
-    "trial_tag": "14-day free trial",
-    "billing_cycle": "Billing cycle",
-    "monthly": "Monthly",
-    "yearly_save": "Yearly (Save 17%)",
-    "payment_method": "Payment method",
-    "card_stripe": "Card (Stripe)",
-    "card_stripe_desc": "Pay instantly with credit or debit card.",
-    "aba_bank": "ABA bank",
-    "aba_desc": "Local Cambodian bank transfer through ABA Pay.",
-    "aba_notice": "Payments via ABA may require confirming in your mobile app.",
-    "summary_plan": "Plan",
-    "summary_billing": "Billing",
-    "summary_payment": "Payment",
-    "summary_total": "Total",
-    "billing_monthly": "Monthly",
-    "billing_yearly": "Yearly",
-    "pay_stripe": "Card (Stripe)",
-    "pay_aba": "ABA pay",
-    "proceed_checkout": "Proceed to checkout",
-    "trial_footer": "14-day free trial included on paid plans. Cancel anytime.",
-    "checkout_failed": "Failed to initiate checkout"
   },
   "user_profile_dropdown": {
     "join_community": "Join the Aicsertics community",
@@ -16758,7 +16742,6 @@
     "code_rule": "Enter the 6 digits from the email.",
     "verify": "Open my workspace",
     "status": "Trial: {hours, plural, one {# hour} other {# hours}} and {credits, plural, one {# credit} other {# credits}} left",
-    "ended": "This trial has ended. Keep it to carry on, or it will be deleted.",
     "password": "Password",
     "password_rule": "Use at least 10 characters.",
     "keep_confirm": "Start Team trial",
@@ -16803,7 +16786,13 @@
     "opening_trial_body": "Made-up data to try Aicser on. Nothing to set up, no account needed.",
     "choose_business": "Choose the kind of business",
     "create_free_account": "Create a free account",
-    "sign_in": "Sign in"
+    "sign_in": "Sign in",
+    "ended_made": "You made {conversations, plural, =0 {} one {# conversation, } other {# conversations, }}{charts, plural, one {# chart} other {# charts}} and {dashboards, plural, one {# dashboard} other {# dashboards}}. Keep them with a Team trial, no card needed. Otherwise they are deleted on {date}.",
+    "ended_empty": "Keep it to carry on with your own data: a Team trial, no card needed. Otherwise it is deleted on {date}.",
+    "ended_member": "Only the person who started it can keep it, until {date}. You can open your own free workspace.",
+    "ended_extended": "Choose a password and it is yours: a Team trial with everything in it, no card needed.",
+    "ended_continue": "Continue the trial first",
+    "ended_leave": "Sign out"
   },
   "license_notice": {
     "ending": "Your license ends in {days, plural, =0 {less than a day} one {# day} other {# days}}. Aicser then becomes read-only.",
@@ -18316,5 +18305,12 @@
     "area_hint": "Drag to draw a box; drag its edges to adjust.",
     "area_all": "Whole screen",
     "area_save": "Use this area"
+  },
+  "trial_notice": {
+    "ending": "Your {plan} trial ends in {days, plural, one {# day} other {# days}}. Nothing is deleted when it does.",
+    "ended": "Your trial has ended and you are on Free. Nothing was deleted. From {date}, work unused for 30 days is put away until you choose a plan.",
+    "put_away": "{count, plural, one {# older item is} other {# older items are}} put away. Any paid plan brings {count, plural, one {it} other {them}} back.",
+    "choose_plan": "Choose a plan",
+    "close": "Close"
   }
 }

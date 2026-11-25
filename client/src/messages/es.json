@@ -564,7 +564,8 @@
     "username_placeholder": "tu_nombre",
     "username_hint": "3–30 caracteres: letras, números y guiones bajos.",
     "username_rules": "Usa 3–30 letras, números o guiones bajos.",
-    "email_taken": "Ese correo ya tiene una cuenta. Inicia sesión."
+    "email_taken": "Ese correo ya tiene una cuenta. Inicia sesión.",
+    "signed_out_trial_over": "Tu espacio de prueba terminó. Inicia sesión o crea una cuenta gratuita para empezar el tuyo."
   },
   "bi_dashboard": {
     "title": "Panel de Inteligencia de Negocios",
@@ -3043,7 +3044,10 @@
     "brand_logo_alt": "Aicser Logo",
     "desktop_recommended": "This workspace works best on a larger screen.",
     "other": "Otros",
-    "agent_set_up": "Que el Agente lo configure"
+    "agent_set_up": "Que el Agente lo configure",
+    "upgrade_needed_ce_title": "Parte de Aicser Enterprise",
+    "upgrade_needed_ce": "La edición Community sigue siendo gratuita y completa. Esto viene con Aicser Enterprise, alojado por nosotros o en tus servidores con 30 días de prueba.",
+    "upgrade_needed_ce_open": "Ver Enterprise"
   },
   "connect_model_wizard": {
     "title": "Connect → Model → Visualize",
@@ -7516,7 +7520,12 @@
     "buy_personal": "Comprar por ${price}",
     "add_ai": "Añadir Aicser AI (+${extra}/mes)",
     "team_total_period": "/mes para {n} miembros",
-    "own_model_keys": "Tus propias claves de modelo"
+    "own_model_keys": "Tus propias claves de modelo",
+    "checkout_unavailable": "No se pudo iniciar el pago. Inténtalo de nuevo o contáctanos.",
+    "trial_already_used": "Ya usaste tu prueba gratuita. Elige un plan para continuar.",
+    "trial_failed": "No se pudo iniciar la prueba. Inténtalo de nuevo.",
+    "trial_started": "Tu prueba de {plan} ha comenzado.",
+    "portal_failed": "No se pudo abrir la página de facturación. Inténtalo de nuevo."
   },
   "profile": {
     "title": "Mi Perfil",
@@ -10214,31 +10223,6 @@
     "feature_available": "{feature} disponible en el plan {plan} o superior.",
     "free_trial": "Incluye prueba gratuita de 14 días"
   },
-  "upgrade_modal": {
-    "title": "Mejorar a {plan}",
-    "subtitle": "Elija el ciclo de facturación y el método de pago para comenzar su suscripción. Puede cambiar en cualquier momento.",
-    "trial_tag": "Prueba gratuita de 14 días",
-    "billing_cycle": "Ciclo de facturación",
-    "monthly": "Mensual",
-    "yearly_save": "Anual (Ahorre 17%)",
-    "payment_method": "Método de pago",
-    "card_stripe": "Tarjeta (Stripe)",
-    "card_stripe_desc": "Pague instantáneamente con tarjeta de crédito o débito.",
-    "aba_bank": "ABA Bank",
-    "aba_desc": "Transferencia bancaria local de Camboya a través de ABA Pay.",
-    "aba_notice": "Los pagos a través de ABA pueden requerir confirmación en su aplicación móvil.",
-    "summary_plan": "Plan",
-    "summary_billing": "Facturación",
-    "summary_payment": "Pago",
-    "summary_total": "Total",
-    "billing_monthly": "Mensual",
-    "billing_yearly": "Anual",
-    "pay_stripe": "Tarjeta (Stripe)",
-    "pay_aba": "ABA Pay",
-    "proceed_checkout": "Proceder al Pago",
-    "trial_footer": "Prueba gratuita de 14 días incluida en planes de pago. Cancele en cualquier momento.",
-    "checkout_failed": "Error al iniciar el pago"
-  },
   "user_profile_dropdown": {
     "join_community": "Únete a la comunidad Aicsertics",
     "user": "Usuario",
@@ -12848,7 +12832,6 @@
     "code_label": "Introduce el código de 6 dígitos enviado a {email}",
     "code_rule": "Introduce los 6 dígitos del correo electrónico.",
     "verify": "Abrir mi espacio de trabajo",
-    "ended": "Esta prueba ha terminado. Consérvela para continuar o se eliminará.",
     "password": "Contraseña",
     "password_rule": "Usa al menos 10 caracteres.",
     "keep_confirm": "Iniciar prueba de equipo",
@@ -12894,7 +12877,13 @@
     "opening_trial_body": "Made-up data to try Aicser on. Nothing to set up, no account needed.",
     "choose_business": "Choose the kind of business",
     "create_free_account": "Create a free account",
-    "sign_in": "Sign in"
+    "sign_in": "Sign in",
+    "ended_made": "Has creado {conversations, plural, =0 {} one {# conversación, } other {# conversaciones, }}{charts, plural, one {# gráfico} other {# gráficos}} y {dashboards, plural, one {# panel} other {# paneles}}. Consérvalos con una prueba de Team, sin tarjeta. Si no, se eliminan el {date}.",
+    "ended_empty": "Consérvalo para seguir con tus propios datos: una prueba de Team, sin tarjeta. Si no, se elimina el {date}.",
+    "ended_member": "Solo quien lo inició puede conservarlo, hasta el {date}. Puedes abrir tu propio espacio gratuito.",
+    "ended_extended": "Elige una contraseña y es tuyo: una prueba de Team con todo lo que hay, sin tarjeta.",
+    "ended_continue": "Seguir primero con la prueba",
+    "ended_leave": "Cerrar sesión"
   },
   "license_notice": {
     "ended": "Tu licencia ha finalizado, por lo que Aicser es de solo lectura. Nada ha sido eliminado.",
@@ -13281,5 +13270,12 @@
     "area_hint": "Arrastra para dibujar un recuadro; ajusta sus bordes.",
     "area_all": "Pantalla completa",
     "area_save": "Usar esta zona"
+  },
+  "trial_notice": {
+    "ending": "Tu prueba de {plan} termina en {days, plural, one {# día} other {# días}}. No se elimina nada.",
+    "ended": "Tu prueba terminó y ahora usas Free. No se eliminó nada. Desde el {date}, lo que no se use en 30 días se guarda aparte hasta que elijas un plan.",
+    "put_away": "{count, plural, one {# elemento antiguo está guardado} other {# elementos antiguos están guardados}} aparte. Cualquier plan de pago lo recupera.",
+    "choose_plan": "Elegir un plan",
+    "close": "Cerrar"
   }
 }

@@ -564,7 +564,8 @@
     "username_placeholder": "your_name",
     "username_hint": "3–30 ตัวอักษร: ตัวอักษร ตัวเลข และขีดล่าง",
     "username_rules": "ใช้ 3–30 ตัวอักษร ตัวเลข หรือขีดล่าง",
-    "email_taken": "อีเมลนี้มีบัญชีแล้ว โปรดเข้าสู่ระบบ"
+    "email_taken": "อีเมลนี้มีบัญชีแล้ว โปรดเข้าสู่ระบบ",
+    "signed_out_trial_over": "พื้นที่ทดลองใช้ของคุณสิ้นสุดแล้ว เข้าสู่ระบบหรือสร้างบัญชีฟรีเพื่อเริ่มของคุณเอง"
   },
   "bi_dashboard": {
     "title": "แดชบอร์ดความชาญฉลาดทางธุรกิจ",
@@ -3043,7 +3044,10 @@
     "brand_logo_alt": "Aicser Logo",
     "desktop_recommended": "This workspace works best on a larger screen.",
     "other": "อื่นๆ",
-    "agent_set_up": "ให้ Agent ตั้งค่าให้"
+    "agent_set_up": "ให้ Agent ตั้งค่าให้",
+    "upgrade_needed_ce_title": "ส่วนหนึ่งของ Aicser Enterprise",
+    "upgrade_needed_ce": "รุ่น Community ยังคงฟรีและครบถ้วน ส่วนนี้มากับ Aicser Enterprise ที่เราโฮสต์ให้หรือบนเซิร์ฟเวอร์ของคุณ พร้อมทดลองใช้ 30 วัน",
+    "upgrade_needed_ce_open": "ดู Enterprise"
   },
   "connect_model_wizard": {
     "title": "Connect → Model → Visualize",
@@ -7516,7 +7520,12 @@
     "buy_personal": "ซื้อในราคา ${price}",
     "add_ai": "เพิ่ม Aicser AI (+${extra}/เดือน)",
     "team_total_period": "/เดือน สำหรับ {n} คน",
-    "own_model_keys": "คีย์โมเดลของคุณเอง"
+    "own_model_keys": "คีย์โมเดลของคุณเอง",
+    "checkout_unavailable": "เริ่มการชำระเงินไม่ได้ ลองอีกครั้งหรือติดต่อเรา",
+    "trial_already_used": "คุณใช้สิทธิ์ทดลองใช้ฟรีแล้ว เลือกแผนเพื่อใช้ต่อ",
+    "trial_failed": "เริ่มทดลองใช้ไม่ได้ ลองอีกครั้ง",
+    "trial_started": "เริ่มทดลองใช้ {plan} แล้ว",
+    "portal_failed": "เปิดหน้าการเรียกเก็บเงินไม่ได้ ลองอีกครั้ง"
   },
   "profile": {
     "title": "โปรไฟล์",
@@ -10214,31 +10223,6 @@
     "feature_available": "{feature} มีให้ใช้งานในแผน {plan} ขึ้นไป",
     "free_trial": "รวมทดลองใช้งานฟรี 14 วัน"
   },
-  "upgrade_modal": {
-    "title": "อัปเกรดเป็น {plan}",
-    "subtitle": "เลือกวิธีการเรียกเก็บเงินและชำระเงินเพื่อเริ่มสมัครสมาชิก คุณสามารถเปลี่ยนแปลงได้ทุกเมื่อ",
-    "trial_tag": "ทดลองใช้ฟรี 14 วัน",
-    "billing_cycle": "รอบบิล",
-    "monthly": "รายเดือน",
-    "yearly_save": "รายปี (ประหยัด 17%)",
-    "payment_method": "วิธีการชำระเงิน",
-    "card_stripe": "บัตร (Stripe)",
-    "card_stripe_desc": "ชำระเงินทันทีด้วยบัตรเครดิตหรือเดบิต",
-    "aba_bank": "ธนาคาร ABA",
-    "aba_desc": "โอนเงินผ่านธนาคารท้องถิ่นกัมพูชาผ่าน ABA Pay",
-    "aba_notice": "การชำระเงินผ่าน ABA อาจต้องยืนยันในแอปมือถือของคุณ",
-    "summary_plan": "แผน",
-    "summary_billing": "การเรียกเก็บเงิน",
-    "summary_payment": "การชำระเงิน",
-    "summary_total": "รวม",
-    "billing_monthly": "รายเดือน",
-    "billing_yearly": "รายปี",
-    "pay_stripe": "บัตร (Stripe)",
-    "pay_aba": "ABA Pay",
-    "proceed_checkout": "ดำเนินการชำระเงิน",
-    "trial_footer": "รวมทดลองใช้ฟรี 14 วันในแผนที่ชำระเงิน ยกเลิกได้ทุกเมื่อ",
-    "checkout_failed": "ไม่สามารถเริ่มต้นการชำระเงินได้"
-  },
   "user_profile_dropdown": {
     "join_community": "เข้าร่วมชุมชน Aicsertics",
     "user": "ผู้ใช้",
@@ -12848,7 +12832,6 @@
     "code_label": "ป้อนรหัส 6 หลักที่ส่งไปที่ {email}",
     "code_rule": "ป้อนรหัส 6 หลักจากอีเมล",
     "verify": "เปิดพื้นที่ทำงานของฉัน",
-    "ended": "การทดลองใช้สิ้นสุดแล้ว เก็บไว้เพื่อใช้ต่อ มิฉะนั้นจะถูกลบ",
     "password": "รหัสผ่าน",
     "password_rule": "ใช้อักขระอย่างน้อย 10 ตัว",
     "keep_confirm": "เริ่มทดลองใช้ Team",
@@ -12894,7 +12877,13 @@
     "opening_trial_body": "Made-up data to try Aicser on. Nothing to set up, no account needed.",
     "choose_business": "Choose the kind of business",
     "create_free_account": "Create a free account",
-    "sign_in": "Sign in"
+    "sign_in": "Sign in",
+    "ended_made": "คุณสร้างบทสนทนา {conversations} รายการ แผนภูมิ {charts} รายการ และแดชบอร์ด {dashboards} รายการ เก็บไว้ด้วยการทดลองใช้ Team โดยไม่ต้องใช้บัตร มิฉะนั้นจะถูกลบในวันที่ {date}",
+    "ended_empty": "เก็บไว้เพื่อใช้ต่อกับข้อมูลของคุณเอง: ทดลองใช้ Team โดยไม่ต้องใช้บัตร มิฉะนั้นจะถูกลบในวันที่ {date}",
+    "ended_member": "เฉพาะผู้ที่เริ่มเท่านั้นที่เก็บไว้ได้ จนถึง {date} คุณเปิดพื้นที่ทำงานฟรีของคุณเองได้",
+    "ended_extended": "ตั้งรหัสผ่านแล้วพื้นที่นี้เป็นของคุณ: ทดลองใช้ Team พร้อมทุกอย่างในนั้น โดยไม่ต้องใช้บัตร",
+    "ended_continue": "ทดลองใช้ต่อก่อน",
+    "ended_leave": "ออกจากระบบ"
   },
   "license_notice": {
     "ended": "ใบอนุญาตของคุณหมดอายุแล้ว Aicser จึงเป็นแบบอ่านอย่างเดียว ไม่มีอะไรถูกลบ",
@@ -13281,5 +13270,12 @@
     "area_hint": "ลากเพื่อวาดกรอบ ลากขอบเพื่อปรับ",
     "area_all": "ทั้งหน้าจอ",
     "area_save": "ใช้พื้นที่นี้"
+  },
+  "trial_notice": {
+    "ending": "การทดลองใช้ {plan} จะสิ้นสุดใน {days} วัน ไม่มีอะไรถูกลบ",
+    "ended": "การทดลองใช้สิ้นสุดแล้วและคุณใช้แผน Free ไม่มีอะไรถูกลบ ตั้งแต่ {date} งานที่ไม่ได้ใช้ 30 วันจะถูกเก็บไว้จนกว่าคุณจะเลือกแผน",
+    "put_away": "เก็บรายการเก่าไว้ {count} รายการ แผนแบบชำระเงินใด ๆ จะนำกลับมา",
+    "choose_plan": "เลือกแผน",
+    "close": "ปิด"
   }
 }

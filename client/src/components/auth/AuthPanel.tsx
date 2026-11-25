@@ -505,7 +505,7 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
         </Alert>
       ) : null}
 
-      {['session_expired', 'session_idle', 'ip_not_allowed', 'account_suspended'].includes(reason) ? (
+      {['session_expired', 'session_idle', 'ip_not_allowed', 'account_suspended', 'trial_over'].includes(reason) ? (
         <Alert variant="info" className="mb-4">
           {t(`signed_out_${reason}`)}
         </Alert>

@@ -8,6 +8,7 @@ import { isSelfHostDeploymentFromEnv } from '@/utils/deploymentMode';
 import { dialog } from '@/lib/ui/dialog';
 
 const edition = (process.env.NEXT_PUBLIC_EDITION || '').toLowerCase();
+const community = edition !== 'enterprise' && edition !== 'ee';
 const hostedBilling = (edition === 'enterprise' || edition === 'ee') && !isSelfHostDeploymentFromEnv();
 
 /**
@@ -28,6 +29,16 @@ export default function GlobalPricingModal() {
       if (hostedBilling) {
         if (reason) message.info(t('upgrade_needed_hosted'));
         setOpen(true);
+        return;
+      }
+      if (community) {
+        // No plans here: it is part of Aicser Enterprise, hosted or on their own servers.
+        dialog.confirm({
+          title: t('upgrade_needed_ce_title'),
+          content: t('upgrade_needed_ce'),
+          okText: t('upgrade_needed_ce_open'),
+          onOk: () => window.open('https://aicser.com/pricing', '_blank', 'noopener'),
+        });
         return;
       }
       dialog.info({

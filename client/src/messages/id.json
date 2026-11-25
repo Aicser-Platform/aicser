@@ -564,7 +564,8 @@
     "username_placeholder": "nama_anda",
     "username_hint": "3–30 karakter: huruf, angka, dan garis bawah.",
     "username_rules": "Gunakan 3–30 huruf, angka, atau garis bawah.",
-    "email_taken": "Email itu sudah punya akun. Silakan masuk."
+    "email_taken": "Email itu sudah punya akun. Silakan masuk.",
+    "signed_out_trial_over": "Ruang kerja uji coba Anda berakhir. Masuk, atau buat akun gratis."
   },
   "bi_dashboard": {
     "title": "Dasbor Intelijen Bisnis",
@@ -3043,7 +3044,10 @@
     "brand_logo_alt": "Aicser Logo",
     "desktop_recommended": "This workspace works best on a larger screen.",
     "other": "Lainnya",
-    "agent_set_up": "Biarkan Agent menyiapkannya"
+    "agent_set_up": "Biarkan Agent menyiapkannya",
+    "upgrade_needed_ce_title": "Bagian dari Aicser Enterprise",
+    "upgrade_needed_ce": "Edisi Community tetap gratis dan lengkap. Ini tersedia di Aicser Enterprise, kami hosting atau di server Anda dengan uji coba 30 hari.",
+    "upgrade_needed_ce_open": "Lihat Enterprise"
   },
   "connect_model_wizard": {
     "title": "Connect → Model → Visualize",
@@ -7516,7 +7520,12 @@
     "buy_personal": "Beli seharga ${price}",
     "add_ai": "Tambah Aicser AI (+${extra}/bulan)",
     "team_total_period": "/bulan untuk {n} anggota",
-    "own_model_keys": "Kunci model Anda sendiri"
+    "own_model_keys": "Kunci model Anda sendiri",
+    "checkout_unavailable": "Pembayaran tidak dapat dimulai. Coba lagi atau hubungi kami.",
+    "trial_already_used": "Uji coba gratis Anda sudah dipakai. Pilih paket untuk melanjutkan.",
+    "trial_failed": "Uji coba tidak dapat dimulai. Coba lagi.",
+    "trial_started": "Uji coba {plan} Anda sudah dimulai.",
+    "portal_failed": "Halaman tagihan tidak dapat dibuka. Coba lagi."
   },
   "profile": {
     "title": "Profil",
@@ -10214,31 +10223,6 @@
     "feature_available": "{feature} tersedia di paket {plan} ke atas.",
     "free_trial": "Termasuk uji coba gratis 14 hari"
   },
-  "upgrade_modal": {
-    "title": "Tingkatkan ke {plan}",
-    "subtitle": "Pilih metode penagihan dan pembayaran untuk memulai langganan Anda. Anda dapat beralih kapan saja.",
-    "trial_tag": "Uji coba gratis 14 hari",
-    "billing_cycle": "Siklus penagihan",
-    "monthly": "Bulanan",
-    "yearly_save": "Tahunan (Hemat 17%)",
-    "payment_method": "Metode pembayaran",
-    "card_stripe": "Kartu (Stripe)",
-    "card_stripe_desc": "Bayar langsung dengan kartu kredit atau debit.",
-    "aba_bank": "ABA Bank",
-    "aba_desc": "Transfer bank lokal Kamboja melalui ABA Pay.",
-    "aba_notice": "Pembayaran melalui ABA mungkin memerlukan konfirmasi di aplikasi seluler Anda.",
-    "summary_plan": "Rencana",
-    "summary_billing": "Penagihan",
-    "summary_payment": "Pembayaran",
-    "summary_total": "Total",
-    "billing_monthly": "Bulanan",
-    "billing_yearly": "Tahunan",
-    "pay_stripe": "Kartu (Stripe)",
-    "pay_aba": "ABA Pay",
-    "proceed_checkout": "Lanjutkan ke Checkout",
-    "trial_footer": "Uji coba gratis 14 hari termasuk dalam rencana berbayar. Batalkan kapan saja.",
-    "checkout_failed": "Gagal memulai checkout"
-  },
   "user_profile_dropdown": {
     "join_community": "Gabung komunitas Aicsertics",
     "user": "Pengguna",
@@ -12848,7 +12832,6 @@
     "code_label": "Masukkan 6 digit kode yang dikirim ke {email}",
     "code_rule": "Masukkan 6 digit dari email.",
     "verify": "Buka ruang kerja saya",
-    "ended": "Uji coba ini telah berakhir. Simpan untuk melanjutkan, atau akan dihapus.",
     "password": "Kata sandi",
     "password_rule": "Gunakan setidaknya 10 karakter.",
     "keep_confirm": "Mulai uji coba Tim",
@@ -12894,7 +12877,13 @@
     "opening_trial_body": "Made-up data to try Aicser on. Nothing to set up, no account needed.",
     "choose_business": "Choose the kind of business",
     "create_free_account": "Create a free account",
-    "sign_in": "Sign in"
+    "sign_in": "Sign in",
+    "ended_made": "Anda membuat {conversations} percakapan, {charts} grafik, dan {dashboards} dasbor. Simpan semuanya dengan uji coba Team, tanpa kartu. Jika tidak, semuanya dihapus pada {date}.",
+    "ended_empty": "Simpan untuk melanjutkan dengan data Anda sendiri: uji coba Team, tanpa kartu. Jika tidak, ruang kerja dihapus pada {date}.",
+    "ended_member": "Hanya orang yang memulainya yang dapat menyimpannya, sampai {date}. Anda dapat membuka ruang kerja gratis sendiri.",
+    "ended_extended": "Pilih kata sandi dan ruang kerja ini milik Anda: uji coba Team dengan semua isinya, tanpa kartu.",
+    "ended_continue": "Lanjutkan uji coba dulu",
+    "ended_leave": "Keluar"
   },
   "license_notice": {
     "ended": "Lisensi Anda telah berakhir, jadi Aicser hanya-baca. Tidak ada yang dihapus.",
@@ -13281,5 +13270,12 @@
     "area_hint": "Seret untuk membuat kotak; seret tepinya untuk menyesuaikan.",
     "area_all": "Seluruh layar",
     "area_save": "Gunakan area ini"
+  },
+  "trial_notice": {
+    "ending": "Uji coba {plan} Anda berakhir dalam {days} hari. Tidak ada yang dihapus.",
+    "ended": "Uji coba Anda berakhir dan Anda kini memakai Free. Tidak ada yang dihapus. Mulai {date}, pekerjaan yang tidak dipakai 30 hari disimpan sampai Anda memilih paket.",
+    "put_away": "{count} item lama disimpan. Paket berbayar mana pun mengembalikannya.",
+    "choose_plan": "Pilih paket",
+    "close": "Tutup"
   }
 }

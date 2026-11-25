@@ -7,6 +7,10 @@ export interface SandboxStatus {
   active: boolean;
   tier: 'guest' | 'verified';
   expires_at: string;
+  /** When an ended workspace is erased. */
+  purge_at?: string;
+  /** Once ended: what the visitors made in it. */
+  built?: { conversations: number; charts: number; dashboards: number };
   is_owner: boolean;
   can_keep: boolean;
   credits: { used: number; limit: number };
@@ -25,8 +29,9 @@ export function useSandboxStatus(): SandboxStatus | undefined {
     queryFn: () => fetchApi<SandboxStatus>('/api/sandbox/status'),
     enabled: isEnterprise,
     retry: false,
+    networkMode: 'always', // still asked once the trial is over, when everything else has stopped
     staleTime: 60_000,
-    refetchInterval: (query) => (query.state.data ? 120_000 : false),
+    refetchInterval: (query) => (query.state.data?.active ? 120_000 : false),
   });
   return data;
 }

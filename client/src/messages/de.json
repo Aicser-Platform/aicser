@@ -564,7 +564,8 @@
     "username_placeholder": "ihr_name",
     "username_hint": "3–30 Zeichen: Buchstaben, Zahlen und Unterstriche.",
     "username_rules": "3–30 Buchstaben, Zahlen oder Unterstriche verwenden.",
-    "email_taken": "Diese E-Mail hat bereits ein Konto. Bitte anmelden."
+    "email_taken": "Diese E-Mail hat bereits ein Konto. Bitte anmelden.",
+    "signed_out_trial_over": "Ihr Test-Arbeitsbereich ist beendet. Melden Sie sich an oder erstellen Sie ein kostenloses Konto."
   },
   "bi_dashboard": {
     "title": "Business Intelligence Dashboard",
@@ -3043,7 +3044,10 @@
     "brand_logo_alt": "Aicser Logo",
     "desktop_recommended": "This workspace works best on a larger screen.",
     "other": "Sonstige",
-    "agent_set_up": "Vom Agent einrichten lassen"
+    "agent_set_up": "Vom Agent einrichten lassen",
+    "upgrade_needed_ce_title": "Teil von Aicser Enterprise",
+    "upgrade_needed_ce": "Die Community-Edition bleibt kostenlos und vollständig. Dies gehört zu Aicser Enterprise, bei uns gehostet oder auf Ihren Servern mit 30 Tagen Test.",
+    "upgrade_needed_ce_open": "Enterprise ansehen"
   },
   "connect_model_wizard": {
     "title": "Verbinden → Modellieren → Visualisieren",
@@ -7517,7 +7521,12 @@
     "buy_personal": "Für {price} $ kaufen",
     "add_ai": "Aicser-KI hinzufügen (+{extra} $/Monat)",
     "team_total_period": "/Monat für {n} Mitglieder",
-    "own_model_keys": "Eigene Modell-Schlüssel"
+    "own_model_keys": "Eigene Modell-Schlüssel",
+    "checkout_unavailable": "Die Bezahlung konnte nicht gestartet werden. Bitte erneut versuchen oder kontaktieren Sie uns.",
+    "trial_already_used": "Ihr kostenloser Test wurde bereits genutzt. Wählen Sie einen Tarif.",
+    "trial_failed": "Der Test konnte nicht gestartet werden. Bitte erneut versuchen.",
+    "trial_started": "Ihr {plan}-Test hat begonnen.",
+    "portal_failed": "Die Abrechnungsseite konnte nicht geöffnet werden. Bitte erneut versuchen."
   },
   "profile": {
     "title": "Profil",
@@ -10215,31 +10224,6 @@
     "feature_available": "„{feature}“ ist ab dem {plan}-Plan verfügbar.",
     "free_trial": "Inklusive 14 Tage kostenloser Testphase"
   },
-  "upgrade_modal": {
-    "title": "Upgrade auf {plan}",
-    "subtitle": "Wählen Sie Abrechnungs- und Zahlungsmethode, um Ihr Abonnement zu starten. Sie können jederzeit wechseln.",
-    "trial_tag": "14 Tage kostenlose Testversion",
-    "billing_cycle": "Abrechnungszyklus",
-    "monthly": "Monatlich",
-    "yearly_save": "Jährlich (17% sparen)",
-    "payment_method": "Zahlungsmethode",
-    "card_stripe": "Karte (Stripe)",
-    "card_stripe_desc": "Sofort mit Kredit- oder Debitkarte bezahlen.",
-    "aba_bank": "ABA Bank",
-    "aba_desc": "Lokale kambodschanische Banküberweisung über ABA Pay.",
-    "aba_notice": "Zahlungen über ABA erfordern möglicherweise eine Bestätigung in Ihrer mobilen App.",
-    "summary_plan": "Plan",
-    "summary_billing": "Abrechnung",
-    "summary_payment": "Zahlung",
-    "summary_total": "Gesamt",
-    "billing_monthly": "Monatlich",
-    "billing_yearly": "Jährlich",
-    "pay_stripe": "Karte (Stripe)",
-    "pay_aba": "ABA Pay",
-    "proceed_checkout": "Weiter zum Checkout",
-    "trial_footer": "14 Tage kostenlose Testversion in kostenpflichtigen Plänen enthalten. Jederzeit kündbar.",
-    "checkout_failed": "Checkout konnte nicht gestartet werden"
-  },
   "user_profile_dropdown": {
     "join_community": "Der Aicsertics-Community beitreten",
     "user": "Benutzer",
@@ -12871,7 +12855,6 @@
     "code_label": "Geben Sie den 6-stelligen Code ein, der an {email} gesendet wurde",
     "code_rule": "Geben Sie die 6 Ziffern aus der E-Mail ein.",
     "verify": "Meinen Arbeitsbereich öffnen",
-    "ended": "Dieser Test ist abgelaufen. Behalten Sie ihn, um weiterzumachen, sonst wird er gelöscht.",
     "password": "Passwort",
     "password_rule": "Verwenden Sie mindestens 10 Zeichen.",
     "keep_confirm": "Team-Testversion starten",
@@ -12917,7 +12900,13 @@
     "opening_trial_body": "Made-up data to try Aicser on. Nothing to set up, no account needed.",
     "choose_business": "Choose the kind of business",
     "create_free_account": "Create a free account",
-    "sign_in": "Sign in"
+    "sign_in": "Sign in",
+    "ended_made": "Sie haben {conversations, plural, =0 {} one {# Unterhaltung, } other {# Unterhaltungen, }}{charts, plural, one {# Diagramm} other {# Diagramme}} und {dashboards, plural, one {# Dashboard} other {# Dashboards}} erstellt. Behalten Sie alles mit einem Team-Test, ohne Karte. Sonst wird es am {date} gelöscht.",
+    "ended_empty": "Behalten Sie ihn und arbeiten Sie mit eigenen Daten weiter: ein Team-Test, ohne Karte. Sonst wird er am {date} gelöscht.",
+    "ended_member": "Nur wer ihn gestartet hat, kann ihn bis {date} behalten. Sie können Ihren eigenen kostenlosen Arbeitsbereich öffnen.",
+    "ended_extended": "Wählen Sie ein Passwort und er gehört Ihnen: ein Team-Test mit allem Inhalt, ohne Karte.",
+    "ended_continue": "Erst weiter testen",
+    "ended_leave": "Abmelden"
   },
   "license_notice": {
     "ended": "Ihre Lizenz ist abgelaufen, daher ist Aicser schreibgeschützt. Nichts wurde gelöscht.",
@@ -13304,5 +13293,12 @@
     "area_hint": "Ziehen Sie einen Rahmen auf; die Kanten lassen sich anpassen.",
     "area_all": "Ganzer Bildschirm",
     "area_save": "Diesen Bereich nutzen"
+  },
+  "trial_notice": {
+    "ending": "Ihr {plan}-Test endet in {days, plural, one {# Tag} other {# Tagen}}. Dabei wird nichts gelöscht.",
+    "ended": "Ihr Test ist beendet, Sie nutzen jetzt Free. Nichts wurde gelöscht. Ab {date} wird seit 30 Tagen Ungenutztes zurückgelegt, bis Sie einen Tarif wählen.",
+    "put_away": "{count, plural, one {# älteres Element ist} other {# ältere Elemente sind}} zurückgelegt. Jeder bezahlte Tarif bringt sie zurück.",
+    "choose_plan": "Tarif wählen",
+    "close": "Schließen"
   }
 }

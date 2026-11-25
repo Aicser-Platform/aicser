@@ -4,6 +4,7 @@ import { getCeBearerToken, setCeBearerToken } from '@/auth/ce/bearerToken';
 // useConversationStore; those modules import fetchApi, which would cycle
 // and leave ChatPanel undefined ("Something went wrong" on /chat).
 import { getEeApiAuthToken } from '@/ee/auth/authClient';
+import { allowedAfterTrial, isTrialEnded, markTrialEnded } from '@/lib/trialEnded';
 
 /**
  * Structured API error with status code and parsed detail.
@@ -267,6 +268,9 @@ export async function buildApiRequest(
  * @returns Parsed JSON data
  */
 export const fetchApi = async <T = any>(endpoint: string, options: RequestInit = {}): Promise<T> => {
+  if (isTrialEnded() && !allowedAfterTrial(endpoint)) {
+    throw new ApiError(403, { code: 'sandbox_ended', message: 'This trial has ended.' });
+  }
   try {
     return await fetchApiOnce<T>(endpoint, options);
   } catch (error) {
@@ -288,8 +292,13 @@ export function promptForGate(error: ApiError, endpoint = ''): void {
   if (error.status === 403 && code.startsWith('sandbox_')) {
     // A try-it workspace hit its edge (sharing, own data, invitations, the end): offer to keep the work right here.
     // SaveWorkDialog (useSandboxStatus.askToKeepWork) listens; the event name is repeated so this module stays free of hooks.
-    const reason = code === 'sandbox_ended' ? 'ended'
-      : code === 'sandbox_invites_used' || endpoint.includes('invitation') ? 'invite'
+    // Over: the app closes behind one page instead (TrialGate).
+    if (code === 'sandbox_ended') {
+      markTrialEnded();
+      (error as ApiError & { prompted?: boolean }).prompted = true;
+      return;
+    }
+    const reason = code === 'sandbox_invites_used' || endpoint.includes('invitation') ? 'invite'
         : endpoint.includes('share') || endpoint.includes('embed') ? 'share'
           : /(?:^|\/)data\//.test(endpoint) ? 'connect' : 'blocked';
     window.dispatchEvent(new CustomEvent('aicser:sandbox-save', { detail: { reason } }));
