@@ -13299,6 +13299,10 @@
     "kind_click": "クリック",
     "kind_screen": "新しい画面",
     "step_placeholder": "この手順ですること",
-    "remove_step": "手順を取り除く"
+    "remove_step": "手順を取り除く",
+    "area": "範囲を選ぶ",
+    "area_hint": "ドラッグして枠を描き、端をドラッグして調整します。",
+    "area_all": "画面全体",
+    "area_save": "この範囲を使う"
   }
 }

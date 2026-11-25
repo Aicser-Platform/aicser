@@ -3,14 +3,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
-import { Camera, CameraOff, Flag, Mic, MicOff, Pause, PictureInPicture2, Play, Square, Trash2 } from 'lucide-react';
+import { Camera, CameraOff, Crop, Flag, Mic, MicOff, Pause, PictureInPicture2, Play, Square, Trash2 } from 'lucide-react';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Button } from '@/components/aicser-ui/button';
 import { Input } from '@/components/aicser-ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { cn } from '@/lib/ui/utils';
+import { BoxEditor } from './BoxEditor';
 import { useRecorder } from './store';
+import type { Box } from './types';
 
 export function clock(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -71,14 +73,30 @@ function Controls({ popped, onPop, onStop, onDiscard }: { popped: boolean; onPop
   const ms = useElapsed();
   const [note, setNote] = useState('');
   const [marking, setMarking] = useState(false);
+  const [area, setArea] = useState<Box | null | false>(false); // false: not choosing
   const saving = phase === 'saving';
-  const mark = () => {
-    engine?.mark(note.trim());
+  const mark = (box: Box | null = null) => {
+    // The overlay is taken away first, so it isn't in the picture.
+    window.setTimeout(() => engine?.mark(note.trim(), box), box ? 120 : 0);
+    setArea(false);
     setNote('');
     setMarking(false);
   };
   return (
     <div className="flex items-center gap-1" role="toolbar" aria-label={t('controls')}>
+      {area !== false ? createPortal(
+        <div data-recorder className="fixed inset-0 z-[1150]">
+          <AicserUi>
+            <BoxEditor box={area} onChange={setArea} label={t('area')} className="fixed inset-0" />
+            <div className="fixed bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-sm text-foreground shadow-lg">
+              <span className="text-muted-foreground">{t('area_hint')}</span>
+              <Button size="sm" variant="ghost" onClick={() => setArea(false)}>{t('cancel')}</Button>
+              <Button size="sm" disabled={!area} onClick={() => area && mark(area)}>{t('mark_add')}</Button>
+            </div>
+          </AicserUi>
+        </div>,
+        document.body,
+      ) : null}
       <span className="flex items-center gap-2 px-2 text-sm font-medium tabular-nums">
         <span className={cn('size-2.5 rounded-full', phase === 'recording' ? 'animate-pulse bg-red-500' : 'bg-muted-foreground')} aria-hidden />
         <span aria-live="off">{clock(ms)}</span>
@@ -92,7 +110,7 @@ function Controls({ popped, onPop, onStop, onDiscard }: { popped: boolean; onPop
             {phase === 'paused' ? <Play /> : <Pause />}
           </Button>
           {popped ? (
-            <Button size="icon-sm" variant="ghost" onClick={mark} aria-label={t('mark')} title={t('mark')}><Flag /></Button>
+            <Button size="icon-sm" variant="ghost" onClick={() => mark()} aria-label={t('mark')} title={t('mark')}><Flag /></Button>
           ) : (
             <Popover open={marking} onOpenChange={setMarking}>
               <PopoverTrigger asChild>
@@ -110,6 +128,21 @@ function Controls({ popped, onPop, onStop, onDiscard }: { popped: boolean; onPop
                   }}
                 >
                   <Input autoFocus value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder={t('mark_placeholder')} aria-label={t('mark_placeholder')} />
+                  {engine?.filmsThisTab ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      aria-label={t('area')}
+                      title={t('area')}
+                      onClick={() => {
+                        setMarking(false);
+                        setArea(null);
+                      }}
+                    >
+                      <Crop />
+                    </Button>
+                  ) : null}
                   <Button type="submit">{t('mark_add')}</Button>
                 </form>
               </PopoverContent>

@@ -29,12 +29,21 @@ export interface Bubble {
   size: 's' | 'm' | 'l';
 }
 
+/** The part of a step's picture that matters, as shares of it (0–1). */
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export interface Step {
   id: string;
   at_ms: number;
   kind: 'mark' | 'click' | 'screen';
   text: string;
   image?: string | null;
+  box?: Box | null;
 }
 
 export interface RecordingInfo {

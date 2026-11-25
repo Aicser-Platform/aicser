@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Captions, Download, FileText, Pause, Play, Scissors, Sparkles, Trash2, X } from 'lucide-react';
+import { Captions, Crop, Download, FileText, Pause, Play, Scissors, Sparkles, Trash2, X } from 'lucide-react';
 import { DashboardPageShell } from '@/components/layout/DashboardPageShell';
 import { PageLoading } from '@/components/ui/AppLoadingIndicator';
 import { AicserUi } from '@/components/aicser-ui/scope';
@@ -22,8 +22,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/aicser-ui
 import { Textarea } from '@/components/aicser-ui/textarea';
 import { cn } from '@/lib/ui/utils';
 import { notify } from '@/lib/ui/notify';
+import { BoxEditor, Cropped } from '@/recorder/BoxEditor';
 import { clock } from '@/recorder/RecorderBar';
-import type { RecordingDetail, Step } from '@/recorder/types';
+import type { Box, RecordingDetail, Step } from '@/recorder/types';
 import { fetchApi } from '@/utils/api';
 import { addCut, silences, skipTo, vtt, watchable, type Cut } from './cuts';
 
@@ -244,7 +245,7 @@ export function RecordingPage({ id }: { id: string }) {
               </TabsList>
               <TabsContent value="steps">
                 {steps.length ? (
-                  <StepList recordingId={id} steps={steps} editable={mine} onSeek={seek} onChange={(next) => void save({ steps: next.map((s) => ({ id: s.id, text: s.text })) })} />
+                  <StepList recordingId={id} steps={steps} editable={mine} onSeek={seek} onChange={(next) => void save({ steps: next.map((s) => ({ id: s.id, text: s.text, box: s.box ?? null })) })} />
                 ) : <p className="m-0 py-4 text-sm text-muted-foreground">{t('no_steps')}</p>}
               </TabsContent>
               <TabsContent value="transcript">
@@ -355,14 +356,17 @@ function Timeline({ total, ms, cuts, cutFrom, steps, chapters, onSeek, label }: 
 function StepList({ recordingId, steps, editable, onSeek, onChange }: { recordingId: string; steps: Step[]; editable: boolean; onSeek: (ms: number) => void; onChange: (steps: Step[]) => void }) {
   const t = useTranslations('recorder');
   const [draft, setDraft] = useState<Record<string, string>>({});
+  const [cropping, setCropping] = useState<Step | null>(null);
+  const [box, setBox] = useState<Box | null>(null);
+  useEffect(() => setBox(cropping?.box ?? null), [cropping]);
   return (
+    <>
     <ol className="m-0 flex max-h-[60vh] list-none flex-col gap-2 overflow-y-auto p-0">
       {steps.map((s) => (
         <li key={s.id} className="flex items-start gap-2 rounded-lg border p-2">
           <button type="button" onClick={() => onSeek(s.at_ms)} className="shrink-0 overflow-hidden rounded-md border-0 bg-muted p-0" aria-label={t('go_to', { time: clock(s.at_ms) })}>
             {s.image ? (
-              // eslint-disable-next-line @next/next/no-img-element -- behind the recording's own access check
-              <img src={`/api/recordings/${recordingId}/images/${s.image}`} alt="" loading="lazy" className="h-14 w-24 object-cover" />
+              <Cropped src={`/api/recordings/${recordingId}/images/${s.image}`} box={s.box} className="h-14 w-24" />
             ) : <span className="flex h-14 w-24 items-center justify-center text-xs tabular-nums text-muted-foreground">{clock(s.at_ms)}</span>}
           </button>
           <div className="min-w-0 flex-1">
@@ -382,11 +386,40 @@ function StepList({ recordingId, steps, editable, onSeek, onChange }: { recordin
               />
             ) : <div className="text-sm">{s.text}</div>}
           </div>
+          {editable && s.image ? (
+            <Button size="icon-xs" variant="ghost" aria-label={t('area')} title={t('area')} onClick={() => setCropping(s)}><Crop /></Button>
+          ) : null}
           {editable ? (
             <Button size="icon-xs" variant="ghost" aria-label={t('remove_step')} title={t('remove_step')} onClick={() => onChange(steps.filter((x) => x.id !== s.id))}><X /></Button>
           ) : null}
         </li>
       ))}
     </ol>
+    <Dialog open={cropping !== null} onOpenChange={(open) => !open && setCropping(null)}>
+      <DialogContent className="sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>{t('area')}</DialogTitle>
+          <DialogDescription>{t('area_hint')}</DialogDescription>
+        </DialogHeader>
+        {cropping?.image ? (
+          <BoxEditor box={box} onChange={setBox} label={t('area')} className="rounded-md border">
+            {/* eslint-disable-next-line @next/next/no-img-element -- behind the recording's own access check */}
+            <img src={`/api/recordings/${recordingId}/images/${cropping.image}`} alt="" draggable={false} className="block w-full" />
+          </BoxEditor>
+        ) : null}
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setBox(null)}>{t('area_all')}</Button>
+          <Button
+            onClick={() => {
+              if (cropping) onChange(steps.map((x) => (x.id === cropping.id ? { ...x, box } : x)));
+              setCropping(null);
+            }}
+          >
+            {t('area_save')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }

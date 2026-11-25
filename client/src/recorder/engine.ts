@@ -3,10 +3,10 @@
  * the steps. It knows nothing of React; the store (store.ts) shows its state and calls it.
  */
 import { fetchApi } from '@/utils/api';
-import { describeClick } from './clicks';
+import { clickBox, describeClick } from './clicks';
 import { composite, steadyTimer, type Composite } from './composite';
-import { grey, ScreenWatcher, SMALL_H, SMALL_W } from './screens';
-import type { Bubble, Phase, RecorderOptions, RecordingDetail, RecordingInfo } from './types';
+import { changedBox, grey, ScreenWatcher, SMALL_H, SMALL_W } from './screens';
+import type { Box, Bubble, Phase, RecorderOptions, RecordingDetail, RecordingInfo } from './types';
 import { PartUploader, putRaw } from './upload';
 import { RATE, VoicePieces } from './voice';
 import { withDuration } from './webm';
@@ -207,7 +207,7 @@ export class RecorderEngine {
       if (!what) return;
       // Pictures of this tab can show where; of another window, the place would be wrong.
       const at = this.options.source === 'tab' ? { x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight } : null;
-      void this.step('click', this.events.stepText(what.kind, what.name), at);
+      void this.step('click', this.events.stepText(what.kind, what.name), at, at ? clickBox(e.target) : null);
     };
     document.addEventListener('click', onClick, true);
     this.stops.push(() => document.removeEventListener('click', onClick, true));
@@ -240,28 +240,35 @@ export class RecorderEngine {
     if (!this.running) return;
     const image = await this.frame();
     const now = image && this.small(image);
-    if (image && now && this.watcher.look(now)) await this.send('screen', '', image, null);
+    const before = this.watcher.kept;
+    if (image && now && this.watcher.look(now)) await this.send('screen', '', image, null, before ? changedBox(before, now) : null);
   }
 
-  private async step(kind: 'mark' | 'click', text: string, at: { x: number; y: number } | null): Promise<void> {
+  private async step(kind: 'mark' | 'click', text: string, at: { x: number; y: number } | null, box: Box | null): Promise<void> {
     const image = await this.frame();
     const now = image && this.small(image);
     if (now) this.watcher.seen(now);
-    await this.send(kind, text, image, at);
+    await this.send(kind, text, image, at, box);
   }
 
-  /** A moment the person marks, with their own words (or none). */
-  mark(text = ''): void {
-    if (this.recorder && this.recorder.state !== 'inactive') void this.step('mark', text, null);
+  /** A moment the person marks, with their own words (or none) and the part they drew (or all of it). */
+  mark(text = '', box: Box | null = null): void {
+    if (this.recorder && this.recorder.state !== 'inactive') void this.step('mark', text, null, box);
   }
 
-  private async send(kind: 'mark' | 'click' | 'screen', text: string, image: (CanvasImageSource & { width: number; height: number }) | null, at: { x: number; y: number } | null): Promise<void> {
+  /** Whether a box drawn on this page is the same place in the picture. */
+  get filmsThisTab(): boolean {
+    return this.options.source === 'tab';
+  }
+
+  private async send(kind: 'mark' | 'click' | 'screen', text: string, image: (CanvasImageSource & { width: number; height: number }) | null, at: { x: number; y: number } | null, box: Box | null): Promise<void> {
     if (this.steps >= 200 || !this.id) return;
     this.steps += 1;
     const form = new FormData();
     form.set('at_ms', String(Math.round(this.elapsed())));
     form.set('kind', kind);
     form.set('text', text);
+    if (box) form.set('box', JSON.stringify(box));
     if (image) {
       const scale = Math.min(1, PICTURE_WIDTH / image.width);
       const canvas = document.createElement('canvas');

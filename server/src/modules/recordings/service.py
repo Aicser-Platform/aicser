@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import io
 import logging
 import re
 import uuid
@@ -186,12 +187,43 @@ def document_steps(r: Recording) -> List[Dict[str, Any]]:
     return (chosen or steps)[:MAX_STEPS]
 
 
-async def step_image(r: Recording, name: Optional[str]) -> Optional[str]:
-    info = (r.images or {}).get(name or "")
+def clean_box(box: Any) -> Optional[Dict[str, float]]:
+    """The part of a step's picture to show, as shares of it (0–1); None for all of it."""
+    if not box:
+        return None
+    try:
+        x, y, w, h = (float(box[k]) for k in ("x", "y", "w", "h"))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail="A box is x, y, w and h between 0 and 1.") from exc
+    x, y = min(max(x, 0.0), 0.98), min(max(y, 0.0), 0.98)
+    w, h = min(max(w, 0.02), 1 - x), min(max(h, 0.02), 1 - y)
+    if not all(v == v for v in (x, y, w, h)):
+        raise HTTPException(status_code=400, detail="A box is x, y, w and h between 0 and 1.")
+    if w > 0.97 and h > 0.97:
+        return None
+    return {k: round(v, 4) for k, v in zip("xywh", (x, y, w, h))}
+
+
+def cropped(data: bytes, box: Optional[Dict[str, float]]) -> bytes:
+    if not box:
+        return data
+    from PIL import Image
+
+    with Image.open(io.BytesIO(data)) as im:
+        w, h = im.size
+        left, top = int(box["x"] * w), int(box["y"] * h)
+        out = io.BytesIO()
+        im.crop((left, top, max(left + 8, int((box["x"] + box["w"]) * w)), max(top + 8, int((box["y"] + box["h"]) * h)))).save(out, "JPEG", quality=82)
+        return out.getvalue()
+
+
+async def step_image(r: Recording, step: Optional[Dict[str, Any]]) -> Optional[str]:
+    """A step's picture for a document: the part the person (or the recorder) chose."""
+    info = (r.images or {}).get((step or {}).get("image") or "")
     if not info:
         return None
     try:
-        data = await fetch(r, info["key"])
+        data = cropped(await fetch(r, info["key"]), (step or {}).get("box"))
     except Exception as exc:  # noqa: BLE001 - the document is made without that picture
         logger.info("Recording picture unavailable: %s", exc)
         return None
@@ -209,7 +241,7 @@ async def manual_document(r: Recording, link: str) -> Dict[str, Any]:
         text_ = str(s.get("text") or "").strip() or f"At {clock(int(s.get('at_ms') or 0))}"
         content.append({"type": "heading", "attrs": {"level": 2}, "content": [{"type": "text", "text": f"{i}. {text_}"[:300]}]})
         if i <= MAX_DOCUMENT_IMAGES:
-            src = await step_image(r, s.get("image"))
+            src = await step_image(r, s)
             if src:
                 content.append({"type": "image", "attrs": {"src": src, "alt": text_[:200]}})
     if len(content) == 2:

@@ -13299,6 +13299,10 @@
     "kind_click": "点击",
     "kind_screen": "新画面",
     "step_placeholder": "这一步做什么",
-    "remove_step": "移除步骤"
+    "remove_step": "移除步骤",
+    "area": "选择区域",
+    "area_hint": "拖动绘制方框，拖动边缘调整。",
+    "area_all": "整个屏幕",
+    "area_save": "使用此区域"
   }
 }

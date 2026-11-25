@@ -13276,6 +13276,10 @@
     "kind_click": "Klik",
     "kind_screen": "Layar baru",
     "step_placeholder": "Yang terjadi di langkah ini",
-    "remove_step": "Hapus langkah"
+    "remove_step": "Hapus langkah",
+    "area": "Pilih area",
+    "area_hint": "Seret untuk membuat kotak; seret tepinya untuk menyesuaikan.",
+    "area_all": "Seluruh layar",
+    "area_save": "Gunakan area ini"
   }
 }

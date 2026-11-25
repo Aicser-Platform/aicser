@@ -18311,6 +18311,10 @@
     "kind_click": "Click",
     "kind_screen": "New screen",
     "step_placeholder": "What happens in this step",
-    "remove_step": "Remove step"
+    "remove_step": "Remove step",
+    "area": "Choose the area",
+    "area_hint": "Drag to draw a box; drag its edges to adjust.",
+    "area_all": "Whole screen",
+    "area_save": "Use this area"
   }
 }

@@ -243,3 +243,30 @@ async def test_deleted_goes_to_the_trash_and_comes_back(api):
     api.state["me"] = ME
     await api.c.post(f"/{r['id']}/restore")
     assert (await api.c.get(f"/{r['id']}")).status_code == 200
+
+
+async def test_a_document_shows_only_the_chosen_part_and_the_whole_picture_is_kept(api, monkeypatch):
+    big = io.BytesIO()
+    Image.new("RGB", (400, 200), "blue").save(big, "JPEG")
+    r = (await api.c.post("", json={"title": "T"})).json()
+    await api.c.put(f"/{r['id']}/parts/0", content=b"x")
+    step = (await api.c.post(f"/{r['id']}/steps", data={"at_ms": 1, "text": "Here", "box": json.dumps({"x": 0.5, "y": 0.25, "w": 0.25, "h": 9})},
+                             files={"picture": ("a.jpg", big.getvalue(), "image/jpeg")})).json()
+    assert step["box"] == {"x": 0.5, "y": 0.25, "w": 0.25, "h": 0.75}  # kept inside the picture
+    for bad in ("nope", json.dumps({"x": 1}), json.dumps({"x": "a", "y": 0, "w": 1, "h": 1})):
+        assert (await api.c.post(f"/{r['id']}/steps", data={"at_ms": 1, "box": bad})).status_code == 400
+    await api.c.post(f"/{r['id']}/finish", json={"duration_ms": 1000})
+
+    async def shown():
+        async with db_session.async_session() as db:
+            row = await db.get(Recording, uuid.UUID(r["id"]))
+        src = await S.step_image(row, row.steps[0])
+        import base64
+
+        return Image.open(io.BytesIO(base64.b64decode(src.split(",", 1)[1]))).size
+
+    assert await shown() == (100, 150)
+    whole = await api.c.get(f"/{r['id']}/images/{step['image']}")
+    assert Image.open(io.BytesIO(whole.content)).size == (400, 200)
+    await api.c.patch(f"/{r['id']}", json={"steps": [{"id": step["id"], "text": "Here", "box": None}]})
+    assert await shown() == (400, 200)

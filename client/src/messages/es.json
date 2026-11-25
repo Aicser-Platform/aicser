@@ -13276,6 +13276,10 @@
     "kind_click": "Clic",
     "kind_screen": "Pantalla nueva",
     "step_placeholder": "Qué pasa en este paso",
-    "remove_step": "Quitar paso"
+    "remove_step": "Quitar paso",
+    "area": "Elegir la zona",
+    "area_hint": "Arrastra para dibujar un recuadro; ajusta sus bordes.",
+    "area_all": "Pantalla completa",
+    "area_save": "Usar esta zona"
   }
 }

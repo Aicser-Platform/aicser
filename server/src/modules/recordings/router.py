@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import uuid
 from datetime import datetime, timezone
@@ -130,10 +131,15 @@ async def put_audio(recording_id: str, n: int, request: Request, at_ms: int = Qu
 
 @router.post("/{recording_id}/steps", status_code=201)
 async def add_step(recording_id: str, at_ms: int = Form(..., ge=0), kind: Literal["mark", "click", "screen"] = Form("mark"),
-                   text: str = Form("", max_length=300), picture: Optional[UploadFile] = File(None),
+                   text: str = Form("", max_length=300), box: str = Form("", max_length=200), picture: Optional[UploadFile] = File(None),
                    current_token: Token = Depends(JWTCookieBearer()), db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
-    """A moment worth showing: marked by the person, a click in Aicser, or a new screen."""
+    """A moment worth showing: marked by the person, a click in Aicser, or a new screen. ``box``: the part of its picture
+    that matters ({x, y, w, h}, shares of it); the whole picture is kept either way."""
     caller = await _caller(current_token, db)
+    try:
+        part = S.clean_box(json.loads(box)) if box else None
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="A box is x, y, w and h between 0 and 1.") from exc
     r = await S.load(db, recording_id, caller, write=True)
     if len(r.steps or []) >= S.MAX_STEPS:
         raise HTTPException(status_code=400, detail=f"A recording holds at most {S.MAX_STEPS} steps.")
@@ -146,7 +152,7 @@ async def add_step(recording_id: str, at_ms: int = Form(..., ge=0), kind: Litera
         name = uuid.uuid4().hex[:16]
         info = {"key": await S.store(r, data, f"step-{name}.jpg", "image/jpeg"), "size": len(data)}
     r = await S.load(db, recording_id, caller, write=True, lock=True)
-    step = {"id": uuid.uuid4().hex[:12], "at_ms": at_ms, "kind": kind, "text": text.strip(), "image": name}
+    step = {"id": uuid.uuid4().hex[:12], "at_ms": at_ms, "kind": kind, "text": text.strip(), "image": name, "box": part}
     r.steps = sorted([*(r.steps or []), step], key=lambda s: s["at_ms"])
     if name:
         r.images = {**(r.images or {}), name: info}
@@ -275,6 +281,7 @@ async def recording_image(recording_id: str, name: str, current_token: Token = D
 class StepEdit(BaseModel):
     id: str = Field(..., max_length=16)
     text: str = Field("", max_length=300)
+    box: Optional[Dict[str, float]] = None
 
 
 class RecordingUpdate(BaseModel):
@@ -300,8 +307,8 @@ async def update_recording(recording_id: str, body: RecordingUpdate, current_tok
     if body.cuts is not None:
         r.cuts = S.clean_cuts(body.cuts, r.duration_ms)
     if body.steps is not None:
-        words = {s.id: s.text.strip() for s in body.steps}
-        r.steps = [{**s, "text": words[s["id"]]} for s in r.steps or [] if s["id"] in words]
+        kept = {s.id: {"text": s.text.strip(), "box": S.clean_box(s.box)} for s in body.steps}
+        r.steps = [{**s, **kept[s["id"]]} for s in r.steps or [] if s["id"] in kept]
     r.updated_at = datetime.now(timezone.utc)
     await db.commit()
     await db.refresh(r)

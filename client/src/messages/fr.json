@@ -13299,6 +13299,10 @@
     "kind_click": "Clic",
     "kind_screen": "Nouvel écran",
     "step_placeholder": "Que se passe-t-il à cette étape",
-    "remove_step": "Retirer l'étape"
+    "remove_step": "Retirer l'étape",
+    "area": "Choisir la zone",
+    "area_hint": "Faites glisser pour dessiner un cadre ; ajustez ses bords.",
+    "area_all": "Écran entier",
+    "area_save": "Utiliser cette zone"
   }
 }

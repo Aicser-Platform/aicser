@@ -13299,6 +13299,10 @@
     "kind_click": "Klick",
     "kind_screen": "Neuer Bildschirm",
     "step_placeholder": "Was in diesem Schritt passiert",
-    "remove_step": "Schritt entfernen"
+    "remove_step": "Schritt entfernen",
+    "area": "Bereich wählen",
+    "area_hint": "Ziehen Sie einen Rahmen auf; die Kanten lassen sich anpassen.",
+    "area_all": "Ganzer Bildschirm",
+    "area_save": "Diesen Bereich nutzen"
   }
 }

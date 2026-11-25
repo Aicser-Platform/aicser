@@ -1,4 +1,7 @@
 /** What a click in Aicser is called, for a step: the words on the control, never what was typed into it. */
+import { roomy } from './screens';
+import type { Box } from './types';
+
 const CONTROL = 'button,a[href],[role="button"],[role="menuitem"],[role="tab"],[role="option"],[role="checkbox"],[role="switch"],[role="combobox"],summary,select,input,textarea,[contenteditable="true"]';
 
 export type ClickKind = 'click' | 'fill';
@@ -23,4 +26,15 @@ export function describeClick(target: EventTarget | null): { kind: ClickKind; na
   );
   if (!label) return null;
   return { kind: field ? 'fill' : 'click', name: label };
+}
+
+/** The part of this tab a click belongs to: the dialog, menu, form, card or section around it. */
+export function clickBox(target: EventTarget | null): Box | null {
+  if (!(target instanceof Element)) return null;
+  const around = target.closest('[role="dialog"],[role="menu"],[role="listbox"],form,fieldset,[data-slot="card"],section,article,aside,table,li');
+  const r = (around ?? target).getBoundingClientRect();
+  const own = target.getBoundingClientRect();
+  // A container larger than half the screen says little: use the place itself.
+  const use = r.width * r.height > window.innerWidth * window.innerHeight * 0.5 ? own : r;
+  return roomy({ x: use.left / window.innerWidth, y: use.top / window.innerHeight, w: use.width / window.innerWidth, h: use.height / window.innerHeight });
 }

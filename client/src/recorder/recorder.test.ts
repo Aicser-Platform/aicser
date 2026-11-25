@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { describeClick } from './clicks';
+import { dragBox } from './BoxEditor';
+import { clickBox, describeClick } from './clicks';
 import { bubbleBox } from './composite';
 import { pickType } from './engine';
-import { difference, ScreenWatcher } from './screens';
+import { changedBox, difference, roomy, ScreenWatcher, SMALL_H, SMALL_W } from './screens';
 import { PART_BYTES, PartUploader } from './upload';
 import { hasSound, wav } from './voice';
 import { readSize, withDuration } from './webm';
@@ -111,5 +112,41 @@ describe('small things', () => {
     expect(hasSound(new Float32Array(16_000))).toBe(false);
     expect(hasSound(Float32Array.from({ length: 16_000 }, (_, i) => Math.sin(i / 5) * 0.3))).toBe(true);
     expect((await wav(new Float32Array(10)).text()).slice(0, 4)).toBe('RIFF');
+  });
+});
+
+describe('the part of a picture that matters', () => {
+  it('is where the screen changed, with room around it, or all of it when most changed', () => {
+    const a = new Uint8Array(SMALL_W * SMALL_H);
+    const b = a.slice();
+    for (let y = 10; y < 14; y += 1) for (let x = 30; x < 36; x += 1) b[y * SMALL_W + x] = 200;
+    const box = changedBox(a, b)!;
+    expect(box.x).toBeLessThanOrEqual(30 / SMALL_W);
+    expect(box.x + box.w).toBeGreaterThanOrEqual(36 / SMALL_W);
+    expect(box.w).toBeGreaterThanOrEqual(0.3);
+    expect(changedBox(a, a)).toBeNull();
+    expect(changedBox(a, a.map(() => 255))).toBeNull();
+  });
+  it('stays inside the picture', () => {
+    const edge = roomy({ x: 0.97, y: 0.97, w: 0.03, h: 0.03 })!;
+    expect(edge.x + edge.w).toBeLessThanOrEqual(1.0001);
+    expect(roomy({ x: 0, y: 0, w: 0.95, h: 0.9 })).toBeNull();
+  });
+  it('is the dialog or form around a click, not the whole page', () => {
+    document.body.innerHTML = '<main><div role="dialog" id="d"><button id="b">Save</button></div></main>';
+    const at = (el: Element, r: Partial<DOMRect>) => { el.getBoundingClientRect = () => ({ left: 0, top: 0, width: 0, height: 0, ...r }) as DOMRect; };
+    at(document.getElementById('d')!, { left: 100, top: 100, width: 400, height: 300 });
+    at(document.getElementById('b')!, { left: 400, top: 350, width: 60, height: 30 });
+    const box = clickBox(document.getElementById('b'))!;
+    expect(box.x * window.innerWidth).toBeLessThan(100);
+    expect((box.x + box.w) * window.innerWidth).toBeGreaterThan(500);
+  });
+  it('moves and resizes without leaving the picture', () => {
+    const b = { x: 0.2, y: 0.2, w: 0.4, h: 0.4 };
+    expect(dragBox(b, 'move', 5, -5)).toEqual({ x: 0.6, y: 0, w: 0.4, h: 0.4 });
+    expect(dragBox(b, 'e', -5, 0).w).toBeCloseTo(0.03);
+    const nw = dragBox(b, 'nw', -5, -5);
+    expect([nw.x, nw.y]).toEqual([0, 0]);
+    expect(nw.w).toBeCloseTo(0.6);
   });
 });

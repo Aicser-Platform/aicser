@@ -14871,6 +14871,10 @@
     "kind_click": "Nhấp",
     "kind_screen": "Màn hình mới",
     "step_placeholder": "Bước này có gì",
-    "remove_step": "Bỏ bước"
+    "remove_step": "Bỏ bước",
+    "area": "Chọn vùng",
+    "area_hint": "Kéo để vẽ khung; kéo cạnh để chỉnh.",
+    "area_all": "Toàn màn hình",
+    "area_save": "Dùng vùng này"
   }
 }
