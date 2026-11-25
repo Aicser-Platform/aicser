@@ -120,6 +120,54 @@ async def test_keeping_starts_the_team_trial_and_lifts_the_limits():
     assert await _scalar("select hashed_password is not null from users where id=:u", u=user.id)
 
 
+async def test_keeping_with_a_used_trial_lands_on_free_not_on_the_sandbox_plan(monkeypatch):
+    from src.db.session import async_session
+    from src.modules.sandbox import service
+    from src.modules.sandbox.models import SandboxWorkspace
+
+    user, ws = await _provision(f"again-{uuid.uuid4().hex[:8]}@example.org")
+    async with async_session() as db:
+        await db.execute(text("update users set trial_used_at = now() where id = :u"), {"u": user.id})
+        await db.commit()
+        row = await db.get(SandboxWorkspace, ws.id)
+        assert (await service.keep(db, row, str(user.user_id), "a-good-long-password"))["outcome"] == "already_used"
+    assert await _scalar("select p.slug from organization_subscriptions s join subscription_plans p on p.id=s.plan_id where s.organization_id=:o", o=ws.organization_id) == "free"
+    assert await _scalar("select provider from organization_subscriptions where organization_id=:o", o=ws.organization_id) == "internal"
+
+
+async def test_once_ended_reads_are_refused_too_and_the_page_says_what_they_made(monkeypatch):
+    import jwt
+    from fastapi import FastAPI
+    from httpx import ASGITransport, AsyncClient
+
+    from src.db.session import async_session
+    from src.modules.sandbox import guard, limits, service
+    from src.modules.sandbox.models import SandboxWorkspace
+
+    monkeypatch.setattr(limits, "sandbox_enabled", lambda: True)
+    user, ws = await _provision()
+    app = FastAPI()
+    app.add_middleware(guard.SandboxGuardMiddleware)
+    for path in ("/charts", "/api/sandbox/status"):
+        app.add_api_route(path, lambda: {"ok": True})
+    member = {"Authorization": "Bearer " + jwt.encode({"sub": str(user.user_id)}, "x" * 32, algorithm="HS256")}
+    other = {"Authorization": "Bearer " + jwt.encode({"sub": str(uuid.uuid4())}, "x" * 32, algorithm="HS256")}
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as http:
+        assert (await http.get("/charts", headers=member)).status_code == 200
+        async with async_session() as db:
+            await db.execute(text("update sandbox_workspaces set expires_at = now() - interval '1 minute' where id = :i"), {"i": ws.id})
+            await db.commit()
+        service.forget_member(str(user.user_id))
+        refused = await http.get("/charts", headers=member)
+        assert refused.status_code == 403 and refused.json()["code"] == "sandbox_ended"
+        assert (await http.get("/api/sandbox/status", headers=member)).status_code == 200
+        assert (await http.get("/charts", headers=other)).status_code == 200
+        assert (await http.get("/charts")).status_code == 200
+    async with async_session() as db:
+        told = await service.describe(db, await db.get(SandboxWorkspace, ws.id), str(user.user_id))
+    assert told["built"] == {"conversations": 0, "charts": 0, "dashboards": 0} and not told["active"]
+
+
 async def test_purge_erases_everything_and_leaves_other_people_alone():
     from src.db.session import async_session
     from src.modules.sandbox import service
