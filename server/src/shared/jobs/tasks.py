@@ -108,6 +108,9 @@ async def classify_data_source_columns(ctx: Dict[str, Any], data_source_id: str)
     upsert_column_classifications overwrites in place keyed by
     (data_source_id, table_name, column_name).
     """
+    from src.shared.llm_principal import act_for_source
+
+    await act_for_source(data_source_id)
     logger.info(f"Classifying columns via LLM for data source: {data_source_id}")
     try:
         from src.core.edition import is_ee_enabled
@@ -181,6 +184,9 @@ async def refresh_schema_cache(ctx: Dict[str, Any], data_source_id: str) -> Dict
     """
     Refresh the Redis-cached schema for a data source.
     """
+    from src.shared.llm_principal import act_for_source
+
+    await act_for_source(data_source_id)
     logger.info(f"Refreshing schema cache for data source: {data_source_id}")
     try:
         from src.modules.data.services.data_connectivity_service import DataConnectivityService
@@ -1148,6 +1154,9 @@ async def draft_semantic_model(ctx: dict, data_source_id: str, project_id: Optio
     """A new connection gets a starter semantic model by itself: measures, dimensions and joins from its keys,
     so Ask understands it from the first question. Only adds (names people defined or certified stay as they
     are), only when the connection has no measures yet, and stays a draft until someone certifies it."""
+    from src.shared.llm_principal import act_for_source
+
+    await act_for_source(data_source_id)
     from src.core.edition import is_ee_enabled
 
     if not is_ee_enabled():

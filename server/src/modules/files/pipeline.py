@@ -25,6 +25,7 @@ from typing import Any, AsyncIterator, Dict, List, Optional, Tuple
 from sqlalchemy import select
 
 from src.db.session import async_session
+from src.shared.llm_principal import set_llm_principal
 from src.modules.files import extract, triage
 from src.modules.files.models import ExtractionTemplate, FileExtraction, WorkspaceFile
 from src.modules.files.starters import STARTERS
@@ -237,6 +238,7 @@ async def process(file_id: str) -> Dict[str, Any]:
         f = await db.get(WorkspaceFile, fid)
     if not f or f.is_deleted:
         return {"success": False, "error": "file not found"}
+    set_llm_principal(str(f.user_id) if f.user_id else None, str(f.organization_id) if f.organization_id else None)
     await _update(fid, status="processing", error=None)
     try:
         async with local_copy(f) as path:
@@ -362,6 +364,7 @@ async def run_extraction(extraction_id: str) -> Dict[str, Any]:
             return {"success": False, "error": "not found"}
         f = await db.get(WorkspaceFile, ex.file_id)
         t = await db.get(ExtractionTemplate, ex.template_id)
+        set_llm_principal(str(f.user_id) if f.user_id else None, str(f.organization_id) if f.organization_id else None)
         ex.status = "running"
         await db.commit()
     try:

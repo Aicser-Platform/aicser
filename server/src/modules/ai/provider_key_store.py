@@ -26,6 +26,26 @@ def slugify_model_id(model_id: str) -> str:
     return slug[:48] if slug else "model"
 
 
+LOCAL_KINDS = ("ollama", "lmstudio", "llamacpp", "vllm", "openai")
+# Settings of a local model server: name → (type, least, most).
+_LOCAL_OPTIONS = {"context": (int, 1024, 1_048_576), "gpu_layers": (int, 0, 999), "keep_alive_minutes": (int, 0, 10_080),
+                  "max_tokens": (int, 256, 131_072)}
+
+
+def clean_local_options(raw: Any) -> Dict[str, Any]:
+    """Only the settings there are, within their bounds; anything else is dropped (empty = the server's own default)."""
+    out: Dict[str, Any] = {}
+    for name, (kind, least, most) in _LOCAL_OPTIONS.items():
+        value = (raw or {}).get(name) if isinstance(raw, dict) else None
+        if isinstance(value, bool) or value in (None, ""):
+            continue
+        try:
+            out[name] = min(most, max(least, kind(value)))
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
 def enabled_models_from_store(data: Optional[Dict[str, Any]]) -> List[str]:
     """Return deduped enabled model ids from a decrypted provider store dict."""
     if not isinstance(data, dict):
@@ -52,6 +72,8 @@ def normalize_store_for_save(
     model: Optional[str] = None,
     models: Optional[List[str]] = None,
     existing: Optional[Dict[str, Any]] = None,
+    kind: Optional[str] = None,
+    options: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Merge payload + existing into a canonical store dict (pre-encrypt)."""
     prev = dict(existing or {})
@@ -65,6 +87,13 @@ def normalize_store_for_save(
     ep = (endpoint or "").strip() or str(prev.get("endpoint") or "").strip()
     if ep:
         store["endpoint"] = ep
+
+    local_kind = (kind or prev.get("kind") or "").strip()
+    if local_kind in LOCAL_KINDS:
+        store["kind"] = local_kind
+    local_options = clean_local_options(options if options is not None else prev.get("options"))
+    if local_options:
+        store["options"] = local_options
 
     enabled: List[str] = []
     seen: set[str] = set()

@@ -22,6 +22,7 @@ from src.modules.notebooks.router import router as notebooks_router
 from src.modules.workbooks.router import router as workbooks_router
 from src.modules.office_files.router import router as office_files_router
 from src.modules.files.router import router as files_router
+from src.modules.local_models.router import router as local_models_router
 from src.modules.recordings.router import router as recordings_router
 from src.modules.prep.router import router as prep_router
 from src.modules.semantic_domains.router import router as semantic_domains_router
@@ -85,6 +86,7 @@ api_router.include_router(notebooks_router, prefix="/api/notebooks", tags=["note
 api_router.include_router(workbooks_router, prefix="/api/workbooks", tags=["workbooks"])
 api_router.include_router(office_files_router, prefix="/api/office-files", tags=["docs and slides"])
 api_router.include_router(files_router, prefix="/api/files", tags=["files"])
+api_router.include_router(local_models_router, prefix="/api/local-models", tags=["local-models"])
 api_router.include_router(recordings_router, prefix="/api/recordings", tags=["recordings"])
 api_router.include_router(prep_router, prefix="/api/prep", tags=["prepare"])
 api_router.include_router(semantic_domains_router, prefix="/api/semantic-domains", tags=["semantic"])

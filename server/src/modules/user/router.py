@@ -10,7 +10,7 @@ import os
 import uuid as _uuid
 import base64
 from datetime import datetime, timezone
-from typing import List, Optional, Union
+from typing import Any, Dict, List, Optional, Union
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile, File, status
 from pydantic import BaseModel
@@ -431,6 +431,9 @@ class ProviderKeyPayload(BaseModel):
     # Enabled model ids for the chat picker (multi-model BYOK). When omitted on
     # update, existing models are preserved; when [] the list is cleared.
     models: Optional[List[str]] = None
+    # Local models: which server this is (ollama, lmstudio, llamacpp, vllm, openai) and how to run it.
+    kind: Optional[str] = None
+    options: Optional[Dict[str, Any]] = None
 
 
 class AiModelPreferenceRequest(BaseModel):
@@ -732,6 +735,8 @@ async def save_ai_provider_key(
         model=(payload.model or "").strip() or None,
         models=payload.models,
         existing=existing,
+        kind=payload.kind,
+        options=payload.options,
     )
     workspace_id_resolved = workspace_id_val or existing.get("workspace_id")
     if workspace_id_resolved:

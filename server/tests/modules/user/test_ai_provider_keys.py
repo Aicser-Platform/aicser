@@ -85,6 +85,7 @@ async def test_ai_provider_keys_mask_decrypted_value_and_preserve_existing_key(m
 @pytest.mark.asyncio
 async def test_ollama_provider_key_allows_endpoint_without_api_key(monkeypatch):
     user_id = "user-1"
+    monkeypatch.setenv("AISER_DEPLOYMENT_MODE", "self_host")
     repo = _FakeSettingsRepo()
     monkeypatch.setattr(user_router, "_user_settings_repo", repo)
     monkeypatch.setenv("ENCRYPTION_KEY", Fernet.generate_key().decode())
