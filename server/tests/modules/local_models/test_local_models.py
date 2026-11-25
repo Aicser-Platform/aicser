@@ -54,12 +54,29 @@ async def test_mlx_is_recognised(net):
     assert (await E.identify("http://mac:8080/v1"))["kind"] == "mlx"
 
 
-async def test_detection_lists_each_server_once_and_not_aicser_itself(net):
+async def test_detection_lists_each_server_once_and_not_aicser_itself(net, monkeypatch):
+    async def there(host, port=None):
+        return host != "ollama"
+    monkeypatch.setattr(E, "_resolves", there)
+    monkeypatch.setattr(E, "_listening", there)
     for host in ("host.docker.internal", "127.0.0.1"):
         net[("GET", f"{host}:11434", "/api/tags")] = {"models": [{"name": "a"}]}
         net[("GET", f"{host}:8000", "/health")] = {"ok": True}
     found = await E.detect()
     assert [(f["kind"], f["endpoint"]) for f in found] == [("ollama", "http://host.docker.internal:11434")]
+
+
+async def test_a_name_that_never_answers_does_not_hide_the_others(net, monkeypatch):
+    class Loop:
+        async def getaddrinfo(self, host, port):
+            if host == "host.docker.internal":
+                await asyncio.sleep(60)
+            return []
+    monkeypatch.setattr(E.asyncio, "get_running_loop", lambda: Loop())
+    real = asyncio.wait_for
+    monkeypatch.setattr(E.asyncio, "wait_for", lambda c, t: real(c, min(t, 0.2)))
+    assert await E._resolves("host.docker.internal") is False
+    assert await E._resolves("ollama") is True
 
 
 async def test_a_download_reports_one_total_and_why_it_failed(net, monkeypatch):

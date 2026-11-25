@@ -82,15 +82,36 @@ def _hosts() -> List[str]:
     return ["host.docker.internal", "127.0.0.1", "ollama"]
 
 
+async def _resolves(host: str) -> bool:
+    try:
+        await asyncio.wait_for(asyncio.get_running_loop().getaddrinfo(host, None), 3)
+        return True
+    except (OSError, asyncio.TimeoutError):
+        return False
+
+
+async def _listening(host: str, port: int) -> bool:
+    try:
+        _, writer = await asyncio.wait_for(asyncio.open_connection(host, port), 2)
+        writer.close()
+        return True
+    except (OSError, asyncio.TimeoutError):
+        return False
+
+
 async def detect() -> List[Dict[str, Any]]:
     """Model servers on this machine (self-hosted only: the caller checks)."""
     async def look(host: str, port: int) -> Optional[Dict[str, Any]]:
+        if not await _listening(host, port):
+            return None
         try:
-            return await asyncio.wait_for(identify(f"http://{host}:{port}", timeout=1.5), 4)
+            return await asyncio.wait_for(identify(f"http://{host}:{port}", timeout=3), 8)
         except asyncio.TimeoutError:
             return None
 
-    found = await asyncio.gather(*(look(h, p) for h in _hosts() for p in _PORTS))
+    # Names that don't exist are left out first: looking one up can take longer than everything else together.
+    hosts = [h for h, there in zip(_hosts(), await asyncio.gather(*(_resolves(h) for h in _hosts()))) if there]
+    found = await asyncio.gather(*(look(h, p) for h in hosts for p in _PORTS))
     out: List[Dict[str, Any]] = []
     for f in found:
         # The same server seen under two names is one; Aicser's own API also listens on 8000 and isn't a model server.
