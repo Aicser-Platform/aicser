@@ -42,7 +42,7 @@ async def enqueue_job(function_name: str, **kwargs: Any) -> Optional[str]:
 
 
 async def get_job_status(job_id: str) -> dict:
-    """Get the status of a queued job."""
+    """Get the status of a queued job (never its result: a job belongs to whoever queued it, and an id isn't proof)."""
     try:
         import arq  # type: ignore
         from arq import create_pool
@@ -51,11 +51,8 @@ async def get_job_status(job_id: str) -> dict:
         redis = await create_pool(RedisSettings.from_dsn(REDIS_URL))
         job = arq.jobs.Job(job_id=job_id, redis=redis)
         status = await job.status()
-        result = None
-        if status.value in ("complete", "failed"):
-            result = await job.result(timeout=1)
         await redis.aclose()
-        return {"job_id": job_id, "status": status.value, "result": result}
+        return {"job_id": job_id, "status": status.value}
     except Exception as e:
         logger.error(f"Failed to get job status for {job_id}: {e}")
         return {"job_id": job_id, "status": "unknown", "error": str(e)}

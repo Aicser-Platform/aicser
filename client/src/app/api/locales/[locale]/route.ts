@@ -46,7 +46,8 @@ export async function GET(
     // Browsers keep a copy and check it each load, so a deploy's new strings still arrive at once.
     const headers: Record<string, string> = {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-cache',
+      // no-transform: Next (16.4+) would compress the compressed copy again.
+      'Cache-Control': 'no-cache, no-transform',
       ETag: entry.etag,
       Vary: 'Accept-Encoding',
     };

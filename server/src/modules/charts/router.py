@@ -966,11 +966,20 @@ async def get_all():
 
 
 @router.get("/{id}")
-async def get(id: str):
+async def get(id: str, current_token: Union[str, dict] = Depends(JWTCookieBearer())):
+    """A chart made in chat, for the person who made it (dashboards serve their charts with their own access)."""
+    from src.modules.authentication.helpers import extract_user_payload
+
+    payload = extract_user_payload(current_token)
+    me = str(payload.get("id") or payload.get("user_id") or payload.get("sub") or "")
     try:
-        return await service.get(id)
-    except Exception as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        chart = await service.get(id)
+    except Exception:
+        chart = None
+    owner = chart.get("user_id") if isinstance(chart, dict) else getattr(chart, "user_id", None)
+    if chart is None or not me or str(owner or "") != me:
+        raise HTTPException(status_code=404, detail="Chart not found")
+    return chart
 
 
 @router.post("/")

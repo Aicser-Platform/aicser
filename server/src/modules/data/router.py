@@ -6481,8 +6481,21 @@ async def execute_parallel_queries(
 # 📋 YAML SCHEMA MANAGEMENT ENDPOINTS
 
 
+async def _schema_source(data_source_id: str, current_token: Any, db: AsyncSession, permission: str = DATA_SOURCE_PERMISSION_VIEW) -> None:
+    """The caller may use this data source (its schema names the organization's tables)."""
+    payload = extract_user_payload(current_token)
+    user_id = str(payload.get("id") or payload.get("user_id") or payload.get("sub") or "")
+    if not user_id:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+    await _require_data_source_permission(db, user_id, data_source_id, permission)
+
+
 @router.post("/schema/generate")
-async def generate_yaml_schema(request: Dict[str, Any]):
+async def generate_yaml_schema(
+    request: Dict[str, Any],
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+    db: AsyncSession = Depends(get_async_session),
+):
     """Generate YAML schema from data source"""
     try:
         data_source_id = request.get("data_source_id")
@@ -6491,6 +6504,7 @@ async def generate_yaml_schema(request: Dict[str, Any]):
 
         if not data_source_id:
             raise HTTPException(status_code=400, detail="data_source_id is required")
+        await _schema_source(str(data_source_id), current_token, db)
 
         # Get raw schema from data source
         schema_result = await data_service.get_source_schema(data_source_id)
@@ -6539,8 +6553,13 @@ async def validate_yaml_schema(request: Dict[str, Any]):
 
 
 @router.get("/schema/{data_source_id}/verification")
-async def get_schema_for_verification(data_source_id: str):
+async def get_schema_for_verification(
+    data_source_id: str,
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+    db: AsyncSession = Depends(get_async_session),
+):
     """Get YAML schema for user verification"""
+    await _schema_source(data_source_id, current_token, db, DATA_SOURCE_PERMISSION_VIEW)
     try:
         result = await yaml_schema_service.get_schema_for_verification(data_source_id)
         return result
@@ -6551,8 +6570,14 @@ async def get_schema_for_verification(data_source_id: str):
 
 
 @router.post("/schema/{data_source_id}/verify")
-async def update_schema_from_verification(data_source_id: str, request: Dict[str, Any]):
+async def update_schema_from_verification(
+    data_source_id: str,
+    request: Dict[str, Any],
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+    db: AsyncSession = Depends(get_async_session),
+):
     """Update schema based on user verification feedback"""
+    await _schema_source(data_source_id, current_token, db, DATA_SOURCE_PERMISSION_EDIT)
     try:
         user_feedback = request.get("user_feedback", {})
 
@@ -7146,8 +7171,14 @@ async def delete_stream(
 
 
 @router.get("/schema/{data_source_id}/export")
-async def export_schema(data_source_id: str, format: str = "yaml"):
+async def export_schema(
+    data_source_id: str,
+    format: str = "yaml",
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+    db: AsyncSession = Depends(get_async_session),
+):
     """Export schema in various formats"""
+    await _schema_source(data_source_id, current_token, db, DATA_SOURCE_PERMISSION_VIEW)
     try:
         result = await yaml_schema_service.export_schema(data_source_id, format)
         return result
