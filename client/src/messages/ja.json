@@ -8735,7 +8735,12 @@
       "siem_token_keep": "空欄のままなら保存済みトークンを使います。",
       "siem_error": "前回の送信に失敗: {error}",
       "siem_last_sent": "最終送信 {when}",
-      "include_reads": "閲覧も表示"
+      "include_reads": "閲覧も表示",
+      "integrity_check": "整合性を確認",
+      "integrity_hint": "終了した日のログは封印されます。封印を再計算し、変更された日を示します。",
+      "integrity_ok": "{first} から {last} まで変更されたイベントはありません。",
+      "integrity_changed": "変更または削除されたイベントがある日：{days}",
+      "integrity_none": "確認できる終了日はまだありません。"
     },
     "auto_save": "変更を自動保存",
     "awaiting_acceptance": "承認待ち",

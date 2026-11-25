@@ -8735,7 +8735,12 @@
       "siem_token_keep": "留空以保留已保存的令牌。",
       "siem_error": "上次发送失败：{error}",
       "siem_last_sent": "上次发送 {when}",
-      "include_reads": "包括读取"
+      "include_reads": "包括读取",
+      "integrity_check": "检查完整性",
+      "integrity_hint": "日志中每个已结束的日期都会被封存。此操作会重新计算封存值，并指出事件被更改的日期。",
+      "integrity_ok": "{first} 至 {last} 没有事件被更改。",
+      "integrity_changed": "以下日期的事件被更改或删除：{days}",
+      "integrity_none": "暂无可检查的已结束日期。"
     },
     "auto_save": "自动保存更改",
     "awaiting_acceptance": "等待接受",

@@ -8734,7 +8734,12 @@
       "siem_token_keep": "Déjalo vacío para conservar el token guardado.",
       "siem_error": "El último envío falló: {error}",
       "siem_last_sent": "Último envío {when}",
-      "include_reads": "Incluir lecturas"
+      "include_reads": "Incluir lecturas",
+      "integrity_check": "Comprobar integridad",
+      "integrity_hint": "Cada día terminado del registro se sella. Esto recalcula los sellos e indica los días con eventos modificados.",
+      "integrity_ok": "Ningún evento cambió del {first} al {last}.",
+      "integrity_changed": "Se cambiaron o eliminaron eventos en: {days}",
+      "integrity_none": "Aún no hay días terminados que comprobar."
     },
     "auto_save": "Autoguardado",
     "awaiting_acceptance": "Esperando aceptación",

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { contentSecurityPolicy, cspMode, newNonce } from '@/lib/security/contentSecurityPolicy';
 
 /** Routes that don't require authentication. */
 const PUBLIC_PATHS = [
@@ -152,6 +153,39 @@ function embedFrameAncestors(token: string | null): string[] {
 }
 
 /**
+ * A page response with its script policy (and, where a page may be framed by other sites, who may). Next reads the
+ * nonce from the request's policy and puts it on its own scripts; our layout reads x-nonce for its inline one.
+ */
+function page(request: NextRequest, ancestors: string[] = []): NextResponse {
+  const { pathname } = request.nextUrl;
+  const framing = ancestors.length ? `frame-ancestors 'self' ${ancestors.join(' ')}` : null;
+  const mode = cspMode();
+  if (mode === 'off' || pathname.startsWith('/api/') || pathname.startsWith('/socket.io') || STATIC_PREFIXES.some((p) => pathname.startsWith(p)) || STATIC_FILE_RE.test(pathname)) {
+    const plain = NextResponse.next();
+    if (framing) plain.headers.set('Content-Security-Policy', framing);
+    return plain;
+  }
+  const nonce = newNonce();
+  const policy = contentSecurityPolicy({
+    nonce,
+    ancestors: mode === 'enforce' ? ancestors : [],
+    office: pathname.startsWith('/office/'),
+    dev: process.env.NODE_ENV === 'development',
+  });
+  const headers = new Headers(request.headers);
+  headers.set('x-nonce', nonce);
+  headers.set('Content-Security-Policy', policy);
+  const response = NextResponse.next({ request: { headers } });
+  if (mode === 'report') {
+    response.headers.set('Content-Security-Policy-Report-Only', policy);
+    if (framing) response.headers.set('Content-Security-Policy', framing);
+  } else {
+    response.headers.set('Content-Security-Policy', policy);
+  }
+  return response;
+}
+
+/**
  * Next.js 16 proxy (formerly middleware).
  * Handles API CORS + auth cookie guard. Keep a single file under src/proxy.ts.
  */
@@ -189,34 +223,24 @@ export function proxy(request: NextRequest) {
     // Only the sites an embed was made for may show it: browsers refuse to render the page
     // inside any other site's iframe (Power BI, Tableau and Metabase restrict embeds this way).
     const ancestors = embedFrameAncestors(request.nextUrl.searchParams.get('token'));
-    const response = NextResponse.next();
-    if (ancestors.length) {
-      response.headers.set('Content-Security-Policy', `frame-ancestors 'self' ${ancestors.join(' ')}`);
-    }
-    return response;
+    return page(request, ancestors);
   }
 
   if (pathname === '/office/excel') {
     // Excel on the web shows the add-in's taskpane inside its own page.
-    const response = NextResponse.next();
-    response.headers.set('Content-Security-Policy', `frame-ancestors 'self' ${OFFICE_HOSTS.join(' ')}`);
-    return response;
+    return page(request, OFFICE_HOSTS);
   }
 
   if (pathname === '/tg') {
-    const response = NextResponse.next();
-    response.headers.set('Content-Security-Policy', `frame-ancestors 'self' ${TELEGRAM_HOSTS.join(' ')}`);
-    return response;
+    return page(request, TELEGRAM_HOSTS);
   }
 
-  if (isPublic(pathname)) return NextResponse.next();
+  if (isPublic(pathname)) return page(request);
 
   if (pathname.startsWith('/office/')) {
     // Excel on the web shows the add-in's taskpane inside its own page.
     const token = request.cookies.get('auth_token');
-    const response = token ? NextResponse.next() : NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(pathname)}`, request.url));
-    response.headers.set('Content-Security-Policy', `frame-ancestors 'self' ${OFFICE_HOSTS.join(' ')}`);
-    return response;
+    return token ? page(request, OFFICE_HOSTS) : NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(pathname)}`, request.url));
   }
 
   const token = request.cookies.get('auth_token');
@@ -230,9 +254,7 @@ export function proxy(request: NextRequest) {
   }
 
   if (TELEGRAM_PAGES.includes(pathname)) {
-    const response = NextResponse.next();
-    response.headers.set('Content-Security-Policy', `frame-ancestors 'self' ${TELEGRAM_HOSTS.join(' ')}`);
-    return response;
+    return page(request, TELEGRAM_HOSTS);
   }
   const email = tokenEmail(token.value);
   const realAccount = email !== null && !email.endsWith('@sandbox.invalid');
@@ -242,7 +264,7 @@ export function proxy(request: NextRequest) {
     keep.cookies.set(KEEP_COOKIE, '', { maxAge: 0, path: '/' });
     return keep;
   }
-  const response = NextResponse.next();
+  const response = page(request);
   if (GUEST_FIRST && !request.cookies.get(RETURNING_COOKIE)) {
     if (realAccount) {
       response.cookies.set(RETURNING_COOKIE, '1', { maxAge: 400 * 86_400, path: '/', sameSite: 'lax', httpOnly: true });

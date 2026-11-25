@@ -8734,7 +8734,12 @@
       "siem_token_keep": "Biarkan kosong untuk menyimpan token yang ada.",
       "siem_error": "Pengiriman terakhir gagal: {error}",
       "siem_last_sent": "Terakhir dikirim {when}",
-      "include_reads": "Sertakan akses baca"
+      "include_reads": "Sertakan akses baca",
+      "integrity_check": "Periksa integritas",
+      "integrity_hint": "Setiap hari log yang selesai disegel. Ini menghitung ulang segel dan menyebut hari yang peristiwanya diubah.",
+      "integrity_ok": "Tidak ada peristiwa yang diubah dari {first} sampai {last}.",
+      "integrity_changed": "Peristiwa diubah atau dihapus pada: {days}",
+      "integrity_none": "Belum ada hari yang selesai untuk diperiksa."
     },
     "auto_save": "Simpan perubahan secara otomatis",
     "awaiting_acceptance": "Menunggu Persetujuan",

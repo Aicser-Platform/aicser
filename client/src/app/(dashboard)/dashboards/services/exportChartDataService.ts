@@ -1,4 +1,6 @@
 /** Convert normalized row array to Excel (.xls XML) and trigger browser download. */
+import { recordsToCsv } from '@/lib/csv';
+
 export const exportExcel = (data: any, filename: string, widget?: any) => {
   try {
     const rows = normalizeToRows(data, widget);
@@ -206,20 +208,7 @@ export const exportCSV = (data: any, filename: string, widget?: any) => {
     const headers = Object.keys(rows[0]);
     if (!headers.length) throw new Error('No columns found');
 
-    const csvContent = [
-      headers.join(','),
-      ...rows.map((row) =>
-        headers
-          .map((field) => {
-            const value = String(row[field] ?? '');
-            if (value.includes(',') || value.includes('"') || value.includes('\n')) {
-              return `"${value.replace(/"/g, '""')}"`;
-            }
-            return value;
-          })
-          .join(','),
-      ),
-    ].join('\n');
+    const csvContent = recordsToCsv(rows, headers);
 
     /* -------------------- Download -------------------- */
 

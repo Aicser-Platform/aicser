@@ -8735,7 +8735,12 @@
       "siem_token_keep": "Leer lassen, um das gespeicherte Token zu behalten.",
       "siem_error": "Letzter Versand fehlgeschlagen: {error}",
       "siem_last_sent": "Zuletzt gesendet {when}",
-      "include_reads": "Lesezugriffe zeigen"
+      "include_reads": "Lesezugriffe zeigen",
+      "integrity_check": "Integrität prüfen",
+      "integrity_hint": "Jeder abgeschlossene Tag des Protokolls wird versiegelt. Die Prüfung berechnet die Siegel neu und nennt geänderte Tage.",
+      "integrity_ok": "Kein Ereignis wurde von {first} bis {last} geändert.",
+      "integrity_changed": "Ereignisse geändert oder entfernt am: {days}",
+      "integrity_none": "Noch kein abgeschlossener Tag zu prüfen."
     },
     "auto_save": "Änderungen automatisch speichern",
     "awaiting_acceptance": "Wartet auf Annahme",

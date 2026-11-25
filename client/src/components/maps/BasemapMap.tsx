@@ -78,7 +78,7 @@ export default function BasemapMap({
   useEffect(() => {
     let cancelled = false;
     let map: import('maplibre-gl').Map | null = null;
-    void import('maplibre-gl').then(({ default: maplibregl }) => {
+    void import('maplibre-gl').then((maplibregl) => {
       if (cancelled || !containerRef.current) return;
       map = new maplibregl.Map({
         container: containerRef.current,
@@ -92,7 +92,7 @@ export default function BasemapMap({
       map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
       map.on('error', (e) => {
         // A failed tile or style load leaves a blank map; say so instead.
-        if (String((e as { error?: Error }).error?.message || '').includes('style')) setFailed(true);
+        if (String((e as { error?: { message?: string } }).error?.message || '').includes('style')) setFailed(true);
       });
       map.on('load', () => {
         if (cancelled || !map) return;

@@ -9617,7 +9617,12 @@
       "range_30d": "Last 30 days",
       "chat_retention_label": "Keep Ask and Agent conversations",
       "chat_retention_hint": "Older conversations are deleted every night (not while legal hold is on). Charts and files saved from them stay.",
-      "include_reads": "Include reads"
+      "include_reads": "Include reads",
+      "integrity_check": "Check integrity",
+      "integrity_hint": "Each finished day of the log is sealed. This recomputes the seals and names any day whose events were changed.",
+      "integrity_ok": "No event was changed from {first} to {last}.",
+      "integrity_changed": "Events were changed or removed on: {days}",
+      "integrity_none": "No finished day to check yet."
     },
     "auto_save": "Auto-save changes",
     "awaiting_acceptance": "Awaiting acceptance",

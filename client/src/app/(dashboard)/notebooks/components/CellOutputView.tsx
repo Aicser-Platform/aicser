@@ -152,15 +152,7 @@ export function CellOutputView({
   return <AicserUi><div className="nb-output">{blocks}</div></AicserUi>;
 }
 
-/** Rows as CSV (RFC 4180), with a guard against spreadsheet formula injection. */
-export function toCsv(columns: string[], rows: unknown[][]): string {
-  const esc = (v: unknown) => {
-    let s = v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
-    if (/^[=+\-@\t\r]/.test(s) && !/^-?\d/.test(s)) s = `'${s}`;
-    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  return [columns.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\r\n');
-}
+export { toCsv } from '@/lib/csv';
 
 export function toTsv(columns: string[], rows: unknown[][]): string {
   const clean = (v: unknown) => (v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v)).replace(/[\t\r\n]+/g, ' ');

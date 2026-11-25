@@ -4,6 +4,7 @@ import { Providers } from '@/components/Providers/Providers';
 import GlobalErrorBoundary from '@/components/layout/GlobalErrorBoundary';
 import { SerwistProvider } from '@/components/pwa/SerwistProvider';
 import { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 // Every font offered in Docs, Slides, Sheets and charts, everywhere (dashboards, embeds, the server's render pages):
 // only @font-face rules here; a font file downloads when text in it is drawn.
 import '@/styles/office-fonts.css';
@@ -51,7 +52,8 @@ export const viewport: Viewport = {
   colorScheme: 'light dark',
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   return (
     <html
       lang="en"
@@ -68,6 +70,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <head>
         <script
+          nonce={nonce}
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: `
               try {

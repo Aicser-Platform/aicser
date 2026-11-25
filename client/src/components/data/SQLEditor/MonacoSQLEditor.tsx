@@ -1,5 +1,6 @@
 'use client';
 
+import { recordsToCsv } from '@/lib/csv';
 import { useSendTo } from '@/components/actions/useSendTo';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
@@ -2161,11 +2162,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
   const exportToCSV = (data: any[]) => {
     if (data.length === 0) return;
 
-    const headers = Object.keys(data[0]);
-    const csvContent = [
-      headers.join(','),
-      ...data.map((row) => headers.map((header) => `"${row[header]}"`).join(',')),
-    ].join('\n');
+    const csvContent = recordsToCsv(data);
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');

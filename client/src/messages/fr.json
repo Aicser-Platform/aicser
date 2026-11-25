@@ -8735,7 +8735,12 @@
       "siem_token_keep": "Laissez vide pour conserver le jeton enregistré.",
       "siem_error": "Dernier envoi échoué : {error}",
       "siem_last_sent": "Dernier envoi {when}",
-      "include_reads": "Inclure les lectures"
+      "include_reads": "Inclure les lectures",
+      "integrity_check": "Vérifier l'intégrité",
+      "integrity_hint": "Chaque jour terminé du journal est scellé. Cette vérification recalcule les sceaux et signale les jours modifiés.",
+      "integrity_ok": "Aucun événement modifié du {first} au {last}.",
+      "integrity_changed": "Événements modifiés ou supprimés : {days}",
+      "integrity_none": "Aucun jour terminé à vérifier pour l'instant."
     },
     "auto_save": "Auto-save",
     "awaiting_acceptance": "En attente d'acceptation",

@@ -8772,7 +8772,12 @@
       "siem_token_keep": "Leave empty to keep the saved token.",
       "siem_error": "Last send failed: {error}",
       "siem_last_sent": "Last sent {when}",
-      "include_reads": "បង្ហាញការអានផង"
+      "include_reads": "បង្ហាញការអានផង",
+      "integrity_check": "ពិនិត្យភាពត្រឹមត្រូវ",
+      "integrity_hint": "ថ្ងៃនីមួយៗនៃកំណត់ហេតុដែលបានបញ្ចប់ត្រូវបានបិទត្រា។ ការពិនិត្យនេះគណនាត្រាឡើងវិញ ហើយបង្ហាញថ្ងៃដែលព្រឹត្តិការណ៍ត្រូវបានកែប្រែ។",
+      "integrity_ok": "គ្មានព្រឹត្តិការណ៍ណាត្រូវបានកែប្រែពី {first} ដល់ {last} ទេ។",
+      "integrity_changed": "ព្រឹត្តិការណ៍ត្រូវបានកែប្រែ ឬលុបនៅ៖ {days}",
+      "integrity_none": "មិនទាន់មានថ្ងៃដែលបានបញ្ចប់ដើម្បីពិនិត្យទេ។"
     },
     "auto_save": "រក្សាទុកការផ្លាស់ប្តូរស្វ័យប្រវត្តិ",
     "awaiting_acceptance": "កំពុងរង់ចាំការទទួលយក",

@@ -59,6 +59,25 @@ function ComplianceSettingsModalInner({ open, organizationId, onClose }: { open:
   const [form, setForm] = useState<FormState>(INITIAL);
   const [state, setState] = useState<Compliance | null>(null);
   const [saving, setSaving] = useState(false);
+  const [checking, setChecking] = useState(false);
+
+  /** Recompute the log's daily seals (server: platform/audit_seal.py). */
+  const checkIntegrity = async () => {
+    if (!organizationId) return;
+    setChecking(true);
+    try {
+      const out = await fetchApi<{ ok: boolean; days: number; first: string | null; last: string | null; problems: { day: string }[] }>(
+        `platform/audit/integrity?organization_id=${encodeURIComponent(organizationId)}`,
+      );
+      if (!out.ok) message.error(t('integrity_changed', { days: out.problems.map((p) => p.day).slice(0, 5).join(', ') }));
+      else if (!out.days) message.info(t('integrity_none'));
+      else message.success(t('integrity_ok', { first: out.first ?? '', last: out.last ?? '' }));
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : t('load_error'));
+    } finally {
+      setChecking(false);
+    }
+  };
 
   useEffect(() => {
     if (!open || !organizationId) return;
@@ -222,6 +241,10 @@ function ComplianceSettingsModalInner({ open, organizationId, onClose }: { open:
             ) : null}
           </div>
           <DialogFooter>
+            <Button variant="outline" disabled={checking} onClick={() => void checkIntegrity()} title={t('integrity_hint')}>
+              {checking ? <Spinner /> : null}
+              {t('integrity_check')}
+            </Button>
             <Button disabled={saving} onClick={() => void save()}>
               {saving ? <Spinner /> : null}
               {t('compliance_save')}
