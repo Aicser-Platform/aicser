@@ -13418,7 +13418,9 @@
     "key_none": "Aucune",
     "set_there": "Le contexte et la carte graphique se règlent dans {server}.",
     "turn_off": "Désactiver",
-    "save": "Enregistrer"
+    "save": "Enregistrer",
+    "for_data": "Le meilleur pour les données",
+    "for_languages": "Le meilleur pour le khmer, les images et le son"
   },
   "docs_fields": {
     "menu": "Insérer un champ",

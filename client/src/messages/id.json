@@ -13395,7 +13395,9 @@
     "key_none": "Tidak ada",
     "set_there": "Setelan konteks dan kartu grafis ada di {server}.",
     "turn_off": "Matikan",
-    "save": "Simpan"
+    "save": "Simpan",
+    "for_data": "Terbaik untuk pertanyaan data",
+    "for_languages": "Terbaik untuk Khmer, gambar dan suara"
   },
   "docs_fields": {
     "menu": "Sisipkan bidang",

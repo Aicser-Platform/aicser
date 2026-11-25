@@ -18430,7 +18430,9 @@
     "key_none": "None",
     "set_there": "Context and graphics card settings are in {server} itself.",
     "turn_off": "Turn off",
-    "save": "Save"
+    "save": "Save",
+    "for_data": "Best for questions about data",
+    "for_languages": "Best for Khmer, pictures and sound"
   },
   "docs_fields": {
     "menu": "Insert a field",

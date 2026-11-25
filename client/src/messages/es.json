@@ -13395,7 +13395,9 @@
     "key_none": "Ninguna",
     "set_there": "El contexto y la tarjeta gráfica se ajustan en {server}.",
     "turn_off": "Desactivar",
-    "save": "Guardar"
+    "save": "Guardar",
+    "for_data": "Mejor para preguntas sobre datos",
+    "for_languages": "Mejor para jemer, imágenes y sonido"
   },
   "docs_fields": {
     "menu": "Insertar un campo",

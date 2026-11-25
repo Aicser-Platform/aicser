@@ -14990,7 +14990,9 @@
     "key_none": "Không",
     "set_there": "Cài đặt ngữ cảnh và card đồ họa nằm trong {server}.",
     "turn_off": "Tắt",
-    "save": "Lưu"
+    "save": "Lưu",
+    "for_data": "Tốt nhất cho câu hỏi về dữ liệu",
+    "for_languages": "Tốt nhất cho tiếng Khmer, ảnh và âm thanh"
   },
   "docs_fields": {
     "menu": "Chèn trường",

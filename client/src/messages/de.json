@@ -13418,7 +13418,9 @@
     "key_none": "Keiner",
     "set_there": "Kontext und Grafikkarte stellen Sie in {server} ein.",
     "turn_off": "Ausschalten",
-    "save": "Speichern"
+    "save": "Speichern",
+    "for_data": "Am besten für Datenfragen",
+    "for_languages": "Am besten für Khmer, Bilder und Ton"
   },
   "docs_fields": {
     "menu": "Feld einfügen",

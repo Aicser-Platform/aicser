@@ -108,7 +108,13 @@ function Downloading({ endpoint, name, onEnd }: { endpoint: string; name: string
 }
 
 /** Find a model on Hugging Face and pick its size; what is downloaded is named exactly. */
-function FindModel({ onDownload, busy }: { onDownload: (name: string) => void; busy: boolean }) {
+/** Measured by Aicser on ordinary computers, licensed for any use (Apache-2.0). */
+const SUGGESTED = [
+  { name: 'qwen3.5:4b', label: 'Qwen 3.5 4B', why: 'for_data', size: 2.74e9 },
+  { name: 'gemma4:e4b', label: 'Gemma 4 E4B', why: 'for_languages', size: 5.15e9 },
+] as const;
+
+function FindModel({ onDownload, busy, installed }: { onDownload: (name: string) => void; busy: boolean; installed: string[] }) {
   const t = useTranslations('local_models');
   const format = useFormatter();
   const [query, setQuery] = useState('');
@@ -120,7 +126,9 @@ function FindModel({ onDownload, busy }: { onDownload: (name: string) => void; b
   const [looking, setLooking] = useState(false);
 
   useEffect(() => {
-    const q = query.trim();
+    // A link to a model is that model.
+    const link = /^(?:https?:\/\/)?(?:huggingface\.co|hf\.co)\/([\w.-]+)\/([\w.-]+)/.exec(query.trim());
+    const q = link ? `${link[1]}/${link[2]}` : query.trim();
     if (q.length < 2) return setFound(null);
     let on = true;
     const timer = window.setTimeout(() => {
@@ -172,6 +180,19 @@ function FindModel({ onDownload, busy }: { onDownload: (name: string) => void; b
         <Button type="button" variant="outline" className="justify-start" disabled={busy} onClick={() => onDownload(tag)}><Download />{t('download_named', { name: tag })}</Button>
       ) : null}
       {problem ? <p className="m-0 text-sm text-destructive">{problem}</p> : null}
+      {!query.trim() && !open ? (
+        <ul className="m-0 flex list-none flex-col divide-y rounded-lg border p-0">
+          {SUGGESTED.filter((m) => !installed.includes(m.name)).map((m) => (
+            <li key={m.name} className="flex items-center gap-3 px-3 py-2">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{m.label}</span>
+                <span className="block truncate text-xs text-muted-foreground">{t(m.why)}</span>
+              </span>
+              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => onDownload(m.name)}><Download />{gigabytes(m.size)}</Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {found && !open ? (
         <ul className="m-0 flex max-h-72 list-none flex-col divide-y overflow-y-auto rounded-lg border p-0">
           {found.map((m) => (
@@ -390,7 +411,7 @@ export function LocalModelsPanel({ saved, onSave, onClear, saving }: {
             }} />
           ) : null}
           {can.search ? (
-            <FindModel busy={Boolean(pulling)} onDownload={(name) => {
+            <FindModel installed={server.models.map((m) => m.id)} busy={Boolean(pulling)} onDownload={(name) => {
               setPulling(null);
               fetchApi('local-models/pull', json({ endpoint: server.endpoint, name })).then(() => setPulling(name)).catch((e: unknown) => setError(e instanceof Error ? e.message : t('search_failed')));
             }} />

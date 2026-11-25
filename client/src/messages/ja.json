@@ -13418,7 +13418,9 @@
     "key_none": "なし",
     "set_there": "コンテキストと GPU の設定は {server} 側です。",
     "turn_off": "オフにする",
-    "save": "保存"
+    "save": "保存",
+    "for_data": "データの質問に最適",
+    "for_languages": "クメール語・画像・音声に最適"
   },
   "docs_fields": {
     "menu": "フィールドを挿入",

@@ -13418,7 +13418,9 @@
     "key_none": "无",
     "set_there": "上下文和显卡设置在 {server} 中。",
     "turn_off": "关闭",
-    "save": "保存"
+    "save": "保存",
+    "for_data": "最适合数据问题",
+    "for_languages": "最适合高棉语、图片和声音"
   },
   "docs_fields": {
     "menu": "插入字段",
