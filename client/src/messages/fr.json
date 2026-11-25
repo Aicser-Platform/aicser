@@ -13613,7 +13613,8 @@
     "space": "Espace",
     "dash": "Tiret -",
     "slash": "Barre /",
-    "bar": "Barre verticale |"
+    "bar": "Barre verticale |",
+    "shown_again": "{count, plural, =0 {Aucune ligne masquée} one {# ligne réaffichée} other {# lignes réaffichées}}"
   },
   "docs_blocks": {
     "title": "Blocs prêts",

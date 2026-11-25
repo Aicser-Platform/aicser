@@ -18625,7 +18625,8 @@
     "space": "Space",
     "dash": "Dash -",
     "slash": "Slash /",
-    "bar": "Bar |"
+    "bar": "Bar |",
+    "shown_again": "{count, plural, =0 {No hidden rows} one {# hidden row shown} other {# hidden rows shown}}"
   },
   "docs_blocks": {
     "title": "Building blocks",

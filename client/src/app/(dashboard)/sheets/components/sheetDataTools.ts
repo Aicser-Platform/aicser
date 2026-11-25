@@ -6,6 +6,7 @@ export interface DataModel {
   pasteCsvText(area: { sheet: number; row: number; column: number; width: number; height: number }, csv: string): void;
   setSelectedCell(row: number, column: number): void;
   setSelectedRange(startRow: number, startColumn: number, endRow: number, endColumn: number): void;
+  getRowHeight(sheet: number, row: number): number;
   setRowsHidden(sheet: number, rowStart: number, rowEnd: number, hidden: boolean): void;
 }
 
@@ -171,7 +172,45 @@ export function filterRegion(m: DataModel, g: Region, column: number, header: bo
     }
   }
   flush(last);
+  // The engine selects the rows it hid; the next tool takes the same block.
+  select(m, g);
   return shown;
+}
+
+/** Every hidden row of the sheet shown again, wherever the person is. How many there were. */
+export function showAllRows(m: DataModel): number {
+  const { sheet, row, column } = m.getSelectedView();
+  let shown = 0;
+  for (let r = 1, run = 0; r <= MAX_ROWS; r += 1) {
+    const hidden = m.getRowHeight(sheet, r) === 0;
+    if (hidden && !run) run = r;
+    if (run && (!hidden || r === MAX_ROWS)) {
+      m.setRowsHidden(sheet, run, hidden ? r : r - 1, false);
+      shown += r - run + (hidden ? 1 : 0);
+      run = 0;
+    }
+  }
+  if (shown) m.setSelectedCell(row, column);
+  return shown;
+}
+
+/** What to search: the cells selected, or with one cell selected, all the sheet holds. */
+export function searchRegion(m: DataModel): Region {
+  const { sheet, range } = m.getSelectedView();
+  if (range[0] !== range[2] || range[1] !== range[3]) return regionAt(m);
+  let rows = 1;
+  let columns = 1;
+  for (let r = 1, empty = 0; r <= MAX_ROWS && empty < 100; r += 1) {
+    let any = false;
+    for (let c = 1; c <= 100; c += 1) {
+      if (!filled(m, sheet, r, c)) continue;
+      any = true;
+      columns = Math.max(columns, c);
+    }
+    if (any) rows = r;
+    empty = any ? 0 : empty + 1;
+  }
+  return { sheet, row: 1, column: 1, rows, columns };
 }
 
 export interface Hit {

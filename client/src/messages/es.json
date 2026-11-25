@@ -13590,7 +13590,8 @@
     "space": "Espacio",
     "dash": "Guion -",
     "slash": "Barra /",
-    "bar": "Barra vertical |"
+    "bar": "Barra vertical |",
+    "shown_again": "{count, plural, =0 {Sin filas ocultas} one {# fila mostrada} other {# filas mostradas}}"
   },
   "docs_blocks": {
     "title": "Bloques",

@@ -13613,7 +13613,8 @@
     "space": "空格",
     "dash": "短横 -",
     "slash": "斜杠 /",
-    "bar": "竖线 |"
+    "bar": "竖线 |",
+    "shown_again": "{count, plural, =0 {没有隐藏的行} other {已显示 # 行}}"
   },
   "docs_blocks": {
     "title": "构建块",

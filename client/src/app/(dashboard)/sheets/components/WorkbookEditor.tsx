@@ -8,7 +8,7 @@ import {
   BarChart3, BookOpen, Check, Clock, Cloud, Copy, Database, Download, History, Lightbulb, Lock, MoreHorizontal, Plus, RefreshCw, ShieldCheck, Table2, Trash2, Upload, Users, ArrowDownToLine, ArrowLeftToLine, ArrowRightToLine, ArrowUpToLine, Grid3x3, ImagePlus, PanelBottom, PanelLeftDashed, PanelTop, PanelTopDashed, Rows3, Sigma, TableColumnsSplit, TableRowsSplit, WrapText, ArrowDownAZ, Columns2, CopyMinus, ListFilter, ListRestart, RemoveFormatting, Search,
 } from 'lucide-react';
 import { FindDialog, SortFilterDialog, SplitDialog } from './SheetDataDialogs';
-import { filterRegion, looksLikeHeader, regionAt, removeDuplicates, splitColumn, trimSpaces, type DataModel, type Region } from './sheetDataTools';
+import { looksLikeHeader, regionAt, removeDuplicates, searchRegion, showAllRows, splitColumn, trimSpaces, type DataModel, type Region } from './sheetDataTools';
 import { OfficeTabs, type OfficeTab } from '@/components/office/OfficeTabs';
 import { ToolButton, ToolGroup } from '@/components/office/Toolbar';
 import { pickImages } from '@/lib/office/files';
@@ -898,7 +898,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
   /** The block the person is in, for the data tools. */
   const openData = (kind: 'sort' | 'filter' | 'find' | 'split') => () => {
     if (!model || readOnly) return;
-    const region = regionAt(model as unknown as DataModel);
+    const region = (kind === 'find' ? searchRegion : regionAt)(model as unknown as DataModel);
     if (region.rows < 2 && kind !== 'find' && kind !== 'split') return void message.info(tData('pick_table'));
     setDataTool({ kind, region, start: Math.min(Math.max(0, model.getSelectedView().column - region.column), region.columns - 1) });
     return undefined;
@@ -944,7 +944,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
           <ToolGroup label={tData('tools')}>
             <ToolButton label={tData('sort')} onClick={openData('sort')}><ArrowDownAZ /></ToolButton>
             <ToolButton label={tData('filter')} onClick={openData('filter')}><ListFilter /></ToolButton>
-            <ToolButton label={tData('show_all')} onClick={data((m, g) => { filterRegion(m, g, 0, false, null); return tData('showing', { count: g.rows }); })}><ListRestart /></ToolButton>
+            <ToolButton label={tData('show_all')} onClick={data((m) => tData('shown_again', { count: showAllRows(m) }))}><ListRestart /></ToolButton>
             <ToolButton label={tFind('title')} onClick={openData('find')}><Search /></ToolButton>
             <ToolButton label={tData('duplicates')} onClick={data((m, g) => tData('removed', { count: removeDuplicates(m, g, looksLikeHeader(m, g)) }))}><CopyMinus /></ToolButton>
             <ToolButton label={tData('trim')} onClick={data((m, g) => tData('tidied', { count: trimSpaces(m, g) }))}><RemoveFormatting /></ToolButton>

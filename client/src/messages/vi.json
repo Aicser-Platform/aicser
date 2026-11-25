@@ -15185,7 +15185,8 @@
     "space": "Khoảng trắng",
     "dash": "Gạch -",
     "slash": "Gạch chéo /",
-    "bar": "Gạch đứng |"
+    "bar": "Gạch đứng |",
+    "shown_again": "{count, plural, =0 {Không có hàng ẩn} other {Đã hiện # hàng}}"
   },
   "docs_blocks": {
     "title": "Khối dựng sẵn",

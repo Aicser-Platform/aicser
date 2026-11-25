@@ -13613,7 +13613,8 @@
     "space": "空白",
     "dash": "ハイフン -",
     "slash": "スラッシュ /",
-    "bar": "縦線 |"
+    "bar": "縦線 |",
+    "shown_again": "{count, plural, =0 {非表示の行はありません} other {# 行を再表示}}"
   },
   "docs_blocks": {
     "title": "文書パーツ",

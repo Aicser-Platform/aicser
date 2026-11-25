@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { filterRegion, findIn, looksLikeHeader, moveFormula, read, regionAt, removeDuplicates, replaceIn, sortRegion, splitColumn, trimSpaces, valuesIn, type DataModel } from '../sheetDataTools';
+import { filterRegion, findIn, looksLikeHeader, moveFormula, read, regionAt, removeDuplicates, replaceIn, searchRegion, showAllRows, sortRegion, splitColumn, trimSpaces, valuesIn, type DataModel } from '../sheetDataTools';
 
 const require = createRequire(import.meta.url);
 let make: (cells: string[][]) => DataModel & { undo(): void; setUserInput(s: number, r: number, c: number, v: string): void; setSelectedCell(r: number, c: number): void; setSelectedRange(a: number, b: number, c: number, d: number): void; getRowHeight(s: number, r: number): number };
@@ -49,8 +49,17 @@ describe('the sheet’s data tools', () => {
     expect(filterRegion(m, g, 0, true, new Set(['PP']))).toBe(2);
     expect(m.getRowHeight(0, 3)).toBe(0);
     expect(m.getRowHeight(0, 2)).toBeGreaterThan(0);
-    expect(filterRegion(m, g, 0, true, null)).toBe(3);
+    expect(regionAt(m)).toEqual(g);
+    m.setSelectedCell(9, 4);
+    expect(showAllRows(m)).toBe(1);
     expect(m.getRowHeight(0, 3)).toBeGreaterThan(0);
+    expect(showAllRows(m)).toBe(0);
+  });
+  it('search the whole sheet from one cell, or only what is selected', () => {
+    const m = make([['a'], [], [], ['', '', 'far']]);
+    expect(findIn(m, searchRegion(m), 'far')).toEqual([{ row: 4, column: 3 }]);
+    m.setSelectedRange(1, 1, 2, 2);
+    expect(findIn(m, searchRegion(m), 'far')).toEqual([]);
   });
   it('find and replace text, never inside formulas', () => {
     const m = make([['old price', '=CONCATENATE("old",1)'], ['OLD', 'x']]);

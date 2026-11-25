@@ -16,11 +16,11 @@ export function SuggestionsPanel({ editor, canDecide, onClose }: Readonly<{ edit
   return (
     <aside className="flex h-full min-h-0 flex-col border-l bg-background" aria-label={t('title')}>
       <header className="flex items-center gap-2 border-b px-3 py-2">
-        <h2 className="m-0 flex-1 text-sm font-medium">{t('title')}{list.length ? ` (${list.length})` : ''}</h2>
+        <h2 className="m-0 flex-1 truncate text-sm font-medium">{t('title')}{list.length ? ` (${list.length})` : ''}</h2>
         {canDecide && list.length > 1 ? (
           <>
-            <Button size="sm" variant="ghost" onClick={() => acceptAll(editor)}>{t('accept_all')}</Button>
-            <Button size="sm" variant="ghost" onClick={() => rejectAll(editor)}>{t('reject_all')}</Button>
+            <Button size="sm" variant="ghost" className="px-1.5 text-xs" onClick={() => acceptAll(editor)}>{t('accept_all')}</Button>
+            <Button size="sm" variant="ghost" className="px-1.5 text-xs" onClick={() => rejectAll(editor)}>{t('reject_all')}</Button>
           </>
         ) : null}
         <Button size="icon-sm" variant="ghost" aria-label={t('close')} onClick={onClose}><X /></Button>

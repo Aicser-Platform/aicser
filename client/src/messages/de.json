@@ -13613,7 +13613,8 @@
     "space": "Leerzeichen",
     "dash": "Bindestrich -",
     "slash": "Schrägstrich /",
-    "bar": "Senkrechtstrich |"
+    "bar": "Senkrechtstrich |",
+    "shown_again": "{count, plural, =0 {Keine ausgeblendeten Zeilen} one {# Zeile eingeblendet} other {# Zeilen eingeblendet}}"
   },
   "docs_blocks": {
     "title": "Bausteine",

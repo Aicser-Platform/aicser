@@ -830,7 +830,7 @@ function LoadedEditor({
           canSign={canSign}
           onFill={() => setFilling(true)}
           end={
-            <NativeSelect size="sm" aria-label={tSuggest('mode')} className="w-28" value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
+            <NativeSelect size="sm" aria-label={tSuggest('mode')} className="w-32" value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
               <NativeSelectOption value="edit">{tSuggest('mode_edit')}</NativeSelectOption>
               <NativeSelectOption value="suggest">{tSuggest('mode_suggest')}</NativeSelectOption>
               <NativeSelectOption value="view">{tSuggest('mode_view')}</NativeSelectOption>
