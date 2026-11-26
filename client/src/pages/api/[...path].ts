@@ -164,6 +164,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (idempotencyKey) {
       headers['Idempotency-Key'] = Array.isArray(idempotencyKey) ? idempotencyKey[0] : String(idempotencyKey);
     }
+    // Slack signs each delivery; the server checks the signature against the untouched body, so pass it on.
+    if (pathSegment.startsWith('slack/')) {
+      for (const name of ['x-slack-signature', 'x-slack-request-timestamp', 'x-slack-retry-num', 'x-slack-retry-reason']) {
+        const value = req.headers[name];
+        if (typeof value === 'string') headers[name] = value;
+      }
+    }
     // Which live room saved (collaboration): the room hears the save came from inside it.
     const liveSession = req.headers['x-live-session'];
     if (typeof liveSession === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(liveSession)) headers['X-Live-Session'] = liveSession;

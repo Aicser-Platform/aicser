@@ -11047,7 +11047,13 @@
     "integration_slack_installed": "Aicser is in your Slack workspace.",
     "integration_slack_back_installed": "Added to Slack. Mention @Aicser in a channel or message it directly.",
     "integration_slack_back_taken": "That Slack workspace is already connected to another organization.",
-    "integration_slack_back_failed": "Slack wasn’t added. Try again."
+    "integration_slack_back_failed": "Slack wasn’t added. Try again.",
+    "integration_slack_paste_title": "Paste these in your Slack app",
+    "integration_slack_paste_tip": "In api.slack.com/apps › your app: Event Subscriptions › Request URL; Interactivity › Request URL; OAuth & Permissions › Redirect URLs.",
+    "integration_slack_addr_events": "Events",
+    "integration_slack_addr_interactions": "Buttons (Interactivity)",
+    "integration_slack_addr_redirect": "Add to Slack (Redirect URL)",
+    "integration_slack_not_reachable": "Slack can’t reach this address: it needs a public https one. Set PUBLIC_URL to it (for example your ngrok address) and restart the server."
   },
   "settings_appearance": {
     "updated_ok": "Appearance settings updated successfully!",

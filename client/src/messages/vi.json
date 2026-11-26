@@ -10874,7 +10874,13 @@
     "integration_slack_installed": "Aicser đã có trong workspace Slack của bạn.",
     "integration_slack_back_installed": "Đã thêm vào Slack. Nhắc @Aicser trong kênh hoặc nhắn trực tiếp.",
     "integration_slack_back_taken": "Workspace Slack đó đã kết nối với tổ chức khác.",
-    "integration_slack_back_failed": "Chưa thêm được Slack. Hãy thử lại."
+    "integration_slack_back_failed": "Chưa thêm được Slack. Hãy thử lại.",
+    "integration_slack_paste_title": "Dán các địa chỉ này vào ứng dụng Slack",
+    "integration_slack_paste_tip": "Trong api.slack.com/apps › ứng dụng của bạn: Event Subscriptions › Request URL; Interactivity › Request URL; OAuth & Permissions › Redirect URLs.",
+    "integration_slack_addr_events": "Sự kiện",
+    "integration_slack_addr_interactions": "Nút (Interactivity)",
+    "integration_slack_addr_redirect": "Thêm vào Slack (Redirect URL)",
+    "integration_slack_not_reachable": "Slack không truy cập được địa chỉ này: cần địa chỉ https công khai. Đặt PUBLIC_URL (ví dụ địa chỉ ngrok) rồi khởi động lại máy chủ."
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",

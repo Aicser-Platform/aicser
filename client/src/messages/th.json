@@ -10057,7 +10057,13 @@
     "integration_slack_installed": "Aicser อยู่ใน workspace Slack ของคุณแล้ว",
     "integration_slack_back_installed": "เพิ่มไปยัง Slack แล้ว แท็ก @Aicser ในช่องหรือส่งข้อความหาโดยตรง",
     "integration_slack_back_taken": "workspace Slack นี้เชื่อมกับองค์กรอื่นอยู่แล้ว",
-    "integration_slack_back_failed": "ยังไม่ได้เพิ่ม Slack ลองอีกครั้ง"
+    "integration_slack_back_failed": "ยังไม่ได้เพิ่ม Slack ลองอีกครั้ง",
+    "integration_slack_paste_title": "วางสิ่งเหล่านี้ในแอป Slack ของคุณ",
+    "integration_slack_paste_tip": "ใน api.slack.com/apps › แอปของคุณ: Event Subscriptions › Request URL; Interactivity › Request URL; OAuth & Permissions › Redirect URLs",
+    "integration_slack_addr_events": "เหตุการณ์",
+    "integration_slack_addr_interactions": "ปุ่ม (Interactivity)",
+    "integration_slack_addr_redirect": "เพิ่มไปยัง Slack (Redirect URL)",
+    "integration_slack_not_reachable": "Slack เข้าถึงที่อยู่นี้ไม่ได้ ต้องเป็น https สาธารณะ ตั้ง PUBLIC_URL (เช่นที่อยู่ ngrok) แล้วรีสตาร์ทเซิร์ฟเวอร์"
   },
   "settings_appearance": {
     "updated_ok": "อัปเดตการตั้งค่าการแสดงผลสำเร็จ!",

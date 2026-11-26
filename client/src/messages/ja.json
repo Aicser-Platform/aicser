@@ -10058,7 +10058,13 @@
     "integration_slack_installed": "Aicser は Slack ワークスペースに追加済みです。",
     "integration_slack_back_installed": "Slack に追加しました。チャンネルで @Aicser をメンションするか、直接メッセージしてください。",
     "integration_slack_back_taken": "その Slack ワークスペースは別の組織に接続済みです。",
-    "integration_slack_back_failed": "Slack を追加できませんでした。もう一度お試しください。"
+    "integration_slack_back_failed": "Slack を追加できませんでした。もう一度お試しください。",
+    "integration_slack_paste_title": "Slack アプリに貼り付けてください",
+    "integration_slack_paste_tip": "api.slack.com/apps › あなたのアプリ：Event Subscriptions › Request URL、Interactivity › Request URL、OAuth & Permissions › Redirect URLs。",
+    "integration_slack_addr_events": "イベント",
+    "integration_slack_addr_interactions": "ボタン（Interactivity）",
+    "integration_slack_addr_redirect": "Slack に追加（Redirect URL）",
+    "integration_slack_not_reachable": "Slack はこのアドレスに届きません。公開 https アドレスが必要です。PUBLIC_URL（例：ngrok のアドレス）を設定してサーバーを再起動してください。"
   },
   "settings_appearance": {
     "updated_ok": "外観の設定を更新しました！",

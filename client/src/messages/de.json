@@ -10058,7 +10058,13 @@
     "integration_slack_installed": "Aicser ist in Ihrem Slack-Workspace.",
     "integration_slack_back_installed": "Zu Slack hinzugefügt. Erwähnen Sie @Aicser in einem Kanal oder schreiben Sie direkt.",
     "integration_slack_back_taken": "Dieser Slack-Workspace ist bereits mit einer anderen Organisation verbunden.",
-    "integration_slack_back_failed": "Slack wurde nicht hinzugefügt. Bitte erneut versuchen."
+    "integration_slack_back_failed": "Slack wurde nicht hinzugefügt. Bitte erneut versuchen.",
+    "integration_slack_paste_title": "In Ihre Slack-App einfügen",
+    "integration_slack_paste_tip": "Unter api.slack.com/apps › Ihre App: Event Subscriptions › Request URL; Interactivity › Request URL; OAuth & Permissions › Redirect URLs.",
+    "integration_slack_addr_events": "Ereignisse",
+    "integration_slack_addr_interactions": "Schaltflächen (Interactivity)",
+    "integration_slack_addr_redirect": "Zu Slack hinzufügen (Redirect URL)",
+    "integration_slack_not_reachable": "Slack erreicht diese Adresse nicht: Es braucht eine öffentliche https-Adresse. Setzen Sie PUBLIC_URL (z. B. Ihre ngrok-Adresse) und starten Sie den Server neu."
   },
   "settings_appearance": {
     "updated_ok": "Erscheinungsbild-Einstellungen erfolgreich aktualisiert!",

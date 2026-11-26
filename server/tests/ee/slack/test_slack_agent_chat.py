@@ -356,3 +356,16 @@ async def test_a_workspace_taken_by_another_organization_cannot_be_claimed():
         with pytest.raises(HTTPException) as err:
             await SR.put_slack_settings(SR.ChannelAskSettings(teams_tenant_id="tenant-of-someone-else"), db=db, payload={})
     assert err.value.status_code == 409
+
+
+def test_slack_addresses_say_when_slack_cannot_reach_them():
+    from ee.modules.slack import router as SR
+
+    with patch.dict("os.environ", {"PUBLIC_URL": "https://abc.ngrok-free.app/"}):
+        a = SR.addresses()
+    assert a == {"events": "https://abc.ngrok-free.app/api/slack/events",
+                 "interactions": "https://abc.ngrok-free.app/api/slack/interactions",
+                 "redirect": "https://abc.ngrok-free.app/api/slack/oauth/callback", "reachable": True}
+    for local in ("http://localhost:3001", "https://localhost:3001", "https://192.168.1.5", "https://aicser.local"):
+        with patch.dict("os.environ", {"PUBLIC_URL": local}):
+            assert SR.addresses()["reachable"] is False, local

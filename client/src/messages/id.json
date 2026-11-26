@@ -10057,7 +10057,13 @@
     "integration_slack_installed": "Aicser ada di workspace Slack Anda.",
     "integration_slack_back_installed": "Ditambahkan ke Slack. Sebut @Aicser di kanal atau kirim pesan langsung.",
     "integration_slack_back_taken": "Workspace Slack itu sudah terhubung ke organisasi lain.",
-    "integration_slack_back_failed": "Slack tidak ditambahkan. Coba lagi."
+    "integration_slack_back_failed": "Slack tidak ditambahkan. Coba lagi.",
+    "integration_slack_paste_title": "Tempel ini di aplikasi Slack Anda",
+    "integration_slack_paste_tip": "Di api.slack.com/apps › aplikasi Anda: Event Subscriptions › Request URL; Interactivity › Request URL; OAuth & Permissions › Redirect URLs.",
+    "integration_slack_addr_events": "Peristiwa",
+    "integration_slack_addr_interactions": "Tombol (Interactivity)",
+    "integration_slack_addr_redirect": "Tambahkan ke Slack (Redirect URL)",
+    "integration_slack_not_reachable": "Slack tidak bisa menjangkau alamat ini: perlu alamat https publik. Atur PUBLIC_URL (misalnya alamat ngrok Anda) lalu mulai ulang server."
   },
   "settings_appearance": {
     "updated_ok": "Pengaturan tampilan berhasil diperbarui!",

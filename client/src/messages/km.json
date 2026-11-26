@@ -10095,7 +10095,13 @@
     "integration_slack_installed": "Aicser មាននៅក្នុង workspace Slack របស់អ្នក។",
     "integration_slack_back_installed": "បានបន្ថែមទៅ Slack។ សូម mention @Aicser ក្នុងឆានែល ឬផ្ញើសារផ្ទាល់។",
     "integration_slack_back_taken": "workspace Slack នោះបានភ្ជាប់ទៅអង្គភាពផ្សេងរួចហើយ។",
-    "integration_slack_back_failed": "មិនបានបន្ថែម Slack ទេ។ សូមព្យាយាមម្តងទៀត។"
+    "integration_slack_back_failed": "មិនបានបន្ថែម Slack ទេ។ សូមព្យាយាមម្តងទៀត។",
+    "integration_slack_paste_title": "បិទភ្ជាប់ទាំងនេះក្នុងកម្មវិធី Slack របស់អ្នក",
+    "integration_slack_paste_tip": "ក្នុង api.slack.com/apps › កម្មវិធីរបស់អ្នក៖ Event Subscriptions › Request URL; Interactivity › Request URL; OAuth & Permissions › Redirect URLs។",
+    "integration_slack_addr_events": "ព្រឹត្តិការណ៍",
+    "integration_slack_addr_interactions": "ប៊ូតុង (Interactivity)",
+    "integration_slack_addr_redirect": "បន្ថែមទៅ Slack (Redirect URL)",
+    "integration_slack_not_reachable": "Slack មិនអាចទៅដល់អាសយដ្ឋាននេះទេ៖ ត្រូវការអាសយដ្ឋាន https សាធារណៈ។ កំណត់ PUBLIC_URL (ឧ. អាសយដ្ឋាន ngrok) ហើយចាប់ផ្ដើមម៉ាស៊ីនមេឡើងវិញ។"
   },
   "settings_appearance": {
     "updated_ok": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់រូបរាងដោយជោគជ័យ!",
