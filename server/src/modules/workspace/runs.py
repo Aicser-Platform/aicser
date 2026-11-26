@@ -62,7 +62,7 @@ SOURCES: Dict[str, tuple] = {
         FROM alert_events e JOIN alert_rules a ON a.id = e.rule_id
         WHERE CAST(a.org_id AS text) = :o AND e.triggered_at > :since"""),
 }
-HREF = {"task": "/agent?task={ref}", "trigger": "/agent?task={ref}", "decision": "/ai-decisions/{ref}", "notebook": "/notebooks/{ref}", "sheet": "/sheets/{ref}",
+HREF = {"task": "/my-work?tab=tasks&task={ref}", "trigger": "/my-work?tab=tasks&task={ref}", "decision": "/ai-decisions/{ref}", "notebook": "/notebooks/{ref}", "sheet": "/sheets/{ref}",
         "pipeline": "/pipelines/{ref}", "alert": "/alerts?rule={ref}", "app_automation": "/apps?app={ref}&settings=automations"}
 
 

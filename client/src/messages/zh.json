@@ -12254,7 +12254,7 @@
   },
   "agent": {
     "page_title": "自动化",
-    "page_subtitle": "Aicser 处理的任务、自动运行的内容，以及你保存以便复用的内容。",
+    "page_subtitle": "自动运行的内容、运行结果和已保存的内容。你请求的任务在“我的工作”中。",
     "tab_tasks": "任务",
     "tab_memory": "记忆",
     "new_task_placeholder": "描述任务，例如：准备月度销售报告并起草发给团队的邮件",
@@ -13713,5 +13713,8 @@
     "connect_mail": "邮件和日历（只读，仅本人）",
     "needs_setup": "需要管理员设置一次。",
     "needs_setup_link": "设置 › 集成"
+  },
+  "apps": {
+    "aicser_tasks": "Aicser 的任务"
   }
 }

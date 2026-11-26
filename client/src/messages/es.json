@@ -12231,7 +12231,7 @@
   },
   "agent": {
     "page_title": "Automatizaciones",
-    "page_subtitle": "Tareas en las que trabaja Aicser, lo que se ejecuta solo y lo que guardó para reutilizar.",
+    "page_subtitle": "Lo que se ejecuta solo, cómo fue y lo que guardaste. Tus tareas están en Mi trabajo.",
     "tab_tasks": "Tareas",
     "tab_memory": "Memoria",
     "new_task_placeholder": "Describe una tarea, p. ej. Prepara el informe mensual de ventas y redacta el correo al equipo",
@@ -13690,5 +13690,8 @@
     "connect_mail": "Correo y calendario (solo lectura, solo tú)",
     "needs_setup": "Necesita una configuración única de un administrador.",
     "needs_setup_link": "Ajustes › Integraciones"
+  },
+  "apps": {
+    "aicser_tasks": "Tareas de Aicser"
   }
 }

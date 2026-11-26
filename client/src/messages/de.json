@@ -12254,7 +12254,7 @@
   },
   "agent": {
     "page_title": "Automatisierungen",
-    "page_subtitle": "Aufgaben von Aicser, was automatisch läuft, und was Sie zum Wiederverwenden gespeichert haben.",
+    "page_subtitle": "Was von selbst läuft, wie es lief, und was Sie gespeichert haben. Ihre Aufgaben stehen unter Meine Arbeit.",
     "tab_tasks": "Aufgaben",
     "tab_memory": "Gedächtnis",
     "new_task_placeholder": "Beschreiben Sie eine Aufgabe, z. B. Monatlichen Vertriebsbericht erstellen und E-Mail an das Team entwerfen",
@@ -13713,5 +13713,8 @@
     "connect_mail": "Mail und Kalender (nur lesen, nur Sie)",
     "needs_setup": "Ein Admin muss das einmal einrichten.",
     "needs_setup_link": "Einstellungen › Integrationen"
+  },
+  "apps": {
+    "aicser_tasks": "Aicsers Aufgaben"
   }
 }

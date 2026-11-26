@@ -13146,7 +13146,7 @@
   },
   "agent": {
     "page_title": "Tự động hóa",
-    "page_subtitle": "Việc Aicser đang làm, những gì tự chạy và những gì bạn đã lưu để dùng lại.",
+    "page_subtitle": "Những gì tự chạy, kết quả và những gì bạn đã lưu. Việc bạn giao nằm trong Việc của tôi.",
     "tab_tasks": "Nhiệm vụ",
     "tab_memory": "Bộ nhớ",
     "new_task_placeholder": "Mô tả nhiệm vụ, ví dụ: Chuẩn bị báo cáo bán hàng tháng và soạn email gửi nhóm",
@@ -15285,5 +15285,8 @@
     "connect_mail": "Thư và lịch (chỉ đọc, chỉ bạn)",
     "needs_setup": "Cần quản trị viên thiết lập một lần.",
     "needs_setup_link": "Cài đặt › Tích hợp"
+  },
+  "apps": {
+    "aicser_tasks": "Việc của Aicser"
   }
 }

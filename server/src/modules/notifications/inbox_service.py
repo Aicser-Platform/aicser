@@ -490,7 +490,7 @@ async def agent_task_notifications(db: AsyncSession, user_id: str) -> list[Notif
     items: list[NotificationItem] = []
     for r in rows:
         goal = _truncate(r["goal"], 120)
-        href = f"/agent?task={r['id']}"
+        href = f"/my-work?tab=tasks&task={r['id']}"
         if r["status"] == "waiting_approval":
             pending = r["pending"] or {}
             asks = pending.get("type") == "question"

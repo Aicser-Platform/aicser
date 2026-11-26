@@ -12254,7 +12254,7 @@
   },
   "agent": {
     "page_title": "オートメーション",
-    "page_subtitle": "Aicser が取り組むタスク、自動で実行されるもの、再利用のために保存したもの。",
+    "page_subtitle": "自動で動くもの、その結果、保存したもの。依頼したタスクはマイワークにあります。",
     "tab_tasks": "タスク",
     "tab_memory": "メモリ",
     "new_task_placeholder": "タスクを説明してください（例：月次売上レポートを作成し、チームへのメールを下書きする）",
@@ -13713,5 +13713,8 @@
     "connect_mail": "メールとカレンダー（閲覧のみ、本人のみ）",
     "needs_setup": "管理者による一度の設定が必要です。",
     "needs_setup_link": "設定 › 連携"
+  },
+  "apps": {
+    "aicser_tasks": "Aicser のタスク"
   }
 }

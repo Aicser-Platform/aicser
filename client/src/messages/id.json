@@ -12231,7 +12231,7 @@
   },
   "agent": {
     "page_title": "Otomasi",
-    "page_subtitle": "Tugas yang dikerjakan Aicser, yang berjalan otomatis, dan yang Anda simpan untuk dipakai lagi.",
+    "page_subtitle": "Yang berjalan sendiri, hasilnya, dan yang Anda simpan. Tugas yang Anda minta ada di Pekerjaan saya.",
     "tab_tasks": "Tugas",
     "tab_memory": "Memori",
     "new_task_placeholder": "Jelaskan tugas, mis. Siapkan laporan penjualan bulanan dan susun email ke tim",
@@ -13690,5 +13690,8 @@
     "connect_mail": "Email dan kalender (baca saja, hanya Anda)",
     "needs_setup": "Perlu diatur sekali oleh admin.",
     "needs_setup_link": "Pengaturan › Integrasi"
+  },
+  "apps": {
+    "aicser_tasks": "Tugas Aicser"
   }
 }

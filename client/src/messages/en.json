@@ -15932,7 +15932,7 @@
   },
   "agent": {
     "page_title": "Automations",
-    "page_subtitle": "Tasks Aicser works on, what runs on its own, and what you saved to reuse.",
+    "page_subtitle": "What runs on its own, how it went, and what you saved to reuse. Tasks you asked for are in My work.",
     "tab_tasks": "Tasks",
     "tab_memory": "Memory",
     "new_task_placeholder": "Describe a task, e.g. Prepare the monthly sales pack and draft the email to the team",
@@ -17682,7 +17682,8 @@
     "lever_serve": "Serve customers faster",
     "lever_team": "Run the team",
     "lever_other": "Other",
-    "shop_phone_view": "Shop on your phone"
+    "shop_phone_view": "Shop on your phone",
+    "aicser_tasks": "Aicser’s tasks"
   },
   "drives": {
     "title": "Sync to your drives",

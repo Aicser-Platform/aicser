@@ -12254,7 +12254,7 @@
   },
   "agent": {
     "page_title": "Automatisations",
-    "page_subtitle": "Les tâches d'Aicser, ce qui s'exécute seul et ce que vous avez enregistré pour le réutiliser.",
+    "page_subtitle": "Ce qui tourne tout seul, comment ça s’est passé et ce que vous avez enregistré. Vos tâches sont dans Mon travail.",
     "tab_tasks": "Tâches",
     "tab_memory": "Mémoire",
     "new_task_placeholder": "Décrivez une tâche, p. ex. Préparer le dossier mensuel des ventes et rédiger l'e-mail à l'équipe",
@@ -13713,5 +13713,8 @@
     "connect_mail": "E-mail et agenda (lecture seule, vous seul)",
     "needs_setup": "Un administrateur doit le configurer une fois.",
     "needs_setup_link": "Paramètres › Intégrations"
+  },
+  "apps": {
+    "aicser_tasks": "Tâches d’Aicser"
   }
 }
