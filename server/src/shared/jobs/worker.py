@@ -9,6 +9,10 @@ import logging
 import asyncio
 import os
 
+from src.core.log_redaction import install as _redact_addresses  # noqa: E402
+
+_redact_addresses()  # Telegram's bot token is in its request path
+
 # `python -m arq src.shared.jobs.worker.WorkerSettings` makes this file the
 # first piece of this codebase's own code to run in the worker process -
 # installed here (belt-and-suspenders alongside src.core.edition's own

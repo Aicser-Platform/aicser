@@ -58,6 +58,11 @@ from src.core.middleware import SensitiveQueryParamLogFilter  # noqa: E402
 
 logging.getLogger("uvicorn.access").addFilter(SensitiveQueryParamLogFilter())
 
+# Tokens some services take in the address itself (Telegram's bot token is in its path), out of every log line.
+from src.core.log_redaction import install as _redact_addresses  # noqa: E402
+
+_redact_addresses()
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
