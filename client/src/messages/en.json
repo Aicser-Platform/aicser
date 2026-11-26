@@ -11031,7 +11031,12 @@
     "registration_expired": "The client secret has expired: sign-ins stop until you replace it.",
     "registration_admin_consent": "Approve for the whole company",
     "registration_admin_trust": "Trust the app in Google Admin",
-    "registration_admin_why": "Once, by your company admin, so nobody is asked for admin approval."
+    "registration_admin_why": "Once, by your company admin, so nobody is asked for admin approval.",
+    "integration_slack_missing_scopes": "Slack needs {count} more permissions so Aicser knows who is asking and which channels it is in:",
+    "integration_slack_copy_scopes": "Copy permissions",
+    "integration_slack_copied": "Copied",
+    "integration_slack_open_permissions": "Add them under Bot Token Scopes in Slack",
+    "integration_slack_reinstall": "Then choose Reinstall to workspace. The bot token stays the same."
   },
   "settings_appearance": {
     "updated_ok": "Appearance settings updated successfully!",

@@ -10041,7 +10041,12 @@
     "registration_expired": "Secret sudah kedaluwarsa: proses masuk berhenti sampai Anda menggantinya.",
     "registration_admin_consent": "Setujui untuk seluruh perusahaan",
     "registration_admin_trust": "Percayai aplikasi di Google Admin",
-    "registration_admin_why": "Sekali, oleh admin perusahaan, agar tak ada yang diminta persetujuan admin."
+    "registration_admin_why": "Sekali, oleh admin perusahaan, agar tak ada yang diminta persetujuan admin.",
+    "integration_slack_missing_scopes": "Slack perlu {count} izin lagi agar Aicser tahu siapa yang bertanya dan di kanal mana ia berada:",
+    "integration_slack_copy_scopes": "Salin izin",
+    "integration_slack_copied": "Disalin",
+    "integration_slack_open_permissions": "Tambahkan di Bot Token Scopes di Slack",
+    "integration_slack_reinstall": "Lalu pilih Reinstall to workspace. Token bot tetap sama."
   },
   "settings_appearance": {
     "updated_ok": "Pengaturan tampilan berhasil diperbarui!",

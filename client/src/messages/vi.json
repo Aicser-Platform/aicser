@@ -10858,7 +10858,12 @@
     "registration_expired": "Secret đã hết hạn: đăng nhập dừng cho đến khi bạn thay.",
     "registration_admin_consent": "Phê duyệt cho cả công ty",
     "registration_admin_trust": "Tin cậy ứng dụng trong Google Admin",
-    "registration_admin_why": "Một lần, bởi quản trị viên công ty, để không ai bị hỏi phê duyệt."
+    "registration_admin_why": "Một lần, bởi quản trị viên công ty, để không ai bị hỏi phê duyệt.",
+    "integration_slack_missing_scopes": "Slack cần thêm {count} quyền để Aicser biết ai đang hỏi và nó ở kênh nào:",
+    "integration_slack_copy_scopes": "Sao chép quyền",
+    "integration_slack_copied": "Đã sao chép",
+    "integration_slack_open_permissions": "Thêm trong Bot Token Scopes trên Slack",
+    "integration_slack_reinstall": "Sau đó chọn Reinstall to workspace. Token bot giữ nguyên."
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",

@@ -10041,7 +10041,12 @@
     "registration_expired": "Secret หมดอายุแล้ว: การลงชื่อเข้าหยุดจนกว่าคุณจะแทนที่",
     "registration_admin_consent": "อนุมัติให้ทั้งบริษัท",
     "registration_admin_trust": "เชื่อถือแอปใน Google Admin",
-    "registration_admin_why": "ครั้งเดียว โดยผู้ดูแลบริษัท เพื่อไม่ให้ใครต้องขออนุมัติ"
+    "registration_admin_why": "ครั้งเดียว โดยผู้ดูแลบริษัท เพื่อไม่ให้ใครต้องขออนุมัติ",
+    "integration_slack_missing_scopes": "Slack ต้องการสิทธิ์อีก {count} รายการ เพื่อให้ Aicser รู้ว่าใครถามและอยู่ในช่องใด:",
+    "integration_slack_copy_scopes": "คัดลอกสิทธิ์",
+    "integration_slack_copied": "คัดลอกแล้ว",
+    "integration_slack_open_permissions": "เพิ่มใน Bot Token Scopes ใน Slack",
+    "integration_slack_reinstall": "จากนั้นเลือก Reinstall to workspace โทเค็นบอทยังคงเดิม"
   },
   "settings_appearance": {
     "updated_ok": "อัปเดตการตั้งค่าการแสดงผลสำเร็จ!",

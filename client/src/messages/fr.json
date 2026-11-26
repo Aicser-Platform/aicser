@@ -10042,7 +10042,12 @@
     "registration_expired": "Le secret a expiré : les connexions sont arrêtées jusqu’à son remplacement.",
     "registration_admin_consent": "Approuver pour toute l’entreprise",
     "registration_admin_trust": "Approuver l’app dans Google Admin",
-    "registration_admin_why": "Une fois, par l’admin de votre entreprise, pour que personne ne doive demander d’approbation."
+    "registration_admin_why": "Une fois, par l’admin de votre entreprise, pour que personne ne doive demander d’approbation.",
+    "integration_slack_missing_scopes": "Slack a besoin de {count} autorisations de plus pour qu’Aicser sache qui demande et dans quels canaux il est :",
+    "integration_slack_copy_scopes": "Copier les autorisations",
+    "integration_slack_copied": "Copié",
+    "integration_slack_open_permissions": "Ajoutez-les sous Bot Token Scopes dans Slack",
+    "integration_slack_reinstall": "Puis choisissez Reinstall to workspace. Le jeton du bot reste le même."
   },
   "settings_appearance": {
     "updated_ok": "Paramètres d'apparence mis à jour avec succès !",

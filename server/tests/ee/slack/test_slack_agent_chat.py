@@ -66,3 +66,42 @@ async def test_teams_stranger_is_refused():
         await H.handle_teams_activity(activity)
     ask.assert_not_called()
     assert "members" in replies.call_args.args[1]
+
+
+@pytest.mark.asyncio
+async def test_thread_chatter_is_left_alone():
+    with patch.object(SC, "_thread_waits", AsyncMock(return_value=False)), patch.object(SC, "post", AsyncMock()) as posts, \
+         patch.object(SC, "slack_email", AsyncMock()) as who:
+        await SC.handle(bound=BOUND, event={**EVENT, "thread_ts": "99.0"}, question="lunch?", reply_only=True)
+    who.assert_not_called()
+    posts.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_events_only_for_aicser():
+    import json
+
+    from fastapi import BackgroundTasks
+
+    from ee.modules.slack import router as SR
+
+    async def call(event):
+        class Req:
+            headers = {}
+
+            async def body(self):
+                return json.dumps({"type": "event_callback", "team_id": "T1", "event": event}).encode()
+
+        tasks = BackgroundTasks()
+        with patch("ee.modules.slack.verify.slack_request_valid", return_value=True), \
+             patch.object(SR, "find_channel_ask", AsyncMock(return_value=BOUND)), \
+             patch("src.shared.integration_access.allowed", AsyncMock(return_value=True)):
+            await SR.slack_events(Req(), tasks, db=None)
+        return [t.kwargs for t in tasks.tasks]
+
+    assert await call({"type": "message", "channel_type": "channel", "text": "hello all", "channel": "C1", "ts": "1"}) == []
+    assert await call({"type": "message", "channel_type": "channel", "text": "<@B> hi", "channel": "C1", "ts": "1"}) == []
+    assert (await call({"type": "app_mention", "text": "<@B> sales?", "channel": "C1", "ts": "1"}))[0]["reply_only"] is False
+    assert (await call({"type": "message", "channel_type": "im", "text": "sales?", "channel": "D1", "ts": "1"}))[0]["question"] == "sales?"
+    assert (await call({"type": "message", "channel_type": "channel", "text": "yes, Q3", "channel": "C1", "ts": "2",
+                        "thread_ts": "1"}))[0]["reply_only"] is True

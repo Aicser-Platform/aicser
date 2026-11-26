@@ -10041,7 +10041,12 @@
     "registration_expired": "El secreto caducó: los inicios de sesión se detienen hasta que lo reemplaces.",
     "registration_admin_consent": "Aprobar para toda la empresa",
     "registration_admin_trust": "Confiar en la app en Google Admin",
-    "registration_admin_why": "Una vez, por el admin de tu empresa, para que a nadie se le pida aprobación."
+    "registration_admin_why": "Una vez, por el admin de tu empresa, para que a nadie se le pida aprobación.",
+    "integration_slack_missing_scopes": "Slack necesita {count} permisos más para que Aicser sepa quién pregunta y en qué canales está:",
+    "integration_slack_copy_scopes": "Copiar permisos",
+    "integration_slack_copied": "Copiado",
+    "integration_slack_open_permissions": "Añádelos en Bot Token Scopes en Slack",
+    "integration_slack_reinstall": "Luego elige Reinstall to workspace. El token del bot no cambia."
   },
   "settings_appearance": {
     "updated_ok": "¡Configuración de apariencia actualizada!",

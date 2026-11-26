@@ -10079,7 +10079,12 @@
     "registration_expired": "client secret បានផុតកំណត់៖ ការចូលឈប់រហូតដល់អ្នកជំនួស។",
     "registration_admin_consent": "អនុម័តសម្រាប់ក្រុមហ៊ុនទាំងមូល",
     "registration_admin_trust": "ទុកចិត្តកម្មវិធីក្នុង Google Admin",
-    "registration_admin_why": "ម្តង ដោយអ្នកគ្រប់គ្រងក្រុមហ៊ុន ដើម្បីកុំឲ្យនរណាម្នាក់ត្រូវសុំការអនុម័ត។"
+    "registration_admin_why": "ម្តង ដោយអ្នកគ្រប់គ្រងក្រុមហ៊ុន ដើម្បីកុំឲ្យនរណាម្នាក់ត្រូវសុំការអនុម័ត។",
+    "integration_slack_missing_scopes": "Slack ត្រូវការសិទ្ធិ {count} ទៀត ដើម្បីឲ្យ Aicser ដឹងថាអ្នកណាសួរ និងនៅឆានែលណា៖",
+    "integration_slack_copy_scopes": "ចម្លងសិទ្ធិ",
+    "integration_slack_copied": "បានចម្លង",
+    "integration_slack_open_permissions": "បន្ថែមនៅ Bot Token Scopes ក្នុង Slack",
+    "integration_slack_reinstall": "បន្ទាប់មកជ្រើស Reinstall to workspace។ bot token នៅដដែល។"
   },
   "settings_appearance": {
     "updated_ok": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់រូបរាងដោយជោគជ័យ!",

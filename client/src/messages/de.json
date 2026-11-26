@@ -10042,7 +10042,12 @@
     "registration_expired": "Das Secret ist abgelaufen: Anmeldungen stoppen, bis Sie es ersetzen.",
     "registration_admin_consent": "Für das ganze Unternehmen freigeben",
     "registration_admin_trust": "App in Google Admin vertrauen",
-    "registration_admin_why": "Einmal durch Ihre Admins, damit niemand nach einer Admin-Freigabe gefragt wird."
+    "registration_admin_why": "Einmal durch Ihre Admins, damit niemand nach einer Admin-Freigabe gefragt wird.",
+    "integration_slack_missing_scopes": "Slack braucht {count} weitere Berechtigungen, damit Aicser weiß, wer fragt und in welchen Kanälen es ist:",
+    "integration_slack_copy_scopes": "Berechtigungen kopieren",
+    "integration_slack_copied": "Kopiert",
+    "integration_slack_open_permissions": "Unter Bot Token Scopes in Slack hinzufügen",
+    "integration_slack_reinstall": "Dann „Reinstall to workspace“ wählen. Das Bot-Token bleibt gleich."
   },
   "settings_appearance": {
     "updated_ok": "Erscheinungsbild-Einstellungen erfolgreich aktualisiert!",

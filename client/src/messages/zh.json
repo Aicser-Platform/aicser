@@ -10042,7 +10042,12 @@
     "registration_expired": "密钥已过期：替换前登录将停止。",
     "registration_admin_consent": "为整个公司批准",
     "registration_admin_trust": "在 Google 管理控制台中信任此应用",
-    "registration_admin_why": "由公司管理员操作一次，之后无人会被要求管理员批准。"
+    "registration_admin_why": "由公司管理员操作一次，之后无人会被要求管理员批准。",
+    "integration_slack_missing_scopes": "Slack 还需要 {count} 项权限，Aicser 才能知道是谁在提问、它在哪些频道：",
+    "integration_slack_copy_scopes": "复制权限",
+    "integration_slack_copied": "已复制",
+    "integration_slack_open_permissions": "在 Slack 的 Bot Token Scopes 中添加",
+    "integration_slack_reinstall": "然后选择 Reinstall to workspace。机器人令牌保持不变。"
   },
   "settings_appearance": {
     "updated_ok": "外观设置更新成功！",
