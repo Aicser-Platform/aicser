@@ -10047,7 +10047,10 @@
     "integration_slack_copy_scopes": "Copier les autorisations",
     "integration_slack_copied": "Copié",
     "integration_slack_open_permissions": "Ajoutez-les sous Bot Token Scopes dans Slack",
-    "integration_slack_reinstall": "Puis choisissez Reinstall to workspace. Le jeton du bot reste le même."
+    "integration_slack_reinstall": "Puis choisissez Reinstall to workspace. Le jeton du bot reste le même.",
+    "notif_reach_title": "Me joindre aussi dans les messageries",
+    "notif_reach_none": "Écrivez une fois à Aicser dans Slack ou Teams, ou liez Telegram, et les alertes, rappels et tâches qui ont besoin de vous vous y joindront.",
+    "notif_reach_failed": "Enregistrement impossible. Réessayez."
   },
   "settings_appearance": {
     "updated_ok": "Paramètres d'apparence mis à jour avec succès !",

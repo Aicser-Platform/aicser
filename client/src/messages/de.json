@@ -10047,7 +10047,10 @@
     "integration_slack_copy_scopes": "Berechtigungen kopieren",
     "integration_slack_copied": "Kopiert",
     "integration_slack_open_permissions": "Unter Bot Token Scopes in Slack hinzufügen",
-    "integration_slack_reinstall": "Dann „Reinstall to workspace“ wählen. Das Bot-Token bleibt gleich."
+    "integration_slack_reinstall": "Dann „Reinstall to workspace“ wählen. Das Bot-Token bleibt gleich.",
+    "notif_reach_title": "Auch in Chat-Apps benachrichtigen",
+    "notif_reach_none": "Schreiben Sie Aicser einmal in Slack oder Teams oder verknüpfen Sie Telegram – dann erreichen Sie Warnungen, Erinnerungen und Aufgaben dort.",
+    "notif_reach_failed": "Speichern fehlgeschlagen. Bitte erneut versuchen."
   },
   "settings_appearance": {
     "updated_ok": "Erscheinungsbild-Einstellungen erfolgreich aktualisiert!",

@@ -10863,7 +10863,10 @@
     "integration_slack_copy_scopes": "Sao chép quyền",
     "integration_slack_copied": "Đã sao chép",
     "integration_slack_open_permissions": "Thêm trong Bot Token Scopes trên Slack",
-    "integration_slack_reinstall": "Sau đó chọn Reinstall to workspace. Token bot giữ nguyên."
+    "integration_slack_reinstall": "Sau đó chọn Reinstall to workspace. Token bot giữ nguyên.",
+    "notif_reach_title": "Báo cho tôi cả trong ứng dụng chat",
+    "notif_reach_none": "Nhắn cho Aicser một lần trên Slack hoặc Teams, hoặc liên kết Telegram, để cảnh báo, lời nhắc và việc cần bạn đến được đó.",
+    "notif_reach_failed": "Không lưu được. Hãy thử lại."
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",

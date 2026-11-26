@@ -10046,7 +10046,10 @@
     "integration_slack_copy_scopes": "Copiar permisos",
     "integration_slack_copied": "Copiado",
     "integration_slack_open_permissions": "Añádelos en Bot Token Scopes en Slack",
-    "integration_slack_reinstall": "Luego elige Reinstall to workspace. El token del bot no cambia."
+    "integration_slack_reinstall": "Luego elige Reinstall to workspace. El token del bot no cambia.",
+    "notif_reach_title": "Avisarme también en apps de chat",
+    "notif_reach_none": "Escribe a Aicser una vez en Slack o Teams, o vincula Telegram, y las alertas, recordatorios y tareas que te necesitan te llegarán allí.",
+    "notif_reach_failed": "No se pudo guardar. Inténtalo de nuevo."
   },
   "settings_appearance": {
     "updated_ok": "¡Configuración de apariencia actualizada!",

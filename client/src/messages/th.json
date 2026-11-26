@@ -10046,7 +10046,10 @@
     "integration_slack_copy_scopes": "คัดลอกสิทธิ์",
     "integration_slack_copied": "คัดลอกแล้ว",
     "integration_slack_open_permissions": "เพิ่มใน Bot Token Scopes ใน Slack",
-    "integration_slack_reinstall": "จากนั้นเลือก Reinstall to workspace โทเค็นบอทยังคงเดิม"
+    "integration_slack_reinstall": "จากนั้นเลือก Reinstall to workspace โทเค็นบอทยังคงเดิม",
+    "notif_reach_title": "แจ้งฉันในแอปแชทด้วย",
+    "notif_reach_none": "ส่งข้อความถึง Aicser สักครั้งใน Slack หรือ Teams หรือเชื่อม Telegram แล้วการแจ้งเตือน การเตือนความจำ และงานที่ต้องการคุณจะไปถึงที่นั่น",
+    "notif_reach_failed": "บันทึกไม่ได้ ลองอีกครั้ง"
   },
   "settings_appearance": {
     "updated_ok": "อัปเดตการตั้งค่าการแสดงผลสำเร็จ!",

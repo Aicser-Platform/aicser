@@ -10047,7 +10047,10 @@
     "integration_slack_copy_scopes": "复制权限",
     "integration_slack_copied": "已复制",
     "integration_slack_open_permissions": "在 Slack 的 Bot Token Scopes 中添加",
-    "integration_slack_reinstall": "然后选择 Reinstall to workspace。机器人令牌保持不变。"
+    "integration_slack_reinstall": "然后选择 Reinstall to workspace。机器人令牌保持不变。",
+    "notif_reach_title": "也在聊天应用中通知我",
+    "notif_reach_none": "在 Slack 或 Teams 中给 Aicser 发一次消息，或关联 Telegram，提醒、提示和需要你的任务就能在那里找到你。",
+    "notif_reach_failed": "无法保存，请重试。"
   },
   "settings_appearance": {
     "updated_ok": "外观设置更新成功！",

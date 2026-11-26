@@ -28,27 +28,91 @@ async def test_stranger_is_refused_and_nothing_runs():
 
 
 @pytest.mark.asyncio
-async def test_member_runs_through_channel_agent_and_replies_in_thread():
+async def test_member_runs_through_channel_agent_in_thread_conversation():
+    from ee.modules.agent import channel_chat as CC
+
     scope = {"id": "agent-1", "name": "Sales helper", "system_prompt": "x", "data_source_ids": ["ds-9"], "project_id": "p-1"}
     with patch.object(SC, "slack_email", AsyncMock(return_value="me@example.com")), \
-         patch.object(SC, "member_by_email", AsyncMock(return_value="u-1")), patch.object(SC, "post", AsyncMock()), \
-         patch.object(SC, "_waiting_question", AsyncMock(return_value=None)), \
+         patch.object(SC, "member_by_email", AsyncMock(return_value="u-1")), patch.object(SC, "post", AsyncMock()) as posts, \
+         patch.object(CC, "remember_handle", AsyncMock()) as remembered, \
+         patch.object(CC, "_thread_runs", AsyncMock(return_value=[])), patch.object(CC, "_conversation", AsyncMock(return_value="conv-1")), \
          patch("ee.modules.embed.agents.run_scope", AsyncMock(return_value=scope)), \
          patch("src.modules.agent.service.start_task", AsyncMock(return_value={"id": "r"})) as start:
         await SC.handle(bound=BOUND, event=EVENT, question="sales last week")
     kw = start.call_args.kwargs
     assert kw["user_id"] == "u-1" and kw["trigger"] == "slack" and kw["data_source_id"] == "ds-9" and kw["project_id"] == "p-1"
+    assert kw["conversation_id"] == "conv-1" and kw["record_turn"] is True
     ctx = kw["extra_context"]
     assert ctx["reply_on"] == "slack" and ctx["slack"] == {"channel": "C1", "thread_ts": "100.1"} and ctx["ai_agent_name"] == "Sales helper"
+    assert ctx["thread_key"] == "slack:C1:100.1"
+    remembered.assert_awaited_with("u-1", "slack", {"user": "U1"})
+    assert "On it" in posts.call_args.args[1]
 
 
 @pytest.mark.asyncio
-async def test_finished_reply_goes_to_thread():
-    posts = AsyncMock(return_value=True)
-    run = SimpleNamespace(status="completed", result={"answer": "Up 4%."}, context={"reply_on": "slack", "slack": {"channel": "C1", "thread_ts": "100.1"}})
-    with patch.object(SC, "post", posts):
-        await SC.send_finished(run, "https://x/task")
-    assert posts.call_args.args[0] == "C1" and posts.call_args.args[2] == "100.1" and "Up 4%." in posts.call_args.args[1]
+async def test_follow_up_keeps_the_thread_conversation_and_reply_answers_question():
+    from ee.modules.agent import channel_chat as CC
+
+    earlier = SimpleNamespace(conversation_id="conv-7", status="completed", pending=None)
+    with patch.object(CC, "_thread_runs", AsyncMock(return_value=[earlier])), \
+         patch("src.modules.agent.service.start_task", AsyncMock(return_value={"id": "r"})) as start:
+        await CC.chat_task(user_id="u-1", org_id="o", question="and by region?", channel="slack", where={}, thread_key="k")
+    assert start.call_args.kwargs["conversation_id"] == "conv-7"
+    asking = SimpleNamespace(conversation_id="conv-7", status="waiting_approval", pending={"type": "question"})
+    with patch.object(CC, "_thread_runs", AsyncMock(return_value=[asking])), \
+         patch("src.modules.agent.service.answer", AsyncMock()) as answered, \
+         patch("src.modules.agent.service.start_task", AsyncMock()) as start:
+        say = await CC.chat_task(user_id="u-1", org_id="o", question="Q3 only", channel="slack", where={}, thread_key="k")
+    answered.assert_awaited_once() and start.assert_not_called()
+    assert "carrying on" in say
+
+
+@pytest.mark.asyncio
+async def test_waiting_task_gets_buttons_in_its_thread_and_finished_answer():
+    from ee.modules.agent import channel_chat as CC
+
+    run = SimpleNamespace(id="r1", goal="Send the report", plan=None, status="completed", result={"answer": "Up 4%."},
+                          context={"reply_on": "slack", "slack": {"channel": "C1", "thread_ts": "100.1"}}, user_id="u-1")
+    with patch.object(SC, "post_to", AsyncMock(return_value=True)) as sent:
+        await CC.notify_run(run, "waiting", {"type": "approval", "description": "Email the CFO"}, "https://x/task")
+        await CC.notify_run(run, "finished", None, "https://x/task")
+    where, text, buttons = sent.await_args_list[0].args
+    assert where == {"channel": "C1", "thread_ts": "100.1"} and "Email the CFO" in text
+    assert [b[1] for b in buttons] == ["ok", "no"] and buttons[0][2] == "r1"
+    assert "Up 4%." in sent.await_args_list[1].args[1] and sent.await_args_list[1].args[2] is None
+
+
+@pytest.mark.asyncio
+async def test_button_acts_as_the_member_who_pressed():
+    payload = {"actions": [{"value": "ok:r1"}], "user": {"id": "U1"}, "team": {"id": "T1"},
+               "response_url": "https://hooks.slack.com/actions/x", "message": {"text": "This step needs your OK"}}
+    with patch("ee.modules.slack.channel_ask.find_channel_ask", AsyncMock(return_value=BOUND)), \
+         patch.object(SC, "slack_email", AsyncMock(return_value="me@example.com")), \
+         patch.object(SC, "member_by_email", AsyncMock(return_value="u-1")), \
+         patch("ee.modules.agent.channel_chat.act", AsyncMock(return_value="Allowed.")) as act, \
+         patch("httpx.AsyncClient.post", AsyncMock()):
+        await SC.on_button(payload)
+    act.assert_awaited_once_with("r1", "ok", "u-1")
+
+
+@pytest.mark.asyncio
+async def test_unwatched_task_reaches_person_on_chosen_apps_only():
+    from ee.modules.agent import channel_chat as CC
+
+    run = SimpleNamespace(id="r2", goal="Morning brief", plan=None, status="completed", result={"answer": "Sales up."},
+                          context={"schedule_id": "s"}, user_id="u-1", unattended=True, trigger="schedule")
+    settings = {"chat_handles": {"slack": {"user": "U1"}, "teams": {"service_url": "https://smba.trafficmanager.net/x", "conversation_id": "a"}},
+                "reach_on": ["slack"]}
+    with patch.object(CC, "_settings", AsyncMock(return_value=settings)), \
+         patch("src.db.session.async_session") as session, \
+         patch.object(SC, "post_to", AsyncMock(return_value=True)) as slack_sent, \
+         patch("ee.modules.teams.agent_chat.post_to", AsyncMock(return_value=True)) as teams_sent:
+        db = AsyncMock()
+        db.execute.return_value.scalar = lambda: None
+        session.return_value.__aenter__.return_value = db
+        await CC.notify_run(run, "finished", None, "https://x/task")
+    assert slack_sent.await_args.args[0] == {"channel": "U1", "thread_ts": None} and "Sales up." in slack_sent.await_args.args[1]
+    teams_sent.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -60,7 +124,7 @@ async def test_teams_stranger_is_refused():
     replies = AsyncMock()
     with patch("ee.modules.slack.channel_ask.find_channel_ask", AsyncMock(return_value=BOUND)), \
          patch.object(H, "teams_email", AsyncMock(return_value="who@example.com")), \
-         patch("ee.modules.slack.agent_chat.member_by_email", AsyncMock(return_value=None)), \
+         patch("ee.modules.agent.channel_chat.member_by_email", AsyncMock(return_value=None)), \
          patch.object(H, "reply_to_activity", replies), \
          patch("ee.modules.slack.channel_ask.run_channel_ask", AsyncMock()) as ask:
         await H.handle_teams_activity(activity)
@@ -70,7 +134,7 @@ async def test_teams_stranger_is_refused():
 
 @pytest.mark.asyncio
 async def test_thread_chatter_is_left_alone():
-    with patch.object(SC, "_thread_waits", AsyncMock(return_value=False)), patch.object(SC, "post", AsyncMock()) as posts, \
+    with patch("ee.modules.agent.channel_chat.thread_waits", AsyncMock(return_value=False)), patch.object(SC, "post", AsyncMock()) as posts, \
          patch.object(SC, "slack_email", AsyncMock()) as who:
         await SC.handle(bound=BOUND, event={**EVENT, "thread_ts": "99.0"}, question="lunch?", reply_only=True)
     who.assert_not_called()
@@ -138,3 +202,23 @@ async def test_workspace_routes_only_to_its_own_organization():
         async with engine.begin() as c:
             await c.execute(sa.text("DELETE FROM organizations WHERE id IN (:a, :b)"), {"a": a, "b": b})
         await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_teams_member_gets_an_agent_task_and_card_buttons_work():
+    from ee.modules.agent import channel_chat as CC
+    from ee.modules.teams import agent_chat as TC
+
+    activity = {"type": "message", "text": "sales?", "id": "a1", "serviceUrl": "https://smba.trafficmanager.net/amer/",
+                "conversation": {"id": "conv-x", "conversationType": "personal"}, "from": {"id": "29:x"}}
+    with patch.object(CC, "remember_handle", AsyncMock()) as remembered, \
+         patch.object(CC, "chat_task", AsyncMock(return_value="On it.")) as task:
+        say = await TC.handle(activity, bound=BOUND, user_id="u-1", text="sales?")
+    assert say == "On it." and task.await_args.kwargs["thread_key"] == "teams:conv-x" and task.await_args.kwargs["channel"] == "teams"
+    remembered.assert_awaited_once()
+    with patch.object(CC, "remember_handle", AsyncMock()), patch.object(CC, "act", AsyncMock(return_value="Allowed.")) as act:
+        say = await TC.handle({**activity, "text": "", "value": {"aicser_agent": "ok", "run": "r1"}}, bound=BOUND, user_id="u-1", text="")
+    act.assert_awaited_once_with("r1", "ok", "u-1") and None
+    assert say == "Allowed."
+    card = TC._card("Needs your OK", [("Allow", "ok", "r1")])
+    assert card["content"]["actions"][0]["data"] == {"aicser_agent": "ok", "run": "r1"}

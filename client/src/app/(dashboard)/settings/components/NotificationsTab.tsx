@@ -1,4 +1,5 @@
 import { PushToggle } from '@/components/notifications/PushToggle';
+import { ChatAppsReach } from '@/components/notifications/ChatAppsReach';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AicserUi } from '@/components/aicser-ui/scope';
@@ -72,6 +73,7 @@ export const NotificationsTab: React.FC<TabComponentProps> = ({ onSetAction }) =
               onChange={(patch) => setValues((current) => ({ ...current, ...patch }))}
             />
             <PushToggle />
+            <ChatAppsReach />
           </CardContent>
         </Card>
         <p className="m-0 text-xs text-muted-foreground">{t('notifications_security_pointer')}</p>

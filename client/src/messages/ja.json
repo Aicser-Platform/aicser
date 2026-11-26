@@ -10047,7 +10047,10 @@
     "integration_slack_copy_scopes": "権限をコピー",
     "integration_slack_copied": "コピーしました",
     "integration_slack_open_permissions": "Slack の Bot Token Scopes に追加",
-    "integration_slack_reinstall": "その後 Reinstall to workspace を選びます。ボットトークンは変わりません。"
+    "integration_slack_reinstall": "その後 Reinstall to workspace を選びます。ボットトークンは変わりません。",
+    "notif_reach_title": "チャットアプリにも通知",
+    "notif_reach_none": "Slack か Teams で一度 Aicser に話しかけるか Telegram を連携すると、アラート・リマインダー・あなたが必要なタスクがそこに届きます。",
+    "notif_reach_failed": "保存できませんでした。もう一度お試しください。"
   },
   "settings_appearance": {
     "updated_ok": "外観の設定を更新しました！",

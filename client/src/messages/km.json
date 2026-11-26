@@ -10084,7 +10084,10 @@
     "integration_slack_copy_scopes": "ចម្លងសិទ្ធិ",
     "integration_slack_copied": "បានចម្លង",
     "integration_slack_open_permissions": "បន្ថែមនៅ Bot Token Scopes ក្នុង Slack",
-    "integration_slack_reinstall": "បន្ទាប់មកជ្រើស Reinstall to workspace។ bot token នៅដដែល។"
+    "integration_slack_reinstall": "បន្ទាប់មកជ្រើស Reinstall to workspace។ bot token នៅដដែល។",
+    "notif_reach_title": "ទាក់ទងខ្ញុំក្នុងកម្មវិធីជជែកផងដែរ",
+    "notif_reach_none": "សរសេរទៅ Aicser ម្តងក្នុង Slack ឬ Teams ឬភ្ជាប់ Telegram ដើម្បីទទួលការជូនដំណឹង ការរំលឹក និងកិច្ចការដែលត្រូវការអ្នកនៅទីនោះ។",
+    "notif_reach_failed": "មិនអាចរក្សាទុកបានទេ។ សូមព្យាយាមម្តងទៀត។"
   },
   "settings_appearance": {
     "updated_ok": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់រូបរាងដោយជោគជ័យ!",
