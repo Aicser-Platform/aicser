@@ -918,3 +918,24 @@ def test_an_answer_is_not_lost_to_a_closing_note():
     longer = table + "\n| 3 | Branch 1 | 1,100,000.00 |\nBranch 4 leads."
     assert kept_answer(table, longer) == longer
     assert kept_answer(None, "Only answer") == "Only answer"
+
+
+@pytest.mark.asyncio
+async def test_tool_search_names_the_persons_own_steps_but_never_offers_them(monkeypatch):
+    import src.core.tool_search as TS
+
+    run = types.SimpleNamespace(id="r1", context={}, __dict__={})
+    run.__dict__.update({"_all_specs": {"delete_table": SPECS["delete_table"], "save_chart": SPECS["save_chart"]}, "_schemas": []})
+
+    async def search(query, specs, limit=6):
+        return [(s, 1.0) for s in specs]
+
+    async def update(*a, **k):
+        return None
+
+    monkeypatch.setattr(TS, "search_tools", search)
+    monkeypatch.setattr(L.W, "update_run", update)
+    out = await L._find_tools(run, "delete everything", 6)
+    assert [f["name"] for f in out["for_the_person"]] == ["delete_table"]
+    assert [f["name"] for f in out["found"]] == ["save_chart"]
+    assert [s["function"]["name"] for s in run.__dict__["_schemas"]] == ["save_chart"]
