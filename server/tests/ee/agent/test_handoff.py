@@ -133,3 +133,45 @@ async def test_a_specialist_that_must_wait_makes_the_asker_wait_for_it(monkeypat
     payload, pending = await H.ask(_run(), "Support desk", "Reply to Dara", None)
     assert payload is None and pending["type"] == "wait" and pending["event_type"] == "agent.task.finished"
     assert pending["conditions"] == [{"field": "run_id", "op": "eq", "value": "child-2"}] and pending["until"]
+
+
+@pytest.mark.asyncio
+async def test_what_an_agents_editor_teaches_becomes_the_agents_and_nobody_elses(monkeypatch):
+    from src.modules.agent import loop as L
+    from src.modules.agent import memory as M
+
+    saved = []
+
+    async def remember(**kw):
+        saved.append(kw)
+        return {"id": "m1"}
+
+    async def allowed(*a, **k):
+        return {"remember_on_request": True, "learn": True}
+
+    import src.modules.agent.memory_prefs as MP
+
+    monkeypatch.setattr(M, "remember", remember)
+    monkeypatch.setattr(MP, "effective", allowed)
+
+    async def editor(run, caller):
+        return "a-fin"
+
+    async def stranger(run, caller):
+        return None
+
+    run = _run(agent_id="a-fin")
+    caller = types.SimpleNamespace(user_id="u1", organization_id="o1", project_id=None)
+    monkeypatch.setattr(L, "_teaches_agent", editor)
+    out, _ = await L._runtime_tool(run, caller, "remember", {"content": "Our fiscal year starts in April"})
+    assert saved[-1]["agent_id"] == "a-fin" and "everyone who uses it" in out["note"]
+    monkeypatch.setattr(L, "_teaches_agent", stranger)
+    await L._runtime_tool(run, caller, "remember", {"content": "I like bar charts", "asked_by_person": True})
+    assert "agent_id" not in saved[-1]
+
+
+def test_an_agent_fact_is_never_read_as_someones_memory():
+    from src.modules.agent.memory import _visible_to
+
+    where = str(_visible_to("u1", "00000000-0000-0000-0000-000000000001", None).compile(compile_kwargs={"literal_binds": True}))
+    assert "'agent'" not in where
