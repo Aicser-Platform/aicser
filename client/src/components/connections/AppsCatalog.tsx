@@ -9,7 +9,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Search } from 'lucide-react';
+import { ChevronDown, Search } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/aicser-ui/dropdown-menu';
 import { AppLogo } from '@/components/connections/AppLogo';
 import { GATEWAY_LOGOS } from '@/components/connections/gatewayLogos';
 import { AppKeyDialog } from '@/components/connections/AppKeyDialog';
@@ -218,9 +219,18 @@ export function AppsCatalog() {
                     {app.origin === 'builtin' ? t('open') : t('connect')}
                   </Button>
                   {data.can_manage_organization && app.origin === 'mcp' && !org ? (
-                    <Button size="sm" variant="ghost" disabled={busy === app.id} onClick={() => void connect(app, true)} title={t('connect_for_everyone_hint')}>
-                      {t('connect_for_everyone')}
-                    </Button>
+                    // Connecting for everyone is the rarer, bigger choice: one step away, said in full.
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button size="icon-sm" variant="ghost" disabled={busy === app.id} aria-label={t('more_ways', { app: app.name })}><ChevronDown /></Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="max-w-72">
+                        <DropdownMenuItem onSelect={() => void connect(app, true)} className="flex-col items-start gap-0.5">
+                          <span>{t('connect_for_everyone')}</span>
+                          <span className="text-xs text-muted-foreground">{t('connect_for_everyone_hint')}</span>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   ) : null}
                   {org && data.can_manage_organization ? (
                     <Button size="sm" variant="ghost" onClick={() => void disconnect(org)}>{t('disconnect_everyone')}</Button>

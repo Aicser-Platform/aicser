@@ -10823,8 +10823,8 @@
     "integration_sign_ins_name": "Đăng nhập cho ứng dụng khác",
     "integration_sign_ins_purpose": "{count, plural, =0 {Cho phép kết nối bằng đăng nhập. Chưa thiết lập.} other {# ứng dụng kết nối bằng đăng nhập}}",
     "integration_ready": "Sẵn sàng kết nối",
-    "integration_inside_google": "Aicser trong Gemini",
-    "integration_inside_microsoft": "Aicser trong Copilot",
+    "integration_inside_google": "Thêm với Google",
+    "integration_inside_microsoft": "Thêm với Microsoft",
     "registration_title": "Ứng dụng đăng nhập của công ty",
     "registration_what": "Nhập một lần: tệp, thư và lịch đều dùng. Mọi người đăng nhập bằng tài khoản của mình và không thấy thông tin này.",
     "registration_ready": "Đã thiết lập ({id})",
@@ -14823,7 +14823,8 @@
     "key_ways": "Cách kết nối",
     "key_api_key": "Khóa API",
     "key_other": "Thông tin xác thực khác",
-    "cancel": "Hủy"
+    "cancel": "Hủy",
+    "more_ways": "Cách khác để kết nối {app}"
   },
   "recorder": {
     "title": "Ghi hình",

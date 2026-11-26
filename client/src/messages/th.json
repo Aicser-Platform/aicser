@@ -10006,8 +10006,8 @@
     "integration_sign_ins_name": "การลงชื่อเข้าใช้แอปอื่น",
     "integration_sign_ins_purpose": "{count, plural, =0 {ให้เชื่อมต่อแอปด้วยการเข้าสู่ระบบ ยังไม่ได้ตั้งค่า} other {# แอปเชื่อมต่อได้ด้วยการเข้าสู่ระบบ}}",
     "integration_ready": "พร้อมเชื่อมต่อ",
-    "integration_inside_google": "Aicser ใน Gemini",
-    "integration_inside_microsoft": "Aicser ใน Copilot",
+    "integration_inside_google": "เพิ่มเติมกับ Google",
+    "integration_inside_microsoft": "เพิ่มเติมกับ Microsoft",
     "registration_title": "แอปลงชื่อเข้าใช้ของบริษัท",
     "registration_what": "กรอกครั้งเดียว: ไฟล์ อีเมล และปฏิทินใช้ร่วมกัน ทุกคนลงชื่อเข้าใช้ด้วยบัญชีตนเองและไม่เห็นข้อมูลนี้",
     "registration_ready": "ตั้งค่าแล้ว ({id})",
@@ -13228,7 +13228,8 @@
     "key_ways": "วิธีเชื่อมต่อ",
     "key_api_key": "คีย์ API",
     "key_other": "ข้อมูลรับรองอื่น",
-    "cancel": "ยกเลิก"
+    "cancel": "ยกเลิก",
+    "more_ways": "วิธีอื่นในการเชื่อมต่อ {app}"
   },
   "recorder": {
     "title": "บันทึก",

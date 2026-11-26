@@ -10006,8 +10006,8 @@
     "integration_sign_ins_name": "Inicios de sesión de otras apps",
     "integration_sign_ins_purpose": "{count, plural, =0 {Permite conectar apps iniciando sesión. Ninguna configurada.} one {# app se conecta iniciando sesión} other {# apps se conectan iniciando sesión}}",
     "integration_ready": "Listo para conectar",
-    "integration_inside_google": "Aicser dentro de Gemini",
-    "integration_inside_microsoft": "Aicser dentro de Copilot",
+    "integration_inside_google": "Más con Google",
+    "integration_inside_microsoft": "Más con Microsoft",
     "registration_title": "La app de inicio de sesión de la empresa",
     "registration_what": "Se introduce una vez: archivos, correo y calendario lo usan. Cada persona inicia sesión con su cuenta y nunca ve estos datos.",
     "registration_ready": "Configurada ({id})",
@@ -13228,7 +13228,8 @@
     "key_ways": "Formas de conectar",
     "key_api_key": "Clave API",
     "key_other": "Otras credenciales",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "more_ways": "Más formas de conectar {app}"
   },
   "recorder": {
     "title": "Grabar",

@@ -10044,8 +10044,8 @@
     "integration_sign_ins_name": "ការចូលសម្រាប់កម្មវិធីផ្សេង",
     "integration_sign_ins_purpose": "{count, plural, =0 {អនុញ្ញាតឱ្យភ្ជាប់កម្មវិធីដោយចូលគណនី។ មិនទាន់រៀបចំ។} other {កម្មវិធី {count} អាចភ្ជាប់ដោយចូលគណនី}}",
     "integration_ready": "រួចរាល់ដើម្បីភ្ជាប់",
-    "integration_inside_google": "Aicser ក្នុង Gemini",
-    "integration_inside_microsoft": "Aicser ក្នុង Copilot",
+    "integration_inside_google": "បន្ថែមជាមួយ Google",
+    "integration_inside_microsoft": "បន្ថែមជាមួយ Microsoft",
     "registration_title": "កម្មវិធីចូលរបស់ក្រុមហ៊ុន",
     "registration_what": "បញ្ចូលម្តង៖ ឯកសារ អ៊ីមែល និងប្រតិទិនប្រើវាទាំងអស់។ មនុស្សចូលដោយគណនីខ្លួនឯង ហើយមិនឃើញព័ត៌មាននេះទេ។",
     "registration_ready": "បានរៀបចំ ({id})",
@@ -13952,7 +13952,8 @@
     "key_ways": "វិធីភ្ជាប់",
     "key_api_key": "សោ API",
     "key_other": "ព័ត៌មានសម្ងាត់ផ្សេងទៀត",
-    "cancel": "បោះបង់"
+    "cancel": "បោះបង់",
+    "more_ways": "វិធីផ្សេងទៀតដើម្បីភ្ជាប់ {app}"
   },
   "recorder": {
     "title": "ថត",

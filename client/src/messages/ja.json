@@ -10007,8 +10007,8 @@
     "integration_sign_ins_name": "その他のアプリのサインイン",
     "integration_sign_ins_purpose": "{count, plural, =0 {サインインで接続できるようにします。未設定です。} other {# 個のアプリがサインインで接続可能}}",
     "integration_ready": "接続可能",
-    "integration_inside_google": "Gemini の中の Aicser",
-    "integration_inside_microsoft": "Copilot の中の Aicser",
+    "integration_inside_google": "Google でさらに",
+    "integration_inside_microsoft": "Microsoft でさらに",
     "registration_title": "会社のサインイン用アプリ",
     "registration_what": "一度入力するだけ：ファイル、メール、カレンダーで共通利用。各自は自分のアカウントでサインインし、この情報は見えません。",
     "registration_ready": "設定済み（{id}）",
@@ -13251,7 +13251,8 @@
     "key_ways": "接続方法",
     "key_api_key": "API キー",
     "key_other": "その他の認証情報",
-    "cancel": "キャンセル"
+    "cancel": "キャンセル",
+    "more_ways": "{app} の別の接続方法"
   },
   "recorder": {
     "title": "録画",

@@ -10007,8 +10007,8 @@
     "integration_sign_ins_name": "Connexions des autres apps",
     "integration_sign_ins_purpose": "{count, plural, =0 {Permettez la connexion d'applications. Aucune configurée.} one {# application se connecte ainsi} other {# applications se connectent ainsi}}",
     "integration_ready": "Prêt à connecter",
-    "integration_inside_google": "Aicser dans Gemini",
-    "integration_inside_microsoft": "Aicser dans Copilot",
+    "integration_inside_google": "Plus avec Google",
+    "integration_inside_microsoft": "Plus avec Microsoft",
     "registration_title": "L’app de connexion de l’entreprise",
     "registration_what": "Saisi une fois : fichiers, e-mail et agenda l’utilisent. Chacun se connecte avec son compte sans jamais voir ces informations.",
     "registration_ready": "Configurée ({id})",
@@ -13251,7 +13251,8 @@
     "key_ways": "Façons de se connecter",
     "key_api_key": "Clé API",
     "key_other": "Autres identifiants",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "more_ways": "Autres façons de connecter {app}"
   },
   "recorder": {
     "title": "Enregistrer",

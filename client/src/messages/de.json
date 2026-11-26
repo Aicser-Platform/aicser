@@ -10007,8 +10007,8 @@
     "integration_sign_ins_name": "Anmeldungen für andere Apps",
     "integration_sign_ins_purpose": "{count, plural, =0 {Apps per Anmeldung verbinden lassen. Noch keine eingerichtet.} one {# App per Anmeldung verbindbar} other {# Apps per Anmeldung verbindbar}}",
     "integration_ready": "Bereit zum Verbinden",
-    "integration_inside_google": "Aicser in Gemini",
-    "integration_inside_microsoft": "Aicser in Copilot",
+    "integration_inside_google": "Mehr mit Google",
+    "integration_inside_microsoft": "Mehr mit Microsoft",
     "registration_title": "Anmelde-App Ihres Unternehmens",
     "registration_what": "Einmal eingeben: Dateien, Mail und Kalender nutzen es. Jeder meldet sich mit dem eigenen Konto an und sieht diese Angaben nie.",
     "registration_ready": "Eingerichtet ({id})",
@@ -13251,7 +13251,8 @@
     "key_ways": "Verbindungsarten",
     "key_api_key": "API-Schlüssel",
     "key_other": "Andere Zugangsdaten",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "more_ways": "Weitere Wege, {app} zu verbinden"
   },
   "recorder": {
     "title": "Aufnehmen",

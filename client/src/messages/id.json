@@ -10006,8 +10006,8 @@
     "integration_sign_ins_name": "Masuk untuk aplikasi lain",
     "integration_sign_ins_purpose": "{count, plural, =0 {Izinkan menghubungkan aplikasi dengan masuk. Belum ada.} other {# aplikasi dapat dihubungkan dengan masuk}}",
     "integration_ready": "Siap dihubungkan",
-    "integration_inside_google": "Aicser di dalam Gemini",
-    "integration_inside_microsoft": "Aicser di dalam Copilot",
+    "integration_inside_google": "Lainnya dengan Google",
+    "integration_inside_microsoft": "Lainnya dengan Microsoft",
     "registration_title": "Aplikasi masuk perusahaan",
     "registration_what": "Diisi sekali: file, email, dan kalender memakainya. Orang masuk dengan akunnya sendiri dan tak pernah melihat detail ini.",
     "registration_ready": "Sudah diatur ({id})",
@@ -13228,7 +13228,8 @@
     "key_ways": "Cara menghubungkan",
     "key_api_key": "Kunci API",
     "key_other": "Kredensial lain",
-    "cancel": "Batal"
+    "cancel": "Batal",
+    "more_ways": "Cara lain menghubungkan {app}"
   },
   "recorder": {
     "title": "Rekam",

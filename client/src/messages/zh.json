@@ -10007,8 +10007,8 @@
     "integration_sign_ins_name": "其他应用的登录",
     "integration_sign_ins_purpose": "{count, plural, =0 {允许通过登录连接应用。尚未设置。} other {# 个应用可登录连接}}",
     "integration_ready": "可以连接",
-    "integration_inside_google": "在 Gemini 中使用 Aicser",
-    "integration_inside_microsoft": "在 Copilot 中使用 Aicser",
+    "integration_inside_google": "更多 Google 功能",
+    "integration_inside_microsoft": "更多 Microsoft 功能",
     "registration_title": "公司的登录应用",
     "registration_what": "只需填写一次：文件、邮件和日历共用。每人用自己的账号登录，看不到这些信息。",
     "registration_ready": "已设置（{id}）",
@@ -13251,7 +13251,8 @@
     "key_ways": "连接方式",
     "key_api_key": "API 密钥",
     "key_other": "其他凭据",
-    "cancel": "取消"
+    "cancel": "取消",
+    "more_ways": "连接 {app} 的其他方式"
   },
   "recorder": {
     "title": "录制",
