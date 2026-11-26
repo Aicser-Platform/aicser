@@ -121,10 +121,12 @@ interface Vetted {
   verdict: 'ok' | 'review' | 'avoid';
   roles: string[];
   min_ram_gb: number | null;
+  params_b: number | null;
+  context_k: number | null;
   fits: boolean | null;
   pull_ref: string | null;
   gguf_file: string | null;
-  measured: { score?: number; khmer?: number; seconds?: number; where?: string } | null;
+  measured: { score?: number; khmer?: number } | null;
 }
 type VettedList = { models: Vetted[]; machine: { ram_gb?: number | null }; restricted: boolean; can_download_file: boolean };
 
@@ -134,19 +136,18 @@ function VettedModels({ onOllama, busy, installed, toFolder, fallback = null }: 
   onOllama?: (name: string) => void; busy: boolean; installed: string[]; toFolder?: boolean; fallback?: ReactNode;
 }) {
   const t = useTranslations('local_models');
-  const [licence, setLicence] = useState<'usable' | 'all'>('usable');
   const [list, setList] = useState<VettedList | null>(null);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState<Record<string, string>>({});
   useEffect(() => {
     let on = true;
-    fetchApi<VettedList>(`local-models/catalog?licence=${licence}`)
+    fetchApi<VettedList>('local-models/catalog?licence=all')
       .then((r) => on && setList(r))
       .catch(() => on && setFailed(true));
     return () => {
       on = false;
     };
-  }, [licence]);
+  }, []);
   if (failed) return <>{fallback}</>; // Community: the measured suggestions
   if (!list) return <Skeleton className="h-24" />;
   const fileDownload = async (m: Vetted) => {
@@ -173,14 +174,14 @@ function VettedModels({ onOllama, busy, installed, toFolder, fallback = null }: 
           {list.machine.ram_gb ? t('vetted_for_machine', { gb: list.machine.ram_gb }) : t('vetted')}
           {list.restricted ? ` · ${t('vetted_restricted')}` : ''}
         </span>
-        <NativeSelect className="w-auto" value={licence} onChange={(e) => setLicence(e.target.value as 'usable' | 'all')} aria-label={t('licence_filter')}>
-          <NativeSelectOption value="usable">{t('licence_cleared')}</NativeSelectOption>
-          <NativeSelectOption value="all">{t('licence_all')}</NativeSelectOption>
-        </NativeSelect>
       </div>
       <ul className="m-0 flex max-h-80 list-none flex-col divide-y overflow-y-auto rounded-lg border p-0">
         {shown.map((m) => {
-          const note = [m.licence, m.measured?.where ? t('measured_on', { where: m.measured.where }) : null].filter(Boolean).join(' · ');
+          const note = [
+            m.params_b ? t('parameters', { n: m.params_b }) : null,
+            m.context_k ? t('reads', { n: m.context_k * 1000 }) : null,
+            m.licence,
+          ].filter(Boolean).join(' · ');
           return (
             <li key={m.id} className="flex items-center gap-3 px-3 py-2">
               <span className="min-w-0 flex-1">

@@ -11,6 +11,7 @@ async def test_names_tokens_cost_and_totals():
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
     from sqlalchemy.pool import NullPool
 
+    import src.db.registry  # noqa: F401 - every model mapped, whatever ran first
     import src.db.session as session
     from ee.modules.ai.services.audit_log_service import get_llm_audit_log
 
