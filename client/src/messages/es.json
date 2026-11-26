@@ -10049,7 +10049,9 @@
     "integration_slack_reinstall": "Luego elige Reinstall to workspace. El token del bot no cambia.",
     "notif_reach_title": "Avisarme también en apps de chat",
     "notif_reach_none": "Escribe a Aicser una vez en Slack o Teams, o vincula Telegram, y las alertas, recordatorios y tareas que te necesitan te llegarán allí.",
-    "notif_reach_failed": "No se pudo guardar. Inténtalo de nuevo."
+    "notif_reach_failed": "No se pudo guardar. Inténtalo de nuevo.",
+    "integration_teams_tenant_claim": "Último paso: como admin, envía cualquier mensaje al bot de Aicser en Teams. Así se conecta el Teams de tu empresa con esta organización.",
+    "integration_teams_tenant_ready": "El Teams de tu empresa está conectado."
   },
   "settings_appearance": {
     "updated_ok": "¡Configuración de apariencia actualizada!",

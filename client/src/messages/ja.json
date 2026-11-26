@@ -10050,7 +10050,9 @@
     "integration_slack_reinstall": "その後 Reinstall to workspace を選びます。ボットトークンは変わりません。",
     "notif_reach_title": "チャットアプリにも通知",
     "notif_reach_none": "Slack か Teams で一度 Aicser に話しかけるか Telegram を連携すると、アラート・リマインダー・あなたが必要なタスクがそこに届きます。",
-    "notif_reach_failed": "保存できませんでした。もう一度お試しください。"
+    "notif_reach_failed": "保存できませんでした。もう一度お試しください。",
+    "integration_teams_tenant_claim": "最後に、管理者として Teams で Aicser ボットに何かメッセージを送ってください。会社の Teams がこの組織につながります。",
+    "integration_teams_tenant_ready": "会社の Teams は接続済みです。"
   },
   "settings_appearance": {
     "updated_ok": "外観の設定を更新しました！",

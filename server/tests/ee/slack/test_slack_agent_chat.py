@@ -254,3 +254,68 @@ async def test_chat_files_only_from_the_apps_own_hosts_and_capped():
     assert got["name"] == "x.pdf" and got["mime_type"] == "application/pdf" and got["base64"]
     with patch("httpx.AsyncClient.stream", lambda *a, **k: Stream([b"x" * (CC.MAX_FILE_BYTES + 1)])):
         assert await CC.fetch_file("https://files.slack.com/f/big", "big", allowed_hosts=("files.slack.com",)) is None
+
+
+@pytest.mark.asyncio
+async def test_teams_channel_uses_its_ai_agent():
+    from ee.modules.agent import channel_chat as CC
+    from ee.modules.teams import agent_chat as TC
+
+    bound = {**BOUND, "channel_agents": {"19:chan@thread.tacv2": "agent-7"}}
+    activity = {"type": "message", "text": "pipeline?", "id": "a1", "serviceUrl": "https://smba.trafficmanager.net/amer/",
+                "conversation": {"id": "19:chan@thread.tacv2;messageid=1", "conversationType": "channel"},
+                "channelData": {"channel": {"id": "19:chan@thread.tacv2", "name": "Sales"}, "team": {"name": "Acme"}}}
+    with patch.object(TC, "_seen_channel", AsyncMock()) as seen, patch.object(CC, "chat_task", AsyncMock(return_value="On it.")) as task:
+        await TC.handle(activity, bound=bound, user_id="u-1", text="pipeline?")
+    assert task.await_args.kwargs["agent_id"] == "agent-7"
+    seen.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_finished_chart_goes_into_the_thread():
+    from ee.modules.agent import channel_chat as CC
+
+    run = SimpleNamespace(id="r1", goal="Chart sales", plan=None, status="completed", result={"answer": "Here it is."},
+                          context={"reply_on": "slack", "slack": {"channel": "C1", "thread_ts": "1.0"}}, user_id="u-1")
+    with patch.object(SC, "post_to", AsyncMock(return_value=True)), \
+         patch.object(CC, "chart_images", AsyncMock(return_value=[("Sales", b"png")])), \
+         patch.object(SC, "post_image", AsyncMock(return_value=True)) as image:
+        await CC.notify_run(run, "finished", None, "https://x")
+    image.assert_awaited_once_with({"channel": "C1", "thread_ts": "1.0"}, "Sales", b"png")
+
+
+@pytest.mark.asyncio
+async def test_teams_tenant_claimed_only_by_one_orgs_admin():
+    import json
+    import uuid
+
+    import sqlalchemy as sa
+    from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+    from sqlalchemy.pool import NullPool
+
+    import src.db.session as session
+    from ee.modules.teams.handlers import _claim_tenant
+
+    engine = create_async_engine(session.async_engine.url, poolclass=NullPool)
+    org, user, tenant = str(uuid.uuid4()), str(uuid.uuid4()), f"tenant-{uuid.uuid4().hex[:8]}"
+    email = f"admin-{user[:8]}@example.com"
+    try:
+        async with engine.begin() as c:
+            await c.execute(sa.text("INSERT INTO organizations (id, name, settings) VALUES (:o, 'T', CAST(:s AS jsonb))"),
+                            {"o": org, "s": json.dumps({"channel_ask": {"data_source_id": "ds"}})})
+            await c.execute(sa.text("INSERT INTO users (id, user_id, email, username, is_active) VALUES (:u, :u, :e, :e, true)"),
+                            {"u": user, "e": email})
+            role = (await c.execute(sa.text("SELECT id FROM roles WHERE name = 'org_admin' LIMIT 1"))).scalar()
+            await c.execute(sa.text("INSERT INTO user_roles (id, user_id, role_id, organization_id, is_active, is_deleted) "
+                                    "VALUES (gen_random_uuid(), :u, :r, :o, true, false)"), {"u": user, "r": role, "o": org})
+        async with AsyncSession(engine) as db:
+            assert await _claim_tenant(db, tenant, "someone-else@example.com") is None
+            got = await _claim_tenant(db, tenant, email)
+            assert got and got["organization_id"] == org and got["teams_tenant_id"] == tenant
+            assert await _claim_tenant(db, tenant, email) is None  # taken: never moved or claimed twice
+    finally:
+        async with engine.begin() as c:
+            await c.execute(sa.text("DELETE FROM user_roles WHERE user_id = :u"), {"u": user})
+            await c.execute(sa.text("DELETE FROM users WHERE id = :u"), {"u": user})
+            await c.execute(sa.text("DELETE FROM organizations WHERE id = :o"), {"o": org})
+        await engine.dispose()

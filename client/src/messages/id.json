@@ -10049,7 +10049,9 @@
     "integration_slack_reinstall": "Lalu pilih Reinstall to workspace. Token bot tetap sama.",
     "notif_reach_title": "Hubungi saya juga di aplikasi chat",
     "notif_reach_none": "Kirim pesan ke Aicser sekali di Slack atau Teams, atau tautkan Telegram, agar peringatan, pengingat, dan tugas yang butuh Anda sampai di sana.",
-    "notif_reach_failed": "Gagal menyimpan. Coba lagi."
+    "notif_reach_failed": "Gagal menyimpan. Coba lagi.",
+    "integration_teams_tenant_claim": "Langkah terakhir: sebagai admin, kirim pesan apa saja ke bot Aicser di Teams. Itu menghubungkan Teams perusahaan Anda ke organisasi ini.",
+    "integration_teams_tenant_ready": "Teams perusahaan Anda sudah terhubung."
   },
   "settings_appearance": {
     "updated_ok": "Pengaturan tampilan berhasil diperbarui!",

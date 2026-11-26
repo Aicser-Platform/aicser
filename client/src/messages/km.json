@@ -10087,7 +10087,9 @@
     "integration_slack_reinstall": "បន្ទាប់មកជ្រើស Reinstall to workspace។ bot token នៅដដែល។",
     "notif_reach_title": "ទាក់ទងខ្ញុំក្នុងកម្មវិធីជជែកផងដែរ",
     "notif_reach_none": "សរសេរទៅ Aicser ម្តងក្នុង Slack ឬ Teams ឬភ្ជាប់ Telegram ដើម្បីទទួលការជូនដំណឹង ការរំលឹក និងកិច្ចការដែលត្រូវការអ្នកនៅទីនោះ។",
-    "notif_reach_failed": "មិនអាចរក្សាទុកបានទេ។ សូមព្យាយាមម្តងទៀត។"
+    "notif_reach_failed": "មិនអាចរក្សាទុកបានទេ។ សូមព្យាយាមម្តងទៀត។",
+    "integration_teams_tenant_claim": "ជំហានចុងក្រោយ៖ ក្នុងនាមអ្នកគ្រប់គ្រង សូមផ្ញើសារណាមួយទៅ bot Aicser ក្នុង Teams។ វាភ្ជាប់ Teams ក្រុមហ៊ុនអ្នកទៅអង្គភាពនេះ។",
+    "integration_teams_tenant_ready": "Teams ក្រុមហ៊ុនអ្នកបានភ្ជាប់ហើយ។"
   },
   "settings_appearance": {
     "updated_ok": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់រូបរាងដោយជោគជ័យ!",

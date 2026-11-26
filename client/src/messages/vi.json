@@ -10866,7 +10866,9 @@
     "integration_slack_reinstall": "Sau đó chọn Reinstall to workspace. Token bot giữ nguyên.",
     "notif_reach_title": "Báo cho tôi cả trong ứng dụng chat",
     "notif_reach_none": "Nhắn cho Aicser một lần trên Slack hoặc Teams, hoặc liên kết Telegram, để cảnh báo, lời nhắc và việc cần bạn đến được đó.",
-    "notif_reach_failed": "Không lưu được. Hãy thử lại."
+    "notif_reach_failed": "Không lưu được. Hãy thử lại.",
+    "integration_teams_tenant_claim": "Bước cuối: với vai trò quản trị, hãy gửi bot Aicser một tin nhắn bất kỳ trong Teams. Việc này kết nối Teams của công ty bạn với tổ chức này.",
+    "integration_teams_tenant_ready": "Teams của công ty bạn đã được kết nối."
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",

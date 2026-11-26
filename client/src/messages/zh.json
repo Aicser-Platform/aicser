@@ -10050,7 +10050,9 @@
     "integration_slack_reinstall": "然后选择 Reinstall to workspace。机器人令牌保持不变。",
     "notif_reach_title": "也在聊天应用中通知我",
     "notif_reach_none": "在 Slack 或 Teams 中给 Aicser 发一次消息，或关联 Telegram，提醒、提示和需要你的任务就能在那里找到你。",
-    "notif_reach_failed": "无法保存，请重试。"
+    "notif_reach_failed": "无法保存，请重试。",
+    "integration_teams_tenant_claim": "最后一步：请以管理员身份在 Teams 中给 Aicser 机器人发送任意消息，即可将贵公司的 Teams 连接到此组织。",
+    "integration_teams_tenant_ready": "贵公司的 Teams 已连接。"
   },
   "settings_appearance": {
     "updated_ok": "外观设置更新成功！",

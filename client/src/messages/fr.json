@@ -10050,7 +10050,9 @@
     "integration_slack_reinstall": "Puis choisissez Reinstall to workspace. Le jeton du bot reste le même.",
     "notif_reach_title": "Me joindre aussi dans les messageries",
     "notif_reach_none": "Écrivez une fois à Aicser dans Slack ou Teams, ou liez Telegram, et les alertes, rappels et tâches qui ont besoin de vous vous y joindront.",
-    "notif_reach_failed": "Enregistrement impossible. Réessayez."
+    "notif_reach_failed": "Enregistrement impossible. Réessayez.",
+    "integration_teams_tenant_claim": "Dernière étape : en tant qu’admin, envoyez un message au bot Aicser dans Teams. Cela relie le Teams de votre entreprise à cette organisation.",
+    "integration_teams_tenant_ready": "Le Teams de votre entreprise est connecté."
   },
   "settings_appearance": {
     "updated_ok": "Paramètres d'apparence mis à jour avec succès !",
