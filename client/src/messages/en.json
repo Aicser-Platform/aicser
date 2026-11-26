@@ -11025,7 +11025,13 @@
     "configure_local_models": "Set up local models",
     "integration_slack_channel_agents": "AI agent per channel",
     "integration_slack_channel_agents_tip": "A message in the channel is worked on by that agent, for the Aicser member whose Slack email matches. Others get Aicser Agent.",
-    "integration_slack_channel_default": "Aicser Agent"
+    "integration_slack_channel_default": "Aicser Agent",
+    "registration_secret_expires": "Secret expires on (optional)",
+    "registration_expires_in": "The client secret expires in {days} days. Make a new one and replace it here, or sign-ins stop.",
+    "registration_expired": "The client secret has expired: sign-ins stop until you replace it.",
+    "registration_admin_consent": "Approve for the whole company",
+    "registration_admin_trust": "Trust the app in Google Admin",
+    "registration_admin_why": "Once, by your company admin, so nobody is asked for admin approval."
   },
   "settings_appearance": {
     "updated_ok": "Appearance settings updated successfully!",

@@ -10852,7 +10852,13 @@
     "configure_local_models": "Thiết lập mô hình cục bộ",
     "integration_slack_channel_agents": "Tác tử AI theo kênh",
     "integration_slack_channel_agents_tip": "Tin nhắn trong kênh do tác tử đó xử lý, cho thành viên Aicser có email Slack trùng khớp. Kênh khác dùng Aicser Agent.",
-    "integration_slack_channel_default": "Aicser Agent"
+    "integration_slack_channel_default": "Aicser Agent",
+    "registration_secret_expires": "Secret hết hạn vào (tùy chọn)",
+    "registration_expires_in": "Secret hết hạn sau {days} ngày. Tạo cái mới và thay ở đây, nếu không đăng nhập sẽ dừng.",
+    "registration_expired": "Secret đã hết hạn: đăng nhập dừng cho đến khi bạn thay.",
+    "registration_admin_consent": "Phê duyệt cho cả công ty",
+    "registration_admin_trust": "Tin cậy ứng dụng trong Google Admin",
+    "registration_admin_why": "Một lần, bởi quản trị viên công ty, để không ai bị hỏi phê duyệt."
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",

@@ -10036,7 +10036,13 @@
     "configure_local_models": "设置本地模型",
     "integration_slack_channel_agents": "每个频道的 AI 智能体",
     "integration_slack_channel_agents_tip": "频道中的消息由该智能体处理，代表 Slack 邮箱匹配的 Aicser 成员。其他频道使用 Aicser Agent。",
-    "integration_slack_channel_default": "Aicser Agent"
+    "integration_slack_channel_default": "Aicser Agent",
+    "registration_secret_expires": "密钥到期日（可选）",
+    "registration_expires_in": "密钥将在 {days} 天后到期。请新建一个并在此替换，否则登录将停止。",
+    "registration_expired": "密钥已过期：替换前登录将停止。",
+    "registration_admin_consent": "为整个公司批准",
+    "registration_admin_trust": "在 Google 管理控制台中信任此应用",
+    "registration_admin_why": "由公司管理员操作一次，之后无人会被要求管理员批准。"
   },
   "settings_appearance": {
     "updated_ok": "外观设置更新成功！",

@@ -284,6 +284,17 @@ async def run_publishing_housekeeping(ctx: Dict[str, Any]) -> Dict[str, Any]:
         return await FeedService(db).publishing_housekeeping()
 
 
+async def remind_app_secret_expiry(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Cron (daily): the Google/Microsoft/Dropbox app's client secret is about to expire (EE)."""
+    from src.core.edition import is_ee_enabled
+
+    if not is_ee_enabled():
+        return {"skipped": "community"}
+    from src.modules.drives.app_registrations import remind_expiring
+
+    return await remind_expiring()
+
+
 async def run_compliance_jobs(ctx: Dict[str, Any]) -> Dict[str, Any]:
     """Cron (every minute): stream audit events to each organization's SIEM; once an hour apply audit retention (EE)."""
     from src.core.edition import is_ee_enabled

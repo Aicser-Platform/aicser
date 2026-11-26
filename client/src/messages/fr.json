@@ -10036,7 +10036,13 @@
     "configure_local_models": "Configurer les modèles locaux",
     "integration_slack_channel_agents": "Agent IA par canal",
     "integration_slack_channel_agents_tip": "Les messages du canal sont traités par cet agent, pour le membre Aicser dont l’e-mail Slack correspond. Les autres utilisent Aicser Agent.",
-    "integration_slack_channel_default": "Aicser Agent"
+    "integration_slack_channel_default": "Aicser Agent",
+    "registration_secret_expires": "Le secret expire le (facultatif)",
+    "registration_expires_in": "Le secret expire dans {days} jours. Créez-en un nouveau et remplacez-le ici, sinon les connexions s’arrêtent.",
+    "registration_expired": "Le secret a expiré : les connexions sont arrêtées jusqu’à son remplacement.",
+    "registration_admin_consent": "Approuver pour toute l’entreprise",
+    "registration_admin_trust": "Approuver l’app dans Google Admin",
+    "registration_admin_why": "Une fois, par l’admin de votre entreprise, pour que personne ne doive demander d’approbation."
   },
   "settings_appearance": {
     "updated_ok": "Paramètres d'apparence mis à jour avec succès !",

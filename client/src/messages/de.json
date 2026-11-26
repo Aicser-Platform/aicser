@@ -10036,7 +10036,13 @@
     "configure_local_models": "Lokale Modelle einrichten",
     "integration_slack_channel_agents": "KI-Agent pro Kanal",
     "integration_slack_channel_agents_tip": "Nachrichten im Kanal bearbeitet dieser Agent, für das Aicser-Mitglied mit derselben Slack-E-Mail. Andere nutzen Aicser Agent.",
-    "integration_slack_channel_default": "Aicser Agent"
+    "integration_slack_channel_default": "Aicser Agent",
+    "registration_secret_expires": "Secret läuft ab am (optional)",
+    "registration_expires_in": "Das Secret läuft in {days} Tagen ab. Erstellen Sie ein neues und ersetzen Sie es hier, sonst stoppen Anmeldungen.",
+    "registration_expired": "Das Secret ist abgelaufen: Anmeldungen stoppen, bis Sie es ersetzen.",
+    "registration_admin_consent": "Für das ganze Unternehmen freigeben",
+    "registration_admin_trust": "App in Google Admin vertrauen",
+    "registration_admin_why": "Einmal durch Ihre Admins, damit niemand nach einer Admin-Freigabe gefragt wird."
   },
   "settings_appearance": {
     "updated_ok": "Erscheinungsbild-Einstellungen erfolgreich aktualisiert!",

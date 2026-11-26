@@ -10035,7 +10035,13 @@
     "configure_local_models": "Atur model lokal",
     "integration_slack_channel_agents": "Agen AI per kanal",
     "integration_slack_channel_agents_tip": "Pesan di kanal dikerjakan agen itu, untuk anggota Aicser yang email Slack-nya cocok. Lainnya memakai Aicser Agent.",
-    "integration_slack_channel_default": "Aicser Agent"
+    "integration_slack_channel_default": "Aicser Agent",
+    "registration_secret_expires": "Secret kedaluwarsa pada (opsional)",
+    "registration_expires_in": "Secret kedaluwarsa dalam {days} hari. Buat yang baru dan ganti di sini, atau proses masuk berhenti.",
+    "registration_expired": "Secret sudah kedaluwarsa: proses masuk berhenti sampai Anda menggantinya.",
+    "registration_admin_consent": "Setujui untuk seluruh perusahaan",
+    "registration_admin_trust": "Percayai aplikasi di Google Admin",
+    "registration_admin_why": "Sekali, oleh admin perusahaan, agar tak ada yang diminta persetujuan admin."
   },
   "settings_appearance": {
     "updated_ok": "Pengaturan tampilan berhasil diperbarui!",

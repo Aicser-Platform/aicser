@@ -10035,7 +10035,13 @@
     "configure_local_models": "ตั้งค่าโมเดลในเครื่อง",
     "integration_slack_channel_agents": "AI agent ต่อช่อง",
     "integration_slack_channel_agents_tip": "ข้อความในช่องจะให้ agent นั้นทำ สำหรับสมาชิก Aicser ที่อีเมล Slack ตรงกัน ช่องอื่นใช้ Aicser Agent",
-    "integration_slack_channel_default": "Aicser Agent"
+    "integration_slack_channel_default": "Aicser Agent",
+    "registration_secret_expires": "Secret หมดอายุวันที่ (ไม่บังคับ)",
+    "registration_expires_in": "Secret จะหมดอายุใน {days} วัน สร้างใหม่และแทนที่ที่นี่ ไม่เช่นนั้นการลงชื่อเข้าจะหยุด",
+    "registration_expired": "Secret หมดอายุแล้ว: การลงชื่อเข้าหยุดจนกว่าคุณจะแทนที่",
+    "registration_admin_consent": "อนุมัติให้ทั้งบริษัท",
+    "registration_admin_trust": "เชื่อถือแอปใน Google Admin",
+    "registration_admin_why": "ครั้งเดียว โดยผู้ดูแลบริษัท เพื่อไม่ให้ใครต้องขออนุมัติ"
   },
   "settings_appearance": {
     "updated_ok": "อัปเดตการตั้งค่าการแสดงผลสำเร็จ!",

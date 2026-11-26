@@ -43,6 +43,7 @@ from src.shared.jobs.tasks import (
     run_plant_machine_health,
     compact_plant_lake,
     run_publishing_housekeeping,
+    remind_app_secret_expiry,
     run_compliance_jobs,
     refresh_artifact_data,
     refresh_schema_cache,
@@ -133,6 +134,7 @@ _JOB_FUNCTIONS = [
     run_plant_machine_health,        # cron (every 10 min): machine health (EE Plant)
     compact_plant_lake,              # cron (daily): sensor file compaction (EE Plant)
     run_publishing_housekeeping,     # cron (hourly): public expiry and approval reminders
+    remind_app_secret_expiry,        # cron (daily): app client secrets about to expire (EE)
     run_compliance_jobs,             # cron (every minute): SIEM forwarding; hourly audit retention
     refresh_artifact_data,  # on-demand + cron: re-execute widget queries
     sync_artifacts_after_schema_change,  # triggered when data source schema drifts
@@ -472,6 +474,12 @@ class WorkerSettings:
             _FUNCTIONS_BY_NAME["run_publishing_housekeeping"],
             minute=40,
             name="publishing_housekeeping",
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["remind_app_secret_expiry"],
+            hour=1,
+            minute=35,
+            name="app_secret_expiry",
         ),
         cron(
             _FUNCTIONS_BY_NAME["compact_plant_lake"],

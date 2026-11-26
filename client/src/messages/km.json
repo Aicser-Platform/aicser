@@ -10073,7 +10073,13 @@
     "configure_local_models": "រៀបចំម៉ូដែលក្នុងម៉ាស៊ីន",
     "integration_slack_channel_agents": "ភ្នាក់ងារ AI តាមឆានែល",
     "integration_slack_channel_agents_tip": "សារក្នុងឆានែលនឹងត្រូវដំណើរការដោយភ្នាក់ងារនោះ សម្រាប់សមាជិក Aicser ដែលអ៊ីមែល Slack ត្រូវគ្នា។ ឆានែលផ្សេងទៀតប្រើ Aicser Agent។",
-    "integration_slack_channel_default": "Aicser Agent"
+    "integration_slack_channel_default": "Aicser Agent",
+    "registration_secret_expires": "ថ្ងៃផុតកំណត់នៃ secret (ស្រេចចិត្ត)",
+    "registration_expires_in": "client secret នឹងផុតកំណត់ក្នុង {days} ថ្ងៃ។ បង្កើតថ្មី ហើយជំនួសនៅទីនេះ មិនដូច្នោះទេការចូលនឹងឈប់។",
+    "registration_expired": "client secret បានផុតកំណត់៖ ការចូលឈប់រហូតដល់អ្នកជំនួស។",
+    "registration_admin_consent": "អនុម័តសម្រាប់ក្រុមហ៊ុនទាំងមូល",
+    "registration_admin_trust": "ទុកចិត្តកម្មវិធីក្នុង Google Admin",
+    "registration_admin_why": "ម្តង ដោយអ្នកគ្រប់គ្រងក្រុមហ៊ុន ដើម្បីកុំឲ្យនរណាម្នាក់ត្រូវសុំការអនុម័ត។"
   },
   "settings_appearance": {
     "updated_ok": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់រូបរាងដោយជោគជ័យ!",

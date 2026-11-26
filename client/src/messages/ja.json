@@ -10036,7 +10036,13 @@
     "configure_local_models": "ローカルモデルを設定",
     "integration_slack_channel_agents": "チャンネルごとのAIエージェント",
     "integration_slack_channel_agents_tip": "チャンネルのメッセージはそのエージェントが、Slackのメールが一致するAicserメンバーのために処理します。その他はAicser Agentです。",
-    "integration_slack_channel_default": "Aicser Agent"
+    "integration_slack_channel_default": "Aicser Agent",
+    "registration_secret_expires": "シークレットの有効期限（任意）",
+    "registration_expires_in": "シークレットはあと{days}日で期限切れです。新しく作成してここで置き換えないと、サインインが止まります。",
+    "registration_expired": "シークレットの期限が切れました。置き換えるまでサインインは止まります。",
+    "registration_admin_consent": "会社全体に承認",
+    "registration_admin_trust": "Google 管理コンソールでアプリを信頼",
+    "registration_admin_why": "会社の管理者が一度行えば、誰も管理者承認を求められません。"
   },
   "settings_appearance": {
     "updated_ok": "外観の設定を更新しました！",
