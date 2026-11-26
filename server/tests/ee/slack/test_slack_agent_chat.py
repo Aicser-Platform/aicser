@@ -222,3 +222,35 @@ async def test_teams_member_gets_an_agent_task_and_card_buttons_work():
     assert say == "Allowed."
     card = TC._card("Needs your OK", [("Allow", "ok", "r1")])
     assert card["content"]["actions"][0]["data"] == {"aicser_agent": "ok", "run": "r1"}
+
+
+@pytest.mark.asyncio
+async def test_chat_files_only_from_the_apps_own_hosts_and_capped():
+    from ee.modules.agent import channel_chat as CC
+
+    assert await CC.fetch_file("https://evil.example/x.pdf", "x.pdf", allowed_hosts=("files.slack.com",), token="t") is None
+    assert await CC.fetch_file("http://files.slack.com/x.pdf", "x.pdf", allowed_hosts=("files.slack.com",), token="t") is None
+    assert await CC.fetch_file("https://files.slack.com.evil.example/x", "x", allowed_hosts=("files.slack.com",)) is None
+
+    class Stream:
+        status_code = 200
+        headers = {"content-type": "application/pdf"}
+
+        def __init__(self, parts):
+            self.parts = parts
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def aiter_bytes(self):
+            for p in self.parts:
+                yield p
+
+    with patch("httpx.AsyncClient.stream", lambda *a, **k: Stream([b"%PDF-1.4 hi"])):
+        got = await CC.fetch_file("https://files.slack.com/f/x.pdf", "x.pdf", allowed_hosts=("files.slack.com",), token="t")
+    assert got["name"] == "x.pdf" and got["mime_type"] == "application/pdf" and got["base64"]
+    with patch("httpx.AsyncClient.stream", lambda *a, **k: Stream([b"x" * (CC.MAX_FILE_BYTES + 1)])):
+        assert await CC.fetch_file("https://files.slack.com/f/big", "big", allowed_hosts=("files.slack.com",)) is None
