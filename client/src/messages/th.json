@@ -12602,7 +12602,11 @@
     "habit_why": "ขอ {times} ครั้ง แนะนำ: {when}",
     "habit_turn_on": "เปิด",
     "habit_not_now": "ไว้ก่อน",
-    "habit_on": "ตอนนี้ทำเองแล้ว"
+    "habit_on": "ตอนนี้ทำเองแล้ว",
+    "board_title": "งานของทุกคนตอนนี้",
+    "board_empty": "ไม่มีงานที่กำลังทำหรือรอ",
+    "board_handed": "ส่งต่อ",
+    "state_waiting_event": "รอ"
   },
   "billing_seats": {
     "seats_used": "ใช้แล้ว {used} จาก {capacity} ที่นั่ง",

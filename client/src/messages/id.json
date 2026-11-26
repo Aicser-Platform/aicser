@@ -12602,7 +12602,11 @@
     "habit_why": "Diminta {times} kali. Saran: {when}",
     "habit_turn_on": "Aktifkan",
     "habit_not_now": "Nanti",
-    "habit_on": "Sekarang berjalan sendiri."
+    "habit_on": "Sekarang berjalan sendiri.",
+    "board_title": "Tugas semua orang saat ini",
+    "board_empty": "Tidak ada yang berjalan atau menunggu.",
+    "board_handed": "dialihkan",
+    "state_waiting_event": "Menunggu"
   },
   "billing_seats": {
     "seats_used": "{used} dari {capacity} kursi terpakai",

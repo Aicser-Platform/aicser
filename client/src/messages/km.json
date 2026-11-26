@@ -12650,7 +12650,11 @@
     "habit_why": "បានសុំ {times} ដង។ ណែនាំ៖ {when}",
     "habit_turn_on": "បើក",
     "habit_not_now": "មិនទាន់",
-    "habit_on": "វាដំណើរការដោយខ្លួនឯងហើយ។"
+    "habit_on": "វាដំណើរការដោយខ្លួនឯងហើយ។",
+    "board_title": "កិច្ចការរបស់គ្រប់គ្នាឥឡូវនេះ",
+    "board_empty": "គ្មានអ្វីកំពុងដំណើរការ ឬរង់ចាំ។",
+    "board_handed": "បានផ្ទេរ",
+    "state_waiting_event": "កំពុងរង់ចាំ"
   },
   "billing_seats": {
     "seats_used": "កំពុងប្រើ {used} ក្នុងចំណោម {capacity} កៅអី",

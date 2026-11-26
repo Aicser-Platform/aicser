@@ -12625,7 +12625,11 @@
     "habit_why": "{times}-mal gefragt. Vorschlag: {when}",
     "habit_turn_on": "Einschalten",
     "habit_not_now": "Nicht jetzt",
-    "habit_on": "Das läuft jetzt von selbst."
+    "habit_on": "Das läuft jetzt von selbst.",
+    "board_title": "Alle Aufgaben gerade",
+    "board_empty": "Nichts läuft oder wartet.",
+    "board_handed": "übergeben",
+    "state_waiting_event": "Wartet"
   },
   "billing_seats": {
     "seats_used": "{used} von {capacity} Plätzen belegt",

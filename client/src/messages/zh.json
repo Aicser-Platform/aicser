@@ -12625,7 +12625,11 @@
     "habit_why": "已请求 {times} 次。建议：{when}",
     "habit_turn_on": "开启",
     "habit_not_now": "暂不",
-    "habit_on": "现在会自动运行。"
+    "habit_on": "现在会自动运行。",
+    "board_title": "所有人当前的任务",
+    "board_empty": "没有正在运行或等待的任务。",
+    "board_handed": "已转交",
+    "state_waiting_event": "等待中"
   },
   "billing_seats": {
     "seats_used": "已使用 {used}/{capacity} 个席位",

@@ -13517,7 +13517,11 @@
     "habit_why": "Đã hỏi {times} lần. Gợi ý: {when}",
     "habit_turn_on": "Bật",
     "habit_not_now": "Để sau",
-    "habit_on": "Giờ nó tự chạy."
+    "habit_on": "Giờ nó tự chạy.",
+    "board_title": "Việc của mọi người lúc này",
+    "board_empty": "Không có việc nào đang chạy hay chờ.",
+    "board_handed": "được giao",
+    "state_waiting_event": "Đang chờ"
   },
   "billing_seats": {
     "seats_used": "Đã dùng {used}/{capacity} chỗ",

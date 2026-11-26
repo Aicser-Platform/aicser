@@ -12625,7 +12625,11 @@
     "habit_why": "Demandé {times} fois. Suggestion : {when}",
     "habit_turn_on": "Activer",
     "habit_not_now": "Plus tard",
-    "habit_on": "Cela s’exécute maintenant tout seul."
+    "habit_on": "Cela s’exécute maintenant tout seul.",
+    "board_title": "Les tâches de tous en ce moment",
+    "board_empty": "Rien en cours ni en attente.",
+    "board_handed": "confiée",
+    "state_waiting_event": "En attente"
   },
   "billing_seats": {
     "seats_used": "{used} sièges utilisés sur {capacity}",

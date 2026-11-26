@@ -12625,7 +12625,11 @@
     "habit_why": "{times} 回依頼。提案：{when}",
     "habit_turn_on": "オンにする",
     "habit_not_now": "後で",
-    "habit_on": "自動で実行されます。"
+    "habit_on": "自動で実行されます。",
+    "board_title": "いま進行中の全員のタスク",
+    "board_empty": "実行中・待機中のものはありません。",
+    "board_handed": "引き継ぎ",
+    "state_waiting_event": "待機中"
   },
   "billing_seats": {
     "seats_used": "{capacity} シート中 {used} 使用中",
