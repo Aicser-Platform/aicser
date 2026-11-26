@@ -9911,8 +9911,8 @@
       "work_failing": "Échouent le plus : {list}"
     },
     "integration_email_name": "E-mail",
-    "integration_apps_name": "Apps",
-    "integration_apps_purpose": "Facebook, Instagram, publicités et la prochaine app du même type.",
+    "integration_apps_name": "Facebook et Instagram",
+    "integration_apps_purpose": "Pages, publications et résultats publicitaires.",
     "integration_apps_read": "Aicser lit les Pages, les publications et les résultats publicitaires. Il ne publie rien et ne change pas un budget.",
     "integration_email_purpose": "Envoyer invitations, alertes et rapports",
     "integration_slack_purpose": "Interrogez vos données et recevez les alertes dans Slack",
@@ -10002,8 +10002,30 @@
     "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
     "integration_connect_apps_name": "Applications connectées par chacun",
     "integration_connect_apps_purpose": "Chacun connecte ses comptes, et l'Agent les utilise en son nom.",
-    "integration_sign_ins_name": "Connexions des applications",
-    "integration_sign_ins_purpose": "{count, plural, =0 {Permettez la connexion d'applications. Aucune configurée.} one {# application se connecte ainsi} other {# applications se connectent ainsi}}"
+    "integration_sign_ins_name": "Connexions des autres apps",
+    "integration_sign_ins_purpose": "{count, plural, =0 {Permettez la connexion d'applications. Aucune configurée.} one {# application se connecte ainsi} other {# applications se connectent ainsi}}",
+    "integration_ready": "Prêt à connecter",
+    "integration_inside_google": "Aicser dans Gemini",
+    "integration_inside_microsoft": "Aicser dans Copilot",
+    "registration_title": "L’app de connexion de l’entreprise",
+    "registration_what": "Saisi une fois : fichiers, e-mail et agenda l’utilisent. Chacun se connecte avec son compte sans jamais voir ces informations.",
+    "registration_ready": "Configurée ({id})",
+    "registration_server": "Configurée par ce serveur",
+    "registration_operator_only": "La personne qui gère cet Aicser le configure une fois pour tous.",
+    "registration_step_create_google": "Créez un client OAuth (application web) dans Google Cloud",
+    "registration_step_create_microsoft": "Inscrivez une app dans Microsoft Entra (comptes de toute organisation)",
+    "registration_step_create_dropbox": "Créez une app dans la console Dropbox",
+    "registration_step_redirect": "Autorisez ces adresses de retour :",
+    "registration_step_scopes": "Accordez-lui ces autorisations :",
+    "registration_step_paste": "Collez ici son ID client et son secret :",
+    "registration_client_id": "ID client",
+    "registration_client_secret": "Secret client",
+    "registration_save": "Enregistrer",
+    "registration_cancel": "Annuler",
+    "registration_replace": "Remplacer",
+    "registration_remove": "Retirer",
+    "registration_saved": "Enregistré. Chacun peut se connecter.",
+    "registration_removed": "Retiré."
   },
   "settings_appearance": {
     "updated_ok": "Paramètres d'apparence mis à jour avec succès !",
@@ -13674,5 +13696,18 @@
     "phone": "Téléphone",
     "party_one": "Première partie",
     "party_two": "Seconde partie"
+  },
+  "drives": {
+    "family_google": "Google",
+    "family_google_hint": "Fichiers Drive, Gmail et Agenda en une connexion",
+    "family_microsoft": "Microsoft",
+    "family_microsoft_hint": "OneDrive, SharePoint, e-mail et agenda Outlook en une connexion",
+    "family_dropbox": "Dropbox",
+    "family_dropbox_hint": "Fichiers vers et depuis Dropbox",
+    "what_to_connect": "Quoi connecter",
+    "connect_files": "Fichiers",
+    "connect_mail": "E-mail et agenda (lecture seule, vous seul)",
+    "needs_setup": "Un administrateur doit le configurer une fois.",
+    "needs_setup_link": "Paramètres › Intégrations"
   }
 }

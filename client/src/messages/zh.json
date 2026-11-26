@@ -9911,8 +9911,8 @@
       "work_failing": "失败最多：{list}"
     },
     "integration_email_name": "电子邮件",
-    "integration_apps_name": "应用",
-    "integration_apps_purpose": "Facebook、Instagram、广告，以及以后同一类的应用。",
+    "integration_apps_name": "Facebook 和 Instagram",
+    "integration_apps_purpose": "主页、帖子和广告效果。",
     "integration_apps_read": "Aicser 读取主页、帖子和广告结果。不会发帖，也不会改动预算。",
     "integration_email_purpose": "发送邀请、提醒和报告",
     "integration_slack_purpose": "在 Slack 中询问数据并接收提醒",
@@ -10002,8 +10002,30 @@
     "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
     "integration_connect_apps_name": "个人连接的应用",
     "integration_connect_apps_purpose": "每个人连接自己的账户，Agent 以其身份使用。",
-    "integration_sign_ins_name": "应用登录",
-    "integration_sign_ins_purpose": "{count, plural, =0 {允许通过登录连接应用。尚未设置。} other {# 个应用可登录连接}}"
+    "integration_sign_ins_name": "其他应用的登录",
+    "integration_sign_ins_purpose": "{count, plural, =0 {允许通过登录连接应用。尚未设置。} other {# 个应用可登录连接}}",
+    "integration_ready": "可以连接",
+    "integration_inside_google": "在 Gemini 中使用 Aicser",
+    "integration_inside_microsoft": "在 Copilot 中使用 Aicser",
+    "registration_title": "公司的登录应用",
+    "registration_what": "只需填写一次：文件、邮件和日历共用。每人用自己的账号登录，看不到这些信息。",
+    "registration_ready": "已设置（{id}）",
+    "registration_server": "由本服务器设置",
+    "registration_operator_only": "由运营此 Aicser 的人为所有人设置一次。",
+    "registration_step_create_google": "在 Google Cloud 创建 OAuth 客户端（Web 应用）",
+    "registration_step_create_microsoft": "在 Microsoft Entra 注册应用（任意组织账户）",
+    "registration_step_create_dropbox": "在 Dropbox App Console 创建应用",
+    "registration_step_redirect": "允许这些回调地址：",
+    "registration_step_scopes": "授予以下权限：",
+    "registration_step_paste": "在此粘贴客户端 ID 和密钥：",
+    "registration_client_id": "客户端 ID",
+    "registration_client_secret": "客户端密钥",
+    "registration_save": "保存",
+    "registration_cancel": "取消",
+    "registration_replace": "替换",
+    "registration_remove": "移除",
+    "registration_saved": "已保存，现在可以登录。",
+    "registration_removed": "已移除。"
   },
   "settings_appearance": {
     "updated_ok": "外观设置更新成功！",
@@ -13674,5 +13696,18 @@
     "phone": "电话",
     "party_one": "甲方",
     "party_two": "乙方"
+  },
+  "drives": {
+    "family_google": "Google",
+    "family_google_hint": "一次登录即可连接 Drive、Gmail 和日历",
+    "family_microsoft": "Microsoft",
+    "family_microsoft_hint": "一次登录即可连接 OneDrive、SharePoint、Outlook 邮件和日历",
+    "family_dropbox": "Dropbox",
+    "family_dropbox_hint": "进出 Dropbox 文件夹的文件",
+    "what_to_connect": "连接内容",
+    "connect_files": "文件",
+    "connect_mail": "邮件和日历（只读，仅本人）",
+    "needs_setup": "需要管理员设置一次。",
+    "needs_setup_link": "设置 › 集成"
   }
 }

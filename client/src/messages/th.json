@@ -9910,8 +9910,8 @@
       "work_failing": "ล้มเหลวมากสุด: {list}"
     },
     "integration_email_name": "อีเมล",
-    "integration_apps_name": "แอป",
-    "integration_apps_purpose": "Facebook, Instagram, โฆษณา และแอปชนิดเดียวกันถัดไป",
+    "integration_apps_name": "Facebook และ Instagram",
+    "integration_apps_purpose": "เพจ โพสต์ และผลโฆษณา",
     "integration_apps_read": "Aicser อ่านเพจ โพสต์ และผลโฆษณา ไม่โพสต์และไม่เปลี่ยนงบ",
     "integration_email_purpose": "ส่งคำเชิญ การแจ้งเตือน และรายงาน",
     "integration_slack_purpose": "ถามข้อมูลและรับการแจ้งเตือนใน Slack",
@@ -10001,8 +10001,30 @@
     "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
     "integration_connect_apps_name": "แอปที่แต่ละคนเชื่อมต่อ",
     "integration_connect_apps_purpose": "แต่ละคนเชื่อมต่อบัญชีของตน และ Agent ใช้ในนามคนนั้น",
-    "integration_sign_ins_name": "การเข้าสู่ระบบแอป",
-    "integration_sign_ins_purpose": "{count, plural, =0 {ให้เชื่อมต่อแอปด้วยการเข้าสู่ระบบ ยังไม่ได้ตั้งค่า} other {# แอปเชื่อมต่อได้ด้วยการเข้าสู่ระบบ}}"
+    "integration_sign_ins_name": "การลงชื่อเข้าใช้แอปอื่น",
+    "integration_sign_ins_purpose": "{count, plural, =0 {ให้เชื่อมต่อแอปด้วยการเข้าสู่ระบบ ยังไม่ได้ตั้งค่า} other {# แอปเชื่อมต่อได้ด้วยการเข้าสู่ระบบ}}",
+    "integration_ready": "พร้อมเชื่อมต่อ",
+    "integration_inside_google": "Aicser ใน Gemini",
+    "integration_inside_microsoft": "Aicser ใน Copilot",
+    "registration_title": "แอปลงชื่อเข้าใช้ของบริษัท",
+    "registration_what": "กรอกครั้งเดียว: ไฟล์ อีเมล และปฏิทินใช้ร่วมกัน ทุกคนลงชื่อเข้าใช้ด้วยบัญชีตนเองและไม่เห็นข้อมูลนี้",
+    "registration_ready": "ตั้งค่าแล้ว ({id})",
+    "registration_server": "ตั้งค่าโดยเซิร์ฟเวอร์นี้",
+    "registration_operator_only": "ผู้ดูแล Aicser นี้ตั้งค่าครั้งเดียวสำหรับทุกคน",
+    "registration_step_create_google": "สร้าง OAuth client (เว็บแอป) ใน Google Cloud",
+    "registration_step_create_microsoft": "ลงทะเบียนแอปใน Microsoft Entra (บัญชีขององค์กรใดก็ได้)",
+    "registration_step_create_dropbox": "สร้างแอปใน Dropbox App Console",
+    "registration_step_redirect": "อนุญาตที่อยู่ย้อนกลับเหล่านี้:",
+    "registration_step_scopes": "ให้สิทธิ์เหล่านี้:",
+    "registration_step_paste": "วาง client ID และ secret ที่นี่:",
+    "registration_client_id": "Client ID",
+    "registration_client_secret": "Client secret",
+    "registration_save": "บันทึก",
+    "registration_cancel": "ยกเลิก",
+    "registration_replace": "แทนที่",
+    "registration_remove": "ลบ",
+    "registration_saved": "บันทึกแล้ว ลงชื่อเข้าใช้ได้แล้ว",
+    "registration_removed": "ลบแล้ว"
   },
   "settings_appearance": {
     "updated_ok": "อัปเดตการตั้งค่าการแสดงผลสำเร็จ!",
@@ -13651,5 +13673,18 @@
     "phone": "โทรศัพท์",
     "party_one": "คู่สัญญาที่หนึ่ง",
     "party_two": "คู่สัญญาที่สอง"
+  },
+  "drives": {
+    "family_google": "Google",
+    "family_google_hint": "ไฟล์ Drive, Gmail และปฏิทินในการลงชื่อครั้งเดียว",
+    "family_microsoft": "Microsoft",
+    "family_microsoft_hint": "OneDrive, SharePoint, อีเมลและปฏิทิน Outlook ในการลงชื่อครั้งเดียว",
+    "family_dropbox": "Dropbox",
+    "family_dropbox_hint": "ไฟล์เข้าและออกจากโฟลเดอร์ Dropbox",
+    "what_to_connect": "เชื่อมต่ออะไร",
+    "connect_files": "ไฟล์",
+    "connect_mail": "อีเมลและปฏิทิน (อ่านอย่างเดียว เฉพาะคุณ)",
+    "needs_setup": "ต้องให้ผู้ดูแลตั้งค่าครั้งเดียว",
+    "needs_setup_link": "การตั้งค่า › การเชื่อมต่อ"
   }
 }

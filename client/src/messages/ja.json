@@ -9911,8 +9911,8 @@
       "work_failing": "失敗が多い操作：{list}"
     },
     "integration_email_name": "メール",
-    "integration_apps_name": "アプリ",
-    "integration_apps_purpose": "Facebook、Instagram、広告、そして同じ種類の次のアプリ。",
+    "integration_apps_name": "Facebook と Instagram",
+    "integration_apps_purpose": "ページ、投稿、広告の成果。",
     "integration_apps_read": "Aicser はページ、投稿、広告結果を読み取ります。投稿も予算の変更もしません。",
     "integration_email_purpose": "招待、アラート、レポートを送信",
     "integration_slack_purpose": "Slack でデータに質問しアラートを受信",
@@ -10002,8 +10002,30 @@
     "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
     "integration_connect_apps_name": "各自が接続するアプリ",
     "integration_connect_apps_purpose": "各自が自分のアカウントを接続し、Agent は本人として使います。",
-    "integration_sign_ins_name": "アプリのサインイン",
-    "integration_sign_ins_purpose": "{count, plural, =0 {サインインで接続できるようにします。未設定です。} other {# 個のアプリがサインインで接続可能}}"
+    "integration_sign_ins_name": "その他のアプリのサインイン",
+    "integration_sign_ins_purpose": "{count, plural, =0 {サインインで接続できるようにします。未設定です。} other {# 個のアプリがサインインで接続可能}}",
+    "integration_ready": "接続可能",
+    "integration_inside_google": "Gemini の中の Aicser",
+    "integration_inside_microsoft": "Copilot の中の Aicser",
+    "registration_title": "会社のサインイン用アプリ",
+    "registration_what": "一度入力するだけ：ファイル、メール、カレンダーで共通利用。各自は自分のアカウントでサインインし、この情報は見えません。",
+    "registration_ready": "設定済み（{id}）",
+    "registration_server": "このサーバーで設定済み",
+    "registration_operator_only": "この Aicser の運用者が全員のために一度設定します。",
+    "registration_step_create_google": "Google Cloud で OAuth クライアント（ウェブ アプリ）を作成",
+    "registration_step_create_microsoft": "Microsoft Entra でアプリを登録（任意の組織のアカウント）",
+    "registration_step_create_dropbox": "Dropbox App Console でアプリを作成",
+    "registration_step_redirect": "次の戻り先アドレスを許可：",
+    "registration_step_scopes": "次の権限を付与：",
+    "registration_step_paste": "クライアント ID とシークレットを貼り付け：",
+    "registration_client_id": "クライアント ID",
+    "registration_client_secret": "クライアント シークレット",
+    "registration_save": "保存",
+    "registration_cancel": "キャンセル",
+    "registration_replace": "置き換え",
+    "registration_remove": "削除",
+    "registration_saved": "保存しました。サインインできます。",
+    "registration_removed": "削除しました。"
   },
   "settings_appearance": {
     "updated_ok": "外観の設定を更新しました！",
@@ -13674,5 +13696,18 @@
     "phone": "電話",
     "party_one": "甲",
     "party_two": "乙"
+  },
+  "drives": {
+    "family_google": "Google",
+    "family_google_hint": "Drive・Gmail・カレンダーを一度のサインインで",
+    "family_microsoft": "Microsoft",
+    "family_microsoft_hint": "OneDrive・SharePoint・Outlook のメールと予定を一度のサインインで",
+    "family_dropbox": "Dropbox",
+    "family_dropbox_hint": "Dropbox フォルダーとのファイルのやり取り",
+    "what_to_connect": "接続するもの",
+    "connect_files": "ファイル",
+    "connect_mail": "メールとカレンダー（閲覧のみ、本人のみ）",
+    "needs_setup": "管理者による一度の設定が必要です。",
+    "needs_setup_link": "設定 › 連携"
   }
 }

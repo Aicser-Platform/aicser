@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Search } from 'lucide-react';
 import { AppLogo } from '@/components/connections/AppLogo';
+import { GATEWAY_LOGOS } from '@/components/connections/gatewayLogos';
 import { AppKeyDialog } from '@/components/connections/AppKeyDialog';
 import { Alert } from '@/components/aicser-ui/alert';
 import { Badge } from '@/components/aicser-ui/badge';
@@ -112,7 +113,9 @@ export function AppsCatalog() {
     if (connected || error) router.replace('/data?tab=apps', { scroll: false });
   }, [params, router, t]);
 
-  const all = useMemo(() => [...(data?.apps ?? []), ...(data?.gateway.apps ?? [])], [data]);
+  // Aicser's own apps first, then the well-known ones (those with a logo of their own), then the long tail.
+  const all = useMemo(() => [...(data?.apps ?? []), ...(data?.gateway.apps ?? []).slice().sort(
+    (x, y) => Number(!(x.logo || GATEWAY_LOGOS.has(x.id.slice(3)))) - Number(!(y.logo || GATEWAY_LOGOS.has(y.id.slice(3)))))], [data]);
   const shown = useMemo(() => filterApps(all, query, category), [all, query, category]);
   const visible = shown.slice(0, limit);
   const gatewayConnected = useMemo(() => {

@@ -8,7 +8,9 @@ import { GATEWAY_LOGOS } from '@/components/connections/gatewayLogos';
 export function AppLogo({ app }: { app: Pick<CatalogApp, 'id' | 'name' | 'logo'> }) {
   const [broken, setBroken] = useState(false);
   const own = app.id.startsWith('oc:') && GATEWAY_LOGOS.has(app.id.slice(3)) ? `/logos/gateway/${app.id.slice(3)}.svg` : null;
-  const src = app.logo || own;
+  // Gateway apps without a logo of their own: their site's icon, fetched once by the server.
+  const site = app.id.startsWith('oc:') ? `/api/connections/apps/logo/${encodeURIComponent(app.id.slice(3))}` : null;
+  const src = app.logo || own || site;
   if (!src || broken) {
     return (
       <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-sm font-semibold" aria-hidden>

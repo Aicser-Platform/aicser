@@ -9948,8 +9948,8 @@
       "work_failing": "បរាជ័យច្រើនបំផុត៖ {list}"
     },
     "integration_email_name": "អ៊ីមែល",
-    "integration_apps_name": "កម្មវិធី",
-    "integration_apps_purpose": "Facebook, Instagram, ការផ្សាយពាណិជ្ជកម្ម និងកម្មវិធីបន្ទាប់ដែលមានរូបរាងដូចគ្នា។",
+    "integration_apps_name": "Facebook និង Instagram",
+    "integration_apps_purpose": "ទំព័រ ការផ្សាយ និងលទ្ធផលពាណិជ្ជកម្ម។",
     "integration_apps_read": "Aicser អានទំព័រ ការបង្ហោះ និងលទ្ធផលផ្សាយពាណិជ្ជកម្ម។ វាមិនបង្ហោះ ឬប្តូរថវិកាទេ។",
     "integration_email_purpose": "Send invitations, alerts and reports",
     "integration_slack_purpose": "Ask your data and get alerts in Slack",
@@ -10039,8 +10039,30 @@
     "org_logo_in_branding": "ផ្លាស់ប្ដូរឡូហ្គោ ពណ៌ និងពុម្ពអក្សរនៅក្នុង ម៉ាក និងរូបរាង",
     "integration_connect_apps_name": "កម្មវិធីដែលមនុស្សភ្ជាប់",
     "integration_connect_apps_purpose": "ម្នាក់ៗភ្ជាប់គណនីរបស់ខ្លួន ហើយ Agent ប្រើវាជំនួសអ្នកនោះ។",
-    "integration_sign_ins_name": "ការចូលកម្មវិធី",
-    "integration_sign_ins_purpose": "{count, plural, =0 {អនុញ្ញាតឱ្យភ្ជាប់កម្មវិធីដោយចូលគណនី។ មិនទាន់រៀបចំ។} other {កម្មវិធី {count} អាចភ្ជាប់ដោយចូលគណនី}}"
+    "integration_sign_ins_name": "ការចូលសម្រាប់កម្មវិធីផ្សេង",
+    "integration_sign_ins_purpose": "{count, plural, =0 {អនុញ្ញាតឱ្យភ្ជាប់កម្មវិធីដោយចូលគណនី។ មិនទាន់រៀបចំ។} other {កម្មវិធី {count} អាចភ្ជាប់ដោយចូលគណនី}}",
+    "integration_ready": "រួចរាល់ដើម្បីភ្ជាប់",
+    "integration_inside_google": "Aicser ក្នុង Gemini",
+    "integration_inside_microsoft": "Aicser ក្នុង Copilot",
+    "registration_title": "កម្មវិធីចូលរបស់ក្រុមហ៊ុន",
+    "registration_what": "បញ្ចូលម្តង៖ ឯកសារ អ៊ីមែល និងប្រតិទិនប្រើវាទាំងអស់។ មនុស្សចូលដោយគណនីខ្លួនឯង ហើយមិនឃើញព័ត៌មាននេះទេ។",
+    "registration_ready": "បានរៀបចំ ({id})",
+    "registration_server": "រៀបចំដោយម៉ាស៊ីនមេនេះ",
+    "registration_operator_only": "អ្នកដំណើរការ Aicser នេះរៀបចំវាម្តងសម្រាប់គ្រប់គ្នា។",
+    "registration_step_create_google": "បង្កើត OAuth client ក្នុង Google Cloud",
+    "registration_step_create_microsoft": "ចុះឈ្មោះកម្មវិធីក្នុង Microsoft Entra",
+    "registration_step_create_dropbox": "បង្កើតកម្មវិធីក្នុង Dropbox App Console",
+    "registration_step_redirect": "អនុញ្ញាតអាសយដ្ឋានត្រឡប់ទាំងនេះ៖",
+    "registration_step_scopes": "ផ្តល់សិទ្ធិទាំងនេះ៖",
+    "registration_step_paste": "បិទភ្ជាប់ client ID និង secret នៅទីនេះ៖",
+    "registration_client_id": "Client ID",
+    "registration_client_secret": "Client secret",
+    "registration_save": "រក្សាទុក",
+    "registration_cancel": "បោះបង់",
+    "registration_replace": "ជំនួស",
+    "registration_remove": "លុប",
+    "registration_saved": "បានរក្សាទុក។ ឥឡូវអាចចូលបាន។",
+    "registration_removed": "បានលុប។"
   },
   "settings_appearance": {
     "updated_ok": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់រូបរាងដោយជោគជ័យ!",
@@ -14375,5 +14397,18 @@
     "phone": "ទូរសព្ទ",
     "party_one": "ភាគីទីមួយ",
     "party_two": "ភាគីទីពីរ"
+  },
+  "drives": {
+    "family_google": "Google",
+    "family_google_hint": "ឯកសារ Drive, Gmail និង Calendar ក្នុងការចូលតែមួយ",
+    "family_microsoft": "Microsoft",
+    "family_microsoft_hint": "OneDrive, SharePoint, Outlook ក្នុងការចូលតែមួយ",
+    "family_dropbox": "Dropbox",
+    "family_dropbox_hint": "ឯកសារចូល និងចេញពីថត Dropbox",
+    "what_to_connect": "អ្វីដែលត្រូវភ្ជាប់",
+    "connect_files": "ឯកសារ",
+    "connect_mail": "អ៊ីមែល និងប្រតិទិន (អានតែប៉ុណ្ណោះ សម្រាប់អ្នកតែម្នាក់)",
+    "needs_setup": "ត្រូវការការរៀបចំម្តងដោយអ្នកគ្រប់គ្រង។",
+    "needs_setup_link": "ការកំណត់ › ការភ្ជាប់"
   }
 }

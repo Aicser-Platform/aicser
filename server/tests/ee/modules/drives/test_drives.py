@@ -6,6 +6,7 @@ import base64
 import io
 import json
 import uuid
+import types
 
 import httpx
 import pytest
@@ -355,10 +356,76 @@ async def test_drive_sign_in_needs_an_app_and_says_how(env, monkeypatch):
     S, A, org, user, drive, engine = env
     for k in ("DRIVE_MICROSOFT_CLIENT_ID", "DRIVE_MICROSOFT_CLIENT_SECRET"):
         monkeypatch.delenv(k, raising=False)
-    listed = {p["provider"]: p for p in S.providers_available()}
+    listed = {p["provider"]: p for p in await S.providers_available()}
     assert listed["onedrive"]["sign_in"] and not listed["onedrive"]["ready"] and listed["s3"]["ready"]
-    with pytest.raises(S.DriveFailure, match="DRIVE_MICROSOFT_CLIENT_ID"):
+    with pytest.raises(S.DriveFailure, match="Settings › Integrations"):
         await S.start_oauth(provider="onedrive", name="Mine", owner_id=user, organization_id=org, redirect_uri="https://x/cb")
     monkeypatch.setenv("DRIVE_MICROSOFT_CLIENT_ID", "cid")
     monkeypatch.setenv("DRIVE_MICROSOFT_CLIENT_SECRET", "secret")
-    assert {p["provider"]: p for p in S.providers_available()}["onedrive"]["ready"]
+    assert {p["provider"]: p for p in await S.providers_available()}["onedrive"]["ready"]
+
+
+@pytest.mark.asyncio
+async def test_one_google_sign_in_brings_files_and_mail_and_is_revoked_with_the_last(env, monkeypatch):
+    from src.enterprise.modules.data.services import oauth_connector_service as oauth
+    from src.modules.drives.models import DriveAccount
+
+    S, A, org, user, drive, engine = env
+    monkeypatch.setenv("DRIVE_GOOGLE_CLIENT_ID", "cid")
+    monkeypatch.setenv("DRIVE_GOOGLE_CLIENT_SECRET", "secret")
+    out = await S.start_oauth(provider="google_drive", name="My Google", owner_id=user, organization_id=org,
+                              redirect_uri="https://x/cb", also=["gmail", "outlook"], shared=True)
+    assert out["also"] == ["gmail"] and "gmail.readonly" in out["authorize_url"] and "auth%2Fdrive" in out["authorize_url"]
+    async with engine.begin() as conn:
+        rows = (await conn.execute(sa.select(DriveAccount.provider, DriveAccount.shared, DriveAccount.oauth_connection_id)
+                                   .where(DriveAccount.organization_id == uuid.UUID(org)))).all()
+    assert sorted((p, s) for p, s, _ in rows) == [("gmail", False), ("google_drive", True)] and len({c for *_, c in rows}) == 1
+
+    async def done(db, cache, *, vendor, code, state):
+        return types.SimpleNamespace(id=rows[0][2])
+
+    revoked = []
+
+    async def revoke(db, *, connection_id, organization_id):
+        revoked.append(connection_id)
+
+    monkeypatch.setattr(oauth, "complete_authorization", done)
+    monkeypatch.setattr(oauth, "revoke_connection", revoke)
+    assert (await S.finish_oauth("google_drive", "c", "s")).provider == "google_drive"
+    mine = {a["provider"]: a for a in await S.list_accounts(user, org)}
+    assert mine["gmail"]["status"] == mine["google_drive"]["status"] == "connected"
+    await S.remove_account(mine["gmail"]["id"], user, org)
+    assert revoked == []  # the files still use it
+    await S.remove_account(mine["google_drive"]["id"], user, org)
+    assert revoked == [str(rows[0][2])]
+
+
+@pytest.mark.asyncio
+async def test_a_registration_entered_once_serves_every_service_of_the_vendor(env, monkeypatch):
+    from src.modules.drives import app_registrations as R
+
+    for k in ("DRIVE_MICROSOFT_CLIENT_ID", "DRIVE_MICROSOFT_CLIENT_SECRET"):
+        monkeypatch.delenv(k, raising=False)
+    kept = {}
+
+    class Repo:
+        async def get_setting(self, key):
+            return types.SimpleNamespace(value=kept[key]) if key in kept else None
+
+        async def set_setting(self, key, value, **_):
+            kept[key] = value
+
+    monkeypatch.setattr(R, "SystemSettingRepository", Repo)
+    assert await R.credentials("outlook") is None
+    await R.save("microsoft", " app-id ", "s3cret", None)
+    assert "s3cret" not in str(kept)
+    assert await R.credentials("onedrive") == await R.credentials("outlook") == ("app-id", "s3cret")
+    about = await R.describe("microsoft", "https://aicser.example")
+    assert about["configured"] and about["source"] == "saved" and "Mail.Read" in about["scopes"]
+    assert about["redirect_uris"] == ["https://aicser.example/api/drives/callback/onedrive", "https://aicser.example/api/drives/callback/outlook"]
+    monkeypatch.setenv("DRIVE_MICROSOFT_CLIENT_ID", "env-id")
+    monkeypatch.setenv("DRIVE_MICROSOFT_CLIENT_SECRET", "env-secret")
+    assert await R.credentials("outlook") == ("env-id", "env-secret")
+    await R.clear("microsoft", None)
+    monkeypatch.delenv("DRIVE_MICROSOFT_CLIENT_ID")
+    assert await R.credentials("outlook") is None

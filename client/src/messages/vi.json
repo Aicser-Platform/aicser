@@ -10727,8 +10727,8 @@
       "work_failing": "Lỗi nhiều nhất: {list}"
     },
     "integration_email_name": "Email",
-    "integration_apps_name": "Ứng dụng",
-    "integration_apps_purpose": "Facebook, Instagram, quảng cáo và ứng dụng tiếp theo cùng loại.",
+    "integration_apps_name": "Facebook và Instagram",
+    "integration_apps_purpose": "Trang, bài đăng và kết quả quảng cáo.",
     "integration_apps_read": "Aicser đọc Trang, bài viết và kết quả quảng cáo. Không đăng bài và không đổi ngân sách.",
     "integration_email_purpose": "Gửi lời mời, cảnh báo và báo cáo",
     "integration_slack_purpose": "Hỏi dữ liệu và nhận cảnh báo trong Slack",
@@ -10818,8 +10818,30 @@
     "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
     "integration_connect_apps_name": "Ứng dụng mọi người kết nối",
     "integration_connect_apps_purpose": "Mỗi người kết nối tài khoản của mình và Agent dùng thay họ.",
-    "integration_sign_ins_name": "Đăng nhập ứng dụng",
-    "integration_sign_ins_purpose": "{count, plural, =0 {Cho phép kết nối bằng đăng nhập. Chưa thiết lập.} other {# ứng dụng kết nối bằng đăng nhập}}"
+    "integration_sign_ins_name": "Đăng nhập cho ứng dụng khác",
+    "integration_sign_ins_purpose": "{count, plural, =0 {Cho phép kết nối bằng đăng nhập. Chưa thiết lập.} other {# ứng dụng kết nối bằng đăng nhập}}",
+    "integration_ready": "Sẵn sàng kết nối",
+    "integration_inside_google": "Aicser trong Gemini",
+    "integration_inside_microsoft": "Aicser trong Copilot",
+    "registration_title": "Ứng dụng đăng nhập của công ty",
+    "registration_what": "Nhập một lần: tệp, thư và lịch đều dùng. Mọi người đăng nhập bằng tài khoản của mình và không thấy thông tin này.",
+    "registration_ready": "Đã thiết lập ({id})",
+    "registration_server": "Máy chủ đã thiết lập",
+    "registration_operator_only": "Người vận hành Aicser này thiết lập một lần cho mọi người.",
+    "registration_step_create_google": "Tạo OAuth client (ứng dụng web) trong Google Cloud",
+    "registration_step_create_microsoft": "Đăng ký ứng dụng trong Microsoft Entra (tài khoản mọi tổ chức)",
+    "registration_step_create_dropbox": "Tạo ứng dụng trong Dropbox App Console",
+    "registration_step_redirect": "Cho phép các địa chỉ quay lại này:",
+    "registration_step_scopes": "Cấp các quyền sau:",
+    "registration_step_paste": "Dán client ID và secret vào đây:",
+    "registration_client_id": "Client ID",
+    "registration_client_secret": "Client secret",
+    "registration_save": "Lưu",
+    "registration_cancel": "Hủy",
+    "registration_replace": "Thay thế",
+    "registration_remove": "Gỡ",
+    "registration_saved": "Đã lưu. Mọi người có thể đăng nhập.",
+    "registration_removed": "Đã gỡ."
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",
@@ -15246,5 +15268,18 @@
     "phone": "Điện thoại",
     "party_one": "Bên A",
     "party_two": "Bên B"
+  },
+  "drives": {
+    "family_google": "Google",
+    "family_google_hint": "Tệp Drive, Gmail và Lịch trong một lần đăng nhập",
+    "family_microsoft": "Microsoft",
+    "family_microsoft_hint": "OneDrive, SharePoint, thư và lịch Outlook trong một lần đăng nhập",
+    "family_dropbox": "Dropbox",
+    "family_dropbox_hint": "Tệp vào và ra thư mục Dropbox",
+    "what_to_connect": "Kết nối gì",
+    "connect_files": "Tệp",
+    "connect_mail": "Thư và lịch (chỉ đọc, chỉ bạn)",
+    "needs_setup": "Cần quản trị viên thiết lập một lần.",
+    "needs_setup_link": "Cài đặt › Tích hợp"
   }
 }

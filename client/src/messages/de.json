@@ -9911,8 +9911,8 @@
       "work_failing": "Am häufigsten fehlgeschlagen: {list}"
     },
     "integration_email_name": "E-Mail",
-    "integration_apps_name": "Apps",
-    "integration_apps_purpose": "Facebook, Instagram, Anzeigen und die nächste App dieser Art.",
+    "integration_apps_name": "Facebook und Instagram",
+    "integration_apps_purpose": "Seiten, Beiträge und Werbeergebnisse.",
     "integration_apps_read": "Aicser liest Seiten, Beiträge und Anzeigenergebnisse. Es veröffentlicht nichts und ändert kein Budget.",
     "integration_email_purpose": "Einladungen, Alarme und Berichte senden",
     "integration_slack_purpose": "Daten fragen und Alarme in Slack erhalten",
@@ -10002,8 +10002,30 @@
     "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
     "integration_connect_apps_name": "Apps, die Personen verbinden",
     "integration_connect_apps_purpose": "Jede Person verbindet eigene Konten; der Agent nutzt sie in ihrem Namen.",
-    "integration_sign_ins_name": "App-Anmeldungen",
-    "integration_sign_ins_purpose": "{count, plural, =0 {Apps per Anmeldung verbinden lassen. Noch keine eingerichtet.} one {# App per Anmeldung verbindbar} other {# Apps per Anmeldung verbindbar}}"
+    "integration_sign_ins_name": "Anmeldungen für andere Apps",
+    "integration_sign_ins_purpose": "{count, plural, =0 {Apps per Anmeldung verbinden lassen. Noch keine eingerichtet.} one {# App per Anmeldung verbindbar} other {# Apps per Anmeldung verbindbar}}",
+    "integration_ready": "Bereit zum Verbinden",
+    "integration_inside_google": "Aicser in Gemini",
+    "integration_inside_microsoft": "Aicser in Copilot",
+    "registration_title": "Anmelde-App Ihres Unternehmens",
+    "registration_what": "Einmal eingeben: Dateien, Mail und Kalender nutzen es. Jeder meldet sich mit dem eigenen Konto an und sieht diese Angaben nie.",
+    "registration_ready": "Eingerichtet ({id})",
+    "registration_server": "Vom Server eingerichtet",
+    "registration_operator_only": "Wer dieses Aicser betreibt, richtet das einmal für alle ein.",
+    "registration_step_create_google": "OAuth-Client (Webanwendung) in Google Cloud anlegen",
+    "registration_step_create_microsoft": "App in Microsoft Entra registrieren (Konten beliebiger Organisationen)",
+    "registration_step_create_dropbox": "App in der Dropbox App Console anlegen",
+    "registration_step_redirect": "Diese Rückleitungsadressen erlauben:",
+    "registration_step_scopes": "Diese Berechtigungen geben:",
+    "registration_step_paste": "Client-ID und Geheimnis hier einfügen:",
+    "registration_client_id": "Client-ID",
+    "registration_client_secret": "Client-Geheimnis",
+    "registration_save": "Speichern",
+    "registration_cancel": "Abbrechen",
+    "registration_replace": "Ersetzen",
+    "registration_remove": "Entfernen",
+    "registration_saved": "Gespeichert. Anmelden ist jetzt möglich.",
+    "registration_removed": "Entfernt."
   },
   "settings_appearance": {
     "updated_ok": "Erscheinungsbild-Einstellungen erfolgreich aktualisiert!",
@@ -13674,5 +13696,18 @@
     "phone": "Telefon",
     "party_one": "Erste Partei",
     "party_two": "Zweite Partei"
+  },
+  "drives": {
+    "family_google": "Google",
+    "family_google_hint": "Drive-Dateien, Gmail und Kalender mit einer Anmeldung",
+    "family_microsoft": "Microsoft",
+    "family_microsoft_hint": "OneDrive, SharePoint, Outlook-Mail und -Kalender mit einer Anmeldung",
+    "family_dropbox": "Dropbox",
+    "family_dropbox_hint": "Dateien in und aus Dropbox-Ordnern",
+    "what_to_connect": "Was verbinden",
+    "connect_files": "Dateien",
+    "connect_mail": "Mail und Kalender (nur lesen, nur Sie)",
+    "needs_setup": "Ein Admin muss das einmal einrichten.",
+    "needs_setup_link": "Einstellungen › Integrationen"
   }
 }

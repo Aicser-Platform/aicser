@@ -9910,8 +9910,8 @@
       "work_failing": "Paling sering gagal: {list}"
     },
     "integration_email_name": "Email",
-    "integration_apps_name": "Aplikasi",
-    "integration_apps_purpose": "Facebook, Instagram, iklan, dan aplikasi berikutnya yang sejenis.",
+    "integration_apps_name": "Facebook dan Instagram",
+    "integration_apps_purpose": "Halaman, postingan, dan hasil iklan.",
     "integration_apps_read": "Aicser membaca Halaman, posting, dan hasil iklan. Tidak memposting dan tidak mengubah anggaran.",
     "integration_email_purpose": "Kirim undangan, peringatan, dan laporan",
     "integration_slack_purpose": "Tanya data dan terima peringatan di Slack",
@@ -10001,8 +10001,30 @@
     "org_logo_in_branding": "Change the logo, colours and fonts in Branding and appearance",
     "integration_connect_apps_name": "Aplikasi yang dihubungkan orang",
     "integration_connect_apps_purpose": "Setiap orang menghubungkan akunnya, dan Agent memakainya sebagai orang itu.",
-    "integration_sign_ins_name": "Masuk aplikasi",
-    "integration_sign_ins_purpose": "{count, plural, =0 {Izinkan menghubungkan aplikasi dengan masuk. Belum ada.} other {# aplikasi dapat dihubungkan dengan masuk}}"
+    "integration_sign_ins_name": "Masuk untuk aplikasi lain",
+    "integration_sign_ins_purpose": "{count, plural, =0 {Izinkan menghubungkan aplikasi dengan masuk. Belum ada.} other {# aplikasi dapat dihubungkan dengan masuk}}",
+    "integration_ready": "Siap dihubungkan",
+    "integration_inside_google": "Aicser di dalam Gemini",
+    "integration_inside_microsoft": "Aicser di dalam Copilot",
+    "registration_title": "Aplikasi masuk perusahaan",
+    "registration_what": "Diisi sekali: file, email, dan kalender memakainya. Orang masuk dengan akunnya sendiri dan tak pernah melihat detail ini.",
+    "registration_ready": "Sudah diatur ({id})",
+    "registration_server": "Diatur oleh server ini",
+    "registration_operator_only": "Pengelola Aicser ini mengaturnya sekali untuk semua.",
+    "registration_step_create_google": "Buat klien OAuth (aplikasi web) di Google Cloud",
+    "registration_step_create_microsoft": "Daftarkan aplikasi di Microsoft Entra (akun organisasi mana pun)",
+    "registration_step_create_dropbox": "Buat aplikasi di Dropbox App Console",
+    "registration_step_redirect": "Izinkan alamat kembali ini:",
+    "registration_step_scopes": "Beri izin berikut:",
+    "registration_step_paste": "Tempel ID klien dan rahasianya di sini:",
+    "registration_client_id": "ID klien",
+    "registration_client_secret": "Rahasia klien",
+    "registration_save": "Simpan",
+    "registration_cancel": "Batal",
+    "registration_replace": "Ganti",
+    "registration_remove": "Hapus",
+    "registration_saved": "Tersimpan. Sekarang bisa masuk.",
+    "registration_removed": "Dihapus."
   },
   "settings_appearance": {
     "updated_ok": "Pengaturan tampilan berhasil diperbarui!",
@@ -13651,5 +13673,18 @@
     "phone": "Telepon",
     "party_one": "Pihak pertama",
     "party_two": "Pihak kedua"
+  },
+  "drives": {
+    "family_google": "Google",
+    "family_google_hint": "File Drive, Gmail, dan Kalender dalam sekali masuk",
+    "family_microsoft": "Microsoft",
+    "family_microsoft_hint": "OneDrive, SharePoint, email dan kalender Outlook dalam sekali masuk",
+    "family_dropbox": "Dropbox",
+    "family_dropbox_hint": "File masuk dan keluar folder Dropbox",
+    "what_to_connect": "Yang dihubungkan",
+    "connect_files": "File",
+    "connect_mail": "Email dan kalender (baca saja, hanya Anda)",
+    "needs_setup": "Perlu diatur sekali oleh admin.",
+    "needs_setup_link": "Pengaturan › Integrasi"
   }
 }
