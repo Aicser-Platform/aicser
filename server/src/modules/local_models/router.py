@@ -95,9 +95,126 @@ class PullBody(BaseModel):
     name: str = Field(min_length=1, max_length=260)
 
 
+# ── The one model list (EE: the vetted AicserAI catalog; shared with Aicser Desktop and the Model Library) ──
+
+async def _allow_list(token: Any) -> list:
+    """The organization's allow-list (Agent rules › On-device models): empty = every vetted model."""
+    if not is_ee_enabled():
+        return []
+    from src.db.session import async_session
+    from src.modules.agent import policy as P
+    from src.modules.pricing.feature_gate import get_user_organization_id
+
+    async with async_session() as db:
+        org = await get_user_organization_id(await _who(token), db)
+    return list(((await P.get_policy(str(org)) if org else {}).get("device") or {}).get("allowed_models") or [])
+
+
+def _catalog():
+    if not is_ee_enabled():
+        raise HTTPException(status_code=404, detail="The vetted model list comes with Aicser Enterprise.")
+    from src.modules.ai.aicser_ai import catalog as C
+
+    return C
+
+
+def _this_machine() -> Dict[str, Any]:
+    """This server's memory (self-hosted: the models run here)."""
+    import os
+
+    try:
+        ram = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1024 ** 3
+    except (ValueError, OSError, AttributeError):
+        ram = None
+    return {"ram_gb": round(ram, 1) if ram else None}
+
+
+@router.get("/catalog")
+async def catalog(licence: str = Query("usable", pattern="^(usable|open|all)$"), role: Optional[str] = Query(None, max_length=20),
+                  ram_gb: Optional[float] = Query(None, ge=0, le=4096), vram_gb: Optional[float] = Query(None, ge=0, le=1024),
+                  gpu: bool = False, token: Token = Depends(JWTCookieBearer())) -> Dict[str, Any]:
+    """Vetted models: licence verdict, what we measured, whether each fits (this server, or the machine described),
+    in the order worth trying: fitting first, then measured quality. Only the organization's allowed ones."""
+    from src.shared.datasource_target import private_targets_allowed
+
+    C = _catalog()
+    allowed = await _allow_list(token)
+    machine = _this_machine() if ram_gb is None and private_targets_allowed() else {"ram_gb": ram_gb, "vram_gb": vram_gb}
+    from src.modules.ai.aicser_ai.fetch import models_dir
+
+    return {"models": C.discover(ram_gb=machine.get("ram_gb"), vram_gb=vram_gb, gpu=gpu, role=role, licence=licence,
+                                 allowed=allowed or None),
+            "machine": machine, "restricted": bool(allowed), "can_download_file": bool(is_ee_enabled() and models_dir())}
+
+
+def _check_allowed(name: str, allowed: list) -> None:
+    """With an allow-list, only the listed models (by catalog id or their download names) may be added."""
+    if not allowed:
+        return
+    from src.modules.ai.aicser_ai import catalog as C
+
+    found = C.find(name)
+    if not found or found.id not in allowed:
+        raise HTTPException(status_code=403, detail="Your organization allows only the models an admin chose (Agent rules › On-device models).")
+
+
+class DownloadBody(BaseModel):
+    model_id: str = Field(min_length=1, max_length=80)
+    licence_read: bool = False
+
+
+_downloads: Dict[str, Dict[str, Any]] = {}
+
+
+@router.post("/download")
+async def download(body: DownloadBody, token: Token = Depends(JWTCookieBearer())) -> Dict[str, Any]:
+    """A vetted model's GGUF file straight into the folder this server's llama.cpp serves (no Ollama needed):
+    pinned, checksum-checked, recorded with its licence."""
+    import asyncio
+
+    await _manager(token)
+    C = _catalog()
+    from src.modules.ai.aicser_ai import fetch as F
+
+    out = F.models_dir()
+    if out is None:
+        raise HTTPException(status_code=409, detail="No models folder here (AISER_MODELS_DIR, with the AicserAI overlay).")
+    m = C.get(body.model_id)
+    if m is None or not m.gguf_file:
+        raise HTTPException(status_code=404, detail="Not a vetted model with a file to download.")
+    if m.verdict == "avoid" or (m.verdict == "review" and not body.licence_read):
+        raise HTTPException(status_code=409, detail=f"{m.licence}: read the licence first." if m.verdict == "review"
+                            else f"{m.licence} doesn't allow commercial use.")
+    _check_allowed(m.id, await _allow_list(token))
+    state = _downloads.get(m.id)
+    if state and state.get("status") == "downloading":
+        return {"progress": state}
+    _downloads[m.id] = state = {"model_id": m.id, "status": "downloading", "completed": 0, "total": 0}
+
+    def tick(done: int, total: int) -> None:
+        state.update(completed=done, total=total)
+
+    async def run() -> None:
+        try:
+            got = await F.download_async(m, out, tick)
+            state.update(status="done", file=got["file"])
+        except Exception as exc:  # noqa: BLE001 - said on the progress, the file is gone
+            state.update(status="failed", error=str(exc)[:300])
+
+    asyncio.create_task(run())
+    return {"progress": state}
+
+
+@router.get("/download")
+async def download_progress(model_id: str = Query(..., max_length=80), token: Token = Depends(JWTCookieBearer())) -> Dict[str, Any]:
+    await _manager(token)
+    return {"progress": _downloads.get(model_id)}
+
+
 @router.post("/pull")
 async def pull(body: PullBody, token: Token = Depends(JWTCookieBearer())) -> Dict[str, Any]:
     owner, base, name = await _manager(token), await _address(body.endpoint), _model(body.name)
+    _check_allowed(name, await _allow_list(token))
     found = await E.identify(base)
     if not found or found["kind"] != "ollama":
         raise HTTPException(status_code=400, detail="Aicser downloads into Ollama. In other servers, add the model there; it then shows up here.")
