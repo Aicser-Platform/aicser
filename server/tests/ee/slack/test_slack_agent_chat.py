@@ -105,3 +105,36 @@ async def test_events_only_for_aicser():
     assert (await call({"type": "message", "channel_type": "im", "text": "sales?", "channel": "D1", "ts": "1"}))[0]["question"] == "sales?"
     assert (await call({"type": "message", "channel_type": "channel", "text": "yes, Q3", "channel": "C1", "ts": "2",
                         "thread_ts": "1"}))[0]["reply_only"] is True
+
+
+@pytest.mark.asyncio
+async def test_workspace_routes_only_to_its_own_organization():
+    import json
+    import uuid
+
+    import sqlalchemy as sa
+    from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+    from sqlalchemy.pool import NullPool
+
+    import src.db.session as session
+    from ee.modules.slack.channel_ask import find_channel_ask
+
+    engine = create_async_engine(session.async_engine.url, poolclass=NullPool)
+    a, b, team = str(uuid.uuid4()), str(uuid.uuid4()), f"T{uuid.uuid4().hex[:8]}"
+    try:
+        async with engine.begin() as c:
+            await c.execute(sa.text("INSERT INTO organizations (id, name, settings) VALUES (:o, 'A', CAST(:s AS jsonb))"),
+                            {"o": a, "s": json.dumps({"channel_ask": {"data_source_id": "x", "slack_team_id": team}})})
+        async with AsyncSession(engine) as db:
+            assert (await find_channel_ask(db, slack_team_id=team))["organization_id"] == a
+            with patch("src.core.deployment_mode.is_self_host_deployment", return_value=False):
+                assert await find_channel_ask(db, slack_team_id="T-other") is None  # never the org bound elsewhere
+        async with engine.begin() as c:  # a second organization claiming the same workspace: neither answers
+            await c.execute(sa.text("INSERT INTO organizations (id, name, settings) VALUES (:o, 'B', CAST(:s AS jsonb))"),
+                            {"o": b, "s": json.dumps({"channel_ask": {"data_source_id": "y", "slack_team_id": team}})})
+        async with AsyncSession(engine) as db:
+            assert await find_channel_ask(db, slack_team_id=team) is None
+    finally:
+        async with engine.begin() as c:
+            await c.execute(sa.text("DELETE FROM organizations WHERE id IN (:a, :b)"), {"a": a, "b": b})
+        await engine.dispose()
