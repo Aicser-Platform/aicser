@@ -10027,7 +10027,8 @@
     "registration_replace": "替换",
     "registration_remove": "移除",
     "registration_saved": "已保存，现在可以登录。",
-    "registration_removed": "已移除。"
+    "registration_removed": "已移除。",
+    "configure_local_models": "设置本地模型"
   },
   "settings_appearance": {
     "updated_ok": "外观设置更新成功！",
@@ -13253,7 +13254,10 @@
     "key_api_key": "API 密钥",
     "key_other": "其他凭据",
     "cancel": "取消",
-    "more_ways": "连接 {app} 的其他方式"
+    "more_ways": "连接 {app} 的其他方式",
+    "set_up_sign_in": "设置登录",
+    "sign_in_not_set_up": "尚未设置登录",
+    "sign_in_not_set_up_hint": "由运营 Aicser 的人为所有人开启一次。"
   },
   "recorder": {
     "title": "录制",
@@ -13428,7 +13432,8 @@
     "scopes": "请求 {count} 项权限",
     "remove": "移除",
     "save": "保存",
-    "failed": "无法保存。请重试。"
+    "failed": "无法保存。请重试。",
+    "set_up_title": "登录 {app}"
   },
   "local_models": {
     "hosted_title": "您电脑上的模型在 Aicser Desktop 中运行",
@@ -13483,7 +13488,8 @@
     "turn_off": "关闭",
     "save": "保存",
     "for_data": "最适合数据问题",
-    "for_languages": "最适合高棉语、图片和声音"
+    "for_languages": "最适合高棉语、图片和声音",
+    "good_models": "适合在你电脑上运行的开放模型"
   },
   "docs_fields": {
     "menu": "插入字段",

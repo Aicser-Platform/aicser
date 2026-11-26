@@ -14,6 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { AppLogo } from '@/components/connections/AppLogo';
 import { GATEWAY_LOGOS } from '@/components/connections/gatewayLogos';
 import { AppKeyDialog } from '@/components/connections/AppKeyDialog';
+import { SignInSetUpDialog } from '@/components/connections/AppSignIns';
 import { Alert } from '@/components/aicser-ui/alert';
 import { Badge } from '@/components/aicser-ui/badge';
 import { Button } from '@/components/aicser-ui/button';
@@ -40,7 +41,8 @@ export interface CatalogApp {
   /** The app's logo (a path on this site, or an https address for gateway apps). */
   logo?: string | null;
   /** Gateway apps: signing in, or a key of one's own. */
-  methods?: ('oauth' | 'key')[];
+  /** setup: signs in, but its sign-in isn't set up on this installation yet. */
+  methods?: ('oauth' | 'key' | 'setup')[];
   personal?: AppConnectionInfo | null;
   organization?: AppConnectionInfo | null;
 }
@@ -56,6 +58,8 @@ interface AppsListing {
   apps: CatalogApp[];
   connected: number;
   can_manage_organization: boolean;
+  /** Whoever runs Aicser: sets an app's sign-in up from the list. */
+  can_set_up_sign_in?: boolean;
   gateway: { configured: boolean; apps: CatalogApp[]; connections?: GatewayConnection[] };
 }
 
@@ -83,6 +87,7 @@ export function AppsCatalog() {
   const [busy, setBusy] = useState<string | null>(null);
   const [limit, setLimit] = useState(SHOWN_AT_ONCE);
   const [keyFor, setKeyFor] = useState<CatalogApp | null>(null);
+  const [setUpFor, setSetUpFor] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -212,6 +217,13 @@ export function AppsCatalog() {
                 <Button size="sm" variant="ghost" onClick={() => void disconnect(mine)}>{t('disconnect')}</Button>
               ) : viaGateway ? (
                 <Button size="sm" variant="ghost" onClick={() => void disconnectGateway(viaGateway)}>{t('disconnect')}</Button>
+              ) : app.methods?.length === 1 && app.methods[0] === 'setup' ? (
+                // Signs in, but nobody registered Aicser with it here yet.
+                data.can_set_up_sign_in ? (
+                  <Button size="sm" variant="outline" onClick={() => setSetUpFor(app.id.slice(3))}>{t('set_up_sign_in')}</Button>
+                ) : (
+                  <span className="text-xs text-muted-foreground" title={t('sign_in_not_set_up_hint')}>{t('sign_in_not_set_up')}</span>
+                )
               ) : (
                 <div className="flex gap-1">
                   <Button size="sm" variant="outline" disabled={busy === app.id} onClick={() => void connect(app)}>
@@ -246,6 +258,7 @@ export function AppsCatalog() {
           {t('show_more', { count: shown.length - visible.length })}
         </Button>
       ) : null}
+      {setUpFor ? <SignInSetUpDialog service={setUpFor} onClose={() => { setSetUpFor(null); void load(); }} /> : null}
       {keyFor ? (
         <AppKeyDialog
           app={keyFor}

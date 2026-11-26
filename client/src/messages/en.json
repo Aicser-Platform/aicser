@@ -11016,7 +11016,8 @@
     "registration_replace": "Replace",
     "registration_remove": "Remove",
     "registration_saved": "Saved. People can now sign in.",
-    "registration_removed": "Removed."
+    "registration_removed": "Removed.",
+    "configure_local_models": "Set up local models"
   },
   "settings_appearance": {
     "updated_ok": "Appearance settings updated successfully!",
@@ -18277,7 +18278,10 @@
     "key_api_key": "API key",
     "key_other": "Other credentials",
     "cancel": "Cancel",
-    "more_ways": "More ways to connect {app}"
+    "more_ways": "More ways to connect {app}",
+    "set_up_sign_in": "Set up sign-in",
+    "sign_in_not_set_up": "Sign-in not set up yet",
+    "sign_in_not_set_up_hint": "The person who runs Aicser turns this on once for everyone."
   },
   "recorder": {
     "title": "Record",
@@ -18452,7 +18456,8 @@
     "scopes": "{count, plural, one {# permission} other {# permissions}} it asks for",
     "remove": "Remove",
     "save": "Save",
-    "failed": "It couldn't be saved. Please try again."
+    "failed": "It couldn't be saved. Please try again.",
+    "set_up_title": "Sign in to {app}"
   },
   "local_models": {
     "hosted_title": "Models on your computer run in Aicser Desktop",
@@ -18507,7 +18512,8 @@
     "turn_off": "Turn off",
     "save": "Save",
     "for_data": "Best for questions about data",
-    "for_languages": "Best for Khmer, pictures and sound"
+    "for_languages": "Best for Khmer, pictures and sound",
+    "good_models": "Good open models to run on your computer"
   },
   "docs_fields": {
     "menu": "Insert a field",

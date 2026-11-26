@@ -240,7 +240,8 @@ def gateway(monkeypatch, table):
 
 async def test_the_gateway_lists_only_apps_people_can_connect_and_not_aicsers_own(gateway):
     apps = {a["id"]: a for a in await G.catalog()}
-    assert set(apps) == {"oc:trello", "oc:freshdesk"}  # no OAuth app set up: not offered; Notion is Aicser's own
+    assert set(apps) == {"oc:trello", "oc:freshdesk", "oc:jira_x"}  # Notion is Aicser's own
+    assert apps["oc:jira_x"]["methods"] == ["setup"]  # signs in, but nobody set it up: listed, to be found and set up
     assert apps["oc:trello"]["methods"] == ["oauth"] and apps["oc:trello"]["category"] == "productivity"
     assert apps["oc:freshdesk"]["methods"] == ["key"] and apps["oc:freshdesk"]["description"] == "freshdesk.com"
     assert apps["oc:freshdesk"]["logo"] is None  # https logos only

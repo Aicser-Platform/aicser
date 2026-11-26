@@ -10027,7 +10027,8 @@
     "registration_replace": "Ersetzen",
     "registration_remove": "Entfernen",
     "registration_saved": "Gespeichert. Anmelden ist jetzt möglich.",
-    "registration_removed": "Entfernt."
+    "registration_removed": "Entfernt.",
+    "configure_local_models": "Lokale Modelle einrichten"
   },
   "settings_appearance": {
     "updated_ok": "Erscheinungsbild-Einstellungen erfolgreich aktualisiert!",
@@ -13253,7 +13254,10 @@
     "key_api_key": "API-Schlüssel",
     "key_other": "Andere Zugangsdaten",
     "cancel": "Abbrechen",
-    "more_ways": "Weitere Wege, {app} zu verbinden"
+    "more_ways": "Weitere Wege, {app} zu verbinden",
+    "set_up_sign_in": "Anmeldung einrichten",
+    "sign_in_not_set_up": "Anmeldung noch nicht eingerichtet",
+    "sign_in_not_set_up_hint": "Wer Aicser betreibt, schaltet das einmal für alle ein."
   },
   "recorder": {
     "title": "Aufnehmen",
@@ -13428,7 +13432,8 @@
     "scopes": "{count, plural, one {# angeforderte Berechtigung} other {# angeforderte Berechtigungen}}",
     "remove": "Entfernen",
     "save": "Speichern",
-    "failed": "Konnte nicht gespeichert werden. Bitte erneut versuchen."
+    "failed": "Konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "set_up_title": "Anmeldung bei {app}"
   },
   "local_models": {
     "hosted_title": "Modelle auf Ihrem Computer laufen in Aicser Desktop",
@@ -13483,7 +13488,8 @@
     "turn_off": "Ausschalten",
     "save": "Speichern",
     "for_data": "Am besten für Datenfragen",
-    "for_languages": "Am besten für Khmer, Bilder und Ton"
+    "for_languages": "Am besten für Khmer, Bilder und Ton",
+    "good_models": "Gute offene Modelle für Ihren Rechner"
   },
   "docs_fields": {
     "menu": "Feld einfügen",

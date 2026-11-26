@@ -10026,7 +10026,8 @@
     "registration_replace": "Ganti",
     "registration_remove": "Hapus",
     "registration_saved": "Tersimpan. Sekarang bisa masuk.",
-    "registration_removed": "Dihapus."
+    "registration_removed": "Dihapus.",
+    "configure_local_models": "Atur model lokal"
   },
   "settings_appearance": {
     "updated_ok": "Pengaturan tampilan berhasil diperbarui!",
@@ -13230,7 +13231,10 @@
     "key_api_key": "Kunci API",
     "key_other": "Kredensial lain",
     "cancel": "Batal",
-    "more_ways": "Cara lain menghubungkan {app}"
+    "more_ways": "Cara lain menghubungkan {app}",
+    "set_up_sign_in": "Atur cara masuk",
+    "sign_in_not_set_up": "Cara masuk belum diatur",
+    "sign_in_not_set_up_hint": "Pengelola Aicser mengaktifkannya sekali untuk semua."
   },
   "recorder": {
     "title": "Rekam",
@@ -13405,7 +13409,8 @@
     "scopes": "{count} izin yang diminta",
     "remove": "Hapus",
     "save": "Simpan",
-    "failed": "Tidak dapat disimpan. Coba lagi."
+    "failed": "Tidak dapat disimpan. Coba lagi.",
+    "set_up_title": "Masuk ke {app}"
   },
   "local_models": {
     "hosted_title": "Model di komputer Anda berjalan di Aicser Desktop",
@@ -13460,7 +13465,8 @@
     "turn_off": "Matikan",
     "save": "Simpan",
     "for_data": "Terbaik untuk pertanyaan data",
-    "for_languages": "Terbaik untuk Khmer, gambar dan suara"
+    "for_languages": "Terbaik untuk Khmer, gambar dan suara",
+    "good_models": "Model terbuka yang baik untuk komputer Anda"
   },
   "docs_fields": {
     "menu": "Sisipkan bidang",

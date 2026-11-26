@@ -10843,7 +10843,8 @@
     "registration_replace": "Thay thế",
     "registration_remove": "Gỡ",
     "registration_saved": "Đã lưu. Mọi người có thể đăng nhập.",
-    "registration_removed": "Đã gỡ."
+    "registration_removed": "Đã gỡ.",
+    "configure_local_models": "Thiết lập mô hình cục bộ"
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",
@@ -14825,7 +14826,10 @@
     "key_api_key": "Khóa API",
     "key_other": "Thông tin xác thực khác",
     "cancel": "Hủy",
-    "more_ways": "Cách khác để kết nối {app}"
+    "more_ways": "Cách khác để kết nối {app}",
+    "set_up_sign_in": "Thiết lập đăng nhập",
+    "sign_in_not_set_up": "Chưa thiết lập đăng nhập",
+    "sign_in_not_set_up_hint": "Người vận hành Aicser bật một lần cho mọi người."
   },
   "recorder": {
     "title": "Ghi hình",
@@ -15000,7 +15004,8 @@
     "scopes": "{count} quyền được yêu cầu",
     "remove": "Gỡ bỏ",
     "save": "Lưu",
-    "failed": "Không lưu được. Hãy thử lại."
+    "failed": "Không lưu được. Hãy thử lại.",
+    "set_up_title": "Đăng nhập {app}"
   },
   "local_models": {
     "hosted_title": "Mô hình trên máy bạn chạy trong Aicser Desktop",
@@ -15055,7 +15060,8 @@
     "turn_off": "Tắt",
     "save": "Lưu",
     "for_data": "Tốt nhất cho câu hỏi về dữ liệu",
-    "for_languages": "Tốt nhất cho tiếng Khmer, ảnh và âm thanh"
+    "for_languages": "Tốt nhất cho tiếng Khmer, ảnh và âm thanh",
+    "good_models": "Mô hình mở tốt cho máy của bạn"
   },
   "docs_fields": {
     "menu": "Chèn trường",

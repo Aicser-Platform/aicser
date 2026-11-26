@@ -10027,7 +10027,8 @@
     "registration_replace": "Remplacer",
     "registration_remove": "Retirer",
     "registration_saved": "Enregistré. Chacun peut se connecter.",
-    "registration_removed": "Retiré."
+    "registration_removed": "Retiré.",
+    "configure_local_models": "Configurer les modèles locaux"
   },
   "settings_appearance": {
     "updated_ok": "Paramètres d'apparence mis à jour avec succès !",
@@ -13253,7 +13254,10 @@
     "key_api_key": "Clé API",
     "key_other": "Autres identifiants",
     "cancel": "Annuler",
-    "more_ways": "Autres façons de connecter {app}"
+    "more_ways": "Autres façons de connecter {app}",
+    "set_up_sign_in": "Configurer la connexion",
+    "sign_in_not_set_up": "Connexion pas encore configurée",
+    "sign_in_not_set_up_hint": "La personne qui gère Aicser l’active une fois pour tous."
   },
   "recorder": {
     "title": "Enregistrer",
@@ -13428,7 +13432,8 @@
     "scopes": "{count, plural, one {# autorisation demandée} other {# autorisations demandées}}",
     "remove": "Retirer",
     "save": "Enregistrer",
-    "failed": "Échec de l'enregistrement. Réessayez."
+    "failed": "Échec de l'enregistrement. Réessayez.",
+    "set_up_title": "Connexion à {app}"
   },
   "local_models": {
     "hosted_title": "Les modèles de votre ordinateur fonctionnent dans Aicser Desktop",
@@ -13483,7 +13488,8 @@
     "turn_off": "Désactiver",
     "save": "Enregistrer",
     "for_data": "Le meilleur pour les données",
-    "for_languages": "Le meilleur pour le khmer, les images et le son"
+    "for_languages": "Le meilleur pour le khmer, les images et le son",
+    "good_models": "De bons modèles ouverts pour votre ordinateur"
   },
   "docs_fields": {
     "menu": "Insérer un champ",

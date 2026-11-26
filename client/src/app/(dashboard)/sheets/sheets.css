@@ -276,12 +276,13 @@ textarea.wb-sql {
   display: flex;
   align-items: center;
   overflow: hidden;
-  padding: 0 4px;
+  padding: 0 3px;
   background: var(--palette-common-white);
   pointer-events: none;
 }
 .wb-grid .sheet-math .katex {
   font-size: 13px;
+  color: var(--palette-common-black);
 }
 .wb-grid:has(.ic-editor-container:not(.ic-editor-container--hidden)) .ic-worksheet-cell-outline {
   border-color: transparent !important;

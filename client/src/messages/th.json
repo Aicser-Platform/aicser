@@ -10026,7 +10026,8 @@
     "registration_replace": "แทนที่",
     "registration_remove": "ลบ",
     "registration_saved": "บันทึกแล้ว ลงชื่อเข้าใช้ได้แล้ว",
-    "registration_removed": "ลบแล้ว"
+    "registration_removed": "ลบแล้ว",
+    "configure_local_models": "ตั้งค่าโมเดลในเครื่อง"
   },
   "settings_appearance": {
     "updated_ok": "อัปเดตการตั้งค่าการแสดงผลสำเร็จ!",
@@ -13230,7 +13231,10 @@
     "key_api_key": "คีย์ API",
     "key_other": "ข้อมูลรับรองอื่น",
     "cancel": "ยกเลิก",
-    "more_ways": "วิธีอื่นในการเชื่อมต่อ {app}"
+    "more_ways": "วิธีอื่นในการเชื่อมต่อ {app}",
+    "set_up_sign_in": "ตั้งค่าการลงชื่อเข้าใช้",
+    "sign_in_not_set_up": "ยังไม่ได้ตั้งค่าการลงชื่อเข้าใช้",
+    "sign_in_not_set_up_hint": "ผู้ดูแล Aicser เปิดครั้งเดียวสำหรับทุกคน"
   },
   "recorder": {
     "title": "บันทึก",
@@ -13405,7 +13409,8 @@
     "scopes": "ขอสิทธิ์ {count} รายการ",
     "remove": "ลบ",
     "save": "บันทึก",
-    "failed": "บันทึกไม่ได้ ลองอีกครั้ง"
+    "failed": "บันทึกไม่ได้ ลองอีกครั้ง",
+    "set_up_title": "ลงชื่อเข้าใช้ {app}"
   },
   "local_models": {
     "hosted_title": "โมเดลในเครื่องของคุณทำงานใน Aicser Desktop",
@@ -13460,7 +13465,8 @@
     "turn_off": "ปิด",
     "save": "บันทึก",
     "for_data": "เหมาะที่สุดสำหรับคำถามข้อมูล",
-    "for_languages": "เหมาะที่สุดสำหรับภาษาเขมร ภาพ และเสียง"
+    "for_languages": "เหมาะที่สุดสำหรับภาษาเขมร ภาพ และเสียง",
+    "good_models": "โมเดลเปิดที่ดีสำหรับคอมพิวเตอร์ของคุณ"
   },
   "docs_fields": {
     "menu": "แทรกช่อง",

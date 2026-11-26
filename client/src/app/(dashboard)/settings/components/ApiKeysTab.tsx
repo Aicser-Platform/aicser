@@ -695,7 +695,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
           <DialogHeader>
             <DialogTitle>
               {editingProvider === 'ollama'
-                ? editingProviderDisplayName
+                ? t('configure_local_models')
                 : t('configure_provider_api_key', { provider: editingProviderDisplayName })}
             </DialogTitle>
           </DialogHeader>
@@ -704,6 +704,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
               saved={providerApiKeys.ollama}
               saving={loading}
               onSave={(setup) => void saveLocalModels(setup)}
+              onCancel={closeProviderModal}
               onClear={() => dialog.confirm({
                 title: t('provider_clear_confirm_title'), content: t('provider_clear_confirm_desc'), okText: t('yes'), cancelText: t('no'), okType: 'danger',
                 onOk: () => handleClearProviderKey(),

@@ -11,6 +11,7 @@ import { ArrowLeft, Copy, ExternalLink } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { AppLogo } from '@/components/connections/AppLogo';
 import { Alert } from '@/components/aicser-ui/alert';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
 import { Badge } from '@/components/aicser-ui/badge';
 import { Button } from '@/components/aicser-ui/button';
 import { Empty } from '@/components/aicser-ui/empty';
@@ -46,7 +47,7 @@ export function useAppSignIns(): { apps: AppSignIn[] | null; loading: boolean } 
   return { apps: data ?? null, loading: isLoading };
 }
 
-function SetUp({ app, onDone }: { app: AppSignIn; onDone: () => void }) {
+export function SetUp({ app, onDone, inDialog = false }: { app: AppSignIn; onDone: () => void; inDialog?: boolean }) {
   const t = useTranslations('app_sign_ins');
   const id = useId();
   const client = useQueryClient();
@@ -80,7 +81,7 @@ function SetUp({ app, onDone }: { app: AppSignIn; onDone: () => void }) {
         void send({ method: 'PUT', body: JSON.stringify({ client_id: clientId, client_secret: secret || null, extra: Object.fromEntries(Object.entries(extra).filter(([, v]) => v.trim())) }) });
       }}
     >
-      <Button type="button" variant="ghost" size="sm" className="w-fit" onClick={onDone}><ArrowLeft />{t('back')}</Button>
+      {inDialog ? null : <Button type="button" variant="ghost" size="sm" className="w-fit" onClick={onDone}><ArrowLeft />{t('back')}</Button>}
       <div className="flex items-center gap-3">
         <AppLogo app={{ id: `oc:${app.service}`, origin: 'gateway', name: app.name } as never} />
         <h3 className="m-0 flex-1 text-base font-semibold">{app.name}</h3>
@@ -157,5 +158,21 @@ export function AppSignIns() {
         ))}
       </ul>
     </div>
+  );
+}
+
+
+/** One app's sign-in set-up, opened from the apps list where it's needed. */
+export function SignInSetUpDialog({ service, onClose }: { service: string; onClose: () => void }) {
+  const t = useTranslations('app_sign_ins');
+  const { apps, loading } = useAppSignIns();
+  const app = apps?.find((a) => a.service === service);
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader><DialogTitle>{t('set_up_title', { app: app?.name ?? service })}</DialogTitle></DialogHeader>
+        {loading ? <Skeleton className="h-40" /> : app ? <SetUp app={app} onDone={onClose} inDialog /> : <Empty description={t('unavailable')} />}
+      </DialogContent>
+    </Dialog>
   );
 }

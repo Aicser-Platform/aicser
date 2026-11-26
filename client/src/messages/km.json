@@ -10064,7 +10064,8 @@
     "registration_replace": "ជំនួស",
     "registration_remove": "លុប",
     "registration_saved": "បានរក្សាទុក។ ឥឡូវអាចចូលបាន។",
-    "registration_removed": "បានលុប។"
+    "registration_removed": "បានលុប។",
+    "configure_local_models": "រៀបចំម៉ូដែលក្នុងម៉ាស៊ីន"
   },
   "settings_appearance": {
     "updated_ok": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់រូបរាងដោយជោគជ័យ!",
@@ -13954,7 +13955,10 @@
     "key_api_key": "សោ API",
     "key_other": "ព័ត៌មានសម្ងាត់ផ្សេងទៀត",
     "cancel": "បោះបង់",
-    "more_ways": "វិធីផ្សេងទៀតដើម្បីភ្ជាប់ {app}"
+    "more_ways": "វិធីផ្សេងទៀតដើម្បីភ្ជាប់ {app}",
+    "set_up_sign_in": "រៀបចំការចូល",
+    "sign_in_not_set_up": "មិនទាន់រៀបចំការចូល",
+    "sign_in_not_set_up_hint": "អ្នកដំណើរការ Aicser បើកវាម្តងសម្រាប់គ្រប់គ្នា។"
   },
   "recorder": {
     "title": "ថត",
@@ -14129,7 +14133,8 @@
     "scopes": "សុំការអនុញ្ញាត {count}",
     "remove": "ដកចេញ",
     "save": "រក្សាទុក",
-    "failed": "មិនអាចរក្សាទុកបានទេ។ សូមព្យាយាមម្តងទៀត។"
+    "failed": "មិនអាចរក្សាទុកបានទេ។ សូមព្យាយាមម្តងទៀត។",
+    "set_up_title": "ចូល {app}"
   },
   "local_models": {
     "hosted_title": "ម៉ូដែលលើកុំព្យូទ័ររបស់អ្នកដំណើរការក្នុង Aicser Desktop",
@@ -14184,7 +14189,8 @@
     "turn_off": "បិទ",
     "save": "រក្សាទុក",
     "for_data": "ល្អបំផុតសម្រាប់សំណួរអំពីទិន្នន័យ",
-    "for_languages": "ល្អបំផុតសម្រាប់ភាសាខ្មែរ រូបភាព និងសំឡេង"
+    "for_languages": "ល្អបំផុតសម្រាប់ភាសាខ្មែរ រូបភាព និងសំឡេង",
+    "good_models": "ម៉ូដែលបើកចំហល្អសម្រាប់កុំព្យូទ័ររបស់អ្នក"
   },
   "docs_fields": {
     "menu": "បញ្ចូលវាល",

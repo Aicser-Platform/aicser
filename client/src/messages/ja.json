@@ -10027,7 +10027,8 @@
     "registration_replace": "置き換え",
     "registration_remove": "削除",
     "registration_saved": "保存しました。サインインできます。",
-    "registration_removed": "削除しました。"
+    "registration_removed": "削除しました。",
+    "configure_local_models": "ローカルモデルを設定"
   },
   "settings_appearance": {
     "updated_ok": "外観の設定を更新しました！",
@@ -13253,7 +13254,10 @@
     "key_api_key": "API キー",
     "key_other": "その他の認証情報",
     "cancel": "キャンセル",
-    "more_ways": "{app} の別の接続方法"
+    "more_ways": "{app} の別の接続方法",
+    "set_up_sign_in": "サインインを設定",
+    "sign_in_not_set_up": "サインイン未設定",
+    "sign_in_not_set_up_hint": "Aicser の運用者が全員のために一度有効にします。"
   },
   "recorder": {
     "title": "録画",
@@ -13428,7 +13432,8 @@
     "scopes": "要求する権限 {count} 件",
     "remove": "削除",
     "save": "保存",
-    "failed": "保存できませんでした。もう一度お試しください。"
+    "failed": "保存できませんでした。もう一度お試しください。",
+    "set_up_title": "{app} へのサインイン"
   },
   "local_models": {
     "hosted_title": "お使いのコンピューターのモデルは Aicser Desktop で動きます",
@@ -13483,7 +13488,8 @@
     "turn_off": "オフにする",
     "save": "保存",
     "for_data": "データの質問に最適",
-    "for_languages": "クメール語・画像・音声に最適"
+    "for_languages": "クメール語・画像・音声に最適",
+    "good_models": "パソコンで動かせる良いオープンモデル"
   },
   "docs_fields": {
     "menu": "フィールドを挿入",

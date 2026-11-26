@@ -84,7 +84,8 @@ export function SheetMath({ model }: Readonly<{ model: MathModel | null }>) {
         <div
           key={cell.key}
           className="sheet-math"
-          style={{ left: cell.x, top: cell.y, width: cell.w, height: cell.h }}
+          // Inside the cell's grid lines, so the grid stays whole around an equation.
+          style={{ left: cell.x + 1, top: cell.y + 1, width: Math.max(0, cell.w - 2), height: Math.max(0, cell.h - 2) }}
           dangerouslySetInnerHTML={{ __html: cell.html }}
         />
       ))}

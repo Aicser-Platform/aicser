@@ -17,3 +17,12 @@ def test_apps_connected_elsewhere_are_not_in_the_list():
     assert entry("gmail", "Gmail") and entry("github", "GitHub")
     assert {"gmail", "googledrive", "slack", "telegram", "outlook", "onedrive", "dropbox"} <= G.CONNECTED_ELSEWHERE
     assert "github" not in G.CONNECTED_ELSEWHERE
+
+
+def test_an_app_that_signs_in_is_listed_before_its_sign_in_is_set_up():
+    oauth_only = G.catalog_entry({"service": "trello", "displayName": "Trello", "authTypes": ["oauth2"]}, set())
+    assert oauth_only["methods"] == ["setup"]
+    both = G.catalog_entry({"service": "pipedrive", "displayName": "Pipedrive", "authTypes": ["oauth2", "api_key"]}, set())
+    assert both["methods"] == ["key", "setup"]
+    ready = G.catalog_entry({"service": "trello", "displayName": "Trello", "authTypes": ["oauth2"]}, {"trello"})
+    assert ready["methods"] == ["oauth"]

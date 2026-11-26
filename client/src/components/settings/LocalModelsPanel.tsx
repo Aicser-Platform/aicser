@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useId, useState } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { Check, Download, ExternalLink, Eye, Monitor, RefreshCw, Search, Server, Star, Trash2, Wrench, X } from 'lucide-react';
+import { Check, Download, ExternalLink, Eye, Monitor, RefreshCw, Search, Server, Trash2, Wrench, X } from 'lucide-react';
 import { Alert } from '@/components/aicser-ui/alert';
 import { Badge } from '@/components/aicser-ui/badge';
 import { Button } from '@/components/aicser-ui/button';
@@ -238,13 +238,16 @@ function FindModel({ onDownload, busy, installed }: { onDownload: (name: string)
   );
 }
 
-export function LocalModelsPanel({ saved, onSave, onClear, saving }: {
+export function LocalModelsPanel({ saved, onSave, onClear, onCancel, saving }: {
   saved: Partial<LocalSetup> | undefined;
   onSave: (setup: LocalSetup) => void;
   onClear?: () => void;
+  onCancel?: () => void;
   saving: boolean;
 }) {
   const t = useTranslations('local_models');
+  // The same words as every other provider's dialog: "Models in chat", "Preferred model".
+  const ts = useTranslations('settings');
   const id = useId();
   const [can, setCan] = useState<{ this_machine: boolean; search: boolean } | null>(null);
   const [servers, setServers] = useState<LocalServer[] | null>(null);
@@ -329,9 +332,27 @@ export function LocalModelsPanel({ saved, onSave, onClear, saving }: {
   return (
     <div className="flex flex-col gap-5">
       {!can.this_machine ? (
-        <Alert title={t('hosted_title')} action={<Button asChild size="sm" variant="outline"><a href={DESKTOP} target="_blank" rel="noreferrer"><Monitor />{t('get_desktop')}</a></Button>}>
-          {t('hosted_body')}
-        </Alert>
+        <>
+          <Alert title={t('hosted_title')} action={<Button asChild size="sm" variant="outline"><a href={DESKTOP} target="_blank" rel="noreferrer"><Monitor />{t('get_desktop')}</a></Button>}>
+            {t('hosted_body')}
+          </Alert>
+          {/* Something to explore before there is anything to connect: the open models that do well here. */}
+          <section className="flex flex-col gap-2" aria-label={t('good_models')}>
+            <span className="text-sm font-medium">{t('good_models')}</span>
+            <ul className="m-0 flex list-none flex-col divide-y rounded-lg border p-0">
+              {SUGGESTED.map((m) => (
+                <li key={m.name} className="flex items-center gap-3 px-3 py-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{m.label}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{t(m.why)}</span>
+                  </span>
+                  <span className="text-xs tabular-nums text-muted-foreground">{gigabytes(m.size)}</span>
+                  <a className="text-xs" href={`https://huggingface.co/models?search=${encodeURIComponent(m.label)}`} target="_blank" rel="noreferrer">Hugging Face</a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
       ) : (
         <section className="flex flex-col gap-2" aria-label={t('found_here')}>
           <div className="flex items-center justify-between">
@@ -369,7 +390,7 @@ export function LocalModelsPanel({ saved, onSave, onClear, saving }: {
 
       {server ? (
         <section className="flex flex-col gap-2" aria-label={t('use_these')}>
-          <span className="text-sm font-medium">{t('use_these')}</span>
+          <span className="text-sm font-medium">{ts('enabled_models_label')}</span>
           <ul className="m-0 flex max-h-64 list-none flex-col divide-y overflow-y-auto rounded-lg border p-0">
             {server.models.map((m) => {
               const on = models.includes(m.id);
@@ -378,11 +399,7 @@ export function LocalModelsPanel({ saved, onSave, onClear, saving }: {
                   <Checkbox id={`${id}-${m.id}`} checked={on} onCheckedChange={(v) => toggle(m.id, v === true)} />
                   <label htmlFor={`${id}-${m.id}`} className="min-w-0 flex-1 cursor-pointer truncate text-sm" title={m.id}>{m.id}</label>
                   {m.size ? <span className="text-xs tabular-nums text-muted-foreground">{gigabytes(m.size)}</span> : null}
-                  {on ? (
-                    <Button type="button" size="icon-sm" variant="ghost" aria-pressed={first === m.id} aria-label={t('use_first', { model: m.id })} title={t('use_first', { model: m.id })} onClick={() => setFirst(m.id)}>
-                      <Star className={first === m.id ? 'fill-current text-primary' : ''} />
-                    </Button>
-                  ) : server.kind === 'ollama' ? (
+                  {on ? null : server.kind === 'ollama' ? (
                     <Button type="button" size="icon-sm" variant="ghost" aria-label={t('delete_model', { model: m.id })} onClick={() => dialog.confirm({
                       title: t('delete_model', { model: m.id }), content: t('delete_body'), okText: t('delete'), okType: 'danger',
                       onOk: () => fetchApi('local-models/remove', json({ endpoint: server.endpoint, name: m.id })).then(refresh),
@@ -394,6 +411,15 @@ export function LocalModelsPanel({ saved, onSave, onClear, saving }: {
             {server.models.length === 0 ? <li className="px-3 py-3 text-sm text-muted-foreground">{t('no_models', { server: server.name })}</li> : null}
           </ul>
           {gone.length ? <p className="m-0 text-xs text-muted-foreground">{t('gone', { models: gone.join(', ') })}</p> : null}
+          {models.length ? (
+            <Field>
+              <FieldLabel htmlFor={`${id}-first`}>{ts('preferred_model_label')}</FieldLabel>
+              <NativeSelect id={`${id}-first`} className="w-full" value={first} onChange={(e) => setFirst(e.target.value)}>
+                {models.map((m) => <NativeSelectOption key={m} value={m}>{m}</NativeSelectOption>)}
+              </NativeSelect>
+              <FieldDescription>{ts('preferred_model_help')}</FieldDescription>
+            </Field>
+          ) : null}
           {server.kind !== 'ollama' ? <p className="m-0 text-xs text-muted-foreground">{t('add_there', { server: server.name })}</p> : null}
         </section>
       ) : null}
@@ -439,12 +465,15 @@ export function LocalModelsPanel({ saved, onSave, onClear, saving }: {
         </details>
       ) : null}
 
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 border-t pt-4">
         {saved?.endpoint && onClear ? <Button type="button" variant="ghost" className="text-destructive" onClick={onClear}>{t('turn_off')}</Button> : <span />}
+        <span className="flex gap-2">
+        {onCancel ? <Button type="button" variant="outline" onClick={onCancel}>{ts('cancel')}</Button> : null}
         <Button type="button" disabled={!server || models.length === 0 || saving}
           onClick={() => server && onSave({ endpoint: server.endpoint, kind: server.kind, api_key: key, models: [first, ...models.filter((m) => m !== first)].filter(Boolean), model: first, options })}>
           {saving ? <Spinner /> : null}{t('save')}
         </Button>
+        </span>
       </div>
     </div>
   );

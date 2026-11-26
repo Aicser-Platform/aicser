@@ -10026,7 +10026,8 @@
     "registration_replace": "Reemplazar",
     "registration_remove": "Quitar",
     "registration_saved": "Guardado. Ya se puede iniciar sesión.",
-    "registration_removed": "Quitado."
+    "registration_removed": "Quitado.",
+    "configure_local_models": "Configurar modelos locales"
   },
   "settings_appearance": {
     "updated_ok": "¡Configuración de apariencia actualizada!",
@@ -13230,7 +13231,10 @@
     "key_api_key": "Clave API",
     "key_other": "Otras credenciales",
     "cancel": "Cancelar",
-    "more_ways": "Más formas de conectar {app}"
+    "more_ways": "Más formas de conectar {app}",
+    "set_up_sign_in": "Configurar inicio de sesión",
+    "sign_in_not_set_up": "Inicio de sesión aún sin configurar",
+    "sign_in_not_set_up_hint": "Quien administra Aicser lo activa una vez para todos."
   },
   "recorder": {
     "title": "Grabar",
@@ -13405,7 +13409,8 @@
     "scopes": "{count, plural, one {# permiso} other {# permisos}} que pide",
     "remove": "Quitar",
     "save": "Guardar",
-    "failed": "No se pudo guardar. Inténtalo de nuevo."
+    "failed": "No se pudo guardar. Inténtalo de nuevo.",
+    "set_up_title": "Inicio de sesión en {app}"
   },
   "local_models": {
     "hosted_title": "Los modelos de tu equipo funcionan en Aicser Desktop",
@@ -13460,7 +13465,8 @@
     "turn_off": "Desactivar",
     "save": "Guardar",
     "for_data": "Mejor para preguntas sobre datos",
-    "for_languages": "Mejor para jemer, imágenes y sonido"
+    "for_languages": "Mejor para jemer, imágenes y sonido",
+    "good_models": "Buenos modelos abiertos para tu ordenador"
   },
   "docs_fields": {
     "menu": "Insertar un campo",
