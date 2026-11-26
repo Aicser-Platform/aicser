@@ -429,3 +429,16 @@ async def test_a_registration_entered_once_serves_every_service_of_the_vendor(en
     await R.clear("microsoft", None)
     monkeypatch.delenv("DRIVE_MICROSOFT_CLIENT_ID")
     assert await R.credentials("outlook") is None
+
+
+@pytest.mark.asyncio
+async def test_personal_onedrive_asks_only_for_own_files(env, monkeypatch):
+    S, A, org, user, drive, engine = env
+    monkeypatch.setenv("DRIVE_MICROSOFT_CLIENT_ID", "cid")
+    monkeypatch.setenv("DRIVE_MICROSOFT_CLIENT_SECRET", "secret")
+    mine = await S.start_oauth(provider="onedrive", name="Mine", owner_id=user, organization_id=org, redirect_uri="https://x/cb")
+    assert "Files.ReadWrite" in mine["authorize_url"] and "Files.ReadWrite.All" not in mine["authorize_url"]
+    assert "Sites.ReadWrite.All" not in mine["authorize_url"]
+    team = await S.start_oauth(provider="onedrive", name="Team", owner_id=user, organization_id=org, redirect_uri="https://x/cb",
+                               shared=True)
+    assert "Sites.ReadWrite.All" in team["authorize_url"]
