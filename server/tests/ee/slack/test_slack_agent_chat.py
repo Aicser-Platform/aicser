@@ -341,3 +341,18 @@ async def test_each_workspace_uses_its_own_install_and_state_is_signed():
     forged = base64.urlsafe_b64encode(f"org-2:{user}:{exp}:{sig}".encode()).decode()
     assert SR._check_state(forged) is None
     assert SR._public({"slack_bot_token": "sealed", "slack_team_id": "T1"}) == {"slack_team_id": "T1", "installed": True}
+
+
+@pytest.mark.asyncio
+async def test_a_workspace_taken_by_another_organization_cannot_be_claimed():
+    from fastapi import HTTPException
+
+    from ee.modules.slack import router as SR
+
+    db = AsyncMock()
+    db.execute.return_value.first = lambda: (1,)
+    with patch.object(SR, "_require_admin", AsyncMock(return_value="u-1")), \
+         patch.object(SR, "_org_id", lambda p: "11111111-1111-1111-1111-111111111111"):
+        with pytest.raises(HTTPException) as err:
+            await SR.put_slack_settings(SR.ChannelAskSettings(teams_tenant_id="tenant-of-someone-else"), db=db, payload={})
+    assert err.value.status_code == 409
