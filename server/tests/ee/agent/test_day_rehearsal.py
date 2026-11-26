@@ -261,8 +261,15 @@ async def test_a_day_at_the_shop(world, capsys):
     say("13:20", "Owner accepts; paid by QR (ABA-REH-1); both orders delivered.")
 
     # The shop says Coke is low; the waiting task wakes, drafts the supplier email, which asks first; the owner holds it.
-    await E.dispatch_pending()
-    woke = [q for q in w.queued if q[0] == watcher]
+    import asyncio
+
+    woke = []
+    for _ in range(50):  # delivered by the background dispatch, or by this one
+        await E.dispatch_pending()
+        woke = [q for q in w.queued if q[0] == watcher]
+        if woke:
+            break
+        await asyncio.sleep(0.1)
     assert woke, "the low-stock event did not wake the waiting task"
     assert await run(watcher, woke[-1][1]) == "waiting_approval"
     pending = (await W.get_run(watcher)).pending

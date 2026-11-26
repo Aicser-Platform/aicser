@@ -907,3 +907,14 @@ async def test_a_tool_the_model_names_but_was_never_offered_is_offered_once(monk
     assert "docs_create" in {s["function"]["name"] for s in run.__dict__["_schemas"]}
     assert run.context["found_tools"] == ["docs_create"]
     assert await L._load_named_tools(run, text) == []  # once
+
+
+def test_an_answer_is_not_lost_to_a_closing_note():
+    from src.modules.agent.loop import kept_answer
+
+    table = "Top 5 branches:\n| 1 | Branch 4 | 1,409,337.49 |\n| 2 | Branch 3 | 1,247,401.92 |"
+    assert kept_answer(table, "All done, the results were reported above.") == table
+    assert kept_answer(table, "Done. Branch 9 also had 812,000.00 pending.").startswith(table)
+    longer = table + "\n| 3 | Branch 1 | 1,100,000.00 |\nBranch 4 leads."
+    assert kept_answer(table, longer) == longer
+    assert kept_answer(None, "Only answer") == "Only answer"
