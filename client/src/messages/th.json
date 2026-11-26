@@ -10051,7 +10051,13 @@
     "notif_reach_none": "ส่งข้อความถึง Aicser สักครั้งใน Slack หรือ Teams หรือเชื่อม Telegram แล้วการแจ้งเตือน การเตือนความจำ และงานที่ต้องการคุณจะไปถึงที่นั่น",
     "notif_reach_failed": "บันทึกไม่ได้ ลองอีกครั้ง",
     "integration_teams_tenant_claim": "ขั้นสุดท้าย: ในฐานะผู้ดูแล ส่งข้อความใดก็ได้ถึงบอท Aicser ใน Teams เพื่อเชื่อม Teams ของบริษัทกับองค์กรนี้",
-    "integration_teams_tenant_ready": "Teams ของบริษัทคุณเชื่อมต่อแล้ว"
+    "integration_teams_tenant_ready": "Teams ของบริษัทคุณเชื่อมต่อแล้ว",
+    "integration_slack_add": "เพิ่มไปยัง Slack",
+    "integration_slack_reinstall_button": "ติดตั้งใหม่ใน Slack",
+    "integration_slack_installed": "Aicser อยู่ใน workspace Slack ของคุณแล้ว",
+    "integration_slack_back_installed": "เพิ่มไปยัง Slack แล้ว แท็ก @Aicser ในช่องหรือส่งข้อความหาโดยตรง",
+    "integration_slack_back_taken": "workspace Slack นี้เชื่อมกับองค์กรอื่นอยู่แล้ว",
+    "integration_slack_back_failed": "ยังไม่ได้เพิ่ม Slack ลองอีกครั้ง"
   },
   "settings_appearance": {
     "updated_ok": "อัปเดตการตั้งค่าการแสดงผลสำเร็จ!",

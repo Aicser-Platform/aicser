@@ -10089,7 +10089,13 @@
     "notif_reach_none": "សរសេរទៅ Aicser ម្តងក្នុង Slack ឬ Teams ឬភ្ជាប់ Telegram ដើម្បីទទួលការជូនដំណឹង ការរំលឹក និងកិច្ចការដែលត្រូវការអ្នកនៅទីនោះ។",
     "notif_reach_failed": "មិនអាចរក្សាទុកបានទេ។ សូមព្យាយាមម្តងទៀត។",
     "integration_teams_tenant_claim": "ជំហានចុងក្រោយ៖ ក្នុងនាមអ្នកគ្រប់គ្រង សូមផ្ញើសារណាមួយទៅ bot Aicser ក្នុង Teams។ វាភ្ជាប់ Teams ក្រុមហ៊ុនអ្នកទៅអង្គភាពនេះ។",
-    "integration_teams_tenant_ready": "Teams ក្រុមហ៊ុនអ្នកបានភ្ជាប់ហើយ។"
+    "integration_teams_tenant_ready": "Teams ក្រុមហ៊ុនអ្នកបានភ្ជាប់ហើយ។",
+    "integration_slack_add": "បន្ថែមទៅ Slack",
+    "integration_slack_reinstall_button": "ដំឡើងឡើងវិញក្នុង Slack",
+    "integration_slack_installed": "Aicser មាននៅក្នុង workspace Slack របស់អ្នក។",
+    "integration_slack_back_installed": "បានបន្ថែមទៅ Slack។ សូម mention @Aicser ក្នុងឆានែល ឬផ្ញើសារផ្ទាល់។",
+    "integration_slack_back_taken": "workspace Slack នោះបានភ្ជាប់ទៅអង្គភាពផ្សេងរួចហើយ។",
+    "integration_slack_back_failed": "មិនបានបន្ថែម Slack ទេ។ សូមព្យាយាមម្តងទៀត។"
   },
   "settings_appearance": {
     "updated_ok": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់រូបរាងដោយជោគជ័យ!",

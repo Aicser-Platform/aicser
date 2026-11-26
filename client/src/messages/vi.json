@@ -10868,7 +10868,13 @@
     "notif_reach_none": "Nhắn cho Aicser một lần trên Slack hoặc Teams, hoặc liên kết Telegram, để cảnh báo, lời nhắc và việc cần bạn đến được đó.",
     "notif_reach_failed": "Không lưu được. Hãy thử lại.",
     "integration_teams_tenant_claim": "Bước cuối: với vai trò quản trị, hãy gửi bot Aicser một tin nhắn bất kỳ trong Teams. Việc này kết nối Teams của công ty bạn với tổ chức này.",
-    "integration_teams_tenant_ready": "Teams của công ty bạn đã được kết nối."
+    "integration_teams_tenant_ready": "Teams của công ty bạn đã được kết nối.",
+    "integration_slack_add": "Thêm vào Slack",
+    "integration_slack_reinstall_button": "Cài lại trong Slack",
+    "integration_slack_installed": "Aicser đã có trong workspace Slack của bạn.",
+    "integration_slack_back_installed": "Đã thêm vào Slack. Nhắc @Aicser trong kênh hoặc nhắn trực tiếp.",
+    "integration_slack_back_taken": "Workspace Slack đó đã kết nối với tổ chức khác.",
+    "integration_slack_back_failed": "Chưa thêm được Slack. Hãy thử lại."
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",

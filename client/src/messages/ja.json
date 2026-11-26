@@ -10052,7 +10052,13 @@
     "notif_reach_none": "Slack か Teams で一度 Aicser に話しかけるか Telegram を連携すると、アラート・リマインダー・あなたが必要なタスクがそこに届きます。",
     "notif_reach_failed": "保存できませんでした。もう一度お試しください。",
     "integration_teams_tenant_claim": "最後に、管理者として Teams で Aicser ボットに何かメッセージを送ってください。会社の Teams がこの組織につながります。",
-    "integration_teams_tenant_ready": "会社の Teams は接続済みです。"
+    "integration_teams_tenant_ready": "会社の Teams は接続済みです。",
+    "integration_slack_add": "Slack に追加",
+    "integration_slack_reinstall_button": "Slack に再インストール",
+    "integration_slack_installed": "Aicser は Slack ワークスペースに追加済みです。",
+    "integration_slack_back_installed": "Slack に追加しました。チャンネルで @Aicser をメンションするか、直接メッセージしてください。",
+    "integration_slack_back_taken": "その Slack ワークスペースは別の組織に接続済みです。",
+    "integration_slack_back_failed": "Slack を追加できませんでした。もう一度お試しください。"
   },
   "settings_appearance": {
     "updated_ok": "外観の設定を更新しました！",

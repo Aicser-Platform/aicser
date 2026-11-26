@@ -10052,7 +10052,13 @@
     "notif_reach_none": "Schreiben Sie Aicser einmal in Slack oder Teams oder verknüpfen Sie Telegram – dann erreichen Sie Warnungen, Erinnerungen und Aufgaben dort.",
     "notif_reach_failed": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
     "integration_teams_tenant_claim": "Letzter Schritt: Schreiben Sie als Admin dem Aicser-Bot in Teams eine beliebige Nachricht. Damit wird das Teams Ihres Unternehmens mit dieser Organisation verbunden.",
-    "integration_teams_tenant_ready": "Das Teams Ihres Unternehmens ist verbunden."
+    "integration_teams_tenant_ready": "Das Teams Ihres Unternehmens ist verbunden.",
+    "integration_slack_add": "Zu Slack hinzufügen",
+    "integration_slack_reinstall_button": "In Slack neu installieren",
+    "integration_slack_installed": "Aicser ist in Ihrem Slack-Workspace.",
+    "integration_slack_back_installed": "Zu Slack hinzugefügt. Erwähnen Sie @Aicser in einem Kanal oder schreiben Sie direkt.",
+    "integration_slack_back_taken": "Dieser Slack-Workspace ist bereits mit einer anderen Organisation verbunden.",
+    "integration_slack_back_failed": "Slack wurde nicht hinzugefügt. Bitte erneut versuchen."
   },
   "settings_appearance": {
     "updated_ok": "Erscheinungsbild-Einstellungen erfolgreich aktualisiert!",

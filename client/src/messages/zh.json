@@ -10052,7 +10052,13 @@
     "notif_reach_none": "在 Slack 或 Teams 中给 Aicser 发一次消息，或关联 Telegram，提醒、提示和需要你的任务就能在那里找到你。",
     "notif_reach_failed": "无法保存，请重试。",
     "integration_teams_tenant_claim": "最后一步：请以管理员身份在 Teams 中给 Aicser 机器人发送任意消息，即可将贵公司的 Teams 连接到此组织。",
-    "integration_teams_tenant_ready": "贵公司的 Teams 已连接。"
+    "integration_teams_tenant_ready": "贵公司的 Teams 已连接。",
+    "integration_slack_add": "添加到 Slack",
+    "integration_slack_reinstall_button": "在 Slack 中重新安装",
+    "integration_slack_installed": "Aicser 已在你的 Slack 工作区中。",
+    "integration_slack_back_installed": "已添加到 Slack。在频道中 @Aicser 或直接给它发消息。",
+    "integration_slack_back_taken": "该 Slack 工作区已连接到其他组织。",
+    "integration_slack_back_failed": "未添加 Slack，请重试。"
   },
   "settings_appearance": {
     "updated_ok": "外观设置更新成功！",

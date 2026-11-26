@@ -10052,7 +10052,13 @@
     "notif_reach_none": "Écrivez une fois à Aicser dans Slack ou Teams, ou liez Telegram, et les alertes, rappels et tâches qui ont besoin de vous vous y joindront.",
     "notif_reach_failed": "Enregistrement impossible. Réessayez.",
     "integration_teams_tenant_claim": "Dernière étape : en tant qu’admin, envoyez un message au bot Aicser dans Teams. Cela relie le Teams de votre entreprise à cette organisation.",
-    "integration_teams_tenant_ready": "Le Teams de votre entreprise est connecté."
+    "integration_teams_tenant_ready": "Le Teams de votre entreprise est connecté.",
+    "integration_slack_add": "Ajouter à Slack",
+    "integration_slack_reinstall_button": "Réinstaller dans Slack",
+    "integration_slack_installed": "Aicser est dans votre espace Slack.",
+    "integration_slack_back_installed": "Ajouté à Slack. Mentionnez @Aicser dans un canal ou écrivez-lui directement.",
+    "integration_slack_back_taken": "Cet espace Slack est déjà relié à une autre organisation.",
+    "integration_slack_back_failed": "Slack n’a pas été ajouté. Réessayez."
   },
   "settings_appearance": {
     "updated_ok": "Paramètres d'apparence mis à jour avec succès !",

@@ -43,7 +43,7 @@ async def test_member_runs_through_channel_agent_in_thread_conversation():
     assert kw["user_id"] == "u-1" and kw["trigger"] == "slack" and kw["data_source_id"] == "ds-9" and kw["project_id"] == "p-1"
     assert kw["conversation_id"] == "conv-1" and kw["record_turn"] is True
     ctx = kw["extra_context"]
-    assert ctx["reply_on"] == "slack" and ctx["slack"] == {"channel": "C1", "thread_ts": "100.1"} and ctx["ai_agent_name"] == "Sales helper"
+    assert ctx["reply_on"] == "slack" and ctx["slack"] == {"channel": "C1", "thread_ts": "100.1", "team": None} and ctx["ai_agent_name"] == "Sales helper"
     assert ctx["thread_key"] == "slack:C1:100.1"
     remembered.assert_awaited_with("u-1", "slack", {"user": "U1"})
     assert "On it" in posts.call_args.args[1]
@@ -111,7 +111,7 @@ async def test_unwatched_task_reaches_person_on_chosen_apps_only():
         db.execute.return_value.scalar = lambda: None
         session.return_value.__aenter__.return_value = db
         await CC.notify_run(run, "finished", None, "https://x/task")
-    assert slack_sent.await_args.args[0] == {"channel": "U1", "thread_ts": None} and "Sales up." in slack_sent.await_args.args[1]
+    assert slack_sent.await_args.args[0] == {"channel": "U1", "thread_ts": None, "team": None} and "Sales up." in slack_sent.await_args.args[1]
     teams_sent.assert_not_called()
 
 
@@ -319,3 +319,25 @@ async def test_teams_tenant_claimed_only_by_one_orgs_admin():
             await c.execute(sa.text("DELETE FROM users WHERE id = :u"), {"u": user})
             await c.execute(sa.text("DELETE FROM organizations WHERE id = :o"), {"o": org})
         await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_each_workspace_uses_its_own_install_and_state_is_signed():
+    from ee.modules.slack import router as SR
+
+    SC._TOKENS.clear()
+    with patch("src.db.session.async_session") as session, patch.dict("os.environ", {"SLACK_BOT_TOKEN": "xoxb-server"}), \
+         patch("src.modules.data.utils.credentials.decrypt_text", lambda v: "xoxb-" + v):
+        db = AsyncMock()
+        db.execute.return_value.scalar = lambda: "acme"
+        session.return_value.__aenter__.return_value = db
+        assert await SC.token_for("T-acme") == "xoxb-acme"
+        assert await SC.token_for(None) == "xoxb-server"
+    state = SR._state("org-1", "user-1")
+    assert SR._check_state(state) == ("org-1", "user-1")
+    import base64
+
+    org, user, exp, sig = base64.urlsafe_b64decode(state).decode().split(":")
+    forged = base64.urlsafe_b64encode(f"org-2:{user}:{exp}:{sig}".encode()).decode()
+    assert SR._check_state(forged) is None
+    assert SR._public({"slack_bot_token": "sealed", "slack_team_id": "T1"}) == {"slack_team_id": "T1", "installed": True}

@@ -10051,7 +10051,13 @@
     "notif_reach_none": "Kirim pesan ke Aicser sekali di Slack atau Teams, atau tautkan Telegram, agar peringatan, pengingat, dan tugas yang butuh Anda sampai di sana.",
     "notif_reach_failed": "Gagal menyimpan. Coba lagi.",
     "integration_teams_tenant_claim": "Langkah terakhir: sebagai admin, kirim pesan apa saja ke bot Aicser di Teams. Itu menghubungkan Teams perusahaan Anda ke organisasi ini.",
-    "integration_teams_tenant_ready": "Teams perusahaan Anda sudah terhubung."
+    "integration_teams_tenant_ready": "Teams perusahaan Anda sudah terhubung.",
+    "integration_slack_add": "Tambahkan ke Slack",
+    "integration_slack_reinstall_button": "Pasang ulang di Slack",
+    "integration_slack_installed": "Aicser ada di workspace Slack Anda.",
+    "integration_slack_back_installed": "Ditambahkan ke Slack. Sebut @Aicser di kanal atau kirim pesan langsung.",
+    "integration_slack_back_taken": "Workspace Slack itu sudah terhubung ke organisasi lain.",
+    "integration_slack_back_failed": "Slack tidak ditambahkan. Coba lagi."
   },
   "settings_appearance": {
     "updated_ok": "Pengaturan tampilan berhasil diperbarui!",
