@@ -6,7 +6,7 @@
  * use, and, for Ollama, finding and downloading another one. How a model runs is under one fold, with the server's own
  * defaults. On hosted Aicser, which can't reach people's computers, it says where those models do work.
  */
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { Check, Download, ExternalLink, Eye, Monitor, RefreshCw, Search, Server, Trash2, Wrench, X } from 'lucide-react';
 import { Alert } from '@/components/aicser-ui/alert';
@@ -114,6 +114,102 @@ const SUGGESTED = [
   { name: 'gemma4:e4b', label: 'Gemma 4 E4B', why: 'for_languages', size: 5.15e9 },
 ] as const;
 
+interface Vetted {
+  id: string;
+  family: string;
+  licence: string;
+  verdict: 'ok' | 'review' | 'avoid';
+  roles: string[];
+  min_ram_gb: number | null;
+  fits: boolean | null;
+  pull_ref: string | null;
+  gguf_file: string | null;
+  measured: { score?: number; khmer?: number; seconds?: number; where?: string } | null;
+}
+type VettedList = { models: Vetted[]; machine: { ram_gb?: number | null }; restricted: boolean; can_download_file: boolean };
+
+/** The one vetted list (shared with Aicser Desktop and the Model Library): what fits this server first, then what
+ * we measured best. Download into Ollama, or the file itself into the folder this server's llama.cpp serves. */
+function VettedModels({ onOllama, busy, installed, toFolder, fallback = null }: {
+  onOllama?: (name: string) => void; busy: boolean; installed: string[]; toFolder?: boolean; fallback?: ReactNode;
+}) {
+  const t = useTranslations('local_models');
+  const [licence, setLicence] = useState<'usable' | 'all'>('usable');
+  const [list, setList] = useState<VettedList | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [saving, setSaving] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let on = true;
+    fetchApi<VettedList>(`local-models/catalog?licence=${licence}`)
+      .then((r) => on && setList(r))
+      .catch(() => on && setFailed(true));
+    return () => {
+      on = false;
+    };
+  }, [licence]);
+  if (failed) return <>{fallback}</>; // Community: the measured suggestions
+  if (!list) return <Skeleton className="h-24" />;
+  const fileDownload = async (m: Vetted) => {
+    try {
+      await fetchApi('local-models/download', json({ model_id: m.id, licence_read: m.verdict === 'review' }));
+      setSaving((s) => ({ ...s, [m.id]: t('file_downloading') }));
+      const poll = window.setInterval(async () => {
+        const p = (await fetchApi<{ progress: { status: string; completed: number; total: number; error?: string } | null }>(
+          `local-models/download?model_id=${encodeURIComponent(m.id)}`)).progress;
+        if (!p) return;
+        const pct = p.total ? Math.round((p.completed / p.total) * 100) : 0;
+        setSaving((s) => ({ ...s, [m.id]: p.status === 'done' ? t('file_done') : p.status === 'failed' ? (p.error ?? t('search_failed')) : `${pct}%` }));
+        if (p.status !== 'downloading') window.clearInterval(poll);
+      }, 2000);
+    } catch (e) {
+      setSaving((s) => ({ ...s, [m.id]: e instanceof Error ? e.message : t('search_failed') }));
+    }
+  };
+  const shown = list.models.filter((m) => m.gguf_file && !(m.pull_ref && installed.includes(m.pull_ref))).slice(0, 12);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <span className="flex-1">
+          {list.machine.ram_gb ? t('vetted_for_machine', { gb: list.machine.ram_gb }) : t('vetted')}
+          {list.restricted ? ` · ${t('vetted_restricted')}` : ''}
+        </span>
+        <NativeSelect className="w-auto" value={licence} onChange={(e) => setLicence(e.target.value as 'usable' | 'all')} aria-label={t('licence_filter')}>
+          <NativeSelectOption value="usable">{t('licence_cleared')}</NativeSelectOption>
+          <NativeSelectOption value="all">{t('licence_all')}</NativeSelectOption>
+        </NativeSelect>
+      </div>
+      <ul className="m-0 flex max-h-80 list-none flex-col divide-y overflow-y-auto rounded-lg border p-0">
+        {shown.map((m) => {
+          const note = [m.licence, m.measured?.where ? t('measured_on', { where: m.measured.where }) : null].filter(Boolean).join(' · ');
+          return (
+            <li key={m.id} className="flex items-center gap-3 px-3 py-2">
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1.5 truncate text-sm font-medium">
+                  {m.id}
+                  {m.measured?.score != null ? <Badge variant="secondary">{t('score', { n: m.measured.score })}</Badge> : null}
+                  {m.measured?.khmer != null ? <Badge variant="outline">{t('khmer_score', { n: m.measured.khmer })}</Badge> : null}
+                  {m.fits === false ? <Badge variant="warning">{t('needs_gb', { gb: m.min_ram_gb ?? 0 })}</Badge> : null}
+                </span>
+                <span className="block truncate text-xs text-muted-foreground" title={note}>{note}</span>
+              </span>
+              {saving[m.id] ? <span className="text-xs text-muted-foreground">{saving[m.id]}</span> : null}
+              {onOllama && m.pull_ref ? (
+                <Button type="button" size="sm" variant="outline" disabled={busy || m.verdict === 'avoid'} onClick={() => onOllama(m.pull_ref as string)}><Download />{t('download')}</Button>
+              ) : null}
+              {toFolder && list.can_download_file && !onOllama ? (
+                <Button type="button" size="sm" variant="outline" disabled={Boolean(saving[m.id]) || m.verdict === 'avoid'}
+                  onClick={() => (m.verdict === 'review'
+                    ? dialog.confirm({ title: m.id, content: t('read_licence', { licence: m.licence }), onOk: () => fileDownload(m) })
+                    : void fileDownload(m))}><Download />{t('download_file')}</Button>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function FindModel({ onDownload, busy, installed }: { onDownload: (name: string) => void; busy: boolean; installed: string[] }) {
   const t = useTranslations('local_models');
   const format = useFormatter();
@@ -181,17 +277,19 @@ function FindModel({ onDownload, busy, installed }: { onDownload: (name: string)
       ) : null}
       {problem ? <p className="m-0 text-sm text-destructive">{problem}</p> : null}
       {!query.trim() && !open ? (
-        <ul className="m-0 flex list-none flex-col divide-y rounded-lg border p-0">
-          {SUGGESTED.filter((m) => !installed.includes(m.name)).map((m) => (
-            <li key={m.name} className="flex items-center gap-3 px-3 py-2">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{m.label}</span>
-                <span className="block truncate text-xs text-muted-foreground">{t(m.why)}</span>
-              </span>
-              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => onDownload(m.name)}><Download />{gigabytes(m.size)}</Button>
-            </li>
-          ))}
-        </ul>
+        <VettedModels onOllama={onDownload} busy={busy} installed={installed} fallback={
+          <ul className="m-0 flex list-none flex-col divide-y rounded-lg border p-0">
+            {SUGGESTED.filter((m) => !installed.includes(m.name)).map((m) => (
+              <li key={m.name} className="flex items-center gap-3 px-3 py-2">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">{m.label}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{t(m.why)}</span>
+                </span>
+                <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => onDownload(m.name)}><Download />{gigabytes(m.size)}</Button>
+              </li>
+            ))}
+          </ul>
+        } />
       ) : null}
       {found && !open ? (
         <ul className="m-0 flex max-h-72 list-none flex-col divide-y overflow-y-auto rounded-lg border p-0">
@@ -442,6 +540,13 @@ export function LocalModelsPanel({ saved, onSave, onClear, onCancel, saving }: {
               fetchApi('local-models/pull', json({ endpoint: server.endpoint, name })).then(() => setPulling(name)).catch((e: unknown) => setError(e instanceof Error ? e.message : t('search_failed')));
             }} />
           ) : null}
+        </section>
+      ) : null}
+
+      {server && server.kind !== 'ollama' ? (
+        <section className="flex flex-col gap-2" aria-label={t('add_model')}>
+          <span className="text-sm font-medium">{t('add_model')}</span>
+          <VettedModels busy={false} installed={server.models.map((m) => m.id)} toFolder />
         </section>
       ) : null}
 

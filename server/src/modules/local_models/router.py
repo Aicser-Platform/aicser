@@ -142,8 +142,13 @@ async def catalog(licence: str = Query("usable", pattern="^(usable|open|all)$"),
     machine = _this_machine() if ram_gb is None and private_targets_allowed() else {"ram_gb": ram_gb, "vram_gb": vram_gb}
     from src.modules.ai.aicser_ai.fetch import models_dir
 
-    return {"models": C.discover(ram_gb=machine.get("ram_gb"), vram_gb=vram_gb, gpu=gpu, role=role, licence=licence,
-                                 allowed=allowed or None),
+    from src.modules.ai.aicser_ai.library import pull_ref
+
+    models = C.discover(ram_gb=machine.get("ram_gb"), vram_gb=vram_gb, gpu=gpu, role=role, licence=licence, allowed=allowed or None)
+    for m in models:
+        found = C.get(str(m["id"]))
+        m["pull_ref"] = pull_ref(found) if found else None  # the exact Ollama name (hf.co/<repo>:<quant>)
+    return {"models": models,
             "machine": machine, "restricted": bool(allowed), "can_download_file": bool(is_ee_enabled() and models_dir())}
 
 
