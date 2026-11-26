@@ -10033,7 +10033,10 @@
     "registration_remove": "削除",
     "registration_saved": "保存しました。サインインできます。",
     "registration_removed": "削除しました。",
-    "configure_local_models": "ローカルモデルを設定"
+    "configure_local_models": "ローカルモデルを設定",
+    "integration_slack_channel_agents": "チャンネルごとのAIエージェント",
+    "integration_slack_channel_agents_tip": "チャンネルのメッセージはそのエージェントが、Slackのメールが一致するAicserメンバーのために処理します。その他はAicser Agentです。",
+    "integration_slack_channel_default": "Aicser Agent"
   },
   "settings_appearance": {
     "updated_ok": "外観の設定を更新しました！",

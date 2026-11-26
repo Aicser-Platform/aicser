@@ -10849,7 +10849,10 @@
     "registration_remove": "Gỡ",
     "registration_saved": "Đã lưu. Mọi người có thể đăng nhập.",
     "registration_removed": "Đã gỡ.",
-    "configure_local_models": "Thiết lập mô hình cục bộ"
+    "configure_local_models": "Thiết lập mô hình cục bộ",
+    "integration_slack_channel_agents": "Tác tử AI theo kênh",
+    "integration_slack_channel_agents_tip": "Tin nhắn trong kênh do tác tử đó xử lý, cho thành viên Aicser có email Slack trùng khớp. Kênh khác dùng Aicser Agent.",
+    "integration_slack_channel_default": "Aicser Agent"
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",

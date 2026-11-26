@@ -10070,7 +10070,10 @@
     "registration_remove": "លុប",
     "registration_saved": "បានរក្សាទុក។ ឥឡូវអាចចូលបាន។",
     "registration_removed": "បានលុប។",
-    "configure_local_models": "រៀបចំម៉ូដែលក្នុងម៉ាស៊ីន"
+    "configure_local_models": "រៀបចំម៉ូដែលក្នុងម៉ាស៊ីន",
+    "integration_slack_channel_agents": "ភ្នាក់ងារ AI តាមឆានែល",
+    "integration_slack_channel_agents_tip": "សារក្នុងឆានែលនឹងត្រូវដំណើរការដោយភ្នាក់ងារនោះ សម្រាប់សមាជិក Aicser ដែលអ៊ីមែល Slack ត្រូវគ្នា។ ឆានែលផ្សេងទៀតប្រើ Aicser Agent។",
+    "integration_slack_channel_default": "Aicser Agent"
   },
   "settings_appearance": {
     "updated_ok": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់រូបរាងដោយជោគជ័យ!",

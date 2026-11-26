@@ -10032,7 +10032,10 @@
     "registration_remove": "Quitar",
     "registration_saved": "Guardado. Ya se puede iniciar sesión.",
     "registration_removed": "Quitado.",
-    "configure_local_models": "Configurar modelos locales"
+    "configure_local_models": "Configurar modelos locales",
+    "integration_slack_channel_agents": "Agente de IA por canal",
+    "integration_slack_channel_agents_tip": "Los mensajes del canal los atiende ese agente, para el miembro de Aicser cuyo correo de Slack coincide. Los demás usan Aicser Agent.",
+    "integration_slack_channel_default": "Aicser Agent"
   },
   "settings_appearance": {
     "updated_ok": "¡Configuración de apariencia actualizada!",

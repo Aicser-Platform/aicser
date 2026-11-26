@@ -10033,7 +10033,10 @@
     "registration_remove": "Entfernen",
     "registration_saved": "Gespeichert. Anmelden ist jetzt möglich.",
     "registration_removed": "Entfernt.",
-    "configure_local_models": "Lokale Modelle einrichten"
+    "configure_local_models": "Lokale Modelle einrichten",
+    "integration_slack_channel_agents": "KI-Agent pro Kanal",
+    "integration_slack_channel_agents_tip": "Nachrichten im Kanal bearbeitet dieser Agent, für das Aicser-Mitglied mit derselben Slack-E-Mail. Andere nutzen Aicser Agent.",
+    "integration_slack_channel_default": "Aicser Agent"
   },
   "settings_appearance": {
     "updated_ok": "Erscheinungsbild-Einstellungen erfolgreich aktualisiert!",

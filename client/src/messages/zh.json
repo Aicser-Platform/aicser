@@ -10033,7 +10033,10 @@
     "registration_remove": "移除",
     "registration_saved": "已保存，现在可以登录。",
     "registration_removed": "已移除。",
-    "configure_local_models": "设置本地模型"
+    "configure_local_models": "设置本地模型",
+    "integration_slack_channel_agents": "每个频道的 AI 智能体",
+    "integration_slack_channel_agents_tip": "频道中的消息由该智能体处理，代表 Slack 邮箱匹配的 Aicser 成员。其他频道使用 Aicser Agent。",
+    "integration_slack_channel_default": "Aicser Agent"
   },
   "settings_appearance": {
     "updated_ok": "外观设置更新成功！",
