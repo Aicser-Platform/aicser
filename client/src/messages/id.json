@@ -11629,7 +11629,8 @@
     "chart_select_first": "Select cells on the sheet first, then open Chart from Analyze.",
     "import_macros": "File ini berisi {n} makro; tidak dibawa (makro tidak pernah dijalankan di sini). Minta Agen untuk menjelaskan atau membangunnya ulang.",
     "share_project_edit": "Proyek saya (dapat mengedit)",
-    "shared_project_edit": "Orang di proyek ini kini dapat mengedit sheet ini bersama Anda."
+    "shared_project_edit": "Orang di proyek ini kini dapat mengedit sheet ini bersama Anda.",
+    "back_to_sheets": "Kembali ke Sheets"
   },
   "guided_schedule": {
     "day_n": "Hari ke-{n}",

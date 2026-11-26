@@ -264,3 +264,21 @@ async def test_generate_completion_with_tools_falls_back_when_the_provider_canno
     assert result.get("success") is True
     assert result["tool_calls"][0]["name"] == "classify_journey_phase"
     assert result["tool_calls"][0]["arguments"] == {"phase": "assess"}
+
+
+def test_best_available_passes_over_an_own_key_that_has_no_credit():
+    service = _make_service()
+    service.available_models["byok_google"] = {"name": "Gemini (your key)", "model": "gemini/gemini-3.6-flash", "provider": "google",
+                                               "api_key": "own-key", "byok_provider": "google"}
+    assert service.preferred_byok_model_id() == "byok_google"
+    service._set_cached_model_availability("byok_google", {"success": False, "model": "byok_google", "status": "unavailable",
+                                                           "provider": "google", "error": "402"}, 60)
+    try:
+        assert service.preferred_byok_model_id() is None
+        assert service.get_model_for_tier("fast") != "byok_google"
+    finally:
+        from src.core.cache import cache
+
+        key = service._model_availability_cache_key("byok_google", service.available_models["byok_google"])
+        if key:
+            cache.delete(key)

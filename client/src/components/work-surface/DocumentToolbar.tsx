@@ -1,7 +1,10 @@
 'use client';
 
 import React from 'react';
-import { CloudSync } from 'lucide-react';
+import { ArrowLeft, CloudSync } from 'lucide-react';
+import { Button } from '@/components/aicser-ui/button';
+import { FILE_TYPES, type FileType } from '@/lib/office/fileTypes';
+import { cn } from '@/lib/ui/utils';
 import { Badge } from '@/components/aicser-ui/badge';
 import { Input } from '@/components/aicser-ui/input';
 import { AicserUi } from '@/components/aicser-ui/scope';
@@ -25,6 +28,11 @@ export type DocumentToolbarProps = {
   statusTags?: React.ReactNode;
   menuRow?: React.ReactNode;
   actions?: React.ReactNode;
+  /** Back to the list, with its name (as Docs and Slides have). */
+  onBack?: () => void;
+  backLabel?: string;
+  /** The file's kind, for its icon beside the title. */
+  fileType?: FileType;
 };
 
 /**
@@ -45,7 +53,11 @@ export function DocumentToolbar({
   statusTags,
   menuRow,
   actions,
+  onBack,
+  backLabel,
+  fileType,
 }: DocumentToolbarProps) {
+  const kind = fileType ? FILE_TYPES[fileType] : null;
   const saveClass = saveTone === 'danger' ? 'text-destructive' : saveTone === 'warn' ? 'text-amber-600' : 'text-muted-foreground';
 
   const toolbarActions = menuRow || actions ? (
@@ -66,6 +78,10 @@ export function DocumentToolbar({
       <header className="ws-doc">
         <div className="ws-doc__row">
           <div className="ws-doc__title">
+            {onBack ? (
+              <Button variant="ghost" size="icon-sm" aria-label={backLabel} title={backLabel} onClick={onBack}><ArrowLeft /></Button>
+            ) : null}
+            {kind ? <kind.icon className={cn('size-5 shrink-0', kind.text)} aria-hidden="true" /> : null}
             <Input
               className="ws-doc__title-input border-0 bg-transparent shadow-none focus-visible:ring-0"
               value={title}

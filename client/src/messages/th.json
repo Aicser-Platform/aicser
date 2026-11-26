@@ -11629,7 +11629,8 @@
     "chart_select_first": "Select cells on the sheet first, then open Chart from Analyze.",
     "import_macros": "ไฟล์นี้มีมาโคร {n} รายการ ซึ่งไม่ได้นำเข้า (ที่นี่ไม่รันมาโคร) ให้เอเจนต์อธิบายหรือสร้างใหม่ได้",
     "share_project_edit": "โครงการของฉัน (แก้ไขได้)",
-    "shared_project_edit": "คนในโครงการนี้แก้ไขชีตนี้ร่วมกับคุณได้แล้ว"
+    "shared_project_edit": "คนในโครงการนี้แก้ไขชีตนี้ร่วมกับคุณได้แล้ว",
+    "back_to_sheets": "กลับไปที่ชีต"
   },
   "guided_schedule": {
     "day_n": "วันที่ {n}",

@@ -11629,7 +11629,8 @@
     "chart_select_first": "Select cells on the sheet first, then open Chart from Analyze.",
     "import_macros": "{n, plural, one {Este archivo tiene # macro; no se importó (aquí nunca se ejecutan macros). Pide al Agente que la explique o la reconstruya.} other {Este archivo tiene # macros; no se importaron (aquí nunca se ejecutan macros). Pide al Agente que las explique o reconstruya.}}",
     "share_project_edit": "Mi proyecto (puede editar)",
-    "shared_project_edit": "Las personas de este proyecto ya pueden editar esta hoja contigo."
+    "shared_project_edit": "Las personas de este proyecto ya pueden editar esta hoja contigo.",
+    "back_to_sheets": "Volver a Hojas"
   },
   "guided_schedule": {
     "day_n": "Día {n}",

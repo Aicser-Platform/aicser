@@ -377,7 +377,7 @@ export function Select({
       </PopoverContent>
     </UiPopover>
   ) : showSearch || list.length > 8 ? (
-    <span className="flex w-full items-center gap-1">
+    <span className="group/clear relative flex w-full items-center">
       <Combobox
         className="min-w-0 flex-1"
         value={value == null || value === '' ? undefined : String(value)}
@@ -391,8 +391,11 @@ export function Select({
         }}
       />
       {allowClear && value != null && value !== '' ? (
-        <button type="button" aria-label={placeholder || 'Clear'} onClick={() => emit(undefined)}>
-          <X className="size-3.5" />
+        // A small × at the right end, on hover or keyboard focus.
+        <button type="button" aria-label={placeholder || 'Clear'} onMouseDown={(e) => e.preventDefault()}
+          className="absolute right-7 top-1/2 z-10 flex size-4 -translate-y-1/2 items-center justify-center rounded-full bg-muted text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover/clear:opacity-100"
+          onClick={(e) => { e.stopPropagation(); emit(undefined); }}>
+          <X className="size-3" />
         </button>
       ) : null}
     </span>

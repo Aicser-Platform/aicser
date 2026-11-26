@@ -12446,7 +12446,8 @@
     "chart_select_first": "Select cells on the sheet first, then open Chart from Analyze.",
     "import_macros": "Tệp này có {n} macro; chúng không được nhập (macro không bao giờ chạy ở đây). Hãy nhờ Tác tử giải thích hoặc dựng lại.",
     "share_project_edit": "Dự án của tôi (có thể sửa)",
-    "shared_project_edit": "Mọi người trong dự án giờ có thể cùng bạn sửa trang tính này."
+    "shared_project_edit": "Mọi người trong dự án giờ có thể cùng bạn sửa trang tính này.",
+    "back_to_sheets": "Quay lại Trang tính"
   },
   "guided_schedule": {
     "day_n": "Ngày {n}",

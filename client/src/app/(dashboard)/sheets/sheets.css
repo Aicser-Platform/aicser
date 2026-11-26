@@ -7,7 +7,7 @@
 .wb-editor {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0; /* header, tabs and grid stacked as in Docs and Slides */
   min-width: 0;
   flex: 1;
   min-height: 0;

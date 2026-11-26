@@ -18,13 +18,17 @@
   min-width: 0;
   flex: 1 1 280px;
 }
-.ws-doc__title-input.ant-input {
+.ws-doc__title-input.ant-input,
+.ws-doc__title-input {
   flex: 1 1 auto;
   min-width: 120px;
+  max-width: 28rem;
+  height: 2rem;
   text-overflow: ellipsis;
-  font-size: 18px;
+  /* The same title as Docs and Slides (EditorHeader). */
+  font-size: 1rem;
   font-weight: 600;
-  padding-inline: 0;
+  padding-inline: 0.25rem;
 }
 .ws-doc__save {
   display: inline-block;
@@ -42,6 +46,8 @@
 }
 
 .ws-doc__row {
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--ant-color-border-secondary);
+  /* One header across Docs, Slides, Sheets and Notebooks: a thin bar, edge to edge. */
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--border, var(--ant-color-border-secondary));
+  background: var(--background, transparent);
 }

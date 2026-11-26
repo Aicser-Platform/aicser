@@ -990,6 +990,9 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
         title={title}
         titleReadOnly={readOnly}
         titleAriaLabel={t('title_label')}
+        fileType="sheet"
+        onBack={() => router.push('/sheets')}
+        backLabel={t('back_to_sheets')}
         titlePlaceholder={t('untitled')}
         onTitleChange={(v) => { setTitle(v); markDirty(); }}
         onTitleBlur={() => { if (!title.trim()) setTitle(wb.title); }}

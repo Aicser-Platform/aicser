@@ -11667,7 +11667,8 @@
     "chart_select_first": "Select cells on the sheet first, then open Chart from Analyze.",
     "import_macros": "ឯកសារនេះមានម៉ាក្រូ {n}។ មិនបាននាំចូលទេ (ម៉ាក្រូមិនដំណើរការនៅទីនេះ)។ សុំឱ្យភ្នាក់ងារពន្យល់ ឬបង្កើតឡើងវិញ។",
     "share_project_edit": "គម្រោងរបស់ខ្ញុំ (អាចកែសម្រួល)",
-    "shared_project_edit": "មនុស្សក្នុងគម្រោងនេះអាចកែសម្រួលសន្លឹកនេះជាមួយអ្នកឥឡូវនេះ។"
+    "shared_project_edit": "មនុស្សក្នុងគម្រោងនេះអាចកែសម្រួលសន្លឹកនេះជាមួយអ្នកឥឡូវនេះ។",
+    "back_to_sheets": "ត្រឡប់ទៅ Sheets"
   },
   "guided_schedule": {
     "day_n": "ថ្ងៃទី {n}",

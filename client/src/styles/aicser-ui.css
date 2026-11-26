@@ -166,6 +166,9 @@
 .aicser-ui .right-6 {
   right: 1.5rem;
 }
+.aicser-ui .right-7 {
+  right: 1.75rem;
+}
 .aicser-ui .top-0 {
   top: 0px;
 }
@@ -1451,6 +1454,9 @@
 }
 .aicser-ui .max-w-6xl {
   max-width: 72rem;
+}
+.aicser-ui .max-w-72 {
+  max-width: 18rem;
 }
 .aicser-ui .max-w-7xl {
   max-width: 80rem;
@@ -4473,6 +4479,10 @@ html[data-theme='dark'] {
 
 .aicser-ui :is(.group:hover .group-hover\:underline) {
   text-decoration-line: underline;
+}
+
+.aicser-ui :is(.group\/clear:hover .group-hover\/clear\:opacity-100) {
+  opacity: 1;
 }
 
 .aicser-ui :is(.group\/section:hover .group-hover\/section\:opacity-100) {

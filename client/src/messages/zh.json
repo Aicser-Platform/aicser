@@ -11630,7 +11630,8 @@
     "chart_select_first": "Select cells on the sheet first, then open Chart from Analyze.",
     "import_macros": "此文件包含 {n} 个宏，未导入（此处从不运行宏）。可以让智能体解释或重建它们。",
     "share_project_edit": "我的项目（可编辑）",
-    "shared_project_edit": "此项目中的成员现在可以和你一起编辑此表格。"
+    "shared_project_edit": "此项目中的成员现在可以和你一起编辑此表格。",
+    "back_to_sheets": "返回表格"
   },
   "guided_schedule": {
     "day_n": "{n} 日",

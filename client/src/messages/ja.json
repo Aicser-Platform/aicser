@@ -11630,7 +11630,8 @@
     "chart_select_first": "Select cells on the sheet first, then open Chart from Analyze.",
     "import_macros": "このファイルには {n} 件のマクロがあります。取り込んでいません（ここではマクロを実行しません）。エージェントに説明や作り直しを依頼できます。",
     "share_project_edit": "マイプロジェクト（編集可）",
-    "shared_project_edit": "このプロジェクトのメンバーがあなたと一緒にこのシートを編集できるようになりました。"
+    "shared_project_edit": "このプロジェクトのメンバーがあなたと一緒にこのシートを編集できるようになりました。",
+    "back_to_sheets": "シート一覧へ戻る"
   },
   "guided_schedule": {
     "day_n": "{n}日",

@@ -13315,7 +13315,8 @@
     "import_macros": "{n, plural, one {This file has # macro; it wasn't brought over (macros never run here). Ask the Agent to explain or rebuild it.} other {This file has # macros; they weren't brought over (macros never run here). Ask the Agent to explain or rebuild them.}}",
     "start_from": "Start from a template",
     "share_project_edit": "My project (can edit)",
-    "shared_project_edit": "People in this project can now edit this sheet with you."
+    "shared_project_edit": "People in this project can now edit this sheet with you.",
+    "back_to_sheets": "Back to Sheets"
   },
   "guided_schedule": {
     "day_n": "Day {n}",
