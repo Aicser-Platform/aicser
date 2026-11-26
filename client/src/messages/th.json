@@ -9514,7 +9514,12 @@
       "tokens_hint": "{prompt} prompt + {completion} completion",
       "open_conversation": "Open",
       "pagination_total": "{count} calls",
-      "export_csv": "ส่งออก CSV"
+      "export_csv": "ส่งออก CSV",
+      "col_tokens_in": "โทเค็นขาเข้า",
+      "col_tokens_out": "โทเค็นขาออก",
+      "col_cost": "ค่าใช้จ่าย",
+      "open_task": "เปิดงาน",
+      "totals": "{calls} ครั้ง · ล้มเหลว {failed} · โทเค็นเข้า {input} · ออก {output} · {cost}"
     },
     "ai_model_llama3_2_1b": "Llama 3.2 1B",
     "ai_model_muse_glimmer_30b": "Muse Glimmer 30B",

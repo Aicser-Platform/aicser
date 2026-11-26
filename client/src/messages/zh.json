@@ -9515,7 +9515,12 @@
       "tokens_hint": "{prompt} prompt + {completion} completion",
       "open_conversation": "Open",
       "pagination_total": "{count} calls",
-      "export_csv": "导出 CSV"
+      "export_csv": "导出 CSV",
+      "col_tokens_in": "输入 token",
+      "col_tokens_out": "输出 token",
+      "col_cost": "费用",
+      "open_task": "打开任务",
+      "totals": "{calls} 次调用 · {failed} 次失败 · 输入 {input} token · 输出 {output} · {cost}"
     },
     "ai_model_llama3_2_1b": "Llama 3.2 1B",
     "ai_model_muse_glimmer_30b": "Muse Glimmer 30B",

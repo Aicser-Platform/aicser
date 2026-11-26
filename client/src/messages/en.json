@@ -9378,7 +9378,12 @@
       "tokens_hint": "{prompt} prompt + {completion} completion",
       "open_conversation": "Open",
       "pagination_total": "{count} calls",
-      "export_csv": "Export CSV"
+      "export_csv": "Export CSV",
+      "col_tokens_in": "Tokens in",
+      "col_tokens_out": "Tokens out",
+      "col_cost": "Cost",
+      "open_task": "Open task",
+      "totals": "{calls} calls · {failed} failed · {input} tokens in · {output} out · {cost}"
     },
     "ai_model": "AI model",
     "ai_model_claude_3_5_sonnet": "Claude 3.5 Sonnet",

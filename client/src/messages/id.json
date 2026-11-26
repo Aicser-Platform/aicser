@@ -9514,7 +9514,12 @@
       "tokens_hint": "{prompt} prompt + {completion} completion",
       "open_conversation": "Open",
       "pagination_total": "{count} calls",
-      "export_csv": "Ekspor CSV"
+      "export_csv": "Ekspor CSV",
+      "col_tokens_in": "Token masuk",
+      "col_tokens_out": "Token keluar",
+      "col_cost": "Biaya",
+      "open_task": "Buka tugas",
+      "totals": "{calls} panggilan · {failed} gagal · {input} token masuk · {output} keluar · {cost}"
     },
     "ai_model_llama3_2_1b": "Llama 3.2 1B",
     "ai_model_muse_glimmer_30b": "Muse Glimmer 30B",

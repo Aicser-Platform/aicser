@@ -9515,7 +9515,12 @@
       "tokens_hint": "{prompt} prompt + {completion} completion",
       "open_conversation": "Open",
       "pagination_total": "{count} calls",
-      "export_csv": "CSV をエクスポート"
+      "export_csv": "CSV をエクスポート",
+      "col_tokens_in": "入力トークン",
+      "col_tokens_out": "出力トークン",
+      "col_cost": "費用",
+      "open_task": "タスクを開く",
+      "totals": "{calls} 回 · 失敗 {failed} · 入力 {input} · 出力 {output} トークン · {cost}"
     },
     "ai_model_llama3_2_1b": "Llama 3.2 1B",
     "ai_model_muse_glimmer_30b": "Muse Glimmer 30B",

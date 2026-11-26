@@ -9515,7 +9515,12 @@
       "tokens_hint": "{prompt} prompt + {completion} completion",
       "open_conversation": "Open",
       "pagination_total": "{count} calls",
-      "export_csv": "Exporter CSV"
+      "export_csv": "Exporter CSV",
+      "col_tokens_in": "Jetons en entrée",
+      "col_tokens_out": "Jetons en sortie",
+      "col_cost": "Coût",
+      "open_task": "Ouvrir la tâche",
+      "totals": "{calls} appels · {failed} en échec · {input} jetons en entrée · {output} en sortie · {cost}"
     },
     "ai_model_llama3_2_1b": "Llama 3.2 1B",
     "ai_model_muse_glimmer_30b": "Muse Glimmer 30B",

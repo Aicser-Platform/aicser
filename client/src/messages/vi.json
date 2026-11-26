@@ -10331,7 +10331,12 @@
       "tokens_hint": "{prompt} prompt + {completion} completion",
       "open_conversation": "Open",
       "pagination_total": "{count} calls",
-      "export_csv": "Xuất CSV"
+      "export_csv": "Xuất CSV",
+      "col_tokens_in": "Token vào",
+      "col_tokens_out": "Token ra",
+      "col_cost": "Chi phí",
+      "open_task": "Mở việc",
+      "totals": "{calls} lượt gọi · {failed} lỗi · {input} token vào · {output} ra · {cost}"
     },
     "ai_model_llama3_2_1b": "Llama 3.2 1B",
     "ai_model_muse_glimmer_30b": "Muse Glimmer 30B",

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Alert } from '@/components/aicser-ui/alert';
 import { Badge } from '@/components/aicser-ui/badge';
@@ -29,6 +29,9 @@ interface AuditLogRow {
   id: string;
   created_at: string | null;
   user_id: string | null;
+  user_name?: string | null;
+  request_id?: string | null;
+  cost_usd?: number | null;
   conversation_id: string | null;
   provider: string | null;
   model: string | null;
@@ -55,6 +58,10 @@ export const AIAuditLogTab: React.FC<{ days: number }> = ({ days }) => {
   const [nodeOptions, setNodeOptions] = useState<string[]>([]);
   const [rows, setRows] = useState<AuditLogRow[]>([]);
   const [total, setTotal] = useState(0);
+  const [sums, setSums] = useState<{ calls: number; failed: number; prompt_tokens: number; completion_tokens: number; cost_usd: number } | null>(null);
+  const locale = useLocale();
+  const num = new Intl.NumberFormat(locale);
+  const money = (v: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', ...(v < 1 ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: 2 }) }).format(v);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -75,6 +82,7 @@ export const AIAuditLogTab: React.FC<{ days: number }> = ({ days }) => {
       const res = await fetchApi(`ai/audit-log/llm-calls?${params.toString()}`);
       setRows(res?.items || []);
       setTotal(res?.total || 0);
+      setSums(res?.totals ?? null);
     } catch (err) {
       console.error('[AIAuditLogTab]', err);
       setError(t('load_error'));
@@ -168,6 +176,13 @@ export const AIAuditLogTab: React.FC<{ days: number }> = ({ days }) => {
             ) : rows.length === 0 ? null : (
               <>
                 {loading ? <Spinner /> : null}
+                {sums ? (
+                  // The period at a glance, for what is filtered.
+                  <p className="m-0 mb-2 text-sm text-muted-foreground">
+                    {t('totals', { calls: num.format(sums.calls), failed: num.format(sums.failed), input: num.format(sums.prompt_tokens),
+                      output: num.format(sums.completion_tokens), cost: money(sums.cost_usd) })}
+                  </p>
+                ) : null}
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -176,7 +191,9 @@ export const AIAuditLogTab: React.FC<{ days: number }> = ({ days }) => {
                       <TableHead>{t('col_node')}</TableHead>
                       <TableHead>{t('col_mode')}</TableHead>
                       <TableHead>{t('col_model')}</TableHead>
-                      <TableHead>{t('col_tokens')}</TableHead>
+                      <TableHead className="text-right">{t('col_tokens_in')}</TableHead>
+                      <TableHead className="text-right">{t('col_tokens_out')}</TableHead>
+                      <TableHead className="text-right">{t('col_cost')}</TableHead>
                       <TableHead>{t('col_latency')}</TableHead>
                       <TableHead>{t('col_outcome')}</TableHead>
                       <TableHead />
@@ -197,7 +214,8 @@ export const AIAuditLogTab: React.FC<{ days: number }> = ({ days }) => {
                         <TableRow key={r.id}>
                           <TableCell>{r.created_at ? new Date(r.created_at).toLocaleString() : '—'}</TableCell>
                           <TableCell>
-                            {r.user_id ? <code className="font-mono text-xs">{r.user_id.slice(0, 8)}</code> : '—'}
+                            {r.user_name ? <span title={r.user_id ?? undefined}>{r.user_name}</span>
+                              : r.user_id ? <code className="font-mono text-xs">{r.user_id.slice(0, 8)}</code> : '—'}
                           </TableCell>
                           <TableCell className="whitespace-normal">{r.node_name || '—'}</TableCell>
                           <TableCell>{r.analysis_mode || '—'}</TableCell>
@@ -207,14 +225,9 @@ export const AIAuditLogTab: React.FC<{ days: number }> = ({ days }) => {
                               <span className="text-xs">{r.model || '—'}</span>
                             </span>
                           </TableCell>
-                          <TableCell>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span>{r.total_tokens}</span>
-                              </TooltipTrigger>
-                              <TooltipContent>{t('tokens_hint', { prompt: r.prompt_tokens, completion: r.completion_tokens })}</TooltipContent>
-                            </Tooltip>
-                          </TableCell>
+                          <TableCell className="text-right tabular-nums">{num.format(r.prompt_tokens)}</TableCell>
+                          <TableCell className="text-right tabular-nums">{num.format(r.completion_tokens)}</TableCell>
+                          <TableCell className="text-right tabular-nums">{r.cost_usd != null ? money(r.cost_usd) : '—'}</TableCell>
                           <TableCell>{r.latency_ms != null ? `${(r.latency_ms / 1000).toFixed(1)}s` : '—'}</TableCell>
                           <TableCell>
                             {failed && r.error_code ? (
@@ -225,7 +238,11 @@ export const AIAuditLogTab: React.FC<{ days: number }> = ({ days }) => {
                             ) : outcomeBadge}
                           </TableCell>
                           <TableCell>
-                            {r.conversation_id ? (
+                            {r.request_id?.startsWith('agent:') ? (
+                              <Button variant="ghost" size="sm" onClick={() => router.push(`/my-work?tab=tasks&task=${encodeURIComponent(r.request_id!.slice(6))}`)}>
+                                {t('open_task')}
+                              </Button>
+                            ) : r.conversation_id ? (
                               <Button
                                 variant="ghost"
                                 size="sm"

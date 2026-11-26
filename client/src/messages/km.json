@@ -9552,7 +9552,12 @@
       "tokens_hint": "{prompt} prompt + {completion} completion",
       "open_conversation": "Open",
       "pagination_total": "{count} calls",
-      "export_csv": "នាំចេញ CSV"
+      "export_csv": "នាំចេញ CSV",
+      "col_tokens_in": "Token ចូល",
+      "col_tokens_out": "Token ចេញ",
+      "col_cost": "តម្លៃ",
+      "open_task": "បើកកិច្ចការ",
+      "totals": "{calls} ការហៅ · {failed} បរាជ័យ · {input} token ចូល · {output} ចេញ · {cost}"
     },
     "ai_model_llama3_2_1b": "Llama 3.2 1B",
     "ai_model_muse_glimmer_30b": "Muse Glimmer 30B",
