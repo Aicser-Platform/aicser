@@ -643,14 +643,14 @@ class FlakyLLM(LLM):
 
 
 @pytest.mark.asyncio
-async def test_a_failed_model_call_is_retried_then_uses_the_default_model(store, monkeypatch):
+async def test_a_failed_model_call_is_retried_and_a_picked_model_stays_picked(store, monkeypatch):
     _ctx(monkeypatch)
     monkeypatch.setattr(L, "MODEL_RETRY_WAIT_S", 0)
     rid = store.new_run()
     store.runs[rid].context = {**(store.runs[rid].context or {}), "model_id": "chosen"}
     llm = FlakyLLM([("Done.", [])], 2)
     assert await L.run_agent(rid, llm) == "completed"
-    assert llm.models[:2] == ["chosen", "chosen"] and llm.models[2] != "chosen"
+    assert llm.models[:3] == ["chosen", "chosen", "chosen"]  # the person's pick is never swapped for another model
 
 
 @pytest.mark.asyncio

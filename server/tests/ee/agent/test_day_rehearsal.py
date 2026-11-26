@@ -91,10 +91,17 @@ async def world(monkeypatch):
 
     engine = create_async_engine(session.async_engine.url, poolclass=NullPool)
     maker = async_sessionmaker(engine, expire_on_commit=False)
-    monkeypatch.setattr(session, "async_session", maker)
-    for mod in (W, Wt, Svc):
-        if hasattr(mod, "async_session"):
+    # Every module that took the session maker at import gets this test's, bound to this test's event loop.
+    import sys
+
+    original, original_engine = session.async_session, session.async_engine
+    for mod in list(sys.modules.values()):
+        if getattr(mod, "async_session", None) is original:
             monkeypatch.setattr(mod, "async_session", maker)
+        if getattr(mod, "async_engine", None) is original_engine:
+            monkeypatch.setattr(mod, "async_engine", engine)
+    monkeypatch.setattr(session, "async_session", maker)
+    monkeypatch.setattr(session, "async_engine", engine)
     org, owner = str(uuid.uuid4()), str(uuid.uuid4())
     async with engine.begin() as c:
         await c.execute(sa.text("INSERT INTO organizations (id, name) VALUES (:o, 'Rehearsal shop')"), {"o": org})
