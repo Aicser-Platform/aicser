@@ -1112,7 +1112,9 @@ async def agent_daily_upkeep(ctx: Dict[str, Any]) -> Dict[str, Any]:
         from src.modules.agent.trust import daily as review_trust
     except Exception:
         return {"skipped": "Aicser Agent is part of the Enterprise edition"}
-    return {**await pause_orphans(), **await purge_expired(), "trust": await review_trust()}
+    from src.modules.agent.said_once import sweep
+
+    return {**await pause_orphans(), **await purge_expired(), "trust": await review_trust(), "said_once_swept": await sweep()}
 
 
 async def bill_platform_overage(ctx: Dict[str, Any]) -> Dict[str, Any]:

@@ -27,6 +27,7 @@ from typing import Any, Awaitable, Callable, Dict, List, Optional
 logger = logging.getLogger(__name__)
 
 EVENT_TYPES: Dict[str, Dict[str, Any]] = {
+    "agent.task.finished": {"label": "A task handed to an AI agent finished", "fields": ["run_id", "status", "answer", "agent"]},
     "shop.order.placed": {"label": "A customer placed an order", "fields": ["app_id", "order_id", "number", "total", "customer", "fulfilment"]},
     "shop.order.status": {"label": "An order moved on", "fields": ["app_id", "order_id", "number", "status", "total"]},
     "shop.payment.received": {"label": "An order was paid", "fields": ["app_id", "order_id", "number", "amount", "reference"]},

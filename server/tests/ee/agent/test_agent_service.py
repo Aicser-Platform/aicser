@@ -89,7 +89,7 @@ async def test_tools_are_filtered_by_feature_permission_and_admin_policy(monkeyp
     assert set(specs) == {"open"}
     names = {s["function"]["name"] for s in schemas}
     assert {"open", "update_plan", "ask_user", "read_result", "remember", "recall", "run_parallel",
-            "find_tools", "wait"} == names
+            "find_tools", "wait", "ask_agent"} == names
 
 
 def test_every_tool_module_registers():

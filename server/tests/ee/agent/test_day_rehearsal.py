@@ -151,6 +151,8 @@ async def world(monkeypatch):
             for t in ("agent_run_steps", "agent_artifacts"):
                 await c.execute(sa.text(f"DELETE FROM {t} WHERE run_id = :r"), {"r": rid})
         await c.execute(sa.text("DELETE FROM agent_runs WHERE organization_id = CAST(:o AS uuid)"), {"o": org})
+        await c.execute(sa.text("DELETE FROM agent_said_once WHERE organization_id = CAST(:o AS uuid)"), {"o": org})
+        await c.execute(sa.text("DELETE FROM embed_assistants WHERE organization_id = CAST(:o AS uuid)"), {"o": org})
         await c.execute(sa.text("DELETE FROM agent_org_policies WHERE organization_id = CAST(:o AS uuid)"), {"o": org})
         for (schema,) in (await c.execute(sa.text("SELECT schema_name FROM app_definitions WHERE organization_id = CAST(:o AS uuid)"), {"o": org})).all():
             assert schema.startswith("app_")
@@ -172,7 +174,7 @@ async def _task(w, goal, *, trigger="chat", unattended=False):
 
 
 @pytest.mark.asyncio
-async def test_a_day_at_the_shop(world, capsys):
+async def test_a_day_at_the_shop(world, capsys, monkeypatch):
     from src.core import events as E
     from src.modules.agent import outages as O
     from src.modules.agent import policy as P
@@ -301,5 +303,47 @@ async def test_a_day_at_the_shop(world, capsys):
     say("18:00", "Trust: " + ("; ".join(f"{a['tool']} → {a['change']}" for a in advice) or "no change yet (one day is too short a record)."))
     assert n["tasks"] == 4 and n["finished"] == 4 and n["on_its_own"] == 1 and n["undone"] == 1 and n["declined"] == 1
     assert "Running low: Coke (2)" in figures
+
+    # Day two — a team: the owner's task asks the shop's Finance agent; then two tasks try to tell Dara the same thing.
+    from src.modules.agent import handoff as H
+
+    finance = str(uuid.uuid4())
+    async with w.engine.begin() as c:
+        await c.execute(sa.text(
+            "INSERT INTO embed_assistants (id, name, organization_id, created_by, system_prompt, status, published_config, "
+            "published_audience, is_active, is_deleted) VALUES (CAST(:i AS uuid), 'Finance', CAST(:o AS uuid), CAST(:u AS uuid), "
+            "'Keeps the books. Exact figures only.', 'published', CAST(:cfg AS jsonb), 'organization', true, false)"),
+            {"i": finance, "o": w.org, "u": w.owner, "cfg": '{"name": "Finance", "description": "The shop\'s books: takings, costs and what customers owe", '
+                                                          '"system_prompt": "Keeps the books.", "abilities": {"actions": true}}'})
+    import ee.modules.embed.agents as EA
+
+    async def member(*a, **k):
+        return True  # the rehearsal's owner isn't given a role row; membership has its own tests
+
+    monkeypatch.setattr(EA, "owner_is_member", member)
+    assert [a["name"] for a in await H.directory(w.owner, w.org)] == ["Finance"]
+    model.scripts["Plan tomorrow"] = [("", [("ask_agent", {"agent": "Finance", "request": "How much does Dara owe us?"})]),
+                                      ("Dara owes 4.00 (Finance); remind her tomorrow.", [])]
+    model.scripts["How much does Dara owe"] = [("", [("run_query", {"sql": "select owed"})]), ("Dara owes 4.00 (order 1, on credit).", [])]
+    plan = await _task(w, "Plan tomorrow: who owes us money?")
+    assert await run(plan) == "completed"
+    asked = [s for s in (await W.get_run(plan)).messages if s.get("role") == "tool"]
+    assert asked and '"agent": "Finance"' in asked[0]["content"], asked
+    child = await W.get_run(plan)
+    assert "4.00" in child.result["answer"]
+    async with w.engine.begin() as c:
+        ran = (await c.execute(sa.text("SELECT user_id, context->>'agent_id', context->>'handoff_from' FROM agent_runs "
+                                       "WHERE trigger = 'handoff' AND organization_id = CAST(:o AS uuid)"), {"o": w.org})).one()
+    assert str(ran[0]) == w.owner and ran[1] == finance and ran[2] == plan
+    say("D2 08:00", "Owner: 'plan tomorrow' → asks the Finance agent (as the owner, Finance's own instructions) → 'Dara owes 4.00'.")
+
+    await P.save_autonomy(w.org, {"messages": {"level": "act"}}, w.owner)  # messages go out without asking
+    note = {"to": ["dara@example.com"], "subject": "A friendly reminder", "body": "You owe 4.00."}
+    for goal in ("Remind Dara about her balance", "Chase what customers owe"):
+        model.scripts[goal] = [("", [("send_email", note)]), ("Done.", [])]
+        assert await run(await _task(w, goal)) == "completed"
+    reminders = [m for m in SENT if m.get("subject") == "A friendly reminder"]
+    assert len(reminders) == 1
+    say("D2 09:00", "Two tasks decide to remind Dara → the reminder goes out once; the second is told it was already sent.")
     with capsys.disabled():
         print("\n\nA day at the rehearsal shop\n" + "\n".join(DAY) + "\n")
