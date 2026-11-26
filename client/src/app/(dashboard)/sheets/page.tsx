@@ -3,6 +3,7 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCachedState } from '@/hooks/useCachedState';
 import Link from 'next/link';
+import { TemplateGallery } from '@/components/office/TemplateGallery';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Copy, Folder, Plus, Table2, Trash2, Upload, Users } from 'lucide-react';
@@ -150,21 +151,9 @@ function WorkbooksList() {
       />
       {templates.length ? (
         // Start from a common sheet: structure and working formulas, no data (built by the server's engine).
-        <section className="wb-templates" aria-label={t('start_from')}>
-          {[...new Set(templates.map((x) => x.group))].map((group) => (
-            <div key={group} className="wb-template-group">
-              <span className="wb-template-group__label text-sm text-muted-foreground">{group}</span>
-              <div className="wb-template-grid">
-                {templates.filter((x) => x.group === group).map((x) => (
-                  <button key={x.key} type="button" className="wb-template" disabled={busy} onClick={() => void create(x)}>
-                    <span className="font-semibold">{x.name}</span>
-                    <span className="wb-template__desc text-sm text-muted-foreground">{x.description}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </section>
+        <AicserUi>
+          <TemplateGallery templates={templates} disabled={busy} onPick={(x) => void create(x)} label={t('start_from')} startFrom={t('start_from')} />
+        </AicserUi>
       ) : null}
       {items === null ? (
         <AicserUi><div className="wb-loading"><Spinner className="size-5" /></div></AicserUi>
