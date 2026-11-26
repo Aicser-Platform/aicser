@@ -6836,7 +6836,9 @@
     "manage_documents": "Manage documents",
     "kb_docs_chunks": "{docCount} doc{docCount, plural, one {} other {s}} - {chunkCount} chunks",
     "kb_chunks_only": "{chunkCount} chunks",
-    "ingestion_failed": "Ingestion failed"
+    "ingestion_failed": "Ingestion failed",
+    "sync_folder": "Keep a folder in sync",
+    "sync_folder_desc": "Bring documents in from a OneDrive, SharePoint, Google Drive or Dropbox folder: new and changed files become searchable in Ask."
   },
   "layout": {
     "toast_refresh_datasources_failed": "Failed to refresh data sources after creation.",
@@ -18248,12 +18250,12 @@
     "categories": "Categories",
     "none_match": "No app matches. Try other words.",
     "yours": "Yours",
-    "for_everyone": "For everyone",
+    "for_everyone": "Shared with the organization",
     "disconnect": "Disconnect",
     "open": "Open",
     "connect": "Connect",
-    "connect_for_everyone": "For everyone",
-    "connect_for_everyone_hint": "Connect it once for everyone in the organization (admins)",
+    "connect_for_everyone": "Connect for the whole organization",
+    "connect_for_everyone_hint": "Everyone in the organization uses this one connection, with its access. Only admins can do this.",
     "disconnect_everyone": "Disconnect for everyone",
     "connect_failed": "The app couldn't be connected.",
     "cat_all": "All",

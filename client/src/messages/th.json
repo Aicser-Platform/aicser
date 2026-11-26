@@ -6557,7 +6557,9 @@
     "connector_confluence_ready": "Confluence (ready)",
     "connector_confluence_not_ready": "Confluence (not configured)",
     "retry": "Retry",
-    "retry_queued": "Ingestion re-queued"
+    "retry_queued": "Ingestion re-queued",
+    "sync_folder": "ซิงก์โฟลเดอร์",
+    "sync_folder_desc": "นำเอกสารเข้าจากโฟลเดอร์ OneDrive, SharePoint, Google Drive หรือ Dropbox ไฟล์ใหม่และที่แก้ไขค้นหาได้ใน Ask"
   },
   "layout": {
     "toast_refresh_datasources_failed": "รีเฟรชแหล่งข้อมูลไม่สำเร็จหลังจากสร้าง",
@@ -13202,12 +13204,12 @@
     "categories": "หมวดหมู่",
     "none_match": "ไม่มีแอปที่ตรงกัน ลองคำอื่น",
     "yours": "ของคุณ",
-    "for_everyone": "สำหรับทุกคน",
+    "for_everyone": "แชร์กับองค์กร",
     "disconnect": "ยกเลิกการเชื่อมต่อ",
     "open": "เปิด",
     "connect": "เชื่อมต่อ",
-    "connect_for_everyone": "สำหรับทุกคน",
-    "connect_for_everyone_hint": "เชื่อมต่อครั้งเดียวสำหรับทั้งองค์กร (ผู้ดูแล)",
+    "connect_for_everyone": "เชื่อมต่อให้ทั้งองค์กร",
+    "connect_for_everyone_hint": "ทุกคนในองค์กรใช้การเชื่อมต่อนี้พร้อมสิทธิ์ของมัน เฉพาะผู้ดูแล",
     "disconnect_everyone": "ยกเลิกสำหรับทุกคน",
     "connect_failed": "เชื่อมต่อแอปไม่สำเร็จ",
     "cat_all": "ทั้งหมด",

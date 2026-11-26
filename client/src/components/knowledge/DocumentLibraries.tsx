@@ -140,11 +140,16 @@ const ConnectorSyncPanel: React.FC<{ dataSourceId: string | null; canManage: boo
   return (
     <AicserUi>
     <div style={{ maxWidth: 480 }}>
-      <p className="mb-3 font-medium">{t('connector_sync_title')}</p>
+      {/* The person's own Microsoft, Google or Dropbox sign-in: a folder kept in sync, no separate admin connector. */}
+      <div className="mb-4 flex flex-col items-start gap-2">
+        <p className="m-0 text-sm text-muted-foreground">{t('sync_folder_desc')}</p>
+        <Button size="sm" variant="outline" asChild><a href="/drives?tab=inbox">{t('sync_folder')}</a></Button>
+      </div>
+      {!canManage || (!statusLoading && !configured.sharepoint && !configured.confluence) ? null : <p className="mb-3 font-medium">{t('connector_sync_title')}</p>}
       {!canManage ? (
-        <Alert variant="info" title={t('access_denied_desc')} />
+        null
       ) : !statusLoading && !configured.sharepoint && !configured.confluence ? (
-        <Alert variant="info" title={t('connectors_none_title')}>{t('connectors_none_desc')}</Alert>
+        null
       ) : (
         <div className="flex flex-col gap-2">
           <NativeSelect className="w-full" value={connectorType} disabled={statusLoading} onChange={(e) => setConnectorType(e.target.value as 'sharepoint' | 'confluence')}>

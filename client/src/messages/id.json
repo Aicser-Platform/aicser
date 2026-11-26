@@ -6557,7 +6557,9 @@
     "connector_confluence_ready": "Confluence (ready)",
     "connector_confluence_not_ready": "Confluence (not configured)",
     "retry": "Retry",
-    "retry_queued": "Ingestion re-queued"
+    "retry_queued": "Ingestion re-queued",
+    "sync_folder": "Sinkronkan folder",
+    "sync_folder_desc": "Bawa dokumen dari folder OneDrive, SharePoint, Google Drive, atau Dropbox: file baru dan berubah bisa dicari di Ask."
   },
   "layout": {
     "toast_refresh_datasources_failed": "Gagal menyegarkan sumber data setelah pembuatan.",
@@ -13202,12 +13204,12 @@
     "categories": "Kategori",
     "none_match": "Tidak ada aplikasi yang cocok. Coba kata lain.",
     "yours": "Milik Anda",
-    "for_everyone": "Untuk semua",
+    "for_everyone": "Dibagikan ke organisasi",
     "disconnect": "Putuskan",
     "open": "Buka",
     "connect": "Hubungkan",
-    "connect_for_everyone": "Untuk semua",
-    "connect_for_everyone_hint": "Hubungkan sekali untuk seluruh organisasi (admin)",
+    "connect_for_everyone": "Hubungkan untuk seluruh organisasi",
+    "connect_for_everyone_hint": "Semua orang di organisasi memakai koneksi ini beserta aksesnya. Hanya admin.",
     "disconnect_everyone": "Putuskan untuk semua",
     "connect_failed": "Aplikasi tidak dapat dihubungkan.",
     "cat_all": "Semua",

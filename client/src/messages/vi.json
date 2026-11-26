@@ -7249,7 +7249,9 @@
     "connector_sharepoint_ready": "SharePoint (ready)",
     "connector_sharepoint_not_ready": "SharePoint (not configured)",
     "connector_confluence_ready": "Confluence (ready)",
-    "connector_confluence_not_ready": "Confluence (not configured)"
+    "connector_confluence_not_ready": "Confluence (not configured)",
+    "sync_folder": "Đồng bộ một thư mục",
+    "sync_folder_desc": "Lấy tài liệu từ thư mục OneDrive, SharePoint, Google Drive hoặc Dropbox: tệp mới và thay đổi tìm được trong Ask."
   },
   "layout": {
     "toast_refresh_datasources_failed": "Không thể làm mới nguồn dữ liệu sau khi tạo.",
@@ -14797,12 +14799,12 @@
     "categories": "Danh mục",
     "none_match": "Không có ứng dụng phù hợp. Hãy thử từ khác.",
     "yours": "Của bạn",
-    "for_everyone": "Cho mọi người",
+    "for_everyone": "Chia sẻ với tổ chức",
     "disconnect": "Ngắt kết nối",
     "open": "Mở",
     "connect": "Kết nối",
-    "connect_for_everyone": "Cho mọi người",
-    "connect_for_everyone_hint": "Kết nối một lần cho cả tổ chức (quản trị viên)",
+    "connect_for_everyone": "Kết nối cho cả tổ chức",
+    "connect_for_everyone_hint": "Mọi người trong tổ chức dùng kết nối này với quyền của nó. Chỉ quản trị viên.",
     "disconnect_everyone": "Ngắt cho mọi người",
     "connect_failed": "Không kết nối được ứng dụng.",
     "cat_all": "Tất cả",

@@ -6557,7 +6557,9 @@
     "connector_confluence_ready": "Confluence (ready)",
     "connector_confluence_not_ready": "Confluence (not configured)",
     "retry": "Retry",
-    "retry_queued": "Ingestion re-queued"
+    "retry_queued": "Ingestion re-queued",
+    "sync_folder": "フォルダーを同期",
+    "sync_folder_desc": "OneDrive・SharePoint・Google ドライブ・Dropbox のフォルダーから取り込み、新規・変更ファイルを Ask で検索可能に。"
   },
   "layout": {
     "toast_refresh_datasources_failed": "作成後のデータソースの更新に失敗しました。",
@@ -13225,12 +13227,12 @@
     "categories": "カテゴリ",
     "none_match": "一致するアプリがありません。別の言葉でお試しください。",
     "yours": "あなた",
-    "for_everyone": "全員",
+    "for_everyone": "組織で共有",
     "disconnect": "切断",
     "open": "開く",
     "connect": "接続",
-    "connect_for_everyone": "全員に",
-    "connect_for_everyone_hint": "組織全体に一度接続（管理者）",
+    "connect_for_everyone": "組織全体で接続",
+    "connect_for_everyone_hint": "組織の全員がこの接続とその権限を使います。管理者のみ。",
     "disconnect_everyone": "全員から切断",
     "connect_failed": "アプリを接続できませんでした。",
     "cat_all": "すべて",

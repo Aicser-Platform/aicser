@@ -6557,7 +6557,9 @@
     "connector_confluence_ready": "Confluence (ready)",
     "connector_confluence_not_ready": "Confluence (not configured)",
     "retry": "Retry",
-    "retry_queued": "Ingestion re-queued"
+    "retry_queued": "Ingestion re-queued",
+    "sync_folder": "同步文件夹",
+    "sync_folder_desc": "从 OneDrive、SharePoint、Google Drive 或 Dropbox 文件夹导入：新增和更改的文件可在 Ask 中搜索。"
   },
   "layout": {
     "toast_refresh_datasources_failed": "创建后刷新数据源失败。",
@@ -13225,12 +13227,12 @@
     "categories": "类别",
     "none_match": "没有匹配的应用，请换个词试试。",
     "yours": "您的",
-    "for_everyone": "所有人",
+    "for_everyone": "与组织共享",
     "disconnect": "断开",
     "open": "打开",
     "connect": "连接",
-    "connect_for_everyone": "为所有人",
-    "connect_for_everyone_hint": "为整个组织连接一次（管理员）",
+    "connect_for_everyone": "为整个组织连接",
+    "connect_for_everyone_hint": "组织中的所有人都使用此连接及其权限。仅限管理员。",
     "disconnect_everyone": "为所有人断开",
     "connect_failed": "无法连接该应用。",
     "cat_all": "全部",

@@ -6557,7 +6557,9 @@
     "connector_confluence_ready": "Confluence (ready)",
     "connector_confluence_not_ready": "Confluence (not configured)",
     "retry": "Retry",
-    "retry_queued": "Ingestion re-queued"
+    "retry_queued": "Ingestion re-queued",
+    "sync_folder": "Sincronizar una carpeta",
+    "sync_folder_desc": "Trae documentos de una carpeta de OneDrive, SharePoint, Google Drive o Dropbox: los nuevos y cambiados se pueden buscar en Ask."
   },
   "layout": {
     "toast_refresh_datasources_failed": "Error al actualizar fuentes de datos tras creación.",
@@ -13202,12 +13204,12 @@
     "categories": "Categorías",
     "none_match": "Ninguna app coincide. Pruebe otras palabras.",
     "yours": "Suya",
-    "for_everyone": "Para todos",
+    "for_everyone": "Compartida con la organización",
     "disconnect": "Desconectar",
     "open": "Abrir",
     "connect": "Conectar",
-    "connect_for_everyone": "Para todos",
-    "connect_for_everyone_hint": "Conectarla una vez para toda la organización (administradores)",
+    "connect_for_everyone": "Conectar para toda la organización",
+    "connect_for_everyone_hint": "Todos en la organización usan esta conexión, con su acceso. Solo administradores.",
     "disconnect_everyone": "Desconectar para todos",
     "connect_failed": "No se pudo conectar la app.",
     "cat_all": "Todas",

@@ -6557,7 +6557,9 @@
     "connector_confluence_ready": "Confluence (ready)",
     "connector_confluence_not_ready": "Confluence (not configured)",
     "retry": "Retry",
-    "retry_queued": "Ingestion re-queued"
+    "retry_queued": "Ingestion re-queued",
+    "sync_folder": "រក្សាថតឱ្យធ្វើសមកាលកម្ម",
+    "sync_folder_desc": "នាំឯកសារពីថត OneDrive, SharePoint, Google Drive ឬ Dropbox៖ ឯកសារថ្មីអាចស្វែងរកក្នុង Ask។"
   },
   "layout": {
     "toast_refresh_datasources_failed": "មិនអាចផ្ទុកឡើងវិញនូវប្រភពទិន្នន័យបន្ទាប់ពីការបង្កើតបានទេ។",
@@ -13926,12 +13928,12 @@
     "categories": "ប្រភេទ",
     "none_match": "គ្មានកម្មវិធីត្រូវគ្នា។ សាកពាក្យផ្សេង។",
     "yours": "របស់អ្នក",
-    "for_everyone": "សម្រាប់អ្នកទាំងអស់",
+    "for_everyone": "ចែករំលែកជាមួយស្ថាប័ន",
     "disconnect": "ផ្តាច់",
     "open": "បើក",
     "connect": "ភ្ជាប់",
-    "connect_for_everyone": "សម្រាប់អ្នកទាំងអស់",
-    "connect_for_everyone_hint": "ភ្ជាប់ម្តងសម្រាប់អ្នកទាំងអស់ក្នុងស្ថាប័ន (អ្នកគ្រប់គ្រង)",
+    "connect_for_everyone": "ភ្ជាប់សម្រាប់ស្ថាប័នទាំងមូល",
+    "connect_for_everyone_hint": "គ្រប់គ្នាក្នុងស្ថាប័នប្រើការភ្ជាប់នេះ។ មានតែអ្នកគ្រប់គ្រងប៉ុណ្ណោះ។",
     "disconnect_everyone": "ផ្តាច់សម្រាប់អ្នកទាំងអស់",
     "connect_failed": "មិនអាចភ្ជាប់កម្មវិធីបានទេ។",
     "cat_all": "ទាំងអស់",

@@ -117,7 +117,9 @@ export function AppsCatalog() {
   const all = useMemo(() => [...(data?.apps ?? []), ...(data?.gateway.apps ?? []).slice().sort(
     (x, y) => Number(!(x.logo || GATEWAY_LOGOS.has(x.id.slice(3)))) - Number(!(y.logo || GATEWAY_LOGOS.has(y.id.slice(3)))))], [data]);
   const shown = useMemo(() => filterApps(all, query, category), [all, query, category]);
-  const visible = shown.slice(0, limit);
+  // What the person (or the organization) already connected comes first.
+  const has = (a: CatalogApp) => Boolean(a.personal || a.organization || data?.gateway.connections?.some((c) => `oc:${c.service}` === a.id));
+  const visible = shown.slice().sort((x, y) => Number(!has(x)) - Number(!has(y))).slice(0, limit);
   const gatewayConnected = useMemo(() => {
     const map = new Map<string, GatewayConnection>();
     for (const c of data?.gateway.connections ?? []) map.set(`oc:${c.service}`, c);
