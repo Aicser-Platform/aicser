@@ -49,3 +49,20 @@ async def test_finished_reply_goes_to_thread():
     with patch.object(SC, "post", posts):
         await SC.send_finished(run, "https://x/task")
     assert posts.call_args.args[0] == "C1" and posts.call_args.args[2] == "100.1" and "Up 4%." in posts.call_args.args[1]
+
+
+@pytest.mark.asyncio
+async def test_teams_stranger_is_refused():
+    from ee.modules.teams import handlers as H
+
+    activity = {"type": "message", "text": "sales?", "conversation": {"id": "c", "tenantId": "t"}, "from": {"id": "29:x"},
+                "serviceUrl": "https://smba.trafficmanager.net/amer/"}
+    replies = AsyncMock()
+    with patch("ee.modules.slack.channel_ask.find_channel_ask", AsyncMock(return_value=BOUND)), \
+         patch.object(H, "teams_email", AsyncMock(return_value="who@example.com")), \
+         patch("ee.modules.slack.agent_chat.member_by_email", AsyncMock(return_value=None)), \
+         patch.object(H, "reply_to_activity", replies), \
+         patch("ee.modules.slack.channel_ask.run_channel_ask", AsyncMock()) as ask:
+        await H.handle_teams_activity(activity)
+    ask.assert_not_called()
+    assert "members" in replies.call_args.args[1]
