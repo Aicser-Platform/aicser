@@ -10101,7 +10101,7 @@
     "integration_slack_addr_events": "ព្រឹត្តិការណ៍",
     "integration_slack_addr_interactions": "ប៊ូតុង (Interactivity)",
     "integration_slack_addr_redirect": "បន្ថែមទៅ Slack (Redirect URL)",
-    "integration_slack_not_reachable": "Slack មិនអាចទៅដល់អាសយដ្ឋាននេះទេ៖ ត្រូវការអាសយដ្ឋាន https សាធារណៈ។ កំណត់ PUBLIC_URL (ឧ. អាសយដ្ឋាន ngrok) ហើយចាប់ផ្ដើមម៉ាស៊ីនមេឡើងវិញ។"
+    "integration_slack_not_reachable": "Slack មិនទាន់អាចទៅដល់អាសយដ្ឋាននេះទេ៖ ត្រូវការអាសយដ្ឋាន https សាធារណៈ។ នៅលើដែនរបស់អ្នក កំណត់ FRONTEND_URL (ឧ. https://app.yourcompany.com) ហើយអាសយដ្ឋានទាំងនេះនឹងប្តូរដោយខ្លួនឯង។"
   },
   "settings_appearance": {
     "updated_ok": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់រូបរាងដោយជោគជ័យ!",

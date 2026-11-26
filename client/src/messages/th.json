@@ -10063,7 +10063,7 @@
     "integration_slack_addr_events": "เหตุการณ์",
     "integration_slack_addr_interactions": "ปุ่ม (Interactivity)",
     "integration_slack_addr_redirect": "เพิ่มไปยัง Slack (Redirect URL)",
-    "integration_slack_not_reachable": "Slack เข้าถึงที่อยู่นี้ไม่ได้ ต้องเป็น https สาธารณะ ตั้ง PUBLIC_URL (เช่นที่อยู่ ngrok) แล้วรีสตาร์ทเซิร์ฟเวอร์"
+    "integration_slack_not_reachable": "Slack ยังเข้าถึงที่อยู่นี้ไม่ได้ ต้องเป็น https สาธารณะ บนโดเมนของคุณ ตั้ง FRONTEND_URL (เช่น https://app.yourcompany.com) แล้วที่อยู่เหล่านี้จะอัปเดตเอง"
   },
   "settings_appearance": {
     "updated_ok": "อัปเดตการตั้งค่าการแสดงผลสำเร็จ!",

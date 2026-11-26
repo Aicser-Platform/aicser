@@ -10064,7 +10064,7 @@
     "integration_slack_addr_events": "Événements",
     "integration_slack_addr_interactions": "Boutons (Interactivity)",
     "integration_slack_addr_redirect": "Ajouter à Slack (Redirect URL)",
-    "integration_slack_not_reachable": "Slack ne peut pas joindre cette adresse : il faut une adresse https publique. Définissez PUBLIC_URL (par exemple votre adresse ngrok) et redémarrez le serveur."
+    "integration_slack_not_reachable": "Slack ne peut pas encore joindre cette adresse : il faut votre adresse https publique. Sur votre domaine, définissez FRONTEND_URL (par exemple https://app.votreentreprise.com) et celles-ci se mettent à jour seules."
   },
   "settings_appearance": {
     "updated_ok": "Paramètres d'apparence mis à jour avec succès !",

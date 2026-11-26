@@ -10064,7 +10064,7 @@
     "integration_slack_addr_events": "イベント",
     "integration_slack_addr_interactions": "ボタン（Interactivity）",
     "integration_slack_addr_redirect": "Slack に追加（Redirect URL）",
-    "integration_slack_not_reachable": "Slack はこのアドレスに届きません。公開 https アドレスが必要です。PUBLIC_URL（例：ngrok のアドレス）を設定してサーバーを再起動してください。"
+    "integration_slack_not_reachable": "Slack はまだこのアドレスに届きません。公開 https アドレスが必要です。ドメインで FRONTEND_URL（例：https://app.yourcompany.com）を設定すると自動で更新されます。"
   },
   "settings_appearance": {
     "updated_ok": "外観の設定を更新しました！",

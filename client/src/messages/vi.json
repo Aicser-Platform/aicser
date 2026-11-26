@@ -10880,7 +10880,7 @@
     "integration_slack_addr_events": "Sự kiện",
     "integration_slack_addr_interactions": "Nút (Interactivity)",
     "integration_slack_addr_redirect": "Thêm vào Slack (Redirect URL)",
-    "integration_slack_not_reachable": "Slack không truy cập được địa chỉ này: cần địa chỉ https công khai. Đặt PUBLIC_URL (ví dụ địa chỉ ngrok) rồi khởi động lại máy chủ."
+    "integration_slack_not_reachable": "Slack chưa truy cập được địa chỉ này: cần địa chỉ https công khai. Trên tên miền của bạn, đặt FRONTEND_URL (ví dụ https://app.congty.com) và các địa chỉ này tự cập nhật."
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",

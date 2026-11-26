@@ -10064,7 +10064,7 @@
     "integration_slack_addr_events": "事件",
     "integration_slack_addr_interactions": "按钮（Interactivity）",
     "integration_slack_addr_redirect": "添加到 Slack（Redirect URL）",
-    "integration_slack_not_reachable": "Slack 无法访问此地址：需要公开的 https 地址。请将 PUBLIC_URL 设为该地址（例如你的 ngrok 地址）并重启服务器。"
+    "integration_slack_not_reachable": "Slack 还无法访问此地址：需要你的公开 https 地址。在你的域名上设置 FRONTEND_URL（例如 https://app.yourcompany.com），这些地址会自动更新。"
   },
   "settings_appearance": {
     "updated_ok": "外观设置更新成功！",

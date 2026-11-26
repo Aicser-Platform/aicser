@@ -10063,7 +10063,7 @@
     "integration_slack_addr_events": "Peristiwa",
     "integration_slack_addr_interactions": "Tombol (Interactivity)",
     "integration_slack_addr_redirect": "Tambahkan ke Slack (Redirect URL)",
-    "integration_slack_not_reachable": "Slack tidak bisa menjangkau alamat ini: perlu alamat https publik. Atur PUBLIC_URL (misalnya alamat ngrok Anda) lalu mulai ulang server."
+    "integration_slack_not_reachable": "Slack belum bisa menjangkau alamat ini: perlu alamat https publik Anda. Di domain Anda, atur FRONTEND_URL (misalnya https://app.perusahaananda.com) dan ini akan menyesuaikan sendiri."
   },
   "settings_appearance": {
     "updated_ok": "Pengaturan tampilan berhasil diperbarui!",
