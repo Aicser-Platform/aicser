@@ -1,15 +1,16 @@
 # AicserAI: your own model servers, next to the EE stack (an overlay, used with docker-compose.ee.yml).
 #
-#   make -C deploy aicser-ai-cpu-up      # llama.cpp on CPU (T0/T1 models, GGUF files in ./models)
+#   make -C deploy aicser-ai-cpu-up      # llama.cpp on CPU: serves every GGUF file in ./models, loaded on request
 #   make -C deploy aicser-ai-gpu-up      # vLLM on an NVIDIA GPU (T2 models from Hugging Face)
 #
 # Then point Aicser at them (deploy/.env.ee):
 #   AISER_MODEL_RUNTIME_URL=http://llm-cpu:8080/v1          # or http://llm-gpu:8000/v1, or both (comma-separated)
 #   AISER_AICSER_AI_ONLY=1                                  # prompts may go to these servers and nowhere else
 #
-# Models come from the vetted catalog (server/ee/modules/ai/aicser_ai/catalog.py); fetch them with
+# Models come from the vetted catalog (server/ee/modules/ai/aicser_ai/catalog.py). Add them from Settings › AI
+# providers › Local models › Download file (an admin; pinned, checksum-checked, licence recorded), or with
 #   make -C deploy aicser-ai-fetch MODEL=qwen3.5-35b-a3b REPO=<gguf repo> FILE=<file.gguf>
-# which refuses models whose licence isn't cleared. Pin the images below for production (the digest a release
+# Both refuse models whose licence isn't cleared, and write into the same folder llama.cpp serves. Pin the images below for production (the digest a release
 # was tested with), e.g. LLAMACPP_IMAGE=ghcr.io/ggml-org/llama.cpp@sha256:...
 
 services:
@@ -20,8 +21,9 @@ services:
     restart: unless-stopped
     volumes:
       - ${AICSER_AI_MODELS_DIR:-./models}:/models:ro
-    # One model per server: run a second service (copy this block) for a second model. Threads: llama.cpp picks
-    # them; set AICSER_AI_CPU_ARGS="-t 8" to choose.
+    # Router mode: every .gguf in the folder is a model (its file name, without .gguf, is its id); one is loaded at
+    # a time (AICSER_AI_CPU_MAX_MODELS) when a request names it, so a model downloaded from Settings works without
+    # a restart. Threads: llama.cpp picks them; set AICSER_AI_CPU_ARGS="-t 8" to choose.
     # Thinking: the server allows it and the gateway turns it on per request only for a retry or a hard call
     # (AISER_AICSER_AI_THINKING=auto); on a CPU a thinking pass costs about a minute. Set the budget to 0 to forbid
     # it for every client.
@@ -29,8 +31,8 @@ services:
     # the same start cached). The context is shared by all slots (--kv-unified) so one long prompt fits, and
     # finished prompts stay in RAM (--cache-ram, MiB) for the next question on the same data.
     command: >
-      -m /models/${AICSER_AI_CPU_FILE:-Qwen3.5-35B-A3B-Q4_K_M.gguf}
-      --alias ${AICSER_AI_CPU_MODEL:-qwen3.5-35b-a3b}
+      --models-dir /models
+      --models-max ${AICSER_AI_CPU_MAX_MODELS:-1}
       --host 0.0.0.0 --port 8080
       -c ${AICSER_AI_CPU_CONTEXT:-16384}
       --jinja
@@ -96,6 +98,10 @@ services:
       # litellm otherwise downloads its model price list from GitHub when first imported (seen in an AicserAI-only
       # run's connection log); the copy it ships with is enough for servers that cost nothing per token.
       LITELLM_LOCAL_MODEL_COST_MAP: ${LITELLM_LOCAL_MODEL_COST_MAP:-True}
+      # Settings › Local models › Download file writes vetted model files into the folder llama.cpp serves.
+      AISER_MODELS_DIR: /models
+    volumes:
+      - ${AICSER_AI_MODELS_DIR:-./models}:/models
 
 volumes:
   hf_model_cache:
