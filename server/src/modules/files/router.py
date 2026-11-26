@@ -6,7 +6,7 @@ import logging
 import uuid
 from typing import Any, Dict, List, Optional, Union
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, func, or_, select
@@ -58,7 +58,7 @@ def _scope(model: Any, caller: Caller) -> List[Any]:
 
 def file_dict(f: WorkspaceFile, caller: Caller, extraction: Optional[FileExtraction] = None) -> Dict[str, Any]:
     out = {
-        "id": str(f.id), "name": f.name, "ext": f.ext, "mime": f.mime, "size": f.size, "kind": f.kind,
+        "id": str(f.id), "name": f.name, "ext": f.ext, "mime": f.mime, "size": f.size, "sha256": f.sha256, "kind": f.kind,
         "kind_chosen_by": f.kind_chosen_by, "doc_type": f.doc_type, "status": f.status, "detail": f.detail or {},
         "links": f.links or {}, "template_id": str(f.template_id) if f.template_id else None, "error": f.error,
         "folder_id": str(f.folder_id) if f.folder_id else None, "project_id": str(f.project_id) if f.project_id else None,
@@ -619,6 +619,39 @@ async def download_file(file_id: str, project_id: Optional[str] = Query(None, ma
     return Response(content=content, media_type=f.mime if show else "application/octet-stream", headers={
         "Content-Disposition": f'{"inline" if show else "attachment"}; filename="{safe}"',
         "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=300"})
+
+
+@router.put("/{file_id}/content")
+async def replace_content(file_id: str, file: UploadFile = File(...), project_id: Optional[str] = Query(None, max_length=64),
+                          if_match: Optional[str] = Header(None, alias="If-Match"),
+                          current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+                          db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    """A new version of the same file (edited on the desktop): same id, folder and name, new bytes, read again.
+    If-Match: the SHA-256 the editor started from — when someone saved a newer version meanwhile the save is
+    refused (412) and nothing is lost: the desktop keeps the edit as a copy beside it."""
+    from src.modules.data.services.upload_datasource_storage_service import UploadDatasourceStorageService
+    from src.shared.jobs.client import enqueue_job
+
+    caller = await _caller(current_token, project_id, "query:save")
+    f = await _load_file(db, file_id, caller)
+    if if_match and if_match.strip('"') != (f.sha256 or ""):
+        raise HTTPException(status_code=412, detail="Someone saved a newer version of this file.")
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=400, detail="The file is empty.")
+    if len(content) > MAX_FILE_BYTES:
+        raise HTTPException(status_code=413, detail="Files can be at most 100 MB.")
+    digest = pipeline.sha256(content)
+    if digest == f.sha256:
+        return file_dict(f, caller)  # saved without a change
+    f.storage_key = await UploadDatasourceStorageService().store_file(
+        content, caller.project_id, f.name, f.mime, f"files-{f.id}-{digest[:12]}",
+        organization_id=caller.organization_id, user_id=caller.user_id)
+    f.sha256, f.size, f.status = digest, len(content), "queued"
+    await db.commit()
+    await db.refresh(f)
+    await enqueue_job("process_workspace_file", file_id=str(f.id))
+    return file_dict(f, caller)
 
 
 class FilePatch(BaseModel):

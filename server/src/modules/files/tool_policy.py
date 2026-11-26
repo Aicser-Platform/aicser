@@ -18,6 +18,7 @@ ROUTES = {
     "files.get_file": tool(T.READ, "One uploaded file: its lane, triage reason, pages, OCR engine, and its latest "
                            "reading with a template.", sku=_SKU),
     "files.download_file": hidden("Downloads the original bytes for a person's browser."),
+    "files.replace_content": hidden("A new version saved from Aicser Desktop's Drive folder (the person's own edit)."),
     "files.update_file": tool(T.WORKSPACE, "Rename an uploaded file or send it down another lane: kind=data|document|form, "
                               "or doc_type=invoice|receipt|… to read it as that kind of document (reprocesses it).", sku=_SKU),
     "files.reprocess_file": tool(T.WORKSPACE, "Run triage and the file's lane again, e.g. after a failure.", sku=_SKU),

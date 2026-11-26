@@ -38,6 +38,57 @@ async def list_files(
                                     folder_id=folder_id, q=(q or "").strip() or None, mine=mine, limit=limit)
 
 
+@router.get("/sync")
+async def sync_tree(
+    request: Request,
+    project_id: Optional[str] = Query(None, max_length=64),
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+) -> Dict[str, Any]:
+    """The Drive as a folder tree, for Aicser Desktop to show it in Explorer, Finder and Linux file managers:
+    folders, uploads with their size and SHA-256 (real files), and everything else as something that opens in
+    Aicser. Only what the person can open."""
+    from sqlalchemy import select
+
+    from src.db.session import async_session
+    from src.modules.files.models import WorkspaceFile
+    from src.modules.folders.models import AssetFolder
+
+    c = caller_from_token(current_token, project_id)
+    caller = ToolCaller(user_id=str(c.user_id), organization_id=c.organization_id, project_id=c.project_id)
+    listing = await service.list_files(request.app, caller, types=None, category=None, folder_id=None, q=None,
+                                       mine=False, limit=1000)
+    files = listing.get("files") or []
+
+    def u(v: Any):
+        import uuid as _u
+
+        try:
+            return _u.UUID(str(v)) if v else None
+        except ValueError:
+            return None
+
+    upload_ids = [u(f["id"]) for f in files if f.get("type") == "upload" and u(f.get("id"))]
+    org, proj = u(c.organization_id), u(c.project_id)
+    async with async_session() as db:
+        folders = (await db.execute(select(AssetFolder).where(
+            AssetFolder.organization_id.is_not_distinct_from(org), AssetFolder.project_id.is_not_distinct_from(proj),
+            *( [AssetFolder.user_id == u(c.user_id)] if proj is None else [] )))).scalars().all()
+        uploads = {str(r.id): r for r in (await db.execute(select(WorkspaceFile).where(WorkspaceFile.id.in_(upload_ids)))).scalars().all()} if upload_ids else {}
+    out = []
+    for f in files:
+        item = {"key": f"{f['type']}:{f['id']}", "type": f["type"], "id": f["id"], "name": f.get("name") or "Untitled",
+                "folder_id": f.get("folder_id"), "updated_at": f.get("updated_at"), "open_url": f.get("open_url")}
+        up = uploads.get(str(f["id"])) if f["type"] == "upload" else None
+        if up is not None:
+            item.update(content="file", size=up.size, sha256=up.sha256, ext=up.ext, mine=str(up.user_id) == str(c.user_id))
+        else:
+            item["content"] = "link"
+        out.append(item)
+    return {"folders": [{"id": str(x.id), "parent_id": str(x.parent_id) if x.parent_id else None, "name": x.name}
+                        for x in folders],
+            "files": out}
+
+
 @router.post("/export")
 async def export_workspace(project_id: Optional[str] = Query(None, max_length=64),
                            current_token: Union[str, dict] = Depends(JWTCookieBearer())) -> Dict[str, Any]:

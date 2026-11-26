@@ -4,6 +4,7 @@ from src.core.route_catalog import hidden, tool
 from src.core.tool_registry import ToolTier as T
 
 ROUTES = {
+    "workspace.sync_tree": hidden("The Drive as a folder tree for Aicser Desktop's file-manager view."),
     "workspace.list_files": tool(
         T.READ,
         "Find the person's files of every kind (docs, slides, sheets, notebooks, saved queries, charts, dashboards, "
