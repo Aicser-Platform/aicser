@@ -172,6 +172,17 @@ const nextConfig = {
     ...(process.env.NEXT_LOW_MEM === '1'
       ? { webpackMemoryOptimizations: true, cpus: 2 }
       : {}),
+    // Low-mem dev: no source maps. Measured on 40 routes (cold): 12 GB -> 8.3 GB, ~280 -> ~190 MB
+    // per route. Stack traces then point at compiled code; NEXT_DEV_SOURCEMAPS=1 brings them back.
+    ...(process.env.NEXT_LOW_MEM === '1' && process.env.NEXT_DEV_SOURCEMAPS !== '1'
+      ? { turbopackSourceMaps: false, turbopackInputSourceMaps: false, serverSourceMaps: false }
+      : {}),
+    // Low-mem dev: no persistent Turbopack cache. .next/dev/cache grew ~2 GB in minutes and was
+    // loaded back into memory on every start (11-13 GB restart loop); without it a restart is back
+    // at ~1.5 GB. NEXT_DEV_FS_CACHE=1 turns it back on.
+    ...(process.env.NEXT_LOW_MEM === '1' && process.env.NEXT_DEV_FS_CACHE !== '1'
+      ? { turbopackFileSystemCacheForDev: false }
+      : {}),
     // After NEXT_LOW_MEM so an explicit NEXT_DEV_CPUS wins.
     ...(process.env.NEXT_DEV_CPUS
       ? { cpus: Number.parseInt(process.env.NEXT_DEV_CPUS, 10) }

@@ -38,17 +38,18 @@ dev-ce-down:
 	$(DEV_CE_EXTRAS) down --remove-orphans
 
 # Start the low-memory dev-lite stack (standalone CE, Turbopack, memory limits).
+# The client service sits behind the `with-client` profile so dev-lite-api/dev-hybrid skip it.
 dev-lite:
 	-$(DEV_LEGACY) down --remove-orphans
 	-$(DEV_CE_EXTRAS) down --remove-orphans
 	-$(DEV_EE_EXTRAS) down --remove-orphans
-	$(DEV_LITE) up --force-recreate
+	$(DEV_LITE) --profile with-client up --force-recreate
 
 dev-lite-build:
 	-$(DEV_LEGACY) down --remove-orphans
 	-$(DEV_CE_EXTRAS) down --remove-orphans
 	-$(DEV_EE_EXTRAS) down --remove-orphans
-	$(DEV_LITE) up -d --build --force-recreate
+	$(DEV_LITE) --profile with-client up -d --build --force-recreate
 
 # Hybrid dev: postgres + redis + server in Podman, client native on the host
 # (faster compiles: all CPU cores, native file system, no container memory cap).
@@ -56,7 +57,7 @@ dev-lite-api:
 	-$(DEV_LEGACY) down --remove-orphans
 	-$(DEV_CE_EXTRAS) down --remove-orphans
 	-$(DEV_EE_EXTRAS) down --remove-orphans
-	-$(DEV_LITE) rm -s -f client
+	-$(DEV_LITE) --profile with-client rm -s -f client
 	$(DEV_LITE) up -d --force-recreate postgres redis server
 	@echo "Backend ready. Start the client: cd client && npm run dev:turbo:lite"
 
@@ -95,10 +96,10 @@ dev-lite-check:
 	exit $$fail
 
 dev-lite-logs:
-	$(DEV_LITE) logs -f
+	$(DEV_LITE) --profile with-client logs -f
 
 dev-lite-down:
-	$(DEV_LITE) down --remove-orphans
+	$(DEV_LITE) --profile with-client down --remove-orphans
 
 # Start only the EE development stack.
 dev-ee:
@@ -290,29 +291,23 @@ migrate-ee:
 
 # ── Local DX (developer machine: memory and disk) ─────────────────────────────
 # These targets touch the developer's own machine, not any deployed stack.
-# NEVER add `podman system prune -a` or `podman volume prune` here: this VM is
-# shared with other projects, and the volumes it holds are all still in use.
+# NEVER add `system prune -a` or `volume prune` here: the container VM is shared
+# with other projects, and the volumes it holds are still in use.
+#
+# Kiri puts its VM to sleep after 60 s without running containers and wakes it on
+# the next request, so there is no separate VM start target. To give the memory back,
+# stop the containers; the VM sleeps by itself a minute later.
+dx-vm-stop: dev-lite-down
+	@echo "dev-lite containers stopped; Kiri puts its VM to sleep after 60 s idle."
 
-# Start the Podman VM. Needed for backend tests, `make dev-lite` and image builds.
-dx-vm-start:
-	-podman machine start
-	podman machine list
-
-# Stop the Podman VM. On Apple silicon this returns its full memory allocation
-# (4.19 GiB by default) to the host. Frontend and translation work does not need it.
-dx-vm-stop:
-	-podman machine stop
-	podman machine list
-
-# Remove dangling images plus the superseded dev-lite images. Nothing else.
-# The dev-lite sizes are recorded in the project baseline, so the images
-# themselves are no longer needed as evidence.
+# Remove stopped dev-lite containers, dangling images and the two dev-lite images. Nothing else.
+# An image still used by a running container is kept (rmi fails and is ignored).
 dx-prune:
-	podman system df
-	-podman container prune -f
-	-podman image prune -f
-	-podman rmi docker.io/library/aiser-server:dev-lite localhost/aiser-client:dev-lite
-	podman system df
+	$(CONTAINER) system df
+	-$(CONTAINER) container prune -f --filter label=com.docker.compose.project=aiser-dev-lite
+	-$(CONTAINER) image prune -f
+	-$(CONTAINER) rmi aiser-server:dev-lite aiser-client:dev-lite
+	$(CONTAINER) system df
 
 # Print memory and disk pressure on this machine in one pasteable block.
 dx-measure:
@@ -341,4 +336,4 @@ seed-rbac-dev:
         ee-self-host-pull ee-self-host-logs ee-self-host-down \
         ee-self-host-local-up ee-self-host-local-logs ee-self-host-local-down \
         seed-rbac-ee seed-rbac-dev \
-        dx-vm-start dx-vm-stop dx-prune dx-measure
+        dx-vm-stop dx-prune dx-measure

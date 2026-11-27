@@ -1,11 +1,11 @@
 # Aicser Community Edition — development stack (dev-lite, low-memory standalone).
 #
 # Purpose:
-#   Full live-reload development stack that fits in a Podman VM of 4 GB,
+#   Full live-reload development stack that fits in a 4 GB container VM,
 #   shared with another project's.
 #
-# Memory budget for a 4 GB Podman VM (~3.85 GB total):
-#   - VM kernel + podman:          ~450 MB (reserve, not capped here)
+# Memory budget for a 4 GB container VM (~3.85 GB total):
+#   - VM kernel + container engine: ~450 MB (reserve, not capped here)
 #   - postgres:  128 MB (shared_buffers=64MB, work_mem=4MB, conn=20)
 #   - redis:      32 MB (maxmemory 24mb, volatile-lru)
 #   - server:    640 MB (uvicorn --reload, pool 5+5, MALLOC_ARENA_MAX=2)
@@ -41,7 +41,7 @@
 #
 #    App will be available at: http://localhost:3000
 #    Backend API available at: http://localhost:8000/health
-#    VM memory budget without client: ~1.65 GB (a 2-3 GB Podman VM is sufficient).
+#    VM memory budget without client: ~1.65 GB (a 2-3 GB VM is sufficient).
 #
 # 2. Full Stack in Containers:
 #    Runs all 4 services (Postgres, Redis, FastAPI Server, Next.js Client) inside containers.
@@ -54,8 +54,9 @@
 #      make -C deploy dev-lite-build
 #
 #    Or via direct compose CLI:
-#      podman compose -p aiser-dev-lite -f deploy/docker-compose.dev.lite.yml up -d --force-recreate
-#      (or: docker compose -p aiser-dev-lite -f deploy/docker-compose.dev.lite.yml up -d --force-recreate)
+#      docker compose -p aiser-dev-lite -f deploy/docker-compose.dev.lite.yml --profile with-client up -d --force-recreate
+#      (or with Podman: podman compose ... same arguments)
+#      The client only starts with --profile with-client; without it you get postgres + redis + server.
 #
 # 3. Health & Sanity Verification:
 #    Verifies container memory limits, config hash freshness, and Alembic DB head:
@@ -67,13 +68,13 @@
 # 4. View Logs & Teardown:
 #    Follow logs:
 #      make -C deploy dev-lite-logs
-#      podman compose -p aiser-dev-lite -f deploy/docker-compose.dev.lite.yml logs -f server
+#      docker compose -p aiser-dev-lite -f deploy/docker-compose.dev.lite.yml logs -f server
 #
 #    Stop and remove containers:
 #      make -C deploy dev-lite-down
 #
 #    Recreate a single service (e.g. after config changes):
-#      podman compose -p aiser-dev-lite -f deploy/docker-compose.dev.lite.yml up -d --force-recreate server
+#      docker compose -p aiser-dev-lite -f deploy/docker-compose.dev.lite.yml up -d --force-recreate server
 #
 # 5. Environment Knobs & Overrides:
 #    - SERVER_RELOAD_DIRS:

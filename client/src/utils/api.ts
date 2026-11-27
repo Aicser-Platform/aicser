@@ -81,21 +81,23 @@ export function handleUpgradeRequiredError(error: unknown): boolean {
   const detail = error.detail;
   if (!detail || typeof detail !== 'object' || !detail.upgrade_required) return false;
 
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { Modal } = require('antd');
-    const requiredPlan = typeof detail.required_plan === 'string' ? detail.required_plan : 'a higher plan';
-    Modal.warning({
-      title: `Upgrade to ${requiredPlan.charAt(0).toUpperCase()}${requiredPlan.slice(1)}`,
-      content: detail.message || 'This capability requires a higher plan.',
-      okText: 'Upgrade Plan',
-      onOk: () => {
-        window.dispatchEvent(new CustomEvent('open-pricing-modal'));
-      },
+  const requiredPlan = typeof detail.required_plan === 'string' ? detail.required_plan : 'a higher plan';
+  // Only the Modal module, loaded when a 402 actually happens. A `require('antd')` here pulled the
+  // whole antd barrel (79 components) into every page that imports this file.
+  void import('antd/es/modal')
+    .then(({ default: Modal }) => {
+      Modal.warning({
+        title: `Upgrade to ${requiredPlan.charAt(0).toUpperCase()}${requiredPlan.slice(1)}`,
+        content: detail.message || 'This capability requires a higher plan.',
+        okText: 'Upgrade Plan',
+        onOk: () => {
+          window.dispatchEvent(new CustomEvent('open-pricing-modal'));
+        },
+      });
+    })
+    .catch(() => {
+      // If antd is unavailable, fall through
     });
-  } catch {
-    // If antd is unavailable, fall through
-  }
   return true;
 }
 
