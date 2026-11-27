@@ -1,0 +1,172 @@
+"""The baseline a newcomer gets from one prompt: decks shaped as a designer would before review, dashboards
+made of the charts asked for, refining the task's own work without a second approval, step numbers that
+survive two writers, and the eval's own checks reading real chart data."""
+
+from __future__ import annotations
+
+import types
+from unittest.mock import AsyncMock
+
+import pytest
+
+from src.modules.office_files import slides_build as SB
+
+
+# ── Decks ────────────────────────────────────────────────────────────────────────────────────────────
+
+def test_a_slide_of_seven_bullets_becomes_two_even_slides_with_the_notes():
+    bullets = [f"Point {i}" for i in range(1, 8)]
+    body = SB.new_presentation([{"title": "Risks", "bullets": bullets, "notes": "Say why each matters."}])
+    slides = body["slides"]
+    assert len(slides) == 2
+    outline = SB.outline(body)
+    assert [len(s["bullets"]) for s in outline] == [4, 3]
+    assert [s["title"] for s in outline] == ["Risks (1/2)", "Risks (2/2)"]
+    assert all(s["notes"] == "Say why each matters." for s in outline)
+    assert sum((s["bullets"] for s in outline), []) == bullets  # nothing lost, order kept
+
+
+def test_five_bullets_and_two_column_slides_stay_as_written():
+    five = SB.new_presentation([{"title": "Plan", "bullets": ["a", "b", "c", "d", "e"]}])
+    assert len(five["slides"]) == 1 and SB.outline(five)[0]["title"] == "Plan"
+    two = SB.new_presentation([{"title": "Compare", "bullets": list("abcdefg"), "right_bullets": ["x"]}])
+    assert len(two["slides"]) == 1
+
+
+def test_a_long_title_shrinks_to_fit_but_never_below_a_readable_size():
+    long = ("Quarterly sales review: the evidence we have, its limits, what changed since the last meeting "
+            "and the three decisions the board is asked to take")
+    slide = SB.build_slide({"title": long, "bullets": ["one"]})
+    title = next(e for e in slide["elements"] if e["placeholder"] == "title")
+    size = title["style"]["fontSize"]
+    assert 26 <= size < 34
+    assert SB.lines_needed(long, title["w"], size) * size * 1.25 <= title["h"] * 1.08 or size == 26
+    short = SB.build_slide({"title": "Revenue", "bullets": ["one"]})
+    assert next(e for e in short["elements"] if e["placeholder"] == "title")["style"]["fontSize"] == 34
+
+
+def test_adding_a_long_slide_through_an_edit_splits_it_too():
+    from src.modules.office_files.agent_tools import apply_slide_operations
+
+    body = SB.new_presentation([{"layout": "title", "title": "Deck"}])
+    out, _title, changes = apply_slide_operations(body, "Deck", [
+        {"op": "add_slide", "slide": {"title": "Steps", "bullets": [str(i) for i in range(11)]}}])
+    assert len(out["slides"]) == 4  # the title slide, then 11 bullets as 4 + 4 + 3
+    assert "split to five bullets each" in changes[0]
+
+
+# ── Grounding: labels are not measured figures ───────────────────────────────────────────────────────
+
+def test_a_version_label_is_not_a_figure_to_back():
+    from src.modules.agent.grounding import _figures
+
+    assert _figures("Version 1.0, step 2.00") == []
+    assert [f[0] for f in _figures("Revenue was 1.5 million and 317,949 orders")]  # real figures still checked
+
+
+# ── Dashboards made of the charts asked for ──────────────────────────────────────────────────────────
+
+def test_charts_sit_two_to_a_row_and_an_odd_last_one_spans_it():
+    from src.modules.ai.agent_actions import _grid
+
+    assert _grid(3) == [{"x": 0, "y": 0, "w": 6, "h": 5}, {"x": 6, "y": 0, "w": 6, "h": 5},
+                        {"x": 0, "y": 5, "w": 12, "h": 5}]
+    assert _grid(2)[1] == {"x": 6, "y": 0, "w": 6, "h": 5}
+
+
+@pytest.mark.asyncio
+async def test_named_charts_go_to_the_exact_dashboard_not_a_generated_one(monkeypatch):
+    from src.core.tool_registry import ToolCaller
+    from src.modules.ai import agent_actions as A
+
+    made = AsyncMock(return_value={"dashboard": {"id": "d1"}})
+    generate = AsyncMock()
+    monkeypatch.setattr(A, "_dashboard_of_charts", made)
+    monkeypatch.setattr("ee.modules.ai.services.analyze_service.run_analyze_sync", generate)
+    caller = ToolCaller(user_id="u1", organization_id="o1")
+    await A.create_dashboard(caller, {"title": "Lending overview", "chart_ids": ["c1", "c2", "c1"]})
+    made.assert_awaited_once()
+    assert made.await_args.args[1:3] == ("Lending overview", ["c1", "c2"])  # in order, once each
+    generate.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_a_dashboard_needs_charts_or_a_description():
+    from src.core.tool_registry import ToolCaller, ToolError
+    from src.modules.ai.agent_actions import create_dashboard
+
+    with pytest.raises(ToolError, match="chart_ids"):
+        await create_dashboard(ToolCaller(user_id="u1", organization_id="o1"), {"title": "Empty"})
+
+
+# ── Refining the task's own work ─────────────────────────────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_what_this_task_made_is_known_but_what_it_only_changed_is_not(monkeypatch):
+    from src.modules.agent import loop as L
+
+    deck, dash, other, chart = ("33d6fdd3-3bc2-4db3-ae15-b0d8cc22929e", "6f164724-e330-4f3c-ab15-a4a5efd356ca",
+                                "11111111-2222-3333-4444-555555555555", "abcdefab-cdef-abcd-efab-cdefabcdefab")
+    run = types.SimpleNamespace(outputs=[
+        {"kind": "slides", "href": f"/slides/{deck}", "tool": "slides_create"},
+        {"kind": "dashboard", "href": f"/dashboards?id={dash}"},
+        {"kind": "chart", "id": chart},
+        {"kind": "change", "href": f"/slides/{other}", "tool": "slides_edit"},
+    ])
+    monkeypatch.setattr(L.W, "get_run", AsyncMock(return_value=run))
+    assert await L._made_here("r1") == {deck, dash, chart}
+
+
+# ── Step numbers with two writers ────────────────────────────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_a_step_number_another_writer_took_is_retried_with_the_next(monkeypatch):
+    from sqlalchemy.exc import IntegrityError
+
+    from src.modules.agent import workspace as W
+
+    taken = {1}
+    added = []
+
+    class Session:
+        def __init__(self):
+            self.pending = None
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+        async def execute(self, _stmt):
+            # The first read is stale (another writer is about to take 2); the retry sees it.
+            return types.SimpleNamespace(scalar_one=lambda: 1 if not added else max(taken))
+
+        def add(self, step):
+            self.pending = step
+
+        async def commit(self):
+            if self.pending.seq in taken | {2}:
+                taken.add(2)
+                added.append("collision")
+                raise IntegrityError("insert", {}, Exception("uq_agent_run_steps_run_seq"))
+            taken.add(self.pending.seq)
+
+        async def rollback(self):
+            pass
+
+    monkeypatch.setattr(W, "async_session", Session)
+    seq = await W.add_step("6360d069-90e5-4539-a020-1f2866cab97d", kind="note", summary="Resumed")
+    assert seq == 3 and added == ["collision"]
+
+
+# ── The eval reads charts as drawn ───────────────────────────────────────────────────────────────────
+
+def test_the_eval_counts_a_drawn_charts_points():
+    from src.modules.agent.evals.run_agent_eval import _rows
+
+    assert _rows({"x": ["Jan", "Feb"], "series": [{"name": "Revenue", "data": [1, 2]}]}) == 2
+    assert _rows({"value": 6558935.94, "y": [1, 2, 3]}) == 3
+    assert _rows({"value": 0}) == 1
+    assert _rows({"x": [], "y": [], "series": []}) == 0
+    assert _rows({"rows": [{"a": 1}]}) == 1

@@ -89,8 +89,61 @@ def build_slide(spec: Dict[str, Any]) -> Dict[str, Any]:
         bodies[0]["text"] = _lines(spec.get("bullets"))[:5000]
     if len(bodies) > 1:
         bodies[1]["text"] = _lines(spec.get("right_bullets"))[:5000]
+    for el in elements:
+        fit_text(el)
     return {"id": _id(), "layout": layout, "background": None, "elements": elements,
             "notes": str(spec.get("notes") or "").strip()[:10000]}
+
+
+MAX_BULLETS = 5
+# Smallest sizes a room can still read: titles, then body text.
+_MIN_PT = {"title": 26, "subtitle": 18, "body": 18}
+
+
+def lines_needed(text: str, width: float, size: float) -> int:
+    per_line = max(1, int(width / (size * 0.52)))  # average glyph is about half the point size
+    return sum(max(1, -(-len(line) // per_line)) for line in text.split("\n"))
+
+
+def fit_text(el: Element) -> Element:
+    """Shrink a placeholder's text until it fits its box, never below a size a room can read (then the
+    review says to shorten or split instead)."""
+    text = str(el.get("text") or "")
+    floor = _MIN_PT.get(str(el.get("placeholder") or ""))
+    w, h = float(el.get("w") or 0), float(el.get("h") or 0)
+    if not text.strip() or floor is None or w <= 0 or h <= 0:
+        return el
+    style = dict(el.get("style") or {})
+    size = float(style.get("fontSize") or 18)
+    while size > floor and lines_needed(text, w, size) * size * 1.25 > h * 1.08:
+        size -= 2
+    if size != style.get("fontSize"):
+        el["style"] = {**style, "fontSize": max(size, floor)}
+    return el
+
+
+def split_long(spec: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """One idea per slide: a slide asked for with more than five bullets becomes as many slides as it needs,
+    each titled as the same topic continued, each keeping the speaker notes."""
+    if not isinstance(spec, dict) or spec.get("right_bullets"):
+        return [spec]
+    raw = spec.get("bullets")
+    items = [ln for ln in (_lines(raw).split("\n") if raw else []) if ln.strip()]
+    if len(items) <= MAX_BULLETS:
+        return [spec]
+    parts = -(-len(items) // MAX_BULLETS)
+    size = -(-len(items) // parts)  # even parts: 7 → 4 + 3, not 5 + 2
+    title = str(spec.get("title") or "").strip()
+    out = []
+    for i in range(parts):
+        chunk = items[i * size:(i + 1) * size]
+        if not chunk:
+            break
+        out.append({**spec, "bullets": chunk,
+                    "title": title if i == 0 or not title else f"{title} ({i + 1}/{parts})"})
+    if title and len(out) > 1:
+        out[0]["title"] = f"{title} (1/{len(out)})"
+    return out
 
 
 def apply_to_slide(slide: Dict[str, Any], spec: Dict[str, Any]) -> Dict[str, Any]:
@@ -108,6 +161,9 @@ def apply_to_slide(slide: Dict[str, Any], spec: Dict[str, Any]) -> Dict[str, Any
         bodies[1]["text"] = _lines(spec["right_bullets"])[:5000]
     if "notes" in spec:
         out["notes"] = str(spec.get("notes") or "").strip()[:10000]
+    for el in out["elements"]:
+        if el.get("placeholder") in _MIN_PT and any(k in spec for k in ("title", "subtitle", "bullets", "right_bullets")):
+            fit_text(el)
     return out
 
 
@@ -134,7 +190,8 @@ def outline(body: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 
 def new_presentation(slides: List[Dict[str, Any]], theme_id: Optional[str] = None) -> Dict[str, Any]:
-    built = [build_slide(s) for s in (slides or [])[:MAX_SLIDES] if isinstance(s, dict)]
+    specs = [part for s in (slides or []) if isinstance(s, dict) for part in split_long(s)]
+    built = [build_slide(s) for s in specs[:MAX_SLIDES]]
     theme = theme_id if theme_id in THEMES else "office"
     return {"themeId": theme, "slides": built or [build_slide({"layout": "title"})]}
 

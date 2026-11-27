@@ -352,11 +352,12 @@ def apply_slide_operations(body: Dict[str, Any], title: str, operations: List[Di
         if kind == "add_slide":
             if len(slides) >= SB.MAX_SLIDES:
                 raise ToolError(f"A presentation can have at most {SB.MAX_SLIDES} slides.")
-            slide = SB.build_slide(op.get("slide") or op)
+            parts = [SB.build_slide(spec) for spec in SB.split_long(op.get("slide") or op)]
             pos = op.get("position")
             at = len(slides) if pos in (None, "") else max(0, min(int(pos) - 1, len(slides)))
-            slides.insert(at, slide)
-            changes.append(f"Added slide {at + 1} ({slide['layout']})")
+            slides[at:at] = parts
+            changes.append(f"Added slide {at + 1} ({parts[0]['layout']})" if len(parts) == 1 else
+                           f"Added slides {at + 1}–{at + len(parts)} ({parts[0]['layout']}, split to five bullets each)")
         elif kind == "update_slide":
             i = index(op)
             slides[i] = SB.apply_to_slide(slides[i], op.get("slide") or op)
@@ -566,7 +567,8 @@ _ELEMENT = {
 TOOLS = [
     ToolSpec(
         name="docs_create", handler=docs_create, tier=ToolTier.WORKSPACE, sku="analyze",
-        description="Write a new document in Aicser Docs from Markdown (headings, lists, task lists, tables, quotes, "
+        description="Write a new document in Aicser Docs — the place for any document the person will keep, share, "
+                    "sign or export (policies, reports, plans, proposals, SOPs) — from Markdown (headings, lists, task lists, tables, quotes, "
                     "code, links) plus one-line structure: `[[title: …]]` and `[[subtitle: …]]` (the Title and Subtitle "
                     "styles), `[[toc]]` (a table of contents), `[[pagebreak]]`, and `[[chart:<chart_id>|caption]]` (a "
                     "live Aicser chart made with save_chart; it shows today's data whenever the document opens). "
