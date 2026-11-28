@@ -327,3 +327,16 @@ def test_a_wrap_up_that_restates_the_answer_is_not_added_again():
     assert kept_answer(answer, wrap) == answer
     more = "Also: Orchard fell SGD 911 and Woodlands SGD 553, while Jurong East rose SGD 882."
     assert kept_answer(answer, more) == f"{answer}\n\n{more}"
+
+
+def test_a_wrap_up_that_revises_the_answer_replaces_it():
+    # The first answer's product table was wrong; the wrap-up restated the totals with corrected product figures.
+    # Both together read as two answers that disagree: the revision is the one shown.
+    from src.modules.agent.loop import kept_answer
+
+    answer = ("Sales were SGD 35,370 on Saturday, down SGD 4,012 (10.2%). Units fell from 588 to 550. Rice cookers "
+              "-SGD 12,193, air fryers -SGD 11,610, sheet sets -SGD 5,520, knife sets -SGD 4,130. Tampines sold no "
+              "rice cookers and had zero stock; most stores still had stock, so stock-outs explain only part.")
+    wrap = ("Sales were SGD 35,370, compared with SGD 39,382, down SGD 4,012 (10.19%). Units fell from 588 to 550. "
+            "Rice cookers were down SGD 2,193 and air fryers SGD 2,322.")
+    assert kept_answer(answer, wrap) == wrap

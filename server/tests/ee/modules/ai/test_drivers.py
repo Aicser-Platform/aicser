@@ -50,3 +50,21 @@ def test_a_ratio_splits_into_rate_and_mix():
     assert abs(sum(m["rate_effect"] + m["mix_effect"] for m in level["members"]) - out["total"]["change"]) < 1e-9
     north = next(m for m in level["members"] if m["value"] == "North")
     assert abs(north["mix_effect"]) > 0  # North gained stores: its weight in the mix moved
+
+
+def test_nested_levels_state_their_scope():
+    # Tampines sells nothing of the rice cooker this week but plenty of other things: the drill must say the
+    # store level is inside the rice cooker, so its 0 is never read as the store's total.
+    import pandas as pd
+    from ee.modules.ai.drivers import decompose
+
+    frame = pd.DataFrame([
+        {"store": "Tampines", "product": "Rice cooker", "cur": 0, "base": 2500},
+        {"store": "Tampines", "product": "Kettle", "cur": 900, "base": 900},
+        {"store": "Jurong", "product": "Rice cooker", "cur": 800, "base": 900},
+        {"store": "Jurong", "product": "Kettle", "cur": 700, "base": 700},
+    ])
+    path = decompose(frame, ["product", "store"])["path"]
+    assert path[0]["within"] == {} and "overall" in path[0]["scope"]
+    assert path[1]["dimension"] == "store" and path[1]["within"] == {"product": "Rice cooker"}
+    assert "product = Rice cooker" in path[1]["scope"] and "not" in path[1]["scope"]
