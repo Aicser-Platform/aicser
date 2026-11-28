@@ -49,13 +49,13 @@ def layout_elements(layout: str) -> List[Element]:
     if layout == "title":
         return [title(80, 150, 800, 130, 44, align="center", valign="bottom"), subtitle(80, 295, 800, 80, "center")]
     if layout == "title-content":
-        return [title(60, 30, 840, 80, 34, valign="middle"), body(60, 130, 840, 370)]
+        return [title(60, 30, 840, 96, 34, valign="middle"), body(60, 130, 840, 370)]
     if layout == "section":
         return [title(80, 190, 800, 110, 40, valign="bottom"), subtitle(80, 305, 800, 60, "left")]
     if layout == "two-content":
-        return [title(60, 30, 840, 80, 34, valign="middle"), body(60, 130, 410, 370), body(490, 130, 410, 370)]
+        return [title(60, 30, 840, 96, 34, valign="middle"), body(60, 130, 410, 370), body(490, 130, 410, 370)]
     if layout == "title-only":
-        return [title(60, 30, 840, 80, 34, valign="middle")]
+        return [title(60, 30, 840, 96, 34, valign="middle")]
     return []
 
 
@@ -105,6 +105,14 @@ def lines_needed(text: str, width: float, size: float) -> int:
     return sum(max(1, -(-len(line) // per_line)) for line in text.split("\n"))
 
 
+_PAD = 8  # the editor's text box inset, each side
+
+
+def fits(text: str, w: float, h: float, size: float) -> bool:
+    """Inside the box as drawn: its padding taken off and the last line's descenders (g, y, p) included."""
+    return lines_needed(text, w - 2 * _PAD, size) * size * 1.25 + size * 0.1 <= h - 2 * _PAD
+
+
 def fit_text(el: Element) -> Element:
     """Shrink a placeholder's text until it fits its box, never below a size a room can read (then the
     review says to shorten or split instead)."""
@@ -115,7 +123,7 @@ def fit_text(el: Element) -> Element:
         return el
     style = dict(el.get("style") or {})
     size = float(style.get("fontSize") or 18)
-    while size > floor and lines_needed(text, w, size) * size * 1.25 > h * 1.08:
+    while size > floor and not fits(text, w, h, size):
         size -= 2
     if size != style.get("fontSize"):
         el["style"] = {**style, "fontSize": max(size, floor)}

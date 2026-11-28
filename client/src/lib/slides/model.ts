@@ -331,13 +331,13 @@ export function layoutElements(layout: LayoutKind): SlideElement[] {
         subtitle(80, 295, 800, 80, 'center'),
       ];
     case 'title-content':
-      return [title(60, 30, 840, 80, 34, { valign: 'middle' }), body(60, 130, 840, 370)];
+      return [title(60, 30, 840, 96, 34, { valign: 'middle' }), body(60, 130, 840, 370)];
     case 'section':
       return [title(80, 190, 800, 110, 40, { valign: 'bottom' }), subtitle(80, 305, 800, 60, 'left')];
     case 'two-content':
-      return [title(60, 30, 840, 80, 34, { valign: 'middle' }), body(60, 130, 410, 370), body(490, 130, 410, 370)];
+      return [title(60, 30, 840, 96, 34, { valign: 'middle' }), body(60, 130, 410, 370), body(490, 130, 410, 370)];
     case 'title-only':
-      return [title(60, 30, 840, 80, 34, { valign: 'middle' })];
+      return [title(60, 30, 840, 96, 34, { valign: 'middle' })];
     case 'blank':
       return [];
   }

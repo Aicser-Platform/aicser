@@ -245,10 +245,12 @@ def apply_doc_operations(doc: Dict[str, Any], title: str, operations: List[Dict[
                 raise ToolError("replace_text needs the text to find.")
             n = _replace_text({"content": blocks}, find, str(op.get("replace") or ""))
             if not n:
-                # A block that reads as its Markdown line: a contents list, a page break, a chart.
+                # Quoted as docs_read shows it, in Markdown: a contents list, a page break, a chart, or text
+                # that runs across bold and plain parts. The block is rewritten with its formatting kept.
                 for at, block in enumerate(blocks):
-                    if M.doc_to_markdown({"type": "doc", "content": [block]}).strip() == find.strip():
-                        blocks[at:at + 1] = M.markdown_to_blocks(str(op.get("replace") or ""))
+                    line = M.doc_to_markdown({"type": "doc", "content": [block]}).strip()
+                    if find.strip() and find.strip() in line:
+                        blocks[at:at + 1] = M.markdown_to_blocks(line.replace(find.strip(), str(op.get("replace") or "").strip()))
                         n = 1
                         break
             if not n:

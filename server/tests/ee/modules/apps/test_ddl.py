@@ -35,8 +35,9 @@ def test_definitions_are_checked():
     S.parse(S.TEMPLATES["crm"])
     with pytest.raises(Exception, match="isn't an entity"):
         S.parse({"name": "x", "entities": [{"name": "a", "fields": [{"name": "b", "type": "relation", "relation": "zz"}]}]})
-    with pytest.raises(Exception, match="kept for the system"):
-        S.parse({"name": "x", "entities": [{"name": "a", "fields": [{"name": "id"}]}]})
+    # A name the system keeps is taken as the person meant it: stored under another name, shown as written.
+    field = S.parse({"name": "x", "entities": [{"name": "a", "fields": [{"name": "id"}]}]}).entities[0].fields[0]
+    assert (field.name, field.label) == ("id_value", "id")
     with pytest.raises(Exception, match="lists its choices"):
         S.parse({"name": "x", "entities": [{"name": "a", "fields": [{"name": "c", "type": "choice"}]}]})
 

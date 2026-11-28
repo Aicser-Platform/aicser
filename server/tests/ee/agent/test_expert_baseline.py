@@ -39,10 +39,19 @@ def test_a_long_title_shrinks_to_fit_but_never_below_a_readable_size():
     slide = SB.build_slide({"title": long, "bullets": ["one"]})
     title = next(e for e in slide["elements"] if e["placeholder"] == "title")
     size = title["style"]["fontSize"]
-    assert 26 <= size < 34
-    assert SB.lines_needed(long, title["w"], size) * size * 1.25 <= title["h"] * 1.08 or size == 26
+    # Too long for any readable size: it stops at the floor and the review asks for a shorter title.
+    assert size == 26 and not SB.fits(long, title["w"], title["h"], size)
     short = SB.build_slide({"title": "Revenue", "bullets": ["one"]})
     assert next(e for e in short["elements"] if e["placeholder"] == "title")["style"]["fontSize"] == 34
+
+
+def test_a_two_line_title_fits_its_box_at_a_readable_size():
+    two_lines = "Stall-level opportunity sizing for the three Phnom Penh markets we surveyed this year"
+    slide = SB.build_slide({"title": two_lines, "bullets": ["one"]})
+    title = next(e for e in slide["elements"] if e["placeholder"] == "title")
+    assert title["style"]["fontSize"] >= 26 and SB.fits(two_lines, title["w"], title["h"], title["style"]["fontSize"])
+    body = next(e for e in slide["elements"] if e["placeholder"] == "body")
+    assert title["y"] + title["h"] <= body["y"]  # the taller title never runs into the bullets
 
 
 def test_adding_a_long_slide_through_an_edit_splits_it_too():
@@ -170,3 +179,39 @@ def test_the_eval_counts_a_drawn_charts_points():
     assert _rows({"value": 0}) == 1
     assert _rows({"x": [], "y": [], "series": []}) == 0
     assert _rows({"rows": [{"a": 1}]}) == 1
+
+
+# ── Apps made through their routes show as apps ──────────────────────────────────────────────────────
+
+def test_an_app_made_through_its_route_is_a_card_on_the_run():
+    from src.modules.agent.workspace import output_of
+
+    made = output_of("apps__create_app", {"name": "Loans"},
+                     {"status": 201, "data": {"id": "a1", "name": "Equipment loans", "spec": {"entities": []}}})
+    assert made == {"kind": "app", "title": "Equipment loans", "href": "/apps?app=a1", "id": "a1",
+                    "tool": "apps__create_app"}
+    assert output_of("apps__create_app", {}, {"status": 400, "data": {"detail": "Give a template"}}) is None
+
+
+def test_an_entity_is_found_by_the_words_people_use():
+    from src.modules.apps.spec import normalize, parse
+
+    app = parse(normalize({"name": "Loans", "entities": [
+        {"name": "Equipment Loan", "fields": [{"name": "item", "type": "text"}]}]}))
+    loan = app.entity("equipment_loan")
+    assert loan and app.entity("Equipment Loan") is loan and app.entity("equipment loans") is loan
+    assert app.entity("Borrower") is None
+
+
+# ── Editing text quoted the way the document reads ───────────────────────────────────────────────────
+
+def test_text_quoted_with_its_bold_part_is_found_and_keeps_its_formatting():
+    from src.modules.office_files import markdown_doc as M
+    from src.modules.office_files.agent_tools import apply_doc_operations
+
+    doc = {"type": "doc", "content": M.markdown_to_blocks("- **At least annually:** Review each performing loan.")}
+    out, _t, changes = apply_doc_operations(doc, "Policy", [{"op": "replace_text",
+        "find": "**At least annually:** Review each performing loan",
+        "replace": "**Every 12 months:** Review each performing loan"}])
+    assert M.doc_to_markdown(out).strip() == "- **Every 12 months:** Review each performing loan."
+    assert changes and changes[0].startswith("Replaced")
