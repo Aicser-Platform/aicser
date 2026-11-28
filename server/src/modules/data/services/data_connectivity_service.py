@@ -2847,6 +2847,7 @@ class DataConnectivityService:
 
     def _infer_schema_from_dataframe(self, df: pd.DataFrame) -> Dict[str, Any]:
         """Infer schema from pandas DataFrame"""
+        df = iso_dates_as_dates(df.copy())  # described as stored: ISO date text is a date
         columns = []
         types = {}
         statistics = {}
