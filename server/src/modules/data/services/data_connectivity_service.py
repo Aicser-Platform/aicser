@@ -206,6 +206,26 @@ _SAMPLE_DUCKDB_SCHEMA_CACHE: Dict[str, Dict[str, Any]] = {}
 _SAMPLE_DUCKDB_SCHEMA_CACHE_TTL_SEC = 600  # 10 minutes
 
 
+_ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$")
+
+
+def iso_dates_as_dates(df: "pd.DataFrame", share: float = 0.95) -> "pd.DataFrame":
+    """Text columns written as ISO dates (2026-10-01, 2026-10-01 14:30) stored as dates, so month and range
+    questions work. Only the unambiguous ISO form: 01/10/2026 could be either day order and stays text."""
+    for column in df.columns:
+        series = df[column]
+        if not (series.dtype == object or pd.api.types.is_string_dtype(series)):
+            continue  # text columns only (object in pandas 2, a string dtype in pandas 3)
+        values = series.dropna().astype(str).str.strip()
+        values = values[values != ""]
+        if len(values) == 0 or values.str.match(_ISO_DATE).mean() < share:
+            continue
+        parsed = pd.to_datetime(series, errors="coerce", format="ISO8601")
+        if parsed.notna().sum() >= share * len(values):
+            df[column] = parsed
+    return df
+
+
 class DataConnectivityService:
     """Service for handling data connectivity and file uploads"""
 
@@ -641,6 +661,7 @@ class DataConnectivityService:
             raise ValueError(f"Unsupported upload format for parquet conversion: {ext}")
 
         df = await asyncio.to_thread(_read_into_dataframe)
+        df = iso_dates_as_dates(df)
         parquet_buffer = io.BytesIO()
         await asyncio.to_thread(
             df.to_parquet,

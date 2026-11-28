@@ -264,3 +264,33 @@ def test_the_work_a_task_made_is_read_from_its_cards():
              {"kind": "change", "tool": "slides_edit", "href": f"/slides/{deck}"},
              {"kind": "chart", "tool": "save_chart", "href": "/chart-designer?chart=x"}]
     assert work_in_outputs(cards) == [("sheet", sheet), ("deck", deck)]
+
+
+# ── Optional context never holds a question up ───────────────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_slow_vocabulary_lookup_is_skipped_not_waited_for(monkeypatch):
+    import asyncio
+
+    from ee.modules.ai.nodes import graph_retrieval_node as G
+    from ee.modules.ontology import service as O
+
+    async def slow(*_a, **_k):
+        await asyncio.sleep(5)
+        return {"prompt_block": "late"}
+
+    monkeypatch.setattr(O.ontology_service, "expand_for_question", slow)
+    monkeypatch.setattr(G, "GRAPH_RETRIEVE_BUDGET_S", 0.2)
+
+    class Session:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+    monkeypatch.setattr("src.db.session.async_session", Session)
+    state = {"query": "Why did sales fall?", "organization_id": "o1", "user_id": "u1"}
+    started = asyncio.get_event_loop().time()
+    out = await G.graph_retrieval_node(state)
+    assert asyncio.get_event_loop().time() - started < 1.5 and out["graph_context"] == ""
