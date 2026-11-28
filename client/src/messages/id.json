@@ -12454,6 +12454,7 @@
     "audit_export": "Ekspor",
     "status_thinking": "Menentukan langkah berikutnya",
     "status_working": "Sedang bekerja",
+    "notify_when_done": "Beri tahu saya saat selesai",
     "plan_progress": "Langkah {done} dari {total}",
     "status_planning": "Merencanakan",
     "earlier_steps": "{count} langkah sebelumnya",

@@ -12477,6 +12477,7 @@
     "audit_export": "导出",
     "status_thinking": "正在确定下一步",
     "status_working": "处理中",
+    "notify_when_done": "完成后通知我",
     "plan_progress": "第 {done} 步，共 {total} 步",
     "status_planning": "正在规划",
     "earlier_steps": "之前的 {count} 步",

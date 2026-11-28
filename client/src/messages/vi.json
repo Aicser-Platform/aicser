@@ -13369,6 +13369,7 @@
     "audit_export": "Xuất",
     "status_thinking": "Đang chọn bước tiếp theo",
     "status_working": "Đang làm",
+    "notify_when_done": "Báo tôi khi xong",
     "plan_progress": "Bước {done}/{total}",
     "status_planning": "Đang lập kế hoạch",
     "earlier_steps": "{count} bước trước",

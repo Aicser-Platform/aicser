@@ -12477,6 +12477,7 @@
     "audit_export": "エクスポート",
     "status_thinking": "次のステップを検討中",
     "status_working": "作業中",
+    "notify_when_done": "完了したら知らせる",
     "plan_progress": "ステップ {done}/{total}",
     "status_planning": "計画中",
     "earlier_steps": "これまでの {count} ステップ",

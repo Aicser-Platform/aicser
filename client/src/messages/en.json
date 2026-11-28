@@ -16153,6 +16153,7 @@
     "audit_export": "Export",
     "status_thinking": "Working out the next step",
     "status_working": "Working",
+    "notify_when_done": "Tell me when it's done",
     "plan_progress": "Step {done} of {total}",
     "status_planning": "Planning",
     "earlier_steps": "{count} earlier steps",

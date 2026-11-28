@@ -12477,6 +12477,7 @@
     "audit_export": "Exportieren",
     "status_thinking": "Plant den nächsten Schritt",
     "status_working": "Arbeitet",
+    "notify_when_done": "Sag mir Bescheid, wenn es fertig ist",
     "plan_progress": "Schritt {done} von {total}",
     "status_planning": "Plant",
     "earlier_steps": "{count} frühere Schritte",

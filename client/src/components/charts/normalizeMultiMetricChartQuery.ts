@@ -59,6 +59,9 @@ export type PromoteChartQueryOptions = {
  * Normalize any chat/meta/query blob into a ChartQuery with `yMetrics` populated
  * whenever multiple measures are available.
  */
+/** Measures drawn together must be within this factor of the main one, or the smaller ones read as zero. */
+const SCALE_RATIO = 20;
+
 export function promoteChartQueryToMultiMetrics(
   source: Record<string, unknown> | null | undefined,
   opts: PromoteChartQueryOptions = {},
@@ -189,6 +192,24 @@ export function promoteChartQueryToMultiMetrics(
     });
     if (dims.length >= 1) {
       groupField = dims[0];
+    }
+  }
+
+  // One readable scale: measures far smaller than the main one (counts beside revenue) would sit flat on its
+  // axis, so they are left out of the drawing (still in the table and the chart controls). The main measure
+  // is the first one asked for, or the largest when none was named.
+  if (rows && yMetrics.length > 1) {
+    const peak = (field: string) =>
+      rows.reduce((m, r) => {
+        const v = Number((r as Record<string, unknown>)?.[field]);
+        return Number.isFinite(v) ? Math.max(m, Math.abs(v)) : m;
+      }, 0);
+    const named = measureHints.length > 0 || existingMetrics.length > 1;
+    const peaks = yMetrics.map((m) => peak(m.field));
+    const main = named ? peaks[0] : Math.max(...peaks);
+    if (main > 0) {
+      const readable = yMetrics.filter((_, i) => peaks[i] >= main / SCALE_RATIO && peaks[i] <= main * SCALE_RATIO);
+      if (readable.length) yMetrics = readable;
     }
   }
 

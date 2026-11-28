@@ -12454,6 +12454,7 @@
     "audit_export": "Exportar",
     "status_thinking": "Decidiendo el siguiente paso",
     "status_working": "Trabajando",
+    "notify_when_done": "Avísame cuando termine",
     "plan_progress": "Paso {done} de {total}",
     "status_planning": "Planificando",
     "earlier_steps": "{count} pasos anteriores",

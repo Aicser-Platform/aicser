@@ -12502,6 +12502,7 @@
     "audit_export": "នាំចេញ",
     "status_thinking": "កំពុងគិតជំហានបន្ទាប់",
     "status_working": "កំពុងធ្វើការ",
+    "notify_when_done": "ប្រាប់ខ្ញុំពេលរួចរាល់",
     "plan_progress": "ជំហាន {done} នៃ {total}",
     "status_planning": "កំពុងរៀបចំផែនការ",
     "earlier_steps": "{count} ជំហានមុន",
