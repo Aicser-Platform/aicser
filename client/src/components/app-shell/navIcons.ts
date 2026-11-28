@@ -1,4 +1,5 @@
 import {
+  Building2,
   ListChecks,
   Bell,
   Blocks,
@@ -37,6 +38,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   // Ask is Magic AI / agent ask — wand, not a chat bubble and not glitter sparkles.
   chat: Wand2,
   agents: Bot,
+  company: Building2,
   agent: CalendarClock,
   // Not LayoutGrid: next to Dashboards' LayoutDashboard the two read as the same icon.
   feed: Lightbulb,

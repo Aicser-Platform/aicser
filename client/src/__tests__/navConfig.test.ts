@@ -22,7 +22,7 @@ describe('job-first navigation', () => {
     const sections = items.filter((i) => i.kind === 'section').map((i) => i.kind === 'section' && [i.key, i.children.map((c) => c.key)]);
     expect(sections).toEqual([
       ['sec-office', ['docs', 'sheets', 'slides']],
-      ['sec-work', ['apps', 'agent', 'alerts', 'agents']],
+      ['sec-work', ['company', 'apps', 'agent', 'alerts', 'agents']],
       ['sec-analyze', ['chart-designer', 'query-editor', 'notebooks']], // Maps is off by default (NEXT_PUBLIC_FEATURE_MAPS)
       ['sec-predict', ['models', 'ai-decisions']],
       ['sec-data', ['data', 'prepare', 'pipelines', 'semantic-layer', 'catalog']],
@@ -83,7 +83,7 @@ describe('job-first navigation', () => {
   it('people who only view start with the everyday pages and the apps they work in', () => {
     const items = essentialSidebarItems(buildEnterpriseSidebarItems(true));
     expect(items.filter((i) => i.kind === 'section').map((i) => i.key)).toEqual(['sec-work']);
-    expect(flattenNavLinks(items).map((l) => l.key)).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed', 'apps', 'agent', 'alerts', 'agents']);
+    expect(flattenNavLinks(items).map((l) => l.key)).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed', 'company', 'apps', 'agent', 'alerts', 'agents']);
   });
 
   it('mobile More hides SKU-gated pages without changing remaining order', () => {

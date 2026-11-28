@@ -80,7 +80,7 @@ export const SKU_CATALOG: SkuDefinition[] = [
     layer: 'addon',
     minTier: 'pro',
     features: ['agent', 'digital_worker', 'code_mode', 'browser_use'],
-    navKeys: ['agent', 'agents'],
+    navKeys: ['agent', 'agents', 'company'],
   },
   {
     id: 'platform',

@@ -21,6 +21,7 @@ export const ROUTE_OPEN_KEYS: Record<string, string[]> = {
   '/apps': ['sec-work'],
   '/agent': ['sec-work'],
   '/agents': ['sec-work'],
+  '/company': ['sec-work'],
   '/alerts': ['sec-work'],
 };
 
@@ -28,6 +29,7 @@ export const NAV_ROUTES: Record<string, string> = {
   chat: '/chat',
   agent: '/agent',
   agents: '/agents',
+  company: '/company',
   dashboards: '/dashboards',
   feed: '/feed',
   work: '/my-work',
@@ -63,6 +65,7 @@ export const NAV_LABEL_KEYS: Record<string, string> = {
   chat: 'ai_engine',
   agent: 'agent_tasks',
   agents: 'ai_agents',
+  company: 'company',
   feed: 'feed',
   work: 'my_work',
   dashboards: 'dashboard_studio',
@@ -110,6 +113,7 @@ export const NAV_PARENT_GROUP: Record<string, string> = {
   apps: 'sec-work',
   agent: 'sec-work',
   agents: 'sec-work',
+  company: 'sec-work',
   alerts: 'sec-work',
   data: 'sec-data',
   knowledge: 'sec-data',
@@ -126,6 +130,7 @@ export const NAV_HINT_KEYS: Record<string, string> = {
   chat: 'hint_ask',
   agent: 'hint_agent',
   agents: 'hint_agents',
+  company: 'hint_company',
   feed: 'hint_feed',
   work: 'hint_my_work',
   dashboards: 'hint_dashboards',
@@ -213,7 +218,7 @@ export function buildEnterpriseSidebarItems(showAiNav: boolean): NavItemDef[] {
     top('dashboards'),
     top('feed'),
     section('sec-office', officeTools()),
-    section('sec-work', ['apps', ...(showAiNav ? ['agent'] : []), 'alerts', ...(showAiNav ? ['agents'] : [])]),
+    section('sec-work', [...(showAiNav ? ['company'] : []), 'apps', ...(showAiNav ? ['agent'] : []), 'alerts', ...(showAiNav ? ['agents'] : [])]),
     section('sec-analyze', analyzeTools()),
     ...(showAiNav ? [section('sec-predict', ['models', 'ai-decisions'])] : [section('sec-predict', ['models'])]),
     section('sec-data', ['data', 'prepare', 'pipelines', 'semantic-layer', 'catalog']),
@@ -256,6 +261,7 @@ function menuLevelAllows(level: string | undefined, access: NavAccess): boolean 
 export const NAV_FEATURE_GATE: Record<string, string> = {
   agent: 'agent',
   agents: 'agent',
+  company: 'agent',
   alerts: 'alerts',
   catalog: 'catalog',
   warehouse: 'lakehouse',
@@ -360,6 +366,7 @@ export function selectedKeyForPathname(pathname: string | null, search?: string 
   if (!pathname) return '';
   if (pathname === '/chat' || pathname === '/ai-search' || pathname === '/ai-analytics') return 'chat';
   if (pathname === '/agents' || pathname.startsWith('/agents/')) return 'agents';
+  if (pathname === '/company') return 'company';
   if (pathname === '/agent' || pathname.startsWith('/agent/')) return 'agent';
   if (pathname === '/data') return 'data';
   if (pathname === '/knowledge') return 'data';
