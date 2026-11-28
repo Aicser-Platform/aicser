@@ -245,6 +245,17 @@ if is_ee_enabled():
         logger.warning("Agent router not loaded: %s", _err)
 
     try:
+        from src.modules.company.router import router as company_router
+        from src.modules.pricing.feature_gate import require_plan_feature as _plan_feature
+
+        api_router.include_router(
+            company_router, prefix="/api/company", tags=["company"],
+            dependencies=[Depends(require_valid_license), Depends(_plan_feature("agent"))],
+        )
+    except Exception as _err:
+        logger.warning("Company router not loaded: %s", _err)
+
+    try:
         from src.modules.decision_os.router import router as decision_os_router
         api_router.include_router(
             decision_os_router, prefix="/api/decision-os", tags=["decision-os"],
