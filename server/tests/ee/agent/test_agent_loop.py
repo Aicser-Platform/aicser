@@ -525,20 +525,21 @@ def test_rounded_scaled_and_derived_figures_count_as_found():
 
 
 @pytest.mark.asyncio
-async def test_first_plan_with_several_parts_is_reviewed_without_being_asked(store, monkeypatch):
+async def test_a_question_is_never_kept_waiting_but_a_plan_that_makes_things_is_shown(store, monkeypatch):
     _ctx(monkeypatch)
-    rid = store.new_run()
     four = [{"label": f"Part {i}", "status": "pending"} for i in range(1, 5)]
-    assert await L.run_agent(rid, LLM([("", [("update_plan", {"items": four})]), ("Done.", [])])) == "waiting_approval"
-    assert store.runs[rid].pending["type"] == "plan"
+    rid = store.new_run()  # four parts of reading and answering: it starts at once
+    assert await L.run_agent(rid, LLM([("", [("update_plan", {"items": four})]), ("Done.", [])])) == "completed"
 
-    rid2 = store.new_run()
-    three = four[:3]
-    assert await L.run_agent(rid2, LLM([("", [("update_plan", {"items": three})]), ("Done.", [])])) == "completed"
+    rid2 = store.new_run()  # the model says this plan makes something: the person agrees it first
+    assert await L.run_agent(rid2, LLM([("", [("update_plan", {"items": four, "review": True})]),
+                                        ("Done.", [])])) == "waiting_approval"
+    assert store.runs[rid2].pending["type"] == "plan"
 
     rid3 = store.new_run()
     store.runs[rid3].unattended = True  # scheduled runs never wait for a review
-    assert await L.run_agent(rid3, LLM([("", [("update_plan", {"items": four})]), ("Done.", [])])) == "completed"
+    assert await L.run_agent(rid3, LLM([("", [("update_plan", {"items": four, "review": True})]),
+                                        ("Done.", [])])) == "completed"
 
 
 @pytest.mark.asyncio
