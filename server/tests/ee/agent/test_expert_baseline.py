@@ -316,3 +316,14 @@ def test_a_task_scheduled_through_its_route_is_a_card():
     made = output_of("agent__create_schedule", {}, {"status": 200, "data": {
         "id": "s1", "name": "Saturday store out-of-stock check", "frequency": "weekly", "weekday": 5}})
     assert made and made["kind"] == "automation" and made["title"] == "Saturday store out-of-stock check"
+
+
+def test_a_wrap_up_that_restates_the_answer_is_not_added_again():
+    from src.modules.agent.loop import kept_answer
+
+    answer = ("Sales on 21 November were SGD 35,370, down SGD 4,012 (10.2%) from 14 November. Rice cookers were down "
+              "SGD 2,848; in-store sales SGD 3,654. Tampines sold SGD 2,492 of rice cookers the week before.")
+    wrap = "The findings: sales were SGD 35,370, down SGD 4,012 (10.2%); in-store SGD 3,654; Tampines SGD 0."
+    assert kept_answer(answer, wrap) == answer
+    more = "Also: Orchard fell SGD 911 and Woodlands SGD 553, while Jurong East rose SGD 882."
+    assert kept_answer(answer, more) == f"{answer}\n\n{more}"
