@@ -308,3 +308,11 @@ def test_a_single_uploaded_file_reads_as_one_table_and_its_settings_never_as_tab
     assert [t["name"] for t in _extract_tables(stall)] == ["data"] and has_usable_schema(stall)
     old = {"loans": {"columns": cols}, "pii_policy": {"columns": ["x"]}}
     assert [t["name"] for t in _extract_tables(old)] == ["loans"]
+
+
+def test_a_task_scheduled_through_its_route_is_a_card():
+    from src.modules.agent.workspace import output_of
+
+    made = output_of("agent__create_schedule", {}, {"status": 200, "data": {
+        "id": "s1", "name": "Saturday store out-of-stock check", "frequency": "weekly", "weekday": 5}})
+    assert made and made["kind"] == "automation" and made["title"] == "Saturday store out-of-stock check"
