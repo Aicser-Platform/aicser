@@ -13419,6 +13419,8 @@
     "open_in_chat": "Mở trong trò chuyện",
     "step_failed": "Không thành công — xem cập nhật tiếp theo",
     "step_retried": "Lần đầu không thành công · đã thử lại",
+    "step_trying": "Đang thử cách khác",
+    "view_sql": "Xem SQL",
     "error_model_unavailable": "Không kết nối được dịch vụ AI. Tiếp tục nhiệm vụ để thử lại.",
     "error_out_of_credits": "Tổ chức của bạn đã hết tín dụng AI. Thêm tín dụng để tiếp tục.",
     "error_budget_exceeded": "Ngân sách AI của tổ chức tạm thời đã hết.",

@@ -12527,6 +12527,8 @@
     "open_in_chat": "チャットで開く",
     "step_failed": "うまくいきませんでした — 次の更新をご覧ください",
     "step_retried": "最初は失敗 · 再試行しました",
+    "step_trying": "別の方法を試しています",
+    "view_sql": "SQL を表示",
     "error_model_unavailable": "AI サービスに接続できません。タスクを続けると再試行します。",
     "error_out_of_credits": "組織の AI クレジットが不足しています。続けるにはクレジットを追加してください。",
     "error_budget_exceeded": "組織の AI 予算が現在上限に達しています。",

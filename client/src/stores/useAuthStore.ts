@@ -21,6 +21,8 @@ interface AppUser {
   email: string;
   username?: string;
   name?: string;
+  /** The first name from their profile, for greetings. */
+  first_name?: string;
   user_id?: string;
   user_metadata?: Record<string, unknown>;
 }
@@ -72,6 +74,7 @@ function userFromMePayload(j: {
     email: String(j.email ?? ''),
     username: j.username != null ? String(j.username) : undefined,
     name: name || undefined,
+    first_name: firstName || undefined,
     user_metadata: j.user_metadata,
   };
 }

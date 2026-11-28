@@ -12504,6 +12504,8 @@
     "open_in_chat": "Buka di obrolan",
     "step_failed": "Tidak berhasil — lihat pembaruan berikutnya",
     "step_retried": "Tidak berhasil pertama kali · dicoba lagi",
+    "step_trying": "Mencoba cara lain",
+    "view_sql": "Lihat SQL",
     "error_model_unavailable": "Layanan AI tidak dapat dihubungi. Lanjutkan tugas untuk mencoba lagi.",
     "error_out_of_credits": "Kredit AI organisasi Anda habis. Tambah kredit untuk melanjutkan.",
     "error_budget_exceeded": "Anggaran AI organisasi Anda habis untuk saat ini.",

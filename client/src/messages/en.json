@@ -16204,6 +16204,8 @@
     "open_in_chat": "Open in chat",
     "step_failed": "Didn't work — see the next update",
     "step_retried": "Didn't work the first time · retried",
+    "step_trying": "Trying another way",
+    "view_sql": "View SQL",
     "error_model_unavailable": "The AI service could not be reached. Continue the task to try again.",
     "error_out_of_credits": "Your organization is out of AI credits. Add credits to continue.",
     "error_budget_exceeded": "Your organization's AI budget is used up for now.",

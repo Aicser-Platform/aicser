@@ -12527,6 +12527,8 @@
     "open_in_chat": "Im Chat öffnen",
     "step_failed": "Hat nicht geklappt – siehe nächstes Update",
     "step_retried": "Beim ersten Mal nicht geklappt · erneut versucht",
+    "step_trying": "Versuche es anders",
+    "view_sql": "SQL anzeigen",
     "error_model_unavailable": "Der KI-Dienst ist nicht erreichbar. Setzen Sie die Aufgabe fort, um es erneut zu versuchen.",
     "error_out_of_credits": "Ihre Organisation hat keine KI-Credits mehr. Fügen Sie Credits hinzu, um fortzufahren.",
     "error_budget_exceeded": "Das KI-Budget Ihrer Organisation ist vorerst aufgebraucht.",

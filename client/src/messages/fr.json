@@ -12527,6 +12527,8 @@
     "open_in_chat": "Ouvrir dans le chat",
     "step_failed": "N'a pas marché — voir la mise à jour suivante",
     "step_retried": "N'a pas marché du premier coup · réessayé",
+    "step_trying": "Essai d’une autre façon",
+    "view_sql": "Voir le SQL",
     "error_model_unavailable": "Le service d'IA est injoignable. Poursuivez la tâche pour réessayer.",
     "error_out_of_credits": "Votre organisation n'a plus de crédits IA. Ajoutez-en pour continuer.",
     "error_budget_exceeded": "Le budget IA de votre organisation est épuisé pour l'instant.",

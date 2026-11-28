@@ -12504,6 +12504,8 @@
     "open_in_chat": "Abrir en el chat",
     "step_failed": "No funcionó: mira la siguiente actualización",
     "step_retried": "No funcionó a la primera · reintentado",
+    "step_trying": "Probando de otra forma",
+    "view_sql": "Ver SQL",
     "error_model_unavailable": "No se pudo contactar con el servicio de IA. Continúa la tarea para reintentar.",
     "error_out_of_credits": "Tu organización no tiene créditos de IA. Añade créditos para continuar.",
     "error_budget_exceeded": "El presupuesto de IA de tu organización se agotó por ahora.",

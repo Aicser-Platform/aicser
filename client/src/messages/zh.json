@@ -12527,6 +12527,8 @@
     "open_in_chat": "在对话中打开",
     "step_failed": "未成功 — 见下一条更新",
     "step_retried": "首次未成功 · 已重试",
+    "step_trying": "正在换一种方式",
+    "view_sql": "查看 SQL",
     "error_model_unavailable": "无法连接 AI 服务。继续任务即可重试。",
     "error_out_of_credits": "你的组织 AI 积分已用完。添加积分后继续。",
     "error_budget_exceeded": "你的组织 AI 预算暂时已用完。",
