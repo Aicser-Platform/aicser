@@ -193,6 +193,22 @@ def _section(blocks: List[Dict[str, Any]], heading: str) -> Tuple[int, int]:
     return start, end
 
 
+def _before_signatures(blocks: List[Dict[str, Any]]) -> int:
+    """Where text added "at the end" goes: before a closing run of blocks that hold signature fields (and the
+    lines between them), so nothing is added after what people sign; the very end when there are none."""
+    from src.modules.office_files.fields import signature_fields
+
+    signed = [i for i, b in enumerate(blocks) if signature_fields({"type": "doc", "content": [b]})]
+    if not signed:
+        return len(blocks)
+    first = signed[0]
+    # The heading that opens the sign-off section, when there is one right before it.
+    for j in range(first - 1, max(-1, first - 4), -1):
+        if blocks[j].get("type") == "heading":
+            return j
+    return first
+
+
 def _replace_text(node: Dict[str, Any], find: str, replace: str) -> int:
     count = 0
     if node.get("type") == "text" and find in (node.get("text") or ""):
@@ -216,7 +232,8 @@ def apply_doc_operations(doc: Dict[str, Any], title: str, operations: List[Dict[
         kind = str((op or {}).get("op") or "")
         md = str(op.get("markdown") or "")
         if kind == "append":
-            blocks.extend(M.markdown_to_blocks(md))
+            at = _before_signatures(blocks)  # added text never lands below where people sign
+            blocks[at:at] = M.markdown_to_blocks(md)
             changes.append(f"Added {len(md.split())} words at the end")
         elif kind == "prepend":
             blocks[0:0] = M.markdown_to_blocks(md)
@@ -592,7 +609,9 @@ TOOLS = [
         tier=ToolTier.INTERNAL, sku="analyze",
         description="Edit an Aicser Docs document in place: add text at the end or under a heading, rewrite or remove a "
                     "section, replace wording, rename. Content is Markdown; sections are named by their heading (read "
-                    "the outline first). Markdown may hold the structure lines `[[title: …]]`, `[[subtitle: …]]`, `[[toc]]`, "
+                    "the outline first). A new section goes where a reader expects it: insert_after_heading names the section it "
+                    "follows; append adds at the end (above any place to sign), so not for a section that belongs earlier. "
+                    "Markdown may hold the structure lines `[[title: …]]`, `[[subtitle: …]]`, `[[toc]]`, "
                     "`[[pagebreak]]` and `[[chart:<chart_id>|caption]]` (a live chart; save_chart makes one); set_page "
                     "changes size, margins, orientation, header, footer and page numbers. The previous state is kept "
                     "as a version and the change can be undone.",

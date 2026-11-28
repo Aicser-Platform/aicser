@@ -192,8 +192,11 @@ def outline(body: Dict[str, Any]) -> List[Dict[str, Any]]:
                 bodies += 1
             elif text.strip():
                 texts["other_text"].append(text)
-        out.append({"number": n, "layout": slide.get("layout"), **texts, "notes": slide.get("notes") or "",
-                    "background": slide.get("background"), "elements": element_outline(slide)})
+        item = {"number": n, "layout": slide.get("layout"), **{k: v for k, v in texts.items() if v or k in ("title", "bullets")},
+                "notes": slide.get("notes") or "", "elements": element_outline(slide)}
+        if slide.get("background"):
+            item["background"] = slide["background"]
+        out.append(item)
     return out
 
 
@@ -321,7 +324,7 @@ def element_outline(slide: Dict[str, Any]) -> List[Dict[str, Any]]:
         if el.get("fill"):
             item["fill"] = el["fill"]
         text = str(el.get("text") or "")
-        if text:
-            item["text"] = text[:160]
+        if text and el.get("placeholder") not in ("title", "subtitle", "body"):
+            item["text"] = text[:160]  # placeholders' text is already in the outline: not twice
         out.append(item)
     return out

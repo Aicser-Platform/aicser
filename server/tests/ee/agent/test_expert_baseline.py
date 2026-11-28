@@ -215,3 +215,39 @@ def test_text_quoted_with_its_bold_part_is_found_and_keeps_its_formatting():
         "replace": "**Every 12 months:** Review each performing loan"}])
     assert M.doc_to_markdown(out).strip() == "- **Every 12 months:** Review each performing loan."
     assert changes and changes[0].startswith("Replaced")
+
+
+def test_text_added_at_the_end_goes_above_where_people_sign():
+    from src.modules.office_files import markdown_doc as M
+    from src.modules.office_files.agent_tools import apply_doc_operations
+    from src.modules.office_files.fields import signature_fields
+
+    doc = {"type": "doc", "content": M.markdown_to_blocks(
+        "# Remote work policy\n\n## Eligibility\n\nStaff after probation.\n\n## Approval\n\n"
+        "[[signature:owner-sign-01|Managing partner|sign]]")}
+    assert signature_fields(doc)  # the place to sign is a real field
+    out, _t, _c = apply_doc_operations(doc, "Policy", [{"op": "append", "markdown": "## Definitions\n\nA remote day is …"}])
+    md = M.doc_to_markdown(out)
+    assert md.index("## Definitions") < md.index("## Approval") < md.index("[[signature:")
+    plain = {"type": "doc", "content": M.markdown_to_blocks("# Notes\n\nOne.")}
+    out, _t, _c = apply_doc_operations(plain, "Notes", [{"op": "append", "markdown": "Two."}])
+    assert M.doc_to_markdown(out).rstrip().endswith("Two.")
+
+
+# ── Figures read as the work states them ─────────────────────────────────────────────────────────────
+
+def test_changes_within_a_row_and_a_unit_stated_once_are_backed():
+    from src.modules.agent.grounding import ground_answer
+
+    rows = {"rows": [{"channel": "TikTok", "sales_25": 28171.0, "sales_26": 103283.59},
+                     {"channel": "Facebook", "sales_25": 52000.0, "sales_26": 32900.0}]}
+    text = ("TikTok: $103.3k vs $28.2k, up $75.1k (+266.6%).\n"
+            "Channel sales, 2026 ($k, Jan–Oct)\nTikTok  103.3  ████\nFacebook  32.9  ██")
+    assert ground_answer(text, [], [rows])["unverified"] == []
+    assert ground_answer("Market of $1.51B", [], [rows])["unverified"] == ["$1.51B"[1:]]
+
+
+def test_a_term_the_work_sets_is_not_a_figure_to_back():
+    from src.modules.agent.grounding import _figures
+
+    assert _figures("Run 90-day recovery tests on a 3-year plan") == []

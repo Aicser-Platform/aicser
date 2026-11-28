@@ -458,6 +458,31 @@ _DUCKDB_TABLE_REF_RE = re.compile(
 )
 
 
+# Functions whose own syntax uses FROM: EXTRACT(YEAR FROM d), SUBSTRING(s FROM 2), TRIM(BOTH ' ' FROM s).
+_FROM_FUNCTIONS = {"extract", "substring", "substr", "trim", "overlay", "position", "date_part"}
+
+
+def _not_a_table_from(query: str, match: "re.Match[str]") -> bool:
+    """A FROM/JOIN that does not name a table: inside EXTRACT(… FROM …) and the like, or followed by a call
+    (a table function such as read_csv(…) or CAST(…)) that must be left as written."""
+    if query[match.end():].lstrip().startswith("("):
+        return True
+    if match.group(1).upper() != "FROM":
+        return False
+    depth, i = 0, match.start() - 1
+    while i >= 0:  # the innermost bracket still open where this FROM is
+        ch = query[i]
+        if ch == ")":
+            depth += 1
+        elif ch == "(":
+            if depth == 0:
+                word = re.search(r"([A-Za-z_]\w*)\s*$", query[:i])
+                return bool(word and word.group(1).lower() in _FROM_FUNCTIONS)
+            depth -= 1
+        i -= 1
+    return False
+
+
 def _normalize_duckdb_table_ref(ref: str) -> str:
     parts = []
     for part in re.split(r"\s*\.\s*", str(ref or "").strip()):
@@ -577,6 +602,8 @@ def rewrite_file_duckdb_table_refs(query: str, data_source: Dict[str, Any]) -> T
     redirected: Dict[str, str] = {}
 
     for match in _DUCKDB_TABLE_REF_RE.finditer(query):
+        if _not_a_table_from(query, match):
+            continue
         keyword = match.group(1).upper()
         raw_ref = match.group(2)
         clean_ref = _normalize_duckdb_table_ref(raw_ref)
