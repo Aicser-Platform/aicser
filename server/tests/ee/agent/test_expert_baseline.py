@@ -251,3 +251,16 @@ def test_a_term_the_work_sets_is_not_a_figure_to_back():
     from src.modules.agent.grounding import _figures
 
     assert _figures("Run 90-day recovery tests on a 3-year plan") == []
+
+
+# ── What the task made survives its history being folded ─────────────────────────────────────────────
+
+def test_the_work_a_task_made_is_read_from_its_cards():
+    from src.modules.agent.work_review import work_in_outputs
+
+    sheet, deck = "b8db02d9-5405-4bc9-8b4b-bb910db6397e", "e0df81a0-dbc8-4ec2-b6d8-64d184414c0d"
+    cards = [{"kind": "sheet", "tool": "create_sheet", "href": f"/sheets/{sheet}"},
+             {"kind": "change", "tool": "write_sheet", "href": f"/sheets/{sheet}"},
+             {"kind": "change", "tool": "slides_edit", "href": f"/slides/{deck}"},
+             {"kind": "chart", "tool": "save_chart", "href": "/chart-designer?chart=x"}]
+    assert work_in_outputs(cards) == [("sheet", sheet), ("deck", deck)]
