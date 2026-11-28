@@ -294,3 +294,17 @@ async def test_slow_vocabulary_lookup_is_skipped_not_waited_for(monkeypatch):
     started = asyncio.get_event_loop().time()
     out = await G.graph_retrieval_node(state)
     assert asyncio.get_event_loop().time() - started < 1.5 and out["graph_context"] == ""
+
+
+# ── An uploaded file is a table the agent can see ────────────────────────────────────────────────────
+
+def test_a_single_uploaded_file_reads_as_one_table_and_its_settings_never_as_tables():
+    from ee.modules.ai.utils.schema_for_llm import _extract_tables, has_usable_schema
+
+    cols = [{"name": "date", "type": "date"}, {"name": "store", "type": "string"}]
+    sg = {"columns": cols, "types": {"date": "date"}, "row_count": 2196, "storage": {"format": "parquet"}}
+    assert _extract_tables(sg) == [{"name": "data", "columns": cols, "row_count": 2196}]
+    stall = {**sg, "pii_policy": {"columns": ["phone"], "mode": "mask"}}
+    assert [t["name"] for t in _extract_tables(stall)] == ["data"] and has_usable_schema(stall)
+    old = {"loans": {"columns": cols}, "pii_policy": {"columns": ["x"]}}
+    assert [t["name"] for t in _extract_tables(old)] == ["loans"]
