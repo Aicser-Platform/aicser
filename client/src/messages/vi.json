@@ -9596,7 +9596,9 @@
       "integrity_hint": "Mỗi ngày đã kết thúc của nhật ký được niêm phong. Thao tác này tính lại niêm phong và chỉ ra ngày có sự kiện bị sửa.",
       "integrity_ok": "Không có sự kiện nào bị sửa từ {first} đến {last}.",
       "integrity_changed": "Sự kiện bị sửa hoặc xóa vào: {days}",
-      "integrity_none": "Chưa có ngày nào kết thúc để kiểm tra."
+      "integrity_none": "Chưa có ngày nào kết thúc để kiểm tra.",
+      "evidence_download": "Tải gói bằng chứng",
+      "evidence_hint": "Quyền truy cập, rà soát, cài đặt, tính toàn vẹn nhật ký, sự kiện bảo mật, thay đổi, sổ đăng ký AI và bên xử lý phụ trong 90 ngày qua"
     },
     "auto_save": "Tự động lưu thay đổi",
     "awaiting_acceptance": "Đang chờ chấp nhận",
@@ -15581,5 +15583,16 @@
     "pack_title": "Gói {country} bao gồm (tại ngày {date})",
     "by_day": "trước ngày {day}",
     "verify": "Cần kiểm tra"
+  },
+  "governance": {
+    "review_signed": "Đã ký duyệt rà soát quyền truy cập",
+    "review_last": "Rà soát gần nhất {date} ({days} ngày trước)",
+    "review_never": "Chưa rà soát quyền truy cập",
+    "review_due": "Cần rà soát mỗi {days} ngày: kiểm tra người bị đánh dấu và liên kết bên ngoài, sửa, rồi ký duyệt.",
+    "review_mark_done": "Đánh dấu đã rà soát",
+    "review_notes": "Bạn đã kiểm tra và quyết định gì (không bắt buộc)",
+    "review_changes": "Số thay đổi",
+    "review_sign": "Ký duyệt",
+    "review_cancel": "Hủy"
   }
 }

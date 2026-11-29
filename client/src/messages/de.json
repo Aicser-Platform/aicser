@@ -8780,7 +8780,9 @@
       "integrity_hint": "Jeder abgeschlossene Tag des Protokolls wird versiegelt. Die Prüfung berechnet die Siegel neu und nennt geänderte Tage.",
       "integrity_ok": "Kein Ereignis wurde von {first} bis {last} geändert.",
       "integrity_changed": "Ereignisse geändert oder entfernt am: {days}",
-      "integrity_none": "Noch kein abgeschlossener Tag zu prüfen."
+      "integrity_none": "Noch kein abgeschlossener Tag zu prüfen.",
+      "evidence_download": "Nachweispaket herunterladen",
+      "evidence_hint": "Zugriffe, Prüfungen, Einstellungen, Protokollintegrität, Sicherheitsereignisse, Änderungen, KI-Register und Unterauftragnehmer der letzten 90 Tage"
     },
     "auto_save": "Änderungen automatisch speichern",
     "awaiting_acceptance": "Wartet auf Annahme",
@@ -14009,5 +14011,16 @@
     "pack_title": "Was das Paket {country} abdeckt (Stand {date})",
     "by_day": "bis zum {day}.",
     "verify": "Prüfen"
+  },
+  "governance": {
+    "review_signed": "Zugriffsprüfung abgezeichnet",
+    "review_last": "Zuletzt geprüft am {date} (vor {days} Tagen)",
+    "review_never": "Zugriffe wurden noch nicht geprüft",
+    "review_due": "Alle {days} Tage fällig: markierte Personen und externe Links prüfen, korrigieren, dann abzeichnen.",
+    "review_mark_done": "Prüfung als erledigt markieren",
+    "review_notes": "Was geprüft und entschieden wurde (optional)",
+    "review_changes": "Vorgenommene Änderungen",
+    "review_sign": "Abzeichnen",
+    "review_cancel": "Abbrechen"
   }
 }

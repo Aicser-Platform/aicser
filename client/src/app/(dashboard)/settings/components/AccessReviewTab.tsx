@@ -16,6 +16,9 @@ import { Alert } from '@/components/aicser-ui/alert';
 import { Badge } from '@/components/aicser-ui/badge';
 import { Button } from '@/components/aicser-ui/button';
 import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
+import { Textarea } from '@/components/aicser-ui/textarea';
+import { notify } from '@/lib/ui/notify';
 import { Segmented } from '@/components/aicser-ui/segmented';
 import { Skeleton } from '@/components/aicser-ui/skeleton';
 import { Stat } from '@/components/aicser-ui/description-list';
@@ -33,7 +36,52 @@ type Review = {
   people: Person[];
   outside: { public_links?: Link[]; data_shares?: Link[]; embeds?: number; org_agents?: { id: string; name: string; status: string }[]; api_keys?: number };
   totals: { members?: number; admins?: number; inactive_90d?: number; no_two_step?: number };
+  last_review?: { at: string | null; days_ago: number | null; due: boolean; every_days: number; notes?: string | null };
 };
+
+/** Sign off this review: who reviewed, when, what they changed. It is kept in the audit log as the evidence an auditor
+ * asks for each quarter (SOC 2 CC6.2). */
+function ReviewSignOff({ last, onDone }: { last: NonNullable<Review['last_review']>; onDone: () => void }) {
+  const t = useTranslations('governance');
+  const locale = useLocale();
+  const [open, setOpen] = useState(false);
+  const [notes, setNotes] = useState('');
+  const [changes, setChanges] = useState('0');
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    setSaving(true);
+    try {
+      await fetchApi('/api/governance/access-review/complete', { method: 'POST', body: JSON.stringify({ notes, changes: Number(changes) || 0 }) });
+      notify.success(t('review_signed'));
+      setOpen(false);
+      onDone();
+    } catch (err) {
+      notify.error(err instanceof Error ? err.message : String(err));
+    }
+    setSaving(false);
+  };
+  const status = last.at
+    ? t('review_last', { date: new Date(last.at).toLocaleDateString(locale, { dateStyle: 'medium' }), days: last.days_ago ?? 0 })
+    : t('review_never');
+  return (
+    <Alert variant={last.due ? 'warning' : 'success'} title={status}
+      action={!open ? <Button size="sm" onClick={() => setOpen(true)}>{t('review_mark_done')}</Button> : undefined}>
+      {last.due ? <span>{t('review_due', { days: last.every_days })}</span> : null}
+      {open ? (
+        <div className="mt-2 flex flex-col gap-2">
+          <Textarea rows={2} placeholder={t('review_notes')} aria-label={t('review_notes')} value={notes} onChange={(e) => setNotes(e.target.value)} />
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-2 text-sm">{t('review_changes')}
+              <Input type="number" min={0} className="w-24" value={changes} onChange={(e) => setChanges(e.target.value)} />
+            </label>
+            <Button size="sm" disabled={saving} onClick={() => void save()}>{t('review_sign')}</Button>
+            <Button size="sm" variant="outline" disabled={saving} onClick={() => setOpen(false)}>{t('review_cancel')}</Button>
+          </div>
+        </div>
+      ) : null}
+    </Alert>
+  );
+}
 
 const PEOPLE_PAGE = 25;
 
@@ -98,6 +146,7 @@ export function AccessReviewTab() {
   return (
     <AicserUi>
       <div className="flex flex-col gap-5">
+        {q.data.last_review ? <ReviewSignOff last={q.data.last_review} onDone={() => void q.refetch()} /> : null}
         <div className="flex flex-wrap gap-6">
           <Stat label={t('review_members')} value={totals.members ?? 0} />
           <Stat label={t('review_admins')} value={totals.admins ?? 0} />

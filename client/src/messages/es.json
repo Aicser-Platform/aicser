@@ -8779,7 +8779,9 @@
       "integrity_hint": "Cada día terminado del registro se sella. Esto recalcula los sellos e indica los días con eventos modificados.",
       "integrity_ok": "Ningún evento cambió del {first} al {last}.",
       "integrity_changed": "Se cambiaron o eliminaron eventos en: {days}",
-      "integrity_none": "Aún no hay días terminados que comprobar."
+      "integrity_none": "Aún no hay días terminados que comprobar.",
+      "evidence_download": "Descargar paquete de evidencias",
+      "evidence_hint": "Accesos, revisiones, ajustes, integridad del registro, eventos de seguridad, cambios, registro de IA y subencargados de los últimos 90 días"
     },
     "auto_save": "Autoguardado",
     "awaiting_acceptance": "Esperando aceptación",
@@ -13986,5 +13988,16 @@
     "pack_title": "Qué cubre el paquete de {country} (a {date})",
     "by_day": "antes del día {day}",
     "verify": "Verificar"
+  },
+  "governance": {
+    "review_signed": "Revisión de accesos firmada",
+    "review_last": "Última revisión el {date} (hace {days} días)",
+    "review_never": "Los accesos aún no se han revisado",
+    "review_due": "Toca revisar cada {days} días: comprueba las personas marcadas y los enlaces externos, corrige y firma.",
+    "review_mark_done": "Marcar revisión como completa",
+    "review_notes": "Qué revisaste y decidiste (opcional)",
+    "review_changes": "Cambios hechos",
+    "review_sign": "Firmar",
+    "review_cancel": "Cancelar"
   }
 }

@@ -8779,7 +8779,9 @@
       "integrity_hint": "Setiap hari log yang selesai disegel. Ini menghitung ulang segel dan menyebut hari yang peristiwanya diubah.",
       "integrity_ok": "Tidak ada peristiwa yang diubah dari {first} sampai {last}.",
       "integrity_changed": "Peristiwa diubah atau dihapus pada: {days}",
-      "integrity_none": "Belum ada hari yang selesai untuk diperiksa."
+      "integrity_none": "Belum ada hari yang selesai untuk diperiksa.",
+      "evidence_download": "Unduh paket bukti",
+      "evidence_hint": "Akses, tinjauan, pengaturan, integritas log, kejadian keamanan, perubahan, register AI, dan subprosesor 90 hari terakhir"
     },
     "auto_save": "Simpan perubahan secara otomatis",
     "awaiting_acceptance": "Menunggu Persetujuan",
@@ -13986,5 +13988,16 @@
     "pack_title": "Cakupan paket {country} (per {date})",
     "by_day": "paling lambat tanggal {day}",
     "verify": "Periksa"
+  },
+  "governance": {
+    "review_signed": "Tinjauan akses ditandatangani",
+    "review_last": "Terakhir ditinjau {date} ({days} hari lalu)",
+    "review_never": "Akses belum pernah ditinjau",
+    "review_due": "Tinjauan jatuh tempo tiap {days} hari: periksa orang yang ditandai dan tautan luar, perbaiki, lalu tanda tangani.",
+    "review_mark_done": "Tandai tinjauan selesai",
+    "review_notes": "Apa yang Anda periksa dan putuskan (opsional)",
+    "review_changes": "Perubahan dilakukan",
+    "review_sign": "Tanda tangani",
+    "review_cancel": "Batal"
   }
 }

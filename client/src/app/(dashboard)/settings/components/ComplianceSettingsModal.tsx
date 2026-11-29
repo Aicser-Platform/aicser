@@ -13,7 +13,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/aicser-ui/radio-group';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Switch } from '@/components/aicser-ui/switch';
 import { notify } from '@/lib/ui/notify';
-import { fetchApi } from '@/utils/api';
+import { fetchApi, fetchApiBlob } from '@/utils/api';
 
 type Compliance = {
   audit_retention_days: number | null;
@@ -62,6 +62,24 @@ function ComplianceSettingsModalInner({ open, organizationId, onClose }: { open:
   const [checking, setChecking] = useState(false);
 
   /** Recompute the log's daily seals (server: platform/audit_seal.py). */
+  // The audit evidence pack for the last 90 days: access, reviews, settings, integrity, security events, changes.
+  const [exporting, setExporting] = useState(false);
+  const downloadEvidence = async () => {
+    if (!organizationId) return;
+    setExporting(true);
+    try {
+      const { blob, filename } = await fetchApiBlob(`platform/compliance/evidence-pack?organization_id=${encodeURIComponent(organizationId)}&days=90`);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename || 'evidence.zip';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      message.error(err instanceof Error ? err.message : String(err));
+    }
+    setExporting(false);
+  };
   const checkIntegrity = async () => {
     if (!organizationId) return;
     setChecking(true);
@@ -241,6 +259,9 @@ function ComplianceSettingsModalInner({ open, organizationId, onClose }: { open:
             ) : null}
           </div>
           <DialogFooter>
+            <Button variant="outline" disabled={exporting} onClick={() => void downloadEvidence()} title={t('evidence_hint')}>
+              {t('evidence_download')}
+            </Button>
             <Button variant="outline" disabled={checking} onClick={() => void checkIntegrity()} title={t('integrity_hint')}>
               {checking ? <Spinner /> : null}
               {t('integrity_check')}

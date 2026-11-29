@@ -8780,7 +8780,9 @@
       "integrity_hint": "日志中每个已结束的日期都会被封存。此操作会重新计算封存值，并指出事件被更改的日期。",
       "integrity_ok": "{first} 至 {last} 没有事件被更改。",
       "integrity_changed": "以下日期的事件被更改或删除：{days}",
-      "integrity_none": "暂无可检查的已结束日期。"
+      "integrity_none": "暂无可检查的已结束日期。",
+      "evidence_download": "下载审计证据包",
+      "evidence_hint": "最近 90 天的访问、审查、设置、审计日志完整性、安全事件、变更、AI 登记册和分包处理方"
     },
     "auto_save": "自动保存更改",
     "awaiting_acceptance": "等待接受",
@@ -14009,5 +14011,16 @@
     "pack_title": "{country} 资料包涵盖的内容（截至 {date}）",
     "by_day": "每月 {day} 日前",
     "verify": "需核实"
+  },
+  "governance": {
+    "review_signed": "访问审查已签核",
+    "review_last": "上次审查 {date}（{days} 天前）",
+    "review_never": "尚未审查访问权限",
+    "review_due": "每 {days} 天需审查一次：检查被标记的人员和外部链接，修正后签核。",
+    "review_mark_done": "标记审查完成",
+    "review_notes": "检查和决定的内容（可选）",
+    "review_changes": "所做更改",
+    "review_sign": "签核",
+    "review_cancel": "取消"
   }
 }

@@ -8780,7 +8780,9 @@
       "integrity_hint": "終了した日のログは封印されます。封印を再計算し、変更された日を示します。",
       "integrity_ok": "{first} から {last} まで変更されたイベントはありません。",
       "integrity_changed": "変更または削除されたイベントがある日：{days}",
-      "integrity_none": "確認できる終了日はまだありません。"
+      "integrity_none": "確認できる終了日はまだありません。",
+      "evidence_download": "証跡パックをダウンロード",
+      "evidence_hint": "過去90日のアクセス、レビュー、設定、監査ログの完全性、セキュリティイベント、変更、AI台帳、委託先"
     },
     "auto_save": "変更を自動保存",
     "awaiting_acceptance": "承認待ち",
@@ -14009,5 +14011,16 @@
     "pack_title": "{country}パックの内容（{date}時点）",
     "by_day": "{day}日まで",
     "verify": "要確認"
+  },
+  "governance": {
+    "review_signed": "アクセスレビューを承認しました",
+    "review_last": "最終レビュー {date}（{days}日前）",
+    "review_never": "アクセスはまだレビューされていません",
+    "review_due": "{days}日ごとにレビューが必要です：フラグの付いた人と外部リンクを確認し、修正してから承認してください。",
+    "review_mark_done": "レビュー完了にする",
+    "review_notes": "確認・判断した内容（任意）",
+    "review_changes": "変更数",
+    "review_sign": "承認",
+    "review_cancel": "キャンセル"
   }
 }

@@ -8780,7 +8780,9 @@
       "integrity_hint": "Chaque jour terminé du journal est scellé. Cette vérification recalcule les sceaux et signale les jours modifiés.",
       "integrity_ok": "Aucun événement modifié du {first} au {last}.",
       "integrity_changed": "Événements modifiés ou supprimés : {days}",
-      "integrity_none": "Aucun jour terminé à vérifier pour l'instant."
+      "integrity_none": "Aucun jour terminé à vérifier pour l'instant.",
+      "evidence_download": "Télécharger le dossier de preuves",
+      "evidence_hint": "Accès, revues, réglages, intégrité du journal, événements de sécurité, changements, registre IA et sous-traitants des 90 derniers jours"
     },
     "auto_save": "Auto-save",
     "awaiting_acceptance": "En attente d'acceptation",
@@ -14009,5 +14011,16 @@
     "pack_title": "Ce que couvre le pack {country} (au {date})",
     "by_day": "avant le {day}",
     "verify": "À vérifier"
+  },
+  "governance": {
+    "review_signed": "Revue des accès validée",
+    "review_last": "Dernière revue le {date} (il y a {days} jours)",
+    "review_never": "Les accès n'ont pas encore été revus",
+    "review_due": "Une revue est due tous les {days} jours : vérifiez les personnes signalées et les liens externes, corrigez, puis validez.",
+    "review_mark_done": "Marquer la revue comme terminée",
+    "review_notes": "Ce que vous avez vérifié et décidé (facultatif)",
+    "review_changes": "Changements effectués",
+    "review_sign": "Valider",
+    "review_cancel": "Annuler"
   }
 }

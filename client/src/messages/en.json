@@ -9667,7 +9667,9 @@
       "integrity_hint": "Each finished day of the log is sealed. This recomputes the seals and names any day whose events were changed.",
       "integrity_ok": "No event was changed from {first} to {last}.",
       "integrity_changed": "Events were changed or removed on: {days}",
-      "integrity_none": "No finished day to check yet."
+      "integrity_none": "No finished day to check yet.",
+      "evidence_download": "Download evidence pack",
+      "evidence_hint": "Access, reviews, settings, audit integrity, security events, changes, AI register and subprocessors for the last 90 days"
     },
     "auto_save": "Auto-save changes",
     "awaiting_acceptance": "Awaiting acceptance",
@@ -15598,7 +15600,7 @@
     "review_none": "None",
     "review_col_name": "Name",
     "review_col_expires": "Expires",
-    "review_never": "Never",
+    "review_never": "Access has not been reviewed yet",
     "review_col_password": "Password",
     "review_col_views": "Views",
     "review_col_recipient": "Partner",
@@ -15613,7 +15615,15 @@
     "flag_inactive_90d": "Inactive 90 days",
     "flag_account_off": "Account off",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "review_signed": "Access review signed off",
+    "review_last": "Last reviewed {date} ({days} days ago)",
+    "review_due": "Reviews are due every {days} days: check the flagged people and outside links, fix what's wrong, then sign off.",
+    "review_mark_done": "Mark review complete",
+    "review_notes": "What you checked and decided (optional)",
+    "review_changes": "Changes made",
+    "review_sign": "Sign off",
+    "review_cancel": "Cancel"
   },
   "column_roles": {
     "role_amount": "Amount",
