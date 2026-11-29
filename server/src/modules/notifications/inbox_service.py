@@ -759,9 +759,9 @@ async def chat_notifications(db: AsyncSession, user_id: str) -> list[Notificatio
                 WHERE m.user_id = CAST(:u AS uuid) AND m.notify <> 'none' AND x.kind <> 'system'
                   AND (x.author_id IS DISTINCT FROM CAST(:u AS uuid) OR x.kind = 'ai')
                   AND x.created_at > now() - interval '14 days'
-                  AND (c.kind <> 'channel' OR x.mentions ? :u OR x.mentions ? 'channel'
-                       OR (x.kind = 'ai' AND x.meta->>'asked_by' = :u))
-                ORDER BY c.id, x.created_at DESC LIMIT 30"""), {"u": str(user_id)})).mappings().all()
+                  AND (c.kind <> 'channel' OR x.mentions ? CAST(:ut AS text) OR x.mentions ? 'channel'
+                       OR (x.kind = 'ai' AND x.meta->>'asked_by' = CAST(:ut AS text)))
+                ORDER BY c.id, x.created_at DESC LIMIT 30"""), {"u": str(user_id), "ut": str(user_id)})).mappings().all()
     except Exception as exc:  # noqa: BLE001
         logger.debug("chat notifications unavailable: %s", exc)
         return []
