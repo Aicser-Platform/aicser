@@ -14103,7 +14103,10 @@
     "exit_hint": "Para inversión, venta o salida a bolsa, en cualquier etapa: lo que revisa un comprador o inversor.",
     "exit_set_up": "Preparar el paquete para inversores",
     "projects_in": "Proyectos: {list}",
-    "projects_label": "Proyectos de este departamento"
+    "projects_label": "Proyectos de este departamento",
+    "cost_estimate": "Las rutinas se ejecutarían unas {runs} veces al mes y usarían unos {credits} créditos (medido en tareas terminadas).",
+    "cost_runs_only": "Las rutinas se ejecutarían unas {runs} veces al mes.",
+    "cost_cap": "Los límites de los asistentes topan su gasto de IA en ${usd} al mes."
   },
   "country": {
     "title": "País",

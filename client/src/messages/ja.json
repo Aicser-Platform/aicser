@@ -14126,7 +14126,10 @@
     "exit_hint": "投資・売却・上場に向けて、どの段階でも：買い手や投資家が確認すること",
     "exit_set_up": "投資家向け資料を設定",
     "projects_in": "プロジェクト：{list}",
-    "projects_label": "この部門のプロジェクト"
+    "projects_label": "この部門のプロジェクト",
+    "cost_estimate": "定期タスクは月に約{runs}回実行され、約{credits}クレジットを使います（完了したタスクの実測）。",
+    "cost_runs_only": "定期タスクは月に約{runs}回実行されます。",
+    "cost_cap": "アシスタントの上限により、AIの費用は月${usd}までです。"
   },
   "country": {
     "title": "国",

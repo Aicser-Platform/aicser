@@ -14126,7 +14126,10 @@
     "exit_hint": "Für Investment, Verkauf oder Börsengang, in jeder Phase: was Käufer oder Investoren prüfen.",
     "exit_set_up": "Investorenpaket einrichten",
     "projects_in": "Projekte: {list}",
-    "projects_label": "Projekte dieser Abteilung"
+    "projects_label": "Projekte dieser Abteilung",
+    "cost_estimate": "Die Routinen liefen etwa {runs}-mal im Monat und verbrauchten etwa {credits} Credits (gemessen an abgeschlossenen Aufgaben).",
+    "cost_runs_only": "Die Routinen liefen etwa {runs}-mal im Monat.",
+    "cost_cap": "Die Limits der Assistenten begrenzen ihre KI-Ausgaben auf {usd} $ im Monat."
   },
   "country": {
     "title": "Land",

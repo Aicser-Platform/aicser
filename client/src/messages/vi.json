@@ -15698,7 +15698,10 @@
     "exit_hint": "Cho gọi vốn, bán hoặc niêm yết, ở bất kỳ giai đoạn nào: những gì người mua hay nhà đầu tư kiểm tra.",
     "exit_set_up": "Thiết lập hồ sơ nhà đầu tư",
     "projects_in": "Dự án: {list}",
-    "projects_label": "Dự án của phòng ban này"
+    "projects_label": "Dự án của phòng ban này",
+    "cost_estimate": "Các tác vụ định kỳ sẽ chạy khoảng {runs} lần mỗi tháng, dùng khoảng {credits} tín dụng (đo từ các tác vụ đã hoàn tất).",
+    "cost_runs_only": "Các tác vụ định kỳ sẽ chạy khoảng {runs} lần mỗi tháng.",
+    "cost_cap": "Giới hạn của các trợ lý giữ chi phí AI không quá ${usd} mỗi tháng."
   },
   "country": {
     "title": "Quốc gia",

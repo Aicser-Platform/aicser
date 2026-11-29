@@ -19128,7 +19128,10 @@
     "exit_hint": "For investment, a sale or a listing, at any stage: what a buyer or investor checks.",
     "exit_set_up": "Set up the investor pack",
     "projects_in": "Projects: {list}",
-    "projects_label": "Projects in this department"
+    "projects_label": "Projects in this department",
+    "cost_estimate": "The routines would run about {runs} times a month, using about {credits} credits (measured from finished tasks).",
+    "cost_runs_only": "The routines would run about {runs} times a month.",
+    "cost_cap": "The assistants' limits cap their AI spend at ${usd} a month."
   },
   "country": {
     "title": "Country",

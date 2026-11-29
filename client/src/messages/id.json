@@ -14103,7 +14103,10 @@
     "exit_hint": "Untuk investasi, penjualan, atau IPO, di tahap mana pun: yang diperiksa pembeli atau investor.",
     "exit_set_up": "Siapkan paket investor",
     "projects_in": "Proyek: {list}",
-    "projects_label": "Proyek di departemen ini"
+    "projects_label": "Proyek di departemen ini",
+    "cost_estimate": "Rutinitas akan berjalan sekitar {runs} kali sebulan dan memakai sekitar {credits} kredit (diukur dari tugas yang selesai).",
+    "cost_runs_only": "Rutinitas akan berjalan sekitar {runs} kali sebulan.",
+    "cost_cap": "Batas asisten membatasi biaya AI mereka hingga ${usd} sebulan."
   },
   "country": {
     "title": "Negara",
