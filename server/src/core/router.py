@@ -256,6 +256,16 @@ if is_ee_enabled():
         logger.warning("Company router not loaded: %s", _err)
 
     try:
+        from src.modules.channels.router import router as channels_router
+
+        api_router.include_router(
+            channels_router, prefix="/api/channels", tags=["channels"],
+            dependencies=[Depends(require_valid_license)],
+        )
+    except Exception as _err:
+        logger.warning("Channels router not loaded: %s", _err)
+
+    try:
         from src.modules.decision_os.router import router as decision_os_router
         api_router.include_router(
             decision_os_router, prefix="/api/decision-os", tags=["decision-os"],

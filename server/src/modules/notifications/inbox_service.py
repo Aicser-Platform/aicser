@@ -741,6 +741,44 @@ async def engagement_notifications(
     return items[:MAX_ACTIVITY_TIPS]
 
 
+async def chat_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
+    """Unread messages that name the person, and unread direct messages (Enterprise channels), one row per
+    conversation with the latest message. Read straight from the messages: nothing is copied."""
+    try:
+        async with db.begin_nested():
+            if not (await db.execute(sa.text("SELECT to_regclass('chat_messages')"))).scalar():
+                return []
+            rows = (await db.execute(sa.text("""
+                SELECT DISTINCT ON (c.id) c.id AS channel_id, c.kind, c.name, x.id AS message_id, x.body, x.kind AS message_kind,
+                       x.created_at, coalesce(nullif(trim(coalesce(u.first_name, '') || ' ' || coalesce(u.last_name, '')), ''),
+                       u.username, split_part(u.email, '@', 1)) AS author
+                FROM chat_members m
+                JOIN chat_channels c ON c.id = m.channel_id AND c.archived_at IS NULL
+                JOIN chat_messages x ON x.channel_id = c.id AND x.seq > m.last_read_seq AND x.deleted_at IS NULL
+                LEFT JOIN users u ON u.id = x.author_id
+                WHERE m.user_id = CAST(:u AS uuid) AND m.notify <> 'none' AND x.kind <> 'system'
+                  AND (x.author_id IS DISTINCT FROM CAST(:u AS uuid) OR x.kind = 'ai')
+                  AND x.created_at > now() - interval '14 days'
+                  AND (c.kind <> 'channel' OR x.mentions ? :u OR x.mentions ? 'channel'
+                       OR (x.kind = 'ai' AND x.meta->>'asked_by' = :u))
+                ORDER BY c.id, x.created_at DESC LIMIT 30"""), {"u": str(user_id)})).mappings().all()
+    except Exception as exc:  # noqa: BLE001
+        logger.debug("chat notifications unavailable: %s", exc)
+        return []
+    import re as _re
+
+    items: list[NotificationItem] = []
+    for r in rows:
+        who = "Aicser" if r["message_kind"] == "ai" else (r["author"] or "Someone")
+        body = _re.sub(r"<@([0-9a-fA-F-]{36}|channel|aicser)>", lambda g: "@" + ("Aicser" if g.group(1) == "aicser" else
+                       "channel" if g.group(1) == "channel" else "you" if g.group(1) == str(user_id) else "someone"), r["body"] or "")
+        title = f"{who} in #{r['name']}" if r["kind"] == "channel" else f"{who} sent you a message"
+        items.append(NotificationItem(id=f"chat-{r['message_id']}", kind="comment", title=title, message=_truncate(body),
+                                      created_at=_iso(r["created_at"]),
+                                      href=f"/feed/channels/{r['channel_id']}?m={r['message_id']}"))
+    return items
+
+
 async def comment_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
     """New comments by other people on dashboards this user created, or in threads they
     started or replied to. Failures return nothing rather than emptying the whole inbox."""
@@ -1084,6 +1122,7 @@ async def build_inbox(
     chunks.extend(await invitation_notifications(db, email))
     chunks.extend(await feed_notifications(db, user_payload))
     chunks.extend(await comment_notifications(db, user_id))
+    chunks.extend(await chat_notifications(db, user_id))
     chunks.extend(await app_work_notifications(db, user_id))
     chunks.extend(await file_review_notifications(db, user_id))
     chunks.extend(await goal_review_notifications(db, user_id))
