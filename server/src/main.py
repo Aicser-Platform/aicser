@@ -193,6 +193,15 @@ os.makedirs(_feed_thumbnails_dir, exist_ok=True)
 app.mount("/media/feed-thumbnails", StaticFiles(directory=_feed_thumbnails_dir), name="feed-thumbnails")
 
 # ── Routers ───────────────────────────────────────────────────────────────────
+from src.core.fast_routing import install as _install_fast_routing  # noqa: E402
+
+_install_fast_routing()  # skip routes that can't match the URL (src/core/fast_routing.py)
+
+from src.core import pool_watch as _pool_watch  # noqa: E402
+from src.db.session import async_engine as _db_engine  # noqa: E402
+
+_pool_watch.install(_db_engine)  # logs requests that hold two connections at once
+app.add_middleware(_pool_watch.PathMiddleware)
 app.include_router(api_router)
 
 if is_ee_enabled():

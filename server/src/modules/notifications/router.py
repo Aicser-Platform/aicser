@@ -91,14 +91,20 @@ async def get_activity_inbox(
     if not user_id:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
 
+    # These open their own short sessions: read them before this request's session takes a connection, so a request
+    # never holds one connection while waiting for another (under load that exhausted the pool).
+    try:
+        dismissed = await get_dismissed_tip_keys(user_id)
+        last_viewed = await get_last_viewed_at(user_id)
+        prefs = await load_notification_prefs_merged(user_id)
+    except Exception:  # noqa: BLE001 - the inbox below reports its own failure the same way
+        dismissed, last_viewed, prefs = set(), None, {}
+
     org_id = await get_user_organization_id(user_id, db)
     if not org_id and payload.get("organization_id"):
         org_id = str(payload.get("organization_id"))
 
     try:
-        dismissed = await get_dismissed_tip_keys(user_id)
-        last_viewed = await get_last_viewed_at(user_id)
-        prefs = await load_notification_prefs_merged(user_id)
         items = await build_inbox(
             db,
             org_id=org_id,
