@@ -13992,7 +13992,8 @@
     "bank_closed": "{count, plural, other {#行は締め済みの期間のため除外しました。}}",
     "bank_apply": "チェックした行を記帳",
     "bank_categorised": "{count, plural, other {#行を記帳しました}}",
-    "bank_nothing_to_suggest": "すべての銀行明細が照合または分類済みです。"
+    "bank_nothing_to_suggest": "すべての銀行明細が照合または分類済みです。",
+    "e_invoice": "電子インボイスをダウンロード（UBL / Peppol）"
   },
   "company": {
     "title_page": "会社",

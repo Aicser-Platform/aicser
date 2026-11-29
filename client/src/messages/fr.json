@@ -13992,7 +13992,8 @@
     "bank_closed": "{count, plural, one {# ligne est dans une période clôturée et a été écartée.} other {# lignes sont dans une période clôturée et ont été écartées.}}",
     "bank_apply": "Comptabiliser les lignes cochées",
     "bank_categorised": "{count, plural, one {# ligne comptabilisée} other {# lignes comptabilisées}}",
-    "bank_nothing_to_suggest": "Toutes les lignes bancaires sont rapprochées ou classées."
+    "bank_nothing_to_suggest": "Toutes les lignes bancaires sont rapprochées ou classées.",
+    "e_invoice": "Télécharger la facture électronique (UBL / Peppol)"
   },
   "company": {
     "title_page": "Entreprise",

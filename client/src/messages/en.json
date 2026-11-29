@@ -17939,7 +17939,8 @@
     "bank_closed": "{count, plural, one {# line is in a closed period and was left out.} other {# lines are in a closed period and were left out.}}",
     "bank_apply": "Post the ticked lines",
     "bank_categorised": "{count, plural, one {# line posted} other {# lines posted}}",
-    "bank_nothing_to_suggest": "Every bank line is matched or categorised."
+    "bank_nothing_to_suggest": "Every bank line is matched or categorised.",
+    "e_invoice": "Download e-invoice (UBL / Peppol)"
   },
   "drives": {
     "title": "Sync to your drives",

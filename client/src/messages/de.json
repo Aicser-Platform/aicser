@@ -13992,7 +13992,8 @@
     "bank_closed": "{count, plural, one {# Zeile liegt in einer abgeschlossenen Periode und wurde ausgelassen.} other {# Zeilen liegen in einer abgeschlossenen Periode und wurden ausgelassen.}}",
     "bank_apply": "Markierte Zeilen buchen",
     "bank_categorised": "{count, plural, one {# Zeile gebucht} other {# Zeilen gebucht}}",
-    "bank_nothing_to_suggest": "Alle Bankzeilen sind zugeordnet oder verbucht."
+    "bank_nothing_to_suggest": "Alle Bankzeilen sind zugeordnet oder verbucht.",
+    "e_invoice": "E-Rechnung herunterladen (UBL / Peppol)"
   },
   "company": {
     "title_page": "Unternehmen",

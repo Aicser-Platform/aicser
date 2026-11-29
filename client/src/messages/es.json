@@ -13969,7 +13969,8 @@
     "bank_closed": "{count, plural, one {# línea está en un periodo cerrado y se dejó fuera.} other {# líneas están en un periodo cerrado y se dejaron fuera.}}",
     "bank_apply": "Contabilizar las marcadas",
     "bank_categorised": "{count, plural, one {# línea contabilizada} other {# líneas contabilizadas}}",
-    "bank_nothing_to_suggest": "Todas las líneas bancarias están conciliadas o clasificadas."
+    "bank_nothing_to_suggest": "Todas las líneas bancarias están conciliadas o clasificadas.",
+    "e_invoice": "Descargar factura electrónica (UBL / Peppol)"
   },
   "company": {
     "title_page": "Empresa",

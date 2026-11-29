@@ -15564,7 +15564,8 @@
     "bank_closed": "{count, plural, other {# dòng thuộc kỳ đã khóa sổ nên được bỏ qua.}}",
     "bank_apply": "Ghi sổ các dòng đã chọn",
     "bank_categorised": "{count, plural, other {Đã ghi sổ # dòng}}",
-    "bank_nothing_to_suggest": "Mọi dòng ngân hàng đều đã khớp hoặc phân loại."
+    "bank_nothing_to_suggest": "Mọi dòng ngân hàng đều đã khớp hoặc phân loại.",
+    "e_invoice": "Tải hóa đơn điện tử (UBL / Peppol)"
   },
   "company": {
     "title_page": "Công ty",

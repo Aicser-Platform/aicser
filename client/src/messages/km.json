@@ -14693,7 +14693,8 @@
     "bank_closed": "{count, plural, other {# បន្ទាត់នៅក្នុងគ្រាដែលបានបិទ ហើយមិនបានបញ្ចូលទេ។}}",
     "bank_apply": "កត់ត្រាបន្ទាត់ដែលបានធីក",
     "bank_categorised": "{count, plural, other {បានកត់ត្រា # បន្ទាត់}}",
-    "bank_nothing_to_suggest": "រាល់បន្ទាត់ធនាគារត្រូវបានផ្គូផ្គង ឬចាត់ថ្នាក់រួចហើយ។"
+    "bank_nothing_to_suggest": "រាល់បន្ទាត់ធនាគារត្រូវបានផ្គូផ្គង ឬចាត់ថ្នាក់រួចហើយ។",
+    "e_invoice": "ទាញយកវិក្កយបត្រអេឡិចត្រូនិក (UBL / Peppol)"
   },
   "company": {
     "title_page": "ក្រុមហ៊ុន",

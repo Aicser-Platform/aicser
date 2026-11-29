@@ -13969,7 +13969,8 @@
     "bank_closed": "{count, plural, other {# baris berada di periode yang ditutup dan tidak dimasukkan.}}",
     "bank_apply": "Posting baris yang dicentang",
     "bank_categorised": "{count, plural, other {# baris diposting}}",
-    "bank_nothing_to_suggest": "Semua baris bank sudah dicocokkan atau dikategorikan."
+    "bank_nothing_to_suggest": "Semua baris bank sudah dicocokkan atau dikategorikan.",
+    "e_invoice": "Unduh faktur elektronik (UBL / Peppol)"
   },
   "company": {
     "title_page": "Perusahaan",

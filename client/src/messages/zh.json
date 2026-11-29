@@ -13992,7 +13992,8 @@
     "bank_closed": "{count, plural, other {# 行属于已结账期间，未添加。}}",
     "bank_apply": "过账已勾选的行",
     "bank_categorised": "{count, plural, other {已过账 # 行}}",
-    "bank_nothing_to_suggest": "所有银行流水均已匹配或分类。"
+    "bank_nothing_to_suggest": "所有银行流水均已匹配或分类。",
+    "e_invoice": "下载电子发票（UBL / Peppol）"
   },
   "company": {
     "title_page": "公司",

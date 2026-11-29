@@ -13969,7 +13969,8 @@
     "bank_closed": "{count, plural, other {# รายการอยู่ในงวดที่ปิดแล้วจึงไม่ได้เพิ่ม}}",
     "bank_apply": "บันทึกบัญชีรายการที่เลือก",
     "bank_categorised": "{count, plural, other {บันทึกแล้ว # รายการ}}",
-    "bank_nothing_to_suggest": "ทุกรายการธนาคารจับคู่หรือจัดหมวดแล้ว"
+    "bank_nothing_to_suggest": "ทุกรายการธนาคารจับคู่หรือจัดหมวดแล้ว",
+    "e_invoice": "ดาวน์โหลดใบแจ้งหนี้อิเล็กทรอนิกส์ (UBL / Peppol)"
   },
   "company": {
     "title_page": "บริษัท",
