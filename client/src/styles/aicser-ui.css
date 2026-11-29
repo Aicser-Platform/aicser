@@ -3756,6 +3756,9 @@
   --tw-ring-opacity: 1;
   --tw-ring-color: rgb(var(--ui-primary) / var(--tw-ring-opacity, 1));
 }
+.aicser-ui .ring-primary\/40 {
+  --tw-ring-color: rgb(var(--ui-primary) / 0.4);
+}
 .aicser-ui .ring-ring {
   --tw-ring-opacity: 1;
   --tw-ring-color: rgb(var(--ui-ring) / var(--tw-ring-opacity, 1));
@@ -5649,6 +5652,9 @@ html[data-theme='dark'] {
   }
   .aicser-ui .xl\:grid-cols-12 {
     grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .aicser-ui .xl\:grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .aicser-ui .xl\:grid-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
