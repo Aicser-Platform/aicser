@@ -118,6 +118,4 @@ ROUTES = {
     "data.get_modeling_types": hidden(_LEGACY), "data.deploy_cube_schema_to_server": hidden(_LEGACY),
     "data.generate_chart_from_cube": hidden(_LEGACY), "data.preview_chart_from_rows": hidden(_LEGACY),
     "data.get_deployed_cubes": hidden(_LEGACY), "data.generate_data_insights": hidden("Covered by the ask tool."),
-    "data.generate_yaml_schema": hidden(_LEGACY), "data.validate_yaml_schema": hidden(_LEGACY),
-    "data.get_schema_for_verification": hidden(_LEGACY), "data.update_schema_from_verification": hidden(_LEGACY),
 }

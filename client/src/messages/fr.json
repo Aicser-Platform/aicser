@@ -2965,7 +2965,11 @@
     "composer_scope_me": "Les miens",
     "composer_scope_project": "Ceux du projet",
     "composer_scope_organization": "Ceux de mon organisation",
-    "composer_pick_documents": "Choisir des documents…"
+    "composer_pick_documents": "Choisir des documents…",
+    "agent_start_failed": "Impossible de démarrer l’agent. Réessayez.",
+    "mode_applies_next_message": "Le mode s’applique à partir de votre prochain message",
+    "mode_clears_clarification": "Mode changé ; la question en attente a été effacée",
+    "resolved_mode_switched": "Passé en {mode}"
   },
   "chat_sql_editor": {
     "enter_sql": "Veuillez saisir une requête SQL",
@@ -4412,7 +4416,9 @@
     "erd_cardinality_one_to_one": "One to one (1:1)",
     "erd_cardinality_one_to_many": "One to many (1:*)",
     "erd_cardinality_many_to_many": "Many to many (*:*)",
-    "modeling_attach_sources": "Afficher avec d'autres sources…"
+    "modeling_attach_sources": "Afficher avec d'autres sources…",
+    "waiting_project_cta": "Choisir un projet",
+    "waiting_project_timeout": "Pas encore de projet. Choisissez-en ou créez-en un pour voir les tableaux de bord."
   },
   "data": {
     "title": "Sources de données",
@@ -6995,7 +7001,10 @@
     "open_as_sheet_failed": "Impossible d’ouvrir une feuille de calcul.",
     "generate_sql": "Générer le SQL",
     "generate_python": "Générer le Python",
-    "ai_help_tooltip": "Aide IA : expliquer ou accélérer cette requête"
+    "ai_help_tooltip": "Aide IA : expliquer ou accélérer cette requête",
+    "sql_write_mode": "Autoriser les modifications",
+    "sql_write_mode_tooltip": "Permet à cette requête d’insérer, modifier ou supprimer des lignes. Désactivé : lecture seule.",
+    "sql_write_ok": "Modifications appliquées"
   },
   "nav": {
     "ai_engine": "Demander",
@@ -8786,7 +8795,8 @@
       "integrity_changed": "Événements modifiés ou supprimés : {days}",
       "integrity_none": "Aucun jour terminé à vérifier pour l'instant.",
       "evidence_download": "Télécharger le dossier de preuves",
-      "evidence_hint": "Accès, revues, réglages, intégrité du journal, événements de sécurité, changements, registre IA et sous-traitants des 90 derniers jours"
+      "evidence_hint": "Accès, revues, réglages, intégrité du journal, événements de sécurité, changements, registre IA et sous-traitants des 90 derniers jours",
+      "enterprise_only_audit": "L’export du journal d’audit nécessite Enterprise"
     },
     "auto_save": "Auto-save",
     "awaiting_acceptance": "En attente d'acceptation",
@@ -10084,7 +10094,9 @@
     "integration_teams_read": "On peut poser des questions à Aicser et lui confier des tâches dans Teams.",
     "integration_slack_write": "Aicser publie alertes, rappels, synthèses et réponses.",
     "integration_teams_write": "Aicser publie alertes, rappels, synthèses et réponses.",
-    "integration_teams_not_reachable": "Microsoft ne peut pas encore joindre cette adresse : il faut votre adresse https publique. Sur votre domaine, définissez FRONTEND_URL et elle se met à jour seule."
+    "integration_teams_not_reachable": "Microsoft ne peut pas encore joindre cette adresse : il faut votre adresse https publique. Sur votre domaine, définissez FRONTEND_URL et elle se met à jour seule.",
+    "org_delete_failed": "Impossible de supprimer l’organisation",
+    "org_deleted": "Organisation supprimée"
   },
   "settings_appearance": {
     "updated_ok": "Paramètres d'apparence mis à jour avec succès !",
@@ -10518,7 +10530,8 @@
     "guided_sentence": "Pour chaque ligne, l’IA répond à « {question} » par {type, select, noul {oui ou non} choice {une option parmi {n}} other {une note sur {n} niveaux}} ; les réponses sous {sure} % de certitude sont revues.",
     "field_share_org": "Partager avec toute l'organisation",
     "field_share_org_help": "Tous les projets de votre organisation peuvent utiliser cette décision. Désactivé : ce projet uniquement.",
-    "shared_org_tag": "Organisation"
+    "shared_org_tag": "Organisation",
+    "cancel": "Annuler"
   },
   "settings_menu": {
     "subtitle": "Choisissez ce qui apparaît dans le menu. L'accès dépend toujours des rôles et de l'offre.",
@@ -11138,7 +11151,9 @@
     "no_match": "Aucun notebook ne correspond.",
     "share_can_edit": "Les membres du projet peuvent modifier",
     "share_can_edit_help": "Modifiez ensemble, en direct. Vous seul pouvez le supprimer ou changer le partage.",
-    "live_on_cell": "Cellule {n}"
+    "live_on_cell": "Cellule {n}",
+    "cancel": "Annuler",
+    "chart": "Graphique"
   },
   "warehouse": {
     "title": "Entrepôt de données",
@@ -11688,7 +11703,9 @@
     "import_macros": "{n, plural, one {Ce fichier contient # macro ; elle n'a pas été importée (aucune macro ne s'exécute ici). Demandez à l'Agent de l'expliquer ou de la reconstruire.} other {Ce fichier contient # macros ; elles n'ont pas été importées (aucune macro ne s'exécute ici). Demandez à l'Agent de les expliquer ou de les reconstruire.}}",
     "share_project_edit": "Mon projet (peut modifier)",
     "shared_project_edit": "Les membres de ce projet peuvent maintenant modifier cette feuille avec vous.",
-    "back_to_sheets": "Retour aux feuilles"
+    "back_to_sheets": "Retour aux feuilles",
+    "formula_cell_note_where": "La note est ajoutée à la cellule où la formule est écrite.",
+    "formula_note_workbook": "L’IA lit les cellules de ce classeur et écrit une formule compatible Excel. Vous voyez son résultat avant de la garder."
   },
   "guided_schedule": {
     "day_n": "Jour {n}",
@@ -12691,7 +12708,8 @@
     "schedule_daily": "Tous les jours à {time}",
     "schedule_weekdays": "Chaque jour ouvré à {time}",
     "schedule_weekly": "Chaque {day} à {time}",
-    "schedule_monthly": "Le {day} de chaque mois à {time}"
+    "schedule_monthly": "Le {day} de chaque mois à {time}",
+    "cancel": "Annuler"
   },
   "billing_seats": {
     "seats_used": "{used} sièges utilisés sur {capacity}",
@@ -12820,7 +12838,8 @@
     "git_token_hint": "Un jeton à portée fine avec Contents : lecture et écriture sur ce dépôt.",
     "git_token_keep": "Laissez vide pour conserver le jeton enregistré.",
     "git_api_url": "Adresse GitHub (facultatif)",
-    "git_api_url_hint": "Uniquement pour GitHub Enterprise Server, ex. https://github.example.com/api/v3"
+    "git_api_url_hint": "Uniquement pour GitHub Enterprise Server, ex. https://github.example.com/api/v3",
+    "cancel": "Annuler"
   },
   "lakehouse_hub": {
     "org_default_retention": "Conserver les données brutes (jours)"
@@ -13201,7 +13220,8 @@
     "picker_all": "Parcourir tous les assistants",
     "picker_label": "Demander à un assistant",
     "can_act": "Peut effectuer des actions",
-    "starts_general": "Général"
+    "starts_general": "Général",
+    "cancel": "Annuler"
   },
   "answer_style": {
     "tone": "Ton",

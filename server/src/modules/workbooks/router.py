@@ -417,6 +417,8 @@ async def sync_workbook_datasource(
     # Update DataSource to tag workbook_id in connection_config
     if ds_id:
         try:
+            from src.modules.data.models import DataSource
+
             ds = await db.get(DataSource, str(ds_id))
             if ds:
                 cfg = dict(ds.connection_config or {})

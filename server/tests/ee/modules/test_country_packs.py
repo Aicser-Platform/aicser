@@ -15,7 +15,7 @@ def test_pack_is_complete_and_sourced(code):
     if pack.get("chart_of_accounts"):
         assert pack["chart_of_accounts"] in P.CHARTS
     for d in pack.get("deadlines", []):
-        assert d["frequency"] in ("monthly", "quarterly", "yearly")
+        assert d["frequency"] in ("monthly", "bimonthly", "quarterly", "yearly")
 
 
 def test_region_and_global_layers():

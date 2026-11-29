@@ -102,6 +102,7 @@ def _make_connection(**overrides):
         is_sandbox=False,
         status="pending",
         last_error=None,
+        extra_metadata={},
     )
     defaults.update(overrides)
     return SimpleNamespace(**defaults)

@@ -189,7 +189,7 @@ async with AsyncSession(engine) as session:
 ## Frontend conventions
 
 - Components: `client/src/components/<Category>/ComponentName.tsx`
-- API: `client/src/services/apiService.ts` or hooks in `client/src/hooks/`
+- API: `fetchApi` in `client/src/utils/api.ts` (or hooks in `client/src/hooks/`)
 - State: Zustand in `client/src/stores/`; server state via React Query
 - Routing: App Router — `(dashboard)/` protected, `(auth)/` public
 - EE UI: `client/ee/src/ee/`; gate with `PermissionGuard.tsx`

@@ -5052,6 +5052,8 @@ async def _data_source_schema_response(
                     try:
                         from sqlalchemy import update
 
+                        from src.modules.data.models import DataSource
+
                         await db.execute(
                             update(DataSource)
                             .where(DataSource.id == data_source_id)
@@ -6497,109 +6499,6 @@ async def _schema_source(data_source_id: str, current_token: Any, db: AsyncSessi
     await _require_data_source_permission(db, user_id, data_source_id, permission)
 
 
-@router.post("/schema/generate")
-async def generate_yaml_schema(
-    request: Dict[str, Any],
-    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
-    db: AsyncSession = Depends(get_async_session),
-):
-    """Generate YAML schema from data source"""
-    try:
-        data_source_id = request.get("data_source_id")
-        data_source_type = request.get("data_source_type", "database")
-        user_preferences = request.get("user_preferences", {})
-
-        if not data_source_id:
-            raise HTTPException(status_code=400, detail="data_source_id is required")
-        await _schema_source(str(data_source_id), current_token, db)
-
-        # Get raw schema from data source
-        schema_result = await data_service.get_source_schema(data_source_id)
-        if not schema_result.get("success"):
-            raise HTTPException(
-                status_code=400,
-                detail=f"Failed to get schema: {schema_result.get('error')}",
-            )
-
-        raw_schema = schema_result.get("schema", {})
-
-        # Generate YAML schema
-        result = await yaml_schema_service.generate_yaml_schema(
-            data_source_id=data_source_id,
-            data_source_type=data_source_type,
-            raw_schema=raw_schema,
-            user_preferences=user_preferences,
-        )
-
-        return result
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"❌ YAML schema generation failed: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.post("/schema/validate")
-async def validate_yaml_schema(request: Dict[str, Any]):
-    """Validate YAML schema structure and content"""
-    try:
-        schema_content = request.get("schema_content")
-
-        if not schema_content:
-            raise HTTPException(status_code=400, detail="schema_content is required")
-
-        result = await yaml_schema_service.validate_yaml_schema(schema_content)
-        return result
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"❌ YAML schema validation failed: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.get("/schema/{data_source_id}/verification")
-async def get_schema_for_verification(
-    data_source_id: str,
-    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
-    db: AsyncSession = Depends(get_async_session),
-):
-    """Get YAML schema for user verification"""
-    await _schema_source(data_source_id, current_token, db, DATA_SOURCE_PERMISSION_VIEW)
-    try:
-        result = await yaml_schema_service.get_schema_for_verification(data_source_id)
-        return result
-
-    except Exception as e:
-        logger.error(f"❌ Failed to get schema for verification: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.post("/schema/{data_source_id}/verify")
-async def update_schema_from_verification(
-    data_source_id: str,
-    request: Dict[str, Any],
-    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
-    db: AsyncSession = Depends(get_async_session),
-):
-    """Update schema based on user verification feedback"""
-    await _schema_source(data_source_id, current_token, db, DATA_SOURCE_PERMISSION_EDIT)
-    try:
-        user_feedback = request.get("user_feedback", {})
-
-        result = await yaml_schema_service.update_schema_from_verification(
-            data_source_id=data_source_id, user_feedback=user_feedback
-        )
-
-        return result
-
-    except Exception as e:
-        logger.error(f"❌ Schema verification update failed: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-# Delta Lake and Apache Iceberg Connection Endpoints
 @router.post("/delta-iceberg/test")
 async def test_delta_iceberg_connection(
     request: Dict[str, Any],
@@ -7184,15 +7083,37 @@ async def export_schema(
     current_token: Union[str, dict] = Depends(JWTCookieBearer()),
     db: AsyncSession = Depends(get_async_session),
 ):
-    """Export schema in various formats"""
+    """A data source's tables and columns as JSON, YAML or SQL DDL (CREATE TABLE statements)."""
     await _schema_source(data_source_id, current_token, db, DATA_SOURCE_PERMISSION_VIEW)
-    try:
-        result = await yaml_schema_service.export_schema(data_source_id, format)
-        return result
+    fmt = (format or "yaml").lower()
+    if fmt not in ("json", "yaml", "sql"):
+        raise HTTPException(status_code=400, detail="format is json, yaml or sql")
+    found = await get_data_source_schema(data_source_id, refresh=False, origin="serving", current_token=current_token)
+    schema = (found or {}).get("schema") or {}
+    tables = [{"schema": t.get("schema"), "name": t.get("name"),
+               "columns": [{"name": c.get("name"), "type": c.get("type"), "nullable": c.get("nullable", True),
+                            "primary_key": bool(c.get("primary_key"))} for c in (t.get("columns") or [])]}
+              for t in (schema.get("tables") or []) if t.get("name")]
+    if fmt == "json":
+        return {"data_source_id": data_source_id, "tables": tables}
+    if fmt == "yaml":
+        import yaml
 
-    except Exception as e:
-        logger.error(f"❌ Schema export failed: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+        return Response(yaml.safe_dump({"data_source_id": data_source_id, "tables": tables}, sort_keys=False,
+                                       allow_unicode=True), media_type="application/yaml")
+
+    def q(name: str) -> str:
+        return '"' + str(name).replace('"', '""') + '"'
+
+    ddl = []
+    for t in tables:
+        cols = [f"  {q(c['name'])} {c['type'] or 'TEXT'}{'' if c['nullable'] else ' NOT NULL'}" for c in t["columns"]]
+        keys = [q(c["name"]) for c in t["columns"] if c["primary_key"]]
+        if keys:
+            cols.append(f"  PRIMARY KEY ({', '.join(keys)})")
+        name = f"{q(t['schema'])}.{q(t['name'])}" if t.get("schema") else q(t["name"])
+        ddl.append(f"CREATE TABLE {name} (\n" + ",\n".join(cols) + "\n);")
+    return Response("\n\n".join(ddl) + "\n", media_type="application/sql")
 
 
 from src.modules.data.model_router import router as data_model_router

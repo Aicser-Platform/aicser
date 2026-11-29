@@ -2965,7 +2965,11 @@
     "composer_scope_me": "Milik saya",
     "composer_scope_project": "Proyek ini",
     "composer_scope_organization": "Organisasi saya",
-    "composer_pick_documents": "Pilih dokumen…"
+    "composer_pick_documents": "Pilih dokumen…",
+    "agent_start_failed": "Agen tidak dapat dimulai. Coba lagi.",
+    "mode_applies_next_message": "Mode berlaku mulai pesan berikutnya",
+    "mode_clears_clarification": "Mode diubah; pertanyaan yang tertunda dihapus",
+    "resolved_mode_switched": "Beralih ke {mode}"
   },
   "chat_sql_editor": {
     "enter_sql": "Silakan masukkan query SQL",
@@ -4412,7 +4416,9 @@
     "erd_cardinality_one_to_one": "One to one (1:1)",
     "erd_cardinality_one_to_many": "One to many (1:*)",
     "erd_cardinality_many_to_many": "Many to many (*:*)",
-    "modeling_attach_sources": "Tampilkan dengan sumber lain…"
+    "modeling_attach_sources": "Tampilkan dengan sumber lain…",
+    "waiting_project_cta": "Pilih proyek",
+    "waiting_project_timeout": "Belum ada proyek. Pilih atau buat satu untuk melihat dasbor."
   },
   "data": {
     "title": "Sumber Data",
@@ -6995,7 +7001,10 @@
     "open_as_sheet_failed": "Tidak dapat membuka spreadsheet.",
     "generate_sql": "Buat SQL",
     "generate_python": "Buat Python",
-    "ai_help_tooltip": "Bantuan AI: jelaskan atau percepat kueri ini"
+    "ai_help_tooltip": "Bantuan AI: jelaskan atau percepat kueri ini",
+    "sql_write_mode": "Izinkan perubahan",
+    "sql_write_mode_tooltip": "Mengizinkan kueri ini menambah, mengubah, atau menghapus baris. Mati: hanya baca.",
+    "sql_write_ok": "Perubahan diterapkan"
   },
   "nav": {
     "ai_engine": "Tanya",
@@ -8785,7 +8794,8 @@
       "integrity_changed": "Peristiwa diubah atau dihapus pada: {days}",
       "integrity_none": "Belum ada hari yang selesai untuk diperiksa.",
       "evidence_download": "Unduh paket bukti",
-      "evidence_hint": "Akses, tinjauan, pengaturan, integritas log, kejadian keamanan, perubahan, register AI, dan subprosesor 90 hari terakhir"
+      "evidence_hint": "Akses, tinjauan, pengaturan, integritas log, kejadian keamanan, perubahan, register AI, dan subprosesor 90 hari terakhir",
+      "enterprise_only_audit": "Mengekspor log audit memerlukan Enterprise"
     },
     "auto_save": "Simpan perubahan secara otomatis",
     "awaiting_acceptance": "Menunggu Persetujuan",
@@ -10083,7 +10093,9 @@
     "integration_teams_read": "Orang bisa bertanya dan memberi tugas ke Aicser di Teams.",
     "integration_slack_write": "Aicser memposting peringatan, pengingat, ringkasan, dan jawaban.",
     "integration_teams_write": "Aicser memposting peringatan, pengingat, ringkasan, dan jawaban.",
-    "integration_teams_not_reachable": "Microsoft belum bisa menjangkau alamat ini: perlu alamat https publik. Di domain Anda, atur FRONTEND_URL dan ini menyesuaikan sendiri."
+    "integration_teams_not_reachable": "Microsoft belum bisa menjangkau alamat ini: perlu alamat https publik. Di domain Anda, atur FRONTEND_URL dan ini menyesuaikan sendiri.",
+    "org_delete_failed": "Organisasi tidak dapat dihapus",
+    "org_deleted": "Organisasi dihapus"
   },
   "settings_appearance": {
     "updated_ok": "Pengaturan tampilan berhasil diperbarui!",
@@ -10517,7 +10529,8 @@
     "guided_sentence": "Untuk setiap baris, AI menjawab “{question}” dengan {type, select, noul {ya atau tidak} choice {salah satu dari {n} opsi} other {skor dari {n} tingkat}}; jawaban di bawah {sure}% keyakinan ditinjau.",
     "field_share_org": "Bagikan ke seluruh organisasi",
     "field_share_org_help": "Semua proyek di organisasi Anda dapat menggunakan keputusan ini. Nonaktif: hanya proyek ini.",
-    "shared_org_tag": "Organisasi"
+    "shared_org_tag": "Organisasi",
+    "cancel": "Batal"
   },
   "settings_menu": {
     "subtitle": "Pilih yang terlihat di menu. Akses tetap mengikuti peran dan paket.",
@@ -11137,7 +11150,9 @@
     "no_match": "Tidak ada notebook yang cocok.",
     "share_can_edit": "Anggota proyek dapat mengedit",
     "share_can_edit_help": "Edit bersama secara langsung. Hanya Anda yang dapat menghapus atau mengubah berbagi.",
-    "live_on_cell": "Sel {n}"
+    "live_on_cell": "Sel {n}",
+    "cancel": "Batal",
+    "chart": "Grafik"
   },
   "warehouse": {
     "title": "Gudang data",
@@ -11687,7 +11702,9 @@
     "import_macros": "File ini berisi {n} makro; tidak dibawa (makro tidak pernah dijalankan di sini). Minta Agen untuk menjelaskan atau membangunnya ulang.",
     "share_project_edit": "Proyek saya (dapat mengedit)",
     "shared_project_edit": "Orang di proyek ini kini dapat mengedit sheet ini bersama Anda.",
-    "back_to_sheets": "Kembali ke Sheets"
+    "back_to_sheets": "Kembali ke Sheets",
+    "formula_cell_note_where": "Catatan ditambahkan ke sel tempat rumus ditulis.",
+    "formula_note_workbook": "AI membaca sel buku kerja ini dan menulis rumus yang kompatibel dengan Excel. Anda melihat hasilnya sebelum menyimpannya."
   },
   "guided_schedule": {
     "day_n": "Hari ke-{n}",
@@ -12668,7 +12685,8 @@
     "schedule_daily": "Setiap hari pukul {time}",
     "schedule_weekdays": "Setiap hari kerja pukul {time}",
     "schedule_weekly": "Setiap {day} pukul {time}",
-    "schedule_monthly": "Tanggal {day} setiap bulan pukul {time}"
+    "schedule_monthly": "Tanggal {day} setiap bulan pukul {time}",
+    "cancel": "Batal"
   },
   "billing_seats": {
     "seats_used": "{used} dari {capacity} kursi terpakai",
@@ -12797,7 +12815,8 @@
     "git_token_hint": "Token fine-grained dengan Contents: baca dan tulis pada repositori ini.",
     "git_token_keep": "Biarkan kosong untuk menyimpan token yang ada.",
     "git_api_url": "Alamat GitHub (opsional)",
-    "git_api_url_hint": "Hanya untuk GitHub Enterprise Server, mis. https://github.example.com/api/v3"
+    "git_api_url_hint": "Hanya untuk GitHub Enterprise Server, mis. https://github.example.com/api/v3",
+    "cancel": "Batal"
   },
   "lakehouse_hub": {
     "org_default_retention": "Simpan data mentah (hari)"
@@ -13178,7 +13197,8 @@
     "picker_all": "Jelajahi semua asisten",
     "picker_label": "Tanyakan pada asisten",
     "can_act": "Dapat mengambil tindakan",
-    "starts_general": "Umum"
+    "starts_general": "Umum",
+    "cancel": "Batal"
   },
   "answer_style": {
     "tone": "Nada",

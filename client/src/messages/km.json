@@ -2965,7 +2965,11 @@
     "composer_scope_me": "របស់ខ្ញុំ",
     "composer_scope_project": "របស់គម្រោងនេះ",
     "composer_scope_organization": "របស់ស្ថាប័នខ្ញុំ",
-    "composer_pick_documents": "ជ្រើសរើសឯកសារ…"
+    "composer_pick_documents": "ជ្រើសរើសឯកសារ…",
+    "agent_start_failed": "មិនអាចចាប់ផ្ដើមភ្នាក់ងារបានទេ។ សូមព្យាយាមម្ដងទៀត។",
+    "mode_applies_next_message": "មុខងារនេះនឹងអនុវត្តចាប់ពីសារបន្ទាប់របស់អ្នក",
+    "mode_clears_clarification": "បានប្ដូរមុខងារ ហើយសំណួរដែលកំពុងរង់ចាំត្រូវបានសម្អាត",
+    "resolved_mode_switched": "បានប្ដូរទៅ {mode}"
   },
   "chat_sql_editor": {
     "enter_sql": "សូមបញ្ចូលសំណួរ SQL",
@@ -4412,7 +4416,9 @@
     "erd_cardinality_one_to_one": "One to one (1:1)",
     "erd_cardinality_one_to_many": "One to many (1:*)",
     "erd_cardinality_many_to_many": "Many to many (*:*)",
-    "modeling_attach_sources": "បង្ហាញជាមួយប្រភពផ្សេងទៀត…"
+    "modeling_attach_sources": "បង្ហាញជាមួយប្រភពផ្សេងទៀត…",
+    "waiting_project_cta": "ជ្រើសរើសគម្រោង",
+    "waiting_project_timeout": "មិនទាន់មានគម្រោងទេ។ ជ្រើសរើស ឬបង្កើតមួយដើម្បីមើលផ្ទាំងគ្រប់គ្រង។"
   },
   "data": {
     "title": "ប្រភពទិន្នន័យ",
@@ -7001,7 +7007,10 @@
     "open_as_sheet_failed": "មិនអាចបើកសន្លឹកបញ្ជីបានទេ។",
     "generate_sql": "បង្កើត SQL",
     "generate_python": "បង្កើត Python",
-    "ai_help_tooltip": "ជំនួយ AI៖ ពន្យល់ ឬធ្វើឱ្យសំណួរនេះលឿនជាងមុន"
+    "ai_help_tooltip": "ជំនួយ AI៖ ពន្យល់ ឬធ្វើឱ្យសំណួរនេះលឿនជាងមុន",
+    "sql_write_mode": "អនុញ្ញាតការកែប្រែ",
+    "sql_write_mode_tooltip": "អនុញ្ញាតឱ្យសំណួរនេះបញ្ចូល កែ ឬលុបជួរ។ បិទ៖ អានប៉ុណ្ណោះ។",
+    "sql_write_ok": "បានអនុវត្តការកែប្រែ"
   },
   "nav": {
     "ai_engine": "សួរ",
@@ -8823,7 +8832,8 @@
       "integrity_changed": "ព្រឹត្តិការណ៍ត្រូវបានកែប្រែ ឬលុបនៅ៖ {days}",
       "integrity_none": "មិនទាន់មានថ្ងៃដែលបានបញ្ចប់ដើម្បីពិនិត្យទេ។",
       "evidence_download": "ទាញយកកញ្ចប់ភស្តុតាង",
-      "evidence_hint": "សិទ្ធិ ការពិនិត្យ ការកំណត់ ភាពត្រឹមត្រូវនៃកំណត់ហេតុ ព្រឹត្តិការណ៍សុវត្ថិភាព ការផ្លាស់ប្ដូរ បញ្ជី AI និងអ្នកដំណើរការរង ក្នុង 90 ថ្ងៃចុងក្រោយ"
+      "evidence_hint": "សិទ្ធិ ការពិនិត្យ ការកំណត់ ភាពត្រឹមត្រូវនៃកំណត់ហេតុ ព្រឹត្តិការណ៍សុវត្ថិភាព ការផ្លាស់ប្ដូរ បញ្ជី AI និងអ្នកដំណើរការរង ក្នុង 90 ថ្ងៃចុងក្រោយ",
+      "enterprise_only_audit": "ការនាំចេញកំណត់ហេតុសវនកម្មត្រូវការ Enterprise"
     },
     "auto_save": "រក្សាទុកការផ្លាស់ប្តូរស្វ័យប្រវត្តិ",
     "awaiting_acceptance": "កំពុងរង់ចាំការទទួលយក",
@@ -10121,7 +10131,9 @@
     "integration_teams_read": "មនុស្សអាចសួរ Aicser និងប្រគល់កិច្ចការក្នុង Teams។",
     "integration_slack_write": "Aicser បង្ហោះការជូនដំណឹង ការរំលឹក សេចក្តីសង្ខេប និងចម្លើយ។",
     "integration_teams_write": "Aicser បង្ហោះការជូនដំណឹង ការរំលឹក សេចក្តីសង្ខេប និងចម្លើយ។",
-    "integration_teams_not_reachable": "Microsoft មិនទាន់អាចទៅដល់អាសយដ្ឋាននេះទេ៖ ត្រូវការអាសយដ្ឋាន https សាធារណៈ។ នៅលើដែនរបស់អ្នក កំណត់ FRONTEND_URL ហើយវានឹងប្តូរដោយខ្លួនឯង។"
+    "integration_teams_not_reachable": "Microsoft មិនទាន់អាចទៅដល់អាសយដ្ឋាននេះទេ៖ ត្រូវការអាសយដ្ឋាន https សាធារណៈ។ នៅលើដែនរបស់អ្នក កំណត់ FRONTEND_URL ហើយវានឹងប្តូរដោយខ្លួនឯង។",
+    "org_delete_failed": "មិនអាចលុបស្ថាប័នបានទេ",
+    "org_deleted": "បានលុបស្ថាប័ន"
   },
   "settings_appearance": {
     "updated_ok": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់រូបរាងដោយជោគជ័យ!",
@@ -10555,7 +10567,8 @@
     "guided_sentence": "សម្រាប់ជួរនីមួយៗ AI ឆ្លើយ “{question}” ដោយ {type, select, noul {បាទ/ទេ} choice {ជម្រើសមួយក្នុងចំណោម {n}} other {ពិន្ទុពី {n} កម្រិត}}; ចម្លើយក្រោម {sure}% នឹងត្រូវពិនិត្យ។",
     "field_share_org": "ចែករំលែកជាមួយស្ថាប័នទាំងមូល",
     "field_share_org_help": "គម្រោងទាំងអស់ក្នុងស្ថាប័នរបស់អ្នកអាចប្រើការសម្រេចនេះ។ បិទ៖ តែគម្រោងនេះប៉ុណ្ណោះ។",
-    "shared_org_tag": "ស្ថាប័ន"
+    "shared_org_tag": "ស្ថាប័ន",
+    "cancel": "បោះបង់"
   },
   "settings_menu": {
     "subtitle": "ជ្រើសរើសអ្វីដែលមនុស្សឃើញក្នុងម៉ឺនុយ។ ការចូលប្រើនៅតែអាស្រ័យលើតួនាទី និងគម្រោង។",
@@ -11175,7 +11188,9 @@
     "no_match": "គ្មានសៀវភៅកត់ត្រាត្រូវគ្នាទេ។",
     "share_can_edit": "សមាជិកគម្រោងអាចកែសម្រួលបាន",
     "share_can_edit_help": "កែសម្រួលជាមួយគ្នាផ្ទាល់។ មានតែអ្នកទេដែលអាចលុប ឬប្ដូរការចែករំលែក។",
-    "live_on_cell": "ក្រឡា {n}"
+    "live_on_cell": "ក្រឡា {n}",
+    "cancel": "បោះបង់",
+    "chart": "គំនូសតាង"
   },
   "warehouse": {
     "title": "ឃ្លាំងទិន្នន័យ",
@@ -11725,7 +11740,9 @@
     "import_macros": "ឯកសារនេះមានម៉ាក្រូ {n}។ មិនបាននាំចូលទេ (ម៉ាក្រូមិនដំណើរការនៅទីនេះ)។ សុំឱ្យភ្នាក់ងារពន្យល់ ឬបង្កើតឡើងវិញ។",
     "share_project_edit": "គម្រោងរបស់ខ្ញុំ (អាចកែសម្រួល)",
     "shared_project_edit": "មនុស្សក្នុងគម្រោងនេះអាចកែសម្រួលសន្លឹកនេះជាមួយអ្នកឥឡូវនេះ។",
-    "back_to_sheets": "ត្រឡប់ទៅ Sheets"
+    "back_to_sheets": "ត្រឡប់ទៅ Sheets",
+    "formula_cell_note_where": "កំណត់ចំណាំនឹងដាក់លើក្រឡាដែលរូបមន្តត្រូវបានសរសេរ។",
+    "formula_note_workbook": "AI អានក្រឡានៃសៀវភៅការងារនេះ ហើយសរសេររូបមន្តដែលត្រូវនឹង Excel។ អ្នកនឹងឃើញលទ្ធផលមុនពេលរក្សាទុក។"
   },
   "guided_schedule": {
     "day_n": "ថ្ងៃទី {n}",
@@ -12716,7 +12733,8 @@
     "schedule_daily": "រៀងរាល់ថ្ងៃ ម៉ោង {time}",
     "schedule_weekdays": "រៀងរាល់ថ្ងៃធ្វើការ ម៉ោង {time}",
     "schedule_weekly": "រៀងរាល់{day} ម៉ោង {time}",
-    "schedule_monthly": "ថ្ងៃទី {day} នៃរៀងរាល់ខែ ម៉ោង {time}"
+    "schedule_monthly": "ថ្ងៃទី {day} នៃរៀងរាល់ខែ ម៉ោង {time}",
+    "cancel": "បោះបង់"
   },
   "billing_seats": {
     "seats_used": "កំពុងប្រើ {used} ក្នុងចំណោម {capacity} កៅអី",
@@ -12845,7 +12863,8 @@
     "git_token_hint": "A fine-grained token with Contents: read and write on this repository.",
     "git_token_keep": "Leave empty to keep the saved token.",
     "git_api_url": "GitHub address (optional)",
-    "git_api_url_hint": "Only for GitHub Enterprise Server, e.g. https://github.example.com/api/v3"
+    "git_api_url_hint": "Only for GitHub Enterprise Server, e.g. https://github.example.com/api/v3",
+    "cancel": "បោះបង់"
   },
   "lakehouse_hub": {
     "org_default_retention": "Keep raw data for (days)"
@@ -13222,7 +13241,8 @@
     "picker_all": "រក​មើល​ជំនួយការ​ទាំងអស់",
     "picker_label": "សួរ​ជំនួយការ",
     "can_act": "អាច​ធ្វើ​សកម្មភាព",
-    "starts_general": "ទូទៅ"
+    "starts_general": "ទូទៅ",
+    "cancel": "បោះបង់"
   },
   "answer_style": {
     "tone": "សម្លេង",

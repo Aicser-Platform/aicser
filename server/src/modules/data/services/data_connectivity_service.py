@@ -3883,6 +3883,8 @@ class DataConnectivityService:
                 except json.JSONDecodeError:
                     headers = {}
             params = config.get("params") or {}
+            import aiohttp  # basic auth below is built before the request (it was imported only after)
+
             auth = None
             auth_type = (config.get("auth_type") or "").strip().lower() or "api_key"
             if (

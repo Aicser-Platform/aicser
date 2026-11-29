@@ -17,7 +17,7 @@ def test_delivery_addresses_are_sealed_and_masked():
     assert HOOK not in inputs[S.DELIVER_KEY] and json.loads(inputs[S.DELIVER_KEY])[0]["url"].startswith("enc:v1:")
     row = SimpleNamespace(id="s", name="MILO brief", enabled=True, owner_id="o", org_agent_id=None, skill_id=None,
                           goal="g", inputs=inputs, project_id=None, data_source_id=None, frequency="daily", hour=9,
-                          minute=0, weekday=0, timezone="Asia/Ho_Chi_Minh", notify="always", next_run_at=None,
+                          minute=0, weekday=0, month_day=None, timezone="Asia/Ho_Chi_Minh", notify="always", next_run_at=None,
                           last_run_at=None, last_run_id=None, last_status=None)
     shown = S.to_dict(row)
     assert shown["inputs"] == {"region": "South"} and len(shown["deliver"]) == 1

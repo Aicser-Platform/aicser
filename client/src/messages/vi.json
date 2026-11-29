@@ -3131,7 +3131,11 @@
     "composer_scope_me": "Của tôi",
     "composer_scope_project": "Của dự án này",
     "composer_scope_organization": "Của tổ chức tôi",
-    "composer_pick_documents": "Chọn tài liệu…"
+    "composer_pick_documents": "Chọn tài liệu…",
+    "agent_start_failed": "Không thể khởi động tác tử. Hãy thử lại.",
+    "mode_applies_next_message": "Chế độ áp dụng từ tin nhắn tiếp theo",
+    "mode_clears_clarification": "Đã đổi chế độ; câu hỏi đang chờ đã được xóa",
+    "resolved_mode_switched": "Đã chuyển sang {mode}"
   },
   "chat_sql_editor": {
     "enter_sql": "Vui lòng nhập truy vấn SQL",
@@ -4879,7 +4883,9 @@
     "erd_cardinality_one_to_one": "One to one (1:1)",
     "erd_cardinality_one_to_many": "One to many (1:*)",
     "erd_cardinality_many_to_many": "Many to many (*:*)",
-    "modeling_attach_sources": "Hiển thị cùng nguồn khác…"
+    "modeling_attach_sources": "Hiển thị cùng nguồn khác…",
+    "waiting_project_cta": "Chọn dự án",
+    "waiting_project_timeout": "Chưa có dự án. Hãy chọn hoặc tạo một dự án để xem bảng điều khiển."
   },
   "data": {
     "title": "Nguồn dữ liệu",
@@ -7722,7 +7728,10 @@
     "plan_time_ms_loops": "{ms} ms × {loops} loops",
     "generate_sql": "Tạo SQL",
     "generate_python": "Tạo Python",
-    "ai_help_tooltip": "Trợ giúp AI: giải thích hoặc tăng tốc truy vấn này"
+    "ai_help_tooltip": "Trợ giúp AI: giải thích hoặc tăng tốc truy vấn này",
+    "sql_write_mode": "Cho phép thay đổi",
+    "sql_write_mode_tooltip": "Cho phép truy vấn này thêm, sửa hoặc xóa dòng. Tắt: chỉ đọc.",
+    "sql_write_ok": "Đã áp dụng thay đổi"
   },
   "nav": {
     "ai_engine": "Hỏi",
@@ -9602,7 +9611,8 @@
       "integrity_changed": "Sự kiện bị sửa hoặc xóa vào: {days}",
       "integrity_none": "Chưa có ngày nào kết thúc để kiểm tra.",
       "evidence_download": "Tải gói bằng chứng",
-      "evidence_hint": "Quyền truy cập, rà soát, cài đặt, tính toàn vẹn nhật ký, sự kiện bảo mật, thay đổi, sổ đăng ký AI và bên xử lý phụ trong 90 ngày qua"
+      "evidence_hint": "Quyền truy cập, rà soát, cài đặt, tính toàn vẹn nhật ký, sự kiện bảo mật, thay đổi, sổ đăng ký AI và bên xử lý phụ trong 90 ngày qua",
+      "enterprise_only_audit": "Xuất nhật ký kiểm tra cần gói Enterprise"
     },
     "auto_save": "Tự động lưu thay đổi",
     "awaiting_acceptance": "Đang chờ chấp nhận",
@@ -10900,7 +10910,9 @@
     "integration_teams_read": "Mọi người có thể hỏi và giao việc cho Aicser trong Teams.",
     "integration_slack_write": "Aicser đăng cảnh báo, lời nhắc, bản tóm tắt và câu trả lời.",
     "integration_teams_write": "Aicser đăng cảnh báo, lời nhắc, bản tóm tắt và câu trả lời.",
-    "integration_teams_not_reachable": "Microsoft chưa truy cập được địa chỉ này: cần địa chỉ https công khai. Trên tên miền, đặt FRONTEND_URL và nó tự cập nhật."
+    "integration_teams_not_reachable": "Microsoft chưa truy cập được địa chỉ này: cần địa chỉ https công khai. Trên tên miền, đặt FRONTEND_URL và nó tự cập nhật.",
+    "org_delete_failed": "Không thể xóa tổ chức",
+    "org_deleted": "Đã xóa tổ chức"
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",
@@ -11334,7 +11346,8 @@
     "guided_sentence": "Với mỗi hàng, AI trả lời “{question}” bằng {type, select, noul {có hoặc không} choice {một trong {n} lựa chọn} other {điểm từ {n} mức}}; câu trả lời dưới {sure}% độ chắc chắn sẽ được xem xét.",
     "field_share_org": "Chia sẻ với toàn tổ chức",
     "field_share_org_help": "Mọi dự án trong tổ chức của bạn đều có thể dùng quyết định này. Tắt: chỉ dự án này.",
-    "shared_org_tag": "Tổ chức"
+    "shared_org_tag": "Tổ chức",
+    "cancel": "Hủy"
   },
   "settings_menu": {
     "subtitle": "Chọn những gì hiển thị trong menu. Quyền truy cập vẫn theo vai trò và gói.",
@@ -11954,7 +11967,9 @@
     "no_match": "Không có sổ tay phù hợp.",
     "share_can_edit": "Thành viên dự án có thể sửa",
     "share_can_edit_help": "Cùng sửa trực tiếp. Chỉ bạn mới xóa được hoặc đổi quyền chia sẻ.",
-    "live_on_cell": "Ô {n}"
+    "live_on_cell": "Ô {n}",
+    "cancel": "Hủy",
+    "chart": "Biểu đồ"
   },
   "warehouse": {
     "title": "Kho dữ liệu",
@@ -12504,7 +12519,9 @@
     "import_macros": "Tệp này có {n} macro; chúng không được nhập (macro không bao giờ chạy ở đây). Hãy nhờ Tác tử giải thích hoặc dựng lại.",
     "share_project_edit": "Dự án của tôi (có thể sửa)",
     "shared_project_edit": "Mọi người trong dự án giờ có thể cùng bạn sửa trang tính này.",
-    "back_to_sheets": "Quay lại Trang tính"
+    "back_to_sheets": "Quay lại Trang tính",
+    "formula_cell_note_where": "Ghi chú được thêm vào ô chứa công thức.",
+    "formula_note_workbook": "AI đọc các ô của sổ làm việc này và viết công thức tương thích Excel. Bạn sẽ thấy kết quả trước khi giữ lại."
   },
   "guided_schedule": {
     "day_n": "Ngày {n}",
@@ -13583,7 +13600,8 @@
     "schedule_daily": "Hằng ngày lúc {time}",
     "schedule_weekdays": "Mỗi ngày làm việc lúc {time}",
     "schedule_weekly": "Mỗi {day} lúc {time}",
-    "schedule_monthly": "Ngày {day} hằng tháng lúc {time}"
+    "schedule_monthly": "Ngày {day} hằng tháng lúc {time}",
+    "cancel": "Hủy"
   },
   "billing_seats": {
     "seats_used": "Đã dùng {used}/{capacity} chỗ",
@@ -13712,7 +13730,8 @@
     "git_token_hint": "Token chi tiết có quyền Contents: đọc và ghi trên kho này.",
     "git_token_keep": "Để trống để giữ token đã lưu.",
     "git_api_url": "Địa chỉ GitHub (tùy chọn)",
-    "git_api_url_hint": "Chỉ cho GitHub Enterprise Server, ví dụ https://github.example.com/api/v3"
+    "git_api_url_hint": "Chỉ cho GitHub Enterprise Server, ví dụ https://github.example.com/api/v3",
+    "cancel": "Hủy"
   },
   "lakehouse_hub": {
     "org_default_retention": "Giữ dữ liệu thô (ngày)"
@@ -14093,7 +14112,8 @@
     "picker_all": "Duyệt tất cả trợ lý",
     "picker_label": "Hỏi một trợ lý",
     "can_act": "Có thể thực hiện hành động",
-    "starts_general": "Chung"
+    "starts_general": "Chung",
+    "cancel": "Hủy"
   },
   "answer_style": {
     "tone": "Giọng điệu",

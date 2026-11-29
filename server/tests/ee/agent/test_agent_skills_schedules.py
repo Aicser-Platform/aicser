@@ -190,6 +190,6 @@ async def test_a_schedule_can_run_one_of_the_organizations_ai_agents(monkeypatch
                               owner_id="owner", organization_id="org", inputs={SC.AGENT_KEY: "ag-1", "x": "1"})
     goal, ctx = await SC._goal_and_context(s)
     assert goal == "Close the month" and ctx["agent_id"] == "ag-1" and ctx["data_source_id"] == "ds-9"
-    assert SC.to_dict(types.SimpleNamespace(**{**s.__dict__, "enabled": True, "frequency": "daily", "hour": 7, "minute": 0, "weekday": 0,
+    assert SC.to_dict(types.SimpleNamespace(**{**s.__dict__, "enabled": True, "frequency": "daily", "hour": 7, "minute": 0, "weekday": 0, "month_day": None,
                                                "timezone": "UTC", "next_run_at": None, "last_run_at": None, "last_run_id": None,
                                                "last_status": None, "project_id": None, "data_source_id": None}))["ai_agent_id"] == "ag-1"

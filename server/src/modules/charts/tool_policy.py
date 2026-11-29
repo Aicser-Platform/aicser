@@ -63,7 +63,7 @@ ROUTES = {
     "charts.update_dashboard": hidden(_LEGACY), "charts.delete_dashboard": hidden(_LEGACY),
     "charts.create_widget": hidden(_LEGACY), "charts.list_widgets": hidden(_LEGACY),
     "charts.update_widget": hidden(_LEGACY), "charts.delete_widget": hidden(_LEGACY),
-    "charts.publish_dashboard": hidden(_LEGACY), "charts.get_plan_limits": hidden("Plan usage shown in Billing."),
+    "charts.publish_dashboard": hidden(_LEGACY),
     "charts.generate_mcp_chart": hidden(_GEN), "charts.generate_chart": hidden(_GEN),
     "charts.generate_chart_from_file": hidden(_GEN), "charts.ai_data_modeling": hidden(_GEN),
     "charts.approve_schema": hidden(_GEN), "charts.integrated_chat_to_chart": hidden(_GEN),

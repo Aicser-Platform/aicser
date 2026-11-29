@@ -3013,7 +3013,11 @@
     "composer_scope_me": "Mine",
     "composer_scope_project": "This project's",
     "composer_scope_organization": "My organization's",
-    "composer_pick_documents": "Pick documents…"
+    "composer_pick_documents": "Pick documents…",
+    "agent_start_failed": "Couldn't start the agent. Try again.",
+    "mode_applies_next_message": "The mode applies from your next message",
+    "mode_clears_clarification": "Mode changed; the open question was cleared",
+    "resolved_mode_switched": "Switched to {mode}"
   },
   "chat_sql_editor": {
     "enter_sql": "Please enter a SQL query",
@@ -4559,7 +4563,9 @@
     "add_chart_failed": "The chart couldn't be added to this board.",
     "modeling_all_sources": "All sources",
     "modeling_attach_sources": "Show with other sources…",
-    "rail_pages": "Pages"
+    "rail_pages": "Pages",
+    "waiting_project_cta": "Choose a project",
+    "waiting_project_timeout": "No project yet. Choose or create one to see dashboards."
   },
   "data": {
     "title": "Data sources",
@@ -7283,7 +7289,10 @@
     "open_as_sheet_failed": "Couldn't open a sheet.",
     "generate_sql": "Generate SQL",
     "generate_python": "Generate Python",
-    "ai_help_tooltip": "AI help: explain or speed up this query"
+    "ai_help_tooltip": "AI help: explain or speed up this query",
+    "sql_write_mode": "Allow changes",
+    "sql_write_mode_tooltip": "Lets this query insert, update or delete rows. Off: read only.",
+    "sql_write_ok": "Changes applied"
   },
   "nav": {
     "ai_engine": "Ask",
@@ -9673,7 +9682,8 @@
       "integrity_changed": "Events were changed or removed on: {days}",
       "integrity_none": "No finished day to check yet.",
       "evidence_download": "Download evidence pack",
-      "evidence_hint": "Access, reviews, settings, audit integrity, security events, changes, AI register and subprocessors for the last 90 days"
+      "evidence_hint": "Access, reviews, settings, audit integrity, security events, changes, AI register and subprocessors for the last 90 days",
+      "enterprise_only_audit": "Exporting the audit log needs Enterprise"
     },
     "auto_save": "Auto-save changes",
     "awaiting_acceptance": "Awaiting acceptance",
@@ -11067,7 +11077,9 @@
     "integration_slack_addr_interactions": "Buttons (Interactivity)",
     "integration_slack_addr_redirect": "Add to Slack (Redirect URL)",
     "integration_slack_not_reachable": "Slack can’t reach this address yet: it needs your public https address. On your domain, set FRONTEND_URL to it (for example https://app.yourcompany.com) and these update by themselves.",
-    "integration_teams_not_reachable": "Microsoft can’t reach this address yet: it needs your public https address. On your domain, set FRONTEND_URL (for example https://app.yourcompany.com) and it updates by itself."
+    "integration_teams_not_reachable": "Microsoft can’t reach this address yet: it needs your public https address. On your domain, set FRONTEND_URL (for example https://app.yourcompany.com) and it updates by itself.",
+    "org_delete_failed": "Couldn't delete the organization",
+    "org_deleted": "Organization deleted"
   },
   "settings_appearance": {
     "updated_ok": "Appearance settings updated successfully!",
@@ -11534,7 +11546,8 @@
     "side_answers_none": "Answers stay here until you save them as a dataset. Download a run's rows from Runs any time.",
     "side_not_used": "Nothing uses this decision yet.",
     "card_dataset": "Saved as a dataset",
-    "card_dataset_scheduled": "Dataset · {schedule}"
+    "card_dataset_scheduled": "Dataset · {schedule}",
+    "cancel": "Cancel"
   },
   "usage_analytics": {
     "surface_default_title": "Usage",
@@ -12351,7 +12364,9 @@
     "no_match": "No notebooks match.",
     "share_can_edit": "Project members can edit",
     "share_can_edit_help": "Edit together, live. Only you can delete it or change sharing.",
-    "live_on_cell": "Cell {n}"
+    "live_on_cell": "Cell {n}",
+    "cancel": "Cancel",
+    "chart": "Chart"
   },
   "lakehouse_hub": {
     "tab_overview": "Overview",
@@ -13367,7 +13382,9 @@
     "start_from": "Start from a template",
     "share_project_edit": "My project (can edit)",
     "shared_project_edit": "People in this project can now edit this sheet with you.",
-    "back_to_sheets": "Back to Sheets"
+    "back_to_sheets": "Back to Sheets",
+    "formula_cell_note_where": "The note goes on the cell the formula is written to.",
+    "formula_note_workbook": "The AI reads this workbook's cells and writes an Excel-compatible formula. You'll see its result before keeping it."
   },
   "guided_schedule": {
     "day_n": "Day {n}",
@@ -16488,7 +16505,8 @@
     "schedule_daily": "Every day at {time}",
     "schedule_weekdays": "Every weekday at {time}",
     "schedule_weekly": "Every {day} at {time}",
-    "schedule_monthly": "On day {day} of every month at {time}"
+    "schedule_monthly": "On day {day} of every month at {time}",
+    "cancel": "Cancel"
   },
   "billing_seats": {
     "seats_used": "{used} of {capacity} seats in use",
@@ -16717,7 +16735,8 @@
     "git_token_hint": "A fine-grained token with Contents: read and write on this repository.",
     "git_token_keep": "Leave empty to keep the saved token.",
     "git_api_url": "GitHub address (optional)",
-    "git_api_url_hint": "Only for GitHub Enterprise Server, e.g. https://github.example.com/api/v3"
+    "git_api_url_hint": "Only for GitHub Enterprise Server, e.g. https://github.example.com/api/v3",
+    "cancel": "Cancel"
   },
   "share_links": {
     "open": "Share…",
@@ -17092,7 +17111,8 @@
     "picker_all": "Browse all assistants",
     "picker_label": "Ask an assistant",
     "can_act": "Can take actions",
-    "starts_general": "General"
+    "starts_general": "General",
+    "cancel": "Cancel"
   },
   "answer_style": {
     "tone": "Tone",

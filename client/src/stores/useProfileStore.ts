@@ -166,7 +166,7 @@ export const useProfileStore = create<ProfileStoreState>()(
       generateTelegramLink: async () => {
         set({ updating: true, error: null });
         try {
-          const res = await fetchApi('/telegram/link-token');
+          const res = await fetchApi('/v1/telegram/link-token');
           set({ updating: false });
           if (res?.success) {
             return res.link_url as string;

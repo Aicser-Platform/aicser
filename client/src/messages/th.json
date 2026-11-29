@@ -2965,7 +2965,11 @@
     "composer_scope_me": "ของฉัน",
     "composer_scope_project": "ของโปรเจกต์นี้",
     "composer_scope_organization": "ขององค์กรฉัน",
-    "composer_pick_documents": "เลือกเอกสาร…"
+    "composer_pick_documents": "เลือกเอกสาร…",
+    "agent_start_failed": "เริ่มเอเจนต์ไม่ได้ ลองอีกครั้ง",
+    "mode_applies_next_message": "โหมดนี้มีผลตั้งแต่ข้อความถัดไป",
+    "mode_clears_clarification": "เปลี่ยนโหมดแล้ว คำถามที่ค้างอยู่ถูกล้าง",
+    "resolved_mode_switched": "เปลี่ยนเป็น {mode} แล้ว"
   },
   "chat_sql_editor": {
     "enter_sql": "กรุณาใส่คำสั่ง SQL",
@@ -4412,7 +4416,9 @@
     "erd_cardinality_one_to_one": "One to one (1:1)",
     "erd_cardinality_one_to_many": "One to many (1:*)",
     "erd_cardinality_many_to_many": "Many to many (*:*)",
-    "modeling_attach_sources": "แสดงร่วมกับแหล่งข้อมูลอื่น…"
+    "modeling_attach_sources": "แสดงร่วมกับแหล่งข้อมูลอื่น…",
+    "waiting_project_cta": "เลือกโปรเจกต์",
+    "waiting_project_timeout": "ยังไม่มีโปรเจกต์ เลือกหรือสร้างหนึ่งโปรเจกต์เพื่อดูแดชบอร์ด"
   },
   "data": {
     "title": "แหล่งข้อมูล",
@@ -6995,7 +7001,10 @@
     "open_as_sheet_failed": "เปิดชีตไม่ได้",
     "generate_sql": "สร้าง SQL",
     "generate_python": "สร้าง Python",
-    "ai_help_tooltip": "ตัวช่วย AI: อธิบายหรือเร่งคิวรีนี้"
+    "ai_help_tooltip": "ตัวช่วย AI: อธิบายหรือเร่งคิวรีนี้",
+    "sql_write_mode": "อนุญาตให้แก้ไข",
+    "sql_write_mode_tooltip": "ให้คิวรีนี้เพิ่ม แก้ไข หรือลบแถวได้ ปิด: อ่านอย่างเดียว",
+    "sql_write_ok": "ใช้การเปลี่ยนแปลงแล้ว"
   },
   "nav": {
     "ai_engine": "ถาม",
@@ -8785,7 +8794,8 @@
       "integrity_changed": "เหตุการณ์ถูกแก้ไขหรือลบในวันที่: {days}",
       "integrity_none": "ยังไม่มีวันที่สิ้นสุดให้ตรวจสอบ",
       "evidence_download": "ดาวน์โหลดชุดหลักฐาน",
-      "evidence_hint": "สิทธิ์ การทบทวน การตั้งค่า ความสมบูรณ์ของบันทึก เหตุการณ์ความปลอดภัย การเปลี่ยนแปลง ทะเบียน AI และผู้ประมวลผลช่วง 90 วันล่าสุด"
+      "evidence_hint": "สิทธิ์ การทบทวน การตั้งค่า ความสมบูรณ์ของบันทึก เหตุการณ์ความปลอดภัย การเปลี่ยนแปลง ทะเบียน AI และผู้ประมวลผลช่วง 90 วันล่าสุด",
+      "enterprise_only_audit": "การส่งออกบันทึกการตรวจสอบต้องใช้ Enterprise"
     },
     "auto_save": "บันทึกการเปลี่ยนแปลงโดยอัตโนมัติ",
     "awaiting_acceptance": "รอการยอมรับ",
@@ -10083,7 +10093,9 @@
     "integration_teams_read": "ผู้คนถามและมอบงานให้ Aicser ใน Teams ได้",
     "integration_slack_write": "Aicser โพสต์การแจ้งเตือน การเตือนความจำ สรุป และคำตอบ",
     "integration_teams_write": "Aicser โพสต์การแจ้งเตือน การเตือนความจำ สรุป และคำตอบ",
-    "integration_teams_not_reachable": "Microsoft ยังเข้าถึงที่อยู่นี้ไม่ได้ ต้องเป็น https สาธารณะ บนโดเมนของคุณ ตั้ง FRONTEND_URL แล้วจะอัปเดตเอง"
+    "integration_teams_not_reachable": "Microsoft ยังเข้าถึงที่อยู่นี้ไม่ได้ ต้องเป็น https สาธารณะ บนโดเมนของคุณ ตั้ง FRONTEND_URL แล้วจะอัปเดตเอง",
+    "org_delete_failed": "ลบองค์กรไม่ได้",
+    "org_deleted": "ลบองค์กรแล้ว"
   },
   "settings_appearance": {
     "updated_ok": "อัปเดตการตั้งค่าการแสดงผลสำเร็จ!",
@@ -10517,7 +10529,8 @@
     "guided_sentence": "ในแต่ละแถว AI จะตอบ “{question}” ด้วย{type, select, noul {ใช่หรือไม่ใช่} choice {หนึ่งใน {n} ตัวเลือก} other {คะแนนจาก {n} ระดับ}} คำตอบที่มั่นใจต่ำกว่า {sure}% จะส่งไปตรวจทาน",
     "field_share_org": "แชร์กับทั้งองค์กร",
     "field_share_org_help": "ทุกโปรเจกต์ในองค์กรของคุณใช้การตัดสินใจนี้ได้ ปิด: เฉพาะโปรเจกต์นี้",
-    "shared_org_tag": "องค์กร"
+    "shared_org_tag": "องค์กร",
+    "cancel": "ยกเลิก"
   },
   "settings_menu": {
     "subtitle": "เลือกสิ่งที่แสดงในเมนู การเข้าถึงยังคงเป็นไปตามบทบาทและแผน",
@@ -11137,7 +11150,9 @@
     "no_match": "ไม่มีโน้ตบุ๊กที่ตรงกัน",
     "share_can_edit": "สมาชิกโครงการแก้ไขได้",
     "share_can_edit_help": "แก้ไขพร้อมกันแบบสด มีเพียงคุณที่ลบหรือเปลี่ยนการแชร์ได้",
-    "live_on_cell": "เซลล์ {n}"
+    "live_on_cell": "เซลล์ {n}",
+    "cancel": "ยกเลิก",
+    "chart": "แผนภูมิ"
   },
   "warehouse": {
     "title": "คลังข้อมูล",
@@ -11687,7 +11702,9 @@
     "import_macros": "ไฟล์นี้มีมาโคร {n} รายการ ซึ่งไม่ได้นำเข้า (ที่นี่ไม่รันมาโคร) ให้เอเจนต์อธิบายหรือสร้างใหม่ได้",
     "share_project_edit": "โครงการของฉัน (แก้ไขได้)",
     "shared_project_edit": "คนในโครงการนี้แก้ไขชีตนี้ร่วมกับคุณได้แล้ว",
-    "back_to_sheets": "กลับไปที่ชีต"
+    "back_to_sheets": "กลับไปที่ชีต",
+    "formula_cell_note_where": "บันทึกจะอยู่ที่เซลล์ที่เขียนสูตรลงไป",
+    "formula_note_workbook": "AI อ่านเซลล์ในเวิร์กบุ๊กนี้และเขียนสูตรที่ใช้กับ Excel ได้ คุณจะเห็นผลลัพธ์ก่อนเก็บไว้"
   },
   "guided_schedule": {
     "day_n": "วันที่ {n}",
@@ -12668,7 +12685,8 @@
     "schedule_daily": "ทุกวัน เวลา {time}",
     "schedule_weekdays": "ทุกวันทำการ เวลา {time}",
     "schedule_weekly": "ทุก{day} เวลา {time}",
-    "schedule_monthly": "วันที่ {day} ของทุกเดือน เวลา {time}"
+    "schedule_monthly": "วันที่ {day} ของทุกเดือน เวลา {time}",
+    "cancel": "ยกเลิก"
   },
   "billing_seats": {
     "seats_used": "ใช้แล้ว {used} จาก {capacity} ที่นั่ง",
@@ -12797,7 +12815,8 @@
     "git_token_hint": "โทเค็นแบบละเอียดที่มีสิทธิ์ Contents: อ่านและเขียนในที่เก็บนี้",
     "git_token_keep": "เว้นว่างเพื่อใช้โทเค็นที่บันทึกไว้",
     "git_api_url": "ที่อยู่ GitHub (ไม่บังคับ)",
-    "git_api_url_hint": "สำหรับ GitHub Enterprise Server เท่านั้น เช่น https://github.example.com/api/v3"
+    "git_api_url_hint": "สำหรับ GitHub Enterprise Server เท่านั้น เช่น https://github.example.com/api/v3",
+    "cancel": "ยกเลิก"
   },
   "lakehouse_hub": {
     "org_default_retention": "เก็บข้อมูลดิบ (วัน)"
@@ -13178,7 +13197,8 @@
     "picker_all": "เรียกดูผู้ช่วยทั้งหมด",
     "picker_label": "ถามผู้ช่วย",
     "can_act": "สามารถดำเนินการได้",
-    "starts_general": "ทั่วไป"
+    "starts_general": "ทั่วไป",
+    "cancel": "ยกเลิก"
   },
   "answer_style": {
     "tone": "น้ำเสียง",

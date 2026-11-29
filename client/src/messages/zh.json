@@ -2965,7 +2965,11 @@
     "composer_scope_me": "我的",
     "composer_scope_project": "本项目的",
     "composer_scope_organization": "我组织的",
-    "composer_pick_documents": "选择文档…"
+    "composer_pick_documents": "选择文档…",
+    "agent_start_failed": "无法启动智能体，请重试。",
+    "mode_applies_next_message": "该模式将从你的下一条消息开始生效",
+    "mode_clears_clarification": "已切换模式，待回答的问题已清除",
+    "resolved_mode_switched": "已切换到 {mode}"
   },
   "chat_sql_editor": {
     "enter_sql": "请输入 SQL 查询",
@@ -4412,7 +4416,9 @@
     "erd_cardinality_one_to_one": "One to one (1:1)",
     "erd_cardinality_one_to_many": "One to many (1:*)",
     "erd_cardinality_many_to_many": "Many to many (*:*)",
-    "modeling_attach_sources": "与其他数据源一起显示…"
+    "modeling_attach_sources": "与其他数据源一起显示…",
+    "waiting_project_cta": "选择项目",
+    "waiting_project_timeout": "还没有项目。选择或创建一个项目以查看仪表板。"
   },
   "data": {
     "title": "数据源",
@@ -6995,7 +7001,10 @@
     "open_as_sheet_failed": "无法打开表格。",
     "generate_sql": "生成 SQL",
     "generate_python": "生成 Python",
-    "ai_help_tooltip": "AI 帮助：解释或加速此查询"
+    "ai_help_tooltip": "AI 帮助：解释或加速此查询",
+    "sql_write_mode": "允许更改",
+    "sql_write_mode_tooltip": "允许此查询插入、更新或删除行。关闭时：只读。",
+    "sql_write_ok": "更改已应用"
   },
   "nav": {
     "ai_engine": "提问",
@@ -8786,7 +8795,8 @@
       "integrity_changed": "以下日期的事件被更改或删除：{days}",
       "integrity_none": "暂无可检查的已结束日期。",
       "evidence_download": "下载审计证据包",
-      "evidence_hint": "最近 90 天的访问、审查、设置、审计日志完整性、安全事件、变更、AI 登记册和分包处理方"
+      "evidence_hint": "最近 90 天的访问、审查、设置、审计日志完整性、安全事件、变更、AI 登记册和分包处理方",
+      "enterprise_only_audit": "导出审计日志需要 Enterprise"
     },
     "auto_save": "自动保存更改",
     "awaiting_acceptance": "等待接受",
@@ -10084,7 +10094,9 @@
     "integration_teams_read": "可以在 Teams 中向 Aicser 提问和交代任务。",
     "integration_slack_write": "Aicser 发布警报、提醒、简报和回答。",
     "integration_teams_write": "Aicser 发布警报、提醒、简报和回答。",
-    "integration_teams_not_reachable": "Microsoft 还无法访问此地址：需要公开的 https 地址。在你的域名上设置 FRONTEND_URL，它会自动更新。"
+    "integration_teams_not_reachable": "Microsoft 还无法访问此地址：需要公开的 https 地址。在你的域名上设置 FRONTEND_URL，它会自动更新。",
+    "org_delete_failed": "无法删除组织",
+    "org_deleted": "组织已删除"
   },
   "settings_appearance": {
     "updated_ok": "外观设置更新成功！",
@@ -10518,7 +10530,8 @@
     "guided_sentence": "对每一行，AI 用{type, select, noul {是或否} choice {{n} 个选项之一} other {{n} 级评分}}回答“{question}”；确定度低于 {sure}% 的回答将交由审核。",
     "field_share_org": "与整个组织共享",
     "field_share_org_help": "组织中的所有项目都可以使用此判定。关闭：仅此项目。",
-    "shared_org_tag": "组织"
+    "shared_org_tag": "组织",
+    "cancel": "取消"
   },
   "settings_menu": {
     "subtitle": "选择菜单中显示的内容。访问权限仍取决于角色和套餐。",
@@ -11138,7 +11151,9 @@
     "no_match": "没有匹配的笔记本。",
     "share_can_edit": "项目成员可以编辑",
     "share_can_edit_help": "实时共同编辑。只有你可以删除或更改共享设置。",
-    "live_on_cell": "第 {n} 个单元"
+    "live_on_cell": "第 {n} 个单元",
+    "cancel": "取消",
+    "chart": "图表"
   },
   "warehouse": {
     "title": "数据仓库",
@@ -11688,7 +11703,9 @@
     "import_macros": "此文件包含 {n} 个宏，未导入（此处从不运行宏）。可以让智能体解释或重建它们。",
     "share_project_edit": "我的项目（可编辑）",
     "shared_project_edit": "此项目中的成员现在可以和你一起编辑此表格。",
-    "back_to_sheets": "返回表格"
+    "back_to_sheets": "返回表格",
+    "formula_cell_note_where": "备注会添加到写入公式的单元格上。",
+    "formula_note_workbook": "AI 会读取此工作簿的单元格并写出兼容 Excel 的公式。保留前你会先看到结果。"
   },
   "guided_schedule": {
     "day_n": "{n} 日",
@@ -12691,7 +12708,8 @@
     "schedule_daily": "每天 {time}",
     "schedule_weekdays": "每个工作日 {time}",
     "schedule_weekly": "每{day} {time}",
-    "schedule_monthly": "每月 {day} 日 {time}"
+    "schedule_monthly": "每月 {day} 日 {time}",
+    "cancel": "取消"
   },
   "billing_seats": {
     "seats_used": "已使用 {used}/{capacity} 个席位",
@@ -12820,7 +12838,8 @@
     "git_token_hint": "对该仓库具有 Contents 读写权限的细粒度令牌。",
     "git_token_keep": "留空以保留已保存的令牌。",
     "git_api_url": "GitHub 地址（可选）",
-    "git_api_url_hint": "仅用于 GitHub Enterprise Server，例如 https://github.example.com/api/v3"
+    "git_api_url_hint": "仅用于 GitHub Enterprise Server，例如 https://github.example.com/api/v3",
+    "cancel": "取消"
   },
   "lakehouse_hub": {
     "org_default_retention": "原始数据保留（天）"
@@ -13201,7 +13220,8 @@
     "picker_all": "浏览所有助手",
     "picker_label": "询问助手",
     "can_act": "可执行操作",
-    "starts_general": "通用"
+    "starts_general": "通用",
+    "cancel": "取消"
   },
   "answer_style": {
     "tone": "语气",

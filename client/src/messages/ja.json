@@ -2965,7 +2965,11 @@
     "composer_scope_me": "自分の",
     "composer_scope_project": "このプロジェクトの",
     "composer_scope_organization": "組織の",
-    "composer_pick_documents": "ドキュメントを選ぶ…"
+    "composer_pick_documents": "ドキュメントを選ぶ…",
+    "agent_start_failed": "エージェントを開始できませんでした。もう一度お試しください。",
+    "mode_applies_next_message": "モードは次のメッセージから適用されます",
+    "mode_clears_clarification": "モードを変更しました。保留中の質問はクリアされました",
+    "resolved_mode_switched": "{mode} に切り替えました"
   },
   "chat_sql_editor": {
     "enter_sql": "SQLクエリを入力してください",
@@ -4412,7 +4416,9 @@
     "erd_cardinality_one_to_one": "One to one (1:1)",
     "erd_cardinality_one_to_many": "One to many (1:*)",
     "erd_cardinality_many_to_many": "Many to many (*:*)",
-    "modeling_attach_sources": "他のソースと並べて表示…"
+    "modeling_attach_sources": "他のソースと並べて表示…",
+    "waiting_project_cta": "プロジェクトを選択",
+    "waiting_project_timeout": "プロジェクトがまだありません。ダッシュボードを見るには選択または作成してください。"
   },
   "data": {
     "title": "データソース",
@@ -6995,7 +7001,10 @@
     "open_as_sheet_failed": "スプレッドシートを開けませんでした。",
     "generate_sql": "SQL を生成",
     "generate_python": "Python を生成",
-    "ai_help_tooltip": "AI ヘルプ：このクエリを説明・高速化"
+    "ai_help_tooltip": "AI ヘルプ：このクエリを説明・高速化",
+    "sql_write_mode": "変更を許可",
+    "sql_write_mode_tooltip": "このクエリで行の追加・更新・削除を許可します。オフ：読み取り専用。",
+    "sql_write_ok": "変更を適用しました"
   },
   "nav": {
     "ai_engine": "質問する",
@@ -8786,7 +8795,8 @@
       "integrity_changed": "変更または削除されたイベントがある日：{days}",
       "integrity_none": "確認できる終了日はまだありません。",
       "evidence_download": "証跡パックをダウンロード",
-      "evidence_hint": "過去90日のアクセス、レビュー、設定、監査ログの完全性、セキュリティイベント、変更、AI台帳、委託先"
+      "evidence_hint": "過去90日のアクセス、レビュー、設定、監査ログの完全性、セキュリティイベント、変更、AI台帳、委託先",
+      "enterprise_only_audit": "監査ログのエクスポートには Enterprise が必要です"
     },
     "auto_save": "変更を自動保存",
     "awaiting_acceptance": "承認待ち",
@@ -10084,7 +10094,9 @@
     "integration_teams_read": "Teams で Aicser に質問やタスクを依頼できます。",
     "integration_slack_write": "Aicser がアラート・リマインダー・概要・回答を投稿します。",
     "integration_teams_write": "Aicser がアラート・リマインダー・概要・回答を投稿します。",
-    "integration_teams_not_reachable": "Microsoft はまだこのアドレスに届きません。公開 https アドレスが必要です。ドメインで FRONTEND_URL を設定すると自動で更新されます。"
+    "integration_teams_not_reachable": "Microsoft はまだこのアドレスに届きません。公開 https アドレスが必要です。ドメインで FRONTEND_URL を設定すると自動で更新されます。",
+    "org_delete_failed": "組織を削除できませんでした",
+    "org_deleted": "組織を削除しました"
   },
   "settings_appearance": {
     "updated_ok": "外観の設定を更新しました！",
@@ -10518,7 +10530,8 @@
     "guided_sentence": "各行について AI が「{question}」に{type, select, noul {はい／いいえ} choice {{n} 個の選択肢のいずれか} other {{n} 段階のスコア}}で答え、確信度 {sure}% 未満の回答はレビューに回ります。",
     "field_share_org": "組織全体と共有",
     "field_share_org_help": "組織内のすべてのプロジェクトがこの判定を利用できます。オフ：このプロジェクトのみ。",
-    "shared_org_tag": "組織"
+    "shared_org_tag": "組織",
+    "cancel": "キャンセル"
   },
   "settings_menu": {
     "subtitle": "メニューに表示する項目を選びます。アクセスは引き続きロールとプランに従います。",
@@ -11138,7 +11151,9 @@
     "no_match": "一致するノートブックはありません。",
     "share_can_edit": "プロジェクトのメンバーが編集可能",
     "share_can_edit_help": "リアルタイムで一緒に編集できます。削除と共有設定の変更はあなただけができます。",
-    "live_on_cell": "セル {n}"
+    "live_on_cell": "セル {n}",
+    "cancel": "キャンセル",
+    "chart": "グラフ"
   },
   "warehouse": {
     "title": "ウェアハウス",
@@ -11688,7 +11703,9 @@
     "import_macros": "このファイルには {n} 件のマクロがあります。取り込んでいません（ここではマクロを実行しません）。エージェントに説明や作り直しを依頼できます。",
     "share_project_edit": "マイプロジェクト（編集可）",
     "shared_project_edit": "このプロジェクトのメンバーがあなたと一緒にこのシートを編集できるようになりました。",
-    "back_to_sheets": "シート一覧へ戻る"
+    "back_to_sheets": "シート一覧へ戻る",
+    "formula_cell_note_where": "メモは数式を書き込むセルに付きます。",
+    "formula_note_workbook": "AI がこのブックのセルを読み、Excel 互換の数式を書きます。採用する前に結果を確認できます。"
   },
   "guided_schedule": {
     "day_n": "{n}日",
@@ -12691,7 +12708,8 @@
     "schedule_daily": "毎日 {time}",
     "schedule_weekdays": "平日毎日 {time}",
     "schedule_weekly": "毎週{day} {time}",
-    "schedule_monthly": "毎月{day}日 {time}"
+    "schedule_monthly": "毎月{day}日 {time}",
+    "cancel": "キャンセル"
   },
   "billing_seats": {
     "seats_used": "{capacity} シート中 {used} 使用中",
@@ -12820,7 +12838,8 @@
     "git_token_hint": "このリポジトリの Contents に読み書き権限を持つ fine-grained トークン。",
     "git_token_keep": "空欄のままなら保存済みトークンを使います。",
     "git_api_url": "GitHub のアドレス（任意）",
-    "git_api_url_hint": "GitHub Enterprise Server の場合のみ。例: https://github.example.com/api/v3"
+    "git_api_url_hint": "GitHub Enterprise Server の場合のみ。例: https://github.example.com/api/v3",
+    "cancel": "キャンセル"
   },
   "lakehouse_hub": {
     "org_default_retention": "生データの保持（日）"
@@ -13201,7 +13220,8 @@
     "picker_all": "すべてのアシスタントを閲覧",
     "picker_label": "アシスタントに質問",
     "can_act": "アクションを実行可能",
-    "starts_general": "一般"
+    "starts_general": "一般",
+    "cancel": "キャンセル"
   },
   "answer_style": {
     "tone": "トーン",
