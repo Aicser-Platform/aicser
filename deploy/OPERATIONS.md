@@ -71,3 +71,20 @@ For a standby region, replicate PostgreSQL (read replica promoted on failover) a
 - `GET /health` on the server and client for load balancers and uptime checks.
 - `deploy/observability/` has an OpenTelemetry collector, Prometheus and Tempo configuration; set `OTEL_EXPORTER_OTLP_ENDPOINT` to send traces and metrics.
 - Watch: worker running (the Alerts page warns when it is down), queue depth in Redis, PostgreSQL connections and disk, AI spend (Settings › Usage & billing).
+- `/status` (public): each part of the service now, 90 days of uptime and incidents; the worker probes every minute and
+  emails `AISER_OPERATOR_EMAILS` when a part fails two checks in a row and when it recovers.
+- Server logs `Request … holds 2 database connections at once` for any route that keeps one pooled connection while
+  opening another; such a route stalls under load. Set `POOL_WATCH_STACK=1` to log where the second one was opened.
+
+## Capacity
+
+One API process serves roughly 250–300 simple requests a second (a page opening makes about 25). For more people at
+once, run more processes:
+
+- `SERVER_WORKERS` (default 1): API processes. Live features (channels, co-editing, presence) are shared between
+  processes through Redis, so `REDIS_URL` must be set; browsers need WebSockets (long-polling can't follow a person
+  between processes).
+- Memory: each process holds the app and its local embedding model (about 1.7 GB).
+- Database connections: each process opens up to `DB_POOL_SIZE + DB_POOL_MAX_OVERFLOW` (15 + 20). Keep
+  `SERVER_WORKERS × (pool + overflow)` plus the worker's own well under PostgreSQL's `max_connections` (100 by
+  default): for 3 processes, `DB_POOL_SIZE=10` and `DB_POOL_MAX_OVERFLOW=10`, or raise `max_connections`.
