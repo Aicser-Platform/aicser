@@ -90,7 +90,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     id: 'billing',
     label: 'Billing',
     pages: [
-      { id: 'usage', label: 'Usage and billing', description: 'Usage, plan, invoices and AI spend', icon: <CreditCard />, keys: ['usage', 'billing-subscription', 'agent-budget'] },
+      { id: 'usage', label: 'Usage and billing', description: 'Usage, plan, invoices, spend and budgets', icon: <CreditCard />, keys: ['usage', 'billing-subscription', 'agent-budget'] },
     ],
   },
 ];

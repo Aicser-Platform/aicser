@@ -362,13 +362,13 @@ const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'agent-budget',
-        label: 'AI budget',
+        label: 'Spend and budgets',
         icon: <CreditCard />,
         eeOnly: true,
         requiredPermission: [Permission.ORG_VIEW_BILLING, Permission.ORG_MANAGE_BILLING],
-        requiredFeature: 'ai_cost_center',
+        // One home for spend: AI (ai_cost_center) and lakehouse (lakehouse) sections, each shown when the plan has it.
         component: AgentBudgetTab,
-        description: 'Spending limits for AI',
+        description: 'AI and lakehouse spend, prices and limits',
       },
       {
         key: 'sign-in',

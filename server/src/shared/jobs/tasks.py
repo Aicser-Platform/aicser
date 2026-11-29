@@ -750,6 +750,17 @@ async def refresh_exchange_rates(ctx: Dict[str, Any]) -> Dict[str, Any]:
     return await fx.refresh()
 
 
+async def check_spend_alerts(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Daily: admins hear once a month when AI or lakehouse spend passes the budget's alert share (EE)."""
+    from src.core.edition import is_ee_enabled
+
+    if not is_ee_enabled():
+        return {"skipped": "community edition"}
+    from src.modules.warehouse.spend import check_alerts
+
+    return await check_alerts()
+
+
 async def record_service_status(ctx: Dict[str, Any]) -> Dict[str, Any]:
     """Every minute: probe the service's parts for the status page and tell operators when one goes down."""
     from src.shared.status_page import record

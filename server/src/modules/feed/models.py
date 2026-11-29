@@ -421,6 +421,7 @@ class FeedNotification(Base):
             "approval",
             "follow",
             "publish",
+            "notice",
             name="notification_type_enum",
         ),
         nullable=False,

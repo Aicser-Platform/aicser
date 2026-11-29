@@ -705,6 +705,9 @@
 .aicser-ui .h-2 {
   height: 0.5rem;
 }
+.aicser-ui .h-2\.5 {
+  height: 0.625rem;
+}
 .aicser-ui .h-2\/3 {
   height: 66.666667%;
 }
@@ -2633,6 +2636,9 @@
 .aicser-ui .bg-primary\/50 {
   background-color: rgb(var(--ui-primary) / 0.5);
 }
+.aicser-ui .bg-primary\/70 {
+  background-color: rgb(var(--ui-primary) / 0.7);
+}
 .aicser-ui .bg-purple-500\/15 {
   background-color: rgb(168 85 247 / 0.15);
 }
@@ -3227,14 +3233,6 @@
 .aicser-ui .\!text-\[var\(--ant-color-text-secondary\)\] {
   color: var(--ant-color-text-secondary) !important;
 }
-.aicser-ui .text-\[\#cf1322\] {
-  --tw-text-opacity: 1;
-  color: rgb(207 19 34 / var(--tw-text-opacity, 1));
-}
-.aicser-ui .text-\[\#d48806\] {
-  --tw-text-opacity: 1;
-  color: rgb(212 136 6 / var(--tw-text-opacity, 1));
-}
 .aicser-ui .text-\[\#faad14\] {
   --tw-text-opacity: 1;
   color: rgb(250 173 20 / var(--tw-text-opacity, 1));
@@ -3268,6 +3266,9 @@
 }
 .aicser-ui .text-\[var\(--ant-color-text-tertiary\)\] {
   color: var(--ant-color-text-tertiary);
+}
+.aicser-ui .text-\[var\(--ant-color-warning-text\)\] {
+  color: var(--ant-color-warning-text);
 }
 .aicser-ui .text-\[var\(--report-accent\)\] {
   color: var(--report-accent);
@@ -4126,6 +4127,10 @@ html[data-theme='dark'] {
 .aicser-ui .hover\:border-primary:hover {
   --tw-border-opacity: 1;
   border-color: rgb(var(--ui-primary) / var(--tw-border-opacity, 1));
+}
+
+.aicser-ui .hover\:border-primary\/40:hover {
+  border-color: rgb(var(--ui-primary) / 0.4);
 }
 
 .aicser-ui .hover\:border-primary\/50:hover {
@@ -5338,6 +5343,9 @@ html[data-theme='dark'] {
   .aicser-ui .sm\:grid-cols-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+  .aicser-ui .sm\:grid-cols-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
   .aicser-ui .sm\:flex-row {
     flex-direction: row;
   }
@@ -5480,6 +5488,9 @@ html[data-theme='dark'] {
   }
   .aicser-ui .md\:grid-cols-\[minmax\(0\2c 1fr\)_minmax\(0\2c 1\.1fr\)\] {
     grid-template-columns: minmax(0,1fr) minmax(0,1.1fr);
+  }
+  .aicser-ui .md\:grid-cols-\[minmax\(0\2c 1fr\)_minmax\(0\2c 1fr\)\] {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
   }
   .aicser-ui .md\:grid-cols-\[minmax\(0\2c 7fr\)_minmax\(0\2c 5fr\)\] {
     grid-template-columns: minmax(0,7fr) minmax(0,5fr);

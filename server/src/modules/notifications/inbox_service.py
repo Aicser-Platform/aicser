@@ -412,6 +412,14 @@ async def feed_notifications(db: AsyncSession, user_payload: Optional[dict]) -> 
         is_link = (n.metadata or {}).get("kind") in ("share_link", "ai_agent", "document_signing")
         if is_link:
             href = (n.metadata or {}).get("href") or href
+        meta = n.metadata or {}
+        if n.type == "notice":  # a plain notice (budget, limit): its own words and link
+            href = meta.get("href") or "/my-work"
+            items.append(NotificationItem(
+                id=f"feed-{n.id}", kind="feed", title=str(meta.get("title") or "Notice"),
+                message=_truncate(str(meta.get("message") or "")), severity="warning", created_at=n.createdAt, href=href,
+                actions=[NotificationAction(label="Open", href=href)], needs_me=False, ref=None))
+            continue
         if n.type == "approval":
             title, message = _feed_approval_copy(actor_name, n.metadata)
         else:
