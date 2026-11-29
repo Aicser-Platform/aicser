@@ -2969,7 +2969,8 @@
     "agent_start_failed": "Agen tidak dapat dimulai. Coba lagi.",
     "mode_applies_next_message": "Mode berlaku mulai pesan berikutnya",
     "mode_clears_clarification": "Mode diubah; pertanyaan yang tertunda dihapus",
-    "resolved_mode_switched": "Beralih ke {mode}"
+    "resolved_mode_switched": "Beralih ke {mode}",
+    "answer_share_channel": "Bagikan ke kanal…"
   },
   "chat_sql_editor": {
     "enter_sql": "Silakan masukkan query SQL",
@@ -7084,7 +7085,8 @@
     "company": "Perusahaan",
     "hint_company": "Pekerjaan semua orang, manusia dan asisten, serta departemen tempat mereka bekerja",
     "channels": "Kanal",
-    "hint_channels": "Percakapan tim, pesan langsung, dan Aicser"
+    "hint_channels": "Percakapan tim, pesan langsung, dan Aicser",
+    "unread_messages": "Pesan belum dibaca"
   },
   "notifications_bell": {
     "activity": "Aktivitas",
@@ -14345,6 +14347,20 @@
     "event_left": "{who} keluar",
     "event_added": "{who} menambahkan {others}",
     "event_removed": "{who} mengeluarkan {others}",
-    "event_updated": "{who} memperbarui kanal"
+    "event_updated": "{who} memperbarui kanal",
+    "aicser": "Aicser",
+    "new_chat": "Obrolan baru",
+    "chat_actions": "Tindakan untuk {name}",
+    "more_chats": "{count, plural, other {# obrolan lagi}}",
+    "first_chat": "Mulai obrolan pertama Anda",
+    "channels_and_messages": "Kanal dan pesan",
+    "ask_aicser_privately": "Tanya Aicser tentang ini (pribadi)",
+    "ask_prompt": "{who} menulis di {where}:",
+    "aicser_answer": "Jawaban Aicser",
+    "shared_open": "Dibagikan. Buka percakapan",
+    "share_to_channel": "Bagikan ke kanal",
+    "search_conversations": "Cari kanal atau orang",
+    "add_note": "Tambahkan catatan (opsional)",
+    "share": "Bagikan"
   }
 }

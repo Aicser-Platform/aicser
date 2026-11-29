@@ -775,7 +775,7 @@ async def chat_notifications(db: AsyncSession, user_id: str) -> list[Notificatio
         title = f"{who} in #{r['name']}" if r["kind"] == "channel" else f"{who} sent you a message"
         items.append(NotificationItem(id=f"chat-{r['message_id']}", kind="comment", title=title, message=_truncate(body),
                                       created_at=_iso(r["created_at"]),
-                                      href=f"/feed/channels/{r['channel_id']}?m={r['message_id']}"))
+                                      href=f"/chat/channels/{r['channel_id']}?m={r['message_id']}"))
     return items
 
 

@@ -3135,7 +3135,8 @@
     "agent_start_failed": "Không thể khởi động tác tử. Hãy thử lại.",
     "mode_applies_next_message": "Chế độ áp dụng từ tin nhắn tiếp theo",
     "mode_clears_clarification": "Đã đổi chế độ; câu hỏi đang chờ đã được xóa",
-    "resolved_mode_switched": "Đã chuyển sang {mode}"
+    "resolved_mode_switched": "Đã chuyển sang {mode}",
+    "answer_share_channel": "Chia sẻ vào kênh…"
   },
   "chat_sql_editor": {
     "enter_sql": "Vui lòng nhập truy vấn SQL",
@@ -7813,7 +7814,8 @@
     "company": "Công ty",
     "hint_company": "Công việc của mọi người, con người và trợ lý, cùng các phòng ban nơi họ làm việc",
     "channels": "Kênh",
-    "hint_channels": "Trò chuyện nhóm, tin nhắn trực tiếp và Aicser"
+    "hint_channels": "Trò chuyện nhóm, tin nhắn trực tiếp và Aicser",
+    "unread_messages": "Tin nhắn chưa đọc"
   },
   "notifications_bell": {
     "activity": "Hoạt động",
@@ -15940,6 +15942,20 @@
     "event_left": "{who} đã rời kênh",
     "event_added": "{who} đã thêm {others}",
     "event_removed": "{who} đã xóa {others}",
-    "event_updated": "{who} đã cập nhật kênh"
+    "event_updated": "{who} đã cập nhật kênh",
+    "aicser": "Aicser",
+    "new_chat": "Cuộc trò chuyện mới",
+    "chat_actions": "Thao tác cho {name}",
+    "more_chats": "{count, plural, other {Thêm # cuộc trò chuyện}}",
+    "first_chat": "Bắt đầu cuộc trò chuyện đầu tiên",
+    "channels_and_messages": "Kênh và tin nhắn",
+    "ask_aicser_privately": "Hỏi Aicser về điều này (riêng tư)",
+    "ask_prompt": "{who} đã viết trong {where}:",
+    "aicser_answer": "Câu trả lời của Aicser",
+    "shared_open": "Đã chia sẻ. Mở cuộc trò chuyện",
+    "share_to_channel": "Chia sẻ vào kênh",
+    "search_conversations": "Tìm kênh hoặc người",
+    "add_note": "Thêm ghi chú (không bắt buộc)",
+    "share": "Chia sẻ"
   }
 }

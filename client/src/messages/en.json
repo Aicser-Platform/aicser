@@ -3017,7 +3017,8 @@
     "agent_start_failed": "Couldn't start the agent. Try again.",
     "mode_applies_next_message": "The mode applies from your next message",
     "mode_clears_clarification": "Mode changed; the open question was cleared",
-    "resolved_mode_switched": "Switched to {mode}"
+    "resolved_mode_switched": "Switched to {mode}",
+    "answer_share_channel": "Share to a channel…"
   },
   "chat_sql_editor": {
     "enter_sql": "Please enter a SQL query",
@@ -7390,7 +7391,8 @@
     "company": "Company",
     "hint_company": "Everyone's work, people and assistants, and the departments they work in",
     "channels": "Channels",
-    "hint_channels": "Team conversations, direct messages and Aicser"
+    "hint_channels": "Team conversations, direct messages and Aicser",
+    "unread_messages": "Unread messages"
   },
   "semantic_layer_hub": {
     "title": "Semantic models",
@@ -19355,6 +19357,20 @@
     "event_left": "{who} left",
     "event_added": "{who} added {others}",
     "event_removed": "{who} removed {others}",
-    "event_updated": "{who} updated the channel"
+    "event_updated": "{who} updated the channel",
+    "aicser": "Aicser",
+    "new_chat": "New chat",
+    "chat_actions": "Actions for {name}",
+    "more_chats": "{count, plural, one {# more chat} other {# more chats}}",
+    "first_chat": "Start your first chat",
+    "channels_and_messages": "Channels and messages",
+    "ask_aicser_privately": "Ask Aicser about this (private)",
+    "ask_prompt": "{who} wrote in {where}:",
+    "aicser_answer": "Aicser answer",
+    "shared_open": "Shared. Open the conversation",
+    "share_to_channel": "Share to a channel",
+    "search_conversations": "Find a channel or person",
+    "add_note": "Add a note (optional)",
+    "share": "Share"
   }
 }

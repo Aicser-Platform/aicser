@@ -2969,7 +2969,8 @@
     "agent_start_failed": "エージェントを開始できませんでした。もう一度お試しください。",
     "mode_applies_next_message": "モードは次のメッセージから適用されます",
     "mode_clears_clarification": "モードを変更しました。保留中の質問はクリアされました",
-    "resolved_mode_switched": "{mode} に切り替えました"
+    "resolved_mode_switched": "{mode} に切り替えました",
+    "answer_share_channel": "チャンネルに共有…"
   },
   "chat_sql_editor": {
     "enter_sql": "SQLクエリを入力してください",
@@ -7085,7 +7086,8 @@
     "company": "会社",
     "hint_company": "人とアシスタント、みんなの仕事と所属する部門",
     "channels": "チャンネル",
-    "hint_channels": "チームの会話、ダイレクトメッセージ、Aicser"
+    "hint_channels": "チームの会話、ダイレクトメッセージ、Aicser",
+    "unread_messages": "未読メッセージ"
   },
   "notifications_bell": {
     "activity": "アクティビティ",
@@ -14368,6 +14370,20 @@
     "event_left": "{who}が退出しました",
     "event_added": "{who}が{others}を追加しました",
     "event_removed": "{who}が{others}を外しました",
-    "event_updated": "{who}がチャンネルを更新しました"
+    "event_updated": "{who}がチャンネルを更新しました",
+    "aicser": "Aicser",
+    "new_chat": "新しいチャット",
+    "chat_actions": "{name} の操作",
+    "more_chats": "{count, plural, other {ほか # 件のチャット}}",
+    "first_chat": "最初のチャットを始める",
+    "channels_and_messages": "チャンネルとメッセージ",
+    "ask_aicser_privately": "この件を Aicser に聞く（非公開）",
+    "ask_prompt": "{who} が {where} に書きました：",
+    "aicser_answer": "Aicser の回答",
+    "shared_open": "共有しました。会話を開く",
+    "share_to_channel": "チャンネルに共有",
+    "search_conversations": "チャンネルまたはメンバーを検索",
+    "add_note": "メモを追加（任意）",
+    "share": "共有"
   }
 }

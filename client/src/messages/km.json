@@ -2969,7 +2969,8 @@
     "agent_start_failed": "មិនអាចចាប់ផ្ដើមភ្នាក់ងារបានទេ។ សូមព្យាយាមម្ដងទៀត។",
     "mode_applies_next_message": "មុខងារនេះនឹងអនុវត្តចាប់ពីសារបន្ទាប់របស់អ្នក",
     "mode_clears_clarification": "បានប្ដូរមុខងារ ហើយសំណួរដែលកំពុងរង់ចាំត្រូវបានសម្អាត",
-    "resolved_mode_switched": "បានប្ដូរទៅ {mode}"
+    "resolved_mode_switched": "បានប្ដូរទៅ {mode}",
+    "answer_share_channel": "ចែករំលែកទៅឆានែល…"
   },
   "chat_sql_editor": {
     "enter_sql": "សូមបញ្ចូលសំណួរ SQL",
@@ -7090,7 +7091,8 @@
     "company": "ក្រុមហ៊ុន",
     "hint_company": "ការងាររបស់មនុស្សគ្រប់គ្នា និងជំនួយការ ព្រមទាំងនាយកដ្ឋានដែលពួកគេធ្វើការ",
     "channels": "ឆានែល",
-    "hint_channels": "ការសន្ទនាក្រុម សារផ្ទាល់ និង Aicser"
+    "hint_channels": "ការសន្ទនាក្រុម សារផ្ទាល់ និង Aicser",
+    "unread_messages": "សារមិនទាន់អាន"
   },
   "notifications_bell": {
     "activity": "សកម្មភាព",
@@ -15069,6 +15071,20 @@
     "event_left": "{who} បានចាកចេញ",
     "event_added": "{who} បានបន្ថែម {others}",
     "event_removed": "{who} បានដក {others}",
-    "event_updated": "{who} បានកែប្រែឆានែល"
+    "event_updated": "{who} បានកែប្រែឆានែល",
+    "aicser": "Aicser",
+    "new_chat": "ការជជែកថ្មី",
+    "chat_actions": "សកម្មភាពសម្រាប់ {name}",
+    "more_chats": "{count, plural, other {ការជជែក # ទៀត}}",
+    "first_chat": "ចាប់ផ្ដើមការជជែកដំបូងរបស់អ្នក",
+    "channels_and_messages": "ឆានែល និងសារ",
+    "ask_aicser_privately": "សួរ Aicser អំពីសារនេះ (ឯកជន)",
+    "ask_prompt": "{who} បានសរសេរក្នុង {where}៖",
+    "aicser_answer": "ចម្លើយពី Aicser",
+    "shared_open": "បានចែករំលែក។ បើកការសន្ទនា",
+    "share_to_channel": "ចែករំលែកទៅឆានែល",
+    "search_conversations": "ស្វែងរកឆានែល ឬមនុស្ស",
+    "add_note": "បន្ថែមកំណត់ចំណាំ (ស្រេចចិត្ត)",
+    "share": "ចែករំលែក"
   }
 }

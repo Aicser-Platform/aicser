@@ -2969,7 +2969,8 @@
     "agent_start_failed": "无法启动智能体，请重试。",
     "mode_applies_next_message": "该模式将从你的下一条消息开始生效",
     "mode_clears_clarification": "已切换模式，待回答的问题已清除",
-    "resolved_mode_switched": "已切换到 {mode}"
+    "resolved_mode_switched": "已切换到 {mode}",
+    "answer_share_channel": "分享到频道…"
   },
   "chat_sql_editor": {
     "enter_sql": "请输入 SQL 查询",
@@ -7085,7 +7086,8 @@
     "company": "公司",
     "hint_company": "所有人和助手的工作，以及他们所在的部门",
     "channels": "频道",
-    "hint_channels": "团队会话、私信和 Aicser"
+    "hint_channels": "团队会话、私信和 Aicser",
+    "unread_messages": "未读消息"
   },
   "notifications_bell": {
     "activity": "活动",
@@ -14368,6 +14370,20 @@
     "event_left": "{who} 离开了",
     "event_added": "{who} 添加了 {others}",
     "event_removed": "{who} 移除了 {others}",
-    "event_updated": "{who} 更新了频道"
+    "event_updated": "{who} 更新了频道",
+    "aicser": "Aicser",
+    "new_chat": "新对话",
+    "chat_actions": "{name} 的操作",
+    "more_chats": "{count, plural, other {另外 # 个对话}}",
+    "first_chat": "开始你的第一个对话",
+    "channels_and_messages": "频道和消息",
+    "ask_aicser_privately": "私下问 Aicser",
+    "ask_prompt": "{who} 在 {where} 写道：",
+    "aicser_answer": "Aicser 的回答",
+    "shared_open": "已分享。打开对话",
+    "share_to_channel": "分享到频道",
+    "search_conversations": "查找频道或成员",
+    "add_note": "添加备注（可选）",
+    "share": "分享"
   }
 }

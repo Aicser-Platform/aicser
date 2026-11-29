@@ -57,9 +57,28 @@ function useNeedsMeCount(enabled: boolean): number {
   return enabled ? (q.data?.items ?? []).filter((i) => i.needs_me).length : 0;
 }
 
+/** Unread team messages (channels and direct messages), on whichever entry holds them: Ask, or Channels. */
+function useChannelUnread(enabled: boolean): { unread: number; mentions: number } {
+  const q = useQuery({
+    queryKey: ['channels', 'unread'],
+    queryFn: async () => {
+      const { unreadCounts } = await import('@/ee/api/channels');
+      return unreadCounts();
+    },
+    enabled,
+    refetchInterval: 120_000,
+    staleTime: 60_000,
+  });
+  return enabled ? { unread: q.data?.unread ?? 0, mentions: q.data?.mentions ?? 0 } : { unread: 0, mentions: 0 };
+}
+
 function NavMenuItem({ link, active }: { link: NavLinkDef; active: boolean }) {
   const t = useTranslations('nav');
-  const needs = useNeedsMeCount(link.key === 'work' && isEnterpriseEdition);
+  const work = useNeedsMeCount(link.key === 'work' && isEnterpriseEdition);
+  const talk = useChannelUnread((link.key === 'chat' || link.key === 'channels') && isEnterpriseEdition);
+  // @mentions and direct messages are counted; other unread chatter is a dot.
+  const needs = work || talk.mentions;
+  const dot = !needs && talk.unread > 0;
   const Icon = NAV_ICONS[link.key];
   const label = t(link.labelKey);
   const hintKey = NAV_HINT_KEYS[link.key];
@@ -70,9 +89,10 @@ function NavMenuItem({ link, active }: { link: NavLinkDef; active: boolean }) {
         <Link href={link.href} title={hint} data-guide={`nav-${link.key}`} className="relative" onMouseEnter={() => preloadRoute(link.href)}>
           {Icon ? <Icon aria-hidden /> : null}
           <span>{label}</span>
-          {needs ? (
+          {needs || dot ? (
             <span aria-hidden className="absolute right-1 top-1 hidden h-2 w-2 rounded-full bg-primary group-data-[collapsible=icon]:block" />
           ) : null}
+          {dot ? <span className="ml-auto h-2 w-2 rounded-full bg-primary group-data-[collapsible=icon]:hidden" aria-label={t('unread_messages')} /> : null}
           {needs ? (
             <span className="ml-auto rounded-full bg-primary px-1.5 text-[10px] font-semibold leading-4 text-primary-foreground" aria-label={t('needs_me_count', { count: needs })}>
               {needs > 99 ? '99+' : needs}
@@ -146,7 +166,7 @@ export function AppSidebar() {
             return (
               <SidebarGroup key={item.key} className="py-0">
                 <SidebarMenu>
-                  <NavMenuItem link={item} active={selected === item.key} />
+                  <NavMenuItem link={item} active={selected === item.key || (item.key === 'chat' && selected === 'channels')} />
                 </SidebarMenu>
               </SidebarGroup>
             );
@@ -174,7 +194,7 @@ export function AppSidebar() {
               <SidebarGroupContent>
                 <SidebarMenu className={sectionFolded ? 'hidden group-data-[collapsible=icon]:flex' : undefined}>
                   {item.children.map((link) => (
-                    <NavMenuItem key={link.key} link={link} active={selected === link.key} />
+                    <NavMenuItem key={link.key} link={link} active={selected === link.key || (link.key === 'chat' && selected === 'channels')} />
                   ))}
                 </SidebarMenu>
               </SidebarGroupContent>

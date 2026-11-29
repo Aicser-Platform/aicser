@@ -124,6 +124,9 @@
 .aicser-ui .bottom-full {
   bottom: 100%;
 }
+.aicser-ui .end-0\.5 {
+  inset-inline-end: 0.125rem;
+}
 .aicser-ui .left-0 {
   left: 0px;
 }
@@ -2191,6 +2194,9 @@
 .aicser-ui .border-e {
   border-inline-end-width: 1px;
 }
+.aicser-ui .border-e-0 {
+  border-inline-end-width: 0px;
+}
 .aicser-ui .border-l {
   border-left-width: 1px;
 }
@@ -2937,6 +2943,9 @@
 }
 .aicser-ui .pb-\[env\(safe-area-inset-bottom\2c 0px\)\] {
   padding-bottom: env(safe-area-inset-bottom,0px);
+}
+.aicser-ui .pe-7 {
+  padding-inline-end: 1.75rem;
 }
 .aicser-ui .pl-1 {
   padding-left: 0.25rem;
@@ -4489,6 +4498,10 @@ html[data-theme='dark'] {
   text-decoration-line: underline;
 }
 
+.aicser-ui :is(.group\/chat:hover .group-hover\/chat\:opacity-100) {
+  opacity: 1;
+}
+
 .aicser-ui :is(.group\/clear:hover .group-hover\/clear\:opacity-100) {
   opacity: 1;
 }
@@ -4824,6 +4837,10 @@ html[data-theme='dark'] {
 
 .aicser-ui .data-\[disabled\]\:opacity-50[data-disabled] {
   opacity: 0.5;
+}
+
+.aicser-ui .data-\[state\=open\]\:opacity-100[data-state="open"] {
+  opacity: 1;
 }
 
 .aicser-ui .data-\[state\=open\]\:hover\:bg-sidebar-accent:hover[data-state="open"] {

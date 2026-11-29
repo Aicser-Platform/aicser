@@ -61,7 +61,15 @@ describe('job-first navigation', () => {
     expect(top).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed', 'channels']);
     const hidden = filterSidebarItems(raw, { hasFeature: (f) => f !== 'alerts' && f !== 'catalog' && f !== 'agent' });
     const hiddenTop = hidden.filter((i) => i.kind === 'link').map((i) => i.kind === 'link' && i.key);
-    expect(hiddenTop).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed', 'channels']);
+    // Channels are inside Ask: one entry, not two.
+    expect(hiddenTop).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed']);
+    // Without Ask (no AI permission, or Ask turned off) they get their own entry.
+    const noAsk = filterSidebarItems(raw, { hasPermission: (p) => p !== 'ai:use' });
+    expect(noAsk.filter((i) => i.kind === 'link').map((i) => i.kind === 'link' && i.key)).toEqual(['work', 'drive', 'dashboards', 'feed', 'channels']);
+    const askOff = filterSidebarItems(raw, { menu: { chat: 'off' } });
+    expect(askOff.some((i) => i.kind === 'link' && i.key === 'channels')).toBe(true);
+    expect(selectedKeyForPathname('/chat/channels/abc')).toBe('channels');
+    expect(selectedKeyForPathname('/feed/channels')).toBe('channels');
     const work = hidden.find((i) => i.kind === 'section' && i.key === 'sec-work');
     expect(work && work.kind === 'section' ? work.children.map((c) => c.key) : []).toEqual(['apps']);
     const data = hidden.find((i) => i.kind === 'section' && i.key === 'sec-data');

@@ -2969,7 +2969,8 @@
     "agent_start_failed": "เริ่มเอเจนต์ไม่ได้ ลองอีกครั้ง",
     "mode_applies_next_message": "โหมดนี้มีผลตั้งแต่ข้อความถัดไป",
     "mode_clears_clarification": "เปลี่ยนโหมดแล้ว คำถามที่ค้างอยู่ถูกล้าง",
-    "resolved_mode_switched": "เปลี่ยนเป็น {mode} แล้ว"
+    "resolved_mode_switched": "เปลี่ยนเป็น {mode} แล้ว",
+    "answer_share_channel": "แชร์ไปยังช่อง…"
   },
   "chat_sql_editor": {
     "enter_sql": "กรุณาใส่คำสั่ง SQL",
@@ -7084,7 +7085,8 @@
     "company": "บริษัท",
     "hint_company": "งานของทุกคน ทั้งคนและผู้ช่วย และแผนกที่พวกเขาทำงาน",
     "channels": "ช่องแชต",
-    "hint_channels": "การสนทนาทีม ข้อความส่วนตัว และ Aicser"
+    "hint_channels": "การสนทนาทีม ข้อความส่วนตัว และ Aicser",
+    "unread_messages": "ข้อความที่ยังไม่ได้อ่าน"
   },
   "notifications_bell": {
     "activity": "กิจกรรม",
@@ -14345,6 +14347,20 @@
     "event_left": "{who} ออกไปแล้ว",
     "event_added": "{who} เพิ่ม {others}",
     "event_removed": "{who} นำ {others} ออก",
-    "event_updated": "{who} อัปเดตช่อง"
+    "event_updated": "{who} อัปเดตช่อง",
+    "aicser": "Aicser",
+    "new_chat": "แชทใหม่",
+    "chat_actions": "การทำงานสำหรับ {name}",
+    "more_chats": "{count, plural, other {อีก # แชท}}",
+    "first_chat": "เริ่มแชทแรกของคุณ",
+    "channels_and_messages": "ช่องและข้อความ",
+    "ask_aicser_privately": "ถาม Aicser เรื่องนี้ (ส่วนตัว)",
+    "ask_prompt": "{who} เขียนใน {where}:",
+    "aicser_answer": "คำตอบจาก Aicser",
+    "shared_open": "แชร์แล้ว เปิดการสนทนา",
+    "share_to_channel": "แชร์ไปยังช่อง",
+    "search_conversations": "ค้นหาช่องหรือบุคคล",
+    "add_note": "เพิ่มหมายเหตุ (ไม่บังคับ)",
+    "share": "แชร์"
   }
 }

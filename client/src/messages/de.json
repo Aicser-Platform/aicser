@@ -2969,7 +2969,8 @@
     "agent_start_failed": "Der Agent konnte nicht gestartet werden. Bitte erneut versuchen.",
     "mode_applies_next_message": "Der Modus gilt ab Ihrer nächsten Nachricht",
     "mode_clears_clarification": "Modus geändert; die offene Rückfrage wurde verworfen",
-    "resolved_mode_switched": "Zu {mode} gewechselt"
+    "resolved_mode_switched": "Zu {mode} gewechselt",
+    "answer_share_channel": "In einem Kanal teilen…"
   },
   "chat_sql_editor": {
     "enter_sql": "Bitte geben Sie eine SQL-Abfrage ein",
@@ -7085,7 +7086,8 @@
     "company": "Unternehmen",
     "hint_company": "Die Arbeit aller, Menschen und Assistenten, und die Abteilungen, in denen sie arbeiten",
     "channels": "Channels",
-    "hint_channels": "Team-Unterhaltungen, Direktnachrichten und Aicser"
+    "hint_channels": "Team-Unterhaltungen, Direktnachrichten und Aicser",
+    "unread_messages": "Ungelesene Nachrichten"
   },
   "notifications_bell": {
     "activity": "Aktivität",
@@ -14368,6 +14370,20 @@
     "event_left": "{who} hat verlassen",
     "event_added": "{who} hat {others} hinzugefügt",
     "event_removed": "{who} hat {others} entfernt",
-    "event_updated": "{who} hat den Channel geändert"
+    "event_updated": "{who} hat den Channel geändert",
+    "aicser": "Aicser",
+    "new_chat": "Neuer Chat",
+    "chat_actions": "Aktionen für {name}",
+    "more_chats": "{count, plural, one {# weiterer Chat} other {# weitere Chats}}",
+    "first_chat": "Ersten Chat beginnen",
+    "channels_and_messages": "Kanäle und Nachrichten",
+    "ask_aicser_privately": "Aicser dazu fragen (privat)",
+    "ask_prompt": "{who} schrieb in {where}:",
+    "aicser_answer": "Antwort von Aicser",
+    "shared_open": "Geteilt. Unterhaltung öffnen",
+    "share_to_channel": "In einem Kanal teilen",
+    "search_conversations": "Kanal oder Person suchen",
+    "add_note": "Notiz hinzufügen (optional)",
+    "share": "Teilen"
   }
 }

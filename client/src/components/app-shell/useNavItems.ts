@@ -14,6 +14,7 @@ import {
   defaultFoldedSections,
   essentialSidebarItems,
   filterSidebarItems,
+  linkAllowed,
   openKeysForPathname,
   selectedKeyForPathname,
   type NavItemDef,
@@ -43,6 +44,23 @@ export function useHasFeature() {
     },
     [features, loading]
   );
+}
+
+/** Whether this person may open a page, by the same rules as the sidebar (plan, role, Settings › Menu). */
+export function useNavLinkAllowed(key: string): boolean {
+  const hasFeature = useHasFeature();
+  const { hasPermission, loading: permissionsLoading } = usePermissions();
+  const menu = useOrgMenu();
+  const audience = useMenuAudience();
+  const aiOff = key === 'chat' && !(isEnterpriseEdition && isAiFrontendEnabled());
+  return !aiOff && linkAllowed(key, {
+    hasFeature,
+    hasPermission: permissionsLoading ? undefined : (code) => hasPermission(code as Permission),
+    menu,
+    isAdmin: hasPermission(Permission.ORG_EDIT),
+    userId: audience.userId,
+    roleIds: audience.roleIds,
+  });
 }
 
 /**

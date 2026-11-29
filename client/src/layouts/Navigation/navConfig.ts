@@ -32,7 +32,7 @@ export const NAV_ROUTES: Record<string, string> = {
   company: '/company',
   dashboards: '/dashboards',
   feed: '/feed',
-  channels: '/feed/channels',
+  channels: '/chat/channels',
   work: '/my-work',
   'chart-designer': '/chart-designer',
   'query-editor': '/query-editor',
@@ -310,6 +310,14 @@ function collapseNavDividers(items: NavItemDef[]): NavItemDef[] {
   return out;
 }
 
+/**
+ * Channels and direct messages live inside Ask (its conversation list). They get their own entry only for people
+ * who don't have Ask (no AI permission, AI off, or Ask turned off in Settings › Menu), so nothing is listed twice.
+ */
+export function channelsInsideAsk(items: NavItemDef[]): boolean {
+  return items.some((i) => i.kind === 'link' && i.key === 'chat');
+}
+
 /** Hide SKU/role-gated pages without changing everyday order. */
 export function filterSidebarItems(items: NavItemDef[], access?: NavAccess): NavItemDef[] {
   const out: NavItemDef[] = [];
@@ -325,7 +333,8 @@ export function filterSidebarItems(items: NavItemDef[], access?: NavAccess): Nav
     const children = item.children.filter((child) => linkAllowed(child.key, access));
     if (children.length) out.push({ ...item, children });
   }
-  return collapseNavDividers(out);
+  const merged = channelsInsideAsk(out) ? out.filter((i) => !(i.kind === 'link' && i.key === 'channels')) : out;
+  return collapseNavDividers(merged);
 }
 
 export function buildCommunitySidebarItems(): NavItemDef[] {
@@ -368,6 +377,7 @@ export function openKeysForPathname(pathname: string | null): string[] {
 
 export function selectedKeyForPathname(pathname: string | null, search?: string | null): string {
   if (!pathname) return '';
+  if (pathname.startsWith('/chat/channels') || pathname.startsWith('/feed/channels')) return 'channels';
   if (pathname === '/chat' || pathname === '/ai-search' || pathname === '/ai-analytics') return 'chat';
   if (pathname === '/agents' || pathname.startsWith('/agents/')) return 'agents';
   if (pathname === '/company') return 'company';
@@ -379,7 +389,6 @@ export function selectedKeyForPathname(pathname: string | null, search?: string 
     const tab = search ? new URLSearchParams(search).get('tab') : null;
     return tab === 'billing-subscription' ? 'billing' : 'settings';
   }
-  if (pathname.startsWith('/feed/channels')) return 'channels';
   if (pathname.startsWith('/feed')) return 'feed';
   if (pathname === '/my-work') return 'work';
   if (pathname === '/query-editor') return 'query-editor';
