@@ -13843,7 +13843,22 @@
     "type_group_dates": "日期",
     "type_group_contact": "联系方式",
     "type_group_links": "链接和文件",
-    "type_group_calculated": "计算"
+    "type_group_calculated": "计算",
+    "preview": "预览",
+    "tables_count": "{count} 张表",
+    "ready_with": "包含",
+    "create_app": "创建应用",
+    "pick_to_preview": "选择一个模板查看其内容",
+    "start_with": "开始方式",
+    "start_describe": "描述生成",
+    "start_sheet": "从表格导入",
+    "templates": "模板",
+    "all_templates": "全部",
+    "suites": "套件",
+    "search_templates": "搜索模板",
+    "suite": "套件",
+    "no_templates_match": "没有匹配的模板，试试用描述生成。",
+    "sheet_drop": "将 CSV 或 Excel 文件拖到这里，或选择文件"
   },
   "company": {
     "title_page": "公司",

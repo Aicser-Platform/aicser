@@ -13843,7 +13843,22 @@
     "type_group_dates": "日付",
     "type_group_contact": "連絡先",
     "type_group_links": "リンクとファイル",
-    "type_group_calculated": "計算"
+    "type_group_calculated": "計算",
+    "preview": "プレビュー",
+    "tables_count": "{count}個のテーブル",
+    "ready_with": "含まれるもの",
+    "create_app": "アプリを作成",
+    "pick_to_preview": "テンプレートを選ぶと内容が表示されます",
+    "start_with": "始め方",
+    "start_describe": "説明して作る",
+    "start_sheet": "スプレッドシートから",
+    "templates": "テンプレート",
+    "all_templates": "すべて",
+    "suites": "スイート",
+    "search_templates": "テンプレートを検索",
+    "suite": "スイート",
+    "no_templates_match": "一致するテンプレートがありません。説明して作ってみてください。",
+    "sheet_drop": "CSVまたはExcelファイルをここにドロップ、または選択"
   },
   "company": {
     "title_page": "会社",

@@ -13820,7 +13820,22 @@
     "type_group_dates": "วันที่",
     "type_group_contact": "ติดต่อ",
     "type_group_links": "ลิงก์และไฟล์",
-    "type_group_calculated": "คำนวณ"
+    "type_group_calculated": "คำนวณ",
+    "preview": "ตัวอย่าง",
+    "tables_count": "{count} ตาราง",
+    "ready_with": "พร้อมด้วย",
+    "create_app": "สร้างแอป",
+    "pick_to_preview": "เลือกเทมเพลตเพื่อดูว่ามีอะไรบ้าง",
+    "start_with": "เริ่มจาก",
+    "start_describe": "อธิบาย",
+    "start_sheet": "จากสเปรดชีต",
+    "templates": "เทมเพลต",
+    "all_templates": "ทั้งหมด",
+    "suites": "ชุดแอป",
+    "search_templates": "ค้นหาเทมเพลต",
+    "suite": "ชุด",
+    "no_templates_match": "ไม่มีเทมเพลตที่ตรงกัน ลองอธิบายแทน",
+    "sheet_drop": "วางไฟล์ CSV หรือ Excel ที่นี่ หรือเลือกไฟล์"
   },
   "company": {
     "title_page": "บริษัท",

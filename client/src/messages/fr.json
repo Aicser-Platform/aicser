@@ -13843,7 +13843,22 @@
     "type_group_dates": "Dates",
     "type_group_contact": "Contact",
     "type_group_links": "Liens et fichiers",
-    "type_group_calculated": "Calculés"
+    "type_group_calculated": "Calculés",
+    "preview": "Aperçu",
+    "tables_count": "{count, plural, one {# table} other {# tables}}",
+    "ready_with": "Prêt avec",
+    "create_app": "Créer l'application",
+    "pick_to_preview": "Choisissez un modèle pour voir ce qu'il apporte",
+    "start_with": "Commencer par",
+    "start_describe": "Le décrire",
+    "start_sheet": "Depuis un tableur",
+    "templates": "Modèles",
+    "all_templates": "Tous",
+    "suites": "Suites",
+    "search_templates": "Rechercher un modèle",
+    "suite": "Suite",
+    "no_templates_match": "Aucun modèle ne correspond. Essayez de le décrire.",
+    "sheet_drop": "Déposez un fichier CSV ou Excel ici, ou choisissez-en un"
   },
   "company": {
     "title_page": "Entreprise",

@@ -17787,7 +17787,22 @@
     "type_group_dates": "Dates",
     "type_group_contact": "Contact",
     "type_group_links": "Links and files",
-    "type_group_calculated": "Calculated"
+    "type_group_calculated": "Calculated",
+    "preview": "Preview",
+    "tables_count": "{count, plural, one {# table} other {# tables}}",
+    "ready_with": "Ready with",
+    "create_app": "Create app",
+    "pick_to_preview": "Pick a template to see what it brings",
+    "start_with": "Start with",
+    "start_describe": "Describe it",
+    "start_sheet": "From a spreadsheet",
+    "templates": "Templates",
+    "all_templates": "All",
+    "suites": "Suites",
+    "search_templates": "Search templates",
+    "suite": "Suite",
+    "no_templates_match": "No template matches. Try describing it instead.",
+    "sheet_drop": "Drop a CSV or Excel file here, or choose one"
   },
   "drives": {
     "title": "Sync to your drives",

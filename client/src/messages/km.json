@@ -14544,7 +14544,22 @@
     "type_group_dates": "កាលបរិច្ឆេទ",
     "type_group_contact": "ទំនាក់ទំនង",
     "type_group_links": "តំណ និងឯកសារ",
-    "type_group_calculated": "គណនា"
+    "type_group_calculated": "គណនា",
+    "preview": "មើលជាមុន",
+    "tables_count": "{count} តារាង",
+    "ready_with": "រួចរាល់ជាមួយ",
+    "create_app": "បង្កើតកម្មវិធី",
+    "pick_to_preview": "ជ្រើសគំរូមួយ ដើម្បីមើលអ្វីដែលវាមាន",
+    "start_with": "ចាប់ផ្ដើមពី",
+    "start_describe": "ពិពណ៌នា",
+    "start_sheet": "ពីសៀវភៅបញ្ជី",
+    "templates": "គំរូ",
+    "all_templates": "ទាំងអស់",
+    "suites": "ឈុត",
+    "search_templates": "ស្វែងរកគំរូ",
+    "suite": "ឈុត",
+    "no_templates_match": "គ្មានគំរូត្រូវគ្នាទេ។ សាកពិពណ៌នាជំនួសវិញ។",
+    "sheet_drop": "ទម្លាក់ឯកសារ CSV ឬ Excel នៅទីនេះ ឬជ្រើសមួយ"
   },
   "company": {
     "title_page": "ក្រុមហ៊ុន",

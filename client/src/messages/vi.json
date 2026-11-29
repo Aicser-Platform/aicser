@@ -15415,7 +15415,22 @@
     "type_group_dates": "Ngày",
     "type_group_contact": "Liên hệ",
     "type_group_links": "Liên kết và tệp",
-    "type_group_calculated": "Tính toán"
+    "type_group_calculated": "Tính toán",
+    "preview": "Xem trước",
+    "tables_count": "{count} bảng",
+    "ready_with": "Có sẵn",
+    "create_app": "Tạo ứng dụng",
+    "pick_to_preview": "Chọn một mẫu để xem nó gồm những gì",
+    "start_with": "Bắt đầu từ",
+    "start_describe": "Mô tả",
+    "start_sheet": "Từ bảng tính",
+    "templates": "Mẫu",
+    "all_templates": "Tất cả",
+    "suites": "Bộ ứng dụng",
+    "search_templates": "Tìm mẫu",
+    "suite": "Bộ",
+    "no_templates_match": "Không có mẫu phù hợp. Hãy thử mô tả.",
+    "sheet_drop": "Thả tệp CSV hoặc Excel vào đây, hoặc chọn tệp"
   },
   "company": {
     "title_page": "Công ty",

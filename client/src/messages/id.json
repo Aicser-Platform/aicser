@@ -13820,7 +13820,22 @@
     "type_group_dates": "Tanggal",
     "type_group_contact": "Kontak",
     "type_group_links": "Tautan dan file",
-    "type_group_calculated": "Terhitung"
+    "type_group_calculated": "Terhitung",
+    "preview": "Pratinjau",
+    "tables_count": "{count} tabel",
+    "ready_with": "Siap dengan",
+    "create_app": "Buat aplikasi",
+    "pick_to_preview": "Pilih templat untuk melihat isinya",
+    "start_with": "Mulai dari",
+    "start_describe": "Jelaskan",
+    "start_sheet": "Dari spreadsheet",
+    "templates": "Templat",
+    "all_templates": "Semua",
+    "suites": "Suite",
+    "search_templates": "Cari templat",
+    "suite": "Suite",
+    "no_templates_match": "Tidak ada templat yang cocok. Coba jelaskan saja.",
+    "sheet_drop": "Letakkan file CSV atau Excel di sini, atau pilih satu"
   },
   "company": {
     "title_page": "Perusahaan",
