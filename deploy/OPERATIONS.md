@@ -84,6 +84,9 @@ once, run more processes:
 - `SERVER_WORKERS` (default 1): API processes. Live features (channels, co-editing, presence) are shared between
   processes through Redis, so `REDIS_URL` must be set; browsers need WebSockets (long-polling can't follow a person
   between processes).
+- HTTPS with HTTP/2 in front (a load balancer such as the AWS ALB the Helm chart uses, or Caddy or nginx for Docker
+  Compose installs): a page opens with about 25 requests, and over plain HTTP/1.1 browsers send only six at a time, so
+  the rest wait (measured: up to 0.7 s each).
 - Memory: each process holds the app and its local embedding model (about 1.7 GB).
 - Database connections: each process opens up to `DB_POOL_SIZE + DB_POOL_MAX_OVERFLOW` (15 + 20). Keep
   `SERVER_WORKERS × (pool + overflow)` plus the worker's own well under PostgreSQL's `max_connections` (100 by

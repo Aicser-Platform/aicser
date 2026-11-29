@@ -323,9 +323,34 @@ export function promptForGate(error: ApiError, endpoint = ''): void {
   }
 }
 
+/** GETs in flight, by URL and the headers that change the answer: a second identical GET while the first is on its
+ * way shares it (the app shell asks for some of the same things from several places as a page opens). */
+const inFlight = new Map<string, Promise<unknown>>();
+
 const fetchApiOnce = async <T = any>(endpoint: string, options: RequestInit = {}): Promise<T> => {
   const { url, headers: defaultHeaders } = await buildApiRequest(endpoint, options);
+  const method = (options.method || 'GET').toUpperCase();
+  if (method !== 'GET' || options.body || options.signal) {
+    return fetchApiNetwork<T>(url, defaultHeaders, options, endpoint);
+  }
+  const merged = { ...defaultHeaders, ...(options.headers as Record<string, string> | undefined) };
+  const key = [url, merged.Authorization ?? merged.authorization ?? '', merged['X-Organization-Id'] ?? merged['x-organization-id'] ?? ''].join('\n');
+  const pending = inFlight.get(key) as Promise<T> | undefined;
+  if (pending) {
+    // Each caller gets its own copy, so one changing the data can't change another's.
+    const data = await pending;
+    return (typeof structuredClone === 'function' && data !== null && typeof data === 'object' ? structuredClone(data) : data);
+  }
+  const request = fetchApiNetwork<T>(url, defaultHeaders, options, endpoint);
+  inFlight.set(key, request);
+  try {
+    return await request;
+  } finally {
+    inFlight.delete(key);
+  }
+};
 
+const fetchApiNetwork = async <T = any>(url: string, defaultHeaders: Record<string, string>, options: RequestInit, endpoint = url): Promise<T> => {
   const response = await fetch(url, {
     ...options,
     credentials: 'include',

@@ -89,7 +89,8 @@ export function RecorderHost() {
   // One that stopped early (a crash, a closed tab): what arrived can still be kept.
   useEffect(() => {
     let live = true;
-    fetchApi<{ items: RecordingInfo[] }>('recordings?unfinished=true')
+    // After the page has loaded: this check is never urgent, and a page's own data comes first.
+    const timer = window.setTimeout(() => void fetchApi<{ items: RecordingInfo[] }>('recordings?unfinished=true')
       .then(({ items }) => {
         const mine = useRecorder.getState().engine?.id;
         const lost = items.find((r) => r.id !== mine && r.size > 0 && Date.now() - Date.parse(r.created_at ?? '') > 60_000);
@@ -123,9 +124,10 @@ export function RecorderHost() {
           },
         });
       })
-      .catch(() => undefined);
+      .catch(() => undefined), 5000);
     return () => {
       live = false;
+      window.clearTimeout(timer);
     };
   }, [router, t]);
 
