@@ -10639,7 +10639,12 @@
       "decision_layer": "Allow the hosted decision model",
       "decision_layer_help": "Off keeps routing decisions and AI Decisions on your own AI models only.",
       "save": "Save policy",
-      "saved": "Residency policy saved — it applies immediately."
+      "saved": "Residency policy saved — it applies immediately.",
+      "map_location": "Nơi lưu trữ hệ thống này",
+      "location_hosted": "Lưu trữ tại {region}",
+      "location_not_declared": "Nhà vận hành chưa khai báo quốc gia lưu trữ (DATA_REGION)",
+      "location_verify": "(hãy xác nhận với cố vấn của bạn)",
+      "location_mismatch": "Hệ thống này lưu trữ tại {region}, nhưng quy định của {country} có thể yêu cầu một số dữ liệu phải ở {country}. Hãy dùng máy chủ tại đó hoặc giữ các ứng dụng liên quan trong cơ sở dữ liệu riêng tại {country}."
     },
     "embed_download": "Khách truy cập có thể tải xuống",
     "embed_download_help": "Mọi thứ trang hiển thị đều có thể bị sao chép, vì vậy chỉ chia sẻ những gì bạn sẵn sàng công khai. Tải dữ liệu là kết quả của từng biểu đồ, tối đa 2.000 dòng.",

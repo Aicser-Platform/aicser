@@ -76,6 +76,12 @@ For a standby region, replicate PostgreSQL (read replica promoted on failover) a
 - Server logs `Request … holds 2 database connections at once` for any route that keeps one pooled connection while
   opening another; such a route stalls under load. Set `POOL_WATCH_STACK=1` to log where the second one was opened.
 
+## Data location
+
+Set `DATA_REGION` to the country code where the database and files are hosted (for example `SG`). Settings › AI
+residency compares it with each organization's country rule on data location (Vietnam and Indonesia's financial
+sector, for example) and warns when they differ.
+
 ## Capacity
 
 One API process serves roughly 250–300 simple requests a second (a page opening makes about 25). For more people at

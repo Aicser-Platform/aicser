@@ -9860,7 +9860,12 @@
       "decision_layer": "Allow the hosted decision model",
       "decision_layer_help": "Off keeps routing decisions and AI Decisions on your own AI models only.",
       "save": "Save policy",
-      "saved": "Residency policy saved — it applies immediately."
+      "saved": "Residency policy saved — it applies immediately.",
+      "map_location": "កន្លែងដំឡើងប្រព័ន្ធនេះ",
+      "location_hosted": "ដំឡើងនៅ {region}",
+      "location_not_declared": "អ្នកដំណើរការមិនទាន់បញ្ជាក់ប្រទេសដំឡើងទេ (DATA_REGION)",
+      "location_verify": "(សូមបញ្ជាក់ជាមួយទីប្រឹក្សារបស់អ្នក)",
+      "location_mismatch": "ប្រព័ន្ធនេះដំឡើងនៅ {region} ប៉ុន្តែច្បាប់របស់ {country} អាចតម្រូវឲ្យទិន្នន័យខ្លះនៅក្នុង {country}។ សូមប្រើម៉ាស៊ីននៅទីនោះ ឬរក្សាកម្មវិធីពាក់ព័ន្ធក្នុងមូលដ្ឋានទិន្នន័យផ្ទាល់ខ្លួននៅ {country}។"
     },
     "embed_download": "អ្នកទស្សនាអាចទាញយក",
     "embed_download_help": "អ្វីដែលទំព័របង្ហាញអាចត្រូវបានចម្លង ដូច្នេះចែករំលែកតែអ្វីដែលអ្នកនឹងផ្សព្វផ្សាយ។ ការទាញយកទិន្នន័យគឺជាលទ្ធផលរបស់គំនូសតាងនីមួយៗ រហូតដល់ 2,000 ជួរ។",

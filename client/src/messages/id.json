@@ -9822,7 +9822,12 @@
       "decision_layer": "Allow the hosted decision model",
       "decision_layer_help": "Off keeps routing decisions and AI Decisions on your own AI models only.",
       "save": "Save policy",
-      "saved": "Residency policy saved — it applies immediately."
+      "saved": "Residency policy saved — it applies immediately.",
+      "map_location": "Lokasi hosting instalasi ini",
+      "location_hosted": "Di-host di {region}",
+      "location_not_declared": "Negara hosting belum dinyatakan oleh operator (DATA_REGION)",
+      "location_verify": "(konfirmasikan dengan penasihat Anda)",
+      "location_mismatch": "Instalasi ini di-host di {region}, tetapi aturan {country} mungkin mewajibkan sebagian data tetap di {country}. Gunakan hosting di sana atau simpan aplikasi terkait di basis data Anda sendiri di {country}."
     },
     "embed_download": "Pengunjung dapat mengunduh",
     "embed_download_help": "Apa pun yang ditampilkan halaman dapat disalin, jadi bagikan hanya yang siap Anda publikasikan. Unduhan data berisi hasil setiap grafik, hingga 2.000 baris.",

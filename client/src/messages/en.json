@@ -10701,7 +10701,12 @@
       "see_plans": "See plans",
       "map_mailboxes": "Connected mail and calendars",
       "mailboxes_on": "{n, plural, one {# mailbox} other {# mailboxes}}, read live from Google or Microsoft; nothing kept unless someone keeps an attachment",
-      "mailboxes_off": "None connected"
+      "mailboxes_off": "None connected",
+      "map_location": "Where this installation is hosted",
+      "location_hosted": "Hosted in {region}",
+      "location_not_declared": "Hosting country not declared by the operator (DATA_REGION)",
+      "location_verify": "(confirm with your adviser)",
+      "location_mismatch": "This installation is hosted in {region}, but {country}'s rules may require some of your data to stay in {country}. Use a host there, or keep the affected apps in your own database in {country}."
     },
     "embed_download": "Visitors can download",
     "embed_download_help": "Anything a page shows can be copied, so share only what you'd publish. Data downloads are each chart's own result, up to 2,000 rows.",

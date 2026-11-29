@@ -9823,7 +9823,12 @@
       "decision_layer": "Allow the hosted decision model",
       "decision_layer_help": "Off keeps routing decisions and AI Decisions on your own AI models only.",
       "save": "Save policy",
-      "saved": "Residency policy saved — it applies immediately."
+      "saved": "Residency policy saved — it applies immediately.",
+      "map_location": "本系统的托管位置",
+      "location_hosted": "托管于 {region}",
+      "location_not_declared": "运营方尚未声明托管国家（DATA_REGION）",
+      "location_verify": "（请与顾问确认）",
+      "location_mismatch": "本系统托管于 {region}，但 {country} 的规定可能要求部分数据留在 {country}。请使用当地托管，或将相关应用存放在你位于 {country} 的自有数据库中。"
     },
     "embed_download": "访客可下载",
     "embed_download_help": "页面上显示的任何内容都可能被复制，因此只分享可公开的内容。数据下载为每个图表自身的结果，最多 2,000 行。",

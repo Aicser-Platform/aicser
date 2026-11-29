@@ -9823,7 +9823,12 @@
       "decision_layer": "Allow the hosted decision model",
       "decision_layer_help": "Off keeps routing decisions and AI Decisions on your own AI models only.",
       "save": "Save policy",
-      "saved": "Residency policy saved — it applies immediately."
+      "saved": "Residency policy saved — it applies immediately.",
+      "map_location": "このシステムのホスト先",
+      "location_hosted": "{region}でホスト",
+      "location_not_declared": "運用者がホスト国を指定していません（DATA_REGION）",
+      "location_verify": "（専門家に確認してください）",
+      "location_mismatch": "このシステムは{region}でホストされていますが、{country}の規則により一部のデータを{country}国内に置く必要がある場合があります。現地のホストを使うか、該当アプリを{country}の自社データベースに置いてください。"
     },
     "embed_download": "訪問者のダウンロード",
     "embed_download_help": "ページに表示される内容はコピーできるため、公開してよいものだけを共有してください。データのダウンロードは各グラフの結果（最大 2,000 行）です。",

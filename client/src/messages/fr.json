@@ -9823,7 +9823,12 @@
       "decision_layer": "Allow the hosted decision model",
       "decision_layer_help": "Off keeps routing decisions and AI Decisions on your own AI models only.",
       "save": "Save policy",
-      "saved": "Residency policy saved — it applies immediately."
+      "saved": "Residency policy saved — it applies immediately.",
+      "map_location": "Où cette installation est hébergée",
+      "location_hosted": "Hébergée en {region}",
+      "location_not_declared": "Pays d'hébergement non déclaré par l'opérateur (DATA_REGION)",
+      "location_verify": "(à confirmer avec votre conseiller)",
+      "location_mismatch": "Cette installation est hébergée en {region}, mais les règles de {country} peuvent exiger que certaines données restent en {country}. Utilisez un hébergement là-bas ou gardez les apps concernées dans votre propre base en {country}."
     },
     "embed_download": "Les visiteurs peuvent télécharger",
     "embed_download_help": "Tout ce qu’une page affiche peut être copié : ne partagez que ce que vous publieriez. Les téléchargements de données contiennent le résultat de chaque graphique, jusqu’à 2 000 lignes.",

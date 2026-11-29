@@ -9822,7 +9822,12 @@
       "decision_layer": "Allow the hosted decision model",
       "decision_layer_help": "Off keeps routing decisions and AI Decisions on your own AI models only.",
       "save": "Save policy",
-      "saved": "Residency policy saved — it applies immediately."
+      "saved": "Residency policy saved — it applies immediately.",
+      "map_location": "ตำแหน่งที่โฮสต์ระบบนี้",
+      "location_hosted": "โฮสต์ที่ {region}",
+      "location_not_declared": "ผู้ดูแลยังไม่ได้ระบุประเทศที่โฮสต์ (DATA_REGION)",
+      "location_verify": "(โปรดยืนยันกับที่ปรึกษาของคุณ)",
+      "location_mismatch": "ระบบนี้โฮสต์ที่ {region} แต่กฎของ {country} อาจกำหนดให้ข้อมูลบางส่วนอยู่ใน {country} ใช้โฮสต์ที่นั่น หรือเก็บแอปที่เกี่ยวข้องในฐานข้อมูลของคุณเองใน {country}"
     },
     "embed_download": "ผู้เยี่ยมชมดาวน์โหลดได้",
     "embed_download_help": "ทุกสิ่งที่หน้าแสดงสามารถคัดลอกได้ จึงควรแชร์เฉพาะสิ่งที่เผยแพร่ได้ การดาวน์โหลดข้อมูลคือผลลัพธ์ของแต่ละแผนภูมิ สูงสุด 2,000 แถว",

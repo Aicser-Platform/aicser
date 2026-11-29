@@ -46,6 +46,8 @@ interface DataMap {
   email_in?: boolean;
   mailboxes?: number;
   leaves?: string[];
+  location?: { hosted_in?: string | null; country?: string | null; matches?: boolean | null;
+    rule?: { rule?: string; local?: boolean; verify?: boolean } | null };
 }
 
 interface ConfiguredEndpoint {
@@ -363,11 +365,18 @@ function DataMapView({ map }: { map: DataMap }) {
     { key: 'email', what: t('map_email'), where: <>{map.email_in ? t('email_on') : t('email_off')}</> },
     { key: 'mailboxes', what: t('map_mailboxes'), where: <>{map.mailboxes ? t('mailboxes_on', { n: map.mailboxes }) : t('mailboxes_off')}</> },
     { key: 'trail', what: t('map_trail'), where: <a href="/settings?tab=audit" className="underline">{t('trail_where')}</a> },
+    ...(map.location?.rule ? [{ key: 'location', what: t('map_location'), where: <>
+      {map.location.hosted_in ? t('location_hosted', { region: map.location.hosted_in }) : t('location_not_declared')}
+      {' · '}{map.location.rule.rule}{map.location.rule.verify ? ` ${t('location_verify')}` : ''}
+    </> }] : []),
   ];
   const leaves = map.leaves ?? [];
   return (
     <div className="flex flex-col gap-2">
       <h3 className="m-0 text-sm font-medium">{t('map_title')}</h3>
+      {map.location?.matches === false ? (
+        <Alert variant="warning" title={t('location_mismatch', { region: map.location.hosted_in ?? '', country: map.location.country ?? '' })} />
+      ) : null}
       <Alert
         variant={leaves.length ? 'info' : 'success'}
         title={leaves.length ? t('map_leaves', { parts: leaves.map((l) => t(`map_${l}`)).join(', ') }) : t('map_sovereign')}
