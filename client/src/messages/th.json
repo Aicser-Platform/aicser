@@ -13161,7 +13161,8 @@
     "preview_visitor": "ดูตัวอย่างในฐานะผู้เยี่ยมชมเว็บไซต์",
     "picker_all": "เรียกดูผู้ช่วยทั้งหมด",
     "picker_label": "ถามผู้ช่วย",
-    "can_act": "สามารถดำเนินการได้"
+    "can_act": "สามารถดำเนินการได้",
+    "starts_general": "ทั่วไป"
   },
   "answer_style": {
     "tone": "น้ำเสียง",
@@ -13916,7 +13917,7 @@
     "check_approvals_decided": "มีการอนุมัติใน {days} วันที่ผ่านมา (ตอนนี้ {value})",
     "check_routines_ran": "งานประจำทำงานใน {days} วันที่ผ่านมา ({value} จาก {need})",
     "check_app_records": "อย่างน้อย {need} {what} ใน {app} ใน {days} วันที่ผ่านมา (ตอนนี้ {value})",
-    "check_app_history": "{what} ใน {app} จากราวหนึ่งปีก่อน",
+    "check_app_history": "{what} ใน {app} ย้อนหลังหนึ่งปี",
     "when_hourly": "ทุกชั่วโมง",
     "when_daily": "ทุกวันเวลา {hour}:00",
     "when_weekdays": "วันทำงานเวลา {hour}:00",

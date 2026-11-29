@@ -102,3 +102,16 @@ def test_a_country_adds_its_deadlines_and_duties():
     assert gst["assistant"] == "bookkeeper" and gst["month_day"] == 10
     assert not any(r["key"].startswith("country_") for r in T.TEMPLATES["retail"]["stages"]["operate"]["routines"])
     assert T.with_country(T.TEMPLATES["retail"], merged(None)) is T.TEMPLATES["retail"]
+
+
+def test_assistant_starts_include_every_role_once():
+    from ee.modules.embed.agents import all_templates
+
+    starts = all_templates()
+    roles = [t for t in starts if t["id"].startswith("role:")]
+    assert len({t["id"] for t in starts}) == len(starts)
+    names = {r["id"]: r for r in roles}
+    assert "role:bookkeeper" in names and len(names["role:bookkeeper"]["industries"]) > 3
+    assert all(r["system_prompt"] and r["group"] and r["title"] for r in roles)
+    # A role that reads and reports never arrives able to act.
+    assert names["role:controls"]["abilities"]["actions"] is False

@@ -17064,7 +17064,8 @@
     "preview_visitor": "Preview as a website visitor",
     "picker_all": "Browse all assistants",
     "picker_label": "Ask an assistant",
-    "can_act": "Can take actions"
+    "can_act": "Can take actions",
+    "starts_general": "General"
   },
   "answer_style": {
     "tone": "Tone",
@@ -18930,7 +18931,7 @@
     "check_approvals_decided": "Approvals decided in the last {days} days (now {value})",
     "check_routines_ran": "Routines ran in the last {days} days ({value} of {need})",
     "check_app_records": "At least {need} {what} in {app} in the last {days} days (now {value})",
-    "check_app_history": "{what} in {app} from about a year ago",
+    "check_app_history": "A year of {what} in {app}",
     "when_hourly": "Every hour",
     "when_daily": "Every day at {hour}:00",
     "when_weekdays": "Weekdays at {hour}:00",

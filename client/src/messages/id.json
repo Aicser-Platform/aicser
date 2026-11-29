@@ -13161,7 +13161,8 @@
     "preview_visitor": "Pratinjau sebagai pengunjung situs web",
     "picker_all": "Jelajahi semua asisten",
     "picker_label": "Tanyakan pada asisten",
-    "can_act": "Dapat mengambil tindakan"
+    "can_act": "Dapat mengambil tindakan",
+    "starts_general": "Umum"
   },
   "answer_style": {
     "tone": "Nada",
@@ -13916,7 +13917,7 @@
     "check_approvals_decided": "Persetujuan diputuskan dalam {days} hari terakhir (sekarang {value})",
     "check_routines_ran": "Rutinitas berjalan dalam {days} hari terakhir ({value} dari {need})",
     "check_app_records": "Minimal {need} {what} di {app} dalam {days} hari terakhir (sekarang {value})",
-    "check_app_history": "{what} di {app} dari sekitar setahun lalu",
+    "check_app_history": "Setahun {what} di {app}",
     "when_hourly": "Setiap jam",
     "when_daily": "Setiap hari pukul {hour}.00",
     "when_weekdays": "Hari kerja pukul {hour}.00",

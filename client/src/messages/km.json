@@ -13205,7 +13205,8 @@
     "preview_visitor": "មើល​ជា​មុន​ក្នុង​នាម​ជា​អ្នក​ទស្សនា​គេហទំព័រ",
     "picker_all": "រក​មើល​ជំនួយការ​ទាំងអស់",
     "picker_label": "សួរ​ជំនួយការ",
-    "can_act": "អាច​ធ្វើ​សកម្មភាព"
+    "can_act": "អាច​ធ្វើ​សកម្មភាព",
+    "starts_general": "ទូទៅ"
   },
   "answer_style": {
     "tone": "សម្លេង",
@@ -14640,7 +14641,7 @@
     "check_approvals_decided": "មានការអនុម័តក្នុង {days} ថ្ងៃចុងក្រោយ (ឥឡូវ {value})",
     "check_routines_ran": "ការងារប្រចាំបានដំណើរការក្នុង {days} ថ្ងៃចុងក្រោយ ({value} នៃ {need})",
     "check_app_records": "យ៉ាងហោចណាស់ {need} {what} ក្នុង {app} ក្នុង {days} ថ្ងៃចុងក្រោយ (ឥឡូវ {value})",
-    "check_app_history": "{what} ក្នុង {app} ពីប្រហែលមួយឆ្នាំមុន",
+    "check_app_history": "{what} មួយឆ្នាំក្នុង {app}",
     "when_hourly": "រៀងរាល់ម៉ោង",
     "when_daily": "រៀងរាល់ថ្ងៃ ម៉ោង {hour}:00",
     "when_weekdays": "ថ្ងៃធ្វើការ ម៉ោង {hour}:00",

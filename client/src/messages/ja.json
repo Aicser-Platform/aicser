@@ -13184,7 +13184,8 @@
     "preview_visitor": "ウェブサイト訪問者としてプレビュー",
     "picker_all": "すべてのアシスタントを閲覧",
     "picker_label": "アシスタントに質問",
-    "can_act": "アクションを実行可能"
+    "can_act": "アクションを実行可能",
+    "starts_general": "一般"
   },
   "answer_style": {
     "tone": "トーン",
@@ -13939,7 +13940,7 @@
     "check_approvals_decided": "過去{days}日間に承認の判断がある（現在{value}）",
     "check_routines_ran": "過去{days}日間にルーチンが実行された（{need}件中{value}件）",
     "check_app_records": "過去{days}日に{app}の{what}が{need}件以上（現在{value}）",
-    "check_app_history": "約1年前の{app}の{what}",
+    "check_app_history": "{app}に1年分の{what}",
     "when_hourly": "毎時",
     "when_daily": "毎日{hour}:00",
     "when_weekdays": "平日{hour}:00",

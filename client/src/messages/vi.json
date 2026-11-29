@@ -14076,7 +14076,8 @@
     "preview_visitor": "Xem trước với tư cách khách truy cập trang web",
     "picker_all": "Duyệt tất cả trợ lý",
     "picker_label": "Hỏi một trợ lý",
-    "can_act": "Có thể thực hiện hành động"
+    "can_act": "Có thể thực hiện hành động",
+    "starts_general": "Chung"
   },
   "answer_style": {
     "tone": "Giọng điệu",
@@ -15511,7 +15512,7 @@
     "check_approvals_decided": "Phê duyệt đã quyết trong {days} ngày qua (hiện {value})",
     "check_routines_ran": "Việc định kỳ đã chạy trong {days} ngày qua ({value} trên {need})",
     "check_app_records": "Ít nhất {need} {what} trong {app} trong {days} ngày qua (hiện {value})",
-    "check_app_history": "{what} trong {app} từ khoảng một năm trước",
+    "check_app_history": "Một năm {what} trong {app}",
     "when_hourly": "Mỗi giờ",
     "when_daily": "Hằng ngày lúc {hour}:00",
     "when_weekdays": "Ngày làm việc lúc {hour}:00",

@@ -13184,7 +13184,8 @@
     "preview_visitor": "Aperçu en tant que visiteur du site web",
     "picker_all": "Parcourir tous les assistants",
     "picker_label": "Demander à un assistant",
-    "can_act": "Peut effectuer des actions"
+    "can_act": "Peut effectuer des actions",
+    "starts_general": "Général"
   },
   "answer_style": {
     "tone": "Ton",
@@ -13939,7 +13940,7 @@
     "check_approvals_decided": "Approbations décidées ces {days} derniers jours (actuellement {value})",
     "check_routines_ran": "Routines exécutées ces {days} derniers jours ({value} sur {need})",
     "check_app_records": "Au moins {need} {what} dans {app} ces {days} derniers jours (actuellement {value})",
-    "check_app_history": "Des {what} dans {app} d'il y a environ un an",
+    "check_app_history": "Une année de {what} dans {app}",
     "when_hourly": "Toutes les heures",
     "when_daily": "Tous les jours à {hour} h",
     "when_weekdays": "En semaine à {hour} h",

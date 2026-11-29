@@ -13184,7 +13184,8 @@
     "preview_visitor": "以网站访客身份预览",
     "picker_all": "浏览所有助手",
     "picker_label": "询问助手",
-    "can_act": "可执行操作"
+    "can_act": "可执行操作",
+    "starts_general": "通用"
   },
   "answer_style": {
     "tone": "语气",
@@ -13939,7 +13940,7 @@
     "check_approvals_decided": "最近 {days} 天有审批决定（现有 {value}）",
     "check_routines_ran": "最近 {days} 天例行任务已运行（{need} 个中 {value} 个）",
     "check_app_records": "最近 {days} 天 {app} 中至少 {need} 条{what}（现有 {value}）",
-    "check_app_history": "{app} 中约一年前的{what}",
+    "check_app_history": "{app} 中一年的{what}",
     "when_hourly": "每小时",
     "when_daily": "每天 {hour}:00",
     "when_weekdays": "工作日 {hour}:00",
