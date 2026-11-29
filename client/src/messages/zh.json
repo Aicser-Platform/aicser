@@ -4959,7 +4959,9 @@
     "description_save_failed": "Could not save this description. Please try again.",
     "share_group_group": "Directory groups",
     "tab_access": "Access",
-    "access_sub_sharing": "Sharing & permissions"
+    "access_sub_sharing": "Sharing & permissions",
+    "row_filter_overridden": "筛选未生效",
+    "row_filter_overridden_hint": "{grants} 也允许这些人查询所有行，而权限按最宽的授权叠加。请给该授权也加上此行筛选，或取消它的查询权限。"
   },
   "data_source_modal": {
     "title_wizard": "数据源向导",

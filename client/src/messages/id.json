@@ -4959,7 +4959,9 @@
     "description_save_failed": "Could not save this description. Please try again.",
     "share_group_group": "Directory groups",
     "tab_access": "Access",
-    "access_sub_sharing": "Sharing & permissions"
+    "access_sub_sharing": "Sharing & permissions",
+    "row_filter_overridden": "Filter tidak berpengaruh",
+    "row_filter_overridden_hint": "{grants} juga mengizinkan orang-orang ini menanyakan semua baris, dan akses dijumlahkan ke izin yang paling luas. Terapkan filter baris ini juga ke izin itu, atau cabut akses kuerinya."
   },
   "data_source_modal": {
     "title_wizard": "Panduan Sumber Data",

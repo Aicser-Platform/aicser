@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ChevronDown, Eye, Trash2 } from 'lucide-react';
+import { ChevronDown, Eye, Trash2, TriangleAlert } from 'lucide-react';
 import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
 import type {
@@ -157,12 +157,32 @@ export const GrantsTable: React.FC<{
                     </TableCell>
                     <TableCell>
                       {requiresRowAccess(grant.permissions) ? (
-                        <RowAccessSelect
-                          value={fromRlsPolicyId(grant.rls_policy_id)}
-                          policies={policies}
-                          style={{ width: '100%' }}
-                          onChange={(next) => void save(grant, grant.permissions, next, fromClsPolicyId(grant.cls_policy_id))}
-                        />
+                        <div className="flex flex-col gap-1">
+                          <RowAccessSelect
+                            value={fromRlsPolicyId(grant.rls_policy_id)}
+                            policies={policies}
+                            style={{ width: '100%' }}
+                            onChange={(next) => void save(grant, grant.permissions, next, fromClsPolicyId(grant.cls_policy_id))}
+                          />
+                          {grant.overridden_by?.length ? (
+                            // Grants combine to the most permissive: another grant gives these people every row.
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="inline-flex cursor-default self-start">
+                                  <Badge variant="warning"><TriangleAlert aria-hidden />{t('row_filter_overridden')}</Badge>
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent className="max-w-xs">
+                                {t('row_filter_overridden_hint', {
+                                  grants: grant.overridden_by.map((id) => {
+                                    const other = grants.find((g) => g.id === id);
+                                    return other ? granteeLabel(other) : id;
+                                  }).join(', '),
+                                })}
+                              </TooltipContent>
+                            </Tooltip>
+                          ) : null}
+                        </div>
                       ) : (
                         <Badge variant="outline">{t('row_access_not_applicable')}</Badge>
                       )}

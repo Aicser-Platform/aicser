@@ -1961,9 +1961,12 @@ async def list_data_source_access_grants(
         DATA_SOURCE_PERMISSION_SHARE,
     )
     grants = await DataSourceAccessService.list_grants(data_source_id, session=db)
+    from src.modules.data.services.data_source_access_service import overriding_grants
+
+    overridden = overriding_grants(grants)
     return {
         "success": True,
-        "grants": [_data_source_grant_payload(grant) for grant in grants],
+        "grants": [{**_data_source_grant_payload(grant), "overridden_by": overridden.get(str(grant.id), [])} for grant in grants],
         "count": len(grants),
     }
 
@@ -2016,10 +2019,14 @@ async def upsert_data_source_access_grant(
     # which an async session can't do, and the saved grant would report a 500.
     await db.refresh(grant)
     invalidate_query_result_cache()
+    from src.modules.data.services.data_source_access_service import overriding_grants
+
+    overridden = overriding_grants(await DataSourceAccessService.list_grants(data_source_id, session=db)).get(str(grant.id), [])
     return {
         "success": True,
-        "grant": _data_source_grant_payload(grant),
-        "message": "Data source access grant saved",
+        "grant": {**_data_source_grant_payload(grant), "overridden_by": overridden},
+        "message": ("Saved. Another grant still gives these people every row, so this row filter changes nothing "
+                    "for them until that grant is filtered too.") if overridden else "Data source access grant saved",
     }
 
 

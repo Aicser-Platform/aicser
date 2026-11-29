@@ -5637,7 +5637,9 @@
     "description_save_failed": "Could not save this description. Please try again.",
     "share_group_group": "Directory groups",
     "tab_access": "Access",
-    "access_sub_sharing": "Sharing & permissions"
+    "access_sub_sharing": "Sharing & permissions",
+    "row_filter_overridden": "Bộ lọc không có tác dụng",
+    "row_filter_overridden_hint": "{grants} cũng cho những người này truy vấn mọi dòng, và quyền được cộng dồn theo quyền rộng nhất. Hãy áp bộ lọc dòng này cho quyền đó, hoặc bỏ quyền truy vấn của nó."
   },
   "data_source_modal": {
     "title_wizard": "Trình hướng dẫn nguồn dữ liệu",

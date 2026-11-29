@@ -4959,7 +4959,9 @@
     "description_save_failed": "Could not save this description. Please try again.",
     "share_group_group": "Directory groups",
     "tab_access": "Access",
-    "access_sub_sharing": "Sharing & permissions"
+    "access_sub_sharing": "Sharing & permissions",
+    "row_filter_overridden": "ตัวกรองไม่มีผล",
+    "row_filter_overridden_hint": "{grants} ยังให้คนกลุ่มนี้คิวรีได้ทุกแถว และสิทธิ์จะรวมตามสิทธิ์ที่กว้างที่สุด ให้ใส่ตัวกรองแถวนี้กับสิทธิ์นั้นด้วย หรือเอาสิทธิ์คิวรีออก"
   },
   "data_source_modal": {
     "title_wizard": "ตัวช่วยสร้างแหล่งข้อมูล",

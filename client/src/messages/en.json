@@ -5152,7 +5152,9 @@
     "overview_decide": "Ask AI about every row",
     "data_source_access_level_edit": "Edit",
     "data_source_access_level_desc_edit": "Also changes its descriptions, semantic model and settings.",
-    "effective_access_level_edit_desc": "Can see it, ask questions and run queries, and change its descriptions, semantic model and settings. Can't share it or change who has access."
+    "effective_access_level_edit_desc": "Can see it, ask questions and run queries, and change its descriptions, semantic model and settings. Can't share it or change who has access.",
+    "row_filter_overridden": "Filter has no effect",
+    "row_filter_overridden_hint": "{grants} also lets these people query every row, and access adds up to the most permissive grant. Give that grant this row filter too, or remove its query access."
   },
   "data_source_modal": {
     "title_wizard": "Data source wizard",

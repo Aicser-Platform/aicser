@@ -4959,7 +4959,9 @@
     "description_save_failed": "Could not save this description. Please try again.",
     "share_group_group": "Directory groups",
     "tab_access": "Access",
-    "access_sub_sharing": "Sharing & permissions"
+    "access_sub_sharing": "Sharing & permissions",
+    "row_filter_overridden": "តម្រងគ្មានប្រសិទ្ធភាព",
+    "row_filter_overridden_hint": "{grants} ក៏អនុញ្ញាតឲ្យមនុស្សទាំងនេះសួរគ្រប់ជួរដែរ ហើយសិទ្ធិត្រូវបានគិតតាមការផ្តល់ដែលទូលាយបំផុត។ ដាក់តម្រងជួរនេះលើការផ្តល់នោះផងដែរ ឬដកសិទ្ធិសួររបស់វាចេញ។"
   },
   "data_source_modal": {
     "title_wizard": "អ្នកជំនួយប្រភពទិន្នន័យ",

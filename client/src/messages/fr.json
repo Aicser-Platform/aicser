@@ -4959,7 +4959,9 @@
     "description_save_failed": "Could not save this description. Please try again.",
     "share_group_group": "Directory groups",
     "tab_access": "Access",
-    "access_sub_sharing": "Sharing & permissions"
+    "access_sub_sharing": "Sharing & permissions",
+    "row_filter_overridden": "Le filtre n'a aucun effet",
+    "row_filter_overridden_hint": "{grants} permet aussi à ces personnes d'interroger toutes les lignes, et les accès s'additionnent jusqu'au plus large. Appliquez aussi ce filtre à cet accès ou retirez-lui le droit d'interroger."
   },
   "data_source_modal": {
     "title_wizard": "Assistant de source de données",

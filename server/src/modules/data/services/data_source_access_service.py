@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Optional, Sequence
+from typing import Any, Optional, Sequence
 from uuid import UUID, uuid4
 
 from sqlalchemy import and_, or_, select
@@ -35,6 +35,27 @@ VALID_DATA_SOURCE_GRANTEE_TYPES = {
     "org_role",
     "project_role",
 }
+
+
+def overriding_grants(grants: Sequence[Any]) -> dict[str, list[str]]:
+    """For each grant with a row filter, the grants that let the same people query every row.
+
+    Grants combine to the most permissive, so a person with a filtered grant and an unfiltered one sees every row. A
+    project grant reaches everyone in the project; any other grant reaches its own grantee. Used to warn, not to
+    enforce: enforcement already unions grants (data_source_rls_enforcement_service)."""
+    def queries(g: Any) -> bool:
+        return DATA_SOURCE_PERMISSION_QUERY in (getattr(g, "permissions", None) or [])
+
+    open_ = [g for g in grants if queries(g) and not getattr(g, "rls_policy_id", None)]
+    out: dict[str, list[str]] = {}
+    for g in grants:
+        if not queries(g) or not getattr(g, "rls_policy_id", None):
+            continue
+        hits = [str(o.id) for o in open_ if o.id != g.id and (
+            o.grantee_type == "project" or (o.grantee_type == g.grantee_type and str(o.grantee_id) == str(g.grantee_id)))]
+        if hits:
+            out[str(g.id)] = hits
+    return out
 
 
 def _uuid_or_none(value: Optional[str]) -> Optional[UUID]:

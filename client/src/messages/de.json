@@ -4959,7 +4959,9 @@
     "description_save_failed": "Could not save this description. Please try again.",
     "share_group_group": "Directory groups",
     "tab_access": "Access",
-    "access_sub_sharing": "Sharing & permissions"
+    "access_sub_sharing": "Sharing & permissions",
+    "row_filter_overridden": "Filter wirkt nicht",
+    "row_filter_overridden_hint": "{grants} erlaubt diesen Personen ebenfalls, alle Zeilen abzufragen, und Zugriffe addieren sich zur weitesten Freigabe. Geben Sie dieser Freigabe denselben Zeilenfilter oder entziehen Sie ihr die Abfrage."
   },
   "data_source_modal": {
     "title_wizard": "Datenquellen-Assistent",

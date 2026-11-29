@@ -4959,7 +4959,9 @@
     "description_save_failed": "Could not save this description. Please try again.",
     "share_group_group": "Directory groups",
     "tab_access": "Access",
-    "access_sub_sharing": "Sharing & permissions"
+    "access_sub_sharing": "Sharing & permissions",
+    "row_filter_overridden": "El filtro no tiene efecto",
+    "row_filter_overridden_hint": "{grants} también permite a estas personas consultar todas las filas, y el acceso suma hasta el permiso más amplio. Aplica también este filtro a ese permiso o quítale el acceso de consulta."
   },
   "data_source_modal": {
     "title_wizard": "Asistente de Fuentes de Datos",
