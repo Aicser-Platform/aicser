@@ -13970,7 +13970,11 @@
     "bank_apply": "บันทึกบัญชีรายการที่เลือก",
     "bank_categorised": "{count, plural, other {บันทึกแล้ว # รายการ}}",
     "bank_nothing_to_suggest": "ทุกรายการธนาคารจับคู่หรือจัดหมวดแล้ว",
-    "e_invoice": "ดาวน์โหลดใบแจ้งหนี้อิเล็กทรอนิกส์ (UBL / Peppol)"
+    "e_invoice": "ดาวน์โหลดใบแจ้งหนี้อิเล็กทรอนิกส์ (UBL / Peppol)",
+    "payroll_calculate": "คำนวณสลิปเงินเดือน",
+    "payroll_post": "บันทึกบัญชี",
+    "payroll_calculated": "{count, plural, other {คำนวณสลิปแล้ว # ใบ}}",
+    "payroll_posted": "บันทึกลง {books} แล้ว"
   },
   "company": {
     "title_page": "บริษัท",

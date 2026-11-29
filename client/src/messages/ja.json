@@ -13993,7 +13993,11 @@
     "bank_apply": "チェックした行を記帳",
     "bank_categorised": "{count, plural, other {#行を記帳しました}}",
     "bank_nothing_to_suggest": "すべての銀行明細が照合または分類済みです。",
-    "e_invoice": "電子インボイスをダウンロード（UBL / Peppol）"
+    "e_invoice": "電子インボイスをダウンロード（UBL / Peppol）",
+    "payroll_calculate": "給与明細を計算",
+    "payroll_post": "帳簿に記帳",
+    "payroll_calculated": "{count, plural, other {給与明細 #件を計算しました}}",
+    "payroll_posted": "{books}に記帳しました"
   },
   "company": {
     "title_page": "会社",

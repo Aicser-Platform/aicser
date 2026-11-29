@@ -13970,7 +13970,11 @@
     "bank_apply": "Contabilizar las marcadas",
     "bank_categorised": "{count, plural, one {# línea contabilizada} other {# líneas contabilizadas}}",
     "bank_nothing_to_suggest": "Todas las líneas bancarias están conciliadas o clasificadas.",
-    "e_invoice": "Descargar factura electrónica (UBL / Peppol)"
+    "e_invoice": "Descargar factura electrónica (UBL / Peppol)",
+    "payroll_calculate": "Calcular nóminas",
+    "payroll_post": "Contabilizar",
+    "payroll_calculated": "{count, plural, one {# nómina calculada} other {# nóminas calculadas}}",
+    "payroll_posted": "Contabilizado en {books}"
   },
   "company": {
     "title_page": "Empresa",

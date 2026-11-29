@@ -13993,7 +13993,11 @@
     "bank_apply": "过账已勾选的行",
     "bank_categorised": "{count, plural, other {已过账 # 行}}",
     "bank_nothing_to_suggest": "所有银行流水均已匹配或分类。",
-    "e_invoice": "下载电子发票（UBL / Peppol）"
+    "e_invoice": "下载电子发票（UBL / Peppol）",
+    "payroll_calculate": "计算工资单",
+    "payroll_post": "过账到账簿",
+    "payroll_calculated": "{count, plural, other {已计算 # 张工资单}}",
+    "payroll_posted": "已过账到 {books}"
   },
   "company": {
     "title_page": "公司",

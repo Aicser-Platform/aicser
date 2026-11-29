@@ -14694,7 +14694,11 @@
     "bank_apply": "កត់ត្រាបន្ទាត់ដែលបានធីក",
     "bank_categorised": "{count, plural, other {បានកត់ត្រា # បន្ទាត់}}",
     "bank_nothing_to_suggest": "រាល់បន្ទាត់ធនាគារត្រូវបានផ្គូផ្គង ឬចាត់ថ្នាក់រួចហើយ។",
-    "e_invoice": "ទាញយកវិក្កយបត្រអេឡិចត្រូនិក (UBL / Peppol)"
+    "e_invoice": "ទាញយកវិក្កយបត្រអេឡិចត្រូនិក (UBL / Peppol)",
+    "payroll_calculate": "គណនាប័ណ្ណបើកប្រាក់ខែ",
+    "payroll_post": "កត់ត្រាចូលបញ្ជី",
+    "payroll_calculated": "{count, plural, other {បានគណនាប័ណ្ណបើកប្រាក់ខែ #}}",
+    "payroll_posted": "បានកត់ត្រាចូល {books}"
   },
   "company": {
     "title_page": "ក្រុមហ៊ុន",

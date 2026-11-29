@@ -13993,7 +13993,11 @@
     "bank_apply": "Markierte Zeilen buchen",
     "bank_categorised": "{count, plural, one {# Zeile gebucht} other {# Zeilen gebucht}}",
     "bank_nothing_to_suggest": "Alle Bankzeilen sind zugeordnet oder verbucht.",
-    "e_invoice": "E-Rechnung herunterladen (UBL / Peppol)"
+    "e_invoice": "E-Rechnung herunterladen (UBL / Peppol)",
+    "payroll_calculate": "Lohnabrechnungen berechnen",
+    "payroll_post": "Verbuchen",
+    "payroll_calculated": "{count, plural, one {# Abrechnung berechnet} other {# Abrechnungen berechnet}}",
+    "payroll_posted": "In {books} verbucht"
   },
   "company": {
     "title_page": "Unternehmen",

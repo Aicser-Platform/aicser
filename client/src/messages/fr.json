@@ -13993,7 +13993,11 @@
     "bank_apply": "Comptabiliser les lignes cochées",
     "bank_categorised": "{count, plural, one {# ligne comptabilisée} other {# lignes comptabilisées}}",
     "bank_nothing_to_suggest": "Toutes les lignes bancaires sont rapprochées ou classées.",
-    "e_invoice": "Télécharger la facture électronique (UBL / Peppol)"
+    "e_invoice": "Télécharger la facture électronique (UBL / Peppol)",
+    "payroll_calculate": "Calculer les bulletins",
+    "payroll_post": "Comptabiliser",
+    "payroll_calculated": "{count, plural, one {# bulletin calculé} other {# bulletins calculés}}",
+    "payroll_posted": "Comptabilisé dans {books}"
   },
   "company": {
     "title_page": "Entreprise",

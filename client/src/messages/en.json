@@ -17940,7 +17940,11 @@
     "bank_apply": "Post the ticked lines",
     "bank_categorised": "{count, plural, one {# line posted} other {# lines posted}}",
     "bank_nothing_to_suggest": "Every bank line is matched or categorised.",
-    "e_invoice": "Download e-invoice (UBL / Peppol)"
+    "e_invoice": "Download e-invoice (UBL / Peppol)",
+    "payroll_calculate": "Work out payslips",
+    "payroll_post": "Post to the books",
+    "payroll_calculated": "{count, plural, one {# payslip worked out} other {# payslips worked out}}",
+    "payroll_posted": "Posted to {books}"
   },
   "drives": {
     "title": "Sync to your drives",

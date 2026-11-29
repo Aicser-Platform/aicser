@@ -13970,7 +13970,11 @@
     "bank_apply": "Posting baris yang dicentang",
     "bank_categorised": "{count, plural, other {# baris diposting}}",
     "bank_nothing_to_suggest": "Semua baris bank sudah dicocokkan atau dikategorikan.",
-    "e_invoice": "Unduh faktur elektronik (UBL / Peppol)"
+    "e_invoice": "Unduh faktur elektronik (UBL / Peppol)",
+    "payroll_calculate": "Hitung slip gaji",
+    "payroll_post": "Posting ke pembukuan",
+    "payroll_calculated": "{count, plural, other {# slip gaji dihitung}}",
+    "payroll_posted": "Diposting ke {books}"
   },
   "company": {
     "title_page": "Perusahaan",
