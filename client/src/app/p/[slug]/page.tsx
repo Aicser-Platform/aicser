@@ -65,7 +65,7 @@ function Card({ page, item }: { page: PageShape; item: PageItem }) {
   return (
     <Link href={href} className="pp-card">
       {/* eslint-disable-next-line @next/next/no-img-element -- covers come from the app or an https link */}
-      {item.cover ? <img className="pp-cover" src={item.cover} alt="" loading="lazy" /> : page.has.cover ? <div className="pp-cover" /> : null}
+      {item.cover ? <img className="pp-cover" src={item.cover} alt="" loading="lazy" /> : page.has.cover ? <div className="pp-cover pp-cover-empty" aria-hidden>{(item.title ?? '').trim().slice(0, 1).toUpperCase()}</div> : null}
       <div className="pp-meta">{date}{badges}</div>
       <h2>{item.title}</h2>
       {item.subtitle && page.layout !== 'blog' ? <p className="pp-excerpt">{item.subtitle}</p> : null}
