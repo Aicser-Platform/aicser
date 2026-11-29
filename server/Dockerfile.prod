@@ -166,6 +166,8 @@ RUN set -eux; \
       fonts-liberation \
       fonts-noto-color-emoji \
       fonts-freefont-ttf \
+      # Khmer OS (2.5 MB): Khmer text in charts, slides and PDFs drawn on the server; without it Khmer is boxes.
+      fonts-khmeros \
       gosu; \
     arch="$(dpkg --print-architecture)"; \
     case "$arch" in \
