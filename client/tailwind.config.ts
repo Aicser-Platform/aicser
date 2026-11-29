@@ -3,6 +3,8 @@ import type { Config } from 'tailwindcss';
 const config: Config = {
     content: [
         './src/**/*.{js,ts,jsx,tsx,mdx}',
+        // Enterprise screens live in the ee submodule (imported as @/ee): their classes must be generated too.
+        './ee/src/**/*.{js,ts,jsx,tsx,mdx}',
     ],
     darkMode: ['class', '[data-theme="dark"]'],
     theme: {
