@@ -14484,7 +14484,19 @@
     "needs_setup_link": "ការកំណត់ › ការភ្ជាប់"
   },
   "apps": {
-    "aicser_tasks": "កិច្ចការរបស់ Aicser"
+    "aicser_tasks": "កិច្ចការរបស់ Aicser",
+    "package_includes": "រួចរាល់ប្រើ៖ {list}",
+    "package_form": "ទម្រង់",
+    "package_approvals": "ការអនុម័ត",
+    "package_reminders": "ការរំលឹក",
+    "package_calendar_invites": "ការអញ្ជើញប្រតិទិន",
+    "package_status_updates": "ការធ្វើបច្ចុប្បន្នភាពស្ថានភាព",
+    "package_reads_accounts_payable": "អានវិក្កយបត្រ",
+    "package_reads_expenses": "អានបង្កាន់ដៃ",
+    "package_set_up": "រួចរាល់ជាមួយ៖ {list}",
+    "package_goals": "គោលដៅមានមូលដ្ឋាន",
+    "package_views": "ក្ដារ ប្រតិទិន និងរបាយការណ៍",
+    "package_starter_records": "ទិន្នន័យចាប់ផ្ដើម"
   },
   "company": {
     "title_page": "ក្រុមហ៊ុន",

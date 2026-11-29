@@ -15355,7 +15355,19 @@
     "needs_setup_link": "Cài đặt › Tích hợp"
   },
   "apps": {
-    "aicser_tasks": "Việc của Aicser"
+    "aicser_tasks": "Việc của Aicser",
+    "package_includes": "Sẵn sàng dùng: {list}",
+    "package_form": "một biểu mẫu",
+    "package_approvals": "phê duyệt",
+    "package_reminders": "nhắc việc",
+    "package_calendar_invites": "lời mời lịch",
+    "package_status_updates": "cập nhật trạng thái",
+    "package_reads_accounts_payable": "đọc hóa đơn",
+    "package_reads_expenses": "đọc biên lai",
+    "package_set_up": "Đã sẵn sàng với: {list}",
+    "package_goals": "mục tiêu có mốc ban đầu",
+    "package_views": "bảng, lịch và báo cáo",
+    "package_starter_records": "dữ liệu khởi đầu"
   },
   "company": {
     "title_page": "Công ty",

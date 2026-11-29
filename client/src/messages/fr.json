@@ -13783,7 +13783,19 @@
     "needs_setup_link": "Paramètres › Intégrations"
   },
   "apps": {
-    "aicser_tasks": "Tâches d’Aicser"
+    "aicser_tasks": "Tâches d’Aicser",
+    "package_includes": "Prêt à l'emploi : {list}",
+    "package_form": "un formulaire",
+    "package_approvals": "approbations",
+    "package_reminders": "rappels",
+    "package_calendar_invites": "invitations de calendrier",
+    "package_status_updates": "mises à jour de statut",
+    "package_reads_accounts_payable": "lit les factures",
+    "package_reads_expenses": "lit les reçus",
+    "package_set_up": "Prêt avec : {list}",
+    "package_goals": "objectifs avec une référence",
+    "package_views": "tableaux, calendriers et rapports",
+    "package_starter_records": "données de départ"
   },
   "company": {
     "title_page": "Entreprise",

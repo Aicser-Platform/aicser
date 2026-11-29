@@ -13783,7 +13783,19 @@
     "needs_setup_link": "设置 › 集成"
   },
   "apps": {
-    "aicser_tasks": "Aicser 的任务"
+    "aicser_tasks": "Aicser 的任务",
+    "package_includes": "开箱即用：{list}",
+    "package_form": "表单",
+    "package_approvals": "审批",
+    "package_reminders": "提醒",
+    "package_calendar_invites": "日历邀请",
+    "package_status_updates": "状态更新",
+    "package_reads_accounts_payable": "读取账单",
+    "package_reads_expenses": "读取收据",
+    "package_set_up": "已就绪：{list}",
+    "package_goals": "带基线的目标",
+    "package_views": "看板、日历和报表",
+    "package_starter_records": "初始数据"
   },
   "company": {
     "title_page": "公司",

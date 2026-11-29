@@ -13760,7 +13760,19 @@
     "needs_setup_link": "Ajustes › Integraciones"
   },
   "apps": {
-    "aicser_tasks": "Tareas de Aicser"
+    "aicser_tasks": "Tareas de Aicser",
+    "package_includes": "Listo para usar: {list}",
+    "package_form": "un formulario",
+    "package_approvals": "aprobaciones",
+    "package_reminders": "recordatorios",
+    "package_calendar_invites": "invitaciones de calendario",
+    "package_status_updates": "actualizaciones de estado",
+    "package_reads_accounts_payable": "lee facturas",
+    "package_reads_expenses": "lee recibos",
+    "package_set_up": "Listo con: {list}",
+    "package_goals": "objetivos con referencia",
+    "package_views": "tableros, calendarios e informes",
+    "package_starter_records": "registros iniciales"
   },
   "company": {
     "title_page": "Empresa",

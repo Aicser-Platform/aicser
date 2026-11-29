@@ -13783,7 +13783,19 @@
     "needs_setup_link": "Einstellungen › Integrationen"
   },
   "apps": {
-    "aicser_tasks": "Aicsers Aufgaben"
+    "aicser_tasks": "Aicsers Aufgaben",
+    "package_includes": "Sofort startklar: {list}",
+    "package_form": "ein Formular",
+    "package_approvals": "Freigaben",
+    "package_reminders": "Erinnerungen",
+    "package_calendar_invites": "Kalendereinladungen",
+    "package_status_updates": "Statusänderungen",
+    "package_reads_accounts_payable": "liest Rechnungen",
+    "package_reads_expenses": "liest Belege",
+    "package_set_up": "Bereit mit: {list}",
+    "package_goals": "Ziele mit Ausgangswert",
+    "package_views": "Boards, Kalender und Berichte",
+    "package_starter_records": "Startdaten"
   },
   "company": {
     "title_page": "Unternehmen",

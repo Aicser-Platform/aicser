@@ -13760,7 +13760,19 @@
     "needs_setup_link": "การตั้งค่า › การเชื่อมต่อ"
   },
   "apps": {
-    "aicser_tasks": "งานของ Aicser"
+    "aicser_tasks": "งานของ Aicser",
+    "package_includes": "พร้อมใช้: {list}",
+    "package_form": "แบบฟอร์ม",
+    "package_approvals": "การอนุมัติ",
+    "package_reminders": "การเตือน",
+    "package_calendar_invites": "คำเชิญในปฏิทิน",
+    "package_status_updates": "การอัปเดตสถานะ",
+    "package_reads_accounts_payable": "อ่านใบแจ้งหนี้",
+    "package_reads_expenses": "อ่านใบเสร็จ",
+    "package_set_up": "พร้อมด้วย: {list}",
+    "package_goals": "เป้าหมายพร้อมค่าตั้งต้น",
+    "package_views": "บอร์ด ปฏิทิน และรายงาน",
+    "package_starter_records": "ข้อมูลเริ่มต้น"
   },
   "company": {
     "title_page": "บริษัท",

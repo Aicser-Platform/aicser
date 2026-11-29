@@ -13760,7 +13760,19 @@
     "needs_setup_link": "Pengaturan › Integrasi"
   },
   "apps": {
-    "aicser_tasks": "Tugas Aicser"
+    "aicser_tasks": "Tugas Aicser",
+    "package_includes": "Siap pakai: {list}",
+    "package_form": "formulir",
+    "package_approvals": "persetujuan",
+    "package_reminders": "pengingat",
+    "package_calendar_invites": "undangan kalender",
+    "package_status_updates": "pembaruan status",
+    "package_reads_accounts_payable": "membaca tagihan",
+    "package_reads_expenses": "membaca kuitansi",
+    "package_set_up": "Siap dengan: {list}",
+    "package_goals": "target dengan acuan awal",
+    "package_views": "papan, kalender, dan laporan",
+    "package_starter_records": "data awal"
   },
   "company": {
     "title_page": "Perusahaan",

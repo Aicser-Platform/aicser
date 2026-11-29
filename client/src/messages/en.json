@@ -17730,7 +17730,9 @@
     "lever_team": "Run the team",
     "lever_other": "Other",
     "shop_phone_view": "Shop on your phone",
-    "aicser_tasks": "Aicser’s tasks"
+    "aicser_tasks": "Aicser’s tasks",
+    "package_views": "boards, calendars and reports",
+    "package_starter_records": "starter records"
   },
   "drives": {
     "title": "Sync to your drives",

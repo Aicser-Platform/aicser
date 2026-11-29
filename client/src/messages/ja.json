@@ -13783,7 +13783,19 @@
     "needs_setup_link": "設定 › 連携"
   },
   "apps": {
-    "aicser_tasks": "Aicser のタスク"
+    "aicser_tasks": "Aicser のタスク",
+    "package_includes": "すぐ使える：{list}",
+    "package_form": "フォーム",
+    "package_approvals": "承認",
+    "package_reminders": "リマインダー",
+    "package_calendar_invites": "カレンダー招待",
+    "package_status_updates": "ステータス更新",
+    "package_reads_accounts_payable": "請求書を読み取り",
+    "package_reads_expenses": "領収書を読み取り",
+    "package_set_up": "準備済み：{list}",
+    "package_goals": "基準値つきの目標",
+    "package_views": "ボード、カレンダー、レポート",
+    "package_starter_records": "初期データ"
   },
   "company": {
     "title_page": "会社",
