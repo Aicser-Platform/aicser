@@ -12400,7 +12400,7 @@
     "schedule_run_task": "Sebuah tugas",
     "schedule_skill": "Skill",
     "schedule_task": "Tugas",
-    "schedule_when": "Berulang",
+    "schedule_when": "Kapan",
     "schedule_day": "Hari",
     "schedule_hour": "Jam",
     "schedule_minute": "Menit",
@@ -12656,7 +12656,12 @@
     "state_waiting_event": "Menunggu",
     "freq_monthly": "Setiap bulan",
     "when_monthly": "Setiap bulan tanggal {day} pukul {time}",
-    "schedule_month_day": "Tanggal"
+    "schedule_month_day": "Tanggal",
+    "schedule_hourly": "Setiap jam pada menit :{minute}",
+    "schedule_daily": "Setiap hari pukul {time}",
+    "schedule_weekdays": "Setiap hari kerja pukul {time}",
+    "schedule_weekly": "Setiap {day} pukul {time}",
+    "schedule_monthly": "Tanggal {day} setiap bulan pukul {time}"
   },
   "billing_seats": {
     "seats_used": "{used} dari {capacity} kursi terpakai",

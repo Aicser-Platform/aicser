@@ -12423,7 +12423,7 @@
     "schedule_run_task": "Eine Aufgabe",
     "schedule_skill": "Skill",
     "schedule_task": "Aufgabe",
-    "schedule_when": "Wiederholung",
+    "schedule_when": "Wann",
     "schedule_day": "Tag",
     "schedule_hour": "Stunde",
     "schedule_minute": "Minute",
@@ -12679,7 +12679,12 @@
     "state_waiting_event": "Wartet",
     "freq_monthly": "Jeden Monat",
     "when_monthly": "Monatlich am {day}. um {time}",
-    "schedule_month_day": "Tag im Monat"
+    "schedule_month_day": "Tag im Monat",
+    "schedule_hourly": "Jede Stunde um :{minute}",
+    "schedule_daily": "Täglich um {time}",
+    "schedule_weekdays": "Werktags um {time}",
+    "schedule_weekly": "Jeden {day} um {time}",
+    "schedule_monthly": "Am {day}. jedes Monats um {time}"
   },
   "billing_seats": {
     "seats_used": "{used} von {capacity} Plätzen belegt",

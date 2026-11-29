@@ -12423,7 +12423,7 @@
     "schedule_run_task": "任务",
     "schedule_skill": "技能",
     "schedule_task": "任务",
-    "schedule_when": "重复",
+    "schedule_when": "时间",
     "schedule_day": "星期",
     "schedule_hour": "小时",
     "schedule_minute": "分钟",
@@ -12679,7 +12679,12 @@
     "state_waiting_event": "等待中",
     "freq_monthly": "每月",
     "when_monthly": "每月 {day} 日 {time}",
-    "schedule_month_day": "每月几号"
+    "schedule_month_day": "每月几号",
+    "schedule_hourly": "每小时第 {minute} 分",
+    "schedule_daily": "每天 {time}",
+    "schedule_weekdays": "每个工作日 {time}",
+    "schedule_weekly": "每{day} {time}",
+    "schedule_monthly": "每月 {day} 日 {time}"
   },
   "billing_seats": {
     "seats_used": "已使用 {used}/{capacity} 个席位",

@@ -12448,7 +12448,7 @@
     "schedule_run_task": "កិច្ចការមួយ",
     "schedule_skill": "ជំនាញ",
     "schedule_task": "កិច្ចការ",
-    "schedule_when": "ធ្វើម្តងទៀត",
+    "schedule_when": "ពេលណា",
     "schedule_day": "ថ្ងៃ",
     "schedule_hour": "ម៉ោង",
     "schedule_minute": "នាទី",
@@ -12704,7 +12704,12 @@
     "state_waiting_event": "កំពុងរង់ចាំ",
     "freq_monthly": "រៀងរាល់ខែ",
     "when_monthly": "រៀងរាល់ខែ ថ្ងៃទី {day} ម៉ោង {time}",
-    "schedule_month_day": "ថ្ងៃនៃខែ"
+    "schedule_month_day": "ថ្ងៃនៃខែ",
+    "schedule_hourly": "រៀងរាល់ម៉ោង នៅនាទី :{minute}",
+    "schedule_daily": "រៀងរាល់ថ្ងៃ ម៉ោង {time}",
+    "schedule_weekdays": "រៀងរាល់ថ្ងៃធ្វើការ ម៉ោង {time}",
+    "schedule_weekly": "រៀងរាល់{day} ម៉ោង {time}",
+    "schedule_monthly": "ថ្ងៃទី {day} នៃរៀងរាល់ខែ ម៉ោង {time}"
   },
   "billing_seats": {
     "seats_used": "កំពុងប្រើ {used} ក្នុងចំណោម {capacity} កៅអី",

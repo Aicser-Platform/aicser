@@ -12400,7 +12400,7 @@
     "schedule_run_task": "Una tarea",
     "schedule_skill": "Habilidad",
     "schedule_task": "Tarea",
-    "schedule_when": "Se repite",
+    "schedule_when": "Cuándo",
     "schedule_day": "Día",
     "schedule_hour": "Hora",
     "schedule_minute": "Minuto",
@@ -12656,7 +12656,12 @@
     "state_waiting_event": "En espera",
     "freq_monthly": "Cada mes",
     "when_monthly": "Cada mes el día {day} a las {time}",
-    "schedule_month_day": "Día del mes"
+    "schedule_month_day": "Día del mes",
+    "schedule_hourly": "Cada hora en el minuto :{minute}",
+    "schedule_daily": "Todos los días a las {time}",
+    "schedule_weekdays": "Cada día laborable a las {time}",
+    "schedule_weekly": "Cada {day} a las {time}",
+    "schedule_monthly": "El día {day} de cada mes a las {time}"
   },
   "billing_seats": {
     "seats_used": "{used} de {capacity} plazas en uso",

@@ -13315,7 +13315,7 @@
     "schedule_run_task": "Một nhiệm vụ",
     "schedule_skill": "Kỹ năng",
     "schedule_task": "Nhiệm vụ",
-    "schedule_when": "Lặp lại",
+    "schedule_when": "Khi nào",
     "schedule_day": "Ngày",
     "schedule_hour": "Giờ",
     "schedule_minute": "Phút",
@@ -13571,7 +13571,12 @@
     "state_waiting_event": "Đang chờ",
     "freq_monthly": "Hằng tháng",
     "when_monthly": "Hằng tháng ngày {day} lúc {time}",
-    "schedule_month_day": "Ngày trong tháng"
+    "schedule_month_day": "Ngày trong tháng",
+    "schedule_hourly": "Mỗi giờ vào phút :{minute}",
+    "schedule_daily": "Hằng ngày lúc {time}",
+    "schedule_weekdays": "Mỗi ngày làm việc lúc {time}",
+    "schedule_weekly": "Mỗi {day} lúc {time}",
+    "schedule_monthly": "Ngày {day} hằng tháng lúc {time}"
   },
   "billing_seats": {
     "seats_used": "Đã dùng {used}/{capacity} chỗ",

@@ -12423,7 +12423,7 @@
     "schedule_run_task": "タスク",
     "schedule_skill": "スキル",
     "schedule_task": "タスク",
-    "schedule_when": "繰り返し",
+    "schedule_when": "実行日時",
     "schedule_day": "曜日",
     "schedule_hour": "時",
     "schedule_minute": "分",
@@ -12679,7 +12679,12 @@
     "state_waiting_event": "待機中",
     "freq_monthly": "毎月",
     "when_monthly": "毎月{day}日 {time}",
-    "schedule_month_day": "日付"
+    "schedule_month_day": "日付",
+    "schedule_hourly": "毎時 {minute}分",
+    "schedule_daily": "毎日 {time}",
+    "schedule_weekdays": "平日毎日 {time}",
+    "schedule_weekly": "毎週{day} {time}",
+    "schedule_monthly": "毎月{day}日 {time}"
   },
   "billing_seats": {
     "seats_used": "{capacity} シート中 {used} 使用中",

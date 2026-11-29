@@ -12400,7 +12400,7 @@
     "schedule_run_task": "งาน",
     "schedule_skill": "ทักษะ",
     "schedule_task": "งาน",
-    "schedule_when": "ทำซ้ำ",
+    "schedule_when": "เมื่อไร",
     "schedule_day": "วัน",
     "schedule_hour": "ชั่วโมง",
     "schedule_minute": "นาที",
@@ -12656,7 +12656,12 @@
     "state_waiting_event": "รอ",
     "freq_monthly": "ทุกเดือน",
     "when_monthly": "ทุกเดือนวันที่ {day} เวลา {time}",
-    "schedule_month_day": "วันที่ของเดือน"
+    "schedule_month_day": "วันที่ของเดือน",
+    "schedule_hourly": "ทุกชั่วโมง นาทีที่ :{minute}",
+    "schedule_daily": "ทุกวัน เวลา {time}",
+    "schedule_weekdays": "ทุกวันทำการ เวลา {time}",
+    "schedule_weekly": "ทุก{day} เวลา {time}",
+    "schedule_monthly": "วันที่ {day} ของทุกเดือน เวลา {time}"
   },
   "billing_seats": {
     "seats_used": "ใช้แล้ว {used} จาก {capacity} ที่นั่ง",

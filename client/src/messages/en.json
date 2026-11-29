@@ -16106,7 +16106,7 @@
     "schedule_run_task": "A task",
     "schedule_skill": "Skill",
     "schedule_task": "Task",
-    "schedule_when": "Repeats",
+    "schedule_when": "When",
     "schedule_day": "Day",
     "schedule_hour": "Hour",
     "schedule_minute": "Minute",
@@ -16476,7 +16476,12 @@
     "board_handed": "handed over",
     "state_waiting_event": "Waiting",
     "freq_monthly": "Every month",
-    "schedule_month_day": "Day of month"
+    "schedule_month_day": "Day of month",
+    "schedule_hourly": "Every hour at :{minute}",
+    "schedule_daily": "Every day at {time}",
+    "schedule_weekdays": "Every weekday at {time}",
+    "schedule_weekly": "Every {day} at {time}",
+    "schedule_monthly": "On day {day} of every month at {time}"
   },
   "billing_seats": {
     "seats_used": "{used} of {capacity} seats in use",
