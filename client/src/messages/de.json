@@ -14016,7 +14016,22 @@
     "group_liabilities_and_equity": "Passiva und Eigenkapital",
     "report_group_note": "{included} von {of} Firmen summiert, umgerechnet zum {basis}. Salden zwischen Ihren Firmen werden nicht eliminiert.",
     "group_rate_average": "Durchschnittskurs der Periode",
-    "group_rate_closing": "Stichtagskurs"
+    "group_rate_closing": "Stichtagskurs",
+    "rename_hint_click": "Zum Umbenennen klicken",
+    "rename_named": "{name} umbenennen",
+    "app_name": "App-Name",
+    "table_name": "Tabellenname",
+    "summary_for": "Zusammenfassung für {field}",
+    "summary_pick": "Zusammenfassen",
+    "summary_none": "Keine",
+    "summary_sum": "Summe",
+    "summary_avg": "Durchschnitt",
+    "summary_min": "Min.",
+    "summary_max": "Max.",
+    "summary_filled": "Ausgefüllt",
+    "summary_empty": "Leer",
+    "summary_unique": "Eindeutig",
+    "summary_percent_filled": "% ausgefüllt"
   },
   "company": {
     "title_page": "Unternehmen",

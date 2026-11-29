@@ -13993,7 +13993,22 @@
     "group_liabilities_and_equity": "หนี้สินและส่วนของเจ้าของ",
     "report_group_note": "รวม {included} จาก {of} บริษัท แปลงค่าด้วย{basis} ยอดระหว่างบริษัทของคุณไม่ได้ถูกตัดออก",
     "group_rate_average": "อัตราเฉลี่ยของงวด",
-    "group_rate_closing": "อัตราปิด"
+    "group_rate_closing": "อัตราปิด",
+    "rename_hint_click": "คลิกเพื่อเปลี่ยนชื่อ",
+    "rename_named": "เปลี่ยนชื่อ {name}",
+    "app_name": "ชื่อแอป",
+    "table_name": "ชื่อตาราง",
+    "summary_for": "สรุปของ {field}",
+    "summary_pick": "สรุป",
+    "summary_none": "ไม่มี",
+    "summary_sum": "ผลรวม",
+    "summary_avg": "ค่าเฉลี่ย",
+    "summary_min": "ต่ำสุด",
+    "summary_max": "สูงสุด",
+    "summary_filled": "กรอกแล้ว",
+    "summary_empty": "ว่าง",
+    "summary_unique": "ไม่ซ้ำ",
+    "summary_percent_filled": "% กรอกแล้ว"
   },
   "company": {
     "title_page": "บริษัท",

@@ -14016,7 +14016,22 @@
     "group_liabilities_and_equity": "负债和权益",
     "report_group_note": "已合计 {of} 家公司中的 {included} 家，按{basis}折算。公司之间的往来余额未抵销。",
     "group_rate_average": "期间平均汇率",
-    "group_rate_closing": "期末汇率"
+    "group_rate_closing": "期末汇率",
+    "rename_hint_click": "点击重命名",
+    "rename_named": "重命名 {name}",
+    "app_name": "应用名称",
+    "table_name": "表名称",
+    "summary_for": "{field} 的汇总",
+    "summary_pick": "汇总",
+    "summary_none": "无",
+    "summary_sum": "求和",
+    "summary_avg": "平均值",
+    "summary_min": "最小值",
+    "summary_max": "最大值",
+    "summary_filled": "已填写",
+    "summary_empty": "空白",
+    "summary_unique": "唯一值",
+    "summary_percent_filled": "已填写 %"
   },
   "company": {
     "title_page": "公司",

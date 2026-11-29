@@ -14717,7 +14717,22 @@
     "group_liabilities_and_equity": "បំណុល និងមូលធន",
     "report_group_note": "បានបូក {included} ក្នុងចំណោម {of} ក្រុមហ៊ុន បម្លែងតាម{basis}។ សមតុល្យរវាងក្រុមហ៊ុនរបស់អ្នកមិនត្រូវបានលុបចោលទេ។",
     "group_rate_average": "អត្រាមធ្យមនៃគ្រា",
-    "group_rate_closing": "អត្រាបិទ"
+    "group_rate_closing": "អត្រាបិទ",
+    "rename_hint_click": "ចុចដើម្បីប្ដូរឈ្មោះ",
+    "rename_named": "ប្ដូរឈ្មោះ {name}",
+    "app_name": "ឈ្មោះកម្មវិធី",
+    "table_name": "ឈ្មោះតារាង",
+    "summary_for": "សង្ខេបសម្រាប់ {field}",
+    "summary_pick": "សង្ខេប",
+    "summary_none": "គ្មាន",
+    "summary_sum": "សរុប",
+    "summary_avg": "មធ្យម",
+    "summary_min": "តូចបំផុត",
+    "summary_max": "ធំបំផុត",
+    "summary_filled": "បានបំពេញ",
+    "summary_empty": "ទទេ",
+    "summary_unique": "មិនស្ទួន",
+    "summary_percent_filled": "% បានបំពេញ"
   },
   "company": {
     "title_page": "ក្រុមហ៊ុន",

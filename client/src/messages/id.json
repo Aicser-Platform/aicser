@@ -13993,7 +13993,22 @@
     "group_liabilities_and_equity": "Liabilitas dan ekuitas",
     "report_group_note": "{included} dari {of} perusahaan dijumlahkan, dikonversi dengan {basis}. Saldo antarperusahaan Anda tidak dieliminasi.",
     "group_rate_average": "kurs rata-rata periode",
-    "group_rate_closing": "kurs penutupan"
+    "group_rate_closing": "kurs penutupan",
+    "rename_hint_click": "Klik untuk mengganti nama",
+    "rename_named": "Ganti nama {name}",
+    "app_name": "Nama aplikasi",
+    "table_name": "Nama tabel",
+    "summary_for": "Ringkasan untuk {field}",
+    "summary_pick": "Ringkas",
+    "summary_none": "Tidak ada",
+    "summary_sum": "Jumlah",
+    "summary_avg": "Rata-rata",
+    "summary_min": "Min",
+    "summary_max": "Maks",
+    "summary_filled": "Terisi",
+    "summary_empty": "Kosong",
+    "summary_unique": "Unik",
+    "summary_percent_filled": "% terisi"
   },
   "company": {
     "title_page": "Perusahaan",

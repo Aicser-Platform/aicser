@@ -17963,7 +17963,21 @@
     "group_liabilities_and_equity": "Liabilities and equity",
     "report_group_note": "{included} of {of} companies added up, converted at the {basis}. Balances between your companies are not eliminated.",
     "group_rate_average": "period's average rate",
-    "group_rate_closing": "closing rate"
+    "group_rate_closing": "closing rate",
+    "rename_hint_click": "Click to rename",
+    "rename_named": "Rename {name}",
+    "table_name": "Table name",
+    "summary_for": "Summary for {field}",
+    "summary_pick": "Summarise",
+    "summary_none": "None",
+    "summary_sum": "Sum",
+    "summary_avg": "Average",
+    "summary_min": "Min",
+    "summary_max": "Max",
+    "summary_filled": "Filled",
+    "summary_empty": "Empty",
+    "summary_unique": "Unique",
+    "summary_percent_filled": "% filled"
   },
   "drives": {
     "title": "Sync to your drives",

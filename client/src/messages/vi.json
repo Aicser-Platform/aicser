@@ -15588,7 +15588,22 @@
     "group_liabilities_and_equity": "Nợ phải trả và vốn chủ",
     "report_group_note": "Đã cộng {included}/{of} công ty, quy đổi theo {basis}. Số dư giữa các công ty của bạn chưa được loại trừ.",
     "group_rate_average": "tỷ giá bình quân trong kỳ",
-    "group_rate_closing": "tỷ giá cuối kỳ"
+    "group_rate_closing": "tỷ giá cuối kỳ",
+    "rename_hint_click": "Nhấp để đổi tên",
+    "rename_named": "Đổi tên {name}",
+    "app_name": "Tên ứng dụng",
+    "table_name": "Tên bảng",
+    "summary_for": "Tóm tắt cho {field}",
+    "summary_pick": "Tóm tắt",
+    "summary_none": "Không",
+    "summary_sum": "Tổng",
+    "summary_avg": "Trung bình",
+    "summary_min": "Nhỏ nhất",
+    "summary_max": "Lớn nhất",
+    "summary_filled": "Đã điền",
+    "summary_empty": "Trống",
+    "summary_unique": "Duy nhất",
+    "summary_percent_filled": "% đã điền"
   },
   "company": {
     "title_page": "Công ty",

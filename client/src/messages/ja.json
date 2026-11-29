@@ -14016,7 +14016,22 @@
     "group_liabilities_and_equity": "負債・純資産",
     "report_group_note": "{of}社中{included}社を合算し、{basis}で換算。会社間の残高は相殺していません。",
     "group_rate_average": "期中平均レート",
-    "group_rate_closing": "期末レート"
+    "group_rate_closing": "期末レート",
+    "rename_hint_click": "クリックして名前を変更",
+    "rename_named": "{name} の名前を変更",
+    "app_name": "アプリ名",
+    "table_name": "テーブル名",
+    "summary_for": "{field} の集計",
+    "summary_pick": "集計",
+    "summary_none": "なし",
+    "summary_sum": "合計",
+    "summary_avg": "平均",
+    "summary_min": "最小",
+    "summary_max": "最大",
+    "summary_filled": "入力済み",
+    "summary_empty": "空欄",
+    "summary_unique": "一意",
+    "summary_percent_filled": "入力済み %"
   },
   "company": {
     "title_page": "会社",

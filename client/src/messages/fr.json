@@ -14016,7 +14016,22 @@
     "group_liabilities_and_equity": "Passifs et capitaux propres",
     "report_group_note": "{included} sociétés sur {of} additionnées, converties au {basis}. Les soldes entre vos sociétés ne sont pas éliminés.",
     "group_rate_average": "taux moyen de la période",
-    "group_rate_closing": "taux de clôture"
+    "group_rate_closing": "taux de clôture",
+    "rename_hint_click": "Cliquez pour renommer",
+    "rename_named": "Renommer {name}",
+    "app_name": "Nom de l’app",
+    "table_name": "Nom de la table",
+    "summary_for": "Synthèse de {field}",
+    "summary_pick": "Synthétiser",
+    "summary_none": "Aucune",
+    "summary_sum": "Somme",
+    "summary_avg": "Moyenne",
+    "summary_min": "Min",
+    "summary_max": "Max",
+    "summary_filled": "Remplis",
+    "summary_empty": "Vides",
+    "summary_unique": "Uniques",
+    "summary_percent_filled": "% remplis"
   },
   "company": {
     "title_page": "Entreprise",

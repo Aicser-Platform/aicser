@@ -4557,6 +4557,10 @@ html[data-theme='dark'] {
   opacity: 1;
 }
 
+.aicser-ui :is(.group\/name:hover .group-hover\/name\:opacity-100) {
+  opacity: 1;
+}
+
 .aicser-ui :is(.group\/section:hover .group-hover\/section\:opacity-100) {
   opacity: 1;
 }

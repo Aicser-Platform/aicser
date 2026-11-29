@@ -13993,7 +13993,22 @@
     "group_liabilities_and_equity": "Pasivo y patrimonio",
     "report_group_note": "{included} de {of} empresas sumadas, convertidas al {basis}. Los saldos entre tus empresas no se eliminan.",
     "group_rate_average": "tipo medio del periodo",
-    "group_rate_closing": "tipo de cierre"
+    "group_rate_closing": "tipo de cierre",
+    "rename_hint_click": "Haz clic para cambiar el nombre",
+    "rename_named": "Cambiar nombre de {name}",
+    "app_name": "Nombre de la app",
+    "table_name": "Nombre de la tabla",
+    "summary_for": "Resumen de {field}",
+    "summary_pick": "Resumir",
+    "summary_none": "Ninguno",
+    "summary_sum": "Suma",
+    "summary_avg": "Promedio",
+    "summary_min": "Mín.",
+    "summary_max": "Máx.",
+    "summary_filled": "Con valor",
+    "summary_empty": "Vacíos",
+    "summary_unique": "Únicos",
+    "summary_percent_filled": "% con valor"
   },
   "company": {
     "title_page": "Empresa",
