@@ -13997,7 +13997,21 @@
     "payroll_calculate": "Lohnabrechnungen berechnen",
     "payroll_post": "Verbuchen",
     "payroll_calculated": "{count, plural, one {# Abrechnung berechnet} other {# Abrechnungen berechnet}}",
-    "payroll_posted": "In {books} verbucht"
+    "payroll_posted": "In {books} verbucht",
+    "report_scope": "Welche Firmen",
+    "report_scope_company": "Diese Firma",
+    "report_scope_group": "Alle meine Firmen",
+    "report_currency": "Währung",
+    "report_group_only": "Die Konzernsicht umfasst GuV und Bilanz.",
+    "report_company": "Firma",
+    "group_income": "Erträge",
+    "group_expenses": "Aufwand",
+    "group_profit": "Gewinn",
+    "group_assets": "Aktiva",
+    "group_liabilities_and_equity": "Passiva und Eigenkapital",
+    "report_group_note": "{included} von {of} Firmen summiert, umgerechnet zum {basis}. Salden zwischen Ihren Firmen werden nicht eliminiert.",
+    "group_rate_average": "Durchschnittskurs der Periode",
+    "group_rate_closing": "Stichtagskurs"
   },
   "company": {
     "title_page": "Unternehmen",

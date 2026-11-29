@@ -17944,7 +17944,21 @@
     "payroll_calculate": "Work out payslips",
     "payroll_post": "Post to the books",
     "payroll_calculated": "{count, plural, one {# payslip worked out} other {# payslips worked out}}",
-    "payroll_posted": "Posted to {books}"
+    "payroll_posted": "Posted to {books}",
+    "report_scope": "Which companies",
+    "report_scope_company": "This company",
+    "report_scope_group": "All my companies",
+    "report_currency": "Currency",
+    "report_group_only": "Group view covers profit and loss and the balance sheet.",
+    "report_company": "Company",
+    "group_income": "Income",
+    "group_expenses": "Expenses",
+    "group_profit": "Profit",
+    "group_assets": "Assets",
+    "group_liabilities_and_equity": "Liabilities and equity",
+    "report_group_note": "{included} of {of} companies added up, converted at the {basis}. Balances between your companies are not eliminated.",
+    "group_rate_average": "period's average rate",
+    "group_rate_closing": "closing rate"
   },
   "drives": {
     "title": "Sync to your drives",

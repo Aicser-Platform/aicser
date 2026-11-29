@@ -14698,7 +14698,21 @@
     "payroll_calculate": "គណនាប័ណ្ណបើកប្រាក់ខែ",
     "payroll_post": "កត់ត្រាចូលបញ្ជី",
     "payroll_calculated": "{count, plural, other {បានគណនាប័ណ្ណបើកប្រាក់ខែ #}}",
-    "payroll_posted": "បានកត់ត្រាចូល {books}"
+    "payroll_posted": "បានកត់ត្រាចូល {books}",
+    "report_scope": "ក្រុមហ៊ុនណាខ្លះ",
+    "report_scope_company": "ក្រុមហ៊ុននេះ",
+    "report_scope_group": "ក្រុមហ៊ុនទាំងអស់របស់ខ្ញុំ",
+    "report_currency": "រូបិយប័ណ្ណ",
+    "report_group_only": "ទិដ្ឋភាពក្រុមគ្របដណ្តប់ប្រាក់ចំណេញ-ខាត និងតារាងតុល្យការ។",
+    "report_company": "ក្រុមហ៊ុន",
+    "group_income": "ចំណូល",
+    "group_expenses": "ចំណាយ",
+    "group_profit": "ប្រាក់ចំណេញ",
+    "group_assets": "ទ្រព្យសកម្ម",
+    "group_liabilities_and_equity": "បំណុល និងមូលធន",
+    "report_group_note": "បានបូក {included} ក្នុងចំណោម {of} ក្រុមហ៊ុន បម្លែងតាម{basis}។ សមតុល្យរវាងក្រុមហ៊ុនរបស់អ្នកមិនត្រូវបានលុបចោលទេ។",
+    "group_rate_average": "អត្រាមធ្យមនៃគ្រា",
+    "group_rate_closing": "អត្រាបិទ"
   },
   "company": {
     "title_page": "ក្រុមហ៊ុន",

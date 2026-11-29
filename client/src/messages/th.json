@@ -13974,7 +13974,21 @@
     "payroll_calculate": "คำนวณสลิปเงินเดือน",
     "payroll_post": "บันทึกบัญชี",
     "payroll_calculated": "{count, plural, other {คำนวณสลิปแล้ว # ใบ}}",
-    "payroll_posted": "บันทึกลง {books} แล้ว"
+    "payroll_posted": "บันทึกลง {books} แล้ว",
+    "report_scope": "บริษัทใดบ้าง",
+    "report_scope_company": "บริษัทนี้",
+    "report_scope_group": "บริษัททั้งหมดของฉัน",
+    "report_currency": "สกุลเงิน",
+    "report_group_only": "มุมมองกลุ่มครอบคลุมงบกำไรขาดทุนและงบดุล",
+    "report_company": "บริษัท",
+    "group_income": "รายได้",
+    "group_expenses": "ค่าใช้จ่าย",
+    "group_profit": "กำไร",
+    "group_assets": "สินทรัพย์",
+    "group_liabilities_and_equity": "หนี้สินและส่วนของเจ้าของ",
+    "report_group_note": "รวม {included} จาก {of} บริษัท แปลงค่าด้วย{basis} ยอดระหว่างบริษัทของคุณไม่ได้ถูกตัดออก",
+    "group_rate_average": "อัตราเฉลี่ยของงวด",
+    "group_rate_closing": "อัตราปิด"
   },
   "company": {
     "title_page": "บริษัท",

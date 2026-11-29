@@ -13997,7 +13997,21 @@
     "payroll_calculate": "給与明細を計算",
     "payroll_post": "帳簿に記帳",
     "payroll_calculated": "{count, plural, other {給与明細 #件を計算しました}}",
-    "payroll_posted": "{books}に記帳しました"
+    "payroll_posted": "{books}に記帳しました",
+    "report_scope": "対象会社",
+    "report_scope_company": "この会社",
+    "report_scope_group": "自分のすべての会社",
+    "report_currency": "通貨",
+    "report_group_only": "グループ表示は損益計算書と貸借対照表が対象です。",
+    "report_company": "会社",
+    "group_income": "収益",
+    "group_expenses": "費用",
+    "group_profit": "利益",
+    "group_assets": "資産",
+    "group_liabilities_and_equity": "負債・純資産",
+    "report_group_note": "{of}社中{included}社を合算し、{basis}で換算。会社間の残高は相殺していません。",
+    "group_rate_average": "期中平均レート",
+    "group_rate_closing": "期末レート"
   },
   "company": {
     "title_page": "会社",

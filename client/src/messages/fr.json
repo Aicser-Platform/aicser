@@ -13997,7 +13997,21 @@
     "payroll_calculate": "Calculer les bulletins",
     "payroll_post": "Comptabiliser",
     "payroll_calculated": "{count, plural, one {# bulletin calculé} other {# bulletins calculés}}",
-    "payroll_posted": "Comptabilisé dans {books}"
+    "payroll_posted": "Comptabilisé dans {books}",
+    "report_scope": "Quelles sociétés",
+    "report_scope_company": "Cette société",
+    "report_scope_group": "Toutes mes sociétés",
+    "report_currency": "Devise",
+    "report_group_only": "La vue groupe couvre le compte de résultat et le bilan.",
+    "report_company": "Société",
+    "group_income": "Produits",
+    "group_expenses": "Charges",
+    "group_profit": "Résultat",
+    "group_assets": "Actifs",
+    "group_liabilities_and_equity": "Passifs et capitaux propres",
+    "report_group_note": "{included} sociétés sur {of} additionnées, converties au {basis}. Les soldes entre vos sociétés ne sont pas éliminés.",
+    "group_rate_average": "taux moyen de la période",
+    "group_rate_closing": "taux de clôture"
   },
   "company": {
     "title_page": "Entreprise",

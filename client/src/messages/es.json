@@ -13974,7 +13974,21 @@
     "payroll_calculate": "Calcular nóminas",
     "payroll_post": "Contabilizar",
     "payroll_calculated": "{count, plural, one {# nómina calculada} other {# nóminas calculadas}}",
-    "payroll_posted": "Contabilizado en {books}"
+    "payroll_posted": "Contabilizado en {books}",
+    "report_scope": "Qué empresas",
+    "report_scope_company": "Esta empresa",
+    "report_scope_group": "Todas mis empresas",
+    "report_currency": "Moneda",
+    "report_group_only": "La vista de grupo cubre pérdidas y ganancias y el balance.",
+    "report_company": "Empresa",
+    "group_income": "Ingresos",
+    "group_expenses": "Gastos",
+    "group_profit": "Beneficio",
+    "group_assets": "Activos",
+    "group_liabilities_and_equity": "Pasivo y patrimonio",
+    "report_group_note": "{included} de {of} empresas sumadas, convertidas al {basis}. Los saldos entre tus empresas no se eliminan.",
+    "group_rate_average": "tipo medio del periodo",
+    "group_rate_closing": "tipo de cierre"
   },
   "company": {
     "title_page": "Empresa",

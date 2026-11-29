@@ -15569,7 +15569,21 @@
     "payroll_calculate": "Tính phiếu lương",
     "payroll_post": "Ghi sổ",
     "payroll_calculated": "{count, plural, other {Đã tính # phiếu lương}}",
-    "payroll_posted": "Đã ghi sổ vào {books}"
+    "payroll_posted": "Đã ghi sổ vào {books}",
+    "report_scope": "Công ty nào",
+    "report_scope_company": "Công ty này",
+    "report_scope_group": "Tất cả công ty của tôi",
+    "report_currency": "Tiền tệ",
+    "report_group_only": "Chế độ xem nhóm gồm kết quả kinh doanh và bảng cân đối kế toán.",
+    "report_company": "Công ty",
+    "group_income": "Doanh thu",
+    "group_expenses": "Chi phí",
+    "group_profit": "Lợi nhuận",
+    "group_assets": "Tài sản",
+    "group_liabilities_and_equity": "Nợ phải trả và vốn chủ",
+    "report_group_note": "Đã cộng {included}/{of} công ty, quy đổi theo {basis}. Số dư giữa các công ty của bạn chưa được loại trừ.",
+    "group_rate_average": "tỷ giá bình quân trong kỳ",
+    "group_rate_closing": "tỷ giá cuối kỳ"
   },
   "company": {
     "title_page": "Công ty",

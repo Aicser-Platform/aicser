@@ -13974,7 +13974,21 @@
     "payroll_calculate": "Hitung slip gaji",
     "payroll_post": "Posting ke pembukuan",
     "payroll_calculated": "{count, plural, other {# slip gaji dihitung}}",
-    "payroll_posted": "Diposting ke {books}"
+    "payroll_posted": "Diposting ke {books}",
+    "report_scope": "Perusahaan mana",
+    "report_scope_company": "Perusahaan ini",
+    "report_scope_group": "Semua perusahaan saya",
+    "report_currency": "Mata uang",
+    "report_group_only": "Tampilan grup mencakup laba rugi dan neraca.",
+    "report_company": "Perusahaan",
+    "group_income": "Pendapatan",
+    "group_expenses": "Beban",
+    "group_profit": "Laba",
+    "group_assets": "Aset",
+    "group_liabilities_and_equity": "Liabilitas dan ekuitas",
+    "report_group_note": "{included} dari {of} perusahaan dijumlahkan, dikonversi dengan {basis}. Saldo antarperusahaan Anda tidak dieliminasi.",
+    "group_rate_average": "kurs rata-rata periode",
+    "group_rate_closing": "kurs penutupan"
   },
   "company": {
     "title_page": "Perusahaan",

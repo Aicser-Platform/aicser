@@ -13997,7 +13997,21 @@
     "payroll_calculate": "计算工资单",
     "payroll_post": "过账到账簿",
     "payroll_calculated": "{count, plural, other {已计算 # 张工资单}}",
-    "payroll_posted": "已过账到 {books}"
+    "payroll_posted": "已过账到 {books}",
+    "report_scope": "哪些公司",
+    "report_scope_company": "本公司",
+    "report_scope_group": "我的所有公司",
+    "report_currency": "币种",
+    "report_group_only": "集团视图涵盖利润表和资产负债表。",
+    "report_company": "公司",
+    "group_income": "收入",
+    "group_expenses": "费用",
+    "group_profit": "利润",
+    "group_assets": "资产",
+    "group_liabilities_and_equity": "负债和权益",
+    "report_group_note": "已合计 {of} 家公司中的 {included} 家，按{basis}折算。公司之间的往来余额未抵销。",
+    "group_rate_average": "期间平均汇率",
+    "group_rate_closing": "期末汇率"
   },
   "company": {
     "title_page": "公司",
