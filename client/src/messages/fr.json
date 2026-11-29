@@ -13977,7 +13977,22 @@
     "page_address_placeholder": "actualites",
     "page_every_record": "Aucune condition n'est définie : tous les enregistrements de cette table seront sur la page.",
     "page_taken_down": "La page n'est plus publiée.",
-    "page_published": "La page est en ligne."
+    "page_published": "La page est en ligne.",
+    "bank_title": "Relevés bancaires",
+    "bank_upload": "Importer un relevé",
+    "bank_suggest": "Suggérer des comptes",
+    "bank_col_date": "Date",
+    "bank_col_description": "Libellé",
+    "bank_col_amount": "Montant (+ entrée, − sortie)",
+    "bank_col_debit": "Sorties",
+    "bank_col_credit": "Entrées",
+    "bank_import": "{count, plural, one {Ajouter # ligne} other {Ajouter # lignes}}",
+    "bank_result": "{added} ajoutées ; {matched} rapprochées de paiements et factures ; {left} restent à rapprocher.",
+    "bank_duplicates": "{count, plural, one {# ligne était déjà là.} other {# lignes étaient déjà là.}}",
+    "bank_closed": "{count, plural, one {# ligne est dans une période clôturée et a été écartée.} other {# lignes sont dans une période clôturée et ont été écartées.}}",
+    "bank_apply": "Comptabiliser les lignes cochées",
+    "bank_categorised": "{count, plural, one {# ligne comptabilisée} other {# lignes comptabilisées}}",
+    "bank_nothing_to_suggest": "Toutes les lignes bancaires sont rapprochées ou classées."
   },
   "company": {
     "title_page": "Entreprise",

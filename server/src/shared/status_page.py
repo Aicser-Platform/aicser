@@ -160,7 +160,8 @@ async def summary(days: int = 90) -> Dict[str, Any]:
     states = [c["state"] for c in comps]
     overall = ("down" if "down" in states else "degraded" if "degraded" in states else
                "up" if states and all(s == "up" for s in states) else "unknown")
-    return {"overall": overall, "components": comps, "checked_at": max((r["at"] for r in latest), default=None),
+    checked = max((r["at"] for r in latest), default=None)
+    return {"overall": overall, "components": comps, "checked_at": checked.isoformat() if checked else None,
             "incidents": [{"component": i["component"], "started_at": i["started_at"].isoformat(),
                            "resolved_at": i["resolved_at"].isoformat() if i["resolved_at"] else None,
                            "minutes": int(((i["resolved_at"] or datetime.now(timezone.utc)) - i["started_at"]).total_seconds() // 60)}

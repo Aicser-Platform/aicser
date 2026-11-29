@@ -13954,7 +13954,22 @@
     "page_address_placeholder": "berita",
     "page_every_record": "Belum ada syarat, jadi semua catatan tabel ini akan tampil di halaman.",
     "page_taken_down": "Halaman tidak lagi diterbitkan.",
-    "page_published": "Halaman sudah tayang."
+    "page_published": "Halaman sudah tayang.",
+    "bank_title": "Rekening koran",
+    "bank_upload": "Unggah rekening koran",
+    "bank_suggest": "Sarankan akun",
+    "bank_col_date": "Tanggal",
+    "bank_col_description": "Keterangan",
+    "bank_col_amount": "Jumlah (+ masuk, − keluar)",
+    "bank_col_debit": "Uang keluar",
+    "bank_col_credit": "Uang masuk",
+    "bank_import": "{count, plural, other {Tambah # baris}}",
+    "bank_result": "{added} ditambahkan; {matched} dicocokkan dengan pembayaran dan tagihan; {left} belum dicocokkan.",
+    "bank_duplicates": "{count, plural, other {# baris sudah ada.}}",
+    "bank_closed": "{count, plural, other {# baris berada di periode yang ditutup dan tidak dimasukkan.}}",
+    "bank_apply": "Posting baris yang dicentang",
+    "bank_categorised": "{count, plural, other {# baris diposting}}",
+    "bank_nothing_to_suggest": "Semua baris bank sudah dicocokkan atau dikategorikan."
   },
   "company": {
     "title_page": "Perusahaan",

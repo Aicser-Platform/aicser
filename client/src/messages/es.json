@@ -13954,7 +13954,22 @@
     "page_address_placeholder": "noticias",
     "page_every_record": "No hay condiciones, así que todos los registros de esta tabla estarán en la página.",
     "page_taken_down": "La página ya no está publicada.",
-    "page_published": "La página está publicada."
+    "page_published": "La página está publicada.",
+    "bank_title": "Extractos bancarios",
+    "bank_upload": "Subir extracto",
+    "bank_suggest": "Sugerir cuentas",
+    "bank_col_date": "Fecha",
+    "bank_col_description": "Descripción",
+    "bank_col_amount": "Importe (+ entra, − sale)",
+    "bank_col_debit": "Salidas",
+    "bank_col_credit": "Entradas",
+    "bank_import": "{count, plural, one {Añadir # línea} other {Añadir # líneas}}",
+    "bank_result": "Añadidas {added}; {matched} conciliadas con cobros y facturas; quedan {left} por conciliar.",
+    "bank_duplicates": "{count, plural, one {# línea ya estaba.} other {# líneas ya estaban.}}",
+    "bank_closed": "{count, plural, one {# línea está en un periodo cerrado y se dejó fuera.} other {# líneas están en un periodo cerrado y se dejaron fuera.}}",
+    "bank_apply": "Contabilizar las marcadas",
+    "bank_categorised": "{count, plural, one {# línea contabilizada} other {# líneas contabilizadas}}",
+    "bank_nothing_to_suggest": "Todas las líneas bancarias están conciliadas o clasificadas."
   },
   "company": {
     "title_page": "Empresa",

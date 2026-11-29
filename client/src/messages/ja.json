@@ -13977,7 +13977,22 @@
     "page_address_placeholder": "news",
     "page_every_record": "条件が設定されていないため、このテーブルのすべてのレコードがページに表示されます。",
     "page_taken_down": "ページを非公開にしました。",
-    "page_published": "ページを公開しました。"
+    "page_published": "ページを公開しました。",
+    "bank_title": "銀行明細",
+    "bank_upload": "明細をアップロード",
+    "bank_suggest": "勘定科目を提案",
+    "bank_col_date": "日付",
+    "bank_col_description": "摘要",
+    "bank_col_amount": "金額（+入金、−出金）",
+    "bank_col_debit": "出金",
+    "bank_col_credit": "入金",
+    "bank_import": "{count, plural, other {#行を追加}}",
+    "bank_result": "{added}行を追加、{matched}行を入金・請求書と照合、未照合は{left}行です。",
+    "bank_duplicates": "{count, plural, other {#行は登録済みでした。}}",
+    "bank_closed": "{count, plural, other {#行は締め済みの期間のため除外しました。}}",
+    "bank_apply": "チェックした行を記帳",
+    "bank_categorised": "{count, plural, other {#行を記帳しました}}",
+    "bank_nothing_to_suggest": "すべての銀行明細が照合または分類済みです。"
   },
   "company": {
     "title_page": "会社",

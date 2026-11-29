@@ -13977,7 +13977,22 @@
     "page_address_placeholder": "neuigkeiten",
     "page_every_record": "Es sind keine Bedingungen gesetzt, daher stehen alle Datensätze dieser Tabelle auf der Seite.",
     "page_taken_down": "Die Seite ist nicht mehr veröffentlicht.",
-    "page_published": "Die Seite ist online."
+    "page_published": "Die Seite ist online.",
+    "bank_title": "Kontoauszüge",
+    "bank_upload": "Kontoauszug hochladen",
+    "bank_suggest": "Konten vorschlagen",
+    "bank_col_date": "Datum",
+    "bank_col_description": "Verwendungszweck",
+    "bank_col_amount": "Betrag (+ Eingang, − Ausgang)",
+    "bank_col_debit": "Ausgang",
+    "bank_col_credit": "Eingang",
+    "bank_import": "{count, plural, one {# Zeile hinzufügen} other {# Zeilen hinzufügen}}",
+    "bank_result": "{added} hinzugefügt; {matched} Zahlungen und Rechnungen zugeordnet; {left} noch offen.",
+    "bank_duplicates": "{count, plural, one {# Zeile war schon vorhanden.} other {# Zeilen waren schon vorhanden.}}",
+    "bank_closed": "{count, plural, one {# Zeile liegt in einer abgeschlossenen Periode und wurde ausgelassen.} other {# Zeilen liegen in einer abgeschlossenen Periode und wurden ausgelassen.}}",
+    "bank_apply": "Markierte Zeilen buchen",
+    "bank_categorised": "{count, plural, one {# Zeile gebucht} other {# Zeilen gebucht}}",
+    "bank_nothing_to_suggest": "Alle Bankzeilen sind zugeordnet oder verbucht."
   },
   "company": {
     "title_page": "Unternehmen",

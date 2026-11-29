@@ -14678,7 +14678,22 @@
     "page_address_placeholder": "news",
     "page_every_record": "មិនទាន់កំណត់លក្ខខណ្ឌ ដូច្នេះរាល់កំណត់ត្រានៃតារាងនេះនឹងនៅលើទំព័រ។",
     "page_taken_down": "ទំព័រលែងផ្សាយហើយ។",
-    "page_published": "ទំព័របានផ្សាយហើយ។"
+    "page_published": "ទំព័របានផ្សាយហើយ។",
+    "bank_title": "របាយការណ៍ធនាគារ",
+    "bank_upload": "ផ្ទុករបាយការណ៍",
+    "bank_suggest": "ណែនាំគណនី",
+    "bank_col_date": "កាលបរិច្ឆេទ",
+    "bank_col_description": "ការពិពណ៌នា",
+    "bank_col_amount": "ចំនួន (+ ចូល, − ចេញ)",
+    "bank_col_debit": "ប្រាក់ចេញ",
+    "bank_col_credit": "ប្រាក់ចូល",
+    "bank_import": "{count, plural, other {បន្ថែម # បន្ទាត់}}",
+    "bank_result": "បានបន្ថែម {added}; {matched} ផ្គូផ្គងនឹងការទូទាត់ និងវិក្កយបត្រ; នៅសល់ {left} ត្រូវផ្គូផ្គង។",
+    "bank_duplicates": "{count, plural, other {# បន្ទាត់មានរួចហើយ។}}",
+    "bank_closed": "{count, plural, other {# បន្ទាត់នៅក្នុងគ្រាដែលបានបិទ ហើយមិនបានបញ្ចូលទេ។}}",
+    "bank_apply": "កត់ត្រាបន្ទាត់ដែលបានធីក",
+    "bank_categorised": "{count, plural, other {បានកត់ត្រា # បន្ទាត់}}",
+    "bank_nothing_to_suggest": "រាល់បន្ទាត់ធនាគារត្រូវបានផ្គូផ្គង ឬចាត់ថ្នាក់រួចហើយ។"
   },
   "company": {
     "title_page": "ក្រុមហ៊ុន",

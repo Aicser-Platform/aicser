@@ -13954,7 +13954,22 @@
     "page_address_placeholder": "news",
     "page_every_record": "ยังไม่ได้ตั้งเงื่อนไข ทุกระเบียนของตารางนี้จะอยู่บนหน้า",
     "page_taken_down": "หน้านี้ไม่ได้เผยแพร่แล้ว",
-    "page_published": "หน้าเผยแพร่แล้ว"
+    "page_published": "หน้าเผยแพร่แล้ว",
+    "bank_title": "รายการเดินบัญชี",
+    "bank_upload": "อัปโหลดรายการเดินบัญชี",
+    "bank_suggest": "แนะนำบัญชี",
+    "bank_col_date": "วันที่",
+    "bank_col_description": "รายละเอียด",
+    "bank_col_amount": "จำนวนเงิน (+ เข้า, − ออก)",
+    "bank_col_debit": "เงินออก",
+    "bank_col_credit": "เงินเข้า",
+    "bank_import": "{count, plural, other {เพิ่ม # รายการ}}",
+    "bank_result": "เพิ่ม {added} รายการ จับคู่กับการรับชำระและบิลได้ {matched} รายการ เหลือ {left} รายการที่ยังไม่จับคู่",
+    "bank_duplicates": "{count, plural, other {มีอยู่แล้ว # รายการ}}",
+    "bank_closed": "{count, plural, other {# รายการอยู่ในงวดที่ปิดแล้วจึงไม่ได้เพิ่ม}}",
+    "bank_apply": "บันทึกบัญชีรายการที่เลือก",
+    "bank_categorised": "{count, plural, other {บันทึกแล้ว # รายการ}}",
+    "bank_nothing_to_suggest": "ทุกรายการธนาคารจับคู่หรือจัดหมวดแล้ว"
   },
   "company": {
     "title_page": "บริษัท",

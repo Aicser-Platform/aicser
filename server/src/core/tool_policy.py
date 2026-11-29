@@ -9,6 +9,7 @@ ROUTES = {
     "core.get_data_source_proxy": hidden("Compatibility path; covered by describe_data_source."),
     "core.delete_data_source_proxy": hidden("Deleting is done by a person in Connections."),
     "main.health_check": hidden(_OPS), "main.readiness_check": hidden(_OPS), "main.metrics_export": hidden(_OPS),
+    "main.service_status": hidden(_OPS),
     "main.get_job_status_endpoint": hidden("Job polling for the app."),
     "main.enqueue_job_endpoint": hidden("Internal job queue."),
 }

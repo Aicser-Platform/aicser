@@ -60,3 +60,14 @@ def test_chart_has_opening_balance_equity():
 
     roles = {r.get("role") for r in EXTRAS["accounting"]["records"]["accounts"]}
     assert "opening_equity" in roles
+
+
+def test_ofx_statements_are_read():
+    raw = b"""OFXHEADER:100
+<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><BANKTRANLIST>
+<STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20261120120000<TRNAMT>1500.00<NAME>ACME LTD<MEMO>INV-001
+<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261121<TRNAMT>-42.50<NAME>Cloud hosting
+</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>"""
+    rows = books.read_ofx(raw)
+    assert rows == [{"date": "2026-11-20", "description": "ACME LTD INV-001", "amount": "1500.00"},
+                    {"date": "2026-11-21", "description": "Cloud hosting", "amount": "-42.50"}]

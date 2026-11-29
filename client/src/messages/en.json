@@ -17924,7 +17924,22 @@
     "page_address_placeholder": "news",
     "page_every_record": "No conditions are set, so every record of this table will be on the page.",
     "page_taken_down": "The page is no longer published.",
-    "page_published": "The page is live."
+    "page_published": "The page is live.",
+    "bank_title": "Bank statements",
+    "bank_upload": "Upload statement",
+    "bank_suggest": "Suggest accounts",
+    "bank_col_date": "Date",
+    "bank_col_description": "Description",
+    "bank_col_amount": "Amount (+ in, − out)",
+    "bank_col_debit": "Money out",
+    "bank_col_credit": "Money in",
+    "bank_import": "{count, plural, one {Add # line} other {Add # lines}}",
+    "bank_result": "Added {added}; {matched} matched to payments and bills; {left} left to match.",
+    "bank_duplicates": "{count, plural, one {# line was already there.} other {# lines were already there.}}",
+    "bank_closed": "{count, plural, one {# line is in a closed period and was left out.} other {# lines are in a closed period and were left out.}}",
+    "bank_apply": "Post the ticked lines",
+    "bank_categorised": "{count, plural, one {# line posted} other {# lines posted}}",
+    "bank_nothing_to_suggest": "Every bank line is matched or categorised."
   },
   "drives": {
     "title": "Sync to your drives",

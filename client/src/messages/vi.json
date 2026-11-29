@@ -15549,7 +15549,22 @@
     "page_address_placeholder": "tin-tuc",
     "page_every_record": "Chưa có điều kiện nào, nên mọi bản ghi của bảng này sẽ xuất hiện trên trang.",
     "page_taken_down": "Trang không còn được xuất bản.",
-    "page_published": "Trang đã được xuất bản."
+    "page_published": "Trang đã được xuất bản.",
+    "bank_title": "Sao kê ngân hàng",
+    "bank_upload": "Tải sao kê lên",
+    "bank_suggest": "Gợi ý tài khoản",
+    "bank_col_date": "Ngày",
+    "bank_col_description": "Diễn giải",
+    "bank_col_amount": "Số tiền (+ vào, − ra)",
+    "bank_col_debit": "Tiền ra",
+    "bank_col_credit": "Tiền vào",
+    "bank_import": "{count, plural, other {Thêm # dòng}}",
+    "bank_result": "Đã thêm {added}; {matched} dòng khớp với thanh toán và hóa đơn; còn {left} dòng chưa khớp.",
+    "bank_duplicates": "{count, plural, other {# dòng đã có sẵn.}}",
+    "bank_closed": "{count, plural, other {# dòng thuộc kỳ đã khóa sổ nên được bỏ qua.}}",
+    "bank_apply": "Ghi sổ các dòng đã chọn",
+    "bank_categorised": "{count, plural, other {Đã ghi sổ # dòng}}",
+    "bank_nothing_to_suggest": "Mọi dòng ngân hàng đều đã khớp hoặc phân loại."
   },
   "company": {
     "title_page": "Công ty",

@@ -13977,7 +13977,22 @@
     "page_address_placeholder": "news",
     "page_every_record": "未设置条件，此表的所有记录都会显示在页面上。",
     "page_taken_down": "页面已下线。",
-    "page_published": "页面已发布。"
+    "page_published": "页面已发布。",
+    "bank_title": "银行对账单",
+    "bank_upload": "上传对账单",
+    "bank_suggest": "建议科目",
+    "bank_col_date": "日期",
+    "bank_col_description": "摘要",
+    "bank_col_amount": "金额（+ 收入，− 支出）",
+    "bank_col_debit": "支出",
+    "bank_col_credit": "收入",
+    "bank_import": "{count, plural, other {添加 # 行}}",
+    "bank_result": "已添加 {added} 行；{matched} 行已匹配收款和账单；还有 {left} 行待匹配。",
+    "bank_duplicates": "{count, plural, other {# 行已存在。}}",
+    "bank_closed": "{count, plural, other {# 行属于已结账期间，未添加。}}",
+    "bank_apply": "过账已勾选的行",
+    "bank_categorised": "{count, plural, other {已过账 # 行}}",
+    "bank_nothing_to_suggest": "所有银行流水均已匹配或分类。"
   },
   "company": {
     "title_page": "公司",
