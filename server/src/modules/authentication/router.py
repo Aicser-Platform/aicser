@@ -64,6 +64,13 @@ async def _register(db: AsyncSession, email: str, username: str, password: str):
     return await get_auth_provider().register(db, email, username, password)
 
 
+def _email_hash(email: str) -> str:
+    """Failed sign-ins are audited by a hash of the email, never the email itself (it may not be anyone's account)."""
+    import hashlib
+
+    return hashlib.sha256((email or "").strip().lower().encode()).hexdigest()[:16]
+
+
 def _reject_if_sso_only() -> None:
     """Block local email/password login and registration on an EE deployment
     that has been explicitly pointed at an external identity provider.
@@ -93,12 +100,26 @@ def _reject_if_sso_only() -> None:
 
 
 @router.post("/auth/login", response_model=LoginResponse)
-async def login(body: LoginRequest, response: Response, db: AsyncSession = Depends(get_async_session)):
+async def login(body: LoginRequest, request: Request, response: Response, db: AsyncSession = Depends(get_async_session)):
     _reject_if_sso_only()
+    from src.shared import login_guard
+    from src.shared.middleware.audit_logger import log_audit_event
+
+    ip = request.client.host if request.client else None
+    wait = await login_guard.locked_for(body.email)
+    if wait:
+        await log_audit_event("login_blocked", category="security", action="login", ip_address=ip,
+                              metadata={"reason": "account_locked", "email_hash": _email_hash(body.email)})
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                            detail=f"Too many failed sign-ins. Try again in {max(1, wait // 60)} minutes.")
     user = await _authenticate(db, body.email, body.password)
     if not user:
+        locked = await login_guard.record_failure(body.email)
+        await log_audit_event("account_locked" if locked else "login_failed", category="security", action="login",
+                              ip_address=ip, metadata={"email_hash": _email_hash(body.email)})
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
                             detail="Invalid email or password")
+    await login_guard.clear(body.email)
 
     # 2FA accounts: password alone isn't enough yet. Don't issue a session token
     # or set the auth cookie -- hand back a short-lived pending-login token the

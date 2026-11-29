@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Union
 
 from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -134,7 +135,14 @@ async def access_review(
     if not caller.organization_id:
         return {"people": [], "outside": {}, "totals": {}}
     await require_permission(caller.user_id, "org:manage_users", organization_id=caller.organization_id)
-    p = {"o": str(caller.organization_id)}
+    return {**await access_snapshot(db, str(caller.organization_id)), "last_review": await last_review(db, str(caller.organization_id))}
+
+
+async def access_snapshot(db: AsyncSession, organization_id: str) -> Dict[str, Any]:
+    """Who has access and what reaches outside, for the review page, its sign-off and the evidence pack."""
+    from sqlalchemy import text
+
+    p = {"o": str(organization_id)}
 
     async def rows(sql: str) -> List[Dict[str, Any]]:
         return [dict(r) for r in (await db.execute(text(sql), p)).mappings().all()]
@@ -217,3 +225,57 @@ async def access_review(
                    "inactive_90d": sum(1 for x in out_people if "inactive_90d" in x["flags"]),
                    "no_two_step": sum(1 for x in out_people if "no_two_step" in x["flags"])},
     }
+
+
+REVIEW_EVERY_DAYS = 90
+
+
+async def last_review(db: AsyncSession, organization_id: str) -> Dict[str, Any]:
+    """The latest signed-off access review (an audit event, so it is append-only, sealed and streamed like the rest)."""
+    from datetime import datetime, timezone
+
+    from sqlalchemy import text
+
+    row = (await db.execute(text("""
+        SELECT created_at, user_id, metadata FROM audit_logs
+        WHERE org_id = CAST(:o AS uuid) AND event_type = 'access_review_completed'
+        ORDER BY created_at DESC LIMIT 1"""), {"o": organization_id})).mappings().first()
+    if not row:
+        return {"at": None, "days_ago": None, "due": True, "every_days": REVIEW_EVERY_DAYS}
+    days = (datetime.now(timezone.utc) - row["created_at"]).days
+    return {"at": row["created_at"].isoformat(), "days_ago": days, "due": days >= REVIEW_EVERY_DAYS,
+            "every_days": REVIEW_EVERY_DAYS, "by": str(row["user_id"]) if row["user_id"] else None,
+            "summary": (row["metadata"] or {}).get("totals"), "notes": (row["metadata"] or {}).get("notes")}
+
+
+class ReviewDone(BaseModel):
+    notes: str = Field(default="", max_length=2000)
+    # What the reviewer changed: access removed, roles lowered, links taken down.
+    changes: int = Field(default=0, ge=0, le=100000)
+
+
+@router.post("/access-review/complete")
+async def complete_access_review(
+    body: ReviewDone,
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+    db: AsyncSession = Depends(get_async_session),
+) -> Dict[str, Any]:
+    """Sign off an access review: what was reviewed (counts and flags at this moment), by whom, the changes made and
+    notes. The record is an audit event, the evidence a SOC 2 or ISO 27001 auditor asks for each period."""
+    from src.modules.authentication.rbac.guard import require_permission
+    from src.modules.data.services.governed_sql import resolve_organization
+    from src.shared.middleware.audit_logger import log_audit_event
+
+    caller = await resolve_organization(caller_from_token(current_token, None), db)
+    if not caller.organization_id:
+        return {"ok": False}
+    await require_permission(caller.user_id, "org:manage_users", organization_id=caller.organization_id)
+    snap = await access_snapshot(db, str(caller.organization_id))
+    flagged = [{"email": x["email"], "flags": x["flags"]} for x in snap["people"] if set(x["flags"]) - {"admin"}]
+    await log_audit_event("access_review_completed", category="security", user_id=str(caller.user_id),
+                          org_id=str(caller.organization_id), resource_type="organization",
+                          resource_id=str(caller.organization_id), action="review",
+                          metadata={"totals": snap["totals"], "flagged": flagged[:200], "changes": body.changes,
+                                    "notes": body.notes.strip()[:2000],
+                                    "outside": {k: (len(v) if isinstance(v, list) else v) for k, v in snap["outside"].items()}})
+    return {"ok": True, "totals": snap["totals"]}
