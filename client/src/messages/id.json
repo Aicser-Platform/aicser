@@ -13899,6 +13899,10 @@
     "readiness": "{template} · {stage}: apakah perusahaan berjalan seperti ini?",
     "outgrown": "Data Anda menunjukkan perusahaan sudah melampaui tahap ini. Berikutnya {stage}.",
     "next_when": "Tahap berikutnya disarankan bila salah satu ini terpenuhi:",
-    "uses_department": "memakai {name}"
+    "uses_department": "memakai {name}",
+    "whats_your_business": "Apa bisnis Anda?",
+    "where_is_it_now": "Sekarang di tahap mana?",
+    "data_room": "Unduh data room",
+    "data_room_hint": "Bagan organisasi, register AI, metrik, persetujuan, rutinitas, paket investor, dan catatan setiap aplikasi, dari data Anda sendiri."
   }
 }

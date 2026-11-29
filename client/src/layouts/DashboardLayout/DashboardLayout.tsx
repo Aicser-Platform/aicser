@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { AppHeader } from '@/components/app-shell/AppHeader';
@@ -14,6 +15,8 @@ import { OnboardingBootstrap } from '@/components/onboarding/OnboardingBootstrap
 import { CE_ONBOARDING_AWAITING_DATA, CE_ONBOARDING_DATA_CONNECTED } from '@/components/onboarding/CeOnboardingModal';
 import { useDataSources } from '@/hooks/useDataSources';
 import { useDataSourceStore } from '@/stores/useDataSourceStore';
+import { fetchApi } from '@/utils/api';
+import { isEnterpriseEdition } from '@/utils/appPaths';
 import '@/styles/aicser-ui.css';
 import '@/styles/app-shell.css';
 
@@ -87,20 +90,35 @@ const CustomLayout: React.FC<CustomLayoutProps> = React.memo(({ children, banner
   );
   const { select: selectDataSource } = useDataSourceStore();
   const queryClient = useQueryClient();
+  const router = useRouter();
 
-  // Right after onboarding, someone with no data source is asked to connect one (once).
+  // Right after onboarding (once): an admin whose plan has assistants and whose company isn't set up yet starts with
+  // "What's your business?" on Company › Stage; anyone else with no data source is asked to connect one.
   React.useEffect(() => {
-    if (dataSourcesLoading || dataSources.length > 0) return;
+    if (dataSourcesLoading) return;
+    let justDone = false;
     try {
-      if (sessionStorage.getItem('onboarding_just_completed') === 'true') {
-        sessionStorage.removeItem('onboarding_just_completed');
-        const id = setTimeout(() => setShowDataSourceModal(true), 800);
-        return () => clearTimeout(id);
-      }
+      justDone = sessionStorage.getItem('onboarding_just_completed') === 'true';
+      if (justDone) sessionStorage.removeItem('onboarding_just_completed');
     } catch {
       // storage unavailable
     }
-  }, [dataSourcesLoading, dataSources.length]);
+    if (!justDone) return;
+    let cancelled = false;
+    const connect = () => { if (!cancelled && dataSources.length === 0) setShowDataSourceModal(true); };
+    const companyFirst = isEnterpriseEdition()
+      ? fetchApi<{ setup: unknown; can_edit: boolean }>('api/company/setup').then((r) => !r.setup && r.can_edit).catch(() => false)
+      : Promise.resolve(false);
+    const id = setTimeout(() => {
+      void companyFirst.then((first) => {
+        if (cancelled) return;
+        if (first) router.push('/company?tab=stage');
+        else connect();
+      });
+    }, 800);
+    return () => { cancelled = true; clearTimeout(id); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataSourcesLoading]);
 
   // Any page can open the connect dialog (it lives here): window event 'aiser-open-data-source-modal'.
   React.useEffect(() => {

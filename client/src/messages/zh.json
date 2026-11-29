@@ -13922,6 +13922,10 @@
     "readiness": "{template} · {stage}：公司是否真的这样运作？",
     "outgrown": "数据显示公司已超出这个阶段。下一步是“{stage}”。",
     "next_when": "满足以下任一条件时会建议进入下一阶段：",
-    "uses_department": "使用{name}"
+    "uses_department": "使用{name}",
+    "whats_your_business": "你做的是什么生意？",
+    "where_is_it_now": "现在处于哪个阶段？",
+    "data_room": "下载数据室",
+    "data_room_hint": "组织架构、AI 登记册、指标、审批、例行任务、投资人资料包和每个应用的记录，全部来自你自己的数据。"
   }
 }

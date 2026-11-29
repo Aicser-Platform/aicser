@@ -15494,6 +15494,10 @@
     "readiness": "{template} · {stage}: công ty có đang làm việc như vậy không?",
     "outgrown": "Dữ liệu cho thấy công ty đã vượt qua giai đoạn này. Tiếp theo là {stage}.",
     "next_when": "Giai đoạn tiếp theo được gợi ý khi một trong các điều này đúng:",
-    "uses_department": "dùng {name}"
+    "uses_department": "dùng {name}",
+    "whats_your_business": "Bạn kinh doanh gì?",
+    "where_is_it_now": "Hiện đang ở giai đoạn nào?",
+    "data_room": "Tải phòng dữ liệu",
+    "data_room_hint": "Sơ đồ tổ chức, sổ đăng ký AI, chỉ số, phê duyệt, việc định kỳ, hồ sơ nhà đầu tư và bản ghi của mọi ứng dụng, từ dữ liệu của chính bạn."
   }
 }

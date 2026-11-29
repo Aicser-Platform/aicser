@@ -13922,6 +13922,10 @@
     "readiness": "{template} · {stage} : l'entreprise fonctionne-t-elle ainsi ?",
     "outgrown": "Vos données montrent que l'entreprise a dépassé cette étape. Prochaine étape : {stage}.",
     "next_when": "L'étape suivante est proposée dès que l'un de ces points est vrai :",
-    "uses_department": "utilise {name}"
+    "uses_department": "utilise {name}",
+    "whats_your_business": "Quelle est votre activité ?",
+    "where_is_it_now": "Où en est-elle ?",
+    "data_room": "Télécharger la data room",
+    "data_room_hint": "Organigramme, registre IA, indicateurs, approbations, routines, dossier investisseurs et les données de chaque application, issus de vos propres données."
   }
 }

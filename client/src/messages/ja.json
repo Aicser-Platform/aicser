@@ -13922,6 +13922,10 @@
     "readiness": "{template}・{stage}：会社はこのように動いていますか？",
     "outgrown": "データによると、会社はこのステージを超えています。次は「{stage}」です。",
     "next_when": "次のいずれかを満たすと、次のステージを提案します：",
-    "uses_department": "{name}を使用"
+    "uses_department": "{name}を使用",
+    "whats_your_business": "どんなビジネスですか？",
+    "where_is_it_now": "いまどの段階ですか？",
+    "data_room": "データルームをダウンロード",
+    "data_room_hint": "組織図、AI台帳、指標、承認、ルーチン、投資家向け資料、各アプリの記録を、あなた自身のデータから。"
   }
 }

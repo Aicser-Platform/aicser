@@ -13922,6 +13922,10 @@
     "readiness": "{template} · {stage}: Arbeitet das Unternehmen so?",
     "outgrown": "Deine Daten zeigen, dass das Unternehmen dieser Phase entwachsen ist. Als Nächstes: {stage}.",
     "next_when": "Die nächste Phase wird vorgeschlagen, sobald eines davon zutrifft:",
-    "uses_department": "nutzt {name}"
+    "uses_department": "nutzt {name}",
+    "whats_your_business": "Was ist dein Geschäft?",
+    "where_is_it_now": "Wo steht es gerade?",
+    "data_room": "Datenraum herunterladen",
+    "data_room_hint": "Organigramm, KI-Register, Kennzahlen, Freigaben, Routinen, Investorenpaket und die Einträge jeder App, aus deinen eigenen Daten."
   }
 }

@@ -18924,6 +18924,10 @@
     "readiness": "{template} · {stage}: is the company working this way?",
     "outgrown": "Your data shows the company has outgrown this stage. {stage} is next.",
     "next_when": "The next stage is suggested when any of these is true:",
-    "uses_department": "uses {name}"
+    "uses_department": "uses {name}",
+    "whats_your_business": "What's your business?",
+    "where_is_it_now": "Where is it now?",
+    "data_room": "Download data room",
+    "data_room_hint": "Org chart, AI register, metrics, approvals, routines, investor pack and every app's records, from your own data."
   }
 }
