@@ -7,7 +7,7 @@ ROWS = [
     {"code": "1010", "name": "Bank", "type": "Asset", "debits": 1100, "credits": 1020},
     {"code": "1100", "name": "Accounts receivable", "type": "Asset", "debits": 1100, "credits": 1100},
     {"code": "2000", "name": "Accounts payable", "type": "Liability", "debits": 1020, "credits": 1020},
-    {"code": "2100", "name": "Tax payable", "type": "Liability", "debits": 20, "credits": 100},
+    {"code": "2100", "name": "Tax payable", "type": "Liability", "role": "tax_output", "debits": 20, "credits": 100},
     {"code": "4000", "name": "Sales", "type": "Income", "debits": 0, "credits": 1000},
     {"code": "6900", "name": "Other expenses", "type": "Expense", "debits": 900, "credits": 0},
 ]

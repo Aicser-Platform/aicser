@@ -98,3 +98,27 @@ async def org_calendar(db, data_source_id: Optional[str] = None, organization_id
     except ProgrammingError:
         await db.rollback()
         return dict(DEFAULT_CALENDAR)
+
+
+async def set_org_calendar(db, organization_id: str, user_id: str, calendar: Dict[str, Any]) -> Dict[str, Any]:
+    """Save the organization calendar on the Core domain, making the Core domain the first time one is set.
+    One place for it: Semantic layer › Calendar and a country's defaults (organizations/country.py) both call this."""
+    import uuid as _uuid
+
+    from sqlalchemy import select
+
+    from src.modules.semantic_domains.models import SemanticDomain
+
+    org = _uuid.UUID(str(organization_id))
+    core = (await db.execute(select(SemanticDomain).where(SemanticDomain.organization_id == org,
+                                                          SemanticDomain.is_core.is_(True)))).scalar_one_or_none()
+    if core is None:
+        taken = set((await db.execute(select(SemanticDomain.name).where(SemanticDomain.organization_id == org))).scalars().all())
+        name = next(n for n in ("Core", "Core model", f"Core {_uuid.uuid4().hex[:4]}") if n not in taken)
+        core = SemanticDomain(organization_id=org, name=name, is_core=True,
+                              description="Shared dimensions and calendar for every domain.",
+                              owner_id=_uuid.UUID(str(user_id)), created_by=_uuid.UUID(str(user_id)))
+        db.add(core)
+    core.calendar = clean_calendar({**clean_calendar(core.calendar), **(calendar or {})})
+    await db.commit()
+    return core.calendar

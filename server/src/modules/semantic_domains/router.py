@@ -219,18 +219,10 @@ async def set_calendar(req: CalendarIn, current_token: Union[str, dict] = Depend
                        db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
     caller = await _caller(current_token, db, x_org)
     await _can_edit(caller)
-    core = (await db.execute(select(SemanticDomain).where(_org_filter(caller), SemanticDomain.is_core.is_(True)))).scalar_one_or_none()
-    if core is None:
-        # The calendar belongs to the Core model; create it the first time someone sets one.
-        taken = set((await db.execute(select(SemanticDomain.name).where(_org_filter(caller)))).scalars().all())
-        name = next(n for n in ("Core", "Core model", f"Core {uuid.uuid4().hex[:4]}") if n not in taken)
-        core = SemanticDomain(organization_id=_uuid(caller.organization_id), name=name, is_core=True,
-                              description="Shared dimensions and calendar for every domain.",
-                              owner_id=_uuid(caller.user_id), created_by=_uuid(caller.user_id))
-        db.add(core)
-    core.calendar = req.model_dump()
-    await db.commit()
-    return core.calendar
+    from src.modules.semantic_domains.core import set_org_calendar
+
+    # The calendar belongs to the Core model, made the first time someone sets one.
+    return await set_org_calendar(db, caller.organization_id, caller.user_id, req.model_dump())
 
 
 @router.get("/core-dimensions")
