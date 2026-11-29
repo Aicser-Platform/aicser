@@ -21,6 +21,8 @@ const PUBLIC_PATHS = [
   '/o/',
   // App forms (the server checks the form's link: organization members only, or public).
   '/f/',
+  // Pages published from apps (a blog, directory, catalog, jobs, events): the server checks each page's link.
+  '/p/',
   // Phone remote for a slide show: the token in the address is the key, the phone isn't signed in.
   '/remote/',
   '/embedded/',
