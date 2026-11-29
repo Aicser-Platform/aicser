@@ -92,6 +92,7 @@ from src.shared.jobs.tasks import (
     export_workspace,
     send_work_digests,
     record_service_status,
+    refresh_exchange_rates,
     sync_salesforce_object,
     sync_hubspot_object,
 )
@@ -178,6 +179,7 @@ _JOB_FUNCTIONS = [
     export_workspace,                # on-demand: a person's whole workspace as one zip in their Drive
     send_work_digests,               # cron (daily 01:00 UTC): My work digest emails (opt-in)
     record_service_status,           # cron (every minute): the status page's probes and down/up emails
+    refresh_exchange_rates,          # cron (daily 00:20 UTC): exchange rates for foreign-currency documents (EE)
     sync_salesforce_object,          # on-demand: pull one Salesforce object into a connected Postgres data source
     sync_hubspot_object,             # on-demand: pull one HubSpot object into a connected Postgres data source
     dispatch_due_pipelines_job,
@@ -418,6 +420,12 @@ class WorkerSettings:
             minute={0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55},
             name="drive_links",
             timeout=1800,
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["refresh_exchange_rates"],
+            hour={0, 12}, minute=20,  # twice a day: a missed run is caught up the same day
+            name="exchange_rates",
+            timeout=120,
         ),
         cron(
             _FUNCTIONS_BY_NAME["record_service_status"],

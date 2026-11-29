@@ -739,6 +739,17 @@ async def run_file_extraction(ctx: Dict[str, Any], extraction_id: str) -> Dict[s
     return await run_extraction(extraction_id)
 
 
+async def refresh_exchange_rates(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Daily: every currency's rate for the day, for foreign-currency documents in the books (EE Apps)."""
+    from src.core.edition import is_ee_enabled
+
+    if not is_ee_enabled():
+        return {"skipped": "community edition"}
+    from src.modules.apps import fx
+
+    return await fx.refresh()
+
+
 async def record_service_status(ctx: Dict[str, Any]) -> Dict[str, Any]:
     """Every minute: probe the service's parts for the status page and tell operators when one goes down."""
     from src.shared.status_page import record
