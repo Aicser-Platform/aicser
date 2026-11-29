@@ -91,6 +91,7 @@ from src.shared.jobs.tasks import (
     draft_semantic_model,
     export_workspace,
     send_work_digests,
+    record_service_status,
     sync_salesforce_object,
     sync_hubspot_object,
 )
@@ -176,6 +177,7 @@ _JOB_FUNCTIONS = [
     draft_semantic_model,            # on-demand: a new connection's starter semantic model (EE)
     export_workspace,                # on-demand: a person's whole workspace as one zip in their Drive
     send_work_digests,               # cron (daily 01:00 UTC): My work digest emails (opt-in)
+    record_service_status,           # cron (every minute): the status page's probes and down/up emails
     sync_salesforce_object,          # on-demand: pull one Salesforce object into a connected Postgres data source
     sync_hubspot_object,             # on-demand: pull one HubSpot object into a connected Postgres data source
     dispatch_due_pipelines_job,
@@ -416,6 +418,12 @@ class WorkerSettings:
             minute={0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55},
             name="drive_links",
             timeout=1800,
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["record_service_status"],
+            minute=set(range(60)),
+            name="service_status",
+            timeout=50,
         ),
         cron(
             _FUNCTIONS_BY_NAME["send_work_digests"],

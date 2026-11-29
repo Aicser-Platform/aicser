@@ -338,6 +338,14 @@ async def health_check():
     return JSONResponse(content=payload, status_code=200)
 
 
+@app.get("/status", include_in_schema=False)
+async def service_status(days: int = 90):
+    """The service's status for the public status page: each part now, daily uptime and incidents (no customer data)."""
+    from src.shared.status_page import summary
+
+    return JSONResponse(content=await summary(days), headers={"Cache-Control": "public, max-age=30"})
+
+
 @app.get("/ready")
 async def readiness_check():
     """Readiness — 503 when critical dependencies (Postgres, Redis in prod) are unavailable."""

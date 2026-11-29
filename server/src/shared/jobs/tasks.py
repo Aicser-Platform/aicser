@@ -739,6 +739,14 @@ async def run_file_extraction(ctx: Dict[str, Any], extraction_id: str) -> Dict[s
     return await run_extraction(extraction_id)
 
 
+async def record_service_status(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Every minute: probe the service's parts for the status page and tell operators when one goes down."""
+    from src.shared.status_page import record
+
+    out = await record()
+    return {"opened": out["opened"], "closed": out["closed"]}
+
+
 async def send_work_digests(ctx: Dict[str, Any]) -> Dict[str, Any]:
     """The morning email of what waits in My work, for people who turned the digest on."""
     from src.modules.notifications.digest import send_digests

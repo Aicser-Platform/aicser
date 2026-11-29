@@ -27,6 +27,8 @@ const PUBLIC_PATHS = [
   '/remote/',
   '/embedded/',
   '/health',
+  // The service's public status page (no customer data).
+  '/status',
   '/offline',
   '/invite/accept',
   '/invite/set-password',
