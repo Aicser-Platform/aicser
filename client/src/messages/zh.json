@@ -14148,7 +14148,10 @@
     "review_notes": "检查和决定的内容（可选）",
     "review_changes": "所做更改",
     "review_sign": "签核",
-    "review_cancel": "取消"
+    "review_cancel": "取消",
+    "pager_range": "第 {from}–{to} 条，共 {total} 条",
+    "pager_previous": "上一页",
+    "pager_next": "下一页"
   },
   "public_page": {
     "rss": "RSS",

@@ -14148,7 +14148,10 @@
     "review_notes": "確認・判断した内容（任意）",
     "review_changes": "変更数",
     "review_sign": "承認",
-    "review_cancel": "キャンセル"
+    "review_cancel": "キャンセル",
+    "pager_range": "{total}件中 {from}–{to}",
+    "pager_previous": "前へ",
+    "pager_next": "次へ"
   },
   "public_page": {
     "rss": "RSS",

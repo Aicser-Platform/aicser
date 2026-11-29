@@ -14148,7 +14148,10 @@
     "review_notes": "Ce que vous avez vérifié et décidé (facultatif)",
     "review_changes": "Changements effectués",
     "review_sign": "Valider",
-    "review_cancel": "Annuler"
+    "review_cancel": "Annuler",
+    "pager_range": "{from}–{to} sur {total}",
+    "pager_previous": "Précédent",
+    "pager_next": "Suivant"
   },
   "public_page": {
     "rss": "RSS",

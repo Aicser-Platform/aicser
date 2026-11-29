@@ -14148,7 +14148,10 @@
     "review_notes": "Was geprüft und entschieden wurde (optional)",
     "review_changes": "Vorgenommene Änderungen",
     "review_sign": "Abzeichnen",
-    "review_cancel": "Abbrechen"
+    "review_cancel": "Abbrechen",
+    "pager_range": "{from}–{to} von {total}",
+    "pager_previous": "Zurück",
+    "pager_next": "Weiter"
   },
   "public_page": {
     "rss": "RSS",

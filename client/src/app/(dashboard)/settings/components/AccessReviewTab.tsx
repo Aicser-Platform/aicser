@@ -93,15 +93,16 @@ function flagBadge(flag: string): { variant: 'outline' | 'warning' | 'destructiv
 }
 
 function Pager({ page, pageSize, total, onPage }: { page: number; pageSize: number; total: number; onPage: (n: number) => void }) {
+  const t = useTranslations('governance');
   if (total <= pageSize) return null;
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);
   const last = Math.max(1, Math.ceil(total / pageSize));
   return (
     <div className="flex items-center justify-end gap-2 pt-2">
-      <span className="text-sm text-muted-foreground">{from}–{to} of {total}</span>
-      <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</Button>
-      <Button variant="outline" size="sm" disabled={page >= last} onClick={() => onPage(page + 1)}>Next</Button>
+      <span className="text-sm text-muted-foreground">{t('pager_range', { from, to, total })}</span>
+      <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>{t('pager_previous')}</Button>
+      <Button variant="outline" size="sm" disabled={page >= last} onClick={() => onPage(page + 1)}>{t('pager_next')}</Button>
     </div>
   );
 }

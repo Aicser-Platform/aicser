@@ -14125,7 +14125,10 @@
     "review_notes": "Qué revisaste y decidiste (opcional)",
     "review_changes": "Cambios hechos",
     "review_sign": "Firmar",
-    "review_cancel": "Cancelar"
+    "review_cancel": "Cancelar",
+    "pager_range": "{from}–{to} de {total}",
+    "pager_previous": "Anterior",
+    "pager_next": "Siguiente"
   },
   "public_page": {
     "rss": "RSS",

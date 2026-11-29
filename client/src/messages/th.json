@@ -14125,7 +14125,10 @@
     "review_notes": "สิ่งที่ตรวจและตัดสินใจ (ไม่บังคับ)",
     "review_changes": "จำนวนการเปลี่ยนแปลง",
     "review_sign": "ลงนาม",
-    "review_cancel": "ยกเลิก"
+    "review_cancel": "ยกเลิก",
+    "pager_range": "{from}–{to} จาก {total}",
+    "pager_previous": "ก่อนหน้า",
+    "pager_next": "ถัดไป"
   },
   "public_page": {
     "rss": "RSS",

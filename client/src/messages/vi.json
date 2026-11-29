@@ -15720,7 +15720,10 @@
     "review_notes": "Bạn đã kiểm tra và quyết định gì (không bắt buộc)",
     "review_changes": "Số thay đổi",
     "review_sign": "Ký duyệt",
-    "review_cancel": "Hủy"
+    "review_cancel": "Hủy",
+    "pager_range": "{from}–{to} trên {total}",
+    "pager_previous": "Trước",
+    "pager_next": "Tiếp"
   },
   "public_page": {
     "rss": "RSS",

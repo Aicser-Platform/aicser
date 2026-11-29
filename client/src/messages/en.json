@@ -15625,7 +15625,10 @@
     "review_notes": "What you checked and decided (optional)",
     "review_changes": "Changes made",
     "review_sign": "Sign off",
-    "review_cancel": "Cancel"
+    "review_cancel": "Cancel",
+    "pager_range": "{from}–{to} of {total}",
+    "pager_previous": "Previous",
+    "pager_next": "Next"
   },
   "column_roles": {
     "role_amount": "Amount",

@@ -14849,7 +14849,10 @@
     "review_notes": "អ្វីដែលអ្នកបានពិនិត្យ និងសម្រេច (ស្រេចចិត្ត)",
     "review_changes": "ការផ្លាស់ប្ដូរដែលបានធ្វើ",
     "review_sign": "ចុះហត្ថលេខា",
-    "review_cancel": "បោះបង់"
+    "review_cancel": "បោះបង់",
+    "pager_range": "{from}–{to} នៃ {total}",
+    "pager_previous": "មុន",
+    "pager_next": "បន្ទាប់"
   },
   "public_page": {
     "rss": "RSS",

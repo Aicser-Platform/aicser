@@ -14125,7 +14125,10 @@
     "review_notes": "Apa yang Anda periksa dan putuskan (opsional)",
     "review_changes": "Perubahan dilakukan",
     "review_sign": "Tanda tangani",
-    "review_cancel": "Batal"
+    "review_cancel": "Batal",
+    "pager_range": "{from}–{to} dari {total}",
+    "pager_previous": "Sebelumnya",
+    "pager_next": "Berikutnya"
   },
   "public_page": {
     "rss": "RSS",
