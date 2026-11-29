@@ -38,10 +38,23 @@ def test_every_item_refers_to_something_made_by_its_stage(template):
 
 
 def test_a_stage_has_everything_before_it():
-    zero = T.items_up_to(T.RETAIL, "zero")
-    grow = T.items_up_to(T.RETAIL, "grow")
-    assert {d["key"] for d in zero["departments"]} < {d["key"] for d in grow["departments"]}
-    assert len(T.items_up_to(T.RETAIL, "exit")["routines"]) == sum(len(T.RETAIL["stages"][s]["routines"]) for s in T.STAGES)
+    retail = T.TEMPLATES["retail"]
+    start = T.items_up_to(retail, "start")
+    scale = T.items_up_to(retail, "scale")
+    assert {d["key"] for d in start["departments"]} < {d["key"] for d in scale["departments"]}
+    assert len(T.items_up_to(retail, "mature")["routines"]) == sum(len(retail["stages"][s]["routines"]) for s in T.STAGES)
+
+
+@pytest.mark.parametrize("template", list(T.TEMPLATES.values()), ids=list(T.TEMPLATES))
+def test_four_stages_and_an_exit_track(template):
+    assert list(template["stages"]) == ["start", "operate", "scale", "mature"]
+    # Scale folds the old grow and scale steps together; Mature closes the month; Exit keeps the investor pack apart.
+    assert {"heads", "routine_runs"} <= {c.get("key") for c in template["stages"]["scale"]["checks"]}
+    assert [r["key"] for r in template["stages"]["mature"]["routines"]] == ["month_end_close"]
+    assert [a["key"] for a in template["exit"]["assistants"]] == ["investor_relations"]
+    stage_keys = {i["key"] for s in T.STAGES for k in ("departments", "apps", "assistants", "routines")
+                  for i in template["stages"][s].get(k, [])}
+    assert not stage_keys & {i["key"] for k in ("departments", "apps", "assistants", "routines") for i in template["exit"].get(k, [])}
 
 
 def _chart(**over):
@@ -76,7 +89,7 @@ def test_a_country_adds_its_deadlines_and_duties():
     from ee.modules.organizations.country_packs import merged
 
     bank_kh = T.with_country(T.TEMPLATES["bank"], merged("KH"))
-    zero = {r["key"]: r for r in bank_kh["stages"]["zero"]["routines"]}
+    zero = {r["key"]: r for r in bank_kh["stages"]["start"]["routines"]}
     operate = {r["key"]: r for r in bank_kh["stages"]["operate"]["routines"]}
     # The NBC returns go to the risk assistant from the start; the monthly tax returns to the treasury assistant,
     # five days before the 20th.
