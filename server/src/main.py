@@ -213,6 +213,7 @@ if is_ee_enabled():
         ("src.modules.notebook_runs.router", "router", "/api", "Scheduled notebook runs"),
         ("src.modules.workbook_runs.router", "router", "/api", "Scheduled workbook runs"),
         ("src.modules.apps.router", "router", "/api", "Apps"),
+        ("src.modules.apps.router", "public_router", "/api", "Apps forms and pages"),
         ("src.modules.apps.shop_router", "shop_router", "/api", "Shop"),
         ("src.modules.drives.router", "router", "/api", "Drives"),
         ("src.modules.connections.router", "router", "/api", "Connections"),
