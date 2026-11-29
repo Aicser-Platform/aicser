@@ -33,6 +33,7 @@ from src.modules.user.avatar_storage_service import (
     generate_avatar_sas_url,
     is_avatar_data_uri,
     resolve_storage_backend,
+    display_url,
 )
 from src.modules.user.utils import mask_key
 from src.modules.user.user_setting_repository import UserSettingRepository
@@ -52,25 +53,7 @@ router = APIRouter()
 
 
 async def _resolve_avatar_display_url(avatar_url: str) -> str:
-    if not avatar_url or is_avatar_data_uri(avatar_url):
-        return avatar_url
-
-    try:
-        from src.core.system_settings.runtime_config import get_effective_storage_config
-
-        storage_config = await get_effective_storage_config()
-        if (
-            storage_config.get("enabled")
-            and str(storage_config.get("backend") or "").strip().lower() == "s3"
-        ):
-            return generate_avatar_s3_url(avatar_url, config=storage_config)
-    except Exception:
-        logger.debug(
-            "Runtime avatar storage config unavailable; using env/default URL resolver",
-            exc_info=True,
-        )
-
-    return generate_avatar_sas_url(avatar_url)
+    return await display_url(avatar_url)
 
 
 def _require_user_id(current_token: Union[str, dict]) -> str:
