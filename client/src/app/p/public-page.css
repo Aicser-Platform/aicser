@@ -15,12 +15,12 @@
 .pp-top { border-bottom: 1px solid var(--pp-line); }
 .pp-top .pp-wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 60px; }
 .pp-site { font-weight: 600; text-decoration: none; letter-spacing: -0.01em; }
-.pp-btn {
+.pp .pp-btn {
   display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 999px; font-weight: 600; font-size: 14px;
-  background: var(--pp-accent); color: var(--pp-on-accent) !important; text-decoration: none; border: 0; cursor: pointer;
+  background: var(--pp-accent); color: var(--pp-on-accent); text-decoration: none; border: 0; cursor: pointer;
 }
-.pp-btn:hover { filter: brightness(1.08); }
-.pp-btn.ghost { background: transparent; color: var(--pp-fg) !important; border: 1px solid var(--pp-line); }
+.pp .pp-btn:hover { filter: brightness(1.08); }
+.pp .pp-btn.ghost { background: transparent; color: var(--pp-fg); border: 1px solid var(--pp-line); }
 .pp-hero { padding: 56px 0 24px; }
 .pp-hero h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 12px; }
 .pp-hero p { color: var(--pp-muted); font-size: 18px; margin: 0; max-width: 680px; }
@@ -72,7 +72,7 @@
 .pp-body table { border-collapse: collapse; } .pp-body td, .pp-body th { border: 1px solid var(--pp-line); padding: 4px 8px; }
 .pp-details { display: grid; grid-template-columns: max-content 1fr; gap: 8px 24px; margin: 24px 0; padding: 16px; border-radius: 12px; background: var(--pp-soft); font-size: 15px; }
 .pp-details dt { color: var(--pp-muted); } .pp-details dd { margin: 0; overflow-wrap: anywhere; }
-.pp-back { font-size: 14px; color: var(--pp-muted) !important; text-decoration: none; }
+.pp .pp-back { font-size: 14px; color: var(--pp-muted); text-decoration: none; }
 .pp-foot { border-top: 1px solid var(--pp-line); margin-top: 48px; }
 .pp-foot .pp-wrap { display: flex; justify-content: space-between; gap: 12px; padding: 20px 16px; font-size: 13px; color: var(--pp-muted); flex-wrap: wrap; }
 .pp-foot a { text-decoration: none; }
