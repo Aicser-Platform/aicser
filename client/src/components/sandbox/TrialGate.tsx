@@ -62,7 +62,7 @@ export function TrialGate({ children }: { children: ReactNode }) {
     if (!checking) return;
     let on = true;
     fetchApi<SandboxStatus>('/api/sandbox/status')
-      .then((s) => (s.active ? rememberTrial(s.expires_at) : markTrialEnded()))
+      .then((s) => (s.sandbox === false ? forgetTrial() : s.active ? rememberTrial(s.expires_at) : markTrialEnded()))
       .catch((error) => {
         if (error instanceof ApiError && error.status === 404) forgetTrial(); // kept, or another account now
       })

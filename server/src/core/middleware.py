@@ -3,6 +3,7 @@ import re
 import time
 import uuid
 import logging
+import os
 from datetime import datetime
 from typing import Any, Optional
 
@@ -68,6 +69,30 @@ class SensitiveQueryParamLogFilter(logging.Filter):
                 for a in record.args
             )
         return True
+
+
+class QuietProbeLogFilter(logging.Filter):
+    """Leaves successful health probes out of the access log.
+
+    A load balancer and the container healthcheck ask every few seconds; at 2xx those lines say nothing and they
+    were the biggest single share of log volume (billed per GB on hosted logs). Failures are always kept. The paths
+    are ACCESS_LOG_QUIET_PATHS (comma separated); set it empty to log every probe.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        raw = os.getenv("ACCESS_LOG_QUIET_PATHS", "/health,/api/health,/status,/health/live,/health/ready")
+        self.paths = tuple(p.strip() for p in raw.split(",") if p.strip())
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if not self.paths or not isinstance(args, tuple) or len(args) < 5:
+            return True
+        try:  # uvicorn: (client, method, path, http_version, status)
+            path, code = str(args[2]).split("?", 1)[0], int(args[4])
+        except (TypeError, ValueError):
+            return True
+        return not (code < 400 and path in self.paths)
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):

@@ -327,24 +327,38 @@ export function promptForGate(error: ApiError, endpoint = ''): void {
  * way shares it (the app shell asks for some of the same things from several places as a page opens). */
 const inFlight = new Map<string, Promise<unknown>>();
 
+/** Read-mostly answers the shell asks for from several places on every page (settings, profile, menu, branding,
+ * plan): a settled answer is reused for a few seconds instead of asking again. Any change (a non-GET) forgets them
+ * all, so an edit is never followed by a stale read. */
+const RECENT_MS = 15_000;
+const REUSABLE = /\/(users\/(settings|profile)|organizations\/me\/(menu|branding)|licensing\/status|pricing\/features)(\?|$)/;
+const recent = new Map<string, { at: number; data: unknown }>();
+const copy = <T,>(data: T): T =>
+  (typeof structuredClone === 'function' && data !== null && typeof data === 'object' ? structuredClone(data) : data);
+
 const fetchApiOnce = async <T = any>(endpoint: string, options: RequestInit = {}): Promise<T> => {
   const { url, headers: defaultHeaders } = await buildApiRequest(endpoint, options);
   const method = (options.method || 'GET').toUpperCase();
   if (method !== 'GET' || options.body || options.signal) {
+    if (method !== 'GET') recent.clear();
     return fetchApiNetwork<T>(url, defaultHeaders, options, endpoint);
   }
   const merged = { ...defaultHeaders, ...(options.headers as Record<string, string> | undefined) };
   const key = [url, merged.Authorization ?? merged.authorization ?? '', merged['X-Organization-Id'] ?? merged['x-organization-id'] ?? ''].join('\n');
+  const reusable = REUSABLE.test(url);
+  const kept = reusable ? recent.get(key) : undefined;
+  if (kept && Date.now() - kept.at < RECENT_MS) return copy(kept.data as T);
   const pending = inFlight.get(key) as Promise<T> | undefined;
   if (pending) {
     // Each caller gets its own copy, so one changing the data can't change another's.
-    const data = await pending;
-    return (typeof structuredClone === 'function' && data !== null && typeof data === 'object' ? structuredClone(data) : data);
+    return copy(await pending);
   }
   const request = fetchApiNetwork<T>(url, defaultHeaders, options, endpoint);
   inFlight.set(key, request);
   try {
-    return await request;
+    const data = await request;
+    if (reusable) recent.set(key, { at: Date.now(), data: copy(data) });
+    return data;
   } finally {
     inFlight.delete(key);
   }

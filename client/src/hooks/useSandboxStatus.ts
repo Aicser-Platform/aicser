@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchApi } from '@/utils/api';
 
 export interface SandboxStatus {
+  /** false: this account has no try-it workspace (the hook then returns undefined). */
+  sandbox?: boolean;
   active: boolean;
   tier: 'guest' | 'verified';
   expires_at: string;
@@ -30,10 +32,11 @@ export function useSandboxStatus(): SandboxStatus | undefined {
     enabled: isEnterprise,
     retry: false,
     networkMode: 'always', // still asked once the trial is over, when everything else has stopped
-    staleTime: 60_000,
+    // Most people have no try-it workspace: asked once a session, not on every page.
+    staleTime: (query) => (query.state.data?.sandbox === false ? Infinity : 60_000),
     refetchInterval: (query) => (query.state.data?.active ? 120_000 : false),
   });
-  return data;
+  return data?.sandbox === false ? undefined : data;
 }
 
 /** Why a visitor is asked to keep their work; each opens the same dialog with its own words. */

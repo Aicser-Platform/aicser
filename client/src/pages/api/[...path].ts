@@ -5,6 +5,7 @@ import path from 'path';
 import { Writable } from 'stream';
 import { File } from 'node-fetch'; // Re-import File from node-fetch
 import { buildProxyAuthHeadersFromRaw } from '@/utils/proxyAuthHeaders';
+import { formatAiserVersion, normalizeAiserVersion } from '@/utils/appVersion';
 
 const BACKEND =
   process.env.API_TARGET ||
@@ -90,6 +91,12 @@ const RECORDING_BYTES = /^recordings\/[0-9a-f-]+\/(parts|audio|media|images|down
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const davPath = String(req.url || '').replace(/^\/api\/?/, '');
+  // The client's own version (this catch-all shadows app/api/meta/version, which the backend doesn't have).
+  if (davPath === 'meta/version' || davPath.startsWith('meta/version?')) {
+    const version = normalizeAiserVersion(process.env.AISER_VERSION || process.env.NEXT_PUBLIC_AISER_VERSION || process.env.APP_VERSION);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).json({ version, label: formatAiserVersion(version) });
+  }
   if (RECORDING_BYTES.test(davPath)) {
     try {
       return await proxyBytes(req, res, davPath);

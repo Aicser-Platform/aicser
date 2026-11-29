@@ -269,6 +269,21 @@ def _load_presidio() -> Tuple[Any, Any]:
     return None, None
 
 
+class _PresidioSlot(dict):
+    """Lets the idle unloader (shared/model_loading.py) drop the NER model (~265 MB) when nobody has scrubbed
+    text for a while; it loads again in about a second on the next use."""
+
+    def clear(self) -> None:  # noqa: D401 - called by unload_idle
+        global _presidio_analyzer, _presidio_anonymizer
+        with _presidio_lock:
+            if _presidio_analyzer not in (None, _UNLOADED):
+                _presidio_analyzer, _presidio_anonymizer = _UNLOADED, _UNLOADED
+        super().clear()
+
+
+_presidio_slot = _PresidioSlot()
+
+
 def _ensure_presidio() -> bool:
     """Load Presidio once per process (thread-safe). True when it is usable."""
     global _presidio_analyzer, _presidio_anonymizer
@@ -276,7 +291,16 @@ def _ensure_presidio() -> bool:
         with _presidio_lock:
             if _presidio_analyzer is _UNLOADED:
                 _presidio_analyzer, _presidio_anonymizer = _load_presidio()
-    return bool(_presidio_analyzer and _presidio_anonymizer)
+                if _presidio_analyzer:
+                    _presidio_slot["loaded"] = True
+    if _presidio_analyzer and _presidio_analyzer is not _UNLOADED:
+        try:
+            from src.shared.model_loading import track
+
+            track("pii_presidio", _presidio_slot)
+        except Exception:  # noqa: BLE001 - unloading is a saving, never a requirement
+            pass
+    return bool(_presidio_analyzer and _presidio_anonymizer and _presidio_analyzer is not _UNLOADED)
 
 
 # ── Global regex pattern bank ─────────────────────────────────────────────────
@@ -829,7 +853,12 @@ class PiiScrubber:
             from presidio_anonymizer.entities import OperatorConfig
 
             # Try with English first; could be extended to detect language and pass it
-            results = _presidio_analyzer.analyze(text=text, language="en")
+            analyzer, anonymizer = _presidio_analyzer, _presidio_anonymizer  # an idle unload can't pull them mid-call
+            if analyzer is _UNLOADED or anonymizer is _UNLOADED:
+                if not _ensure_presidio():
+                    return self._scrub_with_regex(text)
+                analyzer, anonymizer = _presidio_analyzer, _presidio_anonymizer
+            results = analyzer.analyze(text=text, language="en")
             results = [r for r in results if r.entity_type not in keep_entities]
             results = [r for r in results if not (
                 r.entity_type == "DATE_TIME" and (
@@ -858,7 +887,7 @@ class PiiScrubber:
                 entity: OperatorConfig("replace", {"new_value": f"<{entity}>"})
                 for entity in {r.entity_type for r in results}
             }
-            anonymized = _presidio_anonymizer.anonymize(
+            anonymized = anonymizer.anonymize(
                 text=text, analyzer_results=results, operators=operators
             )
             # Observability: this codebase had no visibility into what PII

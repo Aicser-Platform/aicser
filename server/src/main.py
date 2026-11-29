@@ -54,9 +54,12 @@ logging.basicConfig(
 # well past the token's own short expiry. Attached directly to the logger
 # (not a handler) so it applies regardless of how uvicorn configures its own
 # handlers/formatters.
-from src.core.middleware import SensitiveQueryParamLogFilter  # noqa: E402
+from src.core.middleware import QuietProbeLogFilter, SensitiveQueryParamLogFilter  # noqa: E402
 
 logging.getLogger("uvicorn.access").addFilter(SensitiveQueryParamLogFilter())
+logging.getLogger("uvicorn.access").addFilter(QuietProbeLogFilter())
+# Presidio announces each of its ~40 recognizers at INFO whenever the PII model loads.
+logging.getLogger("presidio-analyzer").setLevel(logging.WARNING)
 
 # Tokens some services take in the address itself (Telegram's bot token is in its path), out of every log line.
 from src.core.log_redaction import install as _redact_addresses  # noqa: E402
