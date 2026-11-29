@@ -19,6 +19,7 @@ import {
   HardDrive,
   LayoutDashboard,
   Lightbulb,
+  MessagesSquare,
   MapPin,
   Network,
   Presentation,
@@ -42,6 +43,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   agent: CalendarClock,
   // Not LayoutGrid: next to Dashboards' LayoutDashboard the two read as the same icon.
   feed: Lightbulb,
+  channels: MessagesSquare,
   dashboards: LayoutDashboard,
   alerts: Bell,
   'chart-designer': ChartColumn,

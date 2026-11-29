@@ -18,7 +18,7 @@ describe('job-first navigation', () => {
   it('puts everyday pages first, then Office, Analyze, Work and automate, Predict and Data', () => {
     const items = buildEnterpriseSidebarItems(true);
     const top = items.filter((i) => i.kind === 'link').map((i) => i.kind === 'link' && i.key);
-    expect(top).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed']);
+    expect(top).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed', 'channels']);
     const sections = items.filter((i) => i.kind === 'section').map((i) => i.kind === 'section' && [i.key, i.children.map((c) => c.key)]);
     expect(sections).toEqual([
       ['sec-office', ['docs', 'sheets', 'slides']],
@@ -58,10 +58,10 @@ describe('job-first navigation', () => {
   it('keeps everyday order and only hides SKU-gated pages', () => {
     const raw = buildEnterpriseSidebarItems(true);
     const top = raw.filter((i) => i.kind === 'link').map((i) => i.kind === 'link' && i.key);
-    expect(top).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed']);
+    expect(top).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed', 'channels']);
     const hidden = filterSidebarItems(raw, { hasFeature: (f) => f !== 'alerts' && f !== 'catalog' && f !== 'agent' });
     const hiddenTop = hidden.filter((i) => i.kind === 'link').map((i) => i.kind === 'link' && i.key);
-    expect(hiddenTop).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed']);
+    expect(hiddenTop).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed', 'channels']);
     const work = hidden.find((i) => i.kind === 'section' && i.key === 'sec-work');
     expect(work && work.kind === 'section' ? work.children.map((c) => c.key) : []).toEqual(['apps']);
     const data = hidden.find((i) => i.kind === 'section' && i.key === 'sec-data');
@@ -83,7 +83,7 @@ describe('job-first navigation', () => {
   it('people who only view start with the everyday pages and the apps they work in', () => {
     const items = essentialSidebarItems(buildEnterpriseSidebarItems(true));
     expect(items.filter((i) => i.kind === 'section').map((i) => i.key)).toEqual(['sec-work']);
-    expect(flattenNavLinks(items).map((l) => l.key)).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed', 'company', 'apps', 'agent', 'alerts', 'agents']);
+    expect(flattenNavLinks(items).map((l) => l.key)).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed', 'channels', 'company', 'apps', 'agent', 'alerts', 'agents']);
   });
 
   it('mobile More hides SKU-gated pages without changing remaining order', () => {
@@ -91,6 +91,7 @@ describe('job-first navigation', () => {
       hasFeature: (f) => f !== 'alerts' && f !== 'catalog' && f !== 'agent',
     });
     expect(flattenNavLinks(hidden).map((l) => l.key)).toEqual([
+      'channels',
       'work',
       'drive',
       'docs',

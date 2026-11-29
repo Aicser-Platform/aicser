@@ -103,6 +103,7 @@ export const AgentMcpTab             = (): null => null;
 export const EcosystemTab            = (): null => null;
 export const AiAgentsPage            = (): null => null;
 export const CompanyPage             = (): null => null;
+export const ChannelsPage            = (): null => null;
 export const AnswerStyleTab          = (): null => null;
 export const AiAgentBuilderPage      = (): null => null;
 export const SensorConnections       = (): null => null;

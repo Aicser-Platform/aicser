@@ -32,6 +32,7 @@ export const NAV_ROUTES: Record<string, string> = {
   company: '/company',
   dashboards: '/dashboards',
   feed: '/feed',
+  channels: '/feed/channels',
   work: '/my-work',
   'chart-designer': '/chart-designer',
   'query-editor': '/query-editor',
@@ -67,6 +68,7 @@ export const NAV_LABEL_KEYS: Record<string, string> = {
   agents: 'ai_agents',
   company: 'company',
   feed: 'feed',
+  channels: 'channels',
   work: 'my_work',
   dashboards: 'dashboard_studio',
   'chart-designer': 'chart_designer',
@@ -132,6 +134,7 @@ export const NAV_HINT_KEYS: Record<string, string> = {
   agents: 'hint_agents',
   company: 'hint_company',
   feed: 'hint_feed',
+  channels: 'hint_channels',
   work: 'hint_my_work',
   dashboards: 'hint_dashboards',
   'chart-designer': 'hint_chart_library',
@@ -217,6 +220,7 @@ export function buildEnterpriseSidebarItems(showAiNav: boolean): NavItemDef[] {
     top('drive'),
     top('dashboards'),
     top('feed'),
+    top('channels'),
     section('sec-office', officeTools()),
     section('sec-work', [...(showAiNav ? ['company'] : []), 'apps', ...(showAiNav ? ['agent'] : []), 'alerts', ...(showAiNav ? ['agents'] : [])]),
     section('sec-analyze', analyzeTools()),
@@ -375,6 +379,7 @@ export function selectedKeyForPathname(pathname: string | null, search?: string 
     const tab = search ? new URLSearchParams(search).get('tab') : null;
     return tab === 'billing-subscription' ? 'billing' : 'settings';
   }
+  if (pathname.startsWith('/feed/channels')) return 'channels';
   if (pathname.startsWith('/feed')) return 'feed';
   if (pathname === '/my-work') return 'work';
   if (pathname === '/query-editor') return 'query-editor';

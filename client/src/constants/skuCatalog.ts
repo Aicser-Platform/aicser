@@ -32,7 +32,7 @@ export const SKU_CATALOG: SkuDefinition[] = [
     layer: 'kernel',
     minTier: 'ce',
     features: [],
-    navKeys: [],
+    navKeys: ['channels'],
   },
   {
     id: 'analyze',
