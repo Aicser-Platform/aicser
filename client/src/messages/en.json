@@ -760,6 +760,8 @@
     "usage_tracking": "Usage tracking",
     "current_plan": "Current plan",
     "billing_via_stripe": "Billed through Stripe.",
+    "plan_granted_until": "Free from Aicser until {date}. Nothing is billed for it.",
+    "plan_granted": "Given by Aicser. Nothing is billed for it.",
     "billing_via_enterprise": "Enterprise agreement — contact your account team for contract and invoices.",
     "usage_included_in_agreement": "Included in your agreement",
     "usage_credits_enterprise": "{used} credits used · {included}",

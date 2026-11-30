@@ -757,6 +757,8 @@
     "usage_tracking": "Pelacakan penggunaan",
     "current_plan": "Paket saat ini",
     "billing_via_stripe": "Penagihan ditangani melalui Stripe.",
+    "plan_granted_until": "Gratis dari Aicser hingga {date}. Tidak ada tagihan.",
+    "plan_granted": "Diberikan oleh Aicser. Tidak ada tagihan.",
     "plan_days_left": "{count, plural, other {Sisa # hari}}",
     "plan_ends_today": "Berakhir hari ini",
     "plan_renews_on": "Diperpanjang pada {date}",

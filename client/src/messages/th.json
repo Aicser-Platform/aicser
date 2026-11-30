@@ -757,6 +757,8 @@
         "usage_tracking": "การติดตามการใช้งาน",
         "current_plan": "แผนปัจจุบัน",
         "billing_via_stripe": "การเรียกเก็บเงินดำเนินการผ่าน Stripe",
+        "plan_granted_until": "ฟรีจาก Aicser ถึง {date} ไม่มีการเรียกเก็บเงิน",
+        "plan_granted": "มอบให้โดย Aicser ไม่มีการเรียกเก็บเงิน",
         "plan_days_left": "{count, plural, other {เหลืออีก # วัน}}",
         "plan_ends_today": "สิ้นสุดวันนี้",
         "plan_renews_on": "ต่ออายุวันที่ {date}",

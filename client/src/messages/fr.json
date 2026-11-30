@@ -757,6 +757,8 @@
         "usage_tracking": "Suivi de l'utilisation",
         "current_plan": "Forfait actuel",
         "billing_via_stripe": "La facturation est gérée via Stripe.",
+        "plan_granted_until": "Offert par Aicser jusqu'au {date}. Rien n'est facturé.",
+        "plan_granted": "Offert par Aicser. Rien n'est facturé.",
         "plan_days_left": "{count, plural, one {# jour restant} other {# jours restants}}",
         "plan_ends_today": "Se termine aujourd'hui",
         "plan_renews_on": "Renouvellement le {date}",

@@ -195,5 +195,15 @@ async def grant_trial_once(
             """),
             params,
         )
+    _tell_license_server(db, organization_id)
     logger.info("Granted one-time %s trial to org %s until %s", plan_slug, organization_id, trial_ends.isoformat())
     return {"outcome": GRANTED, "plan_slug": plan_slug, "trial_ends_at": trial_ends}
+
+
+def _tell_license_server(db: Any, organization_id: str) -> None:
+    """The license panel mirrors paid plans (EE SaaS); this write is raw SQL, so say so."""
+    try:
+        from src.modules.pricing.cloud_billing_sync import mark_changed
+    except ImportError:
+        return
+    mark_changed(db, organization_id)

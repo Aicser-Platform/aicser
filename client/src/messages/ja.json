@@ -757,6 +757,8 @@
         "usage_tracking": "使用状況の追跡",
         "current_plan": "現在のプラン",
         "billing_via_stripe": "請求はStripe経由で処理されます。",
+        "plan_granted_until": "{date}までAicserから無料で提供。請求はありません。",
+        "plan_granted": "Aicserから提供。請求はありません。",
         "plan_days_left": "{count, plural, other {残り#日}}",
         "plan_ends_today": "本日終了",
         "plan_renews_on": "{date}に更新",

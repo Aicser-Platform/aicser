@@ -757,6 +757,8 @@
         "usage_tracking": "Seguimiento de uso",
         "current_plan": "Plan actual",
         "billing_via_stripe": "La facturación se gestiona a través de Stripe.",
+        "plan_granted_until": "Gratis de Aicser hasta el {date}. No se factura nada.",
+        "plan_granted": "Otorgado por Aicser. No se factura nada.",
         "plan_days_left": "{count, plural, one {Queda # día} other {Quedan # días}}",
         "plan_ends_today": "Termina hoy",
         "plan_renews_on": "Se renueva el {date}",
