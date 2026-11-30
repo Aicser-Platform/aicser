@@ -67,7 +67,7 @@ export function AppSidebar() {
   const tHeader = useTranslations('header');
   const selected = useSelectedNavKey();
   const { items, defaultFolded, viewsOnly, essentialsOnly, toggleAllTools } = useSidebarItems();
-  const brand = isEnterpriseEdition ? tCommon('brand_name') : `${tCommon('brand_name')} Community Edition`;
+  const brand = isEnterpriseEdition ? tCommon('brand_name') : `${tCommon('brand_name')} Community`;
 
   // The person's own folding (remembered) over the role default; the section holding the current page stays open.
   const [folded, setFolded] = React.useState<Record<string, boolean>>({});

@@ -45,11 +45,19 @@ RUN python -m venv /venv
 ENV PATH="/venv/bin:$PATH"
 
 
-COPY requirements.txt requirements-databricks.txt ./
+COPY requirements.txt requirements-full.txt requirements-databricks.txt ./
 ARG WITH_DATABRICKS=false
+# slim = requirements.txt only; full = + [ml] forecasting & Presidio (matches Dockerfile.prod)
+ARG FLAVOR=full
+ENV AISER_IMAGE_FLAVOR=${FLAVOR}
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install --upgrade pip setuptools wheel \
-    && pip install -r requirements.txt \
+    && if [ "$FLAVOR" = "full" ]; then \
+         pip install -r requirements-full.txt \
+         && pip install --no-deps presidio-anonymizer==2.2.360; \
+       else \
+         pip install -r requirements.txt; \
+       fi \
     && if [ "$WITH_DATABRICKS" = "true" ]; then pip install -r requirements-databricks.txt; fi
 
 # Fail the image build if Telegram deps are missing (avoids uvicorn crash at import time)
@@ -58,9 +66,10 @@ RUN python -c "import telegram.ext; print('python-telegram-bot OK')"
 # Verify key dependencies
 RUN python -c "import duckdb; print('DuckDB OK')" || (echo 'ERROR: DuckDB import failed' && exit 1)
 RUN python -c "import sqlglot; print('sqlglot OK')" || (echo 'ERROR: sqlglot import failed' && exit 1)
-RUN python -c "import prophet; print('prophet OK')" || (echo 'ERROR: prophet import failed' && exit 1)
-RUN python -c "import pmdarima; print('pmdarima OK')" || (echo 'ERROR: pmdarima import failed' && exit 1)
-RUN python -c "import statsmodels; print('statsmodels OK')" || (echo 'ERROR: statsmodels import failed' && exit 1)
+RUN if [ "$FLAVOR" = "full" ]; then \
+      python -c "import prophet, pmdarima, statsmodels; print('ML extras OK')" \
+      || (echo 'ERROR: ML extras import failed' && exit 1); \
+    fi
 # Install Playwright headless shell (playwright package is already in requirements.txt).
 # System deps (--with-deps) require apt GPG verification which can fail in
 # restricted build environments; fall back to browserless install so the server
