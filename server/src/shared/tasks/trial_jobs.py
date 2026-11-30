@@ -57,6 +57,13 @@ async def revert_expired_trials() -> None:
                     {"free_plan_id": free_plan.id},
                 )
                 reverted = result.fetchall()
+                try:  # the license panel mirrors paid plans (EE SaaS); raw SQL, so say so
+                    from src.modules.pricing.cloud_billing_sync import mark_changed
+
+                    for row in reverted:
+                        mark_changed(session, row[0])
+                except ImportError:
+                    pass
                 await session.commit()
                 if reverted:
                     logger.info(

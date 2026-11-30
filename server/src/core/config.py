@@ -198,6 +198,12 @@ class Settings(BaseSettings):
     # Admin token for issuing Aicser Personal desktop licenses on the license server
     # (POST /api/v1/admin/licenses, see docs/personal-license.md). Empty: purchases wait as "pending".
     LICENSE_ADMIN_TOKEN: str = os.getenv("LICENSE_ADMIN_TOKEN", "")
+    # Aicser Cloud (SaaS) only: push users and their organization memberships to the license
+    # server so its admin panel can manage plans (ee/modules/pricing/cloud_user_sync.py). Uses
+    # LICENSE_ADMIN_TOKEN. Also turns on plans granted in that panel (ee/modules/pricing/
+    # cloud_entitlements.py): an organization gets the higher of its paid and granted plan.
+    # Never turn this on for a self-hosted install.
+    CLOUD_USER_SYNC_ENABLED: bool = os.getenv("CLOUD_USER_SYNC_ENABLED", "false").lower() == "true"
     # One-time Stripe price for Aicser Personal, and for its 2-year update renewal.
     STRIPE_PRICE_PERSONAL_LICENSE: str = os.getenv("STRIPE_PRICE_PERSONAL_LICENSE", "")
     STRIPE_PRICE_PERSONAL_RENEWAL: str = os.getenv("STRIPE_PRICE_PERSONAL_RENEWAL", "")

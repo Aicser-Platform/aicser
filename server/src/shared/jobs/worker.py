@@ -65,6 +65,8 @@ from src.shared.jobs.tasks import (
     agent_daily_upkeep,
     bill_platform_overage,
     issue_pending_personal_licenses,
+    sync_cloud_users_recent,
+    sync_cloud_users_all,
     run_workbook,
     run_due_workbook_schedules,
     score_scheduled_ml_models,
@@ -136,6 +138,8 @@ _JOB_FUNCTIONS = [
     agent_daily_upkeep,              # cron (daily): pause ownerless org agents, apply agent run retention (EE)
     bill_platform_overage,           # cron (monthly): last month's platform overage onto Stripe invoices (EE SaaS)
     issue_pending_personal_licenses, # cron (every 15 minutes): issue paid Aicser Personal licenses still pending
+    sync_cloud_users_recent,         # cron (every 5 minutes): changed users/memberships to the license server (EE SaaS, opt-in)
+    sync_cloud_users_all,            # cron (nightly): every user to the license server, repairs drift (EE SaaS, opt-in)
     run_workbook,                    # on-demand: refresh live sheet ranges as owner (EE)
     run_due_workbook_schedules,      # cron (every minute): queue due workbook schedules (EE)
     score_scheduled_ml_models,       # cron (hourly): scheduled batch scoring into a refreshed dataset (EE Models)
@@ -216,6 +220,13 @@ async def startup(ctx: dict) -> None:
     from src.shared.model_loading import unload_idle_forever
 
     ctx["model_unloader"] = asyncio.create_task(unload_idle_forever())
+    # Trial reverts and other jobs change paid plans too: tell the license server (EE SaaS, opt-in).
+    try:
+        from src.modules.pricing.cloud_billing_sync import install_commit_hook
+
+        install_commit_hook()
+    except ImportError:
+        pass
     # Sensor connections read here (no separate service); AISER_PLANT_READERS=false turns it off.
     if os.getenv("AISER_PLANT_READERS", "true").strip().lower() not in ("0", "false", "no"):
         from src.core.edition import is_ee_enabled
@@ -338,6 +349,18 @@ class WorkerSettings:
             _FUNCTIONS_BY_NAME["issue_pending_personal_licenses"],
             minute={2, 17, 32, 47},
             name="personal_license_issue",
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["sync_cloud_users_recent"],
+            minute=set(range(3, 60, 5)),
+            name="cloud_user_sync_recent",
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["sync_cloud_users_all"],
+            hour={3},
+            minute={55},
+            name="cloud_user_sync_all",
+            timeout=3600,
         ),
         cron(
             _FUNCTIONS_BY_NAME["bill_platform_overage"],

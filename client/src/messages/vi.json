@@ -757,6 +757,8 @@
         "usage_tracking": "Theo dõi sử dụng",
         "current_plan": "Gói hiện tại",
         "billing_via_stripe": "Thanh toán được xử lý qua Stripe.",
+        "plan_granted_until": "Miễn phí từ Aicser đến {date}. Không tính phí.",
+        "plan_granted": "Do Aicser cấp. Không tính phí.",
         "plan_days_left": "{count, plural, other {Còn # ngày}}",
         "plan_ends_today": "Kết thúc hôm nay",
         "plan_renews_on": "Gia hạn vào {date}",

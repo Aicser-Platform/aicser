@@ -278,6 +278,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             except Exception as e:
                 logger.warning("Organization subscription auto-seed failed: %s", e)
 
+            # Tell the license server about paid-plan changes as soon as they commit (EE SaaS, opt-in).
+            try:
+                from src.modules.pricing.cloud_billing_sync import install_commit_hook
+
+                install_commit_hook()
+            except ImportError:
+                pass  # Community edition: no license panel
+
             # Local embedding model (document search, Search docs, semantic schema): load it in
             # the background per process so the first search after a deploy doesn't wait ~90 s.
             # Import via src.modules (the canonical path): the ee.* path is a *separate* module

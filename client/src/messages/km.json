@@ -757,6 +757,8 @@
         "usage_tracking": "ការតាមដានការប្រើប្រាស់",
         "current_plan": "គម្រោងបច្ចុប្បន្ន",
         "billing_via_stripe": "ការទូទាត់ត្រូវបានគ្រប់គ្រងតាម Stripe។",
+        "plan_granted_until": "ឥតគិតថ្លៃពី Aicser រហូតដល់ {date}។ មិនគិតប្រាក់ទេ។",
+        "plan_granted": "ផ្តល់ដោយ Aicser។ មិនគិតប្រាក់ទេ។",
         "plan_days_left": "{count, plural, other {នៅសល់ # ថ្ងៃ}}",
         "plan_ends_today": "បញ្ចប់ថ្ងៃនេះ",
         "plan_renews_on": "បន្តនៅថ្ងៃ {date}",

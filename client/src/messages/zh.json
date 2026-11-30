@@ -757,6 +757,8 @@
         "usage_tracking": "使用跟踪",
         "current_plan": "当前计划",
         "billing_via_stripe": "计费通过 Stripe 处理。",
+        "plan_granted_until": "Aicser 免费提供至 {date}，不收取费用。",
+        "plan_granted": "由 Aicser 提供，不收取费用。",
         "plan_days_left": "{count, plural, other {剩余 # 天}}",
         "plan_ends_today": "今天到期",
         "plan_renews_on": "将于 {date} 续订",

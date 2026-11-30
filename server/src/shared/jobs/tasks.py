@@ -1020,3 +1020,21 @@ async def issue_pending_personal_licenses(ctx: Dict[str, Any]) -> Dict[str, Any]
         return {"skipped": "Aicser Personal is part of the Enterprise edition"}
     return await issue_pending()
 
+
+async def sync_cloud_users_recent(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Cron (every 5 minutes): push recently changed users and memberships to the license server (EE SaaS)."""
+    try:
+        from src.modules.pricing.cloud_user_sync import sync_recent
+    except Exception:
+        return {"skipped": "Cloud user sync is part of the Enterprise edition"}
+    return await sync_recent()
+
+
+async def sync_cloud_users_all(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Cron (nightly): push every user to the license server, to repair any drift (EE SaaS)."""
+    try:
+        from src.modules.pricing.cloud_user_sync import sync_all
+    except Exception:
+        return {"skipped": "Cloud user sync is part of the Enterprise edition"}
+    return await sync_all()
+
