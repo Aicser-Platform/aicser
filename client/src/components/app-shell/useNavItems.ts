@@ -16,7 +16,7 @@ import {
   defaultFoldedSections,
   filterSidebarItems,
   linkAllowed,
-  openKeysForPathname,
+  menuLevelOf,
   selectedKeyForPathname,
   type NavItemDef,
 } from '@/layouts/Navigation/navConfig';
@@ -127,9 +127,11 @@ export function useSidebarItems() {
       return !value;
     });
   }, []);
-  // Opening a builder page from a link shows its section too, so the person sees where they are.
-  const routeOpenGroups = React.useMemo(() => openKeysForPathname(pathname), [pathname]);
-  const allTools = showAllTools || routeOpenGroups.length > 0;
+  // Opening a builder page from a link shows the builder pages too, so the person sees where they are; any other page
+  // (Company, Dashboards…) keeps the everyday menu.
+  const currentKey = selectedKeyForPathname(pathname);
+  const onBuilderPage = Boolean(currentKey) && menuLevelOf(currentKey!, menu) === 'builders';
+  const allTools = showAllTools || onBuilderPage;
 
   // Builder pages (Settings › Menu) are in the menu for builders; everyone else sees the everyday menu and reaches
   // the rest with "Show all tools", within what their role allows.
