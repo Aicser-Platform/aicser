@@ -115,14 +115,15 @@ const DataSourcesPage: React.FC = () => {
     // Documents (unstructured files in libraries) is one of the kinds here, not a page of its own.
     // Apps (connected with people's own sign-in) sit beside the data kinds: one Connections page.
     const tabFromUrl = (): 'all' | 'apps' | DataSource['type'] =>
-        searchParams?.get('tab') === 'documents' ? 'knowledge_base' : searchParams?.get('tab') === 'apps' ? 'apps' : 'all';
+        // Integrations (apps people sign in to); ?tab=apps is the old address and still works.
+        searchParams?.get('tab') === 'documents' ? 'knowledge_base' : ['integrations', 'apps'].includes(searchParams?.get('tab') ?? '') ? 'apps' : 'all';
     const [typeFilter, setTypeFilter] = useState<'all' | 'apps' | DataSource['type']>(tabFromUrl);
     const showDocuments = typeFilter === 'knowledge_base';
     const showApps = typeFilter === 'apps';
     useEffect(() => {
         const tab = searchParams?.get('tab');
         if (tab === 'documents') setTypeFilter('knowledge_base');
-        if (tab === 'apps') setTypeFilter('apps');
+        if (tab === 'apps' || tab === 'integrations') setTypeFilter('apps');
     }, [searchParams]);
     const [pricingModalVisible, setPricingModalVisible] = useState(false);
     const [profileDataSource, setProfileDataSource] = useState<DataSource | null>(null);
@@ -431,7 +432,7 @@ const DataSourcesPage: React.FC = () => {
                             value={typeFilter}
                             onChange={(value) => {
                                 setTypeFilter(value as typeof typeFilter);
-                                router.replace(value === 'knowledge_base' ? '/data?tab=documents' : value === 'apps' ? '/data?tab=apps' : '/data', { scroll: false });
+                                router.replace(value === 'knowledge_base' ? '/data?tab=documents' : value === 'apps' ? '/data?tab=integrations' : '/data', { scroll: false });
                             }}
                             options={[
                                 { label: t('filter_all_types'), value: 'all' },
@@ -439,7 +440,7 @@ const DataSourcesPage: React.FC = () => {
                                 { label: t('filter_files'), value: 'file' },
                                 { label: t('filter_apis'), value: 'api' },
                                 { label: t('filter_documents'), value: 'knowledge_base' },
-                                ...(isEnterpriseEdition ? [{ label: t('filter_apps'), value: 'apps' }] : []),
+                                ...(isEnterpriseEdition ? [{ label: t('filter_integrations'), value: 'apps' }] : []),
                             ]}
                         />
                         {showDocuments || showApps ? null : (

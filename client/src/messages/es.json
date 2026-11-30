@@ -4685,7 +4685,8 @@
     "source_type_google_sheets": "Google Sheets",
     "status_failed": "Error",
     "status_not_checked": "Sin comprobar",
-    "filter_apps": "Apps"
+    "filter_apps": "Apps",
+    "filter_integrations": "Integraciones"
   },
   "data_panel_legacy": {
     "data_panel": "Panel de Datos",
@@ -5587,7 +5588,9 @@
     "wh_role": "Rol",
     "wh_fill_required": "Completa: {fields}",
     "type_sensors_label": "Sensores de máquinas",
-    "type_sensors_desc": "MQTT, Sparkplug B, OPC UA"
+    "type_sensors_desc": "MQTT, Sparkplug B, OPC UA",
+    "type_integrations_label": "Integraciones",
+    "type_integrations_desc": "Inicia sesión en apps como tu CRM, tienda, correo o archivos; sus datos y acciones se suman a Preguntar."
   },
   "database_connector": {
     "invalid_uri_format": "Formato de URI de conexión inválido",
@@ -14165,7 +14168,17 @@
     "summary_filled": "Con valor",
     "summary_empty": "Vacíos",
     "summary_unique": "Únicos",
-    "summary_percent_filled": "% con valor"
+    "summary_percent_filled": "% con valor",
+    "page_select": "Selecciona",
+    "page_type_here": "Escribe aquí",
+    "page_untitled": "Sin título",
+    "page_write": "Escribe {field}…",
+    "link_copied": "Enlace copiado",
+    "copy_link": "Copiar enlace",
+    "choice_search": "Buscar una opción",
+    "choice_search_or_add": "Selecciona o añade una opción",
+    "choice_clear": "Borrar",
+    "choice_add": "Añadir"
   },
   "company": {
     "title_page": "Empresa",

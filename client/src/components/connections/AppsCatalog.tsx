@@ -110,13 +110,13 @@ export function AppsCatalog() {
     if (gatewayStatus) {
       if (refused) notify.error(params?.get('message') || t('connect_failed'));
       else notify.success(t('connected', { app: service as string }));
-      router.replace('/data?tab=apps', { scroll: false });
+      router.replace('/data?tab=integrations', { scroll: false });
       return;
     }
     const error = params?.get('error');
     if (connected) notify.success(t('connected', { app: connected }));
     if (error) notify.error(error);
-    if (connected || error) router.replace('/data?tab=apps', { scroll: false });
+    if (connected || error) router.replace('/data?tab=integrations', { scroll: false });
   }, [params, router, t]);
 
   // Aicser's own apps first, then the well-known ones (those with a logo of their own), then the long tail.

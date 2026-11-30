@@ -4685,7 +4685,8 @@
     "source_type_google_sheets": "Google Sheets",
     "status_failed": "ล้มเหลว",
     "status_not_checked": "ยังไม่ได้ตรวจสอบ",
-    "filter_apps": "แอป"
+    "filter_apps": "แอป",
+    "filter_integrations": "การเชื่อมต่อ"
   },
   "data_panel_legacy": {
     "data_panel": "แผงข้อมูล",
@@ -5587,7 +5588,9 @@
     "wh_role": "บทบาท",
     "wh_fill_required": "กรอก: {fields}",
     "type_sensors_label": "เซ็นเซอร์เครื่องจักร",
-    "type_sensors_desc": "MQTT, Sparkplug B, OPC UA"
+    "type_sensors_desc": "MQTT, Sparkplug B, OPC UA",
+    "type_integrations_label": "การเชื่อมต่อ",
+    "type_integrations_desc": "ลงชื่อเข้าใช้แอปอย่าง CRM ร้านค้า อีเมล หรือไฟล์ ข้อมูลและการทำงานจะอยู่ในถาม"
   },
   "database_connector": {
     "invalid_uri_format": "รูปแบบ URI การเชื่อมต่อไม่ถูกต้อง",
@@ -14165,7 +14168,17 @@
     "summary_filled": "กรอกแล้ว",
     "summary_empty": "ว่าง",
     "summary_unique": "ไม่ซ้ำ",
-    "summary_percent_filled": "% กรอกแล้ว"
+    "summary_percent_filled": "% กรอกแล้ว",
+    "page_select": "โปรดเลือก",
+    "page_type_here": "พิมพ์ที่นี่",
+    "page_untitled": "ไม่มีชื่อ",
+    "page_write": "เขียน{field}…",
+    "link_copied": "คัดลอกลิงก์แล้ว",
+    "copy_link": "คัดลอกลิงก์",
+    "choice_search": "ค้นหาตัวเลือก",
+    "choice_search_or_add": "เลือกหรือเพิ่มตัวเลือก",
+    "choice_clear": "ล้าง",
+    "choice_add": "เพิ่ม"
   },
   "company": {
     "title_page": "บริษัท",

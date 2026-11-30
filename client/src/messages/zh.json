@@ -4685,7 +4685,8 @@
     "source_type_google_sheets": "Google 表格",
     "status_failed": "失败",
     "status_not_checked": "未检查",
-    "filter_apps": "应用"
+    "filter_apps": "应用",
+    "filter_integrations": "集成"
   },
   "data_panel_legacy": {
     "data_panel": "数据面板",
@@ -5587,7 +5588,9 @@
     "wh_role": "角色",
     "wh_fill_required": "请填写：{fields}",
     "type_sensors_label": "设备传感器",
-    "type_sensors_desc": "MQTT、Sparkplug B、OPC UA"
+    "type_sensors_desc": "MQTT、Sparkplug B、OPC UA",
+    "type_integrations_label": "集成",
+    "type_integrations_desc": "登录 CRM、商店、邮件或文件等应用；其数据和操作可在“提问”中使用。"
   },
   "database_connector": {
     "invalid_uri_format": "连接 URI 格式无效",
@@ -14188,7 +14191,17 @@
     "summary_filled": "已填写",
     "summary_empty": "空白",
     "summary_unique": "唯一值",
-    "summary_percent_filled": "已填写 %"
+    "summary_percent_filled": "已填写 %",
+    "page_select": "请选择",
+    "page_type_here": "在此输入",
+    "page_untitled": "无标题",
+    "page_write": "撰写{field}…",
+    "link_copied": "已复制链接",
+    "copy_link": "复制链接",
+    "choice_search": "查找选项",
+    "choice_search_or_add": "选择或添加选项",
+    "choice_clear": "清除",
+    "choice_add": "添加"
   },
   "company": {
     "title_page": "公司",

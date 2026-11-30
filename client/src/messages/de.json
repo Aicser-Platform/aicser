@@ -4685,7 +4685,8 @@
     "source_type_google_sheets": "Google Sheets",
     "status_failed": "Fehlgeschlagen",
     "status_not_checked": "Nicht geprüft",
-    "filter_apps": "Apps"
+    "filter_apps": "Apps",
+    "filter_integrations": "Integrationen"
   },
   "data_panel_legacy": {
     "data_panel": "Datenbereich",
@@ -5587,7 +5588,9 @@
     "wh_role": "Rolle",
     "wh_fill_required": "Bitte ausfüllen: {fields}",
     "type_sensors_label": "Maschinensensoren",
-    "type_sensors_desc": "MQTT, Sparkplug B, OPC UA"
+    "type_sensors_desc": "MQTT, Sparkplug B, OPC UA",
+    "type_integrations_label": "Integrationen",
+    "type_integrations_desc": "Bei Apps wie CRM, Shop, E-Mail oder Dateien anmelden; ihre Daten und Aktionen kommen zu Fragen."
   },
   "database_connector": {
     "invalid_uri_format": "Ungültiges Verbindungs-URI-Format",
@@ -14188,7 +14191,17 @@
     "summary_filled": "Ausgefüllt",
     "summary_empty": "Leer",
     "summary_unique": "Eindeutig",
-    "summary_percent_filled": "% ausgefüllt"
+    "summary_percent_filled": "% ausgefüllt",
+    "page_select": "Bitte wählen",
+    "page_type_here": "Hier eingeben",
+    "page_untitled": "Ohne Titel",
+    "page_write": "{field} schreiben…",
+    "link_copied": "Link kopiert",
+    "copy_link": "Link kopieren",
+    "choice_search": "Option suchen",
+    "choice_search_or_add": "Option wählen oder hinzufügen",
+    "choice_clear": "Leeren",
+    "choice_add": "Hinzufügen"
   },
   "company": {
     "title_page": "Unternehmen",

@@ -4685,7 +4685,8 @@
     "source_type_google_sheets": "Google Sheets",
     "status_failed": "Gagal",
     "status_not_checked": "Belum dicek",
-    "filter_apps": "Aplikasi"
+    "filter_apps": "Aplikasi",
+    "filter_integrations": "Integrasi"
   },
   "data_panel_legacy": {
     "data_panel": "Panel Data",
@@ -5587,7 +5588,9 @@
     "wh_role": "Peran",
     "wh_fill_required": "Isi: {fields}",
     "type_sensors_label": "Sensor mesin",
-    "type_sensors_desc": "MQTT, Sparkplug B, OPC UA"
+    "type_sensors_desc": "MQTT, Sparkplug B, OPC UA",
+    "type_integrations_label": "Integrasi",
+    "type_integrations_desc": "Masuk ke aplikasi seperti CRM, toko, email, atau file; data dan aksinya bergabung ke Tanya."
   },
   "database_connector": {
     "invalid_uri_format": "Format URI koneksi tidak valid",
@@ -14165,7 +14168,17 @@
     "summary_filled": "Terisi",
     "summary_empty": "Kosong",
     "summary_unique": "Unik",
-    "summary_percent_filled": "% terisi"
+    "summary_percent_filled": "% terisi",
+    "page_select": "Pilih",
+    "page_type_here": "Ketik di sini",
+    "page_untitled": "Tanpa judul",
+    "page_write": "Tulis {field}…",
+    "link_copied": "Tautan disalin",
+    "copy_link": "Salin tautan",
+    "choice_search": "Cari opsi",
+    "choice_search_or_add": "Pilih atau tambah opsi",
+    "choice_clear": "Hapus",
+    "choice_add": "Tambah"
   },
   "company": {
     "title_page": "Perusahaan",

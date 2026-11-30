@@ -4685,7 +4685,8 @@
     "source_type_google_sheets": "Google Sheets",
     "status_failed": "បរាជ័យ",
     "status_not_checked": "មិនទាន់ពិនិត្យ",
-    "filter_apps": "កម្មវិធី"
+    "filter_apps": "កម្មវិធី",
+    "filter_integrations": "ការភ្ជាប់"
   },
   "data_panel_legacy": {
     "data_panel": "ផ្ទាំងទិន្នន័យ",
@@ -5587,7 +5588,9 @@
     "wh_role": "តួនាទី",
     "wh_fill_required": "សូមបំពេញ៖ {fields}",
     "type_sensors_label": "ឧបករណ៍ចាប់សញ្ញាម៉ាស៊ីន",
-    "type_sensors_desc": "MQTT, Sparkplug B, OPC UA"
+    "type_sensors_desc": "MQTT, Sparkplug B, OPC UA",
+    "type_integrations_label": "ការភ្ជាប់",
+    "type_integrations_desc": "ចូលកម្មវិធីដូចជា CRM ហាង អ៊ីមែល ឬឯកសារ ទិន្នន័យ និងសកម្មភាពរបស់វាចូលក្នុងការសួរ។"
   },
   "database_connector": {
     "invalid_uri_format": "ទ្រង់ទ្រាយ Connection URI មិនត្រឹមត្រូវ",
@@ -14889,7 +14892,17 @@
     "summary_filled": "បានបំពេញ",
     "summary_empty": "ទទេ",
     "summary_unique": "មិនស្ទួន",
-    "summary_percent_filled": "% បានបំពេញ"
+    "summary_percent_filled": "% បានបំពេញ",
+    "page_select": "សូមជ្រើស",
+    "page_type_here": "វាយនៅទីនេះ",
+    "page_untitled": "គ្មានចំណងជើង",
+    "page_write": "សរសេរ {field}…",
+    "link_copied": "បានចម្លងតំណ",
+    "copy_link": "ចម្លងតំណ",
+    "choice_search": "ស្វែងរកជម្រើស",
+    "choice_search_or_add": "ជ្រើស ឬបន្ថែមជម្រើស",
+    "choice_clear": "សម្អាត",
+    "choice_add": "បន្ថែម"
   },
   "company": {
     "title_page": "ក្រុមហ៊ុន",

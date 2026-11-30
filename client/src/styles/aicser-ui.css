@@ -375,6 +375,9 @@
 .aicser-ui .-mr-1 {
   margin-right: -0.25rem;
 }
+.aicser-ui .-ms-1 {
+  margin-inline-start: -0.25rem;
+}
 .aicser-ui .-mt-1 {
   margin-top: -0.25rem;
 }
@@ -2977,6 +2980,9 @@
 .aicser-ui .pb-6 {
   padding-bottom: 1.5rem;
 }
+.aicser-ui .pb-8 {
+  padding-bottom: 2rem;
+}
 .aicser-ui .pb-\[env\(safe-area-inset-bottom\2c 0px\)\] {
   padding-bottom: env(safe-area-inset-bottom,0px);
 }
@@ -5269,6 +5275,9 @@ html[data-theme='dark'] {
   }
   .aicser-ui .sm\:w-\[760px\] {
     width: 760px;
+  }
+  .aicser-ui .sm\:w-\[min\(760px\2c 92vw\)\] {
+    width: min(760px, 92vw);
   }
   .aicser-ui .sm\:w-auto {
     width: auto;

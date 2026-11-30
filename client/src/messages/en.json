@@ -4840,7 +4840,8 @@
     "source_type_google_sheets": "Google Sheets",
     "status_failed": "Failed",
     "status_not_checked": "Not checked",
-    "filter_apps": "Apps"
+    "filter_apps": "Apps",
+    "filter_integrations": "Integrations"
   },
   "data_panel_legacy": {
     "data_panel": "Data panel",
@@ -5792,7 +5793,9 @@
     "wh_role": "Role",
     "wh_fill_required": "Fill in: {fields}",
     "type_sensors_label": "Machine sensors",
-    "type_sensors_desc": "MQTT, Sparkplug B, OPC UA"
+    "type_sensors_desc": "MQTT, Sparkplug B, OPC UA",
+    "type_integrations_label": "Integrations",
+    "type_integrations_desc": "Sign in to apps like your CRM, shop, mail or files; their data and actions join Ask."
   },
   "database_connector": {
     "invalid_uri_format": "Invalid connection URI format",
@@ -18120,7 +18123,17 @@
     "summary_filled": "Filled",
     "summary_empty": "Empty",
     "summary_unique": "Unique",
-    "summary_percent_filled": "% filled"
+    "summary_percent_filled": "% filled",
+    "page_select": "Please select",
+    "page_type_here": "Type here",
+    "page_untitled": "Untitled",
+    "page_write": "Write {field}…",
+    "link_copied": "Link copied",
+    "copy_link": "Copy link",
+    "choice_search": "Find an option",
+    "choice_search_or_add": "Select or add an option",
+    "choice_clear": "Clear",
+    "choice_add": "Add"
   },
   "drives": {
     "title": "Sync to your drives",

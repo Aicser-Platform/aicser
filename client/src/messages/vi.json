@@ -5294,7 +5294,8 @@
     "source_type_google_sheets": "Google Sheets",
     "status_failed": "Lỗi",
     "status_not_checked": "Chưa kiểm tra",
-    "filter_apps": "Ứng dụng"
+    "filter_apps": "Ứng dụng",
+    "filter_integrations": "Tích hợp"
   },
   "data_panel_legacy": {
     "data_panel": "Bảng dữ liệu",
@@ -6265,7 +6266,9 @@
     "wh_role": "Vai trò",
     "wh_fill_required": "Điền: {fields}",
     "type_sensors_label": "Cảm biến máy",
-    "type_sensors_desc": "MQTT, Sparkplug B, OPC UA"
+    "type_sensors_desc": "MQTT, Sparkplug B, OPC UA",
+    "type_integrations_label": "Tích hợp",
+    "type_integrations_desc": "Đăng nhập các ứng dụng như CRM, cửa hàng, email hoặc tệp; dữ liệu và thao tác của chúng có trong Hỏi."
   },
   "database_connector": {
     "invalid_uri_format": "Định dạng URI kết nối không hợp lệ",
@@ -15760,7 +15763,17 @@
     "summary_filled": "Đã điền",
     "summary_empty": "Trống",
     "summary_unique": "Duy nhất",
-    "summary_percent_filled": "% đã điền"
+    "summary_percent_filled": "% đã điền",
+    "page_select": "Vui lòng chọn",
+    "page_type_here": "Nhập tại đây",
+    "page_untitled": "Không có tiêu đề",
+    "page_write": "Viết {field}…",
+    "link_copied": "Đã sao chép liên kết",
+    "copy_link": "Sao chép liên kết",
+    "choice_search": "Tìm tùy chọn",
+    "choice_search_or_add": "Chọn hoặc thêm tùy chọn",
+    "choice_clear": "Xóa",
+    "choice_add": "Thêm"
   },
   "company": {
     "title_page": "Công ty",

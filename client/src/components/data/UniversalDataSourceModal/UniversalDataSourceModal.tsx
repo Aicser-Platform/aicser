@@ -1,5 +1,6 @@
 'use client';
 
+import { Blocks } from 'lucide-react';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Modal,
@@ -394,6 +395,14 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
             icon: categoryMarks('sample_duckdb', 28),
             description: t('type_sample_duckdb_desc'),
             color: 'geekblue',
+          },
+          // Apps people sign in to (CRM, shop, mail…): their own page, as for sensors, so they're easy to find from here.
+          {
+            key: 'integrations',
+            label: t('type_integrations_label'),
+            icon: <Blocks size={28} strokeWidth={1.6} />,
+            description: t('type_integrations_desc'),
+            color: 'purple',
           },
           // Specialist, so last: most people connect files, databases or warehouses.
           {
@@ -934,6 +943,12 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
 
   const handleDataSourceTypeSelect = (type: string) => {
     if (!IS_EE && hiddenDataSourceTypes.has(type)) return;
+    if (type === 'integrations') {
+      // Integrations sign in to the app itself: they live on Data › Integrations, not in this form.
+      onClose();
+      window.location.assign('/data?tab=integrations');
+      return;
+    }
     if (type === 'sensors') {
       // Machines stream in rather than being queried: their form lives with the sensor list.
       // The sensor list on Connections opens it; from any other page, go there first.

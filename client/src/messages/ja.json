@@ -4685,7 +4685,8 @@
     "source_type_google_sheets": "Google スプレッドシート",
     "status_failed": "失敗",
     "status_not_checked": "未確認",
-    "filter_apps": "アプリ"
+    "filter_apps": "アプリ",
+    "filter_integrations": "連携"
   },
   "data_panel_legacy": {
     "data_panel": "データパネル",
@@ -5587,7 +5588,9 @@
     "wh_role": "ロール",
     "wh_fill_required": "入力してください: {fields}",
     "type_sensors_label": "機械センサー",
-    "type_sensors_desc": "MQTT、Sparkplug B、OPC UA"
+    "type_sensors_desc": "MQTT、Sparkplug B、OPC UA",
+    "type_integrations_label": "連携",
+    "type_integrations_desc": "CRM、ショップ、メール、ファイルなどのアプリにサインイン。データと操作が「質問」で使えます。"
   },
   "database_connector": {
     "invalid_uri_format": "接続URIの形式が無効です",
@@ -14188,7 +14191,17 @@
     "summary_filled": "入力済み",
     "summary_empty": "空欄",
     "summary_unique": "一意",
-    "summary_percent_filled": "入力済み %"
+    "summary_percent_filled": "入力済み %",
+    "page_select": "選択してください",
+    "page_type_here": "ここに入力",
+    "page_untitled": "無題",
+    "page_write": "{field}を書く…",
+    "link_copied": "リンクをコピーしました",
+    "copy_link": "リンクをコピー",
+    "choice_search": "オプションを検索",
+    "choice_search_or_add": "オプションを選択または追加",
+    "choice_clear": "クリア",
+    "choice_add": "追加"
   },
   "company": {
     "title_page": "会社",
