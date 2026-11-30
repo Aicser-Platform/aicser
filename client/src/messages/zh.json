@@ -14296,7 +14296,10 @@
     "exit_score": "{all} 项中已就绪 {ok} 项",
     "check_routines_off": "尚未开启任何例行任务",
     "more": "更多",
-    "exit_prepare": "为融资或出售做准备"
+    "exit_prepare": "为融资或出售做准备",
+    "fix": "处理",
+    "and_more": "等 {n} 项",
+    "what_it_sets_up": "将要设置的内容"
   },
   "country": {
     "title": "国家",
@@ -14489,6 +14492,11 @@
     "cmd_shrug": "添加 ¯\\_(ツ)_/¯",
     "cmd_summarize_text": "总结此对话：决定、未决问题以及谁负责什么。",
     "cmd_remind_text": "提醒我",
-    "cmd_not_here": "{cmd} 在此不适用"
+    "cmd_not_here": "{cmd} 在此不适用",
+    "view_all": "全部",
+    "view_unread": "未读",
+    "view_mentions": "提及",
+    "view_label": "显示：{view}",
+    "view_empty": "暂时没有内容。"
   }
 }

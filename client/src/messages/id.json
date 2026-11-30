@@ -14273,7 +14273,10 @@
     "exit_score": "{ok} dari {all} siap",
     "check_routines_off": "Belum ada rutinitas yang aktif",
     "more": "Lainnya",
-    "exit_prepare": "Bersiap untuk investasi atau penjualan"
+    "exit_prepare": "Bersiap untuk investasi atau penjualan",
+    "fix": "Perbaiki",
+    "and_more": "dan {n} lainnya",
+    "what_it_sets_up": "Yang disiapkan"
   },
   "country": {
     "title": "Negara",
@@ -14466,6 +14469,11 @@
     "cmd_shrug": "Tambahkan ¯\\_(ツ)_/¯",
     "cmd_summarize_text": "Rangkum percakapan ini: keputusan, pertanyaan terbuka, dan siapa menangani apa.",
     "cmd_remind_text": "ingatkan saya",
-    "cmd_not_here": "{cmd} tidak berlaku di sini"
+    "cmd_not_here": "{cmd} tidak berlaku di sini",
+    "view_all": "Semua",
+    "view_unread": "Belum dibaca",
+    "view_mentions": "Sebutan",
+    "view_label": "Tampilkan: {view}",
+    "view_empty": "Belum ada apa-apa di sini."
   }
 }

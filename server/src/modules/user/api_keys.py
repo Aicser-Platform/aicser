@@ -82,6 +82,14 @@ def _public(row: PlatformApiKey) -> Dict[str, Any]:
     }
 
 
+async def _audit(event: str, user_id: str, organization_id: Any, key_id: str, metadata: Dict[str, Any]) -> None:
+    """A key acts as the person: making or revoking one is a security event (evidence pack)."""
+    from src.shared.middleware.audit_logger import log_audit_event
+
+    await log_audit_event(event, category="security", user_id=str(user_id), org_id=str(organization_id) if organization_id else None,
+                          resource_type="api_key", resource_id=key_id, action=event, metadata=metadata)
+
+
 async def create_api_key(user_id: str, organization_id: Optional[str], name: str) -> Dict[str, Any]:
     """Create a key; the full key is returned exactly once."""
     from src.db.session import async_session
@@ -97,6 +105,7 @@ async def create_api_key(user_id: str, organization_id: Optional[str], name: str
         db.add(row)
         await db.commit()
         await db.refresh(row)
+    await _audit("api_key_created", user_id, organization_id, str(key_uuid), {"name": row.name, "hint": row.display_hint})
     return {**_public(row), "key": full}
 
 
@@ -122,6 +131,7 @@ async def revoke_api_key(user_id: str, key_id: str) -> bool:
         if row.revoked_at is None:
             row.revoked_at = datetime.now(timezone.utc)
             await db.commit()
+            await _audit("api_key_revoked", user_id, row.organization_id, key_id, {"name": row.name})
         return True
 
 

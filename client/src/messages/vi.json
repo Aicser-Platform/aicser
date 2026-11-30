@@ -15868,7 +15868,10 @@
     "exit_score": "{ok}/{all} đã sẵn sàng",
     "check_routines_off": "Chưa bật quy trình định kỳ nào",
     "more": "Thêm",
-    "exit_prepare": "Chuẩn bị gọi vốn hoặc bán công ty"
+    "exit_prepare": "Chuẩn bị gọi vốn hoặc bán công ty",
+    "fix": "Khắc phục",
+    "and_more": "và {n} mục khác",
+    "what_it_sets_up": "Những gì được thiết lập"
   },
   "country": {
     "title": "Quốc gia",
@@ -16061,6 +16064,11 @@
     "cmd_shrug": "Thêm ¯\\_(ツ)_/¯",
     "cmd_summarize_text": "Tóm tắt cuộc trò chuyện này: quyết định, câu hỏi còn mở và ai phụ trách việc gì.",
     "cmd_remind_text": "nhắc tôi",
-    "cmd_not_here": "{cmd} không áp dụng ở đây"
+    "cmd_not_here": "{cmd} không áp dụng ở đây",
+    "view_all": "Tất cả",
+    "view_unread": "Chưa đọc",
+    "view_mentions": "Lượt nhắc",
+    "view_label": "Hiển thị: {view}",
+    "view_empty": "Hiện chưa có gì."
   }
 }

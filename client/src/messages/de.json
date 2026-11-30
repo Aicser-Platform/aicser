@@ -14296,7 +14296,10 @@
     "exit_score": "{ok} von {all} bereit",
     "check_routines_off": "Noch keine Routinen eingeschaltet",
     "more": "Mehr",
-    "exit_prepare": "Auf Investition oder Verkauf vorbereiten"
+    "exit_prepare": "Auf Investition oder Verkauf vorbereiten",
+    "fix": "Beheben",
+    "and_more": "und {n} weitere",
+    "what_it_sets_up": "Was eingerichtet wird"
   },
   "country": {
     "title": "Land",
@@ -14489,6 +14492,11 @@
     "cmd_shrug": "¯\\_(ツ)_/¯ hinzufügen",
     "cmd_summarize_text": "Fasse diese Unterhaltung zusammen: Entscheidungen, offene Fragen und wer was übernimmt.",
     "cmd_remind_text": "erinnere mich",
-    "cmd_not_here": "{cmd} gilt hier nicht"
+    "cmd_not_here": "{cmd} gilt hier nicht",
+    "view_all": "Alle",
+    "view_unread": "Ungelesen",
+    "view_mentions": "Erwähnungen",
+    "view_label": "Anzeigen: {view}",
+    "view_empty": "Gerade nichts hier."
   }
 }

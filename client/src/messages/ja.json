@@ -14296,7 +14296,10 @@
     "exit_score": "{all} 件中 {ok} 件準備完了",
     "check_routines_off": "まだ有効なルーティンはありません",
     "more": "その他",
-    "exit_prepare": "資金調達や売却に備える"
+    "exit_prepare": "資金調達や売却に備える",
+    "fix": "対応する",
+    "and_more": "ほか{n}件",
+    "what_it_sets_up": "設定される内容"
   },
   "country": {
     "title": "国",
@@ -14489,6 +14492,11 @@
     "cmd_shrug": "¯\\_(ツ)_/¯ を追加",
     "cmd_summarize_text": "この会話を要約して：決定事項、未解決の質問、誰が何を担当するか。",
     "cmd_remind_text": "リマインドして",
-    "cmd_not_here": "{cmd} はここでは使えません"
+    "cmd_not_here": "{cmd} はここでは使えません",
+    "view_all": "すべて",
+    "view_unread": "未読",
+    "view_mentions": "メンション",
+    "view_label": "表示：{view}",
+    "view_empty": "今は何もありません。"
   }
 }

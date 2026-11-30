@@ -14273,7 +14273,10 @@
     "exit_score": "{ok} de {all} listos",
     "check_routines_off": "Aún no hay rutinas activadas",
     "more": "Más",
-    "exit_prepare": "Prepararse para inversión o venta"
+    "exit_prepare": "Prepararse para inversión o venta",
+    "fix": "Resolver",
+    "and_more": "y {n} más",
+    "what_it_sets_up": "Qué se configura"
   },
   "country": {
     "title": "País",
@@ -14466,6 +14469,11 @@
     "cmd_shrug": "Añadir ¯\\_(ツ)_/¯",
     "cmd_summarize_text": "Resume esta conversación: decisiones, preguntas abiertas y quién se encarga de qué.",
     "cmd_remind_text": "recuérdame",
-    "cmd_not_here": "{cmd} no aplica aquí"
+    "cmd_not_here": "{cmd} no aplica aquí",
+    "view_all": "Todo",
+    "view_unread": "No leídos",
+    "view_mentions": "Menciones",
+    "view_label": "Mostrar: {view}",
+    "view_empty": "No hay nada aquí por ahora."
   }
 }

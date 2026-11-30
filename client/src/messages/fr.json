@@ -14296,7 +14296,10 @@
     "exit_score": "{ok} sur {all} prêts",
     "check_routines_off": "Aucune routine n’est encore activée",
     "more": "Plus",
-    "exit_prepare": "Se préparer à une levée de fonds ou une vente"
+    "exit_prepare": "Se préparer à une levée de fonds ou une vente",
+    "fix": "Corriger",
+    "and_more": "et {n} de plus",
+    "what_it_sets_up": "Ce que cela met en place"
   },
   "country": {
     "title": "Pays",
@@ -14489,6 +14492,11 @@
     "cmd_shrug": "Ajouter ¯\\_(ツ)_/¯",
     "cmd_summarize_text": "Résume cette conversation : décisions, questions ouvertes et qui s’occupe de quoi.",
     "cmd_remind_text": "rappelle-moi",
-    "cmd_not_here": "{cmd} ne s’applique pas ici"
+    "cmd_not_here": "{cmd} ne s’applique pas ici",
+    "view_all": "Tout",
+    "view_unread": "Non lus",
+    "view_mentions": "Mentions",
+    "view_label": "Afficher : {view}",
+    "view_empty": "Rien pour le moment."
   }
 }

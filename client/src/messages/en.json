@@ -19283,7 +19283,10 @@
     "exit_score": "{ok} of {all} ready",
     "check_routines_off": "No routines are turned on yet",
     "more": "More",
-    "exit_prepare": "Prepare for investment or a sale"
+    "exit_prepare": "Prepare for investment or a sale",
+    "fix": "Fix",
+    "and_more": "and {n} more",
+    "what_it_sets_up": "What this sets up"
   },
   "country": {
     "title": "Country",
@@ -19462,6 +19465,11 @@
     "cmd_shrug": "Add ¯\\_(ツ)_/¯",
     "cmd_summarize_text": "Summarize this conversation: decisions, open questions and who owns what.",
     "cmd_remind_text": "remind me",
-    "cmd_not_here": "{cmd} doesn't apply here"
+    "cmd_not_here": "{cmd} doesn't apply here",
+    "view_all": "All",
+    "view_unread": "Unread",
+    "view_mentions": "Mentions",
+    "view_label": "Show: {view}",
+    "view_empty": "Nothing here right now."
   }
 }
