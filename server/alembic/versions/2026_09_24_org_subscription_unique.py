@@ -5,6 +5,11 @@ row in place; without a unique index nothing stopped a second row. Trials grante
 trial_used_at existed (onboarding) are marked used so they can't be claimed again.
 """
 from alembic import op
+from sqlalchemy import inspect
+
+
+def _has_table(name: str) -> bool:
+    return name in inspect(op.get_bind()).get_table_names()
 
 revision = "2026_09_24_org_sub_unique"
 down_revision = "2026_09_24_scim_identity"
@@ -13,6 +18,8 @@ depends_on = None
 
 
 def upgrade() -> None:
+    if not _has_table("organization_subscriptions"):  # EE billing table
+        return
     op.execute(
         """
         UPDATE organization_subscriptions
@@ -27,4 +34,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    if not _has_table("organization_subscriptions"):
+        return
     op.execute("DROP INDEX IF EXISTS uq_organization_subscriptions_org")
