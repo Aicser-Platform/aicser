@@ -59,6 +59,8 @@ export const SubscriptionSettingsTab = (): null => null;
 export const PersonalLicenseTab = (): null => null;
 export const UsageAnalyticsSettingsTab = (): null => null;
 export const LicenseSettingsTab      = (): null => null;
+export const AdoptionTab             = (): null => null;
+export const ReleasesPanel           = (): null => null;
 export const RolesTab                = (): null => null;
 export const AgentSkillsTab          = (): null => null;
 export const AgentWorkflowsTab       = (): null => null;
@@ -81,11 +83,18 @@ export function BrandThemeProvider({ children }: ProviderProps) {
 }
 
 // ── Page stubs ───────────────────────────────────────────────────────────────
+export const AIDecisionsPage         = (): null => null;
 export const AlertsPage              = (): null => null;
+export const DecisionDetailPage      = (): null => null;
+export const FeedbackPage            = (): null => null;
+export const LakeTablesPage          = (): null => null;
+export const ModelDetailPage         = (): null => null;
 export const WarehousePage           = (): null => null;
 export const ModelsPage              = (): null => null;
 export const ChatPage                = (): null => null;
 export const ProjectsPage            = (): null => null;
+export const ReportPage              = (): null => null;
+export const SupportPage             = (): null => null;
 export const DataPlatformPage        = (): null => null;
 export const PipelinesPage           = (): null => null;
 export const AgentMcpTab             = (): null => null;
@@ -100,6 +109,7 @@ export const MaintenanceSystems      = (): null => null;
 export const NewPipelinePage         = (): null => null;
 export const PipelineBuilderPage     = (): null => null;
 export const CatalogPage             = (): null => null;
+export const AgentPage               = (): null => null;
 export const InviteAcceptPageEE      = (): null => null;
 export const InviteSetPasswordPageEE = (): null => null;
 
@@ -118,6 +128,9 @@ export function buildCompleteFromAccumulator(
   return { ...acc, message: acc.message || fallbackMessage };
 }
 export function isSubstantiveCompleteEvent(_evt: Record<string, unknown>): boolean {
+  return false;
+}
+export function isNarrationToken(_evt?: unknown): boolean {
   return false;
 }
 export function displayText(_partialResults?: Record<string, unknown>, fallback = ''): string {

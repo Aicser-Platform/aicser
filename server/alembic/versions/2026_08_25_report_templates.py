@@ -13,6 +13,11 @@ from __future__ import annotations
 from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
+from sqlalchemy import inspect
+
+
+def _has_table(name: str) -> bool:
+    return name in inspect(op.get_bind()).get_table_names()
 
 revision = "2026_08_25_report_templates"
 down_revision = "2026_08_23_backfill_query_grant"
@@ -21,6 +26,13 @@ depends_on = None
 
 
 def upgrade() -> None:
+    # organizations is EE-only; on CE keep the column but skip the FK
+    # (same as the _org_fk() pattern in the ORM models).
+    org_fk = (
+        [sa.ForeignKeyConstraint(["organization_id"], ["organizations.id"], ondelete="CASCADE")]
+        if _has_table("organizations")
+        else []
+    )
     op.create_table(
         "report_templates",
         sa.Column(
@@ -48,7 +60,7 @@ def upgrade() -> None:
         sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("is_active", sa.Boolean(), server_default=sa.text("true"), nullable=True),
         sa.Column("is_deleted", sa.Boolean(), server_default=sa.text("false"), nullable=True),
-        sa.ForeignKeyConstraint(["organization_id"], ["organizations.id"], ondelete="CASCADE"),
+        *org_fk,
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_index("ix_report_templates_organization_id", "report_templates", ["organization_id"], unique=False)

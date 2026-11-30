@@ -8,6 +8,11 @@ reverts the org back to the free plan -- so a used trial can't be replayed.
 """
 from alembic import op
 import sqlalchemy as sa
+from sqlalchemy import inspect
+
+
+def _has_table(name: str) -> bool:
+    return name in inspect(op.get_bind()).get_table_names()
 
 revision = "2026_09_14_trial_used_at"
 down_revision = "2026_09_09_feed_attach_insight"
@@ -16,6 +21,8 @@ depends_on = None
 
 
 def upgrade() -> None:
+    if not _has_table("organization_subscriptions"):  # EE billing table
+        return
     op.add_column(
         "organization_subscriptions",
         sa.Column("trial_used_at", sa.DateTime(timezone=True), nullable=True),
@@ -23,4 +30,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    if not _has_table("organization_subscriptions"):
+        return
     op.drop_column("organization_subscriptions", "trial_used_at")

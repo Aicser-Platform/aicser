@@ -68,6 +68,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     id: 'sharing',
     label: 'Connect & share',
     pages: [
+      { id: 'plugins', label: 'Plug-ins', keys: ['plugins'] },
       { id: 'integrations', label: 'Integrations', description: 'Email, Slack, Teams, Microsoft and Google', icon: <LinkOutlined />, keys: ['integrations', 'ecosystem'] },
       { id: 'sharing', label: 'Publishing & embedding', description: 'What may leave the organization, and how', icon: <SafetyOutlined />, keys: ['publishing', 'embed'] },
     ],

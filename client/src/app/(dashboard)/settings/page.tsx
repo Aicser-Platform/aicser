@@ -48,6 +48,7 @@ import {
   BellOutlined,
   DollarOutlined,
   ClusterOutlined,
+  AppstoreAddOutlined,
   BulbOutlined,
   BranchesOutlined,
   RiseOutlined,
@@ -162,6 +163,10 @@ const AgentRulesTab = nextDynamic((() => import('@/ee-lazy/AgentRulesTab').then(
 const EmbedTab = nextDynamic(() => import('./components/EmbedTab').then((m) => ({ default: m.EmbedTab })), {
   ssr: false,
 }) as React.ComponentType<TabComponentProps>;
+const PluginsSettingsTab = nextDynamic(
+  () => import('@/components/settings/plugins/PluginsSettingsTab').then((m) => ({ default: m.PluginsSettingsTab })),
+  { ssr: false },
+) as React.ComponentType<TabComponentProps>;
 const AuditLogTab = nextDynamic(() => import('./components/AuditLogTab').then((m) => ({ default: m.default })), {
   ssr: false,
 }) as React.ComponentType<TabComponentProps>;
@@ -382,6 +387,14 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Data & Integrations',
     items: [
       {
+        key: 'plugins',
+        label: 'Plug-ins',
+        icon: <AppstoreAddOutlined />,
+        requiredPermission: ADMIN_SETTINGS_PERMISSION,
+        component: PluginsSettingsTab,
+        description: 'Visuals, connectors, AI skills, and MCP connections',
+      },
+      {
         key: 'integrations',
         label: 'Integrations',
         icon: <LinkOutlined />,
@@ -580,12 +593,6 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
 ];
-
-/**
- * Who each page is for (QA F-SET-01): personal settings, everyday workspace setup, AI tuning,
- * admin-only governance, then developer tools. Permission filtering still hides what a role
- * can't use, so a business user sees "Me" and a short "Workspace"; admins see the rest grouped.
- */
 
 function hasRequiredPermission(
   item: NavItem,

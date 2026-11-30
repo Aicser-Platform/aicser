@@ -45,11 +45,19 @@ RUN python -m venv /venv
 ENV PATH="/venv/bin:$PATH"
 
 
-COPY requirements.txt requirements-databricks.txt ./
+COPY requirements.txt requirements-full.txt requirements-databricks.txt ./
 ARG WITH_DATABRICKS=false
+# slim = requirements.txt only; full = + [ml] forecasting & Presidio (matches Dockerfile.prod)
+ARG FLAVOR=full
+ENV AISER_IMAGE_FLAVOR=${FLAVOR}
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install --upgrade pip setuptools wheel \
-    && pip install -r requirements.txt \
+    && if [ "$FLAVOR" = "full" ]; then \
+         pip install -r requirements-full.txt \
+         && pip install --no-deps presidio-anonymizer==2.2.360; \
+       else \
+         pip install -r requirements.txt; \
+       fi \
     && if [ "$WITH_DATABRICKS" = "true" ]; then pip install -r requirements-databricks.txt; fi
 
 # Fail the image build if Telegram deps are missing (avoids uvicorn crash at import time)
@@ -58,17 +66,17 @@ RUN python -c "import telegram.ext; print('python-telegram-bot OK')"
 # Verify key dependencies
 RUN python -c "import duckdb; print('DuckDB OK')" || (echo 'ERROR: DuckDB import failed' && exit 1)
 RUN python -c "import sqlglot; print('sqlglot OK')" || (echo 'ERROR: sqlglot import failed' && exit 1)
-RUN python -c "import prophet; print('prophet OK')" || (echo 'ERROR: prophet import failed' && exit 1)
-RUN python -c "import pmdarima; print('pmdarima OK')" || (echo 'ERROR: pmdarima import failed' && exit 1)
-RUN python -c "import statsmodels; print('statsmodels OK')" || (echo 'ERROR: statsmodels import failed' && exit 1)
-# Install playwright Python package + Chromium browser.
+RUN if [ "$FLAVOR" = "full" ]; then \
+      python -c "import prophet, pmdarima, statsmodels; print('ML extras OK')" \
+      || (echo 'ERROR: ML extras import failed' && exit 1); \
+    fi
+# Install Playwright headless shell (playwright package is already in requirements.txt).
 # System deps (--with-deps) require apt GPG verification which can fail in
 # restricted build environments; fall back to browserless install so the server
 # still starts. Chart/dashboard screenshot exports will fail at runtime if
 # system libs are missing, but all other routes work normally.
-RUN pip install playwright && \
-    (python -m playwright install chromium --with-deps 2>&1 || \
-     python -m playwright install chromium 2>&1 || \
+RUN (python -m playwright install --with-deps --only-shell chromium 2>&1 || \
+     python -m playwright install --only-shell chromium 2>&1 || \
      echo "Playwright browser install skipped (non-fatal in dev)")
 # Copy the Alembic configuration and migrations
 COPY alembic.ini /app/alembic.ini
@@ -77,7 +85,13 @@ COPY alembic /app/alembic
 COPY entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
 
-# Copy application code
+# Copy application code and first-party plug-ins
+COPY plugins ./plugins
+RUN for p in ./plugins/*/; do \
+      if [ -f "$p/pyproject.toml" ]; then \
+        pip install --no-deps -e "$p"; \
+      fi; \
+    done
 COPY src ./src
 
 # Generate the sample DuckDB file with this image's pinned duckdb version.

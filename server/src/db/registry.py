@@ -63,6 +63,7 @@ from src.modules.workbooks.models import Workbook, WorkbookComment, WorkbookVers
 from src.modules.office_files.models import OfficeFile, OfficeFileShare, OfficeRemoteSession  # noqa: F401
 from src.modules.prep.models import PrepRecipe, PrepRecipeVersion  # noqa: F401
 from src.modules.semantic_domains.models import SemanticDomain, SemanticDomainSource  # noqa: F401
+from src.modules.plugins.models import PluginEnablement  # noqa: F401
 
 from src.modules.notifications.models import PushSubscription  # noqa: F401
 

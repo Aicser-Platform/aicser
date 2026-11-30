@@ -24,6 +24,9 @@ import { enhanceEchartsInteractivity } from './utils/enhanceEchartsInteractivity
 import { getFriendlyWidgetError } from '../utils/widgetErrorDisplay';
 import { DASHBOARD_CHART_TYPES } from '../utils/filterConfigMerge';
 import { compileDesignToEcharts, normalizeChartDesign } from './chartDesign';
+import { useActivePlugins } from '@/plugins/usePlugins';
+import { DisabledVisualPlaceholder } from '@/plugins/DisabledVisualPlaceholder';
+import { PluginVisual } from '@/plugins/PluginVisual';
 
 const widgetChunkLoading = () => (
   <div className="animate-pulse" style={{ minHeight: 200, height: '100%', borderRadius: 8, background: 'var(--ant-color-fill-quaternary)' }} />
@@ -156,6 +159,36 @@ export const WidgetRenderer: React.FC<WidgetRendererProps> = ({
   runtimeFilters = [],
 }) => {
   const t = useTranslations('dashboard_viewer');
+  const { data: activePluginsData } = useActivePlugins();
+  const normalizedType = String(type || '').trim().toLowerCase();
+  const disabledLabel = activePluginsData?.disabled_chart_types?.[normalizedType];
+  const activePluginVisual = React.useMemo(
+    () => activePluginsData?.visuals?.find((v) => v.chart_type.toLowerCase() === normalizedType),
+    [activePluginsData?.visuals, normalizedType],
+  );
+  const metricFormats = React.useMemo(
+    () => buildMetricFormats(query as Record<string, unknown>),
+    [query]
+  );
+  const chartConfig = React.useMemo(
+    () => Object.keys(metricFormats).length
+      ? { ...config, metricFormats: { ...(config?.metricFormats || {}), ...metricFormats } }
+      : config,
+    [config, metricFormats]
+  );
+
+  if (disabledLabel !== undefined) {
+    return (
+      <div className="widget-content-root">
+        <DisabledVisualPlaceholder
+          chartType={normalizedType}
+          label={disabledLabel}
+          minHeight={minHeight}
+        />
+      </div>
+    );
+  }
+
   /** Canvas slicers/filters stay interactive in view / presentation even when the canvas is read-only. */
   const effectiveReadOnly = (type === 'slicer' || type === 'filter') && onFilter ? false : readOnly;
   const loadingOverlayStyle: React.CSSProperties = {
@@ -182,16 +215,6 @@ export const WidgetRenderer: React.FC<WidgetRendererProps> = ({
   // (see the error-suppression branch below) — surface that quietly instead of
   // silently presenting stale data as if it were current.
   const isShowingStaleFallbackAfterError = Boolean(error) && !hasRenderableChartData(data) && hasRenderableChartData(prefetchedData);
-  const metricFormats = React.useMemo(
-    () => buildMetricFormats(query as Record<string, unknown>),
-    [query]
-  );
-  const chartConfig = React.useMemo(
-    () => Object.keys(metricFormats).length
-      ? { ...config, metricFormats: { ...(config?.metricFormats || {}), ...metricFormats } }
-      : config,
-    [config, metricFormats]
-  );
 
   // Frozen AI chat chart — render stored ECharts JSON directly (no SQL rebuild).
   // Prefer snapshot when live/prefetched data is missing or empty (failed SQL refresh).
@@ -226,7 +249,12 @@ export const WidgetRenderer: React.FC<WidgetRendererProps> = ({
     );
   }
 
-  const isChartType = (DASHBOARD_CHART_TYPES as readonly string[]).includes(type) && type !== 'table' && type !== 'stat' && type !== 'geo';
+  const isChartType =
+    Boolean(activePluginVisual) ||
+    ((DASHBOARD_CHART_TYPES as readonly string[]).includes(type) &&
+      type !== 'table' &&
+      type !== 'stat' &&
+      type !== 'geo');
   const isGeo = type === 'geo';
   const activeOverlayClass = 'widget-loading-overlay';
 
@@ -375,6 +403,8 @@ export const WidgetRenderer: React.FC<WidgetRendererProps> = ({
     effectiveData &&
     ((Array.isArray(effectiveData.x) && effectiveData.x.length > 0) ||
       (Array.isArray(effectiveData.y) && effectiveData.y.length > 0) ||
+      (Array.isArray(effectiveData.rows) && effectiveData.rows.length > 0) ||
+      (Array.isArray(effectiveData.links) && effectiveData.links.length > 0) ||
       (Array.isArray(effectiveData.series) &&
         effectiveData.series.length > 0 &&
         effectiveData.series.some((s: any) => Array.isArray(s.data) && s.data.length > 0)) ||
@@ -466,6 +496,20 @@ export const WidgetRenderer: React.FC<WidgetRendererProps> = ({
           data={effectiveData}
           config={config}
           query={query as StatWidgetProps['query']}
+        />
+      );
+    }
+
+    // Plug-in Visual (loaded dynamically at runtime via Visual API v1)
+    if (activePluginVisual && effectiveData) {
+      return (
+        <PluginVisual
+          chartType={normalizedType}
+          bundleUrl={activePluginVisual.bundle_url}
+          data={effectiveData}
+          config={chartConfig}
+          minHeight={minHeight}
+          onChartReady={onChartReady}
         />
       );
     }

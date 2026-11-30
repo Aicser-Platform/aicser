@@ -904,6 +904,59 @@ class MultiEngineQueryService:
                 query, session=session, **kwargs
             )
 
+    async def _check_plugin_connector_gate(
+        self,
+        data_source: Dict[str, Any],
+        identity: QueryAccess = None,
+    ) -> Optional[Dict[str, Any]]:
+        """Enforce soft-disable gate (`Installed ∧ Entitled ∧ Enabled`) for plug-in connectors."""
+        if not isinstance(data_source, dict):
+            return None
+
+        conn_info = (
+            data_source.get("connection_info")
+            or data_source.get("connection_config")
+            or data_source.get("config")
+            or {}
+        )
+        if isinstance(conn_info, str):
+            try:
+                conn_info = json.loads(conn_info)
+            except Exception:
+                conn_info = {}
+
+        db_type = str(
+            data_source.get("db_type")
+            or data_source.get("type")
+            or (conn_info.get("db_type") if isinstance(conn_info, dict) else None)
+            or (conn_info.get("type") if isinstance(conn_info, dict) else None)
+            or ""
+        ).strip().lower()
+
+        from src.modules.plugins import service as plugin_service
+
+        org_id = (
+            getattr(identity, "organization_id", None)
+            or getattr(identity, "org_id", None)
+            or data_source.get("organization_id")
+            or data_source.get("org_id")
+        )
+        provided_db = data_source.get("__db_session")
+
+        gate_err = await plugin_service.check_connector_active(
+            db_type=db_type,
+            identity=identity,
+            db=provided_db,
+            organization_id=org_id,
+        )
+        if gate_err:
+            gate_err["data"] = []
+            gate_err["columns"] = []
+            gate_err["row_count"] = 0
+            return gate_err
+
+        return None
+
     async def _source_has_column_security(self, data_source_id: str) -> bool:
         """Whether this source has any active grant or column policy.
 
@@ -1132,6 +1185,10 @@ class MultiEngineQueryService:
         rather than by callers, so chat, dashboards, charts and the HTTP handlers
         cannot reach data by a route that skips it.
         """
+        gate_error = await self._check_plugin_connector_gate(data_source, identity)
+        if gate_error is not None:
+            return gate_error
+
         if str(execution_mode or "read").lower() == "write":
             refused = await self._refuse_private_target(data_source)
             if refused:
@@ -2794,7 +2851,7 @@ class DirectSQLEngine(BaseQueryEngine):
             from src.modules.data.services import warehouse_urls
 
             warehouse_kwargs: Dict[str, Any] = {}
-            if db_type in warehouse_urls.URL_TYPES:
+            if db_type in warehouse_urls.get_url_types():
                 try:
                     if not conn_uri:
                         conn_uri = warehouse_urls.build_url(db_type, conn_info)
@@ -3034,7 +3091,7 @@ class DirectSQLArrowExecutor:
 
         from src.modules.data.services import warehouse_urls
 
-        if db_type in warehouse_urls.URL_TYPES:
+        if db_type in warehouse_urls.get_url_types():
             return warehouse_urls.build_url(db_type, conn_info)
 
         if db_type == 'clickhouse':
@@ -3110,7 +3167,7 @@ class DirectSQLArrowExecutor:
         conn_uri = self._connection_uri()
         warehouse_kwargs: Dict[str, Any] = {}
         from src.modules.data.services import warehouse_urls
-        if db_type in warehouse_urls.URL_TYPES:
+        if db_type in warehouse_urls.get_url_types():
             warehouse_kwargs = warehouse_urls.engine_kwargs(db_type, conn_info)
 
         def run_sync() -> List[Dict[str, Any]]:
