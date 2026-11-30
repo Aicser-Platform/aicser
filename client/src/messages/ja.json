@@ -8315,7 +8315,8 @@
     "view": "ビュー",
     "database_information": "データベース情報",
     "connection": "接続",
-    "tables_views": "テーブル & ビュー"
+    "tables_views": "テーブル & ビュー",
+    "no_tables": "テーブルが見つかりません。更新するか、接続に読み取り権限があるか確認してください。"
   },
   "semantic_model": {
     "title": "Semantic layer",
@@ -14201,7 +14202,19 @@
     "choice_search": "オプションを検索",
     "choice_search_or_add": "オプションを選択または追加",
     "choice_clear": "クリア",
-    "choice_add": "追加"
+    "choice_add": "追加",
+    "rename_option": "{name}の名前を変更",
+    "remove_option": "{name}を削除",
+    "add_option": "オプションを追加",
+    "rename_column": "列名を変更",
+    "column_actions": "{column}：列の操作",
+    "move_left": "左へ移動",
+    "move_right": "右へ移動",
+    "remove_column": "列を削除",
+    "remove_column_has_cards": "削除するには先にカードを移動してください",
+    "keep_as_column": "列として残す",
+    "add_column": "列を追加",
+    "column_name": "列名"
   },
   "company": {
     "title_page": "会社",

@@ -9131,7 +9131,8 @@
     "view": "CHẾ ĐỘ XEM",
     "database_information": "Thông tin cơ sở dữ liệu",
     "connection": "Kết nối",
-    "tables_views": "Bảng & Chế độ xem"
+    "tables_views": "Bảng & Chế độ xem",
+    "no_tables": "Không tìm thấy bảng. Làm mới hoặc kiểm tra kết nối có quyền đọc."
   },
   "semantic_model": {
     "title": "Semantic layer",
@@ -15773,7 +15774,19 @@
     "choice_search": "Tìm tùy chọn",
     "choice_search_or_add": "Chọn hoặc thêm tùy chọn",
     "choice_clear": "Xóa",
-    "choice_add": "Thêm"
+    "choice_add": "Thêm",
+    "rename_option": "Đổi tên {name}",
+    "remove_option": "Xóa {name}",
+    "add_option": "Thêm tùy chọn",
+    "rename_column": "Đổi tên cột",
+    "column_actions": "{column}: thao tác cột",
+    "move_left": "Chuyển sang trái",
+    "move_right": "Chuyển sang phải",
+    "remove_column": "Xóa cột",
+    "remove_column_has_cards": "Chuyển thẻ đi trước khi xóa",
+    "keep_as_column": "Giữ làm cột",
+    "add_column": "Thêm cột",
+    "column_name": "Tên cột"
   },
   "company": {
     "title_page": "Công ty",

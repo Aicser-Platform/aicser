@@ -8352,7 +8352,8 @@
     "view": "មើល",
     "database_information": "ព័ត៌មានមូលដ្ឋានទិន្នន័យ",
     "connection": "ការតភ្ជាប់",
-    "tables_views": "តារាង និង Views"
+    "tables_views": "តារាង និង Views",
+    "no_tables": "រកមិនឃើញតារាង។ ផ្ទុកឡើងវិញ ឬពិនិត្យថាការភ្ជាប់អាចអានវាបាន។"
   },
   "semantic_model": {
     "title": "កម្រិតកែប្រែប្រភពទិន្នន័យ (Semantic layer)",
@@ -14902,7 +14903,19 @@
     "choice_search": "ស្វែងរកជម្រើស",
     "choice_search_or_add": "ជ្រើស ឬបន្ថែមជម្រើស",
     "choice_clear": "សម្អាត",
-    "choice_add": "បន្ថែម"
+    "choice_add": "បន្ថែម",
+    "rename_option": "ប្ដូរឈ្មោះ {name}",
+    "remove_option": "ដក {name}",
+    "add_option": "បន្ថែមជម្រើស",
+    "rename_column": "ប្ដូរឈ្មោះជួរឈរ",
+    "column_actions": "{column}៖ សកម្មភាពជួរឈរ",
+    "move_left": "ផ្លាស់ទៅឆ្វេង",
+    "move_right": "ផ្លាស់ទៅស្ដាំ",
+    "remove_column": "ដកជួរឈរ",
+    "remove_column_has_cards": "ផ្លាស់កាតចេញសិន ដើម្បីដក",
+    "keep_as_column": "រក្សាជាជួរឈរ",
+    "add_column": "បន្ថែមជួរឈរ",
+    "column_name": "ឈ្មោះជួរឈរ"
   },
   "company": {
     "title_page": "ក្រុមហ៊ុន",

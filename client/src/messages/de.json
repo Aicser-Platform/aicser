@@ -8315,7 +8315,8 @@
     "view": "ANSICHT",
     "database_information": "Datenbank-Informationen",
     "connection": "Verbindung",
-    "tables_views": "Tabellen & Ansichten"
+    "tables_views": "Tabellen & Ansichten",
+    "no_tables": "Keine Tabellen gefunden. Aktualisieren oder prüfen, ob die Verbindung sie lesen darf."
   },
   "semantic_model": {
     "title": "Semantic layer",
@@ -14201,7 +14202,19 @@
     "choice_search": "Option suchen",
     "choice_search_or_add": "Option wählen oder hinzufügen",
     "choice_clear": "Leeren",
-    "choice_add": "Hinzufügen"
+    "choice_add": "Hinzufügen",
+    "rename_option": "{name} umbenennen",
+    "remove_option": "{name} entfernen",
+    "add_option": "Option hinzufügen",
+    "rename_column": "Spalte umbenennen",
+    "column_actions": "{column}: Spaltenaktionen",
+    "move_left": "Nach links",
+    "move_right": "Nach rechts",
+    "remove_column": "Spalte entfernen",
+    "remove_column_has_cards": "Zuerst die Karten verschieben",
+    "keep_as_column": "Als Spalte behalten",
+    "add_column": "Spalte hinzufügen",
+    "column_name": "Spaltenname"
   },
   "company": {
     "title_page": "Unternehmen",

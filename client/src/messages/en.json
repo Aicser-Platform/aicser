@@ -8820,7 +8820,8 @@
     "view": "VIEW",
     "database_information": "Database information",
     "connection": "Connection",
-    "tables_views": "Tables & views"
+    "tables_views": "Tables & views",
+    "no_tables": "No tables found. Refresh, or check the connection can read them."
   },
   "semantic_model": {
     "title": "Semantic layer",
@@ -18133,7 +18134,19 @@
     "choice_search": "Find an option",
     "choice_search_or_add": "Select or add an option",
     "choice_clear": "Clear",
-    "choice_add": "Add"
+    "choice_add": "Add",
+    "rename_option": "Rename {name}",
+    "remove_option": "Remove {name}",
+    "add_option": "Add an option",
+    "rename_column": "Rename column",
+    "column_actions": "{column}: column actions",
+    "move_left": "Move left",
+    "move_right": "Move right",
+    "remove_column": "Remove column",
+    "remove_column_has_cards": "Move its cards first to remove",
+    "keep_as_column": "Keep as a column",
+    "add_column": "Add column",
+    "column_name": "Column name"
   },
   "drives": {
     "title": "Sync to your drives",

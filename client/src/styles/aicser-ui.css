@@ -3061,6 +3061,9 @@
 .aicser-ui .pr-8 {
   padding-right: 2rem;
 }
+.aicser-ui .ps-1 {
+  padding-inline-start: 0.25rem;
+}
 .aicser-ui .ps-3 {
   padding-inline-start: 0.75rem;
 }
@@ -4562,6 +4565,10 @@ html[data-theme='dark'] {
 
 .aicser-ui :is(.group\/head:hover .group-hover\/head\:opacity-100) {
   opacity: 1;
+}
+
+.aicser-ui :is(.group\/head:hover .group-hover\/head\:opacity-60) {
+  opacity: 0.6;
 }
 
 .aicser-ui :is(.group\/name:hover .group-hover\/name\:opacity-100) {

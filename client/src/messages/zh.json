@@ -8315,7 +8315,8 @@
     "view": "视图",
     "database_information": "数据库信息",
     "connection": "连接",
-    "tables_views": "表和视图"
+    "tables_views": "表和视图",
+    "no_tables": "未找到表。请刷新，或确认连接有读取权限。"
   },
   "semantic_model": {
     "title": "Semantic layer",
@@ -14201,7 +14202,19 @@
     "choice_search": "查找选项",
     "choice_search_or_add": "选择或添加选项",
     "choice_clear": "清除",
-    "choice_add": "添加"
+    "choice_add": "添加",
+    "rename_option": "重命名 {name}",
+    "remove_option": "移除 {name}",
+    "add_option": "添加选项",
+    "rename_column": "重命名列",
+    "column_actions": "{column}：列操作",
+    "move_left": "左移",
+    "move_right": "右移",
+    "remove_column": "移除列",
+    "remove_column_has_cards": "请先移走卡片再移除",
+    "keep_as_column": "保留为列",
+    "add_column": "添加列",
+    "column_name": "列名"
   },
   "company": {
     "title_page": "公司",

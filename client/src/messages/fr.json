@@ -8315,7 +8315,8 @@
     "view": "VOIR",
     "database_information": "Informations sur la base de données",
     "connection": "Connexion",
-    "tables_views": "Tableaux et vues"
+    "tables_views": "Tableaux et vues",
+    "no_tables": "Aucune table trouvée. Actualisez, ou vérifiez que la connexion peut les lire."
   },
   "semantic_model": {
     "title": "Semantic layer",
@@ -14201,7 +14202,19 @@
     "choice_search": "Chercher une option",
     "choice_search_or_add": "Choisir ou ajouter une option",
     "choice_clear": "Effacer",
-    "choice_add": "Ajouter"
+    "choice_add": "Ajouter",
+    "rename_option": "Renommer {name}",
+    "remove_option": "Retirer {name}",
+    "add_option": "Ajouter une option",
+    "rename_column": "Renommer la colonne",
+    "column_actions": "{column} : actions de colonne",
+    "move_left": "Déplacer à gauche",
+    "move_right": "Déplacer à droite",
+    "remove_column": "Retirer la colonne",
+    "remove_column_has_cards": "Déplacez d'abord ses cartes pour la retirer",
+    "keep_as_column": "Garder comme colonne",
+    "add_column": "Ajouter une colonne",
+    "column_name": "Nom de la colonne"
   },
   "company": {
     "title_page": "Entreprise",

@@ -8314,7 +8314,8 @@
     "view": "VISTA",
     "database_information": "Información de la Base de Datos",
     "connection": "Conexión",
-    "tables_views": "Tablas y Vistas"
+    "tables_views": "Tablas y Vistas",
+    "no_tables": "No se encontraron tablas. Actualiza o comprueba que la conexión puede leerlas."
   },
   "semantic_model": {
     "title": "Semantic layer",
@@ -14178,7 +14179,19 @@
     "choice_search": "Buscar una opción",
     "choice_search_or_add": "Selecciona o añade una opción",
     "choice_clear": "Borrar",
-    "choice_add": "Añadir"
+    "choice_add": "Añadir",
+    "rename_option": "Renombrar {name}",
+    "remove_option": "Quitar {name}",
+    "add_option": "Añadir una opción",
+    "rename_column": "Renombrar columna",
+    "column_actions": "{column}: acciones de columna",
+    "move_left": "Mover a la izquierda",
+    "move_right": "Mover a la derecha",
+    "remove_column": "Quitar columna",
+    "remove_column_has_cards": "Mueve primero sus tarjetas para quitarla",
+    "keep_as_column": "Mantener como columna",
+    "add_column": "Añadir columna",
+    "column_name": "Nombre de la columna"
   },
   "company": {
     "title_page": "Empresa",

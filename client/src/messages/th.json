@@ -8314,7 +8314,8 @@
     "view": "วิว",
     "database_information": "ข้อมูลฐานข้อมูล",
     "connection": "การเชื่อมต่อ",
-    "tables_views": "ตาราง & วิว"
+    "tables_views": "ตาราง & วิว",
+    "no_tables": "ไม่พบตาราง รีเฟรช หรือตรวจว่าการเชื่อมต่ออ่านตารางได้"
   },
   "semantic_model": {
     "title": "Semantic layer",
@@ -14178,7 +14179,19 @@
     "choice_search": "ค้นหาตัวเลือก",
     "choice_search_or_add": "เลือกหรือเพิ่มตัวเลือก",
     "choice_clear": "ล้าง",
-    "choice_add": "เพิ่ม"
+    "choice_add": "เพิ่ม",
+    "rename_option": "เปลี่ยนชื่อ {name}",
+    "remove_option": "นำ {name} ออก",
+    "add_option": "เพิ่มตัวเลือก",
+    "rename_column": "เปลี่ยนชื่อคอลัมน์",
+    "column_actions": "{column}: การทำงานของคอลัมน์",
+    "move_left": "ย้ายไปซ้าย",
+    "move_right": "ย้ายไปขวา",
+    "remove_column": "นำคอลัมน์ออก",
+    "remove_column_has_cards": "ย้ายการ์ดออกก่อนจึงนำออกได้",
+    "keep_as_column": "เก็บเป็นคอลัมน์",
+    "add_column": "เพิ่มคอลัมน์",
+    "column_name": "ชื่อคอลัมน์"
   },
   "company": {
     "title_page": "บริษัท",

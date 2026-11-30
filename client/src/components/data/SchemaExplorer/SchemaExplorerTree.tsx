@@ -282,7 +282,7 @@ const SchemaExplorerTree: React.FC<SchemaExplorerTreeProps> = ({
   if (!treeData.length) {
     return (
       <div className="schema-explorer-empty">
-        {filter ? t('no_match') : t('tables_views')}
+        {filter ? t('no_match') : t('no_tables')}
       </div>
     );
   }

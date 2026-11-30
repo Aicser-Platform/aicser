@@ -8314,7 +8314,8 @@
     "view": "TAMPILAN",
     "database_information": "Informasi Database",
     "connection": "Koneksi",
-    "tables_views": "Tabel & Tampilan"
+    "tables_views": "Tabel & Tampilan",
+    "no_tables": "Tidak ada tabel. Muat ulang, atau periksa koneksi bisa membacanya."
   },
   "semantic_model": {
     "title": "Semantic layer",
@@ -14178,7 +14179,19 @@
     "choice_search": "Cari opsi",
     "choice_search_or_add": "Pilih atau tambah opsi",
     "choice_clear": "Hapus",
-    "choice_add": "Tambah"
+    "choice_add": "Tambah",
+    "rename_option": "Ganti nama {name}",
+    "remove_option": "Hapus {name}",
+    "add_option": "Tambah opsi",
+    "rename_column": "Ganti nama kolom",
+    "column_actions": "{column}: aksi kolom",
+    "move_left": "Geser ke kiri",
+    "move_right": "Geser ke kanan",
+    "remove_column": "Hapus kolom",
+    "remove_column_has_cards": "Pindahkan kartunya dulu untuk menghapus",
+    "keep_as_column": "Jadikan kolom",
+    "add_column": "Tambah kolom",
+    "column_name": "Nama kolom"
   },
   "company": {
     "title_page": "Perusahaan",
