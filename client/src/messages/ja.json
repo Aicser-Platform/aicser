@@ -10643,7 +10643,7 @@
     "builders": "ビルダー",
     "presets": "メニューのプリセット",
     "preset_essentials": "基本",
-    "preset_essentials_hint": "AI ワークスペース：質問、ファイル、ダッシュボード、ドキュメントは全員に、ツールはビルダーに、データ設定は管理者に。",
+    "preset_essentials_hint": "AI ワークスペース：質問、ファイル、ダッシュボード、オフィスツールは全員に、分析と自動化はビルダーに、データ設定は管理者に。",
     "preset_balanced": "バランス",
     "preset_balanced_hint": "日常のページとオフィスツールは全員に、分析・モデル・データはビルダーに。",
     "preset_everything": "すべて",

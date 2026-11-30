@@ -10643,7 +10643,7 @@
     "builders": "构建者",
     "presets": "菜单预设",
     "preset_essentials": "精简",
-    "preset_essentials_hint": "AI 工作区：提问、文件、仪表盘和文档面向所有人；工具面向构建者；数据配置面向管理员。",
+    "preset_essentials_hint": "AI 工作区：提问、文件、仪表盘和办公工具面向所有人；分析与自动化面向构建者；数据配置面向管理员。",
     "preset_balanced": "均衡",
     "preset_balanced_hint": "日常页面和办公工具面向所有人；分析、模型和数据面向构建者。",
     "preset_everything": "全部",

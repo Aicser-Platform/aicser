@@ -10642,7 +10642,7 @@
     "builders": "Pembangun",
     "presets": "Preset menu",
     "preset_essentials": "Esensial",
-    "preset_essentials_hint": "Ruang kerja AI: tanya, file, dasbor, dan dokumen untuk semua; alat untuk pembangun; pengaturan data untuk admin.",
+    "preset_essentials_hint": "Ruang kerja AI: tanya, file, dasbor, dan alat kantor untuk semua; analisis dan otomatisasi untuk pembangun; pengaturan data untuk admin.",
     "preset_balanced": "Seimbang",
     "preset_balanced_hint": "Halaman harian dan alat kantor untuk semua; analisis, model, dan data untuk pembangun.",
     "preset_everything": "Semuanya",

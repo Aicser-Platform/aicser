@@ -10642,7 +10642,7 @@
     "builders": "Creadores",
     "presets": "Ajustes predefinidos del menú",
     "preset_essentials": "Esenciales",
-    "preset_essentials_hint": "Un espacio de trabajo con IA: preguntar, archivos, paneles y documentos para todos; herramientas para creadores; configuración de datos para administradores.",
+    "preset_essentials_hint": "Un espacio de trabajo con IA: preguntar, archivos, paneles y herramientas de oficina para todos; análisis y automatización para creadores; configuración de datos para administradores.",
     "preset_balanced": "Equilibrado",
     "preset_balanced_hint": "Páginas diarias y herramientas de oficina para todos; análisis, modelos y datos para creadores.",
     "preset_everything": "Todo",

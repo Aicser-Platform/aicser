@@ -10643,7 +10643,7 @@
     "builders": "Créateurs",
     "presets": "Préréglages du menu",
     "preset_essentials": "Essentiel",
-    "preset_essentials_hint": "Un espace de travail IA : poser des questions, fichiers, tableaux de bord et documents pour tous ; outils pour les créateurs ; configuration des données pour les admins.",
+    "preset_essentials_hint": "Un espace de travail IA : questions, fichiers, tableaux de bord et outils bureautiques pour tous ; analyse et automatisation pour les créateurs ; configuration des données pour les admins.",
     "preset_balanced": "Équilibré",
     "preset_balanced_hint": "Pages du quotidien et outils bureautiques pour tous ; analyse, modèles et données pour les créateurs.",
     "preset_everything": "Tout",

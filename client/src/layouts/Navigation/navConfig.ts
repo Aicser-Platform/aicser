@@ -259,9 +259,10 @@ const PREDICT_KEYS = ['models', 'ai-decisions'];
 const DATA_KEYS = ['data', 'prepare', 'pipelines', 'semantic-layer', 'catalog'];
 const levels = (level: string, keys: string[]) => Object.fromEntries(keys.map((k) => [k, level]));
 export const MENU_PRESETS: Record<MenuPreset, Record<string, string>> = {
+  // Office (Docs, Sheets, Slides) is everyone's in every preset: writing and sharing is everyday work.
   essentials: {
-    ...levels('everyone', ['chat', 'work', 'drive', 'dashboards', 'feed', 'docs']),
-    ...levels('builders', ['sheets', 'slides', 'apps', 'agent', 'alerts', 'agents', 'recordings', ...ANALYZE_KEYS, ...PREDICT_KEYS]),
+    ...levels('everyone', ['chat', 'work', 'drive', 'dashboards', 'feed', 'docs', 'sheets', 'slides']),
+    ...levels('builders', ['apps', 'agent', 'alerts', 'agents', 'recordings', ...ANALYZE_KEYS, ...PREDICT_KEYS]),
     ...levels('admins', DATA_KEYS),
   },
   balanced: {

@@ -10643,7 +10643,7 @@
     "builders": "Builder",
     "presets": "Menü-Vorlagen",
     "preset_essentials": "Grundlagen",
-    "preset_essentials_hint": "Ein KI-Arbeitsbereich: Fragen, Dateien, Dashboards und Dokumente für alle; Werkzeuge für Builder; Daten-Einrichtung für Admins.",
+    "preset_essentials_hint": "Ein KI-Arbeitsbereich: Fragen, Dateien, Dashboards und Office-Werkzeuge für alle; Analyse und Automatisierung für Builder; Daten-Einrichtung für Admins.",
     "preset_balanced": "Ausgewogen",
     "preset_balanced_hint": "Alltagsseiten und Office-Werkzeuge für alle; Analyse, Modelle und Daten für Builder.",
     "preset_everything": "Alles",

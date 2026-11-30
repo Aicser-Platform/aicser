@@ -11459,7 +11459,7 @@
     "builders": "Người xây dựng",
     "presets": "Mẫu menu",
     "preset_essentials": "Thiết yếu",
-    "preset_essentials_hint": "Không gian làm việc AI: hỏi, tệp, bảng điều khiển và tài liệu cho mọi người; công cụ cho người xây dựng; thiết lập dữ liệu cho quản trị viên.",
+    "preset_essentials_hint": "Không gian làm việc AI: hỏi, tệp, bảng điều khiển và công cụ văn phòng cho mọi người; phân tích và tự động hóa cho người xây dựng; thiết lập dữ liệu cho quản trị viên.",
     "preset_balanced": "Cân bằng",
     "preset_balanced_hint": "Trang hằng ngày và công cụ văn phòng cho mọi người; phân tích, mô hình và dữ liệu cho người xây dựng.",
     "preset_everything": "Tất cả",
