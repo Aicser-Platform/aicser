@@ -11111,7 +11111,9 @@
       "col_cost": "Cost",
       "no_project": "Organization-wide",
       "no_reads": "No warehouse queries read data this month"
-    }
+    },
+    "rbac_start_from": "Start from",
+    "rbac_start_empty": "No permissions"
   },
   "settings_appearance": {
     "updated_ok": "Appearance settings updated successfully!",
@@ -19279,7 +19281,9 @@
     "stage_next": "Next",
     "stage_passed": "An earlier stage: the company is past it",
     "exit_score": "{ok} of {all} ready",
-    "check_routines_off": "No routines are turned on yet"
+    "check_routines_off": "No routines are turned on yet",
+    "more": "More",
+    "exit_prepare": "Prepare for investment or a sale"
   },
   "country": {
     "title": "Country",

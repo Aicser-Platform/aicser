@@ -10128,7 +10128,9 @@
       "col_cost": "Kosten",
       "no_project": "Gesamte Organisation",
       "no_reads": "Diesen Monat hat keine Abfrage Daten gelesen"
-    }
+    },
+    "rbac_start_from": "Ausgehend von",
+    "rbac_start_empty": "Keine Berechtigungen"
   },
   "settings_appearance": {
     "updated_ok": "Erscheinungsbild-Einstellungen erfolgreich aktualisiert!",
@@ -14292,7 +14294,9 @@
     "stage_next": "Als Nächstes",
     "stage_passed": "Eine frühere Phase, schon hinter dem Unternehmen",
     "exit_score": "{ok} von {all} bereit",
-    "check_routines_off": "Noch keine Routinen eingeschaltet"
+    "check_routines_off": "Noch keine Routinen eingeschaltet",
+    "more": "Mehr",
+    "exit_prepare": "Auf Investition oder Verkauf vorbereiten"
   },
   "country": {
     "title": "Land",

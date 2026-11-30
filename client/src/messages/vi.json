@@ -10944,7 +10944,9 @@
       "col_cost": "Chi phí",
       "no_project": "Toàn tổ chức",
       "no_reads": "Tháng này chưa có truy vấn nào đọc dữ liệu"
-    }
+    },
+    "rbac_start_from": "Bắt đầu từ",
+    "rbac_start_empty": "Không có quyền"
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",
@@ -15864,7 +15866,9 @@
     "stage_next": "Tiếp theo",
     "stage_passed": "Giai đoạn trước: công ty đã vượt qua",
     "exit_score": "{ok}/{all} đã sẵn sàng",
-    "check_routines_off": "Chưa bật quy trình định kỳ nào"
+    "check_routines_off": "Chưa bật quy trình định kỳ nào",
+    "more": "Thêm",
+    "exit_prepare": "Chuẩn bị gọi vốn hoặc bán công ty"
   },
   "country": {
     "title": "Quốc gia",

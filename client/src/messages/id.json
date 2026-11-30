@@ -10127,7 +10127,9 @@
       "col_cost": "Biaya",
       "no_project": "Seluruh organisasi",
       "no_reads": "Belum ada kueri yang membaca data bulan ini"
-    }
+    },
+    "rbac_start_from": "Mulai dari",
+    "rbac_start_empty": "Tanpa izin"
   },
   "settings_appearance": {
     "updated_ok": "Pengaturan tampilan berhasil diperbarui!",
@@ -14269,7 +14271,9 @@
     "stage_next": "Berikutnya",
     "stage_passed": "Tahap sebelumnya: sudah dilewati",
     "exit_score": "{ok} dari {all} siap",
-    "check_routines_off": "Belum ada rutinitas yang aktif"
+    "check_routines_off": "Belum ada rutinitas yang aktif",
+    "more": "Lainnya",
+    "exit_prepare": "Bersiap untuk investasi atau penjualan"
   },
   "country": {
     "title": "Negara",

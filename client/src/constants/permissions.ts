@@ -101,4 +101,9 @@ export enum Permission {
   CATALOG_VIEW = 'catalog:view',
   CATALOG_EDIT = 'catalog:edit',
   CATALOG_ADMIN = 'catalog:admin',
+
+  COMPANY_VIEW = 'company:view',
+  COMPANY_EDIT = 'company:edit',
+  COMPANY_SETUP = 'company:setup',
+  COMPANY_EXPORT = 'company:export',
 }

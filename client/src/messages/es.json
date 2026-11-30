@@ -10127,7 +10127,9 @@
       "col_cost": "Coste",
       "no_project": "Toda la organización",
       "no_reads": "Ninguna consulta leyó datos este mes"
-    }
+    },
+    "rbac_start_from": "Partir de",
+    "rbac_start_empty": "Sin permisos"
   },
   "settings_appearance": {
     "updated_ok": "¡Configuración de apariencia actualizada!",
@@ -14269,7 +14271,9 @@
     "stage_next": "Siguiente",
     "stage_passed": "Una etapa anterior: la empresa ya la superó",
     "exit_score": "{ok} de {all} listos",
-    "check_routines_off": "Aún no hay rutinas activadas"
+    "check_routines_off": "Aún no hay rutinas activadas",
+    "more": "Más",
+    "exit_prepare": "Prepararse para inversión o venta"
   },
   "country": {
     "title": "País",

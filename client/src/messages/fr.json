@@ -10128,7 +10128,9 @@
       "col_cost": "Coût",
       "no_project": "Toute l’organisation",
       "no_reads": "Aucune requête n’a lu de données ce mois-ci"
-    }
+    },
+    "rbac_start_from": "Partir de",
+    "rbac_start_empty": "Aucune autorisation"
   },
   "settings_appearance": {
     "updated_ok": "Paramètres d'apparence mis à jour avec succès !",
@@ -14292,7 +14294,9 @@
     "stage_next": "Suivante",
     "stage_passed": "Une étape passée",
     "exit_score": "{ok} sur {all} prêts",
-    "check_routines_off": "Aucune routine n’est encore activée"
+    "check_routines_off": "Aucune routine n’est encore activée",
+    "more": "Plus",
+    "exit_prepare": "Se préparer à une levée de fonds ou une vente"
   },
   "country": {
     "title": "Pays",

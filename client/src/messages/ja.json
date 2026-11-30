@@ -10128,7 +10128,9 @@
       "col_cost": "費用",
       "no_project": "組織全体",
       "no_reads": "今月データを読み取ったクエリはありません"
-    }
+    },
+    "rbac_start_from": "元にするロール",
+    "rbac_start_empty": "権限なし"
   },
   "settings_appearance": {
     "updated_ok": "外観の設定を更新しました！",
@@ -14292,7 +14294,9 @@
     "stage_next": "次",
     "stage_passed": "以前の段階（通過済み）",
     "exit_score": "{all} 件中 {ok} 件準備完了",
-    "check_routines_off": "まだ有効なルーティンはありません"
+    "check_routines_off": "まだ有効なルーティンはありません",
+    "more": "その他",
+    "exit_prepare": "資金調達や売却に備える"
   },
   "country": {
     "title": "国",
