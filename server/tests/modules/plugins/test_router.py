@@ -85,7 +85,28 @@ def test_serve_asset_path_traversal_and_symlink_blocked(plugin_test_app: FastAPI
     assert resp_link.status_code in (403, 404)
 
 
-def test_admin_endpoints_reject_unauthorized_viewer(plugin_test_app: FastAPI):
+@pytest.fixture
+def ee_enabled(monkeypatch):
+    """Admin-role and RBAC checks only apply on EE; CE lets any user manage plug-ins."""
+    monkeypatch.setattr("src.modules.plugins.router.is_ee_enabled", lambda: True)
+
+
+def test_ce_any_authenticated_user_can_manage_plugins(plugin_test_app: FastAPI, monkeypatch):
+    monkeypatch.setattr("src.modules.plugins.router.is_ee_enabled", lambda: False)
+    mock_db = AsyncMock()
+    res = MagicMock()
+    res.scalars.return_value.all.return_value = []
+    res.scalar_one_or_none.return_value = None
+    mock_db.execute.return_value = res
+    plugin_test_app.dependency_overrides[get_async_session] = lambda: mock_db
+    plugin_test_app.dependency_overrides[auth_scheme] = lambda: {"id": "u-user", "role": "user"}
+
+    client = TestClient(plugin_test_app)
+    assert client.get("/api/plugins").status_code == 200
+    assert client.put("/api/plugins/sankey/enablement", json={"enabled": False}).status_code == 200
+
+
+def test_admin_endpoints_reject_unauthorized_viewer(plugin_test_app: FastAPI, ee_enabled):
     mock_db = AsyncMock()
     plugin_test_app.dependency_overrides[get_async_session] = lambda: mock_db
     plugin_test_app.dependency_overrides[auth_scheme] = lambda: {
@@ -101,7 +122,7 @@ def test_admin_endpoints_reject_unauthorized_viewer(plugin_test_app: FastAPI):
     assert resp_put.status_code == 403
 
 
-def test_admin_endpoints_reject_editor_and_allow_admin(plugin_test_app: FastAPI):
+def test_admin_endpoints_reject_editor_and_allow_admin(plugin_test_app: FastAPI, ee_enabled):
     mock_db = AsyncMock()
     res = MagicMock()
     res.scalars.return_value.all.return_value = []
@@ -133,7 +154,9 @@ def test_admin_endpoints_reject_editor_and_allow_admin(plugin_test_app: FastAPI)
     assert resp_admin.status_code == 200
 
 
-def test_plugin_manage_permission_allows_access_without_org_edit(plugin_test_app: FastAPI, monkeypatch):
+def test_plugin_manage_permission_allows_access_without_org_edit(
+    plugin_test_app: FastAPI, monkeypatch, ee_enabled
+):
     mock_db = AsyncMock()
     res = MagicMock()
     res.scalars.return_value.all.return_value = []

@@ -175,6 +175,11 @@ async def _require_plugin_admin(
     payload: dict,
     db: Optional[AsyncSession] = None,
 ) -> None:
+    # CE is single-tenant ("instance" scope) with no way to grant admin roles
+    # and a no-op RBAC guard, so any authenticated user manages plug-ins.
+    if not is_ee_enabled():
+        return
+
     explicit_role = str(payload.get("role") or "").strip().lower()
     if not explicit_role and db is not None and user_id:
         try:
