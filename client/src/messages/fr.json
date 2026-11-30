@@ -13961,7 +13961,10 @@
     "connect_files": "Fichiers",
     "connect_mail": "E-mail et agenda (lecture seule, vous seul)",
     "needs_setup": "Un administrateur doit le configurer une fois.",
-    "needs_setup_link": "Paramètres › Intégrations"
+    "needs_setup_link": "Paramètres › Intégrations",
+    "turn_on_title": "Activer la connexion {vendor} pour tous",
+    "not_on_yet": "La connexion {vendor} n'est pas encore activée ici. Demandez à la personne qui gère Aicser.",
+    "advanced": "Avancé"
   },
   "apps": {
     "aicser_tasks": "Tâches d’Aicser",

@@ -18302,7 +18302,10 @@
     "connect_files": "Files",
     "connect_mail": "Mail and calendar (read only, just you)",
     "needs_setup": "This needs a one-time setup by an admin.",
-    "needs_setup_link": "Settings › Integrations"
+    "needs_setup_link": "Settings › Integrations",
+    "turn_on_title": "Turn on {vendor} sign-in for everyone",
+    "not_on_yet": "{vendor} sign-in isn't turned on for this workspace yet. Ask whoever runs Aicser for you.",
+    "advanced": "Advanced"
   },
   "drive": {
     "drive": "Drive",

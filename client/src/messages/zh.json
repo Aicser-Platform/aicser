@@ -13961,7 +13961,10 @@
     "connect_files": "文件",
     "connect_mail": "邮件和日历（只读，仅本人）",
     "needs_setup": "需要管理员设置一次。",
-    "needs_setup_link": "设置 › 集成"
+    "needs_setup_link": "设置 › 集成",
+    "turn_on_title": "为所有人开启 {vendor} 登录",
+    "not_on_yet": "此工作区尚未开启 {vendor} 登录。请联系 Aicser 管理员。",
+    "advanced": "高级"
   },
   "apps": {
     "aicser_tasks": "Aicser 的任务",

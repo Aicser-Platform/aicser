@@ -13961,7 +13961,10 @@
     "connect_files": "Dateien",
     "connect_mail": "Mail und Kalender (nur lesen, nur Sie)",
     "needs_setup": "Ein Admin muss das einmal einrichten.",
-    "needs_setup_link": "Einstellungen › Integrationen"
+    "needs_setup_link": "Einstellungen › Integrationen",
+    "turn_on_title": "{vendor}-Anmeldung für alle einschalten",
+    "not_on_yet": "Die {vendor}-Anmeldung ist hier noch nicht eingeschaltet. Fragen Sie, wer Aicser für Sie betreibt.",
+    "advanced": "Erweitert"
   },
   "apps": {
     "aicser_tasks": "Aicsers Aufgaben",

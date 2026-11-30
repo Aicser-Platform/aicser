@@ -15533,7 +15533,10 @@
     "connect_files": "Tệp",
     "connect_mail": "Thư và lịch (chỉ đọc, chỉ bạn)",
     "needs_setup": "Cần quản trị viên thiết lập một lần.",
-    "needs_setup_link": "Cài đặt › Tích hợp"
+    "needs_setup_link": "Cài đặt › Tích hợp",
+    "turn_on_title": "Bật đăng nhập {vendor} cho mọi người",
+    "not_on_yet": "Đăng nhập {vendor} chưa được bật cho không gian này. Hãy hỏi người quản lý Aicser.",
+    "advanced": "Nâng cao"
   },
   "apps": {
     "aicser_tasks": "Việc của Aicser",

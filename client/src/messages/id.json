@@ -13938,7 +13938,10 @@
     "connect_files": "File",
     "connect_mail": "Email dan kalender (baca saja, hanya Anda)",
     "needs_setup": "Perlu diatur sekali oleh admin.",
-    "needs_setup_link": "Pengaturan › Integrasi"
+    "needs_setup_link": "Pengaturan › Integrasi",
+    "turn_on_title": "Aktifkan masuk dengan {vendor} untuk semua",
+    "not_on_yet": "Masuk dengan {vendor} belum aktif di ruang kerja ini. Tanyakan pengelola Aicser Anda.",
+    "advanced": "Lanjutan"
   },
   "apps": {
     "aicser_tasks": "Tugas Aicser",

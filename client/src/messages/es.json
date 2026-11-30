@@ -13938,7 +13938,10 @@
     "connect_files": "Archivos",
     "connect_mail": "Correo y calendario (solo lectura, solo tú)",
     "needs_setup": "Necesita una configuración única de un administrador.",
-    "needs_setup_link": "Ajustes › Integraciones"
+    "needs_setup_link": "Ajustes › Integraciones",
+    "turn_on_title": "Activar el inicio de sesión con {vendor} para todos",
+    "not_on_yet": "El inicio de sesión con {vendor} aún no está activo en este espacio. Pídeselo a quien administra Aicser.",
+    "advanced": "Avanzado"
   },
   "apps": {
     "aicser_tasks": "Tareas de Aicser",

@@ -13961,7 +13961,10 @@
     "connect_files": "ファイル",
     "connect_mail": "メールとカレンダー（閲覧のみ、本人のみ）",
     "needs_setup": "管理者による一度の設定が必要です。",
-    "needs_setup_link": "設定 › 連携"
+    "needs_setup_link": "設定 › 連携",
+    "turn_on_title": "{vendor} サインインを全員向けに有効にする",
+    "not_on_yet": "このワークスペースではまだ {vendor} サインインが有効になっていません。Aicser の管理者にお問い合わせください。",
+    "advanced": "詳細"
   },
   "apps": {
     "aicser_tasks": "Aicser のタスク",
