@@ -115,3 +115,13 @@ def test_assistant_starts_include_every_role_once():
     assert all(r["system_prompt"] and r["group"] and r["title"] for r in roles)
     # A role that reads and reports never arrives able to act.
     assert names["role:controls"]["abilities"]["actions"] is False
+
+
+def test_a_function_two_departments_share_is_reused_not_added_again():
+    from ee.modules.company.setup import pick_department
+
+    rows = [("a", "Store", "ops"), ("b", "Operations", None), ("c", "Warehouse", None)]
+    assert pick_department(rows, "Operations") == "b"      # the same name
+    assert pick_department(rows, "Logistics") == "b"       # else the first top-level one
+    assert pick_department([("a", "Store", "ops")], "Operations") == "a"
+    assert pick_department([], "Operations") is None

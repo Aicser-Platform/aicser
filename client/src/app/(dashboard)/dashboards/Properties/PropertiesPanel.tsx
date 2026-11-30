@@ -1325,8 +1325,27 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
 
   // ── (Sort lives in Build, click behaviour in Filters) ─────────────────────────
 
+  // Text typed on the card or in the toolbar (description, source), axis titles and notes clicked on the chart all
+  // save through this, so it stays mounted while the panel is folded away: it shows nothing until something is edited.
+  const inlineEditor = hasWidget ? (
+    <ChartInlineEditor
+      widgetId={selectedWidgetId}
+      chartType={selectedWidget?.chartType}
+      chartData={(selectedWidget as { chartData?: { x?: unknown[] } })?.chartData}
+      chartOptions={selectedWidget?.chartOptions || {}}
+      onPatch={(patch) =>
+        updateWidgetRoot('chartOptions', { ...(selectedWidget?.chartOptions || {}), ...patch })
+      }
+    />
+  ) : null;
+
   if (isCollapsed && onExpand) {
-    return <CollapsedRail side="right" label={tDash('properties_heading')} icon={<SlidersHorizontal className="size-4" />} onExpand={onExpand} className="properties-panel-rail" />;
+    return (
+      <>
+        {inlineEditor}
+        <CollapsedRail side="right" label={tDash('properties_heading')} icon={<SlidersHorizontal className="size-4" />} onExpand={onExpand} className="properties-panel-rail" />
+      </>
+    );
   }
 
   return (
@@ -1336,19 +1355,10 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
       aria-label={isCollapsed ? undefined : 'Widget properties'}
       aria-hidden={isCollapsed}
     >
+      {isCollapsed ? inlineEditor : null}
       {!isCollapsed ? (
         <>
-          {hasWidget ? (
-            <ChartInlineEditor
-              widgetId={selectedWidgetId}
-              chartType={selectedWidget?.chartType}
-              chartData={(selectedWidget as { chartData?: { x?: unknown[] } })?.chartData}
-              chartOptions={selectedWidget?.chartOptions || {}}
-              onPatch={(patch) =>
-                updateWidgetRoot('chartOptions', { ...(selectedWidget?.chartOptions || {}), ...patch })
-              }
-            />
-          ) : null}
+          {inlineEditor}
           <div className="properties-panel-header">
             {onCollapse ? <PanelToggle side="right" collapsed={false} onToggle={onCollapse} label={tDash('properties_heading')} /> : null}
             <span className="properties-panel-header-label">{tDash('properties_heading')}</span>

@@ -199,6 +199,8 @@ const SchemaExplorerTree: React.FC<SchemaExplorerTreeProps> = ({
         schemaGroups[schemaName]!.push(table);
       });
 
+      // One schema (usually public) is no level of its own: its tables sit at the top.
+      const onlyOne = Object.keys(schemaGroups).length === 1;
       Object.entries(schemaGroups).forEach(([schemaName, tables]) => {
         if (!tables) return;
         const tableChildren = tables
@@ -212,6 +214,10 @@ const SchemaExplorerTree: React.FC<SchemaExplorerTreeProps> = ({
 
         const allChildren = [...tableChildren, ...viewChildren];
         if (filter && allChildren.length === 0 && !matchesFilter(schemaName, filter)) return;
+        if (onlyOne) {
+          nodes.push(...allChildren);
+          return;
+        }
 
         const schemaKey = `${dataSource.id}_${schemaName}`;
         expandableKeys.push(schemaKey);
@@ -233,20 +239,8 @@ const SchemaExplorerTree: React.FC<SchemaExplorerTreeProps> = ({
         .map((table) => buildTableNode(table, table.schema || 'public'))
         .filter(Boolean) as TreeNode[];
 
-      if (tableChildren.length > 0) {
-        const tablesRootKey = `${dataSource.id}_tables`;
-        expandableKeys.push(tablesRootKey);
-        nodes.push({
-          key: tablesRootKey,
-          title: (
-            <div className="schema-explorer-row schema-explorer-row--schema">
-              <span className="schema-explorer-name">{t('tables_views')}</span>
-              <span className="schema-explorer-meta">{tableChildren.length}</span>
-            </div>
-          ),
-          children: tableChildren,
-        });
-      }
+      // Tables at the top: a "Tables & views" level above them said nothing the list doesn't.
+      nodes.push(...tableChildren);
     }
 
     if (!compact && schema.warning) {
@@ -269,10 +263,12 @@ const SchemaExplorerTree: React.FC<SchemaExplorerTreeProps> = ({
     const marker = `${dataSource.id}:${treeData.map((n) => n.key).join('|')}`;
     if (autoExpandedMarkerRef.current === marker || !treeData.length) return;
 
+    // Open what's alone at its level (one schema → its tables; one table → its columns); with several, list them.
     const keys: string[] = [];
-    const firstNode = treeData[0];
-    if (firstNode?.key && firstNode.children?.some((c) => c.children?.length)) {
-      keys.push(String(firstNode.key));
+    let level = treeData;
+    while (level.length === 1 && level[0].children?.length) {
+      keys.push(String(level[0].key));
+      level = level[0].children;
     }
 
     autoExpandedMarkerRef.current = marker;

@@ -235,15 +235,56 @@ export type NavAccess = {
   /** What the organization chose to show: settings › Menu. */
   menu?: Record<string, string>;
   isAdmin?: boolean;
+  /** Holds one of the organization's builder roles (Settings › Menu). Undefined until known, which hides nothing. */
+  isBuilder?: boolean;
+  /** Asked to see every tool their role allows ("Show all tools"), builder pages included. */
+  showAllTools?: boolean;
+  /** Leads a department (its head or its project's owner): Company opens on their departments. Undefined until known,
+   * which doesn't hide it yet. */
+  companyLead?: boolean;
   /** Set once members have loaded. Missing means "don't hide member- or group-limited pages yet". */
   userId?: string;
   roleIds?: string[];
 };
 
+/**
+ * Settings › Menu presets: who sees each page in their menu (access itself stays with roles and the plan).
+ *  - everyday people: ask, find, read, share; builders: analyse, model, manage data; admins: run the organization.
+ *  - People who aren't builders reach builder pages with "Show all tools" when their role allows them.
+ * Balanced is what an organization gets until it chooses.
+ */
+export type MenuPreset = 'essentials' | 'balanced' | 'everything';
+const ANALYZE_KEYS = ['chart-designer', 'query-editor', 'notebooks', 'spatial'];
+const PREDICT_KEYS = ['models', 'ai-decisions'];
+const DATA_KEYS = ['data', 'prepare', 'pipelines', 'semantic-layer', 'catalog'];
+const levels = (level: string, keys: string[]) => Object.fromEntries(keys.map((k) => [k, level]));
+export const MENU_PRESETS: Record<MenuPreset, Record<string, string>> = {
+  essentials: {
+    ...levels('everyone', ['chat', 'work', 'drive', 'dashboards', 'feed', 'docs']),
+    ...levels('builders', ['sheets', 'slides', 'apps', 'agent', 'alerts', 'agents', 'recordings', ...ANALYZE_KEYS, ...PREDICT_KEYS]),
+    ...levels('admins', DATA_KEYS),
+  },
+  balanced: {
+    ...levels('everyone', ['chat', 'work', 'drive', 'dashboards', 'feed', 'docs', 'sheets', 'slides', 'apps', 'agent', 'alerts', 'agents', 'recordings']),
+    ...levels('builders', [...ANALYZE_KEYS, ...PREDICT_KEYS, ...DATA_KEYS]),
+  },
+  everything: levels('everyone', ['chat', 'work', 'drive', 'dashboards', 'feed', 'docs', 'sheets', 'slides', 'apps', 'agent', 'alerts',
+    'agents', 'recordings', ...ANALYZE_KEYS, ...PREDICT_KEYS, ...DATA_KEYS]),
+};
+export const MENU_DEFAULT_PRESET: MenuPreset = 'balanced';
+
+/** The level a page has: what the organization chose, else the default preset's. */
+export function menuLevelOf(key: string, menu: Record<string, string> | undefined): string | undefined {
+  if (!menu) return undefined;
+  return menu[key] ?? MENU_PRESETS[MENU_DEFAULT_PRESET][key];
+}
+
 function menuLevelAllows(level: string | undefined, access: NavAccess): boolean {
   if (!level || level === 'everyone') return true;
   if (level === 'off') return false;
   if (level === 'admins') return Boolean(access.isAdmin);
+  // Builders see it; everyone else once they ask for all tools. Unknown yet: not hidden.
+  if (level === 'builders') return access.isBuilder !== false || Boolean(access.isAdmin) || Boolean(access.showAllTools);
   const cut = level.indexOf(':');
   if (cut < 0) return true;
   const kind = level.slice(0, cut);
@@ -284,15 +325,17 @@ export const NAV_PERMISSION_GATE: Record<string, string> = {
   agent: 'agent:use',
   alerts: 'alert:view',
   catalog: 'catalog:view',
+  // Owners and admins; a department's head or project owner opens it too (NavAccess.companyLead).
+  company: 'company:view',
 };
 
 export function linkAllowed(key: string, access?: NavAccess): boolean {
   if (!access) return true;
-  if (!menuLevelAllows(access.menu?.[key], access)) return false;
+  if (!menuLevelAllows(menuLevelOf(key, access.menu), access)) return false;
   const feature = NAV_FEATURE_GATE[key];
   if (feature && access.hasFeature && !access.hasFeature(feature)) return false;
   const perm = NAV_PERMISSION_GATE[key];
-  if (perm && access.hasPermission && !access.hasPermission(perm)) return false;
+  if (perm && access.hasPermission && !access.hasPermission(perm) && !(key === 'company' && access.companyLead !== false)) return false;
   return true;
 }
 
@@ -346,12 +389,6 @@ export function buildCommunitySidebarItems(): NavItemDef[] {
     section('sec-analyze', analyzeTools()),
     section('sec-data', ['data', 'prepare']),
   ];
-}
-
-/** The everyday pages only (Ask, Automations, Shared insights, Dashboards, Alerts): what people
- * who view and ask see by default, with "Show all tools" a click away. */
-export function essentialSidebarItems(items: NavItemDef[]): NavItemDef[] {
-  return collapseNavDividers(items.filter((item) => item.kind !== 'section' || item.key === 'sec-work'));
 }
 
 /** Sections folded when someone first opens the app: builder tools for people who only

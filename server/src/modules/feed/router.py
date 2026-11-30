@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Literal, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Request, UploadFile, status
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -868,11 +868,13 @@ async def unsubscribe_public_digest(
 @router.post("/public/digest/send", response_model=DigestSendResponse)
 async def send_public_digest(
     cron_secret: Optional[str] = Query(default=None, alias="cronSecret"),
+    x_cron_secret: Optional[str] = Header(default=None, alias="X-Cron-Secret"),
     db: AsyncSession = Depends(get_async_session),
 ) -> DigestSendResponse:
-    """Cron hook: set FEED_DIGEST_CRON_SECRET and call weekly with ?cronSecret=…"""
+    """Cron hook: set FEED_DIGEST_CRON_SECRET and call weekly with the X-Cron-Secret header. ?cronSecret=… still works
+    for existing jobs, but a query string ends up in access logs and proxies; the header doesn't."""
     service = FeedService(db)
-    return await service.send_digest_emails(cron_secret=cron_secret)
+    return await service.send_digest_emails(cron_secret=x_cron_secret or cron_secret)
 
 
 @router.get("/public/{item_id}", response_model=FeedItemResponse)

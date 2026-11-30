@@ -66,3 +66,23 @@ def test_a_head_sees_their_departments_work_on_the_board():
     seen = {r["id"] for r in lanes_for(org, runs, [], [], user_id="u-head", admin=False, heads={"sales", "sg"})["lanes"]["in_progress"]}
     assert seen == {"rep"}
     assert not lanes_for(org, runs, [], [], user_id="u-head", admin=False)["lanes"]["in_progress"]
+
+
+def test_a_project_owner_leads_the_department_their_project_is():
+    deps = [{"id": "ops", "parent_id": None, "head_user_id": None, "owner_ids": ["u-owner"]},
+            {"id": "store", "parent_id": "ops", "head_user_id": None, "owner_ids": []}]
+    assert A.headed(deps, "u-owner") == {"ops", "store"}
+
+
+def test_a_lead_without_company_view_sees_only_their_departments():
+    chart = {"departments": [{"id": "sales"}, {"id": "sg"}, {"id": "fin"}],
+             "projects": [{"id": "p1", "department_id": "sales"}, {"id": "p2", "department_id": "fin"}, {"id": "p3", "department_id": None}],
+             "people": [{"user_id": "a", "department_id": "sg"}, {"user_id": "b", "department_id": "fin"}, {"user_id": "c", "department_id": None}],
+             "agents": [{"id": "x", "department_id": "sales"}, {"id": "y", "department_id": "fin"}, {"id": "z", "department_id": None}]}
+    lead = A.scope_chart(chart, _head().__class__(user_id="u-head", heads=A.headed(DEPS, "u-head")))
+    assert [d["id"] for d in lead["departments"]] == ["sales", "sg"]
+    assert [p["id"] for p in lead["projects"]] == ["p1", "p3"]
+    # People not in a department stay visible, so a lead can bring them in; nobody from finance.
+    assert [p["user_id"] for p in lead["people"]] == ["a", "c"]
+    assert [a["id"] for a in lead["agents"]] == ["x"]
+    assert A.scope_chart(chart, A.Access(user_id="u-admin", view=True)) is chart

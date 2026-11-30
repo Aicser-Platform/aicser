@@ -9,7 +9,7 @@ import {
   NAV_ROUTES,
   openKeysForPathname,
   selectedKeyForPathname,
-  essentialSidebarItems,
+  MENU_PRESETS,
 } from '@/layouts/Navigation/navConfig';
 import { EE_MOBILE_TABS, enterpriseMoreNavItems } from '@/layouts/Navigation/mobileNavConfig';
 import en from '@/messages/en.json';
@@ -88,10 +88,30 @@ describe('job-first navigation', () => {
     for (const link of flattenNavLinks(buildEnterpriseSidebarItems(true))) expect(reachable.has(link.key)).toBe(true);
   });
 
-  it('people who only view start with the everyday pages and the apps they work in', () => {
-    const items = essentialSidebarItems(buildEnterpriseSidebarItems(true));
-    expect(items.filter((i) => i.kind === 'section').map((i) => i.key)).toEqual(['sec-work']);
-    expect(flattenNavLinks(items).map((l) => l.key)).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed', 'channels', 'company', 'apps', 'agent', 'alerts', 'agents']);
+  it('builder pages wait behind "Show all tools" for people who are not builders (Balanced, the default)', () => {
+    const access = { menu: {}, hasPermission: () => true, isAdmin: false, userId: 'u', roleIds: [] };
+    const everyday = flattenNavLinks(filterSidebarItems(buildEnterpriseSidebarItems(true), { ...access, isBuilder: false })).map((l) => l.key);
+    expect(everyday).toContain('chat');
+    expect(everyday).toContain('docs');
+    expect(everyday).not.toContain('query-editor');
+    expect(everyday).not.toContain('data');
+    const all = flattenNavLinks(filterSidebarItems(buildEnterpriseSidebarItems(true), { ...access, isBuilder: false, showAllTools: true })).map((l) => l.key);
+    expect(all).toContain('query-editor');
+    const builder = flattenNavLinks(filterSidebarItems(buildEnterpriseSidebarItems(true), { ...access, isBuilder: true })).map((l) => l.key);
+    expect(builder).toContain('data');
+  });
+
+  it('admin-only pages stay hidden from everyone else, even with all tools shown', () => {
+    const menu = MENU_PRESETS.essentials;
+    const access = { menu, hasPermission: () => true, isAdmin: false, isBuilder: true, showAllTools: true, userId: 'u', roleIds: [] };
+    expect(flattenNavLinks(filterSidebarItems(buildEnterpriseSidebarItems(true), access)).map((l) => l.key)).not.toContain('pipelines');
+    expect(flattenNavLinks(filterSidebarItems(buildEnterpriseSidebarItems(true), { ...access, isAdmin: true })).map((l) => l.key)).toContain('pipelines');
+  });
+
+  it('every menu page has a level in every preset', () => {
+    for (const preset of Object.values(MENU_PRESETS)) {
+      expect(Object.keys(preset).sort()).toEqual(Object.keys(MENU_PRESETS.everything).sort());
+    }
   });
 
   it('mobile More hides SKU-gated pages without changing remaining order', () => {
