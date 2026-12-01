@@ -7,10 +7,10 @@ const ALL_SETTINGS = [
 const item = (key: string) => ({ key, label: key, description: `${key} desc` });
 
 describe('Settings pages', () => {
-  it('holds every setting exactly once, on 20 pages', () => {
+  it('holds every setting exactly once, on 21 pages', () => {
     const listed = SETTINGS_SECTIONS.flatMap((s) => s.pages.flatMap((p) => p.keys));
     expect([...listed].sort()).toEqual([...ALL_SETTINGS].sort());
-    expect(SETTINGS_SECTIONS.flatMap((s) => s.pages)).toHaveLength(20);
+    expect(SETTINGS_SECTIONS.flatMap((s) => s.pages)).toHaveLength(21);
   });
 
   it('shows a page only with the settings this person may open, named after a lone setting', () => {
