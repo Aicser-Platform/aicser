@@ -184,6 +184,9 @@
 .aicser-ui .start-0 {
   inset-inline-start: 0px;
 }
+.aicser-ui .start-2 {
+  inset-inline-start: 0.5rem;
+}
 .aicser-ui .start-2\.5 {
   inset-inline-start: 0.625rem;
 }
@@ -1398,6 +1401,9 @@
 .aicser-ui .min-w-32 {
   min-width: 8rem;
 }
+.aicser-ui .min-w-36 {
+  min-width: 9rem;
+}
 .aicser-ui .min-w-4 {
   min-width: 1rem;
 }
@@ -1526,6 +1532,9 @@
 }
 .aicser-ui .max-w-60 {
   max-width: 15rem;
+}
+.aicser-ui .max-w-64 {
+  max-width: 16rem;
 }
 .aicser-ui .max-w-6xl {
   max-width: 72rem;
@@ -3126,6 +3135,9 @@
 }
 .aicser-ui .ps-5 {
   padding-inline-start: 1.25rem;
+}
+.aicser-ui .ps-7 {
+  padding-inline-start: 1.75rem;
 }
 .aicser-ui .ps-8 {
   padding-inline-start: 2rem;
@@ -5380,6 +5392,9 @@ html[data-theme='dark'] {
   .aicser-ui .sm\:\!w-\[28rem\] {
     width: 28rem !important;
   }
+  .aicser-ui .sm\:\!w-\[34rem\] {
+    width: 34rem !important;
+  }
   .aicser-ui .sm\:w-36 {
     width: 9rem;
   }
@@ -5403,6 +5418,9 @@ html[data-theme='dark'] {
   }
   .aicser-ui .sm\:\!max-w-\[28rem\] {
     max-width: 28rem !important;
+  }
+  .aicser-ui .sm\:\!max-w-\[34rem\] {
+    max-width: 34rem !important;
   }
   .aicser-ui .sm\:max-w-2xl {
     max-width: 42rem;
@@ -5648,6 +5666,9 @@ html[data-theme='dark'] {
   }
   .aicser-ui .md\:block {
     display: block;
+  }
+  .aicser-ui .md\:inline {
+    display: inline;
   }
   .aicser-ui .md\:flex {
     display: flex;

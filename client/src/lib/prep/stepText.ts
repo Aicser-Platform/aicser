@@ -102,6 +102,8 @@ export function stepSentence(step: PrepStep, t: T): string {
       return t('s_predict', { name: String(a.into ?? '') || t('s_predict_default') });
     case 'ai_answer':
       return t('s_ai_answer', { columns: list(a.columns) });
+    case 'segment':
+      return t('s_segment', { column: String(a.key ?? ''), name: String(a.into ?? '') || 'segment' });
     case 'window':
       return t('s_window', {
         calc: t(`calc_${String(a.calc ?? '')}`),

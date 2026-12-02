@@ -71,7 +71,7 @@ export const SKU_CATALOG: SkuDefinition[] = [
     name: 'Decide',
     layer: 'addon',
     minTier: 'pro',
-    features: ['decide', 'ai_decisions'],
+    features: ['decide', 'ai_decisions', 'segments'],
     navKeys: ['ai-decisions'],
   },
   {

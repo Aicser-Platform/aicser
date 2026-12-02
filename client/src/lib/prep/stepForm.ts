@@ -30,6 +30,7 @@ export type FormKind =
   | 'merge'
   | 'predict'
   | 'ai_answer'
+  | 'segment'
   | 'append'
   | 'sql'
   | 'window'
@@ -114,6 +115,7 @@ export function formForStep(step: PrepStep): FormKind | null {
     union: 'append',
     predict: 'predict',
     ai_answer: 'ai_answer',
+    segment: 'segment',
     sql: 'sql',
     window: 'window',
     bin: 'bin',
@@ -273,6 +275,8 @@ export function initialValues(
       return { model_id: a.model_id, into: a.into ?? '' };
     case 'ai_answer':
       return { decision_id: a.decision_id, columns: (a.columns as string[] | undefined) ?? selected, into: a.into ?? '' };
+    case 'segment':
+      return { segmentation_id: a.segmentation_id, key: (a.key as string) ?? selected[0] ?? '', into: a.into ?? '' };
     case 'window':
       return {
         calc: a.calc ?? 'running_total',
@@ -494,6 +498,10 @@ export function buildStep(kind: FormKind, v: Values, columns: string[]): PrepSte
               ...(String(v.into ?? '').trim() ? { into: String(v.into).trim() } : {}),
             },
           }
+        : null;
+    case 'segment':
+      return v.segmentation_id && v.key
+        ? { segment: { segmentation_id: v.segmentation_id, key: v.key, ...(String(v.into ?? '').trim() ? { into: String(v.into).trim() } : {}) } }
         : null;
     case 'window': {
       const into = String(v.into ?? '').trim() || `${v.calc}_${v.column ?? 'value'}`;

@@ -761,6 +761,17 @@ async def check_spend_alerts(ctx: Dict[str, Any]) -> Dict[str, Any]:
     return await check_alerts()
 
 
+async def refresh_segments(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Daily (weekly ones on Mondays): recompute customer segments as the person who made each (EE)."""
+    from src.core.edition import is_ee_enabled
+
+    if not is_ee_enabled():
+        return {"skipped": "community edition"}
+    from src.modules.segments.service import refresh_due
+
+    return await refresh_due()
+
+
 async def record_service_status(ctx: Dict[str, Any]) -> Dict[str, Any]:
     """Every minute: probe the service's parts for the status page and tell operators when one goes down."""
     from src.shared.status_page import record

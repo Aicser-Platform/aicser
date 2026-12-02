@@ -1446,7 +1446,23 @@ class AiAnswerStep(RuntimeStep):
             raise ValueError("choose the columns the AI should read")
 
 
-RUNTIME_KINDS = {PredictStep.kind, AiAnswerStep.kind}
+@register
+class SegmentStep(RuntimeStep):
+    """Add each row's customer segment (from a segmentation in Models › Segments), matched on a member column."""
+
+    kind: ClassVar[str] = "segment"
+    group: ClassVar[str] = "ai"
+    label: ClassVar[str] = "Add a segment"
+    segmentation_id: str
+    key: str
+    into: Optional[str] = None
+
+    def model_post_init(self, __context: Any) -> None:
+        if not self.key:
+            raise ValueError("choose the column that names the member (customer id, email)")
+
+
+RUNTIME_KINDS = {PredictStep.kind, AiAnswerStep.kind, SegmentStep.kind}
 
 
 # ---------------------------------------------------------------------------

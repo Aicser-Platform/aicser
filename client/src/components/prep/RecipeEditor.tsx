@@ -17,6 +17,7 @@ import {
   Search,
   Zap,
   FlaskConical,
+  Users,
 } from 'lucide-react';
 import { isEnterpriseEdition } from '@/utils/appPaths';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -485,6 +486,7 @@ export function RecipeEditor({
       ? [
           { key: 'ai_answer', icon: <Zap />, label: t('add_ai_answer'), onClick: () => open('ai_answer', selCols) },
           { key: 'predict', icon: <FlaskConical />, label: t('add_predict'), onClick: () => open('predict', selCols) },
+          { key: 'segment', icon: <Users />, label: t('add_segment'), onClick: () => open('segment', selCols) },
         ]
       : []),
   ];

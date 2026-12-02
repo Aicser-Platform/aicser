@@ -94,6 +94,7 @@ from src.shared.jobs.tasks import (
     record_service_status,
     refresh_exchange_rates,
     check_spend_alerts,
+    refresh_segments,
     sync_salesforce_object,
     sync_hubspot_object,
 )
@@ -182,6 +183,7 @@ _JOB_FUNCTIONS = [
     record_service_status,           # cron (every minute): the status page's probes and down/up emails
     refresh_exchange_rates,          # cron (daily 00:20 UTC): exchange rates for foreign-currency documents (EE)
     check_spend_alerts,              # cron (daily 07:10 UTC): AI and lakehouse budget alerts to admins (EE)
+    refresh_segments,                # cron (daily 05:30 UTC): recompute customer segments (EE)
     sync_salesforce_object,          # on-demand: pull one Salesforce object into a connected Postgres data source
     sync_hubspot_object,             # on-demand: pull one HubSpot object into a connected Postgres data source
     dispatch_due_pipelines_job,
@@ -428,6 +430,12 @@ class WorkerSettings:
             hour={0, 12}, minute=20,  # twice a day: a missed run is caught up the same day
             name="exchange_rates",
             timeout=120,
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["refresh_segments"],
+            hour={5}, minute=30,  # before the working day, so morning dashboards show today's segments
+            name="refresh_segments",
+            timeout=3600,
         ),
         cron(
             _FUNCTIONS_BY_NAME["check_spend_alerts"],
