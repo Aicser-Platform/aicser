@@ -11,6 +11,7 @@ def next_run(
     hour: int = 7,
     minute: int = 0,
     weekday: int = 0,
+    month_day: int = 1,
     tz: str = "UTC",
     after: datetime | None = None,
 ) -> datetime:
@@ -42,6 +43,13 @@ def next_run(
         while candidate.weekday() >= 5 or candidate <= local:
             candidate += timedelta(days=1)
             candidate = candidate.replace(hour=hour, minute=minute)
+    elif frequency == "monthly":
+        # Days 1-28 exist in every month, so a monthly run never skips February.
+        day = max(1, min(int(month_day or 1), 28))
+        bump(day=day, hour=hour, minute=minute)
+        if candidate <= local:
+            year, month = (candidate.year + 1, 1) if candidate.month == 12 else (candidate.year, candidate.month + 1)
+            candidate = candidate.replace(year=year, month=month)
     elif frequency == "weekly":
         bump(hour=hour, minute=minute)
         while candidate.weekday() != weekday % 7 or candidate <= local:

@@ -1,9 +1,10 @@
 'use client';
 
 import React from 'react';
-import { Button } from 'antd';
-import { CloseOutlined } from '@ant-design/icons';
+import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import type { DashboardFilter } from '@/types/dashboard';
 import { GlobalFiltersBar, type FilterBarLayout } from './GlobalFiltersBar';
 import type { RuntimeFilter } from '../utils/filterOperators';
@@ -60,6 +61,7 @@ export function DashboardFilterPanel({
   const isPanel = variant === 'panel';
 
   return (
+    <AicserUi>
     <aside
       className={
         isPanel
@@ -79,13 +81,14 @@ export function DashboardFilterPanel({
           <span className="text-[13px] font-bold tracking-wide text-text">{t('filter_panel_title')}</span>
           {onClose && (
             <Button
-              type="text"
-              size="small"
+              variant="ghost"
+              size="icon-sm"
               className="icon-only-btn"
-              icon={<CloseOutlined />}
               aria-label={t('hide_filters')}
               onClick={onClose}
-            />
+            >
+              <X />
+            </Button>
           )}
         </header>
       )}
@@ -110,6 +113,7 @@ export function DashboardFilterPanel({
         />
       </div>
     </aside>
+    </AicserUi>
   );
 }
 

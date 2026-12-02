@@ -217,6 +217,8 @@ interface DashboardState extends DashboardUiSlice, DashboardRuntimeSlice {
     defaultPageId?: string | null
   ) => void;
   applyDashboardColorPalette: (paletteId: string) => Promise<void>;
+  /** How readers move between pages (config.navigation; see utils/dashboardNavigation). */
+  applyDashboardNavigation: (navigation: Record<string, string>) => Promise<void>;
   moveWidgetToPage: (widgetId: string, targetPageId: string) => Promise<void>;
   copyWidgetToDashboard: (
     widget: WidgetInstance,
@@ -1560,6 +1562,17 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
       );
       return { layout, dashboards };
     });
+  },
+
+  applyDashboardNavigation: async (navigation) => {
+    const activeDashboardId = get().activeDashboardId;
+    if (!activeDashboardId) return;
+    const dash = await chartService.getDashboard(activeDashboardId);
+    const nextConfig = { ...(dash.config || {}), navigation };
+    await chartService.updateDashboard(activeDashboardId, { config: nextConfig });
+    set((s) => ({
+      dashboards: s.dashboards.map((d) => (d.id === activeDashboardId ? { ...d, config: nextConfig } : d)),
+    }));
   },
 
   applyDashboardColorPalette: async (paletteId: string) => {

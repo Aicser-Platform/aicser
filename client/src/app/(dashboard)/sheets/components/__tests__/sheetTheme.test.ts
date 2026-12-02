@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { forDarkGrid, parseColor, throughDarkFilter } from '../sheetTheme';
+import { forDarkGrid, parseColor, readSheetThemeToken, throughDarkFilter } from '../sheetTheme';
 
 const close = (a: string, b: string, tol = 12) => parseColor(a).slice(0, 3).every((v, i) => Math.abs(v - parseColor(b)[i]) <= tol);
+
+describe('readSheetThemeToken', () => {
+  it('uses mode surfaces so a toggle is not one theme behind getComputedStyle', () => {
+    expect(readSheetThemeToken(false).colorBgContainer).toBe('#ffffff');
+    expect(readSheetThemeToken(true).colorBgContainer).toBe('#161b22');
+    expect(readSheetThemeToken(false).colorText).toBe('#24292f');
+    expect(readSheetThemeToken(true).colorText).toBe('#e6edf3');
+  });
+});
 
 describe('dark grid colours', () => {
   it('turns black text white and white cells dark', () => {

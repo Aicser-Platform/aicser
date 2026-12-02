@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Button, Modal, Select, Space, Typography, message } from 'antd';
-import { BarChartOutlined, PushpinOutlined, SlidersOutlined } from '@ant-design/icons';
+import { BarChart3, Pin, SlidersHorizontal } from 'lucide-react';
 import type { Model } from '@ironcalc/workbook';
 import type { DataRange } from '@/services/workbookService';
 import { extractSheetTableDatasets } from './sheetTableExtract';
@@ -11,8 +10,10 @@ import { AddChartToDashboardModal } from '@/components/charts/AddChartToDashboar
 import { useAddChartToDashboard } from '@/hooks/useAddChartToDashboard';
 import { buildChatMessagePinSource } from '@/components/charts/buildChatChartPinPayload';
 import { useOpenChartDesignerFromChat } from '@/hooks/useOpenChartDesignerFromChat';
-
-const { Text } = Typography;
+import { Button } from '@/components/aicser-ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { Spinner } from '@/components/aicser-ui/spinner';
 
 export interface SheetChartModalProps {
   open: boolean;
@@ -24,6 +25,14 @@ export interface SheetChartModalProps {
   workbookTitle: string;
 }
 
+const CHART_TYPES = [
+  { label: 'Bar Chart', value: 'bar' },
+  { label: 'Line Chart', value: 'line' },
+  { label: 'Area Chart', value: 'area' },
+  { label: 'Pie Chart', value: 'pie' },
+  { label: 'Scatter Plot', value: 'scatter' },
+];
+
 export function SheetChartModal({
   open,
   onClose,
@@ -33,7 +42,6 @@ export function SheetChartModal({
   workbookId,
   workbookTitle,
 }: SheetChartModalProps) {
-  // Extract all available tabular datasets from the workbook
   const datasets = useMemo(() => {
     return extractSheetTableDatasets(model, ranges, sheetName).map((d) => ({
       id: d.id,
@@ -70,7 +78,6 @@ export function SheetChartModal({
     }
   }, [activeDataset, xAxisField, yAxisField]);
 
-  // Build chart series and visual data
   const chartData = useMemo(() => {
     if (!activeDataset || !xAxisField || !yAxisField) return null;
 
@@ -94,7 +101,6 @@ export function SheetChartModal({
     };
   }, [activeDataset, xAxisField, yAxisField, chartType]);
 
-  // Dashboard Pinning
   const addToDashboard = useAddChartToDashboard();
   const { openInDesigner, opening: openingDesigner } = useOpenChartDesignerFromChat();
 
@@ -135,100 +141,73 @@ export function SheetChartModal({
 
   return (
     <>
-      <Modal
-        open={open}
-        title={
-          <Space>
-            <BarChartOutlined />
-            <span>Sheet Visualizer & Charting</span>
-          </Space>
-        }
-        onCancel={onClose}
-        width={820}
-        footer={
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Button
-              icon={<SlidersOutlined />}
-              onClick={handleOpenDesigner}
-              loading={openingDesigner}
-              disabled={!chartData}
-            >
+      <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+        <DialogContent className="sm:max-w-[820px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <BarChart3 className="size-4" />
+              <span>Sheet Visualizer & Charting</span>
+            </DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
+              <label className="flex flex-col gap-1">
+                <span className="text-xs text-muted-foreground">Data Source Range</span>
+                <NativeSelect className="w-full" value={activeDataset?.id ?? ''} onChange={(e) => setSelectedDatasetId(e.target.value)} aria-label="Data Source Range">
+                  {!datasets.length ? <NativeSelectOption value="">Select dataset</NativeSelectOption> : null}
+                  {datasets.map((d) => <NativeSelectOption key={d.id} value={d.id}>{d.name}</NativeSelectOption>)}
+                </NativeSelect>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-xs text-muted-foreground">Chart Type</span>
+                <NativeSelect className="w-full" value={chartType} onChange={(e) => setChartType(e.target.value)} aria-label="Chart Type">
+                  {CHART_TYPES.map((opt) => <NativeSelectOption key={opt.value} value={opt.value}>{opt.label}</NativeSelectOption>)}
+                </NativeSelect>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-xs text-muted-foreground">X Axis (Category)</span>
+                <NativeSelect className="w-full" value={xAxisField} onChange={(e) => setXAxisField(e.target.value)} aria-label="X Axis (Category)">
+                  {(activeDataset?.columns ?? []).map((c) => <NativeSelectOption key={c} value={c}>{c}</NativeSelectOption>)}
+                </NativeSelect>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-xs text-muted-foreground">Y Axis (Metric)</span>
+                <NativeSelect className="w-full" value={yAxisField} onChange={(e) => setYAxisField(e.target.value)} aria-label="Y Axis (Metric)">
+                  {(activeDataset?.columns ?? []).map((c) => <NativeSelectOption key={c} value={c}>{c}</NativeSelectOption>)}
+                </NativeSelect>
+              </label>
+            </div>
+
+            {chartData ? (
+              <div className="h-[350px] rounded-lg border p-3">
+                <SharedChartRenderer
+                  chartType={chartType}
+                  chartData={chartData}
+                  chartOptions={{ title: `${yAxisField} by ${xAxisField}` }}
+                  minHeight={350}
+                />
+              </div>
+            ) : (
+              <div className="px-6 py-12 text-center text-muted-foreground">
+                Select columns above to render a chart from this sheet.
+              </div>
+            )}
+          </div>
+          <DialogFooter className="sm:justify-between">
+            <Button variant="outline" onClick={() => void handleOpenDesigner()} disabled={openingDesigner || !chartData}>
+              {openingDesigner ? <Spinner /> : <SlidersHorizontal />}
               Open in Chart Designer
             </Button>
-            <Space>
-              <Button onClick={onClose}>Close</Button>
-              <Button type="primary" icon={<PushpinOutlined />} onClick={handlePin} disabled={!chartData}>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={onClose}>Close</Button>
+              <Button onClick={() => void handlePin()} disabled={!chartData}>
+                <Pin />
                 Pin to Dashboard
               </Button>
-            </Space>
-          </div>
-        }
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
-            <div>
-              <Text type="secondary" style={{ fontSize: 12 }}>Data Source Range</Text>
-              <Select
-                style={{ width: '100%', marginTop: 4 }}
-                value={activeDataset?.id}
-                onChange={(id) => setSelectedDatasetId(id)}
-                options={datasets.map((d) => ({ label: d.name, value: d.id }))}
-                placeholder="Select dataset"
-              />
             </div>
-            <div>
-              <Text type="secondary" style={{ fontSize: 12 }}>Chart Type</Text>
-              <Select
-                style={{ width: '100%', marginTop: 4 }}
-                value={chartType}
-                onChange={setChartType}
-                options={[
-                  { label: 'Bar Chart', value: 'bar' },
-                  { label: 'Line Chart', value: 'line' },
-                  { label: 'Area Chart', value: 'area' },
-                  { label: 'Pie Chart', value: 'pie' },
-                  { label: 'Scatter Plot', value: 'scatter' },
-                ]}
-              />
-            </div>
-            <div>
-              <Text type="secondary" style={{ fontSize: 12 }}>X Axis (Category)</Text>
-              <Select
-                style={{ width: '100%', marginTop: 4 }}
-                value={xAxisField}
-                onChange={setXAxisField}
-                options={activeDataset?.columns.map((c) => ({ label: c, value: c }))}
-                placeholder="Select dimension"
-              />
-            </div>
-            <div>
-              <Text type="secondary" style={{ fontSize: 12 }}>Y Axis (Metric)</Text>
-              <Select
-                style={{ width: '100%', marginTop: 4 }}
-                value={yAxisField}
-                onChange={setYAxisField}
-                options={activeDataset?.columns.map((c) => ({ label: c, value: c }))}
-                placeholder="Select metric"
-              />
-            </div>
-          </div>
-
-          {chartData ? (
-            <div style={{ height: 350, border: '1px solid var(--ant-color-border-secondary)', borderRadius: 8, padding: 12 }}>
-              <SharedChartRenderer
-                chartType={chartType}
-                chartData={chartData}
-                chartOptions={{ title: `${yAxisField} by ${xAxisField}` }}
-                minHeight={350}
-              />
-            </div>
-          ) : (
-            <div style={{ padding: 48, textAlign: 'center', color: 'var(--ant-color-text-secondary)' }}>
-              Select columns above to render a chart from this sheet.
-            </div>
-          )}
-        </div>
-      </Modal>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <AddChartToDashboardModal
         open={addToDashboard.open}

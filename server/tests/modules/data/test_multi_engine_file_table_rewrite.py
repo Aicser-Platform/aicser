@@ -168,3 +168,14 @@ def test_unaliased_qualifiers_still_follow_the_table():
     assert rewritten == (
         'SELECT SUM("sheet_2_orders".amount) FROM "sheet_2_orders" WHERE "sheet_2_orders".status = \'paid\''
     )
+
+
+def test_a_from_inside_extract_or_a_function_call_is_not_a_table():
+    from src.modules.data.services.multi_engine_query_service import rewrite_file_duckdb_table_refs
+
+    ds = {"type": "file", "schema": {"tables": [{"name": "data"}]}}
+    yoy = "SELECT EXTRACT(YEAR FROM CAST(order_date AS DATE)) yr, SUM(sales) FROM data GROUP BY 1"
+    assert rewrite_file_duckdb_table_refs(yoy, ds)[0] == yoy  # CAST stays CAST
+    out = rewrite_file_duckdb_table_refs("SELECT EXTRACT(YEAR FROM order_date), SUBSTRING(name FROM 2) FROM shop", ds)[0]
+    assert out == 'SELECT EXTRACT(YEAR FROM order_date), SUBSTRING(name FROM 2) FROM "data"'
+    assert rewrite_file_duckdb_table_refs("SELECT * FROM read_csv('x.csv')", ds)[0] == "SELECT * FROM read_csv('x.csv')"

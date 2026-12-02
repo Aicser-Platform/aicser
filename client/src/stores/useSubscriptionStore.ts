@@ -17,7 +17,7 @@ const isEE = ['enterprise', 'ee'].includes(
   (process.env.NEXT_PUBLIC_EDITION || '').toLowerCase()
 );
 
-type UsageMetric = { used?: number; unlimited?: boolean; limit?: number; percentage?: number };
+type UsageMetric = { used?: number; counted?: boolean; unlimited?: boolean; limit?: number; percentage?: number };
 
 const noop = async () => {};
 const noopOpts = async (_opts?: unknown) => {};

@@ -12,7 +12,7 @@ export function textBoxStyle(el: SlideElement, theme: Theme): CSSProperties {
     color: elementColor(el, theme),
     fontWeight: el.style.bold ? 700 : 400,
     fontStyle: el.style.italic ? 'italic' : 'normal',
-    textDecoration: el.style.underline ? 'underline' : 'none',
+    textDecoration: [el.style.underline ? 'underline' : '', el.style.strike ? 'line-through' : ''].filter(Boolean).join(' ') || 'none',
     textAlign: el.style.align,
     lineHeight: 1.2,
     padding: `${TEXT_INSET.y}px ${TEXT_INSET.x}px`,

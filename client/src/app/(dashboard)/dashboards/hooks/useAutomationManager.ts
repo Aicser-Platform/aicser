@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
-import { message } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
 
 export interface OrgMember {

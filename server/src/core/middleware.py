@@ -3,6 +3,7 @@ import re
 import time
 import uuid
 import logging
+import os
 from datetime import datetime
 from typing import Any, Optional
 
@@ -12,6 +13,7 @@ from sqlalchemy import func, select
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from src.core.cache import cache
+from src.core.request_id import LIVE_SESSION as _LIVE_SESSION
 from src.core.request_id import REQUEST_ID as _REQUEST_ID  # noqa: F401 -- re-exported, see below
 
 logger = logging.getLogger(__name__)
@@ -69,6 +71,30 @@ class SensitiveQueryParamLogFilter(logging.Filter):
         return True
 
 
+class QuietProbeLogFilter(logging.Filter):
+    """Leaves successful health probes out of the access log.
+
+    A load balancer and the container healthcheck ask every few seconds; at 2xx those lines say nothing and they
+    were the biggest single share of log volume (billed per GB on hosted logs). Failures are always kept. The paths
+    are ACCESS_LOG_QUIET_PATHS (comma separated); set it empty to log every probe.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        raw = os.getenv("ACCESS_LOG_QUIET_PATHS", "/health,/api/health,/status,/health/live,/health/ready")
+        self.paths = tuple(p.strip() for p in raw.split(",") if p.strip())
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if not self.paths or not isinstance(args, tuple) or len(args) < 5:
+            return True
+        try:  # uvicorn: (client, method, path, http_version, status)
+            path, code = str(args[2]).split("?", 1)[0], int(args[4])
+        except (TypeError, ValueError):
+            return True
+        return not (code < 400 and path in self.paths)
+
+
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     """Baseline security response headers — table-stakes for enterprise
     security review (SOC 2 / ISO 27001 control evidence), previously absent
@@ -89,7 +115,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         response = await call_next(request)
         response.headers.setdefault(
-            "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+            "Strict-Transport-Security", "max-age=31536000"  # this host only: its siblings may not be HTTPS
         )
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -110,10 +136,13 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
         request_id = incoming.strip() if incoming and incoming.strip() else str(uuid.uuid4())
         request.state.request_id = request_id
         token = _REQUEST_ID.set(request_id)
+        live = request.headers.get("X-Live-Session") or ""
+        live_token = _LIVE_SESSION.set(live if re.fullmatch(r"[A-Za-z0-9_-]{8,40}", live) else "")
         try:
             response = await call_next(request)
         finally:
             _REQUEST_ID.reset(token)
+            _LIVE_SESSION.reset(live_token)
         response.headers["X-Request-ID"] = request_id
         return response
 
@@ -202,6 +231,7 @@ class ApiRouteRateLimitMiddleware(BaseHTTPMiddleware):
         ("/auth/forgot-password", 5, 60),
         ("/auth/reset-password", 10, 60),
         ("/auth/change-password", 10, 60),
+        ("/auth/token/api-key", 30, 60),
         ("/data/query/execute", 40, 60),
         # Opening an embed (a metered view); a page opens one session, so this is generous.
         ("/api/embed/session", 30, 60),

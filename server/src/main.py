@@ -54,9 +54,17 @@ logging.basicConfig(
 # well past the token's own short expiry. Attached directly to the logger
 # (not a handler) so it applies regardless of how uvicorn configures its own
 # handlers/formatters.
-from src.core.middleware import SensitiveQueryParamLogFilter  # noqa: E402
+from src.core.middleware import QuietProbeLogFilter, SensitiveQueryParamLogFilter  # noqa: E402
 
 logging.getLogger("uvicorn.access").addFilter(SensitiveQueryParamLogFilter())
+logging.getLogger("uvicorn.access").addFilter(QuietProbeLogFilter())
+# Presidio announces each of its ~40 recognizers at INFO whenever the PII model loads.
+logging.getLogger("presidio-analyzer").setLevel(logging.WARNING)
+
+# Tokens some services take in the address itself (Telegram's bot token is in its path), out of every log line.
+from src.core.log_redaction import install as _redact_addresses  # noqa: E402
+
+_redact_addresses()
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
@@ -70,6 +78,7 @@ from src.core.config import settings
 from src.core.edition import is_ee_enabled
 from src.core.production import is_production
 from src.core.lifespan import lifespan
+from src.core.route_ids import operation_id_for
 from src.core.middleware import (
     ApiRouteRateLimitMiddleware,
     EmbedTokenMiddleware,
@@ -122,6 +131,8 @@ app = FastAPI(
     redoc_url="/redoc" if _expose_api_docs else None,
     contact=settings.APP_CONTACT,
     lifespan=lifespan,
+    # <area>.<function> ids, shared by OpenAPI, the tool catalog, MCP and the CLI.
+    generate_unique_id_function=operation_id_for,
 )
 
 # ── CORS ─────────────────────────────────────────────────────────────────────
@@ -140,11 +151,15 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=[
         "Authorization", "Content-Type", "X-Requested-With",
-        "Accept", "X-Embed-Token", "X-Request-ID", "X-Organization-Id",
+        "Accept", "X-Embed-Token", "X-Request-ID", "X-Organization-Id", "Idempotency-Key", "X-Live-Session",
     ],
     expose_headers=["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset"],
 )
 app.add_middleware(EmbedTokenMiddleware)
+# A change sent twice with the same Idempotency-Key happens once (src/shared/middleware/idempotency.py).
+from src.shared.middleware.idempotency import IdempotencyMiddleware  # noqa: E402
+
+app.add_middleware(IdempotencyMiddleware)
 app.add_middleware(ApiRouteRateLimitMiddleware)
 app.add_middleware(RateLimitMiddleware)
 
@@ -181,6 +196,15 @@ os.makedirs(_feed_thumbnails_dir, exist_ok=True)
 app.mount("/media/feed-thumbnails", StaticFiles(directory=_feed_thumbnails_dir), name="feed-thumbnails")
 
 # ── Routers ───────────────────────────────────────────────────────────────────
+from src.core.fast_routing import install as _install_fast_routing  # noqa: E402
+
+_install_fast_routing()  # skip routes that can't match the URL (src/core/fast_routing.py)
+
+from src.core import pool_watch as _pool_watch  # noqa: E402
+from src.db.session import async_engine as _db_engine  # noqa: E402
+
+_pool_watch.install(_db_engine)  # logs requests that hold two connections at once
+app.add_middleware(_pool_watch.PathMiddleware)
 app.include_router(api_router)
 
 if is_ee_enabled():
@@ -200,6 +224,13 @@ if is_ee_enabled():
         ("src.modules.mlops.router", "router", "/api", "Models"),
         ("src.modules.notebook_runs.router", "router", "/api", "Scheduled notebook runs"),
         ("src.modules.workbook_runs.router", "router", "/api", "Scheduled workbook runs"),
+        ("src.modules.apps.router", "router", "/api", "Apps"),
+        ("src.modules.apps.router", "public_router", "/api", "Apps forms and pages"),
+        ("src.modules.apps.shop_router", "shop_router", "/api", "Shop"),
+        ("src.modules.drives.router", "router", "/api", "Drives"),
+        ("src.modules.connections.router", "router", "/api", "Connections"),
+        ("src.modules.drives.webdav", "router", "/api", "WebDAV"),
+        ("src.modules.drives.mail_routes", "router", "/api", "Mail and calendar"),
         ("src.modules.warehouse.iceberg_rest", "router", "/api/warehouse/iceberg", "Iceberg REST catalog"),
     ]:
         try:
@@ -319,6 +350,14 @@ async def health_check():
     return JSONResponse(content=payload, status_code=200)
 
 
+@app.get("/status", include_in_schema=False)
+async def service_status(days: int = 90):
+    """The service's status for the public status page: each part now, daily uptime and incidents (no customer data)."""
+    from src.shared.status_page import summary
+
+    return JSONResponse(content=await summary(days), headers={"Cache-Control": "public, max-age=30"})
+
+
 @app.get("/ready")
 async def readiness_check():
     """Readiness — 503 when critical dependencies (Postgres, Redis in prod) are unavailable."""
@@ -330,9 +369,8 @@ async def readiness_check():
 async def metrics_export(request: Request):
     """Expose Prometheus metrics for scraping.
 
-    With METRICS_TOKEN set, the scraper must send ``Authorization: Bearer <token>``. Without it,
-    hosted SaaS does not serve metrics at all (they map routes and traffic for anyone); self-host
-    keeps serving them to the compose network's Prometheus as before.
+    With METRICS_TOKEN set, the scraper must send ``Authorization: Bearer <token>``. Without it they are served in
+    development only (they map routes and traffic for anyone who can reach this port).
     """
     import hmac
 
@@ -343,7 +381,7 @@ async def metrics_export(request: Request):
         sent = (request.headers.get("authorization") or "").removeprefix("Bearer ").strip()
         if not hmac.compare_digest(sent, token):
             raise HTTPException(status_code=404, detail="Not found")
-    elif is_saas_deployment():
+    elif is_production() or is_saas_deployment():
         raise HTTPException(status_code=404, detail="Not found")
     if generate_latest is None or CONTENT_TYPE_LATEST is None:
         return Response(

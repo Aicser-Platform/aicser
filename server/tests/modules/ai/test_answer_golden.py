@@ -54,3 +54,13 @@ def test_grader_scalar_topk_series_and_mode():
     fc = _q("forecast", "mode")
     assert check_answer(fc, [], {"analytics_type": "predictive", "analytics_metadata": {"x": 1}})["passed"]
     assert not check_answer(fc, [], {"analytics_type": "standard", "query_result": [{"a": 1}]})["passed"]
+
+
+def test_figures_written_the_way_each_locale_writes_them_are_read():
+    from src.modules.ai.evals.answer_golden import _numbers_in_text
+
+    assert 6558935.94 in _numbers_in_text("Tổng vốn gốc là **6.558.935,94**")  # vi, id, de, es
+    assert 6558935.94 in _numbers_in_text("6 558 935,94 €")  # fr
+    assert 6558935.94 in _numbers_in_text("Total 6,558,935.94")  # en, th, ja, zh
+    assert _numbers_in_text("1.5 and 12.3%") == [1.5, 12.3]  # not 15 and 123
+    assert _numbers_in_text("318,470.58") == [318470.58]

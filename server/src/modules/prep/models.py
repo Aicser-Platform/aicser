@@ -19,6 +19,7 @@ class PrepRecipe(BaseModel):
     user_id = Column(UUID(as_uuid=True), nullable=False, index=True)
     organization_id = Column(UUID(as_uuid=True), nullable=True, index=True)
     project_id = Column(UUID(as_uuid=True), nullable=True, index=True)
+    folder_id = Column(UUID(as_uuid=True), nullable=True, index=True)  # asset_folders (ON DELETE SET NULL)
     data_source_id = Column(String, ForeignKey("data_sources.id", ondelete="CASCADE"), nullable=False, index=True)
     source_table = Column(String(255), nullable=True)
     steps = Column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))

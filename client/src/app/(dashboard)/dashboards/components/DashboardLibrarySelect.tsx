@@ -3,10 +3,18 @@
 /**
  * Shared dashboard picker — server search + infinite scroll.
  * Used by Chat pin, Query Visualize, Chart Designer pin (SSOT).
+ *
+ * `onChange` still emits the dashboard id string (or null when cleared).
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Select, Segmented, Spin } from 'antd';
+import { Check, ChevronsUpDown, X } from 'lucide-react';
+import { Button } from '@/components/aicser-ui/button';
+import { Input } from '@/components/aicser-ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import {
   dashboardLibraryService,
   type DashboardLibraryFacet,
@@ -51,6 +59,7 @@ export function DashboardLibrarySelect({
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [offset, setOffset] = useState(0);
+  const [open, setOpen] = useState(false);
 
   const load = useCallback(
     async (opts: { reset?: boolean; nextOffset?: number; search?: string; nextFacet?: DashboardLibraryFacet } = {}) => {
@@ -100,48 +109,88 @@ export function DashboardLibrarySelect({
     return [...mapped, ...extraOptions];
   }, [items, extraOptions]);
 
+  const selectedLabel = options.find((o) => o.value === value)?.label;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
-      <Segmented
-        size="small"
-        value={facet}
-        onChange={(v) => setFacet(v as DashboardLibraryFacet)}
-        options={[
-          { label: 'Recent', value: 'recent' },
-          { label: '★', value: 'favorites' },
-          { label: 'All', value: 'all' },
-        ]}
-        block
-      />
-      <Select
-        showSearch
-        filterOption={false}
-        onSearch={setQ}
-        loading={loading}
-        disabled={disabled}
-        allowClear={allowClear}
-        placeholder={placeholder}
-        style={{ width: '100%', ...style }}
-        value={value ?? undefined}
-        onChange={(id) => onChange(id ?? null)}
-        options={options}
-        notFoundContent={loading ? <Spin size="small" /> : 'No dashboards'}
-        popupRender={(menu) => (
-          <>
-            {menu}
-            {hasMore ? (
-              <div
-                style={{ padding: 8, textAlign: 'center', cursor: 'pointer' }}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => void load({ nextOffset: offset })}
+    <AicserUi>
+      <div className="flex w-full flex-col gap-2" style={style}>
+        <Segmented
+          size="sm"
+          label={placeholder}
+          value={facet}
+          onChange={setFacet}
+          className="w-full [&_button]:flex-1"
+          options={[
+            { label: 'Recent', value: 'recent' },
+            { label: '★', value: 'favorites' },
+            { label: 'All', value: 'all' },
+          ]}
+        />
+        <div className="flex items-center gap-1">
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                disabled={disabled}
+                aria-label={placeholder}
+                className="min-w-0 flex-1 justify-between font-normal"
               >
-                {loading ? 'Loading…' : 'Load more'}
+                <span className={selectedLabel ? 'truncate' : 'truncate text-muted-foreground'}>
+                  {selectedLabel || placeholder}
+                </span>
+                {loading ? <Spinner className="size-3.5" /> : <ChevronsUpDown className="size-4 text-muted-foreground" />}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] p-2">
+              <Input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder={placeholder}
+                className="h-7"
+                aria-label={placeholder}
+              />
+              <div className="max-h-60 overflow-y-auto">
+                {options.length === 0 ? (
+                  <p className="m-0 px-1 py-3 text-center text-sm text-muted-foreground">
+                    {loading ? 'Loading…' : 'No dashboards'}
+                  </p>
+                ) : (
+                  options.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-sm hover:bg-muted"
+                      onClick={() => {
+                        onChange(option.value);
+                        setOpen(false);
+                      }}
+                    >
+                      <Check className={`size-3.5 shrink-0 ${option.value === value ? 'opacity-100' : 'opacity-0'}`} />
+                      <span className="min-w-0 truncate">{option.label}</span>
+                    </button>
+                  ))
+                )}
               </div>
-            ) : null}
-          </>
-        )}
-      />
-    </div>
+              {hasMore ? (
+                <button
+                  type="button"
+                  className="w-full px-2 py-2 text-center text-sm hover:bg-muted"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => void load({ nextOffset: offset })}
+                >
+                  {loading ? 'Loading…' : 'Load more'}
+                </button>
+              ) : null}
+            </PopoverContent>
+          </Popover>
+          {allowClear && value ? (
+            <Button variant="ghost" size="icon-sm" aria-label="Clear" disabled={disabled} onClick={() => onChange(null)}>
+              <X />
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    </AicserUi>
   );
 }
 

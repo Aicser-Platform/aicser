@@ -286,7 +286,7 @@ async def test_ee_effective_roles_include_ids_and_names(monkeypatch):
 
     class FakeRBACService:
         @staticmethod
-        async def get_user_roles(_user_id, _organization_id, project_id):
+        async def get_user_roles(_user_id, _organization_id, project_id, **_kwargs):
             if project_id:
                 return [SimpleNamespace(id=project_role_id, name="project_editor")]
             return [SimpleNamespace(id=org_role_id, name="org_admin")]

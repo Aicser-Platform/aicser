@@ -17,6 +17,8 @@ export interface DataSourceAccessGrant {
   is_active?: boolean;
   created_at?: string | null;
   updated_at?: string | null;
+  /** Grants that give the same people every row, so this grant's row filter changes nothing for them. */
+  overridden_by?: string[];
 }
 
 export interface DataSourceAccessGrantRequest {

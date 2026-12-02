@@ -1,6 +1,9 @@
 import React from 'react';
-import { Button, Mentions } from 'antd';
 import { useTranslations } from 'next-intl';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { MentionTextarea } from '@/components/aicser-ui/mention-textarea';
+import { Spinner } from '@/components/aicser-ui/spinner';
 
 interface FeedPostEditBoxProps {
   compact: boolean;
@@ -13,8 +16,8 @@ interface FeedPostEditBoxProps {
 }
 
 /** Inline edit box for a pure-text post's own content, swapped in for
- * FeedCardBody while editing - same shape as the comment inline-edit UI
- * (Mentions input + Save/Cancel), just at post scale. */
+ * FeedCardBody while editing — same shape as the comment inline-edit UI
+ * (mention input + Save/Cancel), just at post scale. */
 const FeedPostEditBox: React.FC<FeedPostEditBoxProps> = ({
   compact,
   value,
@@ -29,25 +32,29 @@ const FeedPostEditBox: React.FC<FeedPostEditBoxProps> = ({
   const canSave = value.trim().length > 0 && !saving;
 
   return (
-    <div className={`flex flex-col gap-2 ${compact ? 'px-3 py-2' : 'px-4 py-2.5'}`}>
-      <Mentions
-        autoFocus
-        value={value}
-        onChange={onChange}
-        options={mentionOptions}
-        placeholder={tp('edit_post_placeholder')}
-        autoSize={{ minRows: 2, maxRows: 10 }}
-        className="text-sm"
-      />
-      <div className="flex items-center justify-end gap-2">
-        <Button size="small" onClick={onCancel} disabled={saving}>
-          {t('cancel')}
-        </Button>
-        <Button size="small" type="primary" loading={saving} disabled={!canSave} onClick={onSave}>
-          {t('save')}
-        </Button>
+    <AicserUi>
+      <div className={`flex flex-col gap-2 ${compact ? 'px-3 py-2' : 'px-4 py-2.5'}`}>
+        <MentionTextarea
+          autoFocus
+          value={value}
+          onChange={onChange}
+          options={mentionOptions}
+          placeholder={tp('edit_post_placeholder')}
+          minRows={2}
+          maxRows={10}
+          className="text-sm"
+        />
+        <div className="flex items-center justify-end gap-2">
+          <Button size="sm" variant="outline" onClick={onCancel} disabled={saving}>
+            {t('cancel')}
+          </Button>
+          <Button size="sm" disabled={!canSave} onClick={onSave}>
+            {saving ? <Spinner /> : null}
+            {t('save')}
+          </Button>
+        </div>
       </div>
-    </div>
+    </AicserUi>
   );
 };
 

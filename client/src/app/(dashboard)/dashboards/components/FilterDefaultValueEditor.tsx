@@ -1,9 +1,10 @@
 'use client';
 
 import React from 'react';
-import { DatePicker, Input, InputNumber, Select } from 'antd';
-import dayjs from 'dayjs';
 import { useTranslations } from 'next-intl';
+import { Input } from '@/components/aicser-ui/input';
+import { NumberInput } from '@/components/aicser-ui/number-input';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import type { DashboardFilter } from '@/types/dashboard';
 
 type Props = {
@@ -11,6 +12,7 @@ type Props = {
   onChange: (defaultValue: unknown) => void;
 };
 
+/** Date fields stay `YYYY-MM-DD` strings, the same shape DatePicker used to emit. */
 export function FilterDefaultValueEditor({ filter, onChange }: Props) {
   const t = useTranslations('dashboards');
 
@@ -20,17 +22,34 @@ export function FilterDefaultValueEditor({ filter, onChange }: Props) {
         ? (filter.defaultValue as [string, string])
         : null;
     return (
-      <DatePicker.RangePicker
-        size="small"
-        style={{ width: 220 }}
-        value={range ? [dayjs(range[0]), dayjs(range[1])] : null}
-        onChange={(_, strings) => {
-          const [from, to] = strings;
-          if (!from && !to) onChange(undefined);
-          else onChange([from || '', to || '']);
-        }}
-        placeholder={[t('filter_default_from'), t('filter_default_to')]}
-      />
+      <AicserUi>
+        <div className="flex w-full gap-1">
+          <Input
+            type="date"
+            className="min-w-0 flex-1"
+            aria-label={t('filter_default_from')}
+            value={range?.[0] ?? ''}
+            onChange={(e) => {
+              const from = e.target.value;
+              const to = range?.[1] ?? '';
+              if (!from && !to) onChange(undefined);
+              else onChange([from, to]);
+            }}
+          />
+          <Input
+            type="date"
+            className="min-w-0 flex-1"
+            aria-label={t('filter_default_to')}
+            value={range?.[1] ?? ''}
+            onChange={(e) => {
+              const from = range?.[0] ?? '';
+              const to = e.target.value;
+              if (!from && !to) onChange(undefined);
+              else onChange([from, to]);
+            }}
+          />
+        </div>
+      </AicserUi>
     );
   }
 
@@ -38,39 +57,41 @@ export function FilterDefaultValueEditor({ filter, onChange }: Props) {
     const val =
       typeof filter.defaultValue === 'string' && filter.defaultValue
         ? filter.defaultValue
-        : null;
+        : '';
     return (
-      <DatePicker
-        size="small"
-        style={{ width: 140 }}
-        value={val ? dayjs(val) : null}
-        onChange={(d) => onChange(d ? d.format('YYYY-MM-DD') : undefined)}
-      />
+      <AicserUi>
+        <Input
+          type="date"
+          className="w-full"
+          value={val}
+          onChange={(e) => onChange(e.target.value || undefined)}
+        />
+      </AicserUi>
     );
   }
 
   if (filter.type === 'slider') {
-    const range =
+    const range: [number, number] =
       Array.isArray(filter.defaultValue) && filter.defaultValue.length >= 2
-        ? (filter.defaultValue as [number, number])
+        ? [Number(filter.defaultValue[0]) || 0, Number(filter.defaultValue[1]) || 100]
         : [filter.numericMin ?? 0, filter.numericMax ?? 100];
     return (
-      <Input.Group compact style={{ display: 'flex', width: 160 }}>
-        <InputNumber
-          size="small"
-          style={{ width: '50%' }}
-          placeholder={t('filter_slider_min')}
-          value={range[0]}
-          onChange={(v) => onChange([v ?? 0, range[1]])}
-        />
-        <InputNumber
-          size="small"
-          style={{ width: '50%' }}
-          placeholder={t('filter_slider_max')}
-          value={range[1]}
-          onChange={(v) => onChange([range[0], v ?? 100])}
-        />
-      </Input.Group>
+      <AicserUi>
+        <div className="flex w-full gap-1">
+          <NumberInput
+            className="min-w-0 flex-1"
+            aria-label={t('filter_slider_min')}
+            value={range[0]}
+            onChange={(v) => onChange([v ?? 0, range[1]])}
+          />
+          <NumberInput
+            className="min-w-0 flex-1"
+            aria-label={t('filter_slider_max')}
+            value={range[1]}
+            onChange={(v) => onChange([range[0], v ?? 100])}
+          />
+        </div>
+      </AicserUi>
     );
   }
 
@@ -81,29 +102,31 @@ export function FilterDefaultValueEditor({ filter, onChange }: Props) {
         ? String(filter.defaultValue)
         : '';
     return (
-      <Input
-        size="small"
-        style={{ width: 140 }}
-        placeholder={t('filter_default_multi_hint')}
-        value={raw}
-        onChange={(e) => {
-          const parts = e.target.value
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean);
-          onChange(parts.length ? parts : undefined);
-        }}
-      />
+      <AicserUi>
+        <Input
+          className="w-full"
+          placeholder={t('filter_default_multi_hint')}
+          value={raw}
+          onChange={(e) => {
+            const parts = e.target.value
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean);
+            onChange(parts.length ? parts : undefined);
+          }}
+        />
+      </AicserUi>
     );
   }
 
   return (
-    <Input
-      size="small"
-      style={{ width: 120 }}
-      placeholder={t('filter_default_placeholder')}
-      value={filter.defaultValue != null ? String(filter.defaultValue) : ''}
-      onChange={(e) => onChange(e.target.value || undefined)}
-    />
+    <AicserUi>
+      <Input
+        className="w-full"
+        placeholder={t('filter_default_placeholder')}
+        value={filter.defaultValue != null ? String(filter.defaultValue) : ''}
+        onChange={(e) => onChange(e.target.value || undefined)}
+      />
+    </AicserUi>
   );
 }

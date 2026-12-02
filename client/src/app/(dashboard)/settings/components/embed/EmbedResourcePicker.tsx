@@ -6,12 +6,14 @@
  * or pasted) is still accepted and shown as is.
  */
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Select, Typography } from 'antd';
+import React, { useEffect, useMemo, useState } from 'react';
+import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Combobox, type ComboboxOption } from '@/components/aicser-ui/combobox';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { useProjectStore } from '@/stores/useProjectStore';
-
-const { Text } = Typography;
 
 export type EmbedResource = { id: string; name: string; kind: 'dashboard' | 'chart'; detail?: string };
 
@@ -60,58 +62,58 @@ export function EmbedResourcePicker({ value, onChange, scopes }: {
   scopes: string[];
 }) {
   const t = useTranslations('settings');
-  const [query, setQuery] = useState('');
-  const { dashboards, charts, loading } = useEmbedResources(query);
-  const lastLabel = useRef<Record<string, string>>({});
-
-  const q = query.trim().toLowerCase();
-  const match = (r: EmbedResource) => !q || r.name.toLowerCase().includes(q) || r.id.toLowerCase().includes(q);
-  const option = (r: EmbedResource) => {
-    lastLabel.current[r.id] = r.name;
-    return {
-      value: r.id,
-      label: r.name,
-      title: r.name,
-      render: (
-        <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
-          <Text type="secondary" style={{ fontSize: 11, flexShrink: 0 }}>{r.detail ?? r.id.slice(0, 8)}</Text>
-        </span>
-      ),
-    };
-  };
+  const { dashboards, charts, loading } = useEmbedResources();
 
   const options = useMemo(() => {
-    const groups = [];
+    const list: ComboboxOption[] = [];
     if (scopes.includes('dashboard')) {
-      const d = dashboards.filter(match);
-      if (d.length) groups.push({ label: t('embed_resource_dashboards'), title: 'dashboards', options: d.map(option) });
+      for (const resource of dashboards) {
+        list.push({
+          value: resource.id,
+          label: resource.name,
+          description: resource.detail ?? resource.id.slice(0, 8),
+          group: t('embed_resource_dashboards'),
+          keywords: resource.id,
+        });
+      }
     }
     if (scopes.includes('chart')) {
-      const c = charts.filter(match);
-      if (c.length) groups.push({ label: t('embed_resource_charts'), title: 'charts', options: c.map(option) });
+      for (const resource of charts) {
+        list.push({
+          value: resource.id,
+          label: resource.name,
+          description: resource.detail ?? resource.id.slice(0, 8),
+          group: t('embed_resource_charts'),
+          keywords: resource.id,
+        });
+      }
     }
-    // A saved or pasted ID that isn't listed stays selectable, shown as is.
-    const known = new Set([...dashboards, ...charts].map((r) => r.id));
-    if (value && !known.has(value)) groups.push({ label: t('embed_resource_other'), title: 'other', options: [{ value, label: value, title: value, render: <span>{value}</span> }] });
-    return groups;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dashboards, charts, scopes, q, value, t]);
+    const known = new Set([...dashboards, ...charts].map((resource) => resource.id));
+    if (value && !known.has(value)) {
+      list.push({ value, label: value, group: t('embed_resource_other'), keywords: value });
+    }
+    return list;
+  }, [dashboards, charts, scopes, value, t]);
 
   return (
-    <Select
-      showSearch
-      allowClear
-      value={value}
-      onChange={(v) => onChange?.(v)}
-      onSearch={setQuery}
-      filterOption={false}
-      loading={loading}
-      placeholder={t('embed_resource_search')}
-      notFoundContent={loading ? undefined : t('embed_resource_none')}
-      options={options.map((g) => ({ ...g, options: g.options.map(({ render, ...o }) => ({ ...o, label: render, name: o.label })) }))}
-      optionLabelProp="name"
-      style={{ width: '100%' }}
-    />
+    <AicserUi>
+      <div className="flex w-full items-center gap-2">
+        <Combobox
+          className="min-w-0 flex-1"
+          value={value ?? null}
+          onChange={(next) => onChange?.(next)}
+          options={options}
+          placeholder={t('embed_resource_search')}
+          searchPlaceholder={t('embed_resource_search')}
+          emptyText={loading ? '…' : t('embed_resource_none')}
+        />
+        {value ? (
+          <Button type="button" variant="ghost" size="icon" aria-label="Clear" onClick={() => onChange?.(undefined)}>
+            <X />
+          </Button>
+        ) : null}
+        {loading ? <Spinner /> : null}
+      </div>
+    </AicserUi>
   );
 }

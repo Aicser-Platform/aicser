@@ -7,3 +7,10 @@ export function clampZoom(zoom: number): number {
   if (!Number.isFinite(zoom)) return 1;
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(zoom * 20) / 20));
 }
+
+/** The zoom that fits a page of `pageWidthPx` in `available` px (with `gutter` px each side), never above 100%.
+ * Below ZOOM_MIN on purpose: on a phone an A4 page needs about 45%. */
+export function fitZoom(available: number, pageWidthPx: number, gutter = 12): number {
+  if (!(available > 0) || !(pageWidthPx > 0)) return 1;
+  return Math.min(1, Math.max(0.25, Math.floor(((available - gutter * 2) / pageWidthPx) * 100) / 100));
+}

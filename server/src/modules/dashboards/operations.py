@@ -886,57 +886,6 @@ async def request_public_access(db: AsyncSession, dashboard_id: UUID, current_us
     return {"success": True, "dashboard_id": str(dashboard_id), "is_public": state == PublicationStatus.approved.value, "status": state}
 
 
-async def export_dashboard(
-    dashboard_id: str,
-    export_format: str,
-    request: Request,
-) -> dict:
-    export_format = (export_format or "png").lower()
-    if export_format not in ("png", "pdf", "html"):
-        raise HTTPException(status_code=400, detail=f"Unsupported format: {export_format}")
-
-    base_url = str(request.base_url).rstrip("/")
-    dashboard_url = f"{base_url}/embed/dashboard/{dashboard_id}"
-
-    exports_dir = os.path.join(os.getcwd(), "exports")
-    os.makedirs(exports_dir, exist_ok=True)
-    export_filename = f"dashboard_{dashboard_id}_{int(time.time())}.{export_format}"
-    export_path = os.path.join(exports_dir, export_filename)
-
-    try:
-        from playwright.async_api import async_playwright
-
-        async with async_playwright() as pw:
-            browser = await pw.chromium.launch(args=["--no-sandbox", "--disable-setuid-sandbox"])
-            page = await browser.new_page(viewport={"width": 1400, "height": 900})
-            await page.goto(dashboard_url, wait_until="networkidle", timeout=30000)
-            await page.wait_for_timeout(2000)
-            if export_format == "png":
-                await page.screenshot(path=export_path, full_page=True)
-            elif export_format == "pdf":
-                await page.pdf(path=export_path, format="A4", print_background=True)
-            else:
-                content = await page.content()
-                with open(export_path, "w", encoding="utf-8") as f:
-                    f.write(content)
-            await browser.close()
-        file_size = os.path.getsize(export_path)
-        return {
-            "success": True,
-            "export_url": f"/exports/{export_filename}",
-            "file_size": file_size,
-            "format": export_format,
-        }
-    except ImportError:
-        return {
-            "success": True,
-            "export_url": dashboard_url,
-            "file_size": 0,
-            "format": export_format,
-            "message": "Playwright not installed; use client-side export",
-        }
-
-
 def get_plan_limits(plan: str = "free") -> dict:
     limits = PLAN_LIMITS.get(plan, PLAN_LIMITS["free"])
     return {"plan": plan, "limits": limits}

@@ -1,0 +1,47 @@
+# Optional: OpenConnector, the long tail of apps for Connections › Apps (1,000+ providers through one gateway).
+# Off unless you start it: `make ee-connect`. The rest of the stack is unchanged without it.
+#
+# What it is: a small self-hosted Node service (one more container), not a cloud service. Aicser talks to it
+# server-to-server (server/ee/modules/connections/gateway.py): each person gets their own scoped runtime token,
+# their sign-ins are stored there encrypted, and their apps' actions reach the Agent as tools.
+#
+# Licence: pinned to v1.9.4, the last release under plain Apache-2.0. Releases from v1.9.5 add conditions on
+# offering it as a hosted connector service, and the published image is only ever tagged `latest` (the new
+# licence), so this builds the pinned git tag instead of pulling. Review the licence before moving the pin.
+#
+# Needs in deploy/.env.ee (generate each with `openssl rand -hex 32`):
+#   OPEN_CONNECTOR_ADMIN_TOKEN=...      # Aicser's server uses it; also guards the console at the public URL
+#   OPEN_CONNECTOR_ENCRYPTION_KEY=...   # encrypts stored sign-ins; keep it, losing it loses every connection
+#   OPEN_CONNECTOR_RUNTIME_TOKEN=...    # required: until one exists, its action endpoints answer without a token
+#   OPEN_CONNECTOR_URL=http://open-connector:3000   # turns it on in Aicser; remove the line to turn it off
+# Optional:
+#   OPEN_CONNECTOR_PUBLIC_URL=https://connect.example.com   # where browsers reach it for OAuth (default below)
+#   OPEN_CONNECTOR_PORT=3300
+#
+# Each provider still needs an OAuth app of your own (client id/secret) registered at that provider, with the
+# redirect URL OpenConnector shows in its console. Providers you haven't configured stay listed but can't connect.
+services:
+  open-connector:
+    build:
+      context: https://github.com/oomol-lab/open-connector.git#v1.9.4
+      dockerfile: docker/Dockerfile
+    image: aicser/open-connector:1.9.4
+    container_name: aiser-open-connector-ee
+    environment:
+      OOMOL_CONNECT_DATA_DIR: /app/data  # SQLite on the volume; set OOMOL_CONNECT_DATABASE_URL for Postgres
+      OOMOL_CONNECT_ORIGIN: ${OPEN_CONNECTOR_PUBLIC_URL:-http://localhost:3300}
+      OOMOL_CONNECT_ADMIN_TOKEN: ${OPEN_CONNECTOR_ADMIN_TOKEN:?set OPEN_CONNECTOR_ADMIN_TOKEN in deploy/.env.ee}
+      OOMOL_CONNECT_RUNTIME_TOKEN: ${OPEN_CONNECTOR_RUNTIME_TOKEN:?set OPEN_CONNECTOR_RUNTIME_TOKEN in deploy/.env.ee}
+      OOMOL_CONNECT_ENCRYPTION_KEY: ${OPEN_CONNECTOR_ENCRYPTION_KEY:?set OPEN_CONNECTOR_ENCRYPTION_KEY in deploy/.env.ee}
+    ports:
+      # Browsers come here only for providers' sign-in pages; bound to this machine. Put a TLS proxy in front
+      # of it (and set OPEN_CONNECTOR_PUBLIC_URL) when people sign in from other computers.
+      - "127.0.0.1:${OPEN_CONNECTOR_PORT:-3300}:3000"
+    volumes:
+      - open_connector_data:/app/data
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+volumes:
+  open_connector_data:

@@ -1,8 +1,12 @@
 'use client';
 
 import React from 'react';
-import { Button, Progress, Space, Steps } from 'antd';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import { Progress } from '@/components/aicser-ui/progress';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Steps } from '@/components/aicser-ui/steps';
 
 export interface WorkflowStep {
   key: string;
@@ -45,74 +49,61 @@ export const WorkflowNavigation: React.FC<WorkflowNavigationProps> = ({
   const progressPercent = Math.round(((currentStep + 1) / totalSteps) * 100);
 
   return (
-    <div style={{ marginTop: 24 }}>
-      {showProgress && (
-        <Progress
-          percent={progressPercent}
-          size="small"
-          style={{ marginBottom: 16 }}
+    <AicserUi>
+      <div className="mt-6">
+        {showProgress && (
+          <Progress value={progressPercent} className="mb-4" />
+        )}
+
+        <Steps
+          className="mb-6"
+          current={currentStep}
+          onChange={onStepChange}
+          items={steps.map((s) => ({
+            title: s.title,
+            description: s.description,
+          }))}
         />
-      )}
 
-      <Steps
-        current={currentStep}
-        size="small"
-        style={{ marginBottom: 24 }}
-        items={steps.map((s) => ({
-          key: s.key,
-          title: s.title,
-          content: s.description,
-          status: s.isCompleted
-            ? 'finish'
-            : steps.indexOf(s) === currentStep
-              ? 'process'
-              : steps.indexOf(s) < currentStep
-                ? 'finish'
-                : 'wait',
-        }))}
-        onChange={onStepChange}
-      />
-
-      <Space style={{ justifyContent: 'flex-end', width: '100%', display: 'flex' }}>
-        <Button onClick={onCancel} disabled={loading}>
-          {t('cancel')}
-        </Button>
-
-        {currentStep > 0 && (
-          <Button onClick={() => onStepChange(currentStep - 1)} disabled={loading}>
-            {t('previous')}
+        <div className="flex w-full justify-end gap-2">
+          <Button variant="outline" onClick={onCancel} disabled={loading}>
+            {t('cancel')}
           </Button>
-        )}
 
-        {customActions}
+          {currentStep > 0 && (
+            <Button variant="outline" onClick={() => onStepChange(currentStep - 1)} disabled={loading}>
+              {t('previous')}
+            </Button>
+          )}
 
-        {onSave && steps[currentStep]?.canSkip && (
-          <Button onClick={onSave} disabled={loading}>
-            {t('save_skip')}
-          </Button>
-        )}
+          {customActions}
 
-        {!isLast ? (
-          <Button
-            type="primary"
-            onClick={() => onStepChange(currentStep + 1)}
-            disabled={!canProceed || loading}
-            loading={loading}
-          >
-            {t('next')}
-          </Button>
-        ) : (
-          <Button
-            type="primary"
-            onClick={onComplete}
-            disabled={!canProceed || loading}
-            loading={loading}
-          >
-            {t('complete')}
-          </Button>
-        )}
-      </Space>
-    </div>
+          {onSave && steps[currentStep]?.canSkip && (
+            <Button variant="outline" onClick={onSave} disabled={loading}>
+              {t('save_skip')}
+            </Button>
+          )}
+
+          {!isLast ? (
+            <Button
+              onClick={() => onStepChange(currentStep + 1)}
+              disabled={!canProceed || loading}
+            >
+              {loading ? <Spinner /> : null}
+              {t('next')}
+            </Button>
+          ) : (
+            <Button
+              onClick={onComplete}
+              disabled={!canProceed || loading}
+            >
+              {loading ? <Spinner /> : null}
+              {t('complete')}
+            </Button>
+          )}
+        </div>
+      </div>
+    </AicserUi>
   );
 };
 

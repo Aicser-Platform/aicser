@@ -6,7 +6,9 @@ import {
   Footer,
   Header,
   HeadingLevel,
+  DeletedTextRun,
   ImageRun,
+  InsertedTextRun,
   LevelFormat,
   Packer,
   PageBreak,
@@ -18,6 +20,7 @@ import {
   Table,
   TableCell,
   TableRow,
+  TableOfContents,
   TabStopType,
   TextRun,
   WidthType,
@@ -25,11 +28,14 @@ import {
   type IRunOptions,
   type ParagraphChild,
 } from 'docx';
+import { suggestionBy } from './suggest';
 import type { JSONContent } from '@tiptap/react';
-import { OFFICE_FONTS } from '@/lib/office/fonts';
+import { KHMER_DEFAULT, KHMER_LANG, OFFICE_FONTS, hasKhmer, khmerFace, wordFonts } from '@/lib/office/fonts';
+import { fontsToEmbed } from '@/lib/office/embedFonts';
 import { isDataImage, isSafeLink } from './extensions';
-import { PAGE_MARGINS, pageDimensions, type PageSetup } from './model';
+import { pageDimensions, pageMarginsMm, type PageSetup } from './model';
 import { pageBands, SLOTS, type Band } from './pageElements';
+import { texToMath } from '@/lib/office/omml';
 
 // Docs document (TipTap JSON) → Word .docx, written in the browser with `docx`. Everything the editor makes maps
 // to Word: headings, fonts, sizes, colours, highlight, alignment, lists, checklists, tables, images, links, quotes,
@@ -40,13 +46,15 @@ const PX_PER_MM = 96 / 25.4;
 const ORDERED = 'aicser-ordered';
 
 type Mark = NonNullable<JSONContent['marks']>[number];
-type Block = Paragraph | Table;
+type Block = Paragraph | Table | TableOfContents;
 
 interface Context {
   /** Usable width for images and tables, in px. */
   contentWidthPx: number;
   /** Ordered lists each restart numbering: one numbering instance per list. */
   nextList: number;
+  /** Word numbers its tracked changes. */
+  changes?: number;
 }
 
 /** `#abc`, `#aabbcc` or `rgb(r, g, b)` → `AABBCC` (Word colours); anything else is dropped. */
@@ -182,7 +190,7 @@ function runOptions(text: string, marks: Mark[] = []): IRunOptions {
         const size = halfPoints(a.fontSize);
         if (size) opts.size = size;
         const font = fontName(a.fontFamily);
-        if (font) opts.font = font;
+        if (font) opts.font = wordFonts(font);
         const fill = hexColor(a.backgroundColor);
         if (fill) opts.shading = { type: ShadingType.CLEAR, fill, color: 'auto' };
         break;
@@ -200,13 +208,28 @@ async function inline(nodes: JSONContent[] = [], ctx: Context, base: Mark[] = []
       const marks = [...base, ...(node.marks ?? [])];
       const link = marks.find((m) => m.type === 'link');
       const href = typeof link?.attrs?.href === 'string' ? link.attrs.href : '';
+      const added = marks.find((m) => m.type === 'insertion');
+      const taken = marks.find((m) => m.type === 'deletion');
+      if (added || taken) {
+        // Word's own tracked changes: who and when travel with them.
+        const by = suggestionBy((added ?? taken)!.attrs?.id);
+        const change = { ...runOptions(node.text, marks), id: (ctx.changes = (ctx.changes ?? 0) + 1), author: by.name || 'Aicser', date: new Date(by.at || Date.now()).toISOString() };
+        out.push(added ? new InsertedTextRun(change) : new DeletedTextRun(change as ConstructorParameters<typeof DeletedTextRun>[0]));
+        continue;
+      }
       const run = new TextRun(runOptions(node.text, marks));
-      out.push(href && isSafeLink(href) ? new ExternalHyperlink({ link: href, children: [run] }) : run);
+      // Links to other pages of the app become full addresses (Word opens them in the browser).
+      const target = href.startsWith('/') && typeof window !== 'undefined' ? `${window.location.origin}${href}` : href;
+      out.push(href && isSafeLink(href) ? new ExternalHyperlink({ link: target, children: [run] }) : run);
     } else if (node.type === 'hardBreak') {
       out.push(new TextRun({ text: '', break: 1 }));
     } else if (node.type === 'image') {
       const image = await imageRun(node, ctx);
       if (image) out.push(image);
+    } else if (node.type === 'math') {
+      const latex = String(node.attrs?.latex ?? '');
+      const math = texToMath(latex);
+      out.push(math ?? new TextRun({ text: node.attrs?.display === true ? `$$${latex}$$` : `$${latex}$`, italics: true, font: 'Cambria Math' }));
     }
   }
   return out;
@@ -259,9 +282,15 @@ async function paragraph(node: JSONContent, ctx: Context, extras: ParagraphExtra
   const align = ALIGN[String(node.attrs?.textAlign ?? '')];
   const options: ParagraphExtras = { ...extras, children: await inline(node.content, ctx) };
   if (align) options.alignment = align;
+  const lines = Number(node.attrs?.lineSpacing);
+  if (lines >= 1 && lines < 4) options.spacing = { ...(options.spacing ?? {}), line: Math.round(lines * 240) };
   if (node.type === 'heading') {
     const level = Math.min(6, Math.max(1, Number(node.attrs?.level) || 1));
     options.heading = HEADINGS[level - 1];
+  } else if (node.attrs?.blockStyle === 'title') {
+    options.heading = HeadingLevel.TITLE;
+  } else if (node.attrs?.blockStyle === 'subtitle') {
+    options.style = 'Subtitle';
   }
   return new Paragraph(options as IParagraphOptions);
 }
@@ -300,6 +329,29 @@ async function blocks(nodes: JSONContent[] = [], ctx: Context, list?: ListState,
       case 'blockquote':
         out.push(...(await blocks(node.content, ctx, list, true)));
         break;
+      case 'callout': {
+        const emoji = String(node.attrs?.emoji ?? '💡');
+        const tone = String(node.attrs?.tone ?? 'info');
+        const fill = tone === 'success' ? 'E7F6EC' : tone === 'warning' ? 'FFF4D6' : tone === 'danger' ? 'FDE8E8' : 'E8F1FB';
+        out.push(
+          new Paragraph({
+            shading: { type: ShadingType.CLEAR, fill, color: 'auto' },
+            children: [new TextRun({ text: emoji })],
+          })
+        );
+        out.push(...(await blocks(node.content, ctx, list)));
+        break;
+      }
+      case 'toggle':
+        out.push(...(await blocks(node.content, ctx, list)));
+        break;
+      case 'columns':
+        out.push(await columnsTable(node, ctx));
+        out.push(new Paragraph({ children: [] }));
+        break;
+      case 'column':
+        out.push(...(await blocks(node.content, ctx, list)));
+        break;
       case 'codeBlock': {
         const text = (node.content ?? []).map((t) => t.text ?? '').join('');
         for (const line of text.split('\n')) {
@@ -324,9 +376,14 @@ async function blocks(nodes: JSONContent[] = [], ctx: Context, list?: ListState,
       case 'pageBreak':
         out.push(new Paragraph({ children: [new PageBreak()] }));
         break;
+      case 'tableOfContents':
+        // Word's own TOC field (filled in when the file opens: updateFields below).
+        out.push(new TableOfContents('Contents', { hyperlink: true, headingStyleRange: `1-${Number(node.attrs?.maxLevel) || 3}` }));
+        break;
       case 'image': {
         const image = await imageRun(node, ctx);
-        if (image) out.push(new Paragraph({ children: [image] }));
+        const align = ALIGN[String(node.attrs?.align ?? '')];
+        if (image) out.push(new Paragraph({ children: [image], ...(align ? { alignment: align } : {}) }));
         break;
       }
       case 'table':
@@ -337,6 +394,28 @@ async function blocks(nodes: JSONContent[] = [], ctx: Context, list?: ListState,
     }
   }
   return out;
+}
+
+async function columnsTable(node: JSONContent, ctx: Context): Promise<Table> {
+  const cells: TableCell[] = [];
+  for (const column of (node.content ?? []).slice(0, 2)) {
+    const content = (await blocks(column.type === 'column' ? column.content : [column], ctx)).filter(
+      (block): block is Paragraph | Table => block instanceof Paragraph || block instanceof Table
+    );
+    cells.push(
+      new TableCell({
+        width: { size: 50, type: WidthType.PERCENTAGE },
+        children: content.length ? content : [new Paragraph({ children: [] })],
+      })
+    );
+  }
+  while (cells.length < 2) {
+    cells.push(new TableCell({ width: { size: 50, type: WidthType.PERCENTAGE }, children: [new Paragraph({ children: [] })] }));
+  }
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [new TableRow({ children: cells })],
+  });
 }
 
 async function listItem(item: JSONContent, ctx: Context, state: ListState): Promise<Block[]> {
@@ -378,11 +457,16 @@ async function table(node: JSONContent, ctx: Context): Promise<Table> {
       const widthPx = colwidth.reduce<number>((sum, w) => sum + (Number(w) || 0), 0);
       cells.push(
         new TableCell({
-          children: content.length ? content : [new Paragraph({ children: [] })],
+          // A table of contents only belongs at the top level of the document, never inside a cell.
+          children: content.length ? (content.filter((b) => !(b instanceof TableOfContents)) as (Paragraph | Table)[]) : [new Paragraph({ children: [] })],
           columnSpan: Number(cell.attrs?.colspan) || 1,
           rowSpan: Number(cell.attrs?.rowspan) || 1,
           ...(widthPx ? { width: { size: Math.round(widthPx * 15), type: WidthType.DXA } } : {}),
-          ...(header ? { shading: { type: ShadingType.CLEAR, fill: 'F1F3F5', color: 'auto' } } : {}),
+          ...(hexColor(cell.attrs?.background)
+            ? { shading: { type: ShadingType.CLEAR, fill: hexColor(cell.attrs?.background), color: 'auto' } }
+            : header
+              ? { shading: { type: ShadingType.CLEAR, fill: 'F1F3F5', color: 'auto' } }
+              : {}),
         })
       );
     }
@@ -395,19 +479,54 @@ async function table(node: JSONContent, ctx: Context): Promise<Table> {
  * A header or footer line: left, centre and right slots on one paragraph with a centre and a right tab stop (as
  * Word's own header style). Page numbers are Word fields, so Word counts the pages itself.
  */
-function bandParagraph(band: Band, widthTwips: number): Paragraph {
+async function bandImage(src: string): Promise<ImageRun | null> {
+  let data = src;
+  if (data.startsWith('data:image/webp')) {
+    const png = await webpToPng(data);
+    if (!png) return null;
+    data = png;
+  }
+  const { type, bytes } = dataUrlBytes(data);
+  if (type === 'webp') return null;
+  const natural = imageSize(bytes) ?? { width: 64, height: 32 };
+  const height = 28;
+  const width = Math.max(16, Math.min(120, Math.round((natural.width * height) / Math.max(natural.height, 1))));
+  return new ImageRun({
+    type,
+    data: bytes,
+    transformation: { width, height },
+    altText: { name: 'Page image', description: '', title: '' },
+  });
+}
+
+async function bandParagraph(
+  band: Band,
+  widthTwips: number,
+  look?: { font?: string; sizePt?: number }
+): Promise<Paragraph> {
   const children: ParagraphChild[] = [];
-  const run = { size: 20, color: '595959' };
-  SLOTS.forEach((slot, i) => {
+  const run = { size: Math.round((look?.sizePt ?? 10) * 2), color: '595959', ...(look?.font ? { font: wordFonts(look.font) } : {}) };
+  for (let i = 0; i < SLOTS.length; i++) {
+    const slot = SLOTS[i]!;
     if (i > 0) children.push(new TextRun({ ...run, children: [new Tab()] }));
-    band[slot].forEach((item, j) => {
-      if (j > 0) children.push(new TextRun({ ...run, text: '   ' }));
-      if (item.kind === 'text') children.push(new TextRun({ ...run, text: item.text }));
-      else if (item.style === 'pageOf')
+    let seen = 0;
+    for (const item of band[slot]) {
+      if (seen > 0) children.push(new TextRun({ ...run, text: '   ' }));
+      seen += 1;
+      if (item.kind === 'text') {
+        item.text.split('\n').forEach((line, k) => {
+          if (k > 0) children.push(new TextRun({ break: 1 }));
+          if (line) children.push(new TextRun({ ...run, text: line }));
+        });
+      }
+      else if (item.kind === 'image') {
+        const image = await bandImage(item.src);
+        if (image) children.push(image);
+      } else if (item.style === 'pageOf')
         children.push(new TextRun({ ...run, children: ['Page ', PageNumber.CURRENT, ' of ', PageNumber.TOTAL_PAGES] }));
       else children.push(new TextRun({ ...run, children: [PageNumber.CURRENT] }));
-    });
-  });
+    }
+  }
   return new Paragraph({
     children,
     tabStops: [
@@ -418,7 +537,7 @@ function bandParagraph(band: Band, widthTwips: number): Paragraph {
 }
 
 /** The section's headers and footers for the page setup (an empty first page one for "different first page"). */
-function pageElements(page: PageSetup, widthTwips: number) {
+async function pageElements(page: PageSetup, widthTwips: number) {
   const { header, footer } = pageBands(page);
   const blank = () => [new Paragraph({ children: [] })];
   const first = page.differentFirstPage === true;
@@ -426,13 +545,13 @@ function pageElements(page: PageSetup, widthTwips: number) {
     titlePage: first && (header !== null || footer !== null),
     headers: header
       ? {
-          default: new Header({ children: [bandParagraph(header, widthTwips)] }),
+          default: new Header({ children: [await bandParagraph(header, widthTwips, { font: page.headerFont, sizePt: page.headerSize })] }),
           ...(first ? { first: new Header({ children: blank() }) } : {}),
         }
       : undefined,
     footers: footer
       ? {
-          default: new Footer({ children: [bandParagraph(footer, widthTwips)] }),
+          default: new Footer({ children: [await bandParagraph(footer, widthTwips, { font: page.footerFont, sizePt: page.footerSize })] }),
           ...(first ? { first: new Footer({ children: blank() }) } : {}),
         }
       : undefined,
@@ -441,18 +560,51 @@ function pageElements(page: PageSetup, widthTwips: number) {
 
 const ORDERED_FORMATS = [LevelFormat.DECIMAL, LevelFormat.LOWER_LETTER, LevelFormat.LOWER_ROMAN];
 
+/** Font names a document uses: its text styles, plus its header and footer fonts. */
+export function fontsUsed(content: JSONContent, page: PageSetup): string[] {
+  const names = new Set<string>();
+  const walk = (node: JSONContent | undefined) => {
+    if (!node) return;
+    for (const mark of node.marks ?? []) {
+      const name = fontName((mark.attrs as Record<string, unknown> | undefined)?.fontFamily);
+      if (name) names.add(name);
+    }
+    (node.content ?? []).forEach(walk);
+  };
+  walk(content);
+  for (const extra of [page.headerFont, page.footerFont]) if (extra) names.add(extra);
+  return Array.from(names);
+}
+
 /** A document as .docx bytes. */
 export async function documentToDocx(title: string, content: JSONContent, page: PageSetup): Promise<Uint8Array> {
   const { widthMm, heightMm } = pageDimensions(page);
-  const marginMm = PAGE_MARGINS[page.margins].mm;
-  const ctx: Context = { contentWidthPx: (widthMm - 2 * marginMm) * PX_PER_MM, nextList: 1 };
+  const sides = pageMarginsMm(page);
+  const gutter = page.gutter ?? 0;
+  const contentMm = Math.max(20, widthMm - sides.left - sides.right - gutter);
+  const ctx: Context = { contentWidthPx: contentMm * PX_PER_MM, nextList: 1 };
   const children = await blocks(content.content, ctx);
-  const margin = Math.round(marginMm * TWIPS_PER_MM);
-  const elements = pageElements(page, Math.round((widthMm - 2 * marginMm) * TWIPS_PER_MM));
+  const elements = await pageElements(page, Math.round(contentMm * TWIPS_PER_MM));
+  const hasToc = JSON.stringify(content).includes('"tableOfContents"');
+  // The fonts it uses go inside the file where we can ship them, so it opens the same on any computer.
+  let embedded: Awaited<ReturnType<typeof fontsToEmbed>> = [];
+  try {
+    const used = fontsUsed(content, page);
+    const khmer = hasKhmer(JSON.stringify(content));
+    embedded = await fontsToEmbed(khmer ? [...used, ...used.map(khmerFace), KHMER_DEFAULT] : used, khmer);
+  } catch {
+    embedded = [];
+  }
   const doc = new Document({
+    ...(embedded.length
+      ? { fonts: embedded.map((f) => ({ name: f.name, data: f.data as unknown as Buffer, ...(f.bold ? { bold: f.bold as unknown as Buffer } : {}) })) }
+      : {}),
     title,
     creator: 'Aicser',
-    styles: { default: { document: { run: { font: 'Calibri', size: 22 } } } },
+    // A table of contents is a field: Word fills it in when the file opens.
+    ...(hasToc ? { features: { updateFields: true } } : {}),
+    // Khmer text gets a Khmer face and language (Word otherwise substitutes a font and can't break Khmer lines).
+    styles: { default: { document: { run: { font: wordFonts('Calibri'), size: 22, language: { value: 'en-US', bidirectional: KHMER_LANG } } } } },
     numbering: {
       config: [
         {
@@ -479,12 +631,13 @@ export async function documentToDocx(title: string, content: JSONContent, page: 
             },
             // Header and footer sit in the middle of the top and bottom margins, as in the editor.
             margin: {
-              top: margin,
-              right: margin,
-              bottom: margin,
-              left: margin,
-              header: Math.round(margin / 2),
-              footer: Math.round(margin / 2),
+              top: Math.round(sides.top * TWIPS_PER_MM),
+              right: Math.round(sides.right * TWIPS_PER_MM),
+              bottom: Math.round(sides.bottom * TWIPS_PER_MM),
+              left: Math.round(sides.left * TWIPS_PER_MM),
+              header: Math.round((page.headerFromEdge ?? sides.top / 2) * TWIPS_PER_MM),
+              footer: Math.round((page.footerFromEdge ?? sides.bottom / 2) * TWIPS_PER_MM),
+              gutter: Math.round(gutter * TWIPS_PER_MM),
             },
           },
           titlePage: elements.titlePage,

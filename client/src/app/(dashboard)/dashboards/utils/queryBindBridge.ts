@@ -271,12 +271,13 @@ export function buildChartDataFromRows(
   } = {},
 ): Record<string, unknown> {
   if (!rows?.length) return { x: [], y: [], series: [] };
-  const columns = Object.keys(rows[0] || {});
+  const sample = rows.find((row) => row && typeof row === 'object') || {};
+  const columns = Object.keys(sample);
   const chartType = opts.chartType || 'bar';
   const inferred = inferChartMapping(
     columns.map((name) => ({
       name,
-      type: typeof rows[0][name] === 'number' ? 'number' : 'string',
+      type: typeof sample[name] === 'number' ? 'number' : 'string',
     })),
     chartType,
     { sampleRows: rows, preferNoneAggregation: true },

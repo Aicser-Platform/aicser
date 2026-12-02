@@ -22,7 +22,8 @@ from src.modules.folders.models import AssetFolder
 
 router = APIRouter()
 
-AssetType = Literal["notebook", "sheet", "saved_query", "model", "decision"]
+AssetType = Literal["notebook", "sheet", "saved_query", "model", "decision", "office_file", "chart", "dashboard",
+                    "app", "recipe", "alert", "workspace_file", "recording"]
 
 
 class FolderIn(BaseModel):
@@ -168,6 +169,15 @@ _ASSETS: Dict[str, Dict[str, str]] = {
     "saved_query": {"table": "saved_queries", "owner": "user_id", "rule": "owner"},
     "model": {"table": "ml_models", "owner": "created_by", "rule": "project"},
     "decision": {"table": "ai_decision_definitions", "owner": "created_by", "rule": "project"},
+    "office_file": {"table": "office_files", "owner": "user_id", "rule": "owner"},
+    "recipe": {"table": "prep_recipes", "owner": "user_id", "rule": "owner"},
+    # Charts and dashboards keep their folder in collection_id (the libraries' own name for it).
+    "chart": {"table": "charts", "owner": "user_id", "rule": "project", "column": "collection_id"},
+    "dashboard": {"table": "dashboards", "owner": "created_by", "rule": "project", "column": "collection_id"},
+    "app": {"table": "app_definitions", "owner": "created_by", "rule": "project"},
+    "alert": {"table": "alert_rules", "owner": "created_by", "rule": "project"},
+    "workspace_file": {"table": "workspace_files", "owner": "user_id", "rule": "project"},
+    "recording": {"table": "recordings", "owner": "user_id", "rule": "owner"},
 }
 
 
@@ -195,7 +205,7 @@ async def file_asset(body: FileIn, project_id: Optional[str] = Query(None, max_l
         await require_permission(caller.user_id, "query:save", organization_id=caller.organization_id,
                                  project_id=str(row["project_id"]) if row["project_id"] else None)
     await db.execute(
-        text(f"UPDATE {spec['table']} SET folder_id = CAST(:fid AS uuid) WHERE CAST(id AS TEXT) = :id"),
+        text(f"UPDATE {spec['table']} SET {spec.get('column', 'folder_id')} = CAST(:fid AS uuid) WHERE CAST(id AS TEXT) = :id"),
         {"fid": str(folder.id) if folder else None, "id": asset_id},
     )
     await db.commit()

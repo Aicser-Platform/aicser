@@ -1,5 +1,6 @@
 'use client';
 
+import { navigationFromConfig } from '../utils/dashboardNavigation';
 import { anchorRelativeDateDefaults } from '../utils/anchorDateDefaults';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -239,12 +240,13 @@ export function useDashboardViewerState(
     setIsLoading(true);
     setError(null);
     try {
-      const [charts, dashInfo, pageList] = await Promise.all([
+      const [charts, dashInfo, pageList, branding] = await Promise.all([
         chartService.listCharts(dashboardId, accessOpts).catch(() => {
           throw new Error(t('load_content_failed'));
         }),
         chartService.getDashboard(dashboardId, accessOpts).catch(() => null),
         loadPages(),
+        chartService.getDashboardBranding(dashboardId, accessOpts).catch(() => null),
       ]);
 
       try {
@@ -268,6 +270,8 @@ export function useDashboardViewerState(
           keyInsight: execMeta.keyInsight,
           storyArc: execMeta.storyArc,
           colorPalette: paletteFromConfig(cfg),
+          navigation: navigationFromConfig(cfg),
+          brand: branding?.logo_url || branding?.name ? { name: branding?.name ?? undefined, logoUrl: branding?.logo_url ?? undefined } : undefined,
         });
         const gf = normalizeDashboardFilters(cfg.global_filters, filterDataContext);
         setGlobalFilters(gf);
@@ -363,6 +367,7 @@ export function useDashboardViewerState(
         keyInsight: execMeta.keyInsight,
         storyArc: execMeta.storyArc,
           colorPalette: paletteFromConfig(cfg),
+          navigation: navigationFromConfig(cfg),
       });
 
       const normalized = (data.widgets || []).map((w) => normalizeEmbedWidget(w, t('data_unavailable')));
@@ -622,6 +627,9 @@ export function useDashboardViewerState(
     meta,
     pages,
     activePageId,
+    defaultPageId,
+    widgets,
+    layout,
     combinedFiltersConfig,
     pageFilterFields,
     runtimeFilters,

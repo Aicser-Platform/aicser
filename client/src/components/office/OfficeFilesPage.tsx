@@ -1,8 +1,9 @@
 'use client';
 
+import { TemplateGallery } from './TemplateGallery';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, Plus, Search, Trash2, Upload, UserRound } from 'lucide-react';
-import { useDeferredValue, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useDeferredValue, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/aicser-ui/button';
 import { Card, CardContent } from '@/components/aicser-ui/card';
@@ -42,6 +43,10 @@ export interface OfficeFilesPageProps<Body> {
   clearDeleted: () => void;
   /** `?review=1` (from an approval notice): show and scroll to the shares waiting for approval. */
   review?: boolean;
+  /** More ways to start, beside Open and New (e.g. Report with Aicser). */
+  headerActions?: ReactNode;
+  /** Starting points shown above the list ("Start from"). */
+  templates?: { key: string; name: string; description: string; group?: string; make: () => NewFile<Body> }[];
 }
 
 /** Docs / Slides list: search, new, open a Word or PowerPoint file, copy, delete (with Undo). Per project. */
@@ -64,7 +69,7 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['office-files', store.kind] });
 
   const create = useMutation({
-    mutationFn: async () => store.create(props.blank(), projectId),
+    mutationFn: async (make?: () => NewFile<Body>) => store.create((make ?? props.blank)(), projectId),
     onSuccess: (item) => open(item.id),
     onError: (error) => toast.error(`Couldn't create the ${noun}: ${message(error)}`),
   });
@@ -132,14 +137,18 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
             <h1 className="m-0 text-xl font-semibold text-foreground">{title}</h1>
           </div>
           <div className="flex gap-2">
+            {props.headerActions}
             <Button variant="outline" onClick={() => importing.mutate(undefined)} disabled={importing.isPending}>
               <Upload /> {props.importFile.label}
             </Button>
-            <Button onClick={() => create.mutate()} disabled={create.isPending}>
+            <Button onClick={() => create.mutate(undefined)} disabled={create.isPending}>
               <Plus /> New {noun}
             </Button>
           </div>
         </header>
+        {props.templates?.length ? (
+          <TemplateGallery templates={props.templates} disabled={create.isPending} onPick={(tpl) => create.mutate(tpl.make)} />
+        ) : null}
 
         <div className="relative min-w-64 sm:max-w-sm">
           <Search

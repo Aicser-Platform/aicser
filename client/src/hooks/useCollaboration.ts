@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { io, Socket } from 'socket.io-client';
-import { debounce, throttle } from 'lodash';
+import { debounce, throttle } from 'lodash-es';
 import { useDashboardStore } from '@/app/(dashboard)/dashboards/stores/useDashboardStore';
 import type { LayoutItem, WidgetInstance } from '@/app/(dashboard)/dashboards/stores/dashboardStoreTypes';
 import { useAuthStore as useAuth } from '@/stores/useAuthStore';

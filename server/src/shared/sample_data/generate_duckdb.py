@@ -33,7 +33,9 @@ def _create_banking(conn: duckdb.DuckDBPyConnection) -> None:
             round(5000 + (random() * 95000), 2) AS principal_amount,
             round(1000 + (random() * 80000), 2) AS outstanding_principal,
             round(0.05 + (random() * 0.12), 4) AS interest_rate,
-            (random() < 0.12) AS npl_flag
+            -- Branch 3 lends without collateral and its loans go bad far more often (see banking.collateral):
+            -- one pattern a "which branch, and why?" question can find in the data itself.
+            (random() < CASE WHEN (row_number() OVER () % 5) + 1 = 3 THEN 0.42 ELSE 0.06 END) AS npl_flag
         FROM range(1, ? + 1)
         """,
         [n],
@@ -94,12 +96,12 @@ def _create_banking(conn: duckdb.DuckDBPyConnection) -> None:
         """
         CREATE OR REPLACE TABLE banking.collateral AS
         SELECT
-            row_number() OVER () AS collateral_id,
-            (row_number() OVER () % ?) + 1 AS loan_id,
+            row_number() OVER (ORDER BY loan_id) AS collateral_id,
+            loan_id,
             round(10000 + (random() * 120000), 2) AS value_amount
-        FROM range(1, 41)
+        FROM (SELECT loan_id FROM banking.loans WHERE branch_id <> 3 ORDER BY loan_id LIMIT ?)
         """,
-        [n],
+        [max(1, int(n * 0.67))],
     )
 
 
@@ -1651,6 +1653,10 @@ def generate_sample_duckdb(output_path: str | None = None, force: bool = False) 
     random.seed(SEED)
     conn = duckdb.connect(target)
     try:
+        # The same data on every build: the samples back docs, evals and demos, so a figure must not change between
+        # deploys. DuckDB's random() needs its own seed, and one thread so rows (and their draws) come in one order.
+        conn.execute("SET threads = 1")
+        conn.execute("SELECT setseed(0.2026)")
         for builder in DOMAIN_BUILDERS:
             builder(conn)
     finally:

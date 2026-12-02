@@ -1,14 +1,16 @@
 import React from 'react';
 import Link from 'next/link';
-import { Button, Input, Modal, Typography } from 'antd';
-import { CheckCircleOutlined, CheckCircleFilled, LikeOutlined } from '@ant-design/icons';
+import { CircleCheck, ThumbsUp } from 'lucide-react';
 import type { FeedComment, ReactionType } from '@/services/socialFeedService';
 import { formatTimeAgo } from '@/services/socialFeedService';
 import { renderTextWithMentions } from '@/components/Feed/MentionText';
 import { FeedAuthorAvatar } from '@/components/Feed/FeedAuthorAvatar';
 import { COMMENT_CHAR_LIMIT, reactionOptions } from '../FeedCard/constants';
-
-const { Text } = Typography;
+import { dialog } from '@/lib/ui/dialog';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Textarea } from '@/components/aicser-ui/textarea';
 
 const reactionPalette: Record<ReactionType, { color: string; softBg: string }> = {
   like: { color: '#1877F2', softBg: 'rgba(24, 119, 242, 0.12)' },
@@ -118,7 +120,7 @@ const FeedDiscussionComment: React.FC<FeedDiscussionCommentProps> = ({
     : null;
 
   const confirmDelete = () => {
-    Modal.confirm({
+    dialog.confirm({
       title: 'Delete this comment?',
       content: replies.length > 0 ? 'This will delete the comment and its replies.' : 'This action cannot be undone.',
       okText: 'Delete',
@@ -142,6 +144,7 @@ const FeedDiscussionComment: React.FC<FeedDiscussionCommentProps> = ({
   const rowClassName = `flex gap-3 relative group ${isDeleting ? 'opacity-50 pointer-events-none' : ''} ${isResolved ? 'opacity-70' : ''}`;
 
   return (
+    <AicserUi>
     <div className={threadClassName}>
       <div className={rowClassName}>
         {authorProfileHref ? (
@@ -166,34 +169,29 @@ const FeedDiscussionComment: React.FC<FeedDiscussionCommentProps> = ({
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               {authorProfileHref ? (
                 <Link href={authorProfileHref} onClick={(e) => e.stopPropagation()}>
-                  <Text strong className="text-sm text-[var(--ant-color-text)] leading-none hover:text-[var(--ant-color-primary)]">
+                  <span className="text-sm font-medium leading-none text-foreground hover:text-primary">
                     {authorLabel}
-                  </Text>
+                  </span>
                 </Link>
               ) : (
-                <Text strong className="text-sm text-[var(--ant-color-text)] leading-none">
+                <span className="text-sm font-medium leading-none text-foreground">
                   {authorLabel}
-                </Text>
+                </span>
               )}
               {authorTitle ? (
-                // Bare adjacent text read as part of the name ("You Aiser"
-                // in a comment from the demo account — see screenshot). A
-                // leading bullet matches this row's own convention for the
-                // timestamp segment below, so it reads as its own field
-                // (affiliation) rather than a second name/username.
-                <Text type="secondary" className="text-xs text-[var(--ant-color-text-tertiary)] leading-none">
+                <span className="text-xs leading-none text-muted-foreground">
                   &bull; {authorTitle}
-                </Text>
+                </span>
               ) : null}
               {comment.isPostAuthor && !isOwnComment ? (
                 <span className="bg-[var(--ant-color-primary)] text-white text-[10px] font-bold px-1.5 py-0.5 rounded leading-none tracking-wide">
                   AUTHOR
                 </span>
               ) : null}
-              <Text type="secondary" className="text-xs text-[var(--ant-color-text-secondary)] leading-none">
+              <span className="text-xs leading-none text-muted-foreground">
                 &bull; {formatTimeAgo(comment.createdAt)}
                 {comment.isEdited && <span className="ml-1 italic opacity-70">(edited)</span>}
-              </Text>
+              </span>
             </div>
 
             {isTopLevel ? (
@@ -207,7 +205,7 @@ const FeedDiscussionComment: React.FC<FeedDiscussionCommentProps> = ({
                 onClick={() => onToggleResolve(comment.id)}
                 title={isResolved ? 'Mark as unresolved' : 'Mark as resolved'}
               >
-                {isResolved ? <CheckCircleFilled className="text-[var(--ant-color-text-tertiary)]" /> : <CheckCircleOutlined />}
+                {isResolved ? <CircleCheck className="size-3.5 fill-current text-muted-foreground" /> : <CircleCheck className="size-3.5" />}
                 <span>{isResolved ? 'Resolved' : 'Resolve'}</span>
               </button>
             ) : null}
@@ -215,30 +213,25 @@ const FeedDiscussionComment: React.FC<FeedDiscussionCommentProps> = ({
 
           {isEditing ? (
             <div className="mt-2 flex flex-col gap-2">
-              <Input.TextArea
+              <Textarea
                 autoFocus
                 value={editValue}
                 onChange={(event) => onEditValueChange(event.target.value)}
                 maxLength={COMMENT_CHAR_LIMIT}
-                autoSize={{ minRows: 2, maxRows: 5 }}
+                rows={2}
                 placeholder="Edit your comment"
-                className="rounded-lg border-[var(--ant-color-border)] focus:border-[var(--ant-color-primary)] text-sm"
+                className="text-sm"
               />
-              <div className="flex items-center justify-between mt-1">
-                <Text type="secondary" className="text-xs text-[var(--ant-color-text-description)]">
+              <div className="mt-1 flex items-center justify-between">
+                <span className="text-xs text-muted-foreground">
                   {editValue.length}/{COMMENT_CHAR_LIMIT}
-                </Text>
+                </span>
                 <div className="flex items-center gap-2">
-                  <Button size="small" onClick={onCancelEdit} className="text-xs">
+                  <Button size="sm" variant="outline" onClick={onCancelEdit} className="text-xs">
                     Cancel
                   </Button>
-                  <Button
-                    size="small"
-                    type="primary"
-                    loading={pendingEdit}
-                    onClick={() => onSaveEdit(comment.id)}
-                    className="text-xs"
-                  >
+                  <Button size="sm" disabled={pendingEdit} onClick={() => onSaveEdit(comment.id)} className="text-xs">
+                    {pendingEdit ? <Spinner /> : null}
                     Save
                   </Button>
                 </div>
@@ -298,7 +291,7 @@ const FeedDiscussionComment: React.FC<FeedDiscussionCommentProps> = ({
                 onClick={() => onToggleCommentReactionPicker(comment.id)}
                 aria-label={commentReactionLabel}
               >
-                <span className="text-sm flex items-center">{selectedCommentReaction?.icon || <LikeOutlined />}</span>
+                <span className="flex items-center text-sm">{selectedCommentReaction?.icon || <ThumbsUp className="size-3.5" />}</span>
                 <span>{commentReactionLabel}{comment.reactionCount ? ` (${comment.reactionCount})` : ''}</span>
               </button>
             </div>
@@ -334,24 +327,25 @@ const FeedDiscussionComment: React.FC<FeedDiscussionCommentProps> = ({
 
           {isReplying ? (
             <div className="mt-3 flex flex-col gap-2">
-              <Input.TextArea
+              <Textarea
                 autoFocus
                 value={replyValue}
                 onChange={(event) => onReplyValueChange(event.target.value)}
                 maxLength={COMMENT_CHAR_LIMIT}
-                autoSize={{ minRows: 2, maxRows: 4 }}
+                rows={2}
                 placeholder="Write a reply... Use @username for mentions"
-                className="rounded-lg border-[var(--ant-color-border)] focus:border-[var(--ant-color-primary)] text-sm"
+                className="text-sm"
               />
               <div className="flex items-center justify-between">
-                <Text type="secondary" className="text-xs text-[var(--ant-color-text-description)]">
+                <span className="text-xs text-muted-foreground">
                   {replyValue.length}/{COMMENT_CHAR_LIMIT}
-                </Text>
+                </span>
                 <div className="flex gap-2">
-                  <Button size="small" onClick={onCancelReply}>
+                  <Button size="sm" variant="outline" onClick={onCancelReply}>
                     Cancel
                   </Button>
-                  <Button size="small" type="primary" loading={pendingReply} onClick={() => onReplySubmit(comment.id)}>
+                  <Button size="sm" disabled={pendingReply} onClick={() => onReplySubmit(comment.id)}>
+                    {pendingReply ? <Spinner /> : null}
                     Reply
                   </Button>
                 </div>
@@ -409,6 +403,7 @@ const FeedDiscussionComment: React.FC<FeedDiscussionCommentProps> = ({
         </div>
       ) : null}
     </div>
+    </AicserUi>
   );
 };
 

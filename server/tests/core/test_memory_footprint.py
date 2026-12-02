@@ -92,3 +92,17 @@ def test_pii_ner_can_be_disabled(monkeypatch):
 
     monkeypatch.setenv("AISER_PII_NER", "false")
     assert pii_module._load_presidio() == (None, None)
+
+
+def test_idle_unload_drops_presidio_and_it_loads_again(monkeypatch):
+    from src.modules.data.services import pii_scrubber as pii_module
+    from src.shared import model_loading
+
+    loads = []
+    monkeypatch.setattr(pii_module, "_presidio_analyzer", pii_module._UNLOADED)
+    monkeypatch.setattr(pii_module, "_presidio_anonymizer", pii_module._UNLOADED)
+    monkeypatch.setattr(pii_module, "_load_presidio", lambda: (loads.append(1), ("analyzer", "anonymizer"))[1])
+    assert pii_module._ensure_presidio() is True
+    assert model_loading.unload_idle(0) >= 1
+    assert pii_module._presidio_analyzer is pii_module._UNLOADED
+    assert pii_module._ensure_presidio() is True and len(loads) == 2

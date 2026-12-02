@@ -1,8 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Button, Card, Descriptions, Space, Tag, Tooltip } from 'antd';
-import { ExperimentOutlined, NodeIndexOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import { FlaskConical, Waypoints, Zap } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import type { DataSource } from '@/stores/useDataSourceStore';
@@ -10,6 +9,12 @@ import { isEnterpriseEdition } from '@/hooks/dataSourceKeys';
 import { workbookIdFromDataSource } from '@/utils/workbookDataSource';
 import { semanticLayerStudioHref } from './tabParam';
 import { isModelEligibleDataSource } from '@/components/data/modelEligible';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { DescriptionList } from '@/components/aicser-ui/description-list';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 
 const formatBytes = (size?: number): string | null => {
   if (!size) return null;
@@ -98,65 +103,78 @@ export const DataSourceOverviewTab: React.FC<{
       : dataSource?.connection_status === 'failed'
         ? 'failed'
         : 'unchecked';
-  const statusColor = statusKey === 'failed' ? 'red' : statusKey === 'unchecked' ? 'default' : 'green';
 
   const totals = schemaTotals(dataSource?.schema);
   const rows = dataSource?.row_count ?? totals.rows;
   const size = formatBytes(dataSource?.size);
   const updated = relativeTime(dataSource?.updated_at || dataSource?.created_at, locale);
 
+  const items = [
+    { key: 'type', label: t('overview_type'), value: typeLabel },
+    {
+      key: 'status',
+      label: t('overview_status'),
+      value: (
+        <Badge variant={statusKey === 'failed' ? 'destructive' : statusKey === 'unchecked' ? 'outline' : 'default'}>
+          {t(`overview_status_${statusKey}` as never)}
+        </Badge>
+      ),
+    },
+    { key: 'tables', label: t('overview_tables'), value: totals.tables > 0 ? totals.tables.toLocaleString(locale) : '—' },
+    { key: 'rows', label: t('overview_rows'), value: typeof rows === 'number' ? rows.toLocaleString(locale) : '—' },
+    ...(size ? [{ key: 'size', label: t('overview_size'), value: size }] : []),
+    {
+      key: 'updated',
+      label: t('overview_updated'),
+      value: updated ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span>{updated.label}</span>
+          </TooltipTrigger>
+          <TooltipContent>{updated.exact}</TooltipContent>
+        </Tooltip>
+      ) : (
+        '—'
+      ),
+    },
+  ];
+
   return (
-    <>
+    <AicserUi>
       {banner}
       {(workbookId || (isEnterpriseEdition && dataSource?.id)) ? (
-        <Space wrap style={{ marginBottom: 12 }}>
+        <div className="mb-3 flex flex-wrap gap-2">
           {workbookId ? (
-            <Button size="small" onClick={() => router.push(`/sheets/${workbookId}`)}>
+            <Button size="sm" variant="outline" onClick={() => router.push(`/sheets/${workbookId}`)}>
               {t('overview_open_sheet')}
             </Button>
           ) : null}
           {isEnterpriseEdition && dataSource?.id && isModelEligibleDataSource(dataSource.type) ? (
-            <Button
-              size="small"
-              type="primary"
-              ghost
-              icon={<NodeIndexOutlined />}
-              onClick={() => router.push(semanticLayerStudioHref(dataSource.id))}
-            >
+            <Button size="sm" variant="outline" onClick={() => router.push(semanticLayerStudioHref(dataSource.id))}>
+              <Waypoints />
               {t('overview_open_semantic')}
             </Button>
           ) : null}
           {isEnterpriseEdition && dataSource?.id ? (
             <>
-              <Button size="small" icon={<ExperimentOutlined />} onClick={() => router.push(`/models?new=1&source=${encodeURIComponent(dataSource.id)}`)}>
+              <Button size="sm" variant="outline" onClick={() => router.push(`/models?new=1&source=${encodeURIComponent(dataSource.id)}`)}>
+                <FlaskConical />
                 {t('overview_predict')}
               </Button>
-              <Button size="small" icon={<ThunderboltOutlined />} onClick={() => router.push(`/ai-decisions?new=1&source=${encodeURIComponent(dataSource.id)}`)}>
+              <Button size="sm" variant="outline" onClick={() => router.push(`/ai-decisions?new=1&source=${encodeURIComponent(dataSource.id)}`)}>
+                <Zap />
                 {t('overview_decide')}
               </Button>
             </>
           ) : null}
-        </Space>
+        </div>
       ) : null}
-      <Card size="small" className="page-section-card">
-        <Descriptions column={{ xs: 1, sm: 2 }} size="small">
-          <Descriptions.Item label={t('overview_type')}>{typeLabel}</Descriptions.Item>
-          <Descriptions.Item label={t('overview_status')}>
-            <Tag color={statusColor}>{t(`overview_status_${statusKey}` as never)}</Tag>
-          </Descriptions.Item>
-          <Descriptions.Item label={t('overview_tables')}>
-            {totals.tables > 0 ? totals.tables.toLocaleString(locale) : '—'}
-          </Descriptions.Item>
-          <Descriptions.Item label={t('overview_rows')}>
-            {typeof rows === 'number' ? rows.toLocaleString(locale) : '—'}
-          </Descriptions.Item>
-          {size ? <Descriptions.Item label={t('overview_size')}>{size}</Descriptions.Item> : null}
-          <Descriptions.Item label={t('overview_updated')}>
-            {updated ? <Tooltip title={updated.exact}>{updated.label}</Tooltip> : '—'}
-          </Descriptions.Item>
-        </Descriptions>
+      <Card className="page-section-card">
+        <CardContent>
+          <DescriptionList items={items} columns={2} />
+        </CardContent>
       </Card>
-    </>
+    </AicserUi>
   );
 };
 

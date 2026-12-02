@@ -2,15 +2,7 @@
 
 import './feed-detail.css';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Button, Card, Dropdown, Empty, Modal, Typography } from 'antd';
-import type { MenuProps } from 'antd';
-import {
-  ArrowLeftOutlined,
-  CompressOutlined,
-  EditOutlined,
-  ExpandOutlined,
-  MoreOutlined,
-} from '@ant-design/icons';
+import { ArrowLeft, Minimize2, Pencil, Maximize2, MoreHorizontal } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import type { FeedItem } from '@/services/socialFeedService';
 import { socialFeedService } from '@/services/socialFeedService';
@@ -32,8 +24,12 @@ import { feedItemDisplayTitle } from '@/utils/sanitizeDisplayTitle';
 import { FeedPostContent } from '@/components/Feed/FeedPostContent';
 import { FeedImages } from '@/components/Feed/FeedImages';
 import { isFeedPostAuthor, resolveFeedPostSummary } from '@/components/Feed/feedPostDisplay';
-
-const { Title } = Typography;
+import { dialog } from '@/lib/ui/dialog';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/aicser-ui/dropdown-menu';
+import { Empty } from '@/components/aicser-ui/empty';
 
 const FeedDetailPage: React.FC = () => {
   const t = useTranslations('feed');
@@ -156,13 +152,21 @@ const FeedDetailPage: React.FC = () => {
   if (!item) {
     return (
       <DashboardPageShell maxWidth={960}>
-        <Card className="border-[var(--ant-color-border-secondary)] shadow-none">
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('detail_not_found')}>
-            <Button type="primary" icon={<ArrowLeftOutlined />} onClick={() => router.push('/feed')}>
-              {t('back_to_feed')}
-            </Button>
-          </Empty>
-        </Card>
+        <AicserUi>
+          <Card>
+            <CardContent>
+              <Empty
+                description={t('detail_not_found')}
+                action={
+                  <Button onClick={() => router.push('/feed')}>
+                    <ArrowLeft />
+                    {t('back_to_feed')}
+                  </Button>
+                }
+              />
+            </CardContent>
+          </Card>
+        </AicserUi>
       </DashboardPageShell>
     );
   }
@@ -183,7 +187,7 @@ const FeedDetailPage: React.FC = () => {
     if (success) setIsEditingPost(false);
   };
   const handleDeletePost = () => {
-    Modal.confirm({
+    dialog.confirm({
       title: t('delete_post_confirm_title'),
       content: t('delete_post_confirm_content'),
       okText: t('delete'),
@@ -195,13 +199,13 @@ const FeedDetailPage: React.FC = () => {
       },
     });
   };
-  const moreMenuItems: MenuProps['items'] = [
+  const moreMenuItems = [
     { key: 'ask-ai', label: t('ask_ai_about_this') },
     ...(canOpenAsset && !(isPostOwner && isDashboard)
       ? [{ key: 'open-studio', label: t('open_in_studio') }]
       : []),
     ...(item.canEdit ? [{ key: 'edit', label: t('edit_post') }] : []),
-    ...(isPostOwner ? [{ key: 'delete', danger: true, label: t('delete_post') }] : []),
+    ...(isPostOwner ? [{ key: 'delete', label: t('delete_post'), danger: true }] : []),
   ];
   const visibilityLabel = (() => {
     switch (item.visibility) {
@@ -237,51 +241,60 @@ const FeedDetailPage: React.FC = () => {
 
   return (
     <DashboardPageShell>
+      <AicserUi>
       <main className="feed-detail-page flex w-full min-w-0 flex-col gap-5">
         <div className="flex min-w-0 items-center justify-between gap-2">
           <Button
-            type="text"
-            size="small"
-            icon={<ArrowLeftOutlined />}
+            variant="ghost"
+            size="sm"
             onClick={() => router.push('/feed')}
             aria-label={t('back_to_feed')}
           >
+            <ArrowLeft />
             <span className="hidden sm:inline">{t('back_to_feed')}</span>
           </Button>
           <div className="flex shrink-0 items-center gap-2">
             {canOpenAsset && isPostOwner && isDashboard ? (
               <Button
-                type="primary"
-                size="small"
-                icon={<EditOutlined />}
+                size="sm"
                 onClick={() => router.push(getFeedAssetPath(item))}
               >
+                <Pencil />
                 {t('edit_dashboard')}
               </Button>
             ) : null}
-            <Dropdown
-              trigger={['click']}
-              menu={{
-                items: moreMenuItems,
-                onClick: ({ key }) => {
-                  if (key === 'ask-ai') router.push(getFeedAskAiPath(item));
-                  else if (key === 'open-studio') router.push(getFeedAssetPath(item));
-                  else if (key === 'edit') handleStartEditPost();
-                  else if (key === 'delete') handleDeletePost();
-                },
-              }}
-            >
-              <Button size="small" icon={<MoreOutlined />} aria-label={t('more_options')} />
-            </Dropdown>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="outline" aria-label={t('more_options')}>
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {moreMenuItems.map((entry) => (
+                  <DropdownMenuItem
+                    key={entry.key}
+                    variant={entry.danger ? 'destructive' : 'default'}
+                    onSelect={() => {
+                      if (entry.key === 'ask-ai') router.push(getFeedAskAiPath(item));
+                      else if (entry.key === 'open-studio') router.push(getFeedAssetPath(item));
+                      else if (entry.key === 'edit') handleStartEditPost();
+                      else if (entry.key === 'delete') handleDeletePost();
+                    }}
+                  >
+                    {entry.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
 
         <header className="min-w-0">
           <FeedDetailByline item={item} visibilityLabel={visibilityLabel} />
           {displayTitle ? (
-            <Title level={2} className="!mb-0 !mt-3 !text-2xl sm:!text-3xl">
+            <h1 className="mb-0 mt-3 text-2xl font-medium sm:text-3xl">
               {displayTitle}
-            </Title>
+            </h1>
           ) : null}
           {isEditingPost ? (
             <div className="mt-3">
@@ -318,12 +331,13 @@ const FeedDetailPage: React.FC = () => {
                 </span>
               ) : null}
               <Button
-                type="text"
-                size="small"
-                icon={isFullscreen ? <CompressOutlined /> : <ExpandOutlined />}
+                variant="ghost"
+                size="icon-sm"
                 onClick={toggleFullscreen}
                 aria-label={isFullscreen ? t('exit_full_screen') : t('full_screen')}
-              />
+              >
+                {isFullscreen ? <Minimize2 /> : <Maximize2 />}
+              </Button>
             </div>
             <div className="feed-detail-viz-canvas bg-[var(--ant-color-bg-container)]">
               {useFullViewer ? (
@@ -366,6 +380,7 @@ const FeedDetailPage: React.FC = () => {
           />
         </div>
       </main>
+      </AicserUi>
     </DashboardPageShell>
   );
 };

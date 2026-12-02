@@ -1,51 +1,43 @@
 'use client';
+import { dialog } from '@/lib/ui/dialog';
 
 export const dynamic = 'force-dynamic';
 
 import { DocumentLibraries } from '@/components/knowledge/DocumentLibraries';
 import React, { useState, useEffect, useMemo } from 'react';
 import nextDynamic from 'next/dynamic';
-import {
-    Card,
-    Button,
-    Table,
-    Space,
-    Tag,
-    Modal,
-    message,
-    Typography,
-    Tooltip,
-    Input,
-    Segmented,
-    Empty,
-    Alert,
-    Progress,
-    Drawer,
-    Badge,
-} from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { AppLoadingIndicator } from '@/components/ui/AppLoadingIndicator';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/aicser-ui/sheet';
+import { Skeleton } from '@/components/aicser-ui/skeleton';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import {
     consumePipelineWizardReturn,
     parsePipelineExportPreset,
 } from '@/utils/pipelineWizardReturn';
 import {
-    PlusOutlined,
-    DatabaseOutlined,
-    EditOutlined,
-    SafetyCertificateOutlined,
-    DeleteOutlined,
-    SearchOutlined,
-    ArrowUpOutlined,
-    BellOutlined,
-    BarChartOutlined,
-    CodeOutlined,
-    ExclamationCircleOutlined,
-    ApartmentOutlined,
-    NodeIndexOutlined,
-    SafetyOutlined,
-    ScanOutlined,
-    RocketOutlined,
-} from '@ant-design/icons';
+    CircleAlert,
+    Database,
+    Pencil,
+    Plus,
+    ScanSearch,
+    Search,
+    ShieldCheck,
+    Trash2,
+    Waypoints,
+    X,
+} from 'lucide-react';
 
 // UniversalDataSourceModal now owns the full connector catalog itself,
 // including the 7 types (Databricks/REST/GraphQL/Kafka/Elasticsearch/
@@ -74,6 +66,7 @@ import { isEnterpriseEdition } from '@/hooks/dataSourceKeys';
 import { getDataSource } from '@/api/dataSources';
 import { useFormatUserError } from '@/hooks/useFormatUserError';
 import { DashboardPageHeader, DashboardPageShell } from '@/components/layout/DashboardPageShell';
+import { AppsCatalog } from '@/components/connections/AppsCatalog';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuthenticatedFetch } from '@/hooks/useAuthenticatedFetch';
 import { useSubscriptionStore as useSubscription } from '@/stores/useSubscriptionStore';
@@ -93,8 +86,6 @@ const ConnectModelVisualizeWizard = nextDynamic(
     : Promise.resolve(() => null as React.ReactElement | null),
   { ssr: false },
 );
-
-const { Title, Text } = Typography;
 
 const isSampleDataSource = (ds: { type?: string | null }) =>
     (ds.type || '').toLowerCase() === 'sample_duckdb';
@@ -122,12 +113,17 @@ const DataSourcesPage: React.FC = () => {
     const [selectedDataSource, setSelectedDataSource] = useState<DataSource | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
     // Documents (unstructured files in libraries) is one of the kinds here, not a page of its own.
-    const [typeFilter, setTypeFilter] = useState<'all' | DataSource['type']>(
-        searchParams?.get('tab') === 'documents' ? 'knowledge_base' : 'all',
-    );
+    // Apps (connected with people's own sign-in) sit beside the data kinds: one Connections page.
+    const tabFromUrl = (): 'all' | 'apps' | DataSource['type'] =>
+        // Integrations (apps people sign in to); ?tab=apps is the old address and still works.
+        searchParams?.get('tab') === 'documents' ? 'knowledge_base' : ['integrations', 'apps'].includes(searchParams?.get('tab') ?? '') ? 'apps' : 'all';
+    const [typeFilter, setTypeFilter] = useState<'all' | 'apps' | DataSource['type']>(tabFromUrl);
     const showDocuments = typeFilter === 'knowledge_base';
+    const showApps = typeFilter === 'apps';
     useEffect(() => {
-        if (searchParams?.get('tab') === 'documents') setTypeFilter('knowledge_base');
+        const tab = searchParams?.get('tab');
+        if (tab === 'documents') setTypeFilter('knowledge_base');
+        if (tab === 'apps' || tab === 'integrations') setTypeFilter('apps');
     }, [searchParams]);
     const [pricingModalVisible, setPricingModalVisible] = useState(false);
     const [profileDataSource, setProfileDataSource] = useState<DataSource | null>(null);
@@ -218,7 +214,7 @@ const DataSourcesPage: React.FC = () => {
     
     const handleAddDataSource = () => {
         if (!canAddDataSource) {
-            Modal.warning({
+            dialog.warning({
                 title: t('limit_reached_title'),
                 content: t('limit_reached_content', { used: dataSourcesUsedCount, limit: dataSourcesLimit }),
                 okText: t('upgrade_plan'),
@@ -273,167 +269,6 @@ const DataSourcesPage: React.FC = () => {
         });
     };
 
-    const columns = [
-        {
-            title: t('col_name'),
-            dataIndex: 'name',
-            key: 'name',
-            ellipsis: true,
-            minWidth: 220,
-            render: (text: string, record: DataSource) => {
-                const workbookId = workbookIdFromDataSource(record);
-                return (
-                // One line: icon, the name (a long one truncates, full name on hover), its tags.
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                    <DataSourceIcon type={record.type} dbType={record.db_type} size={18} style={{ opacity: 0.9, flexShrink: 0 }} />
-                    <a
-                        onClick={() => router.push(`/data/sources/${record.id}`)}
-                        style={{ color: 'inherit', cursor: 'pointer', minWidth: 0, flex: '0 1 auto', display: 'flex' }}
-                    >
-                        <Text strong ellipsis={{ tooltip: text }}>{text}</Text>
-                    </a>
-                    {workbookId ? (
-                        <Tag
-                            bordered
-                            color="blue"
-                            className="page-table-tag"
-                            style={{ cursor: 'pointer', margin: 0, flexShrink: 0 }}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                router.push(`/sheets/${workbookId}`);
-                            }}
-                        >
-                            {t('linked_sheet')}
-                        </Tag>
-                    ) : null}
-                    {isLakehouseComputeDataSource(record) ? (
-                        <Tag bordered className="page-table-tag" color="purple" style={{ margin: 0, flexShrink: 0 }}>
-                            {tLake('badge')}
-                        </Tag>
-                    ) : null}
-                </div>
-                );
-            },
-        },
-        {
-            title: t('col_type'),
-            dataIndex: 'type',
-            key: 'type',
-            width: 120,
-            // A plain word, not a shouted enum in a tag.
-            render: (type: string) => (
-                <Text type="secondary">
-                    {SOURCE_TYPE_KEYS.includes(type) ? t(`source_type_${type}` as 'source_type_file') : type}
-                </Text>
-            ),
-        },
-        {
-            title: t('col_status'),
-            dataIndex: 'connection_status',
-            key: 'connection_status',
-            width: 130,
-            // Dot + word, so the state doesn't depend on colour alone.
-            render: (status: string) => {
-                const s = normalizeConnectionStatus(status);
-                return (
-                    <Badge
-                        status={s === 'connected' ? 'success' : s === 'failed' ? 'error' : 'default'}
-                        text={s === 'connected' ? t('filter_connected') : s === 'failed' ? t('status_failed') : t('status_not_checked')}
-                    />
-                );
-            },
-        },
-        {
-            title: t('col_rows'),
-            dataIndex: 'row_count',
-            key: 'row_count',
-            width: 100,
-            render: (count: number) => count ? count.toLocaleString() : '-',
-        },
-        {
-            title: t('col_size'),
-            dataIndex: 'size',
-            key: 'size',
-            width: 110,
-            render: (size: number) => size ? `${(size / 1024).toFixed(2)} KB` : '-',
-        },
-        {
-            title: t('col_last_used'),
-            dataIndex: 'last_accessed',
-            key: 'last_accessed',
-            width: 120,
-            render: (date: string) => date ? new Date(date).toLocaleDateString() : '-',
-        },
-        ...(isEEEdition && canManageAccess
-            ? [
-                {
-                    title: t('col_row_access'),
-                    key: 'row_access',
-                    width: 140,
-                    render: (_: any, record: DataSource) => <BypassIndicator dataSourceId={record.id} />,
-                },
-            ]
-            : []),
-        ...(canManageDataSettings
-            ? [
-                {
-                    key: 'actions',
-                    width: canManageAccess ? 240 : 200,
-                    align: 'right' as const,
-                    render: (_: any, record: DataSource) => (
-                        <Space size={0}>
-                            {isEEEdition && isModelEligibleDataSource(record.type) ? (
-                                <Tooltip title={t('open_model')}>
-                                    <Button
-                                        type="text"
-                                        size="small"
-                                        className="icon-only-btn"
-                                        icon={<NodeIndexOutlined />}
-                                        aria-label={t('open_model')}
-                                        onClick={() => router.push(semanticLayerStudioHref(record.id))}
-                                    />
-                                </Tooltip>
-                            ) : null}
-                            {canManageAccess ? (
-                                <Tooltip title={t('manage_access')}>
-                                    <Button
-                                        type="text"
-                                        size="small"
-                                        className="icon-only-btn"
-                                        icon={<SafetyCertificateOutlined />}
-                                        aria-label={t('manage_access')}
-                                        onClick={() => router.push(`/data/sources/${record.id}?tab=access`)}
-                                    />
-                                </Tooltip>
-                            ) : null}
-                            <Tooltip title={t('edit_connection')}>
-                                <Button
-                                    type="text"
-                                    size="small"
-                                    className="icon-only-btn"
-                                    icon={<EditOutlined />}
-                                    aria-label={t('edit_connection')}
-                                    onClick={() => handleEditDataSource(record)}
-                                />
-                            </Tooltip>
-                            <Tooltip title={t('delete')}>
-                                <Button
-                                    type="text"
-                                    size="small"
-                                    danger
-                                    className="icon-only-btn"
-                                    icon={<DeleteOutlined />}
-                                    aria-label={t('delete')}
-                                    onClick={() => handleDeleteDataSource(record)}
-                                />
-                            </Tooltip>
-                        </Space>
-                    ),
-                },
-            ]
-            : []),
-    ];
-
     const filteredDataSources = useMemo(() => {
         return dataSources.filter((ds) => {
             const matchesSearch = ds.name.toLowerCase().includes(searchTerm.toLowerCase());
@@ -475,7 +310,7 @@ const DataSourcesPage: React.FC = () => {
         openedDataSourceFromQueryRef.current = true;
 
         if (!canAddDataSource) {
-            Modal.warning({
+            dialog.warning({
                 title: t('limit_reached_title'),
                 content: t('limit_reached_content', { used: dataSourcesUsedCount, limit: dataSourcesLimit }),
                 okText: t('upgrade_plan'),
@@ -516,24 +351,35 @@ const DataSourcesPage: React.FC = () => {
         router,
     ]);
 
+    const pageSize = tablePagination.pageSize;
+    const totalRows = filteredDataSources.length;
+    const pageCount = Math.max(1, Math.ceil(totalRows / pageSize) || 1);
+    const currentPage = Math.min(tablePagination.current, pageCount);
+    const startIdx = (currentPage - 1) * pageSize;
+    const pageRows = filteredDataSources.slice(startIdx, startIdx + pageSize);
+    const rangeStart = totalRows === 0 ? 0 : startIdx + 1;
+    const rangeEnd = Math.min(startIdx + pageSize, totalRows);
+
     return (
         <PermissionGuard
             permission={Permission.DATA_VIEW}
             loadingFallback={<AppLoadingIndicator variant="inline" slowAfterMs={8000} />}
             fallback={
-                // People who may read documents but not connections still get their documents here.
                 hasPermission(Permission.KNOWLEDGE_VIEW) || hasPermission(Permission.KNOWLEDGE_SEARCH) ? (
                     <DocumentLibraries />
                 ) : (
                     <DashboardPageShell maxWidth={720}>
-                        <Alert type="warning" showIcon title={t('no_data_permission')} description={t('no_data_permission_desc')} />
+                        <AicserUi>
+                            <Alert variant="warning" title={t('no_data_permission')}>{t('no_data_permission_desc')}</Alert>
+                        </AicserUi>
                     </DashboardPageShell>
                 )
             }
         >
         <DashboardPageShell>
+            <AicserUi>
             <DashboardPageHeader
-                icon={<DatabaseOutlined />}
+                icon={<Database />}
                 title={t('title')}
                 description={t('description')}
                 extra={
@@ -546,21 +392,20 @@ const DataSourcesPage: React.FC = () => {
                             Permission.ORG_DELETE,
                         ]}
                     >
-                        <Tooltip
-                            title={
-                                canAddDataSource
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <span>
+                                    <Button onClick={handleAddDataSource} disabled={!canAddDataSource} variant={showDocuments ? 'outline' : 'default'}>
+                                        <Plus />
+                                        {t('connect_data_source')}
+                                    </Button>
+                                </span>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                {canAddDataSource
                                     ? t('connect_new_tooltip')
-                                    : t('reached_plan_limit', { limit: dataSourcesLimit > -1 ? dataSourcesLimit : 1 })
-                            }
-                        >
-                            <Button
-                                type={showDocuments ? 'default' : 'primary'}
-                                icon={<PlusOutlined />}
-                                onClick={handleAddDataSource}
-                                disabled={!canAddDataSource}
-                            >
-                                {t('connect_data_source')}
-                            </Button>
+                                    : t('reached_plan_limit', { limit: dataSourcesLimit > -1 ? dataSourcesLimit : 1 })}
+                            </TooltipContent>
                         </Tooltip>
                     </PermissionGuard>
                 }
@@ -568,26 +413,26 @@ const DataSourcesPage: React.FC = () => {
             <div className="page-body">
             {duplicateFileCount > 0 && canManageDataSettings ? (
                 <Alert
-                    type="info"
-                    showIcon
-                    style={{ marginBottom: 16 }}
+                    variant="info"
+                    className="mb-4"
                     title={t('dedupe_file_sources_banner', { count: duplicateFileCount })}
                     action={
-                        <Button size="small" loading={dedupeBusy} onClick={() => void handleDedupeFileSources()}>
+                        <Button size="sm" variant="outline" disabled={dedupeBusy} onClick={() => void handleDedupeFileSources()}>
+                            {dedupeBusy ? <Spinner /> : null}
                             {t('dedupe_file_sources_action')}
                         </Button>
                     }
                 />
             ) : null}
             <div className="page-list-surface">
-                {/* One row: find a connection by name or narrow by kind. */}
                 <div className="page-panel-toolbar">
                     <div className="page-panel-toolbar__row">
                         <Segmented
+                            label={t('title')}
                             value={typeFilter}
                             onChange={(value) => {
                                 setTypeFilter(value as typeof typeFilter);
-                                router.replace(value === 'knowledge_base' ? '/data?tab=documents' : '/data', { scroll: false });
+                                router.replace(value === 'knowledge_base' ? '/data?tab=documents' : value === 'apps' ? '/data?tab=integrations' : '/data', { scroll: false });
                             }}
                             options={[
                                 { label: t('filter_all_types'), value: 'all' },
@@ -595,66 +440,181 @@ const DataSourcesPage: React.FC = () => {
                                 { label: t('filter_files'), value: 'file' },
                                 { label: t('filter_apis'), value: 'api' },
                                 { label: t('filter_documents'), value: 'knowledge_base' },
+                                ...(isEnterpriseEdition ? [{ label: t('filter_integrations'), value: 'apps' }] : []),
                             ]}
                         />
-                        {showDocuments ? null : <Input
-                            className="page-panel-toolbar__search"
-                            allowClear
-                            prefix={<SearchOutlined />}
-                            placeholder={t('search_sources')}
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                        />}
+                        {showDocuments || showApps ? null : (
+                            <div className="page-panel-toolbar__search relative">
+                                <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                                <Input
+                                    className="pl-8 pr-8"
+                                    placeholder={t('search_sources')}
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    aria-label={t('search_sources')}
+                                />
+                                {searchTerm ? (
+                                    <button type="button" className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground" aria-label={t('search_sources')} onClick={() => setSearchTerm('')}>
+                                        <X className="size-4" />
+                                    </button>
+                                ) : null}
+                            </div>
+                        )}
                     </div>
                 </div>
-                {showDocuments ? <DocumentLibraries embedded /> : (<>
+                {showApps ? <AppsCatalog /> : showDocuments ? <DocumentLibraries embedded /> : (<>
                 {isEnterpriseEdition && <OtherProjectConnections projectSourceIds={projectSourceIds} />}
                 <div>
-                    <Table
-                        className="page-data-table"
-                        columns={columns}
-                        dataSource={filteredDataSources}
-                        rowKey="id"
-                        loading={isLoading}
-                        locale={{
-                            emptyText: (
-                                <Empty
-                                    image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                    description={
-                                        searchTerm || typeFilter !== 'all'
-                                            ? t('empty_filtered')
-                                            : t('empty_none')
-                                    }
-                                >
-                                    {!searchTerm && typeFilter === 'all' && canManageDataSettings && (
-                                        <Button
-                                            type="primary"
-                                            icon={<PlusOutlined />}
-                                            onClick={handleAddDataSource}
-                                            disabled={!canAddDataSource}
-                                        >
-                                            {t('connect_data_source')}
-                                        </Button>
-                                    )}
-                                </Empty>
-                            ),
-                        }}
-                        pagination={{
-                            current: tablePagination.current,
-                            pageSize: tablePagination.pageSize,
-                            showSizeChanger: true,
-                            showQuickJumper: true,
-                            showTotal: (total, range) =>
-                                t('pagination_total', { start: range[0], end: range[1], total }),
-                            onChange: (current, pageSize) => setTablePagination({ current, pageSize }),
-                        }}
-                        scroll={{ x: 960 }}
-                    />
+                    {isLoading ? (
+                        <Skeleton className="h-40 w-full" />
+                    ) : pageRows.length === 0 ? (
+                        <Empty
+                            title={searchTerm || typeFilter !== 'all' ? t('empty_filtered') : t('empty_none')}
+                            action={!searchTerm && typeFilter === 'all' && canManageDataSettings ? (
+                                <Button onClick={handleAddDataSource} disabled={!canAddDataSource}>
+                                    <Plus />
+                                    {t('connect_data_source')}
+                                </Button>
+                            ) : undefined}
+                        />
+                    ) : (
+                        <div className="page-data-table overflow-x-auto">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead className="min-w-[220px]">{t('col_name')}</TableHead>
+                                        <TableHead className="w-[120px]">{t('col_type')}</TableHead>
+                                        <TableHead className="w-[130px]">{t('col_status')}</TableHead>
+                                        <TableHead className="w-[100px]">{t('col_rows')}</TableHead>
+                                        <TableHead className="w-[110px]">{t('col_size')}</TableHead>
+                                        <TableHead className="w-[120px]">{t('col_last_used')}</TableHead>
+                                        {isEEEdition && canManageAccess ? <TableHead className="w-[140px]">{t('col_row_access')}</TableHead> : null}
+                                        {canManageDataSettings ? <TableHead className={canManageAccess ? 'w-[240px]' : 'w-[200px]'} /> : null}
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {pageRows.map((record) => {
+                                        const workbookId = workbookIdFromDataSource(record);
+                                        const status = normalizeConnectionStatus(record.connection_status);
+                                        return (
+                                            <TableRow key={record.id}>
+                                                <TableCell>
+                                                    <div className="flex min-w-0 items-center gap-1.5">
+                                                        <DataSourceIcon type={record.type} dbType={record.db_type} size={18} style={{ opacity: 0.9, flexShrink: 0 }} />
+                                                        <button type="button" className="min-w-0 truncate font-semibold" title={record.name} onClick={() => router.push(`/data/sources/${record.id}`)}>
+                                                            {record.name}
+                                                        </button>
+                                                        {workbookId ? (
+                                                            <Badge
+                                                                className="page-table-tag cursor-pointer"
+                                                                onClick={(e) => { e.stopPropagation(); router.push(`/sheets/${workbookId}`); }}
+                                                            >
+                                                                {t('linked_sheet')}
+                                                            </Badge>
+                                                        ) : null}
+                                                        {isLakehouseComputeDataSource(record) ? (
+                                                            <Badge variant="secondary" className="page-table-tag">{tLake('badge')}</Badge>
+                                                        ) : null}
+                                                    </div>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <span className="text-muted-foreground">
+                                                        {SOURCE_TYPE_KEYS.includes(record.type) ? t(`source_type_${record.type}` as 'source_type_file') : record.type}
+                                                    </span>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <span className="inline-flex items-center gap-1.5">
+                                                        <span className={`size-2 rounded-full ${status === 'connected' ? 'bg-emerald-500' : status === 'failed' ? 'bg-destructive' : 'bg-muted-foreground'}`} />
+                                                        {status === 'connected' ? t('filter_connected') : status === 'failed' ? t('status_failed') : t('status_not_checked')}
+                                                    </span>
+                                                </TableCell>
+                                                <TableCell>{record.row_count ? record.row_count.toLocaleString() : '-'}</TableCell>
+                                                <TableCell>{record.size ? `${(record.size / 1024).toFixed(2)} KB` : '-'}</TableCell>
+                                                <TableCell>{record.last_accessed ? new Date(record.last_accessed).toLocaleDateString() : '-'}</TableCell>
+                                                {isEEEdition && canManageAccess ? (
+                                                    <TableCell><BypassIndicator dataSourceId={record.id} /></TableCell>
+                                                ) : null}
+                                                {canManageDataSettings ? (
+                                                    <TableCell>
+                                                        <div className="flex justify-end">
+                                                            {isEEEdition && isModelEligibleDataSource(record.type) ? (
+                                                                <Tooltip>
+                                                                    <TooltipTrigger asChild>
+                                                                        <Button variant="ghost" size="icon-sm" className="icon-only-btn" aria-label={t('open_model')} onClick={() => router.push(semanticLayerStudioHref(record.id))}>
+                                                                            <Waypoints />
+                                                                        </Button>
+                                                                    </TooltipTrigger>
+                                                                    <TooltipContent>{t('open_model')}</TooltipContent>
+                                                                </Tooltip>
+                                                            ) : null}
+                                                            {canManageAccess ? (
+                                                                <Tooltip>
+                                                                    <TooltipTrigger asChild>
+                                                                        <Button variant="ghost" size="icon-sm" className="icon-only-btn" aria-label={t('manage_access')} onClick={() => router.push(`/data/sources/${record.id}?tab=access`)}>
+                                                                            <ShieldCheck />
+                                                                        </Button>
+                                                                    </TooltipTrigger>
+                                                                    <TooltipContent>{t('manage_access')}</TooltipContent>
+                                                                </Tooltip>
+                                                            ) : null}
+                                                            <Tooltip>
+                                                                <TooltipTrigger asChild>
+                                                                    <Button variant="ghost" size="icon-sm" className="icon-only-btn" aria-label={t('edit_connection')} onClick={() => handleEditDataSource(record)}>
+                                                                        <Pencil />
+                                                                    </Button>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>{t('edit_connection')}</TooltipContent>
+                                                            </Tooltip>
+                                                            <Tooltip>
+                                                                <TooltipTrigger asChild>
+                                                                    <Button variant="ghost" size="icon-sm" className="icon-only-btn text-destructive" aria-label={t('delete')} onClick={() => handleDeleteDataSource(record)}>
+                                                                        <Trash2 />
+                                                                    </Button>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>{t('delete')}</TooltipContent>
+                                                            </Tooltip>
+                                                        </div>
+                                                    </TableCell>
+                                                ) : null}
+                                            </TableRow>
+                                        );
+                                    })}
+                                </TableBody>
+                            </Table>
+                            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+                                <span className="text-muted-foreground">{t('pagination_total', { start: rangeStart, end: rangeEnd, total: totalRows })}</span>
+                                <div className="flex items-center gap-2">
+                                    <NativeSelect
+                                        size="sm"
+                                        aria-label={t('pagination_total', { start: rangeStart, end: rangeEnd, total: totalRows })}
+                                        value={String(pageSize)}
+                                        onChange={(event) => setTablePagination({ current: 1, pageSize: Number(event.target.value) })}
+                                    >
+                                        {[10, 20, 50, 100].map((n) => (
+                                            <NativeSelectOption key={n} value={String(n)}>{n}</NativeSelectOption>
+                                        ))}
+                                    </NativeSelect>
+                                    <Button size="sm" variant="outline" disabled={currentPage <= 1} onClick={() => setTablePagination((p) => ({ ...p, current: currentPage - 1 }))}>‹</Button>
+                                    <Input
+                                        className="w-16"
+                                        type="number"
+                                        min={1}
+                                        max={pageCount}
+                                        value={currentPage}
+                                        onChange={(event) => {
+                                            const next = Number(event.target.value);
+                                            if (next >= 1 && next <= pageCount) setTablePagination((p) => ({ ...p, current: next }));
+                                        }}
+                                    />
+                                    <Button size="sm" variant="outline" disabled={currentPage >= pageCount} onClick={() => setTablePagination((p) => ({ ...p, current: currentPage + 1 }))}>›</Button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
                 </>)}
             </div>
 
-            {/* Universal Data Source Modal - pass existing source for edit */}
             <SensorConnections />
             <UniversalDataSourceModal
                 isOpen={modalVisible}
@@ -674,28 +634,20 @@ const DataSourcesPage: React.FC = () => {
                     if (created?.id) {
                         const isModelEligible = isModelEligibleDataSource(created.type);
                         message.success(
-                            <span>
-                                {t('connected_success', { name: created.name || t('unknown') })}{' '}
-                                {isModelEligible && (
-                                    <Button
-                                        type="link"
-                                        size="small"
-                                        style={{ padding: 0 }}
-                                        onClick={() => router.push(semanticLayerStudioHref(created.id))}
-                                    >
-                                        {t('open_model')}
+                            <AicserUi>
+                                <span>
+                                    {t('connected_success', { name: created.name || t('unknown') })}{' '}
+                                    {isModelEligible && (
+                                        <Button variant="link" size="sm" className="px-0" onClick={() => router.push(semanticLayerStudioHref(created.id))}>
+                                            {t('open_model')}
+                                        </Button>
+                                    )}
+                                    {' · '}
+                                    <Button variant="link" size="sm" className="px-0" onClick={() => router.push(`/chat?data_source_id=${encodeURIComponent(created.id)}`)}>
+                                        {t('open_ai_engine')}
                                     </Button>
-                                )}
-                                {' · '}
-                                <Button
-                                    type="link"
-                                    size="small"
-                                    style={{ padding: 0 }}
-                                    onClick={() => router.push(`/chat?data_source_id=${encodeURIComponent(created.id)}`)}
-                                >
-                                    {t('open_ai_engine')}
-                                </Button>
-                            </span>,
+                                </span>
+                            </AicserUi>,
                             8,
                         );
                     }
@@ -703,141 +655,122 @@ const DataSourcesPage: React.FC = () => {
                 existingDataSource={selectedDataSource}
             />
 
-            {/* Data Profile + PII Drawer */}
-            <Drawer
-                title={
-                    <span>
-                        <ScanOutlined style={{ marginRight: 8, color: 'var(--ant-color-primary)' }} />
-                        {t('profile_drawer_title', { name: profileDataSource?.name ?? '' })}
-                    </span>
-                }
-                open={!!profileDataSource}
-                onClose={() => { setProfileDataSource(null); setProfileResult(null); }}
-                size={700}
-                destroyOnHidden
-                extra={
-                    profileDataSource && (
-                        <Button
-                            size="small"
-                            icon={<ScanOutlined />}
-                            loading={profileLoading}
-                            onClick={() => profileDataSource && handleProfileDataSource(profileDataSource)}
-                        >
-                            {t('re_scan')}
-                        </Button>
-                    )
-                }
-            >
-                {profileLoading && (
-                    <div style={{ padding: 24 }}>
-                        <AppLoadingIndicator variant="inline" tip={t('profiling_in_progress')} />
-                    </div>
-                )}
-                {!profileLoading && !profileResult && (
-                    <div style={{ textAlign: 'center', padding: 40, color: 'var(--ant-color-text-secondary)' }}>
-                        {t('profile_click_scan')}
-                    </div>
-                )}
-                {!profileLoading && profileResult && (() => {
-                    const cols = (profileResult.columns as Record<string, unknown>[] | null) ?? [];
-                    const overallScore = typeof profileResult.quality_score === 'number' ? profileResult.quality_score : null;
-                    const piiCols = cols.filter((c: any) => c.pii_detected || (c.pii_types && (c.pii_types as string[]).length > 0));
-                    const highNullCols = cols.filter((c: any) => (c.null_pct ?? 0) > 0.5);
-                    return (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                            {/* Quality score summary */}
-                            <Card size="small" title={t('profile_summary')}>
-                                <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
-                                    <div>
-                                        <div style={{ fontSize: 11, color: 'var(--ant-color-text-secondary)' }}>{t('profile_quality_score')}</div>
-                                        <div style={{ fontSize: 22, fontWeight: 700, color: overallScore !== null && overallScore >= 0.8 ? 'var(--ant-color-success)' : overallScore !== null && overallScore >= 0.5 ? 'var(--ant-color-warning)' : 'var(--ant-color-error)' }}>
-                                            {overallScore !== null ? `${Math.round(overallScore * 100)}%` : '—'}
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <div style={{ fontSize: 11, color: 'var(--ant-color-text-secondary)' }}>{t('profile_columns')}</div>
-                                        <div style={{ fontSize: 22, fontWeight: 700 }}>{cols.length}</div>
-                                    </div>
-                                    {piiCols.length > 0 && (
-                                        <div>
-                                            <div style={{ fontSize: 11, color: 'var(--ant-color-text-secondary)' }}>{t('profile_pii_cols')}</div>
-                                            <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--ant-color-warning)' }}>
-                                                {piiCols.length}
+            <Sheet open={!!profileDataSource} onOpenChange={(open) => { if (!open) { setProfileDataSource(null); setProfileResult(null); } }}>
+                <SheetContent className="w-[700px] sm:max-w-[700px] data-[side=right]:sm:max-w-[700px]">
+                    <SheetHeader>
+                        <SheetTitle className="inline-flex items-center gap-2">
+                            <ScanSearch className="size-4 text-primary" />
+                            {t('profile_drawer_title', { name: profileDataSource?.name ?? '' })}
+                        </SheetTitle>
+                    </SheetHeader>
+                    <div className="overflow-y-auto px-4 pb-4">
+                        {profileDataSource ? (
+                            <div className="mb-3 flex justify-end">
+                                <Button size="sm" variant="outline" disabled={profileLoading} onClick={() => handleProfileDataSource(profileDataSource)}>
+                                    {profileLoading ? <Spinner /> : <ScanSearch />}
+                                    {t('re_scan')}
+                                </Button>
+                            </div>
+                        ) : null}
+                        {profileLoading && (
+                            <div className="p-6">
+                                <AppLoadingIndicator variant="inline" tip={t('profiling_in_progress')} />
+                            </div>
+                        )}
+                        {!profileLoading && !profileResult && (
+                            <div className="p-10 text-center text-muted-foreground">{t('profile_click_scan')}</div>
+                        )}
+                        {!profileLoading && profileResult && (() => {
+                            const cols = (profileResult.columns as Record<string, unknown>[] | null) ?? [];
+                            const overallScore = typeof profileResult.quality_score === 'number' ? profileResult.quality_score : null;
+                            const piiCols = cols.filter((c) => c.pii_detected || (c.pii_types && (c.pii_types as string[]).length > 0));
+                            const highNullCols = cols.filter((c) => ((c.null_pct as number | undefined) ?? 0) > 0.5);
+                            const scoreClass = overallScore !== null && overallScore >= 0.8 ? 'text-emerald-600' : overallScore !== null && overallScore >= 0.5 ? 'text-amber-600' : 'text-destructive';
+                            return (
+                                <div className="flex flex-col gap-4">
+                                    <Card>
+                                        <CardContent>
+                                            <p className="mb-2 font-medium">{t('profile_summary')}</p>
+                                            <div className="flex flex-wrap gap-6">
+                                                <div>
+                                                    <div className="text-[11px] text-muted-foreground">{t('profile_quality_score')}</div>
+                                                    <div className={`text-[22px] font-bold ${scoreClass}`}>{overallScore !== null ? `${Math.round(overallScore * 100)}%` : '—'}</div>
+                                                </div>
+                                                <div>
+                                                    <div className="text-[11px] text-muted-foreground">{t('profile_columns')}</div>
+                                                    <div className="text-[22px] font-bold">{cols.length}</div>
+                                                </div>
+                                                {piiCols.length > 0 && (
+                                                    <div>
+                                                        <div className="text-[11px] text-muted-foreground">{t('profile_pii_cols')}</div>
+                                                        <div className="text-[22px] font-bold text-amber-600">{piiCols.length}</div>
+                                                    </div>
+                                                )}
                                             </div>
-                                        </div>
+                                            {piiCols.length > 0 && (
+                                                <Alert className="mt-3" variant="warning" title={t('profile_pii_warning', { n: piiCols.length })}>
+                                                    {t('profile_pii_desc')}
+                                                </Alert>
+                                            )}
+                                        </CardContent>
+                                    </Card>
+                                    <Card>
+                                        <CardContent>
+                                            <p className="mb-2 font-medium">{t('profile_columns_detail')}</p>
+                                            <div className="overflow-x-auto">
+                                                <table className="w-full border-collapse text-xs">
+                                                    <thead>
+                                                        <tr className="border-b">
+                                                            {[t('col_name'), t('profile_type'), t('profile_null_pct'), t('profile_unique'), t('profile_quality'), t('profile_pii')].map((h) => (
+                                                                <th key={h} className="px-2 py-1.5 text-left font-semibold text-muted-foreground">{h}</th>
+                                                            ))}
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {cols.map((col, i) => {
+                                                            const nullPct = typeof col.null_pct === 'number' ? `${Math.round((col.null_pct as number) * 100)}%` : '—';
+                                                            const colScore = typeof col.quality_score === 'number' ? Math.round((col.quality_score as number) * 100) : null;
+                                                            const piiTypes = (col.pii_types as string[] | undefined) || [];
+                                                            const hasPii = Boolean(col.pii_detected) || piiTypes.length > 0;
+                                                            return (
+                                                                <tr key={i} className={`border-b ${hasPii ? 'bg-amber-500/10' : ''}`}>
+                                                                    <td className="px-2 py-1 font-medium">{String(col.column || col.name || '')}</td>
+                                                                    <td className="px-2 py-1 font-mono text-[11px]">{String(col.type_inferred || '—')}</td>
+                                                                    <td className={`px-2 py-1 ${((col.null_pct as number | undefined) ?? 0) > 0.5 ? 'text-destructive' : ''}`}>{nullPct}</td>
+                                                                    <td className="px-2 py-1">{col.unique_count == null ? '—' : String(col.unique_count)}</td>
+                                                                    <td className="px-2 py-1">
+                                                                        {colScore !== null ? (
+                                                                            <Badge variant={colScore >= 80 ? 'default' : colScore >= 50 ? 'warning' : 'destructive'} className="text-[10px]">{colScore}%</Badge>
+                                                                        ) : '—'}
+                                                                    </td>
+                                                                    <td className="px-2 py-1">
+                                                                        {hasPii ? (
+                                                                            <span className="flex flex-wrap gap-1">
+                                                                                {piiTypes.slice(0, 3).map((p) => (
+                                                                                    <Badge key={p} variant="warning" className="text-[10px]"><CircleAlert className="size-3" />{p}</Badge>
+                                                                                ))}
+                                                                            </span>
+                                                                        ) : <Badge variant="outline" className="text-[10px]">Clean</Badge>}
+                                                                    </td>
+                                                                </tr>
+                                                            );
+                                                        })}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </CardContent>
+                                    </Card>
+                                    {highNullCols.length > 0 && (
+                                        <Alert variant="info" title={t('profile_high_null_warning', { n: highNullCols.length })}>
+                                            {highNullCols.map((c) => String(c.column || c.name)).join(', ')}
+                                        </Alert>
                                     )}
                                 </div>
-                                {piiCols.length > 0 && (
-                                    <Alert
-                                        type="warning"
-                                        showIcon
-                                        icon={<SafetyOutlined />}
-                                        style={{ marginTop: 12 }}
-                                        title={t('profile_pii_warning', { n: piiCols.length })}
-                                        description={t('profile_pii_desc')}
-                                    />
-                                )}
-                            </Card>
-
-                            {/* Per-column profile table */}
-                            <Card size="small" title={t('profile_columns_detail')}>
-                                <div style={{ overflowX: 'auto' }}>
-                                    <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
-                                        <thead>
-                                            <tr style={{ borderBottom: '1px solid var(--ant-color-border)' }}>
-                                                {[t('col_name'), t('profile_type'), t('profile_null_pct'), t('profile_unique'), t('profile_quality'), t('profile_pii')].map((h) => (
-                                                    <th key={h} style={{ padding: '6px 8px', textAlign: 'left', fontWeight: 600, color: 'var(--ant-color-text-secondary)' }}>{h}</th>
-                                                ))}
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {cols.map((col: any, i: number) => {
-                                                const nullPct = typeof col.null_pct === 'number' ? `${Math.round(col.null_pct * 100)}%` : '—';
-                                                const colScore = typeof col.quality_score === 'number' ? Math.round(col.quality_score * 100) : null;
-                                                const hasPii = col.pii_detected || (col.pii_types?.length > 0);
-                                                const piiTypes: string[] = col.pii_types || [];
-                                                return (
-                                                    <tr key={i} style={{ borderBottom: '1px solid var(--ant-color-border-secondary)', background: hasPii ? 'var(--ant-color-warning-bg)' : 'transparent' }}>
-                                                        <td style={{ padding: '5px 8px', fontWeight: 500 }}>{col.column || col.name}</td>
-                                                        <td style={{ padding: '5px 8px', fontFamily: 'monospace', fontSize: 11 }}>{col.type_inferred || '—'}</td>
-                                                        <td style={{ padding: '5px 8px', color: (col.null_pct ?? 0) > 0.5 ? 'var(--ant-color-error)' : 'inherit' }}>{nullPct}</td>
-                                                        <td style={{ padding: '5px 8px' }}>{col.unique_count ?? '—'}</td>
-                                                        <td style={{ padding: '5px 8px' }}>
-                                                            {colScore !== null ? (
-                                                                <Tag color={colScore >= 80 ? 'success' : colScore >= 50 ? 'warning' : 'error'} style={{ fontSize: 10 }}>
-                                                                    {colScore}%
-                                                                </Tag>
-                                                            ) : '—'}
-                                                        </td>
-                                                        <td style={{ padding: '5px 8px' }}>
-                                                            {hasPii ? (
-                                                                <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                                                                    {piiTypes.slice(0, 3).map((p: string) => (
-                                                                        <Tag key={p} color="orange" icon={<ExclamationCircleOutlined />} style={{ fontSize: 10, margin: 0 }}>{p}</Tag>
-                                                                    ))}
-                                                                </div>
-                                                            ) : <Tag color="success" style={{ fontSize: 10 }}>Clean</Tag>}
-                                                        </td>
-                                                    </tr>
-                                                );
-                                            })}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </Card>
-
-                            {highNullCols.length > 0 && (
-                                <Alert
-                                    type="info"
-                                    showIcon
-                                    title={t('profile_high_null_warning', { n: highNullCols.length })}
-                                    description={highNullCols.map((c: any) => c.column || c.name).join(', ')}
-                                />
-                            )}
-                        </div>
-                    );
-                })()}
-            </Drawer>
+                            );
+                        })()}
+                    </div>
+                </SheetContent>
+            </Sheet>
             </div>
             <PricingModal
                 visible={pricingModalVisible}
@@ -849,6 +782,7 @@ const DataSourcesPage: React.FC = () => {
                 currentPlan={'free'}
                 loading={false}
             />
+            </AicserUi>
         </DashboardPageShell>
         </PermissionGuard>
     );

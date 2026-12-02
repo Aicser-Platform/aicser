@@ -17,9 +17,13 @@ from src.modules.charts.router import standalone_chart_router
 from src.modules.charts.geo_router import geo_router
 from src.modules.spatial.router import router as spatial_router
 from src.modules.folders.router import router as folders_router
+from src.modules.workspace.router import router as workspace_router
 from src.modules.notebooks.router import router as notebooks_router
 from src.modules.workbooks.router import router as workbooks_router
 from src.modules.office_files.router import router as office_files_router
+from src.modules.files.router import router as files_router
+from src.modules.local_models.router import router as local_models_router
+from src.modules.recordings.router import router as recordings_router
 from src.modules.prep.router import router as prep_router
 from src.modules.semantic_domains.router import router as semantic_domains_router
 from src.modules.governance.router import router as governance_router
@@ -60,6 +64,11 @@ async def root():
 api_router.include_router(auth_api_router, prefix="", tags=["auth"])
 api_router.include_router(user_router, prefix="/api/users", tags=["users"])
 api_router.include_router(notifications_router, prefix="/api/notifications", tags=["notifications"])
+from src.modules.tools.router import router as tools_router  # noqa: E402
+from src.modules.events.router import router as events_router  # noqa: E402
+
+api_router.include_router(tools_router, prefix="/api/tools", tags=["tools"])
+api_router.include_router(events_router, prefix="/api/events", tags=["events"])  # the event stream and its triggers
 api_router.include_router(visual_charts_router, prefix="/charts", tags=["charts"])
 api_router.include_router(data_router, prefix="/data", tags=["data"])
 api_router.include_router(onboarding_router, prefix="/api/onboarding", tags=["onboarding"])
@@ -72,9 +81,13 @@ api_router.include_router(standalone_chart_router, prefix="/api/chart", tags=["c
 api_router.include_router(geo_router, prefix="/api/geo", tags=["maps"])
 api_router.include_router(spatial_router, prefix="/api/spatial", tags=["location analysis"])
 api_router.include_router(folders_router, prefix="/api/folders", tags=["folders"])
+api_router.include_router(workspace_router, prefix="/api/workspace", tags=["workspace"])
 api_router.include_router(notebooks_router, prefix="/api/notebooks", tags=["notebooks"])
 api_router.include_router(workbooks_router, prefix="/api/workbooks", tags=["workbooks"])
 api_router.include_router(office_files_router, prefix="/api/office-files", tags=["docs and slides"])
+api_router.include_router(files_router, prefix="/api/files", tags=["files"])
+api_router.include_router(local_models_router, prefix="/api/local-models", tags=["local-models"])
+api_router.include_router(recordings_router, prefix="/api/recordings", tags=["recordings"])
 api_router.include_router(prep_router, prefix="/api/prep", tags=["prepare"])
 api_router.include_router(semantic_domains_router, prefix="/api/semantic-domains", tags=["semantic"])
 api_router.include_router(governance_router, prefix="/api/governance", tags=["governance"])
@@ -159,6 +172,16 @@ if is_ee_enabled():
         logger.warning("Chats router not loaded: %s", _err)
 
     try:
+        # Router already prefixes /connectors/oauth. Salesforce, HubSpot, and Meta (Facebook and Instagram).
+        from src.enterprise.modules.data.router import router as oauth_connectors_router
+        api_router.include_router(
+            oauth_connectors_router, prefix="/api", tags=["oauth-connectors"],
+            dependencies=[Depends(require_valid_license)],
+        )
+    except Exception as _err:
+        logger.warning("OAuth connectors router not loaded: %s", _err)
+
+    try:
         from src.modules.ai.router import router as ai_router
         from src.modules.ai.api_streaming import router as ai_streaming_router
         api_router.include_router(
@@ -220,6 +243,27 @@ if is_ee_enabled():
         )
     except Exception as _err:
         logger.warning("Agent router not loaded: %s", _err)
+
+    try:
+        from src.modules.company.router import router as company_router
+        from src.modules.pricing.feature_gate import require_plan_feature as _plan_feature
+
+        api_router.include_router(
+            company_router, prefix="/api/company", tags=["company"],
+            dependencies=[Depends(require_valid_license), Depends(_plan_feature("agent"))],
+        )
+    except Exception as _err:
+        logger.warning("Company router not loaded: %s", _err)
+
+    try:
+        from src.modules.channels.router import router as channels_router
+
+        api_router.include_router(
+            channels_router, prefix="/api/channels", tags=["channels"],
+            dependencies=[Depends(require_valid_license)],
+        )
+    except Exception as _err:
+        logger.warning("Channels router not loaded: %s", _err)
 
     try:
         from src.modules.decision_os.router import router as decision_os_router
@@ -439,6 +483,9 @@ if is_ee_enabled():
         from src.enterprise.modules.mcp_server.oauth_router import router as mcp_oauth_router
         api_router.include_router(mcp_oauth_router, tags=["mcp"], dependencies=[Depends(require_valid_license)])
         api_router.include_router(mcp_oauth_app_router, prefix="/api/mcp-oauth", tags=["mcp"],
+                                  dependencies=[Depends(require_valid_license)])
+        from src.enterprise.modules.mcp_server.approvals_router import router as mcp_approvals_router
+        api_router.include_router(mcp_approvals_router, prefix="/api/mcp/approvals", tags=["mcp"],
                                   dependencies=[Depends(require_valid_license)])
     except Exception as _err:
         logger.warning("MCP server router not loaded: %s", _err)

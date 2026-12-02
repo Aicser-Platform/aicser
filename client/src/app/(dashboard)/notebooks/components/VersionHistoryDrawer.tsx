@@ -1,12 +1,15 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { App, Button, Drawer, Empty, List, Space, Spin, Tag, Typography } from 'antd';
-import { HistoryOutlined } from '@ant-design/icons';
+import { History } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { notebookService, type NotebookCell, type NotebookVersionSummary } from '@/services/notebookService';
-
-const { Text } = Typography;
+import { notify } from '@/lib/ui/notify';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/aicser-ui/sheet';
+import { Spinner } from '@/components/aicser-ui/spinner';
 
 type Change = 'same' | 'changed' | 'removed';
 
@@ -25,7 +28,7 @@ export function VersionHistoryDrawer({
   onRestored: () => void;
 }) {
   const t = useTranslations('notebooks');
-  const { message } = App.useApp();
+  const message = notify;
   const [items, setItems] = useState<NotebookVersionSummary[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [cells, setCells] = useState<NotebookCell[] | null>(null);
@@ -71,63 +74,68 @@ export function VersionHistoryDrawer({
   const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '');
 
   return (
-    <Drawer
-      open={open}
-      onClose={onClose}
-      size={560}
-      title={<Space><HistoryOutlined />{t('version_history')}</Space>}
-      extra={selected && canRestore ? (
-        <Button type="primary" loading={restoring} onClick={() => void restore()}>{t('version_restore')}</Button>
-      ) : null}
-    >
-      {items === null ? <Spin /> : !items.length ? <Empty description={t('version_none')} /> : (
-        <div className="nb-history">
-          <List
-            size="small"
-            className="nb-history__list"
-            dataSource={items}
-            renderItem={(v) => (
-              <List.Item
-                className={v.id === selected ? 'nb-history__item nb-history__item--on' : 'nb-history__item'}
-                onClick={() => setSelected(v.id)}
-              >
-                <Space orientation="vertical" size={0}>
-                  <Text strong>{when(v.updated_at)}</Text>
-                  <Space size={6} wrap>
-                    <Text type="secondary">{v.is_me ? t('version_by_you') : t('version_by_other')}</Text>
-                    <Text type="secondary">· {t('version_cells', { n: v.cell_count })}</Text>
-                    {v.reason !== 'save' ? <Tag bordered={false}>{t(`version_reason_${v.reason}`)}</Tag> : null}
-                  </Space>
-                </Space>
-              </List.Item>
-            )}
-          />
-          {selected ? (
-            <div className="nb-history__preview">
-              {cells === null ? <Spin /> : (
-                <>
-                  <Text type="secondary">
-                    {t('version_compare_note')}
-                    {addedSince ? ` ${t('version_added_since', { n: addedSince })}` : ''}
-                  </Text>
-                  {cells.map((c) => {
-                    const k = change(c);
-                    return (
-                      <div key={c.id} className={`nb-history__cell nb-history__cell--${k}`}>
-                        <Space size={6}>
-                          <Tag bordered={false}>{t(`type_${c.type}`)}</Tag>
-                          {k !== 'same' ? <Tag color={k === 'changed' ? 'gold' : 'red'} bordered={false}>{t(`version_${k}`)}</Tag> : null}
-                        </Space>
-                        {c.source ? <pre>{c.source}</pre> : null}
-                      </div>
-                    );
-                  })}
-                </>
-              )}
+    <Sheet open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-[560px]">
+        <SheetHeader className="flex-row items-center justify-between pr-10">
+          <SheetTitle className="flex items-center gap-2"><History className="size-4" />{t('version_history')}</SheetTitle>
+          {selected && canRestore ? (
+            <Button disabled={restoring} onClick={() => void restore()}>
+              {restoring ? <Spinner /> : null}
+              {t('version_restore')}
+            </Button>
+          ) : null}
+        </SheetHeader>
+        <div className="overflow-y-auto px-4 pb-4">
+          {items === null ? <Spinner /> : !items.length ? <Empty description={t('version_none')} /> : (
+            <div className="nb-history">
+              <ul className="nb-history__list m-0 list-none p-0">
+                {items.map((v) => (
+                  <li key={v.id}>
+                    <button
+                      type="button"
+                      className={`${v.id === selected ? 'nb-history__item nb-history__item--on' : 'nb-history__item'} w-full text-left`}
+                      onClick={() => setSelected(v.id)}
+                    >
+                      <span className="block font-medium">{when(v.updated_at)}</span>
+                      <span className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+                        <span>{v.is_me ? t('version_by_you') : t('version_by_other')}</span>
+                        <span>· {t('version_cells', { n: v.cell_count })}</span>
+                        {v.reason !== 'save' ? <Badge variant="secondary">{t(`version_reason_${v.reason}`)}</Badge> : null}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {selected ? (
+                <div className="nb-history__preview">
+                  {cells === null ? <Spinner /> : (
+                    <>
+                      <p className="m-0 text-sm text-muted-foreground">
+                        {t('version_compare_note')}
+                        {addedSince ? ` ${t('version_added_since', { n: addedSince })}` : ''}
+                      </p>
+                      {cells.map((c) => {
+                        const k = change(c);
+                        return (
+                          <div key={c.id} className={`nb-history__cell nb-history__cell--${k}`}>
+                            <div className="flex items-center gap-1.5">
+                              <Badge variant="secondary">{t(`type_${c.type}`)}</Badge>
+                              {k !== 'same' ? (
+                                <Badge variant={k === 'changed' ? 'warning' : 'destructive'}>{t(`version_${k}`)}</Badge>
+                              ) : null}
+                            </div>
+                            {c.source ? <pre>{c.source}</pre> : null}
+                          </div>
+                        );
+                      })}
+                    </>
+                  )}
+                </div>
+              ) : <p className="m-0 text-sm text-muted-foreground">{t('version_pick')}</p>}
             </div>
-          ) : <Text type="secondary">{t('version_pick')}</Text>}
+          )}
         </div>
-      )}
-    </Drawer>
+      </SheetContent>
+    </Sheet>
   );
 }

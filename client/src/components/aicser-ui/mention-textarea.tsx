@@ -86,6 +86,14 @@ const MentionTextarea = React.forwardRef<HTMLTextAreaElement, MentionTextareaPro
   };
 
   const open = Boolean(mention && matches.length);
+  // Open where there's room: below, unless the box sits low on the screen (a chat composer), then above.
+  const [above, setAbove] = React.useState(false);
+  React.useLayoutEffect(() => {
+    if (!open || !innerRef.current) return;
+    const box = innerRef.current.getBoundingClientRect();
+    const listHeight = Math.min(240, matches.length * 34 + 8);
+    setAbove(window.innerHeight - box.bottom < listHeight + 8 && box.top > window.innerHeight - box.bottom);
+  }, [open, matches.length]);
 
   return (
     <div className="relative w-full">
@@ -134,7 +142,10 @@ const MentionTextarea = React.forwardRef<HTMLTextAreaElement, MentionTextareaPro
         <ul
           id={listId}
           role="listbox"
-          className="absolute left-0 top-full z-50 m-0 mt-1 max-h-60 w-64 max-w-full list-none overflow-y-auto rounded-lg bg-popover p-1 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10"
+          className={cn(
+            'absolute left-0 z-50 m-0 max-h-60 w-64 max-w-full list-none overflow-y-auto rounded-lg bg-popover p-1 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10',
+            above ? 'bottom-full mb-1' : 'top-full mt-1'
+          )}
         >
           {matches.map((option, index) => (
             <li

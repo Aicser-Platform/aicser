@@ -39,3 +39,16 @@ def request_key_cache() -> Optional[dict]:
 
 def get_llm_principal() -> Optional[Tuple[str, Optional[str]]]:
     return _principal.get()
+
+
+async def act_for_source(data_source_id: Optional[str]) -> None:
+    """A background job about a data source: AI it uses is for whoever the source belongs to."""
+    from sqlalchemy import text
+
+    from src.db.session import async_session
+
+    async with async_session() as db:
+        row = (await db.execute(text("SELECT CAST(user_id AS text), CAST(organization_id AS text) FROM data_sources "
+                                     "WHERE CAST(id AS text) = :d LIMIT 1"), {"d": str(data_source_id or "")})).first()
+    if row:
+        set_llm_principal(row[0], row[1])

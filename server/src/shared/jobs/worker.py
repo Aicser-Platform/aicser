@@ -9,6 +9,10 @@ import logging
 import asyncio
 import os
 
+from src.core.log_redaction import install as _redact_addresses  # noqa: E402
+
+_redact_addresses()  # Telegram's bot token is in its request path
+
 # `python -m arq src.shared.jobs.worker.WorkerSettings` makes this file the
 # first piece of this codebase's own code to run in the worker process -
 # installed here (belt-and-suspenders alongside src.core.edition's own
@@ -39,6 +43,7 @@ from src.shared.jobs.tasks import (
     run_plant_machine_health,
     compact_plant_lake,
     run_publishing_housekeeping,
+    remind_app_secret_expiry,
     run_compliance_jobs,
     refresh_artifact_data,
     refresh_schema_cache,
@@ -70,11 +75,25 @@ from src.shared.jobs.tasks import (
     run_workbook,
     run_due_workbook_schedules,
     score_scheduled_ml_models,
+    sweep_app_automations,
+    send_shop_digests,
+    dispatch_platform_events,
+    run_due_drive_links,
     drift_retrain_ml_models,
     export_report_file,
     reindex_stale_knowledge_chunks,
     classify_data_source_columns,
     ingest_knowledge_document,
+    process_workspace_file,
+    transcribe_recording,
+    run_file_extraction,
+    fill_app_ai_fields,
+    draft_semantic_model,
+    export_workspace,
+    send_work_digests,
+    record_service_status,
+    refresh_exchange_rates,
+    check_spend_alerts,
     sync_salesforce_object,
     sync_hubspot_object,
 )
@@ -118,6 +137,7 @@ _JOB_FUNCTIONS = [
     run_plant_machine_health,        # cron (every 10 min): machine health (EE Plant)
     compact_plant_lake,              # cron (daily): sensor file compaction (EE Plant)
     run_publishing_housekeeping,     # cron (hourly): public expiry and approval reminders
+    remind_app_secret_expiry,        # cron (daily): app client secrets about to expire (EE)
     run_compliance_jobs,             # cron (every minute): SIEM forwarding; hourly audit retention
     refresh_artifact_data,  # on-demand + cron: re-execute widget queries
     sync_artifacts_after_schema_change,  # triggered when data source schema drifts
@@ -143,11 +163,25 @@ _JOB_FUNCTIONS = [
     run_workbook,                    # on-demand: refresh live sheet ranges as owner (EE)
     run_due_workbook_schedules,      # cron (every minute): queue due workbook schedules (EE)
     score_scheduled_ml_models,       # cron (hourly): scheduled batch scoring into a refreshed dataset (EE Models)
+    sweep_app_automations,           # cron (every minute): app automations not yet handled (EE Apps)
+    send_shop_digests,               # cron (hourly): each shop's day summary at its hour, shop time (EE Apps)
+    dispatch_platform_events,        # cron (every minute): events to triggers and waiting agent tasks; due waits
+    run_due_drive_links,             # cron (every 5 minutes): due exports and inbox folders (EE Drives)
     drift_retrain_ml_models,         # cron (hourly): retrain when input drift exceeds threshold (EE Models)
     export_report_file,              # on-demand: build a report/deck/workbook for a chat answer (EE exports)
     reindex_stale_knowledge_chunks,  # cron: re-embeds chunks with missing/stale embeddings, bounded batch per run
     classify_data_source_columns,    # on-demand: LLM column classification cache population (see column_semantic_classifier.py)
     ingest_knowledge_document,       # on-demand: parse+chunk+embed one KB upload (see knowledge/router.py's /create, /upload)
+    process_workspace_file,          # on-demand: triage one Drive upload into its lane (files/pipeline.py)
+    transcribe_recording,            # on-demand: a screen recording's voice, summary and chapters (EE)
+    run_file_extraction,             # on-demand: read one file's fields with an extraction template
+    fill_app_ai_fields,              # on-demand: fill an app's AI fields after saves or on request (EE Apps)
+    draft_semantic_model,            # on-demand: a new connection's starter semantic model (EE)
+    export_workspace,                # on-demand: a person's whole workspace as one zip in their Drive
+    send_work_digests,               # cron (daily 01:00 UTC): My work digest emails (opt-in)
+    record_service_status,           # cron (every minute): the status page's probes and down/up emails
+    refresh_exchange_rates,          # cron (daily 00:20 UTC): exchange rates for foreign-currency documents (EE)
+    check_spend_alerts,              # cron (daily 07:10 UTC): AI and lakehouse budget alerts to admins (EE)
     sync_salesforce_object,          # on-demand: pull one Salesforce object into a connected Postgres data source
     sync_hubspot_object,             # on-demand: pull one HubSpot object into a connected Postgres data source
     dispatch_due_pipelines_job,
@@ -214,6 +248,9 @@ async def startup(ctx: dict) -> None:
 
     setup_observability(os.getenv("OTEL_SERVICE_NAME", "aiser-worker"))
     logger.info("ARQ worker starting up")
+    from src.core.os_sandbox import hide_memory
+
+    hide_memory()
     await _write_heartbeat()
     # The search model loads on first use (seconds) and leaves when idle: holding it here cost ~500 MB
     # in a process that often doesn't need it.
@@ -235,6 +272,8 @@ async def startup(ctx: dict) -> None:
             from src.modules.plant.runtime import run_forever
 
             ctx["plant_readers"] = asyncio.create_task(run_forever())
+    # Route tools load on the first agent run that needs them (route_tools.ensure_route_tools),
+    # so the worker doesn't carry every API router unless some route is actually exposed.
 
 
 async def shutdown(ctx: dict) -> None:
@@ -379,6 +418,54 @@ class WorkerSettings:
             timeout=1800,
         ),
         cron(
+            _FUNCTIONS_BY_NAME["run_due_drive_links"],
+            minute={0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55},
+            name="drive_links",
+            timeout=1800,
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["refresh_exchange_rates"],
+            hour={0, 12}, minute=20,  # twice a day: a missed run is caught up the same day
+            name="exchange_rates",
+            timeout=120,
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["check_spend_alerts"],
+            hour={7}, minute=10,
+            name="spend_alerts",
+            timeout=600,
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["record_service_status"],
+            minute=set(range(60)),
+            name="service_status",
+            timeout=50,
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["send_work_digests"],
+            hour=1, minute=0,  # 08:00 in Phnom Penh / Bangkok / Jakarta
+            name="work_digests",
+            timeout=1800,
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["dispatch_platform_events"],
+            second=15,  # every minute
+            name="platform_events",
+            timeout=300,
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["send_shop_digests"],
+            minute=2,  # hourly; each shop checks its own hour in its own timezone
+            name="shop_digests",
+            timeout=900,
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["sweep_app_automations"],
+            second=30,  # every minute
+            name="app_automation_sweep",
+            timeout=300,
+        ),
+        cron(
             _FUNCTIONS_BY_NAME["run_scheduled_ai_decisions"],
             minute=35,
             name="ai_decision_schedules",
@@ -411,6 +498,12 @@ class WorkerSettings:
             _FUNCTIONS_BY_NAME["run_publishing_housekeeping"],
             minute=40,
             name="publishing_housekeeping",
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["remind_app_secret_expiry"],
+            hour=1,
+            minute=35,
+            name="app_secret_expiry",
         ),
         cron(
             _FUNCTIONS_BY_NAME["compact_plant_lake"],

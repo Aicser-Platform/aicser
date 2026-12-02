@@ -16,9 +16,9 @@ import { Input } from '@/components/aicser-ui/input';
 import { Label } from '@/components/aicser-ui/label';
 import { Segmented } from '@/components/aicser-ui/segmented';
 import type { PageSetup } from '@/lib/docs/model';
-import type { SlotAlign } from '@/lib/docs/pageElements';
+import type { PageElementField, SlotAlign } from '@/lib/docs/pageElements';
 
-export type PageElementField = 'header' | 'footer';
+export type { PageElementField };
 
 const ALIGN_OPTIONS = [
   { value: 'left' as const, label: <AlignLeft className="size-4" aria-label="Left" /> },

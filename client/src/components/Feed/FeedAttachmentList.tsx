@@ -1,8 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Skeleton, Typography } from 'antd';
-import { DashboardOutlined, LockOutlined, LineChartOutlined, BulbOutlined } from '@ant-design/icons';
+import { LayoutDashboard, Lightbulb, LineChart, Lock } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { AssetType, FeedAttachmentPayload } from '@/services/socialFeedService';
@@ -16,8 +15,7 @@ import { FeedExpandableText } from '@/components/Feed/FeedExpandableText';
 import FeedPreviewVisual from '@/app/(dashboard)/feed/components/FeedPreviewVisual';
 import { useLazyVisible } from '@/hooks/useLazyVisible';
 import { isVideoMediaUrl, resolveBackendMediaUrl } from '@/utils/mediaUrl';
-
-const { Paragraph, Text } = Typography;
+import { Skeleton } from '@/components/aicser-ui/skeleton';
 
 function AttachmentPreviewCard({ att }: { att: FeedAttachmentPayload }) {
   const t = useTranslations('feed_page');
@@ -74,12 +72,9 @@ function AttachmentPreviewCard({ att }: { att: FeedAttachmentPayload }) {
       onKeyDown={handleKeyDown}
     >
       {heading ? (
-        <Paragraph
-          className="mb-1 text-sm font-semibold leading-snug text-[var(--ant-color-text)]"
-          ellipsis={{ rows: 2 }}
-        >
+        <p className="mb-1 line-clamp-2 text-sm font-semibold leading-snug text-foreground">
           {heading}
-        </Paragraph>
+        </p>
       ) : null}
       {description ? (
         <FeedExpandableText text={description} maxRows={2} className="mb-2 text-sm leading-relaxed" />
@@ -109,7 +104,7 @@ function AttachmentPreviewCard({ att }: { att: FeedAttachmentPayload }) {
             <FeedPreviewVisual item={previewItem} maxPreviews={4} />
           </div>
         ) : (
-          <Skeleton.Node active style={{ width: '100%', height: '100%' }} />
+          <Skeleton className="absolute inset-0 h-full w-full" />
         )}
         {assetTypeLabel ? (
           <div className="absolute right-2 top-2 z-10">
@@ -155,10 +150,10 @@ export function FeedAttachmentList({ attachments }: { attachments?: FeedAttachme
       {attachments.map((att) => {
         const Icon =
           att.asset_type === 'chart'
-            ? LineChartOutlined
+            ? LineChart
             : att.asset_type === 'insight'
-              ? BulbOutlined
-              : DashboardOutlined;
+              ? Lightbulb
+              : LayoutDashboard;
 
         if (att.restricted) {
           return (
@@ -167,10 +162,10 @@ export function FeedAttachmentList({ attachments }: { attachments?: FeedAttachme
               className="flex items-center gap-2 rounded-lg border border-dashed px-3 py-2"
               style={{ borderColor: 'var(--ant-color-border-secondary)', color: 'var(--ant-color-text-tertiary)' }}
             >
-              <LockOutlined />
-              <Text type="secondary" style={{ fontSize: 13 }}>
+              <Lock className="size-4" />
+              <span className="text-[13px] text-muted-foreground">
                 {t('attachment_restricted')}
-              </Text>
+              </span>
             </div>
           );
         }
@@ -182,10 +177,10 @@ export function FeedAttachmentList({ attachments }: { attachments?: FeedAttachme
               className="flex items-center gap-2 rounded-lg border border-dashed px-3 py-2"
               style={{ borderColor: 'var(--ant-color-border-secondary)', color: 'var(--ant-color-text-tertiary)' }}
             >
-              <Icon />
-              <Text type="secondary" style={{ fontSize: 13 }}>
+              <Icon className="size-4" />
+              <span className="text-[13px] text-muted-foreground">
                 {t('attachment_unavailable')}
-              </Text>
+              </span>
             </div>
           );
         }

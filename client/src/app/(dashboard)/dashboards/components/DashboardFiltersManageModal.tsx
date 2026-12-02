@@ -1,9 +1,19 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Modal, Input, Select, Button, Space, Tabs, InputNumber, Typography, Alert, Tag } from 'antd';
-import { PlusOutlined, ThunderboltOutlined, ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/icons';
+import { ArrowDown, ArrowUp, Info, Plus, Trash2, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { Input } from '@/components/aicser-ui/input';
+import { MultiSelect } from '@/components/aicser-ui/multi-select';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { NumberInput } from '@/components/aicser-ui/number-input';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/aicser-ui/tabs';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import type { DashboardFilter } from '@/types/dashboard';
 import type { WidgetInstance } from '../stores/dashboardStoreTypes';
 import shortid from 'shortid';
@@ -35,8 +45,16 @@ type FilterEditorFormProps = {
   dashboardId?: string;
   defaultIsGlobal?: boolean;
   widgets?: WidgetInstance[];
+  /** Say what each incomplete filter needs (after trying to save). */
+  showProblems?: boolean;
   onChange: (filters: DashboardFilter[]) => void;
 };
+
+/** What a filter still needs before it can be saved. */
+export function filterProblem(f: DashboardFilter): 'source' | 'field' | null {
+  if (['dropdown', 'checkbox', 'slider'].includes(f.type) && !f.dataSourceId) return 'source';
+  return f.field?.trim() ? null : 'field';
+}
 
 function FilterEditorForm({
   filters,
@@ -47,6 +65,7 @@ function FilterEditorForm({
   dashboardId,
   defaultIsGlobal = true,
   widgets = [],
+  showProblems = false,
   onChange,
 }: FilterEditorFormProps) {
   const t = useTranslations('dashboards');
@@ -156,140 +175,147 @@ function FilterEditorForm({
   ];
 
   return (
-    <Space orientation="vertical" style={{ width: '100%' }} size={12}>
-      <Alert type="info" showIcon title={t('filter_manage_help_title')} description={t('filter_manage_help_body')} />
+    <div className="flex w-full flex-col gap-3">
       {filters.map((f, idx) => {
-        const needsDataSource = ['dropdown', 'checkbox', 'slider'].includes(f.type);
         const usageCount = f.field ? countWidgetsUsingField(widgets, f.field) : 0;
+        const problem = filterProblem(f);
+        const problemText = problem === 'source' ? t('filter_requires_source') : problem === 'field' ? t('filter_requires_column') : null;
         return (
-          <div key={f.id || idx} className="filter-editor-row filter-editor-smart-row">
-            <Space wrap style={{ width: '100%' }} align="start">
-              {dataSourceOptions.length > 0 && (
-                <Select
-                  placeholder={t('data_source')}
-                  style={{ width: 150 }}
-                  value={f.dataSourceId}
-                  onChange={(v) => updateDataSource(idx, v)}
-                  options={dataSourceOptions}
-                />
-              )}
+          <section key={f.id || idx} className="flex flex-col gap-3 rounded-lg border bg-card p-3" aria-label={f.name}>
+            <div className="flex items-center gap-2">
+              <Input
+                placeholder={t('filter_display_name_placeholder')}
+                aria-label={t('filter_display_name_placeholder')}
+                value={f.name}
+                onChange={(e) => updateAt(idx, { name: e.target.value })}
+                className="min-w-0 flex-1 font-medium"
+              />
+              {usageCount > 0 ? (
+                <Badge variant="secondary" className="hidden shrink-0 sm:inline-flex">{t('filter_field_usage', { count: usageCount })}</Badge>
+              ) : f.field ? (
+                <Badge variant="outline" className="hidden shrink-0 sm:inline-flex">{t('filter_field_unused')}</Badge>
+              ) : null}
+              {filters.length > 1 ? (
+                <>
+                  <Button variant="ghost" size="icon-sm" disabled={idx === 0} aria-label={t('filter_move_up')} onClick={() => moveFilter(idx, -1)}>
+                    <ArrowUp />
+                  </Button>
+                  <Button variant="ghost" size="icon-sm" disabled={idx === filters.length - 1} aria-label={t('filter_move_down')} onClick={() => moveFilter(idx, 1)}>
+                    <ArrowDown />
+                  </Button>
+                </>
+              ) : null}
+              <Button variant="ghost" size="icon-sm" className="text-destructive" aria-label={`${t('remove')}: ${f.name}`} title={t('remove')} onClick={() => removeAt(idx)}>
+                <Trash2 />
+              </Button>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {dataSourceOptions.length > 0 ? (
+                <Labelled label={t('data_source')}>
+                  <NativeSelect
+                    aria-label={t('data_source')}
+                    className="w-full"
+                    value={f.dataSourceId ?? ''}
+                    onChange={(e) => updateDataSource(idx, e.target.value)}
+                  >
+                    <NativeSelectOption value="">{t('data_source')}</NativeSelectOption>
+                    {dataSourceOptions.map((o) => (
+                      <NativeSelectOption key={o.value} value={o.value}>{o.label}</NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </Labelled>
+              ) : null}
               <FilterTableSelect
+                label={t('table')}
                 dataSourceId={f.dataSourceId}
                 value={f.tableName}
                 onChange={(v) => updateAt(idx, { tableName: v, field: '' })}
               />
-              <FilterColumnSelect
-                dataSourceId={f.dataSourceId}
-                tableName={f.tableName}
-                value={f.field}
-                onChange={(field, tbl, columnType) => updateField(idx, field, tbl, columnType)}
-              />
-              {usageCount > 0 ? (
-                <Tag color="blue" className="filter-editor-usage-tag">
-                  {t('filter_field_usage', { count: usageCount })}
-                </Tag>
-              ) : f.field ? (
-                <Tag className="filter-editor-usage-tag">{t('filter_field_unused')}</Tag>
-              ) : null}
-              <Select
-                value={f.type}
-                style={{ width: 130 }}
-                onChange={(v) => updateAt(idx, { type: v, defaultValue: undefined })}
-                options={filterTypeOptions}
-              />
-              <Input
-                placeholder={t('filter_display_name_placeholder')}
-                value={f.name}
-                onChange={(e) => updateAt(idx, { name: e.target.value })}
-                style={{ width: 130 }}
-              />
-              <Select
-                placeholder={t('filter_width_placeholder')}
-                allowClear
-                style={{ width: 100 }}
-                value={f.displayWidth}
-                onChange={(v) => updateAt(idx, { displayWidth: v })}
-                options={[
-                  { value: 'sm', label: t('filter_width_sm') },
-                  { value: 'md', label: t('filter_width_md') },
-                  { value: 'lg', label: t('filter_width_lg') },
-                ]}
-              />
-              <FilterDefaultValueEditor filter={f} onChange={(defaultValue) => updateAt(idx, { defaultValue })} />
-              {f.type === 'slider' && (
-                <>
-                  <InputNumber
-                    size="small"
-                    placeholder={t('filter_slider_min')}
-                    style={{ width: 88 }}
-                    value={f.numericMin}
-                    onChange={(v) => updateAt(idx, { numericMin: v ?? undefined })}
-                  />
-                  <InputNumber
-                    size="small"
-                    placeholder={t('filter_slider_max')}
-                    style={{ width: 88 }}
-                    value={f.numericMax}
-                    onChange={(v) => updateAt(idx, { numericMax: v ?? undefined })}
-                  />
-                  {dashboardId && f.field && f.dataSourceId ? (
-                    <Button
-                      size="small"
-                      icon={<ThunderboltOutlined />}
-                      loading={detectingIdx === idx}
-                      onClick={() => void detectSliderBounds(idx)}
-                    >
-                      {t('filter_detect_bounds')}
-                    </Button>
-                  ) : null}
-                </>
-              )}
-              {widgetScopeOptions.length > 0 && (
-                <Select
-                  mode="multiple"
-                  allowClear
-                  placeholder={t('filter_scope_placeholder')}
-                  style={{ minWidth: 140, maxWidth: 200 }}
-                  value={f.affects}
-                  options={widgetScopeOptions}
-                  onChange={(vals) => updateAt(idx, { affects: vals.length ? vals : undefined })}
+              <Labelled label={t('filter_field_placeholder')}>
+                <FilterColumnSelect
+                  dataSourceId={f.dataSourceId}
+                  tableName={f.tableName}
+                  value={f.field}
+                  onChange={(field, tbl, columnType) => updateField(idx, field, tbl, columnType)}
                 />
-              )}
-              {needsDataSource && !f.dataSourceId ? (
-                <Typography.Text type="warning" style={{ fontSize: 11 }}>
-                  {t('filter_requires_source')}
-                </Typography.Text>
+              </Labelled>
+              <Labelled label={t('filter_control_label')}>
+                <NativeSelect
+                  aria-label={t('filter_control_label')}
+                  className="w-full"
+                  value={f.type}
+                  onChange={(e) => updateAt(idx, { type: e.target.value as DashboardFilter['type'], defaultValue: undefined })}
+                >
+                  {filterTypeOptions.map((o) => (
+                    <NativeSelectOption key={o.value} value={o.value}>{o.label}</NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </Labelled>
+              {f.type === 'slider' ? (
+                <Labelled label={t('filter_range_label')}>
+                  <div className="flex items-center gap-1">
+                    <NumberInput className="min-w-0 flex-1" aria-label={t('filter_slider_min')} placeholder={t('filter_slider_min')} value={f.numericMin ?? null} onChange={(v) => updateAt(idx, { numericMin: v ?? undefined })} />
+                    <NumberInput className="min-w-0 flex-1" aria-label={t('filter_slider_max')} placeholder={t('filter_slider_max')} value={f.numericMax ?? null} onChange={(v) => updateAt(idx, { numericMax: v ?? undefined })} />
+                    {dashboardId && f.field && f.dataSourceId ? (
+                      <Button variant="outline" size="icon-sm" disabled={detectingIdx === idx} aria-label={t('filter_detect_bounds')} title={t('filter_detect_bounds')} onClick={() => void detectSliderBounds(idx)}>
+                        {detectingIdx === idx ? <Spinner /> : <Zap />}
+                      </Button>
+                    ) : null}
+                  </div>
+                </Labelled>
               ) : null}
-              <Button
-                type="text"
-                size="small"
-                icon={<ArrowUpOutlined />}
-                disabled={idx === 0}
-                aria-label={t('filter_move_up')}
-                onClick={() => moveFilter(idx, -1)}
-              />
-              <Button
-                type="text"
-                size="small"
-                icon={<ArrowDownOutlined />}
-                disabled={idx === filters.length - 1}
-                aria-label={t('filter_move_down')}
-                onClick={() => moveFilter(idx, 1)}
-              />
-              <Button danger type="text" onClick={() => removeAt(idx)}>
-                {t('remove')}
-              </Button>
-            </Space>
-          </div>
+              <Labelled label={t('filter_default_label')}>
+                <FilterDefaultValueEditor filter={f} onChange={(defaultValue) => updateAt(idx, { defaultValue })} />
+              </Labelled>
+              {widgetScopeOptions.length > 0 ? (
+                <Labelled label={t('filter_applies_to')}>
+                  <MultiSelect
+                    aria-label={t('filter_applies_to')}
+                    value={f.affects ?? []}
+                    onChange={(vals) => updateAt(idx, { affects: vals.length ? vals : undefined })}
+                    options={widgetScopeOptions}
+                    placeholder={t('filter_scope_placeholder')}
+                    summary={(count) => t('filter_scope_some', { count })}
+                    searchPlaceholder={t('filter_search_placeholder')}
+                    emptyText={t('filter_scope_none_match')}
+                  />
+                </Labelled>
+              ) : null}
+              <Labelled label={t('filter_width_placeholder')}>
+                <NativeSelect
+                  aria-label={t('filter_width_placeholder')}
+                  className="w-full"
+                  value={f.displayWidth ?? ''}
+                  onChange={(e) => updateAt(idx, { displayWidth: (e.target.value || undefined) as DashboardFilter['displayWidth'] })}
+                >
+                  <NativeSelectOption value="">{t('filter_width_auto')}</NativeSelectOption>
+                  <NativeSelectOption value="sm">{t('filter_width_sm')}</NativeSelectOption>
+                  <NativeSelectOption value="md">{t('filter_width_md')}</NativeSelectOption>
+                  <NativeSelectOption value="lg">{t('filter_width_lg')}</NativeSelectOption>
+                </NativeSelect>
+              </Labelled>
+            </div>
+            {showProblems && problemText ? <p className="m-0 text-xs text-destructive" role="alert">{problemText}</p> : null}
+          </section>
         );
       })}
       {filters.length === 0 && (
-        <Typography.Text type="secondary">{t('filter_editor_empty')}</Typography.Text>
+        <p className="m-0 text-sm text-muted-foreground">{t('filter_editor_empty')}</p>
       )}
-      <Button type="dashed" icon={<PlusOutlined />} onClick={addFilter} block>
+      <Button variant="outline" className="w-full border-dashed" onClick={addFilter}>
+        <Plus />
         {t('add_filter')}
       </Button>
-    </Space>
+    </div>
+  );
+}
+
+function Labelled({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      {children}
+    </div>
   );
 }
 
@@ -327,10 +353,12 @@ export function DashboardFiltersManageModal({
   initialTab = 'global',
 }: DashboardFiltersManageModalProps) {
   const t = useTranslations('dashboards');
+  const tCommon = useTranslations('common');
   const [tab, setTab] = useState<'global' | 'page'>(initialTab);
   const [globalDraft, setGlobalDraft] = useState<DashboardFilter[]>(globalFilters);
   const [pageDraft, setPageDraft] = useState<DashboardFilter[]>(pageFilters);
   const [saving, setSaving] = useState(false);
+  const [showProblems, setShowProblems] = useState(false);
 
   const draftConflicts = useMemo(
     () => detectFilterFieldConflicts(globalDraft, pageDraft, widgets),
@@ -340,24 +368,25 @@ export function DashboardFiltersManageModal({
   useEffect(() => {
     if (!open) return;
     setTab(initialTab);
+    setShowProblems(false);
     setGlobalDraft(globalFilters.length ? [...globalFilters] : []);
     setPageDraft(pageFilters.length ? [...pageFilters] : []);
   }, [open, initialTab, globalFilters, pageFilters]);
 
   const handleSave = async () => {
+    // Both tabs are saved: switching between them never loses what was set up in the other.
+    const pageTab = canEditPageFilters && Boolean(onSavePage);
+    const unfinished = globalDraft.some(filterProblem) ? 'global' : pageTab && pageDraft.some(filterProblem) ? 'page' : null;
+    if (unfinished) {
+      setShowProblems(true);
+      setTab(unfinished);
+      return;
+    }
     setSaving(true);
     try {
-      const sanitize = (draft: DashboardFilter[]) =>
-        draft.filter((f) => {
-          if (!f.field?.trim()) return false;
-          if (['dropdown', 'checkbox', 'slider'].includes(f.type) && !f.dataSourceId) return false;
-          return true;
-        });
-      if (tab === 'global') {
-        await onSaveGlobal(sanitize(globalDraft));
-      } else if (onSavePage) {
-        await onSavePage(sanitize(pageDraft));
-      }
+      const changed = (a: DashboardFilter[], b: DashboardFilter[]) => JSON.stringify(a) !== JSON.stringify(b);
+      if (changed(globalDraft, globalFilters)) await onSaveGlobal(globalDraft);
+      if (pageTab && onSavePage && changed(pageDraft, pageFilters)) await onSavePage(pageDraft);
       onClose();
     } finally {
       setSaving(false);
@@ -370,52 +399,63 @@ export function DashboardFiltersManageModal({
     widgetScopeOptions,
     dataSources,
     dashboardId,
+    showProblems,
   };
 
   return (
-    <Modal
-      title={t('manage_filters')}
-      open={open}
-      onCancel={onClose}
-      onOk={() => void handleSave()}
-      confirmLoading={saving}
-      width={920}
-      destroyOnHidden
-    >
-      {draftConflicts.length > 0 ? (
-        <FilterFieldConflictsAlert conflicts={draftConflicts} />
-      ) : null}
-      {canEditPageFilters && onSavePage ? (
-        <Tabs
-          activeKey={tab}
-          onChange={(key) => setTab(key as 'global' | 'page')}
-          items={[
-            {
-              key: 'global',
-              label: t('global_filters_tab'),
-              children: (
-                <FilterEditorForm filters={globalDraft} onChange={setGlobalDraft} defaultIsGlobal widgets={widgets} {...formProps} />
-              ),
-            },
-            {
-              key: 'page',
-              label: t('page_filters_tab'),
-              children: (
-                <FilterEditorForm
-                  filters={pageDraft}
-                  onChange={setPageDraft}
-                  defaultIsGlobal={false}
-                  widgets={widgets}
-                  {...formProps}
-                />
-              ),
-            },
-          ]}
-        />
-      ) : (
-        <FilterEditorForm filters={globalDraft} onChange={setGlobalDraft} defaultIsGlobal widgets={widgets} {...formProps} />
-      )}
-    </Modal>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <DialogContent className="sm:max-w-[920px]">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-1.5">
+            {t('manage_filters')}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button type="button" className="rounded-full text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50" aria-label={t('filter_manage_help_title')}>
+                  <Info className="size-4" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs font-normal">{t('filter_manage_help_body')}</TooltipContent>
+            </Tooltip>
+          </DialogTitle>
+        </DialogHeader>
+        <AicserUi>
+          <div className="max-h-[70vh] overflow-y-auto">
+            {draftConflicts.length > 0 ? (
+              <FilterFieldConflictsAlert conflicts={draftConflicts} />
+            ) : null}
+            {canEditPageFilters && onSavePage ? (
+              <Tabs value={tab} onValueChange={(key) => setTab(key as 'global' | 'page')}>
+                <TabsList>
+                  <TabsTrigger value="global">{t('global_filters_tab')}</TabsTrigger>
+                  <TabsTrigger value="page">{t('page_filters_tab')}</TabsTrigger>
+                </TabsList>
+                <TabsContent value="global">
+                  <FilterEditorForm filters={globalDraft} onChange={setGlobalDraft} defaultIsGlobal widgets={widgets} {...formProps} />
+                </TabsContent>
+                <TabsContent value="page">
+                  <FilterEditorForm
+                    filters={pageDraft}
+                    onChange={setPageDraft}
+                    defaultIsGlobal={false}
+                    widgets={widgets}
+                    {...formProps}
+                  />
+                </TabsContent>
+              </Tabs>
+            ) : (
+              <FilterEditorForm filters={globalDraft} onChange={setGlobalDraft} defaultIsGlobal widgets={widgets} {...formProps} />
+            )}
+          </div>
+        </AicserUi>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>{tCommon('cancel')}</Button>
+          <Button disabled={saving} onClick={() => void handleSave()}>
+            {saving ? <Spinner /> : null}
+            {tCommon('save')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

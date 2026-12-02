@@ -1,5 +1,5 @@
 // Ported from ../aicser/client/src/components/prep/__tests__/rowSteps.test.ts @ 749d38d.
-import { buildStep, formForStep, headerNames } from './stepForm';
+import { buildStep, formForStep, headerNames, initialValues } from './stepForm';
 import { stepSentence } from './stepText';
 
 const t = (key: string, values?: Record<string, unknown>) => `${key}${values ? JSON.stringify(values) : ''}`;
@@ -92,6 +92,17 @@ describe('row steps', () => {
     ).toEqual({
       join: { asset: 'x', how: 'left', on: { name: 'company' }, match: 'similar', threshold: 0.85 },
     });
+  });
+
+  it('keeps a point-in-time join through an edit, and never offers full for it', () => {
+    const step = {
+      join: { asset: 'tiers', how: 'left', on: { customer_id: 'cust' }, as_of: { order_date: 'valid_from' } },
+    };
+    const values = initialValues('merge', [], [], step);
+    expect(values).toMatchObject({ match: 'as_of', asOfLeft: 'order_date', asOfRight: 'valid_from' });
+    expect(buildStep('merge', values, [])).toEqual(step);
+    expect(buildStep('merge', { ...values, how: 'full' }, [])).toEqual({ join: { ...step.join, how: 'left' } });
+    expect(buildStep('merge', { ...values, asOfRight: '' }, [])).toBeNull();
   });
 
   it('describes the new steps in a sentence', () => {

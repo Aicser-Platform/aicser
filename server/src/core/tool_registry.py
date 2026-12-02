@@ -76,6 +76,9 @@ class ToolSpec:
     feature: Optional[str] = None
     # Where the tool is offered. "agent" = Aicser Agent, "mcp" = outside AI clients.
     surfaces: frozenset = field(default_factory=lambda: frozenset({"agent", "mcp"}))
+    # Core tools are offered to the model up front; the rest are found when needed with
+    # find_tools (tool_search.py), so a few hundred tools never crowd the model's context.
+    core: bool = True
     # Owning module, for audit and the admin console.
     source: str = ""
     # Returns text written outside Aicser (web pages, emails, uploaded documents). After such
@@ -94,6 +97,9 @@ class ToolSpec:
     # Arguments that need no approval for this call (e.g. a shell command on the admin
     # allowlist). Never applies to tier 4 or after untrusted content (see approval_for).
     auto_approve: Optional[Callable[[Dict[str, Any]], bool]] = None
+    # Only makes something new of the person's own, which Undo takes back: in a task the person started it runs
+    # without asking, unless the organization says it asks (agent policy, "ask_first").
+    makes_new: bool = False
     # For changes to existing work: what the call would change, as {"title", "changes": [{"field",
     # "before", "after"}]}, shown to the person before they approve it.
     preview: Optional[Callable[["ToolCaller", Dict[str, Any]], Awaitable[Dict[str, Any]]]] = None
@@ -163,6 +169,7 @@ TOOL_MODULES = (
     "src.modules.notebook_runs.agent_tools",
     "src.modules.plant.agent_tools",
     "src.modules.activation.agent_tools",
+    "src.modules.office_files.agent_tools",
 )
 
 
@@ -221,6 +228,9 @@ def approval_for(
     approved_in_task: Iterable[str] = (),
     untrusted_content_seen: bool = False,
     args: Optional[Dict[str, Any]] = None,
+    autonomy: Optional[Dict[str, Any]] = None,
+    amount: Optional[float] = None,
+    hour: Optional[int] = None,
 ) -> str:
     """How a call to ``spec`` must be approved right now.
 
@@ -229,12 +239,29 @@ def approval_for(
     ``untrusted_content_seen`` = the task has read email, web or file text it did not
     write; an outside effect then always needs a fresh approval, so text planted in that
     content cannot send data out on its own.
+    ``autonomy`` = the organization's levels per area of work (autonomy.py), with the action's
+    ``amount`` and the organization's local ``hour`` for its limits.
     """
     base = _DEFAULT_APPROVAL[spec.tier]
     if base == HAND_BACK:
         return HAND_BACK
+    # Secrets, card numbers or bulk personal data in a change or a message: the person decides, every
+    # time, whatever the tool's usual approval (src/core/content_guard.py). Reads are never stopped.
+    if spec.tier >= ToolTier.WORKSPACE and args:
+        from src.core.content_guard import scan
+
+        if scan(args):
+            return ASK_EVERY_TIME
     if spec.tier >= ToolTier.EXTERNAL and untrusted_content_seen:
         return ASK_EVERY_TIME
+    # The organization's autonomy for this kind of work (src/core/autonomy.py): suggest, draft, act within limits.
+    if autonomy:
+        from src.core import autonomy as A
+
+        area = A.area_of(spec.name)
+        decided = A.decide((autonomy or {}).get(area), amount=amount, hour=hour) if area else None
+        if decided is not None:
+            return {"allow": ALLOW, "ask": ASK_EVERY_TIME, "hand_back": HAND_BACK}[decided]
     if spec.name in set(pre_approved):
         return ALLOW
     if spec.auto_approve is not None and args is not None:

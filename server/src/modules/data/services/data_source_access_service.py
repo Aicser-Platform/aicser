@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Optional, Sequence
+from typing import Any, Optional, Sequence
 from uuid import UUID, uuid4
 
 from sqlalchemy import and_, or_, select
@@ -35,6 +35,27 @@ VALID_DATA_SOURCE_GRANTEE_TYPES = {
     "org_role",
     "project_role",
 }
+
+
+def overriding_grants(grants: Sequence[Any]) -> dict[str, list[str]]:
+    """For each grant with a row filter, the grants that let the same people query every row.
+
+    Grants combine to the most permissive, so a person with a filtered grant and an unfiltered one sees every row. A
+    project grant reaches everyone in the project; any other grant reaches its own grantee. Used to warn, not to
+    enforce: enforcement already unions grants (data_source_rls_enforcement_service)."""
+    def queries(g: Any) -> bool:
+        return DATA_SOURCE_PERMISSION_QUERY in (getattr(g, "permissions", None) or [])
+
+    open_ = [g for g in grants if queries(g) and not getattr(g, "rls_policy_id", None)]
+    out: dict[str, list[str]] = {}
+    for g in grants:
+        if not queries(g) or not getattr(g, "rls_policy_id", None):
+            continue
+        hits = [str(o.id) for o in open_ if o.id != g.id and (
+            o.grantee_type == "project" or (o.grantee_type == g.grantee_type and str(o.grantee_id) == str(g.grantee_id)))]
+        if hits:
+            out[str(g.id)] = hits
+    return out
 
 
 def _uuid_or_none(value: Optional[str]) -> Optional[UUID]:
@@ -89,6 +110,7 @@ class DataSourceAccessService:
         user_id: str,
         organization_id: Optional[str],
         project_id: Optional[str],
+        session: Any = None,
     ) -> tuple[set[str], set[str]]:
         if not is_ee_enabled():
             return set(), set()
@@ -101,12 +123,12 @@ class DataSourceAccessService:
         org_roles = set()
         project_roles = set()
         if organization_id:
-            roles = await RBACService.get_user_roles(user_id, organization_id, None)
+            roles = await RBACService.get_user_roles(user_id, organization_id, None, session=session)
             for role in roles:
                 org_roles.add(str(role.name))
                 org_roles.add(str(role.id))
         if project_id:
-            roles = await RBACService.get_user_roles(user_id, organization_id, project_id)
+            roles = await RBACService.get_user_roles(user_id, organization_id, project_id, session=session)
             for role in roles:
                 project_roles.add(str(role.name))
                 project_roles.add(str(role.id))
@@ -117,6 +139,7 @@ class DataSourceAccessService:
         user_id: str,
         organization_id: Optional[str],
         project_id: str,
+        session: Any = None,
     ) -> bool:
         if not is_ee_enabled():
             return False
@@ -129,6 +152,7 @@ class DataSourceAccessService:
             permission_code="project:view",
             organization_id=organization_id,
             project_id=project_id,
+            session=session,
         )
 
     @staticmethod
@@ -254,6 +278,7 @@ class DataSourceAccessService:
             user_id,
             organization_id,
             project_id,
+            session=session,
         )
 
         grant_filters = [
@@ -286,8 +311,7 @@ class DataSourceAccessService:
         if project_id and await DataSourceAccessService._has_project_membership(
             user_id,
             organization_id,
-            project_id,
-        ):
+            project_id, session=session):
             grant_filters.append(
                 and_(
                     DataSourceAccessGrant.grantee_type == "project",
@@ -366,6 +390,7 @@ class DataSourceAccessService:
             user_id,
             organization_id,
             project_id,
+            session=session,
         )
 
         grant_filters = [
@@ -398,8 +423,7 @@ class DataSourceAccessService:
         if project_id and await DataSourceAccessService._has_project_membership(
             user_id,
             organization_id,
-            project_id,
-        ):
+            project_id, session=session):
             grant_filters.append(
                 and_(
                     DataSourceAccessGrant.grantee_type == "project",
@@ -481,6 +505,7 @@ class DataSourceAccessService:
             user_id,
             organization_id,
             project_id,
+            session=session,
         )
         grant_filters = [
             and_(
@@ -512,8 +537,7 @@ class DataSourceAccessService:
         if project_id and await DataSourceAccessService._has_project_membership(
             user_id,
             organization_id,
-            project_id,
-        ):
+            project_id, session=session):
             grant_filters.append(
                 and_(
                     DataSourceAccessGrant.grantee_type == "project",

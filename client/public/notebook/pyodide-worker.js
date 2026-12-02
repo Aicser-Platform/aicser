@@ -63,7 +63,17 @@ self.onmessage = async (event) => {
   try {
     if (op === 'init') {
       indexURLSaved = event.data.indexURL;
-      await ensure(indexURLSaved);
+      const py = await ensure(indexURLSaved);
+      // The organisation's approved packages (fetched by the page with the viewer's session,
+      // checksums verified by Aicser), installed from memory: no network, same files as scheduled runs.
+      const wheels = event.data.wheels || [];
+      if (wheels.length) {
+        await py.loadPackage('micropip');
+        py.FS.mkdirTree('/tmp/wheels');
+        for (const w of wheels) py.FS.writeFile(`/tmp/wheels/${w.file}`, new Uint8Array(w.data));
+        py.globals.set('_aicser_wheels', py.toPy(wheels.map((w) => `emfs:/tmp/wheels/${w.file}`)));
+        await py.runPythonAsync('import micropip\nawait micropip.install(list(_aicser_wheels), deps=False)\ndel _aicser_wheels');
+      }
       self.postMessage({ id, ok: true });
       return;
     }

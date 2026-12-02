@@ -3,7 +3,7 @@ import { getBackendUrlForProxy } from '@/utils/backendUrl';
 import { buildProxyAuthHeaders } from '@/utils/proxyAuthHeaders';
 
 type RouteParams = { path?: string[] };
-type RouteContext = { params?: RouteParams | Promise<RouteParams> };
+type RouteContext = { params: Promise<RouteParams> };
 
 /**
  * Proxies GET/PUT /api/users/ai-provider-keys[/{provider}] to FastAPI with auth + cookies.

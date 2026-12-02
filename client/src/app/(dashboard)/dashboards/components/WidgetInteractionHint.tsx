@@ -1,9 +1,11 @@
 'use client';
 
 import React from 'react';
-import { InfoCircleOutlined } from '@ant-design/icons';
-import { Button, Tooltip } from 'antd';
+import { Info } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { getDrillPath, getInteractionMode } from '../utils/drillDownHelpers';
 import { hasDrillThrough } from '../utils/drillThroughHelpers';
 import type { WidgetInstance } from '../stores/useDashboardStore';
@@ -30,21 +32,23 @@ export function WidgetInteractionHint({ widget }: { widget: WidgetInstance }) {
     ];
     const title = lines.join('\n');
     return (
-      <div className="widget-interaction-hint-wrap no-drag">
-        <Tooltip
-          title={<span style={{ whiteSpace: 'pre-line' }}>{title}</span>}
-          placement="left"
-          mouseEnterDelay={0.2}
-        >
-          <Button
-            type="text"
-            size="small"
-            icon={<InfoCircleOutlined />}
-            className="widget-interaction-hint-btn"
-            aria-label={t('interaction_hint_aria')}
-          />
-        </Tooltip>
-      </div>
+      <AicserUi>
+        <div className="widget-interaction-hint-wrap no-drag">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="widget-interaction-hint-btn"
+                aria-label={t('interaction_hint_aria')}
+              >
+                <Info />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="left" className="whitespace-pre-line">{title}</TooltipContent>
+          </Tooltip>
+        </div>
+      </AicserUi>
     );
   }
 

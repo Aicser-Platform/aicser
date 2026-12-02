@@ -1,13 +1,9 @@
 'use client';
 
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { Button } from 'antd';
-import { 
-    LeftOutlined, 
-    RightOutlined, 
-    UpOutlined, 
-    DownOutlined 
-} from '@ant-design/icons';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react';
+import { Button } from '@/components/aicser-ui/button';
+import { AicserUi } from '@/components/aicser-ui/scope';
 
 interface ResizablePanelProps {
     children: React.ReactNode;
@@ -83,9 +79,9 @@ const ResizablePanel: React.FC<ResizablePanelProps> = ({
 
     const getCollapseIcon = () => {
         if (direction === 'horizontal') {
-            return collapsed ? <RightOutlined /> : <LeftOutlined />;
+            return collapsed ? <ChevronRight /> : <ChevronLeft />;
         } else {
-            return collapsed ? <DownOutlined /> : <UpOutlined />;
+            return collapsed ? <ChevronDown /> : <ChevronUp />;
         }
     };
 
@@ -128,6 +124,7 @@ const ResizablePanel: React.FC<ResizablePanelProps> = ({
     }
 
     return (
+        <AicserUi>
         <div
             ref={panelRef}
             className={`resizable-panel ${className}`}
@@ -143,16 +140,18 @@ const ResizablePanel: React.FC<ResizablePanelProps> = ({
                 }}
             >
                 <Button
-                    type="text"
-                    size="small"
-                    icon={getCollapseIcon()}
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={collapsed ? 'Expand panel' : 'Collapse panel'}
                     onClick={toggleCollapsed}
                     style={{
                         backgroundColor: 'rgba(255, 255, 255, 0.9)',
                         border: '1px solid #d9d9d9',
                         boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)'
                     }}
-                />
+                >
+                    {getCollapseIcon()}
+                </Button>
             </div>
 
             {/* Panel Content */}
@@ -200,6 +199,7 @@ const ResizablePanel: React.FC<ResizablePanelProps> = ({
                 />
             )}
         </div>
+        </AicserUi>
     );
 };
 

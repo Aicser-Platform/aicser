@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { allowedCorsOrigin } from '../proxy';
+import { NextRequest } from 'next/server';
+import { allowedCorsOrigin, proxy } from '../proxy';
 
 describe('API CORS allowlist', () => {
   afterEach(() => {
@@ -19,5 +20,25 @@ describe('API CORS allowlist', () => {
     expect(allowedCorsOrigin('https://evil.example', 'https://app.aicser.com')).toBeNull();
     expect(allowedCorsOrigin('https://sub.app.aicser.com', 'https://app.aicser.com')).toBeNull();
     expect(allowedCorsOrigin(null, 'https://app.aicser.com')).toBeNull();
+  });
+});
+
+describe('WebDAV and trailing slashes', () => {
+  const run = (url: string, method = 'GET', headers: Record<string, string> = {}) =>
+    proxy(new NextRequest(url, { method, headers }));
+
+  it('lets WebDAV requests through untouched, OPTIONS included', () => {
+    for (const [url, method] of [['http://a.test/api/dav/', 'OPTIONS'], ['http://a.test/api/dav/Exports/', 'PROPFIND']]) {
+      const res = run(url, method, { origin: 'http://evil.test' });
+      expect(res.headers.get('x-middleware-next')).toBe('1');
+      expect(res.headers.get('access-control-allow-origin')).toBeNull();
+    }
+  });
+
+  it('drops a trailing slash from pages but not from the API', () => {
+    const page = run('http://a.test/dashboards/?x=1');
+    expect(page.status).toBe(308);
+    expect(page.headers.get('location')).toBe('http://a.test/dashboards?x=1');
+    expect(run('http://a.test/api/dav/Inbox/').status).not.toBe(308);
   });
 });

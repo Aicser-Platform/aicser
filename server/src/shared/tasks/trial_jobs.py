@@ -4,7 +4,7 @@ Trial lifecycle background jobs.
 Two asyncio loops registered on startup:
   - revert_expired_trials: daily at ~00:05 UTC — flip expired trialing orgs back to free.
   - notify_expiring_trials: daily at ~09:00 UTC — set trial_expiring_soon=True for
-    subscriptions whose trial ends within the next 23-25 hours.
+    subscriptions whose trial ends within the next EXPIRING_SOON_HOURS.
 """
 
 import asyncio
@@ -12,6 +12,9 @@ import logging
 from datetime import datetime, timezone, timedelta
 
 logger = logging.getLogger(__name__)
+
+# Three days: long enough to decide, and a daily run can't step over it (a 23–25 hour window missed most trials).
+EXPIRING_SOON_HOURS = 72
 
 
 async def revert_expired_trials() -> None:
@@ -78,7 +81,7 @@ async def revert_expired_trials() -> None:
 
 
 async def notify_expiring_trials() -> None:
-    """Background loop: daily at 09:00 UTC — set trial_expiring_soon for orgs expiring in ~24h."""
+    """Background loop: daily at 09:00 UTC — set trial_expiring_soon for orgs whose trial ends soon."""
     while True:
         now = datetime.now(timezone.utc)
         next_run = now.replace(hour=9, minute=0, second=0, microsecond=0)
@@ -99,10 +102,12 @@ async def notify_expiring_trials() -> None:
                         WHERE status = 'trialing'
                           AND provider = 'internal'
                           AND trial_ends_at IS NOT NULL
-                          AND trial_ends_at BETWEEN NOW() + INTERVAL '23 hours'
-                                               AND NOW() + INTERVAL '25 hours'
+                          AND trial_ends_at > NOW()
+                          AND trial_ends_at <= NOW() + make_interval(hours => :h)
+                          AND COALESCE(trial_expiring_soon, false) = false
                         RETURNING organization_id
-                    """)
+                    """),
+                    {"h": EXPIRING_SOON_HOURS},
                 )
                 flagged = result.fetchall()
                 await session.commit()

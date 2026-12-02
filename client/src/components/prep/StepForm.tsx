@@ -778,7 +778,28 @@ export function StepForm({
             {choice('match', t('merge_match'), [
               { value: 'exact', label: t('merge_exact') },
               { value: 'similar', label: t('merge_similar') },
+              { value: 'as_of', label: t('merge_as_of') },
             ])}
+            {v.match === 'as_of' && (
+              <FormRow hint={t('merge_as_of_hint')}>
+                <div className="flex items-center gap-2">
+                  <ColumnSelect
+                    label={t('merge_this_date')}
+                    placeholder={t('merge_this_date')}
+                    value={v.asOfLeft || undefined}
+                    options={columns}
+                    onChange={(val) => set({ asOfLeft: val ?? '' })}
+                  />
+                  <span className="text-muted-foreground">≥</span>
+                  <Input
+                    value={v.asOfRight}
+                    placeholder={t('merge_other_date')}
+                    aria-label={t('merge_other_date')}
+                    onChange={(e) => set({ asOfRight: e.target.value })}
+                  />
+                </div>
+              </FormRow>
+            )}
             {v.match === 'similar' && (
               <FormRow hint={t('merge_similar_hint')}>
                 <NumberField

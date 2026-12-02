@@ -8,16 +8,20 @@
  */
 
 import React, { useMemo, useState } from 'react';
-import { Button, Dropdown, Input, List, Modal, Select, Space, Tooltip, Typography, message } from 'antd';
+import { Folder, FolderPlus, MoreHorizontal, Pencil, Settings, Trash2 } from 'lucide-react';
+import { Button } from '@/components/aicser-ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
 import {
-  DeleteOutlined,
-  EditOutlined,
-  FolderAddOutlined,
-  FolderOutlined,
-  MoreOutlined,
-  SettingOutlined,
-} from '@ant-design/icons';
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { formatApiValidationError } from '@/utils/validationErrorMessage';
+import { dialog } from '@/lib/ui/dialog';
+import { notify as message } from '@/lib/ui/notify';
 
 export type LibraryCollectionOption = {
   id: string;
@@ -56,6 +60,54 @@ type Props = {
   extra?: React.ReactNode;
   className?: string;
 };
+
+function NameDialog({
+  open,
+  title,
+  okText,
+  draftName,
+  placeholder,
+  busy,
+  onDraft,
+  onCancel,
+  onOk,
+}: {
+  open: boolean;
+  title: string;
+  okText: string;
+  draftName: string;
+  placeholder: string;
+  busy: boolean;
+  onDraft: (value: string) => void;
+  onCancel: () => void;
+  onOk: () => void;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onCancel(); }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
+        <Input
+          autoFocus
+          value={draftName}
+          onChange={(e) => onDraft(e.target.value)}
+          placeholder={placeholder}
+          maxLength={80}
+          onKeyDown={(e) => { if (e.key === 'Enter') onOk(); }}
+        />
+        <p className="m-0 text-right text-xs text-muted-foreground">{draftName.length}/80</p>
+        <DialogFooter>
+          <Button variant="outline" onClick={onCancel}>Cancel</Button>
+          <Button disabled={busy} onClick={onOk}>
+            {busy ? <Spinner /> : null}
+            {okText}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export function LibraryCollectionControls({
   collections,
@@ -135,7 +187,7 @@ export function LibraryCollectionControls({
   };
 
   const confirmDelete = (target: LibraryCollectionOption) => {
-    Modal.confirm({
+    dialog.confirm({
       title: labels.deleteConfirmTitle.replace('{name}', target.name),
       content: labels.deleteConfirmBody,
       okText: labels.deleteCollection,
@@ -154,175 +206,130 @@ export function LibraryCollectionControls({
     });
   };
 
-  const quickMenuItems = [
-    {
-      key: 'manage',
-      icon: <SettingOutlined />,
-      label: manageTitle,
-      disabled: collections.length === 0,
-      onClick: () => setManageOpen(true),
-    },
-    {
-      key: 'rename',
-      icon: <EditOutlined />,
-      label: labels.renameCollection,
-      disabled: !selected,
-      onClick: () => openRename(selected),
-    },
-    {
-      key: 'delete',
-      icon: <DeleteOutlined />,
-      label: labels.deleteCollection,
-      danger: true,
-      disabled: !selected,
-      onClick: () => selected && confirmDelete(selected),
-    },
-  ];
-
   return (
     <>
+      <AicserUi>
       <div className={`library-collection-controls ${className || ''}`.trim()}>
-        <Select
-          size="small"
-          allowClear
+        <NativeSelect
+          size="sm"
           className="library-collection-select"
-          placeholder={labels.filterByCollection || labels.allCollections}
-          value={value ?? undefined}
-          onChange={(v) => onChange(v ?? null)}
-          options={collections.map((c) => ({ value: c.id, label: c.name }))}
-          suffixIcon={<FolderOutlined />}
-        />
+          aria-label={labels.filterByCollection || labels.allCollections}
+          value={value ?? ''}
+          onChange={(e) => onChange(e.target.value || null)}
+        >
+          <NativeSelectOption value="">{labels.filterByCollection || labels.allCollections}</NativeSelectOption>
+          {collections.map((c) => (
+            <NativeSelectOption key={c.id} value={c.id}>{c.name}</NativeSelectOption>
+          ))}
+        </NativeSelect>
         <div className="library-collection-actions">
-          <Tooltip title={labels.newCollection}>
-            <Button
-              size="small"
-              icon={<FolderAddOutlined />}
-              aria-label={labels.newCollection}
-              onClick={openCreate}
-            />
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button size="icon-sm" variant="outline" aria-label={labels.newCollection} onClick={openCreate}>
+                <FolderPlus />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{labels.newCollection}</TooltipContent>
           </Tooltip>
-          <Tooltip title={manageTitle}>
-            <Dropdown
-              menu={{ items: quickMenuItems }}
-              trigger={['click']}
-              disabled={collections.length === 0}
-            >
-              <Button
-                size="small"
-                icon={<MoreOutlined />}
-                aria-label={manageTitle}
-                disabled={collections.length === 0}
-              />
-            </Dropdown>
-          </Tooltip>
+          <DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <Button size="icon-sm" variant="outline" aria-label={manageTitle} disabled={collections.length === 0}>
+                    <MoreHorizontal />
+                  </Button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent>{manageTitle}</TooltipContent>
+            </Tooltip>
+            <DropdownMenuContent>
+              <DropdownMenuItem disabled={collections.length === 0} onSelect={() => setManageOpen(true)}>
+                <Settings />
+                {manageTitle}
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={!selected} onSelect={() => openRename(selected)}>
+                <Pencil />
+                {labels.renameCollection}
+              </DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" disabled={!selected} onSelect={() => selected && confirmDelete(selected)}>
+                <Trash2 />
+                {labels.deleteCollection}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           {extra ? <div className="library-collection-extra">{extra}</div> : null}
         </div>
       </div>
+      </AicserUi>
 
-      <Modal
-        title={labels.newCollection}
+      <NameDialog
         open={createOpen}
+        title={labels.newCollection}
+        okText={labels.create}
+        draftName={draftName}
+        placeholder={labels.namePlaceholder}
+        busy={busy}
+        onDraft={setDraftName}
         onCancel={() => setCreateOpen(false)}
         onOk={() => void handleCreate()}
-        okText={labels.create}
-        confirmLoading={busy}
-        destroyOnHidden
-      >
-        <Input
-          autoFocus
-          value={draftName}
-          onChange={(e) => setDraftName(e.target.value)}
-          placeholder={labels.namePlaceholder}
-          maxLength={80}
-          showCount
-          onPressEnter={() => void handleCreate()}
-        />
-      </Modal>
-
-      <Modal
-        title={labels.renameCollection}
+      />
+      <NameDialog
         open={renameOpen}
-        onCancel={() => {
-          setRenameOpen(false);
-          setRenameTarget(null);
-        }}
-        onOk={() => void handleRename()}
+        title={labels.renameCollection}
         okText={labels.save}
-        confirmLoading={busy}
-        destroyOnHidden
-      >
-        <Input
-          autoFocus
-          value={draftName}
-          onChange={(e) => setDraftName(e.target.value)}
-          placeholder={labels.namePlaceholder}
-          maxLength={80}
-          showCount
-          onPressEnter={() => void handleRename()}
-        />
-      </Modal>
+        draftName={draftName}
+        placeholder={labels.namePlaceholder}
+        busy={busy}
+        onDraft={setDraftName}
+        onCancel={() => { setRenameOpen(false); setRenameTarget(null); }}
+        onOk={() => void handleRename()}
+      />
 
-      <Modal
-        title={manageTitle}
-        open={manageOpen}
-        onCancel={() => setManageOpen(false)}
-        footer={null}
-        destroyOnHidden
-        width={420}
-      >
-        {collections.length === 0 ? (
-          <Typography.Text type="secondary">
-            {labels.noCollections || labels.allCollections}
-          </Typography.Text>
-        ) : (
-          <List
-            size="small"
-            dataSource={collections}
-            renderItem={(item) => (
-              <List.Item
-                actions={[
-                  <Tooltip key="rename" title={labels.renameCollection}>
-                    <Button
-                      type="text"
-                      size="small"
-                      icon={<EditOutlined />}
-                      aria-label={labels.renameCollection}
-                      onClick={() => openRename(item)}
-                    />
-                  </Tooltip>,
-                  <Tooltip key="delete" title={labels.deleteCollection}>
-                    <Button
-                      type="text"
-                      size="small"
-                      danger
-                      icon={<DeleteOutlined />}
-                      aria-label={labels.deleteCollection}
-                      onClick={() => confirmDelete(item)}
-                    />
-                  </Tooltip>,
-                ]}
-              >
-                <Space>
-                  <FolderOutlined />
-                  <span
-                    style={{ cursor: 'pointer' }}
+      <Dialog open={manageOpen} onOpenChange={(next) => { if (!next) setManageOpen(false); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{manageTitle}</DialogTitle>
+          </DialogHeader>
+          {collections.length === 0 ? (
+            <p className="m-0 text-sm text-muted-foreground">{labels.noCollections || labels.allCollections}</p>
+          ) : (
+            <div className="flex flex-col">
+              {collections.map((item) => (
+                <div key={item.id} className="flex items-center justify-between gap-2 border-b py-2">
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-2 bg-transparent text-sm"
                     title={labels.filterByCollection || labels.allCollections}
-                    onClick={() => {
-                      onChange(item.id);
-                      setManageOpen(false);
-                    }}
+                    onClick={() => { onChange(item.id); setManageOpen(false); }}
                   >
+                    <Folder className="size-4" />
                     {item.name}
-                  </span>
-                </Space>
-              </List.Item>
-            )}
-          />
-        )}
-        <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0, fontSize: 12 }}>
-          {labels.deleteConfirmBody}
-        </Typography.Paragraph>
-      </Modal>
+                  </button>
+                  <div className="flex items-center gap-1">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button variant="ghost" size="icon-sm" aria-label={labels.renameCollection} onClick={() => openRename(item)}>
+                          <Pencil />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>{labels.renameCollection}</TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button variant="ghost" size="icon-sm" aria-label={labels.deleteCollection} onClick={() => confirmDelete(item)}>
+                          <Trash2 />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>{labels.deleteCollection}</TooltipContent>
+                    </Tooltip>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          <p className="m-0 text-xs text-muted-foreground">{labels.deleteConfirmBody}</p>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

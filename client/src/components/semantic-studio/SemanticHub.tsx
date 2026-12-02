@@ -3,8 +3,8 @@
 // organization calendar, the connect-model-visualize wizard.
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@/lib/desktop/router';
-import { ShieldCheck } from 'lucide-react';
 import { useMemo } from 'react';
+import { useTranslations } from 'next-intl';
 import { projectSummary } from '@/api/semanticStudio';
 import { DataTable } from '@/components/aicser-ui/data-table';
 import type { DataTableColumn } from '@/components/aicser-ui/data-table';
@@ -13,7 +13,6 @@ import { Tag, type Tone } from '@/components/prep/controls';
 import { useDataSources } from '@/lib/desktop/dataSources';
 import { useWorkspace } from '@/lib/desktop/workspace';
 import {
-  READINESS_LABEL,
   isModelEligible,
   isSingleTableSource,
   readinessOf,
@@ -38,36 +37,9 @@ interface Row {
   readiness: SemanticReadiness;
 }
 
-const COLUMNS: DataTableColumn<Row>[] = [
-  {
-    id: 'name',
-    header: 'Connection',
-    cell: ({ row }) => (
-      <Link
-        to="/semantic-layer/sources/$sourceId"
-        params={{ sourceId: row.original.id }}
-        search={{ section: sectionFor(row.original.readiness) }}
-        className="font-medium text-primary-active hover:underline"
-      >
-        {row.original.name}
-      </Link>
-    ),
-  },
-  { id: 'type', header: 'Type', cell: ({ row }) => <span className="text-muted-foreground">{row.original.type}</span> },
-  { id: 'metrics', header: 'Metrics', cell: ({ row }) => row.original.metrics },
-  { id: 'dimensions', header: 'Dimensions', cell: ({ row }) => row.original.dimensions },
-  { id: 'joins', header: 'Relationships', cell: ({ row }) => row.original.joins },
-  {
-    id: 'readiness',
-    header: 'Readiness',
-    cell: ({ row }) => (
-      <Tag tone={READINESS_TONE[row.original.readiness]}>{READINESS_LABEL[row.original.readiness]}</Tag>
-    ),
-  },
-];
-
 /** Connections of the selected project that can hold a semantic model, with how far each model is. */
 export function SemanticHub() {
+  const t = useTranslations('semantic_layer_hub');
   const { project } = useWorkspace();
   const projectId = project?.id ?? null;
   const sources = useDataSources(projectId);
@@ -101,26 +73,51 @@ export function SemanticHub() {
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [sources.data, summary.data]);
 
+  const columns = useMemo<DataTableColumn<Row>[]>(
+    () => [
+      {
+        id: 'name',
+        header: t('col_source'),
+        cell: ({ row }) => (
+          <Link
+            to="/semantic-layer/sources/$sourceId"
+            params={{ sourceId: row.original.id }}
+            search={{ section: sectionFor(row.original.readiness) }}
+            className="font-medium text-primary-active hover:underline"
+          >
+            {row.original.name}
+          </Link>
+        ),
+      },
+      { id: 'type', header: t('col_kind'), cell: ({ row }) => <span className="text-muted-foreground">{row.original.type}</span> },
+      { id: 'metrics', header: t('col_metrics'), cell: ({ row }) => row.original.metrics },
+      { id: 'dimensions', header: t('col_dimensions'), cell: ({ row }) => row.original.dimensions },
+      { id: 'joins', header: t('col_joins'), cell: ({ row }) => row.original.joins },
+      {
+        id: 'readiness',
+        header: t('col_readiness'),
+        cell: ({ row }) => (
+          <Tag tone={READINESS_TONE[row.original.readiness]}>{t(`readiness_${row.original.readiness}`)}</Tag>
+        ),
+      },
+    ],
+    [t],
+  );
+
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle
-        icon={<ShieldCheck className="size-5" aria-hidden="true" />}
-        title="Semantic models"
-        description="Business metrics, dimensions and how tables connect, per connection. Ask, dashboards and agents use these names, not raw columns."
-      />
+      <PageTitle title={t('title')} description={t('subtitle')} />
       {!projectId ? (
-        <p className="text-sm text-muted-foreground">Choose a project in the header to see its models.</p>
+        <p className="text-sm text-muted-foreground">{t('pick_project')}</p>
       ) : (
-        <QueryState query={summary} feature="Semantic models">
+        <QueryState query={summary} feature={t('title')}>
           {rows.length ? (
             <div className="rounded-xl border bg-card">
-              <DataTable columns={COLUMNS} data={rows} />
+              <DataTable columns={columns} data={rows} />
             </div>
           ) : (
             <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
-              {sources.data?.length
-                ? 'None of this project’s connections can hold a model (database, warehouse, cube or file).'
-                : 'No connections in this project yet. Add one in Connections, then define its metrics here.'}
+              {sources.data?.length ? t('empty_ineligible') : t('empty')}
             </p>
           )}
         </QueryState>

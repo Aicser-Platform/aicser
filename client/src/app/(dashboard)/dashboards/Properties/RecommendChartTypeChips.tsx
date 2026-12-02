@@ -1,8 +1,9 @@
 'use client';
 
 import React from 'react';
-import { ConfigProvider, Tag, Space, Typography } from 'antd';
 import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/aicser-ui/badge';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import { recommendChartTypes, type ColumnHint } from '../utils/chartRecommendations';
 import type { WidgetType } from '../stores/useDashboardStore';
 
@@ -21,25 +22,18 @@ export function RecommendChartTypeChips({ chartType, xField, yFields = [], colum
   if (recs.length === 0) return null;
 
   return (
-    <div style={{ marginBottom: 8 }}>
-      <Typography.Text type="secondary" style={{ fontSize: 12, marginRight: 8 }}>
-        {t('recommend_chart_type')}
-      </Typography.Text>
-      <ConfigProvider wave={{ disabled: true }}>
-        <Space size={4} wrap>
-          {recs.slice(0, 4).map((type) => (
-            <Tag
-              key={type}
-              color="processing"
-              style={{ cursor: 'pointer' }}
-              onClick={() => onSelect(type as WidgetType)}
-            >
+    <AicserUi>
+      <div className="mb-2 flex flex-wrap items-center gap-1">
+        <span className="mr-2 text-xs text-muted-foreground">{t('recommend_chart_type')}</span>
+        {recs.slice(0, 4).map((type) => (
+          <button key={type} type="button" className="border-0 bg-transparent p-0" onClick={() => onSelect(type as WidgetType)}>
+            <Badge variant="secondary" className="cursor-pointer">
               {t(`chart_type_${type}` as 'chart_type_bar')}
-            </Tag>
-          ))}
-        </Space>
-      </ConfigProvider>
-    </div>
+            </Badge>
+          </button>
+        ))}
+      </div>
+    </AicserUi>
   );
 }
 

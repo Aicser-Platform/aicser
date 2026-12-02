@@ -45,20 +45,9 @@ def _get_fernet():
     src/core/production.py), so this only fails loudly in a misconfigured
     dev/self-host setup.
     """
-    key = os.getenv("ENCRYPTION_KEY")
-    if not key or Fernet is None:
-        raise RuntimeError(
-            "ENCRYPTION_KEY is not set (or the 'cryptography' package is unavailable). "
-            "TOTP secrets cannot be encrypted at rest without it. Generate one with: "
-            "python -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\" "
-            "and set it as ENCRYPTION_KEY."
-        )
-    try:
-        return Fernet(key)
-    except Exception:
-        raise RuntimeError(
-            "ENCRYPTION_KEY is set but invalid; TOTP secrets cannot be encrypted/decrypted."
-        ) from None
+    from src.modules.data.utils.credentials import _get_fernet as shared
+
+    return shared()
 
 
 def generate_secret() -> str:

@@ -655,8 +655,7 @@ div.page-container,
     max-width: 100%;
   }
   /* DataSourcesTab & TeamTab: search row stacks, input/select full width */
-  .settings-page .data-sources-search-row,
-  .settings-page .team-members-search-row {
+  .settings-page .data-sources-search-row {
     flex-direction: column;
     align-items: stretch;
   }

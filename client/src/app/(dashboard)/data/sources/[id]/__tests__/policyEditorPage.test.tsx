@@ -44,23 +44,16 @@ const renderPage = (props: { dataSourceId: string; policyId?: string }) =>
     </NextIntlClientProvider>
   );
 
-import { Modal } from 'antd';
-
 describe('PolicyEditorPage', () => {
   it(
     'warns before discarding unsaved edits',
     async () => {
-      const confirmSpy = vi.spyOn(Modal, 'confirm');
       renderPage({ dataSourceId: 'ds-1' });
 
       fireEvent.change(screen.getByLabelText(/rule name/i), { target: { value: 'Customer ID' } });
       fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
 
-      expect(confirmSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          title: 'Unsaved changes',
-        })
-      );
+      expect(await screen.findByRole('alertdialog')).toHaveTextContent('Unsaved changes');
       expect(mockRouter.push).not.toHaveBeenCalled();
     },
     15000

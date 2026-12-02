@@ -4,6 +4,8 @@ import { getCeBearerToken, setCeBearerToken } from '@/auth/ce/bearerToken';
 // useConversationStore; those modules import fetchApi, which would cycle
 // and leave ChatPanel undefined ("Something went wrong" on /chat).
 import { getEeApiAuthToken } from '@/ee/auth/authClient';
+import { allowedAfterTrial, isTrialEnded, markTrialEnded } from '@/lib/trialEnded';
+import { liveSession } from '@/lib/live/session';
 
 /**
  * Structured API error with status code and parsed detail.
@@ -50,6 +52,7 @@ export class ApiError extends Error {
  */
 export function handlePlanLimitError(error: unknown): boolean {
   if (!(error instanceof ApiError) || error.status !== 403) return false;
+  if ((error as ApiError & { prompted?: boolean }).prompted) return true; // fetchApi already opened plans
   const detail = error.detail;
   const limitErrors = ['project_limit_reached', 'data_source_limit_reached', 'ai_credit_limit_reached'];
   if (!detail || !limitErrors.includes(detail.error)) return false;
@@ -78,24 +81,21 @@ export function handlePlanLimitError(error: unknown): boolean {
  */
 export function handleUpgradeRequiredError(error: unknown): boolean {
   if (!(error instanceof ApiError) || error.status !== 402) return false;
+  if ((error as ApiError & { prompted?: boolean }).prompted) return true; // fetchApi already opened plans
   const detail = error.detail;
   if (!detail || typeof detail !== 'object' || !detail.upgrade_required) return false;
 
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { Modal } = require('antd');
-    const requiredPlan = typeof detail.required_plan === 'string' ? detail.required_plan : 'a higher plan';
-    Modal.warning({
-      title: `Upgrade to ${requiredPlan.charAt(0).toUpperCase()}${requiredPlan.slice(1)}`,
-      content: detail.message || 'This capability requires a higher plan.',
-      okText: 'Upgrade Plan',
-      onOk: () => {
-        window.dispatchEvent(new CustomEvent('open-pricing-modal'));
-      },
-    });
-  } catch {
-    // If antd is unavailable, fall through
-  }
+  if (typeof window === 'undefined') return true;
+  const requiredPlan = typeof detail.required_plan === 'string' ? detail.required_plan : 'a higher plan';
+  // Loaded on demand so this module stays free of UI code.
+  void import('@/lib/ui/dialog').then(({ dialog }) => dialog.confirm({
+    title: `Upgrade to ${requiredPlan.charAt(0).toUpperCase()}${requiredPlan.slice(1)}`,
+    content: detail.message || 'This capability requires a higher plan.',
+    okText: 'Upgrade Plan',
+    onOk: () => {
+      window.dispatchEvent(new CustomEvent('open-pricing-modal'));
+    },
+  }));
   return true;
 }
 
@@ -187,6 +187,8 @@ export async function buildApiRequest(
       };
 
   if (typeof window !== 'undefined') {
+    const live = liveSession();
+    if (live) defaultHeaders['X-Live-Session'] = live;
     const organizationId = getSelectedOrganizationId();
     if (organizationId) {
       defaultHeaders['X-Organization-Id'] = organizationId;
@@ -269,8 +271,100 @@ export async function buildApiRequest(
  * @returns Parsed JSON data
  */
 export const fetchApi = async <T = any>(endpoint: string, options: RequestInit = {}): Promise<T> => {
-  const { url, headers: defaultHeaders } = await buildApiRequest(endpoint, options);
+  if (isTrialEnded() && !allowedAfterTrial(endpoint)) {
+    throw new ApiError(403, { code: 'sandbox_ended', message: 'This trial has ended.' });
+  }
+  try {
+    return await fetchApiOnce<T>(endpoint, options);
+  } catch (error) {
+    if (error instanceof ApiError) promptForGate(error, endpoint);
+    throw error;
+  }
+};
 
+/**
+ * A gate the person can move past opens its prompt here, for every caller: a trial's edge → keep your work (sign up);
+ * a plan limit or a plan feature → plans, with the Team trial. The error is marked ``prompted`` (the helpers below
+ * don't prompt twice) and the screen's own error toast repeating it is dropped (lib/ui/gatePrompts).
+ */
+export function promptForGate(error: ApiError, endpoint = ''): void {
+  if (typeof window === 'undefined' || (error as ApiError & { prompted?: boolean }).prompted) return;
+  const detail = error.detail && typeof error.detail === 'object' ? error.detail : {};
+  const code = typeof detail.code === 'string' ? detail.code : '';
+  let opened = false;
+  if (error.status === 403 && code.startsWith('sandbox_')) {
+    // A try-it workspace hit its edge (sharing, own data, invitations, the end): offer to keep the work right here.
+    // SaveWorkDialog (useSandboxStatus.askToKeepWork) listens; the event name is repeated so this module stays free of hooks.
+    // Over: the app closes behind one page instead (TrialGate).
+    if (code === 'sandbox_ended') {
+      markTrialEnded();
+      (error as ApiError & { prompted?: boolean }).prompted = true;
+      return;
+    }
+    const reason = code === 'sandbox_invites_used' || endpoint.includes('invitation') ? 'invite'
+        : endpoint.includes('share') || endpoint.includes('embed') ? 'share'
+          : /(?:^|\/)data\//.test(endpoint) ? 'connect' : 'blocked';
+    window.dispatchEvent(new CustomEvent('aicser:sandbox-save', { detail: { reason } }));
+    opened = true;
+  } else if (error.status === 403 && ['project_limit_reached', 'data_source_limit_reached', 'ai_credit_limit_reached'].includes(detail.error)) {
+    window.dispatchEvent(new CustomEvent('open-pricing-modal', {
+      detail: { reason: typeof detail.message === 'string' ? detail.message : undefined, feature: detail.feature },
+    }));
+    opened = true;
+  } else if (error.status === 402) {
+    window.dispatchEvent(new CustomEvent('open-pricing-modal', {
+      detail: { reason: error.message, feature: typeof detail.feature === 'string' ? detail.feature : undefined },
+    }));
+    opened = true;
+  }
+  if (opened) {
+    (error as ApiError & { prompted?: boolean }).prompted = true;
+    void import('@/lib/ui/gatePrompts').then(({ noteGatePrompt }) => noteGatePrompt(error.message));
+  }
+}
+
+/** GETs in flight, by URL and the headers that change the answer: a second identical GET while the first is on its
+ * way shares it (the app shell asks for some of the same things from several places as a page opens). */
+const inFlight = new Map<string, Promise<unknown>>();
+
+/** Read-mostly answers the shell asks for from several places on every page (settings, profile, menu, branding,
+ * plan): a settled answer is reused for a few seconds instead of asking again. Any change (a non-GET) forgets them
+ * all, so an edit is never followed by a stale read. */
+const RECENT_MS = 15_000;
+const REUSABLE = /\/(users\/(settings|profile)|organizations\/me\/(menu|branding)|licensing\/status|pricing\/features)(\?|$)/;
+const recent = new Map<string, { at: number; data: unknown }>();
+const copy = <T,>(data: T): T =>
+  (typeof structuredClone === 'function' && data !== null && typeof data === 'object' ? structuredClone(data) : data);
+
+const fetchApiOnce = async <T = any>(endpoint: string, options: RequestInit = {}): Promise<T> => {
+  const { url, headers: defaultHeaders } = await buildApiRequest(endpoint, options);
+  const method = (options.method || 'GET').toUpperCase();
+  if (method !== 'GET' || options.body || options.signal) {
+    if (method !== 'GET') recent.clear();
+    return fetchApiNetwork<T>(url, defaultHeaders, options, endpoint);
+  }
+  const merged = { ...defaultHeaders, ...(options.headers as Record<string, string> | undefined) };
+  const key = [url, merged.Authorization ?? merged.authorization ?? '', merged['X-Organization-Id'] ?? merged['x-organization-id'] ?? ''].join('\n');
+  const reusable = REUSABLE.test(url);
+  const kept = reusable ? recent.get(key) : undefined;
+  if (kept && Date.now() - kept.at < RECENT_MS) return copy(kept.data as T);
+  const pending = inFlight.get(key) as Promise<T> | undefined;
+  if (pending) {
+    // Each caller gets its own copy, so one changing the data can't change another's.
+    return copy(await pending);
+  }
+  const request = fetchApiNetwork<T>(url, defaultHeaders, options, endpoint);
+  inFlight.set(key, request);
+  try {
+    const data = await request;
+    if (reusable) recent.set(key, { at: Date.now(), data: copy(data) });
+    return data;
+  } finally {
+    inFlight.delete(key);
+  }
+};
+
+const fetchApiNetwork = async <T = any>(url: string, defaultHeaders: Record<string, string>, options: RequestInit, endpoint = url): Promise<T> => {
   const response = await fetch(url, {
     ...options,
     credentials: 'include',
@@ -289,6 +383,12 @@ export const fetchApi = async <T = any>(endpoint: string, options: RequestInit =
       parsed = JSON.parse(errorText);
     } catch {
       // not JSON — leave parsed as null
+    }
+
+    // A trial's edge: {"detail": "…", "code": "sandbox_<reason>"} — keep the code for promptForGate.
+    if (parsed && typeof parsed.code === 'string' && parsed.code.startsWith('sandbox_')) {
+      const message = typeof parsed.detail === 'string' ? parsed.detail : String(parsed.message || '');
+      throw new ApiError(response.status, { code: parsed.code, message }, errorText);
     }
 
     // App-level validation envelope: { error, message, details[] }
@@ -313,6 +413,15 @@ export const fetchApi = async <T = any>(endpoint: string, options: RequestInit =
     // Flat envelope from the global handler: { error: code, message, details? }. Keep the
     // human message and any structured fields — a 402 carries upgrade_required/required_plan,
     // which handleUpgradeRequiredError needs to show the upgrade prompt.
+    // The organization's sign-in rules (server: security_policy.py): send the person where they can act.
+    if (parsed && typeof parsed.error === 'string' && typeof window !== 'undefined') {
+      const here = window.location.pathname + window.location.search;
+      if (parsed.error === 'two_step_required' && !here.startsWith('/settings')) {
+        window.location.assign('/settings?tab=security&two_step=required');
+      } else if (['session_expired', 'session_idle', 'ip_not_allowed', 'account_suspended'].includes(parsed.error) && !here.startsWith('/login')) {
+        window.location.assign(`/login?reason=${encodeURIComponent(parsed.error)}`);
+      }
+    }
     if (parsed && typeof parsed.message === 'string' && parsed.message.trim() && typeof parsed.error === 'string') {
       const extra = parsed.details && typeof parsed.details === 'object' && !Array.isArray(parsed.details) ? parsed.details : {};
       const structured = {
@@ -354,9 +463,18 @@ export const fetchApi = async <T = any>(endpoint: string, options: RequestInit =
     throw new Error('API returned 304 (cached) — please retry');
   }
 
+  // Something new was saved (a chart or dashboard created): a try-it workspace takes this as the
+  // moment to offer keeping the work. Nothing else listens.
+  if ((options.method || 'GET').toUpperCase() === 'POST' && SAVED_COLLECTION.test(endpoint) && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('aicser:saved'));
+  }
+
   // Parse and return JSON
   return (await response.json()) as T;
 };
+
+/** Creating a chart or a dashboard: a POST to the collection itself. */
+const SAVED_COLLECTION = /(?:^|\/)(?:charts|dashboards(?:\/from-template)?)\/?(?:\?|$)/;
 
 /**
  * Same auth/routing as fetchApi, but for endpoints that return a binary

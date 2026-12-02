@@ -1,14 +1,22 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, App, Button, Divider, Empty, InputNumber, List, Modal, Select, Space, Spin, Switch, Tag, TimePicker, Typography } from 'antd';
-import { CaretRightOutlined, ReloadOutlined } from '@ant-design/icons';
-import dayjs from 'dayjs';
+import { Play, RefreshCw } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { fetchApi } from '@/utils/api';
-import type { CellOutput } from '@/services/notebookService';
-
-const { Text } = Typography;
+import { notify } from '@/lib/ui/notify';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { NumberInput } from '@/components/aicser-ui/number-input';
+import { Separator } from '@/components/aicser-ui/separator';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Switch } from '@/components/aicser-ui/switch';
 
 type Frequency = 'hourly' | 'daily' | 'weekdays' | 'weekly';
 export type Schedule = {
@@ -62,6 +70,12 @@ function zones(): string[] {
   }
 }
 
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+const STATUS_BADGE = { ok: 'default', failed: 'destructive', running: 'outline', queued: 'secondary' } as const;
+
 /**
  * Run a notebook on a schedule (Enterprise). It runs the saved notebook with the owner's
  * access in a sandbox on the server; results stay with each run and can be shown in the notebook.
@@ -86,7 +100,7 @@ export function ScheduleDialog({
   const docId = documentId ?? notebookId ?? '';
   const t = useTranslations(translationNamespace);
   const format = useFormatter();
-  const { message } = App.useApp();
+  const message = notify;
   const [loading, setLoading] = useState(true);
   const [enabledOnServer, setEnabledOnServer] = useState(true);
   const [draft, setDraft] = useState<Schedule | null>(null);
@@ -115,7 +129,6 @@ export function ScheduleDialog({
     void load();
   }, [open, load]);
 
-  // While a run is under way, check back every few seconds.
   const active = runs.some((r) => r.status === 'queued' || r.status === 'running');
   useEffect(() => {
     if (!open || !active) return;
@@ -156,94 +169,129 @@ export function ScheduleDialog({
   };
 
   const when = (iso?: string | null) => (iso ? format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short' }) : '');
-  const statusTag = (r: RunSummary) => {
-    const color = { ok: 'success', failed: 'error', running: 'processing', queued: 'default' }[r.status];
-    return <Tag color={color} bordered={false}>{t(`run_status_${r.status}`)}</Tag>;
-  };
   const weekdays = [0, 1, 2, 3, 4, 5, 6].map((d) => ({
-    value: d, label: format.dateTime(new Date(Date.UTC(2024, 0, 1 + d)), { weekday: 'long', timeZone: 'UTC' }),
+    value: String(d), label: format.dateTime(new Date(Date.UTC(2024, 0, 1 + d)), { weekday: 'long', timeZone: 'UTC' }),
   }));
 
   return (
-    <Modal open={open} onCancel={onClose} title={t('schedule_title')} width={620} footer={null} destroyOnHidden>
-      {loading || !draft ? <Spin /> : (
-        <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-          {!enabledOnServer ? <Alert type="info" showIcon title={t('schedule_not_set_up')} /> : null}
-          <Text type="secondary">{t(explainKey)}</Text>
-          {canEdit ? (
-            <>
-              <Space wrap align="center">
-                <Switch checked={draft.enabled} onChange={(v) => patch({ enabled: v })} disabled={!enabledOnServer} />
-                <Text>{t('schedule_on')}</Text>
-              </Space>
-              <Space wrap align="center">
-                <Select<Frequency>
-                  value={draft.frequency}
-                  style={{ width: 160 }}
-                  onChange={(v) => patch({ frequency: v })}
-                  options={(['hourly', 'daily', 'weekdays', 'weekly'] as Frequency[]).map((f) => ({ value: f, label: t(`schedule_${f}`) }))}
-                />
-                {draft.frequency === 'weekly' ? (
-                  <Select value={draft.weekday} style={{ width: 150 }} options={weekdays} onChange={(v) => patch({ weekday: v })} />
-                ) : null}
-                {draft.frequency === 'hourly' ? (
-                  <Space align="center">
-                    <Text>{t('schedule_at_minute')}</Text>
-                    <InputNumber min={0} max={59} value={draft.minute} onChange={(v) => patch({ minute: Number(v ?? 0) })} style={{ width: 80 }} />
-                  </Space>
-                ) : (
-                  <TimePicker
-                    format="HH:mm"
-                    minuteStep={5}
-                    allowClear={false}
-                    value={dayjs().hour(draft.hour).minute(draft.minute)}
-                    onChange={(v) => v && patch({ hour: v.hour(), minute: v.minute() })}
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <DialogContent className="sm:max-w-[620px]">
+        <DialogHeader>
+          <DialogTitle>{t('schedule_title')}</DialogTitle>
+        </DialogHeader>
+        {open && (loading || !draft) ? <Spinner /> : draft ? (
+          <div className="flex flex-col gap-3">
+            {!enabledOnServer ? <Alert variant="info" title={t('schedule_not_set_up')} /> : null}
+            <p className="m-0 text-sm text-muted-foreground">{t(explainKey)}</p>
+            {canEdit ? (
+              <>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Switch checked={draft.enabled} onCheckedChange={(v) => patch({ enabled: v })} disabled={!enabledOnServer} aria-label={t('schedule_on')} />
+                  <span>{t('schedule_on')}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <NativeSelect
+                    className="w-40"
+                    aria-label={t('schedule_title')}
+                    value={draft.frequency}
+                    onChange={(e) => patch({ frequency: e.target.value as Frequency })}
+                  >
+                    {(['hourly', 'daily', 'weekdays', 'weekly'] as Frequency[]).map((f) => (
+                      <NativeSelectOption key={f} value={f}>{t(`schedule_${f}`)}</NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                  {draft.frequency === 'weekly' ? (
+                    <NativeSelect
+                      className="w-[150px]"
+                      aria-label={t('schedule_weekly')}
+                      value={String(draft.weekday)}
+                      onChange={(e) => patch({ weekday: Number(e.target.value) })}
+                    >
+                      {weekdays.map((d) => <NativeSelectOption key={d.value} value={d.value}>{d.label}</NativeSelectOption>)}
+                    </NativeSelect>
+                  ) : null}
+                  {draft.frequency === 'hourly' ? (
+                    <div className="flex items-center gap-2">
+                      <span>{t('schedule_at_minute')}</span>
+                      <NumberInput className="w-20" min={0} max={59} value={draft.minute} onChange={(v) => patch({ minute: Number(v ?? 0) })} aria-label={t('schedule_at_minute')} />
+                    </div>
+                  ) : (
+                    <Input
+                      type="time"
+                      step={300}
+                      className="w-[120px]"
+                      aria-label={t('schedule_title')}
+                      value={`${pad2(draft.hour)}:${pad2(draft.minute)}`}
+                      onChange={(e) => {
+                        const [h, m] = e.target.value.split(':').map(Number);
+                        if (Number.isFinite(h) && Number.isFinite(m)) patch({ hour: h, minute: m });
+                      }}
+                    />
+                  )}
+                  <Combobox
+                    className="w-[220px]"
+                    value={draft.timezone}
+                    options={zoneOptions}
+                    aria-label={t('schedule_title')}
+                    onChange={(v) => patch({ timezone: v })}
                   />
-                )}
-                <Select showSearch value={draft.timezone} options={zoneOptions} onChange={(v) => patch({ timezone: v })} style={{ width: 220 }} />
-              </Space>
-              <Space wrap align="center">
-                <Text>{t('schedule_notify')}</Text>
-                <Select
-                  value={draft.notify}
-                  style={{ width: 220 }}
-                  onChange={(v) => patch({ notify: v })}
-                  options={(['failure', 'always', 'never'] as const).map((n) => ({ value: n, label: t(`schedule_notify_${n}`) }))}
-                />
-              </Space>
-              {saved?.enabled && saved.next_run_at ? <Text type="secondary">{t('schedule_next', { when: when(saved.next_run_at) })}</Text> : null}
-              <Space wrap>
-                <Button type="primary" loading={busy === 'save'} disabled={!enabledOnServer && draft.enabled} onClick={() => void save()}>{t('schedule_save')}</Button>
-                <Button icon={<CaretRightOutlined />} loading={busy === 'run'} disabled={!enabledOnServer || active} onClick={() => void runNow()}>{t('schedule_run_now')}</Button>
-              </Space>
-            </>
-          ) : saved ? <Text>{t('schedule_view_only')}</Text> : null}
-          <Divider style={{ margin: '4px 0' }}>{t('schedule_runs')}</Divider>
-          {!runs.length ? <Empty description={t('schedule_no_runs')} image={Empty.PRESENTED_IMAGE_SIMPLE} /> : (
-            <List
-              size="small"
-              dataSource={runs}
-              renderItem={(r) => (
-                <List.Item
-                  actions={r.status === 'ok' || r.status === 'failed'
-                    ? [<Button key="show" size="small" onClick={() => onShowRun(r.id)}>{t('schedule_show_results')}</Button>]
-                    : [<ReloadOutlined key="spin" spin />]}
-                >
-                  <Space orientation="vertical" size={0} style={{ minWidth: 0 }}>
-                    <Space size={6} wrap>
-                      {statusTag(r)}
-                      <Text>{when(r.finished_at || r.created_at)}</Text>
-                      <Text type="secondary">· {r.trigger === 'schedule' ? t('run_trigger_schedule') : t('run_trigger_manual')}</Text>
-                      {r.duration_ms ? <Text type="secondary">· {(r.duration_ms / 1000).toFixed(1)} s</Text> : null}
-                    </Space>
-                    {r.error ? <Text type="danger" className="nb-run-error">{r.error}</Text> : null}
-                  </Space>
-                </List.Item>
-              )}
-            />
-          )}
-        </Space>
-      )}
-    </Modal>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span>{t('schedule_notify')}</span>
+                  <NativeSelect
+                    className="w-[220px]"
+                    aria-label={t('schedule_notify')}
+                    value={draft.notify}
+                    onChange={(e) => patch({ notify: e.target.value as Schedule['notify'] })}
+                  >
+                    {(['failure', 'always', 'never'] as const).map((n) => (
+                      <NativeSelectOption key={n} value={n}>{t(`schedule_notify_${n}`)}</NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </div>
+                {saved?.enabled && saved.next_run_at ? <p className="m-0 text-sm text-muted-foreground">{t('schedule_next', { when: when(saved.next_run_at) })}</p> : null}
+                <div className="flex flex-wrap gap-2">
+                  <Button disabled={busy === 'save' || (!enabledOnServer && draft.enabled)} onClick={() => void save()}>
+                    {busy === 'save' ? <Spinner /> : null}
+                    {t('schedule_save')}
+                  </Button>
+                  <Button variant="outline" disabled={busy === 'run' || !enabledOnServer || active} onClick={() => void runNow()}>
+                    {busy === 'run' ? <Spinner /> : <Play />}
+                    {t('schedule_run_now')}
+                  </Button>
+                </div>
+              </>
+            ) : saved ? <p className="m-0">{t('schedule_view_only')}</p> : null}
+            <div className="flex items-center gap-3">
+              <Separator className="flex-1" />
+              <span className="text-xs text-muted-foreground">{t('schedule_runs')}</span>
+              <Separator className="flex-1" />
+            </div>
+            {!runs.length ? <Empty description={t('schedule_no_runs')} /> : (
+              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                {runs.map((r) => (
+                  <li key={r.id} className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge variant={STATUS_BADGE[r.status]}>{t(`run_status_${r.status}`)}</Badge>
+                        <span>{when(r.finished_at || r.created_at)}</span>
+                        <span className="text-muted-foreground">· {r.trigger === 'schedule' ? t('run_trigger_schedule') : t('run_trigger_manual')}</span>
+                        {r.duration_ms ? <span className="text-muted-foreground">· {(r.duration_ms / 1000).toFixed(1)} s</span> : null}
+                      </div>
+                      {r.error ? <p className="nb-run-error m-0 text-destructive">{r.error}</p> : null}
+                    </div>
+                    {r.status === 'ok' || r.status === 'failed' ? (
+                      <Button size="sm" variant="outline" onClick={() => onShowRun(r.id)}>{t('schedule_show_results')}</Button>
+                    ) : (
+                      <RefreshCw className="size-4 animate-spin text-muted-foreground" />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : null}
+      </DialogContent>
+    </Dialog>
   );
 }

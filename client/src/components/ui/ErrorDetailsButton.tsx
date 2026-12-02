@@ -1,10 +1,10 @@
 'use client';
 
 import React from 'react';
-import { Button, Popover, Typography } from 'antd';
-import { InfoCircleOutlined } from '@ant-design/icons';
-
-const { Paragraph, Text } = Typography;
+import { Copy, Info } from 'lucide-react';
+import { Button } from '@/components/aicser-ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
+import { AicserUiInline } from '@/components/aicser-ui/scope';
 
 export interface ErrorDetailsButtonProps {
   /** Raw/technical error text — shown copyable inside the popover. */
@@ -30,24 +30,33 @@ export const ErrorDetailsButton: React.FC<ErrorDetailsButtonProps> = ({
   if (!technicalDetail || !technicalDetail.trim()) return null;
 
   return (
-    <Popover
-      trigger="click"
-      placement="bottom"
-      title={title}
-      content={
-        <div style={{ maxWidth: 420 }}>
-          <Paragraph copyable={{ text: technicalDetail }} style={{ marginBottom: 0 }}>
-            <Text code style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-              {technicalDetail}
-            </Text>
-          </Paragraph>
-        </div>
-      }
-    >
-      <Button size={size} type="link" icon={<InfoCircleOutlined />} onClick={(e) => e.stopPropagation()}>
-        {label}
-      </Button>
-    </Popover>
+    <AicserUiInline>
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            size={size === 'small' ? 'sm' : 'default'}
+            variant="link"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Info />
+            {label}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent side="bottom" className="w-[min(420px,calc(100vw-2rem))]">
+          {title ? <p className="m-0 font-medium">{title}</p> : null}
+          <pre className="m-0 max-h-60 overflow-auto whitespace-pre-wrap break-words font-mono text-xs">{technicalDetail}</pre>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => { void navigator.clipboard?.writeText(technicalDetail); }}
+            aria-label="Copy"
+          >
+            <Copy />
+            Copy
+          </Button>
+        </PopoverContent>
+      </Popover>
+    </AicserUiInline>
   );
 };
 

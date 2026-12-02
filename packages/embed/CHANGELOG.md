@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.3 — 2026-11-19
+
+### Changed
+- Licensed under Apache-2.0 (was AGPL-3.0), so the SDK can be embedded in any application. The Python SDK (`aicser-embed`) moves to the same licence and version.
+
 ## 0.3.2 — 2026-10-21
 
 ### Added

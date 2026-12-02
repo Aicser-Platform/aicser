@@ -2,8 +2,11 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as echarts from 'echarts';
-import { Empty, Spin, Tooltip } from 'antd';
-import { GlobalOutlined, InfoCircleOutlined } from '@ant-design/icons';
+import { Globe, Info } from 'lucide-react';
+import { Empty } from '@/components/aicser-ui/empty';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { useTranslations } from 'next-intl';
 import { CHART_COLORS, formatByValueFormat, getBaseTooltipConfig, isDark } from './WidgetRendererConfig';
 import { loadAdmin, loadWorld, registerMap, type AdminLevel } from './mapBoundaries';
@@ -148,6 +151,7 @@ export function GeoMapWidget({ data, config = {}, onChartReady, minHeight }: Geo
     };
 
     if (!instanceRef.current) instanceRef.current = echarts.init(chartRef.current, null, { renderer: 'canvas' });
+    try {
     instanceRef.current.setOption(
       {
         backgroundColor: 'transparent',
@@ -182,6 +186,9 @@ export function GeoMapWidget({ data, config = {}, onChartReady, minHeight }: Geo
         geo: {
           map: view.key,
           roam: config.roam ?? true,
+          // Fill the card. A tall widget otherwise leaves the country in one corner.
+          layoutCenter: ['50%', '50%'],
+          layoutSize: '92%',
           scaleLimit: { min: 0.8, max: 12 },
           nameProperty: 'name',
           selectedMode: false,
@@ -207,7 +214,7 @@ export function GeoMapWidget({ data, config = {}, onChartReady, minHeight }: Geo
                 type: 'scatter',
                 coordinateSystem: 'geo',
                 data: dots,
-                symbolSize: (v: number[]) => size(v[2]),
+                symbolSize: (v: number[] | null) => (v && Number.isFinite(Number(v[2])) ? size(Number(v[2])) : 6),
                 label: {
                   show: labelMode !== 'none',
                   position: 'right',
@@ -225,6 +232,10 @@ export function GeoMapWidget({ data, config = {}, onChartReady, minHeight }: Geo
       } as echarts.EChartsOption,
       { notMerge: true },
     );
+    } catch {
+      setLoadError(true);
+      return;
+    }
     onChartReadyRef.current?.(instanceRef.current);
   }, [view, match, names, values, config, isDarkMode, data, t, points]);
 
@@ -255,32 +266,44 @@ export function GeoMapWidget({ data, config = {}, onChartReady, minHeight }: Geo
       <div ref={chartRef} className="widget-chart-canvas" style={minHeight != null ? { minHeight: `${minHeight}px` } : undefined} />
       {loadError ? (
         <div className="widget-center geo-map-overlay">
-          <Empty image={<GlobalOutlined style={{ fontSize: 32 }} />} imageStyle={{ height: 36 }} description={t('map_unavailable')} />
+          <AicserUi><Empty icon={<Globe className="size-8" />} title={t('map_unavailable')} className="py-2" /></AicserUi>
         </div>
       ) : !view ? (
         <div className="widget-center geo-map-overlay">
-          <Spin />
+          <AicserUi><Spinner className="size-6" /></AicserUi>
         </div>
       ) : noData ? (
         <div className="widget-center geo-map-overlay geo-map-hint">{t('map_pick_location')}</div>
       ) : null}
       {view?.collection.source === 'geoBoundaries' ? (
         // The licence asks for credit: a quiet ⓘ in the corner, shown while the card is hovered.
-        <Tooltip title={t('map_credit', { source: 'geoBoundaries', license: view.collection.license || '' })}>
-          <InfoCircleOutlined
-            className="geo-map-credit-icon"
-            tabIndex={0}
-            aria-label={t('map_credit', { source: 'geoBoundaries', license: view.collection.license || '' })}
-          />
-        </Tooltip>
+        <AicserUi>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                className="geo-map-credit-icon"
+                aria-label={t('map_credit', { source: 'geoBoundaries', license: view.collection.license || '' })}
+              >
+                <Info className="size-3.5" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>{t('map_credit', { source: 'geoBoundaries', license: view.collection.license || '' })}</TooltipContent>
+          </Tooltip>
+        </AicserUi>
       ) : null}
       <div className="geo-map-footer" hidden={!(match && match.unmatched.length)}>
         {match && match.unmatched.length ? (
-          <Tooltip title={match.unmatched.slice(0, 20).join(', ') + (match.unmatched.length > 20 ? '…' : '')}>
-            <span className="geo-map-unmatched">
-              {t('map_found', { found: match.matched.size, total: match.matched.size + match.unmatched.length })}
-            </span>
-          </Tooltip>
+          <AicserUi>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="geo-map-unmatched">
+                  {t('map_found', { found: match.matched.size, total: match.matched.size + match.unmatched.length })}
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>{match.unmatched.slice(0, 20).join(', ') + (match.unmatched.length > 20 ? '…' : '')}</TooltipContent>
+            </Tooltip>
+          </AicserUi>
         ) : (
           <span />
         )}

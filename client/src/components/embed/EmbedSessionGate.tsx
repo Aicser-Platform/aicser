@@ -1,8 +1,11 @@
 'use client';
 
 import React from 'react';
-import { Alert, Result, Spin } from 'antd';
 import { useTranslations } from 'next-intl';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Empty } from '@/components/aicser-ui/empty';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import type { EmbedSessionState } from '@/hooks/useEmbedSession';
 
 /**
@@ -20,23 +23,26 @@ export function EmbedSessionGate({
   const t = useTranslations('embed_session');
   if (session.status === 'opening') {
     return (
-      <div style={{ minHeight: 240, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Spin aria-label={t('opening')} />
-      </div>
+      <AicserUi>
+        <div className="flex min-h-[240px] items-center justify-center">
+          <Spinner className="size-6" label={t('opening')} />
+        </div>
+      </AicserUi>
     );
   }
   if (session.status === 'error' && !session.token) {
-    return <Result status="warning" title={t('error_title')} subTitle={session.error || t('error_message')} />;
+    return (
+      <AicserUi>
+        <Empty title={t('error_title')} description={session.error || t('error_message')} />
+      </AicserUi>
+    );
   }
   return (
     <>
       {session.status === 'expired' ? (
-        <Alert
-          banner
-          type="warning"
-          title={t('expired')}
-          style={{ position: 'sticky', top: 0, zIndex: 20 }}
-        />
+        <AicserUi>
+          <Alert variant="warning" title={t('expired')} className="sticky top-0 z-20" />
+        </AicserUi>
       ) : null}
       {children}
     </>

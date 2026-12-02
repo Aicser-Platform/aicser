@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Collapse } from 'antd';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/aicser-ui/accordion';
+import { AicserUi } from '@/components/aicser-ui/scope';
 
 /** Power features folded by default: the basics come first, as in Datawrapper's Refine tab.
  * Opens by itself when the chart already uses what's inside. */
@@ -10,11 +11,17 @@ export const AdvancedCollapse: React.FC<{ title: React.ReactNode; active?: boole
   active,
   children,
 }) => (
-  <Collapse
-    size="small"
-    ghost
-    className="pp-advanced-collapse"
-    defaultActiveKey={active ? ['advanced'] : []}
-    items={[{ key: 'advanced', label: <span style={{ fontSize: 12 }}>{title}</span>, children }]}
-  />
+  <AicserUi>
+    <Accordion
+      type="single"
+      collapsible
+      defaultValue={active ? 'advanced' : undefined}
+      className="pp-advanced-collapse"
+    >
+      <AccordionItem value="advanced" className="border-b-0">
+        <AccordionTrigger className="py-2 text-xs font-normal hover:no-underline">{title}</AccordionTrigger>
+        <AccordionContent>{children}</AccordionContent>
+      </AccordionItem>
+    </Accordion>
+  </AicserUi>
 );

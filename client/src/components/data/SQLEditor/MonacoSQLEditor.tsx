@@ -1,66 +1,18 @@
 'use client';
 
+import { recordsToCsv } from '@/lib/csv';
 import { useSendTo } from '@/components/actions/useSendTo';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import {
-  Layout,
-  Button,
-  Space,
-  Typography,
-  Select,
-  Table,
-  Tag,
-  Tabs,
-  Input,
-  Tooltip,
-  Popover,
-  Progress,
-  Dropdown,
-  Menu,
-  message,
-  Collapse,
-  Divider,
-  Alert,
-  Modal,
-  Form,
-  Grid,
-  Pagination,
-  Drawer,
-  Segmented,
-  Badge,
-  Switch,
-  type MenuProps,
-} from 'antd';
+  Layout, Button, Space, Typography, Select, Table, Tag, Tabs, Input, Tooltip, Popover, Progress, Dropdown, Menu, Collapse, Divider, Alert, Modal, Form, Grid, Pagination, Drawer, Segmented, Badge, Switch, type MenuProps,
+  DatabaseOutlined, TableOutlined, SaveOutlined, CopyOutlined, CheckCircleOutlined, CloseCircleOutlined, CloseOutlined, DownloadOutlined, CloudOutlined, ApiOutlined, FileOutlined, RocketOutlined, SafetyCertificateOutlined, ThunderboltOutlined, UnorderedListOutlined, QuestionCircleOutlined, MoreOutlined, CaretRightOutlined, DownOutlined, LineChartOutlined, SplitCellsOutlined, CodeOutlined,
+} from '@/components/data/legacyControls';
+import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
 import { CollapsedRail } from '@/components/layout/SidePanel';
 import { AppLoadingIndicator } from '@/components/ui/AppLoadingIndicator';
 import MemoryOptimizedEditor, { type MemoryOptimizedEditorHandle } from '@/components/ai/MemoryOptimizedEditor';
-import {
-  DatabaseOutlined,
-  TableOutlined,
-  PlusOutlined,
-  SaveOutlined,
-  CopyOutlined,
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-  CloseOutlined,
-  DownloadOutlined,
-  CloudOutlined,
-  ApiOutlined,
-  FileOutlined,
-  RocketOutlined,
-  SafetyCertificateOutlined,
-  ThunderboltOutlined,
-  UnorderedListOutlined,
-  QuestionCircleOutlined,
-  ScissorOutlined,
-  MoreOutlined,
-  CaretRightOutlined,
-  LineChartOutlined,
-  SplitCellsOutlined,
-  CodeOutlined,
-} from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 import { enhancedDataService } from '@/services/enhancedDataService';
 import { fetchApi, fetchApiBlob } from '@/utils/api';
@@ -96,6 +48,7 @@ import { chartBuilderService } from '@/app/(dashboard)/chart-designer/services/c
 import { QueryVisualizeModal, type QueryVisualizeModalValues } from '@/components/data/SQLEditor/QueryVisualizeModal';
 import { CREATE_NEW_DASHBOARD_ID } from '@/hooks/useAddChartToDashboard';
 import { RlsAppliedPopoverContent } from '@/components/data/SQLEditor/RlsAppliedPopoverContent';
+import { dialog } from '@/lib/ui/dialog';
 
 const IS_EE = ['enterprise', 'ee'].includes((process.env.NEXT_PUBLIC_EDITION || '').toLowerCase());
 
@@ -1716,7 +1669,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
       !isSameQueryName(currentTab.title, name);
 
     if (canUpdateExisting) {
-      Modal.confirm({
+      dialog.confirm({
         title: t('saved_query_name_exists_title'),
         content: t('saved_query_name_exists_body', { name }),
         okText: t('update_existing_query'),
@@ -2209,11 +2162,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
   const exportToCSV = (data: any[]) => {
     if (data.length === 0) return;
 
-    const headers = Object.keys(data[0]);
-    const csvContent = [
-      headers.join(','),
-      ...data.map((row) => headers.map((header) => `"${row[header]}"`).join(',')),
-    ].join('\n');
+    const csvContent = recordsToCsv(data);
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
@@ -3075,7 +3024,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
         {
           key: 'optimize',
           label: t('optimize_sql_title'),
-          icon: <ScissorOutlined />,
+          icon: <RocketOutlined />,
           disabled: !sqlQuery.trim() || !selectedDataSourceId || aiOptimizing,
           onClick: () => void handleAIOptimizeSQL(),
         }
@@ -3352,9 +3301,9 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
                       value={viewMode}
                       onChange={(val) => setViewMode(val as 'code' | 'split' | 'results')}
                       options={[
-                        { value: 'code', label: isSmallScreen ? undefined : t('view_code'), icon: <CodeOutlined />, title: t('view_code') },
-                        { value: 'split', label: isSmallScreen ? undefined : t('view_split'), icon: <SplitCellsOutlined />, title: t('view_split') },
-                        { value: 'results', label: isSmallScreen ? undefined : t('view_results'), icon: <TableOutlined />, title: t('view_results') },
+                        { value: 'code', icon: <CodeOutlined aria-label={t('view_code')} />, title: t('view_code') },
+                        { value: 'split', icon: <SplitCellsOutlined aria-label={t('view_split')} />, title: t('view_split') },
+                        { value: 'results', icon: <TableOutlined aria-label={t('view_results')} />, title: t('view_results') },
                       ]}
                       className="qe-view-mode-segmented"
                     />
@@ -3375,11 +3324,6 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
                       </Tooltip>
                     ) : null}
 
-                    {/* Always visible, however many tabs are open (tabs that don't fit go to the ⋯ menu). */}
-                    <Tooltip title={t('new_query_tab')}>
-                      <Button type="text" size="small" icon={<PlusOutlined />} className="qe-tab-add-btn"
-                        aria-label={t('new_query_tab')} onClick={() => addQueryTabRef.current?.()} />
-                    </Tooltip>
                     {isExecuting ? (
                       <Tooltip title={t('cancel_query_tooltip')}>
                         <Button
@@ -3500,12 +3444,6 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
                             }}
                           />
                         </Tooltip>
-                        <Tooltip title={editorLanguage === 'python' ? t('tooltip_download_py') : t('tooltip_download_sql')}>
-                          <Button type="text" size="small" icon={<DownloadOutlined />} aria-label={t('aria_download_tab_as_file')} onClick={downloadCurrentQueryAsFile} disabled={!sqlQuery.trim()} />
-                        </Tooltip>
-                        <Tooltip title={t('tooltip_saved_queries_snapshots')}>
-                          <Button type="text" size="small" icon={<UnorderedListOutlined />} aria-label={t('aria_saved_queries_snapshots')} onClick={() => { setShowSavedModal(true); }} />
-                        </Tooltip>
                         {editorLanguage === 'sql' && (
                           <Tooltip title={t('visualize_tooltip')}>
                             <Button
@@ -3518,33 +3456,30 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
                             />
                           </Tooltip>
                         )}
+                        {/* AI help on this query, grouped: one place to look, less to scan. */}
                         {IS_EE && aiAvailable && editorLanguage === 'sql' && (
-                          <>
-                            <Divider orientation="vertical" style={{ margin: '0 2px' }} />
-                            <Tooltip title={t('explain_sql_tooltip')}>
-                              <Button
-                                type="text"
-                                size="small"
-                                icon={<QuestionCircleOutlined />}
-                                loading={aiExplaining}
-                                disabled={!sqlQuery.trim() || !selectedDataSourceId}
-                                onClick={() => void handleAIExplainSQL()}
-                                aria-label={t('explain_sql_title')}
-                              />
+                          <Dropdown
+                            trigger={['click']}
+                            placement="bottomRight"
+                            menu={{ items: compactMenuItems.filter((i) => i && 'key' in i && (i.key === 'explain' || i.key === 'optimize')) }}
+                          >
+                            <Tooltip title={t('ai_help_tooltip')}>
+                              <Button type="text" size="small" loading={aiExplaining || aiOptimizing} aria-label={t('ai_help_tooltip')}>
+                                <ThunderboltOutlined /> <DownOutlined style={{ fontSize: 9 }} />
+                              </Button>
                             </Tooltip>
-                            <Tooltip title={t('optimize_sql_tooltip')}>
-                              <Button
-                                type="text"
-                                size="small"
-                                icon={<ScissorOutlined />}
-                                loading={aiOptimizing}
-                                disabled={!sqlQuery.trim() || !selectedDataSourceId}
-                                onClick={() => void handleAIOptimizeSQL()}
-                                aria-label={t('optimize_sql_title')}
-                              />
-                            </Tooltip>
-                          </>
+                          </Dropdown>
                         )}
+                        {/* Files and the saved list: used less often, kept one click away. */}
+                        <Dropdown
+                          trigger={['click']}
+                          placement="bottomRight"
+                          menu={{ items: compactMenuItems.filter((i) => i && 'key' in i && (i.key === 'download' || i.key === 'saved-queries')) }}
+                        >
+                          <Tooltip title={t('more_actions')}>
+                            <Button type="text" size="small" icon={<MoreOutlined />} aria-label={t('more_actions')} className="icon-only-btn" />
+                          </Tooltip>
+                        </Dropdown>
                       </>
                     ) : (
                       /* On Compact / Mobile screens: Group actions into a dropdown */
@@ -3587,7 +3522,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
                     latestEditorContentRef.current = nextContent;
                   }
                 }}
-                hideAdd
+                addLabel={t('new_query_tab')}
                 onEdit={(targetKey, action) => {
                   if (action === 'add') {
                     addQueryTab();
@@ -3863,7 +3798,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
                               aria-label={
                                 columnsOmitted.length > 0 ? t('row_column_filters_label') : t('rls_applied_label')
                               }
-                              onKeyDown={(event) => {
+                              onKeyDown={(event: React.KeyboardEvent<HTMLElement>) => {
                                 if (event.key === 'Enter' || event.key === ' ') {
                                   event.preventDefault();
                                   setRlsPopoverOpen((prev) => !prev);

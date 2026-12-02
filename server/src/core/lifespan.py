@@ -124,6 +124,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         from src.core.production import require_encryption_key_in_production
 
         require_encryption_key_in_production()
+        from src.core.os_sandbox import hide_memory
+
+        hide_memory()  # other processes of the app's user can't read this one's secrets (/proc, ptrace)
+        from src.core.deployment_mode import get_deployment_mode
+        from src.core.runtime_env import environment
+
+        logger.info("Environment: %s; deployment mode: %s", environment(), get_deployment_mode())
 
         # Check predictive analytics dependencies
         predictive_ok = _check_predictive_deps()
@@ -381,6 +388,15 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
                 logger.debug("AI client not warmed: %s", e)
 
         app.state.ai_client_warmup = asyncio.create_task(asyncio.to_thread(_warm_ai_client))
+
+        # API routes decided as tools (each module's tool_policy.py) join the Kernel registry.
+        try:
+            from src.core.route_tools import register_route_tools
+
+            added = register_route_tools(app)
+            logger.info("Route tools registered: %d", len(added))
+        except Exception as e:
+            logger.error("Route tools not registered: %s", e)
 
         logger.info(
             "Startup complete. To seed initial data run: python -m app.scripts.seed"

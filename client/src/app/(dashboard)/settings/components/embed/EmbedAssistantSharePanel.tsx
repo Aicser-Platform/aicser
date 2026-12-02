@@ -1,14 +1,20 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { App, Button, Empty, Input, List, Select, Space, Tag, Typography } from 'antd';
-import { DeleteOutlined, UserAddOutlined } from '@ant-design/icons';
+import { Trash2, UserPlus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Empty } from '@/components/aicser-ui/empty';
+import { FieldError } from '@/components/aicser-ui/field';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { useProjects } from '@/hooks/useProjects';
 import { validateShareTarget } from '../embedAssistantShareValidation';
-
-const { Text } = Typography;
+import { notify } from '@/lib/ui/notify';
 
 interface EmbedAssistantSharePanelProps {
   assistantId: string;
@@ -29,7 +35,7 @@ export const EmbedAssistantSharePanel: React.FC<EmbedAssistantSharePanelProps> =
   organizationId,
 }) => {
   const t = useTranslations('settings');
-  const { message } = App.useApp();
+  const message = notify;
   const { projects } = useProjects(organizationId);
   const {
     embedAssistantShares,
@@ -49,7 +55,7 @@ export const EmbedAssistantSharePanel: React.FC<EmbedAssistantSharePanelProps> =
   }, [assistantId, loadEmbedAssistantShares]);
 
   const projectNameById = useMemo(
-    () => new Map(projects.map((p: any) => [String(p.id), p.name])),
+    () => new Map(projects.map((p) => [String(p.id), p.name])),
     [projects]
   );
 
@@ -90,88 +96,89 @@ export const EmbedAssistantSharePanel: React.FC<EmbedAssistantSharePanelProps> =
   };
 
   return (
-    <div
-      style={{
-        border: '1px solid var(--ant-color-border-secondary)',
-        borderRadius: 8,
-        padding: 12,
-        background: 'var(--ant-color-fill-quaternary)',
-      }}
-    >
-      <Text strong style={{ fontSize: 13, display: 'block', marginBottom: 8 }}>
-        {t('embed_assistant_share_title')}
-      </Text>
-      <Space.Compact style={{ width: '100%', marginBottom: 6 }}>
-        <Input
-          placeholder={t('embed_assistant_share_email_placeholder')}
-          value={email}
-          onChange={(e) => {
-            setEmail(e.target.value);
-            setFormError(null);
-          }}
-          disabled={!!projectId}
-        />
-        <Select
-          allowClear
-          placeholder={t('embed_assistant_share_project_placeholder')}
-          value={projectId}
-          onChange={(value) => {
-            setProjectId(value);
-            setFormError(null);
-          }}
-          disabled={!!email.trim()}
-          style={{ minWidth: 180 }}
-          options={projects.map((p: any) => ({ value: p.id, label: p.name }))}
-        />
-        <Button type="primary" icon={<UserAddOutlined />} loading={loading} onClick={() => void handleAdd()}>
-          {t('embed_assistant_share_add')}
-        </Button>
-      </Space.Compact>
-      {formError && (
-        <Text type="danger" style={{ fontSize: 12, display: 'block', marginBottom: 6 }}>
-          {formError}
-        </Text>
-      )}
-
-      <List
-        size="small"
-        loading={embedAssistantSharesLoading}
-        dataSource={embedAssistantShares}
-        locale={{ emptyText: <Empty description={t('embed_assistant_share_empty')} image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
-        renderItem={(share) => (
-          <List.Item
-            actions={[
-              <Button
-                key="revoke"
-                type="text"
-                danger
-                size="small"
-                icon={<DeleteOutlined />}
-                aria-label={t('embed_assistant_share_revoke')}
-                onClick={() => void handleRevoke(share.id)}
-              />,
-            ]}
+    <AicserUi>
+      <div className="flex flex-col gap-2 rounded-lg border bg-muted/40 p-3">
+        <span className="text-sm font-medium">{t('embed_assistant_share_title')}</span>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Input
+            placeholder={t('embed_assistant_share_email_placeholder')}
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setFormError(null);
+            }}
+            disabled={!!projectId}
+            className="sm:flex-1"
+          />
+          <NativeSelect
+            className="w-full sm:w-48"
+            value={projectId ?? ''}
+            disabled={!!email.trim()}
+            aria-label={t('embed_assistant_share_project_placeholder')}
+            onChange={(event) => {
+              setProjectId(event.target.value || undefined);
+              setFormError(null);
+            }}
           >
-            <Space size={6}>
-              {share.project_id ? (
-                <Tag color="blue">{t('embed_assistant_share_project_tag')}</Tag>
-              ) : (
-                <Tag color="cyan">{t('embed_assistant_share_user_tag')}</Tag>
-              )}
-              <Text style={{ fontSize: 13 }}>
-                {share.project_id ? projectNameById.get(share.project_id) ?? share.project_id : share.shared_with}
-              </Text>
-              {share.expires_at && (
-                <Text type="secondary" style={{ fontSize: 11 }}>
-                  {t('embed_assistant_share_expires', {
-                    date: new Date(share.expires_at).toLocaleDateString(),
-                  })}
-                </Text>
-              )}
-            </Space>
-          </List.Item>
-        )}
-      />
-    </div>
+            <NativeSelectOption value="">{t('embed_assistant_share_project_placeholder')}</NativeSelectOption>
+            {projects.map((project) => (
+              <NativeSelectOption key={project.id} value={project.id}>
+                {project.name}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+          <Button type="button" disabled={loading} onClick={() => void handleAdd()} className="shrink-0">
+            {loading ? <Spinner /> : <UserPlus />}
+            {t('embed_assistant_share_add')}
+          </Button>
+        </div>
+        {formError ? <FieldError>{formError}</FieldError> : null}
+
+        {embedAssistantSharesLoading ? (
+          <div className="flex justify-center py-2">
+            <Spinner />
+          </div>
+        ) : null}
+        {!embedAssistantSharesLoading && embedAssistantShares.length === 0 ? (
+          <Empty description={t('embed_assistant_share_empty')} />
+        ) : null}
+        {embedAssistantShares.length > 0 ? (
+          <ul className="m-0 list-none p-0">
+            {embedAssistantShares.map((share) => (
+              <li key={share.id} className="flex items-center justify-between gap-2 border-b py-2 last:border-b-0">
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  {share.project_id ? (
+                    <Badge className="border-transparent bg-primary/15 text-primary">{t('embed_assistant_share_project_tag')}</Badge>
+                  ) : (
+                    <Badge className="border-transparent bg-sky-500/15 text-sky-800 dark:text-sky-200">
+                      {t('embed_assistant_share_user_tag')}
+                    </Badge>
+                  )}
+                  <span className="text-sm">
+                    {share.project_id ? projectNameById.get(share.project_id) ?? share.project_id : share.shared_with}
+                  </span>
+                  {share.expires_at ? (
+                    <span className="text-xs text-muted-foreground">
+                      {t('embed_assistant_share_expires', {
+                        date: new Date(share.expires_at).toLocaleDateString(),
+                      })}
+                    </span>
+                  ) : null}
+                </div>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="icon"
+                  aria-label={t('embed_assistant_share_revoke')}
+                  onClick={() => void handleRevoke(share.id)}
+                >
+                  <Trash2 />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </AicserUi>
   );
 };

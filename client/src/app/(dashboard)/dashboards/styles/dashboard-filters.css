@@ -328,4 +328,5 @@
 .studio-canvas-scroll {
   flex: 1;
   min-height: 0;
+  overscroll-behavior: contain;
 }

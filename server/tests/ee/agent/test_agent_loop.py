@@ -147,7 +147,7 @@ SPECS = {
 def _tools(monkeypatch):
     calls.clear()
 
-    async def available(caller, policy=None):
+    async def available(caller, policy=None, **_kwargs):
         return SPECS, [s.to_function_schema() for s in SPECS.values()]
 
     async def policy(caller):
@@ -331,7 +331,7 @@ async def test_skill_run_is_limited_to_its_tools_and_named_in_the_prompt(store, 
     _ctx(monkeypatch)
     from src.modules.agent.tools import RUNTIME_TOOLS
 
-    async def available(caller, policy=None):  # as the real list: registry tools plus runtime tools
+    async def available(caller, policy=None, **_kwargs):  # as the real list: registry tools plus runtime tools
         return SPECS, [s.to_function_schema() for s in SPECS.values()] + RUNTIME_TOOLS
 
     monkeypatch.setattr(L, "available_tools", available)
@@ -350,7 +350,7 @@ async def test_org_agent_tier_limit_and_unattended_schedule_prompt(store, monkey
     _ctx(monkeypatch)
     seen_policy = {}
 
-    async def available(caller, policy=None):
+    async def available(caller, policy=None, **_kwargs):
         seen_policy.update(policy or {})
         return SPECS, [s.to_function_schema() for s in SPECS.values()]
 
@@ -396,7 +396,7 @@ async def test_tool_that_reports_failure_is_an_error_the_model_reads(store, monk
 
     specs = {**SPECS, "save_chart": ToolSpec("save_chart", "c", {"type": "object"}, failing_save, ToolTier.WORKSPACE)}
 
-    async def available(caller, policy=None):
+    async def available(caller, policy=None, **_kwargs):
         return specs, [s.to_function_schema() for s in specs.values()]
 
     monkeypatch.setattr(L, "available_tools", available)
@@ -418,7 +418,7 @@ async def test_repeated_failures_of_one_tool_tell_the_model_to_step_back(store, 
 
     specs = {**SPECS, "save_chart": ToolSpec("save_chart", "c", {"type": "object"}, failing_save, ToolTier.WORKSPACE)}
 
-    async def available(caller, policy=None):
+    async def available(caller, policy=None, **_kwargs):
         return specs, [s.to_function_schema() for s in specs.values()]
 
     monkeypatch.setattr(L, "available_tools", available)
@@ -525,20 +525,21 @@ def test_rounded_scaled_and_derived_figures_count_as_found():
 
 
 @pytest.mark.asyncio
-async def test_first_plan_with_several_parts_is_reviewed_without_being_asked(store, monkeypatch):
+async def test_a_question_is_never_kept_waiting_but_a_plan_that_makes_things_is_shown(store, monkeypatch):
     _ctx(monkeypatch)
-    rid = store.new_run()
     four = [{"label": f"Part {i}", "status": "pending"} for i in range(1, 5)]
-    assert await L.run_agent(rid, LLM([("", [("update_plan", {"items": four})]), ("Done.", [])])) == "waiting_approval"
-    assert store.runs[rid].pending["type"] == "plan"
+    rid = store.new_run()  # four parts of reading and answering: it starts at once
+    assert await L.run_agent(rid, LLM([("", [("update_plan", {"items": four})]), ("Done.", [])])) == "completed"
 
-    rid2 = store.new_run()
-    three = four[:3]
-    assert await L.run_agent(rid2, LLM([("", [("update_plan", {"items": three})]), ("Done.", [])])) == "completed"
+    rid2 = store.new_run()  # the model says this plan makes something: the person agrees it first
+    assert await L.run_agent(rid2, LLM([("", [("update_plan", {"items": four, "review": True})]),
+                                        ("Done.", [])])) == "waiting_approval"
+    assert store.runs[rid2].pending["type"] == "plan"
 
     rid3 = store.new_run()
     store.runs[rid3].unattended = True  # scheduled runs never wait for a review
-    assert await L.run_agent(rid3, LLM([("", [("update_plan", {"items": four})]), ("Done.", [])])) == "completed"
+    assert await L.run_agent(rid3, LLM([("", [("update_plan", {"items": four, "review": True})]),
+                                        ("Done.", [])])) == "completed"
 
 
 @pytest.mark.asyncio
@@ -556,7 +557,7 @@ async def test_first_turn_writes_the_plan_and_the_person_gets_an_acknowledgement
 
     from src.modules.agent.tools import RUNTIME_TOOLS
 
-    async def available(caller, policy=None):
+    async def available(caller, policy=None, **_kwargs):
         return SPECS, [s.to_function_schema() for s in SPECS.values()] + RUNTIME_TOOLS
 
     monkeypatch.setattr(L, "available_tools", available)
@@ -643,21 +644,22 @@ class FlakyLLM(LLM):
 
 
 @pytest.mark.asyncio
-async def test_a_failed_model_call_is_retried_then_uses_the_default_model(store, monkeypatch):
+async def test_a_failed_model_call_is_retried_and_a_picked_model_stays_picked(store, monkeypatch):
     _ctx(monkeypatch)
     monkeypatch.setattr(L, "MODEL_RETRY_WAIT_S", 0)
     rid = store.new_run()
     store.runs[rid].context = {**(store.runs[rid].context or {}), "model_id": "chosen"}
     llm = FlakyLLM([("Done.", [])], 2)
     assert await L.run_agent(rid, llm) == "completed"
-    assert llm.models[:2] == ["chosen", "chosen"] and llm.models[2] != "chosen"
+    assert llm.models[:3] == ["chosen", "chosen", "chosen"]  # the person's pick is never swapped for another model
 
 
 @pytest.mark.asyncio
-async def test_a_task_still_fails_when_the_model_keeps_failing(store, monkeypatch):
+async def test_a_task_fails_only_when_the_model_stays_away_past_the_limit(store, monkeypatch):
     _ctx(monkeypatch)
     monkeypatch.setattr(L, "MODEL_RETRY_WAIT_S", 0)
     rid = store.new_run()
+    store.runs[rid].context = {"outage": {"since": "2026-01-01T00:00:00+00:00", "tries": 9}}
     assert await L.run_agent(rid, FlakyLLM([], 10)) == "failed"
     assert store.runs[rid].status == "failed"
 
@@ -696,7 +698,7 @@ async def test_the_tasks_data_source_is_used_when_the_model_leaves_it_out(store,
     specs = {"run_query": ToolSpec("run_query", "q", {"type": "object", "properties": {"data_source_id": {}, "sql": {}}},
                                    query, ToolTier.READ)}
 
-    async def available(caller, policy=None):
+    async def available(caller, policy=None, **_kwargs):
         return specs, [s.to_function_schema() for s in specs.values()]
 
     monkeypatch.setattr(L, "available_tools", available)
@@ -827,7 +829,7 @@ async def test_a_change_waits_with_its_before_and_after(store, monkeypatch):
     specs = {**SPECS, "update_chart": ToolSpec("update_chart", "u", {"type": "object"}, change, ToolTier.INTERNAL,
                                                preview=preview)}
 
-    async def available(caller, policy=None):
+    async def available(caller, policy=None, **_kwargs):
         return specs, [s.to_function_schema() for s in specs.values()]
 
     monkeypatch.setattr(L, "available_tools", available)
@@ -835,3 +837,106 @@ async def test_a_change_waits_with_its_before_and_after(store, monkeypatch):
     llm = LLM([("", [("update_chart", {"chart_type": "line"})])])
     assert await L.run_agent(rid, llm) == "waiting_approval"
     assert store.runs[rid].pending["preview"]["changes"] == [{"field": "chart_type", "before": "bar", "after": "line"}]
+
+
+@pytest.mark.asyncio
+async def test_find_tools_makes_a_non_core_tool_callable_and_remembers_it(store, monkeypatch):
+    """Route tools aren't offered up front; find_tools finds one, the model calls it, and a resumed
+    run keeps it."""
+    _ctx(monkeypatch)
+    from src.modules.agent.tools import RUNTIME_TOOLS
+
+    async def _pipelines(caller, args):
+        calls.append(("pipelines", args))
+        return {"pipelines": [{"name": "orders_daily", "last_run": "succeeded"}]}
+
+    deferred = ToolSpec("pipeline__list_pipelines", "Data pipelines in the organization with their last run.",
+                        {"type": "object", "properties": {}}, _pipelines, ToolTier.READ, core=False)
+    all_specs = {**SPECS, deferred.name: deferred}
+    seen_found = []
+
+    async def available(caller, policy=None, *, found=None, **_kwargs):
+        seen_found.append(list(found or []))
+        offered = [s for n, s in all_specs.items() if s.core or n in (found or [])]
+        return all_specs, [s.to_function_schema() for s in offered] + RUNTIME_TOOLS
+
+    async def no_embeddings(texts):
+        return [None] * len(texts)
+
+    monkeypatch.setattr(L, "available_tools", available)
+    monkeypatch.setattr("src.core.tool_search._embed", no_embeddings)
+    rid = store.new_run()
+    llm = RecordingLLM([
+        ("", [("find_tools", {"query": "list the data pipelines and their last run"})]),
+        ("", [("pipeline__list_pipelines", {})]),
+        ("orders_daily ran fine.", []),
+    ])
+    assert await L.run_agent(rid, llm) == "completed"
+    assert "pipeline__list_pipelines" not in llm.tools[0]  # not offered up front
+    assert "pipeline__list_pipelines" in llm.tools[1]      # offered once found
+    assert ("pipelines", {}) in calls
+    assert store.runs[rid].context["found_tools"] == ["pipeline__list_pipelines"]
+    found_msg = next(m for m in llm.seen[1] if m.get("role") == "tool")
+    assert "pipeline__list_pipelines" in found_msg["content"] and "reads only" in found_msg["content"]
+
+    # Resuming the same run (a follow-up segment or a restarted worker) starts with what it found.
+    store.runs[rid].status = "queued"
+    resumed = RecordingLLM([("Still fine.", [])])
+    assert await L.run_agent(rid, resumed) == "completed"
+    assert seen_found[-1] == ["pipeline__list_pipelines"]
+    assert "pipeline__list_pipelines" in resumed.tools[0]
+
+
+@pytest.mark.asyncio
+async def test_a_tool_the_model_names_but_was_never_offered_is_offered_once(monkeypatch):
+    """Live: a playbook named docs_create, the run never searched for it, said it would use it, then wrote
+    the whole document into its answer. Now the tool is offered and the model is told to call it."""
+    from src.core.tool_registry import ToolSpec, ToolTier
+    from src.modules.agent import loop as L
+
+    async def _noop(*a, **k):
+        return None
+
+    monkeypatch.setattr(L.W, "update_run", _noop)
+    spec = ToolSpec(name="docs_create", description="Create a document.", input_schema={"type": "object"},
+                    handler=_noop, tier=ToolTier.WORKSPACE)
+    run = types.SimpleNamespace(id="r1", context={})
+    run.__dict__["_all_specs"] = {"docs_create": spec, "run_query": spec}
+    run.__dict__["_schemas"] = [{"function": {"name": "run_query"}}]
+    text = "I will now create the plan with the `docs_create` tool, after run_query."
+    assert await L._load_named_tools(run, text) == ["docs_create"]
+    assert "docs_create" in {s["function"]["name"] for s in run.__dict__["_schemas"]}
+    assert run.context["found_tools"] == ["docs_create"]
+    assert await L._load_named_tools(run, text) == []  # once
+
+
+def test_an_answer_is_not_lost_to_a_closing_note():
+    from src.modules.agent.loop import kept_answer
+
+    table = "Top 5 branches:\n| 1 | Branch 4 | 1,409,337.49 |\n| 2 | Branch 3 | 1,247,401.92 |"
+    assert kept_answer(table, "All done, the results were reported above.") == table
+    assert kept_answer(table, "Done. Branch 9 also had 812,000.00 pending.").startswith(table)
+    longer = table + "\n| 3 | Branch 1 | 1,100,000.00 |\nBranch 4 leads."
+    assert kept_answer(table, longer) == longer
+    assert kept_answer(None, "Only answer") == "Only answer"
+
+
+@pytest.mark.asyncio
+async def test_tool_search_names_the_persons_own_steps_but_never_offers_them(monkeypatch):
+    import src.core.tool_search as TS
+
+    run = types.SimpleNamespace(id="r1", context={}, __dict__={})
+    run.__dict__.update({"_all_specs": {"delete_table": SPECS["delete_table"], "save_chart": SPECS["save_chart"]}, "_schemas": []})
+
+    async def search(query, specs, limit=6):
+        return [(s, 1.0) for s in specs]
+
+    async def update(*a, **k):
+        return None
+
+    monkeypatch.setattr(TS, "search_tools", search)
+    monkeypatch.setattr(L.W, "update_run", update)
+    out = await L._find_tools(run, "delete everything", 6)
+    assert [f["name"] for f in out["for_the_person"]] == ["delete_table"]
+    assert [f["name"] for f in out["found"]] == ["save_chart"]
+    assert [s["function"]["name"] for s in run.__dict__["_schemas"]] == ["save_chart"]

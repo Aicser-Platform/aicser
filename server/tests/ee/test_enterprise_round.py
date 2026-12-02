@@ -39,13 +39,16 @@ def test_teams_replies_only_go_to_microsoft():
 async def test_teams_token_must_be_signed_for_this_bot_and_match_the_service_url():
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric import rsa
-    from jose import jwk, jwt
+    import json
+
+    import jwt
+    from jwt.algorithms import RSAAlgorithm
 
     from ee.modules.teams.verify import ISSUER, verify_teams_request
 
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
-    public = jwk.construct(key.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo).decode(), "RS256").to_dict()
+    public = json.loads(RSAAlgorithm.to_jwk(key.public_key()))  # as Microsoft publishes it: no "alg"
     jwks = {"keys": [{**public, "kid": "k1"}]}
     url = "https://smba.trafficmanager.net/amer/"
     now = int(time.time())

@@ -62,39 +62,49 @@ async def test_org_admin_cannot_demote_org_owner():
 
 
 @pytest.mark.asyncio
-async def test_org_owner_transfer_demotes_previous_owner():
+async def test_role_change_never_makes_a_second_owner():
+    """Giving someone the owner role is refused: ownership moves only through transfer-ownership."""
     org_id = str(uuid4())
     current_owner_id = str(uuid4())
-    new_owner_id = str(uuid4())
 
     async def mock_has_role(user_id, role_name, scope, organization_id=None, project_id=None):
-        if str(user_id) == current_owner_id and role_name == "org_owner":
-            return True
-        return False
+        return str(user_id) == current_owner_id and role_name == "org_owner"
 
     owner_role = MagicMock(id=uuid4())
     owner_role.name = "org_owner"
     mock_update = AsyncMock()
-    mock_demote = AsyncMock(return_value=1)
-
     with patch.object(RBACService, "has_role", side_effect=mock_has_role), \
          patch.object(RBACService, "check_permission", new=AsyncMock(return_value=True)), \
-         patch.object(RBACService, "is_last_active_org_owner", new=AsyncMock(return_value=False)), \
          patch.object(RBACService, "get_role_by_id", new=AsyncMock(return_value=owner_role)), \
-         patch.object(RBACService, "get_role_permissions", new=AsyncMock(return_value={"*"})), \
-         patch.object(RBACService, "get_effective_user_permissions", new=AsyncMock(return_value={"*"})), \
-         patch.object(RBACService, "demote_other_owners", mock_demote), \
          patch("ee.modules.organizations.router.OrganizationService.update_member_role", mock_update):
+        with pytest.raises(HTTPException) as exc_info:
+            await update_member_role(organization_id=org_id, member_id=str(uuid4()),
+                                     payload=MemberRoleUpdate(role_id=owner_role.id), current_user_id=current_owner_id)
+    assert exc_info.value.status_code == 400 and "transfer ownership" in exc_info.value.detail.lower()
+    mock_update.assert_not_awaited()
 
-        res = await update_member_role(
-            organization_id=org_id,
-            member_id=new_owner_id,
-            payload=MemberRoleUpdate(role_id=owner_role.id),
-            current_user_id=current_owner_id,
-        )
-        assert res["status"] == "success"
-        mock_update.assert_awaited_once()
-        assert mock_update.await_args.kwargs["user_id"] == new_owner_id
-        mock_demote.assert_awaited_once()
-        assert mock_demote.await_args.kwargs["keep_user_id"] == new_owner_id
-        assert mock_demote.await_args.kwargs["demote_to_role_name"] == "org_admin"
+
+
+@pytest.mark.asyncio
+async def test_transfer_needs_the_organization_name_typed():
+    from ee.modules.organizations.router import TransferOwnershipIn, transfer_ownership
+
+    org = MagicMock()
+    org.name = "Demo Shop"
+    with patch("ee.modules.organizations.router.OrganizationService.get_organization", new=AsyncMock(return_value=org)), \
+         patch("src.modules.organizations.service.transfer_ownership", new=AsyncMock()) as moved:
+        with pytest.raises(HTTPException) as exc_info:
+            await transfer_ownership(str(uuid4()), TransferOwnershipIn(new_owner_id=str(uuid4()), confirm_name="Demo"),
+                                     current_user_id=str(uuid4()))
+        assert exc_info.value.status_code == 400
+        moved.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_transfer_to_yourself_is_refused():
+    from ee.modules.organizations.service import transfer_ownership
+
+    same = str(uuid4())
+    with pytest.raises(HTTPException) as exc_info:
+        await transfer_ownership(str(uuid4()), same, same)
+    assert exc_info.value.status_code == 400

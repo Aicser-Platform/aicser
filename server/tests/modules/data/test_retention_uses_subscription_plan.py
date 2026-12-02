@@ -25,32 +25,22 @@ def _db_with_org_row():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("plan, days", [("team", 365), ("free", 7)])
+@pytest.mark.parametrize("plan, days", [("team", 365), ("free", 30)])
 async def test_history_window_comes_from_subscription_not_org_column(plan, days):
-    db = _db_with_org_row()
-    with patch(
-        "src.modules.data.services.data_retention_service.get_organization_plan",
-        new=AsyncMock(return_value=plan),
-    ), patch(
+    with patch("src.modules.data.services.data_retention_service.get_organization_plan", new=AsyncMock(return_value=plan)), patch(
         "src.modules.data.services.data_retention_service.get_plan_limits",
-        side_effect=lambda p: {"data_history_days": {"team": 365, "free": 7}[p]},
+        side_effect=lambda p: {"data_history_days": {"team": 365, "free": 30}[p]},
     ) as limits:
-        await DataRetentionService(db).cleanup_expired_file_sources(organization_id=ORG_ID)
+        assert await DataRetentionService(AsyncMock())._window(ORG_ID) == days
     limits.assert_called_once_with(plan)
-    cutoff_param = db.execute.await_args_list[1].args[1]["cutoff"]
-    assert cutoff_param is not None
 
 
 @pytest.mark.asyncio
-async def test_unlimited_history_skips_the_org():
-    db = _db_with_org_row()
-    with patch(
-        "src.modules.data.services.data_retention_service.get_organization_plan",
-        new=AsyncMock(return_value="enterprise"),
-    ), patch(
-        "src.modules.data.services.data_retention_service.get_plan_limits",
-        return_value={"data_history_days": -1},
+async def test_unlimited_history_puts_nothing_away():
+    with patch("src.modules.data.services.data_retention_service.get_organization_plan", new=AsyncMock(return_value="enterprise")), patch(
+        "src.modules.data.services.data_retention_service.get_plan_limits", return_value={"data_history_days": -1}
     ):
-        deleted = await DataRetentionService(db).cleanup_expired_file_sources(organization_id=ORG_ID)
-    assert deleted == 0
-    assert db.execute.await_count == 1  # only the org lookup; no source scan
+        service = DataRetentionService(_db_with_org_row())
+        service._hide, service._restore = AsyncMock(), AsyncMock(return_value=0)
+        assert await service.cleanup_expired_conversations(organization_id=ORG_ID) == 0
+        service._hide.assert_not_awaited()

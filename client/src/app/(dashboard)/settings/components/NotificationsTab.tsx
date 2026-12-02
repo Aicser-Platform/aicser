@@ -1,89 +1,83 @@
-import { InfoHint } from '@/components/ui/InfoHint';
 import { PushToggle } from '@/components/notifications/PushToggle';
-import React, { useEffect } from 'react';
-import { Card, Form, Button, message, Divider, Typography, Alert } from 'antd';
-import { useRouter } from 'next/navigation';
-import { isEnterpriseEdition } from '@/utils/appPaths';
-import { usePermissions } from '@/hooks/usePermissions';
-import { Permission } from '@/constants/permissions';
-import { SaveOutlined } from '@ant-design/icons';
+import { ChatAppsReach } from '@/components/notifications/ChatAppsReach';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { notify } from '@/lib/ui/notify';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { NotificationForm } from './forms/NotificationForm';
 import type { TabComponentProps } from '../page';
-
-const { Title, Text } = Typography;
+import type { NotificationFormValues } from '../types';
 
 export const NotificationsTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
   const t = useTranslations('settings');
-  const router = useRouter();
-  const { hasPermission } = usePermissions();
-  const showOutboundHint = isEnterpriseEdition() && hasPermission(Permission.ORG_EDIT);
-  const [form] = Form.useForm();
   const { notificationSettings, loading, updateNotificationSettings } = useSettingsStore();
+  const [values, setValues] = useState<NotificationFormValues>({
+    email_notifications: true,
+    push_notifications: true,
+    daily_digest: false,
+  });
+  const ready = useRef(false);
+
+  const submitRef = useRef<() => void>(() => {});
+  submitRef.current = () => {
+    void handleSubmit(values);
+  };
 
   useEffect(() => {
     onSetAction?.(
-      <Button type="primary" icon={<SaveOutlined />} onClick={() => form.submit()} loading={loading}>
-        {t('save_changes')}
-      </Button>
+      <AicserUi>
+        <Button disabled={loading} onClick={() => submitRef.current()}>
+          {loading ? <Spinner /> : null}
+          {t('save_changes')}
+        </Button>
+      </AicserUi>,
     );
-  }, [loading, onSetAction]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Data fetching is now handled by the parent SettingsPage based on active tab
+  }, [loading, onSetAction, t]);
 
   useEffect(() => {
     if (notificationSettings) {
-      form.setFieldsValue({
+      ready.current = true;
+      setValues({
         email_notifications: notificationSettings.email_notifications !== false,
         push_notifications: notificationSettings.push_notifications !== false,
+        daily_digest: notificationSettings.daily_digest === true,
       });
     }
-  }, [notificationSettings, form]);
+  }, [notificationSettings]);
 
-  const handleSubmit = async (values: any) => {
+  const handleSubmit = async (current: NotificationFormValues) => {
+    if (!ready.current) return;
     try {
-      await updateNotificationSettings(values);
-      message.success(t('notifications_update_success'));
-    } catch (error: any) {
-      message.error(error?.message || t('notifications_update_failed'));
+      await updateNotificationSettings(current);
+      window.dispatchEvent(new CustomEvent('aicser-notifications-change', { detail: current.push_notifications }));
+      notify.success(t('notifications_update_success'));
+    } catch (error: unknown) {
+      notify.error(error instanceof Error ? error.message : t('notifications_update_failed'));
     }
   };
 
   return (
-    <Card
-      size="small"
-      variant="borderless"
-      style={{ background: 'var(--color-fill-quaternary)', borderRadius: 8 }}
-    >
-      <Title level={5} style={{ margin: '0 0 20px' }}>
-        {t('notifications_communication_preferences')}
-        <InfoHint text={t('notifications_critical_note')} />
-      </Title>
-
-      <PushToggle />
-
-      <NotificationForm form={form} onFinish={handleSubmit} />
-
-      <Divider />
-
-      {showOutboundHint ? (
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-          title={t('notifications_outbound_hint_title')}
-          action={
-            <Button
-              size="small"
-              type="link"
-              onClick={() => router.push('/settings?tab=integrations&section=outbound-email')}
-            >
-              {t('notifications_outbound_link')}
-            </Button>
-          }
-        />
-      ) : null}
-    </Card>
+    <AicserUi>
+      <div className="flex max-w-xl flex-col gap-4">
+        <p className="m-0 text-sm text-muted-foreground">{t('notifications_home_intro')}</p>
+        <Card>
+          <CardContent className="flex flex-col gap-1">
+            <span className="pt-1 text-sm font-medium">{t('notif_section_channels')}</span>
+            <p className="m-0 mb-1 text-xs text-muted-foreground">{t('notif_section_channels_desc')}</p>
+            <NotificationForm
+              values={values}
+              onChange={(patch) => setValues((current) => ({ ...current, ...patch }))}
+            />
+            <PushToggle />
+            <ChatAppsReach />
+          </CardContent>
+        </Card>
+        <p className="m-0 text-xs text-muted-foreground">{t('notifications_security_pointer')}</p>
+      </div>
+    </AicserUi>
   );
 };

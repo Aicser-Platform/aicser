@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { echarts } from '@/components/charts/echartsHost';
 import type { ECharts } from 'echarts';
 import { buildChartOptions } from './ChartOptionsBuilder';
-import { ChartData, ChartConfig, isDark } from './WidgetRendererConfig';
+import { ChartData, ChartConfig, isDark, setDarkModeOverride } from './WidgetRendererConfig';
 import { addWatermarkToChart, shouldApplyWatermark } from '@/utils/watermark';
 import { WatermarkOverlay } from '@/utils/watermark-overlay';
 import { syncCrossFilterHighlight } from '../utils/crossFilterChart';
@@ -21,6 +21,8 @@ interface EChartWidgetProps {
   runtimeFilters?: RuntimeFilter[];
   minHeight?: number;
   isDesigner?: boolean;
+  /** Force chart colors for fixed surfaces (docs white paper). */
+  colorMode?: 'light' | 'dark';
 }
 
 type CoreProps = EChartWidgetProps & {
@@ -72,6 +74,7 @@ function EChartWidgetCore({
   runtimeFilters = [],
   minHeight,
   isDesigner = false,
+  colorMode,
   planType,
 }: CoreProps) {
   const chartRef = useRef<HTMLDivElement>(null);
@@ -102,20 +105,26 @@ function EChartWidgetCore({
         planType,
         isDarkMode,
         compact,
+        colorMode,
       });
     } catch {
       return `${type}-${Date.now()}`;
     }
-  }, [type, data, config, isDesigner, isDashboardWidget, showWatermark, planType, isDarkMode, compact]);
+  }, [type, data, config, isDesigner, isDashboardWidget, showWatermark, planType, isDarkMode, compact, colorMode]);
 
   useEffect(() => {
+    const readDark = () => {
+      if (colorMode === 'light') return false;
+      if (colorMode === 'dark') return true;
+      return isDark();
+    };
     const observer = new MutationObserver(() => {
-      setIsDarkMode(isDark());
+      setIsDarkMode(readDark());
     });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
-    setIsDarkMode(isDark());
+    setIsDarkMode(readDark());
     return () => observer.disconnect();
-  }, []);
+  }, [colorMode]);
 
   // Init + resize observer once (not on every options rebuild — that caused jitter).
   useEffect(() => {
@@ -176,12 +185,19 @@ function EChartWidgetCore({
     if (lastOptionsKeyRef.current === optionsKey) return;
     lastOptionsKeyRef.current = optionsKey;
 
-    let options = buildChartOptions(type, data, {
-      ...config,
-      ...(compact && isDashboardWidget ? { showLegend: false, legendPosition: 'hide' } : {}),
-      isDesigner,
-      isDashboardWidget,
-    } as ChartConfig & { isDesigner?: boolean; isDashboardWidget?: boolean });
+    if (colorMode === 'light') setDarkModeOverride(false);
+    else if (colorMode === 'dark') setDarkModeOverride(true);
+    let options: ReturnType<typeof buildChartOptions>;
+    try {
+      options = buildChartOptions(type, data, {
+        ...config,
+        ...(compact && isDashboardWidget ? { showLegend: false, legendPosition: 'hide' } : {}),
+        isDesigner,
+        isDashboardWidget,
+      } as ChartConfig & { isDesigner?: boolean; isDashboardWidget?: boolean });
+    } finally {
+      if (colorMode) setDarkModeOverride(null);
+    }
     if (showWatermark) {
       options = addWatermarkToChart(options, planType, { isDark: isDarkMode, useOverlay: true });
     }
@@ -206,7 +222,7 @@ function EChartWidgetCore({
     if (onChartReadyRef.current) {
       onChartReadyRef.current(echartsInstance.current);
     }
-  }, [optionsKey, type, data, config, isDarkMode, isDesigner, isDashboardWidget, showWatermark, planType, compact]);
+  }, [optionsKey, type, data, config, isDarkMode, isDesigner, isDashboardWidget, showWatermark, planType, compact, colorMode]);
 
   useEffect(() => {
     if (!echartsInstance.current || !crossFilterField) return;

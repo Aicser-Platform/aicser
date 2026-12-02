@@ -1,13 +1,13 @@
 'use client';
 
 import React, { useEffect, useMemo } from 'react';
-import { Form, Select, Space, Typography } from 'antd';
-import { CheckCircleFilled } from '@ant-design/icons';
+import { CircleCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { Field, FieldLabel } from '@/components/aicser-ui/field';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import { useDataSources, useDataSourceSchema } from '@/hooks/useDataSources';
 import { guessCoordinateColumns, type PointSetSpec } from '@/services/spatialService';
-
-const { Text } = Typography;
 
 export type PointSetDraft = Partial<PointSetSpec>;
 
@@ -53,82 +53,84 @@ export function PointSetPicker({
   }, [table, columns, value, onChange]);
 
   const columnOptions = columns.map((c) => ({ value: c.name, label: c.name }));
+  const optionalColumns = [{ value: '', label: t('optional') }, ...columnOptions];
   const found = Boolean(value.lat && value.lon);
 
   return (
-    <Space orientation="vertical" size={10} style={{ width: '100%' }}>
-      <Form.Item label={t('source')} style={{ marginBottom: 0 }}>
-        <Select
-          showSearch
-          loading={isLoading}
-          placeholder={t('source_placeholder')}
-          value={value.data_source_id || undefined}
-          optionFilterProp="label"
-          options={dataSources.map((d) => ({ value: String(d.id), label: d.name }))}
-          onChange={(id) => onChange({ data_source_id: id })}
-        />
-      </Form.Item>
-      {value.data_source_id && tables.length > 1 ? (
-        <Form.Item label={t('table')} style={{ marginBottom: 0 }}>
-          <Select
-            showSearch
-            loading={schemaLoading}
-            value={value.table || undefined}
-            options={tables.map((tb) => ({ value: tb.full, label: tb.full }))}
-            onChange={(tb) => onChange({ data_source_id: value.data_source_id, table: tb })}
+    <AicserUi>
+      <div className="flex w-full flex-col gap-2">
+        <Field>
+          <FieldLabel>{t('source')}</FieldLabel>
+          <Combobox
+            className="w-full"
+            disabled={isLoading}
+            placeholder={t('source_placeholder')}
+            value={value.data_source_id || undefined}
+            options={dataSources.map((d) => ({ value: String(d.id), label: d.name }))}
+            onChange={(id) => onChange({ data_source_id: id })}
           />
-        </Form.Item>
-      ) : null}
-      {table ? (
-        <>
-          <Space.Compact block>
-            <Select
-              style={{ width: '50%' }}
-              aria-label={t('latitude')}
-              placeholder={t('latitude')}
-              value={value.lat || undefined}
-              options={columnOptions}
-              showSearch
-              onChange={(lat) => onChange({ ...value, lat })}
+        </Field>
+        {value.data_source_id && tables.length > 1 ? (
+          <Field>
+            <FieldLabel>{t('table')}</FieldLabel>
+            <Combobox
+              className="w-full"
+              disabled={schemaLoading}
+              value={value.table || undefined}
+              options={tables.map((tb) => ({ value: tb.full, label: tb.full }))}
+              onChange={(tb) => onChange({ data_source_id: value.data_source_id, table: tb })}
             />
-            <Select
-              style={{ width: '50%' }}
-              aria-label={t('longitude')}
-              placeholder={t('longitude')}
-              value={value.lon || undefined}
-              options={columnOptions}
-              showSearch
-              onChange={(lon) => onChange({ ...value, lon })}
-            />
-          </Space.Compact>
-          <Text type={found ? 'success' : 'secondary'} style={{ fontSize: 12 }}>
-            {found ? <CheckCircleFilled /> : null} {found ? t('position_found') : t('position_missing')}
-          </Text>
-          <Form.Item label={t('name_column')} style={{ marginBottom: 0 }}>
-            <Select
-              allowClear
-              showSearch
-              placeholder={t('optional')}
-              value={value.label || undefined}
-              options={columnOptions}
-              onChange={(label) => onChange({ ...value, label: label ?? null })}
-            />
-          </Form.Item>
-          {valueLabel ? (
-            <Form.Item label={valueLabel} style={{ marginBottom: 0 }}>
-              <Select
-                allowClear
-                showSearch
-                placeholder={t('optional')}
-                value={value.measure || undefined}
-                options={numericColumns.map((c) => ({ value: c.name, label: c.name }))}
-                onChange={(measure) => onChange({ ...value, measure: measure ?? null })}
+          </Field>
+        ) : null}
+        {table ? (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <Combobox
+                className="w-full"
+                aria-label={t('latitude')}
+                placeholder={t('latitude')}
+                value={value.lat || undefined}
+                options={columnOptions}
+                onChange={(lat) => onChange({ ...value, lat })}
               />
-            </Form.Item>
-          ) : null}
-        </>
-      ) : null}
-    </Space>
+              <Combobox
+                className="w-full"
+                aria-label={t('longitude')}
+                placeholder={t('longitude')}
+                value={value.lon || undefined}
+                options={columnOptions}
+                onChange={(lon) => onChange({ ...value, lon })}
+              />
+            </div>
+            <p className={`m-0 flex items-center gap-1 text-xs ${found ? 'text-primary' : 'text-muted-foreground'}`}>
+              {found ? <CircleCheck className="size-3" /> : null} {found ? t('position_found') : t('position_missing')}
+            </p>
+            <Field>
+              <FieldLabel>{t('name_column')}</FieldLabel>
+              <Combobox
+                className="w-full"
+                placeholder={t('optional')}
+                value={value.label || ''}
+                options={optionalColumns}
+                onChange={(label) => onChange({ ...value, label: label || null })}
+              />
+            </Field>
+            {valueLabel ? (
+              <Field>
+                <FieldLabel>{valueLabel}</FieldLabel>
+                <Combobox
+                  className="w-full"
+                  placeholder={t('optional')}
+                  value={value.measure || ''}
+                  options={[{ value: '', label: t('optional') }, ...numericColumns.map((c) => ({ value: c.name, label: c.name }))]}
+                  onChange={(measure) => onChange({ ...value, measure: measure || null })}
+                />
+              </Field>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+    </AicserUi>
   );
 }
 

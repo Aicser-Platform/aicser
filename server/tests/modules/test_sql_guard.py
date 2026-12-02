@@ -54,6 +54,17 @@ def test_a_locked_connection_cant_read_files_or_be_unlocked():
         conn.execute("SET enable_external_access = true")
 
 
+def test_a_shared_connection_can_be_locked_again():
+    # The sample warehouse keeps one connection: every query locks it, and the second lock must not fail.
+    conn = duckdb.connect()
+    conn.execute("CREATE TABLE t AS SELECT 1 AS a")
+    lock_duckdb(conn)
+    lock_duckdb(conn)
+    assert conn.execute("SELECT a FROM t").fetchone() == (1,)
+    with pytest.raises(duckdb.Error):
+        conn.execute("SELECT * FROM read_text('/etc/hostname')")
+
+
 def test_a_prep_step_cant_read_files_but_its_source_can():
     bad = [{"sql": {"query": "SELECT * FROM read_text('/etc/hostname')"}}]
     with pytest.raises(ValueError, match="step 0"):

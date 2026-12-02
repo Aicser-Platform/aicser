@@ -5,22 +5,29 @@ import { useCachedState } from '@/hooks/useCachedState';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { App, Button, Card, Col, Dropdown, Empty, Row, Space, Spin, Tag, Tooltip, Typography } from 'antd';
-import { BookOutlined, CopyOutlined, DeleteOutlined, FolderOutlined, PlusOutlined, TeamOutlined, UploadOutlined } from '@ant-design/icons';
+import { BookOpen, Copy, Folder, Plus, Trash2, Upload, Users } from 'lucide-react';
+import { notify } from '@/lib/ui/notify';
+import { AicserUi, AicserUiInline } from '@/components/aicser-ui/scope';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/aicser-ui/dropdown-menu';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { DashboardPageHeader, DashboardPageShell } from '@/components/layout/DashboardPageShell';
 import { useProjectStore } from '@/stores/useProjectStore';
 import { AssetFilterBar, filterAssets, type AssetScope } from '@/components/assets/AssetFilterBar';
 import { FolderFilter, MoveToFolderModal, inFolderView, useProjectFolders, type FolderView } from '@/components/assets/Folders';
 import { notebookService, type NotebookSummary } from '@/services/notebookService';
 import { templateCells } from './templates';
+import { PackagesButton } from './components/PackagesDialog';
 import './notebooks.css';
-
-const { Paragraph, Text } = Typography;
 
 function NotebooksList() {
   const t = useTranslations('notebooks');
   const tf = useTranslations('folders');
-  const { message } = App.useApp();
+  const message = notify;
   const router = useRouter();
   const searchParams = useSearchParams();
   const projectId = useProjectStore((s) => s.currentProjectId);
@@ -61,9 +68,11 @@ function NotebooksList() {
         content: (
           <span>
             {t('notebook_deleted')}{' '}
-            <Button size="small" type="link" onClick={async () => { await notebookService.restore(id); message.destroy('nb-deleted'); void load(); }}>
-              {t('undo')}
-            </Button>
+            <AicserUiInline>
+              <Button variant="link" size="sm" onClick={async () => { await notebookService.restore(id); message.destroy('nb-deleted'); void load(); }}>
+                {t('undo')}
+              </Button>
+            </AicserUiInline>
           </span>
         ),
       });
@@ -120,46 +129,62 @@ function NotebooksList() {
   return (
     <DashboardPageShell className="notebooks-page">
       <DashboardPageHeader
-        icon={<BookOutlined />}
+        icon={<BookOpen className="size-4" />}
         title={t('title')}
         description={t('subtitle')}
         extra={
-          <Space wrap>
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".ipynb,application/x-ipynb+json,application/json"
-              hidden
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) void importFile(f); e.target.value = ''; }}
-            />
-            <Button icon={<UploadOutlined />} onClick={() => fileRef.current?.click()} disabled={busy}>{t('import')}</Button>
-            <Dropdown
-              trigger={['click']}
-              menu={{
-                items: (['blank', 'explore', 'python', 'features'] as const).map((k) => ({
-                  key: k,
-                  label: <div><div>{t(`tpl_${k}_title`)}</div><Text type="secondary" style={{ fontSize: 12 }}>{t(`tpl_${k}_desc`)}</Text></div>,
-                })),
-                onClick: ({ key }) => void create(key as 'blank' | 'explore' | 'python' | 'features'),
-              }}
-            >
-              <Button type="primary" icon={<PlusOutlined />} loading={busy}>{t('new')}</Button>
-            </Dropdown>
-          </Space>
+          <AicserUi>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".ipynb,application/x-ipynb+json,application/json"
+                hidden
+                onChange={(e) => { const f = e.target.files?.[0]; if (f) void importFile(f); e.target.value = ''; }}
+              />
+              <PackagesButton />
+              <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={busy}><Upload />{t('import')}</Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button disabled={busy}>
+                    {busy ? <Spinner /> : <Plus />}
+                    {t('new')}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {(['blank', 'explore', 'python', 'features'] as const).map((k) => (
+                    <DropdownMenuItem key={k} onSelect={() => void create(k)}>
+                      <span>
+                        <span className="block">{t(`tpl_${k}_title`)}</span>
+                        <span className="block text-xs text-muted-foreground">{t(`tpl_${k}_desc`)}</span>
+                      </span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </AicserUi>
         }
       />
       {items === null ? (
-        <div className="nb-loading"><Spin /></div>
+        <AicserUi><div className="nb-loading"><Spinner className="size-5" /></div></AicserUi>
       ) : items.length === 0 ? (
-        <Card>
-          <Empty description={<Paragraph type="secondary" style={{ maxWidth: 520, margin: '0 auto' }}>{t('empty')}</Paragraph>}>
-            <Space wrap>
-              {(['explore', 'python', 'blank'] as const).map((k) => (
-                <Button key={k} type={k === 'explore' ? 'primary' : 'default'} onClick={() => void create(k)} disabled={busy}>{t(`tpl_${k}_title`)}</Button>
-              ))}
-            </Space>
-          </Empty>
-        </Card>
+        <AicserUi>
+          <Card>
+            <CardContent>
+              <Empty
+                description={t('empty')}
+                action={
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {(['explore', 'python', 'blank'] as const).map((k) => (
+                      <Button key={k} variant={k === 'explore' ? 'default' : 'outline'} onClick={() => void create(k)} disabled={busy}>{t(`tpl_${k}_title`)}</Button>
+                    ))}
+                  </div>
+                }
+              />
+            </CardContent>
+          </Card>
+        </AicserUi>
       ) : (
         <>
         <AssetFilterBar
@@ -168,44 +193,52 @@ function NotebooksList() {
             projectId={projectId ? String(projectId) : null} onFoldersChanged={reloadFolders} />}
         />
         {shown.length === 0 ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('no_match')} />
+          <AicserUi><Empty description={t('no_match')} /></AicserUi>
         ) : (
-        <Row gutter={[12, 12]}>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {shown.map((nb) => (
-            <Col key={nb.id} xs={24} sm={12} md={8} lg={8} xl={6}>
-              <Card
-                size="small"
-                className="nb-card"
-                title={<Link href={`/notebooks/${nb.id}`} className="nb-card__title">{nb.title}</Link>}
-                extra={
-                  <Space size={0}>
-                    <Tooltip title={t('duplicate')}>
-                      <Button size="small" type="text" icon={<CopyOutlined />} aria-label={t('duplicate')}
-                        onClick={async () => { const c = await notebookService.duplicate(nb.id); router.push(`/notebooks/${c.id}`); }} />
-                    </Tooltip>
-                    {nb.is_owner ? (
-                      <Tooltip title={tf('move_to_folder')}>
-                        <Button size="small" type="text" icon={<FolderOutlined />} aria-label={tf('move_to_folder')} onClick={() => setMoving(nb)} />
+            <AicserUi key={nb.id}>
+              <Card className="nb-card">
+                <CardContent className="flex flex-col gap-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <Link href={`/notebooks/${nb.id}`} className="nb-card__title font-medium">{nb.title}</Link>
+                    <div className="flex items-center">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button size="icon-sm" variant="ghost" aria-label={t('duplicate')}
+                            onClick={async () => { const c = await notebookService.duplicate(nb.id); router.push(`/notebooks/${c.id}`); }}><Copy /></Button>
+                        </TooltipTrigger>
+                        <TooltipContent>{t('duplicate')}</TooltipContent>
                       </Tooltip>
-                    ) : null}
-                    {nb.is_owner ? (
-                      <Tooltip title={t('delete')}>
-                        <Button size="small" type="text" icon={<DeleteOutlined />} aria-label={t('delete')} onClick={() => void remove(nb.id)} />
-                      </Tooltip>
-                    ) : null}
-                  </Space>
-                }
-              >
-                <Space size={6} wrap>
-                  <Text type="secondary">{t('cells_count', { count: nb.cell_count })}</Text>
-                  {nb.updated_at ? <Text type="secondary">· {new Date(nb.updated_at).toLocaleDateString()}</Text> : null}
-                  {nb.visibility === 'project' ? <Tag icon={<TeamOutlined />} bordered={false}>{t('shared')}</Tag> : null}
-                  {!nb.is_owner ? <Tag bordered={false}>{t('view_only')}</Tag> : null}
-                </Space>
+                      {nb.is_owner ? (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button size="icon-sm" variant="ghost" aria-label={tf('move_to_folder')} onClick={() => setMoving(nb)}><Folder /></Button>
+                          </TooltipTrigger>
+                          <TooltipContent>{tf('move_to_folder')}</TooltipContent>
+                        </Tooltip>
+                      ) : null}
+                      {nb.is_owner ? (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button size="icon-sm" variant="ghost" aria-label={t('delete')} onClick={() => void remove(nb.id)}><Trash2 /></Button>
+                          </TooltipTrigger>
+                          <TooltipContent>{t('delete')}</TooltipContent>
+                        </Tooltip>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+                    <span>{t('cells_count', { count: nb.cell_count })}</span>
+                    {nb.updated_at ? <span>· {new Date(nb.updated_at).toLocaleDateString()}</span> : null}
+                    {nb.visibility === 'project' ? <Badge variant="secondary"><Users />{t('shared')}</Badge> : null}
+                    {!nb.is_owner ? <Badge variant="outline">{t('view_only')}</Badge> : null}
+                  </div>
+                </CardContent>
               </Card>
-            </Col>
+            </AicserUi>
           ))}
-        </Row>
+        </div>
         )}
         </>
       )}
@@ -225,7 +258,7 @@ function NotebooksList() {
 
 export default function NotebooksPage() {
   return (
-    <Suspense fallback={<div className="nb-loading"><Spin /></div>}>
+    <Suspense fallback={<AicserUi><div className="nb-loading"><Spinner className="size-5" /></div></AicserUi>}>
       <NotebooksList />
     </Suspense>
   );

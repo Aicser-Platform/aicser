@@ -6,7 +6,8 @@ import { WidgetFootnote } from '../WidgetFootnote';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { displayTitle } from '../../utils/widgetAutoTitle';
-import { Responsive, WidthProvider } from 'react-grid-layout';
+import { Responsive } from 'react-grid-layout';
+import { SettledWidthProvider } from '../../Canvas/settledWidth';
 import { DashboardWidgetCell } from '../DashboardWidgetCell';
 import { LazyWidgetMount } from '../LazyWidgetMount';
 import { shouldShowWidgetHeader } from '../../utils/widgetCardHelpers';
@@ -15,7 +16,8 @@ import '../../icons/IconPicker.css';
 import useBreakpoint from '@/hooks/useBreakpoint';
 import type { LayoutItem, RuntimeFilter, WidgetInstance } from '../../stores/useDashboardStore';
 
-const ResponsiveGridLayout = WidthProvider(Responsive);
+// Re-lays out once the width settles, not on every frame of a panel opening.
+const ResponsiveGridLayout = SettledWidthProvider(Responsive);
 
 type Props = {
   widgets: WidgetInstance[];
@@ -28,6 +30,8 @@ type Props = {
   onClearDateFilters?: () => void;
   refreshing?: boolean;
   canvasMinHeight?: string;
+  /** The page shows every active filter itself (shared and embedded viewer). */
+  hideFilterChips?: boolean;
   /**
    * 'preserve' keeps the Studio-authored 12-column x/y/w/h verbatim (just
    * shrinking cell width) — right for desktop/tablet. 'preview' reflows into
@@ -154,6 +158,7 @@ export function DashboardViewerGrid({
   onClearDateFilters,
   refreshing = false,
   canvasMinHeight = 'auto',
+  hideFilterChips = false,
   layoutMode = 'auto',
   hideInteractionHint = false,
   eagerMount = false,
@@ -220,7 +225,7 @@ export function DashboardViewerGrid({
 
   return (
     <div ref={wrapperRef} className="dashboard-canvas-wrapper dashboard-viewer-canvas" style={{ minHeight: canvasMinHeight }}>
-      {onCrossFilter ? (
+      {!hideFilterChips ? (
         <CrossFilterChips runtimeFilters={runtimeFilters} onRemove={(field) => onCrossFilter(field, null)} />
       ) : null}
       <ResponsiveGridLayout

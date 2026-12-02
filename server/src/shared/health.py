@@ -39,6 +39,24 @@ async def _check_database() -> str:
         return "down"
 
 
+def _worker_status() -> str:
+    import redis as _redis
+
+    _redis_url = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+    _r = _redis.from_url(_redis_url, socket_connect_timeout=1, socket_timeout=1)
+    try:
+        if _r.get("aiser:worker:heartbeat"):
+            return "up"
+        return "degraded" if _r.keys("arq:result:*") else "down"
+    finally:
+        _r.close()
+
+
+async def worker_state() -> str:
+    """The background worker: "up" while its heartbeat is fresh (also read by the status page)."""
+    return await asyncio.wait_for(asyncio.to_thread(_worker_status), timeout=3)
+
+
 async def collect_health_payload() -> tuple[dict, int]:
     """Build health JSON and suggested HTTP status (200 vs 503)."""
     from src.core.cache import cache
@@ -75,20 +93,8 @@ async def collect_health_payload() -> tuple[dict, int]:
     # ARQ worker — check if Redis queue is reachable and worker appears active.
     worker_status = "unknown"
 
-    def _worker_status() -> str:
-        import redis as _redis
-
-        _redis_url = os.getenv("REDIS_URL", "redis://localhost:6379/0")
-        _r = _redis.from_url(_redis_url, socket_connect_timeout=1, socket_timeout=1)
-        try:
-            if _r.get("aiser:worker:heartbeat"):
-                return "up"
-            return "degraded" if _r.keys("arq:result:*") else "down"
-        finally:
-            _r.close()
-
     try:
-        worker_status = await asyncio.wait_for(asyncio.to_thread(_worker_status), timeout=3)
+        worker_status = await worker_state()
     except Exception:
         worker_status = "unavailable"
     out["worker"] = worker_status

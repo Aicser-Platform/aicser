@@ -71,10 +71,10 @@ def test_mcp_tool_annotations_follow_the_tier():
     assert tool["annotations"] == {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": True}
 
 
-def test_governed_tools_are_registered_and_mcp_offers_only_read_or_draft():
-    from ee.modules.mcp_server import router as R
-    from src.core.tool_registry import get_tool_registry
+def test_governed_tools_are_registered():
+    # What MCP clients may call, and how changes wait for the person, is tested end to end with the
+    # official SDK client in tests/ee/test_mcp_sdk_server.py (tier 4 is never offered there).
+    from src.core.tool_registry import load_registered_tools
 
-    names = {t.name for t in get_tool_registry().list()}
+    names = {t.name for t in load_registered_tools().list()}
     assert {"run_query", "ask", "query_metric", "draft_recipe"} <= names
-    assert all(t.tier <= ToolTier.WORKSPACE for t in R._mcp_tools())

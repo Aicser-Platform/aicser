@@ -76,6 +76,15 @@ async def push_unsubscribe(body: PushSubscriptionIn, payload: dict = Depends(cur
     return {"subscribed": False}
 
 
+INBOX_TTL = 20
+_INBOX_CACHE: dict = {}
+
+
+def forget_inbox(user_id: str) -> None:
+    for k in [k for k in _INBOX_CACHE if k[0] == user_id]:
+        _INBOX_CACHE.pop(k, None)
+
+
 @router.get("/inbox", response_model=InboxResponse)
 async def get_activity_inbox(
     current_token: Union[str, dict] = Depends(JWTCookieBearer()),
@@ -91,14 +100,29 @@ async def get_activity_inbox(
     if not user_id:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
 
+    # These open their own short sessions: read them before this request's session takes a connection, so a request
+    # never holds one connection while waiting for another (under load that exhausted the pool).
+    try:
+        dismissed = await get_dismissed_tip_keys(user_id)
+        last_viewed = await get_last_viewed_at(user_id)
+        prefs = await load_notification_prefs_merged(user_id)
+    except Exception:  # noqa: BLE001 - the inbox below reports its own failure the same way
+        dismissed, last_viewed, prefs = set(), None, {}
+
     org_id = await get_user_organization_id(user_id, db)
     if not org_id and payload.get("organization_id"):
         org_id = str(payload.get("organization_id"))
 
     try:
-        dismissed = await get_dismissed_tip_keys(user_id)
-        last_viewed = await get_last_viewed_at(user_id)
-        prefs = await load_notification_prefs_merged(user_id)
+        # The inbox is built from about twenty sources; the sidebar and bell ask every minute. What was built for
+        # this person in the last INBOX_TTL seconds is reused (dismissing a tip clears it).
+        import time as _time
+
+        key = (user_id, str(org_id or ""), bool(prefs.get("push_notifications", True)))
+        hit = _INBOX_CACHE.get(key)
+        if hit and _time.monotonic() - hit[0] < INBOX_TTL:
+            items = hit[1]
+            return InboxResponse(items=items, unread_count=compute_unread_count(items, last_viewed, dismissed))
         items = await build_inbox(
             db,
             org_id=org_id,
@@ -108,6 +132,10 @@ async def get_activity_inbox(
             prefs=prefs,
             user_payload=payload,
         )
+        _INBOX_CACHE[key] = (_time.monotonic(), items)
+        if len(_INBOX_CACHE) > 5000:
+            for k in sorted(_INBOX_CACHE, key=lambda k: _INBOX_CACHE[k][0])[:1000]:
+                _INBOX_CACHE.pop(k, None)
         unread = compute_unread_count(items, last_viewed, dismissed)
     except Exception as e:
         logger.exception("activity inbox failed: %s", e)
@@ -148,6 +176,7 @@ async def dismiss_activity_tip(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
     try:
         await add_dismissed_tip_key(user_id, body.dismiss_key.strip())
+        forget_inbox(user_id)
     except Exception as e:
         logger.warning("dismiss-tip failed: %s", e)
         raise HTTPException(

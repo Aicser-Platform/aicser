@@ -3,8 +3,8 @@
 import dynamic from 'next/dynamic';
 import { PageLoading } from '@/components/ui/AppLoadingIndicator';
 import { useTranslations } from 'next-intl';
-import { ExperimentOutlined, RocketOutlined } from '@ant-design/icons';
-import { Button, Result } from 'antd';
+import { UpgradePrompt } from '@/components/layout/UpgradePrompt';
+import { FlaskConical } from 'lucide-react';
 import { DashboardPageHeader, DashboardPageShell } from '@/components/layout/DashboardPageShell';
 import { isEnterpriseEdition } from '@/utils/appPaths';
 
@@ -14,17 +14,8 @@ function ModelsCEFallback() {
   const t = useTranslations('models');
   return (
     <DashboardPageShell className="models-page">
-      <DashboardPageHeader icon={<ExperimentOutlined />} title={t('title')} />
-      <Result
-        icon={<ExperimentOutlined style={{ color: 'var(--ant-color-primary)' }} />}
-        title={t('ce_title')}
-        subTitle={t('ce_desc')}
-        extra={
-          <Button type="primary" icon={<RocketOutlined />} onClick={() => window.dispatchEvent(new CustomEvent('open-pricing-modal'))}>
-            {t('ce_cta')}
-          </Button>
-        }
-      />
+      <DashboardPageHeader icon={<FlaskConical aria-hidden />} title={t('title')} />
+      <UpgradePrompt icon={<FlaskConical aria-hidden />} title={t('ce_title')} description={t('ce_desc')} cta={t('ce_cta')} />
     </DashboardPageShell>
   );
 }

@@ -1,9 +1,12 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Input, Tag, Tooltip } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import { Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Input } from '@/components/aicser-ui/input';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { setDashboardFieldDragData } from '../utils/dashboardFieldDrag';
 
 export type FieldOption = {
@@ -31,17 +34,17 @@ function normalizeType(type?: string): string {
   return 'Text';
 }
 
-function typeColor(kind: string): string {
+function typeBadge(kind: string): 'default' | 'secondary' | 'warning' | 'outline' {
   switch (kind) {
     case 'Number':
     case 'Decimal':
-      return 'blue';
-    case 'Date':
-      return 'purple';
-    case 'Boolean':
-      return 'orange';
-    default:
       return 'default';
+    case 'Date':
+      return 'secondary';
+    case 'Boolean':
+      return 'warning';
+    default:
+      return 'outline';
   }
 }
 
@@ -135,6 +138,7 @@ export function AvailableFieldsPanel({ columns, dataSourceId, tableName, loading
   if (!loading && columns.length === 0) return null;
 
   return (
+    <AicserUi>
     <div className="pp-fields-panel">
       <button type="button" className="pp-fields-toggle" aria-expanded={open} onClick={toggle}>
         <span className="pp-fields-toggle-caret" aria-hidden>
@@ -146,15 +150,15 @@ export function AvailableFieldsPanel({ columns, dataSourceId, tableName, loading
       {open ? (
         <>
           {columns.length > 12 ? (
-            <Input
-              size="small"
-              allowClear
-              prefix={<SearchOutlined style={{ color: 'var(--ant-color-text-quaternary)' }} />}
-              placeholder={t('available_fields_search')}
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              style={{ marginBottom: 6 }}
-            />
+            <div className="relative mb-1.5">
+              <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder={t('available_fields_search')}
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                className="pl-7"
+              />
+            </div>
           ) : null}
           <div className="pp-fields-list" aria-busy={loading}>
             {loading ? (
@@ -170,7 +174,8 @@ export function AvailableFieldsPanel({ columns, dataSourceId, tableName, loading
                       const kind = normalizeType(col.type);
                       const name = String(col.value);
                       return (
-                        <Tooltip key={name} title={name}>
+                        <Tooltip key={name}>
+                          <TooltipTrigger asChild>
                           <button
                             type="button"
                             className="pp-field-chip"
@@ -187,10 +192,12 @@ export function AvailableFieldsPanel({ columns, dataSourceId, tableName, loading
                             }}
                           >
                             <span className="pp-field-chip-name">{String(col.label || name)}</span>
-                            <Tag className="pp-field-chip-type" color={typeColor(kind)}>
+                            <Badge className="pp-field-chip-type" variant={typeBadge(kind)}>
                               {t(TYPE_LABEL_KEYS[kind] as never)}
-                            </Tag>
+                            </Badge>
                           </button>
+                          </TooltipTrigger>
+                          <TooltipContent>{name}</TooltipContent>
                         </Tooltip>
                       );
                     })}
@@ -202,6 +209,7 @@ export function AvailableFieldsPanel({ columns, dataSourceId, tableName, loading
         </>
       ) : null}
     </div>
+    </AicserUi>
   );
 }
 

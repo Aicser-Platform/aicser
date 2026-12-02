@@ -3,6 +3,7 @@
  * text, with optional overrides for axis labels, data labels and the legend. The card title is
  * styled by the card itself (titleColor / titleSize / titleBold).
  */
+import { fontStack } from '@/lib/office/fonts';
 
 type AnyOption = Record<string, any>;
 
@@ -21,7 +22,8 @@ export type TextStyleConfig = {
   legendTextSize?: number;
 };
 
-/** Font choices, each ending in generic families so every script (Khmer, Thai, CJK) still renders. */
+/** The first, generic choices (dashboards saved with them keep drawing the same); new choices are font names from
+ *  the shared list (lib/office/fonts), the same fonts as Docs and Slides. */
 export const TEXT_FONTS: Record<string, string> = {
   default: '',
   sans: 'Inter, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif',
@@ -29,6 +31,20 @@ export const TEXT_FONTS: Record<string, string> = {
   mono: '"SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace',
   rounded: 'ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", sans-serif',
 };
+
+/** The named font closest to each older generic choice, so the picker shows it as selected. */
+export const LEGACY_TEXT_FONT_NAMES: Record<string, string> = {
+  sans: 'Inter',
+  serif: 'Georgia',
+  mono: 'Roboto Mono',
+  rounded: 'Inter',
+};
+
+/** CSS font-family for a chart's text font: an older generic choice, else a font name from the shared list. */
+export function textFontFamily(value: string | null | undefined): string | undefined {
+  if (!value || value === 'default') return undefined;
+  return TEXT_FONTS[value] || fontStack(value);
+}
 
 const SCALE: Record<TextSize, number> = { small: 0.9, medium: 1, large: 1.2 };
 
@@ -53,7 +69,7 @@ export function hasTextStyles(c: TextStyleConfig): boolean {
 export function applyTextStyles(option: AnyOption, config: TextStyleConfig): AnyOption {
   if (!option || !hasTextStyles(config)) return option;
   const scale = SCALE[config.textSize || 'medium'] ?? 1;
-  const fontFamily = TEXT_FONTS[config.textFont || 'default'] || undefined;
+  const fontFamily = textFontFamily(config.textFont);
   const next: AnyOption = { ...option };
   if (fontFamily) next.textStyle = { ...(option.textStyle || {}), fontFamily };
 

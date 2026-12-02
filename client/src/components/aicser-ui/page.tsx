@@ -2,34 +2,30 @@
 
 import type { ReactNode } from 'react';
 import { Gem, Loader2 } from 'lucide-react';
+import { InfoHint } from '@/components/ui/InfoHint';
 import { cn } from '@/lib/ui/utils';
 import { Button } from './button';
 
 /* Page building blocks shared by the desktop's data pages (aicser-desktop components/lakehouse/common.tsx). */
 
-/** A page heading: icon tile, title, one-line description and the page's actions. */
+/** A page heading: title, ⓘ for what it's about (same as Data), and the page's actions. */
 export function PageTitle({
   title,
   description,
-  icon,
   actions,
 }: {
   title: string;
   description: string;
-  icon: ReactNode;
+  /** Not drawn: a coloured icon tile appeared on some pages and not others. */
+  icon?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary-hover dark:text-primary [&_svg]:size-5">
-          {icon}
-        </span>
-        <div>
-          <h1 className="m-0 text-xl font-semibold">{title}</h1>
-          <p className="m-0 max-w-2xl text-sm text-muted-foreground">{description}</p>
-        </div>
-      </div>
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <h1 className="m-0 text-xl font-semibold">
+        {title}
+        {description ? <InfoHint text={description} /> : null}
+      </h1>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
   );

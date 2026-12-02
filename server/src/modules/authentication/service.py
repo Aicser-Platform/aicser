@@ -48,9 +48,17 @@ _REVOKED_JTI_PREFIX = "auth:revoked_jti:"
 _SESSION_FLOOR_PREFIX = "auth:session_floor:"
 
 
-def create_access_token(user_id: str, email: str) -> str:
+def create_access_token(
+    user_id: str,
+    email: str,
+    *,
+    ttl_seconds: Optional[int] = None,
+    extra_claims: Optional[dict] = None,
+) -> str:
+    """A session token. ``ttl_seconds`` shortens it (API-key exchange); ``extra_claims`` records how
+    it was obtained (``amr``) and never overrides the identity, expiry or id claims."""
     now = datetime.now(timezone.utc)
-    expire = now + timedelta(seconds=EXPIRY_SECONDS)
+    expire = now + timedelta(seconds=min(int(ttl_seconds), EXPIRY_SECONDS) if ttl_seconds else EXPIRY_SECONDS)
     payload = {
         "sub": str(user_id),
         "email": email,
@@ -61,7 +69,14 @@ def create_access_token(user_id: str, email: str) -> str:
         # revoke_access_token/revoke_all_sessions_for_user.
         "jti": uuid_module.uuid4().hex,
     }
+    for key, value in (extra_claims or {}).items():
+        if key not in payload and key != "type" and value is not None:
+            payload[key] = value
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=ALGORITHM)
+
+
+class NotASessionToken(jwt.InvalidTokenError):
+    """A valid Aicser token that is never a sign-in (embed, delegated). Final: no other decoder retries it."""
 
 
 def decode_access_token(token: str) -> dict:
@@ -70,10 +85,16 @@ def decode_access_token(token: str) -> dict:
     # An embed token (src/modules/embed) is never a login, even if the two signing secrets
     # are ever configured to the same value.
     if payload.get("type") == "embed":
-        raise jwt.InvalidTokenError("Embed tokens can't sign in")
-    # A delegated agent token is scoped to one run (delegated.py), never a session.
+        raise NotASessionToken("Embed tokens can't sign in")
+    # A delegated agent token is scoped to one run (delegated.py), never a session — except
+    # for the in-process route invoker presenting that very token in this request context.
     if payload.get("type") == "delegated":
-        raise jwt.InvalidTokenError("Delegated agent tokens can't sign in")
+        from src.modules.authentication.delegated import in_process_payload
+
+        accepted = in_process_payload(token)
+        if accepted is None:
+            raise NotASessionToken("Delegated agent tokens can't sign in")
+        return accepted
     if _is_revoked(payload):
         raise jwt.InvalidTokenError("Token has been revoked")
     return payload

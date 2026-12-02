@@ -404,35 +404,6 @@
 }
 
 /* Task Lists (GitHub Flavored Markdown) */
-.markdown-content ul.contains-task-list,
-.markdown-content .contains-task-list {
-    list-style: none;
-    padding-left: 0;
-    margin: 0.75em 0 1.25em;
-    display: flex;
-    flex-direction: column;
-    gap: 0.45em;
-}
-
-.markdown-content li.task-list-item,
-.markdown-content .task-list-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.65em;
-    margin: 0;
-    padding: 0.55em 0.75em;
-    border: 1px solid var(--ant-color-border);
-    border-radius: 8px;
-    background: var(--ant-color-bg-container);
-    color: var(--ant-color-text);
-    line-height: 1.45;
-}
-
-.markdown-content li.task-list-item > p,
-.markdown-content .task-list-item > p {
-    margin: 0;
-    flex: 1;
-}
 
 .markdown-content .markdown-task-checkbox,
 .markdown-content input[type="checkbox"] {

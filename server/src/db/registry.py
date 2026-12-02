@@ -60,7 +60,9 @@ from src.modules.user.api_keys import PlatformApiKey
 from src.modules.folders.models import AssetFolder
 from src.modules.notebooks.models import Notebook
 from src.modules.workbooks.models import Workbook, WorkbookComment, WorkbookVersion
-from src.modules.office_files.models import OfficeFile, OfficeFileShare, OfficeRemoteSession  # noqa: F401
+from src.modules.office_files.models import OfficeFile, OfficeFileShare, OfficeFileVersion, OfficeRemoteSession  # noqa: F401
+from src.modules.recordings.models import Recording  # noqa: F401
+from src.modules.files.models import ExtractionTemplate, FileExtraction, WorkspaceFile  # noqa: F401
 from src.modules.prep.models import PrepRecipe, PrepRecipeVersion  # noqa: F401
 from src.modules.semantic_domains.models import SemanticDomain, SemanticDomainSource  # noqa: F401
 from src.modules.plugins.models import PluginEnablement  # noqa: F401
@@ -77,6 +79,10 @@ if is_ee_enabled():
         from src.modules.promotion.models import PromotionRequest  # noqa: F401
         from src.modules.privacy.models import PrivacyRequest  # noqa: F401
         from src.modules.shares.models import DataShare  # noqa: F401
+        from src.modules.apps.models import (  # noqa: F401
+            AppDefinition, AppFormDraft, AppFormEvent, AppRecordComment, AppTimerFired, AppVersion, AppView, AppWorkItem)
+        from src.modules.drives.models import DriveAccount, DriveLink, DriveRun  # noqa: F401
+        from src.modules.connections.models import AppConnection, WatchedFolder  # noqa: F401
     except ImportError:
         pass
     try:
@@ -134,6 +140,7 @@ if is_ee_enabled():
         from src.modules.ai.decisions.tool_models import AIDecisionDefinition, AIDecisionResult, AIDecisionRun
         from src.modules.ai.evals.history import AIEvalRun
         from src.modules.organizations.identity import IdentityGroup, IdentityGroupMember, ScimToken, ScimUserLink
+        from src.modules.organizations.fonts import OrganizationFont
     except ImportError:
         pass
 

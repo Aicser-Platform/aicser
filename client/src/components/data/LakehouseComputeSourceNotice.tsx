@@ -1,14 +1,17 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
-import { Alert, Button, Space } from 'antd';
-import { ClusterOutlined, ReloadOutlined } from '@ant-design/icons';
+import { RefreshCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { fetchApi } from '@/utils/api';
 import { isEnterpriseEdition } from '@/hooks/dataSourceKeys';
 import type { DataSource } from '@/stores/useDataSourceStore';
 import { isLakehouseComputeDataSource, lakehouseWarehouseIdFromSource } from '@/utils/lakehouseComputeSource';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { Spinner } from '@/components/aicser-ui/spinner';
 
 export function LakehouseComputeSourceNotice({
   dataSource,
@@ -24,8 +27,6 @@ export function LakehouseComputeSourceNotice({
   const t = useTranslations('lakehouse_compute_source');
   const router = useRouter();
   const [refreshing, setRefreshing] = useState(false);
-
-  if (!isLakehouseComputeDataSource(dataSource)) return null;
 
   const empty = (tableCount ?? 0) === 0;
   const warehouseId = lakehouseWarehouseIdFromSource(dataSource);
@@ -44,30 +45,31 @@ export function LakehouseComputeSourceNotice({
     }
   }, [onSchemaRefresh, warehouseId]);
 
+  if (!isLakehouseComputeDataSource(dataSource)) return null;
   if (variant === 'empty' && !empty) return null;
 
   return (
-    <Alert
-      type={empty ? 'warning' : 'info'}
-      showIcon
-      icon={<ClusterOutlined />}
-      style={{ marginBottom: 16 }}
-      title={empty ? t('empty_title') : t('info_title')}
-      description={
-        <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+    <AicserUi>
+      <Alert
+        variant={empty ? 'warning' : 'info'}
+        className="mb-4"
+        title={empty ? t('empty_title') : t('info_title')}
+      >
+        <div className="flex flex-col gap-2">
           <span>{empty ? t('empty_desc') : t('info_desc')}</span>
-          <Space wrap>
-            <Button size="small" onClick={() => router.push('/pipelines')}>{t('open_pipelines')}</Button>
-            <Button size="small" onClick={() => router.push('/lakehouse?tab=tables')}>{t('view_gold_tables')}</Button>
-            <Button size="small" onClick={() => router.push('/lakehouse?tab=compute')}>{t('manage_compute')}</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => router.push('/pipelines')}>{t('open_pipelines')}</Button>
+            <Button size="sm" variant="outline" onClick={() => router.push('/lakehouse?tab=tables')}>{t('view_gold_tables')}</Button>
+            <Button size="sm" variant="outline" onClick={() => router.push('/lakehouse?tab=compute')}>{t('manage_compute')}</Button>
             {isEnterpriseEdition && warehouseId ? (
-              <Button size="small" icon={<ReloadOutlined />} loading={refreshing} onClick={() => void refreshSchema()}>
+              <Button size="sm" variant="outline" disabled={refreshing} onClick={() => void refreshSchema()}>
+                {refreshing ? <Spinner /> : <RefreshCw />}
                 {t('sync_schema')}
               </Button>
             ) : null}
-          </Space>
-        </Space>
-      }
-    />
+          </div>
+        </div>
+      </Alert>
+    </AicserUi>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { message as antMessage } from 'antd';
+import { notify as antMessage } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
 import { useDashboardStore } from '@/app/(dashboard)/dashboards/stores/useDashboardStore';
 import {

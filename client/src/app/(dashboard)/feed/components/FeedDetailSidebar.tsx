@@ -2,12 +2,11 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Avatar, Typography } from 'antd';
 import { useTranslations } from 'next-intl';
 import type { FeedItem } from '@/services/socialFeedService';
 import { useFeedAuthorDisplay } from '@/components/Feed/useFeedAuthorDisplay';
-
-const { Text } = Typography;
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/aicser-ui/avatar';
 
 type FeedDetailBylineProps = {
   item: FeedItem;
@@ -38,54 +37,41 @@ const FeedDetailByline: React.FC<FeedDetailBylineProps> = ({ item, visibilityLab
 
   const nameBlock = (
     <span className="inline-flex min-w-0 items-center gap-2">
-      <Avatar
-        size={32}
-        src={authorAvatarUrl}
-        className="shrink-0 bg-[var(--ant-color-primary-bg)] text-xs font-semibold text-[var(--ant-color-primary)]"
-      >
-        {authorName.charAt(0).toUpperCase()}
+      <Avatar size="sm" className="shrink-0 bg-primary/10 text-xs font-semibold text-primary">
+        {authorAvatarUrl ? <AvatarImage src={authorAvatarUrl} alt="" /> : null}
+        <AvatarFallback>{authorName.charAt(0).toUpperCase()}</AvatarFallback>
       </Avatar>
       <span className="min-w-0 truncate">
-        <Text strong className="text-sm">
-          {authorName}
-        </Text>
-        {handle ? (
-          <Text type="secondary" className="ml-1.5 text-xs">
-            {handle}
-          </Text>
-        ) : null}
+        <span className="text-sm font-medium">{authorName}</span>
+        {handle ? <span className="ml-1.5 text-xs text-muted-foreground">{handle}</span> : null}
       </span>
     </span>
   );
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--ant-color-text-secondary)]">
-      {authorProfileHref ? (
-        <Link href={authorProfileHref} className="min-w-0 hover:text-[var(--ant-color-primary)]">
-          {nameBlock}
-        </Link>
-      ) : (
-        nameBlock
-      )}
-      <span aria-hidden className="text-[var(--ant-color-text-quaternary)]">
-        ·
-      </span>
-      <span>{visibilityLabel}</span>
-      <span aria-hidden className="text-[var(--ant-color-text-quaternary)]">
-        ·
-      </span>
-      <span>{formatDate(item.publishedAt)}</span>
-      {item.isEdited && item.editedAt ? (
-        <>
-          <span aria-hidden className="text-[var(--ant-color-text-quaternary)]">
-            ·
-          </span>
-          <span>
-            {t('edited_label_short')} {formatDate(item.editedAt)}
-          </span>
-        </>
-      ) : null}
-    </div>
+    <AicserUi>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+        {authorProfileHref ? (
+          <Link href={authorProfileHref} className="min-w-0 hover:text-primary">
+            {nameBlock}
+          </Link>
+        ) : (
+          nameBlock
+        )}
+        <span aria-hidden>·</span>
+        <span>{visibilityLabel}</span>
+        <span aria-hidden>·</span>
+        <span>{formatDate(item.publishedAt)}</span>
+        {item.isEdited && item.editedAt ? (
+          <>
+            <span aria-hidden>·</span>
+            <span>
+              {t('edited_label_short')} {formatDate(item.editedAt)}
+            </span>
+          </>
+        ) : null}
+      </div>
+    </AicserUi>
   );
 };
 

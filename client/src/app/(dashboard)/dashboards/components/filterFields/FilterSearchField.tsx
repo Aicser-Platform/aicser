@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { Input } from 'antd';
+import { X } from 'lucide-react';
+import { Input } from '@/components/aicser-ui/input';
 import { FilterControlShell } from '../FilterControlShell';
 
 type Props = {
@@ -45,20 +46,35 @@ export function FilterSearchField({
 
   return (
     <FilterControlShell label={label}>
-      <Input
-        size="small"
-        allowClear
-        disabled={disabled}
-        placeholder={placeholder}
-        style={{ width: '100%' }}
-        value={value}
-        onChange={(e) => {
-          const raw = e.target.value;
-          onChange(raw);
-          scheduleCommit(raw);
-        }}
-        onBlur={() => onCommit(value)}
-      />
+      <div className="relative">
+        <Input
+          disabled={disabled}
+          placeholder={placeholder}
+          className="h-7 w-full pr-8"
+          aria-label={label}
+          value={value}
+          onChange={(e) => {
+            const raw = e.target.value;
+            onChange(raw);
+            scheduleCommit(raw);
+          }}
+          onBlur={() => onCommit(value)}
+        />
+        {value ? (
+          <button
+            type="button"
+            className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            aria-label="Clear"
+            disabled={disabled}
+            onClick={() => {
+              onChange('');
+              scheduleCommit('');
+            }}
+          >
+            <X className="size-3.5" />
+          </button>
+        ) : null}
+      </div>
     </FilterControlShell>
   );
 }

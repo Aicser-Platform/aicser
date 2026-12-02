@@ -1,3 +1,4 @@
+import type { LocalOptions, LocalSetup } from '@/components/settings/LocalModelsPanel';
 /**
  * Type definitions for Settings module
  */
@@ -33,6 +34,8 @@ export interface SecuritySettings {
 export interface NotificationSettings {
   email_notifications: boolean;
   push_notifications: boolean;
+  /** Morning email of what waits in My work (opt-in). */
+  daily_digest?: boolean;
 }
 
 export interface AppearanceSettings {
@@ -62,6 +65,9 @@ export interface ProviderApiKey {
   models?: string[];
   endpoint?: string;
   workspace_id?: string;
+  /** Local models: which server this is, and how to run it. */
+  kind?: LocalSetup['kind'];
+  options?: LocalOptions;
   scope?: 'personal' | 'organization';
 }
 
@@ -79,6 +85,8 @@ export interface ProviderKeyFormValues {
   models?: string[];
   endpoint?: string;
   workspace_id?: string;
+  kind?: LocalSetup['kind'];
+  options?: LocalOptions;
   preferred_model?: string;
 }
 
@@ -94,6 +102,8 @@ export interface TeamMember {
   role_display_name: string;
   assigned_at: string;
   is_active: boolean;
+  /** Set while an admin has suspended them (no access; role and work kept). */
+  suspended_at?: string | null;
   status?: 'active' | 'pending';
 }
 
@@ -146,6 +156,7 @@ export interface SecurityFormValues {
 export interface NotificationFormValues {
   email_notifications: boolean;
   push_notifications: boolean;
+  daily_digest?: boolean;
 }
 
 export interface AppearanceFormValues {

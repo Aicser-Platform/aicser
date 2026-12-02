@@ -329,6 +329,16 @@ class ChartService {
     );
   }
 
+  /** The owner organization's name and logo for shared links and embeds (none when not set). */
+  async getDashboardBranding(
+    dashboardId: string,
+    opts?: DashboardAccessOptions,
+  ): Promise<{ name?: string | null; logo_url?: string | null }> {
+    return this.authenticatedFetch(this.withAccessQuery(`${DASHBOARDS_BASE}/${dashboardId}/branding`, opts), {
+      method: 'GET',
+    });
+  }
+
   async getDashboardBuildProgress(dashboardId: string): Promise<Record<string, unknown>> {
     return await this.authenticatedFetch(`${DASHBOARDS_BASE}/${dashboardId}/build-progress`, {
       method: 'GET',

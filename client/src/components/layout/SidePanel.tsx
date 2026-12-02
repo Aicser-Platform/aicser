@@ -7,12 +7,12 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, Tooltip, Typography } from 'antd';
-import { DoubleLeftOutlined, DoubleRightOutlined } from '@ant-design/icons';
+import { ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { AicserUiInline } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import './SidePanel.css';
-
-const { Text } = Typography;
 
 export type PanelSide = 'left' | 'right';
 
@@ -58,17 +58,16 @@ export function PanelToggle({ side, collapsed, onToggle, label }: {
   const folds = side === 'left' ? !collapsed : collapsed;
   const text = collapsed ? t('panel_expand', { name: label }) : t('panel_collapse', { name: label });
   return (
-    <Tooltip title={text} placement={side === 'left' ? 'right' : 'left'} mouseEnterDelay={0.4}>
-      <Button
-        type="text"
-        size="small"
-        className="side-panel__toggle"
-        aria-label={text}
-        aria-expanded={!collapsed}
-        icon={folds ? <DoubleLeftOutlined /> : <DoubleRightOutlined />}
-        onClick={onToggle}
-      />
-    </Tooltip>
+    <AicserUiInline>
+      <Tooltip delayDuration={400}>
+        <TooltipTrigger asChild>
+          <Button variant="ghost" size="icon-sm" className="side-panel__toggle" aria-label={text} aria-expanded={!collapsed} onClick={onToggle}>
+            {folds ? <ChevronsLeft /> : <ChevronsRight />}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side={side === 'left' ? 'right' : 'left'}>{text}</TooltipContent>
+      </Tooltip>
+    </AicserUiInline>
   );
 }
 
@@ -81,9 +80,10 @@ export function CollapsedRail({ side, label, icon, count, onExpand, className }:
       <PanelToggle side={side} collapsed onToggle={onExpand} label={label} />
       <button type="button" className="side-panel-rail__body" onClick={onExpand} aria-label={label}>
         {icon ? (
-          <Badge count={count} size="small" offset={[4, -2]}>
-            <span className="side-panel-rail__icon" aria-hidden>{icon}</span>
-          </Badge>
+          <span className="side-panel-rail__icon" aria-hidden style={{ position: 'relative' }}>
+            {icon}
+            {count ? <span className="side-panel-rail__count">{count > 99 ? '99+' : count}</span> : null}
+          </span>
         ) : null}
         <span className="side-panel-rail__label">{label}</span>
       </button>
@@ -132,7 +132,7 @@ export function SidePanel({
     >
       <div className="side-panel__head">
         {side === 'right' ? toggle : null}
-        {header ?? <Text strong className="side-panel__title">{icon ? <span className="side-panel__title-icon" aria-hidden>{icon}</span> : null}{title}</Text>}
+        {header ?? <strong className="side-panel__title">{icon ? <span className="side-panel__title-icon" aria-hidden>{icon}</span> : null}{title}</strong>}
         <span className="side-panel__extra">{extra}</span>
         {side === 'left' ? toggle : null}
       </div>

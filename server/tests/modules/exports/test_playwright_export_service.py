@@ -26,10 +26,12 @@ def _make_fake_playwright(page: MagicMock):
     if not isinstance(getattr(page, "emulate_media", None), AsyncMock):
         page.emulate_media = AsyncMock()
     browser = MagicMock()
+    page.route = AsyncMock()
     browser.new_page = AsyncMock(return_value=page)
     browser.close = AsyncMock()
 
     chromium = MagicMock()
+    chromium.executable_path = "/ms-playwright/chromium-1/chrome-linux64/chrome"
     chromium.launch = AsyncMock(return_value=browser)
 
     pw_instance = MagicMock()

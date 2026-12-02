@@ -202,3 +202,13 @@ describe('makeErrorMessageUserFriendly', () => {
     expect(makeErrorMessageUserFriendly('No SQL query to validate yet')).toMatch(/couldn.t generate a query/i);
   });
 });
+
+describe('currency next to linked or bold figures', () => {
+  it('keeps S$ amounts as money when the figure is already a link or bold', () => {
+    const md = 'Sales were **S$[35,370](#figure-35%2C370)**, down **S$[4,012](#figure-4%2C012)** (10.2%).';
+    const out = escapeCurrencyDollarsForMarkdown(md);
+    expect(out).toBe('Sales were **S\\$[35,370](#figure-35%2C370)**, down **S\\$[4,012](#figure-4%2C012)** (10.2%).');
+    expect(escapeCurrencyDollarsForMarkdown('Up $**4,012** and $_9_')).toBe('Up \\$**4,012** and \\$_9_');
+    expect(escapeCurrencyDollarsForMarkdown('$$x^2$$ costs $5')).toBe('$$x^2$$ costs \\$5');
+  });
+});

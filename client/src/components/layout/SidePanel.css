@@ -107,3 +107,20 @@
 
 /* A search box in place of the panel title */
 .side-panel__search { flex: 1; min-width: 0; }
+
+/* The count on a folded rail's icon (e.g. suggestions waiting). */
+.side-panel-rail__count {
+  position: absolute;
+  top: -6px;
+  right: -10px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--ant-color-error, #e5484d);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}

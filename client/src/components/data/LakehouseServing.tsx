@@ -5,10 +5,13 @@
 // lakehouse, not the original source (see server query_routing.py).
 
 import React from 'react';
-import { Alert, Tag, Tooltip } from 'antd';
-import { ClockCircleOutlined, DeploymentUnitOutlined } from '@ant-design/icons';
+import { Clock, Network } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { SchemaInfo } from '@/stores/useDataSourceStore';
+import { AicserUi, AicserUiInline } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 
 type ServedFrom = SchemaInfo['served_from'];
 
@@ -44,26 +47,31 @@ export function LakehouseServingNotice({
 
   if (variant === 'tag') {
     return (
-      <Tooltip title={pending ? t('pending_desc') : t('served_desc')}>
-        <Tag
-          color={pending ? 'warning' : 'processing'}
-          icon={pending ? <ClockCircleOutlined /> : <DeploymentUnitOutlined />}
-          style={{ margin: 0 }}
-        >
-          {pending ? t('pending_short') : t('served_short')}
-        </Tag>
-      </Tooltip>
+      <AicserUiInline>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="inline-flex">
+              <Badge variant={pending ? 'warning' : 'default'}>
+                {pending ? <Clock aria-hidden /> : <Network aria-hidden />}
+                {pending ? t('pending_short') : t('served_short')}
+              </Badge>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>{pending ? t('pending_desc') : t('served_desc')}</TooltipContent>
+        </Tooltip>
+      </AicserUiInline>
     );
   }
   return (
-    <Alert
-      type={pending ? 'warning' : 'info'}
-      showIcon
-      icon={pending ? <ClockCircleOutlined /> : <DeploymentUnitOutlined />}
-      title={pending ? t('pending_title') : t('served_title')}
-      description={pending ? t('pending_desc') : t('served_desc')}
-      style={{ marginTop: 8 }}
-    />
+    <AicserUi>
+      <Alert
+        variant={pending ? 'warning' : 'info'}
+        className="mt-2"
+        title={pending ? t('pending_title') : t('served_title')}
+      >
+        {pending ? t('pending_desc') : t('served_desc')}
+      </Alert>
+    </AicserUi>
   );
 }
 
@@ -82,12 +90,21 @@ export function LakehouseLayerTag({
   if (!layer) return null;
   const ago = relativeTime(refreshedAt, locale);
   const label = layer === 'gold' ? t('layer_gold') : t('layer_silver');
+  const text = `${label}${showFreshness && ago ? ` · ${ago}` : ''}`;
+  const badge = (
+    <Badge variant={layer === 'gold' ? 'warning' : 'outline'} className="text-[11px]">
+      {text}
+    </Badge>
+  );
+  if (!ago) return <AicserUiInline>{badge}</AicserUiInline>;
   return (
-    <Tooltip title={ago ? t('refreshed', { when: ago }) : undefined}>
-      <Tag color={layer === 'gold' ? 'gold' : 'default'} style={{ margin: 0, fontSize: 11 }}>
-        {label}
-        {showFreshness && ago ? ` · ${ago}` : ''}
-      </Tag>
-    </Tooltip>
+    <AicserUiInline>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="inline-flex">{badge}</span>
+        </TooltipTrigger>
+        <TooltipContent>{t('refreshed', { when: ago })}</TooltipContent>
+      </Tooltip>
+    </AicserUiInline>
   );
 }

@@ -3,13 +3,15 @@ the editor's JSON with the same owner / project rules as notebooks and sheets.""
 
 from __future__ import annotations
 
+import copy
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional, Union
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import and_, or_, select
+from pydantic import BaseModel, Field
+from sqlalchemy import Text, and_, cast, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.session import get_async_session
@@ -17,14 +19,20 @@ from src.modules.authentication.deps.auth_bearer import JWTCookieBearer
 from src.modules.authentication.rbac.guard import require_permission
 from src.modules.data.services.governed_sql import Caller, caller_from_token
 from src.modules.office_files import sharing
-from src.modules.office_files.models import OfficeFile, OfficeFileShare
+from src.modules.office_files.models import OfficeFile, OfficeFileShare, OfficeFileVersion
 from src.modules.office_files.schemas import MAX_BODY_BYTES, MAX_META_KEYS, OfficeFileCreate, OfficeFileUpdate, OfficeKind
 from src.modules.office_files.sharing import NOUNS
 from src.modules.office_files.sharing_router import router as sharing_router
+from src.modules.office_files.comments_router import router as comments_router
+from src.modules.office_files.seals_router import router as seals_router
+from src.modules.office_files.signing_router import router as signing_router
 
 router = APIRouter()
 # Fixed paths (people, approvals, links, remote) before "/{file_id}".
 router.include_router(sharing_router)
+router.include_router(signing_router)
+router.include_router(comments_router)
+router.include_router(seals_router)
 
 
 def _uuid(value: Optional[str]) -> Optional[uuid.UUID]:
@@ -90,10 +98,13 @@ async def list_files(
     kind: OfficeKind = Query(...),
     project_id: Optional[str] = Query(None, max_length=64),
     q: Optional[str] = Query(None, max_length=200),
+    links_to: Optional[str] = Query(None, max_length=64, description="Only files that link to this file (backlinks)"),
     current_token: Union[str, dict] = Depends(JWTCookieBearer()),
     db: AsyncSession = Depends(get_async_session),
 ) -> Dict[str, Any]:
-    """Your documents or presentations in the current project, plus the ones shared with you (any project)."""
+    """Your documents or presentations in the current project, plus the ones shared with you (any project).
+    ``q`` matches the title or the text; ``links_to`` keeps the ones that link to that file (a wiki's
+    "linked from")."""
     caller = caller_from_token(current_token, project_id)
     await require_permission(caller.user_id, "query:execute", organization_id=caller.organization_id, project_id=caller.project_id)
     ids = await sharing.user_ids(db, caller.user_id)
@@ -114,7 +125,12 @@ async def list_files(
         ),
     ]
     if q and q.strip():
-        conds.append(OfficeFile.title.ilike(f"%{q.strip()}%"))
+        needle = "%" + q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        conds.append(or_(OfficeFile.title.ilike(needle), cast(OfficeFile.body, Text).ilike(needle)))
+    if links_to:
+        target = _uuid(links_to)  # 404 for anything that isn't an id
+        conds.append(cast(OfficeFile.body, Text).like(f"%/docs/{target}%") | cast(OfficeFile.body, Text).like(f"%/slides/{target}%"))
+        conds.append(OfficeFile.id != target)
     # Only the list's columns: bodies can be megabytes of pictures.
     rows = (await db.execute(
         select(OfficeFile).where(and_(*conds)).order_by(OfficeFile.updated_at.desc()).limit(500)
@@ -164,6 +180,52 @@ async def get_file(
     return serialize(f, caller, role=role)
 
 
+VERSION_EVERY = timedelta(minutes=30)
+VERSIONS_KEPT, VERSIONS_KEPT_LARGE, LARGE_BODY = 60, 12, 1_500_000
+
+
+def _who(caller: Caller) -> Optional[uuid.UUID]:
+    try:
+        return uuid.UUID(str(caller.user_id))
+    except ValueError:
+        return None
+
+
+def _version(f: OfficeFile, who: uuid.UUID, source: str, summary: str) -> OfficeFileVersion:
+    return OfficeFileVersion(file_id=f.id, version=f.version, title=f.title, body=copy.deepcopy(f.body or {}), meta=dict(f.meta or {}),
+                             changed_by=who, source=source, summary=summary[:500])
+
+
+async def keep_now_and_then(db: AsyncSession, f: OfficeFile, caller: Caller) -> None:
+    """While a file is being edited, what it was is kept every half hour, so people can go back. Older ones make room
+    (fewer for files full of pictures); named versions and those before the Agent's changes stay."""
+    who = _who(caller)
+    if who is None or not f.body:
+        return
+    last = (await db.execute(select(func.max(OfficeFileVersion.created_at)).where(OfficeFileVersion.file_id == f.id))).scalar()
+    since = last or f.created_at
+    if since is not None and datetime.now(timezone.utc) - since < VERSION_EVERY:
+        return
+    db.add(_version(f, who, "editor", ""))
+    size = len(json.dumps(f.body))
+    old = (await db.execute(select(OfficeFileVersion.id).where(OfficeFileVersion.file_id == f.id, OfficeFileVersion.source == "editor")
+                            .order_by(OfficeFileVersion.created_at.desc())
+                            .offset((VERSIONS_KEPT_LARGE if size > LARGE_BODY else VERSIONS_KEPT) - 1))).scalars().all()
+    if old:
+        await db.execute(delete(OfficeFileVersion).where(OfficeFileVersion.id.in_(old)))
+
+
+def keep_before_big_loss(db: AsyncSession, f: OfficeFile, new: Dict[str, Any], caller: Caller) -> bool:
+    """A save that takes most of a file away keeps what was there, so it can be restored: emptied by mistake, by a fault
+    in an editor, or by someone else."""
+    before, after = len(json.dumps(f.body or {})), len(json.dumps(new))
+    who = _who(caller)
+    if before < 600 or after >= before * 0.4 or who is None:
+        return False
+    db.add(_version(f, who, "before_loss", "Before most of it was removed"))
+    return True
+
+
 @router.put("/{file_id}")
 async def update_file(
     file_id: str,
@@ -177,10 +239,17 @@ async def update_file(
     f, role = await load(db, file_id, caller, write=True)
     if body.version != f.version:
         raise HTTPException(status_code=409, detail=f"This {NOUNS[f.kind]} changed somewhere else. Reload to see the latest version.")
+    from src.modules.office_files.seals import FROZEN_MESSAGE, frozen_change
+
+    if frozen_change(f, body.title, body.body):
+        raise HTTPException(status_code=409, detail=FROZEN_MESSAGE)
     if body.title is not None:
         f.title = body.title.strip()[:200] or f.title
     if body.body is not None:
-        f.body = check_body(body.body)
+        checked = check_body(body.body)
+        if not keep_before_big_loss(db, f, checked, caller):
+            await keep_now_and_then(db, f, caller)
+        f.body = checked
     if body.meta is not None:
         # Merged, not replaced: autosave sends counts (words, slides), and details set at creation (e.g. the
         # report a file was made from) must survive it.
@@ -193,6 +262,85 @@ async def update_file(
     await db.commit()
     await db.refresh(f)
     return serialize(f, caller, with_body=False, role=role)
+
+
+class NameVersion(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+
+
+@router.post("/{file_id}/versions", status_code=201)
+async def name_version(
+    file_id: str,
+    body: NameVersion,
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+    db: AsyncSession = Depends(get_async_session),
+) -> Dict[str, Any]:
+    """Keep the file as it is now, under a name."""
+    caller = caller_from_token(current_token)
+    f, _role = await load(db, file_id, caller, write=True)
+    who = _who(caller)
+    if who is None:
+        raise HTTPException(status_code=403, detail="Sign in to name a version.")
+    row = _version(f, who, "named", body.name.strip())
+    db.add(row)
+    await db.commit()
+    await db.refresh(row)
+    return {"id": str(row.id), "version": row.version, "summary": row.summary}
+
+
+@router.get("/{file_id}/versions/{version_id}")
+async def get_file_version(
+    file_id: str,
+    version_id: str,
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+    db: AsyncSession = Depends(get_async_session),
+) -> Dict[str, Any]:
+    """One kept version, to look at before restoring it."""
+    caller = caller_from_token(current_token)
+    f, _role = await load(db, file_id, caller, write=False)
+    try:
+        row = await db.get(OfficeFileVersion, uuid.UUID(version_id))
+    except ValueError:
+        row = None
+    if row is None or row.file_id != f.id:
+        raise HTTPException(status_code=404, detail="That version isn't part of this file.")
+    return {"id": str(row.id), "version": row.version, "title": row.title, "body": row.body or {}}
+
+
+@router.get("/{file_id}/versions")
+async def list_file_versions(
+    file_id: str,
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+) -> Dict[str, Any]:
+    """Saved points kept before changes made outside the editor (Aicser Agent, AI apps), newest first."""
+    from src.core.tool_registry import ToolCaller, ToolError
+    from src.modules.office_files.agent_tools import list_versions
+
+    caller = caller_from_token(current_token)
+    try:
+        return await list_versions(ToolCaller(user_id=caller.user_id, organization_id=caller.organization_id,
+                                              project_id=caller.project_id), file_id)
+    except ToolError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/{file_id}/versions/{version_id}/restore")
+async def restore_file_version(
+    file_id: str,
+    version_id: str,
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+) -> Dict[str, Any]:
+    """Put the file back to a saved point (the current state is kept as a version too)."""
+    from src.core.tool_registry import ToolCaller, ToolError
+    from src.modules.office_files.agent_tools import restore_version
+
+    caller = caller_from_token(current_token)
+    try:
+        return await restore_version(ToolCaller(user_id=caller.user_id, organization_id=caller.organization_id,
+                                                project_id=caller.project_id),
+                                     {"file_id": file_id, "version_id": version_id})
+    except ToolError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.delete("/{file_id}", status_code=204)

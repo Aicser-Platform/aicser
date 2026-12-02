@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Any, Mapping, Optional, Union
+from typing import Dict, Any, Mapping, Optional, Union
 
 
 class RowSecurityIdentityRequired(Exception):
@@ -79,3 +79,55 @@ class SystemQuery:
 
 
 QueryAccess = Union[QueryIdentity, SystemQuery, None]
+
+
+# ── Identity in the database session (opt-in per connection) ─────────────────────────────────
+# Aicser filters rows itself before a query reaches a database. A connection with
+# ``identity_passthrough`` on also tells the database who is asking, so the database's own
+# row-level security can apply as well: SQL Server / Azure SQL / Synapse read it with
+# SESSION_CONTEXT(N'aicser_user') / SESSION_CONTEXT(N'aicser_email'); PostgreSQL with
+# current_setting('aicser.user', true) / current_setting('aicser.email', true).
+import contextvars as _cv
+
+DB_IDENTITY: "_cv.ContextVar[Optional[Dict[str, str]]]" = _cv.ContextVar("aicser_db_identity", default=None)
+_MSSQL = {"mssql", "sqlserver", "azure_sql", "azuresql", "synapse", "fabric"}
+_POSTGRES = {"postgres", "postgresql", "supabase", "neon", "alloydb", "cockroachdb"}
+
+
+def passthrough_enabled(data_source: Mapping[str, Any]) -> bool:
+    cfg = data_source.get("connection_config") or data_source.get("config") or {}
+    return bool((cfg if isinstance(cfg, Mapping) else {}).get("identity_passthrough"))
+
+
+def apply_session_identity(conn: Any, db_type: Optional[str]) -> Optional[str]:
+    """Set the current person on this connection's session (when a passthrough identity is set).
+    Returns the database family, so ``clear_session_identity`` can undo it on a pooled connection."""
+    ident = DB_IDENTITY.get()
+    kind = str(db_type or "").lower()
+    if not ident:
+        return None
+    import sqlalchemy as sa
+
+    if kind in _MSSQL:
+        for key in ("user", "email"):
+            conn.execute(sa.text("EXEC sp_set_session_context @key = :k, @value = :v"),
+                         {"k": f"aicser_{key}", "v": ident.get(key) or None})
+        return "mssql"
+    if kind in _POSTGRES:
+        # Local to this transaction: gone when it ends, so a pooled connection never keeps it.
+        conn.execute(sa.text("SELECT set_config('aicser.user', :u, true), set_config('aicser.email', :e, true)"),
+                     {"u": ident.get("user") or "", "e": ident.get("email") or ""})
+        return "postgres"
+    return None
+
+
+def clear_session_identity(conn: Any, family: Optional[str]) -> None:
+    if family != "mssql":
+        return
+    import sqlalchemy as sa
+
+    try:
+        for key in ("user", "email"):
+            conn.execute(sa.text("EXEC sp_set_session_context @key = :k, @value = NULL"), {"k": f"aicser_{key}"})
+    except Exception:
+        pass

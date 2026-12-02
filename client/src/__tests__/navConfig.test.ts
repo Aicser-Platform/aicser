@@ -9,19 +9,21 @@ import {
   NAV_ROUTES,
   openKeysForPathname,
   selectedKeyForPathname,
-  essentialSidebarItems,
+  MENU_PRESETS,
 } from '@/layouts/Navigation/navConfig';
 import { EE_MOBILE_TABS, enterpriseMoreNavItems } from '@/layouts/Navigation/mobileNavConfig';
 import en from '@/messages/en.json';
 
 describe('job-first navigation', () => {
-  it('puts everyday pages first, then foldable Analyze, Predict & decide and Data sections', () => {
+  it('puts everyday pages first, then Office, Analyze, Work and automate, Predict and Data', () => {
     const items = buildEnterpriseSidebarItems(true);
     const top = items.filter((i) => i.kind === 'link').map((i) => i.kind === 'link' && i.key);
-    expect(top).toEqual(['chat', 'agents', 'feed', 'dashboards', 'alerts', 'agent']);
+    expect(top).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed', 'channels']);
     const sections = items.filter((i) => i.kind === 'section').map((i) => i.kind === 'section' && [i.key, i.children.map((c) => c.key)]);
     expect(sections).toEqual([
-      ['sec-analyze', ['chart-designer', 'query-editor', 'sheets', 'docs', 'slides', 'notebooks']], // Maps is off by default (NEXT_PUBLIC_FEATURE_MAPS)
+      ['sec-office', ['docs', 'sheets', 'slides']],
+      ['sec-work', ['company', 'apps', 'agent', 'alerts', 'agents']],
+      ['sec-analyze', ['chart-designer', 'query-editor', 'notebooks']], // Maps is off by default (NEXT_PUBLIC_FEATURE_MAPS)
       ['sec-predict', ['models', 'ai-decisions']],
       ['sec-data', ['data', 'prepare', 'pipelines', 'semantic-layer', 'catalog']],
     ]);
@@ -48,7 +50,7 @@ describe('job-first navigation', () => {
   });
 
   it('folds builder sections for viewers and data plumbing for non-admins', () => {
-    expect(defaultFoldedSections({ canBuild: false, canManageData: false })).toEqual(['sec-analyze', 'sec-predict', 'sec-data']);
+    expect(defaultFoldedSections({ canBuild: false, canManageData: false })).toEqual(['sec-office', 'sec-analyze', 'sec-predict', 'sec-data']);
     expect(defaultFoldedSections({ canBuild: true, canManageData: false })).toEqual(['sec-data']);
     expect(defaultFoldedSections({ canBuild: true, canManageData: true })).toEqual([]);
   });
@@ -56,10 +58,20 @@ describe('job-first navigation', () => {
   it('keeps everyday order and only hides SKU-gated pages', () => {
     const raw = buildEnterpriseSidebarItems(true);
     const top = raw.filter((i) => i.kind === 'link').map((i) => i.kind === 'link' && i.key);
-    expect(top).toEqual(['chat', 'agents', 'feed', 'dashboards', 'alerts', 'agent']);
+    expect(top).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed', 'channels']);
     const hidden = filterSidebarItems(raw, { hasFeature: (f) => f !== 'alerts' && f !== 'catalog' && f !== 'agent' });
     const hiddenTop = hidden.filter((i) => i.kind === 'link').map((i) => i.kind === 'link' && i.key);
-    expect(hiddenTop).toEqual(['chat', 'feed', 'dashboards']);
+    // Channels are inside Ask: one entry, not two.
+    expect(hiddenTop).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed']);
+    // Without Ask (no AI permission, or Ask turned off) they get their own entry.
+    const noAsk = filterSidebarItems(raw, { hasPermission: (p) => p !== 'ai:use' });
+    expect(noAsk.filter((i) => i.kind === 'link').map((i) => i.kind === 'link' && i.key)).toEqual(['work', 'drive', 'dashboards', 'feed', 'channels']);
+    const askOff = filterSidebarItems(raw, { menu: { chat: 'off' } });
+    expect(askOff.some((i) => i.kind === 'link' && i.key === 'channels')).toBe(true);
+    expect(selectedKeyForPathname('/chat/channels/abc')).toBe('channels');
+    expect(selectedKeyForPathname('/feed/channels')).toBe('channels');
+    const work = hidden.find((i) => i.kind === 'section' && i.key === 'sec-work');
+    expect(work && work.kind === 'section' ? work.children.map((c) => c.key) : []).toEqual(['apps']);
     const data = hidden.find((i) => i.kind === 'section' && i.key === 'sec-data');
     expect(data && data.kind === 'section' ? data.children.map((c) => c.key) : []).toEqual([
       'data',
@@ -67,6 +79,7 @@ describe('job-first navigation', () => {
       'pipelines',
       'semantic-layer',
     ]);
+    expect(selectedKeyForPathname('/drives')).toBe('drive');
   });
 
   it('mobile tabs follow the same order and More reaches every other page', () => {
@@ -75,10 +88,30 @@ describe('job-first navigation', () => {
     for (const link of flattenNavLinks(buildEnterpriseSidebarItems(true))) expect(reachable.has(link.key)).toBe(true);
   });
 
-  it('people who only view start with the everyday pages', () => {
-    const items = essentialSidebarItems(buildEnterpriseSidebarItems(true));
-    expect(items.every((i) => i.kind !== 'section')).toBe(true);
-    expect(flattenNavLinks(items).map((l) => l.key)).toEqual(['chat', 'agents', 'feed', 'dashboards', 'alerts', 'agent']);
+  it('builder pages wait behind "Show all tools" for people who are not builders (Balanced, the default)', () => {
+    const access = { menu: {}, hasPermission: () => true, isAdmin: false, userId: 'u', roleIds: [] };
+    const everyday = flattenNavLinks(filterSidebarItems(buildEnterpriseSidebarItems(true), { ...access, isBuilder: false })).map((l) => l.key);
+    expect(everyday).toContain('chat');
+    expect(everyday).toContain('docs');
+    expect(everyday).not.toContain('query-editor');
+    expect(everyday).not.toContain('data');
+    const all = flattenNavLinks(filterSidebarItems(buildEnterpriseSidebarItems(true), { ...access, isBuilder: false, showAllTools: true })).map((l) => l.key);
+    expect(all).toContain('query-editor');
+    const builder = flattenNavLinks(filterSidebarItems(buildEnterpriseSidebarItems(true), { ...access, isBuilder: true })).map((l) => l.key);
+    expect(builder).toContain('data');
+  });
+
+  it('admin-only pages stay hidden from everyone else, even with all tools shown', () => {
+    const menu = MENU_PRESETS.essentials;
+    const access = { menu, hasPermission: () => true, isAdmin: false, isBuilder: true, showAllTools: true, userId: 'u', roleIds: [] };
+    expect(flattenNavLinks(filterSidebarItems(buildEnterpriseSidebarItems(true), access)).map((l) => l.key)).not.toContain('pipelines');
+    expect(flattenNavLinks(filterSidebarItems(buildEnterpriseSidebarItems(true), { ...access, isAdmin: true })).map((l) => l.key)).toContain('pipelines');
+  });
+
+  it('every menu page has a level in every preset', () => {
+    for (const preset of Object.values(MENU_PRESETS)) {
+      expect(Object.keys(preset).sort()).toEqual(Object.keys(MENU_PRESETS.everything).sort());
+    }
   });
 
   it('mobile More hides SKU-gated pages without changing remaining order', () => {
@@ -86,14 +119,18 @@ describe('job-first navigation', () => {
       hasFeature: (f) => f !== 'alerts' && f !== 'catalog' && f !== 'agent',
     });
     expect(flattenNavLinks(hidden).map((l) => l.key)).toEqual([
+      'channels',
+      'work',
+      'drive',
+      'docs',
+      'sheets',
+      'slides',
       'chart-designer',
       'query-editor',
-      'sheets',
-      'docs',
-      'slides',
       'notebooks',
       'models',
       'ai-decisions',
+      'apps',
       'prepare',
       'pipelines',
       'semantic-layer',

@@ -84,6 +84,24 @@ jobs:
         env:
           NEXT_PUBLIC_EDITION: community
 
+  python-packages:
+    name: CLI and Python embed SDK
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install pytest build ./packages/cli ./packages/embed-python
+      - run: python -m pytest -q packages/cli/tests packages/embed-python/tests
+      - name: Build distributions
+        run: |
+          python -m build packages/cli --outdir dist/cli
+          python -m build packages/embed-python --outdir dist/embed-python
+
   embed-package:
     name: Embed package build
     runs-on: ubuntu-latest
@@ -97,6 +115,7 @@ jobs:
           node-version: "26"
       - run: npm ci
       - run: npm run build
+      - run: npm test
 
   migrations:
     name: Alembic (CE head)

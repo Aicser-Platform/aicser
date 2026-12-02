@@ -93,15 +93,19 @@ async def test_new_content_on_approved_public_work_goes_back_to_review():
 @pytest.mark.asyncio
 async def test_take_down_makes_everything_private_and_is_audited():
     org, posts = uuid4(), [_post(), _post()]
+    link = SimpleNamespace(id="l1", status="active")
     db = AsyncMock()
+    # posts, then public dashboards, then active public share links (they stop with everything else)
     db.execute = AsyncMock(side_effect=[SimpleNamespace(scalars=lambda: SimpleNamespace(all=lambda: posts)),
-                                        SimpleNamespace(all=lambda: [("d1",)])])
+                                        SimpleNamespace(all=lambda: [("d1",)]),
+                                        SimpleNamespace(scalars=lambda: SimpleNamespace(all=lambda: [link]))])
     with patch.object(policy, "audit", AsyncMock()) as audit, patch.object(policy, "get_policy", AsyncMock(return_value={})), \
             patch.object(policy, "set_policy", AsyncMock()) as remember:
         out = await _svc(db).take_down_public(org, uuid4())
     assert remember.await_args.args[2]["last_take_down"]["dashboards"] == ["d1"]
     assert {p.visibility for p in posts} == {"private"} and out["dashboards"] == ["d1"] and len(out["posts"]) == 2
     assert audit.await_args.args[0] == "public_take_down"
+    assert link.status == "off" and out["links"] == ["l1"]
 
 
 @pytest.mark.asyncio

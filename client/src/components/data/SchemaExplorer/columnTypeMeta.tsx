@@ -1,12 +1,5 @@
 import React from 'react';
-import {
-  FieldBinaryOutlined,
-  FieldNumberOutlined,
-  FieldStringOutlined,
-  FieldTimeOutlined,
-  NumberOutlined,
-  TagOutlined,
-} from '@ant-design/icons';
+import { Binary, Braces, Clock, Hash, Tag, Type } from 'lucide-react';
 
 export type ColumnTypeFamily = 'time' | 'string' | 'number' | 'bool' | 'array' | 'symbol' | 'other';
 
@@ -43,18 +36,18 @@ export function ColumnTypeIcon({ type, className }: { type: string; className?: 
   const cls = `schema-explorer-type-icon schema-explorer-type-icon--${family}${className ? ` ${className}` : ''}`;
   switch (family) {
     case 'time':
-      return <FieldTimeOutlined className={cls} aria-hidden />;
+      return <Clock className={cls} aria-hidden />;
     case 'symbol':
-      return <TagOutlined className={cls} aria-hidden />;
+      return <Tag className={cls} aria-hidden />;
     case 'array':
-      return <FieldBinaryOutlined className={cls} aria-hidden />;
+      return <Braces className={cls} aria-hidden />;
     case 'number':
-      return <NumberOutlined className={cls} aria-hidden />;
+      return <Hash className={cls} aria-hidden />;
     case 'bool':
-      return <FieldBinaryOutlined className={cls} aria-hidden />;
+      return <Binary className={cls} aria-hidden />;
     case 'string':
-      return <FieldStringOutlined className={cls} aria-hidden />;
+      return <Type className={cls} aria-hidden />;
     default:
-      return <FieldNumberOutlined className={cls} aria-hidden />;
+      return <Hash className={cls} aria-hidden />;
   }
 }

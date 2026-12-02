@@ -1,24 +1,17 @@
 'use client';
 
 import React from 'react';
-import {
-  Button,
-  Select,
-  Input,
-  ColorPicker,
-  Tooltip,
-  Space,
-  Tag,
-  Divider,
-  Checkbox,
-} from 'antd';
-import {
-  PlusOutlined,
-  DeleteOutlined,
-  BgColorsOutlined,
-  FontColorsOutlined,
-} from '@ant-design/icons';
+import { Paintbrush, Plus, Trash2, Type } from 'lucide-react';
 import { nanoid } from 'nanoid';
+import { Button } from '@/components/aicser-ui/button';
+import { Checkbox } from '@/components/aicser-ui/checkbox';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Separator } from '@/components/aicser-ui/separator';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import { Badge } from '@/components/aicser-ui/badge';
 
 export interface ConditionalFormattingRule {
   id: string;
@@ -68,6 +61,16 @@ const OPERATOR_OPTIONS = [
 
 const VALUE_FREE_OPERATORS = new Set(['is_empty', 'not_empty']);
 
+function pickerHex(value?: string): string {
+  const trimmed = String(value ?? '').trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed;
+  if (/^#[0-9a-fA-F]{3}$/.test(trimmed)) {
+    const [r, g, b] = [trimmed[1], trimmed[2], trimmed[3]];
+    return `#${r}${r}${g}${g}${b}${b}`;
+  }
+  return '#000000';
+}
+
 function defaultRule(columnOptions: ColumnOption[]): ConditionalFormattingRule {
   return {
     id: nanoid(8),
@@ -100,145 +103,155 @@ export const ConditionalFormattingEditor: React.FC<ConditionalFormattingEditorPr
 
   if (rules.length === 0) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <span style={{ fontSize: 12, color: 'var(--ant-color-text-secondary)' }}>
-          Highlight cells or rows based on value conditions.
-        </span>
-        <Button size="small" icon={<PlusOutlined />} onClick={addRule} block type="dashed">
-          Add Rule
-        </Button>
-      </div>
+      <AicserUi>
+        <div className="flex flex-col gap-2">
+          <span className="text-xs text-muted-foreground">
+            Highlight cells or rows based on value conditions.
+          </span>
+          <Button size="sm" variant="outline" className="w-full border-dashed" onClick={addRule}>
+            <Plus /> Add Rule
+          </Button>
+        </div>
+      </AicserUi>
     );
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <span style={{ fontSize: 12, color: 'var(--ant-color-text-secondary)' }}>
-        Rules are evaluated top-to-bottom; first match wins.
-      </span>
+    <AicserUi>
+      <div className="flex flex-col gap-3">
+        <span className="text-xs text-muted-foreground">
+          Rules are evaluated top-to-bottom; first match wins.
+        </span>
 
-      {rules.map((rule, index) => (
-        <div key={rule.id} className="cf-rule-card">
-          {/* Rule number header */}
-          <div className="cf-rule-header">
-            <Tag color="processing" style={{ margin: 0, fontSize: 11 }}>
-              Rule {index + 1}
-            </Tag>
-            <Space size={4}>
-              <Select
-                size="small"
-                value={rule.applyTo}
-                onChange={(v) => updateRule(rule.id, { applyTo: v })}
-                options={[
-                  { label: 'Cell', value: 'cell' },
-                  { label: 'Row', value: 'row' },
-                ]}
-                style={{ width: 72 }}
-                popupMatchSelectWidth={false}
-              />
-              <Button
-                type="text"
-                size="small"
-                danger
-                icon={<DeleteOutlined />}
-                onClick={() => removeRule(rule.id)}
-              />
-            </Space>
-          </div>
+        {rules.map((rule, index) => (
+          <div key={rule.id} className="cf-rule-card">
+            <div className="cf-rule-header">
+              <Badge variant="secondary">Rule {index + 1}</Badge>
+              <div className="flex items-center gap-1">
+                <NativeSelect
+                  size="sm"
+                  className="w-[4.5rem]"
+                  aria-label="Apply to"
+                  value={rule.applyTo}
+                  onChange={(e) => updateRule(rule.id, { applyTo: e.target.value as 'cell' | 'row' })}
+                >
+                  <NativeSelectOption value="cell">Cell</NativeSelectOption>
+                  <NativeSelectOption value="row">Row</NativeSelectOption>
+                </NativeSelect>
+                <Button variant="ghost" size="icon-sm" aria-label="Remove rule" onClick={() => removeRule(rule.id)}>
+                  <Trash2 />
+                </Button>
+              </div>
+            </div>
 
-          {/* Condition row */}
-          <div className="cf-rule-condition">
-            <Select
-              size="small"
-              value={rule.column}
-              onChange={(v) => updateRule(rule.id, { column: v })}
-              options={columnOptions}
-              style={{ minWidth: 90, flex: 1 }}
-              placeholder="Column"
-            />
-            <Select
-              size="small"
-              value={rule.operator}
-              onChange={(v) => updateRule(rule.id, { operator: v as ConditionalFormattingRule['operator'] })}
-              options={OPERATOR_OPTIONS}
-              style={{ minWidth: 110 }}
-              popupMatchSelectWidth={false}
-            />
-            {!VALUE_FREE_OPERATORS.has(rule.operator) && (
-              <Input
-                size="small"
-                value={rule.value}
-                onChange={(e) => updateRule(rule.id, { value: e.target.value })}
-                placeholder="value"
-                style={{ width: 70 }}
-              />
-            )}
-          </div>
-
-          {/* Style row */}
-          <div className="cf-rule-style">
-            <Tooltip title="Background color">
-              <ColorPicker
-                size="small"
-                value={rule.bgColor || 'transparent'}
-                onChange={(c) => updateRule(rule.id, { bgColor: c.toHexString() })}
+            <div className="cf-rule-condition">
+              <NativeSelect
+                size="sm"
+                className="min-w-[5.5rem] flex-1"
+                aria-label="Column"
+                value={rule.column}
+                onChange={(e) => updateRule(rule.id, { column: e.target.value })}
               >
-                <Button
-                  size="small"
-                  icon={<BgColorsOutlined />}
-                  style={{
-                    background: rule.bgColor || 'transparent',
-                    border: '1px solid var(--ant-color-border)',
-                    color: rule.bgColor ? '#000' : undefined,
-                    minWidth: 28,
-                  }}
+                {columnOptions.map((o) => (
+                  <NativeSelectOption key={o.value} value={o.value}>{o.label}</NativeSelectOption>
+                ))}
+              </NativeSelect>
+              <NativeSelect
+                size="sm"
+                className="min-w-[7rem]"
+                aria-label="Operator"
+                value={rule.operator}
+                onChange={(e) => updateRule(rule.id, { operator: e.target.value as ConditionalFormattingRule['operator'] })}
+              >
+                {OPERATOR_OPTIONS.map((o) => (
+                  <NativeSelectOption key={o.value} value={o.value}>{o.label}</NativeSelectOption>
+                ))}
+              </NativeSelect>
+              {!VALUE_FREE_OPERATORS.has(rule.operator) && (
+                <Input
+                  value={rule.value}
+                  onChange={(e) => updateRule(rule.id, { value: e.target.value })}
+                  placeholder="value"
+                  className="w-[4.5rem]"
                 />
-              </ColorPicker>
-            </Tooltip>
-            <Tooltip title="Text color">
-              <ColorPicker
-                size="small"
-                value={rule.textColor || '#000000'}
-                onChange={(c) => updateRule(rule.id, { textColor: c.toHexString() })}
-              >
+              )}
+            </div>
+
+            <div className="cf-rule-style">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button size="icon-sm" variant="outline" aria-label="Background color" style={{ background: rule.bgColor || 'transparent' }}>
+                          <Paintbrush />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto">
+                        <input
+                          type="color"
+                          aria-label="Background color"
+                          value={pickerHex(rule.bgColor)}
+                          onChange={(e) => updateRule(rule.id, { bgColor: e.target.value })}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>Background color</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          size="icon-sm"
+                          variant="outline"
+                          aria-label="Text color"
+                          style={{ borderBottom: rule.textColor ? `3px solid ${rule.textColor}` : undefined }}
+                        >
+                          <Type />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto">
+                        <input
+                          type="color"
+                          aria-label="Text color"
+                          value={pickerHex(rule.textColor || '#000000')}
+                          onChange={(e) => updateRule(rule.id, { textColor: e.target.value })}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>Text color</TooltipContent>
+              </Tooltip>
+              <label className="flex items-center gap-2 text-xs">
+                <Checkbox checked={rule.bold === true} onCheckedChange={(checked) => updateRule(rule.id, { bold: checked === true })} />
+                Bold
+              </label>
+              {(rule.bgColor || rule.textColor || rule.bold) && (
                 <Button
-                  size="small"
-                  icon={<FontColorsOutlined />}
-                  style={{
-                    borderBottom: rule.textColor ? `3px solid ${rule.textColor}` : undefined,
-                    minWidth: 28,
-                  }}
-                />
-              </ColorPicker>
-            </Tooltip>
-            <Checkbox
-              checked={rule.bold === true}
-              onChange={(e) => updateRule(rule.id, { bold: e.target.checked })}
-              style={{ fontSize: 12 }}
-            >
-              Bold
-            </Checkbox>
-            {/* Quick-clear style buttons */}
-            {(rule.bgColor || rule.textColor || rule.bold) && (
-              <Button
-                type="link"
-                size="small"
-                style={{ fontSize: 11, padding: 0 }}
-                onClick={() => updateRule(rule.id, { bgColor: undefined, textColor: undefined, bold: false })}
-              >
-                Clear style
-              </Button>
-            )}
+                  variant="link"
+                  size="sm"
+                  className="px-0 text-xs"
+                  onClick={() => updateRule(rule.id, { bgColor: undefined, textColor: undefined, bold: false })}
+                >
+                  Clear style
+                </Button>
+              )}
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
 
-      <Divider style={{ margin: '4px 0' }} />
+        <Separator />
 
-      <Button size="small" icon={<PlusOutlined />} onClick={addRule} block type="dashed">
-        Add Rule
-      </Button>
-    </div>
+        <Button size="sm" variant="outline" className="w-full border-dashed" onClick={addRule}>
+          <Plus /> Add Rule
+        </Button>
+      </div>
+    </AicserUi>
   );
 };
 

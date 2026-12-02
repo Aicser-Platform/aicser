@@ -267,6 +267,30 @@ export const INTEGRATIONS: Integration[] = [
     description: 'Connect to any GraphQL API endpoint.',
     status: 'available',
   },
+  {
+    name: 'Oracle',
+    category: 'database',
+    logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/oracle/oracle-original.svg',
+    description: 'Oracle Database for enterprise relational workloads.',
+    officialUrl: 'https://www.oracle.com/database',
+    status: 'available',
+  },
+  {
+    name: 'Trino',
+    category: 'warehouse',
+    logo: 'https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/trino.svg',
+    description: 'Distributed SQL query engine for data lakes and warehouses.',
+    officialUrl: 'https://trino.io',
+    status: 'available',
+  },
+  {
+    name: 'Amazon Athena',
+    category: 'warehouse',
+    logo: 'https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/amazonaws.svg',
+    description: 'Serverless interactive query service for data in S3.',
+    officialUrl: 'https://aws.amazon.com/athena',
+    status: 'available',
+  },
 ];
 
 /** Map app db_type / type values to integration name key (integrationKey(name)). */
@@ -307,6 +331,10 @@ const APP_TYPE_TO_INTEGRATION_NAME: Record<string, string> = {
   influxdb: 'influxdb',
   graphql_api: 'graphql_api',
   rest_api: 'rest_api',
+  oracle: 'oracle',
+  trino: 'trino',
+  starburst: 'trino',
+  athena: 'amazon_athena',
 };
 
 /** Build lookup: integrationKey(name) -> Integration */

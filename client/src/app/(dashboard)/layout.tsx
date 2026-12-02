@@ -9,10 +9,14 @@ import { asDynamicModule } from '@/utils/asDynamicModule';
 import { PageLoading } from '@/components/ui/AppLoadingIndicator';
 import { SkipToContentLink } from '@/components/layout/SkipToContentLink';
 import { CommandPalette } from '@/components/search/CommandPalette';
+import { TrialGate, signedOutReason } from '@/components/sandbox/TrialGate';
 import GlobalPricingModal from '@/components/GlobalPricingModal';
 import { GuideHost } from '@/components/guide/GuideHost';
 import { UploadReadinessWatcher } from '@/components/prep/UploadReadinessWatcher';
 import '@/app/globals.css';
+
+/** The screen recorder: above every page, so a recording goes on while moving around. */
+const RecorderHost = dynamic(() => import('@/recorder/RecorderHost').then((m) => m.RecorderHost), { ssr: false, loading: () => null });
 
 const isEE = ['enterprise', 'ee'].includes((process.env.NEXT_PUBLIC_EDITION || '').toLowerCase());
 
@@ -84,7 +88,8 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (authLoading) return;
     if (!isAuthenticated) {
-      const search = window.location.search;
+      const over = signedOutReason();
+      const search = over ? `?reason=${over}` : window.location.search;
       const hash = window.location.hash;
       router.replace(`/login${search}${hash}`);
     }
@@ -100,6 +105,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 const DashboardLayout: React.FC<{ children: React.ReactNode }> = React.memo(({ children }) => {
   return (
     <ProtectedRoute>
+      <TrialGate>
       <SkipToContentLink />
       <SubscriptionInitializer />
       <CustomLayout banner={<><LicenseNotice /><TrialExpiryBanner /></>}>
@@ -111,6 +117,8 @@ const DashboardLayout: React.FC<{ children: React.ReactNode }> = React.memo(({ c
       <GlobalPricingModal />
       <CommandPalette />
       <UploadReadinessWatcher />
+      <RecorderHost />
+      </TrialGate>
     </ProtectedRoute>
   );
 });

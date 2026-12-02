@@ -2,35 +2,19 @@
 
 import { ADD_TO_DASHBOARD_EVENT, TRASH_CHART_EVENT } from './chartDesignerEvents';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Input,
-  Alert,
-  Dropdown,
-  Modal,
-  Typography,
-  message,
-  Segmented,
-  Select,
-  Button,
-  Tooltip,
-  Spin,
-  Popover,
-} from 'antd';
-import {
-  SearchOutlined,
-  PlusOutlined,
-  MoreOutlined,
-  EditOutlined,
-  DeleteOutlined,
-  DashboardOutlined,
-  StarOutlined,
-  StarFilled,
-  FolderOutlined,
-  CopyOutlined,
-  LinkOutlined,
-  UndoOutlined,
-  BarChartOutlined,
-} from '@ant-design/icons';
+import { BarChart3, Copy, Folder, LayoutDashboard, Link2, MoreHorizontal, Pencil, Plus, RotateCcw, Search, Star, Trash2 } from 'lucide-react';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/components/aicser-ui/dropdown-menu';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import { notify as message } from '@/lib/ui/notify';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useRouter } from 'next/navigation';
 import { useChartDesignerStore } from '../stores/useChartDesignerStore';
@@ -54,8 +38,6 @@ import { getDashboardChartTypeIcon } from '../../dashboards/Properties/dashboard
 import './ChartDesignerSidebar.css';
 import { useTranslations } from 'next-intl';
 import { useImpactConfirm } from '@/components/impact/impact';
-
-const { Text } = Typography;
 
 const getChartIcon = (type: string) => getDashboardChartTypeIcon(type);
 
@@ -489,58 +471,64 @@ export const ChartDesignerSidebar: React.FC<ChartDesignerSidebarProps> = ({ onAd
   if (libraryCollapsed) {
     return (
       <aside className="chart-designer-sidebar chart-designer-sidebar--rail">
-        <CollapsedRail side="left" label={t('library_title')} icon={<BarChartOutlined />} count={widgets.length} onExpand={() => setLibraryCollapsed(false)} />
+        <CollapsedRail side="left" label={t('library_title')} icon={<BarChart3 />} count={widgets.length} onExpand={() => setLibraryCollapsed(false)} />
       </aside>
     );
   }
 
+  const addChartButton = (
+    <Popover open={addChartOpen} onOpenChange={setAddChartOpen}>
+      <PopoverTrigger asChild>
+        <span>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button size="sm" aria-label={t('add_chart')}>
+                <Plus />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('add_chart')}</TooltipContent>
+          </Tooltip>
+        </span>
+      </PopoverTrigger>
+      <PopoverContent align="end" style={{ width: 340 }}>
+        <div style={{ maxHeight: 420, overflow: 'auto', padding: 4 }}>
+          <WidgetBlockPicker variant="popover" chartsOnly onSelect={handleAddTemplate} hintText={t('empty_state_hint')} />
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+
   return (
+    <AicserUi>
     <aside className="chart-designer-sidebar">
       <div className="sidebar-header">
+        <div className="relative flex-1">
+        <Search className="pointer-events-none absolute left-2 top-2 size-4 text-muted-foreground" />
         <Input
-          prefix={<SearchOutlined />}
           placeholder={t('search_placeholder_short')}
-          variant="borderless"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="search-input"
+          className="search-input border-0 pl-8"
         />
+        </div>
         <PanelToggle side="left" collapsed={false} onToggle={() => setLibraryCollapsed(true)} label={t('library_title')} />
       </div>
 
       <div className="library-toolbar">
         {/* Labelled, not a row of unexplained icons. */}
-        <Select
-          size="small"
-          className="library-facets"
-          style={{ width: '100%' }}
+        <NativeSelect
+          className="library-facets w-full"
           value={facet}
-          onChange={(v) => setFacet(v as ChartLibraryFacet)}
-          options={FACETS.map((key) => ({ value: key, label: facetLabels[key] }))}
+          onChange={(e) => setFacet(e.target.value as ChartLibraryFacet)}
           aria-label={t('library_title')}
-        />
+        >
+          {FACETS.map((key) => (
+            <NativeSelectOption key={key} value={key}>{facetLabels[key]}</NativeSelectOption>
+          ))}
+        </NativeSelect>
         {facet === 'trash' ? (
           <div className="library-toolbar-extra" style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <Popover
-              trigger="click"
-              placement="bottomRight"
-              open={addChartOpen}
-              onOpenChange={setAddChartOpen}
-              content={
-                <div style={{ width: 340, maxHeight: 420, overflow: 'auto', padding: 4 }}>
-                  <WidgetBlockPicker
-                    variant="popover"
-                    chartsOnly
-                    onSelect={handleAddTemplate}
-                    hintText={t('empty_state_hint')}
-                  />
-                </div>
-              }
-            >
-              <Tooltip title={t('add_chart')}>
-                <Button size="small" type="primary" icon={<PlusOutlined />} aria-label={t('add_chart')} />
-              </Tooltip>
-            </Popover>
+            {addChartButton}
           </div>
         ) : (
           <LibraryCollectionControls
@@ -580,28 +568,7 @@ export const ChartDesignerSidebar: React.FC<ChartDesignerSidebarProps> = ({ onAd
               noCollections: t('no_collections_yet'),
               filterByCollection: t('filter_by_collection'),
             }}
-            extra={
-              <Popover
-                trigger="click"
-                placement="bottomRight"
-                open={addChartOpen}
-                onOpenChange={setAddChartOpen}
-                content={
-                  <div style={{ width: 340, maxHeight: 420, overflow: 'auto', padding: 4 }}>
-                    <WidgetBlockPicker
-                      variant="popover"
-                      chartsOnly
-                      onSelect={handleAddTemplate}
-                      hintText={t('empty_state_hint')}
-                    />
-                  </div>
-                }
-              >
-                <Tooltip title={t('add_chart')}>
-                  <Button size="small" type="primary" icon={<PlusOutlined />} aria-label={t('add_chart')} />
-                </Tooltip>
-              </Popover>
-            }
+            extra={addChartButton}
           />
         )}
         <div className="library-count">{t('library_count', { count: total })}</div>
@@ -610,13 +577,13 @@ export const ChartDesignerSidebar: React.FC<ChartDesignerSidebarProps> = ({ onAd
       <div className="sidebar-nav library-scroll" ref={parentRef}>
         {loading ? (
           <div className="empty-sidebar-state">
-            <Spin size="small" />
+            <Spinner className="size-4" />
           </div>
         ) : items.length === 0 ? (
           <div className="empty-sidebar-state">
-            <Text type="secondary" style={{ fontSize: '12px' }}>
+            <span className="text-xs text-muted-foreground">
               {debouncedSearch ? t('empty_no_charts_search') : t('empty_no_charts')}
-            </Text>
+            </span>
           </div>
         ) : (
           <div
@@ -645,12 +612,11 @@ export const ChartDesignerSidebar: React.FC<ChartDesignerSidebarProps> = ({ onAd
                   <div className="item-content">
                     {editingId === item.id ? (
                       <Input
-                        size="small"
                         autoFocus
                         value={editValue}
                         onChange={(e) => setEditValue(e.target.value)}
                         onBlur={() => void submitRename()}
-                        onPressEnter={() => void submitRename()}
+                        onKeyDown={(e) => { if (e.key === 'Enter') void submitRename(); }}
                         onClick={(e) => e.stopPropagation()}
                       />
                     ) : (
@@ -676,89 +642,52 @@ export const ChartDesignerSidebar: React.FC<ChartDesignerSidebarProps> = ({ onAd
                       void toggleFavorite(item);
                     }}
                   >
-                    {item.isFavorite ? <StarFilled /> : <StarOutlined />}
+                    {item.isFavorite ? <Star className="fill-current" /> : <Star />}
                   </button>
-                  <Dropdown
-                    menu={{
-                      items:
-                        facet === 'trash'
-                          ? [
-                              {
-                                key: 'restore',
-                                icon: <UndoOutlined />,
-                                label: t('restore'),
-                                onClick: () => void handleRestore(item.id),
-                              },
-                              {
-                                key: 'purge',
-                                icon: <DeleteOutlined />,
-                                label: t('delete_permanently'),
-                                danger: true,
-                                onClick: () =>
-                                  handlePurge(item.id, item.title || t('untitled_short')),
-                              },
-                            ]
-                          : [
-                              {
-                                key: 'rename',
-                                icon: <EditOutlined />,
-                                label: t('rename'),
-                                onClick: () => handleRename(item.id, item.title || ''),
-                              },
-                              {
-                                key: 'add-to-dashboard',
-                                icon: <DashboardOutlined />,
-                                label: t('add_to_dashboard'),
-                                onClick: () => void openAddToDashboard(item.id),
-                              },
-                              {
-                                key: 'move',
-                                icon: <FolderOutlined />,
-                                label: t('move_to_collection'),
-                                children: [
-                                  {
-                                    key: 'root',
-                                    label: t('unassigned'),
-                                    onClick: () => void moveToCollection(item.id, null),
-                                  },
-                                  ...collections.map((c) => ({
-                                    key: c.id,
-                                    label: c.name,
-                                    onClick: () => void moveToCollection(item.id, c.id),
-                                  })),
-                                ],
-                              },
-                              {
-                                key: 'delete',
-                                icon: <DeleteOutlined />,
-                                label: t('move_to_trash'),
-                                danger: true,
-                                onClick: () =>
-                                  handleDelete(item.id, item.title || t('untitled_short')),
-                              },
-                            ],
-                      onClick: (e) => e.domEvent.stopPropagation(),
-                    }}
-                    trigger={['click']}
-                    placement="bottomRight"
-                  >
-                    <div className="item-actions" onClick={(e) => e.stopPropagation()}>
-                      <MoreOutlined />
-                    </div>
-                  </Dropdown>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button type="button" className="item-actions" onClick={(e) => e.stopPropagation()}>
+                        <MoreHorizontal />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                      {facet === 'trash' ? (
+                        <>
+                          <DropdownMenuItem onClick={() => void handleRestore(item.id)}><RotateCcw />{t('restore')}</DropdownMenuItem>
+                          <DropdownMenuItem variant="destructive" onClick={() => handlePurge(item.id, item.title || t('untitled_short'))}><Trash2 />{t('delete_permanently')}</DropdownMenuItem>
+                        </>
+                      ) : (
+                        <>
+                          <DropdownMenuItem onClick={() => handleRename(item.id, item.title || '')}><Pencil />{t('rename')}</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => void openAddToDashboard(item.id)}><LayoutDashboard />{t('add_to_dashboard')}</DropdownMenuItem>
+                          <DropdownMenuSub>
+                            <DropdownMenuSubTrigger><Folder />{t('move_to_collection')}</DropdownMenuSubTrigger>
+                            <DropdownMenuSubContent>
+                              <DropdownMenuItem onClick={() => void moveToCollection(item.id, null)}>{t('unassigned')}</DropdownMenuItem>
+                              {collections.map((c) => (
+                                <DropdownMenuItem key={c.id} onClick={() => void moveToCollection(item.id, c.id)}>{c.name}</DropdownMenuItem>
+                              ))}
+                            </DropdownMenuSubContent>
+                          </DropdownMenuSub>
+                          <DropdownMenuItem variant="destructive" onClick={() => handleDelete(item.id, item.title || t('untitled_short'))}><Trash2 />{t('move_to_trash')}</DropdownMenuItem>
+                        </>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               );
             })}
             {/* Rows are positioned absolutely (virtual list), so this is placed after the last one. */}
             {hasMore && (
               <Button
-                size="small"
-                type="link"
-                block
-                loading={loadingMore}
+                variant="link"
+                size="sm"
+                className="w-full"
+                disabled={loadingMore}
                 onClick={() => void loadPage(false)}
                 style={{ position: 'absolute', left: 0, top: rowVirtualizer.getTotalSize() + 4 }}
               >
+                {loadingMore ? <Spinner /> : null}
                 {t('load_more')}
               </Button>
             )}
@@ -766,31 +695,19 @@ export const ChartDesignerSidebar: React.FC<ChartDesignerSidebarProps> = ({ onAd
         )}
       </div>
 
-      <Modal
-        title={t('add_to_dashboard')}
-        open={addToDashboardOpen}
-        onCancel={() => {
+      <Dialog open={addToDashboardOpen} onOpenChange={(next) => {
+        if (!next) {
           setAddToDashboardOpen(false);
           setCreatingDashboard(false);
           setNewDashboardName('');
-        }}
-        onOk={() => void handleAddToDashboard()}
-        okText={
-          creatingDashboard || targetDashboardId === CREATE_NEW_DASHBOARD_ID
-            ? t('add_to_dashboard_create_and_add')
-            : pinMode === 'copy'
-              ? t('add_as_copy')
-              : t('add_as_link')
         }
-        confirmLoading={addingToDashboard}
-      >
+      }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('add_to_dashboard')}</DialogTitle>
+          </DialogHeader>
         {creatingDashboard && !dashboards.length ? (
-          <Alert
-            type="info"
-            showIcon
-            title={t('add_to_dashboard_no_dashboards')}
-            style={{ marginBottom: 12 }}
-          />
+          <Alert variant="info" title={t('add_to_dashboard_no_dashboards')} />
         ) : null}
         {!(creatingDashboard && !dashboards.length) ? (
           <DashboardLibrarySelect
@@ -805,42 +722,42 @@ export const ChartDesignerSidebar: React.FC<ChartDesignerSidebarProps> = ({ onAd
           />
         ) : null}
         {creatingDashboard || targetDashboardId === CREATE_NEW_DASHBOARD_ID ? (
+          <div>
           <Input
             placeholder={t('add_to_dashboard_name_placeholder')}
             value={newDashboardName}
             onChange={(e) => setNewDashboardName(e.target.value)}
             maxLength={120}
-            showCount
-            style={{ marginBottom: 12 }}
           />
+          <span className="text-xs text-muted-foreground">{newDashboardName.length}/120</span>
+          </div>
         ) : null}
         <Segmented
-          block
+          label={t('add_to_dashboard')}
           value={pinMode}
           onChange={(v) => setPinMode(v as 'link' | 'copy')}
           options={[
-            {
-              label: (
-                <span>
-                  <LinkOutlined /> {t('pin_mode_link')}
-                </span>
-              ),
-              value: 'link',
-            },
-            {
-              label: (
-                <span>
-                  <CopyOutlined /> {t('pin_mode_copy')}
-                </span>
-              ),
-              value: 'copy',
-            },
+            { label: <span className="inline-flex items-center gap-1"><Link2 /> {t('pin_mode_link')}</span>, value: 'link' },
+            { label: <span className="inline-flex items-center gap-1"><Copy /> {t('pin_mode_copy')}</span>, value: 'copy' },
           ]}
         />
-        <Text type="secondary" style={{ display: 'block', marginTop: 8, fontSize: 12 }}>
+        <p className="m-0 text-xs text-muted-foreground">
           {pinMode === 'link' ? t('pin_mode_link_hint') : t('pin_mode_copy_hint')}
-        </Text>
-      </Modal>
+        </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setAddToDashboardOpen(false); setCreatingDashboard(false); setNewDashboardName(''); }}>Cancel</Button>
+            <Button disabled={addingToDashboard} onClick={() => void handleAddToDashboard()}>
+              {addingToDashboard ? <Spinner /> : null}
+              {creatingDashboard || targetDashboardId === CREATE_NEW_DASHBOARD_ID
+                ? t('add_to_dashboard_create_and_add')
+                : pinMode === 'copy'
+                  ? t('add_as_copy')
+                  : t('add_as_link')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </aside>
+    </AicserUi>
   );
 };

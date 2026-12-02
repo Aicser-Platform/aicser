@@ -1,6 +1,6 @@
-import { Modal } from 'antd';
 import React from 'react';
 import { useTranslations } from 'next-intl';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
 import UploadDragger from './Dragger';
 import { IFileUpload } from './types';
 
@@ -27,19 +27,18 @@ const UploadModal: React.FC<UploadModalProps> = ({
     };
 
     return (
-        <Modal
-            title={t('modal_title')}
-            open={isOpen}
-            onCancel={onClose}
-            footer={null}
-            destroyOnHidden
-        >
-            <UploadDragger
-                onUpload={handleUploadSuccess}
-                validFileTypes={validFileTypes}
-                projectId={projectId}
-            />
-        </Modal>
+        <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+            <DialogContent className="sm:max-w-lg">
+                <DialogHeader>
+                    <DialogTitle>{t('modal_title')}</DialogTitle>
+                </DialogHeader>
+                <UploadDragger
+                    onUpload={handleUploadSuccess}
+                    validFileTypes={validFileTypes}
+                    projectId={projectId}
+                />
+            </DialogContent>
+        </Dialog>
     );
 };
 

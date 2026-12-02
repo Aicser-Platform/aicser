@@ -126,8 +126,13 @@ server/src/modules/<module_name>/
 ├── router.py            # FastAPI APIRouter
 ├── service.py           # async business logic
 ├── repository.py        # optional data access
+├── tool_policy.py       # which routes agents, MCP and the CLI may call
 └── services/ or utils/  # helpers for large modules
 ```
+
+Every route is decided in its module's `tool_policy.py`: `tool(tier, description, permission=…, sku=…)` or `hidden(reason)`. Exposed routes become tools called in process as the person (`src/core/route_invoker.py`), so the route's own checks apply. A new undecided route fails `tests/core/test_route_policy.py`; deciding an old one removes its line from `tests/core/route_policy_undecided.txt`. Route ids are `<area>.<function>` (`src/core/route_ids.py`). A tool's permission and plan feature come from what its route enforces (method-based RBAC guards and `require_plan_feature` carry markers), so set `permission=` only for a stricter check inside the handler.
+
+Agents see the **core** tools up front and reach the rest with `find_tools` (`src/core/tool_search.py`); route tools are found on demand unless `core=True`. One access rule serves the agent, MCP and the CLI: `src/core/tool_access.py`. The MCP server (`server/ee/modules/mcp_server/server.py`, official `mcp` SDK, stateless HTTP) lists core tools plus `find_tools` / `use_tool`, saved skills as prompts and data sources as resources; changes wait for the person (`approvals.py`: in-client form on MCP 2026-07-28 clients, otherwise an approval link), tier-4 tools are never offered.
 
 Register routers in `server/src/core/router.py` (most modules) or `server/src/main.py` for optional EE routers (`bi_sync`, `catalog`, `lakehouse`, `semantic_router`):
 
@@ -184,7 +189,7 @@ async with AsyncSession(engine) as session:
 ## Frontend conventions
 
 - Components: `client/src/components/<Category>/ComponentName.tsx`
-- API: `client/src/services/apiService.ts` or hooks in `client/src/hooks/`
+- API: `fetchApi` in `client/src/utils/api.ts` (or hooks in `client/src/hooks/`)
 - State: Zustand in `client/src/stores/`; server state via React Query
 - Routing: App Router — `(dashboard)/` protected, `(auth)/` public
 - EE UI: `client/ee/src/ee/`; gate with `PermissionGuard.tsx`

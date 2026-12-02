@@ -179,3 +179,65 @@ async def can_use_knowledge_source(
 
     permission = "data:view" if action == "view" else "data:edit"
     return await DataSourceAccessService.can_access(str(user_id), data_source_id, permission, session=session)
+
+
+# ── Source permissions: a synced file is found only by the people its source shows it to ─────────────────────────
+
+def acl_allows(acl, viewer) -> bool:
+    """Whether ``viewer`` ({"email", "groups"}) may see a document with source permissions ``acl``. No acl: yes (the
+    library's own access already applied). An acl and no known viewer: no — fail closed."""
+    if not acl:
+        return True
+    if acl.get("anyone"):
+        return True
+    email = str((viewer or {}).get("email") or "").strip().lower()
+    if not email:
+        return False
+    if email == (acl.get("owner_email") or "") or email in (acl.get("emails") or []):
+        return True
+    if "@" in email and email.split("@", 1)[1] in (acl.get("domains") or []):
+        return True
+    groups = {str(g).strip().lower() for g in (viewer or {}).get("groups") or []}
+    return bool(groups & set(acl.get("groups") or []))
+
+
+def acl_sql(alias: str = "kd") -> str:
+    """The same rule as acl_allows, for a query; binds :acl_email, :acl_domain and :acl_groups (text[])."""
+    a = f"{alias}.source_acl"
+    return (f"({a} IS NULL OR coalesce(({a}->>'anyone')::boolean, false)"
+            f" OR (:acl_email <> '' AND ({a}->>'owner_email' = :acl_email OR jsonb_exists({a}->'emails', :acl_email)"
+            f" OR jsonb_exists({a}->'domains', :acl_domain) OR jsonb_exists_any({a}->'groups', CAST(:acl_groups AS text[])))))")
+
+
+def acl_params(viewer) -> dict:
+    email = str((viewer or {}).get("email") or "").strip().lower()
+    return {"acl_email": email, "acl_domain": email.split("@", 1)[1] if "@" in email else "",
+            "acl_groups": sorted({str(g).strip().lower() for g in (viewer or {}).get("groups") or []})}
+
+
+async def viewer_for(user_id) -> dict:
+    """Who is searching, as the source permissions name people: their email and their directory groups."""
+    from src.db.session import async_session
+    from src.modules.user.models import User
+
+    if not user_id:
+        return {}
+    try:
+        uid = UUID(str(user_id))
+    except (TypeError, ValueError):
+        return {}
+    async with async_session() as db:
+        email = await db.scalar(select(User.email).where(or_(User.id == uid, User.user_id == uid)))
+    groups: list = []
+    if is_ee_enabled() and email:
+        try:  # directory groups (SCIM), by the names sources use for them: display name or external id (often an email)
+            from src.modules.organizations.identity import IdentityGroup, IdentityGroupMember
+
+            async with async_session() as db:
+                rows = (await db.execute(select(IdentityGroup.display_name, IdentityGroup.external_id)
+                                         .join(IdentityGroupMember, IdentityGroupMember.group_id == IdentityGroup.id)
+                                         .where(IdentityGroupMember.user_id == uid))).all()
+            groups = [v for row in rows for v in row if v]
+        except Exception:  # noqa: BLE001 - no directory groups: emails and domains still match
+            groups = []
+    return {"email": email or "", "groups": groups}

@@ -1,7 +1,12 @@
 'use client';
 
-import React from 'react';
-import { Select, Spin } from 'antd';
+import React, { useState } from 'react';
+import { X } from 'lucide-react';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { useFilterOptionsLoader } from '../hooks/useFilterOptionsLoader';
 import type { RuntimeFilter } from '../utils/filterOperators';
 import type { DashboardFilter } from '@/types/dashboard';
@@ -53,32 +58,79 @@ export function PageFilterValueSelect({
       enabled: Boolean(dataSourceId && fetchOptions),
     },
   );
+  const [draft, setDraft] = useState('');
 
   const useTags = options.length === 0 && !loading;
+  const emptyText = dataSourceId ? 'No values — type to add custom' : 'Configure a data source on this filter';
+
+  const add = (raw: string) => {
+    const next = raw.trim();
+    if (!next || valueAsArray.includes(next)) return;
+    onChange([...valueAsArray, next]);
+  };
 
   return (
-    <Select
-      size="small"
-      style={{ width: '100%' }}
-      placeholder="All"
-      value={valueAsArray.length > 0 ? valueAsArray : undefined}
-      mode={useTags ? 'tags' : 'multiple'}
-      allowClear
-      loading={loading}
-      showSearch
-      optionFilterProp="label"
-      onChange={onChange}
-      options={options}
-      notFoundContent={
-        loading ? (
-          <Spin size="small" />
+    <AicserUi>
+      <div className="flex min-h-8 w-full flex-wrap items-center gap-1 rounded-lg border border-input bg-transparent px-1.5 py-1 dark:bg-input/30">
+        {valueAsArray.map((v) => (
+          <Badge key={v} variant="secondary" className="gap-0.5">
+            {options.find((o) => o.value === v)?.label ?? v}
+            <button
+              type="button"
+              className="text-muted-foreground"
+              aria-label={v}
+              onClick={() => onChange(valueAsArray.filter((x) => x !== v))}
+            >
+              <X className="size-3" />
+            </button>
+          </Badge>
+        ))}
+        {useTags ? (
+          <input
+            className="h-6 min-w-[6rem] flex-1 border-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            placeholder={valueAsArray.length ? '' : 'All'}
+            value={draft}
+            aria-label="All"
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={() => {
+              if (draft.trim()) {
+                add(draft);
+                setDraft('');
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ',') {
+                e.preventDefault();
+                add(draft);
+                setDraft('');
+              } else if (e.key === 'Backspace' && !draft && valueAsArray.length) {
+                onChange(valueAsArray.slice(0, -1));
+              }
+            }}
+          />
         ) : (
-          <span style={{ fontSize: 12 }}>
-            {dataSourceId ? 'No values — type to add custom' : 'Configure a data source on this filter'}
-          </span>
-        )
-      }
-    />
+          <div className="min-w-[8rem] flex-1">
+            <Combobox
+              size="sm"
+              className="border-0"
+              value=""
+              disabled={loading}
+              placeholder="All"
+              searchPlaceholder="All"
+              emptyText={loading ? '…' : emptyText}
+              options={options.filter((o) => !valueAsArray.includes(o.value))}
+              onChange={(v) => add(v)}
+            />
+          </div>
+        )}
+        {loading ? <Spinner /> : null}
+        {valueAsArray.length ? (
+          <Button type="button" variant="ghost" size="icon-xs" aria-label="Clear" onClick={() => onChange([])}>
+            <X />
+          </Button>
+        ) : null}
+      </div>
+    </AicserUi>
   );
 }
 

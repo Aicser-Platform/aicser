@@ -31,10 +31,22 @@ identifier one, audit every moderate_output=True (the default)
 generate_completion() call site whose output could echo schema identifiers
 back -- see this session's fixes for the pattern to replicate.
 """
+import importlib.util
+
+import pytest
+
 from src.modules.data.services.pii_scrubber import pii_scrubber
 from ee.modules.ai.services.pii_gate import (
     _scrub_text_preserving_sql_keywords,
     scrub_messages_for_llm,
+)
+
+# Name and place detection is the spaCy model the server image ships (pii_scrubber._load_presidio).
+# Without it only the regex tiers run, so the tests about names and places can't say anything.
+_NER_MODEL = "en_core_web_md"
+needs_ner = pytest.mark.skipif(
+    importlib.util.find_spec(_NER_MODEL) is None,
+    reason=f"needs the {_NER_MODEL} spaCy model (installed in the server image)",
 )
 
 # Ordinary, common column/identifier names a real schema is likely to
@@ -100,6 +112,7 @@ def test_bare_identifiers_no_longer_need_protected_terms():
         assert out == identifier, f"{identifier!r} was still corrupted: {out!r}"
 
 
+@needs_ner
 def test_dotted_identifier_still_requires_protected_terms():
     """Control: the scrubber-level fix is scoped to bare (non-dotted)
     identifiers -- a dotted one is a different failure category (URL/ccTLD
@@ -129,6 +142,7 @@ def test_protected_terms_threads_through_scrub_messages_for_llm():
     assert KNOWN_DOTTED_FALSE_POSITIVE in out[0]["content"], f"Not protected: {out[0]['content']!r}"
 
 
+@needs_ner
 def test_genuine_pii_in_prose_is_still_caught():
     """Control: the scrubber-level fix must not weaken real PII detection --
     scoped narrowly (NER entity types + exact bare snake_case shape), real
@@ -144,6 +158,7 @@ def test_genuine_pii_in_prose_is_still_caught():
         assert must_not_appear not in out, f"Genuine PII leaked: {text!r} -> {out!r}"
 
 
+@needs_ner
 def test_underscore_joined_name_in_real_sentence_is_not_over_protected():
     """A genuine underscore-joined identifier appearing INSIDE a real
     sentence (not as a bare standalone token) is a different situation from

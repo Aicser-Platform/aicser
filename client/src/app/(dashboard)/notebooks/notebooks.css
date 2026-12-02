@@ -58,27 +58,6 @@
   background: var(--ant-color-error);
 }
 
-.nb-toolbar {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 0;
-  background: var(--ant-color-bg-layout);
-}
-
-.nb-toolbar__title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  flex: 1 1 320px;
-}
-
 .nb-title.ant-input {
   flex: 1 1 auto;
   min-width: 120px;
@@ -95,10 +74,6 @@
 .nb-title.ant-input:hover:not([readonly]),
 .nb-title.ant-input:focus {
   background: var(--ant-color-fill-tertiary);
-}
-
-.nb-save-state {
-  white-space: nowrap;
 }
 
 .nb-body {
@@ -142,21 +117,6 @@
   gap: 4px 2px;
   font-size: 12px;
   padding: 0 0 4px;
-}
-
-.nb-meta-strip__sep {
-  color: var(--ant-color-text-quaternary);
-  user-select: none;
-}
-
-.nb-meta-strip__link {
-  padding: 0 4px;
-  height: auto;
-  font-size: 12px;
-}
-
-.nb-meta-strip__hint {
-  font-size: 12px;
 }
 
 .nb-block-wrap {
@@ -465,10 +425,6 @@
   display: block;
   padding: 0 6px;
   font-size: 11px;
-}
-
-.nb-save-state {
-  font-size: 12px;
 }
 
 .nb-cell__count {

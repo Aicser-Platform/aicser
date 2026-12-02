@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aicser"
+version = "0.1.0"
+description = "Aicser from your terminal, scripts, CI and AI coding agents"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+dependencies = []
+keywords = ["aicser", "analytics", "cli", "mcp", "ai-agents"]
+
+[project.optional-dependencies]
+mcp = ["mcp>=2.3,<3"]
+
+[project.scripts]
+aicser = "aicser_cli.cli:main"
+
+[project.urls]
+Source = "https://github.com/Aicser-Platform/aicser/tree/main/packages/cli"
+
+[tool.setuptools]
+packages = ["aicser_cli"]
+
+[tool.setuptools.package-data]
+aicser_cli = ["SKILL.md"]

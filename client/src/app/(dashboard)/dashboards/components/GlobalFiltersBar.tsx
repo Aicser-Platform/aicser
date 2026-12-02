@@ -2,9 +2,12 @@
 
 import { clearFiltersWithUndo } from '../utils/undoableFilterClear';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Button, Tooltip } from 'antd';
-import { ClearOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Eraser, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import type { DashboardFilter } from '@/types/dashboard';
 import { resolveDatePresets } from '../utils/dateFilterPresets';
 import { type RuntimeFilter } from '../utils/filterOperators';
@@ -283,48 +286,60 @@ export function GlobalFiltersBar({
 
   const clearControl = hasActive ? (
     minimal ? (
-      <Tooltip title={t('clear_filters_tip')}>
-        <Button
-          type="text"
-          size="small"
-          className="icon-only-btn"
-          icon={<ClearOutlined />}
-          aria-label={t('clear_filters')}
-          onClick={clearAll}
-        />
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="icon-only-btn"
+            aria-label={t('clear_filters')}
+            onClick={clearAll}
+          >
+            <Eraser />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{t('clear_filters_tip')}</TooltipContent>
       </Tooltip>
     ) : (
-      <Button type="link" size="small" icon={<ClearOutlined />} onClick={clearAll}>
+      <Button variant="link" size="sm" onClick={clearAll}>
+        <Eraser />
         {t('clear_filters')}
       </Button>
     )
   ) : null;
 
   const toolbarResetControl = (
-    <Tooltip title={t('clear_filters_tip')}>
-    <Button
-      type="default"
-      size="small"
-      icon={<ClearOutlined />}
-      onClick={clearAll}
-      disabled={!hasActive}
-      className="report-filter-reset-button"
-    >
-      {t('reset')}
-    </Button>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={clearAll}
+          disabled={!hasActive}
+          className="report-filter-reset-button"
+        >
+          <Eraser />
+          {t('reset')}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{t('clear_filters_tip')}</TooltipContent>
     </Tooltip>
   );
   const toolbarRefreshControl = onRefresh ? (
-    <Tooltip title={t('refresh_tooltip')}>
-      <Button
-        type="text"
-        size="small"
-        icon={<ReloadOutlined spin={refreshing} />}
-        onClick={onRefresh}
-        disabled={refreshing}
-        className="icon-only-btn"
-        aria-label={t('refresh_data')}
-      />
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={onRefresh}
+          disabled={refreshing}
+          className="icon-only-btn"
+          aria-label={t('refresh_data')}
+        >
+          {refreshing ? <Spinner /> : <RefreshCw />}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{t('refresh_tooltip')}</TooltipContent>
     </Tooltip>
   ) : null;
 
@@ -344,6 +359,7 @@ export function GlobalFiltersBar({
 
   if (layout === 'panel') {
     return (
+      <AicserUi>
       <div className="report-filter-panel">
         {filters.map((filter, index) => (
           <React.Fragment key={filter.id || filter.field}>
@@ -358,10 +374,12 @@ export function GlobalFiltersBar({
           </>
         )}
       </div>
+      </AicserUi>
     );
   }
 
   return (
+    <AicserUi>
     <div className="report-filter-toolbar">
       <div className="report-filter-toolbar-title">{t('global_filters_label')}:</div>
       <div className="report-filter-toolbar-track">
@@ -378,6 +396,7 @@ export function GlobalFiltersBar({
         </div>
       ) : null}
     </div>
+    </AicserUi>
   );
 }
 

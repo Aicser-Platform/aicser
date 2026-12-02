@@ -12,8 +12,12 @@ DEV_CE_EXTRAS := $(DEV_CE) -f $(DEPLOY_DIR)/docker-compose.dev.extras.yml
 DEV_EE_EXTRAS := $(DEV_EE) -f $(DEPLOY_DIR)/docker-compose.dev.extras.yml
 DEV_LEGACY := $(COMPOSE) -p deploy $(DEV_BASE)
 CE         := $(COMPOSE) -f $(DEPLOY_DIR)/docker-compose.ce.yml
-EE         := $(COMPOSE) -f $(DEPLOY_DIR)/docker-compose.ee.yml
+# Compose fills ${VAR} in the EE file from .env only; read .env.ee after it (when present) so its
+# values — FRONTEND_URL above all — win, as the env_file comment in docker-compose.ee.yml expects.
+EE_ENV_FILES := $(if $(wildcard $(DEPLOY_DIR)/.env),--env-file $(DEPLOY_DIR)/.env) $(if $(wildcard $(DEPLOY_DIR)/.env.ee),--env-file $(DEPLOY_DIR)/.env.ee)
+EE         := $(COMPOSE) $(EE_ENV_FILES) -f $(DEPLOY_DIR)/docker-compose.ee.yml
 EE_MINIO   := $(EE) -f $(DEPLOY_DIR)/docker-compose.ee.minio.yml
+EE_CONNECT := $(EE) -f $(DEPLOY_DIR)/docker-compose.connect.yml
 EE_SELF_HOST := $(COMPOSE) -f $(DEPLOY_DIR)/docker-compose.ee.self-host.yml
 EE_SELF_HOST_LOCAL_ENV ?= $(DEPLOY_DIR)/.env.ee.self-host.local.example
 EE_SELF_HOST_LOCAL := $(COMPOSE) --env-file $(EE_SELF_HOST_LOCAL_ENV) -f $(DEPLOY_DIR)/docker-compose.ee.self-host.yml -f $(DEPLOY_DIR)/docker-compose.ee.self-host.local.yml
@@ -217,6 +221,16 @@ ee-minio-down:
 	$(EE_MINIO) down
 ee-logs:
 	$(EE) logs -f
+# Optional OpenConnector gateway (Connections > Apps, the long tail); see docker-compose.connect.yml for the keys
+# it needs in .env.ee. Server and worker are recreated only when .env.ee changed.
+ee-connect:
+	COMPOSE_PARALLEL_LIMIT=1 $(EE_CONNECT) build open-connector
+	$(EE_CONNECT) up -d open-connector server worker
+# THIRD_PARTY_NOTICES.md and sbom.cdx.json for the built images; fails on a licence that needs a decision.
+notices:
+	python3 $(DEPLOY_DIR)/../scripts/third_party_notices.py aiser-ee-server
+ee-connect-down:
+	$(EE_CONNECT) stop open-connector
 # Optional, opt-in self-hosted model server (CPU-only Ollama). Off unless
 # asked for -- see docker-compose.ee.yml / .env.ee.example for wiring.
 ee-ollama:
@@ -271,8 +285,8 @@ eval-router:
 	# Gate A: Auto workflow router (Chat / Analyze / Agent) vs labelled requests and the old keyword rules.
 	$(EE) exec server python -m ee.modules.ai.evals.run_router_eval --min-accuracy $(or $(MIN),0.85) --json /tmp/router_eval.json
 eval-agent:
-	# Gate B: Aicser Agent on real tasks per task pack. Options: ONLY=finance-pack MIN=0.8
-	$(EE) exec server python -m ee.modules.agent.evals.run_agent_eval $(if $(ONLY),--only "$(ONLY)") --min-success $(or $(MIN),0.8) --json /tmp/agent_eval.json
+	# Gate B: Aicser Agent on real tasks per task pack. Options: ONLY=finance-pack PACK=apps,automations MIN=0.8
+	$(EE) exec server python -m ee.modules.agent.evals.run_agent_eval $(if $(ONLY),--only "$(ONLY)") $(if $(PACK),--pack "$(PACK)") --min-success $(or $(MIN),0.8) --json /tmp/agent_eval.json
 eval-agent-candidates:
 	# Learning loop: recent failed / not-helpful agent runs as eval-case candidates.
 	$(EE) exec server python -m ee.modules.agent.evals.export_candidates --days $(or $(DAYS),7) --out /tmp/agent_eval_candidates.json
@@ -310,3 +324,50 @@ seed-rbac-dev:
         ee-self-host-pull ee-self-host-logs ee-self-host-down \
         ee-self-host-local-up ee-self-host-local-logs ee-self-host-local-down \
         seed-rbac-ee seed-rbac-dev
+
+# ── AicserAI (docker-compose.aicser-ai.yml; server/ee/modules/ai/aicser_ai) ─────────────────────
+AICSER_AI := $(EE) -f $(DEPLOY_DIR)/docker-compose.aicser-ai.yml
+aicser-ai-cpu-up:
+	# Your own CPU model server (llama.cpp). Then set AISER_MODEL_RUNTIME_URL=http://llm-cpu:8080/v1 and restart server.
+	$(AICSER_AI) --profile aicser-ai-cpu up -d llm-cpu
+aicser-ai-gpu-up:
+	# Your own GPU model server (vLLM, NVIDIA). Then AISER_MODEL_RUNTIME_URL=http://llm-gpu:8000/v1 and restart server.
+	$(AICSER_AI) --profile aicser-ai-gpu up -d llm-gpu
+aicser-ai-down:
+	$(AICSER_AI) --profile aicser-ai-cpu --profile aicser-ai-gpu stop llm-cpu llm-gpu
+aicser-ai-fetch:
+	# Weights for a catalog model, only when its licence is cleared. MODEL=<catalog id> REPO=<hf repo> FILE=<x.gguf>
+	mkdir -p $(DEPLOY_DIR)/models
+	$(EE) run --rm -v $(DEPLOY_DIR)/models:/models server python -m ee.modules.ai.aicser_ai.fetch --model $(MODEL) \
+		$(if $(REPO),--repo $(REPO)) $(if $(FILE),--file $(FILE)) --out /models $(if $(LICENCE_READ),--licence-read)
+aicser-ai-verify:
+	# Every model file against aicser-ai.lock.json (licence, commit, SHA-256): offline, before serving a copied folder.
+	$(EE) run --rm -v $(DEPLOY_DIR)/models:/models server python -m ee.modules.ai.aicser_ai.fetch --verify --out /models
+aicser-ai-bundle: aicser-ai-verify
+	# An offline install's AicserAI part: the checked models folder and the model-server images, in aicser-ai-bundle/.
+	# On the other machine: docker load -i <image>.tar; tar -xf models.tar -C deploy; make aicser-ai-verify.
+	mkdir -p $(DEPLOY_DIR)/aicser-ai-bundle
+	tar -C $(DEPLOY_DIR) -cf $(DEPLOY_DIR)/aicser-ai-bundle/models.tar models
+	docker save $${LLAMACPP_IMAGE:-ghcr.io/ggml-org/llama.cpp:server} -o $(DEPLOY_DIR)/aicser-ai-bundle/llama-cpp-server.tar
+	-docker image inspect aiser-ee-aicser-ai-speech >/dev/null 2>&1 && \
+		docker save aiser-ee-aicser-ai-speech -o $(DEPLOY_DIR)/aicser-ai-bundle/speech.tar
+	# The server's own local models (embeddings, reranker) download on first boot otherwise: ship their cache too.
+	$(EE) run --rm --no-deps -v $(DEPLOY_DIR)/aicser-ai-bundle:/bundle server tar -C /app/.cache -cf /bundle/hf-cache.tar huggingface
+	cd $(DEPLOY_DIR)/aicser-ai-bundle && sha256sum *.tar > SHA256SUMS && cat SHA256SUMS
+aicser-ai-unbundle:
+	# On the machine without internet, after copying aicser-ai-bundle/ into deploy/: check, load, unpack, verify.
+	cd $(DEPLOY_DIR)/aicser-ai-bundle && sha256sum -c SHA256SUMS
+	docker load -i $(DEPLOY_DIR)/aicser-ai-bundle/llama-cpp-server.tar
+	-test -f $(DEPLOY_DIR)/aicser-ai-bundle/speech.tar && docker load -i $(DEPLOY_DIR)/aicser-ai-bundle/speech.tar
+	tar -C $(DEPLOY_DIR) -xf $(DEPLOY_DIR)/aicser-ai-bundle/models.tar
+	$(EE) run --rm --no-deps -v $(DEPLOY_DIR)/aicser-ai-bundle:/bundle server tar -C /app/.cache -xf /bundle/hf-cache.tar
+	$(MAKE) aicser-ai-verify
+aicser-ai-speech-up:
+	# Khmer speech to text (Tha-ASR, MIT) and, with AICSER_AI_TTS=1, VoxCPM2 text to speech, then restart the server.
+	$(AICSER_AI) up -d --build whisper
+	$(AICSER_AI) up -d server
+bakeoff:
+	# The same checks for every candidate model. URL=http://llm-cpu:8080/v1 MODELS="qwen3.5-35b-a3b gemma-4-12b"
+	$(EE) exec server python -m ee.modules.ai.aicser_ai.bakeoff --base-url $(or $(URL),http://llm-cpu:8080/v1) \
+		$(foreach m,$(MODELS),--model $(m)) --json /tmp/bakeoff.json --markdown /tmp/bakeoff.md
+.PHONY: aicser-ai-cpu-up aicser-ai-gpu-up aicser-ai-down aicser-ai-fetch aicser-ai-verify aicser-ai-bundle aicser-ai-unbundle aicser-ai-speech-up bakeoff ee-connect ee-connect-down notices

@@ -371,6 +371,9 @@ def _feed_approval_copy(actor: str, metadata: Optional[dict]) -> tuple[str, str]
         return _share_link_copy(actor, metadata or {})
     if (metadata or {}).get("kind") == "ai_agent":
         return _ai_agent_copy(actor, metadata or {})
+    if (metadata or {}).get("kind") == "document_signing":
+        title = (metadata or {}).get("title") or "a document"
+        return "Document · Your signature", f"{actor} asked you to sign {title}."
     status = str((metadata or {}).get("status") or "").lower()
     if status == "approved":
         return "Feed · Approved", "Your post was approved and published."
@@ -397,13 +400,26 @@ async def feed_notifications(db: AsyncSession, user_payload: Optional[dict]) -> 
         logger.debug("inbox feed notifications skipped: %s", e)
         return []
 
+    try:
+        waiting = await _approvals_still_waiting(db, [n for n in result.items if n.type == "approval"])
+    except Exception as e:
+        logger.debug("inbox approval check skipped: %s", e)
+        waiting = set()
     items: list[NotificationItem] = []
     for n in result.items:
         actor_name = (n.actor.name if n.actor else None) or "Someone"
         href = f"/feed/{n.postId}" if n.postId else "/feed"
-        is_link = (n.metadata or {}).get("kind") in ("share_link", "ai_agent")
+        is_link = (n.metadata or {}).get("kind") in ("share_link", "ai_agent", "document_signing")
         if is_link:
             href = (n.metadata or {}).get("href") or href
+        meta = n.metadata or {}
+        if n.type == "notice":  # a plain notice (budget, limit): its own words and link
+            href = meta.get("href") or "/my-work"
+            items.append(NotificationItem(
+                id=f"feed-{n.id}", kind="feed", title=str(meta.get("title") or "Notice"),
+                message=_truncate(str(meta.get("message") or "")), severity="warning", created_at=n.createdAt, href=href,
+                actions=[NotificationAction(label="Open", href=href)], needs_me=False, ref=None))
+            continue
         if n.type == "approval":
             title, message = _feed_approval_copy(actor_name, n.metadata)
         else:
@@ -420,9 +436,41 @@ async def feed_notifications(db: AsyncSession, user_payload: Optional[dict]) -> 
                 created_at=n.createdAt,
                 href=href,
                 actions=[NotificationAction(label="Review" if is_link else "Open in Feed", href=href)],
+                # A request someone still has to decide waits for this person, like any other approval.
+                needs_me=n.id in waiting,
+                ref={"type": "publish_approval"} if n.id in waiting else None,
             )
         )
     return items
+
+
+async def _approvals_still_waiting(db: AsyncSession, notices: list) -> set:
+    """Which approval requests are still undecided: a link, an AI agent or a feed post still pending.
+    Once someone approves or declines, the request is information, not work."""
+    links, agents, posts = {}, {}, {}
+    for n in notices:
+        meta = n.metadata or {}
+        kind = meta.get("kind")
+        if kind == "share_link" and meta.get("state") == "waiting" and meta.get("link_id"):
+            links.setdefault(str(meta["link_id"]), []).append(n.id)
+        elif kind == "ai_agent" and meta.get("state") == "waiting" and meta.get("agent_id"):
+            agents.setdefault(str(meta["agent_id"]), []).append(n.id)
+        elif not kind and str(meta.get("status") or "pending").lower() == "pending" and getattr(n, "postId", None):
+            posts.setdefault(str(n.postId), []).append(n.id)
+    waiting: set = set()
+    for table, ids in (("share_links", links), ("embed_assistants", agents), ("feed_posts", posts)):
+        if not ids:
+            continue
+        # Community Edition has no embed_assistants: check before asking, so the session stays usable.
+        if not (await db.execute(sa.text("SELECT to_regclass(:t)"), {"t": table})).scalar():
+            continue
+        rows = await db.execute(
+            sa.text(f"SELECT CAST(id AS text) FROM {table} WHERE CAST(id AS text) = ANY(:ids) AND status = 'pending'"),
+            {"ids": list(ids)},
+        )
+        for (row_id,) in rows.fetchall():
+            waiting.update(ids.get(row_id, []))
+    return waiting
 
 
 async def agent_task_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
@@ -450,7 +498,7 @@ async def agent_task_notifications(db: AsyncSession, user_id: str) -> list[Notif
     items: list[NotificationItem] = []
     for r in rows:
         goal = _truncate(r["goal"], 120)
-        href = f"/agent?task={r['id']}"
+        href = f"/my-work?tab=tasks&task={r['id']}"
         if r["status"] == "waiting_approval":
             pending = r["pending"] or {}
             asks = pending.get("type") == "question"
@@ -701,6 +749,44 @@ async def engagement_notifications(
     return items[:MAX_ACTIVITY_TIPS]
 
 
+async def chat_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
+    """Unread messages that name the person, and unread direct messages (Enterprise channels), one row per
+    conversation with the latest message. Read straight from the messages: nothing is copied."""
+    try:
+        async with db.begin_nested():
+            if not (await db.execute(sa.text("SELECT to_regclass('chat_messages')"))).scalar():
+                return []
+            rows = (await db.execute(sa.text("""
+                SELECT DISTINCT ON (c.id) c.id AS channel_id, c.kind, c.name, x.id AS message_id, x.body, x.kind AS message_kind,
+                       x.created_at, coalesce(nullif(trim(coalesce(u.first_name, '') || ' ' || coalesce(u.last_name, '')), ''),
+                       u.username, split_part(u.email, '@', 1)) AS author
+                FROM chat_members m
+                JOIN chat_channels c ON c.id = m.channel_id AND c.archived_at IS NULL
+                JOIN chat_messages x ON x.channel_id = c.id AND x.seq > m.last_read_seq AND x.deleted_at IS NULL
+                LEFT JOIN users u ON u.id = x.author_id
+                WHERE m.user_id = CAST(:u AS uuid) AND m.notify <> 'none' AND x.kind <> 'system'
+                  AND (x.author_id IS DISTINCT FROM CAST(:u AS uuid) OR x.kind = 'ai')
+                  AND x.created_at > now() - interval '14 days'
+                  AND (c.kind <> 'channel' OR x.mentions ? CAST(:ut AS text) OR x.mentions ? 'channel'
+                       OR (x.kind = 'ai' AND x.meta->>'asked_by' = CAST(:ut AS text)))
+                ORDER BY c.id, x.created_at DESC LIMIT 30"""), {"u": str(user_id), "ut": str(user_id)})).mappings().all()
+    except Exception as exc:  # noqa: BLE001
+        logger.debug("chat notifications unavailable: %s", exc)
+        return []
+    import re as _re
+
+    items: list[NotificationItem] = []
+    for r in rows:
+        who = "Aicser" if r["message_kind"] == "ai" else (r["author"] or "Someone")
+        body = _re.sub(r"<@([0-9a-fA-F-]{36}|channel|aicser)>", lambda g: "@" + ("Aicser" if g.group(1) == "aicser" else
+                       "channel" if g.group(1) == "channel" else "you" if g.group(1) == str(user_id) else "someone"), r["body"] or "")
+        title = f"{who} in #{r['name']}" if r["kind"] == "channel" else f"{who} sent you a message"
+        items.append(NotificationItem(id=f"chat-{r['message_id']}", kind="comment", title=title, message=_truncate(body),
+                                      created_at=_iso(r["created_at"]),
+                                      href=f"/chat/channels/{r['channel_id']}?m={r['message_id']}"))
+    return items
+
+
 async def comment_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
     """New comments by other people on dashboards this user created, or in threads they
     started or replied to. Failures return nothing rather than emptying the whole inbox."""
@@ -760,6 +846,92 @@ async def comment_notifications(db: AsyncSession, user_id: str) -> list[Notifica
             actions=[NotificationAction(label="Open comments", href=href)],
         ))
     return items
+
+
+async def app_work_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
+    """Approvals, mentions and reminders waiting for this person in Apps (Enterprise; Community has none)."""
+    try:
+        async with db.begin_nested():
+            rows = (await db.execute(sa.text(
+                """
+                SELECT w.id, w.app_id, w.entity, w.record_id, w.kind, w.title, w.detail, w.created_at, w.due_at, a.name AS app
+                FROM app_work_items w JOIN app_definitions a ON a.id = w.app_id
+                WHERE w.status = 'open' AND a.deleted_at IS NULL
+                  AND (CAST(w.assignee_user_id AS text) = :uid
+                       OR w.assignee_email = (SELECT lower(email) FROM users WHERE CAST(id AS text) = :uid))
+                ORDER BY w.created_at DESC LIMIT 30
+                """
+            ), {"uid": str(user_id)})).mappings().all()
+    except Exception as exc:
+        logger.debug("app work notifications unavailable: %s", exc)
+        return []
+    items: list[NotificationItem] = []
+    for r in rows:
+        href = f"/apps?app={r['app_id']}&entity={r['entity']}&record={r['record_id']}"
+        label = {"approval": "Review", "mention": "Open", "reminder": "Open"}.get(r["kind"], "Open")
+        items.append(NotificationItem(
+            needs_me=True, due_at=_iso(r["due_at"]), ref={"type": r["kind"], "id": str(r["id"])},
+            id=f"appwork-{r['id']}",
+            kind="comment" if r["kind"] == "mention" else "activity",
+            title=f"{r['title']} · {r['app']}",
+            message=_truncate(r["detail"] or "", 160),
+            severity="warning" if r["kind"] == "approval" else "info",
+            created_at=_iso(r["created_at"]),
+            href=href,
+            actions=[NotificationAction(label=label, href=href)],
+        ))
+    return items
+
+
+async def file_review_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
+    """Forms read from files this person uploaded that wait for them to check (low confidence, a failed check)."""
+    try:
+        async with db.begin_nested():
+            rows = (await db.execute(sa.text(
+                """
+                SELECT e.id, e.confidence, e.created_at, f.id AS file_id, f.name, t.name AS template
+                FROM file_extractions e JOIN workspace_files f ON f.id = e.file_id
+                JOIN extraction_templates t ON t.id = e.template_id
+                WHERE e.status = 'needs_review' AND COALESCE(f.is_deleted, false) = false AND CAST(f.user_id AS text) = :uid
+                ORDER BY e.created_at DESC LIMIT 20
+                """
+            ), {"uid": str(user_id)})).mappings().all()
+    except Exception as exc:
+        logger.debug("file review notifications unavailable: %s", exc)
+        return []
+    return [NotificationItem(
+        id=f"file-review-{r['id']}", kind="ai", severity="warning", needs_me=True, ref={"type": "file_review", "id": str(r["id"])},
+        title=f"Check what was read from {r['name']}",
+        message=f"{r['template']}: some values need a look before they're saved.",
+        created_at=_iso(r["created_at"]), href=f"/drive?file={r['file_id']}",
+        actions=[NotificationAction(label="Review", href=f"/drive?file={r['file_id']}")],
+    ) for r in rows]
+
+
+async def goal_review_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
+    """Workflow goals this person set up whose 30-day review has come: look at before vs now and decide."""
+    try:
+        async with db.begin_nested():
+            if not (await db.execute(sa.text("SELECT to_regclass('app_goals')"))).scalar():
+                return []
+            rows = (await db.execute(sa.text(
+                """
+                SELECT g.id, g.name, g.app_id, g.review_on, a.name AS app FROM app_goals g
+                JOIN app_definitions a ON a.id = g.app_id AND a.deleted_at IS NULL
+                WHERE g.deleted_at IS NULL AND CAST(g.created_by AS text) = :uid AND g.review_on <= CURRENT_DATE
+                ORDER BY g.review_on LIMIT 20
+                """
+            ), {"uid": str(user_id)})).mappings().all()
+    except Exception as exc:
+        logger.debug("goal reviews unavailable: %s", exc)
+        return []
+    return [NotificationItem(
+        id=f"goal-review-{r['id']}", kind="ai", severity="info", needs_me=True, ref={"type": "goal_review", "id": str(r["id"])},
+        title=f"30-day check: {r['name']}",
+        message=f"{r['app']}: see how it moved against the baseline, then keep going or change course.",
+        created_at=_iso(r["review_on"]), href=f"/apps?app={r['app_id']}&goals=1",
+        actions=[NotificationAction(label="Review", href=f"/apps?app={r['app_id']}&goals=1")],
+    ) for r in rows]
 
 
 async def notebook_run_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
@@ -933,6 +1105,10 @@ async def decision_review_notifications(db: AsyncSession, org_id: Optional[str])
     return items
 
 
+NEEDS_ME_PREFIXES = ("appwork-", "file-review-", "goal-review-", "agent-wait-", "recipe-review-", "decision-review-", "invitation-",
+                     "seat-request-")
+
+
 async def build_inbox(
     db: AsyncSession,
     *,
@@ -954,6 +1130,10 @@ async def build_inbox(
     chunks.extend(await invitation_notifications(db, email))
     chunks.extend(await feed_notifications(db, user_payload))
     chunks.extend(await comment_notifications(db, user_id))
+    chunks.extend(await chat_notifications(db, user_id))
+    chunks.extend(await app_work_notifications(db, user_id))
+    chunks.extend(await file_review_notifications(db, user_id))
+    chunks.extend(await goal_review_notifications(db, user_id))
     chunks.extend(await notebook_run_notifications(db, user_id))
     chunks.extend(await review_notifications(db, org_id, user_id))
     chunks.extend(await agent_task_notifications(db, user_id))
@@ -982,6 +1162,10 @@ async def build_inbox(
         if not c.dismiss_key:
             c.dismiss_key = c.id
     chunks = [c for c in chunks if c.dismiss_key not in dismissed_tips]
+    # Items that wait for the person (the "Needs me" tab of My work); the rest are for their information.
+    for c in chunks:
+        if c.id.startswith(NEEDS_ME_PREFIXES) or (c.id.startswith("catalog-thread-") and c.severity == "warning"):
+            c.needs_me = True
 
     chunks.sort(
         key=lambda it: (notification_priority(it), -ts_sort_value(it.created_at)),

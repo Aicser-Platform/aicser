@@ -1,10 +1,31 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Input, InputNumber, DatePicker, Select, Switch, Segmented, Checkbox, Typography, Dropdown, MenuProps, ColorPicker, Button, Space, Radio, Divider, Modal, Tabs, Popover, Tooltip } from 'antd';
-import { CloseOutlined, DownOutlined, CheckOutlined, HolderOutlined, InfoCircleOutlined } from '@ant-design/icons';
+import { Check, ChevronDown, GripVertical, Info, Plus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import dayjs from 'dayjs';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button, buttonVariants } from '@/components/aicser-ui/button';
+import { Input } from '@/components/aicser-ui/input';
+import { Textarea } from '@/components/aicser-ui/textarea';
+import { NumberInput } from '@/components/aicser-ui/number-input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { Checkbox } from '@/components/aicser-ui/checkbox';
+import { Switch } from '@/components/aicser-ui/switch';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { RadioGroup, RadioGroupItem } from '@/components/aicser-ui/radio-group';
 import {
   columnKind,
   operatorForColumn,
@@ -21,8 +42,6 @@ import {
   isDashboardFieldDrag,
   type DashboardFieldDragPayload,
 } from '../utils/dashboardFieldDrag';
-
-const { Text } = Typography;
 
 /* =========================================================
  * COLOR UTILITIES (For Theme Generation)
@@ -105,6 +124,189 @@ const generateShades = (hex: string) => {
   return variations.map(v => hslToHex(h, s, Math.min(95, Math.max(5, l + v)), a));
 };
 
+function nodeText(node: React.ReactNode): string {
+  if (node == null || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(nodeText).join('');
+  if (React.isValidElement(node)) return nodeText((node.props as { children?: React.ReactNode }).children);
+  return '';
+}
+
+function pickerHex(value?: string | null): string {
+  const trimmed = String(value ?? '').trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed;
+  if (/^#[0-9a-fA-F]{3}$/.test(trimmed)) {
+    const [r, g, b] = [trimmed[1], trimmed[2], trimmed[3]];
+    return `#${r}${r}${g}${g}${b}${b}`;
+  }
+  return '#000000';
+}
+
+type ShelfOption = { label: React.ReactNode; value: unknown; type?: string; description?: string };
+
+function columnKindLabel(type?: string): string {
+  const upper = String(type || '').toUpperCase();
+  if (!upper) return '';
+  if (upper.includes('DATE') || upper.includes('TIME')) return 'Date';
+  if (upper.includes('BOOL')) return 'Boolean';
+  if (/(INT|SERIAL|DECIMAL|NUMERIC|FLOAT|DOUBLE|REAL|NUMBER)/.test(upper)) return 'Number';
+  return 'Text';
+}
+
+/** Searchable / multi / tags select. Values stay the option's original value (or a typed tag string). */
+export function ShelfSelect({
+  value,
+  onChange,
+  options,
+  placeholder,
+  disabled,
+  loading,
+  showSearch = false,
+  allowClear,
+  mode,
+  className,
+}: {
+  value: unknown;
+  onChange: (value: unknown) => void;
+  options: ShelfOption[];
+  placeholder?: string;
+  disabled?: boolean;
+  loading?: boolean;
+  showSearch?: boolean;
+  allowClear?: boolean;
+  mode?: 'multiple' | 'tags';
+  className?: string;
+}) {
+  const combo = options.map((o) => ({
+    value: String(o.value),
+    label: nodeText(o.label) || String(o.value),
+    description: o.description || columnKindLabel(o.type) || undefined,
+  }));
+  const original = (raw: string) => options.find((o) => String(o.value) === raw)?.value ?? raw;
+
+  if (mode === 'multiple' || mode === 'tags') {
+    const selected = (Array.isArray(value) ? value : value == null || value === '' ? [] : [value]).map(String);
+    const add = (raw: string) => {
+      const next = raw.trim();
+      if (!next || selected.includes(next)) return;
+      onChange([...selected.map((item) => (mode === 'tags' ? item : original(item))), mode === 'tags' ? next : original(next)]);
+    };
+    return (
+      <AicserUi>
+        <div className={`flex flex-wrap items-center gap-1 rounded-md border border-input bg-background p-1 ${className || ''}`}>
+          {selected.map((item) => (
+            <Badge key={item} variant="secondary" className="gap-1">
+              {combo.find((o) => o.value === item)?.label || item}
+              <button
+                type="button"
+                aria-label="Remove"
+                onClick={() => onChange(selected.filter((x) => x !== item).map((x) => (mode === 'tags' ? x : original(x))))}
+              >
+                <X className="size-3" />
+              </button>
+            </Badge>
+          ))}
+          {mode === 'tags' ? (
+            <Input
+              className="h-7 min-w-[6rem] flex-1 border-0 shadow-none focus-visible:ring-0"
+              placeholder={placeholder}
+              disabled={disabled || loading}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ',') {
+                  e.preventDefault();
+                  const raw = e.currentTarget.value;
+                  if (raw.trim()) {
+                    add(raw);
+                    e.currentTarget.value = '';
+                  }
+                } else if (e.key === 'Backspace' && !e.currentTarget.value && selected.length) {
+                  onChange(selected.slice(0, -1).map((x) => (mode === 'tags' ? x : original(x))));
+                }
+              }}
+              onBlur={(e) => {
+                if (!e.currentTarget.value.trim()) return;
+                add(e.currentTarget.value);
+                e.currentTarget.value = '';
+              }}
+            />
+          ) : null}
+          {mode === 'multiple' || combo.length > 0 ? (
+            <div className="min-w-[8rem] flex-1">
+              <Combobox
+                value={null}
+                onChange={add}
+                options={combo.filter((o) => !selected.includes(o.value))}
+                placeholder={placeholder}
+                disabled={disabled || loading}
+                size="sm"
+              />
+            </div>
+          ) : null}
+          {allowClear && selected.length > 0 ? (
+            <button type="button" aria-label="Clear" className="text-muted-foreground" onClick={() => onChange([])}>
+              <X className="size-3.5" />
+            </button>
+          ) : null}
+          {loading ? <Spinner className="size-3" /> : null}
+        </div>
+      </AicserUi>
+    );
+  }
+
+  const current = value == null || value === '' ? '' : String(value);
+  const withCurrent = current && !combo.some((o) => o.value === current) ? [{ value: current, label: current }, ...combo] : combo;
+
+  if (!showSearch) {
+    return (
+      <AicserUi>
+        <div className={`flex items-center gap-1 ${className || ''}`}>
+          <NativeSelect
+            className="w-full min-w-0 flex-1"
+            size="sm"
+            value={current}
+            disabled={disabled || loading}
+            onChange={(e) => onChange(e.target.value === '' ? undefined : original(e.target.value))}
+          >
+            {allowClear ? <NativeSelectOption value="">{placeholder || ''}</NativeSelectOption> : null}
+            {withCurrent.map((o) => (
+              <NativeSelectOption key={o.value} value={o.value}>{o.label}</NativeSelectOption>
+            ))}
+          </NativeSelect>
+          {allowClear && current ? (
+            <button type="button" aria-label="Clear" className="text-muted-foreground" onClick={() => onChange(undefined)}>
+              <X className="size-3.5" />
+            </button>
+          ) : null}
+          {loading ? <Spinner className="size-3" /> : null}
+        </div>
+      </AicserUi>
+    );
+  }
+
+  return (
+    <AicserUi>
+      <div className={`flex items-center gap-1 ${className || ''}`}>
+        <div className="min-w-0 flex-1">
+          <Combobox
+            value={current || null}
+            onChange={(next) => onChange(original(next))}
+            options={withCurrent}
+            placeholder={placeholder}
+            disabled={disabled || loading}
+            size="sm"
+          />
+        </div>
+        {allowClear && current ? (
+          <button type="button" aria-label="Clear" className="text-muted-foreground" onClick={() => onChange(undefined)}>
+            <X className="size-3.5" />
+          </button>
+        ) : null}
+        {loading ? <Spinner className="size-3" /> : null}
+      </div>
+    </AicserUi>
+  );
+}
+
 /* =========================================================
  * Field: Section Label
  * Displays field label with optional required indicator
@@ -125,8 +327,13 @@ export const SectionLabel: React.FC<FieldProps> = ({ label, required = false, cl
       {required && <span className="required-star">*</span>}
     </span>
     {hint ? (
-      <Tooltip title={hint}>
-        <InfoCircleOutlined className="pp-section-label-tip" aria-label={hint} />
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button type="button" className="pp-section-label-tip" aria-label={hint}>
+            <Info className="size-3" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent>{hint}</TooltipContent>
       </Tooltip>
     ) : null}
   </div>
@@ -198,58 +405,17 @@ export const SelectField: React.FC<SelectFieldProps> = ({
       }}
     >
       <SectionLabel label={label} required={required} hint={hint} />
-      <Select
-        style={{ width: '100%' }}
-        classNames={{ popup: { root: 'properties-panel-dropdown' } }}
+      <ShelfSelect
+        className="w-full"
         value={value}
         onChange={onChange}
         options={options}
-        placeholder={
-          isDragOver
-            ? dropHint || 'Drop field here'
-            : placeholder
-        }
+        placeholder={isDragOver ? dropHint || 'Drop field here' : placeholder}
         disabled={disabled}
         loading={isLoading}
-        size="small"
         showSearch={showSearch}
-        optionFilterProp="label"
         mode={mode}
         allowClear={allowClear ?? !required}
-        styles={{
-          popup: { root: { zIndex: 10000, maxHeight: 300 } },
-        }}
-        getPopupContainer={() => document.body}
-        optionRender={(option) => {
-          const raw = options.find((o) => String(o.value) === String(option.value)) as
-            | { type?: string }
-            | undefined;
-          const upper = String(raw?.type || '').toUpperCase();
-          let kind = '';
-          if (upper.includes('DATE') || upper.includes('TIME')) kind = 'Date';
-          else if (upper.includes('BOOL')) kind = 'Boolean';
-          else if (
-            upper.includes('INT') ||
-            upper.includes('SERIAL') ||
-            upper.includes('DECIMAL') ||
-            upper.includes('NUMERIC') ||
-            upper.includes('FLOAT') ||
-            upper.includes('DOUBLE') ||
-            upper.includes('REAL') ||
-            upper.includes('NUMBER')
-          ) {
-            kind = 'Number';
-          } else if (upper) {
-            kind = 'Text';
-          }
-          if (!kind) return option.label;
-          return (
-            <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8, width: '100%' }}>
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{option.label}</span>
-              <span style={{ flexShrink: 0, opacity: 0.55, fontSize: 11 }}>{kind}</span>
-            </span>
-          );
-        }}
       />
     </div>
   );
@@ -280,18 +446,19 @@ export const InputField: React.FC<InputFieldProps> = ({
 }) => (
   <div className="panel-section">
     <SectionLabel label={label} required={required} hint={hint} />
-    <Input
-      size="small"
-      className="premium-input"
-      type={type}
-      value={value === 0 ? 0 : (value || '')}
-      onChange={(e) => {
-        const val = e.target.value;
-        onChange(type === 'number' ? (val === '' ? undefined : Number(val)) : val);
-      }}
-      placeholder={placeholder}
-      disabled={disabled}
-    />
+    <AicserUi>
+      <Input
+        className="premium-input h-7"
+        type={type}
+        value={value === 0 ? 0 : (value || '')}
+        onChange={(e) => {
+          const val = e.target.value;
+          onChange(type === 'number' ? (val === '' ? undefined : Number(val)) : val);
+        }}
+        placeholder={placeholder}
+        disabled={disabled}
+      />
+    </AicserUi>
   </div>
 );
 
@@ -533,60 +700,11 @@ export const MetricListField: React.FC<MetricListFieldProps> = ({
               return ['count', 'distinct_count'].includes(valString);
             });
 
-          const menuItems: MenuProps['items'] = item.computed
-            ? [
-                {
-                  key: 'fx-edit',
-                  label: tFormula('edit_menu'),
-                  onClick: () => {
-                    setEditingComputedIndex(index);
-                    setComputedEditorOpen(true);
-                  },
-                },
-                { type: 'divider' },
-                {
-                  key: 'remove',
-                  label: 'Remove field',
-                  danger: true,
-                  onClick: () => handleRemoveField(index),
-                },
-              ]
-            : [
-                {
-                  key: 'remove',
-                  label: 'Remove field',
-                  danger: true,
-                  onClick: () => handleRemoveField(index),
-                },
-                { type: 'divider' },
-                ...allowedAggregations.map((opt) => ({
-                  key: opt.value as string,
-                  label: (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      {opt.label}
-                      {item.aggregation === opt.value && <CheckOutlined style={{ fontSize: '12px' }} />}
-                    </div>
-                  ),
-                  onClick: () => handleUpdateAggregation(index, opt.value as string),
-                })),
-                { type: 'divider' },
-                {
-                  key: 'format-header',
-                  label: 'Display format',
-                  disabled: true,
-                  style: { opacity: 0.65, cursor: 'default', fontSize: 11 },
-                },
-                ...(['auto', 'compact', 'currency', 'percent', 'full'] as const).map((fmt) => ({
-                  key: `fmt-${fmt}`,
-                  label: (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      {fmt === 'auto' ? 'Auto' : fmt.charAt(0).toUpperCase() + fmt.slice(1)}
-                      {(item.valueFormat || 'auto') === fmt && <CheckOutlined style={{ fontSize: '12px' }} />}
-                    </div>
-                  ),
-                  onClick: () => handleUpdateValueFormat(index, fmt),
-                })),
-              ];
+          const metricTitle = item.computed
+            ? `fx ${item.label || item.field}`
+            : item.aggregation === 'none'
+              ? String(getFieldLabel(item.field))
+              : `${getAggregationLabel(item.aggregation)} of ${String(getFieldLabel(item.field))}`;
 
           return (
             <div
@@ -598,27 +716,61 @@ export const MetricListField: React.FC<MetricListFieldProps> = ({
               onDrop={(e) => handleDrop(e, index)}
               className={`metric-item-draggable ${draggedIndex === index ? 'dragging' : ''} ${maxItems === 1 ? 'no-drag' : ''}`}
             >
-              <Dropdown menu={{ items: menuItems }} trigger={['click']}>
+              <AicserUi>
                 <div className="metric-item-ui">
-                  <div style={{ display: 'flex', alignItems: 'center', overflow: 'hidden', gap: 8 }}>
-                    {maxItems !== 1 && <HolderOutlined style={{ color: 'var(--ant-color-text-quaternary)', cursor: 'grab' }} />}
-                    <Text
-                      style={{ fontSize: '11px' }}
-                      className="metric-item-label"
-                      ellipsis
-                      title={item.computed ? `fx ${item.label || item.field}` : item.aggregation === 'none' ? String(getFieldLabel(item.field)) : `${getAggregationLabel(item.aggregation)} of ${String(getFieldLabel(item.field))}`}
-                    >
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button type="button" className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden bg-transparent text-left">
+                        {maxItems !== 1 && <GripVertical className="size-3 shrink-0 cursor-grab text-muted-foreground" />}
+                        <span className="metric-item-label truncate text-[11px]" title={metricTitle}>
+                          {item.computed ? (
+                            <><span className="mr-0.5 font-bold text-violet-600">fx</span>{item.label || item.field}</>
+                          ) : (
+                            item.aggregation === 'none' ? getFieldLabel(item.field) : `${getAggregationLabel(item.aggregation)} of ${String(getFieldLabel(item.field))}`
+                          )}
+                        </span>
+                        <ChevronDown className="size-2.5 shrink-0" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
                       {item.computed ? (
-                        <><span style={{ color: 'var(--ant-color-purple)', fontWeight: 700, marginRight: 2 }}>fx</span>{item.label || item.field}</>
+                        <>
+                          <DropdownMenuItem onClick={() => { setEditingComputedIndex(index); setComputedEditorOpen(true); }}>
+                            {tFormula('edit_menu')}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem variant="destructive" onClick={() => handleRemoveField(index)}>Remove field</DropdownMenuItem>
+                        </>
                       ) : (
-                        item.aggregation === 'none' ? getFieldLabel(item.field) : `${getAggregationLabel(item.aggregation)} of ${String(getFieldLabel(item.field))}`
+                        <>
+                          <DropdownMenuItem variant="destructive" onClick={() => handleRemoveField(index)}>Remove field</DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          {allowedAggregations.map((opt) => (
+                            <DropdownMenuItem key={String(opt.value)} onClick={() => handleUpdateAggregation(index, opt.value as string)}>
+                              <span className="flex w-full items-center justify-between gap-3">
+                                {opt.label}
+                                {item.aggregation === opt.value ? <Check className="size-3" /> : null}
+                              </span>
+                            </DropdownMenuItem>
+                          ))}
+                          <DropdownMenuSeparator />
+                          <DropdownMenuLabel className="text-[11px] opacity-65">Display format</DropdownMenuLabel>
+                          {(['auto', 'compact', 'currency', 'percent', 'full'] as const).map((fmt) => (
+                            <DropdownMenuItem key={`fmt-${fmt}`} onClick={() => handleUpdateValueFormat(index, fmt)}>
+                              <span className="flex w-full items-center justify-between gap-3">
+                                {fmt === 'auto' ? 'Auto' : fmt.charAt(0).toUpperCase() + fmt.slice(1)}
+                                {(item.valueFormat || 'auto') === fmt ? <Check className="size-3" /> : null}
+                              </span>
+                            </DropdownMenuItem>
+                          ))}
+                        </>
                       )}
-                    </Text>
-                  </div>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                   <div className="metric-item-actions">
                     {item.computed && (
                       <span
-                        style={{ fontSize: 9, color: 'var(--ant-color-purple)', fontWeight: 700, cursor: 'pointer', lineHeight: 1 }}
+                        className="cursor-pointer text-[9px] font-bold leading-none text-violet-600"
                         title="Computed metric — click to edit"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -631,57 +783,45 @@ export const MetricListField: React.FC<MetricListFieldProps> = ({
                     )}
                     {formatBadge && (
                       <span
-                        style={{ fontSize: 9, color: 'var(--ant-color-text-secondary)', fontWeight: 700, lineHeight: 1 }}
+                        className="text-[9px] font-bold leading-none text-muted-foreground"
                         title={`Display format: ${item.valueFormat || item.computed?.format}`}
                       >
                         {formatBadge}
                       </span>
                     )}
-                    <DownOutlined style={{ fontSize: 8 }} />
-                    <CloseOutlined
-                      style={{ fontSize: 10 }}
+                    <button
+                      type="button"
+                      aria-label="Remove field"
+                      onPointerDown={(e) => e.stopPropagation()}
                       onClick={(e) => {
                         e.stopPropagation();
                         handleRemoveField(index);
                       }}
-                    />
+                    >
+                      <X className="size-2.5" />
+                    </button>
                   </div>
                 </div>
-              </Dropdown>
+              </AicserUi>
             </div>
           );
         })}
 
         {!isLimitReached && (
           <div style={{ display: 'flex', gap: 4, marginTop: metrics.length > 0 ? 4 : 0, alignItems: 'center' }}>
-            <Select
-              // min-width 0: a long placeholder ("Count of rows — add a field…") used to push fx off the panel.
-              style={{ flex: 1, minWidth: 0 }}
-              classNames={{ popup: { root: 'properties-panel-dropdown' } }}
-              placeholder={isFieldDragOver ? dropHint || 'Drop a number here' : placeholder}
-              loading={isLoading}
-              onChange={handleAddField}
-              value={null}
-              options={availableOptions}
-              showSearch
-              optionFilterProp="label"
-              size="small"
-              styles={{ popup: { root: { zIndex: 10000 } } }}
-              getPopupContainer={() => document.body}
-            />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <ShelfSelect
+                showSearch
+                value={null}
+                onChange={(fieldValue) => handleAddField(String(fieldValue || ''))}
+                options={availableOptions}
+                placeholder={isFieldDragOver ? dropHint || 'Drop a number here' : placeholder}
+                loading={isLoading}
+              />
+            </div>
             <button
               type="button"
-              style={{
-                fontSize: 11,
-                color: 'var(--ant-color-purple)',
-                cursor: 'pointer',
-                background: 'none',
-                border: '1px solid var(--ant-color-purple-border)',
-                borderRadius: 4,
-                padding: '2px 8px',
-                whiteSpace: 'nowrap',
-                flexShrink: 0,
-              }}
+              className="shrink-0 whitespace-nowrap rounded border border-violet-400 bg-transparent px-2 py-0.5 text-[11px] text-violet-600"
               onClick={() => {
                 setEditingComputedIndex(null);
                 setComputedEditorOpen(true);
@@ -851,55 +991,45 @@ export const FilterListField: React.FC<FilterListFieldProps> = ({
       : [];
   const kindMark: Record<ColumnKind, string> = { number: '#', date: '📅', boolean: '✓', text: 'Aa' };
 
+  const dateValue = /^(\d{4}-\d{2}-\d{2})/.exec(String(tempFilter.value ?? ''))?.[1] || '';
+
   const filterConfigContent = (
     <div style={{ width: 280, padding: '4px 8px' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 12 }}>
         <div>
           <div className="pp-filter-editor-label">{tFilters('filter_column')}</div>
-          <Select
-            style={{ width: '100%' }}
-            classNames={{ popup: { root: 'properties-panel-dropdown' } }}
-            size="small"
+          <ShelfSelect
+            showSearch
             options={columnOptions.map((opt) => ({
-              label: (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ color: 'var(--ant-color-primary)', fontSize: 12, minWidth: 16 }} aria-hidden>
-                    {kindMark[columnKind(opt.type)]}
-                  </span>
-                  {opt.label}
-                </div>
-              ),
+              label: `${kindMark[columnKind(opt.type)]} ${nodeText(opt.label) || opt.value}`,
               value: opt.value,
+              description: columnKind(opt.type),
             }))}
             value={tempFilter.field}
             onChange={(val) => {
-              // A new column may be another kind: keep the operator only if it still fits.
-              const operator = operatorForColumn(kindOf(val), tempFilter.operator);
-              setTempFilter({ ...tempFilter, field: val, operator, value: ['in', 'not_in'].includes(operator) ? [] : '' });
+              const field = String(val || '');
+              const operator = operatorForColumn(kindOf(field), tempFilter.operator);
+              setTempFilter({ ...tempFilter, field, operator, value: ['in', 'not_in'].includes(operator) ? [] : '' });
             }}
-            showSearch
-            optionFilterProp="value"
             placeholder={tFilters('filter_column_placeholder')}
           />
         </div>
         <div>
           <div className="pp-filter-editor-label">{tFilters('filter_condition')}</div>
-          <Select
-            style={{ width: '100%' }}
-            classNames={{ popup: { root: 'properties-panel-dropdown' } }}
-            size="small"
+          <ShelfSelect
             options={operatorOptions}
             value={tempFilter.operator}
             onChange={(val) => {
+              const next = String(val || '');
               let newValue = tempFilter.value;
               const wasIn = ['in', 'not_in'].includes(tempFilter.operator);
-              const isIn = ['in', 'not_in'].includes(val);
+              const isIn = ['in', 'not_in'].includes(next);
               if (isIn && !wasIn) {
                 newValue = tempFilter.value ? [String(tempFilter.value)] : [];
               } else if (!isIn && wasIn) {
                 newValue = Array.isArray(tempFilter.value) ? tempFilter.value[0] ?? '' : String(tempFilter.value);
               }
-              setTempFilter({ ...tempFilter, operator: val, value: newValue });
+              setTempFilter({ ...tempFilter, operator: next, value: newValue });
             }}
           />
         </div>
@@ -907,41 +1037,42 @@ export const FilterListField: React.FC<FilterListFieldProps> = ({
           <div>
             <div className="pp-filter-editor-label">{tFilters('filter_value')}</div>
             {valueInput === 'multi' ? (
-              <Select
-                mode={distinctOptions.length ? 'multiple' : 'tags'}
+              <ShelfSelect
                 className="filter-select"
-                style={{ width: '100%' }}
-                size="small"
+                mode={distinctOptions.length ? 'multiple' : 'tags'}
                 placeholder={distinctLoading ? tFilters('filter_values_loading') : tFilters('filter_values_pick')}
                 loading={distinctLoading}
                 value={listValue}
                 onChange={(vals) => setTempFilter({ ...tempFilter, value: vals })}
                 options={distinctOptions}
-                tokenSeparators={[',']}
                 allowClear
                 showSearch
-                optionFilterProp="label"
               />
             ) : valueInput === 'date' ? (
-              <DatePicker
-                size="small"
-                style={{ width: '100%' }}
-                value={tempFilter.value && dayjs(String(tempFilter.value)).isValid() ? dayjs(String(tempFilter.value)) : null}
-                onChange={(d) => setTempFilter({ ...tempFilter, value: d ? d.format('YYYY-MM-DD') : '' })}
-                allowClear
-              />
+              <div className="flex items-center gap-1">
+                <Input
+                  type="date"
+                  className="h-7"
+                  value={dateValue}
+                  onChange={(e) => setTempFilter({ ...tempFilter, value: e.target.value })}
+                />
+                {dateValue ? (
+                  <button type="button" aria-label="Clear" className="text-muted-foreground" onClick={() => setTempFilter({ ...tempFilter, value: '' })}>
+                    <X className="size-3.5" />
+                  </button>
+                ) : null}
+              </div>
             ) : valueInput === 'number' ? (
-              <InputNumber
-                size="small"
-                className="premium-input"
-                style={{ width: '100%' }}
-                value={tempFilter.value === '' || tempFilter.value == null ? undefined : Number(tempFilter.value)}
+              <NumberInput
+                className="premium-input w-full"
+                value={tempFilter.value === '' || tempFilter.value == null || Number.isNaN(Number(tempFilter.value)) ? null : Number(tempFilter.value)}
                 onChange={(val) => setTempFilter({ ...tempFilter, value: val ?? '' })}
               />
             ) : valueInput === 'boolean' ? (
               <Segmented
-                size="small"
-                block
+                label={tFilters('filter_value')}
+                size="sm"
+                className="w-full"
                 options={[
                   { label: tFilters('filter_yes'), value: 'true' },
                   { label: tFilters('filter_no'), value: 'false' },
@@ -950,22 +1081,18 @@ export const FilterListField: React.FC<FilterListFieldProps> = ({
                 onChange={(val) => setTempFilter({ ...tempFilter, value: val })}
               />
             ) : valueInput === 'pick' ? (
-              <Select
-                size="small"
-                style={{ width: '100%' }}
-                classNames={{ popup: { root: 'properties-panel-dropdown' } }}
-                placeholder={distinctLoading ? tFilters('filter_values_loading') : tFilters('filter_value_pick')}
-                loading={distinctLoading}
+              <ShelfSelect
                 showSearch
                 allowClear
+                placeholder={distinctLoading ? tFilters('filter_values_loading') : tFilters('filter_value_pick')}
+                loading={distinctLoading}
                 options={distinctOptions}
                 value={tempFilter.value != null && tempFilter.value !== '' ? String(tempFilter.value) : undefined}
-                onChange={(val) => setTempFilter({ ...tempFilter, value: val })}
+                onChange={(val) => setTempFilter({ ...tempFilter, value: val ?? '' })}
               />
             ) : (
               <Input
-                size="small"
-                className="premium-input"
+                className="premium-input h-7"
                 placeholder={tFilters('filter_value_type')}
                 value={String(tempFilter.value ?? '')}
                 onChange={(e) => setTempFilter({ ...tempFilter, value: e.target.value })}
@@ -974,11 +1101,10 @@ export const FilterListField: React.FC<FilterListFieldProps> = ({
           </div>
         )}
       </div>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12, borderTop: '1px solid var(--ant-color-border)', paddingTop: 12 }}>
-        <Button size="small" onClick={() => setIsModalOpen(false)}>{tFilters('filter_cancel')}</Button>
+      <div className="mt-3 flex justify-end gap-2 border-t border-border pt-3">
+        <Button size="sm" variant="outline" onClick={() => setIsModalOpen(false)}>{tFilters('filter_cancel')}</Button>
         <Button
-          size="small"
-          type="primary"
+          size="sm"
           onClick={handleSaveFilter}
           disabled={!tempFilter.field || (valueInput !== 'none' && (tempFilter.value === '' || tempFilter.value == null || (Array.isArray(tempFilter.value) && tempFilter.value.length === 0)))}
         >
@@ -1001,6 +1127,7 @@ export const FilterListField: React.FC<FilterListFieldProps> = ({
   };
 
   return (
+    <AicserUi>
     <div className="panel-section">
       <SectionLabel label={label} required={required} hint={hint} />
 
@@ -1022,70 +1149,65 @@ export const FilterListField: React.FC<FilterListFieldProps> = ({
         {filters.map((filter, index) => (
           <Popover
             key={index}
-            content={filterConfigContent}
-            title={<div style={{ padding: '8px 0', borderBottom: '1px solid var(--ant-color-border)', marginBottom: 8, fontSize: 13, fontWeight: 600 }}>{tFilters('filter_edit_title')}</div>}
-            trigger="click"
             open={isModalOpen && editingIndex === index}
             onOpenChange={(open) => {
               if (open) handleEditFilter(index);
               else setIsModalOpen(false);
             }}
-            placement="leftTop"
-            overlayClassName="filter-popover"
           >
-            <div className="metric-item-ui" style={{ cursor: 'pointer' }}>
-              <div style={{ display: 'flex', alignItems: 'center', overflow: 'hidden', gap: 8, flex: 1 }}>
-                <div className="filter-item-details">
-                  <span className="filter-item-field">
-                    {columnOptions.find(opt => opt.value === filter.field)?.label || filter.field}
-                  </span>
-                <span className="filter-item-condition">{describeFilter(filter)}</span>
+            <PopoverTrigger asChild>
+              <div className="metric-item-ui" style={{ cursor: 'pointer' }}>
+                <div style={{ display: 'flex', alignItems: 'center', overflow: 'hidden', gap: 8, flex: 1 }}>
+                  <div className="filter-item-details">
+                    <span className="filter-item-field">
+                      {columnOptions.find(opt => opt.value === filter.field)?.label || filter.field}
+                    </span>
+                    <span className="filter-item-condition">{describeFilter(filter)}</span>
+                  </div>
+                </div>
+                <div className="metric-item-actions">
+                  <button
+                    type="button"
+                    aria-label="Remove"
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleRemoveFilter(index);
+                    }}
+                  >
+                    <X className="size-2.5" />
+                  </button>
                 </div>
               </div>
-              <div className="metric-item-actions">
-                <CloseOutlined
-                  style={{ fontSize: 10 }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleRemoveFilter(index);
-                  }}
-                />
-              </div>
-            </div>
+            </PopoverTrigger>
+            <PopoverContent side="left" align="start" className="filter-popover w-auto">
+              <div className="border-b border-border pb-2 text-[13px] font-semibold">{tFilters('filter_edit_title')}</div>
+              {filterConfigContent}
+            </PopoverContent>
           </Popover>
         ))}
 
         <Popover
-          content={filterConfigContent}
-          title={tFilters('filter_add_title')}
-          trigger="click"
           open={isModalOpen && editingIndex === null}
           onOpenChange={(open) => {
             if (open) handleAddFilterClick();
             else setIsModalOpen(false);
           }}
-          placement="leftTop"
-          overlayClassName="filter-popover"
         >
-          <Button
-            type="dashed"
-            block
-            size="small"
-            icon={<CloseOutlined style={{ transform: 'rotate(45deg)' }} />}
-            style={{ 
-              fontSize: '12px', 
-              height: '32px', 
-              borderRadius: '6px',
-              color: 'var(--ant-color-text-secondary)',
-              borderColor: 'rgba(0,0,0,0.1)',
-              background: 'transparent'
-            }}
-          >
-            {placeholder}
-          </Button>
+          <PopoverTrigger asChild>
+            <button type="button" className={buttonVariants({ variant: 'outline', size: 'sm', className: 'h-8 w-full border-dashed text-xs text-muted-foreground' })}>
+              <Plus className="size-3" />
+              {placeholder}
+            </button>
+          </PopoverTrigger>
+          <PopoverContent side="left" align="start" className="filter-popover w-auto">
+            <div className="pb-2 text-[13px] font-semibold">{tFilters('filter_add_title')}</div>
+            {filterConfigContent}
+          </PopoverContent>
         </Popover>
       </div>
     </div>
+    </AicserUi>
   );
 };
 
@@ -1112,6 +1234,7 @@ export const MetricFilterListField: React.FC<MetricFilterListFieldProps> = ({
   isLoading = false,
   placeholder = 'Add filters here',
 }) => {
+  void isLoading;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [tempFilter, setTempFilter] = useState<any>({
@@ -1159,29 +1282,24 @@ export const MetricFilterListField: React.FC<MetricFilterListFieldProps> = ({
     <div style={{ width: 280, padding: '4px 8px' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 12 }}>
         <div>
-          <div style={{ marginBottom: 4, fontSize: '11px', color: 'var(--ant-color-text-secondary)' }}>Metric</div>
-          <Select
-            style={{ width: '100%' }}
-            classNames={{ popup: { root: 'properties-panel-dropdown' } }}
-            size="small"
+          <div className="mb-1 text-[11px] text-muted-foreground">Metric</div>
+          <ShelfSelect
+            showSearch
             options={metricOptions.map(opt => ({
               label: opt.label,
               value: `${opt.field}|${opt.aggregation}`
             }))}
             value={`${tempFilter.field}|${tempFilter.aggregation}`}
             onChange={(val) => {
-              const [field, aggregation] = val.split('|');
+              const [field, aggregation] = String(val || '').split('|');
               setTempFilter({ ...tempFilter, field, aggregation });
             }}
             placeholder="Select metric"
           />
         </div>
         <div>
-          <div style={{ marginBottom: 4, fontSize: '11px', color: 'var(--ant-color-text-secondary)' }}>Operator</div>
-          <Select
-            style={{ width: '100%' }}
-            classNames={{ popup: { root: 'properties-panel-dropdown' } }}
-            size="small"
+          <div className="mb-1 text-[11px] text-muted-foreground">Operator</div>
+          <ShelfSelect
             options={[
               { label: 'Equal (=)', value: '=' },
               { label: 'Not equal (≠)', value: '!=' },
@@ -1196,10 +1314,9 @@ export const MetricFilterListField: React.FC<MetricFilterListFieldProps> = ({
           />
         </div>
         <div>
-          <div style={{ marginBottom: 4, fontSize: '11px', color: 'var(--ant-color-text-secondary)' }}>Value</div>
+          <div className="mb-1 text-[11px] text-muted-foreground">Value</div>
           <Input
-            size="small"
-            className="premium-input"
+            className="premium-input h-7"
             type="number"
             placeholder="Metric value"
             value={tempFilter.value}
@@ -1207,14 +1324,15 @@ export const MetricFilterListField: React.FC<MetricFilterListFieldProps> = ({
           />
         </div>
       </div>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12, borderTop: '1px solid var(--ant-color-border)', paddingTop: 12 }}>
-        <Button size="small" onClick={() => setIsModalOpen(false)} style={{ borderRadius: 6 }}>Close</Button>
-        <Button size="small" type="primary" onClick={handleSaveFilter} style={{ borderRadius: 6, background: 'var(--ant-color-primary)' }}>Save</Button>
+      <div className="mt-3 flex justify-end gap-2 border-t border-border pt-3">
+        <Button size="sm" variant="outline" onClick={() => setIsModalOpen(false)}>Close</Button>
+        <Button size="sm" onClick={handleSaveFilter}>Save</Button>
       </div>
     </div>
   );
 
   return (
+    <AicserUi>
     <div className="panel-section">
       <SectionLabel label={label} required={required} hint={hint} />
 
@@ -1225,71 +1343,66 @@ export const MetricFilterListField: React.FC<MetricFilterListFieldProps> = ({
           return (
             <Popover
               key={index}
-              content={filterConfigContent}
-              title={<div style={{ padding: '8px 0', marginBottom: 4, fontSize: 13, fontWeight: 600 }}>Edit Metric Filter</div>}
-              trigger="click"
               open={isModalOpen && editingIndex === index}
               onOpenChange={(open) => {
                 if (open) handleEditFilter(index);
                 else setIsModalOpen(false);
               }}
-              placement="leftTop"
-              overlayClassName="filter-popover"
             >
-              <div className="metric-item-ui" style={{ cursor: 'pointer' }}>
-                <div style={{ display: 'flex', alignItems: 'center', overflow: 'hidden', gap: 8, flex: 1 }}>
-                  <div className="filter-item-details">
-                    <span className="filter-item-field">{metricLabel}</span>
-                    <span className="filter-item-condition">
-                      {filter.operator} {filter.value}
-                    </span>
+              <PopoverTrigger asChild>
+                <div className="metric-item-ui" style={{ cursor: 'pointer' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', overflow: 'hidden', gap: 8, flex: 1 }}>
+                    <div className="filter-item-details">
+                      <span className="filter-item-field">{metricLabel}</span>
+                      <span className="filter-item-condition">
+                        {filter.operator} {filter.value}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="metric-item-actions">
+                    <button
+                      type="button"
+                      aria-label="Remove"
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemoveFilter(index);
+                      }}
+                    >
+                      <X className="size-2.5" />
+                    </button>
                   </div>
                 </div>
-                <div className="metric-item-actions">
-                  <CloseOutlined
-                    style={{ fontSize: 10 }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleRemoveFilter(index);
-                    }}
-                  />
-                </div>
-              </div>
+              </PopoverTrigger>
+              <PopoverContent side="left" align="start" className="filter-popover w-auto">
+                <div className="mb-1 text-[13px] font-semibold">Edit Metric Filter</div>
+                {filterConfigContent}
+              </PopoverContent>
             </Popover>
           );
         })}
 
         <Popover
-          content={filterConfigContent}
-          title="Add Metric Filter"
-          trigger="click"
           open={isModalOpen && editingIndex === null}
           onOpenChange={(open) => {
             if (open) handleAddFilterClick();
             else setIsModalOpen(false);
           }}
-          placement="leftTop"
-          overlayClassName="filter-popover"
         >
-          <Button
-            type="dashed"
-            block
-            size="small"
-            icon={<CloseOutlined style={{ transform: 'rotate(45deg)' }} />}
-            style={{ 
-              fontSize: '12px', 
-              height: '32px', 
-              borderRadius: '6px',
-              color: 'var(--ant-color-text-secondary)',
-              borderColor: 'rgba(0,0,0,0.1)',
-              background: 'transparent'
-            }}
-          >
-            {placeholder}
-          </Button>
+          <PopoverTrigger asChild>
+            <button type="button" className={buttonVariants({ variant: 'outline', size: 'sm', className: 'h-8 w-full border-dashed text-xs text-muted-foreground' })}>
+              <Plus className="size-3" />
+              {placeholder}
+            </button>
+          </PopoverTrigger>
+          <PopoverContent side="left" align="start" className="filter-popover w-auto">
+            <div className="text-[13px] font-semibold">Add Metric Filter</div>
+            {filterConfigContent}
+          </PopoverContent>
         </Popover>
       </div>
     </div>
+    </AicserUi>
   );
 };
 
@@ -1305,10 +1418,12 @@ interface ToggleFieldProps extends FieldProps {
 }
 
 export const ToggleField: React.FC<ToggleFieldProps> = ({ label, checked, onChange, disabled = false }) => (
-  <div className="toggle-wrapper" style={{ marginBottom: 16 }}>
-    <span className="section-label">{label}</span>
-    <Switch checked={checked} onChange={onChange} disabled={disabled} size="small" />
-  </div>
+  <AicserUi>
+    <div className="toggle-wrapper" style={{ marginBottom: 16 }}>
+      <span className="section-label">{label}</span>
+      <Switch checked={checked} onCheckedChange={(next) => onChange(next === true)} disabled={disabled} />
+    </div>
+  </AicserUi>
 );
 
 /* =========================================================
@@ -1332,10 +1447,22 @@ export const SegmentedField: React.FC<SegmentedFieldProps> = ({
   disabled = false,
   block = true,
 }) => (
-  <div className="panel-section">
-    <SectionLabel label={label} />
-    <Segmented block={block} options={options} value={value} onChange={onChange} disabled={disabled} size='small' />
-  </div>
+  <AicserUi>
+    <div className="panel-section">
+      <SectionLabel label={label} />
+      <Segmented
+        label={label}
+        size="sm"
+        className={block ? 'w-full' : undefined}
+        options={options.map((option) => ({ label: option.label, value: String(option.value), disabled }))}
+        value={String(value)}
+        onChange={(next) => {
+          const original = options.find((option) => String(option.value) === next);
+          onChange(original ? original.value : next);
+        }}
+      />
+    </div>
+  </AicserUi>
 );
 
 /* =========================================================
@@ -1353,14 +1480,22 @@ interface CheckboxFieldProps {
 }
 
 export const CheckboxField: React.FC<CheckboxFieldProps> = ({ label, checked, onChange, className = '', hint }) => (
-  <Checkbox className={`checkbox-item ${className}`} checked={checked} onChange={(e) => onChange(e.target.checked)}>
-    {label}
-    {hint ? (
-      <Tooltip title={hint}>
-        <InfoCircleOutlined className="pp-section-label-tip" aria-label={hint} style={{ marginInlineStart: 6 }} />
-      </Tooltip>
-    ) : null}
-  </Checkbox>
+  <AicserUi>
+    <label className={`checkbox-item ${className} inline-flex items-center gap-2`}>
+      <Checkbox checked={checked === true} onCheckedChange={(next) => onChange(next === true)} />
+      <span>{label}</span>
+      {hint ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button type="button" className="pp-section-label-tip" aria-label={hint} onClick={(e) => e.preventDefault()}>
+              <Info className="size-3" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>{hint}</TooltipContent>
+        </Tooltip>
+      ) : null}
+    </label>
+  </AicserUi>
 );
 
 /* =========================================================
@@ -1384,7 +1519,9 @@ export const TextInputField: React.FC<TextInputFieldProps> = ({
 }) => (
   <div className="panel-section">
     <SectionLabel label={label} required={required} hint={hint} />
-    <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} size="small" />
+    <AicserUi>
+      <Input className="h-7" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
+    </AicserUi>
   </div>
 );
 
@@ -1410,13 +1547,14 @@ export const TextAreaField: React.FC<TextAreaFieldProps> = ({
 }) => (
   <div className="panel-section">
     <SectionLabel label={label} required={required} />
-    <Input.TextArea
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      size="small"
-      rows={rows}
-    />
+    <AicserUi>
+      <Textarea
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        rows={rows}
+      />
+    </AicserUi>
   </div>
 );
 
@@ -1472,88 +1610,59 @@ export const ColorPaletteField: React.FC<ColorPaletteFieldProps> = ({
       </div>
     ) : null;
 
-  // Label + swatches share one row; the label truncates with an ellipsis so it
-  // never overflows the narrow (300px) properties panel and overlaps the swatches.
-  const paletteRowStyle: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 };
-  const paletteLabelStyle: React.CSSProperties = {
-    fontSize: '12px',
-    flex: '1 1 auto',
-    minWidth: 0,
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
+  const selectValue = isWidgetPaletteInherited(value) ? WIDGET_PALETTE_INHERIT : value;
+  const applyPalette = (val: string) => {
+    if (onUpdateChartOptions) {
+      if (val === 'custom') {
+        onUpdateChartOptions({
+          colorPalette: 'custom',
+          customColor: chartOptions?.customColor || '#00c2cb',
+          customPalette: chartOptions?.customPalette || generateShades(chartOptions?.customColor || '#00c2cb'),
+        });
+      } else if (val === WIDGET_PALETTE_INHERIT) {
+        onUpdateChartOptions({
+          colorPalette: WIDGET_PALETTE_INHERIT,
+          customColor: undefined,
+          customPalette: undefined,
+          paletteInverted: false,
+        });
+      } else {
+        onUpdateChartOptions({
+          colorPalette: val,
+          customColor: undefined,
+          customPalette: undefined,
+          paletteInverted: false,
+        });
+      }
+    } else {
+      onChange(val === WIDGET_PALETTE_INHERIT ? WIDGET_PALETTE_INHERIT : val);
+    }
   };
 
-  const renderPalette = (palette: { labelKey?: string; label?: string; colors: readonly string[] }) => (
-    <div style={paletteRowStyle}>
-      <span style={paletteLabelStyle}>
-        {palette.labelKey ? t(palette.labelKey as 'palette_default') : palette.label}
-      </span>
-      {renderSwatches(palette.colors)}
-    </div>
-  );
-
-  const paletteOptions = [
-    {
-      // Inherit option: a single "Inherit dashboard brand" label + the brand
-      // swatches. The nested palette name was redundant and caused the overlap.
-      label: (
-        <div style={paletteRowStyle}>
-          <span style={paletteLabelStyle}>{t('palette_inherit_dashboard')}</span>
-          {inheritPalette ? renderSwatches(inheritPalette.colors) : null}
-        </div>
-      ),
-      value: WIDGET_PALETTE_INHERIT,
-    },
-    ...CHART_PALETTE_CATALOG.map((palette) => ({
-      label: renderPalette(palette),
-      value: palette.id,
-    })),
-    { label: t('palette_custom'), value: 'custom' },
-  ];
-
-  const selectValue = isWidgetPaletteInherited(value) ? WIDGET_PALETTE_INHERIT : value;
-
   return (
-    <div className="panel-section">
-      <SectionLabel label={label} />
-      <Select
-        style={{ width: '100%' }}
-        classNames={{ popup: { root: 'properties-panel-dropdown' } }}
-        value={selectValue}
-        onChange={(val) => {
-          if (onUpdateChartOptions) {
-            if (val === 'custom') {
-              onUpdateChartOptions({
-                colorPalette: 'custom',
-                customColor: chartOptions?.customColor || '#00c2cb',
-                customPalette: chartOptions?.customPalette || generateShades(chartOptions?.customColor || '#00c2cb'),
-              });
-            } else if (val === WIDGET_PALETTE_INHERIT) {
-              onUpdateChartOptions({
-                colorPalette: WIDGET_PALETTE_INHERIT,
-                customColor: undefined,
-                customPalette: undefined,
-                paletteInverted: false,
-              });
-            } else {
-              onUpdateChartOptions({
-                colorPalette: val,
-                customColor: undefined,
-                customPalette: undefined,
-                paletteInverted: false,
-              });
-            }
-          } else {
-            onChange(val === WIDGET_PALETTE_INHERIT ? WIDGET_PALETTE_INHERIT : val);
-          }
-        }}
-        size="small"
-        placeholder={t('palette_select_placeholder')}
-        options={paletteOptions}
-        optionRender={(option) => option.label}
-      />
-    </div>
+    <AicserUi>
+      <div className="panel-section">
+        <SectionLabel label={label} />
+        <Combobox
+          value={selectValue}
+          placeholder={t('palette_select_placeholder')}
+          onChange={applyPalette}
+          options={[
+            {
+              value: WIDGET_PALETTE_INHERIT,
+              label: t('palette_inherit_dashboard'),
+              icon: inheritPalette ? renderSwatches(inheritPalette.colors) : undefined,
+            },
+            ...CHART_PALETTE_CATALOG.map((palette) => ({
+              value: palette.id,
+              label: palette.labelKey ? t(palette.labelKey as 'palette_default') : String((palette as { label?: string }).label || (palette as { id: string }).id),
+              icon: renderSwatches(palette.colors),
+            })),
+            { value: 'custom', label: t('palette_custom') },
+          ]}
+        />
+      </div>
+    </AicserUi>
   );
 };
 
@@ -1591,65 +1700,45 @@ export const ColorPickerField: React.FC<ColorPickerFieldProps> = ({
     onChange(value, activePalette, isInverted);
   };
 
-  const renderPaletteRow = (paletteColors: string[], isActive: boolean, type: boolean) => (
-    <div 
-      style={{ 
-        display: 'flex', 
-        alignItems: 'center', 
-        gap: 12, 
-        padding: '8px 10px',
-        borderRadius: '8px',
-        cursor: 'pointer',
-        background: isActive ? 'var(--color-brand-primary-light)' : 'transparent',
-        border: `1px solid ${isActive ? 'var(--ant-color-primary)' : 'rgba(0,0,0,0.05)'}`,
-        transition: 'all 0.2s ease',
-        margin: '2px 0'
-      }}
-      onClick={() => handleInversionChange(type)}
-    >
-      <span style={{ fontSize: '11px', color: 'var(--ant-color-text-secondary)', width: 30, fontWeight: 500 }}>Less</span>
-      <div style={{ display: 'flex', gap: 3, flex: 1 }}>
-        {paletteColors.map((c, i) => (
-          <div key={i} style={{ flex: 1, height: 18, borderRadius: 3, backgroundColor: c, border: '1px solid rgba(0,0,0,0.05)' }} />
-        ))}
-      </div>
-      <span style={{ fontSize: '11px', color: 'var(--ant-color-text-secondary)', width: 30, fontWeight: 500 }}>More</span>
-      <Radio checked={isActive} />
+  const renderPaletteRow = (paletteColors: string[], invertedChoice: boolean) => (
+    <div className="rounded-lg border border-border px-2.5 py-2 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/10">
+      <RadioGroupItem value={invertedChoice ? 'reversed' : 'normal'}>
+        <span className="w-8 text-[11px] font-medium text-muted-foreground">Less</span>
+        <span style={{ display: 'flex', gap: 3, flex: 1 }}>
+          {paletteColors.map((c, i) => (
+            <span key={i} style={{ flex: 1, height: 18, borderRadius: 3, backgroundColor: c, border: '1px solid rgba(0,0,0,0.05)' }} />
+          ))}
+        </span>
+        <span className="w-8 text-[11px] font-medium text-muted-foreground">More</span>
+      </RadioGroupItem>
     </div>
   );
 
   return (
-    <div className="panel-section">
-      <SectionLabel label={label} />
-      <Space align="center" style={{ width: '100%', justifyContent: 'space-between', marginBottom: 4 }}>
-        <ColorPicker
-          value={value}
-          onChange={(color) => handleBaseColorChange(color.toHexString())}
-          size="small"
-          showText
-          panelRender={(panel) => (
-            <div className="custom-picker-dropdown" style={{ width: 260 }}>
-              <div style={{ padding: 12 }}>{panel}</div>
-              <Divider style={{ margin: 0 }} />
-              <div style={{ padding: 16 }}>
-                <div style={{ marginBottom: 12, fontSize: '12px', fontWeight: 600, color: 'var(--ant-color-text)' }}>Palette Generation</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {renderPaletteRow(palettes.normal, !inverted, false)}
-                  {renderPaletteRow(palettes.reversed, inverted, true)}
-                </div>
-              </div>
-            </div>
-          )}
-        />
-        <Button 
-          type="link" 
-          size="small" 
-          style={{ padding: 0, fontSize: '11px', color: 'var(--ant-color-text-secondary)' }}
-          onClick={() => handleBaseColorChange('#00c2cb')}
-        >
-          Reset
-        </Button>
-      </Space>
-    </div>
+    <AicserUi>
+      <div className="panel-section">
+        <SectionLabel label={label} />
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-2">
+            <input
+              type="color"
+              aria-label={label}
+              value={pickerHex(value)}
+              onChange={(e) => handleBaseColorChange(e.target.value)}
+              className="h-7 w-8 cursor-pointer rounded-md border border-input bg-transparent p-0.5"
+            />
+            <span className="font-mono text-xs">{pickerHex(value)}</span>
+          </span>
+          <Button variant="link" size="sm" className="px-0 text-[11px] text-muted-foreground" onClick={() => handleBaseColorChange('#00c2cb')}>
+            Reset
+          </Button>
+        </div>
+        <div className="text-xs font-semibold">Palette Generation</div>
+        <RadioGroup value={inverted ? 'reversed' : 'normal'} onValueChange={(next) => handleInversionChange(next === 'reversed')}>
+          {renderPaletteRow(palettes.normal, false)}
+          {renderPaletteRow(palettes.reversed, true)}
+        </RadioGroup>
+      </div>
+    </AicserUi>
   );
 };

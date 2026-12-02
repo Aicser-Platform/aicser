@@ -138,7 +138,7 @@ async def list_workbooks(
         Workbook.is_deleted.is_not(True),
         Workbook.organization_id == org if org else Workbook.organization_id.is_(None),
         Workbook.project_id == proj if proj else Workbook.project_id.is_(None),
-        or_(Workbook.user_id == _uuid(caller.user_id), Workbook.visibility == "project"),
+        or_(Workbook.user_id == _uuid(caller.user_id), Workbook.visibility.in_(("project", "project_edit"))),
     ]
     if q and q.strip():
         conds.append(Workbook.title.ilike(f"%{q.strip()}%"))
@@ -156,7 +156,14 @@ async def create_workbook(
 ) -> Dict[str, Any]:
     caller = caller_from_token(current_token, body.project_id)
     locale, tz = engine.locale_for(body.locale), engine.timezone_for(body.timezone)
-    doc = await asyncio.to_thread(engine.new_doc, body.title, locale, tz)
+    if body.template:
+        from src.modules.workbooks import templates
+
+        if body.template not in templates.TEMPLATES:
+            raise HTTPException(status_code=400, detail="No such template.")
+        doc = await asyncio.to_thread(templates.build, body.template, body.title, locale, tz)
+    else:
+        doc = await asyncio.to_thread(engine.new_doc, body.title, locale, tz)
     wb = await _create(db, caller, body.title, doc, locale=locale, tz=tz,
                        ranges=[r.model_dump() for r in body.ranges])
     return _serialize(wb, caller)
@@ -215,6 +222,15 @@ async def dedupe_workbook_file_sources(
     return await dedupe_project_file_sources(db, project_id=pid)
 
 
+@router.get("/templates")
+async def list_workbook_templates(current_token: Union[str, dict] = Depends(JWTCookieBearer())) -> Dict[str, Any]:
+    """Workbooks to start from: budget, cash flow, profit and loss, invoice tracker, sales pipeline, timesheet,
+    project tracker, inventory — structure and working formulas, no data."""
+    from src.modules.workbooks import templates
+
+    return {"templates": templates.catalog()}
+
+
 @router.get("/{workbook_id}")
 async def get_workbook(
     workbook_id: str,
@@ -222,7 +238,10 @@ async def get_workbook(
     db: AsyncSession = Depends(get_async_session),
 ) -> Dict[str, Any]:
     caller = caller_from_token(current_token)
-    return _serialize(await _load(db, workbook_id, caller, write=False), caller)
+    item = await _load(db, workbook_id, caller, write=False)
+    from src.modules.workbooks.workbook_access import may_edit
+
+    return {**_serialize(item, caller), "can_edit": await may_edit(db, item, caller)}
 
 
 @router.put("/{workbook_id}")
@@ -234,7 +253,7 @@ async def update_workbook(
 ) -> Dict[str, Any]:
     """Save changes; ``version`` must match, so two tabs can't silently overwrite each other."""
     caller = caller_from_token(current_token)
-    wb = await _load(db, workbook_id, caller, write=True)
+    wb = await _load(db, workbook_id, caller, write="content")
     if settings_locked(parse_settings(getattr(wb, "settings", None))):
         raise HTTPException(status_code=403, detail="This workbook is certified and locked for editing.")
     if body.version != wb.version:
@@ -252,7 +271,15 @@ async def update_workbook(
         wb.description = body.description
     if body.ranges is not None:
         wb.ranges = [r.model_dump() for r in body.ranges]
-    if body.visibility is not None:
+    if body.visibility is not None and body.visibility != wb.visibility:
+        if str(wb.user_id) != caller.user_id:
+            raise HTTPException(status_code=403, detail="Only the owner can change who may open or edit this workbook.")
+        if body.visibility == "project_edit":
+            from src.shared.coediting import SHARED_FOR_EDITING, has_schedule
+
+            if await has_schedule(db, "workbook", wb.id):
+                raise HTTPException(status_code=409, detail="This workbook runs on a schedule with your access. Turn the schedule off before letting others edit it.")
+            await log_workbook_event(db, workbook_id=wb.id, user_id=_uuid(caller.user_id), action=SHARED_FOR_EDITING)
         wb.visibility = body.visibility
     wb.version += 1
     wb.updated_at = datetime.now(timezone.utc)
@@ -390,6 +417,8 @@ async def sync_workbook_datasource(
     # Update DataSource to tag workbook_id in connection_config
     if ds_id:
         try:
+            from src.modules.data.models import DataSource
+
             ds = await db.get(DataSource, str(ds_id))
             if ds:
                 cfg = dict(ds.connection_config or {})
@@ -515,7 +544,7 @@ async def restore_version(
     db: AsyncSession = Depends(get_async_session),
 ) -> Dict[str, Any]:
     caller = caller_from_token(current_token)
-    wb = await _load(db, workbook_id, caller, write=True)
+    wb = await _load(db, workbook_id, caller, write="content")
     v = await db.get(WorkbookVersion, _uuid(version_id))
     if not v or v.workbook_id != wb.id:
         raise HTTPException(status_code=404, detail="Version not found")

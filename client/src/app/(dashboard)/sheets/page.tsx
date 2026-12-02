@@ -3,18 +3,24 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCachedState } from '@/hooks/useCachedState';
 import Link from 'next/link';
+import { TemplateGallery } from '@/components/office/TemplateGallery';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { App, Button, Card, Col, Empty, Row, Space, Spin, Tag, Tooltip, Typography } from 'antd';
-import { CopyOutlined, DeleteOutlined, FolderOutlined, PlusOutlined, TableOutlined, TeamOutlined, UploadOutlined } from '@ant-design/icons';
+import { Copy, Folder, Plus, Table2, Trash2, Upload, Users } from 'lucide-react';
+import { notify } from '@/lib/ui/notify';
+import { AicserUi, AicserUiInline } from '@/components/aicser-ui/scope';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { DashboardPageHeader, DashboardPageShell } from '@/components/layout/DashboardPageShell';
 import { useProjectStore } from '@/stores/useProjectStore';
 import { AssetFilterBar, filterAssets, type AssetScope } from '@/components/assets/AssetFilterBar';
 import { FolderFilter, MoveToFolderModal, inFolderView, useProjectFolders, type FolderView } from '@/components/assets/Folders';
 import { workbookService, type WorkbookSummary } from '@/services/workbookService';
 import './sheets.css';
-
-const { Paragraph, Text } = Typography;
 
 function browserZone(): string {
   try {
@@ -27,7 +33,7 @@ function browserZone(): string {
 function WorkbooksList() {
   const t = useTranslations('sheets');
   const tf = useTranslations('folders');
-  const { message } = App.useApp();
+  const message = notify;
   const router = useRouter();
   const searchParams = useSearchParams();
   const projectId = useProjectStore((s) => s.currentProjectId);
@@ -66,9 +72,11 @@ function WorkbooksList() {
       content: (
         <span>
           {t('sheet_deleted')}{' '}
-          <Button size="small" type="link" onClick={async () => { await workbookService.restore(id); message.destroy('wb-deleted'); void load(); }}>
-            {t('undo')}
-          </Button>
+          <AicserUiInline>
+            <Button variant="link" size="sm" onClick={async () => { await workbookService.restore(id); message.destroy('wb-deleted'); void load(); }}>
+              {t('undo')}
+            </Button>
+          </AicserUiInline>
         </span>
       ),
     });
@@ -82,10 +90,13 @@ function WorkbooksList() {
     }
   }, [searchParams, undoDelete, router]);
 
-  const create = async () => {
+  const [templates, setTemplates] = useState<{ key: string; name: string; group: string; description: string }[]>([]);
+  useEffect(() => { workbookService.templates().then(setTemplates).catch(() => setTemplates([])); }, []);
+  const create = async (template?: { key: string; name: string }) => {
     setBusy(true);
     try {
-      const wb = await workbookService.create({ title: t('untitled'), project_id: projectId ? String(projectId) : null, timezone: browserZone() });
+      const wb = await workbookService.create({ title: template ? template.name : t('untitled'), project_id: projectId ? String(projectId) : null,
+        timezone: browserZone(), template: template?.key });
       router.push(`/sheets/${wb.id}`);
     } catch (err) {
       message.error(err instanceof Error ? err.message : t('create_failed'));
@@ -124,29 +135,44 @@ function WorkbooksList() {
   return (
     <DashboardPageShell className="sheets-page">
       <DashboardPageHeader
-        icon={<TableOutlined />}
+        icon={<Table2 className="size-4" />}
         title={t('title')}
         description={t('subtitle')}
         extra={
-          <Space wrap>
-            <input ref={fileRef} type="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" hidden
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) void importFile(f); e.target.value = ''; }} />
-            <Button icon={<UploadOutlined />} onClick={() => fileRef.current?.click()} disabled={busy}>{t('import_xlsx')}</Button>
-            <Button type="primary" icon={<PlusOutlined />} loading={busy} onClick={() => void create()}>{t('new')}</Button>
-          </Space>
+          <AicserUi>
+            <div className="flex flex-wrap items-center gap-2">
+              <input ref={fileRef} type="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" hidden
+                onChange={(e) => { const f = e.target.files?.[0]; if (f) void importFile(f); e.target.value = ''; }} />
+              <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={busy}><Upload />{t('import_xlsx')}</Button>
+              <Button disabled={busy} onClick={() => void create()}>{busy ? <Spinner /> : <Plus />}{t('new')}</Button>
+            </div>
+          </AicserUi>
         }
       />
+      {templates.length ? (
+        // Start from a common sheet: structure and working formulas, no data (built by the server's engine).
+        <AicserUi>
+          <TemplateGallery templates={templates} disabled={busy} onPick={(x) => void create(x)} label={t('start_from')} startFrom={t('start_from')} />
+        </AicserUi>
+      ) : null}
       {items === null ? (
-        <div className="wb-loading"><Spin /></div>
+        <AicserUi><div className="wb-loading"><Spinner className="size-5" /></div></AicserUi>
       ) : items.length === 0 ? (
-        <Card>
-          <Empty description={<Paragraph type="secondary" style={{ maxWidth: 520, margin: '0 auto' }}>{t('empty')}</Paragraph>}>
-            <Space wrap>
-              <Button type="primary" icon={<PlusOutlined />} onClick={() => void create()} disabled={busy}>{t('new')}</Button>
-              <Button icon={<UploadOutlined />} onClick={() => fileRef.current?.click()} disabled={busy}>{t('import_xlsx')}</Button>
-            </Space>
-          </Empty>
-        </Card>
+        <AicserUi>
+          <Card>
+            <CardContent>
+              <Empty
+                description={t('empty')}
+                action={
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Button onClick={() => void create()} disabled={busy}><Plus />{t('new')}</Button>
+                    <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={busy}><Upload />{t('import_xlsx')}</Button>
+                  </div>
+                }
+              />
+            </CardContent>
+          </Card>
+        </AicserUi>
       ) : (
         <>
         <AssetFilterBar
@@ -155,43 +181,52 @@ function WorkbooksList() {
             projectId={projectId ? String(projectId) : null} onFoldersChanged={reloadFolders} />}
         />
         {shown.length === 0 ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('no_match')} />
+          <AicserUi><Empty description={t('no_match')} /></AicserUi>
         ) : (
-        <Row gutter={[12, 12]}>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {shown.map((wb) => (
-            <Col key={wb.id} xs={24} sm={12} md={8} lg={8} xl={6}>
-              <Card
-                size="small"
-                title={<Link href={`/sheets/${wb.id}`} className="wb-card__title">{wb.title}</Link>}
-                extra={
-                  <Space size={0}>
-                    <Tooltip title={t('duplicate')}>
-                      <Button size="small" type="text" icon={<CopyOutlined />} aria-label={t('duplicate')}
-                        onClick={async () => { const c = await workbookService.duplicate(wb.id); router.push(`/sheets/${c.id}`); }} />
-                    </Tooltip>
-                    {wb.is_owner ? (
-                      <Tooltip title={tf('move_to_folder')}>
-                        <Button size="small" type="text" icon={<FolderOutlined />} aria-label={tf('move_to_folder')} onClick={() => setMoving(wb)} />
+            <AicserUi key={wb.id}>
+              <Card>
+                <CardContent className="flex flex-col gap-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <Link href={`/sheets/${wb.id}`} className="wb-card__title font-medium">{wb.title}</Link>
+                    <div className="flex items-center">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button size="icon-sm" variant="ghost" aria-label={t('duplicate')}
+                            onClick={async () => { const c = await workbookService.duplicate(wb.id); router.push(`/sheets/${c.id}`); }}><Copy /></Button>
+                        </TooltipTrigger>
+                        <TooltipContent>{t('duplicate')}</TooltipContent>
                       </Tooltip>
-                    ) : null}
-                    {wb.is_owner ? (
-                      <Tooltip title={t('delete')}>
-                        <Button size="small" type="text" icon={<DeleteOutlined />} aria-label={t('delete')} onClick={() => void remove(wb.id)} />
-                      </Tooltip>
-                    ) : null}
-                  </Space>
-                }
-              >
-                <Space size={6} wrap>
-                  {wb.range_count ? <Text type="secondary">{t('ranges_count', { count: wb.range_count })}</Text> : null}
-                  {wb.updated_at ? <Text type="secondary">{new Date(wb.updated_at).toLocaleDateString()}</Text> : null}
-                  {wb.visibility === 'project' ? <Tag icon={<TeamOutlined />} bordered={false}>{t('shared')}</Tag> : null}
-                  {!wb.is_owner ? <Tag bordered={false}>{t('view_only')}</Tag> : null}
-                </Space>
+                      {wb.is_owner ? (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button size="icon-sm" variant="ghost" aria-label={tf('move_to_folder')} onClick={() => setMoving(wb)}><Folder /></Button>
+                          </TooltipTrigger>
+                          <TooltipContent>{tf('move_to_folder')}</TooltipContent>
+                        </Tooltip>
+                      ) : null}
+                      {wb.is_owner ? (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button size="icon-sm" variant="ghost" aria-label={t('delete')} onClick={() => void remove(wb.id)}><Trash2 /></Button>
+                          </TooltipTrigger>
+                          <TooltipContent>{t('delete')}</TooltipContent>
+                        </Tooltip>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+                    {wb.range_count ? <span>{t('ranges_count', { count: wb.range_count })}</span> : null}
+                    {wb.updated_at ? <span>{new Date(wb.updated_at).toLocaleDateString()}</span> : null}
+                    {wb.visibility === 'project' ? <Badge variant="secondary"><Users />{t('shared')}</Badge> : null}
+                    {!wb.is_owner ? <Badge variant="outline">{t('view_only')}</Badge> : null}
+                  </div>
+                </CardContent>
               </Card>
-            </Col>
+            </AicserUi>
           ))}
-        </Row>
+        </div>
         )}
         </>
       )}
@@ -211,7 +246,7 @@ function WorkbooksList() {
 
 export default function WorkbooksPage() {
   return (
-    <Suspense fallback={<div className="wb-loading"><Spin /></div>}>
+    <Suspense fallback={<AicserUi><div className="wb-loading"><Spinner className="size-5" /></div></AicserUi>}>
       <WorkbooksList />
     </Suspense>
   );

@@ -40,7 +40,7 @@ local Node/Python toolchain.
 ```bash
 git clone https://github.com/Aicser-Platform/aicser.git
 cd aicser
-cp .env.example .env
+./scripts/setup-env.sh   # makes .env with random passwords and keys
 docker compose -f docker-compose.ce.yml pull
 docker compose -f docker-compose.ce.yml up -d
 ```

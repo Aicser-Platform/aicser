@@ -1,33 +1,54 @@
 'use client';
 
+import { AicserAvatar } from '@/components/ui/AicserAvatar';
+
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
-import { Button, Typography, Dropdown, message, Input, Tooltip, Modal, Table, Divider } from 'antd';
-import { useRouter, usePathname } from 'next/navigation';
-import { Responsive, WidthProvider } from 'react-grid-layout';
-import { useDragAutoScroll } from './useDragAutoScroll';
+import { notify as message } from '@/lib/ui/notify';
 import {
-  DeleteOutlined,
-  MoreOutlined,
-  CopyOutlined,
-  FileImageOutlined,
-  FileExcelOutlined,
-  FileTextOutlined,
-  SettingOutlined,
-  HolderOutlined,
-  FilterOutlined,
-  FullscreenOutlined,
-  FullscreenExitOutlined,
-  RobotOutlined,
-  LockOutlined,
-  UnlockOutlined,
-  TableOutlined,
-  AlignLeftOutlined,
-  VerticalAlignTopOutlined,
-  ColumnWidthOutlined,
-  ColumnHeightOutlined,
-  BellOutlined,
-  PlusOutlined,
-} from '@ant-design/icons';
+  AlignHorizontalSpaceAround,
+  AlignLeft,
+  AlignStartVertical,
+  AlignVerticalSpaceAround,
+  Bell,
+  Copy,
+  FileText,
+  Filter,
+  GripVertical,
+  Image as ImageIcon,
+  Lock,
+  LockOpen,
+  Maximize2,
+  Minimize2,
+  MoreHorizontal,
+  Plus,
+  Settings,
+  Sheet,
+  Table2,
+  Trash2,
+} from 'lucide-react';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Input } from '@/components/aicser-ui/input';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { useRouter, usePathname } from 'next/navigation';
+import { Responsive } from 'react-grid-layout';
+import { SettledWidthProvider } from './settledWidth';
+import { useDragAutoScroll } from './useDragAutoScroll';
 import { getChatHref } from '@/utils/appPaths';
 import { cardTitleStyle, chartDescription, chartSource, sourcePatch } from '../utils/chartAnnotations';
 import { InlineText } from '../components/InlineText';
@@ -56,9 +77,145 @@ import { columnHeaderFromKey } from '@/utils/columnLabels';
 import { formatNumber } from '../utils/numberFormatter';
 import { resolveLayoutCollisions, hasLayoutOverlaps } from '../utils/layoutSanitize';
 import { isSafeChartTypeSwitchTarget } from '@/components/charts/chartTypeCatalog';
+import { dialog } from '@/lib/ui/dialog';
 
-const { Text } = Typography;
-const ResponsiveGridLayout = WidthProvider(Responsive);
+// Re-lays out once the width settles, not on every frame of a panel opening.
+const ResponsiveGridLayout = SettledWidthProvider(Responsive);
+
+type CanvasMenuItem = {
+  key?: string;
+  label?: React.ReactNode;
+  icon?: React.ReactNode;
+  danger?: boolean;
+  disabled?: boolean;
+  type?: 'divider' | 'group';
+  children?: CanvasMenuItem[];
+};
+
+function CanvasMenuItems({ items, onPick }: { items: CanvasMenuItem[]; onPick: (key: string) => void }) {
+  return (
+    <>
+      {items.filter(Boolean).map((item, index) => {
+        if (item.type === 'divider') return <DropdownMenuSeparator key={`sep-${index}`} />;
+        if (item.type === 'group') {
+          return (
+            <DropdownMenuGroup key={item.key || `grp-${index}`}>
+              {item.label ? <DropdownMenuLabel>{item.label}</DropdownMenuLabel> : null}
+              {item.children ? <CanvasMenuItems items={item.children} onPick={onPick} /> : null}
+            </DropdownMenuGroup>
+          );
+        }
+        if (item.children?.length) {
+          return (
+            <DropdownMenuSub key={item.key || `sub-${index}`}>
+              <DropdownMenuSubTrigger>
+                {item.icon}
+                {item.label}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <CanvasMenuItems items={item.children} onPick={onPick} />
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          );
+        }
+        return (
+          <DropdownMenuItem
+            key={item.key || `item-${index}`}
+            disabled={item.disabled}
+            variant={item.danger ? 'destructive' : 'default'}
+            onSelect={() => {
+              if (item.key && !item.disabled) onPick(item.key);
+            }}
+          >
+            {item.icon}
+            {item.label}
+          </DropdownMenuItem>
+        );
+      })}
+    </>
+  );
+}
+
+function WidgetOverflowMenu({ items, onPick }: { items: CanvasMenuItem[]; onPick: (key: string) => void }) {
+  return (
+    <AicserUi>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon-sm" className="no-drag" aria-label="More" onClick={(e) => e.stopPropagation()}>
+            <MoreHorizontal />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="widget-overflow-dropdown">
+          <CanvasMenuItems items={items} onPick={onPick} />
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </AicserUi>
+  );
+}
+
+function WidgetRowsTable({
+  rows,
+  columns,
+  scrollY,
+}: {
+  rows: Record<string, unknown>[];
+  columns: { key: string; title: string; render: (val: unknown) => React.ReactNode }[];
+  scrollY: number;
+}) {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const total = rows.length;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const safePage = Math.min(page, pages);
+  const start = (safePage - 1) * pageSize;
+  const slice = rows.slice(start, start + pageSize);
+  return (
+    <div>
+      <div className="query-results-table overflow-auto rounded-md border" style={{ maxHeight: scrollY }}>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {columns.map((column) => (
+                <TableHead key={column.key}>{column.title}</TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {slice.map((row, index) => (
+              <TableRow key={start + index}>
+                {columns.map((column) => (
+                  <TableCell key={column.key} className="max-w-[16rem] truncate">
+                    {column.render(row[column.key])}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>{total === 0 ? '0–0 of 0' : `${start + 1}–${Math.min(start + pageSize, total)} of ${total}`}</span>
+        <div className="flex items-center gap-2">
+          <NativeSelect
+            size="sm"
+            value={String(pageSize)}
+            aria-label="Rows per page"
+            onChange={(e) => {
+              setPageSize(Number(e.target.value));
+              setPage(1);
+            }}
+          >
+            {['10', '25', '50', '100'].map((size) => (
+              <NativeSelectOption key={size} value={size}>{size}</NativeSelectOption>
+            ))}
+          </NativeSelect>
+          <Button size="sm" variant="outline" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>Prev</Button>
+          <Button size="sm" variant="outline" disabled={safePage >= pages} onClick={() => setPage(safePage + 1)}>Next</Button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // Layout x/y/w/h values are authored against the base (lg, 12-column) grid — the
 // `cols` prop below only changes how that same grid renders at narrower breakpoints —
@@ -386,6 +543,12 @@ export default function DashboardCanvas({
   }, []);
 
   useEffect(() => {
+    if (!focusedWidgetId) return;
+    const frame = requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    return () => cancelAnimationFrame(frame);
+  }, [focusedWidgetId]);
+
+  useEffect(() => {
     if (!isDesigner) return;
     const rows = 24; // Matched with DESIGNER_DEFAULT_CHART_HEIGHT
     // The chart fills the canvas area exactly: measured, not guessed from the window (the header,
@@ -461,7 +624,7 @@ export default function DashboardCanvas({
         e.preventDefault();
         const widget = widgets.find((w) => w.id === selectedWidgetId);
         const widgetTitle = widget?.title || 'this widget';
-        Modal.confirm({
+        dialog.confirm({
           title: td('delete_widget_confirm_title') || 'Delete widget?',
           content: td('delete_widget_confirm_body') || `Remove "${widgetTitle}"? This cannot be undone.`,
           okButtonProps: { danger: true },
@@ -699,7 +862,7 @@ export default function DashboardCanvas({
       }
 
       case 'delete':
-        Modal.confirm({
+        dialog.confirm({
           title: td('delete_widget_confirm_title') || 'Delete widget?',
           content: td('delete_widget_confirm_body') || 'This action cannot be undone.',
           okText: td('delete_widget') || 'Delete',
@@ -754,26 +917,26 @@ export default function DashboardCanvas({
     {
       key: 'configure',
       label: td('widget_settings'),
-      icon: <SettingOutlined />,
+      icon: <Settings />,
     },
     {
       key: 'focus',
       label: td('focus_widget'),
-      icon: <FullscreenOutlined />,
+      icon: <Maximize2 />,
     },
     ...(!isNonChart
       ? [
           {
             key: 'view-table',
             label: td('view_table'),
-            icon: <TableOutlined />,
+            icon: <Table2 />,
           },
         ]
       : []),
     {
       key: 'duplicate',
       label: td('duplicate_widget'),
-      icon: <CopyOutlined />,
+      icon: <Copy />,
     },
     ];
 
@@ -792,11 +955,11 @@ export default function DashboardCanvas({
       items.push({
         key: 'explain',
         label: td('ask_ai_about_chart'),
-        icon: <RobotOutlined />,
+        icon: <AicserAvatar size={14} />,
       });
     }
     if (!isNonChart && isEnterpriseEdition() && w?.chartId) {
-      items.push({ key: 'watch', label: td('menu_watch_number'), icon: <BellOutlined /> });
+      items.push({ key: 'watch', label: td('menu_watch_number'), icon: <Bell /> });
     }
 
     items.push(
@@ -814,14 +977,14 @@ export default function DashboardCanvas({
         return {
           key: 'copy-to-dashboard',
           label: td('menu_copy_to_dashboard'),
-          icon: <CopyOutlined />,
+          icon: <Copy />,
           children: others.length ? others.map(entry('copy-to-')) : empty,
         };
       }
       return {
         key: 'copy-to-dashboard',
         label: td('menu_copy_or_move_dashboard'),
-        icon: <CopyOutlined />,
+        icon: <Copy />,
         children: others.length
           ? [
               { type: 'group' as const, key: 'grp-copy', label: td('menu_group_copy'), children: others.map(entry('copy-to-')) },
@@ -834,17 +997,17 @@ export default function DashboardCanvas({
       {
         key: 'export-data',
         label: td('menu_data'),
-        icon: <FileExcelOutlined />,
+        icon: <Sheet />,
         children: [
-          { key: 'copy-data', label: td('menu_copy_data'), icon: <CopyOutlined /> },
-          { key: 'export-csv', label: td('menu_download_csv'), icon: <FileTextOutlined /> },
-          { key: 'export-excel', label: td('menu_download_excel'), icon: <FileExcelOutlined /> },
+          { key: 'copy-data', label: td('menu_copy_data'), icon: <Copy /> },
+          { key: 'export-csv', label: td('menu_download_csv'), icon: <FileText /> },
+          { key: 'export-excel', label: td('menu_download_excel'), icon: <Sheet /> },
         ],
       },
       {
         key: 'export-image',
         label: td('menu_image'),
-        icon: <FileImageOutlined />,
+        icon: <ImageIcon />,
         children: [
           { key: 'export-png', label: td('menu_download_png') },
           { key: 'export-png-print', label: td('menu_download_png_print') },
@@ -856,13 +1019,13 @@ export default function DashboardCanvas({
     {
       key: 'lock',
       label: w?.isLocked ? td('menu_unlock') : td('menu_lock'),
-      icon: w?.isLocked ? <UnlockOutlined /> : <LockOutlined />,
+      icon: w?.isLocked ? <LockOpen /> : <Lock />,
     },
     { type: 'divider' as const },
     {
       key: 'delete',
       label: td('delete_widget'),
-      icon: <DeleteOutlined />,
+      icon: <Trash2 />,
       danger: true,
     },
     );
@@ -929,6 +1092,7 @@ export default function DashboardCanvas({
     >
       {/* Multi-select floating toolbar */}
       {selectedWidgetIds.size > 0 && isEditing && (
+        <AicserUi>
         <div
           style={{
             position: 'fixed',
@@ -936,8 +1100,8 @@ export default function DashboardCanvas({
             left: '50%',
             transform: 'translateX(-50%)',
             zIndex: 1000,
-            background: 'var(--ant-color-bg-container, #fff)',
-            border: '1px solid var(--ant-color-border, #d9d9d9)',
+            background: 'var(--color-popover, #fff)',
+            border: '1px solid var(--color-border, #d9d9d9)',
             borderRadius: 8,
             boxShadow: '0 4px 16px rgba(0,0,0,0.18)',
             padding: '8px 16px',
@@ -948,55 +1112,79 @@ export default function DashboardCanvas({
           }}
           onClick={(e) => e.stopPropagation()}
         >
-          <Typography.Text style={{ fontSize: 13, fontWeight: 600 }}>
+          <span className="text-[13px] font-semibold">
             {selectedWidgetIds.size} widget{selectedWidgetIds.size !== 1 ? 's' : ''} selected
-          </Typography.Text>
-          <Divider type="vertical" style={{ margin: 0 }} />
-          <Tooltip title={td('multi_select_align_left')}>
-            <Button
-              size="small"
-              icon={<AlignLeftOutlined />} aria-label={td('multi_select_align_left')}
-              disabled={selectedWidgetIds.size < 2}
-              onClick={() => alignSelectedWidgets('left')}
-            />
+          </span>
+          <span className="h-4 w-px bg-border" />
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                size="icon-sm"
+                variant="outline"
+                aria-label={td('multi_select_align_left')}
+                disabled={selectedWidgetIds.size < 2}
+                onClick={() => alignSelectedWidgets('left')}
+              >
+                <AlignLeft />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{td('multi_select_align_left')}</TooltipContent>
           </Tooltip>
-          <Tooltip title={td('multi_select_align_top')}>
-            <Button
-              size="small"
-              icon={<VerticalAlignTopOutlined />} aria-label={td('multi_select_align_top')}
-              disabled={selectedWidgetIds.size < 2}
-              onClick={() => alignSelectedWidgets('top')}
-            />
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                size="icon-sm"
+                variant="outline"
+                aria-label={td('multi_select_align_top')}
+                disabled={selectedWidgetIds.size < 2}
+                onClick={() => alignSelectedWidgets('top')}
+              >
+                <AlignStartVertical />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{td('multi_select_align_top')}</TooltipContent>
           </Tooltip>
-          <Tooltip title={td('multi_select_distribute_horizontal')}>
-            <Button
-              size="small"
-              icon={<ColumnWidthOutlined />} aria-label={td('multi_select_distribute_horizontal')}
-              disabled={selectedWidgetIds.size < 3}
-              onClick={() => distributeSelectedWidgets('horizontal')}
-            />
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                size="icon-sm"
+                variant="outline"
+                aria-label={td('multi_select_distribute_horizontal')}
+                disabled={selectedWidgetIds.size < 3}
+                onClick={() => distributeSelectedWidgets('horizontal')}
+              >
+                <AlignHorizontalSpaceAround />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{td('multi_select_distribute_horizontal')}</TooltipContent>
           </Tooltip>
-          <Tooltip title={td('multi_select_distribute_vertical')}>
-            <Button
-              size="small"
-              icon={<ColumnHeightOutlined />} aria-label={td('multi_select_distribute_vertical')}
-              disabled={selectedWidgetIds.size < 3}
-              onClick={() => distributeSelectedWidgets('vertical')}
-            />
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                size="icon-sm"
+                variant="outline"
+                aria-label={td('multi_select_distribute_vertical')}
+                disabled={selectedWidgetIds.size < 3}
+                onClick={() => distributeSelectedWidgets('vertical')}
+              >
+                <AlignVerticalSpaceAround />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{td('multi_select_distribute_vertical')}</TooltipContent>
           </Tooltip>
-          <Divider type="vertical" style={{ margin: 0 }} />
+          <span className="h-4 w-px bg-border" />
           <Button
-            size="small"
+            size="sm"
+            variant="outline"
             onClick={clearMultiSelection}
           >
             Clear
           </Button>
           <Button
-            size="small"
-            danger
-            icon={<DeleteOutlined />}
+            size="sm"
+            variant="destructive"
             onClick={() => {
-              Modal.confirm({
+              dialog.confirm({
                 title: `Delete ${selectedWidgetIds.size} widget${selectedWidgetIds.size !== 1 ? 's' : ''}?`,
                 content: 'This cannot be undone.',
                 okText: 'Delete all',
@@ -1005,9 +1193,11 @@ export default function DashboardCanvas({
               });
             }}
           >
+            <Trash2 />
             Delete selected
           </Button>
         </div>
+        </AicserUi>
       )}
 
       <div ref={gridWrapRef}>
@@ -1131,22 +1321,23 @@ export default function DashboardCanvas({
                 >
                   <div className="widget-card-header-titles">
                   {editingWidgetId === w.id ? (
+                    <AicserUi>
                     <Input
                       value={tempTitle}
                       onChange={(e) => setTempTitle(e.target.value)}
                       onBlur={saveTitle}
-                      onPressEnter={saveTitle}
                       onKeyDown={(e) => {
+                        if (e.key === 'Enter') saveTitle();
                         if (e.key === 'Escape') setEditingWidgetId(null);
                       }}
                       autoFocus
-                      className="no-drag widget-title-input"
+                      className="no-drag widget-title-input h-7"
                       onClick={(e) => e.stopPropagation()}
-                      size="small"
                       style={{ width: '100%', fontSize: '14px' }}
                     />
+                    </AicserUi>
                   ) : (
-                    <Text
+                    <span
                       className="widget-card-title no-drag"
                       onDoubleClick={(e) => {
                         if (!isEditing) return;
@@ -1178,7 +1369,7 @@ export default function DashboardCanvas({
                         </span>
                       ) : null}
                       {displayTitle(w, tPage as never)}
-                    </Text>
+                    </span>
                   )}
                   {/* Description: typed straight into the card while editing (in the Chart Designer it lives
                       in the toolbar under the chart's name, so it isn't repeated here). */}
@@ -1195,83 +1386,59 @@ export default function DashboardCanvas({
                   </div>
 
                   {isCrossFilterSource && (
-                    <Tooltip title={td('cross_filter_source_tooltip')}>
-                      <span className="widget-cross-filter-badge">
-                        <FilterOutlined />
-                        {td('cross_filter_source')}
-                      </span>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="widget-cross-filter-badge">
+                          <Filter className="size-3" />
+                          {td('cross_filter_source')}
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent>{td('cross_filter_source_tooltip')}</TooltipContent>
                     </Tooltip>
                   )}
 
                   {w.isLocked && isEditing && (
-                    <Tooltip title="Widget is locked — right-click to unlock">
-                      <LockOutlined style={{ fontSize: 11, color: 'var(--ant-color-text-quaternary)', marginRight: 4 }} />
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="mr-1 inline-flex text-muted-foreground">
+                          <Lock className="size-3" />
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent>Widget is locked — right-click to unlock</TooltipContent>
                     </Tooltip>
                   )}
 
                   {(selectedWidgetId === w.id && !editingWidgetId) && (
-                    <Dropdown
-                      trigger={['click']}
-                      placement="bottomRight"
-                      classNames={{ root: "widget-overflow-dropdown" }}
-                      getPopupContainer={() => document.body}
-                      menu={{
-                        items: isEditing
-                          ? getMenuItems(w.id)
-                          : getMenuItems(w.id).filter((item: any) => {
-                              if (!item || item.type === 'divider') return false;
-                              return ['focus', 'view-table', 'explain', 'watch', 'export-data', 'export-image'].includes(
-                                item.key,
-                              );
-                            }),
-                        onClick: ({ key }) => handleMenuClick(key, w.id),
-                      }}
-                    >
-                      <Button
-                        type="text"
-                        size="small"
-                        className="no-drag"
-                        icon={<MoreOutlined />}
-                        onClick={(e) => e.stopPropagation()}
-                      />
-                    </Dropdown>
+                    <WidgetOverflowMenu
+                      items={(isEditing
+                        ? getMenuItems(w.id)
+                        : getMenuItems(w.id).filter((item: CanvasMenuItem) => {
+                            if (!item || item.type === 'divider') return false;
+                            return ['focus', 'view-table', 'explain', 'watch', 'export-data', 'export-image'].includes(String(item.key));
+                          })) as CanvasMenuItem[]}
+                      onPick={(key) => handleMenuClick(key, w.id)}
+                    />
                   )}
                 </div>
 
                 {isEditing && (
                 <div className="drag-handle-icon drag-handle middle-top">
-                  <HolderOutlined rotate={90} />
+                  <GripVertical className="size-3.5 rotate-90" />
                 </div>
                 )}
 
                 {/* Text: title lives inside TextWidget; keep ⋯ menu when selected */}
                 {isText && isSelected && (
                   <div className="widget-text-floating-actions no-drag">
-                    <Dropdown
-                      trigger={['click']}
-                      placement="bottomRight"
-                      classNames={{ root: "widget-overflow-dropdown" }}
-                      getPopupContainer={() => document.body}
-                      menu={{
-                        items: isEditing
-                          ? getMenuItems(w.id)
-                          : getMenuItems(w.id).filter((item: any) => {
-                              if (!item || item.type === 'divider') return false;
-                              return ['focus', 'view-table', 'explain', 'watch', 'export-data', 'export-image'].includes(
-                                item.key,
-                              );
-                            }),
-                        onClick: ({ key }) => handleMenuClick(key, w.id),
-                      }}
-                    >
-                      <Button
-                        type="text"
-                        size="small"
-                        className="no-drag"
-                        icon={<MoreOutlined />}
-                        onClick={(e) => e.stopPropagation()}
-                      />
-                    </Dropdown>
+                    <WidgetOverflowMenu
+                      items={(isEditing
+                        ? getMenuItems(w.id)
+                        : getMenuItems(w.id).filter((item: CanvasMenuItem) => {
+                            if (!item || item.type === 'divider') return false;
+                            return ['focus', 'view-table', 'explain', 'watch', 'export-data', 'export-image'].includes(String(item.key));
+                          })) as CanvasMenuItem[]}
+                      onPick={(key) => handleMenuClick(key, w.id)}
+                    />
                   </div>
                 )}
 
@@ -1343,9 +1510,12 @@ export default function DashboardCanvas({
               hideBlocks={Boolean(onOpenAddPanel)}
             />
             {onOpenAddPanel ? (
-              <Button type="primary" icon={<PlusOutlined />} onClick={onOpenAddPanel} style={{ marginTop: 16 }}>
-                {tPage('empty_add')}
-              </Button>
+              <AicserUi>
+                <Button className="mt-4" onClick={onOpenAddPanel}>
+                  <Plus />
+                  {tPage('empty_add')}
+                </Button>
+              </AicserUi>
             ) : null}
           </div>
         </div>
@@ -1389,52 +1559,35 @@ export default function DashboardCanvas({
         }
 
         return (
-          <Modal
-            open
-            centered
-            destroyOnHidden
-            onCancel={handleExitFocus}
-            footer={null}
-            width={modalWidth}
-            zIndex={1200}
-            className={`studio-widget-inspect-modal${isKpi ? ' studio-widget-inspect-modal--kpi' : ''}`}
-            afterOpenChange={(open) => {
-              if (open) {
-                // Let ECharts ResizeObserver/layout settle after modal size is known
-                requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
-              }
-            }}
-            styles={{
-              body: {
-                padding: 0,
-                display: 'flex',
-                flexDirection: 'column',
-                minHeight: bodyMinHeight,
-                height: typeof bodyMaxHeight === 'string' ? bodyMinHeight : bodyMinHeight,
-                maxHeight: bodyMaxHeight,
-              },
-            }}
-            title={
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <FullscreenExitOutlined />
-                <span>{fw.title || td('focus_widget')}</span>
+          <Dialog open onOpenChange={(open) => { if (!open) handleExitFocus(); }}>
+            <DialogContent
+              className={`studio-widget-inspect-modal z-[1200] max-w-none gap-3 p-4${isKpi ? ' studio-widget-inspect-modal--kpi' : ''}`}
+              style={{ width: modalWidth }}
+            >
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <Minimize2 className="size-4" />
+                  <span>{fw.title || td('focus_widget')}</span>
+                </DialogTitle>
+              </DialogHeader>
+              <div
+                className="studio-widget-inspect-host flex flex-col"
+                style={{ minHeight: bodyMinHeight, maxHeight: bodyMaxHeight }}
+              >
+                <DashboardWidgetCell
+                  widget={fw}
+                  dashboardId={dashboardId}
+                  runtimeFilters={runtimeFilters}
+                  readOnly={readOnly}
+                  onCrossFilter={onCrossFilter}
+                  onClearDateFilters={onClearDateFilters}
+                  onWidgetChartClick={onWidgetChartClick}
+                  isDesigner={isDesigner}
+                  isSelected
+                />
               </div>
-            }
-          >
-            <div className="studio-widget-inspect-host">
-              <DashboardWidgetCell
-                widget={fw}
-                dashboardId={dashboardId}
-                runtimeFilters={runtimeFilters}
-                readOnly={readOnly}
-                onCrossFilter={onCrossFilter}
-                onClearDateFilters={onClearDateFilters}
-                onWidgetChartClick={onWidgetChartClick}
-                isDesigner={isDesigner}
-                isSelected
-              />
-            </div>
-          </Modal>
+            </DialogContent>
+          </Dialog>
         );
       })()}
 
@@ -1465,42 +1618,30 @@ export default function DashboardCanvas({
         const modalWidth = Math.min(960, Math.max(520, 160 + keys.length * 120));
         const scrollY = Math.min(520, Math.max(200, Math.min(rows.length, 14) * 38 + 8));
         return (
-          <Modal
-            open
-            centered
-            destroyOnHidden
-            onCancel={() => setTableWidgetId(null)}
-            footer={null}
-            width={modalWidth}
-            zIndex={1200}
-            className="studio-widget-inspect-modal studio-widget-inspect-modal--table"
-            title={
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <span>
+          <Dialog open onOpenChange={(open) => { if (!open) setTableWidgetId(null); }}>
+            <DialogContent
+              className="studio-widget-inspect-modal studio-widget-inspect-modal--table z-[1200] max-w-none"
+              style={{ width: modalWidth }}
+            >
+              <DialogHeader>
+                <DialogTitle>
                   {td('view_table')}
-                  <span style={{ marginLeft: 8, opacity: 0.65, fontWeight: 400, fontSize: 13 }}>
+                  <span className="ml-2 text-[13px] font-normal opacity-65">
                     {tw.title || 'Widget'} · {rows.length} {rows.length === 1 ? 'row' : 'rows'}
                   </span>
-                </span>
-              </div>
-            }
-          >
-            <Table
-              size="small"
-              bordered
-              className="query-results-table"
-              dataSource={rows.map((r, i) => ({ ...r, key: i }))}
-              columns={columns}
-              scroll={{ x: 'max-content', y: scrollY }}
-              pagination={{
-                pageSize: 25,
-                showSizeChanger: true,
-                pageSizeOptions: ['10', '25', '50', '100'],
-                size: 'small',
-                showTotal: (total, range) => `${range[0]}–${range[1]} of ${total}`,
-              }}
-            />
-          </Modal>
+                </DialogTitle>
+              </DialogHeader>
+              <WidgetRowsTable
+                rows={rows as Record<string, unknown>[]}
+                scrollY={scrollY}
+                columns={columns.map((column) => ({
+                  key: String(column.key),
+                  title: String(column.title),
+                  render: column.render,
+                }))}
+              />
+            </DialogContent>
+          </Dialog>
         );
       })()}
       <WatchNumberModal open={watchTarget != null} target={watchTarget} onClose={() => setWatchTarget(null)} />

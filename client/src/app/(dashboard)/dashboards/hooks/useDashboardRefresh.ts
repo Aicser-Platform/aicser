@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { message } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
 import { DEFAULT_AUTO_REFRESH_MINUTES, formatLastRefreshed, type RefreshResult } from '../utils/dashboardRefresh';
 

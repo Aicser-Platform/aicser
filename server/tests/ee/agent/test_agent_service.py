@@ -72,8 +72,13 @@ async def test_tools_are_filtered_by_feature_permission_and_admin_policy(monkeyp
     async def perm(caller, code):
         return code != "project:export"
 
-    monkeypatch.setattr(T, "_feature_on", feature_on)
-    monkeypatch.setattr(T, "has_permission", perm)
+    monkeypatch.setattr("src.core.tool_access.feature_on", feature_on)
+    monkeypatch.setattr("src.core.tool_access.has_permission", perm)
+
+    async def not_sandboxed(org):
+        return False
+
+    monkeypatch.setattr("src.core.tool_access.in_sandbox", not_sandboxed)
     import ee.modules.ai.services.capability_governance_service as G
 
     async def disabled(org):
@@ -83,7 +88,8 @@ async def test_tools_are_filtered_by_feature_permission_and_admin_policy(monkeyp
     specs, schemas = await T.available_tools(ToolCaller("u", "o"), {"pre_approved": set(), "max_tier": 4, "device": {"enabled": False}})
     assert set(specs) == {"open"}
     names = {s["function"]["name"] for s in schemas}
-    assert {"open", "update_plan", "ask_user", "read_result", "remember", "recall", "run_parallel"} == names
+    assert {"open", "update_plan", "ask_user", "read_result", "remember", "recall", "run_parallel",
+            "find_tools", "wait", "ask_agent"} == names
 
 
 def test_every_tool_module_registers():

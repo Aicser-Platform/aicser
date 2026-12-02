@@ -4,16 +4,20 @@
  */
 import React from 'react';
 import {
-  BankOutlined,
-  CreditCardOutlined,
-  LineChartOutlined,
-  LinkOutlined,
-  LockOutlined,
-  SafetyOutlined,
-  TeamOutlined,
-  UserOutlined,
-  ProjectOutlined,
-} from '@ant-design/icons';
+  BadgeCheck,
+  Bot,
+  Building2,
+  CreditCard,
+  FolderKanban,
+  Link,
+  ShieldCheck,
+  Users,
+  User,
+} from 'lucide-react';
+
+/** In a trial workspace (Try Aicser): what a visitor can use. Running an organization (team, audit, billing,
+ * integrations, governance) comes once they keep the workspace. */
+export const TRIAL_SETTINGS_KEYS = new Set(['profile', 'general', 'notifications', 'ai-memory', 'project']);
 
 export interface SettingsPageDef {
   id: string;
@@ -29,11 +33,10 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     id: 'account',
     label: 'Me',
     pages: [
-      { id: 'profile', label: 'Profile & preferences', description: 'Name, avatar, language, timezone and formats', icon: <UserOutlined />, keys: ['profile', 'general'] },
-      { id: 'notifications', label: 'Notifications', keys: ['notifications'] },
+      { id: 'profile', label: 'Profile', description: 'Name, avatar, language, timezone and formats', icon: <User />, keys: ['profile', 'general'] },
+      { id: 'notifications', label: 'Notifications', description: 'What reaches you, and where. Security and billing messages may still be sent when required.', keys: ['notifications'] },
       { id: 'security', label: 'Security', keys: ['security'] },
       { id: 'ai-memory', label: 'AI memory', keys: ['ai-memory'] },
-      { id: 'api-keys', label: 'API keys', keys: ['api-keys'] },
       { id: 'personal-license', label: 'Aicser Personal', keys: ['personal-license'] },
     ],
   },
@@ -41,17 +44,15 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     id: 'project',
     label: 'Project',
     pages: [
-      { id: 'project', label: 'Project', icon: <ProjectOutlined />, keys: ['project', 'releases'] },
+      { id: 'project', label: 'Project', icon: <FolderKanban />, keys: ['project', 'releases'] },
     ],
   },
   {
     id: 'organization',
     label: 'Organization',
     pages: [
-      { id: 'organization', label: 'Organization', description: 'Name, branding and license', icon: <BankOutlined />, keys: ['organization', 'license'] },
-      { id: 'team', label: 'Team & roles', description: 'Members, invitations and what each role may do', icon: <TeamOutlined />, keys: ['team', 'roles'] },
-      { id: 'menu', label: 'Menu', keys: ['menu'] },
-      { id: 'identity', label: 'Directory sync', keys: ['identity'] },
+      { id: 'organization', label: 'Organization', description: 'Name, branding, menu and license', icon: <Building2 />, keys: ['organization', 'branding', 'menu', 'license'] },
+      { id: 'team', label: 'Team', description: 'Members, roles, ownership, sign-in rules and directory sync', icon: <Users />, keys: ['team', 'roles', 'sign-in', 'identity'] },
       { id: 'adoption', label: 'Adoption', keys: ['adoption'] },
       { id: 'lakehouse', label: 'Lakehouse', keys: ['lakehouse'] },
     ],
@@ -60,25 +61,28 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     id: 'ai',
     label: 'AI',
     pages: [
-      { id: 'ai-rules', label: 'Rules & models', description: 'Which tools AI may use, what needs approval, and which models decide', icon: <SafetyOutlined />, keys: ['answer-style', 'agent-capabilities', 'agent-skills', 'agent-mcp', 'agent-rules', 'ai-decision-layer'] },
-      { id: 'ai-oversight', label: 'Quality & audit', description: 'Answer quality and every AI call', icon: <LineChartOutlined />, keys: ['ai-quality'] },
+      { id: 'ai-rules', label: 'AI setup', description: 'Providers and models, how AI answers, skills and outside tools', icon: <Bot />, keys: ['ai-providers', 'answer-style', 'ai-decision-layer', 'agent-skills', 'agent-mcp'] },
+      { id: 'agents', label: 'Agents and devices', keys: ['agent-rules'] },
+      { id: 'ai-oversight', label: 'AI quality', keys: ['ai-quality'] },
     ],
   },
   {
     id: 'sharing',
-    label: 'Connect & share',
+    label: 'Connect',
     pages: [
       { id: 'plugins', label: 'Plug-ins', keys: ['plugins'] },
-      { id: 'integrations', label: 'Integrations', description: 'Email, Slack, Teams, Microsoft and Google', icon: <LinkOutlined />, keys: ['integrations', 'ecosystem'] },
-      { id: 'sharing', label: 'Publishing & embedding', description: 'What may leave the organization, and how', icon: <SafetyOutlined />, keys: ['publishing', 'embed'] },
+      { id: 'integrations', label: 'Integrations', description: 'Email, Slack, Teams, Microsoft and Google', icon: <Link />, keys: ['integrations'] },
+      { id: 'sharing', label: 'Embed', keys: ['embed'] },
+      { id: 'api-keys', label: 'API keys', keys: ['api-keys'] },
     ],
   },
   {
     id: 'governance',
     label: 'Governance',
     pages: [
-      { id: 'access', label: 'Access & privacy', description: 'Row and column rules, privacy requests and where AI may run', icon: <LockOutlined />, keys: ['access-overview', 'privacy', 'ai-residency'] },
-      { id: 'data-shares', label: 'Data shares', keys: ['data-shares'] },
+      // One place for each question: what needs a person's sign-off; who and what can reach the data; what happened.
+      { id: 'approvals', label: 'Approvals', description: 'What AI may do on its own, and what may be published outside. Requests wait in My work.', icon: <BadgeCheck />, keys: ['agent-capabilities', 'publishing'] },
+      { id: 'access', label: 'Data access', description: 'Who has access, row and column rules, partner shares, privacy requests and residency', icon: <ShieldCheck />, keys: ['access-review', 'access-overview', 'data-shares', 'privacy', 'ai-residency'] },
       { id: 'audit', label: 'Audit log', keys: ['audit'] },
     ],
   },
@@ -86,7 +90,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     id: 'billing',
     label: 'Billing',
     pages: [
-      { id: 'usage', label: 'Usage & billing', description: 'Usage, plan, invoices and AI spend', icon: <CreditCardOutlined />, keys: ['usage', 'billing-subscription', 'agent-budget'] },
+      { id: 'usage', label: 'Usage and billing', description: 'Usage, plan, invoices, spend and budgets', icon: <CreditCard />, keys: ['usage', 'billing-subscription', 'agent-budget'] },
     ],
   },
 ];

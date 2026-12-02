@@ -515,3 +515,20 @@ class S3AvatarStorageService:
         except ClientError as exc:
             logger.error("❌ Failed to delete S3 avatar %s: %s", object_key, exc)
             raise
+
+
+async def display_url(avatar_url: Optional[str]) -> Optional[str]:
+    """The URL a browser can show for a stored avatar: data URIs as they are, stored objects signed for an hour (S3
+    when the runtime storage is S3, Azure otherwise). Used wherever people's pictures are shown."""
+    if not avatar_url or is_avatar_data_uri(avatar_url):
+        return avatar_url
+    try:
+        from src.core.system_settings.runtime_config import get_effective_storage_config
+
+        storage_config = await get_effective_storage_config()
+        if storage_config.get("enabled") and str(storage_config.get("backend") or "").strip().lower() == "s3":
+            return generate_avatar_s3_url(avatar_url, config=storage_config)
+    except Exception:  # noqa: BLE001 - fall back to the env/default resolver
+        logger.debug("Runtime avatar storage config unavailable; using env/default URL resolver", exc_info=True)
+    return generate_avatar_sas_url(avatar_url)
+

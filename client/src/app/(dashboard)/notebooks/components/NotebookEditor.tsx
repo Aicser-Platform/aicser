@@ -4,14 +4,24 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
-  Alert, App, Button, Drawer, Dropdown, Empty, Input, Modal, Popover, Select, Space, Spin, Switch, Tooltip, Typography,
-} from 'antd';
-import type { MenuProps } from 'antd';
+  Check, Code, Copy, Database, Download, Eraser, FileText, Globe, History, Users, Lock, MoreHorizontal,
+  Play, Plus, RefreshCw, Save, Share2, ShieldCheck, Square, Clock, Trash2,
+} from 'lucide-react';
+import { notify } from '@/lib/ui/notify';
+import { AicserUi, AicserUiInline } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
 import {
-  CaretRightOutlined, CheckOutlined, ClearOutlined, FieldTimeOutlined, HistoryOutlined, CodeOutlined, CopyOutlined, DatabaseOutlined, DeleteOutlined,
-  DownloadOutlined, FilePdfOutlined, FileTextOutlined, GlobalOutlined, LockOutlined, MoreOutlined, PlusOutlined, RobotOutlined,
-  ReloadOutlined, SafetyCertificateOutlined, SaveOutlined, ShareAltOutlined, StopOutlined,
-} from '@ant-design/icons';
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Switch } from '@/components/aicser-ui/switch';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { useThemeMode } from '@/components/Providers/ThemeModeContext';
 import { useDataSources } from '@/hooks/useDataSources';
 import { useAiAvailability } from '@/hooks/useAiAvailability';
@@ -25,7 +35,12 @@ import {
 } from '@/services/notebookService';
 import { defaultParamValues, substituteParameters } from '../utils/parameters';
 import { NotebookGovernanceDrawer, emptySettings } from './NotebookGovernanceDrawer';
-import { useNotebookPresence } from '../hooks/useNotebookPresence';
+import { useLiveRoom } from '@/hooks/useLiveRoom';
+import { LiveValue } from '@/lib/live/value';
+import { rebase } from '@/lib/live/json';
+import { LivePeers } from '@/components/live/LivePeers';
+
+const NOTEBOOK_SYNC = { textKeys: new Set(['source']), listKeys: new Set(['cells']) };
 import { usePythonRuntime, type Frame } from '../hooks/usePythonRuntime';
 import { NotebookCell, TYPE_ICON, type EditorHandle, type ResultInfo } from './NotebookCell';
 import { toCsv, toTsv, type OutputAction } from './CellOutputView';
@@ -54,12 +69,13 @@ import { buildNotebookStudioSurfaceContext } from '@/agent/notebookSurfaceContex
 import type { SurfaceNotebookChanges } from '@/agent/surfaceAgentTypes';
 import { notebookWithChanges } from '@/agent/applyNotebookChanges';
 import { SurfaceCopilotDrawer, SurfaceInlineAsk } from '@/ee';
+import { AskAicserSheet } from '@/components/agent-panel/AskAicserSheet';
+import { AicserCaret } from '@/components/office/AicserCaret';
 import { inlineAskShortcutLabel, isInlineAskShortcut, type PendingSurfaceQuestion } from '@/agent/inlineAsk';
 import '@/components/work-surface/work-surface.css';
 import '../notebooks.css';
 import '../../dashboards/styles/comments.css';
 
-const { Text } = Typography;
 const OUTPUT_ROWS = 200;
 const SIDEBAR_KEY = 'aicser.notebook.sidebar';
 
@@ -99,7 +115,7 @@ function toRows(data: unknown[], columns: string[]): unknown[][] {
 export function NotebookEditor({ notebookId }: { notebookId: string }) {
   const t = useTranslations('notebooks');
   const tAsk = useTranslations('surface_copilot');
-  const { message } = App.useApp();
+  const message = notify;
   const router = useRouter();
   const searchParams = useSearchParams();
   const { isDarkMode } = useThemeMode();
@@ -129,6 +145,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
   const [execCounts, setExecCounts] = useState<Record<string, number>>({});
   const [ranSig, setRanSig] = useState<Record<string, string>>({});
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [aicserWorking, setAicserWorking] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     try {
       return typeof window === 'undefined' || window.localStorage.getItem(SIDEBAR_KEY) !== '0';
@@ -145,7 +162,10 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
   // ⌘J at a cell: a one-line question about that cell, answered (and applied) by the AI panel.
   const [inlineAskCell, setInlineAskCell] = useState<string | null>(null);
   const [pendingQuestion, setPendingQuestion] = useState<PendingSurfaceQuestion | null>(null);
-  const { peers, emitFocus } = useNotebookPresence(notebookId);
+  // Edited together: cells, their code and the title merge as people type (lib/live); one person's tab saves.
+  const live = useLiveRoom('notebook', notebookId, Boolean(nb));
+  const room = live.room;
+  const emitFocus = useCallback((cellId: string | null) => room?.awareness.setLocalStateField('cell', cellId), [room]);
 
   const results = useRef(new Map<string, Result>());
   const versionRef = useRef(1);
@@ -159,7 +179,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
   const pendingFocus = useRef<string | null>(null);
   const sidebarSourceRef = useRef<string | null>(null);
   const readOnly = nb
-    ? !nb.is_owner ||
+    ? !(nb.can_edit ?? nb.is_owner) || room?.role === 'view' ||
       (notebookSettings.certification.status === 'approved' &&
         notebookSettings.certification.locks_edits === true)
     : true;
@@ -175,6 +195,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
       setNotebookSettings(settings);
       setParamValues(defaultParamValues(settings.parameters));
       versionRef.current = data.version;
+      lastSavedRef.current = { title: data.title, cells: data.cells || [] };
       setSaveState('saved');
       setLoadError(null);
     } catch (err) {
@@ -188,12 +209,19 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
 
   const titleRef = useRef(title);
   titleRef.current = title;
+  const lastSavedRef = useRef<{ title: string; cells: Cell[] } | null>(null);
   const saveNow = useCallback(async () => {
     if (!nb || readOnly) return;
+    if (room && !room.saves) {
+      setSaveState('saved'); // the room's saver writes everyone's changes
+      return;
+    }
     setSaveState('saving');
     try {
-      const saved = await notebookService.update(nb.id, { title: titleRef.current, cells: cellsRef.current, version: versionRef.current });
+      const snapshot = { title: titleRef.current, cells: cellsRef.current };
+      const saved = await notebookService.update(nb.id, { ...snapshot, version: versionRef.current });
       versionRef.current = saved.version;
+      lastSavedRef.current = snapshot;
       setSaveProblem(null);
       setSaveState((s) => (s === 'saving' ? 'saved' : s));
     } catch (err) {
@@ -204,7 +232,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
       setSaveProblem(reason);
       setSaveState(status === 409 ? 'conflict' : 'error');
     }
-  }, [nb, readOnly]);
+  }, [nb, readOnly, room]);
 
   // A save that failed for a passing reason tries again; one the server refused waits for an edit.
   useEffect(() => {
@@ -230,6 +258,61 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
   }, [saveState]);
 
   const markDirty = () => setSaveState((s) => (s === 'conflict' ? s : 'dirty'));
+
+  const sharedRef = useRef<LiveValue<{ title: string; cells: Cell[] }> | null>(null);
+  const remoteRef = useRef<{ title: string; cells: Cell[] } | null>(null);
+  useEffect(() => {
+    if (!room || !nb) return undefined;
+    const shared = new LiveValue<{ title: string; cells: Cell[] }>(room, NOTEBOOK_SYNC, { title: titleRef.current, cells: cellsRef.current });
+    sharedRef.current = shared;
+    const show = (next: { title: string; cells: Cell[] }) => {
+      remoteRef.current = next;
+      setCells(next.cells);
+      setTitle(next.title);
+    };
+    show(shared.current);
+    let saver = room.saves;
+    const offRemote = shared.onRemote((next) => {
+      show(next);
+      if (room.saves) markDirty();
+    });
+    const offPeers = room.onChange(() => {
+      if (room.saves && !saver) markDirty(); // this tab now saves for the room
+      saver = room.saves;
+    });
+    const offSaved = room.onSavedElsewhere((saved) => {
+      if (saved.session === room.sid) return;
+      versionRef.current = Math.max(versionRef.current, saved.version);
+      setSaveState((st) => (st === 'conflict' ? 'saved' : st));
+      if (room.peers.some((p) => p.sid === saved.session) || !room.saves) return;
+      // Aicser, a restore or a run changed it: the saver brings that into the room, on top of what was typed since.
+      void notebookService.get(notebookId).then((latest) => {
+        const base = lastSavedRef.current ?? { title: latest.title, cells: [] };
+        const theirs = { title: latest.title, cells: latest.cells || [] };
+        const merged = rebase(base as never, theirs as never, shared.current as never) as unknown as { title: string; cells: Cell[] };
+        versionRef.current = latest.version;
+        lastSavedRef.current = theirs;
+        shared.set(merged);
+        show(merged);
+        markDirty();
+      });
+    });
+    return () => {
+      offRemote();
+      offPeers();
+      offSaved();
+      shared.stop();
+      sharedRef.current = null;
+    };
+  }, [room, Boolean(nb)]); // eslint-disable-line react-hooks/exhaustive-deps
+  // This person's edits go to the room (what just came from the room is not sent back).
+  useEffect(() => {
+    const shared = sharedRef.current;
+    if (!shared || readOnly) return;
+    const remote = remoteRef.current;
+    if (remote && remote.cells === cells && remote.title === title) return;
+    shared.set({ title, cells });
+  }, [cells, title, readOnly]);
 
   const patchCell = useCallback((id: string, patch: Partial<Cell>) => {
     setCells((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
@@ -299,13 +382,9 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
       content: (
         <span>
           {t('cell_deleted')}{' '}
-          <Button
-            size="small"
-            type="link"
-            onClick={undoDelete}
-          >
-            {t('undo')}
-          </Button>
+          <AicserUiInline>
+            <Button variant="link" size="sm" onClick={undoDelete}>{t('undo')}</Button>
+          </AicserUiInline>
         </span>
       ),
       key: 'cell-undo',
@@ -685,7 +764,9 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
           content: (
             <span>
               {t('ai_code_applied')}{' '}
-              <Button size="small" type="link" onClick={() => { patchCell(cell.id, { source: before }); message.destroy(key); }}>{t('undo')}</Button>
+              <AicserUiInline>
+                <Button variant="link" size="sm" onClick={() => { patchCell(cell.id, { source: before }); message.destroy(key); }}>{t('undo')}</Button>
+              </AicserUiInline>
             </span>
           ),
         });
@@ -932,44 +1013,6 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
     }
   };
 
-  const moreItems: MenuProps['items'] = [
-    { key: 'restart', icon: <ReloadOutlined />, label: t('restart_python'), disabled: py.status === 'off' },
-    ...(readOnly ? [] : [{ key: 'clear', icon: <ClearOutlined />, label: t('clear_outputs') }]),
-    { type: 'divider' as const },
-    { key: 'shortcuts', icon: <span aria-hidden>⌨</span>, label: t('keyboard_shortcuts') },
-    ...(ai.available && !readOnly
-      ? [{ key: 'inline_ai', icon: inlineOn ? <CheckOutlined /> : <span aria-hidden style={{ display: 'inline-block', width: 14 }} />, label: t('inline_ai') }]
-      : []),
-    { type: 'divider' as const },
-    { key: 'dataset', icon: <SaveOutlined />, label: t('save_as_dataset'), disabled: !resultInfos.length },
-    { key: 'duplicate', icon: <CopyOutlined />, label: t('duplicate') },
-    { type: 'divider' as const },
-    { key: 'history', icon: <HistoryOutlined />, label: t('menu_version_history') },
-    { key: 'governance', icon: <SafetyCertificateOutlined />, label: t('menu_governance') },
-    ...(isEnterpriseEdition() ? [{ key: 'schedule', icon: <FieldTimeOutlined />, label: t('menu_schedule_refresh') }] : []),
-    ...(nb?.is_owner ? [{ type: 'divider' as const }, { key: 'delete', icon: <DeleteOutlined />, label: t('delete'), danger: true }] : []),
-  ];
-
-  const exportItems: MenuProps['items'] = [
-    {
-      type: 'group',
-      label: t('export_report'),
-      children: [
-        { key: 'pdf', icon: <FilePdfOutlined />, label: t('export_pdf') },
-        { key: 'html', icon: <FileTextOutlined />, label: t('export_html') },
-      ],
-    },
-    {
-      type: 'group',
-      label: t('export_notebook'),
-      children: [
-        { key: 'pdf-code', icon: <FilePdfOutlined />, label: t('export_pdf_code') },
-        { key: 'html-code', icon: <CodeOutlined />, label: t('export_html_code') },
-        { key: 'ipynb', icon: <DownloadOutlined />, label: t('export_ipynb') },
-      ],
-    },
-  ];
-
   const exportReport = async (format: 'html' | 'pdf', includeCode: boolean) => {
     const charts: Record<string, { light: string; dark?: string }> = {};
     for (const c of cellsRef.current) {
@@ -1001,7 +1044,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
     else await printHtml(html);
   };
 
-  const onExport: MenuProps['onClick'] = async ({ key }) => {
+  const onExport = async (key: string) => {
     try {
       if (key === 'ipynb') await exportIpynb();
       else await exportReport(key.startsWith('pdf') ? 'pdf' : 'html', key.endsWith('-code'));
@@ -1010,10 +1053,10 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
     }
   };
 
-  const setVisibility = async (on: boolean) => {
+  const setVisibility = async (visibility: 'private' | 'project' | 'project_edit') => {
     if (!nb) return;
     try {
-      const saved = await notebookService.update(nb.id, { visibility: on ? 'project' : 'private', version: versionRef.current });
+      const saved = await notebookService.update(nb.id, { visibility, version: versionRef.current });
       versionRef.current = saved.version;
       setNb({ ...nb, visibility: saved.visibility, version: saved.version });
     } catch (err) {
@@ -1069,18 +1112,10 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
     const i = cells.findIndex((c) => c.id === selectedId);
     return i >= 0 ? i : Math.max(cells.length - 1, -1);
   }, [cells, selectedId]);
-  const addCellMenuItems: MenuProps['items'] = useMemo(() => [
-    { key: 'python', icon: TYPE_ICON.python, label: t('add_code') },
-    { key: 'sql', icon: TYPE_ICON.sql, label: t('type_sql') },
-    { key: 'markdown', icon: TYPE_ICON.markdown, label: t('add_markdown') },
-    { type: 'divider' as const },
-    { key: 'chart', icon: TYPE_ICON.chart, label: t('type_chart') },
-    { key: 'pivot', icon: TYPE_ICON.pivot, label: t('type_pivot') },
-  ], [t]);
   const notebookOutline = useMemo(() => outlineFromCells(cells), [cells]);
   const busy = runningAll || runningId !== null;
 
-  const onMore: MenuProps['onClick'] = async ({ key }) => {
+  const onMore = async (key: string) => {
     if (!nb) return;
     if (key === 'restart') py.restart();
     if (key === 'clear') clearOutputs();
@@ -1123,8 +1158,17 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
     }
   };
 
-  if (loadError) return <Alert type="error" showIcon title={loadError} action={<Button onClick={() => router.push('/notebooks')}>{t('back')}</Button>} />;
-  if (!nb) return <div className="nb-loading"><Spin /></div>;
+  const caretOf = useCallback(() => {
+    const id = focusedId;
+    return (id && document.querySelector(`[data-cell-id="${id}"]`)) || document.querySelector('[data-cell-id]');
+  }, [focusedId]);
+
+  if (loadError) return (
+    <AicserUi>
+      <Alert variant="destructive" title={loadError} action={<Button onClick={() => router.push('/notebooks')}>{t('back')}</Button>} />
+    </AicserUi>
+  );
+  if (!nb) return <AicserUi><div className="nb-loading"><Spinner /></div></AicserUi>;
 
   const saveLabel = { saved: t('saved'), dirty: t('unsaved'), saving: t('saving'), conflict: t('conflict_short'), error: t('save_error') }[saveState];
   const pyLabel = { off: null, starting: t('python_starting'), ready: t('python_ready'), busy: t('python_busy'), failed: t('python_failed') }[py.status];
@@ -1132,6 +1176,8 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
   const saveTone = saveState === 'error' || saveState === 'conflict' ? 'danger' : 'ok';
 
   return (
+    <AicserUi>
+    <AicserCaret active={aicserWorking} target={caretOf} />
     <div className="nb-editor">
       <DocumentToolbar
         title={title}
@@ -1148,37 +1194,79 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
         actions={(
           <>
             {nb.is_owner ? (
-              <Popover
-                trigger="click"
-                placement="bottomRight"
-                title={t('share_title')}
-                content={(
+              <Popover>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" aria-label={t('share')}><Share2 /></Button>
+                    </PopoverTrigger>
+                  </TooltipTrigger>
+                  <TooltipContent>{t('share')}</TooltipContent>
+                </Tooltip>
+                <PopoverContent side="bottom" align="end" className="w-80">
+                  <p className="m-0 font-medium">{t('share_title')}</p>
                   <div className="nb-share">
                     <label className="nb-share__row">
-                      <span className="nb-share__icon" aria-hidden>{nb.visibility === 'project' ? <GlobalOutlined /> : <LockOutlined />}</span>
+                      <span className="nb-share__icon" aria-hidden>{nb.visibility !== 'private' ? <Globe className="size-4" /> : <Lock className="size-4" />}</span>
                       <span className="nb-share__text">
-                        <Text strong>{t('share_with_project')}</Text>
-                        <Text type="secondary">{t('share_help')}</Text>
+                        <strong>{t('share_with_project')}</strong>
+                        <span className="text-muted-foreground">{t('share_help')}</span>
                       </span>
-                      <Switch size="small" checked={nb.visibility === 'project'} onChange={(on) => void setVisibility(on)} aria-label={t('share_with_project')} />
+                      <Switch checked={nb.visibility !== 'private'} onCheckedChange={(on) => void setVisibility(on ? 'project' : 'private')} aria-label={t('share_with_project')} />
                     </label>
+                    {nb.visibility !== 'private' ? (
+                      <label className="nb-share__row">
+                        <span className="nb-share__icon" aria-hidden><Users className="size-4" /></span>
+                        <span className="nb-share__text">
+                          <strong>{t('share_can_edit')}</strong>
+                          <span className="text-muted-foreground">{t('share_can_edit_help')}</span>
+                        </span>
+                        <Switch checked={nb.visibility === 'project_edit'} onCheckedChange={(on) => void setVisibility(on ? 'project_edit' : 'project')} aria-label={t('share_can_edit')} />
+                      </label>
+                    ) : null}
                   </div>
-                )}
-              >
-                <Tooltip title={t('share')}>
-                  <Button icon={<ShareAltOutlined />} aria-label={t('share')} />
-                </Tooltip>
+                </PopoverContent>
               </Popover>
             ) : null}
-            <Dropdown trigger={['click']} menu={{ items: exportItems, onClick: onExport }}>
-              <Tooltip title={t('export')}>
-                <Button icon={<DownloadOutlined />} aria-label={t('export')} />
+            <DropdownMenu>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" aria-label={t('export')}><Download /></Button>
+                  </DropdownMenuTrigger>
+                </TooltipTrigger>
+                <TooltipContent>{t('export')}</TooltipContent>
               </Tooltip>
-            </Dropdown>
-            {ai.available ? (
-              <Tooltip title={tAsk('inline_hint', { label: tAsk('inline_title'), shortcut: inlineAskShortcutLabel() })}>
-                <Button icon={<RobotOutlined />} onClick={() => setCopilotOpen(true)}>{t('ai_copilot')}</Button>
-              </Tooltip>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>{t('export_report')}</DropdownMenuLabel>
+                <DropdownMenuItem onSelect={() => void onExport('pdf')}><FileText />{t('export_pdf')}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void onExport('html')}><FileText />{t('export_html')}</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>{t('export_notebook')}</DropdownMenuLabel>
+                <DropdownMenuItem onSelect={() => void onExport('pdf-code')}><FileText />{t('export_pdf_code')}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void onExport('html-code')}><Code />{t('export_html_code')}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void onExport('ipynb')}><Download />{t('export_ipynb')}</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {ai.available && nb ? (
+              // The Agent, working on this notebook: it writes and runs cells, reads the results and
+              // tries again. ⌘J on a cell stays the quick, one-step question.
+              <AicserUi>
+                <AskAicserSheet
+                  shortcut={false}
+                  surface={{ kind: 'notebook', id: nb.id, title }}
+                  getContext={() => {
+                    const cell = cells.find((c) => c.id === focusedId);
+                    return cell ? { where: `the cell ${cell.name || cells.indexOf(cell) + 1}`, selection: String(cell.source ?? '').slice(0, 3000) } : {};
+                  }}
+                  onBeforeRun={async () => {
+                    if (!readOnly) await saveNow();
+                  }}
+                  onChanged={() => load()}
+                  onPresence={setAicserWorking}
+                  placeholder="Ask about this notebook, or ask for work: new analysis cells from your data, fixes for failing cells, a summary of the results. Aicser runs what it writes and checks the results."
+                />
+              </AicserUi>
             ) : null}
             {nb ? (
               <DashboardCollabCommentsPanel
@@ -1198,82 +1286,120 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
                 }}
               />
             ) : null}
-            <Dropdown trigger={['click']} menu={{ items: moreItems, onClick: onMore }}>
-              <Button icon={<MoreOutlined />} aria-label={t('more')} />
-            </Dropdown>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" aria-label={t('more')}><MoreHorizontal /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem disabled={py.status === 'off'} onSelect={() => void onMore('restart')}><RefreshCw />{t('restart_python')}</DropdownMenuItem>
+                {readOnly ? null : <DropdownMenuItem onSelect={() => void onMore('clear')}><Eraser />{t('clear_outputs')}</DropdownMenuItem>}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => void onMore('shortcuts')}>{t('keyboard_shortcuts')}</DropdownMenuItem>
+                {ai.available && !readOnly ? (
+                  <DropdownMenuItem onSelect={() => void onMore('inline_ai')}>{inlineOn ? <Check /> : <span className="inline-block w-3.5" aria-hidden />}{t('inline_ai')}</DropdownMenuItem>
+                ) : null}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem disabled={!resultInfos.length} onSelect={() => void onMore('dataset')}><Save />{t('save_as_dataset')}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void onMore('duplicate')}><Copy />{t('duplicate')}</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => void onMore('history')}><History />{t('menu_version_history')}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void onMore('governance')}><ShieldCheck />{t('menu_governance')}</DropdownMenuItem>
+                {isEnterpriseEdition() ? <DropdownMenuItem onSelect={() => void onMore('schedule')}><Clock />{t('menu_schedule_refresh')}</DropdownMenuItem> : null}
+                {nb?.is_owner ? (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" onSelect={() => void onMore('delete')}><Trash2 />{t('delete')}</DropdownMenuItem>
+                  </>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </>
         )}
       />
 
       <div className="nb-command-bar" role="toolbar" aria-label={t('command_bar')}>
-        <Space wrap size={8}>
+        <div className="flex flex-wrap items-center gap-2">
           {!readOnly ? (
-            <Dropdown
-              trigger={['click']}
-              menu={{
-                items: addCellMenuItems,
-                onClick: ({ key }) => addCell(key as CellType, insertAfterIndex),
-              }}
-            >
-              <Button icon={<PlusOutlined />}>{t('add_cell_short')}</Button>
-            </Dropdown>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline"><Plus />{t('add_cell_short')}</Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem onSelect={() => addCell('python', insertAfterIndex)}>{TYPE_ICON.python}{t('add_code')}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => addCell('sql', insertAfterIndex)}>{TYPE_ICON.sql}{t('type_sql')}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => addCell('markdown', insertAfterIndex)}>{TYPE_ICON.markdown}{t('add_markdown')}</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => addCell('chart', insertAfterIndex)}>{TYPE_ICON.chart}{t('type_chart')}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => addCell('pivot', insertAfterIndex)}>{TYPE_ICON.pivot}{t('type_pivot')}</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : null}
           {busy ? (
-            <Button danger icon={<StopOutlined />} onClick={stop}>{t('stop')}</Button>
+            <Button variant="destructive" onClick={stop}><Square />{t('stop')}</Button>
           ) : (
-            <Button type="primary" icon={<CaretRightOutlined />} onClick={() => void runAll()} disabled={!cells.length}>
+            <Button onClick={() => void runAll()} disabled={!cells.length}>
+              <Play />
               {t('run_all')}
             </Button>
           )}
-        </Space>
-        <Space wrap size={8} className="nb-command-bar__end">
+        </div>
+        <div className="nb-command-bar__end flex flex-wrap items-center gap-2">
           {notebookSettings.parameters.length ? (
-            <Space wrap size={4} className="nb-param-bar">
+            <div className="nb-param-bar flex flex-wrap items-center gap-1">
               {notebookSettings.parameters.map((p) => (
                 <Input
                   key={p.name}
-                  size="small"
-                  style={{ width: 120 }}
+                  className="h-7 w-[120px]"
                   placeholder={p.label || p.name}
                   value={paramValues[p.name] != null ? String(paramValues[p.name]) : ''}
                   onChange={(e) => setParamValues((prev) => ({ ...prev, [p.name]: e.target.value }))}
                   aria-label={p.name}
                 />
               ))}
-            </Space>
+            </div>
           ) : null}
-          {peers.length > 1 ? (
-            <Text type="secondary" className="nb-presence">{t('governance_peers', { n: peers.length })}</Text>
-          ) : null}
+          <LivePeers
+            room={room}
+            where={(p) => {
+              const at = p.client_id != null ? (room?.awareness.getStates().get(p.client_id) as { cell?: string } | undefined)?.cell : undefined;
+              const n = cells.findIndex((c) => c.id === at);
+              return n >= 0 ? t('live_on_cell', { n: n + 1 }) : null;
+            }}
+            onFollow={(p) => {
+              const at = p.client_id != null ? (room?.awareness.getStates().get(p.client_id) as { cell?: string } | undefined)?.cell : undefined;
+              if (at) document.querySelector(`[data-cell-id="${CSS.escape(at)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }}
+          />
           {pyLabel ? (
-            <Tooltip title={py.status === 'starting' ? t('python_note') : undefined}>
+            <Tooltip>
+              <TooltipTrigger asChild>
               <span className={`nb-session${py.status === 'failed' ? ' nb-session--error' : py.status === 'ready' ? ' nb-session--ready' : py.status === 'busy' ? ' nb-session--busy' : ''}`}>
                 <span className="nb-session__dot" aria-hidden />
                 <span className="nb-session__label">{pyLabel}</span>
               </span>
+              </TooltipTrigger>
+              {py.status === 'starting' ? <TooltipContent>{t('python_note')}</TooltipContent> : null}
             </Tooltip>
           ) : null}
           {!sidebarOpen ? (
-            <Button icon={<DatabaseOutlined />} onClick={() => toggleSidebar(true)}>{t('menu_data')}</Button>
+            <Button variant="outline" onClick={() => toggleSidebar(true)}><Database />{t('menu_data')}</Button>
           ) : null}
-        </Space>
+        </div>
       </div>
 
       {cells.length && notebookSettings.certification.status === 'approved' ? (
         <div className="nb-meta-strip" aria-label={t('meta_strip')}>
-          <Text type="success">{t('governance_cert_approved_badge')}</Text>
+          <span className="text-green-700">{t('governance_cert_approved_badge')}</span>
         </div>
       ) : null}
 
       {saveState === 'conflict' ? (
-        <Alert type="warning" showIcon title={t('conflict')} action={<Button size="small" onClick={() => void load()}>{t('reload')}</Button>} />
+        <Alert variant="warning" title={t('conflict')} action={<Button size="sm" variant="outline" onClick={() => void load()}>{t('reload')}</Button>} />
       ) : null}
       {readOnly ? (
         <Alert
-          type="info"
-          showIcon
           title={t('read_only')}
-          action={<Button size="small" onClick={() => onMore({ key: 'duplicate' } as never)}>{t('make_copy')}</Button>}
+          action={<Button size="sm" variant="outline" onClick={() => void onMore('duplicate')}>{t('make_copy')}</Button>}
         />
       ) : null}
 
@@ -1281,13 +1407,16 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
         <div className="nb-main">
           <div className="nb-doc">
           {cells.length === 0 ? (
-            <Empty description={t('empty_notebook')}>
-              <Space wrap>
-                {(['sql', 'python', 'markdown'] as CellType[]).map((type) => (
-                  <Button key={type} onClick={() => addCell(type, -1)}>{t(`add_${type}`)}</Button>
-                ))}
-              </Space>
-            </Empty>
+            <Empty
+              description={t('empty_notebook')}
+              action={
+                <div className="flex flex-wrap justify-center gap-2">
+                  {(['sql', 'python', 'markdown'] as CellType[]).map((type) => (
+                    <Button key={type} variant="outline" onClick={() => addCell(type, -1)}>{t(`add_${type}`)}</Button>
+                  ))}
+                </div>
+              }
+            />
           ) : (
             <div className="nb-cells">
               {!readOnly ? <AddBar label={t('add_cell')} onAdd={(type) => addCell(type, -1)} /> : null}
@@ -1387,7 +1516,9 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
         />
       ) : null}
 
-      <Modal open={shortcutsOpen} title={t('keyboard_shortcuts')} footer={null} onCancel={() => setShortcutsOpen(false)} width={640}>
+      <Dialog open={shortcutsOpen} onOpenChange={(open) => { if (!open) setShortcutsOpen(false); }}>
+        <DialogContent className="sm:max-w-[640px]">
+          <DialogHeader><DialogTitle>{t('keyboard_shortcuts')}</DialogTitle></DialogHeader>
         <div className="nb-shortcuts">
           {([
             ['editing', [['Shift+Enter', 'sc_run_next'], ['Ctrl/⌘+Enter', 'sc_run'], ['Alt+Enter', 'sc_run_insert'], ['Ctrl/⌘+S', 'sc_save'], ['Esc', 'sc_command']]],
@@ -1407,7 +1538,8 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
             </section>
           ))}
         </div>
-      </Modal>
+        </DialogContent>
+      </Dialog>
 
       {nb && isEnterpriseEdition() ? (
         <ScheduleDialog
@@ -1481,21 +1613,23 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
           };
         }}
       />
-      <Modal
-        open={saveOpen}
-        title={t('save_as_dataset')}
-        okText={t('save')}
-        confirmLoading={savingDataset}
-        onOk={() => void saveDataset()}
-        onCancel={() => setSaveOpen(false)}
-        destroyOnHidden
-      >
-        <Space orientation="vertical" style={{ width: '100%' }}>
-          <Text type="secondary">{t('save_dataset_desc')}</Text>
-          <Select value={saveFrom} onChange={setSaveFrom} style={{ width: '100%' }} options={resultInfos.map((r) => ({ value: r.name, label: r.name }))} aria-label={t('save_which')} />
-          <Input value={saveName} maxLength={120} onChange={(e) => setSaveName(e.target.value)} aria-label={t('dataset_name')} placeholder={t('dataset_name')} />
-        </Space>
-      </Modal>
+      <Dialog open={saveOpen} onOpenChange={(open) => { if (!open) setSaveOpen(false); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{t('save_as_dataset')}</DialogTitle></DialogHeader>
+          <div className="flex flex-col gap-3">
+            <p className="m-0 text-sm text-muted-foreground">{t('save_dataset_desc')}</p>
+            <NativeSelect className="w-full" value={saveFrom ?? ''} aria-label={t('save_which')} onChange={(e) => setSaveFrom(e.target.value)}>
+              {resultInfos.map((r) => <NativeSelectOption key={r.name} value={r.name}>{r.name}</NativeSelectOption>)}
+            </NativeSelect>
+            <Input value={saveName} maxLength={120} onChange={(e) => setSaveName(e.target.value)} aria-label={t('dataset_name')} placeholder={t('dataset_name')} />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSaveOpen(false)}>{t('cancel')}</Button>
+            <Button disabled={savingDataset} onClick={() => void saveDataset()}>{savingDataset ? <Spinner /> : null}{t('save')}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
+    </AicserUi>
   );
 }

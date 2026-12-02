@@ -7,27 +7,27 @@ import { buildProxyAuthHeaders } from '@/utils/proxyAuthHeaders';
  * Forwards requests to the backend FastAPI server at /charts/...
  * (visual_charts_router is mounted at /charts with no /api prefix)
  */
-export async function GET(request: NextRequest, context: { params?: any }) {
+export async function GET(request: NextRequest, context: { params: any }) {
   return handleRequest(request, context, 'GET');
 }
 
-export async function POST(request: NextRequest, context: { params?: any }) {
+export async function POST(request: NextRequest, context: { params: any }) {
   return handleRequest(request, context, 'POST');
 }
 
-export async function PUT(request: NextRequest, context: { params?: any }) {
+export async function PUT(request: NextRequest, context: { params: any }) {
   return handleRequest(request, context, 'PUT');
 }
 
-export async function PATCH(request: NextRequest, context: { params?: any }) {
+export async function PATCH(request: NextRequest, context: { params: any }) {
   return handleRequest(request, context, 'PATCH');
 }
 
-export async function DELETE(request: NextRequest, context: { params?: any }) {
+export async function DELETE(request: NextRequest, context: { params: any }) {
   return handleRequest(request, context, 'DELETE');
 }
 
-async function handleRequest(request: NextRequest, context: { params?: any }, method: string) {
+async function handleRequest(request: NextRequest, context: { params: any }, method: string) {
   try {
     const rawParams = context?.params;
     const resolvedParams =

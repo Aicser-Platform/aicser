@@ -1,8 +1,49 @@
 import { SemanticMetricFields } from './SemanticMetricFields';
 import { isEnterpriseEdition } from '@/hooks/dataSourceKeys';
 import React from 'react';
-import { Divider, Alert, Button, Tooltip, Collapse, ColorPicker, Segmented } from 'antd';
-import { SwapOutlined } from '@ant-design/icons';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/aicser-ui/accordion';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Segmented } from '@/components/aicser-ui/segmented';
+
+function pickerHex(value?: string | null): string {
+  const trimmed = String(value ?? '').trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed;
+  if (/^#[0-9a-fA-F]{3}$/.test(trimmed)) {
+    const [r, g, b] = [trimmed[1], trimmed[2], trimmed[3]];
+    return `#${r}${r}${g}${g}${b}${b}`;
+  }
+  return '#000000';
+}
+
+function HexColor({
+  value,
+  onChange,
+  label,
+  allowClear,
+}: {
+  value?: string | null;
+  onChange: (hex: string | undefined) => void;
+  label?: string;
+  allowClear?: boolean;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1">
+      <input
+        type="color"
+        aria-label={label}
+        value={pickerHex(value)}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-7 w-8 cursor-pointer rounded-md border border-input bg-transparent p-0.5"
+      />
+      {allowClear && value ? (
+        <button type="button" className="text-xs text-muted-foreground" onClick={() => onChange(undefined)}>
+          ×
+        </button>
+      ) : null}
+    </span>
+  );
+}
 import {
   SelectField,
   ToggleField,
@@ -225,7 +266,7 @@ export const ChartSpecificFields: React.FC<ChartFieldsProps> = ({
   const widgetSourceId = String(chartQuery?.data_source_id || selectedWidget?.dataSourceId || selectedWidget?.config?.dataSourceId || '');
 
   return (
-    <>
+    <AicserUi>
       {mode === 'mapping' && isEnterpriseEdition && !sqlBound && widgetSourceId ? (
         <div style={{ marginBottom: 12 }}>
           <SemanticMetricFields
@@ -240,11 +281,11 @@ export const ChartSpecificFields: React.FC<ChartFieldsProps> = ({
           {metricIssues.map((issue) => (
             <Alert
               key={`${issue.field}-${issue.aggregation}-${issue.message}`}
-              type={issue.severity === 'error' ? 'error' : 'warning'}
-              showIcon
-              style={{ fontSize: 12 }}
-              title={issue.message}
-            />
+              variant={issue.severity === 'error' ? 'destructive' : 'warning'}
+              className="text-xs"
+            >
+              {issue.message}
+            </Alert>
           ))}
         </div>
       )}
@@ -423,25 +464,16 @@ export const ChartSpecificFields: React.FC<ChartFieldsProps> = ({
           <>
             {basicFields.map(renderMappingField)}
             {advancedFields.length > 0 ? (
-              <Collapse
-                size="small"
-                ghost
-                className="pp-advanced-collapse"
-                defaultActiveKey={hasAdvancedValues ? ['more'] : []}
-                items={[
-                  {
-                    key: 'more',
-                    label: (
-                      <span className="pp-section-label" style={{ margin: 0 }}>
-                        {t('more_build_options')}
-                      </span>
-                    ),
-                    children: (
-                      <div className="pp-format-stack">{advancedFields.map(renderMappingField)}</div>
-                    ),
-                  },
-                ]}
-              />
+              <Accordion type="single" collapsible className="pp-advanced-collapse" defaultValue={hasAdvancedValues ? 'more' : undefined}>
+                <AccordionItem value="more" className="border-b-0">
+                  <AccordionTrigger className="py-2 text-xs font-normal hover:no-underline">
+                    <span className="pp-section-label" style={{ margin: 0 }}>{t('more_build_options')}</span>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <div className="pp-format-stack">{advancedFields.map(renderMappingField)}</div>
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
             ) : null}
           </>
         );
@@ -676,23 +708,13 @@ export const ChartSpecificFields: React.FC<ChartFieldsProps> = ({
           {chartType === 'heatmap' && onUpdateChartOption && (
             <div className="pp-map-colors">
               <span>{t('heatmap_color_scale')}</span>
-              <ColorPicker
-                size="small"
-                value={chartOptions?.colorFrom || '#e0f3f8'}
-                onChangeComplete={(c) => onUpdateChartOption('colorFrom', c.toHexString())}
-                aria-label={t('low_color')}
-              />
+              <HexColor value={chartOptions?.colorFrom || '#e0f3f8'} onChange={(hex) => onUpdateChartOption('colorFrom', hex)} label={t('low_color')} />
               <span className="pp-map-colors-arrow" aria-hidden>→</span>
-              <ColorPicker
-                size="small"
-                value={chartOptions?.colorTo || '#004a4d'}
-                onChangeComplete={(c) => {
+              <HexColor value={chartOptions?.colorTo || '#004a4d'} onChange={(hex) => {
                   // Two stops read cleanly; a leftover middle colour would bend the scale.
-                  onUpdateChartOption('colorTo', c.toHexString());
+                  onUpdateChartOption('colorTo', hex);
                   if (chartOptions?.colorMid) onUpdateChartOption('colorMid', undefined);
-                }}
-                aria-label={t('high_color')}
-              />
+                }} label={t('high_color')} />
             </div>
           )}
 
@@ -718,12 +740,7 @@ export const ChartSpecificFields: React.FC<ChartFieldsProps> = ({
               />
               <div className="pp-map-colors">
                 <span>{t('waterfall_decrease_color')}</span>
-                <ColorPicker
-                  size="small"
-                  value={chartOptions?.waterfallDecreaseColor || '#e5534b'}
-                  onChangeComplete={(c) => onUpdateChartOption('waterfallDecreaseColor', c.toHexString())}
-                  aria-label={t('waterfall_decrease_color')}
-                />
+                <HexColor value={chartOptions?.waterfallDecreaseColor || '#e5534b'} onChange={(hex) => onUpdateChartOption('waterfallDecreaseColor', hex)} label={t('waterfall_decrease_color')} />
               </div>
             </>
           )}
@@ -787,19 +804,9 @@ export const ChartSpecificFields: React.FC<ChartFieldsProps> = ({
               />
               <div className="pp-map-colors">
                 <span>{t('map_color_scale')}</span>
-                <ColorPicker
-                  size="small"
-                  value={chartOptions?.colorFrom || '#cfe8f3'}
-                  onChangeComplete={(c) => onUpdateChartOption('colorFrom', c.toHexString())}
-                  aria-label={t('low_color')}
-                />
+                <HexColor value={chartOptions?.colorFrom || '#cfe8f3'} onChange={(hex) => onUpdateChartOption('colorFrom', hex)} label={t('low_color')} />
                 <span className="pp-map-colors-arrow" aria-hidden>→</span>
-                <ColorPicker
-                  size="small"
-                  value={chartOptions?.colorTo || '#0b5c8a'}
-                  onChangeComplete={(c) => onUpdateChartOption('colorTo', c.toHexString())}
-                  aria-label={t('high_color')}
-                />
+                <HexColor value={chartOptions?.colorTo || '#0b5c8a'} onChange={(hex) => onUpdateChartOption('colorTo', hex)} label={t('high_color')} />
               </div>
               <CheckboxField
                 label={t('allow_zoom_pan')}
@@ -975,13 +982,7 @@ export const ChartSpecificFields: React.FC<ChartFieldsProps> = ({
             />
             <div>
               <PpLabel>{t('section_title_color')}</PpLabel>
-              <ColorPicker
-                size="small"
-                value={chartOptions?.titleColor || undefined}
-                onChange={(c) => onUpdateChartOption('titleColor', c.toHexString())}
-                showText
-                allowClear
-              />
+              <HexColor value={chartOptions?.titleColor || undefined} onChange={(hex) => onUpdateChartOption('titleColor', hex)} label={undefined} allowClear />
             </div>
             <div>
               <PpLabel>{td('icon_label')}</PpLabel>
@@ -1025,13 +1026,7 @@ export const ChartSpecificFields: React.FC<ChartFieldsProps> = ({
             />
             <div>
               <PpLabel>{t('text_color')}</PpLabel>
-              <ColorPicker
-                size="small"
-                value={chartOptions?.color || undefined}
-                onChange={(c) => onUpdateChartOption('color', c.toHexString())}
-                showText
-                allowClear
-              />
+              <HexColor value={chartOptions?.color || undefined} onChange={(hex) => onUpdateChartOption('color', hex)} label={undefined} allowClear />
             </div>
           </div>
         </div>
@@ -1120,8 +1115,9 @@ export const ChartSpecificFields: React.FC<ChartFieldsProps> = ({
               }[kind];
               return (
                 <Segmented
-                  size="small"
-                  block
+                  label={labels[0]}
+                  size="sm"
+                  className="w-full"
                   value={chartQuery.sortOrder === 'desc' ? 'desc' : 'asc'}
                   options={[
                     { label: labels[0], value: 'asc' },
@@ -1294,6 +1290,6 @@ export const ChartSpecificFields: React.FC<ChartFieldsProps> = ({
         </div>
         );
       })()}
-    </>
+    </AicserUi>
   );
 };

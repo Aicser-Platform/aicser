@@ -1,5 +1,6 @@
 // Ported from ../aicser/client/src/app/(dashboard)/prepare/[id]/page.tsx @ 749d38d (see PORTING.md). UI rewritten.
 // Not on desktop: "Use the result" for prediction models / AI decisions (Enterprise pages desktop doesn't have).
+import { AskAicserSheet } from '@/components/agent-panel/AskAicserSheet';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@/lib/desktop/router';
 import { ArrowLeft, ExternalLink, History, Info, Loader2, Pencil, Save, Table2 } from 'lucide-react';
@@ -252,6 +253,23 @@ export function RecipePage({ recipeId }: { recipeId: string }) {
                 : ''}
         </span>
         <span className="ml-auto flex items-center gap-1.5">
+          <AskAicserSheet
+            surface={{ kind: 'recipe', id: recipeId, title: r.name }}
+            onBeforeRun={async () => {
+              if (timerRef.current && edited) {
+                clearTimeout(timerRef.current);
+                timerRef.current = null;
+                setRecipe(await updateRecipe(recipeId, { steps: edited }));
+              }
+            }}
+            onChanged={async () => {
+              // Aicser changed the steps: show the saved recipe.
+              setEdited(null);
+              await client.invalidateQueries({ queryKey: ['prep', 'recipe', recipeId] });
+              void client.invalidateQueries({ queryKey: ['prep', 'versions', recipeId] });
+            }}
+            placeholder="Ask about this data, or ask for cleaning steps: fix types and gaps, remove duplicates, join another table. Aicser previews each change on the data before it lands."
+          />
           {/* One primary action (Publish); the rest are icons named on hover. */}
           <Button
             size="icon-sm"

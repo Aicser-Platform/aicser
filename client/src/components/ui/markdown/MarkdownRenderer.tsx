@@ -128,7 +128,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     return (
         <div className={`markdown-content ${className}`}>
             <ReactMarkdown
-                remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: false }]]}
+                remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: true }]]}
                 rehypePlugins={[
                     rehypeHighlight,
                     [rehypeKatex, { strict: false, throwOnError: false }],

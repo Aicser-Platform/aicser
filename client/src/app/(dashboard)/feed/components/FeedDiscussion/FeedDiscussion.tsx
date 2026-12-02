@@ -1,14 +1,12 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
-import { Typography } from 'antd';
 import type { FeedItem, ReactionType } from '@/services/socialFeedService';
 import useFeedCardComments from '../FeedCard/useFeedCardComments';
 import FeedDiscussionComment from './FeedDiscussionComment';
 import FeedDiscussionComposer from './FeedDiscussionComposer';
 import { useTranslations } from 'next-intl';
-
-const { Title } = Typography;
+import { AicserUi } from '@/components/aicser-ui/scope';
 
 interface FeedDiscussionProps {
   item: FeedItem;
@@ -65,69 +63,67 @@ const FeedDiscussion: React.FC<FeedDiscussionProps> = ({ item, onAddComment, onC
   };
 
   return (
-    <div className="rounded-xl border border-[var(--ant-color-border-secondary)] bg-[var(--ant-color-bg-container)] p-5">
-      <div className="mb-4 flex items-center gap-2">
-        <Title level={4} className="!mb-0 !mt-0 !text-base">
-          {t('discussion')}
-        </Title>
-        <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--ant-color-fill-tertiary)] px-2 text-xs font-semibold text-[var(--ant-color-text-secondary)]">
-          {item.metrics.comments}
-        </span>
-      </div>
+    <AicserUi>
+      <div className="rounded-xl border border-border bg-card p-5">
+        <div className="mb-4 flex items-center gap-2">
+          <h2 className="m-0 text-base font-medium">{t('discussion')}</h2>
+          <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-muted px-2 text-xs font-semibold text-muted-foreground">
+            {item.metrics.comments}
+          </span>
+        </div>
 
-      <div className="flex flex-col">
-        {commentApi.commentTree.length === 0 ? (
-          <p className="py-6 text-center text-sm text-[var(--ant-color-text-tertiary)]">
-            {t('discussion_empty')}
-          </p>
-        ) : (
-          commentApi.commentTree.map((comment) => (
-            <FeedDiscussionComment
-              key={comment.id}
-              comment={comment}
-              depth={0}
-              resolvedCommentIds={resolvedCommentIds}
-              onToggleResolve={toggleResolve}
-              replyToCommentId={commentApi.replyToCommentId}
-              replyValue={commentApi.replyValue}
-              editingCommentId={commentApi.editingCommentId}
-              editValue={commentApi.editValue}
-              openCommentReactionId={commentApi.openCommentReactionId}
-              animatingCommentReactionId={commentApi.animatingCommentReactionId}
-              expandedReplyGroups={commentApi.expandedReplyGroups}
-              pendingReply={commentApi.pendingReply}
-              pendingEdit={commentApi.pendingEdit}
-              pendingCommentReactionId={commentApi.pendingCommentReactionId}
-              pendingDeleteCommentId={commentApi.pendingDeleteCommentId}
-              onStartEdit={commentApi.handleStartEdit}
-              onSaveEdit={commentApi.handleSaveEdit}
-              onReplySubmit={commentApi.handleReplySubmit}
-              onToggleReply={commentApi.toggleReplyForComment}
-              onReplyValueChange={commentApi.setReplyValue}
-              onEditValueChange={commentApi.setEditValue}
-              onToggleReplyGroup={commentApi.toggleReplyGroup}
-              onCancelEdit={commentApi.cancelEdit}
-              onCancelReply={commentApi.cancelReply}
-              onDeleteComment={commentApi.handleDeleteComment}
-              onCommentReactionSelect={handleReactionSelect}
-              onOpenCommentReactionPicker={commentApi.openCommentReactionPicker}
-              onScheduleCommentReactionPickerClose={commentApi.scheduleCommentReactionPickerClose}
-              onToggleCommentReactionPicker={commentApi.toggleCommentReactionPicker}
-            />
-          ))
-        )}
-      </div>
+        <div className="flex flex-col">
+          {commentApi.commentTree.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">{t('discussion_empty')}</p>
+          ) : (
+            commentApi.commentTree.map((comment) => (
+              <FeedDiscussionComment
+                key={comment.id}
+                comment={comment}
+                depth={0}
+                resolvedCommentIds={resolvedCommentIds}
+                onToggleResolve={toggleResolve}
+                replyToCommentId={commentApi.replyToCommentId}
+                replyValue={commentApi.replyValue}
+                editingCommentId={commentApi.editingCommentId}
+                editValue={commentApi.editValue}
+                openCommentReactionId={commentApi.openCommentReactionId}
+                animatingCommentReactionId={commentApi.animatingCommentReactionId}
+                expandedReplyGroups={commentApi.expandedReplyGroups}
+                pendingReply={commentApi.pendingReply}
+                pendingEdit={commentApi.pendingEdit}
+                pendingCommentReactionId={commentApi.pendingCommentReactionId}
+                pendingDeleteCommentId={commentApi.pendingDeleteCommentId}
+                onStartEdit={commentApi.handleStartEdit}
+                onSaveEdit={commentApi.handleSaveEdit}
+                onReplySubmit={commentApi.handleReplySubmit}
+                onToggleReply={commentApi.toggleReplyForComment}
+                onReplyValueChange={commentApi.setReplyValue}
+                onEditValueChange={commentApi.setEditValue}
+                onToggleReplyGroup={commentApi.toggleReplyGroup}
+                onCancelEdit={commentApi.cancelEdit}
+                onCancelReply={commentApi.cancelReply}
+                onDeleteComment={commentApi.handleDeleteComment}
+                onCommentReactionSelect={handleReactionSelect}
+                onOpenCommentReactionPicker={commentApi.openCommentReactionPicker}
+                onScheduleCommentReactionPickerClose={commentApi.scheduleCommentReactionPickerClose}
+                onToggleCommentReactionPicker={commentApi.toggleCommentReactionPicker}
+              />
+            ))
+          )}
+        </div>
 
-      <div className="mt-5">
-        <FeedDiscussionComposer
-          commentValue={commentApi.commentValue}
-          onCommentValueChange={commentApi.setCommentValue}
-          onCommentSubmit={commentApi.handleCommentSubmit}
-          commenting={commenting}
-          mentionOptions={commentApi.mentionOptions}
-        />
+        <div className="mt-5">
+          <FeedDiscussionComposer
+            commentValue={commentApi.commentValue}
+            onCommentValueChange={commentApi.setCommentValue}
+            onCommentSubmit={commentApi.handleCommentSubmit}
+            commenting={commenting}
+            mentionOptions={commentApi.mentionOptions}
+          />
+        </div>
       </div>
-    </div>
+    </AicserUi>
   );
 };
 

@@ -104,3 +104,29 @@ describe('orientDataForHorizontalBar', () => {
     expect(oriented.series?.[1].data).toEqual([6, 5, 4]);
   });
 });
+
+describe('measures on one readable scale', () => {
+  const rows = [
+    { date: '2026-11-14', rows: 36, channels: 2, products: 6, units: 588, sales_sgd: 39382 },
+    { date: '2026-11-21', rows: 36, channels: 2, products: 6, units: 550, sales_sgd: 35370 },
+  ];
+
+  it('draws the main measure and leaves counts far below it out of the drawing', () => {
+    const q = promoteChartQueryToMultiMetrics({ x: 'date' }, { queryResult: rows });
+    expect(q.yMetrics?.map((m) => m.field)).toEqual(['sales_sgd']);
+  });
+
+  it('keeps measures of a similar size together, led by the one asked for', () => {
+    const q = promoteChartQueryToMultiMetrics(
+      { x: 'Branch Name' },
+      {
+        queryResult: [
+          { 'Branch Name': 'Branch 1', principal: 1451528, outstanding: 1186671, loans: 24 },
+          { 'Branch Name': 'Branch 2', principal: 1157420, outstanding: 1010171, loans: 24 },
+        ],
+        measureHints: ['principal', 'outstanding'],
+      },
+    );
+    expect(q.yMetrics?.map((m) => m.field)).toEqual(['principal', 'outstanding']);
+  });
+});

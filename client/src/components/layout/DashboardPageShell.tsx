@@ -1,11 +1,10 @@
 'use client';
 
 import React from 'react';
-import { InfoCircleOutlined } from '@ant-design/icons';
-import { Card, Empty, Tooltip, Typography } from 'antd';
 import { AppLoadingIndicator } from '@/components/ui/AppLoadingIndicator';
-
-const { Title } = Typography;
+import { InfoHint } from '@/components/ui/InfoHint';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Empty } from '@/components/aicser-ui/empty';
 
 export type DashboardPageShellProps = {
   children: React.ReactNode;
@@ -77,18 +76,10 @@ export function DashboardPageHeader({
     <header className={`page-header${sticky ? ' page-header--sticky' : ''}`}>
       <div className="page-header-top">
         <div className="page-header-leading">
-          <Title level={2} className="page-title">
+          <h1 className="page-title" style={{ margin: 0 }}>
             {title}
-          </Title>
-          {description ? (
-            <Tooltip title={description} placement="bottomLeft">
-              <InfoCircleOutlined
-                className="page-header-info"
-                tabIndex={0}
-                aria-label={typeof description === 'string' ? description : undefined}
-              />
-            </Tooltip>
-          ) : null}
+          </h1>
+          {description ? <InfoHint text={description} /> : null}
         </div>
         {extra ? <div className="page-header-actions">{extra}</div> : null}
       </div>
@@ -111,10 +102,10 @@ export type DashboardPageEmptyProps = {
 
 export function DashboardPageEmpty({ description, action }: DashboardPageEmptyProps) {
   return (
-    <Card className="page-state-empty" variant="borderless">
-      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={description}>
-        {action}
-      </Empty>
-    </Card>
+    <AicserUi>
+      <div className="page-state-empty rounded-xl bg-card">
+        <Empty description={description} action={action} />
+      </div>
+    </AicserUi>
   );
 }

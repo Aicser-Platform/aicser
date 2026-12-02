@@ -1,8 +1,10 @@
 'use client';
 
 import React from 'react';
-import { Empty, Button } from 'antd';
-import { ReloadOutlined } from '@ant-design/icons';
+import { RotateCw } from 'lucide-react';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Empty } from '@/components/aicser-ui/empty';
 
 interface FeedPreviewEmptyProps {
   /** Primary message (already translated by the caller). */
@@ -18,27 +20,26 @@ interface FeedPreviewEmptyProps {
 
 /**
  * Professional placeholder for feed card previews that have nothing to render.
- * antd `Empty` for the visual, Tailwind for layout — never a blank box.
  */
 export const FeedPreviewEmpty: React.FC<FeedPreviewEmptyProps> = ({ label, hint, compact = false, onRetry }) => (
-  <div
-    className={`w-full h-full flex items-center justify-center px-6 ${compact ? 'min-h-[100px] py-3 scale-90' : 'min-h-[180px] py-8'}`}
-  >
-    <Empty
-      image={Empty.PRESENTED_IMAGE_SIMPLE}
-      description={
-        <div className="flex flex-col items-center gap-1.5">
-          <span className="text-sm font-medium text-[var(--ant-color-text-secondary)]">{label}</span>
-          {hint ? <span className="text-xs text-[var(--ant-color-text-tertiary)]">{hint}</span> : null}
-          {onRetry ? (
-            <Button size="small" icon={<ReloadOutlined />} onClick={onRetry}>
+  <AicserUi>
+    <div
+      className={`flex h-full w-full items-center justify-center px-6 ${compact ? 'min-h-[100px] scale-90 py-3' : 'min-h-[180px] py-8'}`}
+    >
+      <Empty
+        title={label}
+        description={hint}
+        action={
+          onRetry ? (
+            <Button size="sm" variant="outline" onClick={onRetry}>
+              <RotateCw />
               Retry
             </Button>
-          ) : null}
-        </div>
-      }
-    />
-  </div>
+          ) : undefined
+        }
+      />
+    </div>
+  </AicserUi>
 );
 
 export default FeedPreviewEmpty;

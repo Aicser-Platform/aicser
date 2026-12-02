@@ -332,6 +332,37 @@ async def get_dashboard(
     return _serialize_dashboard(dashboard)
 
 
+@router.get("/{dashboard_id}/branding")
+async def dashboard_branding(
+    dashboard_id: UUID,
+    token: Optional[str] = Query(None),
+    db: AsyncSession = Depends(get_async_session),
+    current_user: Optional[dict] = Depends(JWTCookieBearer(auto_error=False)),
+):
+    """The owner organization's name and logo, so shared links and embeds read as its own app.
+    Same access as reading the dashboard; nothing when the organization set no branding."""
+    await dash_ops.verify_dashboard_read_access(db, dashboard_id, current_user=current_user, embed_token=token)
+    from sqlalchemy import text as sql_text
+
+    row = (await db.execute(
+        sql_text(
+            "SELECT CAST(p.organization_id AS TEXT) "
+            "FROM dashboards d JOIN projects p ON p.id = d.project_id WHERE d.id = :id"
+        ),
+        {"id": str(dashboard_id)},
+    )).first()
+    org_id = row[0] if row else None
+    if not org_id:
+        return {"name": None, "logo_url": None}
+    try:  # Branding is an Enterprise setting; Community shares keep the Aicser mark.
+        from src.modules.organizations.branding import resolve_report_branding
+        from src.modules.organizations.router import _display_logo_url
+    except ImportError:
+        return {"name": None, "logo_url": None}
+    branding = await resolve_report_branding(org_id)
+    return {"name": branding.get("name"), "logo_url": await _display_logo_url(branding.get("logo_url"))}
+
+
 @router.post("/{dashboard_id}/touch")
 async def touch_dashboard(
     dashboard_id: UUID,

@@ -7,11 +7,9 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-aicser}
       POSTGRES_USER: ${POSTGRES_USER:-aicser}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aicser_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required (run scripts/setup-env.sh)}
     volumes:
       - postgres_ce_data:/var/lib/postgresql/data
-    ports:
-      - "${POSTGRES_PORT_HOST:-5432}:5432"
     healthcheck:
       test:
         [
@@ -26,6 +24,10 @@ services:
   redis:
     image: redis:7-alpine
     container_name: aicser-redis-ce
+    # A password when REDIS_PASSWORD is set (new installs: scripts/setup-env.sh); never published to the host.
+    command: ["sh", "-c", "exec redis-server $${REDISCLI_AUTH:+--requirepass $$REDISCLI_AUTH}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-}
     volumes:
       - redis_ce_data:/data
     healthcheck:
@@ -36,27 +38,27 @@ services:
     restart: unless-stopped
 
   server:
-    image: ghcr.io/aicser-platform/aicser-server-ce:${AISER_VERSION:-latest}
+    image: ghcr.io/aicser-platform/aicser-server-ce:${AISER_VERSION:?set AISER_VERSION to a release in .env}
     container_name: aicser-server-ce
     environment:
       AISER_EDITION: community
       AISER_EDITION_LICENSE_KEY: ""
       AISER_DEPLOYMENT_MODE: self_host
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-aicser}:${POSTGRES_PASSWORD:-aicser_password}@postgres:5432/${POSTGRES_DB:-aicser}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-aicser}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required (run scripts/setup-env.sh)}@postgres:5432/${POSTGRES_DB:-aicser}
       POSTGRES_SERVER: postgres
       POSTGRES_DB: ${POSTGRES_DB:-aicser}
       POSTGRES_USER: ${POSTGRES_USER:-aicser}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aicser_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required (run scripts/setup-env.sh)}
       POSTGRES_PORT: "5432"
       REDIS_HOST: redis
       REDIS_PORT: "6379"
-      REDIS_URL: redis://redis:6379
-      SECRET_KEY: ${SECRET_KEY:-change-me-local-secret}
-      JWT_SECRET: ${JWT_SECRET:-change-me-local-jwt-secret}
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-local-jwt-secret}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_URL: redis://${REDIS_PASSWORD:+:${REDIS_PASSWORD}@}redis:6379
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is required (run scripts/setup-env.sh)}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY is required (run scripts/setup-env.sh)}
       JWT_ALGORITHM: HS256
       JWT_EXPIRY_SECONDS: "604800"
-      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?ENCRYPTION_KEY is required (run scripts/setup-env.sh)}
       ENVIRONMENT: production
       DEBUG: "false"
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
@@ -93,7 +95,7 @@ services:
     restart: unless-stopped
 
   client:
-    image: ghcr.io/aicser-platform/aicser-client-ce:${AISER_VERSION:-latest}
+    image: ghcr.io/aicser-platform/aicser-client-ce:${AISER_VERSION:?set AISER_VERSION to a release in .env}
     container_name: aicser-client-ce
     environment:
       API_TARGET: http://server:8000

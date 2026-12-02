@@ -37,6 +37,27 @@ def _aicser_frames():
 
 import ast as _ast
 
+class _AicserApi:
+    """aicser.api.<area>.<function>(**kwargs) → the tool "<area>__<function>"; aicser.api.<name>(...) → "<name>"."""
+
+    def __init__(self, owner, path=()):
+        self._owner, self._path = owner, tuple(path)
+
+    def __getattr__(self, part):
+        if part.startswith("_"):
+            raise AttributeError(part)
+        return _AicserApi(self._owner, self._path + (part,))
+
+    async def __call__(self, **kwargs):
+        if not self._path:
+            raise TypeError("Name a tool: aicser.api.<area>.<function>(...)")
+        name = "__".join(self._path)  # route tools are named <area>__<function> (dots become __ too)
+        return await self._owner.tool(name, kwargs)
+
+    def __repr__(self):
+        return "aicser.api" + "".join("." + p for p in self._path)
+
+
 class _Aicser:
     """Your organisation's data, models and decisions, with your permissions: tables and SQL
     from any data source (databases, warehouses, uploaded files, APIs) through the same
@@ -45,6 +66,40 @@ class _Aicser:
     async def _call(self, kind, **payload):
         import _aicser_js
         return json.loads(await _aicser_js.call(kind, json.dumps(payload, default=str)))
+
+    async def tools(self, need, limit=10):
+        """Aicser tools for a need ("send a message", "create a doc", "list orders"): name, what it does, its
+        inputs. Then call one with aicser.tool(name, ...)."""
+        out = await self._call("tools", query=str(need), limit=int(limit))
+        found = (out or {}).get("tools", [])
+        for t in found:
+            print(t.get("stub") or t.get("name"), end="\n\n")
+        return [{"name": t.get("name"), "call": t.get("call"), "description": t.get("description"),
+                 "inputs": t.get("input_schema")} for t in found]
+
+    async def help(self, name):
+        """The typed signature and docs of one tool (what aicser.api.<area>.<function> takes)."""
+        out = await self._call("tool_info", name=str(name))
+        print((out or {}).get("stub") or out)
+
+    @property
+    def api(self):
+        """Tools as typed calls: await aicser.api.apps.shop_orders(open=True). Same rules as aicser.tool."""
+        return _AicserApi(self)
+
+    async def tool(self, name, arguments=None, **kwargs):
+        """Call an Aicser tool as you, with your permissions and the organisation's rules; returns its result.
+        Anything that needs your approval (or reaches outside the company) is refused here: ask for it directly."""
+        args = dict(arguments or {})
+        args.update(kwargs)
+        out = await self._call("tool", name=str(name), arguments=args)
+        if isinstance(out, dict) and out.get("status") == "confirmation_required":
+            raise PermissionError(f"{name} needs your approval; it isn't run from code.")
+        result = (out or {}).get("result") if isinstance(out, dict) else out
+        # Route tools answer {"status": 200, "data": ...}: the script gets the data itself.
+        if isinstance(result, dict) and isinstance(result.get("status"), int) and "data" in result and len(result) == 2:
+            return result["data"]
+        return result
 
     def sources(self):
         """The data sources you can load from."""
@@ -193,6 +248,8 @@ def _aicser_check_size(df, cap=None):
         raise ValueError(f"{len(df):,} rows is more than a notebook sends at once ({cap:,}). Filter or sample it first.")
 
 aicser = _Aicser()
+sys.modules["aicser"] = aicser  # "import aicser" and "from aicser import sql" work too
+inputs = {}  # earlier results handed to this code, by name
 _aicser_sources = []
 
 class _AicserAwait(_ast.NodeTransformer):

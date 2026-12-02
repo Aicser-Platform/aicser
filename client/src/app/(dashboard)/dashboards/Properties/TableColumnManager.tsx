@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Checkbox, Typography } from 'antd';
 import { useTranslations } from 'next-intl';
+import { Checkbox } from '@/components/aicser-ui/checkbox';
+import { AicserUi } from '@/components/aicser-ui/scope';
 
 type ColumnOption = { label: string; value: string };
 
@@ -30,25 +31,23 @@ export function TableColumnManager({ columns, visibleKeys, onChange }: Props) {
   };
 
   return (
-    <div className="table-column-manager">
-      <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 8 }}>
-        {t('table_columns_hint')}
-      </Typography.Text>
-      <div className="table-column-manager-list">
-        {columns.map((col) => (
-          // eslint-disable-next-line jsx-a11y/label-has-for -- antd's Checkbox renders a
-          // native input nested inside; the linter can't see through the component
-          // boundary, but wrapping it in <label> does correctly associate col.label.
-          <label key={col.value} className="table-column-manager-row">
-            <Checkbox
-              checked={selected.has(col.value)}
-              onChange={(e) => toggle(col.value, e.target.checked)}
-            />
-            <span>{col.label}</span>
-          </label>
-        ))}
+    <AicserUi>
+      <div className="table-column-manager">
+        <p className="mb-2 block text-xs text-muted-foreground">{t('table_columns_hint')}</p>
+        <div className="table-column-manager-list">
+          {columns.map((col) => (
+            <label key={col.value} className="table-column-manager-row">
+              <Checkbox
+                checked={selected.has(col.value)}
+                onCheckedChange={(checked) => toggle(col.value, checked === true)}
+                aria-label={col.label}
+              />
+              <span>{col.label}</span>
+            </label>
+          ))}
+        </div>
       </div>
-    </div>
+    </AicserUi>
   );
 }
 

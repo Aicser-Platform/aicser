@@ -2,8 +2,7 @@
 export const dynamic = 'force-dynamic';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Empty, message } from 'antd';
-import { ArrowLeftOutlined, CommentOutlined } from '@ant-design/icons';
+import { ArrowLeft, MessageSquare } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import FeedCard from '../components/FeedCard';
 import FeedCardSkeleton from '../components/FeedCardSkeleton';
@@ -13,6 +12,10 @@ import { useTranslations } from 'next-intl';
 import { DashboardPageHeader, DashboardPageShell } from '@/components/layout/DashboardPageShell';
 import { useFeedInteractions } from '@/hooks/feed/useFeedInteractions';
 import { errorMessage } from '@/hooks/feed/feedInteractionUtils';
+import { notify as message } from '@/lib/ui/notify';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Empty } from '@/components/aicser-ui/empty';
 
 const COMMENTED_FETCH_PAGE_SIZE = 100;
 const COMMENTED_FETCH_MAX_ITEMS = 200;
@@ -73,18 +76,21 @@ const CommentedFeedPage: React.FC = () => {
   return (
     <DashboardPageShell maxWidth={900}>
       <DashboardPageHeader
-        icon={<CommentOutlined />}
+        icon={<MessageSquare className="size-4" />}
         title={t('commented_items_title')}
         description={t('commented_page_desc')}
         extra={
-          <Button icon={<ArrowLeftOutlined />} onClick={() => router.push('/feed')}>
-            {t('back_to_feed')}
-          </Button>
+          <AicserUi>
+            <Button variant="outline" onClick={() => router.push('/feed')}>
+              <ArrowLeft />
+              {t('back_to_feed')}
+            </Button>
+          </AicserUi>
         }
       />
 
       <div className="page-body">
-        <div className="flex flex-col gap-6 max-w-3xl mx-auto w-full">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
           {loading && (
             <div className="flex flex-col gap-6">
               {Array.from({ length: COMMENTED_SKELETON_COUNT }).map((_, index) => (
@@ -94,10 +100,9 @@ const CommentedFeedPage: React.FC = () => {
           )}
 
           {!loading && items.length === 0 && (
-            <Empty
-              description={t('commented_empty')}
-              className="my-12 py-12 bg-[var(--ant-color-bg-container)] rounded-xl border border-[var(--ant-color-border-secondary)] shadow-sm"
-            />
+            <AicserUi>
+              <Empty description={t('commented_empty')} className="my-12 rounded-xl py-12 shadow-sm ring-1 ring-foreground/10" />
+            </AicserUi>
           )}
 
           {!loading && items.length > 0 && (

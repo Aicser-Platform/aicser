@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Empty, Alert } from 'antd';
-import { LinkOutlined } from '@ant-design/icons';
+import { Link } from 'lucide-react';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Empty } from '@/components/aicser-ui/empty';
+import { AicserUi } from '@/components/aicser-ui/scope';
 
 export interface EmbedWidgetProps {
   config?: {
@@ -32,19 +34,24 @@ export function EmbedWidget({ config = {} }: EmbedWidgetProps) {
 
   if (!url) {
     return (
-      <div className="widget-center" style={{ flexDirection: 'column', gap: 8 }}>
-        <LinkOutlined style={{ fontSize: 28, color: 'var(--ant-color-text-tertiary)' }} />
-        <Empty description="No embed URL set" imageStyle={{ height: 0 }} />
-        <span style={{ fontSize: 12, color: 'var(--ant-color-text-tertiary)' }}>Set URL in properties →</span>
-      </div>
+      <AicserUi>
+        <div className="widget-center" style={{ flexDirection: 'column', gap: 8 }}>
+          <Link className="size-7 text-muted-foreground" />
+          <Empty title="No embed URL set" description="Set URL in properties →" className="py-2" />
+        </div>
+      </AicserUi>
     );
   }
 
   if (!isAllowedUrl(url)) {
     return (
-      <div className="widget-center" style={{ padding: 16 }}>
-        <Alert type="error" title="Invalid URL" description="Only http:// and https:// URLs are supported." showIcon />
-      </div>
+      <AicserUi>
+        <div className="widget-center" style={{ padding: 16 }}>
+          <Alert variant="destructive" title="Invalid URL">
+            Only http:// and https:// URLs are supported.
+          </Alert>
+        </div>
+      </AicserUi>
     );
   }
 
@@ -61,14 +68,13 @@ export function EmbedWidget({ config = {} }: EmbedWidgetProps) {
   return (
     <div style={{ width: '100%', height: '100%', overflow: 'hidden', borderRadius, position: 'relative' }}>
       {loadError && (
-        <div className="widget-center" style={{ position: 'absolute', inset: 0 }}>
-          <Alert
-            type="warning"
-            title="Embed blocked"
-            description="This site may not allow embedding via iframe. Try opening it directly."
-            showIcon
-          />
-        </div>
+        <AicserUi>
+          <div className="widget-center" style={{ position: 'absolute', inset: 0 }}>
+            <Alert variant="warning" title="Embed blocked">
+              This site may not allow embedding via iframe. Try opening it directly.
+            </Alert>
+          </div>
+        </AicserUi>
       )}
       <iframe
         src={url}

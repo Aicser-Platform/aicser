@@ -1,5 +1,6 @@
-import { List, Plus, Sparkles, Trash2, X } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useQueries, useQuery } from '@tanstack/react-query';
+import { Cable, Check, ChevronDown, List, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
   CARDINALITIES,
@@ -22,14 +23,43 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/aicser-ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
 import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { getDataSourceSchema } from '@/api/dataSources';
+import { useDataSources } from '@/hooks/useDataSources';
 import type { SemanticModel } from '@/hooks/useSemanticStudioModel';
+import type { SchemaTable } from '@/lib/desktop/dataSources';
+import { readPreference, writePreference } from '@/lib/desktop/storage';
 import { CARDINALITY_WORDS, cardinalityLabel } from '@/lib/semantic/diagram';
 import { errorText } from '@/lib/semantic/refs';
 import { ConfirmDialog } from './ConfirmDialog';
-import { RelationshipDiagram } from './RelationshipDiagram';
+import { type ExternalTable, RelationshipDiagram } from './RelationshipDiagram';
 
-type Link = Pick<RelationshipInput, 'from_table' | 'from_column' | 'to_table' | 'to_column'>;
+type Link = Pick<RelationshipInput, 'from_table' | 'from_column' | 'to_table' | 'to_column' | 'to_data_source_id'>;
+type Source = { id: string; name: string };
+
+/** A connection's tables (cached with the other schema reads). */
+function schemaQuery(id: string) {
+  return {
+    queryKey: ['semantic-studio', 'schema', id],
+    queryFn: async (): Promise<SchemaTable[]> => {
+      const res = await getDataSourceSchema(id);
+      return (res.schema?.tables ?? []).map((t) => ({
+        name: t.name || 'data',
+        columns: (t.columns ?? []).map((c) => ({ name: c.name, type: String(c.type ?? 'string') })),
+      }));
+    },
+    staleTime: 60_000,
+    enabled: !!id,
+  };
+}
 type Patch = { cardinality?: string; join_type?: string };
 
 function Select({
@@ -61,10 +91,13 @@ function Select({
 /** New relationship: from the Add button (empty), or from a link drawn on the diagram (columns filled in). */
 function RelationshipDialog({
   model,
+  sources,
   initial,
   onClose,
 }: {
   model: SemanticModel;
+  /** Other connections the "to" table can come from. */
+  sources: Source[];
   initial?: Link;
   onClose: () => void;
 }) {
@@ -73,22 +106,36 @@ function RelationshipDialog({
     from_column: initial?.from_column ?? '',
     to_table: initial?.to_table ?? '',
     to_column: initial?.to_column ?? '',
+    to_data_source_id: initial?.to_data_source_id ?? '',
     join_type: 'LEFT',
     cardinality: 'one_to_many',
   });
+  const other = useQuery(schemaQuery(v.to_data_source_id ?? ''));
+  const toTables: SchemaTable[] = v.to_data_source_id ? (other.data ?? []) : model.tables;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (patch: Partial<RelationshipInput>) => setV((cur) => ({ ...cur, ...patch }));
+  /** The column on the other side that most likely matches (same name, or `id` for a `<name>_id` key). */
+  const matchOf = (column: string, table: string, list: SchemaTable[]): string => {
+    const cols = (list.find((t) => t.name === table)?.columns ?? []).map((c) => c.name);
+    const lower = column.toLowerCase();
+    return (
+      cols.find((c) => c.toLowerCase() === lower) ??
+      (lower.endsWith('_id') ? cols.find((c) => c.toLowerCase() === 'id') : undefined) ??
+      (lower === 'id' ? cols.find((c) => c.toLowerCase() === `${table.split('.').pop()?.toLowerCase()}_id`) : undefined) ??
+      ''
+    );
+  };
   const tables = model.tables.map((t) => ({ value: t.name, label: t.name }));
-  const columnsOf = (table: string) =>
-    (model.tables.find((t) => t.name === table)?.columns ?? []).map((c) => ({ value: c.name, label: c.name }));
+  const columnsOf = (table: string, list: SchemaTable[] = model.tables) =>
+    (list.find((t) => t.name === table)?.columns ?? []).map((c) => ({ value: c.name, label: c.name }));
   const ready = v.from_table && v.from_column && v.to_table && v.to_column;
 
   const save = async () => {
     setBusy(true);
     setError(null);
     try {
-      await createRelationship(model.dataSourceId, v);
+      await createRelationship(model.dataSourceId, { ...v, to_data_source_id: v.to_data_source_id || null });
       toast.success('Relationship added');
       await model.refresh();
       onClose();
@@ -121,18 +168,36 @@ function RelationshipDialog({
             label="From column"
             value={v.from_column}
             options={columnsOf(v.from_table)}
-            onChange={(c) => set({ from_column: c })}
+            onChange={(c) => set({ from_column: c, to_column: v.to_column || (v.to_table ? matchOf(c, v.to_table, toTables) : '') })}
           />
+          {sources.length ? (
+            <label className="col-span-2 flex flex-col gap-1 text-sm">
+              <span className="font-medium">To connection</span>
+              <NativeSelect
+                aria-label="To connection"
+                className="w-full"
+                value={v.to_data_source_id ?? ''}
+                onChange={(e) => set({ to_data_source_id: e.target.value, to_table: '', to_column: '' })}
+              >
+                <NativeSelectOption value="">This connection</NativeSelectOption>
+                {sources.map((s) => (
+                  <NativeSelectOption key={s.id} value={s.id}>
+                    {s.name}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </label>
+          ) : null}
           <Select
             label="To table"
             value={v.to_table}
-            options={tables}
-            onChange={(t) => set({ to_table: t, to_column: '' })}
+            options={toTables.map((t) => ({ value: t.name, label: t.name }))}
+            onChange={(t) => set({ to_table: t, to_column: v.from_column ? matchOf(v.from_column, t, toTables) : '' })}
           />
           <Select
             label="To column"
             value={v.to_column}
-            options={columnsOf(v.to_table)}
+            options={columnsOf(v.to_table, toTables)}
             onChange={(c) => set({ to_column: c })}
           />
           <Select
@@ -172,11 +237,13 @@ function RelationshipDialog({
 /** The joins as a list beside the diagram (a toggle), to change or delete them without finding the line. */
 function JoinList({
   relationships,
+  sourceName,
   onChange,
   onDelete,
   onClose,
 }: {
   relationships: Relationship[];
+  sourceName: (id: string) => string;
   onChange: (r: Relationship, patch: Patch) => void;
   onDelete: (r: Relationship) => void;
   onClose: () => void;
@@ -212,7 +279,7 @@ function JoinList({
                     {r.from_table}.{r.from_column}
                   </p>
                   <p className="text-muted-foreground">
-                    → {r.to_table}.{r.to_column} {r.to_data_source_id && <Tag>other connection</Tag>}
+                    → {r.to_table}.{r.to_column} {r.to_data_source_id && <Tag>{sourceName(r.to_data_source_id)}</Tag>}
                   </p>
                 </td>
                 <td className="px-3 py-1.5">
@@ -269,6 +336,48 @@ function JoinList({
   );
 }
 
+/** Other connections to join to, picked like Table joins' "Attach sources": their tables join the diagram. */
+function ConnectionsMenu({
+  sources,
+  attached,
+  onToggle,
+}: {
+  sources: Source[];
+  attached: string[];
+  onToggle: (id: string) => void;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size="sm" variant="outline">
+          <Cable /> Connections{attached.length ? ` (${attached.length + 1})` : ''} <ChevronDown className="opacity-60" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuLabel className="text-xs text-muted-foreground">Join this connection's tables to</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {sources.map((s) => {
+          const on = attached.includes(s.id);
+          return (
+            <DropdownMenuItem
+              key={s.id}
+              role="menuitemcheckbox"
+              aria-checked={on}
+              onSelect={(e) => {
+                e.preventDefault(); // keep the menu open to pick several
+                onToggle(s.id);
+              }}
+            >
+              <Check className={on ? 'opacity-100' : 'opacity-0'} />
+              <span className="truncate">{s.name}</span>
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 /**
  * How the connection's tables connect: a full-height diagram (drag tables; drag column to column to join), with the
  * join list as a panel you open beside it.
@@ -280,6 +389,59 @@ export function RelationshipsSection({ model }: { model: SemanticModel }) {
   const [detecting, setDetecting] = useState(false);
   const relationships = model.relationships.data ?? [];
   const { dataSourceId, refresh } = model;
+
+  // Other connections: joinable from here, shown beside this one's tables.
+  const { dataSources } = useDataSources();
+  const sources: Source[] = useMemo(
+    () =>
+      ((dataSources ?? []) as { id?: string | number; name?: string }[])
+        .filter((d) => d.id != null && String(d.id) !== dataSourceId)
+        .map((d) => ({ id: String(d.id), name: d.name || String(d.id) })),
+    [dataSources, dataSourceId]
+  );
+  const sourceName = useCallback((id: string) => sources.find((s) => s.id === id)?.name ?? 'Another connection', [sources]);
+  // Connections attached to this one's diagram (remembered on this computer, like table positions).
+  const attachedKey = `aicser.semantic.connections.${dataSourceId}`;
+  const [attached, setAttached] = useState<string[]>(() => readPreference(attachedKey, []));
+  const toggleAttached = (id: string) => {
+    const next = attached.includes(id) ? attached.filter((x) => x !== id) : [...attached, id];
+    setAttached(next);
+    writePreference(attachedKey, next);
+  };
+  // Every table of an attached connection, plus any other connection's table a join already uses.
+  const wanted = useMemo(() => {
+    const out = new Map<string, Set<string> | 'all'>();
+    for (const id of attached) out.set(id, 'all');
+    for (const r of relationships) {
+      if (!r.to_data_source_id) continue;
+      const cur = out.get(r.to_data_source_id);
+      if (cur === 'all') continue;
+      out.set(r.to_data_source_id, (cur ?? new Set<string>()).add(r.to_table));
+    }
+    return out;
+  }, [relationships, attached]);
+  const schemas = useQueries({ queries: [...wanted.keys()].map((id) => schemaQuery(id)) });
+  const external: ExternalTable[] = useMemo(
+    () =>
+      [...wanted.entries()].flatMap(([id, picked], i) => {
+        const tables = schemas[i]?.data ?? [];
+        const names = picked === 'all' ? tables.map((t) => t.name) : [...picked];
+        return names.map((name) => ({
+          dataSourceId: id,
+          sourceName: sourceName(id),
+          // Until its schema loads (or if the table is gone), show the joined columns.
+          table: tables.find((t) => t.name === name) ?? {
+            name,
+            columns: relationships
+              .filter((r) => r.to_data_source_id === id && r.to_table === name)
+              .map((r) => ({ name: r.to_column, type: '' })),
+          },
+        }));
+      }),
+    // schemas changes identity every render; its data is what matters
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [wanted, sourceName, relationships, schemas.map((q) => q.dataUpdatedAt).join()]
+  );
 
   const detect = async () => {
     setDetecting(true);
@@ -314,7 +476,7 @@ export function RelationshipsSection({ model }: { model: SemanticModel }) {
         <div>
           <h3 className="font-semibold">Relationships</h3>
           <p className="text-sm text-muted-foreground">
-            Drag tables to arrange them. Drag from a column to a column of another table to join them.
+            Drag from a column to a column of another table to join them, also across connections.
           </p>
         </div>
         <span className="flex gap-2">
@@ -324,6 +486,7 @@ export function RelationshipsSection({ model }: { model: SemanticModel }) {
           <Button size="sm" variant="outline" onClick={() => setAdding({})}>
             <Plus /> Add
           </Button>
+          {sources.length ? <ConnectionsMenu sources={sources} attached={attached} onToggle={toggleAttached} /> : null}
           <Button
             size="sm"
             variant={listOpen ? 'secondary' : 'outline'}
@@ -340,6 +503,7 @@ export function RelationshipsSection({ model }: { model: SemanticModel }) {
             <RelationshipDiagram
               dataSourceId={dataSourceId}
               tables={model.tables}
+              external={external}
               relationships={relationships}
               onConnect={onConnect}
               onChange={onChange}
@@ -353,6 +517,7 @@ export function RelationshipsSection({ model }: { model: SemanticModel }) {
           {listOpen && (
             <JoinList
               relationships={relationships}
+              sourceName={sourceName}
               onChange={onChange}
               onDelete={onDelete}
               onClose={() => setListOpen(false)}
@@ -360,7 +525,7 @@ export function RelationshipsSection({ model }: { model: SemanticModel }) {
           )}
         </div>
       </QueryState>
-      {adding && <RelationshipDialog model={model} initial={adding.link} onClose={() => setAdding(null)} />}
+      {adding && <RelationshipDialog model={model} sources={sources} initial={adding.link} onClose={() => setAdding(null)} />}
       <ConfirmDialog
         open={removing !== null}
         title="Delete this relationship?"

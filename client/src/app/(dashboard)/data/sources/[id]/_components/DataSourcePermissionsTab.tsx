@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Empty } from 'antd';
 import { useTranslations } from 'next-intl';
 import type { DataSourceAccessGrant } from '@/api/dataSources';
 import { isEnterpriseEdition } from '@/hooks/dataSourceKeys';
 import { useDataSourceAccessGrants, useDataSourceCLSPolicies, useDataSourceRLSPolicies } from '@/hooks/useDataSources';
 import { useGranteeDirectory } from '@/hooks/access/useGranteeOptions';
 import { useOrganizationStore } from '@/stores/useOrganizationStore';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Empty } from '@/components/aicser-ui/empty';
 import BypassBanner from './BypassBanner';
 import GrantShareBar from './GrantShareBar';
 import GrantsTable from './GrantsTable';
@@ -38,15 +39,19 @@ export const DataSourcePermissionsTab: React.FC<{ dataSourceId: string; active: 
     labelByKey.get(`${grant.grantee_type}:${grant.grantee_id}`) ?? grant.grantee_id;
 
   if (!isEnterpriseEdition) {
-    return <Empty description={t('data_source_access_ee_only')} image={Empty.PRESENTED_IMAGE_SIMPLE} />;
+    return (
+      <AicserUi>
+        <Empty title={t('data_source_access_ee_only')} />
+      </AicserUi>
+    );
   }
 
   return (
-    <>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+    <AicserUi>
+      <div className="mb-3 flex justify-end">
         <SeeAsMemberDrawer dataSourceId={dataSourceId} organizationId={organizationId} />
       </div>
-      <BypassBanner grants={grants} />
+      <BypassBanner grants={grants} ruleCount={policies.length} />
       <GrantShareBar
         dataSourceId={dataSourceId}
         organizationId={organizationId}
@@ -61,7 +66,7 @@ export const DataSourcePermissionsTab: React.FC<{ dataSourceId: string; active: 
         loading={isLoading || isFetching}
         granteeLabel={granteeLabel}
       />
-    </>
+    </AicserUi>
   );
 };
 

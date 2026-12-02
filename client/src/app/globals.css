@@ -499,10 +499,6 @@ body:has(.executive-report-fullpage)::-webkit-scrollbar-thumb:hover {
   .text-balance {
     text-wrap: balance;
   }
-  
-  .scrollbar-thin {
-    scrollbar-width: thin;
-  }
 }
 
 /* antd 6 renamed the Select's inner parts (.ant-select-input, .ant-select-content-item), so the
@@ -563,4 +559,47 @@ textarea.ant-input:focus-visible {
   height: 132px;
   border-radius: 12px;
   background: var(--ant-color-fill-tertiary);
+}
+
+/* Follow-along: what Aicser just changed in an open document or deck glows for a moment. */
+@keyframes ai-just-changed {
+  0% {
+    box-shadow: 0 0 0 3px rgb(124 58 237 / 0.55);
+    background-color: rgb(124 58 237 / 0.08);
+  }
+  100% {
+    box-shadow: 0 0 0 3px rgb(124 58 237 / 0);
+    background-color: transparent;
+  }
+}
+
+.ai-just-changed {
+  animation: ai-just-changed 2.4s ease-out;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-just-changed {
+    animation: none;
+    outline: 2px solid rgb(124 58 237 / 0.6);
+  }
+}
+
+/* Aicser's cursor while it is editing a document, deck, sheet or notebook. */
+.aicser-caret {
+  position: fixed;
+  z-index: 80;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  pointer-events: none;
+  translate: -4px -18px;
+  transition: left 0.18s ease, top 0.18s ease;
+}
+.aicser-caret__bar {
+  width: 2px;
+  height: 1.15em;
+  margin-top: 16px;
+  background: #00c2cb;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.8);
 }

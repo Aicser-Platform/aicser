@@ -7,16 +7,16 @@
  */
 
 .login-page {
-  /* Auth routes don't load globals.css, so the page sets its own font. */
-  font-family: var(--font-sans, var(--ant-font-family, "Noto Sans", system-ui, sans-serif));
-  --login-page-bg: var(--ant-color-bg-layout, var(--color-bg-base, #ffffff));
-  --login-panel-bg: var(--ant-color-bg-layout, var(--color-bg-base, #ffffff));
-  --login-surface-bg: var(--ant-color-bg-container, var(--color-bg-container, #f8f9fa));
-  --login-surface-border: var(--ant-color-border-secondary, var(--color-border, #e1e4e8));
-  --login-text: var(--ant-color-text, var(--color-text-primary, #24292f));
-  --login-text-secondary: var(--ant-color-text-secondary, var(--color-text-secondary, #57606a));
-  --login-text-tertiary: var(--ant-color-text-tertiary, var(--color-text-tertiary, #8b949e));
-  --login-link: var(--ant-color-link, var(--ant-color-primary, var(--color-primary, #00c2cb)));
+  /* Auth loads aicser-ui.css; keep ant/color fallbacks for first paint. */
+  font-family: var(--font-sans, "Noto Sans", system-ui, sans-serif);
+  --login-page-bg: rgb(var(--ui-background, 240 242 245));
+  --login-panel-bg: rgb(var(--ui-background, 240 242 245));
+  --login-surface-bg: rgb(var(--ui-card, 255 255 255));
+  --login-surface-border: rgb(var(--ui-border, 225 228 232));
+  --login-text: rgb(var(--ui-foreground, 36 41 47));
+  --login-text-secondary: rgb(var(--ui-muted-foreground, 87 96 106));
+  --login-text-tertiary: rgb(var(--ui-muted-foreground, 139 148 158));
+  --login-link: rgb(var(--ui-primary, 0 194 203));
   --login-brand-start: #1e293b;
   --login-brand-end: #334155;
   --login-brand-text: #f8fafc;
@@ -39,9 +39,13 @@
 
 html.dark .login-page,
 html[data-theme='dark'] .login-page {
-  --login-panel-bg: var(--ant-color-bg-layout, var(--color-bg-base, #0d1117));
-  --login-surface-bg: var(--ant-color-bg-elevated, var(--color-bg-elevated, #1c2128));
-  --login-surface-border: var(--ant-color-border, var(--color-border, #30363d));
+  --login-page-bg: rgb(var(--ui-background, 13 17 23));
+  --login-panel-bg: rgb(var(--ui-background, 13 17 23));
+  --login-surface-bg: rgb(var(--ui-card, 28 33 40));
+  --login-surface-border: rgb(var(--ui-border, 48 54 61));
+  --login-text: rgb(var(--ui-foreground, 230 237 243));
+  --login-text-secondary: rgb(var(--ui-muted-foreground, 139 148 158));
+  --login-text-tertiary: rgb(var(--ui-muted-foreground, 110 118 129));
 }
 
 .login-form-section {
@@ -103,18 +107,23 @@ html[data-theme='dark'] .login-page {
   letter-spacing: -0.01em;
 }
 
-/* Mobile-first: flat form (no card chrome) */
+/* One clear auth surface on every size — fewer distractions, higher conversion. */
 .form-card {
   width: 100%;
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  padding: 0;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  overflow: visible;
+  padding: clamp(1.25rem, 4vw, 1.75rem);
+  border: 1px solid var(--login-surface-border);
+  border-radius: 1rem;
+  background: var(--login-surface-bg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+}
+
+html.dark .form-card,
+html[data-theme='dark'] .form-card {
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
 }
 
 .form-subtitle {
@@ -172,10 +181,8 @@ html[data-theme='dark'] .login-page {
   margin-top: 0.25rem;
 }
 
-.login-page .login-submit-item .ant-btn {
-  min-height: 2.75rem;
-  width: 100%;
-  max-width: 100%;
+.login-page .login-submit-item {
+  margin-top: 0.25rem;
 }
 
 .login-divider {
@@ -319,117 +326,150 @@ html[data-theme='dark'] .login-page {
   }
 }
 
-/* Ant Design overrides */
-.login-page .auth-mode-tabs.ant-segmented {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  margin-bottom: 0.75rem;
-  background: var(--ant-color-fill-tertiary, var(--color-bg-elevated, #f1f3f5));
+.login-heading {
+  margin: 0 0 0.25rem;
+  font-size: clamp(1.25rem, 3.5vw, 1.5rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-align: center;
+  color: var(--login-text);
+  line-height: 1.25;
 }
 
-.login-page .auth-mode-tabs.ant-segmented .ant-segmented-group {
+.login-lead {
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--login-text-secondary);
+}
+
+.login-page .auth-mode-tabs {
   display: flex;
   width: 100%;
-  align-items: stretch;
+  margin-bottom: 1rem;
 }
 
-.login-page .auth-mode-tabs.ant-segmented .ant-segmented-item {
+.login-page .auth-mode-tabs [role='radio'] {
   flex: 1 1 0;
-  min-width: 0;
+  justify-content: center;
+  min-height: 2.5rem;
+  font-size: 0.875rem;
 }
 
-html.dark .login-page .auth-mode-tabs.ant-segmented,
-html[data-theme='dark'] .login-page .auth-mode-tabs.ant-segmented {
-  background: var(--ant-color-fill-quaternary, rgba(255, 255, 255, 0.06));
+.login-page .auth-mode-tabs [role='radio'][data-state='on'] {
+  background: rgb(var(--ui-primary) / 0.16);
+  color: var(--login-text);
 }
 
-.login-page .auth-mode-tabs .ant-segmented-item-label {
+.login-form {
   display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  width: 100%;
+}
+
+.login-field-hint {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--login-text-tertiary);
+}
+
+.login-password {
+  position: relative;
+}
+
+.login-password input {
+  padding-right: 2.5rem;
+}
+
+.login-password > button {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  min-height: 2.5rem;
-  padding: 0 0.5rem;
-  font-size: clamp(0.8125rem, 2.5vw, 0.875rem);
-  line-height: 1.2;
-  text-align: center;
+  width: 2rem;
+  height: 2rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--login-text-tertiary);
+  transform: translateY(-50%);
+  cursor: pointer;
 }
 
-.login-page .auth-mode-tabs .ant-segmented-item-selected {
-  background: var(--ant-color-bg-elevated, var(--color-bg-elevated)) !important;
-  color: var(--login-text) !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+.login-password > button:hover {
+  color: var(--login-text);
+  background: rgba(127, 127, 127, 0.12);
 }
 
-html.dark .login-page .auth-mode-tabs .ant-segmented-item-selected,
-html[data-theme='dark'] .login-page .auth-mode-tabs .ant-segmented-item-selected {
-  background: var(--ant-color-bg-container, var(--color-bg-container)) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-}
-
-.login-page .ant-form {
-  width: 100%;
-  max-width: 100%;
-}
-
-.login-page .ant-form-item {
-  margin-bottom: clamp(0.625rem, 2vw, 1rem);
-  max-width: 100%;
-}
-
-.login-page .ant-form-item-label > label {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--login-text) !important;
-  height: auto !important;
-}
-
-.login-page .ant-form-item-label > label.ant-form-item-required:not(.ant-form-item-required-mark-hidden)::before {
-  color: var(--ant-color-error, #ff4d4f) !important;
-  margin-inline-end: 4px;
-}
-
-.login-page .ant-form-item-control-input,
-.login-page .ant-form-item-control-input-content {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-}
-
-.login-page .ant-input,
-.login-page .ant-input-affix-wrapper,
-.login-page .ant-input-password {
-  width: 100% !important;
-  max-width: 100% !important;
-  box-sizing: border-box !important;
-  background: var(--ant-color-bg-container, var(--color-bg-container)) !important;
-  border-color: var(--login-surface-border) !important;
-  color: var(--login-text) !important;
-  font-size: 16px !important;
-}
-
-.login-page .ant-input-lg,
-.login-page .ant-input-affix-wrapper-lg,
-.login-page .ant-input-password-large {
+.login-page .login-form [data-slot='input'] {
   min-height: 2.75rem;
+  font-size: 16px;
+  background: var(--login-surface-bg);
+  border: 1px solid var(--login-surface-border);
+  color: var(--login-text);
+  box-shadow: none;
+  outline: none;
+  /* One border only — no focus ring halo that reads as a double edge. */
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
 }
 
-.login-page .ant-input::placeholder,
-.login-page .ant-input-affix-wrapper input::placeholder {
-  color: var(--login-text-tertiary) !important;
+.login-page .login-form [data-slot='input']:focus,
+.login-page .login-form [data-slot='input']:focus-visible {
+  border-color: var(--login-link);
+  box-shadow: none;
+  outline: none;
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
 }
 
-.login-page .ant-input-affix-wrapper .anticon,
-.login-page .ant-input-password-icon {
-  color: var(--login-text-tertiary) !important;
+.login-page .login-form [data-slot='input'][aria-invalid='true'],
+.login-page .login-form [data-slot='input'][aria-invalid='true']:focus,
+.login-page .login-form [data-slot='input'][aria-invalid='true']:focus-visible {
+  border-color: rgb(var(--ui-destructive, 220 38 38));
+  box-shadow: none;
+  outline: none;
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
 }
 
-.login-page .ant-input-affix-wrapper:hover,
-.login-page .ant-input-affix-wrapper-focused,
-.login-page .ant-input:hover,
-.login-page .ant-input:focus {
-  border-color: var(--ant-color-primary) !important;
+.login-page .login-form [data-slot='input']::placeholder {
+  color: var(--login-text-tertiary);
+}
+
+.login-page .login-form [data-slot='field-error'] {
+  margin: 0;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: rgb(var(--ui-destructive, 248 113 113));
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.login-page .login-error-alert {
+  font-family: inherit;
+  color: inherit;
+}
+
+.login-page .login-submit-item [data-slot='button'] {
+  min-height: 2.75rem;
+  width: 100%;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.login-page .login-error-alert {
+  margin-bottom: 0.875rem;
+  font-family: inherit;
 }
 
 /* Fluid card width by viewport */

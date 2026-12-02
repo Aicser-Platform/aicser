@@ -1,15 +1,13 @@
 'use client';
 
 import React from 'react';
-import { Button, Space, Progress, Tooltip, Badge } from 'antd';
-import { 
-    LeftOutlined, 
-    RightOutlined, 
-    CheckCircleOutlined, 
-    ExclamationCircleOutlined,
-    SaveOutlined,
-    PlayCircleOutlined
-} from '@ant-design/icons';
+import { CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, CirclePlay, Save } from 'lucide-react';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Progress } from '@/components/aicser-ui/progress';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 
 export interface WorkflowStep {
     key: string;
@@ -53,52 +51,47 @@ const WorkflowNavigation: React.FC<WorkflowNavigationProps> = ({
     const isFirstStep = currentStep === 0;
     const isLastStep = currentStep === totalSteps - 1;
     const currentStepData = steps[currentStep];
-    
+
     const handlePrevious = () => {
         if (currentStep > 0) {
             onStepChange(currentStep - 1);
         }
     };
-    
+
     const handleNext = () => {
         if (currentStep < totalSteps - 1 && canProceed) {
             onStepChange(currentStep + 1);
         }
     };
-    
+
     const handleStepClick = (stepIndex: number) => {
         // Allow navigation to completed steps or the next available step
         if (stepIndex <= currentStep || steps[stepIndex]?.isCompleted) {
             onStepChange(stepIndex);
         }
     };
-    
-    const getStepStatus = (stepIndex: number) => {
-        if (stepIndex < currentStep) return 'finish';
-        if (stepIndex === currentStep) return 'process';
-        return 'wait';
-    };
-    
+
     const getStepIcon = (stepIndex: number) => {
         if (stepIndex < currentStep) {
-            return <CheckCircleOutlined style={{ color: '#52c41a' }} />;
+            return <CheckCircle2 style={{ color: '#52c41a' }} />;
         }
         if (stepIndex === currentStep) {
-            return <PlayCircleOutlined style={{ color: '#1890ff' }} />;
+            return <CirclePlay style={{ color: '#1890ff' }} />;
         }
         return null;
     };
-    
+
     const progressPercentage = ((currentStep + 1) / totalSteps) * 100;
-    
+
     return (
+        <AicserUi>
         <div className={`workflow-navigation ${className}`}>
             {/* Progress Bar */}
             {showProgress && (
                 <div style={{ marginBottom: 16 }}>
-                    <div style={{ 
-                        display: 'flex', 
-                        justifyContent: 'space-between', 
+                    <div style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
                         alignItems: 'center',
                         marginBottom: 8
                     }}>
@@ -109,151 +102,110 @@ const WorkflowNavigation: React.FC<WorkflowNavigationProps> = ({
                             {Math.round(progressPercentage)}% Complete
                         </span>
                     </div>
-                    <Progress 
-                        percent={progressPercentage} 
-                        showInfo={false}
-                        strokeColor={{
-                            '0%': '#108ee9',
-                            '100%': '#87d068',
-                        }}
-                    />
+                    <Progress value={progressPercentage} />
                 </div>
             )}
-            
+
             {/* Step Indicators */}
-            <div style={{ 
-                display: 'flex', 
-                justifyContent: 'space-between', 
+            <div style={{
+                display: 'flex',
+                justifyContent: 'space-between',
                 marginBottom: 24,
                 flexWrap: 'wrap',
                 gap: '8px'
             }}>
                 {steps.map((step, index) => (
-                    <Tooltip 
-                        key={step.key}
-                        title={`${step.title}${step.description ? `: ${step.description}` : ''}`}
-                    >
-                        <Button
-                            type={index === currentStep ? 'primary' : 'default'}
-                            size="small"
-                            onClick={() => handleStepClick(index)}
-                            disabled={index > currentStep && !step.isCompleted}
-                            icon={getStepIcon(index)}
-                            style={{
-                                minWidth: '120px',
-                                position: 'relative'
-                            }}
-                        >
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <Tooltip key={step.key}>
+                        <TooltipTrigger asChild>
+                            <Button
+                                variant={index === currentStep ? 'default' : 'outline'}
+                                size="sm"
+                                onClick={() => handleStepClick(index)}
+                                disabled={index > currentStep && !step.isCompleted}
+                                style={{ minWidth: '120px', position: 'relative' }}
+                            >
+                                {getStepIcon(index)}
                                 <span>{step.title}</span>
                                 {step.isCompleted && (
-                                    <CheckCircleOutlined style={{ color: '#52c41a' }} />
+                                    <CheckCircle2 style={{ color: '#52c41a' }} />
                                 )}
                                 {step.isRequired && !step.isCompleted && index <= currentStep && (
-                                    <ExclamationCircleOutlined style={{ color: '#faad14' }} />
+                                    <CircleAlert style={{ color: '#faad14' }} />
                                 )}
-                            </div>
-                        </Button>
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>{`${step.title}${step.description ? `: ${step.description}` : ''}`}</TooltipContent>
                     </Tooltip>
                 ))}
             </div>
-            
+
             {/* Navigation Buttons */}
-            <div style={{ 
-                display: 'flex', 
-                justifyContent: 'space-between', 
+            <div style={{
+                display: 'flex',
+                justifyContent: 'space-between',
                 alignItems: 'center',
                 padding: '16px 0',
                 borderTop: '1px solid #f0f0f0'
             }}>
-                {/* Left Side - Cancel and Previous */}
-                <Space>
+                <div className="flex items-center gap-2">
                     {onCancel && (
-                        <Button onClick={onCancel} disabled={loading}>
+                        <Button variant="outline" onClick={onCancel} disabled={loading}>
                             Cancel
                         </Button>
                     )}
-                    
+
                     {!isFirstStep && (
-                        <Button 
-                            icon={<LeftOutlined />}
-                            onClick={handlePrevious}
-                            disabled={loading}
-                        >
+                        <Button variant="outline" onClick={handlePrevious} disabled={loading}>
+                            <ChevronLeft />
                             Previous
                         </Button>
                     )}
-                </Space>
-                
-                {/* Center - Custom Actions */}
+                </div>
+
                 {customActions && (
                     <div style={{ flex: 1, textAlign: 'center' }}>
                         {customActions}
                     </div>
                 )}
-                
-                {/* Right Side - Save, Next, and Complete */}
-                <Space>
+
+                <div className="flex items-center gap-2">
                     {onSave && currentStepData?.canSkip && (
-                        <Button 
-                            icon={<SaveOutlined />}
-                            onClick={onSave}
-                            loading={loading}
-                        >
+                        <Button variant="outline" onClick={onSave} disabled={loading}>
+                            {loading ? <Spinner /> : <Save />}
                             Save & Skip
                         </Button>
                     )}
-                    
+
                     {!isLastStep && (
-                        <Button 
-                            type="primary"
-                            icon={<RightOutlined />}
-                            onClick={handleNext}
-                            disabled={loading || !canProceed}
-                        >
+                        <Button onClick={handleNext} disabled={loading || !canProceed}>
+                            <ChevronRight />
                             Next
                         </Button>
                     )}
-                    
+
                     {isLastStep && onComplete && (
-                        <Button 
-                            type="primary"
-                            icon={<CheckCircleOutlined />}
-                            onClick={onComplete}
-                            loading={loading}
-                            disabled={!canProceed}
-                        >
+                        <Button onClick={onComplete} disabled={loading || !canProceed}>
+                            {loading ? <Spinner /> : <CheckCircle2 />}
                             Complete
                         </Button>
                     )}
-                </Space>
-            </div>
-            
-            {/* Current Step Info */}
-            <div style={{
-                padding: '12px 16px',
-                backgroundColor: 'var(--ant-color-bg-elevated)',
-                borderRadius: '6px',
-                marginTop: '16px',
-                border: '1px solid var(--ant-color-border)'
-            }}>
-                <div style={{ fontWeight: 500, marginBottom: '4px', color: 'var(--ant-color-text)' }}>
-                    {currentStepData?.title}
                 </div>
+            </div>
+
+            {/* Current Step Info */}
+            <div className="mt-4 rounded-md border bg-card px-4 py-3">
+                <div className="mb-1 font-medium">{currentStepData?.title}</div>
                 {currentStepData?.description && (
-                    <div style={{ color: 'var(--ant-color-text-secondary)', fontSize: '14px' }}>
+                    <div className="text-sm text-muted-foreground">
                         {currentStepData.description}
                     </div>
                 )}
                 {currentStepData?.isRequired && (
-                    <Badge
-                        status="warning"
-                        text="Required step"
-                        style={{ marginTop: '8px', color: 'var(--ant-color-text)' }}
-                    />
+                    <Badge variant="warning" className="mt-2">Required step</Badge>
                 )}
             </div>
         </div>
+        </AicserUi>
     );
 };
 

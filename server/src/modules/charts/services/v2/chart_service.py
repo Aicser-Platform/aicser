@@ -2036,7 +2036,7 @@ class ChartService:
             "yAxisLabel": y_label
         }
 
-    def _execute_scatter_file(self, data_source: DataSource, x_metrics: List[Dict], y_metrics: List[Dict], legend_field: Optional[str] = None, filters: List[Dict] = [], metric_filters: List[Dict] = [], limit: int = 5000, series_limit: Optional[int] = None) -> Dict[str, Any]:
+    def _execute_scatter_file(self, data_source: DataSource, x_metrics: List[Dict], y_metrics: List[Dict], legend_field: Optional[str] = None, filters: List[Dict] = [], metric_filters: List[Dict] = [], limit: int = 5000, series_limit: Optional[int] = None, sort_by: Optional[str] = None, sort_order: Optional[str] = None) -> Dict[str, Any]:
         if not data_source.sample_data or not x_metrics or not y_metrics: return {"series": []}
         
         xm, ym = x_metrics[0], y_metrics[0]

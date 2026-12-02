@@ -1,16 +1,18 @@
 'use client';
 
+import { shownDeck } from '@/lib/office/mergeFields';
 import { Play } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/aicser-ui/button';
 import { slideFooter } from '@/lib/slides/footer';
-import { SLIDE_WIDTH, slideTitle, themeById, type PresentationBody } from '@/lib/slides/model';
+import { SLIDE_WIDTH, slideTitle, themeOf, type PresentationBody } from '@/lib/slides/model';
 import { PresentMode } from './PresentMode';
 import { SlideView } from './SlideView';
 
 /** A presentation read-only (view links): every slide in order, with its notes, and Present. */
-export function PresentationViewer({ body }: Readonly<{ body: PresentationBody }>) {
-  const theme = themeById(body.themeId);
+export function PresentationViewer({ body: deck }: Readonly<{ body: PresentationBody }>) {
+  const body = shownDeck(deck);
+  const theme = themeOf(body);
   const [presenting, setPresenting] = useState<number | null>(null);
   const width = 720;
   return (

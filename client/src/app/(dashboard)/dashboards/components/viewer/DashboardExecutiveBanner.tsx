@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Button } from 'antd';
-import { BulbOutlined, CloseOutlined, DownOutlined, UpOutlined } from '@ant-design/icons';
+import { ChevronDown, ChevronUp, Lightbulb, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import { AicserUi } from '@/components/aicser-ui/scope';
 
 export type WidgetInsightItem = {
   id: string;
@@ -85,31 +86,36 @@ export function DashboardExecutiveBanner({
   const showToggle = Boolean(narrative || items.length);
 
   return (
+    <AicserUi>
     <section
       className={`dashboard-executive-banner ${className}`.trim()}
       aria-label={t('executive_banner_aria')}
     >
       {!insight && storageKey ? (
         <Button
-          type="text"
+          variant="ghost"
+          size="icon-sm"
           className="icon-only-btn no-print dashboard-executive-banner-close"
-          icon={<CloseOutlined />}
           onClick={handleDismiss}
           aria-label={t('executive_banner_dismiss')}
-        />
+        >
+          <X />
+        </Button>
       ) : null}
       {insight ? (
         <div className="dashboard-executive-banner-headline">
-          <BulbOutlined className="dashboard-executive-banner-icon" aria-hidden />
+          <Lightbulb className="dashboard-executive-banner-icon size-4" aria-hidden />
           <p className="dashboard-executive-banner-insight">{insight}</p>
           {storageKey ? (
             <Button
-              type="text"
+              variant="ghost"
+              size="icon-sm"
               className="icon-only-btn no-print"
-              icon={<CloseOutlined />}
               onClick={handleDismiss}
               aria-label={t('executive_banner_dismiss')}
-            />
+            >
+              <X />
+            </Button>
           ) : null}
         </div>
       ) : null}
@@ -139,11 +145,11 @@ export function DashboardExecutiveBanner({
           >
             {expanded ? (
               <>
-                <UpOutlined /> {t('executive_hide_details')}
+                <ChevronUp className="size-3.5" /> {t('executive_hide_details')}
               </>
             ) : (
               <>
-                <DownOutlined /> {t('executive_show_details', { count: items.length || 1 })}
+                <ChevronDown className="size-3.5" /> {t('executive_show_details', { count: items.length || 1 })}
               </>
             )}
           </button>
@@ -152,6 +158,7 @@ export function DashboardExecutiveBanner({
         <p className="dashboard-executive-banner-narrative">{narrative}</p>
       ) : null}
     </section>
+    </AicserUi>
   );
 }
 

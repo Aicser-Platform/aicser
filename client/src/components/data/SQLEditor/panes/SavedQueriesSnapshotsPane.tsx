@@ -1,19 +1,13 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Badge, Button, Dropdown, Input, Table, Tag, Tabs, Tooltip, Typography, message } from 'antd';
 import {
-  CopyOutlined,
-  DeleteOutlined,
-  FolderOutlined,
-  HistoryOutlined,
-  ImportOutlined,
-  PlusOutlined,
-  SaveOutlined,
-  TableOutlined,
-} from '@ant-design/icons';
+  Badge, Button, Dropdown, Input, Table, Tag, Tabs, Tooltip, Typography,
+  CopyOutlined, DeleteOutlined, FolderOutlined, HistoryOutlined, ImportOutlined, PlusOutlined, SaveOutlined, TableOutlined,
+  type ColumnsType,
+} from '@/components/data/legacyControls';
+import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
-import type { ColumnsType } from 'antd/es/table';
 import { matchesActiveSavedQuery } from '@/utils/queryTabNaming';
 import { LibraryCollectionControls } from '@/components/library/LibraryCollectionControls';
 import {

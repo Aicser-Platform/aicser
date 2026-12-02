@@ -3,13 +3,25 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Alert, App, Button, Drawer, Dropdown, Empty, Input, Space, Spin, Tooltip, Typography, theme } from 'antd';
-import type { MenuProps } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import {
-  CheckOutlined, CloudSyncOutlined, CopyOutlined, DatabaseOutlined, DeleteOutlined, DownloadOutlined, DownOutlined,
-  FieldTimeOutlined, HistoryOutlined, ImportOutlined, LockOutlined, MoreOutlined, PlusOutlined, ReloadOutlined,
-  SafetyCertificateOutlined, TeamOutlined,   BarChartOutlined, BulbOutlined, ReadOutlined, TableOutlined, RobotOutlined,
-} from '@ant-design/icons';
+  BarChart3, BookOpen, Check, Clock, Cloud, Copy, Database, Download, History, Lightbulb, Lock, MoreHorizontal, Plus, RefreshCw, ShieldCheck, Table2, Trash2, Upload, Users, ArrowDownToLine, ArrowLeftToLine, ArrowRightToLine, ArrowUpToLine, Grid3x3, ImagePlus, PanelBottom, PanelLeftDashed, PanelTop, PanelTopDashed, Rows3, Sigma, TableColumnsSplit, TableRowsSplit, WrapText, ArrowDownAZ, Columns2, CopyMinus, ListFilter, ListRestart, RemoveFormatting, Search,
+} from 'lucide-react';
+import { FindDialog, SortFilterDialog, SplitDialog } from './SheetDataDialogs';
+import { looksLikeHeader, regionAt, removeDuplicates, searchRegion, showAllRows, splitColumn, trimSpaces, type DataModel, type Region } from './sheetDataTools';
+import { OfficeTabs, type OfficeTab } from '@/components/office/OfficeTabs';
+import { ToolButton, ToolGroup } from '@/components/office/Toolbar';
+import { pickImages } from '@/lib/office/files';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/aicser-ui/dropdown-menu';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import { AicserCaret } from '@/components/office/AicserCaret';
+import { SheetMath } from './SheetMath';
 import { DocumentToolbar } from '@/components/work-surface/DocumentToolbar';
 import '@/components/work-surface/work-surface.css';
 import { IronCalc, Model, init } from '@ironcalc/workbook';
@@ -30,6 +42,8 @@ import { emptySettings, WorkbookGovernanceDrawer } from './WorkbookGovernanceDra
 import { DashboardCollabCommentsPanel } from '../../dashboards/components/DashboardCollabCommentsPanel';
 import '../../dashboards/styles/comments.css';
 import { clearArea, writeTable } from './cellEncoding';
+import { installWrapFit } from './fitWrapModel';
+import { applySheetFormat, type SheetFormat } from './sheetAutoFormat';
 import { DataRangeDialog, type RangeRequest } from './DataRangeDialog';
 import { DataRangesPanel } from './DataRangesPanel';
 import {
@@ -48,20 +62,75 @@ import { buildSheetStudioSurfaceContext } from '@/agent/sheetSurfaceContext';
 import { applySheetChanges } from '@/agent/applySheetChanges';
 import type { SurfaceAgentAction, SurfaceSheetChanges } from '@/agent/surfaceAgentTypes';
 import { SurfaceCopilotDrawer, SurfaceInlineAsk } from '@/ee';
+import { AskAicserSheet } from '@/components/agent-panel/AskAicserSheet';
 import { inlineAskShortcutLabel, isInlineAskShortcut, type PendingSurfaceQuestion } from '@/agent/inlineAsk';
-import { forDarkGrid, sheetCss, sheetThemeVariables } from './sheetTheme';
+import { forDarkGrid, readSheetThemeToken, sheetCss, sheetThemeVariables } from './sheetTheme';
 import '../sheets.css';
+import { dialog as ask } from '@/lib/ui/dialog';
+import * as Y from 'yjs';
+import { useLiveRoom } from '@/hooks/useLiveRoom';
+import type { LiveRoom } from '@/lib/live/room';
+import { LivePeers } from '@/components/live/LivePeers';
+
+const LIVE_LOCAL = Symbol('this tab');
 
 const LANGUAGE = 'en';
 const POLL_MS = 800;
 const SAVE_DELAY_MS = 1500;
 
-const { Text } = Typography;
-
 let wasmReady: Promise<unknown> | null = null;
 function ensureEngine() {
   wasmReady ??= init();
   return wasmReady;
+}
+
+type MenuEntry = {
+  key?: string;
+  label?: React.ReactNode;
+  icon?: React.ReactNode;
+  title?: string;
+  /** Consecutive items with the same group render under one heading. */
+  group?: string;
+  danger?: boolean;
+  type?: 'divider';
+};
+
+function MenuButton({
+  items,
+  onSelect,
+  children,
+}: {
+  items?: Array<MenuEntry | false | null | undefined>;
+  onSelect: (key: string) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
+      <DropdownMenuContent>
+        {(items ?? []).filter(Boolean).map((item, index, all) => {
+          const entry = item as MenuEntry;
+          const prev = all[index - 1] as MenuEntry | undefined;
+          if (entry.type === 'divider') return <DropdownMenuSeparator key={`sep-${index}`} />;
+          const newGroup = !!entry.group && entry.group !== prev?.group;
+          return (
+            <DropdownMenuGroup key={entry.key ?? index}>
+              {newGroup && index > 0 && prev?.type !== 'divider' ? <DropdownMenuSeparator /> : null}
+              {newGroup ? <DropdownMenuLabel>{entry.group}</DropdownMenuLabel> : null}
+              <DropdownMenuItem
+                variant={entry.danger ? 'destructive' : 'default'}
+                title={entry.title}
+                onSelect={() => { if (entry.key) onSelect(entry.key); }}
+              >
+                {entry.icon}
+                {entry.label}
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
 
 type SaveState = 'saved' | 'dirty' | 'saving' | 'conflict' | 'error' | 'gone';
@@ -70,10 +139,11 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
   const t = useTranslations('sheets');
   const tAsk = useTranslations('surface_copilot');
   const tSurface = useTranslations('surface_copilot');
-  const { message, modal } = App.useApp();
+
+  const message = notify;
   const router = useRouter();
-  const { token } = theme.useToken();
   const { isDarkMode } = useThemeMode();
+  const token = useMemo(() => readSheetThemeToken(isDarkMode), [isDarkMode]);
   const projectId = useProjectStore((s) => s.currentProjectId);
   const { dataSources } = useDataSources();
   const ai = useAiAvailability(false, isEnterpriseEdition());
@@ -83,6 +153,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
   const [model, setModel] = useState<Model | null>(null);
   const [renderKey, setRenderKey] = useState(0);
   const [title, setTitle] = useState('');
+  const [aicserWorking, setAicserWorking] = useState(false);
   const [ranges, setRanges] = useState<DataRange[]>([]);
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
@@ -129,8 +200,12 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
   rangesRef.current = ranges;
   const titleRef = useRef('');
   titleRef.current = title;
+  // Edited together: every change goes to the room as the engine's own diffs; one person's tab saves.
+  const live = useLiveRoom('workbook', workbookId, Boolean(wb));
+  const room = live.room;
+  const liveDiffsRef = useRef<((changes: Uint8Array) => void) | null>(null);
   const readOnly = wb
-    ? !wb.is_owner || (wbSettings.certification.status === 'approved' && Boolean(wbSettings.certification.locks_edits))
+    ? !(wb.can_edit ?? wb.is_owner) || room?.role === 'view' || (wbSettings.certification.status === 'approved' && Boolean(wbSettings.certification.locks_edits))
     : true;
   const paramValuesRef = useRef(paramValues);
   paramValuesRef.current = paramValues;
@@ -142,6 +217,11 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
   // grid palette is pre-filtered so it still looks exactly like the dark theme (sheetTheme.ts).
   const chromeVars = useMemo(() => sheetThemeVariables(token, isDarkMode), [token, isDarkMode]);
   const themeVariables = useMemo(() => (isDarkMode ? forDarkGrid(chromeVars) : chromeVars), [chromeVars, isDarkMode]);
+  const tTabs = useTranslations('office_tabs');
+  const tData = useTranslations('sheet_data');
+  const tFind = useTranslations('office_find');
+  const [dataTool, setDataTool] = useState<{ kind: 'sort' | 'filter' | 'find' | 'split'; region: Region; start: number } | null>(null);
+  const [engineTools, setEngineTools] = useState(true);
   const sheetStyles = useMemo(() => sheetCss(themeVariables, isDarkMode ? chromeVars : null), [chromeVars, themeVariables, isDarkMode]);
   const markDirty = useCallback(() => setSaveState((s) => (s === 'conflict' || s === 'gone' ? s : 'dirty')), []);
   const redraw = useCallback(() => setRenderKey((k) => k + 1), []);
@@ -165,6 +245,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       const data = await workbookService.get(workbookId);
       await ensureEngine();
       const m = Model.from_bytes(fromBase64(data.doc), LANGUAGE);
+      installWrapFit(m);
       m.flushSendQueue(); // nothing to save yet
       modelRef.current = m;
       versionRef.current = data.version;
@@ -191,6 +272,10 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
   const saveNow = useCallback(async () => {
     const m = modelRef.current;
     if (!m || !wb || readOnly) return;
+    if (room && !room.saves) {
+      setSaveState('saved'); // the room's saver writes everyone's changes
+      return;
+    }
     setSaveState('saving');
     try {
       const saved = await workbookService.update(wb.id, {
@@ -207,14 +292,104 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       setSaveProblem(typeof status === 'number' && status >= 400 && status < 500 && err instanceof Error ? err.message : null);
       setSaveState(status === 409 ? 'conflict' : status === 404 ? 'gone' : 'error');
     }
-  }, [wb, readOnly]);
+  }, [wb, readOnly, room]);
+
+  const builtForRef = useRef<LiveRoom | null>(null);
+  useEffect(() => {
+    if (!room || !model) return undefined;
+    const sheet = room.doc.getMap<unknown>('sheet');
+    const rebuild = () => {
+      const base = sheet.get('base');
+      const diffs = sheet.get('diffs') as Y.Array<Uint8Array> | undefined;
+      if (!(base instanceof Uint8Array)) return false;
+      const m = Model.from_bytes(base, LANGUAGE);
+      installWrapFit(m);
+      for (const d of diffs?.toArray() ?? []) m.applyExternalDiffs(d);
+      m.flushSendQueue();
+      modelRef.current = m;
+      setModel(m);
+      redraw();
+      return true;
+    };
+    if (builtForRef.current !== room) {
+      builtForRef.current = room;
+      if (room.seed) {
+        room.fill(() => {
+          sheet.set('base', model.toBytes());
+          sheet.set('diffs', new Y.Array<Uint8Array>());
+        });
+      } else if (rebuild()) {
+        return undefined; // runs again with the room's model
+      }
+    }
+    const diffs = sheet.get('diffs') as Y.Array<Uint8Array>;
+    let saver = room.saves;
+    liveDiffsRef.current = room.role === 'edit'
+      ? (changes) => {
+          room.doc.transact(() => {
+            diffs.push([changes]);
+            // Now and then the whole workbook takes the place of the diffs so far (others' new ones stay).
+            if (room.saves && diffs.length > 1000) {
+              sheet.set('base', model.toBytes());
+              diffs.delete(0, diffs.length);
+            }
+          }, LIVE_LOCAL);
+        }
+      : null;
+    const onDiffs = (event: Y.YArrayEvent<Uint8Array>, tr: Y.Transaction) => {
+      if (tr.origin === LIVE_LOCAL) return;
+      let applied = false;
+      for (const part of event.changes.delta) {
+        for (const d of (part.insert as Uint8Array[] | undefined) ?? []) {
+          model.applyExternalDiffs(d);
+          applied = true;
+        }
+      }
+      if (!applied) return;
+      window.dispatchEvent(new Event('resize')); // the grid repaints without being rebuilt
+      if (room.saves) markDirty();
+    };
+    const onSheet = (event: Y.YMapEvent<unknown>, tr: Y.Transaction) => {
+      if (tr.origin !== LIVE_LOCAL && event.keysChanged.has('base') && !tr.local) rebuild();
+    };
+    diffs.observe(onDiffs);
+    sheet.observe(onSheet);
+    const offPeers = room.onChange(() => {
+      if (room.saves && !saver) markDirty();
+      saver = room.saves;
+    });
+    const offSaved = room.onSavedElsewhere((saved) => {
+      if (saved.session === room.sid) return;
+      versionRef.current = Math.max(versionRef.current, saved.version);
+      setSaveState((st) => (st === 'conflict' ? 'saved' : st));
+      if (room.peers.some((p) => p.sid === saved.session) || !room.saves) return;
+      // A refresh run, a restore or Aicser changed the saved file: the saver puts it in the room for everyone.
+      void workbookService.get(workbookId).then((latest) => {
+        versionRef.current = latest.version;
+        room.doc.transact(() => {
+          sheet.set('base', fromBase64(latest.doc));
+          diffs.delete(0, diffs.length);
+        });
+      });
+    });
+    return () => {
+      diffs.unobserve(onDiffs);
+      sheet.unobserve(onSheet);
+      offPeers();
+      offSaved();
+      liveDiffsRef.current = null;
+    };
+  }, [room, model]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Edits made in the grid show up in the engine's change queue; drain it and save shortly after.
   useEffect(() => {
     if (!model) return;
     const timer = window.setInterval(() => {
       const changes = model.flushSendQueue();
-      if (changes.length > 1 && !readOnly) markDirty();
+      if (changes.length > 1 && !readOnly) {
+        markDirty();
+        liveDiffsRef.current?.(changes);
+      }
       const v = model.getSelectedView();
       const name = model.getWorksheetsProperties()[v.sheet]?.name ?? 'Sheet1';
       setSelectedRef(cellRef(name, v.row, v.column));
@@ -399,7 +574,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
         used += Array.from(m.getRowsWithData(box.sheet, c)).filter((r) => r >= box.row && r < box.row + box.height).length;
       }
       if (used) {
-        const go = await new Promise<boolean>((resolve) => modal.confirm({
+        const go = await new Promise<boolean>((resolve) => ask.confirm({
           title: t('range_overwrite_title'),
           content: t('range_overwrite_body', { n: used, area: areaRef(sheetName(box.sheet), box) }),
           okText: t('range_overwrite_ok'),
@@ -423,7 +598,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
     markDirty();
     redraw();
     if (next.truncated) message.warning(t('range_truncated', { shown: res.rows.length, total: res.total }));
-  }, [dialog, fill, markDirty, message, modal, projectId, redraw, sheetName, t]);
+  }, [dialog, fill, markDirty, message, projectId, redraw, sheetName, t]);
 
   const goTo = useCallback((r: DataRange) => {
     const m = modelRef.current;
@@ -548,13 +723,13 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
     }
   }, [ensureWorkbookDataSource, router, message, t]);
 
-  const setVisibility = async (visibility: 'private' | 'project') => {
+  const setVisibility = async (visibility: 'private' | 'project' | 'project_edit') => {
     if (!wb) return;
     try {
       const saved = await workbookService.update(wb.id, { visibility, version: versionRef.current });
       versionRef.current = saved.version;
       setWb({ ...wb, visibility });
-      message.success(visibility === 'project' ? t('shared_project') : t('shared_private'));
+      message.success(visibility === 'private' ? t('shared_private') : visibility === 'project_edit' ? t('shared_project_edit') : t('shared_project'));
     } catch (err) {
       message.error(err instanceof Error ? err.message : t('save_error'));
     }
@@ -568,12 +743,12 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
     setAnalyzeOpen(true);
   };
 
-  const moreItems: MenuProps['items'] = [
-    { key: 'export', icon: <DownloadOutlined />, label: t('export_xlsx') },
+  const moreItems: MenuEntry[] = [
+    { group: t('menu_group_file'), key: 'export', icon: <Download />, label: t('export_xlsx') },
     ...(ai.available && !readOnly
       ? [{
           key: 'ai_sync',
-          icon: <CloudSyncOutlined />,
+          icon: <Cloud />,
           label: (
             <span>
               {t('ai_sync_datasource')}
@@ -581,22 +756,21 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
             </span>
           ),
           title: t('ai_sync_datasource_tooltip'),
+          group: t('menu_group_file'),
         }]
       : []),
-    { type: 'divider' as const },
-    { key: 'history', icon: <HistoryOutlined />, label: t('menu_version_history') },
-    { key: 'governance', icon: <SafetyCertificateOutlined />, label: t('menu_governance') },
+    { group: t('menu_group_workbook'), key: 'history', icon: <History />, label: t('menu_version_history') },
+    { group: t('menu_group_workbook'), key: 'governance', icon: <ShieldCheck />, label: t('menu_governance') },
     ...(isEnterpriseEdition() && !readOnly
-      ? [{ key: 'schedule', icon: <FieldTimeOutlined />, label: t('menu_schedule_refresh') }]
+      ? [{ group: t('menu_group_workbook'), key: 'schedule', icon: <Clock />, label: t('menu_schedule_refresh') }]
       : []),
-    { type: 'divider' as const },
-    { key: 'duplicate', icon: <CopyOutlined />, label: t('duplicate') },
+    { group: t('menu_group_workbook'), key: 'duplicate', icon: <Copy />, label: t('duplicate') },
     ...(isEnterpriseEdition() && !readOnly
-      ? [{ key: 'pipeline', label: t('pipeline_automate'), title: t('pipeline_automate_menu_hint') }]
+      ? [{ group: t('menu_group_workbook'), key: 'pipeline', label: t('pipeline_automate'), title: t('pipeline_automate_menu_hint') }]
       : []),
-    ...(wb?.is_owner ? [{ type: 'divider' as const }, { key: 'delete', icon: <DeleteOutlined />, label: t('delete'), danger: true }] : []),
+    ...(wb?.is_owner ? [{ type: 'divider' as const }, { key: 'delete', icon: <Trash2 />, label: t('delete'), danger: true }] : []),
   ];
-  const onMore: MenuProps['onClick'] = async ({ key }) => {
+  const onMore = async (key: string) => {
     if (!wb) return;
     if (key === 'export') {
       await exportXlsx();
@@ -633,10 +807,19 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
     }
   };
 
+  const caretOf = useCallback(
+    () => document.querySelector('.wb-grid .ic-worksheet-cell-outline') ?? document.querySelector('.wb-grid'),
+    []
+  );
+
   if (loadError) {
-    return <Alert type="error" showIcon title={loadError} action={<Button size="small" onClick={() => void load()}>{t('retry')}</Button>} />;
+    return (
+      <AicserUi>
+        <Alert variant="destructive" title={loadError} action={<Button size="sm" variant="outline" onClick={() => void load()}>{t('retry')}</Button>} />
+      </AicserUi>
+    );
   }
-  if (!wb || !model) return <div className="wb-loading"><Spin /></div>;
+  if (!wb || !model) return <AicserUi><div className="wb-loading"><Spinner className="size-5" /></div></AicserUi>;
 
   const saveLabel = {
     saved: t('saved'), dirty: t('unsaved'), saving: t('saving'), conflict: t('conflict_short'), error: t('save_error_short'), gone: t('gone_short'),
@@ -649,36 +832,26 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
 
   const saveTone = saveState === 'error' || saveState === 'conflict' || saveState === 'gone' ? 'danger' : 'ok';
 
-  const dataMenu: MenuProps['items'] = [
-    ...(!readOnly ? [{ key: 'insert', icon: <ImportOutlined />, label: t('insert_data') }] : []),
-    {
-      key: 'ranges',
-      icon: <DatabaseOutlined />,
-      label: (
-        <span>
-          {t('data_ranges')}{ranges.length ? ` (${ranges.length})` : ''}
-        </span>
-      ),
-    },
-    ...(liveCount && !readOnly ? [{ key: 'refresh', icon: <ReloadOutlined />, label: t('refresh_all') }] : []),
-  ];
-  const onDataMenu: MenuProps['onClick'] = ({ key }) => {
-    if (key === 'insert') setDialog({});
-    if (key === 'ranges') setPanelOpen((o) => !o);
-    if (key === 'refresh') void refreshAll();
+  const onFormat = (key: string) => {
+    if (!model || readOnly) return;
+    if (key === 'equation') {
+      const view = model.getSelectedView();
+      const raw = model.getCellContent(view.sheet, view.row, view.column);
+      const next = raw.trim().startsWith('$') ? raw : `$${raw.trim() || 'E = mc^2'}$`;
+      model.setUserInput(view.sheet, view.row, view.column, next);
+      redraw();
+      message.success(t('format_applied'));
+      return;
+    }
+    const applied = applySheetFormat(model, key as SheetFormat);
+    if (!applied) {
+      message.info(t('format_select_smaller'));
+      return;
+    }
+    redraw();
+    message.success(t('format_applied'));
   };
-
-  const analyzeMenu: MenuProps['items'] = [
-    { key: 'pivot', icon: <TableOutlined />, label: t('pivot_table') },
-    { key: 'chart', icon: <BarChartOutlined />, label: t('chart') },
-    ...(ai.available && !readOnly
-      ? [
-          { key: 'formula', icon: <BulbOutlined />, label: t('formula_button') },
-          { key: 'explain_cell', icon: <ReadOutlined />, label: t('formula_explain_menu') },
-        ]
-      : []),
-  ];
-  const onAnalyzeMenu: MenuProps['onClick'] = ({ key }) => {
+  const onAnalyzeMenu = (key: string) => {
     if (key === 'formula') {
       void openCopilot('formula', 'write');
       return;
@@ -695,12 +868,131 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
     }
   };
 
+  /** The selection as rows and columns, for the sheet's own tools. */
+  const at = () => {
+    if (!model) return null;
+    const v = model.getSelectedView();
+    const [r1, c1, r2, c2] = v.range;
+    return { sheet: v.sheet, row: Math.min(r1, r2), column: Math.min(c1, c2), rows: Math.abs(r2 - r1) + 1, columns: Math.abs(c2 - c1) + 1 };
+  };
+  const change = (fn: (m: NonNullable<typeof model>, a: NonNullable<ReturnType<typeof at>>) => void) => () => {
+    const a = at();
+    if (!model || !a || readOnly) return;
+    try {
+      fn(model, a);
+      redraw();
+    } catch (e) {
+      message.info(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const insertImage = () => {
+    pickImages(1)
+      .then(([image]) => {
+        const a = at();
+        if (!image || !a) return;
+        const embed: WorkbookVisualEmbed = { id: newVisualEmbedId(), kind: 'image', sheet_index: a.sheet, row: a.row, column: a.column, width: 320, height: 200, payload: { src: image.dataUrl, alt: image.name } };
+        void persistVisualEmbeds([...visualEmbeds, embed]);
+      })
+      .catch((e: unknown) => message.info(e instanceof Error ? e.message : String(e)));
+  };
+  /** The block the person is in, for the data tools. */
+  const openData = (kind: 'sort' | 'filter' | 'find' | 'split') => () => {
+    if (!model || readOnly) return;
+    const region = (kind === 'find' ? searchRegion : regionAt)(model as unknown as DataModel);
+    if (region.rows < 2 && kind !== 'find' && kind !== 'split') return void message.info(tData('pick_table'));
+    setDataTool({ kind, region, start: Math.min(Math.max(0, model.getSelectedView().column - region.column), region.columns - 1) });
+    return undefined;
+  };
+  const data = (fn: (m: DataModel, g: Region) => string) => change((m) => {
+    const g = regionAt(m as unknown as DataModel);
+    message.success(fn(m as unknown as DataModel, g));
+  });
+  const frozen = model ? { rows: model.getFrozenRowsCount(model.getSelectedSheet()), columns: model.getFrozenColumnsCount(model.getSelectedSheet()) } : { rows: 0, columns: 0 };
+  const sheetTabs: OfficeTab[] = [
+    // The engine's own formatting tools are this tab; they show under it (and only then).
+    { id: 'home', label: tTabs('home'), content: null },
+    {
+      id: 'insert',
+      label: tTabs('insert'),
+      content: (
+        <>
+          <ToolGroup label={t('menu_group_analyze')}>
+            <ToolButton label={t('chart')} onClick={() => onAnalyzeMenu('chart')}><BarChart3 /></ToolButton>
+            <ToolButton label={t('pivot_table')} onClick={() => onAnalyzeMenu('pivot')}><Table2 /></ToolButton>
+            <ToolButton label={tTabs('image')} onClick={insertImage}><ImagePlus /></ToolButton>
+            <ToolButton label={t('format_equation')} onClick={() => onFormat('equation')}><Sigma /></ToolButton>
+          </ToolGroup>
+          {ai.available ? (
+            <ToolGroup label={t('menu_group_formulas')} last>
+              <ToolButton label={t('formula_button')} onClick={() => onAnalyzeMenu('formula')}><Lightbulb /></ToolButton>
+              <ToolButton label={t('formula_explain_menu')} onClick={() => onAnalyzeMenu('explain_cell')}><BookOpen /></ToolButton>
+            </ToolGroup>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      id: 'data',
+      label: tTabs('data'),
+      content: (
+        <>
+          <ToolGroup label={t('menu_group_data')}>
+            <Button size="sm" variant="ghost" aria-label={t('insert_data')} onClick={() => setDialog({})}><Upload /> {t('insert_data')}</Button>
+            <ToolButton label={t('data_ranges')} pressed={panelOpen} onClick={() => setPanelOpen((o) => !o)}><Database /></ToolButton>
+            {liveCount ? <ToolButton label={t('refresh_all')} onClick={() => void refreshAll()}><RefreshCw /></ToolButton> : null}
+          </ToolGroup>
+          <ToolGroup label={tData('tools')}>
+            <ToolButton label={tData('sort')} onClick={openData('sort')}><ArrowDownAZ /></ToolButton>
+            <ToolButton label={tData('filter')} onClick={openData('filter')}><ListFilter /></ToolButton>
+            <ToolButton label={tData('show_all')} onClick={data((m) => tData('shown_again', { count: showAllRows(m) }))}><ListRestart /></ToolButton>
+            <ToolButton label={tFind('title')} onClick={openData('find')}><Search /></ToolButton>
+            <ToolButton label={tData('duplicates')} onClick={data((m, g) => tData('removed', { count: removeDuplicates(m, g, looksLikeHeader(m, g)) }))}><CopyMinus /></ToolButton>
+            <ToolButton label={tData('trim')} onClick={data((m, g) => tData('tidied', { count: trimSpaces(m, g) }))}><RemoveFormatting /></ToolButton>
+            <ToolButton label={tData('split')} onClick={openData('split')}><Columns2 /></ToolButton>
+          </ToolGroup>
+          <ToolGroup label={t('format_group_table')} last>
+            <ToolButton label={t('format_header')} onClick={() => onFormat('header')}><PanelTop /></ToolButton>
+            <ToolButton label={t('format_banded')} onClick={() => onFormat('banded')}><Rows3 /></ToolButton>
+            <ToolButton label={t('format_totals')} onClick={() => onFormat('totals')}><PanelBottom /></ToolButton>
+          </ToolGroup>
+        </>
+      ),
+    },
+    {
+      id: 'layout',
+      label: tTabs('layout'),
+      content: (
+        <>
+          <ToolGroup label={tTabs('rows_columns')}>
+            <ToolButton label={tTabs('row_above')} onClick={change((m, a) => m.insertRows(a.sheet, a.row, a.rows))}><ArrowUpToLine /></ToolButton>
+            <ToolButton label={tTabs('row_below')} onClick={change((m, a) => m.insertRows(a.sheet, a.row + a.rows, a.rows))}><ArrowDownToLine /></ToolButton>
+            <ToolButton label={tTabs('column_left')} onClick={change((m, a) => m.insertColumns(a.sheet, a.column, a.columns))}><ArrowLeftToLine /></ToolButton>
+            <ToolButton label={tTabs('column_right')} onClick={change((m, a) => m.insertColumns(a.sheet, a.column + a.columns, a.columns))}><ArrowRightToLine /></ToolButton>
+            <ToolButton label={tTabs('delete_row')} onClick={change((m, a) => m.deleteRows(a.sheet, a.row, a.rows))}><TableRowsSplit /></ToolButton>
+            <ToolButton label={tTabs('delete_column')} onClick={change((m, a) => m.deleteColumns(a.sheet, a.column, a.columns))}><TableColumnsSplit /></ToolButton>
+          </ToolGroup>
+          <ToolGroup label={tTabs('view')} last>
+            <ToolButton label={tTabs('freeze_rows')} pressed={frozen.rows > 0} onClick={change((m, a) => m.setFrozenRowsCount(a.sheet, frozen.rows > 0 ? 0 : a.row === 1 ? 1 : a.row - 1))}><PanelTopDashed /></ToolButton>
+            <ToolButton label={tTabs('freeze_columns')} pressed={frozen.columns > 0} onClick={change((m, a) => m.setFrozenColumnsCount(a.sheet, frozen.columns > 0 ? 0 : a.column === 1 ? 1 : a.column - 1))}><PanelLeftDashed /></ToolButton>
+            <ToolButton label={tTabs('gridlines')} pressed={model ? model.getShowGridLines(model.getSelectedSheet()) : true} onClick={change((m, a) => m.setShowGridLines(a.sheet, !m.getShowGridLines(a.sheet)))}><Grid3x3 /></ToolButton>
+            <ToolButton label={t('format_wrap')} onClick={() => onFormat('wrap')}><WrapText /></ToolButton>
+          </ToolGroup>
+        </>
+      ),
+    },
+  ];
+
   return (
+    <AicserUi>
+    <AicserCaret active={aicserWorking} target={caretOf} />
     <div className="wb-editor">
       <DocumentToolbar
         title={title}
         titleReadOnly={readOnly}
         titleAriaLabel={t('title_label')}
+        fileType="sheet"
+        onBack={() => router.push('/sheets')}
+        backLabel={t('back_to_sheets')}
         titlePlaceholder={t('untitled')}
         onTitleChange={(v) => { setTitle(v); markDirty(); }}
         onTitleBlur={() => { if (!title.trim()) setTitle(wb.title); }}
@@ -710,43 +1002,43 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
         viewOnly={readOnly}
         viewOnlyLabel={t('view_only')}
         menuRow={(
-          <Space wrap size={8}>
-            <Dropdown trigger={['click']} menu={{ items: dataMenu, onClick: onDataMenu }}>
-              <Button type={readOnly ? 'default' : 'primary'} icon={<DatabaseOutlined />}>
-                {t('menu_data')} <DownOutlined />
-              </Button>
-            </Dropdown>
-            <Space size={4} className="wb-analyze-cluster">
-              <Dropdown trigger={['click']} menu={{ items: analyzeMenu, onClick: onAnalyzeMenu }}>
-                <Button icon={<BarChartOutlined />}>{t('menu_analyze')} <DownOutlined /></Button>
-              </Dropdown>
-            </Space>
-            {ai.available ? (
-              <Tooltip title={tAsk('inline_hint', { label: tAsk('inline_title'), shortcut: inlineAskShortcutLabel() })}>
-                <Button icon={<RobotOutlined />} onClick={() => void openCopilot('ask')}>
-                  {t('ai_copilot')}
-                </Button>
-              </Tooltip>
+          <div className="flex flex-wrap items-center gap-2">
+            {ai.available && wb ? (
+              // The Agent, working on this workbook: it reads and writes sheets, formats and checks them.
+              // ⌘J and the formula helper stay the quick, one-step assistant.
+              <AicserUi>
+                <AskAicserSheet
+                  shortcut={false}
+                  surface={{ kind: 'sheet', id: wb.id, title: wb.title }}
+                  getContext={() => (activeSheetName ? { where: `the sheet ${activeSheetName}` } : {})}
+                  onBeforeRun={async () => {
+                    await saveNow();
+                  }}
+                  onChanged={() => load()}
+                  onPresence={setAicserWorking}
+                  placeholder="Ask about this workbook, or ask for work: a cleaned table, formulas, a summary sheet from your data, formatting. Aicser checks what it writes."
+                />
+              </AicserUi>
             ) : null}
-          </Space>
+          </div>
         )}
         actions={(
           <>
             {wbSettings.parameters.length ? (
-              <Space wrap size={4} className="wb-param-bar">
+              <div className="wb-param-bar flex flex-wrap items-center gap-1">
                 {wbSettings.parameters.map((p) => (
                   <Input
                     key={p.name}
-                    size="small"
-                    style={{ width: 120 }}
+                    className="h-7 w-[120px]"
                     placeholder={p.label || p.name}
                     value={paramValues[p.name] != null ? String(paramValues[p.name]) : ''}
                     onChange={(e) => setParamValues((prev) => ({ ...prev, [p.name]: e.target.value }))}
                     aria-label={p.name}
                   />
                 ))}
-              </Space>
+              </div>
             ) : null}
+            <LivePeers room={room} />
             <DashboardCollabCommentsPanel
               dashboardId={wb.id}
               apiRoot="/api/workbooks"
@@ -764,60 +1056,89 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
               }}
             />
             {!readOnly ? (
-              <Dropdown
-                trigger={['click']}
-                menu={{
-                  items: [
-                    { key: 'private', icon: wb.visibility === 'private' ? <CheckOutlined /> : <LockOutlined />, label: t('share_private') },
-                    { key: 'project', icon: wb.visibility === 'project' ? <CheckOutlined /> : <TeamOutlined />, label: t('share_project') },
-                  ],
-                  onClick: ({ key }) => void setVisibility(key as 'private' | 'project'),
-                }}
+              <MenuButton
+                items={[
+                  { key: 'private', icon: wb.visibility === 'private' ? <Check /> : <Lock />, label: t('share_private') },
+                  { key: 'project', icon: wb.visibility === 'project' ? <Check /> : <Users />, label: t('share_project') },
+                  { key: 'project_edit', icon: wb.visibility === 'project_edit' ? <Check /> : <Users />, label: t('share_project_edit') },
+                ]}
+                onSelect={(key) => void setVisibility(key as 'private' | 'project' | 'project_edit')}
               >
-                <Tooltip title={t('share')}>
-                  <Button icon={wb.visibility === 'project' ? <TeamOutlined aria-label={t('share')} /> : <LockOutlined />} aria-label={t('share')} />
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="outline" size="icon" aria-label={t('share')}>
+                      {wb.visibility !== 'private' ? <Users /> : <Lock />}
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{t('share')}</TooltipContent>
                 </Tooltip>
-              </Dropdown>
+              </MenuButton>
             ) : null}
-            <Dropdown trigger={['click']} menu={{ items: moreItems, onClick: onMore }}>
-              <Button icon={<MoreOutlined />} aria-label={t('more')} />
-            </Dropdown>
+            <MenuButton items={moreItems} onSelect={(key) => void onMore(key)}>
+              <Button variant="outline" size="icon" aria-label={t('more')}>
+                <MoreHorizontal />
+              </Button>
+            </MenuButton>
           </>
         )}
       />
 
       {saveState === 'gone' ? (
         <Alert
-          type="warning"
-          showIcon
+          variant="warning"
           title={t('gone')}
           action={
-            <Space>
-              <Button size="small" onClick={() => void restoreDeleted()}>{t('gone_restore')}</Button>
-              <Button size="small" type="primary" onClick={() => void saveAsNew()}>{t('gone_save_new')}</Button>
-            </Space>
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="outline" onClick={() => void restoreDeleted()}>{t('gone_restore')}</Button>
+              <Button size="sm" onClick={() => void saveAsNew()}>{t('gone_save_new')}</Button>
+            </div>
           }
         />
       ) : null}
       {saveState === 'conflict' ? (
-        <Alert type="warning" showIcon title={t('conflict')} action={<Button size="small" onClick={() => void load()}>{t('reload')}</Button>} />
+        <Alert variant="warning" title={t('conflict')} action={<Button size="sm" variant="outline" onClick={() => void load()}>{t('reload')}</Button>} />
       ) : null}
       {readOnly ? (
-        <Alert type="info" showIcon title={t('read_only')}
-          action={<Button size="small" onClick={() => onMore({ key: 'duplicate' } as never)}>{t('make_copy')}</Button>} />
+        <Alert variant="info" title={t('read_only')}
+          action={<Button size="sm" variant="outline" onClick={() => void onMore('duplicate')}>{t('make_copy')}</Button>} />
       ) : null}
 
       {wbSettings.certification.status === 'approved' ? (
         <div className="wb-meta-strip" aria-label={t('meta_strip')}>
-          <Text type="success">{t('governance_cert_approved_badge')}</Text>
+          <span className="text-sm text-green-700 dark:text-green-400">{t('governance_cert_approved_badge')}</span>
         </div>
       ) : null}
+
+      {dataTool && model && (dataTool.kind === 'sort' || dataTool.kind === 'filter') ? (
+        <SortFilterDialog model={model as unknown as DataModel} region={dataTool.region} kind={dataTool.kind} start={dataTool.start} onDone={(m) => { redraw(); markDirty(); message.success(m); }} onClose={() => setDataTool(null)} />
+      ) : null}
+      {dataTool && model && dataTool.kind === 'find' ? (
+        <FindDialog
+          model={model as unknown as DataModel}
+          region={dataTool.region}
+          onGo={(hit) => { model.setSelectedCell(hit.row, hit.column); model.setTopLeftVisibleCell(Math.max(1, hit.row - 4), Math.max(1, hit.column - 2)); redraw(); }}
+          onDone={(m) => { redraw(); markDirty(); message.success(m); }}
+          onClose={() => setDataTool(null)}
+        />
+      ) : null}
+      {dataTool && model && dataTool.kind === 'split' ? (
+        <SplitDialog
+          onSplit={(separator) => {
+            const done = splitColumn(model as unknown as DataModel, { ...dataTool.region, column: model.getSelectedView().column, columns: 1 }, separator);
+            redraw();
+            if (done) markDirty();
+            message[done ? 'success' : 'info'](tData(done ? 'split_done' : 'split_blocked'));
+          }}
+          onClose={() => setDataTool(null)}
+        />
+      ) : null}
+      {readOnly ? null : <OfficeTabs label={tTabs('tools')} tabs={sheetTabs} onTab={(id, folded) => setEngineTools(id === 'home' && !folded)} />}
 
       <div className={`wb-body${panelOpen || analyzeOpen ? ' wb-body--panel' : ''}${analyzeOpen ? ' wb-body--analyze' : ''}`}>
         <style>{sheetStyles}</style>
         <div
           ref={setGridEl}
-          className={`wb-grid${isDarkMode ? ' wb-grid--dark' : ''}`}
+          className={`wb-grid${isDarkMode ? ' wb-grid--dark' : ''}${engineTools ? '' : ' wb-grid--tools-away'}`}
           onDoubleClick={() => {
             if (!model || readOnly) return;
             const v = model.getSelectedView();
@@ -849,6 +1170,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
           }}
         >
           {grid}
+          <SheetMath model={model} />
           <SheetVisualEmbeds
             embeds={visualEmbeds}
             activeSheetIndex={model?.getSelectedSheet?.() ?? 0}
@@ -957,9 +1279,10 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
             onEdit={(r) => setDialog({ edit: r })}
             onUnlink={unlinkRange}
             empty={!readOnly ? (
-              <Empty description={t('ranges_empty')}>
-                <Button type="primary" icon={<PlusOutlined />} onClick={() => setDialog({})}>{t('insert_data')}</Button>
-              </Empty>
+              <Empty
+                description={t('ranges_empty')}
+                action={<Button onClick={() => setDialog({})}><Plus />{t('insert_data')}</Button>}
+              />
             ) : <Empty description={t('ranges_empty_view')} />}
           />
         ) : null}
@@ -1068,6 +1391,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
           message.success(t('ai_actions_applied', { count: n }));
           return async () => {
             const restored = Model.from_bytes(before.doc, LANGUAGE);
+            installWrapFit(restored);
             modelRef.current = restored;
             setModel(restored);
             setRanges(before.ranges);
@@ -1078,5 +1402,6 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
         }}
       />
     </div>
+    </AicserUi>
   );
 }

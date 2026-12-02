@@ -1,8 +1,13 @@
 import {
+  Building2,
+  ListChecks,
   Bell,
+  Blocks,
+  BriefcaseBusiness,
   BookOpen,
   Bot,
   BrainCircuit,
+  Workflow,
   CalendarClock,
   ChartColumn,
   ChartNoAxesCombined,
@@ -11,10 +16,11 @@ import {
   FileSearch,
   FileText,
   FlaskConical,
+  HardDrive,
   LayoutDashboard,
   Lightbulb,
+  MessagesSquare,
   MapPin,
-  MessageCircleMore,
   Network,
   Presentation,
   Route,
@@ -22,6 +28,7 @@ import {
   Settings,
   Sheet,
   ShieldCheck,
+  Wand2,
   Wrench,
   Zap,
   type LucideIcon,
@@ -29,11 +36,14 @@ import {
 
 /** Sidebar and tab bar icons by nav key (the desktop's icons where it has the page). */
 export const NAV_ICONS: Record<string, LucideIcon> = {
-  chat: MessageCircleMore,
+  // Ask is Magic AI / agent ask — wand, not a chat bubble and not glitter sparkles.
+  chat: Wand2,
   agents: Bot,
+  company: Building2,
   agent: CalendarClock,
   // Not LayoutGrid: next to Dashboards' LayoutDashboard the two read as the same icon.
   feed: Lightbulb,
+  channels: MessagesSquare,
   dashboards: LayoutDashboard,
   alerts: Bell,
   'chart-designer': ChartColumn,
@@ -46,6 +56,11 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   models: FlaskConical,
   'ai-decisions': Zap,
   data: Database,
+  // Not LayoutGrid: it read as Dashboards' icon.
+  apps: Blocks,
+  drive: HardDrive,
+  work: ListChecks,
+  drives: HardDrive,
   knowledge: FileSearch,
   warehouse: Server,
   prepare: Wrench,
@@ -53,7 +68,9 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   'semantic-layer': ShieldCheck,
   catalog: Network,
   settings: Settings,
+  'sec-office': BriefcaseBusiness,
   'sec-analyze': ChartNoAxesCombined,
+  'sec-work': Workflow,
   'sec-predict': BrainCircuit,
   'sec-data': Database,
 };

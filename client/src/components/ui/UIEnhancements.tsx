@@ -1,38 +1,21 @@
 'use client';
 
 import React from 'react';
-import { 
-  Card, 
-  Space, 
-  Typography, 
-  Button, 
-  Tooltip, 
-  Badge, 
-  Divider,
-  Row,
-  Col,
-  Statistic,
-  Progress,
-  Tag,
-  Avatar,
-  Dropdown,
-  Menu,
-  message
-} from 'antd';
-import { 
-  ThunderboltOutlined,
-  RocketOutlined,
-  StarOutlined,
-  HeartOutlined,
-  BulbOutlined,
-  SettingOutlined,
-  MoreOutlined,
-  PlayCircleOutlined,
-  PauseCircleOutlined,
-  ReloadOutlined
-} from '@ant-design/icons';
+import { Heart, Lightbulb, PauseCircle, PlayCircle, Rocket, RotateCw, Settings, Star, Zap } from 'lucide-react';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Separator } from '@/components/aicser-ui/separator';
+import { Stat } from '@/components/aicser-ui/description-list';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 
-const { Title, Text, Paragraph } = Typography;
+const actionVariant = (type?: 'primary' | 'default' | 'dashed' | 'link' | 'text') => {
+  if (type === 'primary') return 'default' as const;
+  if (type === 'link') return 'link' as const;
+  if (type === 'text') return 'ghost' as const;
+  return 'outline' as const;
+};
 
 interface UIEnhancementsProps {
   type?: 'dashboard' | 'chart' | 'query' | 'data' | 'analytics';
@@ -88,38 +71,39 @@ const UIEnhancements: React.FC<UIEnhancementsProps> = ({
   const getStatusIcon = () => {
     switch (status) {
       case 'active':
-        return <PlayCircleOutlined style={{ color: getStatusColor() }} />;
+        return <PlayCircle style={{ color: getStatusColor() }} />;
       case 'inactive':
-        return <PauseCircleOutlined style={{ color: getStatusColor() }} />;
+        return <PauseCircle style={{ color: getStatusColor() }} />;
       case 'loading':
-        return <ReloadOutlined spin style={{ color: getStatusColor() }} />;
+        return <RotateCw className="animate-spin" style={{ color: getStatusColor() }} />;
       case 'error':
-        return <ThunderboltOutlined style={{ color: getStatusColor() }} />;
+        return <Zap style={{ color: getStatusColor() }} />;
       case 'success':
-        return <StarOutlined style={{ color: getStatusColor() }} />;
+        return <Star style={{ color: getStatusColor() }} />;
       default:
-        return <BulbOutlined style={{ color: getStatusColor() }} />;
+        return <Lightbulb style={{ color: getStatusColor() }} />;
     }
   };
 
   const getTypeIcon = () => {
     switch (type) {
       case 'dashboard':
-        return <RocketOutlined style={{ fontSize: '24px', color: '#1890ff' }} />;
+        return <Rocket style={{ width: 24, height: 24, color: '#1890ff' }} />;
       case 'chart':
-        return <ThunderboltOutlined style={{ fontSize: '24px', color: '#722ed1' }} />;
+        return <Zap style={{ width: 24, height: 24, color: '#722ed1' }} />;
       case 'query':
-        return <BulbOutlined style={{ fontSize: '24px', color: '#52c41a' }} />;
+        return <Lightbulb style={{ width: 24, height: 24, color: '#52c41a' }} />;
       case 'data':
-        return <HeartOutlined style={{ fontSize: '24px', color: '#fa8c16' }} />;
+        return <Heart style={{ width: 24, height: 24, color: '#fa8c16' }} />;
       case 'analytics':
-        return <StarOutlined style={{ fontSize: '24px', color: '#eb2f96' }} />;
+        return <Star style={{ width: 24, height: 24, color: '#eb2f96' }} />;
       default:
-        return <SettingOutlined style={{ fontSize: '24px', color: '#1890ff' }} />;
+        return <Settings style={{ width: 24, height: 24, color: '#1890ff' }} />;
     }
   };
 
   return (
+    <AicserUi>
     <Card
       className={className}
       style={{
@@ -129,93 +113,82 @@ const UIEnhancements: React.FC<UIEnhancementsProps> = ({
         transition: 'all 0.3s ease',
         ...style
       }}
-      hoverable
-      actions={actions.length > 0 ? actions.map((action, index) => (
-        <Tooltip key={index} title={action.label}>
-          <Button
-            type={action.type || 'text'}
-            icon={action.icon}
-            onClick={action.onClick}
-            disabled={action.disabled}
-            style={{ 
-              border: 'none',
-              boxShadow: 'none',
-              height: 'auto',
-              padding: '8px 12px'
-            }}
-          >
-            {action.label}
-          </Button>
-        </Tooltip>
-      )) : undefined}
     >
-      <Space orientation="vertical" style={{ width: '100%' }} size="middle">
-        {/* Header */}
+      <CardContent>
+      <div className="flex flex-col gap-4" style={{ width: '100%' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <Space size="middle">
+          <div className="flex items-center gap-3">
             {getTypeIcon()}
             <div>
               {title && (
-                <Title level={4} style={{ margin: 0, color: '#262626' }}>
+                <h4 className="m-0 text-lg font-medium" style={{ color: '#262626' }}>
                   {title}
-                </Title>
+                </h4>
               )}
               {description && (
-                <Text type="secondary" style={{ fontSize: '14px' }}>
+                <p className="m-0 text-sm text-muted-foreground">
                   {description}
-                </Text>
+                </p>
               )}
             </div>
-          </Space>
-          
-          <Space size="small">
-            <Badge 
-              status={status === 'active' ? 'success' : status === 'error' ? 'error' : 'default'} 
-              text={status.charAt(0).toUpperCase() + status.slice(1)}
-            />
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge variant={status === 'error' ? 'destructive' : status === 'active' || status === 'success' ? 'default' : 'outline'}>
+              {status.charAt(0).toUpperCase() + status.slice(1)}
+            </Badge>
             {getStatusIcon()}
-          </Space>
+          </div>
         </div>
 
-        {/* Metrics */}
         {metrics.length > 0 && (
           <>
-            <Divider style={{ margin: '12px 0' }} />
-            <Row gutter={[16, 16]}>
+            <Separator />
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${metrics.length}, minmax(0, 1fr))`, gap: 16 }}>
               {metrics.map((metric, index) => (
-                <Col key={index} span={24 / metrics.length}>
-                  <Statistic
-                    title={metric.label}
-                    value={metric.value}
-                    styles={{ content: { 
-                      color: metric.color || '#262626',
-                      fontSize: '20px',
-                      fontWeight: 600
-                    } }}
-                    prefix={
-                      metric.trend === 'up' ? (
-                        <span style={{ color: '#52c41a' }}>↗</span>
-                      ) : metric.trend === 'down' ? (
-                        <span style={{ color: '#ff4d4f' }}>↘</span>
-                      ) : (
-                        <span style={{ color: '#1890ff' }}>→</span>
-                      )
-                    }
-                  />
-                </Col>
+                <Stat
+                  key={index}
+                  label={metric.label}
+                  value={
+                    <span style={{ color: metric.color || '#262626', fontSize: 20, fontWeight: 600 }}>
+                      {metric.trend === 'up' ? '↗ ' : metric.trend === 'down' ? '↘ ' : '→ '}
+                      {metric.value}
+                    </span>
+                  }
+                />
               ))}
-            </Row>
+            </div>
           </>
         )}
 
-        {/* Content */}
         {children && (
           <div style={{ marginTop: '16px' }}>
             {children}
           </div>
         )}
-      </Space>
+
+        {actions.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {actions.map((action, index) => (
+              <Tooltip key={index}>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant={actionVariant(action.type)}
+                    onClick={action.onClick}
+                    disabled={action.disabled}
+                  >
+                    {action.icon}
+                    {action.label}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{action.label}</TooltipContent>
+              </Tooltip>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      </CardContent>
     </Card>
+    </AicserUi>
   );
 };
 

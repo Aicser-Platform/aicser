@@ -1,13 +1,15 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { App, Button, Empty, List, Space, Tooltip, Typography } from 'antd';
-import { DeleteOutlined, FunctionOutlined, PlusOutlined } from '@ant-design/icons';
+import { FunctionSquare, Plus, Trash2 } from 'lucide-react';
+import { notify } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
 import { createCalcField, deleteCalcField, listCalcFields, type CalcField } from '@/api/calcFields';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { CalcFieldBuilderModal } from './CalcFieldBuilderModal';
-
-const { Text } = Typography;
 
 type Props = {
   dataSourceId: string;
@@ -25,7 +27,7 @@ export function CalcFieldsPanel({
   onChanged,
 }: Props) {
   const t = useTranslations('schema_explorer');
-  const { message } = App.useApp();
+  const message = notify;
   const [fields, setFields] = useState<CalcField[]>([]);
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -71,62 +73,66 @@ export function CalcFieldsPanel({
   };
 
   return (
-    <div className="calc-fields-panel">
-      <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 8 }}>
-        {t('calc_tab_hint')}
-      </Text>
-      {canEdit ? (
-        <Button type="dashed" size="small" block icon={<PlusOutlined />} onClick={openCreate} style={{ marginBottom: 8 }}>
-          {t('calc_modal_title')}
-        </Button>
-      ) : null}
-      {loading ? (
-        <Text type="secondary">{t('loading_schema')}</Text>
-      ) : fields.length === 0 ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('calc_empty')} />
-      ) : (
-        <List
-          size="small"
-          dataSource={fields}
-          renderItem={(item) => (
-            <List.Item
-              actions={[
-                onInsert ? (
-                  <Button type="link" size="small" onClick={() => onInsert(item)}>
-                    {t('calc_insert')}
-                  </Button>
-                ) : null,
-                canEdit ? (
-                  <Tooltip title={t('calc_modal_delete')}>
-                    <Button type="text" size="small" danger icon={<DeleteOutlined />} aria-label={t('calc_modal_delete')} onClick={() => void remove(item)} />
-                  </Tooltip>
-                ) : null,
-              ].filter(Boolean)}
-            >
-              <List.Item.Meta
-                avatar={<FunctionOutlined style={{ color: 'var(--ant-color-purple)' }} />}
-                title={
-                  <button
-                    type="button"
-                    className="calc-fields-panel__name"
-                    onClick={() => onInsert?.(item)}
-                  >
-                    {item.name}
-                  </button>
-                }
-                description={<Text type="secondary" code style={{ fontSize: 11 }}>{item.expression}</Text>}
-              />
-            </List.Item>
-          )}
-        />
-      )}
+    <AicserUi>
+      <div className="calc-fields-panel">
+        <p className="mb-2 block text-xs text-muted-foreground">{t('calc_tab_hint')}</p>
+        {canEdit ? (
+          <Button variant="outline" size="sm" className="mb-2 w-full border-dashed" onClick={openCreate}>
+            <Plus />
+            {t('calc_modal_title')}
+          </Button>
+        ) : null}
+        {loading ? (
+          <p className="text-sm text-muted-foreground">{t('loading_schema')}</p>
+        ) : fields.length === 0 ? (
+          <Empty description={t('calc_empty')} />
+        ) : (
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {fields.map((item) => (
+              <li key={item.id} className="flex items-start justify-between gap-2 border-b py-2">
+                <span className="flex min-w-0 items-start gap-2">
+                  <FunctionSquare className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                  <span className="min-w-0">
+                    <button type="button" className="calc-fields-panel__name" onClick={() => onInsert?.(item)}>
+                      {item.name}
+                    </button>
+                    <span className="mt-0.5 block truncate font-mono text-[11px] text-muted-foreground">{item.expression}</span>
+                  </span>
+                </span>
+                <span className="flex shrink-0 items-center gap-1">
+                  {onInsert ? (
+                    <Button variant="link" size="sm" onClick={() => onInsert(item)}>
+                      {t('calc_insert')}
+                    </Button>
+                  ) : null}
+                  {canEdit ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={t('calc_modal_delete')}
+                          onClick={() => void remove(item)}
+                        >
+                          <Trash2 />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>{t('calc_modal_delete')}</TooltipContent>
+                    </Tooltip>
+                  ) : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
 
-      <CalcFieldBuilderModal
-        open={modalOpen}
-        columnOptions={columnOptions}
-        onCancel={() => setModalOpen(false)}
-        onSave={(p) => void save(p)}
-      />
-    </div>
+        <CalcFieldBuilderModal
+          open={modalOpen}
+          columnOptions={columnOptions}
+          onCancel={() => setModalOpen(false)}
+          onSave={(p) => void save(p)}
+        />
+      </div>
+    </AicserUi>
   );
 }

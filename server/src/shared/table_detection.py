@@ -123,5 +123,8 @@ def detect_table(raw: pd.DataFrame) -> tuple[pd.DataFrame, TableDetection]:
 
 
 def read_excel_table(path: str, sheet_name: str | int | None = 0) -> tuple[pd.DataFrame, TableDetection]:
+    from src.shared.safe_archive import check_upload
+
+    check_upload(path)
     raw = pd.read_excel(path, sheet_name=sheet_name if sheet_name is not None else 0, header=None)
     return detect_table(raw)

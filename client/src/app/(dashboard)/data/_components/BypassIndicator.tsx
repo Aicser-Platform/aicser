@@ -1,15 +1,15 @@
 'use client';
 
 import React from 'react';
-import { Tag, Tooltip, Typography } from 'antd';
-import { WarningOutlined } from '@ant-design/icons';
+import { TriangleAlert } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { listDataSourceAccessGrants } from '@/api/dataSources';
 import { dataSourceKeys } from '@/hooks/dataSourceKeys';
+import { AicserUiInline } from '@/components/aicser-ui/scope';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { countBypassGrants } from '../sources/[id]/_components/RowAccessSelect';
-
-const { Text } = Typography;
 
 /**
  * Fleet-wide view of the same per-source bypass check BypassBanner shows on a
@@ -27,14 +27,22 @@ export const BypassIndicator: React.FC<{ dataSourceId: string }> = ({ dataSource
   });
 
   if (isLoading) return null;
-  if (!bypassCount) return <Text type="secondary">–</Text>;
+  if (!bypassCount) return <span className="text-sm text-muted-foreground">–</span>;
 
   return (
-    <Tooltip title={t('row_access_bypass_tooltip', { count: bypassCount })}>
-      <Tag color="warning" icon={<WarningOutlined />} style={{ margin: 0, cursor: 'default' }}>
-        {t('row_access_bypass_count', { count: bypassCount })}
-      </Tag>
-    </Tooltip>
+    <AicserUiInline>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="inline-flex cursor-default">
+            <Badge variant="warning">
+              <TriangleAlert aria-hidden />
+              {t('row_access_bypass_count', { count: bypassCount })}
+            </Badge>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>{t('row_access_bypass_tooltip', { count: bypassCount })}</TooltipContent>
+      </Tooltip>
+    </AicserUiInline>
   );
 };
 

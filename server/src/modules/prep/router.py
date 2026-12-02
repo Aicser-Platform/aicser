@@ -66,6 +66,7 @@ def _serialize(recipe: PrepRecipe, caller: Caller) -> Dict[str, Any]:
         "column_meta": recipe.column_meta or {},
         "cleaning": recipe.cleaning or {},
         "project_id": str(recipe.project_id) if recipe.project_id else None,
+        "folder_id": str(recipe.folder_id) if recipe.folder_id else None,
         "is_owner": str(recipe.user_id) == caller.user_id,
         "created_at": recipe.created_at.isoformat() if recipe.created_at else None,
         "updated_at": recipe.updated_at.isoformat() if recipe.updated_at else None,

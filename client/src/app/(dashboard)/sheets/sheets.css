@@ -7,7 +7,7 @@
 .wb-editor {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0; /* header, tabs and grid stacked as in Docs and Slides */
   min-width: 0;
   flex: 1;
   min-height: 0;
@@ -20,17 +20,6 @@
   gap: 4px 2px;
   font-size: 12px;
   padding: 0 0 4px;
-}
-
-.wb-meta-strip__sep {
-  color: var(--ant-color-text-quaternary);
-  user-select: none;
-}
-
-.wb-meta-strip__link {
-  padding: 0 4px;
-  height: auto;
-  font-size: 12px;
 }
 
 .wb-param-bar .ant-input {
@@ -121,8 +110,6 @@
 }
 /* IronCalc's inputs and tab names inherit the text colour instead of using its palette; each
  * part resolves it from its own palette (in dark mode the grid's differs from the chrome's). */
-.wb-grid.ic-root > *,
-.wb-preview.ic-root > *,
 .wb-fill > * {
   color: var(--palette-common-black);
 }
@@ -135,11 +122,6 @@
 }
 /* IronCalc's tooltips live in the sheet's root (so they inherit the colour rule above); they look
  * like every other tooltip in the app instead, in both themes. */
-.wb-grid .ic-tooltip,
-.wb-preview .ic-tooltip {
-  background: var(--ant-color-bg-spotlight, rgba(0, 0, 0, 0.85));
-  color: #fff;
-}
 /* Only the grid fills the box. IronCalc also puts its tooltips and menus in this element (its
  * root container); stretching every child made a tooltip a full-height bar and pushed menus off. */
 .wb-fill,
@@ -250,9 +232,77 @@ textarea.wb-sql {
   font-size: 12.5px;
   word-break: break-all;
 }
-/* IronCalc paints its in-place/formula editor white regardless of theme. */
+/*
+ * IronCalc hardcodes `.ic-editor-container { background: #fff }` and paints a double ring on the
+ * in-cell editor (outline + border + white inset on the selection). Use palette tokens instead.
+ * Do not force Ant elevated colours on grid textareas: the dark grid is invert-filtered, so a
+ * dark fill would come out white (the rectangular edges in the formula bar / cell).
+ */
 .wb-grid .ic-editor-container,
 .wb-preview .ic-editor-container {
-  background: var(--palette-common-white);
+  background: var(--palette-common-white) !important;
   color: var(--palette-common-black);
 }
+.wb-grid .ic-editor-container textarea,
+.wb-grid .ic-editor-container [contenteditable='true'],
+.wb-preview .ic-editor-container textarea,
+.wb-preview .ic-editor-container [contenteditable='true'] {
+  background: transparent !important;
+  color: transparent !important;
+  caret-color: var(--palette-common-black) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+.wb-grid .ic-formula-bar-formula-container:focus-within {
+  outline: 1.5px solid var(--palette-primary-main);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.wb-grid .ic-worksheet-editor-wrapper {
+  outline: none !important;
+  border: 2px solid var(--palette-sheet-outline-editing-color, var(--palette-sheet-outline-color)) !important;
+  box-shadow: none !important;
+  border-radius: 3px;
+  background: var(--palette-common-white);
+  overflow: hidden;
+}
+.wb-grid .ic-worksheet-cell-outline {
+  box-shadow: none !important;
+}
+.wb-grid .sheet-math {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding: 0 3px;
+  background: var(--palette-common-white);
+  pointer-events: none;
+}
+.wb-grid .sheet-math .katex {
+  font-size: 13px;
+  color: var(--palette-common-black);
+}
+.wb-grid:has(.ic-editor-container:not(.ic-editor-container--hidden)) .ic-worksheet-cell-outline {
+  border-color: transparent !important;
+  background: transparent !important;
+}
+.wb-grid .ironcalc-cell-handle {
+  border-color: var(--palette-common-white) !important;
+}
+
+.wb-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.wb-template-group { display: flex; flex-direction: column; gap: 6px; }
+.wb-template-group__label.ant-typography { font-size: 12px; font-weight: 600; }
+.wb-template-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.wb-template { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; text-align: left; font: inherit;
+  border: 1px solid var(--ant-color-border-secondary); border-radius: 8px; background: var(--ant-color-bg-container); cursor: pointer; }
+.wb-template:hover { border-color: var(--ant-color-primary); }
+.wb-template:disabled { opacity: 0.6; cursor: default; }
+.wb-template__desc.ant-typography { font-size: 12px; }
+
+/* The engine's own tools belong to the Home tab. */
+.wb-grid--tools-away .ic-toolbar-wrapper { display: none !important; }
+.wb-grid--tools-away .ic-root,
+.wb-grid--tools-away .ic-workbook-container { --toolbar-height: 0px !important; }

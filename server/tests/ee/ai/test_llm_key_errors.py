@@ -43,3 +43,19 @@ def test_google_invalid_key_reads_as_a_setup_problem():
     assert is_llm_error_unrecoverable(ADMIN)
     # A slow call is still worth a retry.
     assert not is_llm_error_unrecoverable("The AI service took too long. Please try again in a moment.")
+
+
+def test_an_account_out_of_credit_says_so_not_check_your_network():
+    from ee.modules.ai.services.litellm_service import _user_facing_error_message
+    from ee.modules.ai.utils.user_friendly_errors import OUT_OF_CREDIT, make_error_user_friendly
+
+    gemini = ('litellm.APIConnectionError: GeminiException - {"error": {"code": 402, "message": "Your prepayment '
+              'credits are depleted.", "status": "RESOURCE_EXHAUSTED"}}')
+    openrouter = "litellm.APIError: OpenrouterException - This request requires more credits, or fewer max_tokens."
+    for text in (gemini, openrouter):
+        assert _user_facing_error_message(text, 500) == OUT_OF_CREDIT
+        assert make_error_user_friendly(text) == OUT_OF_CREDIT
+    # A per-minute limit mentions quota and billing too, and is still just "busy".
+    per_minute = "429 RESOURCE_EXHAUSTED: You exceeded your current quota, please check your plan and billing details."
+    assert _user_facing_error_message(per_minute, 429) != OUT_OF_CREDIT
+    assert make_error_user_friendly(per_minute) != OUT_OF_CREDIT

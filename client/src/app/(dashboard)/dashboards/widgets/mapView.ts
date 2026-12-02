@@ -69,11 +69,21 @@ function ringsOf(geometry: unknown): Ring[] {
   return [];
 }
 
-function inRing([x, y]: number[], ring: Ring): boolean {
+function inRing(pt: number[] | null | undefined, ring: Ring): boolean {
+  if (!pt || !ring || ring.length < 3) return false;
+  const x = pt[0];
+  const y = pt[1];
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i];
-    const [xj, yj] = ring[j];
+    const a = ring[i];
+    const b = ring[j];
+    if (!a || !b) continue;
+    const xi = a[0];
+    const yi = a[1];
+    const xj = b[0];
+    const yj = b[1];
+    if (xi == null || yi == null || xj == null || yj == null) continue;
     if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi || 1e-12) + xi) inside = !inside;
   }
   return inside;

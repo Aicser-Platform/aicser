@@ -166,3 +166,30 @@ def test_audit_record_has_identity_tools_and_hashes():
     rec = _run_record(run, [step])
     assert rec["org_agent_id"] == "a" and rec["schedule_id"] == "sc" and rec["unattended"] is True
     assert rec["steps"][0]["args_sha256"] == "ab12" and rec["steps"][0]["approval"]["decision"] == "allow"
+
+
+@pytest.mark.asyncio
+async def test_a_schedule_can_run_one_of_the_organizations_ai_agents(monkeypatch):
+    import ee.modules.embed.agents as A
+    from src.modules.agent import schedules as SC
+
+    async def scope(db, agent_id, user_id, org, draft=False):
+        assert (agent_id, user_id) == ("ag-1", "owner")
+        return {"id": "ag-1", "name": "Finance", "system_prompt": "Exact.", "data_source_ids": ["ds-9"]}
+
+    class DB:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+    monkeypatch.setattr(A, "run_scope", scope)
+    monkeypatch.setattr(SC, "async_session", lambda: DB())
+    s = types.SimpleNamespace(id="s1", name="Month end", notify="always", goal="Close the month", skill_id=None, org_agent_id=None,
+                              owner_id="owner", organization_id="org", inputs={SC.AGENT_KEY: "ag-1", "x": "1"})
+    goal, ctx = await SC._goal_and_context(s)
+    assert goal == "Close the month" and ctx["agent_id"] == "ag-1" and ctx["data_source_id"] == "ds-9"
+    assert SC.to_dict(types.SimpleNamespace(**{**s.__dict__, "enabled": True, "frequency": "daily", "hour": 7, "minute": 0, "weekday": 0, "month_day": None,
+                                               "timezone": "UTC", "next_run_at": None, "last_run_at": None, "last_run_id": None,
+                                               "last_status": None, "project_id": None, "data_source_id": None}))["ai_agent_id"] == "ag-1"

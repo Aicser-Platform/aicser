@@ -10,6 +10,7 @@ import * as fallback from '../ee-fallback';
 const COMPONENT_EXPORTS = [
   'BillingSuccessHandler',
   'TrialExpiryBanner',
+  'TrialEnded',
   'ProjectSelectorModal',
   'PricingModalEE',
   'EnhancedDataPanel',

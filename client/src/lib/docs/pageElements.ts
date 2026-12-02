@@ -4,13 +4,28 @@ import type { PageSetup } from './model';
 // up to three slots (left, centre, right) like Word's header tab stops. Shared by the editor's pages and .docx.
 
 export type SlotAlign = 'left' | 'center' | 'right';
+export type PageElementField = 'header' | 'footer';
 export const SLOTS: readonly SlotAlign[] = ['left', 'center', 'right'];
 
-/** One piece of a band: plain text, or the page number (drawn per page, a field in Word). */
-export type BandItem = { kind: 'text'; text: string } | { kind: 'number'; style: 'number' | 'pageOf' };
+/** One piece of a band: plain text, a picture, or the page number (drawn per page, a field in Word). */
+export type BandItem =
+  | { kind: 'text'; text: string }
+  | { kind: 'image'; src: string }
+  | { kind: 'number'; style: 'number' | 'pageOf' };
 export type Band = Record<SlotAlign, BandItem[]>;
 
 const emptyBand = (): Band => ({ left: [], center: [], right: [] });
+
+/** Today, as a header or footer shows it. */
+export function pageDate(now = new Date()): string {
+  return now.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+/** The date sits opposite the text, so a left header keeps the date on the right. */
+function placeDate(band: Band, align: SlotAlign | undefined, text: string) {
+  const slot: SlotAlign = (align ?? 'left') === 'right' ? 'left' : 'right';
+  band[slot].push({ kind: 'text', text });
+}
 
 /** The header and footer bands of a page setup; null when the band is empty. */
 export function pageBands(page: PageSetup): { header: Band | null; footer: Band | null } {
@@ -18,8 +33,12 @@ export function pageBands(page: PageSetup): { header: Band | null; footer: Band 
   const footer = emptyBand();
   const headerText = page.header?.trim();
   const footerText = page.footer?.trim();
+  if (page.headerImage) header.left.unshift({ kind: 'image', src: page.headerImage });
   if (headerText) header[page.headerAlign ?? 'left'].push({ kind: 'text', text: headerText });
+  if (page.headerDate) placeDate(header, page.headerAlign, pageDate());
+  if (page.footerImage) footer.left.unshift({ kind: 'image', src: page.footerImage });
   if (footerText) footer[page.footerAlign ?? 'left'].push({ kind: 'text', text: footerText });
+  if (page.footerDate) placeDate(footer, page.footerAlign, pageDate());
   const numbers = page.pageNumbers ?? 'none';
   if (numbers !== 'none') {
     const band = numbers === 'header' ? header : footer;

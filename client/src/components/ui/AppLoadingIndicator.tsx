@@ -1,15 +1,16 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Button, Space, Spin } from 'antd';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { useTranslations } from 'next-intl';
 import { TableRowsSkeleton } from './TableRowsSkeleton';
-import type { SpinProps } from 'antd';
 
 export type AppLoadingIndicatorProps = {
   /** Shown below (full/inline) or beside (minimal) the mark */
   tip?: React.ReactNode;
-  size?: SpinProps['size'];
+  size?: 'small' | 'default' | 'large';
   /**
    * full = viewport overlay (auth gate, page boot)
    * inline = centered in parent, min-height box (page/section loading)
@@ -31,14 +32,12 @@ function SlowLoadingHint() {
   return (
     <div className="app-loading-indicator__slow" style={{ marginTop: 12, textAlign: 'center' }}>
       <div style={{ color: 'var(--ant-color-text-secondary)', marginBottom: 8 }}>{t('loading_slow')}</div>
-      <Space>
-        <Button size="small" onClick={() => window.location.reload()}>
-          {t('reload')}
-        </Button>
-        <Button size="small" type="text" onClick={() => window.history.back()}>
-          {t('go_back')}
-        </Button>
-      </Space>
+      <AicserUi>
+        <div className="flex justify-center gap-2">
+          <Button size="sm" variant="outline" onClick={() => window.location.reload()}>{t('reload')}</Button>
+          <Button size="sm" variant="ghost" onClick={() => window.history.back()}>{t('go_back')}</Button>
+        </div>
+      </AicserUi>
     </div>
   );
 }
@@ -56,8 +55,7 @@ const MARK_SIZE_CLASS = {
 /**
  * Shared, on-brand loading indicator for auth gates, full-page boot, dashboard
  * sections, and inline spinners. `full`/`inline` render the Aicser mark with a
- * spinning brand-color ring; `minimal` keeps AntD's own dot spinner (already
- * brand-colored via platform-loading.css) for contexts too small for the mark.
+ * spinning brand-color ring; `minimal` is the kit's small spinner for places too small for the mark.
  */
 export function AppLoadingIndicator({
   tip,
@@ -95,7 +93,7 @@ export function AppLoadingIndicator({
         aria-live="polite"
         aria-busy="true"
       >
-        <Spin size={size ?? 'small'} />
+        <span className="aicser-ui"><Spinner className={size === 'large' ? 'size-6' : size === 'default' ? 'size-5' : 'size-4'} label={typeof tip === 'string' ? tip : undefined} /></span>
         {tip ? <span className="app-loading-indicator-minimal__tip">{tip}</span> : null}
       </span>
     );

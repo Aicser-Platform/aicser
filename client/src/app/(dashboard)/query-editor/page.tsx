@@ -8,28 +8,21 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import LoadingScreen from '@/components/LoadingScreen/LoadingScreen';
 import { AppLoadingIndicator } from '@/components/ui/AppLoadingIndicator';
 import { useThemeMode } from '@/components/Providers/ThemeModeContext';
-import { Typography, Space, Button, Tag, Popover, Tooltip, message } from 'antd';
+import {
+  ArrowUpNarrowWide, BarChart3, Code, Database, Eye, Hash, Lightbulb, Link2, MessageSquare, Search, Share2,
+} from 'lucide-react';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
 import { DashboardPageHeader, DashboardPageShell } from '@/components/layout/DashboardPageShell';
 import { NarrowViewportNotice } from '@/components/layout/NarrowViewportNotice';
 import { AccessDenied } from '@/components/layout/AccessDenied';
 import { PermissionGuard } from '@/components/PermissionGuard';
 import { Permission } from '@/constants/permissions';
-import {
-  QuestionCircleOutlined,
-  MessageOutlined,
-  BulbOutlined,
-  PlayCircleOutlined,
-  DatabaseOutlined,
-  CodeOutlined,
-  ShareAltOutlined,
-  EyeOutlined,
-  NumberOutlined,
-  SearchOutlined,
-  BarChartOutlined,
-  SortAscendingOutlined,
-  LinkOutlined,
-} from '@ant-design/icons';
 import PublishToFeedModal from '@/components/Feed/PublishToFeedModal';
 import {
   dispatchQueryEditorImport,
@@ -65,8 +58,6 @@ const AnimatedAIAvatar = nextDynamic(
 
 export const dynamic = 'force-dynamic';
 
-const { Title, Text } = Typography;
-
 // Function to generate query templates based on available data source
 const generateQueryTemplates = (
   t: (key: string, values?: Record<string, string | number>) => string,
@@ -91,31 +82,31 @@ const generateQueryTemplates = (
       name: t('tpl_view_all'),
       description: tableName ? t('tpl_view_all_desc_table', { table: actualTableName }) : t('tpl_view_all_desc'),
       sql: `SELECT * FROM ${fullTableName} LIMIT ${DEFAULT_QUERY_LIMIT};`,
-      icon: <EyeOutlined />
+      icon: <Eye />
     },
     {
       name: t('tpl_count'),
       description: tableName ? t('tpl_count_desc_table', { table: actualTableName }) : t('tpl_count_desc'),
       sql: `SELECT COUNT(*) as total_records FROM ${fullTableName};`,
-      icon: <NumberOutlined />
+      icon: <Hash />
     },
     {
       name: t('tpl_find'),
       description: tableName ? t('tpl_find_desc_table', { table: actualTableName }) : t('tpl_find_desc'),
       sql: `SELECT * FROM ${fullTableName} WHERE column_name = 'value' LIMIT ${DEFAULT_QUERY_LIMIT};`,
-      icon: <SearchOutlined />
+      icon: <Search />
     },
     {
       name: t('tpl_group'),
       description: tableName ? t('tpl_group_desc_table', { table: actualTableName }) : t('tpl_group_desc'),
       sql: `SELECT category, SUM(amount) as total FROM ${fullTableName} GROUP BY category;`,
-      icon: <BarChartOutlined />
+      icon: <BarChart3 />
     },
     {
       name: t('tpl_sort'),
       description: tableName ? t('tpl_sort_desc_table', { table: actualTableName }) : t('tpl_sort_desc'),
       sql: `SELECT * FROM ${fullTableName} ORDER BY date_column DESC LIMIT ${DEFAULT_QUERY_LIMIT};`,
-      icon: <SortAscendingOutlined />
+      icon: <ArrowUpNarrowWide />
     },
     {
       name: t('tpl_join'),
@@ -125,20 +116,20 @@ const generateQueryTemplates = (
         : (tableName
           ? `SELECT a.*, b.name FROM ${fullTableName} a JOIN ${schemaPrefix}other_table b ON a.id = b.id LIMIT ${DEFAULT_QUERY_LIMIT};`
           : `SELECT a.*, b.name FROM table_a a JOIN table_b b ON a.id = b.id LIMIT ${DEFAULT_QUERY_LIMIT};`),
-      icon: <LinkOutlined />
+      icon: <Link2 />
     },
     ...(isFileSource ? [] : [
       {
         name: t('tpl_procedure'),
         description: t('tpl_procedure_desc'),
         sql: `-- Turn on "Routines (write)" in the toolbar, then run.\nCREATE OR REPLACE PROCEDURE ${schemaPrefix || ''}refresh_example()\nLANGUAGE sql\nAS $$\n  -- your logic\n  SELECT 1;\n$$;`,
-        icon: <CodeOutlined />
+        icon: <Code />
       },
       {
         name: t('tpl_trigger'),
         description: t('tpl_trigger_desc'),
         sql: `-- Turn on "Routines (write)" in the toolbar, then run.\nCREATE OR REPLACE FUNCTION ${schemaPrefix || ''}audit_row()\nRETURNS trigger AS $$\nBEGIN\n  RETURN NEW;\nEND;\n$$ LANGUAGE plpgsql;\n\nCREATE TRIGGER example_audit\nAFTER INSERT ON ${fullTableName}\nFOR EACH ROW EXECUTE PROCEDURE ${schemaPrefix || ''}audit_row();`,
-        icon: <CodeOutlined />
+        icon: <Code />
       },
     ]),
   ];
@@ -218,43 +209,59 @@ export default function QueryEditorPage() {
     <DashboardPageShell fillHeight className="query-editor-page page-wrapper--full-bleed">
         <DashboardPageHeader
           sticky
-          icon={<CodeOutlined />}
+          icon={<Code />}
           title={t('title')}
           extra={
-            <Space size={8} wrap className="qe-page-actions">
+            <AicserUi>
+            <div className="qe-page-actions flex flex-wrap items-center gap-2">
                   {/* Once at least one data source exists, the Sources panel's own "+"
                       already covers this — a second, equally-prominent button here was
                       just competing for attention. */}
                   {dataSources.length === 0 && (
                     <Button
-                      type="primary"
-                      icon={<DatabaseOutlined />}
                       onClick={() => {
                         window.dispatchEvent(new CustomEvent('query-editor-open-connect-data'));
                       }}
                     >
+                      <Database />
                       {t('add_data_source')}
                     </Button>
                   )}
 
                   {isEnterpriseEdition() && (
-                    <Tooltip title={t('ask_ai_engine')}>
-                      <Button
-                        icon={<MessageOutlined />}
-                        aria-label={t('ask_ai_engine')}
-                        onClick={() => router.push(getChatHref({ data_source_id: selectedDataSourceId }))}
-                      />
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          aria-label={t('ask_ai_engine')}
+                          onClick={() => router.push(getChatHref({ data_source_id: selectedDataSourceId }))}
+                        >
+                          <MessageSquare />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>{t('ask_ai_engine')}</TooltipContent>
                     </Tooltip>
                   )}
 
                   {savedQueryId ? (
-                    <Tooltip title={t('publish_to_feed')}>
-                      <Button icon={<ShareAltOutlined />} aria-label={t('publish_to_feed')} onClick={() => setPublishOpen(true)} />
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button variant="outline" size="icon" aria-label={t('publish_to_feed')} onClick={() => setPublishOpen(true)}>
+                          <Share2 />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>{t('publish_to_feed')}</TooltipContent>
                     </Tooltip>
                   ) : null}
 
-                  <Popover
-                    content={
+                  <Popover>
+                    <PopoverTrigger asChild>
+                    <Button variant="outline" size="icon" aria-label={t('query_templates')} title={t('query_templates')}>
+                      <Lightbulb />
+                    </Button>
+                    </PopoverTrigger>
+                    <PopoverContent align="end" style={{ width: 360 }}>
                       <div style={{ width: '320px' }}>
                         <div style={{ 
                           fontWeight: 600, 
@@ -264,21 +271,12 @@ export default function QueryEditorPage() {
                           alignItems: 'center',
                           gap: '8px'
                         }}>
-                          <BulbOutlined style={{ color: 'var(--ant-color-primary)' }} />
+                          <Lightbulb style={{ color: 'var(--ant-color-primary)' }} />
                           {t('query_templates')}
                           {selectedTableName && (
-                            <Tag 
-                              color="blue" 
-                              style={{ 
-                                marginLeft: '4px', 
-                                fontSize: '10px',
-                                height: '20px',
-                                lineHeight: '18px',
-                                padding: '0 6px'
-                              }}
-                            >
+                            <Badge>
                               {selectedTableName}
-                            </Tag>
+                            </Badge>
                           )}
                         </div>
                         <div className="data-content" style={{ 
@@ -341,15 +339,10 @@ export default function QueryEditorPage() {
                           ))}
                         </div>
                       </div>
-                    }
-                    title={null}
-                    trigger="click"
-                    placement="bottomRight"
-                    overlayStyle={{ maxWidth: '360px' }}
-                  >
-                    <Button icon={<BulbOutlined />} aria-label={t('query_templates')} title={t('query_templates')} />
+                    </PopoverContent>
                   </Popover>
-            </Space>
+            </div>
+            </AicserUi>
           }
         />
 

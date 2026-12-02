@@ -8,7 +8,7 @@ import { buildProxyAuthHeaders } from '@/utils/proxyAuthHeaders';
 
 async function handleOnboardingRequest(
   request: NextRequest,
-  context: { params?: any },
+  context: { params: any },
   method: string
 ) {
   try {
@@ -80,23 +80,23 @@ async function handleOnboardingRequest(
   }
 }
 
-export async function GET(request: NextRequest, context: { params?: any }) {
+export async function GET(request: NextRequest, context: { params: any }) {
   return handleOnboardingRequest(request, context, 'GET');
 }
 
-export async function DELETE(request: NextRequest, context: { params?: any }) {
+export async function DELETE(request: NextRequest, context: { params: any }) {
   return handleOnboardingRequest(request, context, 'DELETE');
 }
 
 
-export async function POST(request: NextRequest, context: { params?: any }) {
+export async function POST(request: NextRequest, context: { params: any }) {
   return handleOnboardingRequest(request, context, 'POST');
 }
 
-export async function PUT(request: NextRequest, context: { params?: any }) {
+export async function PUT(request: NextRequest, context: { params: any }) {
   return handleOnboardingRequest(request, context, 'PUT');
 }
 
-export async function PATCH(request: NextRequest, context: { params?: any }) {
+export async function PATCH(request: NextRequest, context: { params: any }) {
   return handleOnboardingRequest(request, context, 'PATCH');
 }

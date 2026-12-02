@@ -1,14 +1,7 @@
 'use client';
 
 import React, { useState, useContext } from 'react';
-import {
-  DatabaseOutlined,
-  FileTextOutlined,
-  CloudOutlined,
-  ApiOutlined,
-  BookOutlined,
-  InfoCircleOutlined,
-} from '@ant-design/icons';
+import { BookOpen, Cable, Cloud, Database, FileText, Info } from 'lucide-react';
 import { getIntegrationByAppType, getIntegrationLogo } from '@/config/integrations';
 import { ThemeModeContext } from '@/components/Providers/ThemeModeContext';
 
@@ -62,14 +55,11 @@ export interface DataSourceIconProps {
  * Otherwise uses a generic icon by type (file, api, knowledge_base, etc.).
  */
 export function DataSourceIcon({ type, dbType, size = 16, style }: DataSourceIconProps): React.ReactElement {
-  const baseStyle: React.CSSProperties = { fontSize: size };
-
   // Prefer the real per-vendor logo whenever a specific dbType is known,
   // regardless of the broad category -- enterprise_connector sources (Kafka,
   // Elasticsearch, etc, from ee/modules/data/services/enterprise_connectors_service.py)
   // carry a real dbType but a category that isn't 'database'/'warehouse', so
-  // gating on category alone left them falling through to the generic
-  // InfoCircleOutlined default below.
+  // gating on category alone left them falling through to the generic info icon below.
   if (dbType && getIntegrationLogo(dbType)) {
     // DataSourceLogoImage already carries its own full-size centering
     // wrapper (see below) -- return it directly rather than double-wrapping.
@@ -84,48 +74,40 @@ export function DataSourceIcon({ type, dbType, size = 16, style }: DataSourceIco
     }
   }
   if (type === 'file') {
-    inner = <FileTextOutlined style={{ ...baseStyle, color: '#52c41a' }} />;
+    inner = <FileText size={size} color="#52c41a" aria-hidden />;
   } else if (type === 'api' && getIntegrationLogo('api')) {
     return <DataSourceLogoImage appType="api" size={size} style={style} />;
   } else if (type === 'api') {
-    inner = <ApiOutlined style={{ ...baseStyle, color: '#fa8c16' }} />;
+    inner = <Cable size={size} color="#fa8c16" aria-hidden />;
   } else if (type === 'sample_duckdb' && getIntegrationLogo('duckdb')) {
     return <DataSourceLogoImage appType="duckdb" size={size} style={style} />;
   } else if (type === 'sample_duckdb') {
-    inner = <DatabaseOutlined style={{ ...baseStyle, color: '#29B5E8' }} />;
+    inner = <Database size={size} color="#29B5E8" aria-hidden />;
   } else if (type === 'google_sheets' && getIntegrationLogo('google_sheets')) {
     return <DataSourceLogoImage appType="google_sheets" size={size} style={style} />;
   } else if (type === 'google_sheets') {
-    inner = <FileTextOutlined style={{ ...baseStyle, color: '#0F9D58' }} />;
+    inner = <FileText size={size} color="#0F9D58" aria-hidden />;
   } else {
     switch (type) {
       case 'database':
-        inner = <DatabaseOutlined style={{ ...baseStyle, color: '#1677ff' }} />;
+        inner = <Database size={size} color="#1677ff" aria-hidden />;
         break;
       case 'warehouse':
-        inner = <CloudOutlined style={{ ...baseStyle, color: '#722ed1' }} />;
+        inner = <Cloud size={size} color="#722ed1" aria-hidden />;
         break;
       case 'cube':
-        inner = <CloudOutlined style={{ ...baseStyle, color: '#13c2c2' }} />;
+        inner = <Cloud size={size} color="#13c2c2" aria-hidden />;
         break;
       case 'knowledge_base':
-        inner = <BookOutlined style={{ ...baseStyle, color: '#eb2f96' }} />;
+        inner = <BookOpen size={size} color="#eb2f96" aria-hidden />;
         break;
       default:
-        inner = <InfoCircleOutlined style={baseStyle} />;
+        inner = <Info size={size} aria-hidden />;
     }
   }
 
-  // RELIABILITY: every branch above used to return its <XOutlined> glyph
-  // directly, with no size/centering wrapper -- unlike DataSourceLogoImage's
-  // own span (display:inline-flex, alignItems/justifyContent:center, fixed
-  // width/height:size), so a plain antd icon's own default inline SVG
-  // vertical-align (not baseline-neutral) made it sit visibly off-center
-  // next to text in any flex row that centers this component as a whole
-  // item, e.g. the Sources panel's data-source picker. Wrapping every
-  // fallback-icon branch in the identical span DataSourceLogoImage already
-  // uses makes every DataSourceIcon result -- real logo or generic glyph --
-  // occupy the exact same size x size centered box, regardless of branch.
+  // Every fallback glyph sits in the same centered box as DataSourceLogoImage,
+  // so a generic icon lines up with a vendor logo in the source picker.
   return (
     <span
       style={{

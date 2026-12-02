@@ -2,7 +2,9 @@
 
 import React, { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { App, Space, Switch, Typography } from 'antd';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Switch } from '@/components/aicser-ui/switch';
+import { notify } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
 
 function toBytes(base64: string): Uint8Array<ArrayBuffer> {
@@ -21,7 +23,7 @@ function keysOf(sub: PushSubscription) {
 /** "Alerts on this device": asks the browser, then registers this device. Hidden when push isn't set up. */
 export function PushToggle() {
   const t = useTranslations('settings');
-  const { message } = App.useApp();
+  const message = notify;
   const [key, setKey] = useState<string | null>(null);
   const [on, setOn] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -44,7 +46,12 @@ export function PushToggle() {
           message.warning(t('push_blocked'));
           return;
         }
-        const sub = current ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(key) }));
+        const applicationServerKey = toBytes(key);
+        if (applicationServerKey.byteLength !== 65 || applicationServerKey[0] !== 4) {
+          message.error(t('push_key_invalid'));
+          return;
+        }
+        const sub = current ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey }));
         await fetchApi('/api/notifications/push/subscribe', { method: 'POST', body: JSON.stringify(keysOf(sub)) });
         setOn(true);
       } else if (current) {
@@ -53,19 +60,22 @@ export function PushToggle() {
         setOn(false);
       }
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('push_failed'));
+      const raw = e instanceof Error ? e.message : '';
+      message.error(/push service/i.test(raw) ? t('push_service_error') : (raw || t('push_failed')));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Space style={{ width: '100%', justifyContent: 'space-between', marginBottom: 16 }}>
-      <span>
-        <Typography.Text strong style={{ display: 'block' }}>{t('push_title')}</Typography.Text>
-        <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('push_desc')}</Typography.Text>
-      </span>
-      <Switch checked={on} loading={busy} onChange={(v) => void toggle(v)} aria-label={t('push_title')} />
-    </Space>
+    <AicserUi>
+      <div className="flex items-center justify-between gap-4 border-b border-border py-3">
+        <span>
+          <span className="block font-medium">{t('push_title')}</span>
+          <span className="text-xs text-muted-foreground">{t('push_desc')}</span>
+        </span>
+        <Switch checked={on} disabled={busy} onCheckedChange={(v) => void toggle(v)} aria-label={t('push_title')} />
+      </div>
+    </AicserUi>
   );
 }

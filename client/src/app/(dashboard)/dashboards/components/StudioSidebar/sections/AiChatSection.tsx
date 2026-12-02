@@ -1,10 +1,12 @@
 'use client';
 
+import { AicserAvatar } from '@/components/ui/AicserAvatar';
+
 import React from 'react';
 import Link from 'next/link';
-import { Button } from 'antd';
-import { RobotOutlined } from '@ant-design/icons';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import { getChatHref, isEnterpriseEdition } from '@/utils/appPaths';
 import { useDashboardStore } from '../../../stores/useDashboardStore';
 import { buildDashboardStudioSurfaceContext } from '@/agent/dashboardSurfaceContext';
@@ -46,7 +48,13 @@ export function AiChatSection({ activeDashboardId, activeDashboardName, pendingQ
 
   if (eeCopilot) {
     return (
-      <div className="dashboard-ai-sidebar">
+      <div
+        className="dashboard-ai-sidebar"
+        onPointerDown={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+        onWheel={(e) => e.stopPropagation()}
+      >
         <SurfaceCopilotPanel
           surfaceContext={surfaceContext}
           dataSourceId={primaryDataSourceId}
@@ -66,12 +74,17 @@ export function AiChatSection({ activeDashboardId, activeDashboardName, pendingQ
   }
 
   return (
-    <div className="dashboard-ai-sidebar dashboard-ai-sidebar--ce p-3">
-      <p className="text-xs text-text-secondary m-0 mb-2">{t('ai_assistant_desc')}</p>
-      <Link href={chatStudioUrl}>
-        <Button type="primary" block icon={<RobotOutlined />}>{t('ai_assistant_open_chat')}</Button>
-      </Link>
-    </div>
+    <AicserUi>
+      <div className="dashboard-ai-sidebar dashboard-ai-sidebar--ce p-3">
+        <p className="text-xs text-text-secondary m-0 mb-2">{t('ai_assistant_desc')}</p>
+        <Link href={chatStudioUrl} className="block">
+          <Button className="w-full">
+            <AicserAvatar size={16} />
+            {t('ai_assistant_open_chat')}
+          </Button>
+        </Link>
+      </div>
+    </AicserUi>
   );
 }
 

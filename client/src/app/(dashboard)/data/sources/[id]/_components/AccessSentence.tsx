@@ -1,15 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Typography } from 'antd';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import { describeRule, type DescribableRule } from './accessSentence';
-
-const { Text } = Typography;
-
-const identifier: React.CSSProperties = {
-  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-  fontSize: '0.92em',
-};
 
 /**
  * Renders a rule as the sentence an admin would say, with the parts they can
@@ -24,15 +17,17 @@ export const AccessSentence: React.FC<{
   if (!complete) return null;
 
   return (
-    <Text type={tone === 'muted' ? 'secondary' : undefined} style={{ fontSize: 13, lineHeight: 1.6 }}>
-      Show rows where <Text style={{ ...identifier }} strong>{target}</Text> {verb}
-      {scope ? (
-        <>
-          {' '}
-          <Text strong>{scope}</Text>
-        </>
-      ) : null}
-    </Text>
+    <AicserUi>
+      <p className={`m-0 text-[13px] leading-relaxed ${tone === 'muted' ? 'text-muted-foreground' : ''}`}>
+        Show rows where <span className="font-mono text-[0.92em] font-semibold">{target}</span> {verb}
+        {scope ? (
+          <>
+            {' '}
+            <span className="font-semibold">{scope}</span>
+          </>
+        ) : null}
+      </p>
+    </AicserUi>
   );
 };
 

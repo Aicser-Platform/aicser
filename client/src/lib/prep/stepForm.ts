@@ -261,8 +261,10 @@ export function initialValues(
         asset: a.asset,
         how: a.how ?? 'left',
         pairs: pairs.length ? pairs : [[selected[0] ?? '', '']],
-        match: a.match ?? 'exact',
+        match: a.as_of ? 'as_of' : (a.match ?? 'exact'),
         threshold: a.threshold ?? 0.9,
+        asOfLeft: Object.keys((a.as_of as Record<string, string>) ?? {})[0] ?? '',
+        asOfRight: Object.values((a.as_of as Record<string, string>) ?? {})[0] ?? '',
       };
     }
     case 'append':
@@ -467,6 +469,14 @@ export function buildStep(kind: FormKind, v: Values, columns: string[]): PrepSte
     case 'merge': {
       const on = Object.fromEntries((v.pairs as string[][]).filter(([l, r]) => l && r));
       const similar = v.match === 'similar' ? { match: 'similar', threshold: Number(v.threshold) || 0.9 } : {};
+      if (v.match === 'as_of') {
+        // Point in time: the other table's latest row on or before this row's date.
+        if (!v.asOfLeft || !v.asOfRight) return null;
+        const how = v.how === 'inner' ? 'inner' : 'left';
+        return v.asset && Object.keys(on).length
+          ? { join: { asset: v.asset, how, on, as_of: { [v.asOfLeft]: v.asOfRight } } }
+          : null;
+      }
       return v.asset && Object.keys(on).length ? { join: { asset: v.asset, how: v.how, on, ...similar } } : null;
     }
     case 'append':

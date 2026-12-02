@@ -1,9 +1,16 @@
 'use client';
 
 import React from 'react';
-import { Dropdown, Button } from 'antd';
-import { AppstoreOutlined } from '@ant-design/icons';
+import { LayoutGrid } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import type { LayoutItem } from '../stores/useDashboardStore';
 
 export type LayoutPreset = {
@@ -116,18 +123,24 @@ export function LayoutPresetsMenu({ widgetCount, onApply }: Props) {
 
   if (widgetCount === 0) return null;
 
-  const items = LAYOUT_PRESETS.map((p) => ({
-    key: p.id,
-    label: t(p.nameKey as 'preset_executive'),
-    onClick: () => onApply(p),
-  }));
-
   return (
-    <Dropdown menu={{ items }} trigger={['click']}>
-      <Button icon={<AppstoreOutlined />} size="small">
-        {t('layout_presets')}
-      </Button>
-    </Dropdown>
+    <AicserUi>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button size="sm">
+            <LayoutGrid />
+            {t('layout_presets')}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          {LAYOUT_PRESETS.map((p) => (
+            <DropdownMenuItem key={p.id} onSelect={() => onApply(p)}>
+              {t(p.nameKey as 'preset_executive')}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </AicserUi>
   );
 }
 

@@ -1,14 +1,19 @@
 'use client';
 
-import { CheckboxField } from './FormFields';
+import { CheckboxField, ShelfSelect } from './FormFields';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useDataSource } from '@/hooks/useDataSources';
-import { Tabs, Input, Select, Button, Tooltip, Collapse, Modal, Segmented, Typography, Alert, message } from 'antd';
-import {
-  SlidersOutlined,
-  CodeOutlined,
-  ReloadOutlined,
-} from '@ant-design/icons';
+import { Code, RefreshCw, SlidersHorizontal } from 'lucide-react';
+import { notify as message } from '@/lib/ui/notify';
+import { AicserUi, AicserUiInline } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Input } from '@/components/aicser-ui/input';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/aicser-ui/tabs';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/aicser-ui/accordion';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { ChartAnalytics } from './ChartAnalytics';
 import { ChartTextFields } from './ChartTextFields';
 import { ChartNotesFields } from './ChartNotesFields';
@@ -40,6 +45,7 @@ import { isSafeChartTypeSwitchTarget } from '@/components/charts/chartTypeCatalo
 import { runsOwnSql } from '../utils/chartQueryMode';
 import { useProjectStore } from '@/stores/useProjectStore';
 import './PropertiesPanel.css';
+import { dialog } from '@/lib/ui/dialog';
 
 interface PropertiesPanelProps {
   selectedWidget: any;
@@ -259,24 +265,26 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
       type: 'success',
       duration: 6,
       content: (
-        <span>
-          {tDash('kpi_repeats_varied', { count: plan.length })}{' '}
-          <Button
-            type="link"
-            size="small"
-            onClick={() => {
-              message.destroy(key);
-              void apply(
-                before.map((b) => ({
-                  id: b.id,
-                  patch: { chartQuery: b.chartQuery, title: b.title, chartOptions: b.chartOptions },
-                })),
-              );
-            }}
-          >
-            {tDash('undo')}
-          </Button>
-        </span>
+        <AicserUiInline>
+          <span>
+            {tDash('kpi_repeats_varied', { count: plan.length })}{' '}
+            <Button
+              variant="link"
+              size="sm"
+              onClick={() => {
+                message.destroy(key);
+                void apply(
+                  before.map((b) => ({
+                    id: b.id,
+                    patch: { chartQuery: b.chartQuery, title: b.title, chartOptions: b.chartOptions },
+                  })),
+                );
+              }}
+            >
+              {tDash('undo')}
+            </Button>
+          </span>
+        </AicserUiInline>
       ),
     });
   };
@@ -387,7 +395,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
       return;
     }
     if (sqlBound && String(selectedWidget?.dataSourceId || '') !== String(dataSourceId)) {
-      Modal.confirm({
+      dialog.confirm({
         title: tDash('ds_change_sql_title'),
         content: tDash('ds_change_sql_body'),
         okText: tDash('ds_change_sql_ok'),
@@ -570,7 +578,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
   const setDatasetMode = (mode: string | number) => {
     if (mode === 'table') {
       if (sqlBound) {
-        Modal.confirm({
+        dialog.confirm({
           title: tDash('switch_to_table_title'),
           content: tDash('switch_to_table_body'),
           okText: tDash('switch_to_table_ok'),
@@ -666,19 +674,19 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
             <div>
               <PpLabel>{tDash('widget_title_label')}</PpLabel>
               <Input
+                className="h-7"
                 value={pendingTitle}
                 onChange={(e) => setPendingTitle(e.target.value)}
                 placeholder={tDash('widget_title_placeholder')}
-                size="small"
               />
             </div>
           )}
           <div className="pp-format-section">
             <PpLabel>{tDash('block_type_label')}</PpLabel>
-            <div style={{ fontSize: 12, color: 'var(--ant-color-text-secondary)', marginBottom: 8 }}>
+            <div className="mb-2 text-xs text-muted-foreground">
               {contentBlockLabel}
             </div>
-            <div style={{ fontSize: 12, color: 'var(--ant-color-text-tertiary)' }}>
+            <div className="text-xs text-muted-foreground">
               {tDash('content_block_build_hint')}
             </div>
           </div>
@@ -689,17 +697,17 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
             <div>
               <PpLabel>{tDash('widget_title_label')}</PpLabel>
               <Input
+                className="h-7"
                 value={pendingTitle}
                 onChange={(e) => setPendingTitle(e.target.value)}
                 placeholder={tDash('widget_title_placeholder')}
-                size="small"
               />
               {suggestedTitle ? (
                 <div className="pp-title-suggestion">
                   {tDash('title_suggestion')}{' '}
                   <Button
-                    type="link"
-                    size="small"
+                    variant="link"
+                    size="sm"
                     onClick={() => {
                       setPendingTitle(suggestedTitle);
                       updateWidgetRoot('chartOptions', {
@@ -715,7 +723,8 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
               {kpiVarietyPlan.length > 0 ? (
                 <div className="pp-title-suggestion pp-kpi-repeats">
                   {tDash('kpi_repeats', { count: repeatedKpis.length + 1 })}{' '}
-                  <Button type="link" size="small" onClick={varyRepeatedKpis} loading={bindingEmpty}>
+                  <Button variant="link" size="sm" disabled={bindingEmpty} onClick={varyRepeatedKpis}>
+                    {bindingEmpty ? <Spinner className="size-3" /> : null}
                     {tDash('kpi_repeats_fix')}
                   </Button>
                 </div>
@@ -725,28 +734,20 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
 
           <div>
             <PpLabel>{tDash('data_source_label')}</PpLabel>
-            <Select
-              size="small"
-              style={{ width: '100%' }}
+            <ShelfSelect
+              className={sourceFromOtherProject ? 'rounded-md ring-1 ring-destructive' : undefined}
               value={selectedWidget?.dataSourceId ? String(selectedWidget.dataSourceId) : undefined}
-              onChange={confirmDataSourceChange}
+              onChange={(val) => confirmDataSourceChange(val ? String(val) : '')}
               options={dataSourceOptions}
               placeholder={tDash('data_source_placeholder')}
               loading={isLoading}
               allowClear
               showSearch
-              filterOption={(input, opt) =>
-                String(opt?.label ?? '').toLowerCase().includes(input.toLowerCase())
-              }
-              status={sourceFromOtherProject ? 'error' : undefined}
             />
             {sourceFromOtherProject ? (
-              <Alert
-                type="error"
-                showIcon
-                style={{ marginTop: 6 }}
-                title={tDash('data_source_other_project_blocked')}
-              />
+              <Alert variant="destructive" className="mt-1.5">
+                {tDash('data_source_other_project_blocked')}
+              </Alert>
             ) : null}
           </div>
 
@@ -754,17 +755,28 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
             <div>
               <PpLabel>{tDash('dataset_label')}</PpLabel>
               <Segmented
-                size="small"
-                block
+                label={tDash('dataset_label')}
+                size="sm"
+                className="w-full"
                 value={sqlBound || sqlEditorOpen ? 'query' : 'table'}
                 options={[
                   {
-                    label: <Tooltip title={tDash('dataset_table_tip')} mouseEnterDelay={0.5}><span>{tDash('dataset_table')}</span></Tooltip>,
                     value: 'table',
+                    label: (
+                      <Tooltip>
+                        <TooltipTrigger asChild><span>{tDash('dataset_table')}</span></TooltipTrigger>
+                        <TooltipContent>{tDash('dataset_table_tip')}</TooltipContent>
+                      </Tooltip>
+                    ),
                   },
                   {
-                    label: <Tooltip title={tDash('dataset_query_tip')} mouseEnterDelay={0.5}><span>{tDash('dataset_query')}</span></Tooltip>,
                     value: 'query',
+                    label: (
+                      <Tooltip>
+                        <TooltipTrigger asChild><span>{tDash('dataset_query')}</span></TooltipTrigger>
+                        <TooltipContent>{tDash('dataset_query_tip')}</TooltipContent>
+                      </Tooltip>
+                    ),
                   },
                 ]}
                 onChange={setDatasetMode}
@@ -783,51 +795,49 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
                         const name = tDash.has(`chart_type_name_${type}` as never)
                           ? tDash(`chart_type_name_${type}` as never)
                           : label;
-                        return (
-                          <Tooltip
-                            key={type}
-                            title={
-                              disabled
-                                ? tDash.has(`chart_type_needs_${type}` as never)
-                                  ? tDash('chart_type_needs', {
-                                      chart: name,
-                                      needs: tDash(`chart_type_needs_${type}` as never),
-                                    })
-                                  : disabledReason || name
-                                : null
-                            }
-                            placement="top"
-                          >
-                            {/* A disabled button gets no mouse events, so the tooltip needs a wrapper. */}
-                            <span className="pp-chart-type-btn-wrap">
-                              <button
-                                type="button"
-                                className={`pp-chart-type-btn${pendingChartType === type ? ' active' : ''}${disabled ? ' is-disabled' : ''}`}
-                                disabled={disabled}
-                                onClick={() => {
-                                  if (disabled) return;
-                                  setPendingChartType(type);
-                                  // Chart type can change aggregation shape — commit +
-                                  // let auto-sync refetch when the mapping is runnable.
-                                  updateWidgetRoot('chartType', type);
-                                }}
-                                aria-pressed={pendingChartType === type}
-                                aria-disabled={disabled || undefined}
-                              >
-                                <span className="pp-chart-type-icon" aria-hidden>
-                                  {icon}
-                                </span>
-                                <span className="pp-chart-type-name">{name}</span>
-                              </button>
-                            </span>
+                        const tip = disabled
+                          ? tDash.has(`chart_type_needs_${type}` as never)
+                            ? tDash('chart_type_needs', {
+                                chart: name,
+                                needs: tDash(`chart_type_needs_${type}` as never),
+                              })
+                            : disabledReason || name
+                          : null;
+                        const control = (
+                          <span className="pp-chart-type-btn-wrap">
+                            <button
+                              type="button"
+                              className={`pp-chart-type-btn${pendingChartType === type ? ' active' : ''}${disabled ? ' is-disabled' : ''}`}
+                              disabled={disabled}
+                              onClick={() => {
+                                if (disabled) return;
+                                setPendingChartType(type);
+                                updateWidgetRoot('chartType', type);
+                              }}
+                              aria-pressed={pendingChartType === type}
+                              aria-disabled={disabled || undefined}
+                            >
+                              <span className="pp-chart-type-icon" aria-hidden>
+                                {icon}
+                              </span>
+                              <span className="pp-chart-type-name">{name}</span>
+                            </button>
+                          </span>
+                        );
+                        return tip ? (
+                          <Tooltip key={type}>
+                            <TooltipTrigger asChild>{control}</TooltipTrigger>
+                            <TooltipContent>{tip}</TooltipContent>
                           </Tooltip>
+                        ) : (
+                          <React.Fragment key={type}>{control}</React.Fragment>
                         );
                       })}
                   </div>
                   {chartTypeSwitcherOptions.some((o) => o.disabled) ? (
                     <Button
-                      type="link"
-                      size="small"
+                      variant="link"
+                      size="sm"
                       className="pp-chart-type-more"
                       onClick={() => setShowAllChartTypes((v) => !v)}
                     >
@@ -849,14 +859,18 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
                 }}
                 labelExtra={
                   !sqlBound && !sqlEditorOpen ? (
-                    <Tooltip title={tDash('write_custom_sql')}>
-                      <Button
-                        type="text"
-                        size="small"
-                        icon={<CodeOutlined />}
-                        onClick={() => setSqlEditorOpen(true)}
-                        aria-label={tDash('write_custom_sql')}
-                      />
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => setSqlEditorOpen(true)}
+                          aria-label={tDash('write_custom_sql')}
+                        >
+                          <Code />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>{tDash('write_custom_sql')}</TooltipContent>
                     </Tooltip>
                   ) : null
                 }
@@ -893,9 +907,8 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
           {!sqlBound && !sqlEditorOpen && !selectedWidget?.chartQuery?.saved_query_id && tableOptions.length > 0 && (
             <div>
               <PpLabel>{tDash('table_label')}</PpLabel>
-              <Select
-                size="small"
-                style={{ width: '100%' }}
+              <ShelfSelect
+                showSearch
                 value={effectiveTableName ?? (selectedWidget as any)?.chartQuery?.tableName}
                 onChange={(val) => {
                   setSqlEditorOpen(false);
@@ -911,19 +924,18 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
                 placeholder={tDash('table_placeholder')}
                 loading={schemaLoading}
                 allowClear={tableOptions.length > 1}
-                showSearch
               />
             </div>
           )}
 
           {canBindEmpty ? (
             <Alert
-              type="info"
-              showIcon
-              style={{ marginTop: 8 }}
+              variant="info"
+              className="mt-2"
               title={tDash('bind_empty_widgets_title', { count: emptyOtherWidgets.length })}
               action={
-                <Button size="small" type="primary" loading={bindingEmpty} onClick={() => void bindEmptyWidgets()}>
+                <Button size="sm" disabled={bindingEmpty} onClick={() => void bindEmptyWidgets()}>
+                  {bindingEmpty ? <Spinner className="size-3" /> : null}
                   {tDash('bind_empty_widgets_cta')}
                 </Button>
               }
@@ -962,14 +974,14 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
                     applyDroppedField('slicerField', field);
                   }}
                 >
-                  <Select
-                    size="small"
-                    style={{ width: '100%' }}
+                  <ShelfSelect
                     mode="multiple"
+                    showSearch
                     value={pendingSlicerFields}
                     onChange={(values) => {
-                      setPendingSlicerFields(values);
-                      setPendingSlicerField(values[0]);
+                      const next = Array.isArray(values) ? values.map(String) : [];
+                      setPendingSlicerFields(next);
+                      setPendingSlicerField(next[0]);
                     }}
                     options={columnOptions}
                     placeholder={
@@ -981,22 +993,15 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
                     }
                     loading={schemaLoading}
                     allowClear
-                    maxTagCount={3}
-                    showSearch
-                    filterOption={(input, opt) =>
-                      String(opt?.label ?? '').toLowerCase().includes(input.toLowerCase())
-                    }
                   />
                 </div>
               </div>
 
               <div>
                 <PpLabel>{tDash('slicer_type_label')}</PpLabel>
-                <Select
-                  size="small"
-                  style={{ width: '100%' }}
+                <ShelfSelect
                   value={pendingSlicerMode}
-                  onChange={setPendingSlicerMode}
+                  onChange={(val) => setPendingSlicerMode(String(val || 'single'))}
                   options={[
                     { label: 'Dropdown (single)', value: 'single' },
                     { label: 'Dropdown (multi-select)', value: 'multi' },
@@ -1011,9 +1016,9 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
             </>
           ) : sqlEditorOpen && !sqlBound ? (
             /* Query mode before a query exists: the table's shelves would drive the chart, so wait. */
-            <Typography.Text type="secondary" className="pp-query-first-hint">
+            <p className="pp-query-first-hint text-xs text-muted-foreground">
               {tDash('query_mode_pick_first')}
-            </Typography.Text>
+            </p>
           ) : (
             /* ---- Chart-specific fields ---- */
             <>
@@ -1047,42 +1052,28 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
 
               {/* Related tables — progressive disclosure; nudge when model is missing */}
               {!sqlBound && selectedWidget?.dataSourceId ? (
-                <Collapse
-                  size="small"
-                  ghost
-                  className="pp-advanced-collapse"
-                  style={{ marginTop: 8 }}
-                  defaultActiveKey={
-                    (selectedWidget.chartQuery?.joins || []).length > 0 ? ['joins'] : []
-                  }
-                  items={[
-                    {
-                      key: 'joins',
-                      label: (
-                        <span style={{ fontSize: 12, color: 'var(--ant-color-text-secondary)' }}>
-                          {tDash('joins_label')}
-                        </span>
-                      ),
-                      children: (
-                        <>
-                          <Typography.Text
-                            type="secondary"
-                            style={{ fontSize: 11, display: 'block', marginBottom: 4 }}
-                          >
-                            {tDash('joins_help')}
-                          </Typography.Text>
-                          <RelatedJoinsPicker
-                            dataSourceId={selectedWidget.dataSourceId}
-                            baseTable={selectedWidget.chartQuery?.tableName}
-                            joins={selectedWidget.chartQuery?.joins || []}
-                            onChange={(joins) => updateChartQuery('joins', joins)}
-                            onOpenDataModeling={onOpenDataModeling}
-                          />
-                        </>
-                      ),
-                    },
-                  ]}
-                />
+                <Accordion
+                  type="single"
+                  collapsible
+                  className="pp-advanced-collapse mt-2"
+                  defaultValue={(selectedWidget.chartQuery?.joins || []).length > 0 ? 'joins' : undefined}
+                >
+                  <AccordionItem value="joins" className="border-b-0">
+                    <AccordionTrigger className="py-2 text-xs font-normal text-muted-foreground hover:no-underline">
+                      {tDash('joins_label')}
+                    </AccordionTrigger>
+                    <AccordionContent>
+                      <p className="mb-1 block text-[11px] text-muted-foreground">{tDash('joins_help')}</p>
+                      <RelatedJoinsPicker
+                        dataSourceId={selectedWidget.dataSourceId}
+                        baseTable={selectedWidget.chartQuery?.tableName}
+                        joins={selectedWidget.chartQuery?.joins || []}
+                        onChange={(joins) => updateChartQuery('joins', joins)}
+                        onOpenDataModeling={onOpenDataModeling}
+                      />
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
               ) : null}
             </>
           )}
@@ -1241,7 +1232,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
               {tDash('page_filters_empty')}
             </div>
             {onOpenManageFilters ? (
-              <Button type="link" size="small" style={{ padding: 0 }} onClick={onOpenManageFilters}>
+              <Button variant="link" size="sm" className="px-0" onClick={onOpenManageFilters}>
                 {tDash('page_filters_manage_cta')}
               </Button>
             ) : null}
@@ -1334,91 +1325,93 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
 
   // ── (Sort lives in Build, click behaviour in Filters) ─────────────────────────
 
+  // Text typed on the card or in the toolbar (description, source), axis titles and notes clicked on the chart all
+  // save through this, so it stays mounted while the panel is folded away: it shows nothing until something is edited.
+  const inlineEditor = hasWidget ? (
+    <ChartInlineEditor
+      widgetId={selectedWidgetId}
+      chartType={selectedWidget?.chartType}
+      chartData={(selectedWidget as { chartData?: { x?: unknown[] } })?.chartData}
+      chartOptions={selectedWidget?.chartOptions || {}}
+      onPatch={(patch) =>
+        updateWidgetRoot('chartOptions', { ...(selectedWidget?.chartOptions || {}), ...patch })
+      }
+    />
+  ) : null;
+
   if (isCollapsed && onExpand) {
-    return <CollapsedRail side="right" label={tDash('properties_heading')} icon={<SlidersOutlined />} onExpand={onExpand} className="properties-panel-rail" />;
+    return (
+      <>
+        {inlineEditor}
+        <CollapsedRail side="right" label={tDash('properties_heading')} icon={<SlidersHorizontal className="size-4" />} onExpand={onExpand} className="properties-panel-rail" />
+      </>
+    );
   }
 
   return (
+    <AicserUi>
     <aside
       className={`properties-panel${isCollapsed ? ' collapsed' : ''}`}
       aria-label={isCollapsed ? undefined : 'Widget properties'}
       aria-hidden={isCollapsed}
     >
+      {isCollapsed ? inlineEditor : null}
       {!isCollapsed ? (
         <>
-          {hasWidget ? (
-            <ChartInlineEditor
-              widgetId={selectedWidgetId}
-              chartType={selectedWidget?.chartType}
-              chartData={(selectedWidget as { chartData?: { x?: unknown[] } })?.chartData}
-              chartOptions={selectedWidget?.chartOptions || {}}
-              onPatch={(patch) =>
-                updateWidgetRoot('chartOptions', { ...(selectedWidget?.chartOptions || {}), ...patch })
-              }
-            />
-          ) : null}
+          {inlineEditor}
           <div className="properties-panel-header">
             {onCollapse ? <PanelToggle side="right" collapsed={false} onToggle={onCollapse} label={tDash('properties_heading')} /> : null}
             <span className="properties-panel-header-label">{tDash('properties_heading')}</span>
           </div>
-          <Tabs
-            className="properties-panel-tabs"
-            size="small"
-            items={[
-              {
-                key: 'build',
-                label: (
-                  <Tooltip title={tDash('tab_build_tip')}>
-                    <span>{tDash('tab_build')}</span>
-                  </Tooltip>
-                ),
-                children: buildTab,
-              },
-              {
-                key: 'format',
-                label: (
-                  <Tooltip title={tDash('tab_format_tip')}>
-                    <span>{tDash('tab_format')}</span>
-                  </Tooltip>
-                ),
-                children: formatTab,
-              },
-              {
-                key: 'filters',
-                label: (
-                  <Tooltip title={tDash('tab_filters_tip')}>
-                    <span>{tDash('tab_filters')}</span>
-                  </Tooltip>
-                ),
-                children: filtersTab,
-              },
-            ]}
-          />
+          <Tabs defaultValue="build" className="properties-panel-tabs">
+            <TabsList>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span><TabsTrigger value="build">{tDash('tab_build')}</TabsTrigger></span>
+                </TooltipTrigger>
+                <TooltipContent>{tDash('tab_build_tip')}</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span><TabsTrigger value="format">{tDash('tab_format')}</TabsTrigger></span>
+                </TooltipTrigger>
+                <TooltipContent>{tDash('tab_format_tip')}</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span><TabsTrigger value="filters">{tDash('tab_filters')}</TabsTrigger></span>
+                </TooltipTrigger>
+                <TooltipContent>{tDash('tab_filters_tip')}</TooltipContent>
+              </Tooltip>
+            </TabsList>
+            <TabsContent value="build">{buildTab}</TabsContent>
+            <TabsContent value="format">{formatTab}</TabsContent>
+            <TabsContent value="filters">{filtersTab}</TabsContent>
+          </Tabs>
           <div className="properties-panel-footer">
-            {/* Edits apply by themselves; this only re-runs the query (Datawrapper / Canva have
-                no apply step, so a big primary button here read as "nothing saved until pressed"). */}
-            <Tooltip title={tDash('reload_data_tip')}>
-              <Button
-                block
-                size="small"
-                icon={<ReloadOutlined />}
-                disabled={!hasWidget || applyLoading}
-                loading={applyLoading}
-                onClick={handleApply}
-              >
-                {tDash('refresh_chart')}
-              </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  className="w-full"
+                  size="sm"
+                  disabled={!hasWidget || applyLoading}
+                  onClick={handleApply}
+                >
+                  {applyLoading ? <Spinner className="size-3" /> : <RefreshCw />}
+                  {tDash('refresh_chart')}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{tDash('reload_data_tip')}</TooltipContent>
             </Tooltip>
             {/* The chart library deletes from its toolbar's ⋯ menu; a board removes a widget here. */}
             {hasWidget && !isDesigner && (
               <Button
-                type="link"
-                danger
-                block
-                size="small"
+                variant="link"
+                size="sm"
+                className="w-full text-destructive"
                 onClick={() => {
                   const widgetTitle = selectedWidget?.title || tDash(deleteLabelKey);
-                  Modal.confirm({
+                  dialog.confirm({
                     title: tDash('delete_widget_confirm_title'),
                     content: tDash('delete_widget_confirm_body', { title: widgetTitle }),
                     okButtonProps: { danger: true },
@@ -1434,5 +1427,6 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
         </>
       ) : null}
     </aside>
+    </AicserUi>
   );
 };

@@ -63,7 +63,14 @@ uses Laya when configured, otherwise your local LLM.
 - **Assistants on your network** can use Aicser through the MCP server at `/mcp` with a
   platform API key; they get the same row- and column-level security as the key's owner.
 
-## 6. Verify before go-live
+## 6. License
+
+Without a route out, use an offline license file (ask us for one): it is checked on this server and nothing is sent.
+Online licenses call `LICENSE_SERVER_URL` when activated and renewed, with the license key, an installation id and
+fingerprint, the product version and usage counts (no data, names or queries). If it can't be reached, Enterprise keeps
+working for the grace period (30 days by default).
+
+## 7. Verify before go-live
 
 1. `docker compose logs server | grep -i "residency\|not allowed"` after asking a question —
    no blocked calls should appear for your local models.

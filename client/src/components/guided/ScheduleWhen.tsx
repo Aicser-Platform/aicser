@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useEffect, useMemo } from 'react';
-import { DatePicker, Select, Space, TimePicker, Typography } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useFormatter, useTranslations } from 'next-intl';
-
-const { Text } = Typography;
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { AicserUi } from '@/components/aicser-ui/scope';
 
 export type ScheduleFrequency = 'once' | 'daily' | 'weekly' | 'monthly';
 
@@ -80,48 +80,70 @@ export function ScheduleWhen({
   }
 
   const time = (
-    <TimePicker
-      format="HH:mm"
-      minuteStep={5}
-      allowClear={false}
-      needConfirm={false}
-      value={current}
-      onChange={(v) => v && set(current.hour(v.hour()).minute(v.minute()))}
+    <Input
+      type="time"
+      step={300}
+      value={current.format('HH:mm')}
+      onChange={(e) => {
+        const [hour, minute] = e.target.value.split(':').map(Number);
+        if (Number.isFinite(hour) && Number.isFinite(minute)) set(current.hour(hour).minute(minute));
+      }}
       aria-label={t('time')}
-      style={{ width: 110 }}
+      className="w-28"
     />
   );
 
   return (
-    <Space orientation="vertical" size={4}>
-      <Space wrap>
-        {frequency === 'once' ? (
-          <DatePicker
-            showTime={{ format: 'HH:mm', minuteStep: 5 }}
-            format="YYYY-MM-DD HH:mm"
-            allowClear={false}
-            disabledDate={(d) => d.isBefore(dayjs(), 'day')}
-            value={current}
-            onChange={(v) => v && onChange?.(v)}
-            aria-label={t('date_time')}
-          />
-        ) : (
-          <>
-            {frequency === 'weekly' ? (
-              <Select value={current.day()} options={weekdays} onChange={(d: number) => set(current.day(d))}
-                aria-label={t('weekday')} style={{ width: 150 }} />
-            ) : null}
-            {frequency === 'monthly' ? (
-              <Select value={Math.min(current.date(), 28)} options={days} onChange={(d: number) => set(current.date(d))}
-                aria-label={t('day_of_month')} style={{ width: 110 }} />
-            ) : null}
-            {time}
-          </>
-        )}
-      </Space>
-      <Text type="secondary" className="guided-form__hint">
-        {t('first_send', { when: format.dateTime(current.toDate(), { dateStyle: 'medium', timeStyle: 'short' }), zone: zone.replace(/_/g, ' ') })}
-      </Text>
-    </Space>
+    <AicserUi>
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-2">
+          {frequency === 'once' ? (
+            <Input
+              type="datetime-local"
+              step={300}
+              min={dayjs().format('YYYY-MM-DDTHH:mm')}
+              value={current.format('YYYY-MM-DDTHH:mm')}
+              onChange={(e) => {
+                const next = dayjs(e.target.value);
+                if (next.isValid()) onChange?.(next);
+              }}
+              aria-label={t('date_time')}
+              className="w-56"
+            />
+          ) : (
+            <>
+              {frequency === 'weekly' ? (
+                <NativeSelect
+                  aria-label={t('weekday')}
+                  value={String(current.day())}
+                  onChange={(e) => set(current.day(Number(e.target.value)))}
+                  className="w-40"
+                >
+                  {weekdays.map((d) => (
+                    <NativeSelectOption key={d.value} value={String(d.value)}>{d.label}</NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              ) : null}
+              {frequency === 'monthly' ? (
+                <NativeSelect
+                  aria-label={t('day_of_month')}
+                  value={String(Math.min(current.date(), 28))}
+                  onChange={(e) => set(current.date(Number(e.target.value)))}
+                  className="w-28"
+                >
+                  {days.map((d) => (
+                    <NativeSelectOption key={d.value} value={String(d.value)}>{d.label}</NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              ) : null}
+              {time}
+            </>
+          )}
+        </div>
+        <p className="guided-form__hint m-0 text-sm text-muted-foreground">
+          {t('first_send', { when: format.dateTime(current.toDate(), { dateStyle: 'medium', timeStyle: 'short' }), zone: zone.replace(/_/g, ' ') })}
+        </p>
+      </div>
+    </AicserUi>
   );
 }

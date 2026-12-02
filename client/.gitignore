@@ -80,3 +80,5 @@ test-results/
 playwright-report/
 blob-report/
 playwright/.cache/
+# copied from node_modules at build (scripts/copy-vision.mjs)
+/public/vision/vision_wasm_internal.*

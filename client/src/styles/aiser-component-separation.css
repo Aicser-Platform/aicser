@@ -34,7 +34,6 @@
 
 /* AI Message Boxes - Use Elevated (Color 3) - NEVER affected by panel color changes */
 .ai-message .message-bubble,
-.ai-message-bubble,
 .message-bubble.ai,
 .ai-message .message-content-wrapper .message-bubble,
 .modern-message.ai-message .message-bubble,
@@ -52,7 +51,6 @@
  * Specificity must beat .modern-message.ai-message .message-bubble above.
  */
 .ai-message .message-bubble.message-bubble--progress,
-.ai-message-bubble.message-bubble--progress,
 .message-bubble.ai.message-bubble--progress,
 .ai-message .message-content-wrapper .message-bubble.message-bubble--progress,
 .modern-message.ai-message .message-bubble.message-bubble--progress,
@@ -66,7 +64,6 @@
 
 /* User Message Boxes - Use Primary Color (never affected by panel color) */
 .user-message .message-bubble,
-.user-message-bubble,
 .message-bubble.user,
 .modern-message.user-message .message-bubble {
   background: linear-gradient(135deg, var(--ant-color-primary) 0%, var(--ant-color-primary-hover, #40a9ff) 100%) !important;
@@ -118,8 +115,7 @@
    ======================================== */
 
 /* Data Source Panel - background only (borders in DataPanel/styles.css + workspace-chrome.css) */
-.data-panel,
-.enhanced-data-panel {
+.data-panel {
   background: var(--color-bg-container) !important;
 }
 

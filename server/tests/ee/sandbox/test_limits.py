@@ -31,9 +31,13 @@ def test_refused_while_active(method, path):
     assert limits.request_decision(method, path, "active") == "blocked"
 
 
-def test_an_ended_workspace_is_read_only_except_keeping_it():
+def test_an_ended_workspace_answers_nothing_except_keeping_it():
     assert limits.request_decision("POST", "/ai/analyze", "expired") == "ended"
-    assert limits.request_decision("GET", "/charts", "expired") is None
+    assert limits.request_decision("GET", "/charts", "expired") == "ended"
+    assert limits.request_decision("GET", "/api/users/me", "expired") == "ended"
+    assert limits.request_decision("GET", "/api/sandbox/status", "expired") is None
+    assert limits.request_decision("GET", "/auth/me", "expired") is None
+    assert limits.request_decision("GET", "/health", "expired") is None
     assert limits.request_decision("POST", "/api/sandbox/keep", "expired") is None
     assert limits.request_decision("POST", "/auth/logout", "expired") is None
 

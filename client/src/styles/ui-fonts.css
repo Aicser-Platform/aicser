@@ -1,0 +1,7 @@
+/* The app's own interface faces (src/config/typography.ts), bundled from @fontsource (OFL-1.1) instead of Google
+   Fonts. unicode-range keeps each file from downloading until text in its script is drawn. */
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/noto-sans';
+@import '@fontsource-variable/noto-sans-sc';
+@import '@fontsource-variable/noto-sans-jp';
+@import '@fontsource-variable/noto-sans-thai';

@@ -143,7 +143,6 @@ async def test_successful_stream_is_unaffected(rag_node_env):
         result = await rag_retrieval_node(state)
 
     assert result["message"] == "The document says X."
-    # update_progress(..., "complete") is the last write to current_stage on
-    # the success path, superseding the earlier "rag_complete" set right
-    # after streaming finishes.
-    assert result["current_stage"] == "complete"
+    # The success path ends on "rag_complete" (the stage the orchestrator, stream builder and
+    # deliverable validator all recognise as a finished document answer).
+    assert result["current_stage"] == "rag_complete"
