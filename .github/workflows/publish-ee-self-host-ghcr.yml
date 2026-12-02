@@ -71,7 +71,7 @@ jobs:
 
       - name: Server image metadata
         id: server-meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.SERVER_IMAGE }}
           tags: |
@@ -82,7 +82,7 @@ jobs:
 
       - name: Client image metadata
         id: client-meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.CLIENT_IMAGE }}
           tags: |
@@ -93,7 +93,7 @@ jobs:
 
       - name: Whisper image metadata
         id: whisper-meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.WHISPER_IMAGE }}
           tags: |
