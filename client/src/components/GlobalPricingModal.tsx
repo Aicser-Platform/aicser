@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { App } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
 import PricingModal from '@/components/PricingModal';
 import { isSelfHostDeploymentFromEnv } from '@/utils/deploymentMode';
+import { dialog } from '@/lib/ui/dialog';
 
 const edition = (process.env.NEXT_PUBLIC_EDITION || '').toLowerCase();
+const community = edition !== 'enterprise' && edition !== 'ee';
 const hostedBilling = (edition === 'enterprise' || edition === 'ee') && !isSelfHostDeploymentFromEnv();
 
 /**
@@ -17,7 +19,8 @@ const hostedBilling = (edition === 'enterprise' || edition === 'ee') && !isSelfH
  */
 export default function GlobalPricingModal() {
   const t = useTranslations('common');
-  const { message, modal } = App.useApp();
+
+  const message = notify;
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -28,7 +31,17 @@ export default function GlobalPricingModal() {
         setOpen(true);
         return;
       }
-      modal.info({
+      if (community) {
+        // No plans here: it is part of Aicser Enterprise, hosted or on their own servers.
+        dialog.confirm({
+          title: t('upgrade_needed_ce_title'),
+          content: t('upgrade_needed_ce'),
+          okText: t('upgrade_needed_ce_open'),
+          onOk: () => window.open('https://aicser.com/pricing', '_blank', 'noopener'),
+        });
+        return;
+      }
+      dialog.info({
         title: t('upgrade_needed_title'),
         content: t('upgrade_needed_self_host'),
         okText: t('ok'),
@@ -36,7 +49,7 @@ export default function GlobalPricingModal() {
     };
     window.addEventListener('open-pricing-modal', handler);
     return () => window.removeEventListener('open-pricing-modal', handler);
-  }, [message, modal, t]);
+  }, [message, t]);
 
   return <PricingModal visible={open} onClose={() => setOpen(false)} />;
 }

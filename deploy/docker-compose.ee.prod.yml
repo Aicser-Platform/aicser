@@ -10,8 +10,6 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
     volumes:
       - postgres_ee_prod_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
     healthcheck:
       test:
         [
@@ -26,6 +24,10 @@ services:
   redis:
     image: redis:7-alpine
     container_name: aiser-redis-ee-prod
+    # A password when REDIS_PASSWORD is set (new installs: scripts/setup-env.sh); never published to the host.
+    command: ["sh", "-c", "exec redis-server $${REDISCLI_AUTH:+--requirepass $$REDISCLI_AUTH}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-}
     volumes:
       - redis_ee_prod_data:/data
     healthcheck:
@@ -93,17 +95,21 @@ services:
       POSTGRES_PORT: "5432"
       REDIS_HOST: redis
       REDIS_PORT: "6379"
-      REDIS_URL: redis://redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_URL: redis://${REDIS_PASSWORD:+:${REDIS_PASSWORD}@}redis:6379
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is required}
       JWT_ALGORITHM: HS256
       JWT_EXPIRY_SECONDS: "604800"
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY is required}
       JWT_SECRET: ${JWT_SECRET:-}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:?ENCRYPTION_KEY is required}
       SUPABASE_URL: ${SUPABASE_URL:-}
       SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
       AUTH_PROVIDER: ${AUTH_PROVIDER:-local}
       FRONTEND_URL: ${FRONTEND_URL:?FRONTEND_URL is required (public client URL, e.g. https://app.example.com)}
+      DRIVE_META_CLIENT_ID: ${DRIVE_META_CLIENT_ID:-}
+      DRIVE_META_CLIENT_SECRET: ${DRIVE_META_CLIENT_SECRET:-}
+      OAUTH_CONNECTOR_PUBLIC_URL: ${OAUTH_CONNECTOR_PUBLIC_URL:-${NEXT_PUBLIC_API_URL:-}}
       INTERNAL_FRONTEND_URL: ${INTERNAL_FRONTEND_URL:-http://client:3000}
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-}
       SMTP_HOST: ${SMTP_HOST:-}
@@ -205,7 +211,7 @@ services:
       POSTGRES_PORT: "5432"
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is required}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
-      REDIS_URL: redis://redis:6379
+      REDIS_URL: redis://${REDIS_PASSWORD:+:${REDIS_PASSWORD}@}redis:6379
       OTEL_SERVICE_NAME: aiser-worker
     depends_on:
       postgres:

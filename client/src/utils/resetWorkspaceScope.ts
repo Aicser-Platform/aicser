@@ -1,5 +1,6 @@
 import { useOrganizationStore } from '@/stores/useOrganizationStore';
 import { useProjectStore } from '@/stores/useProjectStore';
+import { clearTrialEnded } from '@/lib/trialEnded';
 
 /**
  * Clear all localStorage data on logout.
@@ -30,6 +31,7 @@ export function clearLocalStorageOnLogout(): void {
  * so a new login does not reuse stale IDs or data.
  */
 export function resetWorkspaceScope(): void {
+  clearTrialEnded();
   useOrganizationStore.getState().setCurrentOrganization(null);
   useProjectStore.getState().clearProject();
 

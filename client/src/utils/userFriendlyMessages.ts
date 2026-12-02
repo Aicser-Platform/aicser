@@ -1462,6 +1462,7 @@ export function escapeCurrencyDollarsForMarkdown(content: string): string {
   });
   const escaped = withPlaceholders
     .replace(/\$\$(\d)/g, '\\$$$1')
-    .replace(/(^|[^\\])\$(?=\d)/g, '$1\\$');
+    // A figure may already be a link or bold before this runs ($[35,370](#figure-…), $**4,012**).
+    .replace(/(^|[^\\])\$(?=(?:\[|\*{1,2}|_)?\d)/g, '$1\\$');
   return escaped.replace(/\u0000MATH(\d+)\u0000/g, (_, idx) => mathBlocks[Number(idx)] || '');
 }

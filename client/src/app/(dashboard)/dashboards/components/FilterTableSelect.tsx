@@ -1,18 +1,21 @@
 'use client';
 
 import React, { useEffect, useMemo } from 'react';
-import { Select, Spin } from 'antd';
 import { useTranslations } from 'next-intl';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { useDataSourceSchema } from '@/hooks/useDataSources';
 
 type Props = {
   dataSourceId?: string;
   value?: string;
   onChange: (tableName?: string) => void;
-  style?: React.CSSProperties;
+  /** Shown above the picker. */
+  label?: string;
 };
 
-export function FilterTableSelect({ dataSourceId, value, onChange, style }: Props) {
+export function FilterTableSelect({ dataSourceId, value, onChange, label }: Props) {
   const t = useTranslations('dashboards');
   const { schema, isLoading } = useDataSourceSchema(dataSourceId || null);
 
@@ -32,18 +35,29 @@ export function FilterTableSelect({ dataSourceId, value, onChange, style }: Prop
   }, [dataSourceId, value, tables, onChange]);
 
   if (!dataSourceId) return null;
-  if (!isLoading && tables.length === 0) return null;
+  // One table is already chosen (above): nothing to pick.
+  if (!isLoading && tables.length <= 1) return null;
 
   return (
-    <Select
-      placeholder={t('table')}
-      style={{ width: 130, ...style }}
-      allowClear
-      loading={isLoading}
-      value={value}
-      onChange={(v) => onChange(v)}
-      options={tables}
-      notFoundContent={isLoading ? <Spin size="small" /> : undefined}
-    />
+    <AicserUi>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        {label ? <span className="text-xs font-medium text-muted-foreground">{label}</span> : null}
+      <div className="flex items-center gap-1">
+        <NativeSelect
+          aria-label={t('table')}
+          className="w-full"
+          disabled={isLoading}
+          value={value ?? ''}
+          onChange={(e) => onChange(e.target.value || undefined)}
+        >
+          <NativeSelectOption value="">{t('table')}</NativeSelectOption>
+          {tables.map((tbl) => (
+            <NativeSelectOption key={tbl.value} value={tbl.value}>{tbl.label}</NativeSelectOption>
+          ))}
+        </NativeSelect>
+        {isLoading ? <Spinner className="size-3.5" /> : null}
+      </div>
+      </div>
+    </AicserUi>
   );
 }

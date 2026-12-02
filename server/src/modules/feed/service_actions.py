@@ -2632,7 +2632,8 @@ class FeedServiceActionMixin:
         if not subs:
             return DigestSendResponse(success=True, sent_count=0, skipped=True)
 
-        site = os.getenv("AISER_PUBLIC_SITE_URL", "http://localhost:3000").rstrip("/")
+        # The public site; else the app's own public address (FRONTEND_URL), so a real domain needs one setting.
+        site = (os.getenv("AISER_PUBLIC_SITE_URL") or os.getenv("FRONTEND_URL") or "http://localhost:3000").rstrip("/")
         lines = ["Top public insights this week on Aicser Discover:", ""]
         for item in preview.items:
             lines.append(f"• {item.title} — {site}/discover/{item.id}")

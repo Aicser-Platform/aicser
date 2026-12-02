@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Badge, Button, Card, Space, Tag, Tree, Typography, message } from 'antd';
-import type { DataNode } from 'antd/es/tree';
-import { BulbOutlined, CheckCircleOutlined, CopyOutlined, FileTextOutlined, NodeIndexOutlined } from '@ant-design/icons';
+import {
+  Alert, Badge, Button, Card, Space, Tag, Tree, Typography, type DataNode,
+  BulbOutlined, CheckCircleOutlined, CopyOutlined, FileTextOutlined, NodeIndexOutlined,
+} from '@/components/data/legacyControls';
+import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
 import { formatNumber as formatLocaleNumber } from '@/utils/localeFormat';
 
@@ -132,7 +134,7 @@ function buildPostgresPlanNode(node: PlanNode, keyPrefix: string, labels: PlanLa
     children: children.length ? children : undefined,
     title: (
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '2px 0' }}>
-        <NodeIndexOutlined style={{ color: 'var(--ant-color-primary)' }} />
+        <NodeIndexOutlined style={{ color: 'var(--color-primary, currentColor)' }} />
         <Text strong style={{ fontSize: 12 }}>
           {nodeType}
           {joinType ? ` (${String(joinType)})` : ''}
@@ -378,7 +380,7 @@ export function PerformancePane({
                 <BulbOutlined />
                 <span>{t('performance_suggestions')}</span>
                 {perfSuggestions.length > 0 ? (
-                  <Badge count={perfSuggestions.length} style={{ backgroundColor: 'var(--ant-color-success)' }} />
+                  <Badge count={perfSuggestions.length} style={{ backgroundColor: 'var(--color-success, #16a34a)' }} />
                 ) : null}
               </Space>
             }
@@ -388,7 +390,7 @@ export function PerformancePane({
                 <ul className="qe-performance-pane__suggestion-list">
                   {perfSuggestions.map((s, i) => (
                     <li key={i}>
-                      <CheckCircleOutlined style={{ color: 'var(--ant-color-success)', marginRight: '6px' }} />
+                      <CheckCircleOutlined style={{ color: 'var(--color-success, #16a34a)', marginRight: '6px' }} />
                       {s}
                     </li>
                   ))}

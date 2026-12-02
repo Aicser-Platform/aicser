@@ -123,7 +123,7 @@ async def list_notebooks(
         Notebook.is_deleted.is_not(True),
         Notebook.organization_id == org if org else Notebook.organization_id.is_(None),
         Notebook.project_id == proj if proj else Notebook.project_id.is_(None),
-        or_(Notebook.user_id == me, Notebook.visibility == "project"),
+        or_(Notebook.user_id == me, Notebook.visibility.in_(("project", "project_edit"))),
     ]
     if q and q.strip():
         conds.append(Notebook.title.ilike(f"%{q.strip()}%"))
@@ -188,7 +188,10 @@ async def get_notebook(
     db: AsyncSession = Depends(get_async_session),
 ) -> Dict[str, Any]:
     caller = caller_from_token(current_token)
-    return _serialize(await _load(db, notebook_id, caller, write=False), caller)
+    item = await _load(db, notebook_id, caller, write=False)
+    from src.modules.notebooks.notebook_access import may_edit
+
+    return {**_serialize(item, caller), "can_edit": await may_edit(db, item, caller)}
 
 
 @router.put("/{notebook_id}")
@@ -201,7 +204,7 @@ async def update_notebook(
     """Save changes. ``version`` must match the stored one, so two tabs can't silently
     overwrite each other: the second gets a 409 and reloads."""
     caller = caller_from_token(current_token)
-    nb = await _load(db, notebook_id, caller, write=True)
+    nb = await _load(db, notebook_id, caller, write="content")
     if settings_locked(parse_settings(getattr(nb, "settings", None))):
         raise HTTPException(status_code=403, detail="This notebook is certified and locked for editing.")
     if body.version != nb.version:
@@ -212,7 +215,15 @@ async def update_notebook(
         nb.description = body.description
     if body.cells is not None:
         nb.cells = _cells_json(body.cells)
-    if body.visibility is not None:
+    if body.visibility is not None and body.visibility != nb.visibility:
+        if str(nb.user_id) != caller.user_id:
+            raise HTTPException(status_code=403, detail="Only the owner can change who may open or edit this notebook.")
+        if body.visibility == "project_edit":
+            from src.shared.coediting import SHARED_FOR_EDITING, has_schedule
+
+            if await has_schedule(db, "notebook", nb.id):
+                raise HTTPException(status_code=409, detail="This notebook runs on a schedule with your access. Turn the schedule off before letting others edit it.")
+            await log_notebook_event(db, notebook_id=nb.id, user_id=_uuid(caller.user_id), action=SHARED_FOR_EDITING)
         nb.visibility = body.visibility
     nb.version = nb.version + 1
     nb.updated_at = datetime.now(timezone.utc)
@@ -275,7 +286,7 @@ async def restore_version(
     restore can itself be undone from the history. Outputs are not kept in history: run the
     notebook to refresh them."""
     caller = caller_from_token(current_token)
-    nb = await _load(db, notebook_id, caller, write=True)
+    nb = await _load(db, notebook_id, caller, write="content")
     v = await _version(db, nb, version_id)
     await _snapshot(db, nb, caller.user_id, reason="before_restore")
     nb.cells = [dict(c) for c in (v.cells or [])]

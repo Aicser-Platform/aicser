@@ -65,4 +65,15 @@ describe('notebook Python bridge', () => {
     expect(api.mock.calls[1][0]).toBe('/api/semantic/metrics?data_source_id=ds0&project_id=p1');
     expect(listed.metrics.map((m) => m.name)).toEqual(['revenue', 'orders']); // official first
   });
+
+  it('finds and calls Aicser tools through the governed tools API (Code Mode)', async () => {
+    const api = vi.fn(async (url: string) => (url.startsWith('/api/tools?') ? { tools: [{ name: 'apps__shop_orders' }] } : { status: 'ok', result: { n: 2 } }));
+    expect(await bridge(api)('tools', { query: 'open orders', limit: 5 })).toEqual({ tools: [{ name: 'apps__shop_orders' }] });
+    expect(api.mock.calls[0][0]).toBe('/api/tools?q=open%20orders&limit=5');
+    await bridge(api)('tool', { name: 'apps__shop_orders', arguments: { open: true } });
+    expect(api.mock.calls[1][0]).toBe('/api/tools/apps__shop_orders/call');
+    expect(JSON.parse(String(api.mock.calls[1][1]?.body))).toEqual({ arguments: { open: true } });
+    await bridge(api)('tool_info', { name: 'apps__shop_orders' });
+    expect(api.mock.calls[2][0]).toBe('/api/tools/apps__shop_orders');
+  });
 });

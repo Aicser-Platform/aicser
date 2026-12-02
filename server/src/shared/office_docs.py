@@ -12,6 +12,8 @@ import re
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Sequence
 
+from src.shared.safe_archive import check_upload
+
 AUTHOR = "Aicser"
 MAX_TEXT = 4000
 
@@ -23,12 +25,14 @@ class OfficeError(ValueError):
 def _docx(data: bytes) -> Any:
     from docx import Document
 
+    check_upload(data)
     return Document(io.BytesIO(data))
 
 
 def _pptx(data: bytes) -> Any:
     from pptx import Presentation
 
+    check_upload(data)
     return Presentation(io.BytesIO(data))
 
 

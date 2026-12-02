@@ -1,8 +1,10 @@
 'use client';
 
 import React from 'react';
-import { WarningOutlined } from '@ant-design/icons';
-import { Button, Tooltip } from 'antd';
+import { TriangleAlert } from 'lucide-react';
+import { Button } from '@/components/aicser-ui/button';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import type { WidgetInstance } from '../stores/useDashboardStore';
 
 /**
@@ -18,16 +20,22 @@ export function WidgetFilterWarningHint({ widget }: { widget: WidgetInstance }) 
 
   const title = warnings.join('\n');
   return (
-    <div className="widget-filter-warning-hint-wrap no-drag">
-      <Tooltip title={<span style={{ whiteSpace: 'pre-line' }}>{title}</span>} placement="left" mouseEnterDelay={0.2}>
-        <Button
-          type="text"
-          size="small"
-          icon={<WarningOutlined />}
-          className="widget-filter-warning-hint-btn"
-          aria-label={title}
-        />
-      </Tooltip>
-    </div>
+    <AicserUi>
+      <div className="widget-filter-warning-hint-wrap no-drag">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="widget-filter-warning-hint-btn"
+              aria-label={title}
+            >
+              <TriangleAlert />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="left" className="whitespace-pre-line">{title}</TooltipContent>
+        </Tooltip>
+      </div>
+    </AicserUi>
   );
 }

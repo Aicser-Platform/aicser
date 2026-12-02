@@ -38,8 +38,16 @@ export function formatByValueFormat(
   }
 }
 
+/** Temporary override for surfaces that always paint charts on a light paper (e.g. docs). */
+let darkModeOverride: boolean | null = null;
+
+export function setDarkModeOverride(value: boolean | null) {
+  darkModeOverride = value;
+}
+
 // Helper to check if dark mode is active
 export const isDark = () => {
+  if (darkModeOverride !== null) return darkModeOverride;
   if (typeof window === 'undefined') return false;
   const html = document.documentElement;
   const body = document.body;

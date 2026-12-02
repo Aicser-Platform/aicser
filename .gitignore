@@ -69,13 +69,59 @@ Thumbs.db
 *.swp
 *.swo
 
-# Misc
+# Internal docs: plans, briefs, reviews, compliance and runbooks stay local (this repo is public).
+# Public docs live beside the code they explain (README, AGENTS, CONTRIBUTING, server/ARCHITECTURE,
+# client/DEVELOPMENT, deploy/*.md). Anything else internal: put it in one of these, or name it *.internal.md.
 /docs/*
-!/docs/org-data-platform-rls-etl-plan.md
-.cursor/
 /server/docs/
+/plans/
+/internal/
+*.internal.md
+*.private.md
+# QA findings, critiques and competitor comparisons (the track's process docs 00-03, 05-06 and the template stay)
+qa/ui-browser/reports/04-UI-FINDINGS-BACKLOG.md
+qa/ui-browser/reports/0[7-9]-*.md
+qa/ui-browser/reports/1[0-9]-*.md
+client/src/styles/LAYOUT_REVIEW.md
+server/tests/**/DEBUG_*.md
+server/ENTERPRISE_WORKFLOW_ENHANCEMENTS.md
+server/EXECUTION_PATHS_SUMMARY.md
+server/ENABLE_LANGGRAPH.md
+.cursor/
 .claude/
 CLAUDE.md
+
+# Keys, certificates and credentials (examples end in .example and stay)
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.kdbx
+*.ovpn
+id_rsa*
+id_ed25519*
+.dev_encryption_key
+service-account*.json
+*credentials*.json
+*-sa-key*.json
+.aws/
+.gcloud/
+kubeconfig*
+.kube/
+*.tfvars
+!*.tfvars.example
+.pypirc
+.netrc
+.htpasswd
+
+# Database dumps and backups
+*.sql.gz
+*.dump
+*.bak
+*.backup
+backups/
 
 # Local agent / editor recovery dumps (not source of truth)
 .recovery-snapshots/
@@ -96,3 +142,4 @@ crash.*.log
 tmp/
 temp/
 .cache/
+sbom.cdx.json

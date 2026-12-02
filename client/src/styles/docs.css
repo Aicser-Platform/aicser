@@ -1,5 +1,5 @@
 /* Docs editor (src/components/docs): the page is "paper" (document colours, the same in light and dark mode, like
-   Word). TipTap's own stylesheet is off (injectCSS: false, as on desktop where its <style> tag would break the CSP), so the base
+   Word). TipTap's own stylesheet is off (injectCSS: false, as on desktop where its \3c style> tag would break the CSP), so the base
    ProseMirror rules it needs are here too. */
 
 .doc-page {
@@ -22,6 +22,13 @@
 
 .doc-content > * + * {
   margin-top: 0.5em;
+}
+
+/* Paper is white in light and dark mode: headings never take the theme's text colour. */
+.doc-content :is(h1, h2, h3, h4, h5, h6) {
+  /* The app's own headings force their colour. */
+  color: inherit !important;
+  letter-spacing: normal;
 }
 
 .doc-content h1 {
@@ -162,10 +169,6 @@
 }
 
 /* Tables (TableKit, resizable columns). */
-.doc-content .tableWrapper {
-  overflow-x: auto;
-  margin: 0.75em 0;
-}
 .doc-content table {
   border-collapse: collapse;
   table-layout: fixed;
@@ -194,15 +197,6 @@
   position: absolute;
   inset: 0;
   background: rgb(66 133 244 / 0.15);
-  pointer-events: none;
-}
-.doc-content .column-resize-handle {
-  position: absolute;
-  right: -2px;
-  top: 0;
-  bottom: -2px;
-  width: 4px;
-  background: rgb(66 133 244 / 0.6);
   pointer-events: none;
 }
 .doc-content.resize-cursor {
@@ -278,3 +272,322 @@
 .doc-content .doc-page-break.ProseMirror-selectednode {
   color: rgb(var(--ui-ring));
 }
+
+/* Word's Title and Subtitle styles (paragraph blockStyle). */
+.doc-content p[data-style='title'] {
+  margin: 0 0 0.15em;
+  font-size: 28pt;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.doc-content p[data-style='subtitle'] {
+  margin: 0 0 0.8em;
+  color: #595959;
+  font-size: 15pt;
+  letter-spacing: 0.02em;
+}
+
+/* Table of contents: always current, each entry a link to its heading. */
+.doc-content .doc-toc {
+  margin: 0.5em 0 1em;
+  padding: 0.6em 0;
+  border-top: 1px solid #d9d9d9;
+  border-bottom: 1px solid #d9d9d9;
+  user-select: none;
+}
+
+.doc-content .doc-toc.ProseMirror-selectednode {
+  outline: 2px solid #2f6feb;
+  outline-offset: 2px;
+}
+
+.doc-toc__title {
+  margin: 0 0 0.3em;
+  font-weight: 600;
+}
+
+.doc-toc__item {
+  display: block;
+  padding: 1px 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.doc-toc__item:hover {
+  text-decoration: underline;
+}
+
+.doc-toc__item--2 {
+  padding-left: 1.2em;
+}
+
+.doc-toc__item--3 {
+  padding-left: 2.4em;
+}
+
+.doc-toc__empty {
+  margin: 0;
+  color: #8c8c8c;
+  font-style: italic;
+}
+
+.doc-content .doc-callout {
+  display: flex;
+  gap: 0.6em;
+  margin: 0.6em 0;
+  padding: 0.65em 0.8em;
+  border-radius: 6px;
+  background: #e8f1fb;
+}
+.doc-content .doc-callout[data-tone='success'] { background: #e7f6ec; }
+.doc-content .doc-callout[data-tone='warning'] { background: #fff4d6; }
+.doc-content .doc-callout[data-tone='danger'] { background: #fde8e8; }
+.doc-content .doc-callout__emoji {
+  flex: none;
+  font-size: 1.15em;
+  line-height: 1.4;
+  user-select: none;
+}
+.doc-content .doc-callout__body { min-width: 0; flex: 1; }
+.doc-content .doc-callout__body > :first-child { margin-top: 0; }
+.doc-content .doc-callout__body > :last-child { margin-bottom: 0; }
+
+.doc-content .doc-toggle {
+  position: relative;
+  margin: 0.35em 0;
+  padding-left: 1.3em;
+}
+.doc-content .doc-toggle__marker {
+  position: absolute;
+  left: 0;
+  top: 0.15em;
+  width: 1.1em;
+  height: 1.1em;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+.doc-content .doc-toggle[data-open='false'] .doc-toggle__body > :not(:first-child) {
+  display: none;
+}
+
+.doc-content .doc-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25em;
+  margin: 0.6em 0;
+}
+.doc-content .doc-column { min-width: 0; }
+.doc-content .doc-columns.ProseMirror-selectednode {
+  outline: 1px solid rgb(var(--ui-ring));
+  border-radius: 4px;
+}
+
+.doc-slash {
+  position: fixed;
+  z-index: 50;
+  width: 16rem;
+  max-height: 18rem;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid rgb(0 0 0 / 0.12);
+  border-radius: 8px;
+  background: #fff;
+  color: #1f2937;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+.doc-slash__item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.doc-slash__item svg { width: 16px; height: 16px; flex: none; }
+.doc-slash__item--active { background: #eef4ff; }
+
+/* Find: every match, and the current one. */
+.doc-content .doc-match {
+  border-radius: 2px;
+  background: #fff3a3;
+}
+
+.doc-content .doc-match--current {
+  background: #ffb84d;
+  outline: 1px solid #e08a00;
+}
+
+.doc-table-handle {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  translate: -50% -50%;
+  border: 1px solid rgb(0 0 0 / 0.2);
+  border-radius: 999px;
+  background: #fff;
+  color: #111;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+}
+.doc-table-handle svg { width: 12px; height: 12px; }
+.doc-table-handle:hover { background: #eef4ff; }
+
+/* Print / Save as PDF uses its own frame (lib/docs/printDocument). This covers a browser print of the page. */
+@media print {
+  .doc-desk {
+    overflow: visible !important;
+    zoom: 1 !important;
+    background: #fff !important;
+  }
+
+  .doc-page {
+    position: relative !important;
+    height: auto !important;
+    color: #111 !important;
+  }
+
+  .doc-content .doc-match,
+  .doc-content .doc-match--current {
+    background: none;
+    outline: none;
+  }
+
+  .doc-page-break {
+    break-after: page;
+  }
+}
+
+/* Live charts: the chart and its caption print; the toolbar above it doesn't. */
+@media print {
+  figure.doc-live-chart [data-print-hide] {
+    display: none;
+  }
+
+  figure.doc-live-chart {
+    border: 0;
+    break-inside: avoid;
+  }
+}
+
+/* Words a comment thread is about (Word's comment highlight). */
+.doc-content .doc-comment {
+  background: rgb(250 204 21 / 0.28);
+  border-bottom: 2px solid rgb(234 179 8 / 0.7);
+  border-radius: 2px;
+}
+
+@media print {
+  .doc-content .doc-comment {
+    background: none;
+    border: 0;
+  }
+}
+
+.doc-content .doc-math {
+  display: inline-block;
+  vertical-align: middle;
+}
+.doc-content .doc-math--block {
+  display: block;
+  margin: 0.45em 0;
+  text-align: center;
+}
+.doc-content .doc-math__edit {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 16em;
+  max-width: 36em;
+  vertical-align: middle;
+}
+.doc-content .doc-math--block .doc-math__edit {
+  display: flex;
+  width: min(100%, 36em);
+  margin-inline: auto;
+}
+.doc-content .doc-math__input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #bbb;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+.doc-content .doc-math__preview {
+  font-size: 0.95em;
+}
+.doc-content .doc-math__empty {
+  color: #888;
+  font-style: italic;
+}
+
+/* Other people's carets and selections while editing together (CollaborationCaret, components/live/carets.ts). */
+.doc-content .live-caret {
+  position: relative;
+  margin-left: -1px;
+  margin-right: -1px;
+  border-left: 2px solid;
+  word-break: normal;
+  pointer-events: none;
+}
+.doc-content .live-caret__label {
+  position: absolute;
+  top: -1.35em;
+  left: -2px;
+  padding: 0 4px;
+  border-radius: 3px 3px 3px 0;
+  color: #fff;
+  font: 600 11px/1.4 var(--font-sans, system-ui, sans-serif);
+  white-space: nowrap;
+  user-select: none;
+}
+.doc-content .collaboration-carets__selection {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+/* Fields in the text: people, dates, named values, places to sign. */
+.doc-field { white-space: nowrap; border-radius: 4px; }
+.doc-field--person, .doc-field--date, .doc-field--variable { background: #eef4ff; color: #1e3a8a; padding: 0 3px; }
+.doc-field--selected { outline: 2px solid var(--ring, #06b6d4); outline-offset: 1px; }
+.doc-field__value, .doc-field__who { all: unset; cursor: pointer; }
+.doc-field__who:disabled { cursor: default; }
+.doc-field__who svg { display: inline; width: 14px; height: 14px; vertical-align: -2px; }
+.doc-field__input { font: inherit; color: inherit; border: 1px solid #94a3b8; border-radius: 4px; padding: 0 4px; background: #fff; max-width: 14em; }
+.doc-field--place { display: inline-flex; align-items: center; gap: 8px; min-width: 200px; padding: 10px 8px 2px; border-bottom: 1.5px solid #64748b; color: #64748b; font-size: 0.85em; vertical-align: bottom; }
+.doc-field--mine { border-bottom-color: #0e7490; background: #ecfeff; }
+.doc-field__sign { all: unset; cursor: pointer; background: #0e7490; color: #fff; border-radius: 4px; padding: 1px 8px; font-size: 0.95em; }
+.doc-field__sign:focus-visible, .doc-field__value:focus-visible, .doc-field__who:focus-visible { outline: 2px solid #0e7490; outline-offset: 2px; }
+.doc-field--signed { display: inline-flex; flex-direction: column; align-items: flex-start; vertical-align: bottom; min-width: 160px; }
+.doc-field--signed img { height: 56px; max-width: 220px; object-fit: contain; object-position: left bottom; margin: 0; }
+.doc-field__line { border-top: 1px solid #64748b; width: 100%; font-size: 0.75em; line-height: 1.5; color: #475569; }
+@media print {
+  .doc-field--person, .doc-field--date, .doc-field--variable { background: none; color: inherit; padding: 0; }
+  .doc-field__sign { display: none; }
+}
+
+/* Pictures: where they stand on the page. */
+.doc-content img[data-align='center'] { display: block; margin-left: auto; margin-right: auto; }
+.doc-content img[data-align='right'] { display: block; margin-left: auto; }
+
+/* Suggestions: what is added and what is taken away, until decided. */
+.doc-insertion { color: #15803d; text-decoration: underline; text-decoration-thickness: 1.5px; }
+.doc-deletion { color: #b91c1c; text-decoration: line-through; }
+.doc-modification { border-bottom: 1.5px dotted #b45309; }
+@media print { .doc-deletion { display: none; } .doc-insertion { color: inherit; text-decoration: none; } }

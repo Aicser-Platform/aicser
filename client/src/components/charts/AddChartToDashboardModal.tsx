@@ -1,8 +1,13 @@
 'use client';
 
 import React from 'react';
-import { Alert, Checkbox, Input, Modal } from 'antd';
 import { useTranslations } from 'next-intl';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { Checkbox } from '@/components/aicser-ui/checkbox';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { Input } from '@/components/aicser-ui/input';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { CREATE_NEW_DASHBOARD_ID } from '@/hooks/useAddChartToDashboard';
 import { DashboardLibrarySelect } from '@/app/(dashboard)/dashboards/components/DashboardLibrarySelect';
 
@@ -40,75 +45,75 @@ export function AddChartToDashboardModal({
   onPinAllChange,
 }: AddChartToDashboardModalProps) {
   const t = useTranslations('chat');
+  const common = useTranslations('common');
   const noDashboards = dashboards.length === 0 && !targetDashboardId;
   const showCreateForm =
     creatingNew || targetDashboardId === CREATE_NEW_DASHBOARD_ID;
+  const okText = showCreateForm && noDashboards
+    ? t('pin_dashboard_create_and_add')
+    : t('pin_to_dashboard_confirm');
 
   return (
-    <Modal
-      title={t('pin_to_dashboard')}
-      open={open}
-      onCancel={onCancel}
-      onOk={onConfirm}
-      okText={
-        showCreateForm && noDashboards
-          ? t('pin_dashboard_create_and_add')
-          : t('pin_to_dashboard_confirm')
-      }
-      confirmLoading={confirmLoading}
-    >
-      {noDashboards && !showCreateForm ? (
-        <Alert
-          type="info"
-          showIcon
-          title={t('pin_dashboard_no_dashboards')}
-          style={{ marginBottom: 12 }}
-        />
-      ) : null}
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onCancel(); }}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t('pin_to_dashboard')}</DialogTitle>
+        </DialogHeader>
+        {noDashboards && !showCreateForm ? (
+          <Alert variant="info" title={t('pin_dashboard_no_dashboards')} />
+        ) : null}
 
-      {!showCreateForm || !noDashboards ? (
-        <DashboardLibrarySelect
-          value={
-            targetDashboardId === CREATE_NEW_DASHBOARD_ID
-              ? CREATE_NEW_DASHBOARD_ID
-              : targetDashboardId
-          }
-          onChange={(id) => onTargetChange(id || CREATE_NEW_DASHBOARD_ID)}
-          placeholder={t('pin_dashboard_select')}
-          defaultFacet="recent"
-          extraOptions={[{ value: CREATE_NEW_DASHBOARD_ID, label: t('pin_dashboard_create_new') }]}
-        />
-      ) : null}
+        {!showCreateForm || !noDashboards ? (
+          <DashboardLibrarySelect
+            value={
+              targetDashboardId === CREATE_NEW_DASHBOARD_ID
+                ? CREATE_NEW_DASHBOARD_ID
+                : targetDashboardId
+            }
+            onChange={(id) => onTargetChange(id || CREATE_NEW_DASHBOARD_ID)}
+            placeholder={t('pin_dashboard_select')}
+            defaultFacet="recent"
+            extraOptions={[{ value: CREATE_NEW_DASHBOARD_ID, label: t('pin_dashboard_create_new') }]}
+          />
+        ) : null}
 
-      {showCreateForm ? (
-        <Input
-          style={{ marginTop: 12 }}
-          placeholder={t('pin_dashboard_name_placeholder')}
-          value={newDashboardName}
-          onChange={(e) => onNewDashboardNameChange?.(e.target.value)}
-          onPressEnter={onConfirm}
-          maxLength={120}
-          showCount
-        />
-      ) : null}
-
-      {allSourcesCount && allSourcesCount > 1 ? (
-        <div style={{ marginTop: 12, padding: '8px 12px', background: 'var(--ant-color-fill-quaternary)', borderRadius: 6 }}>
-          <Checkbox checked={pinAll} onChange={(e) => onPinAllChange?.(e.target.checked)}>
-            <span style={{ fontWeight: 500 }}>{t('pin_all_charts', { count: allSourcesCount })}</span>
-          </Checkbox>
-          <div style={{ fontSize: 12, color: 'var(--ant-color-text-secondary)', marginLeft: 24, marginTop: 2 }}>
-            {t('pin_all_charts_help')}
+        {showCreateForm ? (
+          <div className="mt-3">
+            <Input
+              placeholder={t('pin_dashboard_name_placeholder')}
+              value={newDashboardName}
+              onChange={(e) => onNewDashboardNameChange?.(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') onConfirm(); }}
+              maxLength={120}
+            />
+            <span className="mt-1 block text-right text-xs text-muted-foreground">{newDashboardName.length}/120</span>
           </div>
-        </div>
-      ) : null}
+        ) : null}
 
-      {subtitle ? (
-        <p style={{ marginTop: 12, fontSize: 12, color: 'var(--ant-color-text-secondary)' }}>
-          {subtitle}
-        </p>
-      ) : null}
-    </Modal>
+        {allSourcesCount && allSourcesCount > 1 ? (
+          <div className="mt-3 rounded-md bg-muted/60 px-3 py-2">
+            <label className="flex items-center gap-2 font-medium">
+              <Checkbox checked={pinAll} onCheckedChange={(v) => onPinAllChange?.(v === true)} />
+              <span>{t('pin_all_charts', { count: allSourcesCount })}</span>
+            </label>
+            <div className="mt-0.5 ml-6 text-xs text-muted-foreground">
+              {t('pin_all_charts_help')}
+            </div>
+          </div>
+        ) : null}
+
+        {subtitle ? (
+          <p className="mt-3 text-xs text-muted-foreground">{subtitle}</p>
+        ) : null}
+        <DialogFooter>
+          <Button variant="outline" onClick={onCancel}>{common('cancel')}</Button>
+          <Button disabled={confirmLoading} onClick={onConfirm}>
+            {confirmLoading ? <Spinner /> : null}
+            {okText}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

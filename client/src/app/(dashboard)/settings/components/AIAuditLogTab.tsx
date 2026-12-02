@@ -1,16 +1,24 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Card, Empty, Select, Space, Spin, Table, Tag, Tooltip, Typography } from 'antd';
-import { DownloadOutlined } from '@ant-design/icons';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Download } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { Empty } from '@/components/aicser-ui/empty';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { useOrganizationStore } from '@/stores/useOrganizationStore';
 import { PermissionGuard } from '@/components/PermissionGuard';
 import { Permission } from '@/hooks/usePermissions';
 import { fetchApi, fetchApiBlob } from '@/utils/api';
-
-const { Text } = Typography;
 
 // Read side of llm_audit_log (server/ee/modules/ai/services/audit_log_service.py) —
 // every LLM call the platform makes is already recorded there (model, node,
@@ -21,6 +29,9 @@ interface AuditLogRow {
   id: string;
   created_at: string | null;
   user_id: string | null;
+  user_name?: string | null;
+  request_id?: string | null;
+  cost_usd?: number | null;
   conversation_id: string | null;
   provider: string | null;
   model: string | null;
@@ -47,6 +58,10 @@ export const AIAuditLogTab: React.FC<{ days: number }> = ({ days }) => {
   const [nodeOptions, setNodeOptions] = useState<string[]>([]);
   const [rows, setRows] = useState<AuditLogRow[]>([]);
   const [total, setTotal] = useState(0);
+  const [sums, setSums] = useState<{ calls: number; failed: number; prompt_tokens: number; completion_tokens: number; cost_usd: number } | null>(null);
+  const locale = useLocale();
+  const num = new Intl.NumberFormat(locale);
+  const money = (v: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', ...(v < 1 ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: 2 }) }).format(v);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,6 +82,7 @@ export const AIAuditLogTab: React.FC<{ days: number }> = ({ days }) => {
       const res = await fetchApi(`ai/audit-log/llm-calls?${params.toString()}`);
       setRows(res?.items || []);
       setTotal(res?.total || 0);
+      setSums(res?.totals ?? null);
     } catch (err) {
       console.error('[AIAuditLogTab]', err);
       setError(t('load_error'));
@@ -111,156 +127,148 @@ export const AIAuditLogTab: React.FC<{ days: number }> = ({ days }) => {
     URL.revokeObjectURL(url);
   }
 
-  const columns = useMemo(
-    () => [
-      {
-        title: t('col_time'),
-        dataIndex: 'created_at',
-        key: 'created_at',
-        width: 170,
-        render: (v: string | null) => (v ? new Date(v).toLocaleString() : '—'),
-      },
-      {
-        title: t('col_user'),
-        dataIndex: 'user_id',
-        key: 'user_id',
-        width: 140,
-        render: (v: string | null) => (v ? <Text code style={{ fontSize: 11 }}>{v.slice(0, 8)}</Text> : '—'),
-      },
-      {
-        title: t('col_node'),
-        dataIndex: 'node_name',
-        key: 'node_name',
-        width: 160,
-        render: (v: string | null) => v || '—',
-      },
-      {
-        title: t('col_mode'),
-        dataIndex: 'analysis_mode',
-        key: 'analysis_mode',
-        width: 120,
-        render: (v: string | null) => v || '—',
-      },
-      {
-        title: t('col_model'),
-        key: 'model',
-        width: 200,
-        render: (_: unknown, r: AuditLogRow) => (
-          <span>
-            {r.provider ? <Tag style={{ margin: 0, marginRight: 4 }}>{r.provider}</Tag> : null}
-            <Text style={{ fontSize: 12 }}>{r.model || '—'}</Text>
-          </span>
-        ),
-      },
-      {
-        title: t('col_tokens'),
-        key: 'tokens',
-        width: 110,
-        render: (_: unknown, r: AuditLogRow) => (
-          <Tooltip title={t('tokens_hint', { prompt: r.prompt_tokens, completion: r.completion_tokens })}>
-            <span>{r.total_tokens}</span>
-          </Tooltip>
-        ),
-      },
-      {
-        title: t('col_latency'),
-        dataIndex: 'latency_ms',
-        key: 'latency_ms',
-        width: 100,
-        render: (v: number | null) => (v != null ? `${(v / 1000).toFixed(1)}s` : '—'),
-      },
-      {
-        title: t('col_outcome'),
-        key: 'outcome',
-        width: 130,
-        render: (_: unknown, r: AuditLogRow) =>
-          r.success === false || r.outcome === 'error' ? (
-            <Tooltip title={r.error_code || undefined}>
-              <Tag color="error">{r.error_code || t('outcome_error')}</Tag>
-            </Tooltip>
-          ) : (
-            <Tag color="success">{t('outcome_success')}</Tag>
-          ),
-      },
-      {
-        title: '',
-        key: 'actions',
-        width: 90,
-        render: (_: unknown, r: AuditLogRow) =>
-          r.conversation_id ? (
-            <Button
-              type="link"
-              size="small"
-              style={{ padding: 0 }}
-              onClick={() => router.push(`/chat?conversation=${encodeURIComponent(r.conversation_id!)}`)}
-            >
-              {t('open_conversation')}
-            </Button>
-          ) : null,
-      },
-    ],
-    [t, router]
-  );
+  const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const to = Math.min(page * PAGE_SIZE, total);
+  const last = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <PermissionGuard permission={Permission.AUDIT_VIEW} fallback={<Alert type="warning" title={t('no_permission')} showIcon />}>
-      <Card size="small" variant="borderless" style={{ background: 'var(--color-fill-quaternary)', borderRadius: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
-          <Text strong>{t('subtitle')}</Text>
-          <Space wrap>
-            <Select
-              value={outcome}
-              onChange={setOutcome}
-              allowClear
-              placeholder={t('filter_outcome')}
-              style={{ width: 140 }}
-              options={[
-                { value: 'success', label: t('outcome_success') },
-                { value: 'error', label: t('outcome_error') },
-              ]}
-            />
-            <Select
-              value={nodeName}
-              onChange={setNodeName}
-              allowClear
-              placeholder={t('filter_node')}
-              style={{ width: 180 }}
-              options={nodeOptions.map((n) => ({ value: n, label: n }))}
-            />
-            <Button icon={<DownloadOutlined />} onClick={() => void exportCsv()} disabled={!currentOrganization?.id}>
-              {t('export_csv')}
-            </Button>
-          </Space>
-        </div>
+    <AicserUi>
+      <PermissionGuard permission={Permission.AUDIT_VIEW} fallback={<Alert variant="warning" title={t('no_permission')} />}>
+        <Card>
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="m-0 text-sm font-medium">{t('subtitle')}</h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <NativeSelect
+                  aria-label={t('filter_outcome')}
+                  className="w-40"
+                  value={outcome ?? ''}
+                  onChange={(e) => setOutcome(e.target.value || undefined)}
+                >
+                  <NativeSelectOption value="">{t('filter_outcome')}</NativeSelectOption>
+                  <NativeSelectOption value="success">{t('outcome_success')}</NativeSelectOption>
+                  <NativeSelectOption value="error">{t('outcome_error')}</NativeSelectOption>
+                </NativeSelect>
+                <Combobox
+                  aria-label={t('filter_node')}
+                  className="w-52"
+                  placeholder={t('filter_node')}
+                  value={nodeName ?? ''}
+                  onChange={(v) => setNodeName(v || undefined)}
+                  options={[
+                    { value: '', label: t('filter_node') },
+                    ...nodeOptions.map((n) => ({ value: n, label: n })),
+                  ]}
+                />
+                <Button variant="outline" disabled={!currentOrganization?.id} onClick={() => void exportCsv()}>
+                  <Download />
+                  {t('export_csv')}
+                </Button>
+              </div>
+            </div>
 
-        {error ? <Alert type="error" title={error} style={{ marginBottom: 16 }} showIcon /> : null}
+            {error ? <Alert variant="destructive" title={error} /> : null}
 
-        {loading && rows.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: 40 }}>
-            <Spin />
-          </div>
-        ) : rows.length === 0 && !error ? (
-          <Empty description={t('empty')} />
-        ) : (
-          <Table
-            size="small"
-            rowKey="id"
-            dataSource={rows}
-            columns={columns}
-            loading={loading}
-            scroll={{ x: 1100 }}
-            pagination={{
-              current: page,
-              pageSize: PAGE_SIZE,
-              total,
-              onChange: setPage,
-              showSizeChanger: false,
-              showTotal: (t_) => t('pagination_total', { count: t_ }),
-            }}
-          />
-        )}
-      </Card>
-    </PermissionGuard>
+            {loading && rows.length === 0 ? (
+              <div className="flex justify-center py-10"><Spinner className="size-6" /></div>
+            ) : rows.length === 0 && !error ? (
+              <Empty description={t('empty')} />
+            ) : rows.length === 0 ? null : (
+              <>
+                {loading ? <Spinner /> : null}
+                {sums ? (
+                  // The period at a glance, for what is filtered.
+                  <p className="m-0 mb-2 text-sm text-muted-foreground">
+                    {t('totals', { calls: num.format(sums.calls), failed: num.format(sums.failed), input: num.format(sums.prompt_tokens),
+                      output: num.format(sums.completion_tokens), cost: money(sums.cost_usd) })}
+                  </p>
+                ) : null}
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t('col_time')}</TableHead>
+                      <TableHead>{t('col_user')}</TableHead>
+                      <TableHead>{t('col_node')}</TableHead>
+                      <TableHead>{t('col_mode')}</TableHead>
+                      <TableHead>{t('col_model')}</TableHead>
+                      <TableHead className="text-right">{t('col_tokens_in')}</TableHead>
+                      <TableHead className="text-right">{t('col_tokens_out')}</TableHead>
+                      <TableHead className="text-right">{t('col_cost')}</TableHead>
+                      <TableHead>{t('col_latency')}</TableHead>
+                      <TableHead>{t('col_outcome')}</TableHead>
+                      <TableHead />
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {rows.map((r) => {
+                      const failed = r.success === false || r.outcome === 'error';
+                      const outcomeBadge = (
+                        <Badge
+                          variant={failed ? 'destructive' : 'secondary'}
+                          className={failed ? undefined : 'bg-green-600/15 text-green-700 dark:text-green-400'}
+                        >
+                          {failed ? (r.error_code || t('outcome_error')) : t('outcome_success')}
+                        </Badge>
+                      );
+                      return (
+                        <TableRow key={r.id}>
+                          <TableCell>{r.created_at ? new Date(r.created_at).toLocaleString() : '—'}</TableCell>
+                          <TableCell>
+                            {r.user_name ? <span title={r.user_id ?? undefined}>{r.user_name}</span>
+                              : r.user_id ? <code className="font-mono text-xs">{r.user_id.slice(0, 8)}</code> : '—'}
+                          </TableCell>
+                          <TableCell className="whitespace-normal">{r.node_name || '—'}</TableCell>
+                          <TableCell>{r.analysis_mode || '—'}</TableCell>
+                          <TableCell className="whitespace-normal">
+                            <span className="inline-flex items-center gap-1">
+                              {r.provider ? <Badge variant="outline">{r.provider}</Badge> : null}
+                              <span className="text-xs">{r.model || '—'}</span>
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">{num.format(r.prompt_tokens)}</TableCell>
+                          <TableCell className="text-right tabular-nums">{num.format(r.completion_tokens)}</TableCell>
+                          <TableCell className="text-right tabular-nums">{r.cost_usd != null ? money(r.cost_usd) : '—'}</TableCell>
+                          <TableCell>{r.latency_ms != null ? `${(r.latency_ms / 1000).toFixed(1)}s` : '—'}</TableCell>
+                          <TableCell>
+                            {failed && r.error_code ? (
+                              <Tooltip>
+                                <TooltipTrigger asChild><span className="inline-flex">{outcomeBadge}</span></TooltipTrigger>
+                                <TooltipContent>{r.error_code}</TooltipContent>
+                              </Tooltip>
+                            ) : outcomeBadge}
+                          </TableCell>
+                          <TableCell>
+                            {r.request_id?.startsWith('agent:') ? (
+                              <Button variant="ghost" size="sm" onClick={() => router.push(`/my-work?tab=tasks&task=${encodeURIComponent(r.request_id!.slice(6))}`)}>
+                                {t('open_task')}
+                              </Button>
+                            ) : r.conversation_id ? (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => router.push(`/chat?conversation=${encodeURIComponent(r.conversation_id!)}`)}
+                              >
+                                {t('open_conversation')}
+                              </Button>
+                            ) : null}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <span className="text-sm text-muted-foreground">{from}–{to} of {total}</span>
+                  <span className="text-sm text-muted-foreground">{t('pagination_total', { count: total })}</span>
+                  <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
+                  <Button variant="outline" size="sm" disabled={page >= last} onClick={() => setPage(page + 1)}>Next</Button>
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </PermissionGuard>
+    </AicserUi>
   );
 };
 

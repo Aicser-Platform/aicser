@@ -82,5 +82,7 @@ export function valueInputFor(kind: ColumnKind, operator: string, hasValues: boo
 
 /** Keep the operator when the new column's kind offers it, otherwise start from that kind's first. */
 export function operatorForColumn(kind: ColumnKind, current: string): string {
-  return OPERATORS[kind].some(([v]) => v === current) ? current : OPERATORS[kind][0][0];
+  const ops = OPERATORS[kind] ?? OPERATORS.text;
+  const first = ops[0]?.[0] ?? '=';
+  return ops.some(([v]) => v === current) ? current : first;
 }

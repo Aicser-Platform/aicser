@@ -1,10 +1,14 @@
 export const dynamic = 'force-dynamic';
 
-import { GOOGLE_FONTS_HREF } from '@/config/typography';
 import { Providers } from '@/components/Providers/Providers';
 import GlobalErrorBoundary from '@/components/layout/GlobalErrorBoundary';
 import { SerwistProvider } from '@/components/pwa/SerwistProvider';
 import { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
+// Every font offered in Docs, Slides, Sheets and charts, everywhere (dashboards, embeds, the server's render pages):
+// only @font-face rules here; a font file downloads when text in it is drawn.
+import '@/styles/office-fonts.css';
+import '@/styles/ui-fonts.css';
 
 const APP_NAME = 'Aicser';
 const APP_DESCRIPTION = 'AI-powered data analytics and visualization platform';
@@ -48,7 +52,8 @@ export const viewport: Viewport = {
   colorScheme: 'light dark',
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   return (
     <html
       lang="en"
@@ -64,10 +69,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       }}
     >
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href={GOOGLE_FONTS_HREF} rel="stylesheet" />
         <script
+          nonce={nonce}
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: `
               try {

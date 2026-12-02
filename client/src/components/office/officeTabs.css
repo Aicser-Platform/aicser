@@ -1,0 +1,26 @@
+/* Outside Home there is room to say what each tool is. */
+@media (min-width: 1024px) {
+  .office-labels button[data-size='icon-sm'][aria-label] {
+    flex-direction: column;
+    gap: 3px;
+    width: auto;
+    min-width: 46px;
+    max-width: 74px;
+    height: 54px;
+    padding: 5px 4px 3px;
+    justify-content: flex-start;
+  }
+  .office-labels button[data-size='icon-sm'][aria-label]::after {
+    content: attr(aria-label);
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+    color: rgb(var(--ui-muted-foreground, 107 114 128));
+  }
+}

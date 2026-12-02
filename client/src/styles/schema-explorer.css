@@ -235,9 +235,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* SVG icons size by width/height, not font-size: without these they drew at Lucide's 24px default. */
 .schema-explorer-type-icon {
   flex-shrink: 0;
-  font-size: 12px;
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
 }
 
 .schema-explorer-type-icon--time {
@@ -309,6 +312,11 @@
   color: var(--ant-color-text-quaternary);
 }
 
+.schema-explorer-caret-slot svg {
+  width: 12px;
+  height: 12px;
+}
+
 .schema-explorer-caret-slot .anticon {
   display: block;
   font-size: 10px;
@@ -335,19 +343,6 @@
 }
 
 /* Progress status — prevent shimmer / label clipping in chat */
-.ai-progress-status-line {
-  overflow: visible !important;
-  min-height: 24px;
-  padding: 2px 0 4px;
-  align-items: center !important;
-}
-
-.ai-status-text.premium-thinking-shimmer {
-  line-height: 1.45 !important;
-  padding: 2px 0;
-  display: inline-block;
-  max-width: 100%;
-}
 
 .ai-message .message-bubble:has(.ai-progress-premium-container),
 .ai-message .message-bubble:has(.ai-progress-integrated-wrapper) {

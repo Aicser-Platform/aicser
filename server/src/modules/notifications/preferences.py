@@ -31,6 +31,8 @@ def default_notification_prefs() -> dict[str, bool]:
     return {
         "email_notifications": True,
         "push_notifications": True,
+        # A morning email listing what waits in My work (opt-in, like Asana's and Linear's digests)
+        "daily_digest": False,
     }
 
 
@@ -74,3 +76,4 @@ class NotificationPreferencesPayload(BaseModel):
 
     email_notifications: Optional[bool] = None
     push_notifications: Optional[bool] = None
+    daily_digest: Optional[bool] = None

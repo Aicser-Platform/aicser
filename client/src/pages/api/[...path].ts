@@ -5,6 +5,7 @@ import path from 'path';
 import { Writable } from 'stream';
 import { File } from 'node-fetch'; // Re-import File from node-fetch
 import { buildProxyAuthHeadersFromRaw } from '@/utils/proxyAuthHeaders';
+import { formatAiserVersion, normalizeAiserVersion } from '@/utils/appVersion';
 
 const BACKEND =
   process.env.API_TARGET ||
@@ -21,7 +22,99 @@ export const config = {
   },
 };
 
+/** Raw pass-through. WebDAV (/api/dav/…): file managers send OPTIONS, PROPFIND, LOCK, PUT… with raw bodies and expect
+ * the backend's own status, headers (DAV, Lock-Token, ETag) and body back unchanged. */
+async function proxyWebDav(req: NextApiRequest, res: NextApiResponse, pathSegment: string) {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  const body = Buffer.concat(chunks);
+  const headers: Record<string, string> = {};
+  for (const name of ['authorization', 'depth', 'destination', 'overwrite', 'if', 'lock-token', 'timeout', 'content-type', 'user-agent', 'translate']) {
+    const value = req.headers[name];
+    if (typeof value === 'string') headers[name] = value;
+  }
+  const upstream = await fetch(`${INTERNAL_BACKEND.replace(/\/$/, '')}/api/${pathSegment}`, {
+    method: req.method,
+    headers,
+    body: body.length && req.method !== 'GET' && req.method !== 'HEAD' ? body : undefined,
+    redirect: 'manual',
+  });
+  res.status(upstream.status);
+  upstream.headers.forEach((value, key) => {
+    if (!['content-encoding', 'transfer-encoding', 'connection'].includes(key.toLowerCase())) res.setHeader(key, value);
+  });
+  res.end(Buffer.from(await upstream.arrayBuffer()));
+}
+
+/** Recordings (/api/recordings/…/parts, audio, media, images): raw bytes both ways, streamed, with Range kept so video plays
+ * from any point without being held here. */
+async function proxyBytes(req: NextApiRequest, res: NextApiResponse, pathSegment: string) {
+  const headers = buildProxyAuthHeadersFromRaw(req.headers.cookie, req.headers.authorization);
+  for (const name of ['content-type', 'range', 'x-organization-id']) {
+    const value = req.headers[name];
+    if (typeof value === 'string') headers[name] = value;
+  }
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    const piece = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += piece.length;
+    if (size > 9 * 1024 * 1024) return res.status(413).json({ detail: 'That piece is too large.' });
+    chunks.push(piece);
+  }
+  const upstream = await fetch(`${INTERNAL_BACKEND.replace(/\/$/, '')}/api/${pathSegment}`, {
+    method: req.method,
+    headers,
+    body: size && req.method !== 'GET' && req.method !== 'HEAD' ? Buffer.concat(chunks) : undefined,
+  });
+  res.status(upstream.status);
+  upstream.headers.forEach((value, key) => {
+    if (!['content-encoding', 'transfer-encoding', 'connection', 'set-cookie'].includes(key.toLowerCase())) res.setHeader(key, value);
+  });
+  // Video is already compressed, and compressing it would drop the length players seek by.
+  if (!res.getHeader('cache-control')?.toString().includes('no-transform')) {
+    res.setHeader('Cache-Control', [res.getHeader('cache-control'), 'no-transform'].filter(Boolean).join(', '));
+  }
+  if (!upstream.body) return res.end();
+  const reader = upstream.body.getReader();
+  req.on('close', () => void reader.cancel().catch(() => undefined));
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!res.write(Buffer.from(value))) await new Promise((resolve) => res.once('drain', resolve));
+  }
+  res.end();
+}
+
+/** The recordings paths that carry bytes; the rest (lists, edits) are JSON like any other. */
+const RECORDING_BYTES = /^recordings\/[0-9a-f-]+\/(parts|audio|media|images|download)(\/|\?|$)/;
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const davPath = String(req.url || '').replace(/^\/api\/?/, '');
+  // The client's own version (this catch-all shadows app/api/meta/version, which the backend doesn't have).
+  if (davPath === 'meta/version' || davPath.startsWith('meta/version?')) {
+    const version = normalizeAiserVersion(process.env.AISER_VERSION || process.env.NEXT_PUBLIC_AISER_VERSION || process.env.APP_VERSION);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).json({ version, label: formatAiserVersion(version) });
+  }
+  if (RECORDING_BYTES.test(davPath)) {
+    try {
+      return await proxyBytes(req, res, davPath);
+    } catch (error) {
+      if (res.headersSent) return res.end();
+      return res.status(502).json({ detail: String(error) });
+    }
+  }
+  // Raw pass-through: WebDAV, the drive sign-in return (its redirect goes back to the browser,
+  // not followed here) and signed downloads (binary, no sign-in).
+  if (davPath === 'dav' || davPath.startsWith('dav/') || davPath.startsWith('dav?')
+    || davPath.startsWith('drives/callback/') || davPath.startsWith('drives/download/')) {
+    try {
+      return await proxyWebDav(req, res, davPath);
+    } catch (error) {
+      return res.status(502).end(String(error));
+    }
+  }
   try {
     // Basic CORS for dev (allow frontend origins)
     const origin = req.headers.origin || '';
@@ -73,6 +166,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       req.headers.cookie ? String(req.headers.cookie) : undefined,
       req.headers.authorization ? String(req.headers.authorization) : undefined,
     );
+    // A change sent twice with the same key happens once (server: shared/middleware/idempotency.py).
+    const idempotencyKey = req.headers['idempotency-key'];
+    if (idempotencyKey) {
+      headers['Idempotency-Key'] = Array.isArray(idempotencyKey) ? idempotencyKey[0] : String(idempotencyKey);
+    }
+    // Slack signs each delivery; the server checks the signature against the untouched body, so pass it on.
+    if (pathSegment.startsWith('slack/')) {
+      for (const name of ['x-slack-signature', 'x-slack-request-timestamp', 'x-slack-retry-num', 'x-slack-retry-reason']) {
+        const value = req.headers[name];
+        if (typeof value === 'string') headers[name] = value;
+      }
+    }
+    // Which live room saved (collaboration): the room hears the save came from inside it.
+    const liveSession = req.headers['x-live-session'];
+    if (typeof liveSession === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(liveSession)) headers['X-Live-Session'] = liveSession;
     const organizationId = req.headers['x-organization-id'];
     if (organizationId) {
       headers['X-Organization-Id'] = Array.isArray(organizationId) ? organizationId[0] : String(organizationId);

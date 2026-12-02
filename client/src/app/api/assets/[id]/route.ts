@@ -4,7 +4,7 @@ import { buildProxyAuthHeaders } from '@/utils/proxyAuthHeaders';
 
 export async function GET(
   request: NextRequest,
-  context: { params?: any }
+  context: { params: any }
 ) {
   try {
     const rawParams = context?.params;
@@ -52,7 +52,7 @@ export async function GET(
 
 export async function DELETE(
   request: NextRequest,
-  context: { params?: any }
+  context: { params: any }
 ) {
   try {
     const rawParams = context?.params;

@@ -84,6 +84,7 @@ Deno.serve({ port: 8200, hostname: "0.0.0.0" }, async (req) => {
   const started = performance.now();
   const out = await slot(() => runOnce({
     cells: body.cells ?? [], callback, secret: String(body.secret ?? ""), sources: body.sources ?? [], projectId: body.project_id ?? null,
+    packages: Array.isArray(body.packages) ? body.packages : [],
   }, timeoutS));
   return Response.json({ ...out, duration_ms: Math.round(performance.now() - started) });
 });

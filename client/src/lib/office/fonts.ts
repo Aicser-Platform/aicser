@@ -3,7 +3,10 @@
 // look the same on every computer; system fonts need no download but may fall back. Every stack ends with Noto
 // Sans Khmer, so Khmer text in an English font still renders in a Khmer face.
 
-export type FontGroup = 'English' | 'Khmer';
+export type FontGroup = 'Sans serif' | 'Serif' | 'Display' | 'Monospace' | 'Khmer';
+
+/** The picker's groups, in order. */
+export const FONT_GROUPS: FontGroup[] = ['Sans serif', 'Serif', 'Display', 'Monospace', 'Khmer'];
 
 export interface OfficeFont {
   /** Stored in the file, as Word / PowerPoint name the font. */
@@ -24,16 +27,46 @@ const font = (name: string, group: FontGroup, families: string[], generic: strin
 });
 
 export const OFFICE_FONTS: OfficeFont[] = [
-  font('Inter', 'English', ['Inter Variable', 'Inter'], 'sans-serif'),
-  font('Roboto', 'English', ['Roboto Variable', 'Roboto'], 'sans-serif'),
-  font('Merriweather', 'English', ['Merriweather Variable', 'Merriweather'], 'serif'),
-  font('Roboto Mono', 'English', ['Roboto Mono Variable', 'Roboto Mono'], 'monospace'),
-  font('Arial', 'English', ['Arial', 'Helvetica'], 'sans-serif', false),
-  font('Calibri', 'English', ['Calibri', 'Carlito'], 'sans-serif', false),
-  font('Times New Roman', 'English', ['Times New Roman', 'Times'], 'serif', false),
-  font('Georgia', 'English', ['Georgia'], 'serif', false),
-  font('Verdana', 'English', ['Verdana'], 'sans-serif', false),
-  font('Courier New', 'English', ['Courier New', 'Courier'], 'monospace', false),
+  // Bundled (OFL, @fontsource) — the same on every machine; each file downloads only when text uses it
+  font('Inter', 'Sans serif', ['Inter Variable', 'Inter'], 'sans-serif'),
+  font('Roboto', 'Sans serif', ['Roboto Variable', 'Roboto'], 'sans-serif'),
+  font('Open Sans', 'Sans serif', ['Open Sans'], 'sans-serif'),
+  font('Lato', 'Sans serif', ['Lato'], 'sans-serif'),
+  font('Montserrat', 'Sans serif', ['Montserrat'], 'sans-serif'),
+  font('Poppins', 'Sans serif', ['Poppins'], 'sans-serif'),
+  font('Source Sans 3', 'Sans serif', ['Source Sans 3'], 'sans-serif'),
+  font('Nunito', 'Sans serif', ['Nunito'], 'sans-serif'),
+  font('Raleway', 'Sans serif', ['Raleway'], 'sans-serif'),
+  font('Work Sans', 'Sans serif', ['Work Sans'], 'sans-serif'),
+  font('IBM Plex Sans', 'Sans serif', ['IBM Plex Sans'], 'sans-serif'),
+  font('Noto Sans', 'Sans serif', ['Noto Sans'], 'sans-serif'),
+  font('DM Sans', 'Sans serif', ['DM Sans'], 'sans-serif'),
+  font('Manrope', 'Sans serif', ['Manrope'], 'sans-serif'),
+  font('Fira Sans', 'Sans serif', ['Fira Sans'], 'sans-serif'),
+  font('Merriweather', 'Serif', ['Merriweather Variable', 'Merriweather'], 'serif'),
+  font('Lora', 'Serif', ['Lora'], 'serif'),
+  font('IBM Plex Serif', 'Serif', ['IBM Plex Serif'], 'serif'),
+  font('Noto Serif', 'Serif', ['Noto Serif'], 'serif'),
+  font('PT Serif', 'Serif', ['PT Serif'], 'serif'),
+  font('Libre Baskerville', 'Serif', ['Libre Baskerville'], 'serif'),
+  font('Playfair Display', 'Display', ['Playfair Display'], 'serif'),
+  font('Oswald', 'Display', ['Oswald'], 'sans-serif'),
+  font('Roboto Mono', 'Monospace', ['Roboto Mono Variable', 'Roboto Mono'], 'monospace'),
+  // Widely installed system faces (cross-platform stacks; they fall back where missing)
+  font('Arial', 'Sans serif', ['Arial', 'Helvetica Neue', 'Helvetica'], 'sans-serif', false),
+  font('Helvetica', 'Sans serif', ['Helvetica Neue', 'Helvetica', 'Arial'], 'sans-serif', false),
+  font('Calibri', 'Sans serif', ['Calibri', 'Carlito', 'Candara'], 'sans-serif', false),
+  font('Segoe UI', 'Sans serif', ['Segoe UI', 'SegoeUI', 'system-ui'], 'sans-serif', false),
+  font('Tahoma', 'Sans serif', ['Tahoma', 'Geneva'], 'sans-serif', false),
+  font('Trebuchet MS', 'Sans serif', ['Trebuchet MS', 'Trebuchet', 'Lucida Sans Unicode'], 'sans-serif', false),
+  font('Verdana', 'Sans serif', ['Verdana', 'Geneva'], 'sans-serif', false),
+  font('Times New Roman', 'Serif', ['Times New Roman', 'Times'], 'serif', false),
+  font('Georgia', 'Serif', ['Georgia', 'Times'], 'serif', false),
+  font('Garamond', 'Serif', ['Garamond', 'EB Garamond', 'Palatino Linotype', 'Book Antiqua'], 'serif', false),
+  font('Palatino', 'Serif', ['Palatino Linotype', 'Palatino', 'Book Antiqua'], 'serif', false),
+  font('Courier New', 'Monospace', ['Courier New', 'Courier'], 'monospace', false),
+  font('Consolas', 'Monospace', ['Consolas', 'Menlo', 'Monaco', 'Liberation Mono'], 'monospace', false),
+  // Khmer
   font('Kantumruy Pro', 'Khmer', ['Kantumruy Pro Variable', 'Kantumruy Pro'], 'sans-serif'),
   font('Noto Sans Khmer', 'Khmer', ['Noto Sans Khmer Variable', 'Noto Sans Khmer'], 'sans-serif'),
   font('Noto Serif Khmer', 'Khmer', ['Noto Serif Khmer Variable', 'Noto Serif Khmer'], 'serif'),
@@ -59,3 +92,34 @@ export function fontStack(name: string | null | undefined): string | undefined {
 }
 
 export const isKnownFont = (name: string | null | undefined) => !!name && BY_NAME.has(name.toLowerCase());
+
+// ── Khmer in Word and PowerPoint files ─────────────────────────────────────────────────────────────────
+// Office draws Khmer with a run's complex-script font. A file that names only an English face (Calibri)
+// leaves Khmer to whatever Word or PowerPoint substitutes; these give Khmer text a Khmer face and language.
+
+const KHMER_CHARS = /[ក-៿᧠-᧿]/;
+const KHMER_RUN = /([ក-៿᧠-᧿]+(?:[ ​]+[ក-៿᧠-᧿]+)*)/;
+/** The Khmer face used when the chosen font has no Khmer letters (bundled in the app, free to install). */
+export const KHMER_DEFAULT = 'Noto Sans Khmer';
+export const KHMER_LANG = 'km-KH';
+
+export const hasKhmer = (text: string) => KHMER_CHARS.test(text);
+
+/** The Khmer face for a font: itself when it is a Khmer font, else Noto Sans Khmer. */
+export function khmerFace(name: string | null | undefined): string {
+  const known = name ? BY_NAME.get(name.toLowerCase()) : undefined;
+  return known?.group === 'Khmer' ? known.name : KHMER_DEFAULT;
+}
+
+/** Word's run fonts: the chosen face for Latin and East Asian text, a Khmer face for complex script. */
+export function wordFonts(name: string): { ascii: string; hAnsi: string; eastAsia: string; cs: string } {
+  return { ascii: name, hAnsi: name, eastAsia: name, cs: khmerFace(name) };
+}
+
+/** Text split into Khmer and other stretches, in order (spaces between Khmer words stay with them). */
+export function scriptSegments(text: string): { text: string; khmer: boolean }[] {
+  return text
+    .split(KHMER_RUN)
+    .filter((part) => part !== '')
+    .map((part) => ({ text: part, khmer: KHMER_CHARS.test(part) }));
+}

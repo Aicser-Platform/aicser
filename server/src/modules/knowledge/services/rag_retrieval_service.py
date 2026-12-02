@@ -261,9 +261,11 @@ class RAGRetrievalService:
         data_source_id: str,
         top_k: int,
         schema_table_names: Optional[List[str]] = None,
+        viewer: Optional[Dict[str, Any]] = None,
     ) -> Optional[List[RetrievedChunk]]:
         if not query_embedding or not await self._pgvector_available_check():
             return None
+        from src.modules.knowledge.access import acl_params, acl_sql
         try:
             vec_literal = "[" + ",".join(str(float(v)) for v in query_embedding) + "]"
             ann = await self._session.execute(
@@ -277,11 +279,12 @@ class RAGRetrievalService:
                     WHERE dc.data_source_id = :ds_id
                       AND kd.status = 'ready'
                       AND dc.embedding_vector IS NOT NULL
+                      AND """ + acl_sql("kd") + """
                     ORDER BY dist
                     LIMIT :limit
                     """
                 ),
-                {"qvec": vec_literal, "ds_id": data_source_id, "limit": max(top_k, RAG_RERANK_TOP_N)},
+                {"qvec": vec_literal, "ds_id": data_source_id, "limit": max(top_k, RAG_RERANK_TOP_N), **acl_params(viewer)},
             )
             rows = ann.fetchall()
             if not rows:
@@ -341,8 +344,12 @@ class RAGRetrievalService:
         data_source_id: str,
         top_k: int = 5,
         schema_table_names: Optional[List[str]] = None,
+        viewer: Optional[Dict[str, Any]] = None,
     ) -> List[RetrievedChunk]:
         """
+        ``viewer`` ({"email", "groups"}, knowledge.access.viewer_for): who is searching. A document synced with its
+        source's permissions is found only by them; without a viewer such documents are left out (fail closed).
+
         Retrieve top-k relevant chunks for a query, scoped to a data source.
         Uses hybrid ranking: embedding similarity + keyword overlap.
         Optional rerank (USE_RAG_RERANK) re-orders top candidates for relevance.
@@ -363,6 +370,7 @@ class RAGRetrievalService:
             data_source_id,
             top_k,
             schema_table_names,
+            viewer,
         )
         if pgvector_hits is not None:
             return pgvector_hits
@@ -377,13 +385,16 @@ class RAGRetrievalService:
                 DocumentChunk.embedding,
                 DocumentChunk.chunk_metadata,
                 KnowledgeDocument.filename,
+                KnowledgeDocument.source_acl,
             )
             .join(KnowledgeDocument, DocumentChunk.document_id == KnowledgeDocument.id)
             .where(DocumentChunk.data_source_id == data_source_id)
             .where(KnowledgeDocument.status == "ready")
         )
         result = await self._session.execute(stmt)
-        rows = result.all()
+        from src.modules.knowledge.access import acl_allows
+
+        rows = [r[:-1] for r in result.all() if acl_allows(r[-1], viewer)]
 
         if not rows:
             logger.debug("No ready chunks found for data_source_id=%s", data_source_id)
@@ -452,8 +463,9 @@ class RAGRetrievalService:
         top_k_per_source: int = 5,
         global_top_k: int = 8,
         schema_table_names: Optional[List[str]] = None,
+        viewer: Optional[Dict[str, Any]] = None,
     ) -> List[RetrievedChunk]:
-        """Retrieve from multiple knowledge bases, dedupe by chunk_id, return global top-k."""
+        """Retrieve from multiple knowledge bases, dedupe by chunk_id, return global top-k (``viewer``: see retrieve)."""
         if not query or not query.strip() or not data_source_ids:
             return []
 
@@ -467,6 +479,7 @@ class RAGRetrievalService:
                     str(ds_id),
                     top_k=top_k_per_source,
                     schema_table_names=schema_table_names,
+                    viewer=viewer,
                 )
             except Exception as exc:
                 logger.warning("retrieve_multi failed for data_source_id=%s: %s", ds_id, exc)

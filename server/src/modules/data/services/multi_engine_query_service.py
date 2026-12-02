@@ -51,11 +51,15 @@ import importlib.util
 from src.shared.sql_guard import lock_duckdb, reaches_outside
 from src.core.edition import is_ee_enabled
 from src.modules.data.services.query_identity import (
+    DB_IDENTITY,
     QueryAccess,
     QueryIdentity,
     RowSecurityDenied,
     RowSecurityIdentityRequired,
     SystemQuery,
+    apply_session_identity,
+    clear_session_identity,
+    passthrough_enabled,
 )
 from src.shared.query_limits import PANDAS_FALLBACK_MAX_ROWS
 
@@ -239,6 +243,20 @@ def check_sql_routine_ddl_safety(query: str) -> Optional[str]:
     return None
 
 
+_QUOTED = re.compile(r"\"(?:[^\"]|\"\")*\"|'(?:[^']|'')*'")
+# Text where quotes may not mean what they seem (escapes, comments, dollar quoting): it is checked whole.
+_UNSURE_QUOTING = re.compile(r"\\|--|/\*|#|`|\$\w*\$")
+
+
+def _outside_literals(query: str) -> str:
+    """The query without the words inside its text values, so a label like 'Restructure, then call the client' isn't
+    read as a command. The whole query when its quoting could be read two ways."""
+    if _UNSURE_QUOTING.search(query):
+        return query
+    out = _QUOTED.sub(lambda m: "''" if m.group().startswith("'") else m.group(), query)
+    return query if out.count("'") % 2 else out
+
+
 def check_sql_read_only_safety(query: str, dialect: Optional[str] = None) -> Optional[str]:
     """Return an error message if `query` is not a single read-only SELECT.
 
@@ -254,12 +272,14 @@ def check_sql_read_only_safety(query: str, dialect: Optional[str] = None) -> Opt
 
     try:
         ast_error = _assert_read_only_select_ast(stripped, dialect=dialect)
+        checked = _outside_literals(stripped)  # only when it parsed as one SELECT
     except Exception:
         ast_error = None
+        checked = stripped
     if ast_error:
         return ast_error
 
-    if _SQL_DANGEROUS_PATTERN.search(stripped) or _SQL_DANGEROUS_PREFIX_PATTERN.search(stripped):
+    if _SQL_DANGEROUS_PATTERN.search(checked) or _SQL_DANGEROUS_PREFIX_PATTERN.search(checked):
         return "Read-only mode: DDL/DML and system operations are not allowed. Only SELECT queries are permitted."
     return None
 
@@ -438,6 +458,31 @@ _DUCKDB_TABLE_REF_RE = re.compile(
 )
 
 
+# Functions whose own syntax uses FROM: EXTRACT(YEAR FROM d), SUBSTRING(s FROM 2), TRIM(BOTH ' ' FROM s).
+_FROM_FUNCTIONS = {"extract", "substring", "substr", "trim", "overlay", "position", "date_part"}
+
+
+def _not_a_table_from(query: str, match: "re.Match[str]") -> bool:
+    """A FROM/JOIN that does not name a table: inside EXTRACT(… FROM …) and the like, or followed by a call
+    (a table function such as read_csv(…) or CAST(…)) that must be left as written."""
+    if query[match.end():].lstrip().startswith("("):
+        return True
+    if match.group(1).upper() != "FROM":
+        return False
+    depth, i = 0, match.start() - 1
+    while i >= 0:  # the innermost bracket still open where this FROM is
+        ch = query[i]
+        if ch == ")":
+            depth += 1
+        elif ch == "(":
+            if depth == 0:
+                word = re.search(r"([A-Za-z_]\w*)\s*$", query[:i])
+                return bool(word and word.group(1).lower() in _FROM_FUNCTIONS)
+            depth -= 1
+        i -= 1
+    return False
+
+
 def _normalize_duckdb_table_ref(ref: str) -> str:
     parts = []
     for part in re.split(r"\s*\.\s*", str(ref or "").strip()):
@@ -557,6 +602,8 @@ def rewrite_file_duckdb_table_refs(query: str, data_source: Dict[str, Any]) -> T
     redirected: Dict[str, str] = {}
 
     for match in _DUCKDB_TABLE_REF_RE.finditer(query):
+        if _not_a_table_from(query, match):
+            continue
         keyword = match.group(1).upper()
         raw_ref = match.group(2)
         clean_ref = _normalize_duckdb_table_ref(raw_ref)
@@ -1162,6 +1209,11 @@ class MultiEngineQueryService:
 
         if private_targets_allowed():
             return None
+        if str((data_source or {}).get("type") or "").lower() == "warehouse":
+            # Recorded as duckdb, but nothing in its config is opened: the warehouse engine finds the warehouse by
+            # this source's id and reads only its registered Gold (and live app) tables. Live: every warehouse
+            # query was refused on hosted Aicser as a "server file".
+            return None
         config, kind = config_of_data_source(data_source or {})
         reason = await datasource_target_refusal(config, kind) if kind else None
         if not reason:
@@ -1288,15 +1340,28 @@ class MultiEngineQueryService:
             # cache and history); row security was applied above like for every engine.
             result = await self._execute_warehouse(query, data_source, identity)
         else:
-            result = await self._execute_query_unfiltered(
-                query,
-                data_source,
-                engine=engine,
-                # A filtered query is user-specific; skip the optimizer's rewrites.
-                optimization=False if rls_applied else optimization,
-                allow_spark=allow_spark,
-                cache_context=cache_context,
-            )
+            passthrough = identity is not None and passthrough_enabled(data_source)
+            token = None
+            if passthrough:
+                # The database is told who is asking (its own row security applies too), so the
+                # result is this person's: cache it for them alone.
+                payload = getattr(identity, "token_payload", None) or {}
+                token = DB_IDENTITY.set({"user": str(getattr(identity, "user_id", "") or ""),
+                                         "email": str(payload.get("email") or "")})
+                cache_context = {**(cache_context or {}), "user_scope": str(getattr(identity, "user_id", ""))}
+            try:
+                result = await self._execute_query_unfiltered(
+                    query,
+                    data_source,
+                    engine=engine,
+                    # A filtered (or person-specific) query is user-specific; skip the optimizer's rewrites.
+                    optimization=False if (rls_applied or passthrough) else optimization,
+                    allow_spark=allow_spark,
+                    cache_context=cache_context,
+                )
+            finally:
+                if token is not None:
+                    DB_IDENTITY.reset(token)
         if rls_applied and isinstance(result, dict):
             result["rls_applied"] = True
         if columns_omitted and isinstance(result, dict):
@@ -1342,6 +1407,7 @@ class MultiEngineQueryService:
                     "proj": cache_context.get("project_id")
                     or data_source.get("project_id")
                     or "",
+                    "user": cache_context.get("user_scope") or "",
                 }
                 engine_tag = engine.value if engine else "auto"
                 key_payload = json.dumps(
@@ -2995,7 +3061,11 @@ class DirectSQLEngine(BaseQueryEngine):
                 try:
                     eng = get_sync_engine(source, uri, warehouse_kwargs)
                     with eng.connect() as conn:
-                        res = conn.execute(sa.text(sql))
+                        family = apply_session_identity(conn, source.get("db_type"))
+                        try:
+                            res = conn.execute(sa.text(sql))
+                        finally:
+                            clear_session_identity(conn, family)
                         try:
                             cols = list(res.keys())
                         except Exception:
@@ -3179,9 +3249,13 @@ class DirectSQLArrowExecutor:
                         self.data_source, conn_uri, extra_engine_kwargs=warehouse_kwargs or None
                     )
                     with eng.connect() as conn:
-                        result = conn.execute(sa.text(sql), params or {})
-                        cols = list(result.keys())
-                        return [dict(zip(cols, row)) for row in result.fetchall()]
+                        family = apply_session_identity(conn, self.data_source.get("db_type"))
+                        try:
+                            result = conn.execute(sa.text(sql), params or {})
+                            cols = list(result.keys())
+                            return [dict(zip(cols, row)) for row in result.fetchall()]
+                        finally:
+                            clear_session_identity(conn, family)
                 except Exception as exc:
                     err_msg = str(exc).lower()
                     is_transient = any(

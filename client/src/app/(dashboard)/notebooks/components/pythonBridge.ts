@@ -68,6 +68,13 @@ export function createPythonBridge(deps: BridgeDeps) {
 
   return async (kind: string, p: Record<string, unknown>): Promise<unknown> => {
     switch (kind) {
+      // Code Mode: find and call Aicser's tools as the person, under the same approval rules as anywhere else.
+      case 'tools':
+        return api(`/api/tools?q=${encodeURIComponent(String(p.query ?? ''))}&limit=${Number(p.limit) || 10}`, { signal });
+      case 'tool':
+        return post(`/api/tools/${encodeURIComponent(String(p.name ?? ''))}/call`, { arguments: p.arguments ?? {} });
+      case 'tool_info':
+        return api(`/api/tools/${encodeURIComponent(String(p.name ?? ''))}`, { signal });
       case 'query':
         return deps.query(String(p.query ?? ''), p.source == null ? null : String(p.source));
       case 'models':

@@ -233,6 +233,7 @@ class AuditLoggingMiddleware(BaseHTTPMiddleware):
         #    matches what the endpoint itself actually does.
         user_id = None
         org_id = None
+        actor: Dict[str, Any] = {}
         try:
             token = None
             auth = request.headers.get("Authorization", "")
@@ -260,11 +261,29 @@ class AuditLoggingMiddleware(BaseHTTPMiddleware):
                     payload = extract_user_id_from_token(token)
                 if payload:
                     user_id = payload.get("id") or payload.get("user_id") or payload.get("sub")
-                    org_id = payload.get("organization_id")
+                    org_id = payload.get("organization_id") or payload.get("org")
+                    # Who acted for the person: an agent run (delegated token) or an API key.
+                    act = payload.get("act")
+                    if isinstance(act, dict) and act.get("run"):
+                        actor = {"agent": act.get("sub") or "aicser-agent", "run": str(act["run"])}
+                    elif "api_key" in (payload.get("amr") or []):
+                        actor = {"via": "api_key", "key_id": payload.get("key_id")}
         except Exception:
             pass
 
         resource_type, resource_id = self._extract_resource(path)
+        # The route that ran, by its stable id (<area>.<function>, as in the tool catalog and OpenAPI): what
+        # was done, readable, instead of the method and a path full of ids.
+        operation = None
+        try:
+            route = request.scope.get("route")
+            operation = getattr(route, "operation_id", None) or None
+            if not operation and route is not None and getattr(route, "endpoint", None) is not None:
+                from src.core.route_ids import base_operation_id
+
+                operation = base_operation_id(route)
+        except Exception:
+            operation = None
 
         # Categorize the event
         category = "api"
@@ -286,7 +305,7 @@ class AuditLoggingMiddleware(BaseHTTPMiddleware):
         try:
             import asyncio
             asyncio.create_task(log_audit_event(
-                event_type=f"{method.lower()}_{resource_type}",
+                event_type=(operation or f"{method.lower()}_{resource_type}")[:64],
                 category=category,
                 user_id=user_id,
                 org_id=org_id,
@@ -298,7 +317,8 @@ class AuditLoggingMiddleware(BaseHTTPMiddleware):
                 request_id=request_id,
                 status_code=status,
                 duration_ms=duration_ms,
-                metadata={"path": path, "method": method},
+                metadata={"path": path, "method": method, "read": method in ("GET", "HEAD"),
+                          **({"operation": operation} if operation else {}), **({"actor": actor} if actor else {})},
             ))
         except Exception:
             pass

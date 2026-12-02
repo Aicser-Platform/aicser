@@ -3,7 +3,7 @@
 import { anchorRelativeDateDefaults } from '../utils/anchorDateDefaults';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { message } from 'antd';
+import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
 import { useDashboardStore } from '../stores/useDashboardStore';
 import { useDashboardCrossFilter } from './useDashboardCrossFilter';

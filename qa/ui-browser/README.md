@@ -89,4 +89,4 @@ From jev-ultrafast README: no frames/shadow DOM/canvas/uploads/pop-up tabs in MV
 
 ## Reports for developers
 
-Start at [`reports/00-INDEX.md`](reports/00-INDEX.md). Highest-leverage FE list: [`reports/04-UI-FINDINGS-BACKLOG.md`](reports/04-UI-FINDINGS-BACKLOG.md).
+Start at [`reports/00-INDEX.md`](reports/00-INDEX.md). Findings (`reports/04-UI-FINDINGS-BACKLOG.md` and the numbered reports after it) are kept locally, not in the public repo.

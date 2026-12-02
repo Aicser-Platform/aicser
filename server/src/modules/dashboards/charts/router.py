@@ -329,9 +329,12 @@ async def get_chart(
 async def get_chart_layout(
     dashboard_id: UUID,
     chart_id: UUID,
+    token: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_async_session),
+    current_user: Optional[dict] = Depends(JWTCookieBearer(auto_error=False)),
 ):
     """Get the layout (x, y, w, h) for a chart in the dashboard."""
+    await verify_dashboard_read_access(db, dashboard_id, current_user=current_user, embed_token=token)
     service = DashboardChartService(db)
     dashboard_chart = await service.get_dashboard_chart(dashboard_id, chart_id)
 

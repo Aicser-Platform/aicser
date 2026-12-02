@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Collapse } from 'antd';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/aicser-ui/accordion';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import { TextInputField, SelectField, CheckboxField } from './FormFields';
 import { PpLabel } from './PpLabel';
 import { useTranslations } from 'next-intl';
@@ -174,16 +175,11 @@ export function StatKpiFields({ chartOptions, onUpdate }: Props) {
           />
         </>
       ) : null}
-      <Collapse
-        size="small"
-        ghost
-        className="pp-advanced-collapse"
-        defaultActiveKey={hasTargets ? ['targets'] : []}
-        items={[
-          {
-            key: 'targets',
-            label: <span style={{ fontSize: 12 }}>{t('kpi_section_targets')}</span>,
-            children: (
+      <AicserUi>
+      <Accordion type="single" collapsible defaultValue={hasTargets ? 'targets' : undefined} className="pp-advanced-collapse">
+        <AccordionItem value="targets" className="border-b-0">
+          <AccordionTrigger className="py-2 text-xs font-normal hover:no-underline">{t('kpi_section_targets')}</AccordionTrigger>
+          <AccordionContent>
               <div className="stat-kpi-fields">
               <TextInputField
                 label={t('stat_goal')}
@@ -216,7 +212,7 @@ export function StatKpiFields({ chartOptions, onUpdate }: Props) {
                 showSearch={false}
               />
               <PpLabel>{t('conditional_formatting')}</PpLabel>
-              <div style={{ fontSize: 12, color: 'var(--ant-color-text-secondary)', marginTop: -4, marginBottom: 4 }}>
+              <div className="-mt-1 mb-1 text-xs text-muted-foreground">
                 {t('stat_conditional_formatting_hint')}
               </div>
               <ConditionalFormattingEditor
@@ -225,10 +221,10 @@ export function StatKpiFields({ chartOptions, onUpdate }: Props) {
                 columnOptions={[{ label: t('stat_value_column'), value: 'value' }]}
               />
               </div>
-            ),
-          },
-        ]}
-      />
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+      </AicserUi>
     </div>
   );
 }

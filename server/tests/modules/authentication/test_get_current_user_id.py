@@ -56,6 +56,8 @@ async def test_jwt_cookie_bearer_itself_verifies_the_local_token_end_to_end():
     request = SimpleNamespace(
         headers={"Authorization": f"Bearer {token}"},
         cookies={},
+        query_params={},
+        url=SimpleNamespace(path="/api/organizations"),
     )
 
     payload = await JWTCookieBearer()(request)

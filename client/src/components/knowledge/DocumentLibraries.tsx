@@ -6,43 +6,27 @@
 import { ExtractTableModal } from '@/components/knowledge/ExtractTableModal';
 import { isEnterpriseEdition } from '@/hooks/dataSourceKeys';
 import React, { useMemo, useState, useEffect } from 'react';
-import {
-  Card,
-  Button,
-  Table,
-  Space,
-  Tag,
-  Modal,
-  message,
-  Typography,
-  Collapse,
-  Dropdown,
-  Empty,
-  Tooltip,
-  Form,
-  Input,
-  Select,
-  Alert,
-} from 'antd';
+import { BookOpen, CircleCheck, CircleX, Loader2, MessageSquare, MoreHorizontal, Pencil, Plus, RefreshCw, RotateCw, Shield, Table2, Trash2, Upload } from 'lucide-react';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/aicser-ui/accordion';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/aicser-ui/dropdown-menu';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Field, FieldError, FieldLabel } from '@/components/aicser-ui/field';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
+import { Textarea } from '@/components/aicser-ui/textarea';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import { notify as message } from '@/lib/ui/notify';
 import { InfoHint } from '@/components/ui/InfoHint';
 import { useAuthenticatedFetch } from '@/hooks/useAuthenticatedFetch';
-import {
-  DeleteOutlined,
-  ReloadOutlined,
-  BookOutlined,
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-  LoadingOutlined,
-  UploadOutlined,
-  MessageOutlined,
-  PlusOutlined,
-  EditOutlined,
-  RedoOutlined,
-  MoreOutlined,
-  SafetyOutlined,
-  TableOutlined,
-} from '@ant-design/icons';
-import type { MenuProps } from 'antd';
 import { useTranslations } from 'next-intl';
 import './knowledge.css';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -72,8 +56,7 @@ import { useProjectStore } from '@/stores/useProjectStore';
 import { formatApiValidationError } from '@/utils/validationErrorMessage';
 import { Permission, usePermissions } from '@/hooks/usePermissions';
 import type { KnowledgeDocument, KnowledgeLibrary } from '@/api/knowledge';
-
-const { Text } = Typography;
+import { dialog } from '@/lib/ui/dialog';
 
 // External connector sync (SharePoint/Confluence) — lives here, not in the chat
 // data-source panel, since it's a per-library management action like upload/
@@ -119,7 +102,7 @@ const ConnectorSyncPanel: React.FC<{ dataSourceId: string | null; canManage: boo
   }, [authenticatedFetch]);
 
   if (!dataSourceId) {
-    return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('documents_need_library')} />;
+    return <Empty description={t('documents_need_library')} />;
   }
 
   const ready = connectorType === 'sharepoint' ? configured.sharepoint : configured.confluence;
@@ -155,44 +138,26 @@ const ConnectorSyncPanel: React.FC<{ dataSourceId: string | null; canManage: boo
   };
 
   return (
+    <AicserUi>
     <div style={{ maxWidth: 480 }}>
-      <Text strong style={{ display: 'block', marginBottom: 12 }}>
-        {t('connector_sync_title')}
-      </Text>
+      {/* The person's own Microsoft, Google or Dropbox sign-in: a folder kept in sync, no separate admin connector. */}
+      <div className="mb-4 flex flex-col items-start gap-2">
+        <p className="m-0 text-sm text-muted-foreground">{t('sync_folder_desc')}</p>
+        <Button size="sm" variant="outline" asChild><a href="/drives?tab=inbox">{t('sync_folder')}</a></Button>
+      </div>
+      {!canManage || (!statusLoading && !configured.sharepoint && !configured.confluence) ? null : <p className="mb-3 font-medium">{t('connector_sync_title')}</p>}
       {!canManage ? (
-        <Alert type="info" showIcon title={t('access_denied_desc')} />
+        null
       ) : !statusLoading && !configured.sharepoint && !configured.confluence ? (
-        // Nothing connected: say what's needed and who does it, instead of a disabled form.
-        <Alert
-          type="info"
-          showIcon
-          title={t('connectors_none_title')}
-          description={t('connectors_none_desc')}
-        />
+        null
       ) : (
-        <Space orientation="vertical" style={{ width: '100%' }} size={8}>
-          <Select
-            value={connectorType}
-            onChange={setConnectorType}
-            style={{ width: '100%' }}
-            options={[
-              {
-                value: 'sharepoint',
-                label: configured.sharepoint
-                  ? t('connector_sharepoint_ready')
-                  : t('connector_sharepoint_not_ready'),
-              },
-              {
-                value: 'confluence',
-                label: configured.confluence
-                  ? t('connector_confluence_ready')
-                  : t('connector_confluence_not_ready'),
-              },
-            ]}
-            loading={statusLoading}
-          />
+        <div className="flex flex-col gap-2">
+          <NativeSelect className="w-full" value={connectorType} disabled={statusLoading} onChange={(e) => setConnectorType(e.target.value as 'sharepoint' | 'confluence')}>
+            <NativeSelectOption value="sharepoint">{configured.sharepoint ? t('connector_sharepoint_ready') : t('connector_sharepoint_not_ready')}</NativeSelectOption>
+            <NativeSelectOption value="confluence">{configured.confluence ? t('connector_confluence_ready') : t('connector_confluence_not_ready')}</NativeSelectOption>
+          </NativeSelect>
           {!statusLoading && !ready ? (
-            <Alert type="warning" showIcon title={t('connector_not_configured')} />
+            <Alert variant="warning" title={t('connector_not_configured')} />
           ) : null}
           {connectorType === 'sharepoint' ? (
             <Input
@@ -209,12 +174,14 @@ const ConnectorSyncPanel: React.FC<{ dataSourceId: string | null; canManage: boo
               disabled={!ready}
             />
           )}
-          <Button type="primary" loading={syncLoading} disabled={!canSync} onClick={() => void syncExternal()}>
+          <Button disabled={syncLoading || !canSync} onClick={() => void syncExternal()}>
+            {syncLoading ? <Spinner /> : null}
             {t('sync_now')}
           </Button>
-        </Space>
+        </div>
       )}
     </div>
+    </AicserUi>
   );
 };
 
@@ -259,7 +226,11 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
   const [openPanels, setOpenPanels] = useState<string[]>([]);
   const [citationDrawerOpen, setCitationDrawerOpen] = useState(false);
   const [highlightDocumentId, setHighlightDocumentId] = useState<string | null>(null);
-  const [form] = Form.useForm();
+  const [libraryName, setLibraryName] = useState('');
+  const [libraryDescription, setLibraryDescription] = useState('');
+  const [libraryScope, setLibraryScope] = useState<'organization' | 'project'>('organization');
+  const [nameError, setNameError] = useState('');
+  const [docPage, setDocPage] = useState(1);
 
   const citationDocumentId = searchParams?.get('document_id');
   const citationChunkId = searchParams?.get('chunk_id');
@@ -348,7 +319,7 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
     if (!activeDataSourceId || !canManage) return;
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.pdf,.txt,.md,.docx,.csv';
+    input.accept = '.pdf,.txt,.md,.docx,.csv,.vtt,.srt';
     input.onchange = async () => {
       const file = input.files?.[0];
       if (!file || !activeDataSourceId) return;
@@ -367,19 +338,14 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
     input.click();
   };
 
-  const scopeTag = (lib: KnowledgeLibrary) =>
-    lib.scope === 'project' ? (
-      <Tag bordered className="page-table-tag" color="blue">
-        {t('scope_project')}
-      </Tag>
-    ) : (
-      <Tag bordered className="page-table-tag" color="purple">
-        {t('scope_company')}
-      </Tag>
-    );
+  const scopeTag = (lib: KnowledgeLibrary) => (
+    <Badge variant="outline" className="page-table-tag">
+      {lib.scope === 'project' ? t('scope_project') : t('scope_company')}
+    </Badge>
+  );
 
   const handleDeleteLibrary = (lib: KnowledgeLibrary) => {
-    Modal.confirm({
+    dialog.confirm({
       title: t('delete_library_confirm'),
       content: lib.name,
       okType: 'danger',
@@ -393,7 +359,7 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
   };
 
   const handleDeleteDoc = (doc: KnowledgeDocument) => {
-    Modal.confirm({
+    dialog.confirm({
       title: t('delete_confirm_title'),
       content: t('delete_confirm_content', { name: doc.filename }),
       okType: 'danger',
@@ -408,9 +374,10 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
 
   const handleRenameDoc = (doc: KnowledgeDocument) => {
     let nextName = doc.filename;
-    Modal.confirm({
+    dialog.confirm({
       title: t('rename_document'),
       content: (
+        <AicserUi>
         <Input
           defaultValue={doc.filename}
           onChange={(e) => {
@@ -418,6 +385,7 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
           }}
           maxLength={512}
         />
+        </AicserUi>
       ),
       okText: t('save'),
       onOk: async () => {
@@ -437,9 +405,10 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
 
   const handleRenameLibrary = (lib: KnowledgeLibrary) => {
     let nextName = lib.name;
-    Modal.confirm({
+    dialog.confirm({
       title: t('rename_library'),
       content: (
+        <AicserUi>
         <Input
           defaultValue={lib.name}
           onChange={(e) => {
@@ -447,6 +416,7 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
           }}
           maxLength={120}
         />
+        </AicserUi>
       ),
       okText: t('save'),
       onOk: async () => {
@@ -470,93 +440,18 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
   const statusIcon = (status: string) => {
     switch (status) {
       case 'ready':
-        return <CheckCircleOutlined style={{ color: 'var(--ant-color-success)' }} />;
+        return <CircleCheck style={{ color: 'var(--ant-color-success)' }} />;
       case 'failed':
-        return <CloseCircleOutlined style={{ color: 'var(--ant-color-error)' }} />;
+        return <CircleX style={{ color: 'var(--ant-color-error)' }} />;
       case 'processing':
-        return <LoadingOutlined />;
+        return <Loader2 className="animate-spin" />;
       default:
         return null;
     }
   };
 
-  const docColumns = [
-    {
-      title: t('col_filename'),
-      dataIndex: 'filename',
-      key: 'filename',
-      render: (name: string) => (
-        <Space>
-          <BookOutlined />
-          <Text ellipsis style={{ maxWidth: 280 }}>
-            {name}
-          </Text>
-        </Space>
-      ),
-    },
-    {
-      title: t('col_status'),
-      dataIndex: 'status',
-      key: 'status',
-      width: 120,
-      render: (status: string, record: KnowledgeDocument) => (
-        <Tooltip title={record.error_message ?? undefined}>
-          <Space>
-            {statusIcon(status)}
-            <Tag
-              bordered
-              className="page-table-tag"
-              color={status === 'ready' ? 'success' : status === 'failed' ? 'error' : 'processing'}
-            >
-              {t(`doc_status_${['ready', 'failed', 'processing', 'pending', 'queued'].includes(status) ? status : 'processing'}` as never)}
-            </Tag>
-          </Space>
-        </Tooltip>
-      ),
-    },
-    {
-      title: t('col_chunks'),
-      dataIndex: 'chunk_count',
-      key: 'chunk_count',
-      width: 90,
-    },
-    {
-      align: 'right' as const,
-      key: 'actions',
-      width: 120,
-      render: (_: unknown, record: KnowledgeDocument) =>
-        canManage ? (
-          <Space>
-            {record.status !== 'ready' && (
-              <Tooltip title={t('retry')}>
-                <Button
-                  type="text"
-                  icon={<RedoOutlined />}
-                  loading={retryingDocId === record.id}
-                  aria-label={t('retry')}
-                  onClick={() => handleRetryDoc(record)}
-                />
-              </Tooltip>
-            )}
-            <Button
-              type="text"
-              icon={<EditOutlined />}
-              loading={renamingDoc}
-              aria-label={t('rename')}
-              onClick={() => handleRenameDoc(record)}
-            />
-            <Button
-              type="text"
-              danger
-              icon={<DeleteOutlined />}
-              loading={deleting}
-              aria-label={t('delete_confirm_title')}
-              onClick={() => handleDeleteDoc(record)}
-            />
-          </Space>
-        ) : null,
-    },
-  ];
+  const statusLabel = (status: string) =>
+    t(`doc_status_${['ready', 'failed', 'processing', 'pending', 'queued'].includes(status) ? status : 'processing'}` as never);
 
   const librarySelectOptions = libraries.map((l) => ({ value: l.id, label: l.name }));
   const retrievalDataSourceOptions = libraries
@@ -566,109 +461,164 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
   const documentsView = (
     !library ? (
         <Empty
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description={
-            <Space orientation="vertical" size={4}>
-              <Text strong>{t('documents_need_library')}</Text>
-              <Text type="secondary">{t('empty_libraries_desc')}</Text>
-            </Space>
-          }
-        >
-          {canManage ? (
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>
+          title={t('documents_need_library')}
+          description={t('empty_libraries_desc')}
+          action={canManage ? (
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus />
               {t('create_library')}
             </Button>
-          ) : null}
-        </Empty>
+          ) : undefined}
+        />
       ) : docsLoading && documents.length === 0 ? (
         <div style={{ padding: '8px 0' }}>
-          <TableRowsSkeleton columns={docColumns.length} rows={6} />
+          <TableRowsSkeleton columns={4} rows={6} />
         </div>
       ) : documents.length === 0 ? (
         <Empty
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description={
-            <Space orientation="vertical" size={4}>
-              <Text strong>{t('empty_documents_title')}</Text>
-              <Text type="secondary">{t('empty_documents_desc')}</Text>
-            </Space>
-          }
-        >
-          {canManage ? (
-            <Button type="primary" icon={<UploadOutlined />} loading={uploadDoc.isPending} onClick={triggerUpload}>
+          title={t('empty_documents_title')}
+          description={t('empty_documents_desc')}
+          action={canManage ? (
+            <Button disabled={uploadDoc.isPending} onClick={triggerUpload}>
+              {uploadDoc.isPending ? <Spinner /> : <Upload />}
               {t('upload_document')}
             </Button>
-          ) : null}
-        </Empty>
-      ) : (
-        <Table
-          className="page-data-table"
-          rowKey="id"
-          columns={docColumns}
-          dataSource={documents}
-          loading={docsLoading}
-          pagination={{ pageSize: 20 }}
-          onRow={(record) => ({
-            id: `knowledge-doc-${record.id}`,
-            style:
-              record.id === highlightDocumentId
-                ? {
-                    background: 'color-mix(in srgb, var(--ant-color-primary) 10%, transparent)',
-                  }
-                : undefined,
-          })}
+          ) : undefined}
         />
+      ) : (
+        (() => {
+          const pageSize = 20;
+          const pages = Math.max(1, Math.ceil(documents.length / pageSize));
+          const page = Math.min(docPage, pages);
+          const rows = documents.slice((page - 1) * pageSize, page * pageSize);
+          return (
+            <>
+              {docsLoading ? <Spinner /> : null}
+              <Table className="page-data-table">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('col_filename')}</TableHead>
+                    <TableHead>{t('col_status')}</TableHead>
+                    <TableHead>{t('col_chunks')}</TableHead>
+                    {canManage ? <TableHead /> : null}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((record) => (
+                    <TableRow
+                      key={record.id}
+                      id={`knowledge-doc-${record.id}`}
+                      style={record.id === highlightDocumentId ? { background: 'color-mix(in srgb, var(--ant-color-primary) 10%, transparent)' } : undefined}
+                    >
+                      <TableCell>
+                        <span className="inline-flex items-center gap-2">
+                          <BookOpen />
+                          <span className="truncate" style={{ maxWidth: 280 }}>{record.filename}</span>
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className="inline-flex items-center gap-2">
+                              {statusIcon(record.status)}
+                              <Badge variant={record.status === 'failed' ? 'destructive' : 'outline'} className="page-table-tag">{statusLabel(record.status)}</Badge>
+                            </span>
+                          </TooltipTrigger>
+                          {record.error_message ? <TooltipContent>{record.error_message}</TooltipContent> : null}
+                        </Tooltip>
+                      </TableCell>
+                      <TableCell>{record.chunk_count}</TableCell>
+                      {canManage ? (
+                        <TableCell>
+                          <div className="flex justify-end gap-1">
+                            {record.status !== 'ready' ? (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button variant="ghost" size="icon-sm" disabled={retryingDocId === record.id} aria-label={t('retry')} onClick={() => handleRetryDoc(record)}>
+                                    {retryingDocId === record.id ? <Spinner /> : <RotateCw />}
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>{t('retry')}</TooltipContent>
+                              </Tooltip>
+                            ) : null}
+                            <Button variant="ghost" size="icon-sm" disabled={renamingDoc} aria-label={t('rename')} onClick={() => handleRenameDoc(record)}>
+                              {renamingDoc ? <Spinner /> : <Pencil />}
+                            </Button>
+                            <Button variant="ghost" size="icon-sm" disabled={deleting} aria-label={t('delete_confirm_title')} onClick={() => handleDeleteDoc(record)}>
+                              {deleting ? <Spinner /> : <Trash2 />}
+                            </Button>
+                          </div>
+                        </TableCell>
+                      ) : null}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              {documents.length > pageSize ? (
+                <div className="mt-2 flex items-center justify-end gap-2">
+                  <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setDocPage(page - 1)}>‹</Button>
+                  <span className="text-xs text-muted-foreground">{page} / {pages}</span>
+                  <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => setDocPage(page + 1)}>›</Button>
+                </div>
+              ) : null}
+            </>
+          );
+        })()
       )
   );
 
-  const libraryMenu: MenuProps['items'] = library
-    ? [
-        { key: 'new', icon: <PlusOutlined />, label: t('create_library'), onClick: () => setCreateOpen(true) },
-        { type: 'divider' },
-        { key: 'rename', icon: <EditOutlined />, label: t('rename'), onClick: () => handleRenameLibrary(library) },
-        ...(isEnterpriseEdition
-          ? [{ key: 'extract', icon: <TableOutlined />, label: t('extract_menu'), onClick: () => setExtractOpen(true) }]
-          : []),
-        {
-          key: 'redact',
-          icon: <SafetyOutlined />,
-          label: redactsPersonalData(library) ? t('redaction_on') : t('redaction_off'),
-          onClick: async () => {
-            const next = !redactsPersonalData(library);
-            try {
-              await updateLibrary.mutateAsync({
-                libraryId: library.id,
-                settings: { ...(library.settings ?? {}), redact_personal_data: next },
-              });
-              message.success(next ? t('redaction_enabled') : t('redaction_disabled'));
-              void refetchLibs();
-            } catch (err) {
-              message.error(formatApiValidationError(err));
-            }
-          },
-        },
-        {
-          key: 'reindex',
-          icon: <RedoOutlined />,
-          label: (
-            <Tooltip title={t('reindex_hint')} placement="left">
-              <span>{t('reindex')}</span>
-            </Tooltip>
-          ),
-          onClick: async () => {
-            if (!activeDataSourceId) return;
-            try {
-              const result = await reindexKb.mutateAsync(activeDataSourceId);
-              message.success(result.message || t('reindex_started'));
-            } catch (err) {
-              message.error(formatApiValidationError(err));
-            }
-          },
-        },
-        { type: 'divider' },
-        { key: 'delete', icon: <DeleteOutlined />, danger: true, label: t('delete_library'), onClick: () => handleDeleteLibrary(library) },
-      ]
-    : [];
+  const toggleRedaction = async () => {
+    if (!library) return;
+    const next = !redactsPersonalData(library);
+    try {
+      await updateLibrary.mutateAsync({
+        libraryId: library.id,
+        settings: { ...(library.settings ?? {}), redact_personal_data: next },
+      });
+      message.success(next ? t('redaction_enabled') : t('redaction_disabled'));
+      void refetchLibs();
+    } catch (err) {
+      message.error(formatApiValidationError(err));
+    }
+  };
+
+  const reindexLibrary = async () => {
+    if (!activeDataSourceId) return;
+    try {
+      const result = await reindexKb.mutateAsync(activeDataSourceId);
+      message.success(result.message || t('reindex_started'));
+    } catch (err) {
+      message.error(formatApiValidationError(err));
+    }
+  };
+
+  const submitLibrary = async () => {
+    const name = libraryName.trim();
+    if (!name) {
+      setNameError(t('library_name'));
+      return;
+    }
+    if (!orgIdStr) return;
+    setNameError('');
+    try {
+      const created = await createLibrary.mutateAsync({
+        name,
+        description: libraryDescription,
+        organization_id: orgIdStr,
+        scope: libraryScope,
+        project_id: libraryScope === 'project' ? projectIdStr : undefined,
+      });
+      message.success(t('library_created'));
+      setCreateOpen(false);
+      setLibraryName('');
+      setLibraryDescription('');
+      setLibraryScope('organization');
+      setSelectedLibraryId(created.id);
+      void refetchLibs();
+    } catch (err) {
+      message.error(formatApiValidationError(err));
+    }
+  };
 
   // One screen, master–detail: pick a library on the left; its documents are the main
   // content; checking search and syncing from apps are occasional, so they stay folded
@@ -676,18 +626,11 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
   const libraryList = (
     <div className="kb-library-list" role="listbox" aria-label={t('libraries_heading')}>
       <div className="kb-library-list__head">
-        <Text type="secondary" strong>
-          {t('libraries_heading')}
-        </Text>
+        <span className="text-sm font-medium text-muted-foreground">{t('libraries_heading')}</span>
         {canManage ? (
-          <Button
-            size="small"
-            type="text"
-            icon={<PlusOutlined />}
-            onClick={() => setCreateOpen(true)}
-            aria-label={t('create_library')}
-            title={t('create_library')}
-          />
+          <Button variant="ghost" size="icon-sm" onClick={() => setCreateOpen(true)} aria-label={t('create_library')} title={t('create_library')}>
+            <Plus />
+          </Button>
         ) : null}
       </div>
       {libsLoading && libraries.length === 0 ? (
@@ -707,7 +650,7 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
                 setHighlightDocumentId(null);
               }}
             >
-              <BookOutlined />
+              <BookOpen />
               <span className="kb-library-item__name">{lib.name}</span>
               <span className="kb-library-item__count">{lib.document_count ?? 0}</span>
             </button>
@@ -719,83 +662,96 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
 
   const hasDocuments = documents.length > 0;
 
+  const libraryMenu = library ? (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="icon" aria-label={t('more_actions')} title={t('more_actions')}>
+          <MoreHorizontal />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={() => setCreateOpen(true)}><Plus />{t('create_library')}</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => handleRenameLibrary(library)}><Pencil />{t('rename')}</DropdownMenuItem>
+        {isEnterpriseEdition ? (
+          <DropdownMenuItem onClick={() => setExtractOpen(true)}><Table2 />{t('extract_menu')}</DropdownMenuItem>
+        ) : null}
+        <DropdownMenuItem onClick={() => void toggleRedaction()}>
+          <Shield />{redactsPersonalData(library) ? t('redaction_on') : t('redaction_off')}
+        </DropdownMenuItem>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DropdownMenuItem onClick={() => void reindexLibrary()}><RotateCw />{t('reindex')}</DropdownMenuItem>
+          </TooltipTrigger>
+          <TooltipContent>{t('reindex_hint')}</TooltipContent>
+        </Tooltip>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive" onClick={() => handleDeleteLibrary(library)}><Trash2 />{t('delete_library')}</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ) : null;
+
   const libraryDetail = !library ? (
     <Empty
-      image={Empty.PRESENTED_IMAGE_SIMPLE}
-      description={
-        <Space orientation="vertical" size={4}>
-          <Text strong>{t('empty_libraries_title')}</Text>
-          <Text type="secondary">{t('empty_libraries_desc')}</Text>
-        </Space>
-      }
-    >
-      {canManage ? (
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>
-          {t('create_library')}
-        </Button>
-      ) : null}
-    </Empty>
+      title={t('empty_libraries_title')}
+      description={t('empty_libraries_desc')}
+      action={canManage ? (
+        <Button onClick={() => setCreateOpen(true)}><Plus />{t('create_library')}</Button>
+      ) : undefined}
+    />
   ) : (
     <div className="kb-detail">
       <div className="kb-detail__head">
         <div className="kb-detail__title">
-          <Typography.Title level={4} style={{ margin: 0 }}>
-            {library.name}
-          </Typography.Title>
+          <h4 className="m-0 text-lg font-medium">{library.name}</h4>
           {scopeTag(library)}
           <InfoHint text={t('upload_trust')} />
           {hasDocuments ? (
-            <Text type="secondary">
+            <span className="text-sm text-muted-foreground">
               {t('library_ready_count', {
                 ready: library.ready_document_count ?? 0,
                 total: library.document_count ?? 0,
               })}
-            </Text>
+            </span>
           ) : null}
         </div>
-        <Space wrap>
+        <div className="flex flex-wrap items-center gap-2">
           {canManage && hasDocuments ? (
-            <Button type="primary" icon={<UploadOutlined />} loading={uploadDoc.isPending} onClick={triggerUpload}>
+            <Button disabled={uploadDoc.isPending} onClick={triggerUpload}>
+              {uploadDoc.isPending ? <Spinner /> : <Upload />}
               {t('upload_document')}
             </Button>
           ) : null}
           {(library.ready_document_count ?? 0) > 0 ? (
-            <Button icon={<MessageOutlined />} onClick={() => openAiSearch(library.id)}>
+            <Button variant="outline" onClick={() => openAiSearch(library.id)}>
+              <MessageSquare />
               {t('ask_about_library')}
             </Button>
           ) : null}
           <Button
-            icon={<ReloadOutlined />}
+            variant="outline"
+            size="icon"
             aria-label={t('refresh')}
             title={t('refresh')}
             onClick={() => {
               void refetch();
               void refetchLibs();
             }}
-          />
-          {canManage ? (
-            <Dropdown menu={{ items: libraryMenu }} trigger={['click']}>
-              <Button icon={<MoreOutlined />} aria-label={t('more_actions')} title={t('more_actions')} />
-            </Dropdown>
-          ) : null}
-        </Space>
+          >
+            <RefreshCw />
+          </Button>
+          {canManage ? libraryMenu : null}
+        </div>
       </div>
       {documentsView}
 
-      <Collapse
-        ghost
-        className="kb-more"
-        activeKey={openPanels}
-        onChange={(keys) => setOpenPanels(Array.isArray(keys) ? keys.map(String) : [String(keys)])}
-        items={[
-          ...(hasDocuments ? [{
-            key: 'test-search',
-            label: (
-              <span>
-                <Text strong>{t('tab_test_search')}</Text> <InfoHint text={t('tab_desc_test_search')} />
-              </span>
-            ),
-            children: (
+      <Accordion type="multiple" value={openPanels} onValueChange={setOpenPanels} className="kb-more">
+        {hasDocuments ? (
+          <AccordionItem value="test-search">
+            <AccordionTrigger>
+              <span className="font-medium">{t('tab_test_search')}</span> <InfoHint text={t('tab_desc_test_search')} />
+            </AccordionTrigger>
+            <AccordionContent>
               <KnowledgeSearchPanel
                 dataSourceId={activeDataSourceId}
                 dataSourceOptions={retrievalDataSourceOptions}
@@ -803,24 +759,24 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
                 showRetrievalHint={false}
                 defaultTopK={8}
               />
-            ),
-          }] : []),
-          {
-            key: 'sync',
-            label: (
-              <span>
-                <Text strong>{t('tab_sync')}</Text> <InfoHint text={t('tab_desc_sync')} />
-              </span>
-            ),
-            children: <ConnectorSyncPanel dataSourceId={activeDataSourceId} canManage={canManage} />,
-          },
-        ]}
-      />
+            </AccordionContent>
+          </AccordionItem>
+        ) : null}
+        <AccordionItem value="sync">
+          <AccordionTrigger>
+            <span className="font-medium">{t('tab_sync')}</span> <InfoHint text={t('tab_desc_sync')} />
+          </AccordionTrigger>
+          <AccordionContent>
+            <ConnectorSyncPanel dataSourceId={activeDataSourceId} canManage={canManage} />
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
     </div>
   );
 
   const createButton = canManage ? (
-    <Button icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>
+    <Button variant="outline" onClick={() => setCreateOpen(true)}>
+      <Plus />
       {t('create_library')}
     </Button>
   ) : null;
@@ -830,10 +786,10 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
       {libraries.length > 1 ? (
         <>
           {libraryList}
-          <Select
-            className="kb-library-select"
-            value={library?.id}
-            onChange={setSelectedLibraryId}
+          <Combobox
+            className="kb-library-select w-full"
+            value={library?.id ?? ''}
+            onChange={(id) => setSelectedLibraryId(id)}
             options={librarySelectOptions}
             aria-label={t('select_library')}
           />
@@ -844,15 +800,15 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
   );
 
   return (
+    <AicserUi>
     <Shell>
       {embedded ? (
-        // Inside Connections the libraries sit on the page; new libraries come from the ⋯ menu.
         layout
       ) : (
         <>
-          <DashboardPageHeader icon={<BookOutlined />} title={t('title_libraries')} description={t('subtitle')} extra={createButton} />
+          <DashboardPageHeader icon={<BookOpen />} title={t('title_libraries')} description={t('subtitle')} extra={createButton} />
           <div className="page-body">
-            <Card className="page-section-card content-card">{layout}</Card>
+            <Card className="page-section-card content-card"><CardContent>{layout}</CardContent></Card>
           </div>
         </>
       )}
@@ -881,54 +837,40 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
           onClose={() => setExtractOpen(false)}
         />
       ) : null}
-      <Modal
-        title={t('create_library')}
-        open={createOpen}
-        onCancel={() => setCreateOpen(false)}
-        onOk={() => void form.submit()}
-        confirmLoading={createLibrary.isPending}
-        destroyOnHidden
-      >
-        <Form
-          form={form}
-          layout="vertical"
-          onFinish={async (values) => {
-            if (!orgIdStr) return;
-            try {
-              const created = await createLibrary.mutateAsync({
-                name: values.name,
-                description: values.description,
-                organization_id: orgIdStr,
-                scope: values.scope,
-                project_id: values.scope === 'project' ? projectIdStr : undefined,
-              });
-              message.success(t('library_created'));
-              setCreateOpen(false);
-              form.resetFields();
-              setSelectedLibraryId(created.id);
-              void refetchLibs();
-            } catch (err) {
-              message.error(formatApiValidationError(err));
-            }
-          }}
-        >
-          <Form.Item name="name" label={t('library_name')} rules={[{ required: true }]}>
-            <Input />
-          </Form.Item>
-          <Form.Item name="description" label={t('library_description')}>
-            <Input.TextArea rows={2} />
-          </Form.Item>
-          <Form.Item name="scope" label={t('library_scope')} initialValue="organization">
-            <Select
-              options={[
-                { value: 'organization', label: t('scope_company') },
-                { value: 'project', label: t('scope_project') },
-              ]}
-            />
-          </Form.Item>
-        </Form>
-      </Modal>
+      <Dialog open={createOpen} onOpenChange={(next) => { if (!next) setCreateOpen(false); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('create_library')}</DialogTitle>
+          </DialogHeader>
+          <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void submitLibrary(); }}>
+            <Field>
+              <FieldLabel>{t('library_name')}</FieldLabel>
+              <Input value={libraryName} onChange={(e) => setLibraryName(e.target.value)} aria-invalid={Boolean(nameError)} />
+              {nameError ? <FieldError>{nameError}</FieldError> : null}
+            </Field>
+            <Field>
+              <FieldLabel>{t('library_description')}</FieldLabel>
+              <Textarea rows={2} value={libraryDescription} onChange={(e) => setLibraryDescription(e.target.value)} />
+            </Field>
+            <Field>
+              <FieldLabel>{t('library_scope')}</FieldLabel>
+              <NativeSelect className="w-full" value={libraryScope} onChange={(e) => setLibraryScope(e.target.value as 'organization' | 'project')}>
+                <NativeSelectOption value="organization">{t('scope_company')}</NativeSelectOption>
+                <NativeSelectOption value="project">{t('scope_project')}</NativeSelectOption>
+              </NativeSelect>
+            </Field>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
+              <Button type="submit" disabled={createLibrary.isPending}>
+                {createLibrary.isPending ? <Spinner /> : null}
+                {t('create_library')}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </Shell>
+    </AicserUi>
   );
 };
 

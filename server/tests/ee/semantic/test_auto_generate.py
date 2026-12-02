@@ -20,9 +20,9 @@ def test_uploaded_file_with_flat_columns_drafts_metrics_on_its_own_name():
     metrics = {m["name"]: m["expression"] for m in draft["metrics"]}
 
     assert metrics == {
-        "total_loans": "COUNT(*)",
-        "average_credit_score": "AVG(loans.credit_score)",
+        "total_loans": "COUNT(loans.loan_id)",  # counts the table's id: one per loan
+        "avg_credit_score": "AVG(loans.credit_score)",
         "loan_amount_usd": "SUM(loans.loan_amount_usd)",
-        "average_interest_rate_pct": "AVG(loans.interest_rate_pct)",
+        "avg_interest_rate_pct": "AVG(loans.interest_rate_pct)",
     }
     assert [d["expression"] for d in draft["dimensions"]] == ["loans.branch_province"]

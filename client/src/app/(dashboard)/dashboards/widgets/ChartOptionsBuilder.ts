@@ -781,7 +781,7 @@ export const buildChartOptions = (type: string, data: ChartData, config: Partial
     //  data.x is always an array per the ChartData interface)
     const treemapData = Array.isArray(data.x) && data.y?.length
       ? data.x.map((name: string, i: number) => ({ name: String(name), value: Number(data.y?.[i] ?? 0) }))
-      : Array.isArray(data.series) && data.series[0]
+      : Array.isArray(data.series) && data.series[0] && Array.isArray(data.series[0].data)
         ? data.series[0].data.map((v: number, i: number) => ({ name: String(data.categories?.[i] ?? data.x?.[i] ?? i), value: Number(v) }))
         : [];
     const t = treemapLabels(treemapData.map((d) => d.value), labelFmt, chartText);

@@ -1,8 +1,7 @@
 /**
- * IronCalc's grid and toolbar take their colours from CSS variables; these come from the app's
- * Ant Design tokens so the sheet matches the rest of Aicser in light and dark mode.
+ * IronCalc's grid and toolbar take their colours from the page theme so the sheet matches the
+ * rest of Aicser in light and dark mode.
  */
-import type { GlobalToken } from 'antd';
 
 const GREYS = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900'] as const;
 
@@ -35,7 +34,116 @@ export function withAlpha(color: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-export function sheetThemeVariables(token: GlobalToken, dark: boolean): Record<string, string> {
+export type SheetThemeToken = {
+  colorBgContainer: string;
+  colorText: string;
+  fontFamily: string;
+  fontSizeSM: number;
+  colorPrimary: string;
+  colorPrimaryBg: string;
+  colorPrimaryActive: string;
+  colorTextLightSolid: string;
+  colorPrimaryBgHover: string;
+  colorError: string;
+  colorErrorBg: string;
+  colorErrorActive: string;
+  colorWarning: string;
+  colorWarningBg: string;
+  colorWarningActive: string;
+  colorInfo: string;
+  colorInfoBg: string;
+  colorInfoActive: string;
+  colorSuccess: string;
+  colorSuccessBg: string;
+  colorSuccessActive: string;
+  colorFillQuaternary: string;
+  colorFillTertiary: string;
+  colorFillSecondary: string;
+  colorFill: string;
+  colorTextSecondary: string;
+  colorBorder: string;
+  colorBorderSecondary: string;
+  colorPrimaryHover: string;
+};
+
+function cssColor(name: string, fallback: string): string {
+  if (typeof document === 'undefined') return fallback;
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value || fallback;
+}
+
+/**
+ * Mode surfaces must match ThemeProvider (same hexes), not getComputedStyle during render.
+ * ThemeProvider writes --color-* in useLayoutEffect *after* children render, so a toggle would
+ * snapshot the previous theme and bake it into sheetCss / IronCalc until a full refresh.
+ */
+const MODE = {
+  light: {
+    bg: '#ffffff',
+    text: '#24292f',
+    textSecondary: '#57606a',
+    border: '#7a7f85',
+    borderSecondary: '#d0d7de',
+    fill: '#f1f3f5',
+    fillTertiary: '#f6f8fa',
+    primaryBg: '#e6f7f8',
+    primaryBgHover: '#d7f3f4',
+  },
+  dark: {
+    bg: '#161b22',
+    text: '#e6edf3',
+    textSecondary: '#8b949e',
+    border: '#67717d',
+    borderSecondary: '#67717d',
+    fill: '#1c2128',
+    fillTertiary: '#161b22',
+    primaryBg: 'rgba(0,122,128,0.16)',
+    primaryBgHover: 'rgba(0,122,128,0.24)',
+  },
+} as const;
+
+/** Colours for the grid for the requested mode (brand primary may still come from CSS). */
+export function readSheetThemeToken(dark: boolean): SheetThemeToken {
+  const mode = dark ? MODE.dark : MODE.light;
+  const primary = cssColor('--color-primary', '#007a80');
+  const error = cssColor('--ant-color-error', '#dc2626');
+  const warning = cssColor('--ant-color-warning', '#f97316');
+  const info = cssColor('--ant-color-info', '#0891b2');
+  const success = cssColor('--ant-color-success', '#16a34a');
+  return {
+    colorBgContainer: mode.bg,
+    colorText: mode.text,
+    fontFamily: typeof document === 'undefined' ? 'inherit' : getComputedStyle(document.body).fontFamily || 'inherit',
+    fontSizeSM: 12,
+    colorPrimary: primary,
+    colorPrimaryBg: mode.primaryBg,
+    colorPrimaryActive: cssColor('--color-primary-active', primary),
+    colorTextLightSolid: cssColor('--color-primary-text', '#ffffff'),
+    colorPrimaryBgHover: mode.primaryBgHover,
+    colorError: error,
+    colorErrorBg: withAlpha(error, 0.12),
+    colorErrorActive: error,
+    colorWarning: warning,
+    colorWarningBg: withAlpha(warning, 0.12),
+    colorWarningActive: warning,
+    colorInfo: info,
+    colorInfoBg: withAlpha(info, 0.12),
+    colorInfoActive: info,
+    colorSuccess: success,
+    colorSuccessBg: withAlpha(success, 0.12),
+    colorSuccessActive: success,
+    colorFillQuaternary: mode.fillTertiary,
+    colorFillTertiary: mode.fillTertiary,
+    colorFillSecondary: mode.fill,
+    colorFill: mode.fill,
+    colorTextSecondary: mode.textSecondary,
+    colorBorder: mode.border,
+    colorBorderSecondary: mode.borderSecondary,
+    colorPrimaryHover: cssColor('--color-primary-hover', primary),
+  };
+}
+
+export function sheetThemeVariables(token: SheetThemeToken, dark: boolean): Record<string, string> {
   const bg = token.colorBgContainer;
   const text = token.colorText;
   // Grey scale from the page background (50) to the text colour (900), in either theme.

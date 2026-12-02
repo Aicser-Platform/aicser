@@ -1,0 +1,1 @@
+export { loginWithEntra } from '@/ee';

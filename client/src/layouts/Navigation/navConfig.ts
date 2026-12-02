@@ -2,9 +2,9 @@
 export const ROUTE_OPEN_KEYS: Record<string, string[]> = {
   '/query-editor': ['sec-analyze'],
   '/notebooks': ['sec-analyze'],
-  '/sheets': ['sec-analyze'],
-  '/docs': ['sec-analyze'],
-  '/slides': ['sec-analyze'],
+  '/sheets': ['sec-office'],
+  '/docs': ['sec-office'],
+  '/slides': ['sec-office'],
   '/spatial': ['sec-analyze'],
   '/models': ['sec-predict'],
   '/ai-decisions': ['sec-predict'],
@@ -18,14 +18,22 @@ export const ROUTE_OPEN_KEYS: Record<string, string[]> = {
   '/catalog': ['sec-data'],
   '/semantic-layer': ['sec-data'],
   '/master-data': ['sec-data'],
+  '/apps': ['sec-work'],
+  '/agent': ['sec-work'],
+  '/agents': ['sec-work'],
+  '/company': ['sec-work'],
+  '/alerts': ['sec-work'],
 };
 
 export const NAV_ROUTES: Record<string, string> = {
   chat: '/chat',
   agent: '/agent',
   agents: '/agents',
+  company: '/company',
   dashboards: '/dashboards',
   feed: '/feed',
+  channels: '/chat/channels',
+  work: '/my-work',
   'chart-designer': '/chart-designer',
   'query-editor': '/query-editor',
   notebooks: '/notebooks',
@@ -36,6 +44,9 @@ export const NAV_ROUTES: Record<string, string> = {
   warehouse: '/lakehouse',
   models: '/models',
   data: '/data',
+  apps: '/apps',
+  drive: '/drive',
+  drives: '/drives',
   knowledge: '/knowledge',
   'ai-decisions': '/ai-decisions',
   alerts: '/alerts',
@@ -55,10 +66,15 @@ export const NAV_LABEL_KEYS: Record<string, string> = {
   chat: 'ai_engine',
   agent: 'agent_tasks',
   agents: 'ai_agents',
+  company: 'company',
   feed: 'feed',
+  channels: 'channels',
+  work: 'my_work',
   dashboards: 'dashboard_studio',
   'chart-designer': 'chart_designer',
   alerts: 'alerts',
+  drive: 'drive',
+  'sec-office': 'cat_office',
   'sec-analyze': 'cat_analyze',
   'query-editor': 'query_editor',
   notebooks: 'notebooks',
@@ -66,11 +82,14 @@ export const NAV_LABEL_KEYS: Record<string, string> = {
   docs: 'docs',
   slides: 'slides',
   spatial: 'spatial',
+  'sec-work': 'cat_work',
   'sec-predict': 'cat_ai',
   models: 'models',
   'ai-decisions': 'ai_decisions',
   'sec-data': 'cat_data',
   data: 'data',
+  apps: 'apps',
+  drives: 'drives',
   knowledge: 'knowledge_libraries',
   warehouse: 'warehouse',
   pipelines: 'pipelines',
@@ -87,12 +106,17 @@ export const NAV_PARENT_GROUP: Record<string, string> = {
   'chart-designer': 'sec-analyze',
   'query-editor': 'sec-analyze',
   notebooks: 'sec-analyze',
-  sheets: 'sec-analyze',
-  docs: 'sec-analyze',
-  slides: 'sec-analyze',
+  sheets: 'sec-office',
+  docs: 'sec-office',
+  slides: 'sec-office',
   spatial: 'sec-analyze',
   models: 'sec-predict',
   'ai-decisions': 'sec-predict',
+  apps: 'sec-work',
+  agent: 'sec-work',
+  agents: 'sec-work',
+  company: 'sec-work',
+  alerts: 'sec-work',
   data: 'sec-data',
   knowledge: 'sec-data',
   warehouse: 'sec-data',
@@ -108,7 +132,10 @@ export const NAV_HINT_KEYS: Record<string, string> = {
   chat: 'hint_ask',
   agent: 'hint_agent',
   agents: 'hint_agents',
+  company: 'hint_company',
   feed: 'hint_feed',
+  channels: 'hint_channels',
+  work: 'hint_my_work',
   dashboards: 'hint_dashboards',
   'chart-designer': 'hint_chart_library',
   alerts: 'hint_alerts',
@@ -121,15 +148,20 @@ export const NAV_HINT_KEYS: Record<string, string> = {
   models: 'hint_models',
   'ai-decisions': 'hint_ai_decisions',
   data: 'hint_data_sources',
+  apps: 'hint_apps',
+  drive: 'hint_drive',
+  drives: 'hint_drives',
   knowledge: 'hint_documents',
   warehouse: 'hint_warehouse',
   pipelines: 'hint_pipelines',
   prepare: 'hint_prepare',
   catalog: 'hint_catalog',
   'semantic-layer': 'hint_semantic_layer',
+  'sec-office': 'hint_office',
   'sec-analyze': 'hint_analyze',
   'sec-predict': 'hint_ai',
   'sec-data': 'hint_my_data',
+  'sec-work': 'hint_work',
 };
 
 export interface NavLinkDef {
@@ -166,7 +198,8 @@ export function flattenNavLinks(items: NavItemDef[]): NavLinkDef[] {
 
 /** Maps (/spatial) is switched off until it's ready; NEXT_PUBLIC_FEATURE_MAPS=true brings it back. */
 export const MAPS_ENABLED = process.env.NEXT_PUBLIC_FEATURE_MAPS === 'true';
-const analyzeTools = (): string[] => ['chart-designer', 'query-editor', 'sheets', 'docs', 'slides', 'notebooks', ...(MAPS_ENABLED ? ['spatial'] : [])];
+const analyzeTools = (): string[] => ['chart-designer', 'query-editor', 'notebooks', ...(MAPS_ENABLED ? ['spatial'] : [])];
+const officeTools = (): string[] => ['docs', 'sheets', 'slides'];
 
 const link = (key: string): NavLinkDef => ({ key, labelKey: NAV_LABEL_KEYS[key], href: NAV_ROUTES[key] });
 const top = (key: string): NavItemDef => ({ kind: 'link', ...link(key) });
@@ -175,21 +208,23 @@ const section = (key: string, children: string[]): NavItemDef => ({
 });
 
 export function buildEnterpriseSidebarItems(showAiNav: boolean): NavItemDef[] {
-  // Everyday work first and always open (ask, see what the team shared, dashboards, alerts);
-  // then what builders use — analysis tools, predictions and decisions — and the data itself.
-  // Builder sections fold by default for people who only consume (see defaultFoldedSections).
+  // By how often people use each page, then by how data flows:
+  // 1. every day — ask, what waits for me, files, dashboards, what the team shared;
+  // 2. Office — making documents; Work and automate — the apps people work in, and what runs by itself
+  //    (automations, alerts, assistants);
+  // 3. Analyze — making analysis;
+  // 4. Predict — models and AI decisions; 5. Data — in setup order: connect → prepare → move → model → find.
   return [
-    ...(showAiNav ? [top('chat'), top('agents')] : []),
-    top('feed'),
+    ...(showAiNav ? [top('chat')] : []),
+    top('work'),
+    top('drive'),
     top('dashboards'),
-    // What runs by itself, together: being told when numbers move, and work done on a schedule.
-    top('alerts'),
-    ...(showAiNav ? [top('agent')] : []),
+    top('feed'),
+    top('channels'),
+    section('sec-office', officeTools()),
+    section('sec-work', [...(showAiNav ? ['company'] : []), 'apps', ...(showAiNav ? ['agent'] : []), 'alerts', ...(showAiNav ? ['agents'] : [])]),
     section('sec-analyze', analyzeTools()),
     ...(showAiNav ? [section('sec-predict', ['models', 'ai-decisions'])] : [section('sec-predict', ['models'])]),
-    // Connect → prepare → move → model → find. Lakehouse storage and compute are admin
-    // settings (Settings › Lakehouse); Documents fold into the Catalog next.
-    // Documents (unstructured files) live on Connections › Documents.
     section('sec-data', ['data', 'prepare', 'pipelines', 'semantic-layer', 'catalog']),
   ];
 }
@@ -198,20 +233,90 @@ export type NavAccess = {
   hasFeature?: (feature: string) => boolean;
   hasPermission?: (permission: string) => boolean;
   /** What the organization chose to show: settings › Menu. */
-  menu?: Record<string, 'everyone' | 'admins' | 'off'>;
+  menu?: Record<string, string>;
   isAdmin?: boolean;
+  /** Holds one of the organization's builder roles (Settings › Menu). Undefined until known, which hides nothing. */
+  isBuilder?: boolean;
+  /** Asked to see every tool their role allows ("Show all tools"), builder pages included. */
+  showAllTools?: boolean;
+  /** Leads a department (its head or its project's owner): Company opens on their departments. Undefined until known,
+   * which doesn't hide it yet. */
+  companyLead?: boolean;
+  /** Set once members have loaded. Missing means "don't hide member- or group-limited pages yet". */
+  userId?: string;
+  roleIds?: string[];
 };
+
+/**
+ * Settings › Menu presets: who sees each page in their menu (access itself stays with roles and the plan).
+ *  - everyday people: ask, find, read, share; builders: analyse, model, manage data; admins: run the organization.
+ *  - People who aren't builders reach builder pages with "Show all tools" when their role allows them.
+ * Balanced is what an organization gets until it chooses.
+ */
+export type MenuPreset = 'essentials' | 'balanced' | 'everything';
+const ANALYZE_KEYS = ['chart-designer', 'query-editor', 'notebooks', 'spatial'];
+const PREDICT_KEYS = ['models', 'ai-decisions'];
+const DATA_KEYS = ['data', 'prepare', 'pipelines', 'semantic-layer', 'catalog'];
+const levels = (level: string, keys: string[]) => Object.fromEntries(keys.map((k) => [k, level]));
+export const MENU_PRESETS: Record<MenuPreset, Record<string, string>> = {
+  // Office (Docs, Sheets, Slides) is everyone's in every preset: writing and sharing is everyday work.
+  essentials: {
+    ...levels('everyone', ['chat', 'work', 'drive', 'dashboards', 'feed', 'docs', 'sheets', 'slides']),
+    ...levels('builders', ['apps', 'agent', 'alerts', 'agents', 'recordings', ...ANALYZE_KEYS, ...PREDICT_KEYS]),
+    ...levels('admins', DATA_KEYS),
+  },
+  balanced: {
+    ...levels('everyone', ['chat', 'work', 'drive', 'dashboards', 'feed', 'docs', 'sheets', 'slides', 'apps', 'agent', 'alerts', 'agents', 'recordings']),
+    ...levels('builders', [...ANALYZE_KEYS, ...PREDICT_KEYS, ...DATA_KEYS]),
+  },
+  everything: levels('everyone', ['chat', 'work', 'drive', 'dashboards', 'feed', 'docs', 'sheets', 'slides', 'apps', 'agent', 'alerts',
+    'agents', 'recordings', ...ANALYZE_KEYS, ...PREDICT_KEYS, ...DATA_KEYS]),
+};
+export const MENU_DEFAULT_PRESET: MenuPreset = 'balanced';
+
+/** The level a page has: what the organization chose, else the default preset's. */
+export function menuLevelOf(key: string, menu: Record<string, string> | undefined): string | undefined {
+  if (!menu) return undefined;
+  return menu[key] ?? MENU_PRESETS[MENU_DEFAULT_PRESET][key];
+}
+
+function menuLevelAllows(level: string | undefined, access: NavAccess): boolean {
+  if (!level || level === 'everyone') return true;
+  if (level === 'off') return false;
+  if (level === 'admins') return Boolean(access.isAdmin);
+  // Builders see it; everyone else once they ask for all tools. Unknown yet: not hidden.
+  if (level === 'builders') return access.isBuilder !== false || Boolean(access.isAdmin) || Boolean(access.showAllTools);
+  const cut = level.indexOf(':');
+  if (cut < 0) return true;
+  const kind = level.slice(0, cut);
+  const ids = level.slice(cut + 1).split(',').filter(Boolean);
+  // Admins keep a way in, so limiting a page to one group doesn't lock the person who set it.
+  if (access.isAdmin) return true;
+  if (kind === 'members') {
+    if (!access.userId) return true;
+    return ids.includes(access.userId);
+  }
+  if (kind === 'roles') {
+    if (!access.roleIds) return true;
+    return access.roleIds.some((id) => ids.includes(id));
+  }
+  return true;
+}
 
 /** Sidebar key → plan feature that must be on. Everyday Analyze items stay ungated. */
 export const NAV_FEATURE_GATE: Record<string, string> = {
   agent: 'agent',
   agents: 'agent',
+  company: 'agent',
   alerts: 'alerts',
   catalog: 'catalog',
   warehouse: 'lakehouse',
   pipelines: 'lakehouse',
   models: 'ml_models',
   'ai-decisions': 'ai_decisions',
+  apps: 'platform',
+  work: 'platform',
+  drives: 'channel_pack',
 };
 
 /** Sidebar key → RBAC code. Applied only after permissions have loaded. */
@@ -221,16 +326,17 @@ export const NAV_PERMISSION_GATE: Record<string, string> = {
   agent: 'agent:use',
   alerts: 'alert:view',
   catalog: 'catalog:view',
+  // Owners and admins; a department's head or project owner opens it too (NavAccess.companyLead).
+  company: 'company:view',
 };
 
 export function linkAllowed(key: string, access?: NavAccess): boolean {
   if (!access) return true;
-  const level = access.menu?.[key];
-  if (level === 'off' || (level === 'admins' && !access.isAdmin)) return false;
+  if (!menuLevelAllows(menuLevelOf(key, access.menu), access)) return false;
   const feature = NAV_FEATURE_GATE[key];
   if (feature && access.hasFeature && !access.hasFeature(feature)) return false;
   const perm = NAV_PERMISSION_GATE[key];
-  if (perm && access.hasPermission && !access.hasPermission(perm)) return false;
+  if (perm && access.hasPermission && !access.hasPermission(perm) && !(key === 'company' && access.companyLead !== false)) return false;
   return true;
 }
 
@@ -248,6 +354,14 @@ function collapseNavDividers(items: NavItemDef[]): NavItemDef[] {
   return out;
 }
 
+/**
+ * Channels and direct messages live inside Ask (its conversation list). They get their own entry only for people
+ * who don't have Ask (no AI permission, AI off, or Ask turned off in Settings › Menu), so nothing is listed twice.
+ */
+export function channelsInsideAsk(items: NavItemDef[]): boolean {
+  return items.some((i) => i.kind === 'link' && i.key === 'chat');
+}
+
 /** Hide SKU/role-gated pages without changing everyday order. */
 export function filterSidebarItems(items: NavItemDef[], access?: NavAccess): NavItemDef[] {
   const out: NavItemDef[] = [];
@@ -263,22 +377,19 @@ export function filterSidebarItems(items: NavItemDef[], access?: NavAccess): Nav
     const children = item.children.filter((child) => linkAllowed(child.key, access));
     if (children.length) out.push({ ...item, children });
   }
-  return collapseNavDividers(out);
+  const merged = channelsInsideAsk(out) ? out.filter((i) => !(i.kind === 'link' && i.key === 'channels')) : out;
+  return collapseNavDividers(merged);
 }
 
 export function buildCommunitySidebarItems(): NavItemDef[] {
   return [
     top('dashboards'),
     top('feed'),
+    top('drive'),
+    section('sec-office', officeTools()),
     section('sec-analyze', analyzeTools()),
     section('sec-data', ['data', 'prepare']),
   ];
-}
-
-/** The everyday pages only (Ask, Automations, Shared insights, Dashboards, Alerts): what people
- * who view and ask see by default, with "Show all tools" a click away. */
-export function essentialSidebarItems(items: NavItemDef[]): NavItemDef[] {
-  return collapseNavDividers(items.filter((item) => item.kind !== 'section'));
 }
 
 /** Sections folded when someone first opens the app: builder tools for people who only
@@ -286,7 +397,7 @@ export function essentialSidebarItems(items: NavItemDef[]): NavItemDef[] {
  * Their own folding choices then win (remembered per browser). */
 export function defaultFoldedSections(access: { canBuild: boolean; canManageData: boolean }): string[] {
   return [
-    ...(access.canBuild ? [] : ['sec-analyze', 'sec-predict']),
+    ...(access.canBuild ? [] : ['sec-office', 'sec-analyze', 'sec-predict']),
     ...(access.canManageData ? [] : ['sec-data']),
   ];
 }
@@ -304,8 +415,10 @@ export function openKeysForPathname(pathname: string | null): string[] {
 
 export function selectedKeyForPathname(pathname: string | null, search?: string | null): string {
   if (!pathname) return '';
+  if (pathname.startsWith('/chat/channels') || pathname.startsWith('/feed/channels')) return 'channels';
   if (pathname === '/chat' || pathname === '/ai-search' || pathname === '/ai-analytics') return 'chat';
   if (pathname === '/agents' || pathname.startsWith('/agents/')) return 'agents';
+  if (pathname === '/company') return 'company';
   if (pathname === '/agent' || pathname.startsWith('/agent/')) return 'agent';
   if (pathname === '/data') return 'data';
   if (pathname === '/knowledge') return 'data';
@@ -315,6 +428,7 @@ export function selectedKeyForPathname(pathname: string | null, search?: string 
     return tab === 'billing-subscription' ? 'billing' : 'settings';
   }
   if (pathname.startsWith('/feed')) return 'feed';
+  if (pathname === '/my-work') return 'work';
   if (pathname === '/query-editor') return 'query-editor';
   if (pathname === '/dashboards') return 'dashboards';
   if (pathname === '/chart-designer') return 'chart-designer';
@@ -324,8 +438,10 @@ export function selectedKeyForPathname(pathname: string | null, search?: string 
   if (pathname.startsWith('/catalog')) return 'catalog';
   if (pathname === '/semantic-layer' || pathname.startsWith('/semantic-layer/')) return 'semantic-layer';
   if (pathname === '/alerts') return 'alerts';
+  // Syncing to a drive is part of the Drive.
+  if (pathname === '/drive' || pathname.startsWith('/drive/') || pathname === '/drives') return 'drive';
   // Pages added later were missing here, so the sidebar highlighted nothing on them.
-  for (const key of ['notebooks', 'sheets', 'docs', 'slides', 'spatial', 'warehouse', 'models', 'dashboards', 'prepare'] as const) {
+  for (const key of ['notebooks', 'sheets', 'docs', 'slides', 'spatial', 'warehouse', 'models', 'dashboards', 'prepare', 'apps'] as const) {
     if (pathname === NAV_ROUTES[key] || pathname.startsWith(`${NAV_ROUTES[key]}/`)) return key;
   }
   return '';

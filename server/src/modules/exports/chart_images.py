@@ -72,12 +72,15 @@ async def render_chart_images(
     try:
         from playwright.async_api import async_playwright  # type: ignore
 
+        from src.shared.browser import guard, launch_chromium
+
         from src.modules.exports.playwright_export_service import browser_slot
 
         async with browser_slot(), async_playwright() as pw:
-            browser = await pw.chromium.launch(args=["--no-sandbox", "--disable-setuid-sandbox"])
+            browser = await launch_chromium(pw)
             try:
                 page = await browser.new_page(viewport={"width": width + 40, "height": height + 40}, device_scale_factor=2)
+                await guard(page)
                 await page.goto(url, wait_until="load", timeout=30000)
                 await page.wait_for_function("() => typeof window.__renderChart === 'function'", timeout=20000)
                 for i, k, o in todo:

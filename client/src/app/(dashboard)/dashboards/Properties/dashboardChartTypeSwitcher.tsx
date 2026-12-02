@@ -2,51 +2,53 @@
 
 import React from 'react';
 import {
-  LineChartOutlined,
-  BarChartOutlined,
-  PieChartOutlined,
-  TableOutlined,
-  NumberOutlined,
-  AreaChartOutlined,
-  DotChartOutlined,
-  HeatMapOutlined,
-  FunnelPlotOutlined,
-  DashboardOutlined,
-  AppstoreOutlined,
-  FundOutlined,
-  AimOutlined,
-  GlobalOutlined,
-  BranchesOutlined,
-  ColumnHeightOutlined,
-} from '@ant-design/icons';
+  ChartArea,
+  ChartBar,
+  ChartColumn,
+  ChartLine,
+  ChartPie,
+  ChartScatter,
+  Crosshair,
+  Funnel,
+  Gauge,
+  GitBranch,
+  Globe,
+  Grid3x3,
+  Hash,
+  LayoutGrid,
+  Table2,
+  TrendingUp,
+} from 'lucide-react';
 import {
   chartTypeShortLabel,
   dashboardChartTypeSwitchTargets,
   DASHBOARD_EXTENDED_CHART_TYPES,
 } from '@/components/charts/chartTypeCatalog';
 
+const icon = (Icon: React.ComponentType<{ className?: string }>, className = 'size-4') => <Icon className={className} />;
+
 const ICONS: Record<string, React.ReactNode> = {
-  bar: <BarChartOutlined />,
-  line: <LineChartOutlined />,
-  area: <AreaChartOutlined />,
-  pie: <PieChartOutlined />,
-  donut: <PieChartOutlined />,
-  scatter: <DotChartOutlined />,
-  table: <TableOutlined />,
-  stat: <NumberOutlined />,
-  heatmap: <HeatMapOutlined />,
-  funnel: <FunnelPlotOutlined />,
-  gauge: <DashboardOutlined />,
-  treemap: <AppstoreOutlined />,
-  waterfall: <FundOutlined />,
-  bullet: <AimOutlined />,
-  geo: <GlobalOutlined />,
-  sankey: <BranchesOutlined rotate={90} />,
-  histogram: <ColumnHeightOutlined />,
+  bar: icon(ChartBar),
+  line: icon(ChartLine),
+  area: icon(ChartArea),
+  pie: icon(ChartPie),
+  donut: icon(ChartPie),
+  scatter: icon(ChartScatter),
+  table: icon(Table2),
+  stat: icon(Hash),
+  heatmap: icon(Grid3x3),
+  funnel: icon(Funnel),
+  gauge: icon(Gauge),
+  treemap: icon(LayoutGrid),
+  waterfall: icon(TrendingUp),
+  bullet: icon(Crosshair),
+  geo: icon(Globe),
+  sankey: icon(GitBranch, 'size-4 rotate-90'),
+  histogram: icon(ChartColumn),
 };
 
 export function getDashboardChartTypeIcon(type: string): React.ReactNode {
-  return ICONS[type?.toLowerCase?.() || ''] ?? <BarChartOutlined />;
+  return ICONS[type?.toLowerCase?.() || ''] ?? icon(ChartBar);
 }
 
 export type DashboardChartTypeOption = {

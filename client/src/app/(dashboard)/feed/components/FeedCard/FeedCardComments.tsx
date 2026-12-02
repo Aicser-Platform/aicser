@@ -1,15 +1,18 @@
 import React from 'react';
 import Link from 'next/link';
-import { Button, Input, Mentions, Modal, Typography } from 'antd';
-import { DownOutlined, LikeOutlined, UpOutlined } from '@ant-design/icons';
+import { ChevronDown, ChevronUp, ThumbsUp } from 'lucide-react';
 import type { FeedComment, FeedItem, ReactionType } from '@/services/socialFeedService';
 import { formatTimeAgo } from '@/services/socialFeedService';
 import { renderTextWithMentions } from '@/components/Feed/MentionText';
 import { FeedAuthorAvatar } from '@/components/Feed/FeedAuthorAvatar';
 import { COMMENT_CHAR_LIMIT, reactionOptions } from './constants';
 import { useTranslations } from 'next-intl';
-
-const { Text } = Typography;
+import { dialog } from '@/lib/ui/dialog';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { MentionTextarea } from '@/components/aicser-ui/mention-textarea';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Textarea } from '@/components/aicser-ui/textarea';
 
 interface FeedCardCommentsProps {
   item: FeedItem;
@@ -130,7 +133,7 @@ const FeedCardComments: React.FC<FeedCardCommentsProps> = ({
     const isDeleting = pendingDeleteCommentId === comment.id;
 
     const confirmDelete = () => {
-      Modal.confirm({
+      dialog.confirm({
         title: 'Delete this comment?',
         content: replies.length > 0 ? 'This will delete the comment and its replies.' : 'This action cannot be undone.',
         okText: 'Delete',
@@ -182,53 +185,53 @@ const FeedCardComments: React.FC<FeedCardCommentsProps> = ({
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                 {authorProfileHref ? (
                   <Link href={authorProfileHref} onClick={(e) => e.stopPropagation()}>
-                    <Text strong className="text-sm text-[var(--ant-color-text)] leading-none hover:text-[var(--ant-color-primary)]">
+                    <span className="text-sm font-medium leading-none text-foreground hover:text-primary">
                       {authorLabel}
-                    </Text>
+                    </span>
                   </Link>
                 ) : (
-                  <Text strong className="text-sm text-[var(--ant-color-text)] leading-none">
+                  <span className="text-sm font-medium leading-none text-foreground">
                     {authorLabel}
-                  </Text>
+                  </span>
                 )}
                 {comment.isPostAuthor && !isOwnComment ? (
                   <span className="bg-[var(--ant-color-primary)] text-white text-[10px] font-bold px-1.5 py-0.5 rounded leading-none tracking-wide">
                     AUTHOR
                   </span>
                 ) : null}
-                <Text type="secondary" className="text-xs text-[var(--ant-color-text-secondary)] leading-none">
+                <span className="text-xs leading-none text-muted-foreground">
                   &bull; {formatTimeAgo(comment.createdAt)}
                   {comment.isEdited && <span className="ml-1 italic opacity-70">(edited)</span>}
-                </Text>
+                </span>
               </div>
             </div>
 
             {isEditing ? (
               <div className="mt-2 flex flex-col gap-2">
-                <Input.TextArea
+                <Textarea
                   autoFocus
                   value={editValue}
                   onChange={(event) => onEditValueChange(event.target.value)}
                   maxLength={COMMENT_CHAR_LIMIT}
-                  autoSize={{ minRows: 2, maxRows: 5 }}
+                  rows={2}
                   placeholder="Edit your comment"
-                  className="rounded-lg border-[var(--ant-color-border)] focus:border-[var(--ant-color-primary)] text-sm"
+                  className="text-sm"
                 />
                 <div className="flex items-center justify-between mt-1">
-                  <Text type="secondary" className="text-xs text-[var(--ant-color-text-description)]">
+                  <span className="text-xs text-muted-foreground">
                     {editValue.length}/{COMMENT_CHAR_LIMIT}
-                  </Text>
+                  </span>
                   <div className="flex items-center gap-2">
-                    <Button size="small" onClick={onCancelEdit} className="text-xs">
+                    <Button size="sm" variant="outline" onClick={onCancelEdit} className="text-xs">
                       Cancel
                     </Button>
                     <Button
-                      size="small"
-                      type="primary"
-                      loading={pendingEdit}
+                      size="sm"
+                      disabled={pendingEdit}
                       onClick={() => onSaveEdit(comment.id)}
                       className="text-xs"
                     >
+                      {pendingEdit ? <Spinner /> : null}
                       Save
                     </Button>
                   </div>
@@ -288,7 +291,7 @@ const FeedCardComments: React.FC<FeedCardCommentsProps> = ({
                   onClick={() => onToggleCommentReactionPicker(comment.id)}
                   aria-label={commentReactionLabel}
                 >
-                  <span className="text-sm flex items-center">{selectedCommentReaction?.icon || <LikeOutlined />}</span>
+                  <span className="text-sm flex items-center">{selectedCommentReaction?.icon || <ThumbsUp className="size-3.5" />}</span>
                   <span>{commentReactionLabel}{comment.reactionCount ? ` (${comment.reactionCount})` : ''}</span>
                 </button>
               </div>
@@ -324,30 +327,31 @@ const FeedCardComments: React.FC<FeedCardCommentsProps> = ({
             {isReplying ? (
               <div className="mt-3 flex flex-col gap-2 relative">
                 <div className="absolute -left-6 top-0 bottom-0 w-px bg-[var(--ant-color-border-secondary)]" />
-                <Mentions
+                <MentionTextarea
                   autoFocus
                   value={replyValue}
                   onChange={onReplyValueChange}
-                  options={mentionOptions}
+                  options={mentionOptions ?? []}
                   maxLength={COMMENT_CHAR_LIMIT}
-                  autoSize={{ minRows: 2, maxRows: 4 }}
+                  minRows={2}
+                  maxRows={4}
                   placeholder="Write a reply... use @ to mention a colleague"
-                  className="rounded-lg border-[var(--ant-color-border)] focus:border-[var(--ant-color-primary)] text-sm"
+                  className="text-sm"
                 />
                 <div className="flex items-center justify-between">
-                  <Text type="secondary" className="text-xs text-[var(--ant-color-text-description)]">
+                  <span className="text-xs text-muted-foreground">
                     {replyValue.length}/{COMMENT_CHAR_LIMIT}
-                  </Text>
+                  </span>
                   <div className="flex gap-2">
-                    <Button size="small" onClick={onCancelReply}>
+                    <Button size="sm" variant="outline" onClick={onCancelReply}>
                       Cancel
                     </Button>
                     <Button
-                      size="small"
-                      type="primary"
-                      loading={pendingReply}
+                      size="sm"
+                      disabled={pendingReply}
                       onClick={() => onReplySubmit(comment.id)}
                     >
+                      {pendingReply ? <Spinner /> : null}
                       Reply
                     </Button>
                   </div>
@@ -376,37 +380,30 @@ const FeedCardComments: React.FC<FeedCardCommentsProps> = ({
   };
 
   return (
-    <>
+    <AicserUi>
       {showCommentBox && (
         <div
           className="p-4 border-t border-[var(--ant-color-border-secondary)] bg-[var(--ant-color-bg-container)] flex flex-col gap-3"
           onClick={stopPropagation}
         >
-          <Mentions
+          <MentionTextarea
             value={commentValue}
             onChange={onCommentValueChange}
-            options={mentionOptions}
+            options={mentionOptions ?? []}
             placeholder={t('discussion_placeholder')}
             maxLength={COMMENT_CHAR_LIMIT}
-            autoSize={{ minRows: 2, maxRows: 4 }}
-            className="rounded-xl border-[var(--ant-color-border)] focus:border-[var(--ant-color-primary)] shadow-sm"
+            minRows={2}
+            maxRows={4}
           />
           <div className="flex items-center justify-between">
-            <span className="text-xs text-[var(--ant-color-text-description)] font-medium">
+            <span className="text-xs font-medium text-muted-foreground">
               {commentValue.length}/{COMMENT_CHAR_LIMIT}
             </span>
             <div className="flex gap-2">
-              <Button
-                onClick={onCloseCommentBox}
-                className="h-8 rounded-md font-medium text-sm hover:bg-[var(--ant-color-bg-text-hover)] text-[var(--ant-color-text)] border-none shadow-none bg-transparent"
-              >
+              <Button variant="ghost" onClick={onCloseCommentBox}>
                 Cancel
               </Button>
-              <Button
-                type="primary"
-                onClick={onCommentSubmit}
-                className="h-8 rounded-md font-medium text-sm shadow-sm border-0"
-              >
+              <Button onClick={onCommentSubmit}>
                 Post
               </Button>
             </div>
@@ -421,9 +418,9 @@ const FeedCardComments: React.FC<FeedCardCommentsProps> = ({
           onClick={onToggleCommentsList}
         >
           {showCommentsList ? (
-            <UpOutlined className="text-xs opacity-70" />
+            <ChevronUp className="size-3 opacity-70" />
           ) : (
-            <DownOutlined className="text-xs opacity-70" />
+            <ChevronDown className="size-3 opacity-70" />
           )}
           <span>{showCommentsList ? 'Hide comments' : `View comments (${item.metrics.comments})`}</span>
         </button>
@@ -461,7 +458,7 @@ const FeedCardComments: React.FC<FeedCardCommentsProps> = ({
           )}
         </div>
       )}
-    </>
+    </AicserUi>
   );
 };
 

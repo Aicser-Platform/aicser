@@ -1,0 +1,8 @@
+# API routes nobody has decided on yet (tool or hidden) - see src/core/route_catalog.py.
+# This list only shrinks: decide a route in its module's tool_policy.py and delete its line here.
+ai.generate_text_to_sql
+ai.list_models
+ai.model_status
+pricing.community_usage_summary
+pricing.current_plan
+pricing.list_plans

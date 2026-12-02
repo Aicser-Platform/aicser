@@ -9,8 +9,8 @@ import logging
 import os
 import uuid as _uuid
 import base64
-from datetime import datetime
-from typing import List, Optional, Union
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional, Union
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile, File, status
 from pydantic import BaseModel
@@ -33,6 +33,7 @@ from src.modules.user.avatar_storage_service import (
     generate_avatar_sas_url,
     is_avatar_data_uri,
     resolve_storage_backend,
+    display_url,
 )
 from src.modules.user.utils import mask_key
 from src.modules.user.user_setting_repository import UserSettingRepository
@@ -52,25 +53,7 @@ router = APIRouter()
 
 
 async def _resolve_avatar_display_url(avatar_url: str) -> str:
-    if not avatar_url or is_avatar_data_uri(avatar_url):
-        return avatar_url
-
-    try:
-        from src.core.system_settings.runtime_config import get_effective_storage_config
-
-        storage_config = await get_effective_storage_config()
-        if (
-            storage_config.get("enabled")
-            and str(storage_config.get("backend") or "").strip().lower() == "s3"
-        ):
-            return generate_avatar_s3_url(avatar_url, config=storage_config)
-    except Exception:
-        logger.debug(
-            "Runtime avatar storage config unavailable; using env/default URL resolver",
-            exc_info=True,
-        )
-
-    return generate_avatar_sas_url(avatar_url)
+    return await display_url(avatar_url)
 
 
 def _require_user_id(current_token: Union[str, dict]) -> str:
@@ -275,7 +258,9 @@ async def get_featurebase_token(
     claims = {
         "email": profile["email"],
         "userId": str(profile.get("id") or user_id),
-        "exp": int(datetime.utcnow().timestamp()) + 300,
+        # Epoch seconds from an aware clock: utcnow().timestamp() reads UTC wall time as local
+        # time, so on a server outside UTC the token was born expired (or hours too long).
+        "exp": int(datetime.now(timezone.utc).timestamp()) + 300,
     }
     if name:
         claims["name"] = name
@@ -429,6 +414,9 @@ class ProviderKeyPayload(BaseModel):
     # Enabled model ids for the chat picker (multi-model BYOK). When omitted on
     # update, existing models are preserved; when [] the list is cleared.
     models: Optional[List[str]] = None
+    # Local models: which server this is (ollama, lmstudio, llamacpp, mlx, vllm, sglang, openai) and how to run it.
+    kind: Optional[str] = None
+    options: Optional[Dict[str, Any]] = None
 
 
 class AiModelPreferenceRequest(BaseModel):
@@ -730,6 +718,8 @@ async def save_ai_provider_key(
         model=(payload.model or "").strip() or None,
         models=payload.models,
         existing=existing,
+        kind=payload.kind,
+        options=payload.options,
     )
     workspace_id_resolved = workspace_id_val or existing.get("workspace_id")
     if workspace_id_resolved:

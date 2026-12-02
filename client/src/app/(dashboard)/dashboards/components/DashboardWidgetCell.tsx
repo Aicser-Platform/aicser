@@ -2,8 +2,12 @@
 
 import { extractEchartsSnapshotOption } from '@/components/charts/resolveChatChart';
 import React from 'react';
-import { Alert, Button, Empty, Tooltip } from 'antd';
-import { FilterOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Filter, RefreshCw } from 'lucide-react';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { Empty } from '@/components/aicser-ui/empty';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { useTranslations } from 'next-intl';
 import { ErrorDetailsButton } from '@/components/ui/ErrorDetailsButton';
 import { WidgetPreview } from '../widgets/WidgetPreview';
@@ -160,25 +164,27 @@ export function DashboardWidgetCell({
       : undefined;
 
   return (
+    <AicserUi>
     <>
       {!hideInteractionHint && interactive && <WidgetInteractionHint widget={widget} />}
       {!hideInteractionHint && <WidgetFilterWarningHint widget={widget} />}
       {widget.unappliedFilters?.length && !widget.error ? (
-        // A chart on its own saved SQL can't take a filter on a column that SQL doesn't output.
-        // Say so on the card (translated), rather than showing unfiltered numbers as filtered.
-        <Tooltip title={t('widget_not_filtered_tip')}>
-          <div className="widget-unapplied-filters no-drag" role="note">
-            <FilterOutlined aria-hidden />
-            <span>
-              {t('widget_not_filtered_by', {
-                fields: widget.unappliedFilters.map((f) => inferFilterLabel(f.split('.').pop() || f)).join(', '),
-              })}
-            </span>
-          </div>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div className="widget-unapplied-filters no-drag" role="note">
+              <Filter className="size-3.5" aria-hidden />
+              <span>
+                {t('widget_not_filtered_by', {
+                  fields: widget.unappliedFilters.map((f) => inferFilterLabel(f.split('.').pop() || f)).join(', '),
+                })}
+              </span>
+            </div>
+          </TooltipTrigger>
+          <TooltipContent>{t('widget_not_filtered_tip')}</TooltipContent>
         </Tooltip>
       ) : null}
       {(widget.chartQuery as { needs_review?: string } | undefined)?.needs_review === 'fanout_join' ? (
-        <Alert type="warning" showIcon banner title={t('widget_needs_review_fanout')} style={{ marginBottom: 6 }} />
+        <Alert variant="warning" title={t('widget_needs_review_fanout')} className="mb-1.5" />
       ) : null}
       {drillPath.length > 0 && drillState ? (
         <DrillBreadcrumb
@@ -191,31 +197,15 @@ export function DashboardWidgetCell({
       {notConnected ? (
         <div className="widget-center widget-state">
           <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={
-              <span>
-                <strong>{t('widget_error_not_connected_title')}</strong>
-                <span className="widget-state-detail">
-                <br />
-                {t('widget_error_not_connected_detail')}
-                </span>
-              </span>
-            }
+            title={t('widget_error_not_connected_title')}
+            description={t('widget_error_not_connected_detail')}
           />
         </div>
       ) : noFieldsChosen ? (
         <div className="widget-center widget-state">
           <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={
-              <span>
-                <strong>{t('widget_no_fields_title')}</strong>
-                <span className="widget-state-detail">
-                <br />
-                {t('widget_no_fields_detail')}
-                </span>
-              </span>
-            }
+            title={t('widget_no_fields_title')}
+            description={t('widget_no_fields_detail')}
           />
         </div>
       ) : emptyUnderDates ? (
@@ -223,57 +213,38 @@ export function DashboardWidgetCell({
         // that reads as a broken chart (e.g. a "last 30 days" default over last year's data).
         <div className="widget-center widget-state">
           <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={
-              <span>
-                <strong>{t('widget_empty_dates_title')}</strong>
-                <span className="widget-state-detail">
-                <br />
-                {t('widget_empty_dates_detail')}
-                </span>
-              </span>
-            }
-          >
-            {onClearDateFilters ? (
-              <Button size="small" onClick={onClearDateFilters}>
+            title={t('widget_empty_dates_title')}
+            description={t('widget_empty_dates_detail')}
+            action={onClearDateFilters ? (
+              <Button size="sm" onClick={onClearDateFilters}>
                 {t('widget_empty_dates_action')}
               </Button>
-            ) : null}
-          </Empty>
+            ) : undefined}
+          />
         </div>
       ) : widget.error && onRetryWidget ? (
         <div className="widget-center widget-error-retry widget-state">
           <Empty
-            description={
-              <span>
-                <strong>{friendlyError.title}</strong>
-                <span className="widget-state-detail">
-                  <br />
-                  {friendlyError.detail}
-                </span>
-              </span>
+            title={friendlyError.title}
+            description={friendlyError.detail}
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                {friendlyError.retryable ? (
+                  <Button size="sm" onClick={() => onRetryWidget(widget.id)}>
+                    <RefreshCw />
+                    {t('retry')}
+                  </Button>
+                ) : null}
+                {friendlyError.technicalDetail ? (
+                  <ErrorDetailsButton
+                    technicalDetail={friendlyError.technicalDetail}
+                    label={t('error_show_details')}
+                    title={t('error_details_title')}
+                  />
+                ) : null}
+              </div>
             }
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-          >
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-              {friendlyError.retryable ? (
-                <Button
-                  size="small"
-                  icon={<ReloadOutlined />}
-                  onClick={() => onRetryWidget(widget.id)}
-                >
-                  {t('retry')}
-                </Button>
-              ) : null}
-              {friendlyError.technicalDetail ? (
-                <ErrorDetailsButton
-                  technicalDetail={friendlyError.technicalDetail}
-                  label={t('error_show_details')}
-                  title={t('error_details_title')}
-                />
-              ) : null}
-            </div>
-          </Empty>
+          />
         </div>
       ) : (
         <WidgetPreview
@@ -289,6 +260,7 @@ export function DashboardWidgetCell({
         />
       )}
     </>
+    </AicserUi>
   );
 }
 

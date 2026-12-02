@@ -20,6 +20,8 @@ serve."
 
 from __future__ import annotations
 
+import html
+
 import logging
 from typing import Any, Dict, Literal, Optional, Tuple
 
@@ -94,16 +96,16 @@ async def render_page_export(
 
     from playwright.async_api import async_playwright  # type: ignore
 
+    from src.shared.browser import guard, launch_chromium
+
     async with browser_slot(), async_playwright() as pw:
-        browser = await pw.chromium.launch(
-            headless=True,
-            args=["--no-sandbox", "--disable-setuid-sandbox"],
-        )
+        browser = await launch_chromium(pw)
         try:
             page = await browser.new_page(
                 viewport=viewport or DEFAULT_VIEWPORT,
                 device_scale_factor=device_scale_factor,
             )
+            await guard(page)
             await page.goto(url, wait_until="load", timeout=45000)
             if content_selector:
                 try:
@@ -163,7 +165,8 @@ def build_pdf_header_footer(
     `pageNumber`/`totalPages` are Playwright's own built-in span classes,
     populated automatically - do not compute page counts manually.
     """
-    safe_name = (org_name or "").strip() or "Aicser"
+    safe_name = html.escape((org_name or "").strip() or "Aicser")
+    org_logo_url = html.escape(org_logo_url, quote=True) if org_logo_url else None
     logo_html = (
         f'<img src="{org_logo_url}" style="height:14px;width:auto;border-radius:3px;'
         f'margin-right:6px;vertical-align:middle;" />'

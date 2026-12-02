@@ -260,6 +260,9 @@ class DataSourceAccessGrantResponse(BaseModel):
     is_active: Optional[bool] = True
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
+    # Grants that give the same people every row, so this grant's row filter changes nothing for them
+    # (grants combine to the most permissive). The Permissions tab warns before a filter silently does nothing.
+    overridden_by: List[str] = Field(default_factory=list)
 
 
 class DataSourceAccessGrantListResponse(BaseModel):

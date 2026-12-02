@@ -965,14 +965,6 @@ async def get_all():
     return await service.get_all()
 
 
-@router.get("/{id}")
-async def get(id: str):
-    try:
-        return await service.get(id)
-    except Exception as e:
-        raise HTTPException(status_code=404, detail=str(e))
-
-
 @router.post("/")
 async def create(data: ChartConfiguration):
     return await service.save(data)
@@ -1414,7 +1406,7 @@ async def get_project_dashboards(
     try:
         logger.info(f"📊 Getting dashboards for project {project_id} in organization {organization_id}")
         # Determine caller user id
-        user_payload = Auth().decodeJWT(current_token) or {}
+        user_payload = extract_user_payload(current_token) or {}
         try:
             auth_user_id = int(user_payload.get('id') or user_payload.get('sub') or 0)
         except Exception:
@@ -1447,7 +1439,7 @@ async def create_project_dashboard(
     try:
         logger.info(f"🏗️ Creating dashboard for project {project_id} in organization {organization_id}: {dashboard.name}")
         # Authenticate caller
-        user_payload = Auth().decodeJWT(current_token) or {}
+        user_payload = extract_user_payload(current_token) or {}
         # Pass full payload to service for robust resolution between legacy int ids and UUIDs
         user_id = user_payload
 
@@ -1523,7 +1515,7 @@ async def update_project_dashboard(
     """Update a dashboard for a specific project - DB backed with permission checks."""
     try:
         logger.info(f"✏️ Updating dashboard {dashboard_id} for project {project_id} in organization {organization_id}")
-        user_payload = Auth().decodeJWT(current_token) or {}
+        user_payload = extract_user_payload(current_token) or {}
         try:
             user_id = int(user_payload.get('id') or user_payload.get('sub') or 0)
         except Exception:
@@ -1572,7 +1564,7 @@ async def delete_project_dashboard(
         except Exception:
             pass
 
-        user_payload = Auth().decodeJWT(current_token) or {}
+        user_payload = extract_user_payload(current_token) or {}
         # Pass full JWT payload so the service can robustly resolve UUID or legacy id
         dashboard_service = DashboardService(db)
         # SECURITY: a "dev-only emergency fallback" used to live here,
@@ -1769,7 +1761,7 @@ async def list_dashboards(
         # Use real database service
         # Pass full JWT payload (dict or {}) to service so it can resolve
         # UUIDs or legacy numeric ids robustly via _resolve_user_uuid.
-        user_payload = Auth().decodeJWT(current_token) or {}
+        user_payload = extract_user_payload(current_token) or {}
 
         dashboard_service = DashboardService(db)
         result = await dashboard_service.list_dashboards(
@@ -2469,7 +2461,7 @@ async def share_dashboard(dashboard_id: str, share_request: DashboardShareCreate
     try:
         logger.info(f"🔗 Sharing dashboard {dashboard_id}")
         
-        user_payload = Auth().decodeJWT(current_token) or {}
+        user_payload = extract_user_payload(current_token) or {}
         try:
             user_id = int(user_payload.get('id') or user_payload.get('sub') or 0)
         except Exception:
@@ -2686,38 +2678,6 @@ async def serve_embedded_dashboard(dashboard_id: str, token: Optional[str] = Non
 
 
 # 📊 Plan and Limits Endpoints
-@router.get("/plans/limits", response_model=PlanLimitsResponse)
-async def get_plan_limits(plan: str = "free"):
-    """
-    Get plan limits and current usage
-    """
-    try:
-        logger.info(f"📊 Getting plan limits for: {plan}")
-        
-        # Import plan limits from models
-        from src.modules.charts.models import PLAN_LIMITS
-        
-        limits = PLAN_LIMITS.get(plan, PLAN_LIMITS["free"])
-        
-        # Mock current usage - replace with actual usage calculation
-        current_usage = {
-            "dashboards": 2,
-            "widgets": 5,
-            "shared_dashboards": 0,
-            "storage_gb": 1.5
-        }
-        
-        return {
-            "plan": plan,
-            "limits": limits,
-            "current_usage": current_usage
-        }
-        
-    except Exception as e:
-        logger.error(f"❌ Failed to get plan limits: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Failed to get plan limits: {str(e)}")
-
-
 @router.get("/dashboards/templates")
 async def get_dashboard_templates(request: Request):
     """
@@ -3835,3 +3795,21 @@ async def standalone_restore_chart(
     lib = ChartLibraryService(db)
     usage, dashboards = await lib.usage_for_chart(restored.id)
     return _serialize_standalone_chart(restored, usage_count=usage, dashboards=dashboards, detail="full")
+
+
+# Registered last: a bare /{id} would otherwise catch fixed paths such as /types and /learning-insights.
+@router.get("/{id}")
+async def get(id: str, current_token: Union[str, dict] = Depends(JWTCookieBearer())):
+    """A chart made in chat, for the person who made it (dashboards serve their charts with their own access)."""
+    from src.modules.authentication.helpers import extract_user_payload
+
+    payload = extract_user_payload(current_token)
+    me = str(payload.get("id") or payload.get("user_id") or payload.get("sub") or "")
+    try:
+        chart = await service.get(id)
+    except Exception:
+        chart = None
+    owner = chart.get("user_id") if isinstance(chart, dict) else getattr(chart, "user_id", None)
+    if chart is None or not me or str(owner or "") != me:
+        raise HTTPException(status_code=404, detail="Chart not found")
+    return chart

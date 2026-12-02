@@ -1,15 +1,21 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Alert, Button, Drawer, Empty, Select, Space, Table, Tag, Typography } from 'antd';
-import { EyeOutlined } from '@ant-design/icons';
+import { Eye, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { fetchApi } from '@/utils/api';
 import { useDataSourceSchema } from '@/hooks/useDataSources';
 import { useGranteeDirectory } from '@/hooks/access/useGranteeOptions';
 import { useProjectStore } from '@/stores/useProjectStore';
-
-const { Text } = Typography;
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/aicser-ui/sheet';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
 
 type AccessAs = {
   levels: { view: boolean; query: boolean; manage: boolean };
@@ -60,96 +66,123 @@ export function SeeAsMemberDrawer({ dataSourceId, organizationId }: { dataSource
     r.levels.manage ? t('see_as_level_manage') : r.levels.query ? t('see_as_level_explore') : r.levels.view ? t('see_as_level_view') : t('see_as_level_none');
 
   return (
-    <>
-      <Button icon={<EyeOutlined />} onClick={() => setOpen(true)}>{t('see_as_button')}</Button>
-      <Drawer open={open} onClose={() => setOpen(false)} title={t('see_as_title')} size={640}>
-        <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-          <Text type="secondary">{t('see_as_intro')}</Text>
-          <Space wrap>
-            <Select
-              showSearch
-              optionFilterProp="label"
-              style={{ width: 260 }}
-              placeholder={t('see_as_member')}
-              value={member}
-              onChange={(v) => { setMember(v); setResult(null); }}
-              options={(optionsByType.user ?? []).map((o) => ({ value: o.value, label: o.secondary ? `${o.label} · ${o.secondary}` : o.label }))}
-            />
-            <Select
-              allowClear
-              showSearch
-              style={{ width: 220 }}
-              placeholder={t('see_as_table')}
-              value={table}
-              onChange={(v) => setTable(v)}
-              options={tables.map((name) => ({ value: name, label: name }))}
-            />
-            <Button type="primary" disabled={!member} loading={loading} onClick={() => void run()}>{t('see_as_run')}</Button>
-          </Space>
-          {error ? <Alert type="error" showIcon title={error} /> : null}
-          {result ? (
-            <>
-              <section>
-                <Text strong>{t('see_as_access')}</Text>
-                <div>{levelText(result)}</div>
-              </section>
-              {result.access ? (
-                <>
-                  <section>
-                    <Text strong>{t('see_as_rows')}</Text>
-                    {result.access.unrestricted ? (
-                      <div><Tag color="warning">{t('see_as_all_rows')}</Tag></div>
-                    ) : (
-                      <Space orientation="vertical" size={4} style={{ width: '100%' }}>
-                        {result.access.policies.map((p) => (
-                          <div key={p.id}>
-                            <Text>{p.name}</Text>
-                            {p.predicates.map((pr) => (
-                              <code key={pr.table} style={{ display: 'block', fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{pr.table}: {pr.sql}</code>
-                            ))}
-                          </div>
-                        ))}
-                        {result.access.denies_ungoverned_tables ? <Text type="secondary" style={{ fontSize: 12 }}>{t('see_as_other_tables_hidden')}</Text> : null}
-                      </Space>
-                    )}
-                  </section>
-                  <section>
-                    <Text strong>{t('see_as_columns')}</Text>
-                    {result.access.columns.denied.length === 0 && result.access.columns.masked.length === 0 ? (
-                      <div><Text type="secondary">{t('see_as_all_columns')}</Text></div>
-                    ) : (
-                      <Space wrap size={4}>
-                        {result.access.columns.denied.map((c) => <Tag key={c} color="red">{t('see_as_hidden', { column: c })}</Tag>)}
-                        {result.access.columns.masked.map((c) => <Tag key={c.column} color="blue">{t('see_as_masked', { column: c.column })}</Tag>)}
-                      </Space>
-                    )}
-                  </section>
-                </>
+    <AicserUi>
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        <Eye />
+        {t('see_as_button')}
+      </Button>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent className="w-[640px] sm:max-w-[640px] data-[side=right]:sm:max-w-[640px]">
+          <SheetHeader>
+            <SheetTitle>{t('see_as_title')}</SheetTitle>
+          </SheetHeader>
+          <div className="flex flex-col gap-4 overflow-y-auto px-4 pb-4">
+            <p className="m-0 text-sm text-muted-foreground">{t('see_as_intro')}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Combobox
+                className="w-[260px]"
+                placeholder={t('see_as_member')}
+                value={member}
+                onChange={(v) => { setMember(v); setResult(null); }}
+                options={(optionsByType.user ?? []).map((o) => ({
+                  value: o.value,
+                  label: o.secondary ? `${o.label} · ${o.secondary}` : o.label,
+                }))}
+              />
+              <Combobox
+                className="w-[220px]"
+                placeholder={t('see_as_table')}
+                value={table}
+                onChange={(v) => setTable(v || undefined)}
+                options={tables.map((name) => ({ value: name, label: name }))}
+              />
+              {table ? (
+                <Button variant="ghost" size="icon-sm" aria-label={t('see_as_table')} onClick={() => setTable(undefined)}>
+                  <X />
+                </Button>
               ) : null}
-              {result.sample ? (
+              <Button disabled={!member || loading} onClick={() => void run()}>
+                {loading ? <Spinner /> : null}
+                {t('see_as_run')}
+              </Button>
+            </div>
+            {error ? <Alert variant="destructive" title={error} /> : null}
+            {result ? (
+              <>
                 <section>
-                  <Text strong>{t('see_as_sample', { table: result.sample.table })}</Text>
-                  {result.sample.error ? (
-                    <Alert type="info" showIcon title={result.sample.error} />
-                  ) : result.sample.rows?.length ? (
-                    <Table
-                      size="small"
-                      rowKey={(_, i) => String(i)}
-                      dataSource={result.sample.rows}
-                      pagination={false}
-                      scroll={{ x: true }}
-                      columns={(result.sample.columns ?? []).map((c) => ({ title: c, dataIndex: c, key: c, render: (v: unknown) => (v == null ? '—' : String(v)) }))}
-                    />
-                  ) : (
-                    <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('see_as_no_rows')} />
-                  )}
+                  <p className="m-0 font-medium">{t('see_as_access')}</p>
+                  <div>{levelText(result)}</div>
                 </section>
-              ) : null}
-            </>
-          ) : null}
-        </Space>
-      </Drawer>
-    </>
+                {result.access ? (
+                  <>
+                    <section>
+                      <p className="m-0 font-medium">{t('see_as_rows')}</p>
+                      {result.access.unrestricted ? (
+                        <Badge variant="warning">{t('see_as_all_rows')}</Badge>
+                      ) : (
+                        <div className="flex flex-col gap-1">
+                          {result.access.policies.map((p) => (
+                            <div key={p.id}>
+                              <span>{p.name}</span>
+                              {p.predicates.map((pr) => (
+                                <code key={pr.table} className="block whitespace-pre-wrap break-words text-xs">{pr.table}: {pr.sql}</code>
+                              ))}
+                            </div>
+                          ))}
+                          {result.access.denies_ungoverned_tables ? (
+                            <p className="m-0 text-xs text-muted-foreground">{t('see_as_other_tables_hidden')}</p>
+                          ) : null}
+                        </div>
+                      )}
+                    </section>
+                    <section>
+                      <p className="m-0 font-medium">{t('see_as_columns')}</p>
+                      {result.access.columns.denied.length === 0 && result.access.columns.masked.length === 0 ? (
+                        <p className="m-0 text-muted-foreground">{t('see_as_all_columns')}</p>
+                      ) : (
+                        <span className="inline-flex flex-wrap gap-1">
+                          {result.access.columns.denied.map((c) => <Badge key={c} variant="destructive">{t('see_as_hidden', { column: c })}</Badge>)}
+                          {result.access.columns.masked.map((c) => <Badge key={c.column} variant="secondary">{t('see_as_masked', { column: c.column })}</Badge>)}
+                        </span>
+                      )}
+                    </section>
+                  </>
+                ) : null}
+                {result.sample ? (
+                  <section>
+                    <p className="m-0 font-medium">{t('see_as_sample', { table: result.sample.table })}</p>
+                    {result.sample.error ? (
+                      <Alert variant="info" title={result.sample.error} />
+                    ) : result.sample.rows?.length ? (
+                      <div className="overflow-x-auto">
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              {(result.sample.columns ?? []).map((c) => <TableHead key={c}>{c}</TableHead>)}
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {result.sample.rows.map((row, i) => (
+                              <TableRow key={i}>
+                                {(result.sample?.columns ?? []).map((c) => (
+                                  <TableCell key={c}>{row[c] == null ? '—' : String(row[c])}</TableCell>
+                                ))}
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
+                    ) : (
+                      <Empty description={t('see_as_no_rows')} />
+                    )}
+                  </section>
+                ) : null}
+              </>
+            ) : null}
+          </div>
+        </SheetContent>
+      </Sheet>
+    </AicserUi>
   );
 }
 

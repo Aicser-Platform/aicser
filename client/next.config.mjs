@@ -140,14 +140,19 @@ const antdEllipsisAlias = {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // The client type-checks clean (0 errors); a type error now fails the build instead of shipping.
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
   },
 
   // Allow local builds when Docker left a root-owned `.next` cache.
   distDir: process.env.NEXT_DIST_DIR || '.next',
 
   output: 'standalone',
+
+  // WebDAV folders end in "/" (/api/dav/Exports/); Next's own redirect would drop it before the
+  // request reaches the proxy. Pages still lose a trailing slash, in src/proxy.ts.
+  skipTrailingSlashRedirect: true,
 
   productionBrowserSourceMaps: false,
 

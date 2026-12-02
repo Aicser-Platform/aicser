@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { contentSecurityPolicy, cspMode, newNonce } from '@/lib/security/contentSecurityPolicy';
 
 /** Routes that don't require authentication. */
 const PUBLIC_PATHS = [
@@ -9,16 +10,25 @@ const PUBLIC_PATHS = [
   '/reset-password',
   '/api/auth/',
   '/api/sandbox/',
+  // Sign in with Telegram: the bot's Mini App lands on /tg, which posts Telegram's signed data here.
+  '/tg',
+  '/api/v1/telegram/login',
   '/discover',
   '/embed/',
   // Short share links: the page itself decides who may open one.
   '/s/',
   // Docs / Slides view links (the page asks the server, which checks approval and who may open it).
   '/o/',
+  // App forms (the server checks the form's link: organization members only, or public).
+  '/f/',
+  // Pages published from apps (a blog, directory, catalog, jobs, events): the server checks each page's link.
+  '/p/',
   // Phone remote for a slide show: the token in the address is the key, the phone isn't signed in.
   '/remote/',
   '/embedded/',
   '/health',
+  // The service's public status page (no customer data).
+  '/status',
   '/offline',
   '/invite/accept',
   '/invite/set-password',
@@ -32,12 +42,50 @@ const PUBLIC_PATHS = [
 /** Where Office hosts an add-in's taskpane. */
 const OFFICE_HOSTS = ['https://*.officeapps.live.com', 'https://*.office.com', 'https://*.office365.com', 'https://*.cloud.microsoft', 'https://*.sharepoint.com'];
 
+/** Telegram's web client shows Mini Apps (/tg, then /shop) inside its own page; its phone apps don't need this. */
+const TELEGRAM_HOSTS = ['https://web.telegram.org'];
+const TELEGRAM_PAGES = ['/tg', '/shop'];
+
 /** Static asset prefixes — always allowed. */
 const STATIC_PREFIXES = ['/_next/', '/public/', '/icons/', '/images/', '/favicon', '/sw.js'];
 
 /** Root public files (e.g. `/aiser-logo.png`) must not be auth-gated — Next/Image fetches them. */
 const STATIC_FILE_RE =
   /\.(?:avif|png|jpe?g|gif|webp|svg|ico|js|mjs|css|woff2?|ttf|eot|mp4|webm|map|txt|json|webmanifest)$/i;
+
+/**
+ * Hosted, with trial workspaces on: a signed-out visit to the app's front door (/chat, or / with no
+ * query) opens a trial instead of the sign-in page, so people see the product first. /try starts it
+ * behind the human check and the server's per-browser and per-IP limits.
+ */
+const GUEST_FIRST =
+  ['1', 'true', 'yes'].includes((process.env.AISER_SANDBOX_ENABLED || '').trim().toLowerCase()) &&
+  (process.env.NEXT_PUBLIC_AISER_DEPLOYMENT_MODE || '').trim().toLowerCase() === 'saas';
+/** Set once this browser has been signed in to a real account: a returning person goes to sign-in. */
+const RETURNING_COOKIE = 'aicser_returning';
+/** Set by the server while a trial waits to be kept with another sign-in (no secret in it; the ticket is
+ * its own httpOnly cookie on /api/sandbox). Lets a sign-up confirmed from an email link, in another tab,
+ * still keep the trial. */
+const KEEP_COOKIE = 'aicser_keep';
+
+function opensTrial(request: NextRequest, pathname: string, search: string): boolean {
+  if (!GUEST_FIRST || request.method !== 'GET' || request.cookies.get(RETURNING_COOKIE)) return false;
+  return pathname === '/chat' || (pathname === '/' && !search);
+}
+
+/** The token's email, unverified: only used to tell a trial guest from an account (the server checks
+ * tokens). '' for an account without one (Telegram); null when it isn't a token. */
+function tokenEmail(token: string | undefined): string | null {
+  const part = token?.split('.')[1];
+  if (!part) return null;
+  try {
+    const json = atob(part.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((part.length + 3) % 4));
+    const claims = JSON.parse(json) as { email?: unknown };
+    return typeof claims.email === 'string' ? claims.email : '';
+  } catch {
+    return null;
+  }
+}
 
 function isPublic(pathname: string): boolean {
   if (STATIC_PREFIXES.some((p) => pathname.startsWith(p))) return true;
@@ -109,12 +157,58 @@ function embedFrameAncestors(token: string | null): string[] {
 }
 
 /**
+ * A page response with its script policy (and, where a page may be framed by other sites, who may). Next reads the
+ * nonce from the request's policy and puts it on its own scripts; our layout reads x-nonce for its inline one.
+ */
+function page(request: NextRequest, ancestors: string[] = []): NextResponse {
+  const { pathname } = request.nextUrl;
+  const framing = ancestors.length ? `frame-ancestors 'self' ${ancestors.join(' ')}` : null;
+  const mode = cspMode();
+  if (mode === 'off' || pathname.startsWith('/api/') || pathname.startsWith('/socket.io') || STATIC_PREFIXES.some((p) => pathname.startsWith(p)) || STATIC_FILE_RE.test(pathname)) {
+    const plain = NextResponse.next();
+    if (framing) plain.headers.set('Content-Security-Policy', framing);
+    return plain;
+  }
+  const nonce = newNonce();
+  const policy = contentSecurityPolicy({
+    nonce,
+    ancestors: mode === 'enforce' ? ancestors : [],
+    office: pathname.startsWith('/office/'),
+    dev: process.env.NODE_ENV === 'development',
+  });
+  const headers = new Headers(request.headers);
+  headers.set('x-nonce', nonce);
+  headers.set('Content-Security-Policy', policy);
+  const response = NextResponse.next({ request: { headers } });
+  if (mode === 'report') {
+    response.headers.set('Content-Security-Policy-Report-Only', policy);
+    if (framing) response.headers.set('Content-Security-Policy', framing);
+  } else {
+    response.headers.set('Content-Security-Policy', policy);
+  }
+  return response;
+}
+
+/**
  * Next.js 16 proxy (formerly middleware).
  * Handles API CORS + auth cookie guard. Keep a single file under src/proxy.ts.
  */
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const origin = allowedCorsOrigin(request.headers.get('origin'), request.nextUrl.origin);
+
+  // WebDAV (file managers mounting /api/dav/): its OPTIONS is a real request the server answers
+  // (DAV header), and folders keep their trailing slash. Not a browser call, so no CORS.
+  if (pathname === '/api/dav' || pathname.startsWith('/api/dav/')) {
+    return NextResponse.next();
+  }
+  // Trailing slashes aren't redirected by Next (skipTrailingSlashRedirect, for WebDAV above), so
+  // pages do it here: /dashboards/ → /dashboards.
+  if (pathname.length > 1 && pathname.endsWith('/') && !pathname.startsWith('/api/')) {
+    const url = new URL(request.url); // a plain URL: NextURL would keep the slash it was parsed with
+    url.pathname = pathname.replace(/\/+$/, '') || '/';
+    return NextResponse.redirect(url, 308);
+  }
 
   if (request.method === 'OPTIONS' && pathname.startsWith('/api/')) {
     return new NextResponse(null, {
@@ -133,38 +227,54 @@ export function proxy(request: NextRequest) {
     // Only the sites an embed was made for may show it: browsers refuse to render the page
     // inside any other site's iframe (Power BI, Tableau and Metabase restrict embeds this way).
     const ancestors = embedFrameAncestors(request.nextUrl.searchParams.get('token'));
-    const response = NextResponse.next();
-    if (ancestors.length) {
-      response.headers.set('Content-Security-Policy', `frame-ancestors 'self' ${ancestors.join(' ')}`);
-    }
-    return response;
+    return page(request, ancestors);
   }
 
   if (pathname === '/office/excel') {
     // Excel on the web shows the add-in's taskpane inside its own page.
-    const response = NextResponse.next();
-    response.headers.set('Content-Security-Policy', `frame-ancestors 'self' ${OFFICE_HOSTS.join(' ')}`);
-    return response;
+    return page(request, OFFICE_HOSTS);
   }
 
-  if (isPublic(pathname)) return NextResponse.next();
+  if (pathname === '/tg') {
+    return page(request, TELEGRAM_HOSTS);
+  }
+
+  if (isPublic(pathname)) return page(request);
 
   if (pathname.startsWith('/office/')) {
     // Excel on the web shows the add-in's taskpane inside its own page.
     const token = request.cookies.get('auth_token');
-    const response = token ? NextResponse.next() : NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(pathname)}`, request.url));
-    response.headers.set('Content-Security-Policy', `frame-ancestors 'self' ${OFFICE_HOSTS.join(' ')}`);
-    return response;
+    return token ? page(request, OFFICE_HOSTS) : NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(pathname)}`, request.url));
   }
 
   const token = request.cookies.get('auth_token');
+  if (!token && opensTrial(request, pathname, search)) {
+    return NextResponse.redirect(new URL('/try?auto=1', request.url));
+  }
   if (!token) {
     const loginUrl = new URL('/login', request.url);
     loginUrl.searchParams.set('next', `${pathname}${search}`);
     return NextResponse.redirect(loginUrl);
   }
 
-  return NextResponse.next();
+  if (TELEGRAM_PAGES.includes(pathname)) {
+    return page(request, TELEGRAM_HOSTS);
+  }
+  const email = tokenEmail(token.value);
+  const realAccount = email !== null && !email.endsWith('@sandbox.invalid');
+  if (realAccount && request.method === 'GET' && request.cookies.get(KEEP_COOKIE) && (pathname === '/chat' || pathname === '/')) {
+    // Signed in to their own account with a trial waiting: keep it. One shot: the flag goes with this redirect.
+    const keep = NextResponse.redirect(new URL('/keep-workspace', request.url));
+    keep.cookies.set(KEEP_COOKIE, '', { maxAge: 0, path: '/' });
+    return keep;
+  }
+  const response = page(request);
+  if (GUEST_FIRST && !request.cookies.get(RETURNING_COOKIE)) {
+    if (realAccount) {
+      response.cookies.set(RETURNING_COOKIE, '1', { maxAge: 400 * 86_400, path: '/', sameSite: 'lax', httpOnly: true });
+    }
+  }
+  return response;
 }
 
 export const config = {

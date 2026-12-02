@@ -1,38 +1,24 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import {
-    Form,
-    Input,
-    Select,
-    Button,
-    message,
-    Card,
-    Row,
-    Col,
-    Typography,
-    Alert,
-    Space,
-    Tag,
-    Switch,
-    InputNumber,
-    Collapse,
-    Tooltip,
-} from 'antd';
-import {
-    CloudOutlined,
-    CheckCircleOutlined,
-    ExclamationCircleOutlined,
-    ThunderboltOutlined,
-    DatabaseOutlined,
-} from '@ant-design/icons';
-import { enhancedDataService, EnterpriseConnectionConfig } from '@/services/enhancedDataService';
+import { CheckCircle2, CircleAlert, Zap } from 'lucide-react';
+import { notify as message } from '@/lib/ui/notify';
+import { enhancedDataService, type EnterpriseConnectionConfig } from '@/services/enhancedDataService';
 import { DataSourceIcon } from '@/utils/dataSourceIcons';
-
-const { Title, Text } = Typography;
-const { Option } = Select;
-const { Panel } = Collapse;
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/aicser-ui/accordion';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { Field, FieldLabel } from '@/components/aicser-ui/field';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { NumberInput } from '@/components/aicser-ui/number-input';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Switch } from '@/components/aicser-ui/switch';
+import { Textarea } from '@/components/aicser-ui/textarea';
 
 interface EnterpriseConnectorTabProps {
     onConnectionCreated: (dataSource: any) => void;
@@ -42,12 +28,52 @@ interface EnterpriseConnectorTabProps {
     lockedType?: string;
 }
 
+type ConnectorForm = {
+    type?: string;
+    name?: string;
+    host?: string;
+    port?: number | null;
+    database?: string;
+    username?: string;
+    password?: string;
+    token?: string;
+    api_key?: string;
+    connection_string?: string;
+    ssl_enabled: boolean;
+    timeout: number | null;
+    metadata?: Record<string, any>;
+};
+
+const initialForm = (lockedType?: string): ConnectorForm => ({
+    ssl_enabled: true,
+    timeout: 30,
+    ...(lockedType ? { type: lockedType } : {}),
+});
+
+function toConfig(values: ConnectorForm): EnterpriseConnectionConfig {
+    return {
+        type: values.type as EnterpriseConnectionConfig['type'],
+        name: values.name || '',
+        host: values.host,
+        port: values.port ?? undefined,
+        database: values.database,
+        username: values.username,
+        password: values.password,
+        token: values.token,
+        api_key: values.api_key,
+        connection_string: values.connection_string,
+        ssl_enabled: values.ssl_enabled ?? true,
+        timeout: values.timeout ?? 30,
+        metadata: values.metadata,
+    };
+}
+
 const EnterpriseConnectorTab: React.FC<EnterpriseConnectorTabProps> = ({
     onConnectionCreated,
     lockedType,
 }) => {
     const t = useTranslations('data_source_modal');
-    const [form] = Form.useForm();
+    const [form, setForm] = useState<ConnectorForm>(() => initialForm(lockedType));
     const [loading, setLoading] = useState(false);
     const [testing, setTesting] = useState(false);
     const [testResult, setTestResult] = useState<{ success: boolean; message?: string; error?: string } | null>(null);
@@ -59,10 +85,9 @@ const EnterpriseConnectorTab: React.FC<EnterpriseConnectorTabProps> = ({
 
     useEffect(() => {
         if (lockedType) {
-            form.setFieldsValue({ type: lockedType });
+            setForm((prev) => ({ ...prev, type: lockedType }));
             setTestResult(null);
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [lockedType]);
 
     const loadSupportedConnectors = async () => {
@@ -74,8 +99,12 @@ const EnterpriseConnectorTab: React.FC<EnterpriseConnectorTabProps> = ({
         }
     };
 
+    const setField = <K extends keyof ConnectorForm>(key: K, value: ConnectorForm[K]) => {
+        setForm((prev) => ({ ...prev, [key]: value }));
+    };
+
     const handleTestConnection = async () => {
-        const values = form.getFieldsValue();
+        const values = form;
         if (!values.type || !values.name) {
             message.error(t('required_fields'));
             return;
@@ -85,22 +114,7 @@ const EnterpriseConnectorTab: React.FC<EnterpriseConnectorTabProps> = ({
         setTestResult(null);
 
         try {
-            const config: EnterpriseConnectionConfig = {
-                type: values.type,
-                name: values.name,
-                host: values.host,
-                port: values.port,
-                database: values.database,
-                username: values.username,
-                password: values.password,
-                token: values.token,
-                api_key: values.api_key,
-                connection_string: values.connection_string,
-                ssl_enabled: values.ssl_enabled ?? true,
-                timeout: values.timeout ?? 30,
-                metadata: values.metadata,
-            };
-
+            const config = toConfig(values);
             const result = await enhancedDataService.testEnterpriseConnection(config);
             setTestResult(result);
 
@@ -119,8 +133,8 @@ const EnterpriseConnectorTab: React.FC<EnterpriseConnectorTabProps> = ({
     };
 
     const handleCreateConnection = async () => {
-        const values = form.getFieldsValue();
-        
+        const values = form;
+
         if (!values.type || !values.name) {
             message.error(t('required_fields'));
             return;
@@ -129,22 +143,7 @@ const EnterpriseConnectorTab: React.FC<EnterpriseConnectorTabProps> = ({
         setLoading(true);
 
         try {
-            const config: EnterpriseConnectionConfig = {
-                type: values.type,
-                name: values.name,
-                host: values.host,
-                port: values.port,
-                database: values.database,
-                username: values.username,
-                password: values.password,
-                token: values.token,
-                api_key: values.api_key,
-                connection_string: values.connection_string,
-                ssl_enabled: values.ssl_enabled ?? true,
-                timeout: values.timeout ?? 30,
-                metadata: values.metadata,
-            };
-
+            const config = toConfig(values);
             const result = await enhancedDataService.createEnterpriseConnection(config);
 
             if (result.success) {
@@ -156,7 +155,7 @@ const EnterpriseConnectorTab: React.FC<EnterpriseConnectorTabProps> = ({
                     status: 'connected',
                     created_at: new Date().toISOString(),
                 });
-                form.resetFields();
+                setForm(initialForm(lockedType));
                 setTestResult(null);
             } else {
                 message.error(`${t('failed_create_connection')}: ${result.error}`);
@@ -169,205 +168,170 @@ const EnterpriseConnectorTab: React.FC<EnterpriseConnectorTabProps> = ({
         }
     };
 
-    const selectedConnector = supportedConnectors.find(c => c.type === form.getFieldValue('type'));
+    const selectedConnector = supportedConnectors.find(c => c.type === form.type);
 
     return (
-        <div>
-            {!lockedType && (
-                <>
-                    <Alert
-                        title={t('enterprise_data_connectors')}
-                        description={t('enterprise_data_connectors_desc')}
-                        type="info"
-                        showIcon
-                        style={{ marginBottom: 24 }}
-                    />
+        <AicserUi>
+            <div>
+                {!lockedType && (
+                    <>
+                        <Alert title={t('enterprise_data_connectors')} className="mb-6">
+                            <span className="text-muted-foreground">{t('enterprise_data_connectors_desc')}</span>
+                        </Alert>
 
-                    <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
-                        {supportedConnectors.map((connector) => (
-                            <Col xs={24} sm={12} md={8} key={connector.type}>
+                        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+                            {supportedConnectors.map((connector) => (
                                 <Card
-                                    hoverable
-                                    size="small"
+                                    key={connector.type}
+                                    className="cursor-pointer"
                                     style={{
-                                        border: form.getFieldValue('type') === connector.type ? '2px solid #1890ff' : '1px solid #d9d9d9',
-                                        cursor: 'pointer',
+                                        border: form.type === connector.type ? '2px solid #1890ff' : '1px solid #d9d9d9',
                                     }}
-                                    onClick={() => form.setFieldsValue({ type: connector.type })}
+                                    onClick={() => setField('type', connector.type)}
                                 >
-                                    <div style={{ textAlign: 'center' }}>
-                                        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
-                                            <DataSourceIcon type="warehouse" dbType={connector.type} size={28} />
+                                    <CardContent>
+                                        <div className="text-center">
+                                            <div className="mb-2 flex justify-center">
+                                                <DataSourceIcon type="warehouse" dbType={connector.type} size={28} />
+                                            </div>
+                                            <h3 className="m-0 text-base font-semibold">{connector.name}</h3>
+                                            <p className="text-xs text-muted-foreground">{connector.description}</p>
                                         </div>
-                                        <Title level={5} style={{ margin: 0 }}>{connector.name}</Title>
-                                        <Text type="secondary" style={{ fontSize: '12px' }}>
-                                            {connector.description}
-                                        </Text>
-                                    </div>
+                                    </CardContent>
                                 </Card>
-                            </Col>
-                        ))}
-                    </Row>
-                </>
-            )}
+                            ))}
+                        </div>
+                    </>
+                )}
 
-            <Form
-                form={form}
-                layout="vertical"
-                initialValues={{
-                    ssl_enabled: true,
-                    timeout: 30,
-                    ...(lockedType ? { type: lockedType } : {}),
-                }}
-            >
-                <Row gutter={16}>
-                    {!lockedType && (
-                        <Col span={12}>
-                            <Form.Item
-                                name="type"
-                                label={t('connector_type')}
-                                rules={[{ required: true, message: t('select_connector_type') }]}
-                            >
-                                <Select placeholder={t('select_connector_type')} size="large">
+                <div className="flex flex-col gap-4">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        {!lockedType && (
+                            <Field>
+                                <FieldLabel>{t('connector_type')}</FieldLabel>
+                                <NativeSelect className="w-full" value={form.type || ''} onChange={(e) => setField('type', e.target.value)}>
+                                    <NativeSelectOption value="">{t('select_connector_type')}</NativeSelectOption>
                                     {supportedConnectors.map((connector) => (
-                                        <Option key={connector.type} value={connector.type}>
-                                            <Space>
-                                                <DataSourceIcon type="warehouse" dbType={connector.type} size={16} />
-                                                <span>{connector.name}</span>
-                                            </Space>
-                                        </Option>
+                                        <NativeSelectOption key={connector.type} value={connector.type}>
+                                            {connector.name}
+                                        </NativeSelectOption>
                                     ))}
-                                </Select>
-                            </Form.Item>
-                        </Col>
-                    )}
-                    <Col span={lockedType ? 24 : 12}>
-                        <Form.Item
-                            name="name"
-                            label={t('connection_name')}
-                            rules={[{ required: true, message: t('enter_connection_name') }]}
-                        >
-                            <Input placeholder={t('connection_name_placeholder')} size="large" />
-                        </Form.Item>
-                    </Col>
-                </Row>
-
-                {selectedConnector && (
-                    <Alert
-                        title={`${selectedConnector.name} Configuration`}
-                        description={selectedConnector.description}
-                        type="info"
-                        showIcon
-                        style={{ marginBottom: 16 }}
-                    />
-                )}
-
-                <Collapse>
-                    <Panel header={t('basic_configuration')} key="basic">
-                        <Row gutter={16}>
-                            <Col span={12}>
-                                <Form.Item name="host" label={t('host')}>
-                                    <Input placeholder={t('host_placeholder')} />
-                                </Form.Item>
-                            </Col>
-                            <Col span={12}>
-                                <Form.Item name="port" label={t('port')}>
-                                    <InputNumber placeholder={t('port_placeholder')} style={{ width: '100%' }} />
-                                </Form.Item>
-                            </Col>
-                        </Row>
-                        <Row gutter={16}>
-                            <Col span={12}>
-                                <Form.Item name="database" label={t('database')}>
-                                    <Input placeholder={t('database_placeholder')} />
-                                </Form.Item>
-                            </Col>
-                            <Col span={12}>
-                                <Form.Item name="username" label={t('username')}>
-                                    <Input placeholder={t('username')} />
-                                </Form.Item>
-                            </Col>
-                        </Row>
-                        <Form.Item name="password" label={t('password')}>
-                            <Input.Password placeholder={t('password')} />
-                        </Form.Item>
-                    </Panel>
-
-                    <Panel header={t('advanced_configuration')} key="advanced">
-                        <Row gutter={16}>
-                            <Col span={12}>
-                                <Form.Item name="token" label={t('token')}>
-                                    <Input placeholder={t('token_placeholder')} />
-                                </Form.Item>
-                            </Col>
-                            <Col span={12}>
-                                <Form.Item name="api_key" label={t('api_key')}>
-                                    <Input placeholder={t('api_key')} />
-                                </Form.Item>
-                            </Col>
-                        </Row>
-                        <Form.Item name="connection_string" label={t('connection_string')}>
-                            <Input.TextArea 
-                                placeholder={t('connection_string_placeholder')}
-                                rows={3}
-                            />
-                        </Form.Item>
-                        <Row gutter={16}>
-                            <Col span={12}>
-                                <Form.Item name="ssl_enabled" label={t('ssl_enabled')} valuePropName="checked">
-                                    <Switch />
-                                </Form.Item>
-                            </Col>
-                            <Col span={12}>
-                                <Form.Item name="timeout" label={t('timeout_seconds')}>
-                                    <InputNumber min={5} max={300} style={{ width: '100%' }} />
-                                </Form.Item>
-                            </Col>
-                        </Row>
-                    </Panel>
-                </Collapse>
-
-                <div style={{ marginTop: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Space>
-                        <Button
-                            type="default"
-                            icon={<ThunderboltOutlined />}
-                            loading={testing}
-                            onClick={handleTestConnection}
-                        >
-                            {t('test_connection')}
-                        </Button>
-                        {testResult && (
-                            <Tag
-                                color={testResult.success ? 'success' : 'error'}
-                                icon={testResult.success ? <CheckCircleOutlined /> : <ExclamationCircleOutlined />}
-                            >
-                                {testResult.success ? t('connection_successful') : t('connection_failed')}
-                            </Tag>
+                                </NativeSelect>
+                            </Field>
                         )}
-                    </Space>
+                        <Field className={lockedType ? 'md:col-span-2' : undefined}>
+                            <FieldLabel>{t('connection_name')}</FieldLabel>
+                            <Input
+                                placeholder={t('connection_name_placeholder')}
+                                value={form.name || ''}
+                                onChange={(e) => setField('name', e.target.value)}
+                            />
+                        </Field>
+                    </div>
 
-                    <Button
-                        type="primary"
-                        loading={loading}
-                        onClick={handleCreateConnection}
-                        disabled={!testResult?.success}
-                    >
-                        {t('create_connection')}
-                    </Button>
+                    {selectedConnector && (
+                        <Alert title={`${selectedConnector.name} Configuration`}>
+                            <span className="text-muted-foreground">{selectedConnector.description}</span>
+                        </Alert>
+                    )}
+
+                    <Accordion type="multiple">
+                        <AccordionItem value="basic">
+                            <AccordionTrigger>{t('basic_configuration')}</AccordionTrigger>
+                            <AccordionContent>
+                                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                    <Field>
+                                        <FieldLabel>{t('host')}</FieldLabel>
+                                        <Input placeholder={t('host_placeholder')} value={form.host || ''} onChange={(e) => setField('host', e.target.value)} />
+                                    </Field>
+                                    <Field>
+                                        <FieldLabel>{t('port')}</FieldLabel>
+                                        <NumberInput placeholder={t('port_placeholder')} value={form.port} onChange={(v) => setField('port', v)} />
+                                    </Field>
+                                    <Field>
+                                        <FieldLabel>{t('database')}</FieldLabel>
+                                        <Input placeholder={t('database_placeholder')} value={form.database || ''} onChange={(e) => setField('database', e.target.value)} />
+                                    </Field>
+                                    <Field>
+                                        <FieldLabel>{t('username')}</FieldLabel>
+                                        <Input placeholder={t('username')} value={form.username || ''} onChange={(e) => setField('username', e.target.value)} />
+                                    </Field>
+                                </div>
+                                <Field className="mt-4">
+                                    <FieldLabel>{t('password')}</FieldLabel>
+                                    <Input
+                                        type="password"
+                                        autoComplete="new-password"
+                                        placeholder={t('password')}
+                                        value={form.password || ''}
+                                        onChange={(e) => setField('password', e.target.value)}
+                                    />
+                                </Field>
+                            </AccordionContent>
+                        </AccordionItem>
+                        <AccordionItem value="advanced">
+                            <AccordionTrigger>{t('advanced_configuration')}</AccordionTrigger>
+                            <AccordionContent>
+                                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                    <Field>
+                                        <FieldLabel>{t('token')}</FieldLabel>
+                                        <Input placeholder={t('token_placeholder')} value={form.token || ''} onChange={(e) => setField('token', e.target.value)} />
+                                    </Field>
+                                    <Field>
+                                        <FieldLabel>{t('api_key')}</FieldLabel>
+                                        <Input placeholder={t('api_key')} value={form.api_key || ''} onChange={(e) => setField('api_key', e.target.value)} />
+                                    </Field>
+                                </div>
+                                <Field className="mt-4">
+                                    <FieldLabel>{t('connection_string')}</FieldLabel>
+                                    <Textarea
+                                        placeholder={t('connection_string_placeholder')}
+                                        rows={3}
+                                        value={form.connection_string || ''}
+                                        onChange={(e) => setField('connection_string', e.target.value)}
+                                    />
+                                </Field>
+                                <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                                    <Field>
+                                        <FieldLabel>{t('ssl_enabled')}</FieldLabel>
+                                        <Switch checked={form.ssl_enabled} onCheckedChange={(checked) => setField('ssl_enabled', checked)} />
+                                    </Field>
+                                    <Field>
+                                        <FieldLabel>{t('timeout_seconds')}</FieldLabel>
+                                        <NumberInput min={5} max={300} value={form.timeout} onChange={(v) => setField('timeout', v)} />
+                                    </Field>
+                                </div>
+                            </AccordionContent>
+                        </AccordionItem>
+                    </Accordion>
+
+                    <div className="mt-2 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" disabled={testing} onClick={() => void handleTestConnection()}>
+                                {testing ? <Spinner /> : <Zap />}
+                                {t('test_connection')}
+                            </Button>
+                            {testResult && (
+                                <Badge variant={testResult.success ? 'default' : 'destructive'}>
+                                    {testResult.success ? <CheckCircle2 className="size-3" /> : <CircleAlert className="size-3" />}
+                                    {testResult.success ? t('connection_successful') : t('connection_failed')}
+                                </Badge>
+                            )}
+                        </div>
+                        <Button disabled={loading || !testResult?.success} onClick={() => void handleCreateConnection()}>
+                            {loading ? <Spinner /> : null}
+                            {t('create_connection')}
+                        </Button>
+                    </div>
+
+                    {testResult && !testResult.success && (
+                        <Alert variant="destructive" title={t('connection_test_failed')}>
+                            <span className="text-muted-foreground">{testResult.error}</span>
+                        </Alert>
+                    )}
                 </div>
-
-                {testResult && !testResult.success && (
-                    <Alert
-                        title={t('connection_test_failed')}
-                        description={testResult.error}
-                        type="error"
-                        showIcon
-                        style={{ marginTop: 16 }}
-                    />
-                )}
-            </Form>
-        </div>
+            </div>
+        </AicserUi>
     );
 };
 

@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, AutoComplete, Button, Card, Col, Empty, Input, Modal, Row, Select, Space, Spin, Switch, Tooltip, Typography, message } from 'antd';
-import { ArrowLeftOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import { notify as message } from '@/lib/ui/notify';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { DataSourceCLSPolicy, DataSourceCLSPolicyRequest, DataSourceCLSRuleRequest } from '@/api/dataSources';
@@ -13,6 +13,17 @@ import {
   useUpdateDataSourceCLSPolicy,
 } from '@/hooks/useDataSources';
 import type { SchemaInfo } from '@/stores/useDataSourceStore';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Switch } from '@/components/aicser-ui/switch';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import styles from './PolicyEditorPage.module.css';
 import {
   CLS_ACTIONS,
@@ -25,8 +36,7 @@ import {
   seedColumnRule,
   type ColumnRuleFormValue,
 } from './columnPolicyForm';
-
-const { Text, Title } = Typography;
+import { dialog } from '@/lib/ui/dialog';
 
 type ColumnPolicyFormState = {
   name: string;
@@ -34,12 +44,6 @@ type ColumnPolicyFormState = {
   enabled: boolean;
   settings: Record<string, unknown>;
   rules: ColumnRuleFormValue[];
-};
-
-const frameLabelStyle: React.CSSProperties = {
-  display: 'block',
-  marginBottom: 4,
-  fontSize: 13,
 };
 
 const seedState = (policy: DataSourceCLSPolicy | null): ColumnPolicyFormState => ({
@@ -85,112 +89,85 @@ const ColumnRuleCard: React.FC<{
   };
 
   return (
-    <Card
-      size="small"
-      style={{ marginBottom: 10 }}
-      title={<span style={{ fontSize: 13 }}>{t('rule_n', { n: index + 1 })}</span>}
-      extra={
-        <Tooltip title={canRemove ? undefined : t('policy_editor_last_rule_hint')}>
-          <Button
-            type="text"
-            size="small"
-            danger
-            icon={<DeleteOutlined />}
-            disabled={!canRemove}
-            onClick={onRemove}
-          />
-        </Tooltip>
-      }
-    >
-      <Row gutter={[10, 12]}>
-        <Col xs={24} sm={12} lg={5}>
-          <Text style={frameLabelStyle}>{t('data_source_rls_table')}</Text>
-          {schemaAvailable ? (
-            <Select
-              style={{ width: '100%' }}
-              showSearch
-              options={tableOptions}
-              value={rule.table_name || undefined}
-              onChange={(value) => set('table_name', value)}
-            />
-          ) : (
-            <AutoComplete
-              style={{ width: '100%' }}
-              placeholder={t('data_source_rls_table')}
-              value={rule.table_name}
-              onChange={(value) => set('table_name', value)}
-            />
-          )}
-        </Col>
-        <Col xs={24} sm={12} lg={5}>
-          <Text style={frameLabelStyle}>{t('data_source_rls_column')}</Text>
-          {schemaAvailable ? (
-            <Select
-              style={{ width: '100%' }}
-              showSearch
-              options={columnOptions}
-              value={rule.column_name || undefined}
-              onChange={(value) => set('column_name', value)}
-            />
-          ) : (
-            <AutoComplete
-              style={{ width: '100%' }}
-              placeholder={t('data_source_rls_column')}
-              value={rule.column_name}
-              onChange={(value) => set('column_name', value)}
-            />
-          )}
-        </Col>
-        <Col xs={12} sm={8} lg={4}>
-          <Text style={frameLabelStyle}>{t('column_rule_action')}</Text>
-          <Select
-            style={{ width: '100%' }}
-            value={action}
-            onChange={(value) =>
-              onChange({
-                ...rule,
-                action: value,
-                mask_strategy: value === 'mask' ? rule.mask_strategy ?? 'fixed' : null,
-              })
-            }
-            options={CLS_ACTIONS.map((value) => ({
-              value,
-              label: t(`column_rule_action_${value}`),
-            }))}
-          />
-        </Col>
-        <Col xs={12} sm={8} lg={5}>
-          {action === 'mask' ? (
-            <>
-              <Text style={frameLabelStyle}>{t('column_rule_strategy')}</Text>
-              <Select
-                style={{ width: '100%' }}
-                value={strategy}
-                onChange={(value) => set('mask_strategy', value)}
-                options={CLS_MASK_STRATEGIES.map((value) => ({
-                  value,
-                  label: t(`column_rule_strategy_${value}`),
-                }))}
-              />
-            </>
-          ) : null}
-        </Col>
-        <Col xs={12} sm={8} lg={4}>
-          {action === 'mask' && strategy === 'partial' ? (
-            <>
-              <Text style={frameLabelStyle}>{t('column_rule_keep')}</Text>
-              <Input
-                inputMode="numeric"
-                value={rule.keep}
-                onChange={(event) => set('keep', event.target.value)}
-              />
-            </>
-          ) : null}
-        </Col>
-      </Row>
-      {action === 'deny' ? (
-        <Alert type="warning" showIcon style={{ marginTop: 12 }} title={t('column_rule_deny_hint')} />
-      ) : null}
+    <Card className="mb-2.5">
+      <CardContent>
+        <div className="mb-3 flex items-center justify-between">
+          <span className="text-[13px] font-medium">{t('rule_n', { n: index + 1 })}</span>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span>
+                <Button variant="ghost" size="icon-sm" disabled={!canRemove} onClick={onRemove}>
+                  <Trash2 />
+                </Button>
+              </span>
+            </TooltipTrigger>
+            {canRemove ? null : <TooltipContent>{t('policy_editor_last_rule_hint')}</TooltipContent>}
+          </Tooltip>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+          <label className="flex flex-col gap-1 text-[13px] lg:col-span-3">
+            {t('data_source_rls_table')}
+            {schemaAvailable ? (
+              <Combobox value={rule.table_name || undefined} onChange={(value) => set('table_name', value)} options={tableOptions} aria-label={t('data_source_rls_table')} />
+            ) : (
+              <Input placeholder={t('data_source_rls_table')} value={rule.table_name} onChange={(event) => set('table_name', event.target.value)} />
+            )}
+          </label>
+          <label className="flex flex-col gap-1 text-[13px] lg:col-span-3">
+            {t('data_source_rls_column')}
+            {schemaAvailable ? (
+              <Combobox value={rule.column_name || undefined} onChange={(value) => set('column_name', value)} options={columnOptions} aria-label={t('data_source_rls_column')} />
+            ) : (
+              <Input placeholder={t('data_source_rls_column')} value={rule.column_name} onChange={(event) => set('column_name', event.target.value)} />
+            )}
+          </label>
+          <label className="flex flex-col gap-1 text-[13px] lg:col-span-2">
+            {t('column_rule_action')}
+            <NativeSelect
+              className="w-full"
+              value={action}
+              aria-label={t('column_rule_action')}
+              onChange={(event) =>
+                onChange({
+                  ...rule,
+                  action: event.target.value as ColumnRuleFormValue['action'],
+                  mask_strategy: event.target.value === 'mask' ? rule.mask_strategy ?? 'fixed' : null,
+                })
+              }
+            >
+              {CLS_ACTIONS.map((value) => (
+                <NativeSelectOption key={value} value={value}>{t(`column_rule_action_${value}`)}</NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </label>
+          <div className="flex flex-col gap-1 text-[13px] lg:col-span-2">
+            {action === 'mask' ? (
+              <>
+                <span>{t('column_rule_strategy')}</span>
+                <NativeSelect
+                  className="w-full"
+                  value={strategy}
+                  aria-label={t('column_rule_strategy')}
+                  onChange={(event) => set('mask_strategy', event.target.value as ColumnRuleFormValue['mask_strategy'])}
+                >
+                  {CLS_MASK_STRATEGIES.map((value) => (
+                    <NativeSelectOption key={value} value={value}>{t(`column_rule_strategy_${value}`)}</NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </>
+            ) : null}
+          </div>
+          <label className="flex flex-col gap-1 text-[13px] lg:col-span-2">
+            {action === 'mask' && strategy === 'partial' ? (
+              <>
+                {t('column_rule_keep')}
+                <Input inputMode="numeric" value={rule.keep} onChange={(event) => set('keep', event.target.value)} />
+              </>
+            ) : null}
+          </label>
+        </div>
+        {action === 'deny' ? <Alert variant="warning" className="mt-3" title={t('column_rule_deny_hint')} /> : null}
+      </CardContent>
     </Card>
   );
 };
@@ -271,7 +248,7 @@ export const ColumnPolicyEditorPage: React.FC<{ dataSourceId: string; policyId?:
       goBack();
       return;
     }
-    Modal.confirm({
+    dialog.confirm({
       title: t('policy_editor_unsaved_title'),
       content: t('policy_editor_unsaved_content'),
       okText: t('policy_editor_discard'),
@@ -298,9 +275,9 @@ export const ColumnPolicyEditorPage: React.FC<{ dataSourceId: string; policyId?:
   if (policyId && policiesLoading) {
     return (
       <ColumnPolicyEditorFrame>
-        <div className={styles.loadingState}>
-          <Spin />
-        </div>
+        <AicserUi>
+          <div className={styles.loadingState}><Spinner /></div>
+        </AicserUi>
       </ColumnPolicyEditorFrame>
     );
   }
@@ -308,13 +285,19 @@ export const ColumnPolicyEditorPage: React.FC<{ dataSourceId: string; policyId?:
   if (policyId && !policy) {
     return (
       <ColumnPolicyEditorFrame>
-        <div className={styles.emptyState}>
-          <Empty description={t('data_source_access_no_cls_policy')} image={Empty.PRESENTED_IMAGE_SIMPLE}>
-            <Button icon={<ArrowLeftOutlined />} onClick={goBack}>
-              {t('policy_editor_cancel')}
-            </Button>
-          </Empty>
-        </div>
+        <AicserUi>
+          <div className={styles.emptyState}>
+            <Empty
+              title={t('data_source_access_no_cls_policy')}
+              action={
+                <Button variant="outline" onClick={goBack}>
+                  <ArrowLeft />
+                  {t('policy_editor_cancel')}
+                </Button>
+              }
+            />
+          </div>
+        </AicserUi>
       </ColumnPolicyEditorFrame>
     );
   }
@@ -322,49 +305,40 @@ export const ColumnPolicyEditorPage: React.FC<{ dataSourceId: string; policyId?:
   return (
     <ColumnPolicyEditorFrame
       footer={
-        <div className={styles.footerInner}>
-          <Space>
-            <Button onClick={handleCancel}>{t('policy_editor_cancel')}</Button>
-            <Button type="primary" loading={isSaving} onClick={handleSave}>
-              {t('policy_editor_save')}
-            </Button>
-          </Space>
-        </div>
+        <AicserUi>
+          <div className={styles.footerInner}>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={handleCancel}>{t('policy_editor_cancel')}</Button>
+              <Button disabled={isSaving} onClick={() => void handleSave()}>
+                {isSaving ? <Spinner /> : null}
+                {t('policy_editor_save')}
+              </Button>
+            </div>
+          </div>
+        </AicserUi>
       }
     >
-      <header className={styles.header}>
-        <Title level={2} className={styles.title}>
-          {policy ? policy.name : t('column_policy_new')}
-        </Title>
-        <Text type="secondary" className={styles.description}>
-          {t('data_source_access_column_policy')}
-        </Text>
-      </header>
-
-      <div className={styles.body}>
-        <Row gutter={[16, 16]}>
-          <Col xs={24} md={12} xl={9}>
-            <Text style={frameLabelStyle}>{t('data_source_rls_policy_name')}</Text>
-            <Input
-              aria-label={t('data_source_rls_policy_name')}
-              value={state.name}
-              onChange={(event) => setField('name', event.target.value)}
-            />
-          </Col>
-          <Col xs={24} md={12} xl={9}>
-            <Text style={frameLabelStyle}>{t('data_source_rls_policy_description')}</Text>
-            <Input value={state.description} onChange={(event) => setField('description', event.target.value)} />
-          </Col>
-          <Col xs={12} md={6} xl={3}>
-            <Text style={frameLabelStyle}>{t('policy_active')}</Text>
-            <div>
-              <Switch checked={state.enabled} onChange={(next) => setField('enabled', next)} />
+      <AicserUi>
+        <header className={styles.header}>
+          <h2 className={styles.title}>{policy ? policy.name : t('column_policy_new')}</h2>
+          <p className={`${styles.description} text-muted-foreground`}>{t('data_source_access_column_policy')}</p>
+        </header>
+        <div className={styles.body}>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
+            <label className="flex flex-col gap-1 text-[13px] xl:col-span-5">
+              {t('data_source_rls_policy_name')}
+              <Input aria-label={t('data_source_rls_policy_name')} value={state.name} onChange={(event) => setField('name', event.target.value)} />
+            </label>
+            <label className="flex flex-col gap-1 text-[13px] xl:col-span-5">
+              {t('data_source_rls_policy_description')}
+              <Input aria-label={t('data_source_rls_policy_description')} value={state.description} onChange={(event) => setField('description', event.target.value)} />
+            </label>
+            <div className="flex flex-col gap-1 text-[13px] xl:col-span-2">
+              {t('policy_active')}
+              <Switch checked={state.enabled} onCheckedChange={(next) => setField('enabled', next)} aria-label={t('policy_active')} />
             </div>
-          </Col>
-        </Row>
-
-        <Row gutter={[16, 16]} className={styles.editorGrid}>
-          <Col xs={24}>
+          </div>
+          <div className={styles.editorGrid}>
             {state.rules.map((rule, index) => (
               <ColumnRuleCard
                 key={index}
@@ -376,12 +350,13 @@ export const ColumnPolicyEditorPage: React.FC<{ dataSourceId: string; policyId?:
                 onRemove={() => removeRule(index)}
               />
             ))}
-            <Button icon={<PlusOutlined />} onClick={addRule}>
+            <Button variant="outline" onClick={addRule}>
+              <Plus />
               {t('data_source_rls_add_rule')}
             </Button>
-          </Col>
-        </Row>
-      </div>
+          </div>
+        </div>
+      </AicserUi>
     </ColumnPolicyEditorFrame>
   );
 };

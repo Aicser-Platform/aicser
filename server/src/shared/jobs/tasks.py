@@ -32,6 +32,12 @@ async def run_data_retention_cleanup(ctx: Dict[str, Any]) -> Dict[str, Any]:
             except Exception as exc:
                 orphan_images = 0
                 logger.warning("Orphan feed image purge skipped: %s", exc)
+        try:
+            from src.modules.recordings.service import purge_deleted
+
+            await purge_deleted()
+        except Exception as exc:
+            logger.warning("Deleted recordings purge skipped: %s", exc)
         logger.info(
             "Retention cleanup complete: %s data sources, %s conversations affected",
             affected, affected_conversations,
@@ -102,6 +108,9 @@ async def classify_data_source_columns(ctx: Dict[str, Any], data_source_id: str)
     upsert_column_classifications overwrites in place keyed by
     (data_source_id, table_name, column_name).
     """
+    from src.shared.llm_principal import act_for_source
+
+    await act_for_source(data_source_id)
     logger.info(f"Classifying columns via LLM for data source: {data_source_id}")
     try:
         from src.core.edition import is_ee_enabled
@@ -175,6 +184,9 @@ async def refresh_schema_cache(ctx: Dict[str, Any], data_source_id: str) -> Dict
     """
     Refresh the Redis-cached schema for a data source.
     """
+    from src.shared.llm_principal import act_for_source
+
+    await act_for_source(data_source_id)
     logger.info(f"Refreshing schema cache for data source: {data_source_id}")
     try:
         from src.modules.data.services.data_connectivity_service import DataConnectivityService
@@ -270,6 +282,17 @@ async def run_publishing_housekeeping(ctx: Dict[str, Any]) -> Dict[str, Any]:
 
     async with async_session() as db:
         return await FeedService(db).publishing_housekeeping()
+
+
+async def remind_app_secret_expiry(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Cron (daily): the Google/Microsoft/Dropbox app's client secret is about to expire (EE)."""
+    from src.core.edition import is_ee_enabled
+
+    if not is_ee_enabled():
+        return {"skipped": "community"}
+    from src.modules.drives.app_registrations import remind_expiring
+
+    return await remind_expiring()
 
 
 async def run_compliance_jobs(ctx: Dict[str, Any]) -> Dict[str, Any]:
@@ -691,6 +714,86 @@ async def ingest_knowledge_document(
                 pass
 
 
+async def process_workspace_file(ctx: Dict[str, Any], file_id: str) -> Dict[str, Any]:
+    """Triage one uploaded file and send it down its lane (src/modules/files/pipeline.py)."""
+    from src.modules.files.pipeline import process
+
+    return await process(file_id)
+
+
+async def transcribe_recording(ctx: Dict[str, Any], recording_id: str) -> Dict[str, Any]:
+    """Read a recording's voice, then its summary and chapters (EE: modules/recordings/ai.py)."""
+    from src.core.edition import is_ee_enabled
+
+    if not is_ee_enabled():
+        return {"skipped": True}
+    import importlib
+
+    return await importlib.import_module("src.enterprise.modules.recordings.ai").transcribe(recording_id)
+
+
+async def run_file_extraction(ctx: Dict[str, Any], extraction_id: str) -> Dict[str, Any]:
+    """Read one file's fields with an extraction template (src/modules/files/pipeline.py)."""
+    from src.modules.files.pipeline import run_extraction
+
+    return await run_extraction(extraction_id)
+
+
+async def refresh_exchange_rates(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Daily: every currency's rate for the day, for foreign-currency documents in the books (EE Apps)."""
+    from src.core.edition import is_ee_enabled
+
+    if not is_ee_enabled():
+        return {"skipped": "community edition"}
+    from src.modules.apps import fx
+
+    return await fx.refresh()
+
+
+async def check_spend_alerts(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Daily: admins hear once a month when AI or lakehouse spend passes the budget's alert share (EE)."""
+    from src.core.edition import is_ee_enabled
+
+    if not is_ee_enabled():
+        return {"skipped": "community edition"}
+    from src.modules.warehouse.spend import check_alerts
+
+    return await check_alerts()
+
+
+async def record_service_status(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Every minute: probe the service's parts for the status page and tell operators when one goes down."""
+    from src.shared.status_page import record
+
+    out = await record()
+    return {"opened": out["opened"], "closed": out["closed"]}
+
+
+async def send_work_digests(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """The morning email of what waits in My work, for people who turned the digest on."""
+    from src.modules.notifications.digest import send_digests
+
+    return await send_digests()
+
+
+async def export_workspace(ctx: Dict[str, Any], file_id: str, user_id: str, organization_id: Optional[str] = None,
+                           project_id: Optional[str] = None) -> Dict[str, Any]:
+    """Build a person's whole-workspace export into its Drive entry (src/modules/workspace/export.py)."""
+    from src.modules.workspace.export import build
+
+    return await build(file_id, user_id, organization_id, project_id)
+
+
+async def fill_app_ai_fields(ctx: Dict[str, Any], app_id: str, entity: str, record_ids: list,
+                             fields: Optional[list] = None, only_empty: bool = False) -> Dict[str, Any]:
+    """Fill an app's AI fields for some records (EE Apps, ee/modules/apps/ai_fields.py)."""
+    try:
+        from src.modules.apps.ai_fields import fill
+    except ImportError:
+        return {"filled": 0, "skipped": "apps not available"}
+    return await fill(app_id, entity, record_ids, fields, only_empty)
+
+
 def _json_dumps(value) -> str:
     import json
     return json.dumps(value)
@@ -903,6 +1006,55 @@ async def score_scheduled_ml_models(ctx: Dict[str, Any]) -> Dict[str, Any]:
     return await score_due_models()
 
 
+async def sweep_app_automations(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Cron (every minute): run app automations for changes not yet handled (after a restart, or
+    when the in-request kick didn't run) (EE Apps)."""
+    try:
+        from src.modules.apps.automations import sweep
+    except Exception:
+        return {"skipped": "Apps are part of the Enterprise edition"}
+    return {"handled": await sweep()}
+
+
+async def dispatch_platform_events(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Cron (every minute): hand undelivered events to their triggers and waiting agent tasks, and wake tasks whose
+    wait has run out (src/core/events.py, agent/waits.py)."""
+    from src.core.events import BATCH, dispatch_pending
+
+    delivered = 0
+    for _ in range(20):  # up to 2,000 a minute; the rest next minute
+        n = await dispatch_pending()
+        delivered += n
+        if n < BATCH:
+            break
+    woken = 0
+    try:
+        from src.modules.agent.waits import wake_due
+
+        woken = await wake_due()
+    except Exception as exc:  # noqa: BLE001 - Community Edition: no agent
+        logger.debug("agent waits not checked: %s", exc)
+    return {"delivered": delivered, "woken": woken}
+
+
+async def send_shop_digests(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Cron (hourly): each shop's end-of-day summary to Telegram at its chosen hour, shop time (EE Apps)."""
+    try:
+        from src.modules.apps.shop import send_digests
+    except Exception:
+        return {"skipped": "Apps are part of the Enterprise edition"}
+    return {"sent": await send_digests()}
+
+
+async def run_due_drive_links(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Cron (every 5 minutes): refresh exports and check inbox folders whose time has come (EE Drives)."""
+    try:
+        from src.modules.drives.service import sweep
+    except Exception:
+        return {"skipped": "Drives are part of the Enterprise edition"}
+    return {"ran": await sweep()}
+
+
 async def export_report_file(ctx: Dict[str, Any], job_id: str) -> Dict[str, Any]:
     """On-demand: build a report/deck/workbook for a chat answer (EE exports)."""
     try:
@@ -998,9 +1150,12 @@ async def agent_daily_upkeep(ctx: Dict[str, Any]) -> Dict[str, Any]:
     try:
         from src.modules.agent.compliance import purge_expired
         from src.modules.agent.org_agents import pause_orphans
+        from src.modules.agent.trust import daily as review_trust
     except Exception:
         return {"skipped": "Aicser Agent is part of the Enterprise edition"}
-    return {**await pause_orphans(), **await purge_expired()}
+    from src.modules.agent.said_once import sweep
+
+    return {**await pause_orphans(), **await purge_expired(), "trust": await review_trust(), "said_once_swept": await sweep()}
 
 
 async def bill_platform_overage(ctx: Dict[str, Any]) -> Dict[str, Any]:
@@ -1020,3 +1175,55 @@ async def issue_pending_personal_licenses(ctx: Dict[str, Any]) -> Dict[str, Any]
         return {"skipped": "Aicser Personal is part of the Enterprise edition"}
     return await issue_pending()
 
+
+async def sync_cloud_users_recent(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Cron (every 5 minutes): push recently changed users and memberships to the license server (EE SaaS)."""
+    try:
+        from src.modules.pricing.cloud_user_sync import sync_recent
+    except Exception:
+        return {"skipped": "Cloud user sync is part of the Enterprise edition"}
+    return await sync_recent()
+
+
+async def sync_cloud_users_all(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Cron (nightly): push every user to the license server, to repair any drift (EE SaaS)."""
+    try:
+        from src.modules.pricing.cloud_user_sync import sync_all
+    except Exception:
+        return {"skipped": "Cloud user sync is part of the Enterprise edition"}
+    return await sync_all()
+
+
+async def draft_semantic_model(ctx: dict, data_source_id: str, project_id: Optional[str] = None) -> dict:
+    """A new connection gets a starter semantic model by itself: measures, dimensions and joins from its keys,
+    so Ask understands it from the first question. Only adds (names people defined or certified stay as they
+    are), only when the connection has no measures yet, and stays a draft until someone certifies it."""
+    from src.shared.llm_principal import act_for_source
+
+    await act_for_source(data_source_id)
+    from src.core.edition import is_ee_enabled
+
+    if not is_ee_enabled():
+        return {"success": False, "skipped": "community"}
+    import importlib
+
+    from sqlalchemy import text
+
+    from src.db.session import async_session
+    from src.modules.data.services.data_connectivity_service import DataConnectivityService
+
+    async with async_session() as db:
+        has = (await db.execute(text("SELECT 1 FROM semantic_metrics WHERE data_source_id = :d LIMIT 1"),
+                                {"d": str(data_source_id)})).first()
+        if not project_id:
+            row = (await db.execute(text("SELECT CAST(project_id AS text) FROM data_sources WHERE CAST(id AS text) = :d"),
+                                    {"d": str(data_source_id)})).first()
+            project_id = row[0] if row and row[0] else None
+    if has:
+        return {"success": True, "skipped": "already modelled"}
+    schema_result = await DataConnectivityService().get_source_schema(data_source_id)
+    if not schema_result.get("success"):
+        return {"success": False, "error": schema_result.get("error")}
+    layer = importlib.import_module("src.modules.ai.services.semantic_layer_db").semantic_layer_db
+    return await layer.auto_generate_from_schema(data_source_id=str(data_source_id),
+                                                 schema=schema_result.get("schema") or {}, project_id=project_id)

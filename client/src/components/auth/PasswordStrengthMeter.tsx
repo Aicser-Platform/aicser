@@ -11,11 +11,10 @@
  */
 
 import React, { useMemo } from 'react';
-import { Progress, Space, Typography } from 'antd';
-import { CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
+import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-
-const { Text } = Typography;
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Progress } from '@/components/aicser-ui/progress';
 
 export interface PasswordStrengthChecks {
   length: boolean;
@@ -38,21 +37,14 @@ export function computePasswordScore(checks: PasswordStrengthChecks): number {
 }
 
 const Req: React.FC<{ met: boolean; label: string }> = ({ met, label }) => (
-  <Space size={6} style={{ display: 'flex', alignItems: 'center' }}>
+  <span className="flex items-center gap-1.5">
     {met ? (
-      <CheckCircleOutlined style={{ color: '#52c41a', fontSize: 13 }} />
+      <Check className="size-3.5 text-green-600" aria-hidden />
     ) : (
-      <CloseCircleOutlined style={{ color: 'var(--ant-color-text-quaternary, #7c8590)', fontSize: 13 }} />
+      <X className="size-3.5 text-muted-foreground" aria-hidden />
     )}
-    <Text
-      style={{
-        fontSize: 12,
-        color: met ? 'var(--ant-color-text, #374151)' : 'var(--ant-color-text-tertiary, #697280)',
-      }}
-    >
-      {label}
-    </Text>
-  </Space>
+    <span className={met ? 'text-xs text-foreground' : 'text-xs text-muted-foreground'}>{label}</span>
+  </span>
 );
 
 export interface PasswordStrengthMeterProps {
@@ -76,38 +68,23 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({ pa
   if (!password) return null;
 
   return (
-    <div style={{ marginTop: -12, marginBottom: 16 }}>
-      <Space style={{ width: '100%', justifyContent: 'space-between', marginBottom: 4 }}>
-        <Text style={{ fontSize: 12, color: '#8c8c8c' }}>{t('password_strength')}</Text>
-        {strength.label && (
-          <Text style={{ fontSize: 12, fontWeight: 600, color: strength.color }}>{strength.label}</Text>
-        )}
-      </Space>
-      <Progress
-        percent={strength.percent}
-        showInfo={false}
-        strokeColor={strength.color}
-        trailColor="#f0f0f0"
-        size="small"
-        style={{ marginBottom: 10 }}
-      />
-      <div
-        style={{
-          background: 'var(--ant-color-fill-quaternary, #fafafa)',
-          border: '1px solid var(--ant-color-border-secondary, #f0f0f0)',
-          borderRadius: 8,
-          padding: '10px 14px',
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: '6px 12px',
-        }}
-      >
-        <Req met={checks.length} label={t('password_rule_min_8')} />
-        <Req met={checks.uppercase} label={t('password_rule_uppercase')} />
-        <Req met={checks.number} label={t('password_rule_number')} />
-        <Req met={checks.lowercase} label={t('password_rule_lowercase')} />
+    <AicserUi>
+      <div className="mb-4">
+        <div className="mb-1 flex items-center justify-between">
+          <span className="text-xs text-muted-foreground">{t('password_strength')}</span>
+          {strength.label ? (
+            <span className="text-xs font-semibold" style={{ color: strength.color }}>{strength.label}</span>
+          ) : null}
+        </div>
+        <Progress value={strength.percent} tone={score <= 1 ? 'danger' : 'default'} className="mb-2.5" />
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-lg border bg-muted/40 px-3.5 py-2.5">
+          <Req met={checks.length} label={t('password_rule_min_8')} />
+          <Req met={checks.uppercase} label={t('password_rule_uppercase')} />
+          <Req met={checks.number} label={t('password_rule_number')} />
+          <Req met={checks.lowercase} label={t('password_rule_lowercase')} />
+        </div>
       </div>
-    </div>
+    </AicserUi>
   );
 };
 

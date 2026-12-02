@@ -12,6 +12,8 @@ const LOADERS: Record<string, () => Promise<unknown>> = {
   '/models': () => import('@/ee-lazy/ModelsPage'),
   '/ai-decisions': () => import('@/ee-lazy/AIDecisionsPage'),
   '/master-data': () => import('@/ee-lazy/MasterDataPage'),
+  '/apps': () => import('@/ee-lazy/AppsPage'),
+  '/drives': () => import('@/ee-lazy/DrivesPage'),
 };
 
 export function preloadRoute(href: string): void {

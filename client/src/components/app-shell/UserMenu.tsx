@@ -134,7 +134,11 @@ export function UserMenu() {
   }, [open, deployment, license]);
 
   const [versionLabel, setVersionLabel] = React.useState(getBuildTimeAiserVersionLabel);
+  const [versionAsked, setVersionAsked] = React.useState(false);
   React.useEffect(() => {
+    // Shown inside the menu only: asked when it first opens, not on every page load.
+    if (!open || versionAsked) return undefined;
+    setVersionAsked(true);
     let cancelled = false;
     fetch('/api/meta/version', { cache: 'no-store' })
       .then((response) => (response.ok ? response.json() : null))
@@ -146,7 +150,7 @@ export function UserMenu() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [open, versionAsked]);
 
   React.useEffect(() => {
     fetchProfile();
@@ -269,7 +273,7 @@ export function UserMenu() {
             used={poolUsed}
             limit={poolLimit}
             sub={
-              teamPlan && usage.ai_credits_user
+              teamPlan && usage.ai_credits_user && usage.ai_credits_user.counted !== false && members.length > 1
                 ? t('you_used', { n: Number(usage.ai_credits_user.used ?? 0).toLocaleString(locale) })
                 : null
             }

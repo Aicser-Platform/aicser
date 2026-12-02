@@ -1,14 +1,16 @@
 'use client';
 
 /**
- * Settings Page — sidebar navigation + page-level action button.
+ * Settings — sidebar navigation + page-level action button.
  *
- * Layout pattern (Vercel / Linear / GitHub / Stripe):
+ * The chrome (search, sidebar, section tabs, mobile menu) is Aicser UI and carries its own
+ * scope. Tab bodies still use Ant Design until each page moves; they stay outside that scope.
  *
- *   [Icon]  Title                          [Action Button]
- *           Description
+ *   Title                                    [Action]
+ *   Description
+ *   Section tabs, when a page holds more than one setting
  *   ────────────────────────────────────────────────────
- *   Content (NO second divider, NO repeated header)
+ *   Content
  *
  * Action button: tabs register theirs via onSetAction callback.
  * The page renders it inline with the title — never orphaned.
@@ -16,44 +18,42 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import nextDynamic from 'next/dynamic';
-import { Input, Tabs, Tooltip } from 'antd';
-import { MOVED_TABS, groupSettingsPages } from './settingsPages';
-import { AppLoadingIndicator } from '@/components/ui/AppLoadingIndicator';
 import {
-  UserOutlined,
-  GlobalOutlined,
-  ApiOutlined,
-  SearchOutlined,
-  InfoCircleOutlined,
-  SecurityScanOutlined,
-  KeyOutlined,
-  TeamOutlined,
-  BankOutlined,
-  SettingOutlined,
-  LinkOutlined,
-  CodeOutlined,
-  CreditCardOutlined,
-  AuditOutlined,
-  ThunderboltOutlined,
-  FileTextOutlined,
-  LockOutlined,
-  MenuOutlined,
-  CloseOutlined,
-  ProjectOutlined,
-  ApartmentOutlined,
-  SafetyCertificateOutlined,
-  SafetyOutlined,
-  LineChartOutlined,
-  FileSearchOutlined,
-  BellOutlined,
-  DollarOutlined,
-  ClusterOutlined,
-  AppstoreAddOutlined,
-  BulbOutlined,
-  BranchesOutlined,
-  RiseOutlined,
-} from '@ant-design/icons';
+  BadgeCheck,
+  Bell,
+  Building2,
+  ChartLine,
+  Code2,
+  CreditCard,
+  Database,
+  FolderKanban,
+  GitBranch,
+  Globe,
+  KeyRound,
+  Lightbulb,
+  Link as LinkIcon,
+  Lock,
+  Menu,
+  Plug,
+  Puzzle,
+  ScrollText,
+  Search,
+  Settings,
+  Shield,
+  ShieldCheck,
+  User,
+  Users,
+  X,
+  Zap, Palette } from 'lucide-react';
+import { MOVED_TABS, TRIAL_SETTINGS_KEYS, groupSettingsPages } from './settingsPages';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Input } from '@/components/aicser-ui/input';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/aicser-ui/sheet';
+import { Tabs, TabsList, TabsTrigger } from '@/components/aicser-ui/tabs';
+import { cn } from '@/lib/ui/utils';
+import { AppLoadingIndicator } from '@/components/ui/AppLoadingIndicator';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useSandboxStatus } from '@/hooks/useSandboxStatus';
 import { useTranslations } from 'next-intl';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { useSubscriptionStore } from '@/stores/useSubscriptionStore';
@@ -70,6 +70,10 @@ import { isSelfHostDeploymentFromEnv } from '@/utils/deploymentMode';
 import { ProfileTab } from './components/ProfileTab';
 import { SecurityTab } from './components/SecurityTab';
 import { ApiKeysTab } from './components/ApiKeysTab';
+
+// One component, two places: AI provider keys belong with AI setup, personal tokens with Security.
+const AiProvidersTab: React.FC<TabComponentProps> = (props) => <ApiKeysTab {...props} only="providers" />;
+const PlatformKeysTab: React.FC<TabComponentProps> = (props) => <ApiKeysTab {...props} only="platform" />;
 import { GeneralTab } from './components/GeneralTab';
 import { ProjectTab } from './components/ProjectTab';
 import { NotificationsTab } from './components/NotificationsTab';
@@ -79,6 +83,10 @@ const OrganizationTab = nextDynamic(
   (() => import('@/ee-lazy/OrganizationSettingsTab').then((m) => ({ default: m.OrganizationSettingsTab }))) as any,
   { ssr: false }
 ) as React.ComponentType<TabComponentProps>;
+const BrandingTab = nextDynamic(
+  (() => import('@/ee-lazy/BrandingSettingsTab').then((m) => ({ default: m.BrandingSettingsTab }))) as any,
+  { ssr: false }
+) as React.ComponentType<TabComponentProps>;
 const TeamTab = nextDynamic((() => import('@/ee-lazy/TeamSettingsTab').then((m) => ({ default: m.TeamSettingsTab }))) as any, {
   ssr: false,
 }) as React.ComponentType<TabComponentProps>;
@@ -86,6 +94,12 @@ const IntegrationTab = nextDynamic((() => import('@/ee-lazy/IntegrationSettingsT
   ssr: false,
 }) as React.ComponentType<TabComponentProps>;
 const AccessOverviewTab = nextDynamic(() => import('./components/AccessOverviewTab').then((m) => m.AccessOverviewTab), {
+  ssr: false,
+}) as React.ComponentType<TabComponentProps>;
+const SignInPolicyTab = nextDynamic(() => import('./components/SignInPolicyTab').then((m) => m.SignInPolicyTab), {
+  ssr: false,
+}) as React.ComponentType<TabComponentProps>;
+const AccessReviewTab = nextDynamic(() => import('./components/AccessReviewTab').then((m) => m.AccessReviewTab), {
   ssr: false,
 }) as React.ComponentType<TabComponentProps>;
 // Storage, compute and cost are admin settings; people browse lake tables in the Catalog.
@@ -130,10 +144,6 @@ const ReleasesTab = nextDynamic((() => import('@/ee-lazy/ReleasesPanel').then((m
   ssr: false,
 }) as React.ComponentType<TabComponentProps>;
 const AnswerStyleTab = nextDynamic((() => import('@/ee-lazy/AnswerStyleTab').then((m) => ({ default: m.AnswerStyleTab }))) as any, {
-  ssr: false,
-  loading: () => <SettingsTabLoading />,
-}) as React.ComponentType<TabComponentProps>;
-const EcosystemTab = nextDynamic((() => import('@/ee-lazy/EcosystemTab').then((m) => ({ default: m.EcosystemTab }))) as any, {
   ssr: false,
   loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
@@ -228,7 +238,7 @@ const NAV_GROUPS: NavGroup[] = [
       {
         key: 'profile',
         label: 'Profile',
-        icon: <UserOutlined />,
+        icon: <User />,
         component: ProfileTab,
         description: 'Name, avatar, preferences',
       },
@@ -236,14 +246,14 @@ const NAV_GROUPS: NavGroup[] = [
         // The Activity bell's "Manage settings" and /settings/notifications land here.
         key: 'notifications',
         label: 'Notifications',
-        icon: <BellOutlined />,
+        icon: <Bell />,
         component: NotificationsTab,
         description: 'Email and the Activity bell',
       },
       {
         key: 'security',
         label: 'Security',
-        icon: <LockOutlined />,
+        icon: <Lock />,
         eeOnly: true,
         component: SecurityTab,
         description: '2FA, sessions, password',
@@ -256,14 +266,14 @@ const NAV_GROUPS: NavGroup[] = [
       {
         key: 'general',
         label: 'General',
-        icon: <SettingOutlined />,
+        icon: <Settings />,
         component: GeneralTab,
         description: 'Language, timezone, theme',
       },
       {
         key: 'project',
         label: 'Project',
-        icon: <ProjectOutlined />,
+        icon: <FolderKanban />,
         eeOnly: true,
         requiredPermission: PROJECT_SETTINGS_PERMISSION,
         component: ProjectTab,
@@ -272,7 +282,7 @@ const NAV_GROUPS: NavGroup[] = [
       {
         key: 'releases',
         label: 'Releases',
-        icon: <BranchesOutlined />,
+        icon: <GitBranch />,
         eeOnly: true,
         requiredFeature: 'govern',
         component: ReleasesTab,
@@ -281,33 +291,42 @@ const NAV_GROUPS: NavGroup[] = [
       {
         key: 'organization',
         label: 'Organization',
-        icon: <BankOutlined />,
+        icon: <Building2 />,
         eeOnly: true,
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         component: OrganizationTab,
-        description: 'Logo, name, branding',
+        description: 'Name, description and icon',
+      },
+      {
+        key: 'branding',
+        label: 'Branding and appearance',
+        icon: <Palette />,
+        eeOnly: true,
+        requiredPermission: ADMIN_SETTINGS_PERMISSION,
+        component: BrandingTab,
+        description: "Logo, colours, chart palette, fonts and the app's theme for everyone",
       },
       {
         key: 'menu',
         label: 'Menu',
-        icon: <MenuOutlined />,
+        icon: <Menu />,
         eeOnly: true,
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         component: MenuTab as React.ComponentType<TabComponentProps>,
       },
       {
         key: 'adoption',
-        label: 'Adoption',
-        icon: <LineChartOutlined />,
+        label: 'Adoption and outcomes',
+        icon: <ChartLine />,
         eeOnly: true,
         requiredPermission: Permission.AUDIT_VIEW,
         component: AdoptionSettingsTab,
-        description: 'Who uses Aicser and what goes unused',
+        description: 'What Aicser got done, who uses it, and what goes unused',
       },
       {
         key: 'team',
         label: 'Team',
-        icon: <TeamOutlined />,
+        icon: <Users />,
         eeOnly: true,
         requiredPermission: TEAM_SETTINGS_PERMISSION,
         component: TeamTab,
@@ -315,17 +334,17 @@ const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'roles',
-        label: 'Roles & Access',
-        icon: <SecurityScanOutlined />,
+        label: 'Roles',
+        icon: <Shield />,
         eeOnly: true,
         requiredPermission: TEAM_SETTINGS_PERMISSION,
         component: RolesTab,
-        description: 'Permissions and RBAC',
+        description: 'What each role may do',
       },
       {
         key: 'usage',
         label: 'Usage',
-        icon: <LineChartOutlined />,
+        icon: <ChartLine />,
         // Community has no billing roles: its usage page is everyone's.
         requiredPermission: isEE ? [Permission.ORG_VIEW_BILLING, Permission.ORG_MANAGE_BILLING] : undefined,
         component: isEE ? UsageAnalyticsTab : CommunityUsageTab,
@@ -334,7 +353,7 @@ const NAV_GROUPS: NavGroup[] = [
       {
         key: 'billing-subscription',
         label: 'Billing',
-        icon: <CreditCardOutlined />,
+        icon: <CreditCard />,
         eeOnly: true,
         // Owners and admins can both change the plan and pay (org:manage_billing).
         requiredPermission: [Permission.ORG_VIEW_BILLING, Permission.ORG_MANAGE_BILLING],
@@ -343,18 +362,27 @@ const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'agent-budget',
-        label: 'AI budget',
-        icon: <CreditCardOutlined />,
+        label: 'Spend and budgets',
+        icon: <CreditCard />,
         eeOnly: true,
         requiredPermission: [Permission.ORG_VIEW_BILLING, Permission.ORG_MANAGE_BILLING],
-        requiredFeature: 'ai_cost_center',
+        // One home for spend: AI (ai_cost_center) and lakehouse (lakehouse) sections, each shown when the plan has it.
         component: AgentBudgetTab,
-        description: 'Spending limits for AI',
+        description: 'AI and lakehouse spend, prices and limits',
+      },
+      {
+        key: 'sign-in',
+        label: 'Sign-in and sessions',
+        icon: <ShieldCheck />,
+        eeOnly: true,
+        requiredPermission: Permission.ORG_MANAGE_USERS,
+        component: SignInPolicyTab,
+        description: 'Require two-step sign-in, limit session length and idle time, allow only your networks',
       },
       {
         key: 'identity',
         label: 'Directory sync',
-        icon: <TeamOutlined />,
+        icon: <Users />,
         eeOnly: true,
         // Same permission the SCIM token/role API checks: provisioning people is user management.
         requiredPermission: Permission.ORG_MANAGE_USERS,
@@ -364,18 +392,18 @@ const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'ai-residency',
-        label: 'AI Residency',
-        icon: <SafetyOutlined />,
+        label: 'Residency',
+        icon: <ShieldCheck />,
         eeOnly: true,
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         component: AIResidencyTab,
-        description: 'Where your prompts and data may be processed',
-        requiredFeature: 'ai_residency',
+        // The data map is for every admin; enforcing a policy is the plan feature (checked in the tab).
+        description: 'Where your data is kept and processed, and where AI may run',
       },
       {
         key: 'license',
         label: 'License',
-        icon: <SafetyCertificateOutlined />,
+        icon: <BadgeCheck />,
         eeOnly: true,
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         component: LicenseTab,
@@ -389,7 +417,7 @@ const NAV_GROUPS: NavGroup[] = [
       {
         key: 'plugins',
         label: 'Plug-ins',
-        icon: <AppstoreAddOutlined />,
+        icon: <Puzzle />,
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         component: PluginsSettingsTab,
         description: 'Visuals, connectors, AI skills, and MCP connections',
@@ -397,25 +425,16 @@ const NAV_GROUPS: NavGroup[] = [
       {
         key: 'integrations',
         label: 'Integrations',
-        icon: <LinkOutlined />,
+        icon: <LinkIcon />,
         eeOnly: true,
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         component: IntegrationTab,
         description: 'Email delivery, Slack, Teams, lake storage, and more',
       },
       {
-        key: 'ecosystem',
-        label: 'Microsoft and Google',
-        icon: <LinkOutlined />,
-        eeOnly: true,
-        requiredPermission: ADMIN_SETTINGS_PERMISSION,
-        component: EcosystemTab,
-        description: 'Sign-in, AI, Copilot and Gemini, in one place',
-      },
-      {
         key: 'lakehouse',
         label: 'Lakehouse',
-        icon: <ClusterOutlined />,
+        icon: <Database />,
         eeOnly: true,
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         requiredFeature: 'lakehouse',
@@ -429,16 +448,23 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         key: 'api-keys',
-        label: 'API Keys',
-        icon: <KeyOutlined />,
-        component: ApiKeysTab,
-        description: 'Programmatic access tokens',
+        label: 'API keys',
+        icon: <KeyRound />,
+        component: PlatformKeysTab,
+        description: 'Your tokens for the API, the CLI and MCP clients',
         requiredFeature: 'api_access',
+      },
+      {
+        key: 'ai-providers',
+        label: 'AI providers',
+        icon: <KeyRound />,
+        component: AiProvidersTab,
+        description: 'Your own keys for OpenAI, Anthropic, Google, OpenRouter and others, and the default model',
       },
       {
         key: 'embed',
         label: 'Embed',
-        icon: <CodeOutlined />,
+        icon: <Code2 />,
         eeOnly: true,
         component: EmbedTab,
         description: 'Embed charts in your apps',
@@ -447,16 +473,24 @@ const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'access-overview',
-        label: 'Access overview',
-        icon: <SafetyOutlined />,
+        label: 'Data rules',
+        icon: <ShieldCheck />,
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         component: AccessOverviewTab,
         description: 'Row and column rules across every connection',
       },
       {
+        key: 'access-review',
+        label: 'Who has access',
+        icon: <Users />,
+        requiredPermission: ADMIN_SETTINGS_PERMISSION,
+        component: AccessReviewTab,
+        description: 'Members, admins, two-step sign-in, inactive accounts, and everything that reaches outside',
+      },
+      {
         key: 'publishing',
         label: 'Publishing',
-        icon: <GlobalOutlined />,
+        icon: <Globe />,
         eeOnly: true,
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         component: PublishingTab,
@@ -465,7 +499,7 @@ const NAV_GROUPS: NavGroup[] = [
       {
         key: 'privacy',
         label: 'Privacy requests',
-        icon: <SafetyOutlined />,
+        icon: <ShieldCheck />,
         eeOnly: true,
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         component: PrivacyRequestsTab,
@@ -474,7 +508,7 @@ const NAV_GROUPS: NavGroup[] = [
       {
         key: 'data-shares',
         label: 'Data shares',
-        icon: <SafetyOutlined />,
+        icon: <ShieldCheck />,
         eeOnly: true,
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         component: DataSharesTab,
@@ -482,8 +516,8 @@ const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'audit',
-        label: 'Audit Log',
-        icon: <AuditOutlined />,
+        label: 'Audit log',
+        icon: <ScrollText />,
         eeOnly: true,
         component: AuditLogTab,
         description: 'Activity history',
@@ -498,7 +532,7 @@ const NAV_GROUPS: NavGroup[] = [
       {
         key: 'agent-skills',
         label: 'Skills',
-        icon: <ThunderboltOutlined />,
+        icon: <Zap />,
         eeOnly: true,
         component: AgentSkillsTab,
         description: 'Instruction packs the agent uses',
@@ -508,7 +542,7 @@ const NAV_GROUPS: NavGroup[] = [
       {
         key: 'agent-mcp',
         label: 'Outside tools',
-        icon: <ApiOutlined />,
+        icon: <Plug />,
         eeOnly: true,
         component: AgentMcpTab,
         description: 'MCP servers whose tools the agent may use, one tool at a time',
@@ -527,18 +561,18 @@ const NAV_GROUPS: NavGroup[] = [
       // },
       {
         key: 'agent-capabilities',
-        label: 'Capabilities',
-        icon: <SafetyOutlined />,
+        label: 'AI actions',
+        icon: <ShieldCheck />,
         eeOnly: true,
         component: AgentCapabilitiesTab,
-        description: 'Govern which agent tools are allowed',
+        description: 'Each AI action: on, ask first, runs without asking, or off — and the highest level allowed',
         requiredPermission: [Permission.AGENT_CONFIGURE, ADMIN_SETTINGS_PERMISSION],
         requiredFeature: 'agent_configuration',
       },
       {
         key: 'ai-quality',
-        label: 'AI Quality',
-        icon: <LineChartOutlined />,
+        label: 'AI quality',
+        icon: <ChartLine />,
         eeOnly: true,
         component: AIQualityTab,
         description: 'Grounding, goal completion, and feedback trends',
@@ -548,7 +582,7 @@ const NAV_GROUPS: NavGroup[] = [
       {
         key: 'ai-decision-layer',
         label: 'AI routing',
-        icon: <ThunderboltOutlined />,
+        icon: <Zap />,
         eeOnly: true,
         component: AIDecisionLayerTab,
         description: 'Which steps the assistant decides with your own fast model, and whether each is ready',
@@ -558,7 +592,7 @@ const NAV_GROUPS: NavGroup[] = [
       {
         key: 'answer-style',
         label: 'Answer style',
-        icon: <SafetyOutlined />,
+        icon: <ShieldCheck />,
         eeOnly: true,
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         component: AnswerStyleTab,
@@ -567,7 +601,7 @@ const NAV_GROUPS: NavGroup[] = [
       {
         key: 'personal-license',
         label: 'Aicser Personal',
-        icon: <SafetyCertificateOutlined />,
+        icon: <BadgeCheck />,
         eeOnly: true,
         component: PersonalLicenseTab,
         description: 'Your own desktop license',
@@ -575,18 +609,18 @@ const NAV_GROUPS: NavGroup[] = [
       {
         key: 'ai-memory',
         label: 'AI memory',
-        icon: <BulbOutlined />,
+        icon: <Lightbulb />,
         eeOnly: true,
         component: AgentMemoryTab,
         description: 'What Aicser remembers for you, your project and your organization',
       },
       {
         key: 'agent-rules',
-        label: 'Agent rules',
-        icon: <SafetyCertificateOutlined />,
+        label: 'Agents and devices',
+        icon: <BadgeCheck />,
         eeOnly: true,
         component: AgentRulesTab,
-        description: 'Which actions need approval, devices, retention and on-device models',
+        description: 'Organization agents, desktop devices, run retention and audit export',
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         requiredFeature: 'agent',
       },
@@ -651,6 +685,8 @@ const SettingsPage: React.FC = () => {
   // Upgrade CTAs (open-pricing-modal) are handled once by GlobalPricingModal in the dashboard layout.
 
   const tNav = useTranslations('settings_nav');
+  // A trial workspace shows the settings a visitor can use; the organization's settings come once it's kept.
+  const inTrial = !!useSandboxStatus();
   const visibleItems = useMemo(() => {
     const tr = (key: string, fallback: string) => (tNav.has(key as any) ? tNav(key as any) : fallback);
     return NAV_GROUPS.flatMap((group) => group.items)
@@ -661,6 +697,7 @@ const SettingsPage: React.FC = () => {
           (item.key !== 'personal-license' || (showHostedBilling && (planSlug === 'free' || planSlug === 'pro'))) &&
           (item.key !== 'license' || isSelfHostMode) && // Cloud has a subscription, not a license
           (!item.eeOnly || isEE) &&
+          (!inTrial || TRIAL_SETTINGS_KEYS.has(item.key)) &&
           hasRequiredPermission(item, hasPermission, hasAnyPermission)
       )
       .map((item) => ({
@@ -668,7 +705,7 @@ const SettingsPage: React.FC = () => {
         label: tr(`${item.key}_label`, item.label),
         description: item.description ? tr(`${item.key}_desc`, item.description) : item.description,
       }));
-  }, [hasPermission, hasAnyPermission, showHostedBilling, isSelfHostMode, planSlug, tNav]);
+  }, [hasPermission, hasAnyPermission, showHostedBilling, isSelfHostMode, planSlug, tNav, inTrial]);
   // The sidebar lists pages; a page holding several settings shows them as tabs.
   const visiblePageGroups = useMemo(
     () => groupSettingsPages(visibleItems, (key, fallback) => (tNav.has(key as any) ? tNav(key as any) : fallback)),
@@ -773,159 +810,149 @@ const SettingsPage: React.FC = () => {
     (query ? page.items.find((i) => matches(i.label)) ?? page.items.find((i) => matches(i.description)) : undefined)?.key ??
     page.items[0].key;
 
+  const openFirstMatch = () => {
+    const first = searchedGroups[0]?.pages[0];
+    if (first) handleNav(firstMatchKey(first));
+  };
+
   const navSearch = (
-    <Input
-      size="small"
-      allowClear
-      prefix={<SearchOutlined className="text-[var(--ant-color-text-tertiary)]" />}
-      placeholder={tNav('search_placeholder')}
-      aria-label={tNav('search_placeholder')}
-      value={navQuery}
-      onChange={(e) => setNavQuery(e.target.value)}
-      onPressEnter={() => {
-        const first = searchedGroups[0]?.pages[0];
-        if (first) handleNav(firstMatchKey(first));
-      }}
-      className="mb-3"
-    />
+    <div className="relative mb-3">
+      <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+      <Input
+        placeholder={tNav('search_placeholder')}
+        aria-label={tNav('search_placeholder')}
+        value={navQuery}
+        onChange={(e) => setNavQuery(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') openFirstMatch();
+        }}
+        className="h-8 pr-8 pl-8"
+      />
+      {navQuery ? (
+        <button
+          type="button"
+          aria-label={tNav('clear_search')}
+          onClick={() => setNavQuery('')}
+          className="absolute top-1/2 right-1 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          <X className="size-3.5" aria-hidden />
+        </button>
+      ) : null}
+    </div>
   );
 
-  // ── Sidebar nav ──────────────────────────────────────────────────────────────
   const SidebarNav = () => (
-    <nav className="w-full">
+    <nav className="w-full" aria-label={tNav('title')}>
       {query && searchedGroups.length === 0 ? (
-        <div className="px-2 text-[13px] text-[var(--ant-color-text-tertiary)]">{tNav('search_empty')}</div>
+        <p className="m-0 px-2 text-sm text-muted-foreground">{tNav('search_empty')}</p>
       ) : null}
-      {searchedGroups.map((group) => {
-        return (
-          <div key={group.id} className="mb-[18px]">
-            {/* Group label — matches main sidebar's section label style */}
-            <div className="mb-0.5 px-2 text-[11px] font-semibold text-[var(--ant-color-text-quaternary)]">
-              {group.label}
-            </div>
-            {group.pages.map((page) => {
-              const isActive = activePage?.id === page.id;
-              return (
-                <Tooltip key={page.id} title={page.description} placement="right" mouseEnterDelay={0.7}>
-                  <button
-                    type="button"
-                    onClick={() => handleNav(firstMatchKey(page))}
-                    className={[
-                      'relative flex w-full cursor-pointer items-center gap-2 rounded-md border-0 px-2 py-1.5 text-left text-[13px]',
-                      'transition-colors duration-150',
-                      isActive
-                        ? 'bg-[var(--ant-color-primary-bg)] font-semibold text-[var(--ant-color-primary)]'
-                        : 'bg-transparent font-normal text-[var(--ant-color-text-secondary)] hover:bg-[var(--ant-color-fill-tertiary)] hover:text-[var(--ant-color-text)]',
-                    ].join(' ')}
-                  >
-                    <span className="shrink-0 text-sm leading-none">
-                      {page.items[0].key === 'organization' && orgNavIcon ? orgNavIcon : page.icon}
-                    </span>
-                    <span className="leading-[1.3]">{page.label}</span>
-                  </button>
-                </Tooltip>
-              );
-            })}
-          </div>
-        );
-      })}
+      {searchedGroups.map((group) => (
+        <div key={group.id} className="mb-4">
+          <div className="mb-1 px-2 text-xs font-medium text-muted-foreground">{group.label}</div>
+          {group.pages.map((page) => {
+            const isActive = activePage?.id === page.id;
+            return (
+              <button
+                key={page.id}
+                type="button"
+                title={page.description}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => handleNav(firstMatchKey(page))}
+                className={cn(
+                  'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] transition-colors',
+                  isActive
+                    ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
+                    : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+                )}
+              >
+                <span className={cn('flex size-4 shrink-0 items-center justify-center [&_svg]:size-4', isActive && 'text-primary-hover')}>
+                  {page.items[0].key === 'organization' && orgNavIcon ? orgNavIcon : page.icon}
+                </span>
+                <span className="truncate">{page.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      ))}
     </nav>
   );
+
+  const pageTitle = activePage?.label ?? activeItem?.label;
+  const pageDescription = activePage?.description ?? activeItem?.description;
 
   return (
     <DashboardPageShell className="settings-page">
       <div className="flex w-full min-h-0 flex-1 flex-col items-stretch md:flex-row md:items-start">
-        {/* ── Desktop sidebar ─────────────────────────────────────────────── */}
-        <aside className="sticky top-0 hidden w-[210px] shrink-0 flex-col self-start border-r border-[var(--ant-color-border)] py-5 pl-0 pr-2 md:flex">
-          <div className="mb-3 px-2">
-            <span className="text-sm font-bold text-[var(--ant-color-text)]">{tNav('title')}</span>
-          </div>
-          <div className="px-2">{navSearch}</div>
-          <SidebarNav />
-        </aside>
+        <AicserUi>
+          <aside className="sticky top-0 hidden w-56 shrink-0 flex-col self-start border-r border-border py-5 pr-3 md:flex">
+            <div className="mb-3 px-2 text-sm font-semibold text-foreground">{tNav('title')}</div>
+            {navSearch}
+            <SidebarNav />
+          </aside>
+        </AicserUi>
 
-        {/* ── Mobile header bar ──────────────────────────────────────────── */}
-        <div className="sticky top-0 z-10 flex w-full items-center justify-between gap-2.5 border-b border-[var(--ant-color-border)] bg-[var(--ant-color-bg-container)] px-4 py-3 md:hidden">
-          <button
-            type="button"
-            onClick={() => setMobileSidebarOpen(true)}
-            className="flex cursor-pointer items-center gap-1.5 border-0 bg-transparent text-[13px] font-semibold text-[var(--ant-color-text)]"
-          >
-            <MenuOutlined className="text-[15px]" />
-            <span>{activePage?.label || activeItem?.label || tNav('title')}</span>
-          </button>
-          {pageAction}
-        </div>
-
-        {/* ── Mobile drawer ────────────────────────────────────────────────── */}
-        {mobileSidebarOpen && (
-          <div className="fixed inset-0 z-[1000] bg-black/40 md:hidden" onClick={() => setMobileSidebarOpen(false)}>
-            <div
-              className="absolute inset-y-0 left-0 w-[250px] overflow-y-auto bg-[var(--ant-color-bg-container)] px-2 py-5 shadow-xl"
-              onClick={(e) => e.stopPropagation()}
+        <AicserUi>
+          <div className="sticky top-0 z-10 flex w-full items-center justify-between gap-2 border-b border-border bg-background px-4 py-3 md:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(true)}
+              aria-label={tNav('open_menu')}
+              className="flex min-w-0 items-center gap-2 bg-transparent text-sm font-medium text-foreground"
             >
-              <div className="mb-4 flex items-center justify-between px-2">
-                <span className="text-sm font-bold text-[var(--ant-color-text)]">{tNav('title')}</span>
-                <button
-                  type="button"
-                  aria-label={tNav('close_nav')}
-                  onClick={() => setMobileSidebarOpen(false)}
-                  className="cursor-pointer border-0 bg-transparent text-base text-[var(--ant-color-text-tertiary)] hover:text-[var(--ant-color-text)]"
-                >
-                  <CloseOutlined />
-                </button>
-              </div>
-              <div className="px-2">{navSearch}</div>
+              <Menu className="size-4 shrink-0" aria-hidden />
+              <span className="truncate">{pageTitle || tNav('title')}</span>
+            </button>
+            {pageAction}
+          </div>
+        </AicserUi>
+
+        <Sheet open={mobileSidebarOpen} onOpenChange={setMobileSidebarOpen}>
+          <SheetContent side="left" className="gap-0 p-0">
+            <SheetHeader className="border-b">
+              <SheetTitle>{tNav('title')}</SheetTitle>
+              <SheetDescription className="sr-only">{tNav('search_placeholder')}</SheetDescription>
+            </SheetHeader>
+            <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+              {navSearch}
               <SidebarNav />
             </div>
-          </div>
-        )}
+          </SheetContent>
+        </Sheet>
 
-        {/* ── Main content ─────────────────────────────────────────────────── */}
         <main className="w-full min-w-0 flex-1 overflow-visible px-4 py-4 sm:px-5 md:w-0 md:px-7 md:py-6 lg:px-8">
-          {/*
-           * Page header: Icon + Title (left) | Action button (right)
-           * Description below title, ONE divider.
-           * This is the standard Vercel/Linear/GitHub settings header.
-           */}
           {activeItem && (
             <div className="mb-5">
-              <div className="flex items-center justify-between gap-3">
-                {/* Left: icon + title + description */}
-                <div className="flex min-w-0 items-center gap-2">
-                  <h2 className="m-0 text-[18px] font-semibold leading-[1.3] text-[var(--ant-color-text)]">
-                    {activePage?.label ?? activeItem.label}
-                  </h2>
-                  {(activePage?.description ?? activeItem.description) && (
-                    <Tooltip title={activePage?.description ?? activeItem.description} placement="bottomLeft">
-                      <InfoCircleOutlined tabIndex={0} className="cursor-help text-sm text-[var(--ant-color-text-tertiary)]" />
-                    </Tooltip>
-                  )}
-                </div>
-
-                {/* Right: tab action button — registered by each tab via onSetAction */}
-                {pageAction && <div className="hidden shrink-0 md:block">{pageAction}</div>}
+              <div className="flex items-start justify-between gap-3">
+                <AicserUi>
+                  <div className="min-w-0">
+                    <h2 className="m-0 text-lg font-semibold leading-snug text-foreground">{pageTitle}</h2>
+                    {pageDescription ? (
+                      <p className="m-0 mt-1 max-w-2xl text-sm text-muted-foreground">{pageDescription}</p>
+                    ) : null}
+                  </div>
+                </AicserUi>
+                {pageAction ? (
+                  <AicserUi>
+                    <div className="hidden shrink-0 md:block">{pageAction}</div>
+                  </AicserUi>
+                ) : null}
               </div>
 
-              {/* A page with several settings: underline tabs (sections), whose rule is the page divider.
-                  Pills are kept for switching views of the same content, never for sections. */}
-              {activePage && activePage.items.length > 1 ? (
-                <Tabs
-                  className="settings-page-tabs mt-2"
-                  activeKey={activeTab}
-                  onChange={(v) => handleNav(String(v))}
-                  items={activePage.items.map((item) => ({
-                    key: item.key,
-                    label: (
-                      <Tooltip title={item.description} mouseEnterDelay={0.7}>
-                        <span>{item.label}</span>
-                      </Tooltip>
-                    ),
-                  }))}
-                />
-              ) : (
-                <div className="mt-3.5 border-b border-[var(--ant-color-border)]" />
-              )}
+              <AicserUi>
+                {activePage && activePage.items.length > 1 ? (
+                  <Tabs value={activeTab} onValueChange={handleNav} className="mt-3">
+                    <TabsList variant="line" className="w-full justify-start">
+                      {activePage.items.map((item) => (
+                        <TabsTrigger key={item.key} value={item.key} title={item.description}>
+                          {item.label}
+                        </TabsTrigger>
+                      ))}
+                    </TabsList>
+                  </Tabs>
+                ) : (
+                  <div className="mt-3 border-b border-border" />
+                )}
+              </AicserUi>
             </div>
           )}
 

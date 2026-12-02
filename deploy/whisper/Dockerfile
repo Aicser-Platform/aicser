@@ -1,16 +1,43 @@
-# Aicser voice transcription (optional): Whisper speech-to-text on CPU, for voice input when the
-# browser's own speech service is missing or turned off. Start with `make ee-voice`.
+# AicserAI speech (optional): speech to text with Whisper on CPU, a Khmer speech model, and text to speech.
+# Start with `make ee-voice` (speech to text only) or `make -C deploy aicser-ai-speech-up` (Khmer + voice out).
+#
+# Build arguments:
+#   KHMER_ASR=Thareah/Tha-ASR   a Whisper fine-tune for Khmer (Transformers format, MIT), converted here to the
+#                               CTranslate2 format faster-whisper reads; the converter stays in the build stage
+#   WITH_TTS=1                  VoxCPM2 text to speech (Apache-2.0; adds PyTorch, ~1 GB)
+#   TORCH_INDEX=https://download.pytorch.org/whl/cpu   (or a CUDA index for a GPU host)
+ARG KHMER_ASR=""
+
+FROM python:3.11-slim-bookworm AS khmer
+ARG KHMER_ASR
+ENV PIP_NO_CACHE_DIR=1 HF_HOME=/tmp/hf
+RUN mkdir -p /out && if [ -n "$KHMER_ASR" ]; then \
+      pip install --index-url https://download.pytorch.org/whl/cpu torch \
+   && pip install "ctranslate2>=4.4" "transformers>=4.44" sentencepiece \
+   && ct2-transformers-converter --model "$KHMER_ASR" --output_dir /out/khmer-asr \
+        --copy_files tokenizer.json preprocessor_config.json --quantization float32 \
+   && echo "$KHMER_ASR" > /out/khmer-asr/SOURCE ; fi
+
 FROM python:3.11-slim-bookworm
+ARG KHMER_ASR
+ARG WITH_TTS=0
+ARG TORCH_INDEX=https://download.pytorch.org/whl/cpu
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     HF_HOME=/models
 
 WORKDIR /app
-COPY requirements.txt ./
+COPY requirements.txt requirements-tts.txt ./
 RUN pip install --no-cache-dir -r requirements.txt \
+ && if [ "$WITH_TTS" = "1" ]; then \
+      pip install --no-cache-dir --index-url "$TORCH_INDEX" torch torchaudio \
+   && pip install --no-cache-dir -r requirements-tts.txt ; fi \
  && useradd --create-home --uid 10001 whisper \
  && mkdir -p /models && chown whisper:whisper /models
+COPY --from=khmer /out /opt/aicser-ai
+# The converted Khmer model, when one was built in; empty otherwise (Whisper alone).
+ENV KHMER_MODEL=${KHMER_ASR:+/opt/aicser-ai/khmer-asr}
 COPY app.py ./
 
 USER whisper

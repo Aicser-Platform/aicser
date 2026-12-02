@@ -1523,7 +1523,8 @@ async def create_data_source(
 
             refusal = await source_refusal(user_id, str(ds_type))
             if refusal:
-                raise HTTPException(status_code=403, detail=refusal)
+                # The code lets the page offer to keep the workspace right where the visitor asked.
+                raise HTTPException(status_code=403, detail={"code": "sandbox_blocked", "message": refusal})
         if ds_type == "sample_duckdb":
             # Bundled, pre-seeded sample dataset: no external credentials or real system
             # access, so it doesn't need the owner-tier (org:delete) gate a real connection
@@ -1780,6 +1781,16 @@ async def upload_file(
         try:
             if preview_only:
                 options["preview_only"] = True
+            # What the file looks like inside (one table, or a report with title rows and blocks): stored on the
+            # source so Auto and every answer can plan with it. Facts only; never fails the upload.
+            file_profile = None
+            if not preview_only:
+                try:
+                    from src.modules.files.profile import describe as describe_file_layout
+
+                    file_profile = await asyncio.to_thread(describe_file_layout, tmp_upload_path, file.filename or "")
+                except Exception as profile_exc:  # noqa: BLE001
+                    logger.debug("File layout not described: %s", profile_exc)
             result = await data_service.upload_file_from_path(
                 tmp_file_path=tmp_upload_path,
                 filename=file.filename,
@@ -1832,6 +1843,14 @@ async def upload_file(
             data_source = result["data_source"]
             if "user_id" not in data_source:
                 data_source["user_id"] = user_id
+            if file_profile and data_source.get("id"):
+                try:
+                    from src.modules.files.profile import save_profile
+
+                    await save_profile(str(data_source["id"]), file_profile)
+                    data_source["file_profile"] = file_profile
+                except Exception as profile_exc:  # noqa: BLE001
+                    logger.debug("File layout not stored: %s", profile_exc)
             return {
                 "success": True,
                 "data_source": data_source,
@@ -1942,9 +1961,12 @@ async def list_data_source_access_grants(
         DATA_SOURCE_PERMISSION_SHARE,
     )
     grants = await DataSourceAccessService.list_grants(data_source_id, session=db)
+    from src.modules.data.services.data_source_access_service import overriding_grants
+
+    overridden = overriding_grants(grants)
     return {
         "success": True,
-        "grants": [_data_source_grant_payload(grant) for grant in grants],
+        "grants": [{**_data_source_grant_payload(grant), "overridden_by": overridden.get(str(grant.id), [])} for grant in grants],
         "count": len(grants),
     }
 
@@ -1997,10 +2019,14 @@ async def upsert_data_source_access_grant(
     # which an async session can't do, and the saved grant would report a 500.
     await db.refresh(grant)
     invalidate_query_result_cache()
+    from src.modules.data.services.data_source_access_service import overriding_grants
+
+    overridden = overriding_grants(await DataSourceAccessService.list_grants(data_source_id, session=db)).get(str(grant.id), [])
     return {
         "success": True,
-        "grant": _data_source_grant_payload(grant),
-        "message": "Data source access grant saved",
+        "grant": {**_data_source_grant_payload(grant), "overridden_by": overridden},
+        "message": ("Saved. Another grant still gives these people every row, so this row filter changes nothing "
+                    "for them until that grant is filtered too.") if overridden else "Data source access grant saved",
     }
 
 
@@ -4595,7 +4621,7 @@ async def get_modeling_types():
 
 
 @router.post("/cube-deploy")
-async def deploy_cube_schema(request: dict):
+async def deploy_cube_schema_to_server(request: dict):
     """Deploy Cube.js schema to real server"""
     try:
         data_source = request.get("data_source")
@@ -5025,6 +5051,8 @@ async def _data_source_schema_response(
                         schema = {**schema, "business_metadata": stored_bm}
                     try:
                         from sqlalchemy import update
+
+                        from src.modules.data.models import DataSource
 
                         await db.execute(
                             update(DataSource)
@@ -6462,93 +6490,15 @@ async def execute_parallel_queries(
 # 📋 YAML SCHEMA MANAGEMENT ENDPOINTS
 
 
-@router.post("/schema/generate")
-async def generate_yaml_schema(request: Dict[str, Any]):
-    """Generate YAML schema from data source"""
-    try:
-        data_source_id = request.get("data_source_id")
-        data_source_type = request.get("data_source_type", "database")
-        user_preferences = request.get("user_preferences", {})
-
-        if not data_source_id:
-            raise HTTPException(status_code=400, detail="data_source_id is required")
-
-        # Get raw schema from data source
-        schema_result = await data_service.get_source_schema(data_source_id)
-        if not schema_result.get("success"):
-            raise HTTPException(
-                status_code=400,
-                detail=f"Failed to get schema: {schema_result.get('error')}",
-            )
-
-        raw_schema = schema_result.get("schema", {})
-
-        # Generate YAML schema
-        result = await yaml_schema_service.generate_yaml_schema(
-            data_source_id=data_source_id,
-            data_source_type=data_source_type,
-            raw_schema=raw_schema,
-            user_preferences=user_preferences,
-        )
-
-        return result
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"❌ YAML schema generation failed: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+async def _schema_source(data_source_id: str, current_token: Any, db: AsyncSession, permission: str = DATA_SOURCE_PERMISSION_VIEW) -> None:
+    """The caller may use this data source (its schema names the organization's tables)."""
+    payload = extract_user_payload(current_token)
+    user_id = str(payload.get("id") or payload.get("user_id") or payload.get("sub") or "")
+    if not user_id:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+    await _require_data_source_permission(db, user_id, data_source_id, permission)
 
 
-@router.post("/schema/validate")
-async def validate_yaml_schema(request: Dict[str, Any]):
-    """Validate YAML schema structure and content"""
-    try:
-        schema_content = request.get("schema_content")
-
-        if not schema_content:
-            raise HTTPException(status_code=400, detail="schema_content is required")
-
-        result = await yaml_schema_service.validate_yaml_schema(schema_content)
-        return result
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"❌ YAML schema validation failed: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.get("/schema/{data_source_id}/verification")
-async def get_schema_for_verification(data_source_id: str):
-    """Get YAML schema for user verification"""
-    try:
-        result = await yaml_schema_service.get_schema_for_verification(data_source_id)
-        return result
-
-    except Exception as e:
-        logger.error(f"❌ Failed to get schema for verification: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.post("/schema/{data_source_id}/verify")
-async def update_schema_from_verification(data_source_id: str, request: Dict[str, Any]):
-    """Update schema based on user verification feedback"""
-    try:
-        user_feedback = request.get("user_feedback", {})
-
-        result = await yaml_schema_service.update_schema_from_verification(
-            data_source_id=data_source_id, user_feedback=user_feedback
-        )
-
-        return result
-
-    except Exception as e:
-        logger.error(f"❌ Schema verification update failed: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-# Delta Lake and Apache Iceberg Connection Endpoints
 @router.post("/delta-iceberg/test")
 async def test_delta_iceberg_connection(
     request: Dict[str, Any],
@@ -6910,6 +6860,11 @@ async def test_kafka_brokers(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={"message": "kafka_brokers is required"},
         )
+    from src.shared.datasource_target import brokers_refusal
+
+    refusal = await brokers_refusal(brokers)
+    if refusal:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"message": refusal})
     try:
         from kafka import KafkaAdminClient  # type: ignore
     except ImportError:
@@ -7122,15 +7077,43 @@ async def delete_stream(
 
 
 @router.get("/schema/{data_source_id}/export")
-async def export_schema(data_source_id: str, format: str = "yaml"):
-    """Export schema in various formats"""
-    try:
-        result = await yaml_schema_service.export_schema(data_source_id, format)
-        return result
+async def export_schema(
+    data_source_id: str,
+    format: str = "yaml",
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+    db: AsyncSession = Depends(get_async_session),
+):
+    """A data source's tables and columns as JSON, YAML or SQL DDL (CREATE TABLE statements)."""
+    await _schema_source(data_source_id, current_token, db, DATA_SOURCE_PERMISSION_VIEW)
+    fmt = (format or "yaml").lower()
+    if fmt not in ("json", "yaml", "sql"):
+        raise HTTPException(status_code=400, detail="format is json, yaml or sql")
+    found = await get_data_source_schema(data_source_id, refresh=False, origin="serving", current_token=current_token)
+    schema = (found or {}).get("schema") or {}
+    tables = [{"schema": t.get("schema"), "name": t.get("name"),
+               "columns": [{"name": c.get("name"), "type": c.get("type"), "nullable": c.get("nullable", True),
+                            "primary_key": bool(c.get("primary_key"))} for c in (t.get("columns") or [])]}
+              for t in (schema.get("tables") or []) if t.get("name")]
+    if fmt == "json":
+        return {"data_source_id": data_source_id, "tables": tables}
+    if fmt == "yaml":
+        import yaml
 
-    except Exception as e:
-        logger.error(f"❌ Schema export failed: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+        return Response(yaml.safe_dump({"data_source_id": data_source_id, "tables": tables}, sort_keys=False,
+                                       allow_unicode=True), media_type="application/yaml")
+
+    def q(name: str) -> str:
+        return '"' + str(name).replace('"', '""') + '"'
+
+    ddl = []
+    for t in tables:
+        cols = [f"  {q(c['name'])} {c['type'] or 'TEXT'}{'' if c['nullable'] else ' NOT NULL'}" for c in t["columns"]]
+        keys = [q(c["name"]) for c in t["columns"] if c["primary_key"]]
+        if keys:
+            cols.append(f"  PRIMARY KEY ({', '.join(keys)})")
+        name = f"{q(t['schema'])}.{q(t['name'])}" if t.get("schema") else q(t["name"])
+        ddl.append(f"CREATE TABLE {name} (\n" + ",\n".join(cols) + "\n);")
+    return Response("\n\n".join(ddl) + "\n", media_type="application/sql")
 
 
 from src.modules.data.model_router import router as data_model_router

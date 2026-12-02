@@ -1,18 +1,17 @@
 """Production environment helpers for security gating."""
 import os
 
-from src.core.config import settings
-
-_PRODUCTION_ENVS = frozenset({"production", "prod", "staging"})
+from src.core.runtime_env import environment, is_development
 
 
 def get_environment() -> str:
-    """Current deployment environment (reads live env var for testability)."""
-    return str(os.getenv("ENVIRONMENT", getattr(settings, "ENVIRONMENT", "development"))).strip().lower()
+    """Current deployment environment (reads the live env var for testability)."""
+    return environment()
 
 
 def is_production() -> bool:
-    return get_environment() in _PRODUCTION_ENVS
+    """Anything that isn't an explicit development environment (runtime_env.DEV_ENVIRONMENTS)."""
+    return not is_development()
 
 
 def require_encryption_key_in_production() -> None:

@@ -35,6 +35,7 @@ function Combobox({
   size = 'default',
   'aria-label': ariaLabel,
   id,
+  onOpenChange,
 }: {
   value?: string | null;
   onChange: (value: string) => void;
@@ -47,12 +48,22 @@ function Combobox({
   size?: 'sm' | 'default' | 'lg';
   'aria-label'?: string;
   id?: string;
+  /** Fires when the option list opens or closes (so a wrapping tooltip can hide). */
+  onOpenChange?: (open: boolean) => void;
 }) {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
   const [active, setActive] = React.useState(0);
   const listId = React.useId();
   const selected = options.find((o) => o.value === value);
+
+  const setOpenAndNotify = React.useCallback(
+    (next: boolean) => {
+      setOpen(next);
+      onOpenChange?.(next);
+    },
+    [onOpenChange],
+  );
 
   const shown = React.useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -72,7 +83,7 @@ function Combobox({
   const pick = (option: ComboboxOption) => {
     if (option.disabled) return;
     onChange(option.value);
-    setOpen(false);
+    setOpenAndNotify(false);
   };
 
   // Options in display order, with group headings where the group changes.
@@ -86,7 +97,7 @@ function Combobox({
   const activeValue = enabled[active]?.value;
 
   return (
-    <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
+    <PopoverPrimitive.Root open={open} onOpenChange={setOpenAndNotify}>
       <PopoverPrimitive.Trigger asChild disabled={disabled}>
         <button
           type="button"

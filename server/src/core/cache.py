@@ -76,22 +76,29 @@ class RedisCache:
             logger.warning(f"⚠️ Redis connection failed: {e}")
             self.redis_client = None
     
+    def _ai_response_key(self, query: str, context: Optional[Dict[str, Any]]) -> Optional[str]:
+        """Per organization and person: an answer is written from what that person may see. None: don't cache."""
+        from src.shared.llm_principal import get_llm_principal
+
+        who = get_llm_principal()
+        if not who:
+            return None
+        return self._generate_key("ai_response", f"{who[1] or '-'}:{who[0]}:{query}:{_stable_context_hash(context)}")
+
     def get_ai_response(self, query: str, context: Optional[Dict[str, Any]] = None) -> Optional[Any]:
-        """Get cached AI response for a query and context"""
+        """The cached AI answer to this query in this context, for the person asking."""
         try:
-            # Generate cache key from query and context
-            cache_key = self._generate_key("ai_response", f"{query}:{_stable_context_hash(context)}")
-            return self.get(cache_key)
+            key = self._ai_response_key(query, context)
+            return self.get(key) if key else None
         except Exception as e:
             logger.error(f"Error getting AI response from cache: {e}")
             return None
-    
-    def set_ai_response(self, query: str, response: Any, context: Optional[Dict[str, Any]] = None, ttl: Optional[int] = None) -> bool:
-        """Set cached AI response for a query and context"""
+
+    def set_ai_response(self, query: str, response: Any, *, context: Optional[Dict[str, Any]] = None, ttl: Optional[int] = None) -> bool:
+        """Keep an AI answer for the person it was made for."""
         try:
-            # Generate cache key from query and context
-            cache_key = self._generate_key("ai_response", f"{query}:{_stable_context_hash(context)}")
-            return self.set(cache_key, response, ttl)
+            key = self._ai_response_key(query, context)
+            return self.set(key, response, ttl) if key else False
         except Exception as e:
             logger.error(f"Error setting AI response in cache: {e}")
             return False
@@ -435,7 +442,8 @@ def initialize_cache():
     redis_url = settings.REDIS_URL
     if redis_url == "redis://localhost:6379" or "localhost" in redis_url:
         # Fallback to Docker service name for containerized environments
-        redis_url = f"redis://{settings.REDIS_HOST}:{settings.REDIS_PORT}/{settings.REDIS_DB}"
+        auth = f":{settings.REDIS_PASSWORD}@" if settings.REDIS_PASSWORD else ""
+        redis_url = f"redis://{auth}{settings.REDIS_HOST}:{settings.REDIS_PORT}/{settings.REDIS_DB}"
     
     cache = RedisCache(redis_url=redis_url)
     return cache

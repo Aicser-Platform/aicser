@@ -49,7 +49,10 @@ export function formatUserFacingApiError(err: unknown, labelMsg: string, t: Tran
     }
 
     if (st === 404) {
-      return t('api_err_not_found', { label: labelMsg });
+      // A route answering "that record isn't there" is not a missing API: say what the server said.
+      return dm && dm.toLowerCase() !== 'not found'
+        ? t('api_err_message', { label: labelMsg, detail: dm })
+        : t('api_err_not_found', { label: labelMsg });
     }
     if (st === 402) {
       return t('api_err_plan', {

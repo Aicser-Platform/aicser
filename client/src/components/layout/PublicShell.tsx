@@ -4,9 +4,11 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Button, Tooltip } from 'antd';
-import { AppstoreOutlined, MoonOutlined, SunOutlined } from '@ant-design/icons';
+import { LayoutGrid, Moon, Sun } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { DiscoverNotifications } from '@/components/discover/DiscoverNotifications';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useThemeMode } from '@/components/Providers/ThemeModeContext';
@@ -31,64 +33,73 @@ export function PublicShell({ children }: Props) {
       pathname !== '/discover' &&
       !pathname.startsWith('/discover/author')
   );
+  const themeLabel = isDarkMode ? t('theme_light') : t('theme_dark');
 
   return (
-    <div className="public-shell">
-      <header className="public-shell-header">
-        <Link href="/discover" className="public-shell-brand" aria-label="Aicser Discover">
-          <Image
-            src="/aiser-logo.png"
-            alt="Aicser Logo"
-            width={30}
-            height={30}
-            className="public-shell-brand-logo"
-            priority
-          />
-          <span className="public-shell-brand-title">Aicser</span>
-          <span className="public-shell-brand-badge">{t('discover_badge')}</span>
-        </Link>
-        <nav className="public-shell-nav">
-          <Tooltip title={isDarkMode ? t('theme_light') : t('theme_dark')}>
-            <Button
-              type="text"
-              className="public-shell-theme-toggle"
-              aria-label={isDarkMode ? t('theme_light') : t('theme_dark')}
-              onClick={() => setIsDarkMode(!isDarkMode)}
-              icon={isDarkMode ? <SunOutlined className="public-shell-sun-icon" /> : <MoonOutlined />}
+    <AicserUi>
+      <div className="public-shell">
+        <header className="public-shell-header">
+          <Link href="/discover" className="public-shell-brand" aria-label="Aicser Discover">
+            <Image
+              src="/aiser-logo.png"
+              alt="Aicser Logo"
+              width={30}
+              height={30}
+              className="public-shell-brand-logo"
+              priority
             />
-          </Tooltip>
-          {isAuthenticated ? (
-            <>
-              <DiscoverNotifications />
-              <Link href={getDefaultAppPath()} className="public-shell-open-app-link">
-                <Button type="primary" icon={<AppstoreOutlined />} className="public-shell-open-app-btn">
-                  {t('open_app')}
+            <span className="public-shell-brand-title">Aicser</span>
+            <span className="public-shell-brand-badge">{t('discover_badge')}</span>
+          </Link>
+          <nav className="public-shell-nav">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="public-shell-theme-toggle"
+                  aria-label={themeLabel}
+                  onClick={() => setIsDarkMode(!isDarkMode)}
+                >
+                  {isDarkMode ? <Sun className="public-shell-sun-icon" /> : <Moon />}
                 </Button>
-              </Link>
-            </>
-          ) : (
-            <>
-              <Link href="/login" className="public-shell-auth-link">
-                <Button type="text" className="public-shell-signin-btn">
-                  {t('sign_in')}
+              </TooltipTrigger>
+              <TooltipContent>{themeLabel}</TooltipContent>
+            </Tooltip>
+            {isAuthenticated ? (
+              <>
+                <DiscoverNotifications />
+                <Button asChild className="public-shell-open-app-btn">
+                  <Link href={getDefaultAppPath()} className="public-shell-open-app-link">
+                    <LayoutGrid />
+                    {t('open_app')}
+                  </Link>
                 </Button>
-              </Link>
-              <Link href="/login?mode=signup" className="public-shell-auth-link">
-                <Button type="primary" className="public-shell-signup-btn">
-                  {t('sign_up_free')}
+              </>
+            ) : (
+              <>
+                <Button variant="ghost" asChild className="public-shell-signin-btn">
+                  <Link href="/login" className="public-shell-auth-link">
+                    {t('sign_in')}
+                  </Link>
                 </Button>
-              </Link>
-            </>
-          )}
-        </nav>
-      </header>
-      <main className={`public-shell-main ${isDetailPage ? 'public-shell-main--detail' : ''}`}>
-        {children}
-      </main>
-      <footer className="public-shell-footer">
-        <span>{t('footer_tagline')}</span>
-      </footer>
-    </div>
+                <Button asChild className="public-shell-signup-btn">
+                  <Link href="/login?mode=signup" className="public-shell-auth-link">
+                    {t('sign_up_free')}
+                  </Link>
+                </Button>
+              </>
+            )}
+          </nav>
+        </header>
+        <main className={`public-shell-main ${isDetailPage ? 'public-shell-main--detail' : ''}`}>
+          {children}
+        </main>
+        <footer className="public-shell-footer">
+          <span>{t('footer_tagline')}</span>
+        </footer>
+      </div>
+    </AicserUi>
   );
 }
 

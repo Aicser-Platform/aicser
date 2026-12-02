@@ -1,8 +1,10 @@
 'use client';
 
 import React from 'react';
-import { Alert, Button, Space } from 'antd';
-import { LockOutlined, TeamOutlined } from '@ant-design/icons';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { Users } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
@@ -24,47 +26,27 @@ export function AccessDenied({
   const t = useTranslations('access_denied');
 
   return (
-    <div style={{ padding: 24, maxWidth: 560, margin: '0 auto' }}>
-      <Alert
-        type="warning"
-        showIcon
-        icon={<LockOutlined />}
-        title={title ?? t('title')}
-        description={
-          <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+    <AicserUi>
+      <div className="mx-auto max-w-xl p-6">
+        <Alert variant="warning" title={title ?? t('title')}>
+          <div className="flex flex-col gap-3">
             <span>{description ?? t('description')}</span>
-            {permissionHint ? (
-              <span style={{ fontSize: 13, opacity: 0.85 }}>{permissionHint}</span>
-            ) : null}
-            <Space wrap>
+            {permissionHint ? <span className="text-xs">{permissionHint}</span> : null}
+            <div className="flex flex-wrap gap-2">
               {primaryAction ? (
-                <Link href={primaryAction.href}>
-                  <Button type="primary">{primaryAction.label}</Button>
-                </Link>
+                <Button asChild><Link href={primaryAction.href}>{primaryAction.label}</Link></Button>
               ) : isEnterpriseEdition() ? (
-                // Team settings is an EE-only page (client/src/app/(dashboard)/settings/page.tsx
-                // filters it out of CE's nav) — in CE this link silently landed on Profile instead
-                // of anything admin-related, so only offer it where the destination is real.
-                <Link href="/settings?tab=team">
-                  <Button type="primary" icon={<TeamOutlined />}>
-                    {t('contact_admin')}
-                  </Button>
-                </Link>
+                // Team settings is EE-only; in CE the link would land on Profile, so only offer it where it's real.
+                <Button asChild><Link href="/settings?tab=team"><Users aria-hidden /> {t('contact_admin')}</Link></Button>
               ) : null}
-              {secondaryAction ? (
-                <Link href={secondaryAction.href}>
-                  <Button>{secondaryAction.label}</Button>
-                </Link>
-              ) : (
-                <Link href={getFallbackHome()}>
-                  <Button>{t('go_home')}</Button>
-                </Link>
-              )}
-            </Space>
-          </Space>
-        }
-      />
-    </div>
+              <Button variant="outline" asChild>
+                <Link href={secondaryAction ? secondaryAction.href : getFallbackHome()}>{secondaryAction ? secondaryAction.label : t('go_home')}</Link>
+              </Button>
+            </div>
+          </div>
+        </Alert>
+      </div>
+    </AicserUi>
   );
 }
 

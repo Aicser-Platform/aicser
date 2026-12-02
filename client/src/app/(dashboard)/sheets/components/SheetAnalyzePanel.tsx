@@ -1,8 +1,15 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Segmented, Select, Space, Tag, Typography, message } from 'antd';
-import { BarChartOutlined, CloseOutlined, CopyOutlined, PlusOutlined, PushpinOutlined, ReloadOutlined, SlidersOutlined, TableOutlined } from '@ant-design/icons';
+import { BarChart3, Copy, Pin, Plus, RefreshCw, SlidersHorizontal, Table2, X } from 'lucide-react';
+import { notify as message } from '@/lib/ui/notify';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import type { Model } from '@ironcalc/workbook';
 import { useTranslations } from 'next-intl';
 import type { DataRange } from '@/services/workbookService';
@@ -30,8 +37,6 @@ import {
   resolveSheetWriteAnchor,
   shapedChartToGrid,
 } from './sheetInsertAnchor';
-
-const { Text } = Typography;
 
 export type AnalyzeTab = 'pivot' | 'chart';
 
@@ -394,97 +399,91 @@ export function SheetAnalyzePanel({
   const chartSpecForView = pivotSpec ? { ...pivotSpec, from: active?.name } : {};
 
   return (
+    <AicserUi>
     <aside className="wb-panel wb-panel--analyze" aria-label={t('analyze_panel_title')}>
       <div className="wb-panel__head">
         <Segmented
-          size="small"
+          size="sm"
+          label={t('analyze_panel_title')}
           value={tab}
-          onChange={(v) => onTabChange(v as AnalyzeTab)}
+          onChange={onTabChange}
           options={[
-            { value: 'pivot', label: t('pivot_table'), icon: <TableOutlined /> },
-            { value: 'chart', label: t('chart'), icon: <BarChartOutlined /> },
+            { value: 'pivot', label: <span className="inline-flex items-center gap-1"><Table2 className="size-3.5" />{t('pivot_table')}</span> },
+            { value: 'chart', label: <span className="inline-flex items-center gap-1"><BarChart3 className="size-3.5" />{t('chart')}</span> },
           ]}
         />
-        <Button size="small" type="text" icon={<CloseOutlined />} aria-label={t('close')} onClick={onClose} />
+        <Button size="icon-sm" variant="ghost" aria-label={t('close')} onClick={onClose}><X /></Button>
       </div>
 
       {!datasets.length ? (
-        <Text type="secondary">{t('pivot_no_data')}</Text>
+        <span className="text-sm text-muted-foreground">{t('pivot_no_data')}</span>
       ) : (
         <>
           <div className="wb-analyze__binding">
-            <Text strong style={{ fontSize: 13 }}>{t('analyze_binding_title')}</Text>
+            <strong className="text-[13px]">{t('analyze_binding_title')}</strong>
             {bindingDescription ? (
-              <Space size={4} wrap>
-                <Text type="secondary" style={{ fontSize: 12 }}>{bindingDescription}</Text>
-                {active?.live ? <Tag color="blue">{t('analyze_binding_live')}</Tag> : null}
-              </Space>
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="text-xs text-muted-foreground">{bindingDescription}</span>
+                {active?.live ? <Badge>{t('analyze_binding_live')}</Badge> : null}
+              </div>
             ) : null}
             {active ? (
-              <Text type="secondary" style={{ fontSize: 12 }}>
+              <span className="text-xs text-muted-foreground">
                 {t('analyze_binding_rows', { columns: active.columns.length, rows: active.rows.length })}
-              </Text>
+              </span>
             ) : null}
             {columnsDrifted ? (
               <Alert
-                type="warning"
-                showIcon
+                variant="warning"
                 title={t('analyze_columns_changed')}
                 action={(
-                  <Button size="small" onClick={() => active && applyFieldSuggestions(active)}>
+                  <Button size="sm" variant="outline" onClick={() => active && applyFieldSuggestions(active)}>
                     {t('analyze_reset_fields')}
                   </Button>
                 )}
               />
             ) : null}
-            <Space wrap size={4}>
+            <div className="flex flex-wrap gap-1">
               {active?.live && boundRange && onRefreshRange && !readOnly ? (
-                <Button size="small" icon={<ReloadOutlined />} loading={refreshing} onClick={() => void handleRefreshBinding()}>
+                <Button size="sm" variant="outline" disabled={refreshing} onClick={() => void handleRefreshBinding()}>
+                  {refreshing ? <Spinner /> : <RefreshCw />}
                   {t('analyze_refresh_data')}
                 </Button>
               ) : null}
               {datasets.some((d) => d.id === 'selection') && datasetId !== 'selection' ? (
-                <Button
-                  size="small"
-                  type="link"
-                  style={{ padding: 0 }}
-                  onClick={() => { setDatasetId('selection'); setPickOtherTable(false); }}
-                >
+                <Button size="sm" variant="link" onClick={() => { setDatasetId('selection'); setPickOtherTable(false); }}>
                   {t('analyze_use_selection')}
                 </Button>
               ) : null}
               {active ? (
-                <Button size="small" type="link" style={{ padding: 0 }} onClick={() => applyFieldSuggestions(active)}>
+                <Button size="sm" variant="link" onClick={() => applyFieldSuggestions(active)}>
                   {t('analyze_reset_fields')}
                 </Button>
               ) : null}
-            </Space>
+            </div>
           </div>
 
           <div className="wb-analyze__source">
-            <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 4 }}>{t('pivot_step_table')}</Text>
+            <span className="mb-1 block text-xs text-muted-foreground">{t('pivot_step_table')}</span>
             {gridSelection && active?.id === 'selection' && !pickOtherTable ? (
-              <Space orientation="vertical" size={4}>
-                <Text style={{ fontSize: 13 }}>{t('pivot_using_selection', { area: gridSelection.label })}</Text>
+              <div className="flex flex-col gap-1">
+                <span className="text-[13px]">{t('pivot_using_selection', { area: gridSelection.label })}</span>
                 {datasets.length > 1 ? (
-                  <Button type="link" size="small" style={{ padding: 0 }} onClick={() => setPickOtherTable(true)}>
+                  <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setPickOtherTable(true)}>
                     {t('pivot_pick_other_table')}
                   </Button>
                 ) : null}
-              </Space>
+              </div>
             ) : (
-              <Select
-                size="small"
-                style={{ width: '100%' }}
-                value={active?.id}
-                onChange={setDatasetId}
-                options={datasets.map((d) => ({
-                  value: d.id,
-                  label: d.id === 'selection'
-                    ? t('pivot_dataset_selection', { area: d.name, rows: d.rows.length })
-                    : `${d.name} (${d.rows.length.toLocaleString()} rows)`,
-                }))}
-              />
+              <NativeSelect size="sm" className="w-full" aria-label={t('pivot_step_table')} value={active?.id ?? ''} onChange={(e) => setDatasetId(e.target.value)}>
+                {datasets.map((d) => (
+                  <NativeSelectOption key={d.id} value={d.id}>
+                    {d.id === 'selection'
+                      ? t('pivot_dataset_selection', { area: d.name, rows: d.rows.length })
+                      : `${d.name} (${d.rows.length.toLocaleString()} rows)`}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
             )}
           </div>
 
@@ -504,23 +503,21 @@ export function SheetAnalyzePanel({
                   <PivotView spec={chartSpecForView} columns={active.columns} rows={active.rows} fileName={active.name} />
                 </div>
               ) : (
-                <Text type="secondary">{t('pivot_fields_empty')}</Text>
+                <span className="text-sm text-muted-foreground">{t('pivot_fields_empty')}</span>
               )}
               <div className="wb-analyze__insert">
-                <Text type="secondary" style={{ fontSize: 12 }}>{t('insert_placement_label')}</Text>
-                <Select
-                  size="small"
-                  style={{ width: '100%' }}
-                  value={insertPlacement}
-                  onChange={setInsertPlacement}
-                  options={insertPlacementOptions}
-                  disabled={readOnly}
-                />
+                <span className="text-xs text-muted-foreground">{t('insert_placement_label')}</span>
+                <NativeSelect size="sm" className="w-full" aria-label={t('insert_placement_label')} value={insertPlacement} disabled={readOnly} onChange={(e) => setInsertPlacement(e.target.value as SheetInsertPlacement)}>
+                  {insertPlacementOptions.map((opt) => (
+                    <NativeSelectOption key={opt.value} value={opt.value} disabled={opt.disabled}>{opt.label}</NativeSelectOption>
+                  ))}
+                </NativeSelect>
               </div>
               <div className="wb-analyze__actions">
-                <Button size="small" icon={<CopyOutlined />} onClick={handleCopyPivot} disabled={!pivotResult}>{t('pivot_copy')}</Button>
+                <Button size="sm" variant="outline" onClick={handleCopyPivot} disabled={!pivotResult}><Copy />{t('pivot_copy')}</Button>
                 {!readOnly ? (
-                  <Button size="small" type="primary" icon={<PlusOutlined />} onClick={handleInsertPivot} disabled={!pivotResult}>
+                  <Button size="sm" onClick={handleInsertPivot} disabled={!pivotResult}>
+                    <Plus />
                     {t('pivot_insert')}
                   </Button>
                 ) : null}
@@ -530,13 +527,11 @@ export function SheetAnalyzePanel({
 
           {tab === 'chart' && active ? (
             <>
-              <Select
-                size="small"
-                style={{ width: '100%', marginBottom: 8 }}
-                value={chartType}
-                onChange={(v) => setChartType(v)}
-                options={(['bar', 'line', 'area', 'pie', 'scatter'] as const).map((k) => ({ value: k, label: t(`chart_type_${k}`) }))}
-              />
+              <NativeSelect size="sm" className="mb-2 w-full" aria-label={t('chart')} value={chartType} onChange={(e) => setChartType(e.target.value as typeof chartType)}>
+                {(['bar', 'line', 'area', 'pie', 'scatter'] as const).map((k) => (
+                  <NativeSelectOption key={k} value={k}>{t(`chart_type_${k}`)}</NativeSelectOption>
+                ))}
+              </NativeSelect>
               <ChartFieldsPanel
                 columns={active.columns}
                 layout={chartLayout}
@@ -555,56 +550,57 @@ export function SheetAnalyzePanel({
                   />
                 </div>
               ) : (
-                <Text type="secondary">{t('chart_pick_fields')}</Text>
+                <span className="text-sm text-muted-foreground">{t('chart_pick_fields')}</span>
               )}
               <div className="wb-analyze__insert">
-                <Text type="secondary" style={{ fontSize: 12 }}>{t('insert_placement_label')}</Text>
-                <Select
-                  size="small"
-                  style={{ width: '100%' }}
-                  value={insertPlacement}
-                  onChange={setInsertPlacement}
-                  options={insertPlacementOptions}
-                  disabled={readOnly}
-                />
+                <span className="text-xs text-muted-foreground">{t('insert_placement_label')}</span>
+                <NativeSelect size="sm" className="w-full" aria-label={t('insert_placement_label')} value={insertPlacement} disabled={readOnly} onChange={(e) => setInsertPlacement(e.target.value as SheetInsertPlacement)}>
+                  {insertPlacementOptions.map((opt) => (
+                    <NativeSelectOption key={opt.value} value={opt.value} disabled={opt.disabled}>{opt.label}</NativeSelectOption>
+                  ))}
+                </NativeSelect>
               </div>
               <div className="wb-analyze__actions">
-                <Button size="small" icon={<CopyOutlined />} onClick={handleCopyChart} disabled={!chartRenderData}>
+                <Button size="sm" variant="outline" onClick={handleCopyChart} disabled={!chartRenderData}>
+                  <Copy />
                   {t('chart_copy')}
                 </Button>
                 {!readOnly ? (
                   <>
-                    <Button size="small" type="primary" icon={<PlusOutlined />} onClick={handleInsertChart} disabled={!chartRenderData}>
+                    <Button size="sm" onClick={handleInsertChart} disabled={!chartRenderData}>
+                      <Plus />
                       {t('chart_insert_table')}
                     </Button>
                     {onInsertVisualChart ? (
-                      <Button size="small" icon={<BarChartOutlined />} onClick={handleInsertVisualChart} disabled={!chartRenderData}>
+                      <Button size="sm" variant="outline" onClick={handleInsertVisualChart} disabled={!chartRenderData}>
+                        <BarChart3 />
                         {t('chart_insert_visual')}
                       </Button>
                     ) : null}
                   </>
                 ) : null}
                 <Button
-                  size="small"
-                  icon={<SlidersOutlined />}
-                  loading={openingDesigner}
-                  disabled={!chartRenderData}
+                  size="sm"
+                  variant="outline"
+                  disabled={openingDesigner || !chartRenderData}
                   onClick={() => {
                     const pinSource = buildPinSource();
                     if (pinSource) void openInDesigner({ source: pinSource, title: pinSource.title ?? workbookTitle });
                   }}
                 >
+                  {openingDesigner ? <Spinner /> : <SlidersHorizontal />}
                   {t('chart_designer')}
                 </Button>
                 <Button
-                  size="small"
-                  icon={<PushpinOutlined />}
+                  size="sm"
+                  variant="outline"
                   disabled={!chartRenderData}
                   onClick={() => {
                     const pinSource = buildPinSource();
                     if (pinSource) void addToDashboard.openModal(pinSource, null);
                   }}
                 >
+                  <Pin />
                   {t('chart_pin')}
                 </Button>
               </div>
@@ -627,5 +623,6 @@ export function SheetAnalyzePanel({
         subtitle={t('chart_pin_from_sheet', { title: workbookTitle })}
       />
     </aside>
+    </AicserUi>
   );
 }

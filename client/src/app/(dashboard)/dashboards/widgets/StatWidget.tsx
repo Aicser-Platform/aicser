@@ -1,11 +1,7 @@
 'use client';
 
 import React, { useId, useMemo } from 'react';
-import { Typography } from 'antd';
-import {
-  CaretDownOutlined,
-  CaretUpOutlined,
-} from '@ant-design/icons';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { DashboardIcon } from '../icons';
 import { formatStatValue } from '../utils/numberFormatter';
 import { kpiLabelSize, useKpiValueSize } from './useKpiValueSize';
@@ -14,8 +10,6 @@ import { resolveChartPaletteId } from '../utils/chartPaletteCatalog';
 import { getColorsFromPalette } from './WidgetRendererConfig';
 import { getStatValueStyle } from './utils/conditionalFormatting';
 import type { ConditionalFormattingRule } from '../Properties/ConditionalFormattingEditor';
-
-const { Text, Title } = Typography;
 
 export type StatLayout =
   | 'default'
@@ -74,7 +68,7 @@ function resolveStatAccent(config: StatWidgetProps['config']): string {
   if (typeof config.color === 'string' && config.color.trim()) return config.color.trim();
   const paletteId = resolveChartPaletteId(config.colorPalette, config.dashboardDefaultPalette);
   const colors = getColorsFromPalette(paletteId, 1);
-  return colors[0] || '#00c2cb';
+  return (Array.isArray(colors) && colors[0]) || '#00c2cb';
 }
 
 function Sparkline({
@@ -320,7 +314,7 @@ function TrendBadge({
         lineHeight: 1.2,
       }}
     >
-      {isUp ? <CaretUpOutlined style={{ fontSize: 10 }} aria-hidden /> : <CaretDownOutlined style={{ fontSize: 10 }} aria-hidden />}
+      {isUp ? <ChevronUp className="size-2.5" aria-hidden /> : <ChevronDown className="size-2.5" aria-hidden />}
       <span aria-live="polite">{value}</span>
     </div>
   );
@@ -665,7 +659,7 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ data, config, onFilter, 
                   fontWeight: 700,
                 }}
               >
-                {trendIsPositive ? <CaretUpOutlined style={{ fontSize: 10 }} aria-hidden /> : <CaretDownOutlined style={{ fontSize: 10 }} aria-hidden />}
+                {trendIsPositive ? <ChevronUp className="size-2.5" aria-hidden /> : <ChevronDown className="size-2.5" aria-hidden />}
                 <span aria-live="polite" style={{ color: executiveTrendColor }}>{computedTrendValue.replace(/^\+/, '')}</span>
               </div>
             ) : null}
@@ -714,20 +708,20 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ data, config, onFilter, 
         }}
       >
         {titleLabel ? (
-          <Text className="studio-stat-label" style={kpiLabelStyle(labelPx)} title={titleLabel}>
+          <span className="studio-stat-label" style={kpiLabelStyle(labelPx)} title={titleLabel}>
             {titleLabel}
-          </Text>
+          </span>
         ) : null}
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-          <Title level={2} className={valueClass} style={kpiValueStyle(valuePx, valueColor)}>
+          <div className={valueClass} style={kpiValueStyle(valuePx, valueColor)}>
             <span aria-live="polite" title={formattedValue}>{formattedValue}</span>
-          </Title>
+          </div>
           {showTrendUi ? <TrendBadge value={computedTrendValue} isUp={trendIsPositive} isGood={trendIsGood} /> : null}
         </div>
         {trendVisible && comparisonCaption ? (
-          <Text type="secondary" style={{ fontSize: 11 }}>
+          <span className="text-muted-foreground" style={{ fontSize: 11 }}>
             {comparisonCaption}
-          </Text>
+          </span>
         ) : null}
         {goalTarget != null && Number.isFinite(Number(goalTarget)) && Number.isFinite(numericValue) ? (
           <GoalProgress value={numericValue} goal={Number(goalTarget)} color={valueColor} goodDirection={config.trendGoodDirection} />
@@ -759,19 +753,18 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ data, config, onFilter, 
         }}
       >
         <div style={{ minWidth: 0, flex: 1 }}>
-          <Title
-            level={2}
+          <div
             className={valueClass}
             style={kpiValueStyle(Math.round(valuePx * 0.8), valueColor)}
           >
             <span aria-live="polite" title={formattedValue}>{formattedValue}</span>
-          </Title>
+          </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
             {showTrendUi ? <TrendBadge value={computedTrendValue} isUp={trendIsPositive} isGood={trendIsGood} /> : null}
             {trendVisible && comparisonCaption ? (
-              <Text type="secondary" style={{ fontSize: 11 }}>
+              <span className="text-muted-foreground" style={{ fontSize: 11 }}>
                 {comparisonCaption}
-              </Text>
+              </span>
             ) : null}
           </div>
           {goalTarget != null && Number.isFinite(Number(goalTarget)) && Number.isFinite(numericValue) ? (
@@ -807,13 +800,12 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ data, config, onFilter, 
         }}
       >
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0, flexWrap: 'wrap' }}>
-          <Title
-            level={2}
+          <div
             className={valueClass}
             style={kpiValueStyle(Math.round(Math.min(valuePx * 0.7, 40)), valueColor)}
           >
             <span aria-live="polite" title={formattedValue}>{formattedValue}</span>
-          </Title>
+          </div>
           {showTrendUi ? <TrendBadge value={computedTrendValue} isUp={trendIsPositive} isGood={trendIsGood} /> : null}
         </div>
         {hasSpark ? (
@@ -821,9 +813,9 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ data, config, onFilter, 
             <Sparkline values={sparklineValues} color={sparkColor} type={sparklineType} height={24} width={72} />
           </div>
         ) : trendVisible && comparisonCaption ? (
-          <Text type="secondary" style={{ fontSize: 10, whiteSpace: 'nowrap' }}>
+          <span className="text-muted-foreground" style={{ fontSize: 10, whiteSpace: 'nowrap' }}>
             {comparisonCaption}
-          </Text>
+          </span>
         ) : null}
       </div>
     );
@@ -851,9 +843,9 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ data, config, onFilter, 
       }}
     >
       {isCentered && titleLabel ? (
-        <Text className="studio-stat-label" style={kpiLabelStyle(labelPx)} title={titleLabel}>
+        <span className="studio-stat-label" style={kpiLabelStyle(labelPx)} title={titleLabel}>
           {titleLabel}
-        </Text>
+        </span>
       ) : null}
 
       <div
@@ -865,25 +857,21 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ data, config, onFilter, 
           justifyContent: isCentered ? 'center' : 'flex-start',
         }}
       >
-        <Title
-          level={2}
-          className={valueClass}
-          style={kpiValueStyle(valuePx, valueColor || undefined)}
-        >
+        <div className={valueClass} style={kpiValueStyle(valuePx, valueColor || undefined)}>
           <span aria-live="polite" title={formattedValue}>{formattedValue}</span>
-        </Title>
+        </div>
         {showTrendUi ? <TrendBadge value={computedTrendValue} isUp={trendIsPositive} isGood={trendIsGood} /> : null}
       </div>
 
       {trendVisible && comparisonCaption && (
-        <Text type="secondary" style={{ fontSize: 11, marginTop: 2 }}>
+        <span className="text-muted-foreground" style={{ fontSize: 11, marginTop: 2 }}>
           {comparisonCaption}
           {comparisonValue !== undefined && comparisonValue !== null && !computedTrendValue && (
             <span style={{ marginLeft: 4 }}>
               ({formatStatValue(comparisonValue, format, currencySym, unitSuffix)})
             </span>
           )}
-        </Text>
+        </span>
       )}
 
       {goalTarget != null && Number.isFinite(Number(goalTarget)) && Number.isFinite(numericValue) ? (

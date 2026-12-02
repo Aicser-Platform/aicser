@@ -1,8 +1,8 @@
 {
   "name": "@aicser/embed",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Embed Aicser dashboards, charts, reports and the AI assistant: iframe SDK with token renewal, host commands, a React wrapper and a server-side signing helper",
-  "license": "AGPL-3.0",
+  "license": "Apache-2.0",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",

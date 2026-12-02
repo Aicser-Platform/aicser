@@ -1,10 +1,11 @@
 'use client';
 
 import React from 'react';
-import { Alert, Button } from 'antd';
-import { ExperimentOutlined } from '@ant-design/icons';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import { publicFeedPostUrl } from '@/app/(dashboard)/feed/utils/dashboardFeedBridge';
 import type { DashboardRemixConfig } from '../utils/remixSnapshotHydration';
 
@@ -18,29 +19,30 @@ export function DashboardRemixBanner({ remix, dashboardTitle }: Props) {
   const t = useTranslations('dashboards');
 
   return (
-    <Alert
-      type="info"
-      showIcon
-      icon={<ExperimentOutlined />}
-      className="dashboard-remix-banner"
-      title={t('remix_banner_title')}
-      description={
+    <AicserUi>
+      <Alert
+        variant="info"
+        className="dashboard-remix-banner"
+        title={t('remix_banner_title')}
+        action={
+          remix.feedPostId ? (
+            <Link href={publicFeedPostUrl(remix.feedPostId)}>
+              <Button size="sm">{t('remix_banner_view_source')}</Button>
+            </Link>
+          ) : null
+        }
+      >
         <span>
           {t('remix_banner_desc', { name: dashboardTitle || t('default_title') })}{' '}
           {remix.snapshotVersion
             ? t('remix_banner_version', { version: remix.snapshotVersion })
             : null}{' '}
-          <Link href={publicFeedPostUrl(remix.feedPostId!)}>{t('remix_banner_view_source')}</Link>
+          {remix.feedPostId ? (
+            <Link href={publicFeedPostUrl(remix.feedPostId)}>{t('remix_banner_view_source')}</Link>
+          ) : null}
         </span>
-      }
-      action={
-        remix.feedPostId ? (
-          <Link href={publicFeedPostUrl(remix.feedPostId)}>
-            <Button size="small">{t('remix_banner_view_source')}</Button>
-          </Link>
-        ) : null
-      }
-    />
+      </Alert>
+    </AicserUi>
   );
 }
 

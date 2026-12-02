@@ -6,30 +6,30 @@ import { buildProxyAuthHeaders } from '@/utils/proxyAuthHeaders';
  * Proxy route for /api/pipeline/* endpoints
  * Handles dbt dynamic generation, run commands, and pipeline definitions.
  */
-export async function GET(request: NextRequest, context: { params?: any }) {
+export async function GET(request: NextRequest, context: { params: any }) {
   return handlePipelineRequest(request, context, 'GET');
 }
 
-export async function PATCH(request: NextRequest, context: { params?: any }) {
+export async function PATCH(request: NextRequest, context: { params: any }) {
   return handlePipelineRequest(request, context, 'PATCH');
 }
 
 
-export async function POST(request: NextRequest, context: { params?: any }) {
+export async function POST(request: NextRequest, context: { params: any }) {
   return handlePipelineRequest(request, context, 'POST');
 }
 
-export async function PUT(request: NextRequest, context: { params?: any }) {
+export async function PUT(request: NextRequest, context: { params: any }) {
   return handlePipelineRequest(request, context, 'PUT');
 }
 
-export async function DELETE(request: NextRequest, context: { params?: any }) {
+export async function DELETE(request: NextRequest, context: { params: any }) {
   return handlePipelineRequest(request, context, 'DELETE');
 }
 
 async function handlePipelineRequest(
   request: NextRequest,
-  context: { params?: any },
+  context: { params: any },
   method: string
 ) {
   try {

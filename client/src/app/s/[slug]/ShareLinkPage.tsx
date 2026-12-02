@@ -1,9 +1,13 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Input, Result, Skeleton, Typography } from 'antd';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Skeleton } from '@/components/aicser-ui/skeleton';
 import { EmbedBrandingFooter } from '@/components/embed/EmbedBrandingFooter';
 import { FeedSnapshotViewer } from '@/app/(dashboard)/feed/components/FeedSnapshotViewer';
 import type { FeedItem } from '@/services/socialFeedService';
@@ -83,59 +87,75 @@ export function ShareLinkPage() {
   }, [state, slug]);
 
   if (state.status === 'opening') {
-    return <div style={{ padding: 24 }}><Skeleton active paragraph={{ rows: 8 }} /></div>;
+    return (
+      <AicserUi>
+        <div className="flex flex-col gap-3 p-6">
+          {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-4 w-full" />)}
+        </div>
+      </AicserUi>
+    );
   }
   if (state.status === 'password') {
     return (
-      <div style={{ maxWidth: 360, margin: '15vh auto', padding: 24 }}>
-        <Typography.Title level={4}>{t('password_needed')}</Typography.Title>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            load(password);
-          }}
-        >
-          <Input.Password
-            autoFocus
-            value={password}
-            status={state.wrong ? 'error' : undefined}
-            aria-label={t('password')}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          {state.wrong ? <Typography.Text type="danger">{t('password_wrong')}</Typography.Text> : null}
-          <Button type="primary" htmlType="submit" block style={{ marginTop: 12 }}>
-            {t('password_open')}
-          </Button>
-        </form>
-      </div>
+      <AicserUi>
+        <div style={{ maxWidth: 360, margin: '15vh auto', padding: 24 }}>
+          <h3 className="mb-3 text-lg font-medium">{t('password_needed')}</h3>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              load(password);
+            }}
+          >
+            <Input
+              type="password"
+              autoFocus
+              value={password}
+              aria-invalid={state.wrong || undefined}
+              aria-label={t('password')}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            {state.wrong ? <p className="mt-1 text-sm text-destructive">{t('password_wrong')}</p> : null}
+            <Button type="submit" className="mt-3 w-full">
+              {t('password_open')}
+            </Button>
+          </form>
+        </div>
+      </AicserUi>
     );
   }
   if (state.status === 'sign_in') {
     return (
-      <Result
-        status="info"
-        title={t('sign_in_title')}
-        extra={<Button type="primary" href={`/login?next=${encodeURIComponent(`/s/${slug}`)}`}>{t('sign_in')}</Button>}
-      />
+      <AicserUi>
+        <Empty
+          title={t('sign_in_title')}
+          action={<Button asChild><a href={`/login?next=${encodeURIComponent(`/s/${slug}`)}`}>{t('sign_in')}</a></Button>}
+        />
+      </AicserUi>
     );
   }
   if (state.status === 'refused') {
-    return <Result status="warning" title={t('unavailable')} subTitle={state.message} />;
+    return (
+      <AicserUi>
+        <Empty title={t('unavailable')} description={state.message} />
+      </AicserUi>
+    );
   }
   if (state.link.live_url) {
     return <iframe src={state.link.live_url} title={state.link.title ?? ''} style={{ border: 0, width: '100%', height: '100vh' }} />;
   }
   const updated = ago(state.link.updated_at, t);
   return (
-    <div className="aicser-embed-root" style={{ minHeight: '100vh', background: 'var(--ant-color-bg-layout)' }}>
-      {embedded ? null : (
-        <header style={{ padding: '16px 24px 0' }}>
-          <Typography.Title level={4} style={{ margin: 0 }}>{state.link.title}</Typography.Title>
-          {updated ? <Typography.Text type="secondary">{updated}</Typography.Text> : null}
-        </header>
-      )}
-      <main style={{ padding: embedded ? 0 : 24 }}>{item ? <FeedSnapshotViewer item={item} /> : null}</main>
-      <EmbedBrandingFooter />
-    </div>
+    <AicserUi>
+      <div className="aicser-embed-root min-h-screen bg-background">
+        {embedded ? null : (
+          <header className="px-6 pt-4">
+            <h3 className="m-0 text-lg font-medium">{state.link.title}</h3>
+            {updated ? <p className="m-0 text-sm text-muted-foreground">{updated}</p> : null}
+          </header>
+        )}
+        <main style={{ padding: embedded ? 0 : 24 }}>{item ? <FeedSnapshotViewer item={item} /> : null}</main>
+        <EmbedBrandingFooter />
+      </div>
+    </AicserUi>
   );
 }

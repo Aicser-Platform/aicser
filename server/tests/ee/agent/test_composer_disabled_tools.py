@@ -46,8 +46,8 @@ async def test_available_tools_merges_disabled_extra():
             "ee.modules.ai.services.capability_governance_service.get_disabled_capabilities",
             new=AsyncMock(return_value=[]),
         ),
-        patch.object(agent_tools, "_in_sandbox", new=AsyncMock(return_value=False)),
-        patch.object(agent_tools, "_feature_on", new=AsyncMock(return_value=True)),
+        patch("src.core.tool_access.in_sandbox", new=AsyncMock(return_value=False)),
+        patch("src.core.tool_access.feature_on", new=AsyncMock(return_value=True)),
         patch("src.modules.agent.devices.device_tool_specs", new=AsyncMock(return_value=[])),
         patch("src.modules.agent.mcp_client.mcp_tool_specs", new=AsyncMock(return_value=[])),
     ):

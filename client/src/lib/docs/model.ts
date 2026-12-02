@@ -4,26 +4,53 @@ import { z } from 'zod';
 
 export const PAGE_SIZES = {
   a4: { label: 'A4', widthMm: 210, heightMm: 297 },
+  a3: { label: 'A3', widthMm: 297, heightMm: 420 },
+  a5: { label: 'A5', widthMm: 148, heightMm: 210 },
   letter: { label: 'Letter', widthMm: 215.9, heightMm: 279.4 },
+  legal: { label: 'Legal', widthMm: 215.9, heightMm: 355.6 },
+  tabloid: { label: 'Tabloid', widthMm: 279.4, heightMm: 431.8 },
 } as const;
 export type PageSize = keyof typeof PAGE_SIZES;
 
 export const PAGE_MARGINS = {
-  normal: { label: 'Normal (2.54 cm)', mm: 25.4 },
-  narrow: { label: 'Narrow (1.27 cm)', mm: 12.7 },
-  wide: { label: 'Wide (5.08 cm)', mm: 50.8 },
+  normal: { label: 'Normal', mm: 25.4 },
+  narrow: { label: 'Narrow', mm: 12.7 },
+  moderate: { label: 'Moderate', mm: 19.05 },
+  wide: { label: 'Wide', mm: 50.8 },
 } as const;
 export type PageMargins = keyof typeof PAGE_MARGINS;
 
+const dataImage = z.string().max(500_000).regex(/^data:image\/(png|jpeg|gif|webp);base64,/);
+
 export const PageSetupSchema = z.object({
-  size: z.enum(['a4', 'letter']).default('a4'),
-  margins: z.enum(['normal', 'narrow', 'wide']).default('normal'),
+  size: z.enum(['a4', 'a3', 'a5', 'letter', 'legal', 'tabloid']).default('a4'),
+  margins: z.enum(['normal', 'narrow', 'moderate', 'wide']).default('normal'),
   orientation: z.enum(['portrait', 'landscape']).default('portrait'),
+  /** Custom sides, in millimetres. Unset sides use the margin preset (older documents have none). */
+  marginTop: z.number().min(0).max(100).optional(),
+  marginRight: z.number().min(0).max(100).optional(),
+  marginBottom: z.number().min(0).max(100).optional(),
+  marginLeft: z.number().min(0).max(100).optional(),
+  /** Extra inner margin for the binding, in millimetres. */
+  gutter: z.number().min(0).max(50).optional(),
+  /** Swap the side margins on facing pages (the gutter stays on the inside). */
+  mirrorMargins: z.boolean().optional(),
+  /** Distance from the page edge to the header and footer, in millimetres. */
+  headerFromEdge: z.number().min(0).max(50).optional(),
+  footerFromEdge: z.number().min(0).max(50).optional(),
   // Page elements (all optional: documents saved before them have none).
   header: z.string().max(300).optional(),
   headerAlign: z.enum(['left', 'center', 'right']).optional(),
+  headerImage: dataImage.optional(),
+  headerDate: z.boolean().optional(),
+  headerFont: z.string().max(64).optional(),
+  headerSize: z.number().min(8).max(24).optional(),
   footer: z.string().max(300).optional(),
   footerAlign: z.enum(['left', 'center', 'right']).optional(),
+  footerImage: dataImage.optional(),
+  footerDate: z.boolean().optional(),
+  footerFont: z.string().max(64).optional(),
+  footerSize: z.number().min(8).max(24).optional(),
   pageNumbers: z.enum(['none', 'header', 'footer']).optional(),
   pageNumberAlign: z.enum(['left', 'center', 'right']).optional(),
   pageNumberStyle: z.enum(['number', 'pageOf']).optional(),
@@ -31,6 +58,17 @@ export const PageSetupSchema = z.object({
   differentFirstPage: z.boolean().optional(),
 });
 export type PageSetup = z.infer<typeof PageSetupSchema>;
+
+/** Each side of the page, in millimetres. A custom side wins; the rest follow the preset. */
+export function pageMarginsMm(page: PageSetup): { top: number; right: number; bottom: number; left: number } {
+  const preset = PAGE_MARGINS[page.margins]?.mm ?? PAGE_MARGINS.normal.mm;
+  return {
+    top: page.marginTop ?? preset,
+    right: page.marginRight ?? preset,
+    bottom: page.marginBottom ?? preset,
+    left: page.marginLeft ?? preset,
+  };
+}
 
 /** A Docs document: the editor's (TipTap / ProseMirror) JSON plus page setup. */
 export const DocumentBodySchema = z.object({

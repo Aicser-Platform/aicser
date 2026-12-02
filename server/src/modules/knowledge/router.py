@@ -37,7 +37,8 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
-ALLOWED_EXTENSIONS = {"pdf", "docx", "doc", "md", "markdown", "txt", "text"}
+ALLOWED_EXTENSIONS = {"pdf", "docx", "doc", "md", "markdown", "txt", "text", "vtt", "srt",
+                      "png", "jpg", "jpeg", "webp", "tif", "tiff", "bmp", "pptx", "xlsx"}
 
 
 def _get_user_id(token: Union[str, dict]) -> str:
@@ -68,6 +69,7 @@ _FILE_TYPE_CONTENT_TYPES = {
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "md": "text/markdown",
     "txt": "text/plain",
+    "transcript": "text/vtt",
 }
 
 
@@ -427,7 +429,13 @@ async def list_knowledge_documents(
 
     stmt = stmt.order_by(KnowledgeDocument.created_at.desc())
     result = await session.execute(stmt)
-    docs = result.scalars().all()
+    from src.modules.knowledge.access import acl_allows, viewer_for
+
+    docs = list(result.scalars().all())
+    if any(d.source_acl for d in docs):
+        # Synced files are listed only for the people their source shows them to (not even their names leak).
+        viewer = await viewer_for(user_uuid)
+        docs = [d for d in docs if acl_allows(d.source_acl, viewer)]
 
     return [
         KnowledgeDocumentOut(
@@ -465,9 +473,11 @@ async def get_knowledge_document(
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
 
-    from src.modules.knowledge.access import can_use_knowledge_source
+    from src.modules.knowledge.access import acl_allows, can_use_knowledge_source, viewer_for
     if not await can_use_knowledge_source(session, user_uuid, doc.data_source_id, "view"):
         raise HTTPException(status_code=403, detail="Access denied")
+    if doc.source_acl and not acl_allows(doc.source_acl, await viewer_for(user_uuid)):
+        raise HTTPException(status_code=404, detail="Document not found")  # its source doesn't show it to this person
 
     return KnowledgeDocumentOut(
         id=str(doc.id),
@@ -514,9 +524,11 @@ async def download_knowledge_document(
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
 
-    from src.modules.knowledge.access import can_use_knowledge_source
+    from src.modules.knowledge.access import acl_allows, can_use_knowledge_source, viewer_for
     if not await can_use_knowledge_source(session, user_uuid, doc.data_source_id, "view"):
         raise HTTPException(status_code=403, detail="Access denied")
+    if doc.source_acl and not acl_allows(doc.source_acl, await viewer_for(user_uuid)):
+        raise HTTPException(status_code=404, detail="Document not found")  # its source doesn't show it to this person
 
     if not doc.object_key:
         raise HTTPException(
@@ -793,6 +805,7 @@ async def search_knowledge_base(
         if not allowed:
             raise HTTPException(status_code=403, detail="Not authorized to access this data source")
 
+    from src.modules.knowledge.access import viewer_for
     from src.modules.knowledge.services.rag_retrieval_service import RAGRetrievalService
 
     service = RAGRetrievalService(session)
@@ -800,7 +813,8 @@ async def search_knowledge_base(
         # Bounded: an unready embedding model (first minute after a deploy) used to hold this
         # request open for minutes and the Test search box spun forever.
         chunks = await asyncio.wait_for(
-            service.retrieve(query=request.query, data_source_id=request.data_source_id, top_k=request.top_k),
+            service.retrieve(query=request.query, data_source_id=request.data_source_id, top_k=request.top_k,
+                             viewer=await viewer_for(user_id)),
             timeout=float(os.getenv("KNOWLEDGE_SEARCH_TIMEOUT_S", "30")),
         )
     except asyncio.TimeoutError:

@@ -2,8 +2,9 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Spin } from 'antd';
 import { useTranslations } from 'next-intl';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
 
 /** Notification settings live in the main Settings page. Redirect to the Notifications tab. */
 export default function NotificationsSettingsRedirect() {
@@ -13,8 +14,11 @@ export default function NotificationsSettingsRedirect() {
     router.replace('/settings?tab=notifications');
   }, [router]);
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 200 }}>
-      <Spin description={`${t('tab_notifications')}...`} />
-    </div>
+    <AicserUi>
+      <div className="flex min-h-[200px] items-center justify-center gap-2 text-sm text-muted-foreground">
+        <Spinner label={t('tab_notifications')} />
+        {t('tab_notifications')}
+      </div>
+    </AicserUi>
   );
 }

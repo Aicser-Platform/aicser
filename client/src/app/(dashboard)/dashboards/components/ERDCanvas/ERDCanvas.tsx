@@ -17,8 +17,14 @@ import '@xyflow/react/dist/style.css';
 import '@/styles/flow.css';
 import dagre from 'dagre';
 import { useTranslations } from 'next-intl';
-import { Button, Empty, Input, Segmented, Tooltip, Typography } from 'antd';
-import { ApartmentOutlined, RadarChartOutlined, SearchOutlined, TableOutlined } from '@ant-design/icons';
+import { Network, Radar, Search, Table2, X } from 'lucide-react';
+import { Button } from '@/components/aicser-ui/button';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { RelationshipDetailsPanel } from './RelationshipDetailsPanel';
 import { TableNode, type TableNodeData } from './TableNode';
 import { RelationshipEdge, type RelationshipEdgeData } from './RelationshipEdge';
@@ -411,6 +417,7 @@ export function ERDCanvas({
   }, [nodes, edges, setNodes, persistPositions]);
 
   return (
+    <AicserUi>
     <div
       className={`erd-canvas-wrapper${compactToolbar ? ' erd-canvas-wrapper--compact' : ''}`}
       style={compactToolbar ? { flex: 1, minHeight: 0 } : undefined}
@@ -418,55 +425,71 @@ export function ERDCanvas({
       <div className="erd-toolbar">
         <div className="erd-toolbar-left">
           <Segmented
-            size="small"
+            size="sm"
+            label={`${t('erd_relationship_view')}, ${t('erd_details')}`}
             value={canvasView}
-            onChange={(v) => setCanvasView(v as 'relationships' | 'details')}
+            onChange={setCanvasView}
             options={[
               { value: 'relationships', label: t('erd_relationship_view') },
               { value: 'details', label: t('erd_details') },
             ]}
           />
-          {/* Icon buttons named on hover, as canvas toolbars do: labelled ones were squeezed under the search. */}
-          <Tooltip title={t('erd_auto_layout')}>
-            <Button
-              className="erd-auto-layout-btn"
-              size="small"
-              icon={<ApartmentOutlined />}
-              onClick={handleAutoLayout}
-              aria-label={t('erd_auto_layout')}
-            />
-          </Tooltip>
-          {onDetectRelationships ? (
-            <Tooltip title={t('modeling_detect_relationships')}>
+          <Tooltip>
+            <TooltipTrigger asChild>
               <Button
                 className="erd-auto-layout-btn"
-                size="small"
-                icon={<RadarChartOutlined />}
-                loading={isDetectingRelationships}
-                onClick={onDetectRelationships}
-                aria-label={t('modeling_detect_relationships')}
-              />
+                size="icon-sm"
+                variant="outline"
+                onClick={handleAutoLayout}
+                aria-label={t('erd_auto_layout')}
+              >
+                <Network />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('erd_auto_layout')}</TooltipContent>
+          </Tooltip>
+          {onDetectRelationships ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  className="erd-auto-layout-btn"
+                  size="icon-sm"
+                  variant="outline"
+                  disabled={isDetectingRelationships}
+                  onClick={onDetectRelationships}
+                  aria-label={t('modeling_detect_relationships')}
+                >
+                  {isDetectingRelationships ? <Spinner /> : <Radar />}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t('modeling_detect_relationships')}</TooltipContent>
             </Tooltip>
           ) : null}
         </div>
-        <Input
-          size="small"
-          prefix={<SearchOutlined />}
-          placeholder={t('erd_search_schema')}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          allowClear
-          className="erd-search"
-        />
+        <div className="erd-search relative">
+          <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            className="h-7 pr-7 pl-7"
+            placeholder={t('erd_search_schema')}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label={t('erd_search_schema')}
+          />
+          {search ? (
+            <button type="button" className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground" aria-label="Clear" onClick={() => setSearch('')}>
+              <X className="size-3.5" />
+            </button>
+          ) : null}
+        </div>
       </div>
       {canvasView === 'details' ? (
         <div className="erd-details-pane">
           <div className="erd-details-list">
-            <Typography.Text type="secondary" className="erd-details-list__title">
+            <p className="erd-details-list__title m-0 text-sm text-muted-foreground">
               {t('erd_details_join_list')}
-            </Typography.Text>
+            </p>
             {relationships.length === 0 ? (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('no_relationships')} />
+              <Empty description={t('no_relationships')} />
             ) : (
               relationships.map((rel) => (
                 <button
@@ -494,14 +517,14 @@ export function ERDCanvas({
                 onChanged={onRelationshipsChanged}
               />
             ) : (
-              <Empty description={t('erd_select_relationship')} style={{ marginTop: 48 }} />
+              <Empty title={t('erd_select_relationship')} className="mt-12" />
             )}
           </div>
         </div>
       ) : null}
       {canvasView === 'relationships' && filteredTables.length === 0 ? (
         <div className="erd-empty-state">
-          <TableOutlined />
+          <Table2 className="size-5" aria-hidden />
           <span>{t('erd_no_matching_tables')}</span>
         </div>
       ) : null}
@@ -530,5 +553,6 @@ export function ERDCanvas({
       </ReactFlow>
       ) : null}
     </div>
+    </AicserUi>
   );
 }

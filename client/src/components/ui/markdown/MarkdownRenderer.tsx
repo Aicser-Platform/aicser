@@ -120,7 +120,11 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
         () => escapeCurrencyDollarsForMarkdown(repairCollapsedMarkdown(content || '')),
         [content],
     );
-    const hasMath = React.useMemo(() => /\$\$|\\\[|\\\(/.test(prepared), [prepared]);
+    // Inline `$x$` counts too (singleDollarTextMath); currency dollars are already escaped as `\$`.
+    const hasMath = React.useMemo(
+        () => /\$\$|\\\[|\\\(|(?:^|[^\\])\$(?=\S)[^$\n]*?[^\\\s]\$/.test(prepared),
+        [prepared],
+    );
     const [mathPlugins, setMathPlugins] = React.useState<{
         remarkMath: unknown;
         rehypeKatex: unknown;
@@ -148,7 +152,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
             <ReactMarkdown
                 remarkPlugins={
                     mathPlugins
-                        ? [remarkGfm, [mathPlugins.remarkMath as never, { singleDollarTextMath: false }]]
+                        ? [remarkGfm, [mathPlugins.remarkMath as never, { singleDollarTextMath: true }]]
                         : [remarkGfm]
                 }
                 rehypePlugins={

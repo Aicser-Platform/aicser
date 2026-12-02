@@ -245,6 +245,8 @@ export interface RelationshipInput {
   from_column: string;
   to_table: string;
   to_column: string;
+  /** The other connection the "to" table is in; empty for this connection. */
+  to_data_source_id?: string | null;
   join_type: string;
   cardinality: string;
 }

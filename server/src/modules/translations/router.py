@@ -1,5 +1,5 @@
 """
-Translation API — server-side endpoint for generating translations using LiteLLM/Gemini.
+Translation API — server-side endpoint for generating translations with the best available model.
 
 Accepts a source JSON translation file and target language code,
 returns the translated JSON using the configured LLM model.
@@ -40,7 +40,7 @@ async def generate_translations(
     req: TranslateRequest,
     _token: dict = Depends(JWTCookieBearer()),
 ):
-    """Generate translations for a target language using LLM (Gemini via LiteLLM)."""
+    """Generate translations for a target language with the best available model."""
     if is_production():
         raise HTTPException(status_code=404, detail="Not found")
 
@@ -53,12 +53,9 @@ async def generate_translations(
         )
 
     try:
-        import litellm
+        from src.modules.ai.services.litellm_service import LiteLLMService  # Enterprise AI, via its shim
     except ImportError:
-        raise HTTPException(
-            status_code=501,
-            detail="LiteLLM is not installed. Install it with: pip install litellm",
-        )
+        raise HTTPException(status_code=501, detail="Translating needs Aicser's AI (Enterprise).")
 
     lang_name = req.target_language_name or req.target_language
     source_json = json.dumps(req.source_messages, ensure_ascii=False, indent=2)
@@ -77,14 +74,11 @@ Source JSON:
 {source_json}"""
 
     try:
-        response = await litellm.acompletion(
-            model="gemini/gemini-2.0-flash",
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.2,
-            max_tokens=16000,
-        )
-
-        content = response.choices[0].message.content.strip()
+        res = await LiteLLMService().generate_completion(
+            messages=[{"role": "user", "content": prompt}], temperature=0.2, max_tokens=16000, node_name="translate_messages")
+        if not res or res.get("success") is False:
+            raise ValueError(str((res or {}).get("error") or "no answer")[:200])
+        content = str(res.get("content") or "").strip()
 
         # Strip markdown code fences if present
         if content.startswith("```"):

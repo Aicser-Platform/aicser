@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { StarFilled } from '@ant-design/icons';
+import { Star } from 'lucide-react';
 import { LAYOUT_PRESETS, type LayoutPreset } from './LayoutPresetsMenu';
 import { suggestLayoutPreset } from '../utils/layoutScaffolds';
 import type { WidgetInstance } from '../stores/dashboardStoreTypes';
@@ -40,7 +40,7 @@ export function LayoutPresetPicker({ onSelect, widgets = [] }: Props) {
                 {td(preset.nameKey as 'preset_executive')}
                 {isRecommended && (
                   <span className="flex items-center gap-1 text-[10px] font-semibold tracking-wide text-brand">
-                    <StarFilled className="text-[10px]" /> {t('layout_preset_recommended')}
+                    <Star className="size-2.5 fill-current" aria-hidden /> {t('layout_preset_recommended')}
                   </span>
                 )}
               </span>

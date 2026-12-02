@@ -38,6 +38,7 @@ export interface StreamingAccumulator {
 export const BillingSuccessHandler   = (): null => null;
 export const TrialExpiryBanner       = (): null => null;
 export const SandboxBar              = (): null => null;
+export const TrialEnded              = (_props: AnyComponentProps): null => null;
 export const ReportEmbedPage         = (): null => null;
 export const LicenseNotice           = (): null => null;
 export const ProjectSelectorModal    = (_props: ProjectSelectorModalProps): null => null;
@@ -52,6 +53,7 @@ export function FeatureGate({ children }: ProviderProps & { feature?: string }) 
   return children;
 }
 export const OrganizationSettingsTab = (): null => null;
+export const BrandingSettingsTab = (): null => null;
 export const TeamSettingsTab         = (): null => null;
 export const IntegrationSettingsTab  = (): null => null;
 export const OutboundEmailSettingsTab = (): null => null;
@@ -100,6 +102,8 @@ export const PipelinesPage           = (): null => null;
 export const AgentMcpTab             = (): null => null;
 export const EcosystemTab            = (): null => null;
 export const AiAgentsPage            = (): null => null;
+export const CompanyPage             = (): null => null;
+export const ChannelsPage            = (): null => null;
 export const AnswerStyleTab          = (): null => null;
 export const AiAgentBuilderPage      = (): null => null;
 export const SensorConnections       = (): null => null;
@@ -181,7 +185,7 @@ export async function completeSupabaseRedirectSession(): Promise<boolean> {
   return false;
 }
 export type SupabaseOAuthProvider = 'google' | 'github' | 'azure';
-export async function loginWithSupabaseOAuth(_provider: SupabaseOAuthProvider): Promise<void> {}
+export async function loginWithSupabaseOAuth(_provider: SupabaseOAuthProvider, _nextPath?: string): Promise<void> {}
 export async function getEeApiAuthToken(): Promise<string | null> {
   return null;
 }
@@ -247,7 +251,7 @@ export function proxyEePricingRequest() {
 
 // ── Store stubs ──────────────────────────────────────────────────────────────
 // Minimal no-op stores so CE code that subscribes to these doesn't crash.
-type UsageMetric = { used?: number; unlimited?: boolean; limit?: number; percentage?: number };
+type UsageMetric = { used?: number; counted?: boolean; unlimited?: boolean; limit?: number; percentage?: number };
 const noop = async () => {};
 const noopOpts = async (_opts?: unknown) => {};
 

@@ -2,10 +2,22 @@
 
 import { clearFiltersWithUndo } from '../utils/undoableFilterClear';
 import React, { useEffect } from 'react';
-import { Badge, Button, Dropdown, Tooltip } from 'antd';
-import type { MenuProps } from 'antd';
-import { FilterOutlined, SettingOutlined, ReloadOutlined, FullscreenExitOutlined, ClearOutlined } from '@ant-design/icons';
+import { Eraser, Filter, Minimize2, RefreshCw, Settings } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import type { DashboardFilter } from '@/types/dashboard';
 import { DashboardPageTabs, type DashboardPageItem } from './DashboardPageTabs';
 import type { RuntimeFilter } from '../utils/filterOperators';
@@ -132,117 +144,27 @@ export function StudioContextBar({
     }
   }, [readOnly, hasConfiguredFilters, onFiltersPanelOpenChange]);
 
-  const filterMenuItems: MenuProps['items'] = readOnly
-    ? [
-        ...(hasConfiguredFilters
-          ? [
-              {
-                key: 'toggle',
-                label: filtersPanelOpen ? t('hide_filters') : t('show_filters'),
-                onClick: () => onFiltersPanelOpenChange(!filtersPanelOpen),
-              },
-            ]
-          : []),
-        ...(activeFilterCount > 0
-          ? [
-              ...(hasConfiguredFilters ? [{ type: 'divider' as const }] : []),
-              {
-                key: 'clear',
-                label: t('clear_filters'),
-                onClick: () =>
-                  clearFiltersWithUndo(runtimeFilters, onRuntimeFiltersChange, {
-                    cleared: t('filters_cleared'),
-                    undo: t('undo'),
-                  }),
-              },
-            ]
-          : []),
-      ]
-    : [
-        ...(hasConfiguredFilters
-          ? [
-              {
-                key: 'toggle',
-                icon: <FilterOutlined />,
-                label: filtersPanelOpen ? t('hide_filters') : t('show_filters'),
-                onClick: () => onFiltersPanelOpenChange(!filtersPanelOpen),
-              },
-            ]
-          : []),
-        {
-          key: 'configure',
-          icon: <SettingOutlined />,
-          label: hasConfiguredFilters ? t('manage_filters') : t('filter_tooltip_configure'),
-          onClick: () => {
-            onPageFiltersEditorOpenChange?.(false);
-            onFiltersEditorOpenChange(true);
-          },
-        },
-        ...(canEditPageFilters
-          ? [
-              {
-                key: 'configure-page',
-                icon: <SettingOutlined />,
-                label: t('manage_page_filters'),
-                onClick: () => {
-                  onPageFiltersEditorOpenChange?.(true);
-                  onFiltersEditorOpenChange(true);
-                },
-              },
-            ]
-          : []),
-        ...(activeFilterCount > 0
-          ? [
-              { type: 'divider' as const },
-              {
-                key: 'clear',
-                label: t('clear_filters'),
-                onClick: () =>
-                  clearFiltersWithUndo(runtimeFilters, onRuntimeFiltersChange, {
-                    cleared: t('filters_cleared'),
-                    undo: t('undo'),
-                  }),
-              },
-            ]
-          : []),
-      ];
+  const clearActive = () =>
+    clearFiltersWithUndo(runtimeFilters, onRuntimeFiltersChange, {
+      cleared: t('filters_cleared'),
+      undo: t('undo'),
+    });
 
-  const refreshDropdownItems: NonNullable<MenuProps['items']> = [
-    {
-      key: '__refresh_now__',
-      icon: <ReloadOutlined spin={refreshing} />,
-      label: t('refresh_now_action'),
-      disabled: refreshing,
-    },
-  ];
-  if (onAutoRefreshIntervalChange) {
-    refreshDropdownItems.push({ type: 'divider' });
-    refreshDropdownItems.push(
-      ...AUTO_REFRESH_INTERVAL_OPTIONS.map((minutes) => ({
-        key: `interval:${minutes}`,
-        label: minutes === 0 ? t('refresh_auto_off') : t('refresh_auto_every', { minutes }),
-      })),
-    );
-  }
-
-  const handleRefreshMenuClick: MenuProps['onClick'] = ({ key }) => {
+  const onRefreshKey = (key: string) => {
     if (key === '__refresh_now__') {
       onRefresh?.();
       return;
     }
     if (key.startsWith('interval:') && onAutoRefreshIntervalChange) {
       const minutes = Number(key.slice('interval:'.length));
-      if (!Number.isNaN(minutes)) {
-        onAutoRefreshIntervalChange(minutes);
-      }
+      if (!Number.isNaN(minutes)) onAutoRefreshIntervalChange(minutes);
     }
   };
 
-  const refreshMenuSelectedKeys = onAutoRefreshIntervalChange
-    ? [`interval:${autoRefreshMinutes}`]
-    : [];
+  const refreshTip = lastRefreshedLabel ? `${t('refresh_data')} · ${lastRefreshedLabel}` : t('refresh_data');
 
   return (
+    <AicserUi>
     <div className={`studio-context${presentationMode ? ' studio-context-presentation' : ''}`}>
       <div className="studio-context-row flex items-center justify-between gap-3 flex-wrap">
         {presentationMode && presentationTitle ? (
@@ -270,62 +192,110 @@ export function StudioContextBar({
         <div className="studio-context-actions flex items-center gap-2 shrink-0">
           {onRefresh && !presentationMode && (
             <div className="studio-refresh-group flex items-center gap-1.5 shrink-0">
-              <Dropdown
-                trigger={['click']}
-                menu={{
-                  items: refreshDropdownItems,
-                  selectedKeys: refreshMenuSelectedKeys,
-                  onClick: handleRefreshMenuClick,
-                }}
-              >
-                <Tooltip
-                  title={
-                    lastRefreshedLabel
-                      ? `${t('refresh_data')} · ${lastRefreshedLabel}`
-                      : t('refresh_data')
-                  }
-                >
-                  <Button
-                    type="text"
-                    size="small"
-                    className="icon-only-btn"
-                    icon={<ReloadOutlined spin={refreshing} />}
-                    disabled={refreshing}
-                    aria-haspopup="menu"
-                    aria-label={t('refresh_menu_aria')}
-                  />
+              <DropdownMenu>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="icon-only-btn"
+                        disabled={refreshing}
+                        aria-haspopup="menu"
+                        aria-label={t('refresh_menu_aria')}
+                      >
+                        {refreshing ? <Spinner /> : <RefreshCw />}
+                      </Button>
+                    </DropdownMenuTrigger>
+                  </TooltipTrigger>
+                  <TooltipContent>{refreshTip}</TooltipContent>
                 </Tooltip>
-              </Dropdown>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem disabled={refreshing} onSelect={() => onRefreshKey('__refresh_now__')}>
+                    <RefreshCw /> {t('refresh_now_action')}
+                  </DropdownMenuItem>
+                  {onAutoRefreshIntervalChange ? (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuRadioGroup value={`interval:${autoRefreshMinutes}`} onValueChange={onRefreshKey}>
+                        {AUTO_REFRESH_INTERVAL_OPTIONS.map((minutes) => (
+                          <DropdownMenuRadioItem key={minutes} value={`interval:${minutes}`}>
+                            {minutes === 0 ? t('refresh_auto_off') : t('refresh_auto_every', { minutes })}
+                          </DropdownMenuRadioItem>
+                        ))}
+                      </DropdownMenuRadioGroup>
+                    </>
+                  ) : null}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           )}
 
           {!presentationMode && (hasConfiguredFilters || !readOnly) && (
-            <Dropdown menu={{ items: filterMenuItems }} trigger={['click']}>
-              <Tooltip title={t('filter_verb')}>
-                <Button
-                  size="small"
-                  type="text"
-                  className={`icon-only-btn${filtersPanelOpen && hasConfiguredFilters ? ' icon-only-btn--primary' : ''}`}
-                  aria-label={t('filter_verb')}
-                >
-                  <Badge count={activeFilterCount} size="small" offset={[4, -2]}>
-                    <FilterOutlined />
-                  </Badge>
-                </Button>
+            <DropdownMenu>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      className={`icon-only-btn${filtersPanelOpen && hasConfiguredFilters ? ' icon-only-btn--primary' : ''}`}
+                      aria-label={t('filter_verb')}
+                    >
+                      <span className="relative">
+                        <Filter />
+                        {activeFilterCount > 0 ? (
+                          <Badge className="absolute -top-2 -right-2 h-4 min-w-4 px-1">{activeFilterCount}</Badge>
+                        ) : null}
+                      </span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                </TooltipTrigger>
+                <TooltipContent>{t('filter_verb')}</TooltipContent>
               </Tooltip>
-            </Dropdown>
+              <DropdownMenuContent align="end">
+                {hasConfiguredFilters ? (
+                  <DropdownMenuItem onSelect={() => onFiltersPanelOpenChange(!filtersPanelOpen)}>
+                    {!readOnly ? <Filter /> : null}
+                    {filtersPanelOpen ? t('hide_filters') : t('show_filters')}
+                  </DropdownMenuItem>
+                ) : null}
+                {!readOnly ? (
+                  <DropdownMenuItem onSelect={() => { onPageFiltersEditorOpenChange?.(false); onFiltersEditorOpenChange(true); }}>
+                    <Settings />
+                    {hasConfiguredFilters ? t('manage_filters') : t('filter_tooltip_configure')}
+                  </DropdownMenuItem>
+                ) : null}
+                {!readOnly && canEditPageFilters ? (
+                  <DropdownMenuItem onSelect={() => { onPageFiltersEditorOpenChange?.(true); onFiltersEditorOpenChange(true); }}>
+                    <Settings />
+                    {t('manage_page_filters')}
+                  </DropdownMenuItem>
+                ) : null}
+                {activeFilterCount > 0 ? (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={clearActive}>{t('clear_filters')}</DropdownMenuItem>
+                  </>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
 
           {onClearFilters && !presentationMode && activeFilterCount > 0 && (
-            <Tooltip title={t('clear_filters')}>
-              <Button
-                type="text"
-                size="small"
-                className="icon-only-btn"
-                icon={<ClearOutlined />}
-                onClick={onClearFilters}
-                aria-label={t('clear_filters')}
-              />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="icon-only-btn"
+                  onClick={onClearFilters}
+                  aria-label={t('clear_filters')}
+                >
+                  <Eraser />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t('clear_filters')}</TooltipContent>
             </Tooltip>
           )}
 
@@ -344,15 +314,19 @@ export function StudioContextBar({
           </>
 
           {presentationMode && onExitPresentation ? (
-            <Tooltip title={t('exit_fullscreen')}>
-              <Button
-                size="small"
-                type="text"
-                className="icon-only-btn"
-                icon={<FullscreenExitOutlined />}
-                onClick={onExitPresentation}
-                aria-label={t('exit_fullscreen')}
-              />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  className="icon-only-btn"
+                  onClick={onExitPresentation}
+                  aria-label={t('exit_fullscreen')}
+                >
+                  <Minimize2 />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t('exit_fullscreen')}</TooltipContent>
             </Tooltip>
           ) : null}
 
@@ -380,6 +354,7 @@ export function StudioContextBar({
         </div>
       </div>
     </div>
+    </AicserUi>
   );
 }
 

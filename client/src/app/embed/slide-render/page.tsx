@@ -1,0 +1,67 @@
+'use client';
+
+/**
+ * Draws a presentation's slides for the server's visual review of decks the agent made. The server's headless
+ * browser opens this page, calls window.__renderSlides(body) and screenshots each [data-slide] frame — so the
+ * review sees exactly what people see in Slides (same component, theme, fonts and text wrapping). The page holds
+ * no data of its own: it draws only what it is handed.
+ */
+
+import React, { Suspense, useEffect, useState } from 'react';
+import { slideFooter } from '@/lib/slides/footer';
+import { PresentationBodySchema, SLIDE_HEIGHT, SLIDE_WIDTH, themeOf, type PresentationBody } from '@/lib/slides/model';
+import { SlideView } from '@/components/slides/SlideView';
+
+declare global {
+  interface Window {
+    __renderSlides?: (body: unknown) => Promise<number>;
+  }
+}
+
+function SlideRender() {
+  const [body, setBody] = useState<PresentationBody | null>(null);
+  const [done, setDone] = useState<((n: number) => void) | null>(null);
+
+  useEffect(() => {
+    window.__renderSlides = (raw) =>
+      new Promise<number>((resolve) => {
+        const parsed = PresentationBodySchema.safeParse(raw);
+        if (!parsed.success) {
+          resolve(0);
+          return;
+        }
+        setBody(parsed.data);
+        setDone(() => resolve);
+      });
+    return () => {
+      window.__renderSlides = undefined;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!body || !done) return;
+    // Fonts and pictures settle before the screenshot.
+    const ready = document.fonts?.ready ?? Promise.resolve();
+    ready.then(() => window.setTimeout(() => done(body.slides.length), 150));
+  }, [body, done]);
+
+  if (!body) return null;
+  const theme = themeOf(body);
+  return (
+    <div style={{ background: '#ffffff', padding: 0 }}>
+      {body.slides.map((slide, i) => (
+        <div key={slide.id} data-slide={i + 1} style={{ width: SLIDE_WIDTH, height: SLIDE_HEIGHT, overflow: 'hidden' }}>
+          <SlideView slide={slide} theme={theme} scale={1} footer={slideFooter(body.footer, slide, i)} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function SlideRenderPage() {
+  return (
+    <Suspense fallback={null}>
+      <SlideRender />
+    </Suspense>
+  );
+}

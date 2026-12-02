@@ -50,7 +50,7 @@ async def test_own_items_are_scoped_to_the_current_project(caller, mod, fn, tabl
     # items as well as shared ones (the old query OR'd "mine" past them).
     assert f"{table}.project_id = '{PROJ}'" in where
     assert f"{table}.organization_id = '{ORG}'" in where
-    assert f"({table}.user_id = '{ME}' or {table}.visibility = 'project')" in where
+    assert f"({table}.user_id = '{ME}' or {table}.visibility in ('project', 'project_edit'))" in where
 
 
 @pytest.mark.asyncio

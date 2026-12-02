@@ -7,6 +7,8 @@ Rules (onboarding and the plan modal both call this, so they can't drift apart):
   * Once per user, too: `users.trial_used_at` is stamped on grant and never cleared, so a
     user can't start another trial in a new (or someone else's) organization. Users from
     before that column are still caught by owning an organization that used its trial.
+  * Another spelling of the same address counts as the same person (dots and +tags at Gmail, +tags
+    anywhere), and throwaway mailboxes don't get trials: they stay on Free.
   * Never over a plan the organization actually has: an active/trialing/past-due paid
     subscription, or a canceled one still inside its paid period, is left untouched.
   * The Stripe customer id is kept, so a later checkout reuses the same customer.
@@ -40,6 +42,30 @@ NOT_AVAILABLE = "not_available"
 
 # The token may carry users.id, users.user_id or the identity provider's id.
 _USER_MATCH = "(u.id = :user OR u.user_id = :user OR u.provider_user_id = :user_str)"
+
+
+# One mailbox, one spelling: lower case, no +tag, and no dots at Gmail.
+_SAME_MAILBOX = """
+    CASE WHEN split_part(lower({e}), '@', 2) IN ('gmail.com', 'googlemail.com')
+         THEN replace(split_part(split_part(lower({e}), '@', 1), '+', 1), '.', '') || '@gmail.com'
+         ELSE split_part(split_part(lower({e}), '@', 1), '+', 1) || '@' || split_part(lower({e}), '@', 2) END"""
+THROWAWAY_DOMAINS = frozenset({"mailinator.com", "guerrillamail.com", "10minutemail.com", "tempmail.com", "temp-mail.org",
+                               "yopmail.com", "trashmail.com", "sharklasers.com", "getnada.com", "dispostable.com"})
+
+
+async def _same_mailbox_used_trial(db: Any, user_uuid: uuid.UUID, user_str: str) -> bool:
+    mine, other = _SAME_MAILBOX.format(e="u.email"), _SAME_MAILBOX.format(e="o.email")
+    row = (await db.execute(text(f"""
+        SELECT 1 FROM users u JOIN users o ON o.id <> u.id AND o.trial_used_at IS NOT NULL AND o.email IS NOT NULL
+        WHERE {_USER_MATCH} AND u.email IS NOT NULL AND {mine} = {other} LIMIT 1
+    """), {"user": user_uuid, "user_str": user_str})).fetchone()
+    return row is not None
+
+
+async def _throwaway(db: Any, user_uuid: uuid.UUID, user_str: str) -> bool:
+    email = (await db.execute(text(f"SELECT u.email FROM users u WHERE {_USER_MATCH} LIMIT 1"),
+                              {"user": user_uuid, "user_str": user_str})).scalar()
+    return str(email or "").rsplit("@", 1)[-1].lower() in THROWAWAY_DOMAINS
 
 
 async def user_has_used_trial(db: Any, user_id: Any, exclude_organization_id: Any = None) -> bool:
@@ -76,7 +102,7 @@ async def user_has_used_trial(db: Any, user_id: Any, exclude_organization_id: An
             "exclude": str(exclude_organization_id) if exclude_organization_id else None,
         },
     )).fetchone()
-    return row is not None
+    return row is not None or await _same_mailbox_used_trial(db, user_uuid, str(user_id)) or await _throwaway(db, user_uuid, str(user_id))
 
 
 async def _claim_user_trial(db: Any, user_id: Any, now: datetime) -> bool:
@@ -158,8 +184,8 @@ async def grant_trial_once(
     if current:
         if current["trial_used_at"] is not None:
             return {"outcome": ALREADY_USED, "trial_used_at": current["trial_used_at"]}
-        # A sandbox is not a paid plan: keeping one is exactly when its trial starts.
-        paid = (current["plan_slug"] or "free") not in ("free", "sandbox", "sandbox_guest")
+        # A sandbox or a shop is not a paid plan: moving up from one is exactly when a trial starts.
+        paid = (current["plan_slug"] or "free") not in ("free", "sandbox", "sandbox_guest", "shop")
         if paid and _in_effect(current["status"], current["ends_at"], current.get("provider"), now):
             return {"outcome": HAS_PAID_PLAN, "plan_slug": current["plan_slug"]}
 
@@ -195,5 +221,15 @@ async def grant_trial_once(
             """),
             params,
         )
+    _tell_license_server(db, organization_id)
     logger.info("Granted one-time %s trial to org %s until %s", plan_slug, organization_id, trial_ends.isoformat())
     return {"outcome": GRANTED, "plan_slug": plan_slug, "trial_ends_at": trial_ends}
+
+
+def _tell_license_server(db: Any, organization_id: str) -> None:
+    """The license panel mirrors paid plans (EE SaaS); this write is raw SQL, so say so."""
+    try:
+        from src.modules.pricing.cloud_billing_sync import mark_changed
+    except ImportError:
+        return
+    mark_changed(db, organization_id)

@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Drawer, Grid, Modal } from 'antd';
 import { useTranslations } from 'next-intl';
 import { assetPublishDraft } from '@/components/Feed/feedPublishDraft';
 import { FeedPublishComposer } from '@/components/Feed/FeedPublishComposer';
 import type { AssetType, PublishAssetResponse } from '@/services/socialFeedService';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/aicser-ui/sheet';
 
 export interface PublishToFeedModalProps {
   open: boolean;
@@ -31,6 +32,18 @@ export interface PublishToFeedModalProps {
   onSuccess?: (result: PublishAssetResponse) => void;
 }
 
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 767px)');
+    const apply = () => setIsMobile(query.matches);
+    apply();
+    query.addEventListener('change', apply);
+    return () => query.removeEventListener('change', apply);
+  }, []);
+  return isMobile;
+}
+
 const PublishToFeedModal: React.FC<PublishToFeedModalProps> = ({
   open,
   assetType,
@@ -52,9 +65,7 @@ const PublishToFeedModal: React.FC<PublishToFeedModalProps> = ({
   onSuccess,
 }) => {
   const t = useTranslations('feed_publish');
-  const td = useTranslations('dashboard_tabs');
-  const screens = Grid.useBreakpoint();
-  const isMobile = !screens.md;
+  const isMobile = useIsMobile();
   const [draftKey, setDraftKey] = useState(0);
 
   useEffect(() => {
@@ -93,7 +104,7 @@ const PublishToFeedModal: React.FC<PublishToFeedModalProps> = ({
 
   const heading = modalTitle ?? t(titleKey);
 
-  const composer = (
+  const composer = open ? (
     <FeedPublishComposer
       key={draftKey}
       draft={publishDraft}
@@ -104,38 +115,30 @@ const PublishToFeedModal: React.FC<PublishToFeedModalProps> = ({
         onSuccess?.(result);
       }}
     />
-  );
+  ) : null;
 
   if (isMobile) {
     return (
-      <Drawer
-        title={heading}
-        placement="bottom"
-        size="92vh"
-        open={open}
-        onClose={onCancel}
-        destroyOnHidden
-        className="feed-publish-drawer"
-        styles={{ body: { padding: '12px 16px 24px' } }}
-      >
-        {composer}
-      </Drawer>
+      <Sheet open={open} onOpenChange={(next) => { if (!next) onCancel(); }}>
+        <SheetContent side="bottom" className="feed-publish-drawer h-[92dvh] max-h-[92dvh] w-full overflow-y-auto sm:max-w-none">
+          <SheetHeader>
+            <SheetTitle>{heading}</SheetTitle>
+          </SheetHeader>
+          <div className="overflow-y-auto px-4 pb-6">{composer}</div>
+        </SheetContent>
+      </Sheet>
     );
   }
 
   return (
-    <Modal
-      title={heading}
-      open={open}
-      footer={null}
-      onCancel={onCancel}
-      destroyOnHidden
-      width={920}
-      className="feed-publish-modal"
-      styles={{ body: { padding: '8px 4px 16px', maxHeight: '75vh', overflowY: 'auto' } }}
-    >
-      {composer}
-    </Modal>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onCancel(); }}>
+      <DialogContent className="feed-publish-modal max-h-[75vh] overflow-y-auto sm:max-w-[920px]">
+        <DialogHeader>
+          <DialogTitle>{heading}</DialogTitle>
+        </DialogHeader>
+        {composer}
+      </DialogContent>
+    </Dialog>
   );
 };
 

@@ -1,10 +1,22 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { App, Button, Divider, Empty, Form, Input, List, Modal, Select, Skeleton, Space, Tag, Typography } from 'antd';
-import { DeleteOutlined, UserAddOutlined, WarningOutlined } from '@ant-design/icons';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Trash2, UserPlus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
+import { Button } from '@/components/aicser-ui/button';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Field, FieldError, FieldLabel } from '@/components/aicser-ui/field';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { Separator } from '@/components/aicser-ui/separator';
+import { Skeleton } from '@/components/aicser-ui/skeleton';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Textarea } from '@/components/aicser-ui/textarea';
+import { notify } from '@/lib/ui/notify';
 import { useRoleStore } from '@/stores/useRoleStore';
 import { useProjectStore } from '@/stores/useProjectStore';
 import {
@@ -17,13 +29,14 @@ import {
 } from '@/hooks/useProjects';
 import { listAvailableProjectMembers } from '@/api/projects';
 import type { Project } from '@/types/project';
-
-const { Text } = Typography;
+import { dialog } from '@/lib/ui/dialog';
 
 export interface ProjectSettingsModalProps {
   project: Project | null;
   open: boolean;
   onClose: () => void;
+  /** Scroll the invite row into view when the dialog opens. */
+  focusInvite?: boolean;
   /** Fires after a successful delete so the caller can clear selection/refresh. */
   onProjectDeleted?: (projectId: string) => void;
 }
@@ -38,13 +51,24 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
   project,
   open,
   onClose,
+  focusInvite = false,
   onProjectDeleted,
 }) => {
   const t = useTranslations('settings');
-  const { message, modal } = App.useApp();
+  const inviteRef = useRef<HTMLDivElement>(null);
+
+  const message = notify;
   const { projectRoles, fetchProjectRoles } = useRoleStore();
 
-  const [form] = Form.useForm<{ name: string; description?: string }>();
+  useEffect(() => {
+    if (!open || !focusInvite) return;
+    const id = window.setTimeout(() => inviteRef.current?.scrollIntoView({ block: 'center' }), 50);
+    return () => window.clearTimeout(id);
+  }, [open, focusInvite, project?.id]);
+
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [nameError, setNameError] = useState('');
   const updateProject = useUpdateProject();
   const deleteProject = useDeleteProject();
   const inviteMember = useInviteProjectMember();
@@ -69,12 +93,14 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
 
   useEffect(() => {
     if (open && project) {
-      form.setFieldsValue({ name: project.name, description: project.description || '' });
+      setName(project.name);
+      setDescription(project.description || '');
+      setNameError('');
       void fetchProjectRoles();
       setInviteUserId(undefined);
       setInviteRoleId(undefined);
     }
-  }, [open, project, form, fetchProjectRoles]);
+  }, [open, project, fetchProjectRoles]);
 
   const memberUserIds = useMemo(() => new Set(members.map((m) => m.user_id)), [members]);
   const inviteCandidates = useMemo(
@@ -98,9 +124,13 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
 
   const handleSave = async () => {
     if (!projectId) return;
+    if (!name.trim()) {
+      setNameError(t('project_settings_name'));
+      return;
+    }
+    setNameError('');
     try {
-      const values = await form.validateFields();
-      const updated = await updateProject.mutateAsync({ id: projectId, data: values });
+      const updated = await updateProject.mutateAsync({ id: projectId, data: { name: name.trim(), description } });
       // Keep the global "active project" store (used by the header/sidebar
       // project switcher) in sync — it's a separate snapshot from the
       // React Query cache this hook invalidates, so editing the active
@@ -142,7 +172,7 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
 
   const handleRemove = (userId: string, label: string) => {
     if (!projectId) return;
-    modal.confirm({
+    dialog.confirm({
       title: t('project_settings_remove_member_title'),
       content: t('project_settings_remove_member_content', { name: label }),
       okText: t('project_settings_remove'),
@@ -160,9 +190,8 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
 
   const handleDelete = () => {
     if (!project) return;
-    modal.confirm({
+    dialog.confirm({
       title: t('project_settings_delete_title'),
-      icon: <WarningOutlined style={{ color: 'var(--ant-color-error)' }} />,
       content: t('project_settings_delete_content', { name: project.name }),
       okText: t('project_settings_delete'),
       okType: 'danger',
@@ -184,132 +213,128 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
   };
 
   return (
-    <Modal
-      title={t('project_settings_title', { name: project?.name || '' })}
-      open={open}
-      onCancel={onClose}
-      footer={null}
-      width={640}
-      destroyOnHidden
-    >
-      <Form form={form} layout="vertical" disabled={!canManage}>
-        <Form.Item name="name" label={t('project_settings_name')} rules={[{ required: true }]}>
-          <Input maxLength={100} />
-        </Form.Item>
-        <Form.Item name="description" label={t('project_settings_description')}>
-          <Input.TextArea maxLength={500} rows={2} />
-        </Form.Item>
-        {canManage && (
-          <Form.Item>
-            <Button type="primary" loading={updateProject.isPending} onClick={() => void handleSave()}>
-              {t('project_settings_save')}
-            </Button>
-          </Form.Item>
-        )}
-      </Form>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>{t('project_settings_title', { name: project?.name || '' })}</DialogTitle>
+        </DialogHeader>
+        {open ? (
+          <div className="flex flex-col gap-4">
+            <Field>
+              <FieldLabel htmlFor="project-name">{t('project_settings_name')}</FieldLabel>
+              <Input id="project-name" maxLength={100} value={name} disabled={!canManage} aria-invalid={Boolean(nameError)} onChange={(e) => setName(e.target.value)} />
+              {nameError ? <FieldError>{nameError}</FieldError> : null}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="project-description">{t('project_settings_description')}</FieldLabel>
+              <Textarea id="project-description" maxLength={500} rows={2} value={description} disabled={!canManage} onChange={(e) => setDescription(e.target.value)} />
+            </Field>
+            {canManage && (
+              <Button disabled={updateProject.isPending} onClick={() => void handleSave()}>
+                {updateProject.isPending ? <Spinner /> : null}
+                {t('project_settings_save')}
+              </Button>
+            )}
 
-      <Divider />
+            <Separator />
 
-      <Text strong style={{ fontSize: 13, display: 'block', marginBottom: 8 }}>
-        {t('project_settings_members_title')}
-      </Text>
+            <div ref={inviteRef} className="flex flex-col gap-2">
+            <span className="text-sm font-medium">{t('project_settings_members_title')}</span>
 
-      {canManage && (
-        <Space.Compact style={{ width: '100%', marginBottom: 12 }}>
-          <Select
-            showSearch
-            placeholder={t('project_settings_invite_placeholder')}
-            value={inviteUserId}
-            onChange={setInviteUserId}
-            loading={availableLoading}
-            style={{ flex: 1 }}
-            optionFilterProp="label"
-            options={inviteCandidates.map((c) => ({
-              value: c.user_id,
-              label: c.email || c.username || c.user_id,
-            }))}
-          />
-          <Select
-            placeholder={t('project_settings_role_placeholder')}
-            value={inviteRoleId}
-            onChange={setInviteRoleId}
-            style={{ minWidth: 160 }}
-            options={inviteRoles.map((r) => ({ value: r.id, label: r.display_name }))}
-          />
-          <Button
-            type="primary"
-            icon={<UserAddOutlined />}
-            loading={inviteMember.isPending}
-            disabled={!inviteUserId || !inviteRoleId}
-            onClick={() => void handleInvite()}
-          >
-            {t('project_settings_invite')}
-          </Button>
-        </Space.Compact>
-      )}
+            {canManage && (
+              <div className="flex flex-wrap items-center gap-2">
+                <Combobox
+                  className="min-w-0 flex-1"
+                  disabled={availableLoading}
+                  placeholder={t('project_settings_invite_placeholder')}
+                  value={inviteUserId}
+                  onChange={setInviteUserId}
+                  options={inviteCandidates.map((c) => ({
+                    value: c.user_id,
+                    label: c.email || c.username || c.user_id,
+                  }))}
+                />
+                <NativeSelect
+                  aria-label={t('project_settings_role_placeholder')}
+                  value={inviteRoleId ?? ''}
+                  onChange={(e) => setInviteRoleId(e.target.value)}
+                  className="w-40"
+                >
+                  {inviteRoles.map((r) => (
+                    <NativeSelectOption key={r.id} value={r.id}>{r.display_name}</NativeSelectOption>
+                  ))}
+                </NativeSelect>
+                <Button disabled={inviteMember.isPending || !inviteUserId || !inviteRoleId} onClick={() => void handleInvite()}>
+                  {inviteMember.isPending ? <Spinner /> : <UserPlus />}
+                  {t('project_settings_invite')}
+                </Button>
+              </div>
+            )}
 
-      {membersLoading ? (
-        <Skeleton active paragraph={{ rows: 3 }} />
-      ) : (
-        <List
-          size="small"
-          dataSource={members}
-          locale={{ emptyText: <Empty description={t('project_settings_no_members')} image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
-          renderItem={(member) => {
-            const label = member.full_name || member.email;
-            return (
-              <List.Item
-                actions={
-                  canManageMembers
-                    ? [
-                        <Select
-                          key="role"
-                          size="small"
-                          value={member.role_id}
-                          style={{ minWidth: 140 }}
-                          disabled={updateMemberRole.isPending}
-                          onChange={(roleId) => void handleRoleChange(member.user_id, roleId)}
-                          options={projectRoles.map((r) => ({ value: r.id, label: r.display_name }))}
-                        />,
-                        <Button
-                          key="remove"
-                          type="text"
-                          danger
-                          size="small"
-                          icon={<DeleteOutlined />}
-                          aria-label={t('project_settings_remove')}
-                          onClick={() => handleRemove(member.user_id, label)}
-                        />,
-                      ]
-                    : [<Tag key="role">{member.role_display_name || roleLabel(member.role_id)}</Tag>]
-                }
-              >
-                <Space orientation="vertical" size={0}>
-                  <Text style={{ fontSize: 13 }}>{label}</Text>
-                  {member.full_name && (
-                    <Text type="secondary" style={{ fontSize: 11 }}>
-                      {member.email}
-                    </Text>
-                  )}
-                </Space>
-              </List.Item>
-            );
-          }}
-        />
-      )}
+            {membersLoading ? (
+              <div className="flex flex-col gap-2">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-40" />
+              </div>
+            ) : members.length === 0 ? (
+              <Empty description={t('project_settings_no_members')} />
+            ) : (
+              <div className="flex flex-col">
+                {members.map((member) => {
+                  const label = member.full_name || member.email;
+                  return (
+                    <div key={member.user_id} className="flex items-center justify-between gap-2 border-b py-2">
+                      <div className="flex min-w-0 flex-col">
+                        <span className="text-sm">{label}</span>
+                        {member.full_name ? <span className="text-xs text-muted-foreground">{member.email}</span> : null}
+                      </div>
+                      {canManageMembers ? (
+                        <div className="flex items-center gap-1">
+                          <NativeSelect
+                            size="sm"
+                            value={member.role_id}
+                            disabled={updateMemberRole.isPending}
+                            aria-label={roleLabel(member.role_id)}
+                            onChange={(e) => void handleRoleChange(member.user_id, e.target.value)}
+                          >
+                            {projectRoles.map((r) => (
+                              <NativeSelectOption key={r.id} value={r.id}>{r.display_name}</NativeSelectOption>
+                            ))}
+                          </NativeSelect>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={t('project_settings_remove')}
+                            onClick={() => handleRemove(member.user_id, label)}
+                          >
+                            <Trash2 />
+                          </Button>
+                        </div>
+                      ) : (
+                        <Badge variant="outline">{member.role_display_name || roleLabel(member.role_id)}</Badge>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            </div>
 
-      {isOwner && (
-        <>
-          <Divider />
-          <Text strong type="danger" style={{ fontSize: 13, display: 'block', marginBottom: 8 }}>
-            {t('project_settings_danger_zone')}
-          </Text>
-          <Button danger icon={<DeleteOutlined />} loading={deleteProject.isPending} onClick={handleDelete}>
-            {t('project_settings_delete_project')}
-          </Button>
-        </>
-      )}
-    </Modal>
+            {isOwner && (
+              <>
+                <Separator />
+                <span className="text-sm font-medium text-destructive">{t('project_settings_danger_zone')}</span>
+                <Button variant="destructive" disabled={deleteProject.isPending} onClick={handleDelete}>
+                  {deleteProject.isPending ? <Spinner /> : <Trash2 />}
+                  {t('project_settings_delete_project')}
+                </Button>
+              </>
+            )}
+          </div>
+        ) : null}
+      </DialogContent>
+    </Dialog>
   );
 };
 

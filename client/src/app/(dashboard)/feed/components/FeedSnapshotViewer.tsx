@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Empty } from 'antd';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Empty } from '@/components/aicser-ui/empty';
 import { useTranslations } from 'next-intl';
 import { DashboardViewerGrid } from '@/app/(dashboard)/dashboards/components/viewer/DashboardViewerGrid';
 import { DashboardPageTabs } from '@/app/(dashboard)/dashboards/components/DashboardPageTabs';
@@ -131,7 +132,9 @@ function FeedSnapshotViewerBody({ item, variant = 'detail', maxWidgets, fit = 's
     }
     return (
       <div className="feed-snapshot-viewer feed-snapshot-viewer--empty">
-        <Empty description={t('snapshot_unavailable')} />
+        <AicserUi>
+          <Empty description={t('snapshot_unavailable')} />
+        </AicserUi>
       </div>
     );
   }

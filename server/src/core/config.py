@@ -5,6 +5,8 @@ from functools import lru_cache
 import os
 from dotenv import load_dotenv
 
+from src.core.runtime_env import environment, shared_jwt_secret, signing_secret
+
 load_dotenv()
 
 
@@ -38,20 +40,10 @@ class Settings(BaseSettings):
     DATABASE_URL: Optional[str] = os.getenv("DATABASE_URL", "")
 
     # Security Settings
-    # SECRET_KEY signs the actual CE session JWT (create_access_token/decode_access_token)
-    # and HMACs password-reset tokens — unlike JWT_SECRET_KEY (which only backs embed
-    # tokens and already fails closed below), this had a hardcoded, source-visible
-    # fallback with no production guard at all: anyone with source access could forge
-    # a session JWT or a password-reset token for any account on any deployment that
-    # forgot to set SECRET_KEY. Same guard pattern as JWT_SECRET_KEY, applied here too.
-    SECRET_KEY: str = os.getenv("SECRET_KEY") or (
-        "9e25a2588fcee7d21ea15fb1a63d5135"
-        if os.getenv("ENVIRONMENT", "development") in ("development", "dev", "local", "test")
-        else ""
-    )
-    if not SECRET_KEY:
-        raise ValueError("SECRET_KEY must be set in production environment")
-    JWT_SECRET: str = os.getenv("JWT_SECRET", "your-jwt-secret-here")
+    # SECRET_KEY signs the CE session JWT and HMACs password-reset tokens; JWT_SECRET_KEY signs embed and document
+    # tokens. Outside development a missing, published or short one stops the start (runtime_env.signing_secret).
+    SECRET_KEY: str = signing_secret("SECRET_KEY", "9e25a2588fcee7d21ea15fb1a63d5135")
+    JWT_SECRET: str = shared_jwt_secret()
     JWT_ALGORITHM: str = "HS256"
     JWT_EXP_TIME_MINUTES: int = 60
     JWT_REFRESH_EXP_TIME_MINUTES: int = 7 * 24 * 60
@@ -164,29 +156,20 @@ class Settings(BaseSettings):
     CHART_DATA_CACHE_TTL_SECONDS: int = int(os.getenv("CHART_DATA_CACHE_TTL_SECONDS", "300") or "0")
 
     # Environment Settings
-    ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
-    DEBUG: bool = os.getenv("DEBUG", "true").lower() == "true"
+    # Only an explicit development name is development (runtime_env); unset means production.
+    ENVIRONMENT: str = environment()
+    DEBUG: bool = os.getenv("DEBUG", "false").lower() == "true"
 
     # Development bypass flags (opt-in via env)
     # ALLOW_UNVERIFIED_JWT_IN_DEV: if true, returns unverified JWT claims in dev when signature verification fails
     ALLOW_UNVERIFIED_JWT_IN_DEV: bool = os.getenv("ALLOW_UNVERIFIED_JWT_IN_DEV", "false").lower() == "true"
-    # ALLOW_DEV_AUTH_BYPASS: if true, allow permissive dev auth fallbacks (e.g., missing cookie -> minimal payload)
-    ALLOW_DEV_AUTH_BYPASS: bool = os.getenv("ALLOW_DEV_AUTH_BYPASS", "true").lower() == "true"
-    # Skip persisting refresh tokens (useful for tests to avoid DB concurrency)
-    SKIP_PERSIST_REFRESH: bool = os.getenv("SKIP_PERSIST_REFRESH", "true").lower() == "true"
 
     # Enterprise Settings (with defaults)
     AISER_DEPLOYMENT_MODE: str = os.getenv("AISER_DEPLOYMENT_MODE", "development")
     AISER_ORG_NAME: str = os.getenv("AISER_ORG_NAME", "Aiser Development")
     AISER_ADMIN_EMAIL: str = os.getenv("AISER_ADMIN_EMAIL", "admin@aiser.dev")
     AUTH_MODE: str = os.getenv("AUTH_MODE", "internal")
-    # CRITICAL SECURITY FIX: No hardcoded JWT secrets
-    # JWT_SECRET_KEY is required for production (fallback only for local dev)
-    JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY") or (
-        "dev-jwt-secret-CHANGE-IN-PRODUCTION" if os.getenv("ENVIRONMENT", "development") == "development" else None
-    )
-    if not JWT_SECRET_KEY and os.getenv("ENVIRONMENT") != "development":
-        raise ValueError("JWT_SECRET_KEY must be set in production environment")
+    JWT_SECRET_KEY: str = signing_secret("JWT_SECRET_KEY", "dev-jwt-secret-CHANGE-IN-PRODUCTION")
     # REQUIRE_MFA: bool = os.getenv("REQUIRE_MFA", "false").lower() == "true"
     # AUDIT_LOGGING: bool = os.getenv("AUDIT_LOGGING", "true").lower() == "true"
     # DATA_PRIVACY_MODE: bool = os.getenv("DATA_PRIVACY_MODE", "true").lower() == "true"
@@ -198,6 +181,12 @@ class Settings(BaseSettings):
     # Admin token for issuing Aicser Personal desktop licenses on the license server
     # (POST /api/v1/admin/licenses, see docs/personal-license.md). Empty: purchases wait as "pending".
     LICENSE_ADMIN_TOKEN: str = os.getenv("LICENSE_ADMIN_TOKEN", "")
+    # Aicser Cloud (SaaS) only: push users and their organization memberships to the license
+    # server so its admin panel can manage plans (ee/modules/pricing/cloud_user_sync.py). Uses
+    # LICENSE_ADMIN_TOKEN. Also turns on plans granted in that panel (ee/modules/pricing/
+    # cloud_entitlements.py): an organization gets the higher of its paid and granted plan.
+    # Never turn this on for a self-hosted install.
+    CLOUD_USER_SYNC_ENABLED: bool = os.getenv("CLOUD_USER_SYNC_ENABLED", "false").lower() == "true"
     # One-time Stripe price for Aicser Personal, and for its 2-year update renewal.
     STRIPE_PRICE_PERSONAL_LICENSE: str = os.getenv("STRIPE_PRICE_PERSONAL_LICENSE", "")
     STRIPE_PRICE_PERSONAL_RENEWAL: str = os.getenv("STRIPE_PRICE_PERSONAL_RENEWAL", "")
@@ -213,7 +202,7 @@ class Settings(BaseSettings):
     CUBE_DB_PORT: int = int(os.getenv("CUBE_DB_PORT", "5432"))
     CUBE_DB_NAME: str = os.getenv("CUBE_DB_NAME", "aiser_world")
     CUBE_DB_USER: str = os.getenv("CUBE_DB_USER", "aiser")
-    CUBE_DB_PASS: str = os.getenv("CUBE_DB_PASS", "aiser_password")
+    CUBE_DB_PASS: str = os.getenv("CUBE_DB_PASS", "")
     CUBE_DB_SCHEMA: str = os.getenv("CUBE_DB_SCHEMA", "public")
     CUBE_DB_SSL: bool = os.getenv("CUBE_DB_SSL", "false").lower() == "true"
     CUBE_DB_POOL_MIN: int = int(os.getenv("CUBE_DB_POOL_MIN", "2"))
@@ -272,6 +261,12 @@ class Settings(BaseSettings):
     S3_SECRET_ACCESS_KEY: str = os.getenv("S3_SECRET_ACCESS_KEY", "")
     S3_BUCKET_NAME: str = os.getenv("S3_BUCKET_NAME", "")
     S3_REGION: str = os.getenv("S3_REGION", "us-east-1")
+
+    @field_validator("JWT_SECRET", mode="before")
+    @classmethod
+    def _no_published_jwt_secret(cls, _value: Optional[str]) -> str:
+        """Pydantic reads the env var over the default above: the same check applies to what it read."""
+        return shared_jwt_secret()
 
     @field_validator(
         "S3_PROVIDER", "S3_ENDPOINT_URL", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY",

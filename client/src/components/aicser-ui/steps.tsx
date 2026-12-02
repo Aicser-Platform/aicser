@@ -27,13 +27,13 @@ function Steps({
   className?: string;
 }) {
   return (
-    <ol className={cn('m-0 flex list-none items-start gap-2 p-0', className)}>
+    <ol className={cn('m-0 flex list-none flex-wrap items-center gap-x-2 gap-y-2 p-0', className)}>
       {items.map((item, index) => {
         const state = index < current ? 'done' : index === current ? 'current' : 'todo';
         const marker = (
           <span
             className={cn(
-              'flex size-8 shrink-0 items-center justify-center rounded-full border text-sm font-medium [&_svg]:size-4',
+              'flex size-7 shrink-0 items-center justify-center rounded-full border text-sm font-medium [&_svg]:size-3.5',
               state === 'done' && 'border-primary bg-primary/15 text-primary-hover dark:text-primary',
               state === 'current' && 'border-primary bg-primary text-primary-foreground',
               state === 'todo' && 'border-input text-muted-foreground'
@@ -44,31 +44,31 @@ function Steps({
           </span>
         );
         const text = (
-          <span className="flex min-w-0 flex-col text-left">
-            <span className={cn('truncate text-sm font-medium', state === 'todo' && 'text-muted-foreground')}>{item.title}</span>
-            {item.description ? <span className="truncate text-xs text-muted-foreground">{item.description}</span> : null}
+          <span className="flex flex-col text-left">
+            <span className={cn('text-sm font-medium leading-tight', state === 'todo' && 'text-muted-foreground')}>{item.title}</span>
+            {item.description ? <span className="text-xs text-muted-foreground">{item.description}</span> : null}
           </span>
         );
         const clickable = Boolean(onChange) && !item.disabled && index !== current;
         return (
-          <li key={index} className="flex min-w-0 flex-1 items-start gap-2 last:flex-none" aria-current={state === 'current' ? 'step' : undefined}>
+          <li key={index} className="flex items-center gap-2" aria-current={state === 'current' ? 'step' : undefined}>
             {clickable ? (
               <button
                 type="button"
                 onClick={() => onChange?.(index)}
-                className="flex min-w-0 items-start gap-2.5 rounded-md border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="flex items-center gap-2 rounded-md border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
               >
                 {marker}
                 {text}
               </button>
             ) : (
-              <span className={cn('flex min-w-0 items-start gap-2.5', item.disabled && 'opacity-60')}>
+              <span className={cn('flex items-center gap-2', item.disabled && 'opacity-60')}>
                 {marker}
                 {text}
               </span>
             )}
             {index < items.length - 1 ? (
-              <span className={cn('mt-4 hidden h-px min-w-6 flex-1 sm:block', index < current ? 'bg-primary' : 'bg-border')} aria-hidden />
+              <span className={cn('h-px w-4 shrink-0', index < current ? 'bg-primary' : 'bg-border')} aria-hidden />
             ) : null}
           </li>
         );

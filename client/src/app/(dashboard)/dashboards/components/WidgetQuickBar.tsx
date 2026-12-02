@@ -1,9 +1,18 @@
 'use client';
 
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Button, Dropdown, Tooltip } from 'antd';
-import { BgColorsOutlined, CopyOutlined, DeleteOutlined, DownOutlined } from '@ant-design/icons';
+import { ChevronDown, Copy, Palette, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import type { WidgetInstance } from '../stores/useDashboardStore';
 import { buildDashboardChartTypeSwitcherOptions } from '../Properties/dashboardChartTypeSwitcher';
 import { CHART_PALETTE_CATALOG, WIDGET_PALETTE_INHERIT, effectiveWidgetPalette } from '../utils/chartPaletteCatalog';
@@ -94,60 +103,78 @@ export function WidgetQuickBar({
   );
 
   return (
-    <div
-      ref={barRef}
-      className={`widget-quickbar no-drag${below ? ' widget-quickbar--below' : ''}`}
-      role="toolbar"
-      aria-label={t('quickbar_label')}
-      onClick={(e) => e.stopPropagation()}
-      onMouseDown={(e) => e.stopPropagation()}
-    >
-      {isVisual && typeOptions.length > 1 ? (
-        <Dropdown
-          trigger={['click']}
-          menu={{
-            selectable: true,
-            selectedKeys: [String(widget.chartType)],
-            items: typeOptions.map((o) => ({ key: o.type, icon: o.icon, label: o.label })),
-            onClick: ({ key }) => changeType(String(key)),
-          }}
-        >
-          <Button type="text" size="small" aria-label={t('quickbar_chart_type')}>
-            {current?.icon} <span className="widget-quickbar-text">{current?.label}</span> <DownOutlined />
-          </Button>
-        </Dropdown>
-      ) : null}
-      {isVisual ? (
-        <Dropdown
-          trigger={['click']}
-          menu={{
-            selectable: true,
-            selectedKeys: [palette],
-            items: [
-              { key: WIDGET_PALETTE_INHERIT, label: t('palette_inherit_dashboard') },
-              ...CHART_PALETTE_CATALOG.map((p) => ({
-                key: p.id,
-                label: (
-                  <span className="widget-quickbar-palette">
-                    {t(p.labelKey as never)} {swatches(p.colors)}
-                  </span>
-                ),
-              })),
-            ],
-            onClick: ({ key }) => setPalette(String(key)),
-          }}
-        >
-          <Tooltip title={t('quickbar_colors')}>
-            <Button type="text" size="small" icon={<BgColorsOutlined />} aria-label={t('quickbar_colors')} />
-          </Tooltip>
-        </Dropdown>
-      ) : null}
-      <Tooltip title={t('quickbar_duplicate')}>
-        <Button type="text" size="small" icon={<CopyOutlined />} onClick={onDuplicate} aria-label={t('quickbar_duplicate')} />
-      </Tooltip>
-      <Tooltip title={t('quickbar_delete')}>
-        <Button type="text" size="small" danger icon={<DeleteOutlined />} onClick={onDelete} aria-label={t('quickbar_delete')} />
-      </Tooltip>
-    </div>
+    <AicserUi>
+      <div
+        ref={barRef}
+        className={`widget-quickbar no-drag${below ? ' widget-quickbar--below' : ''}`}
+        role="toolbar"
+        aria-label={t('quickbar_label')}
+        onClick={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        {isVisual && typeOptions.length > 1 ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" aria-label={t('quickbar_chart_type')}>
+                {current?.icon} <span className="widget-quickbar-text">{current?.label}</span> <ChevronDown />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuRadioGroup value={String(widget.chartType)} onValueChange={changeType}>
+                {typeOptions.map((o) => (
+                  <DropdownMenuRadioItem key={o.type} value={o.type}>
+                    {o.icon} {o.label}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+        {isVisual ? (
+          <DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon-sm" aria-label={t('quickbar_colors')}>
+                    <Palette />
+                  </Button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent>{t('quickbar_colors')}</TooltipContent>
+            </Tooltip>
+            <DropdownMenuContent>
+              <DropdownMenuRadioGroup value={palette} onValueChange={setPalette}>
+                <DropdownMenuRadioItem value={WIDGET_PALETTE_INHERIT}>
+                  {t('palette_inherit_dashboard')}
+                </DropdownMenuRadioItem>
+                {CHART_PALETTE_CATALOG.map((p) => (
+                  <DropdownMenuRadioItem key={p.id} value={p.id}>
+                    <span className="widget-quickbar-palette">
+                      {t(p.labelKey as never)} {swatches(p.colors)}
+                    </span>
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="ghost" size="icon-sm" onClick={onDuplicate} aria-label={t('quickbar_duplicate')}>
+              <Copy />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{t('quickbar_duplicate')}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="ghost" size="icon-sm" className="text-destructive" onClick={onDelete} aria-label={t('quickbar_delete')}>
+              <Trash2 />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{t('quickbar_delete')}</TooltipContent>
+        </Tooltip>
+      </div>
+    </AicserUi>
   );
 }

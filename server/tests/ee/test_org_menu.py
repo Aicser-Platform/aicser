@@ -23,4 +23,7 @@ def test_only_known_items_and_levels_are_saved():
         OrgMenu(items={"settings": "off"})
     with pytest.raises(ValidationError):
         OrgMenu(items={"agents": "maybe"})
+    member = "11111111-1111-1111-1111-111111111111"
+    assert OrgMenu(items={"chat": f"members:{member}"}).items["chat"] == f"members:{member}"
+    assert OrgMenu(items={"work": "off", "drive": "admins", "docs": "everyone", "apps": "off"}).items["drive"] == "admins"
     assert "settings" not in MENU_KEYS

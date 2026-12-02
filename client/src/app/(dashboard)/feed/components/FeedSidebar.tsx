@@ -2,22 +2,21 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Button, Card, Empty, Input, List, Modal, Select, Space, Typography, message, Tooltip, Dropdown } from 'antd';
 import {
-  ArrowDownOutlined,
-  ArrowUpOutlined,
-  EyeOutlined,
-  HeartOutlined,
-  MessageOutlined,
-  SaveOutlined,
-  TrophyOutlined,
-  FolderOpenOutlined,
-  ClockCircleOutlined,
-  PlusOutlined,
-  EditOutlined,
-  DeleteOutlined,
-  MoreOutlined,
-} from '@ant-design/icons';
+  ArrowDown,
+  ArrowUp,
+  Clock,
+  Eye,
+  FolderOpen,
+  Heart,
+  MessageSquare,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Save,
+  Trash2,
+  Trophy,
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import type { AssetType, FeedSidebarData, LeaderboardSortBy, LeaderboardTimeRange } from '@/services/socialFeedService';
 import { socialFeedService } from '@/services/socialFeedService';
@@ -26,13 +25,23 @@ import { formatApiValidationError } from '@/utils/validationErrorMessage';
 import { useQueryClient } from '@tanstack/react-query';
 import { FeedAuthorAvatar } from '@/components/Feed/FeedAuthorAvatar';
 import { useFeedAuthorDisplay } from '@/components/Feed/useFeedAuthorDisplay';
-
-const { Text } = Typography;
+import { dialog } from '@/lib/ui/dialog';
+import { notify as message } from '@/lib/ui/notify';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/aicser-ui/dropdown-menu';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 
 function SidebarAuthorLabel({ author }: { author: { id?: string; name: string; username?: string | null; avatarUrl?: string | null } }) {
   const { name } = useFeedAuthorDisplay(author);
   return (
-    <span className="text-sm font-semibold text-[var(--ant-color-text)] truncate hover:text-[var(--ant-color-primary)]">
+    <span className="truncate text-sm font-semibold text-foreground hover:text-primary">
       {name}
     </span>
   );
@@ -55,6 +64,18 @@ interface FeedSidebarProps {
   onTagClick?: (tag: string) => void;
   showRecommended?: boolean;
   onCollectionsChanged?: () => void;
+}
+
+function SideCard({ title, extra, children }: { title: React.ReactNode; extra?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <Card className="gap-0 overflow-hidden rounded-lg border bg-card py-0 shadow-none">
+      <div className="flex flex-row items-center justify-between gap-2 border-b px-4 py-3">
+        <span className="text-sm font-medium text-foreground">{title}</span>
+        {extra}
+      </div>
+      <CardContent className="p-0">{children}</CardContent>
+    </Card>
+  );
 }
 
 const FeedSidebar: React.FC<FeedSidebarProps> = ({
@@ -135,7 +156,7 @@ const FeedSidebar: React.FC<FeedSidebarProps> = ({
   };
 
   const handleDeleteCollection = (collection: { id: string; name: string }) => {
-    Modal.confirm({
+    dialog.confirm({
       title: t('collection_delete_title', { name: collection.name }),
       content: t('collection_delete_body'),
       okText: t('collection_delete'),
@@ -154,27 +175,27 @@ const FeedSidebar: React.FC<FeedSidebarProps> = ({
   };
 
   const trendIcon = (trend: 'up' | 'down' | 'new' | 'stable') => {
-    if (trend === 'up') return <ArrowUpOutlined className="text-[var(--ant-color-success)] text-xs" />;
-    if (trend === 'down') return <ArrowDownOutlined className="text-[var(--ant-color-error)] text-xs" />;
+    if (trend === 'up') return <ArrowUp className="size-3 text-green-600" />;
+    if (trend === 'down') return <ArrowDown className="size-3 text-destructive" />;
     if (trend === 'new')
       return (
-        <span className="px-2 py-0.5 rounded text-[10px] font-bold tracking-wider bg-[var(--ant-color-warning-bg)] text-[var(--ant-color-warning)]">
+        <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold tracking-wider text-amber-700">
           {t('trend_badge_new')}
         </span>
       );
     return (
-      <span className="px-2 py-0.5 rounded text-[10px] font-bold tracking-wider bg-[var(--ant-color-border-secondary)] text-[var(--ant-color-text-secondary)]">
+      <span className="rounded bg-muted px-2 py-0.5 text-[10px] font-bold tracking-wider text-muted-foreground">
         {t('trend_badge_stable')}
       </span>
     );
   };
 
   const getRankStyles = (rank: number) => {
-    const base = 'flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold shrink-0';
+    const base = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold';
     if (rank === 1) return `${base} bg-gradient-to-br from-yellow-300 to-yellow-500 text-white shadow-sm`;
     if (rank === 2) return `${base} bg-gradient-to-br from-gray-200 to-gray-400 text-white shadow-sm`;
     if (rank === 3) return `${base} bg-gradient-to-br from-orange-200 to-orange-400 text-white shadow-sm`;
-    return `${base} bg-[var(--ant-color-bg-layout)] text-[var(--ant-color-text-secondary)] border border-[var(--ant-color-border)]`;
+    return `${base} border bg-muted text-muted-foreground`;
   };
 
   const formatActivityAction = (action: string) => {
@@ -188,342 +209,243 @@ const FeedSidebar: React.FC<FeedSidebarProps> = ({
     return action.replace(/_/g, ' ');
   };
 
-  const cardStyles =
-    'bg-[var(--ant-color-bg-container)] border border-[var(--ant-color-border)] shadow-none rounded-lg overflow-hidden';
-  const cardHeadStyles = {
-    borderBottom: '1px solid var(--ant-color-border-secondary)',
-    padding: '12px 16px',
-    minHeight: 'auto',
-    fontSize: '14px',
-  };
-  const cardBodyStyles = { padding: '0px' };
-  const cardStylesProp = { header: cardHeadStyles, body: cardBodyStyles };
+  const nameField = (onSubmit: () => void) => (
+    <Input
+      autoFocus
+      value={draftName}
+      onChange={(e) => setDraftName(e.target.value)}
+      placeholder={t('collection_name_placeholder')}
+      maxLength={80}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') void onSubmit();
+      }}
+    />
+  );
 
   return (
-    <div className="flex flex-col gap-4 w-full sticky top-4">
-      {/* Leaderboard Card */}
-      <Card
-        className={cardStyles}
-        styles={cardStylesProp}
-        title={<span className="font-medium text-[var(--ant-color-text)]">{t('top_leaderboard')}</span>}
-      >
-        <div className="p-3 bg-[var(--ant-color-bg-layout)] border-b border-[var(--ant-color-border-secondary)] flex flex-wrap gap-1.5">
-          <Select
-            size="small"
-            className="min-w-[100px]"
-            value={timeRange}
-            onChange={onChangeTimeRange}
-            options={[
-              { label: t('today'), value: 'today' },
-              { label: t('this_week'), value: 'week' },
-              { label: t('this_month'), value: 'month' },
-              { label: t('all_time'), value: 'all' },
-            ]}
-          />
-          <Select
-            size="small"
-            className="min-w-[110px]"
-            value={contentType}
-            onChange={onChangeContentType}
-            options={[
-              { label: t('all_types'), value: 'all' },
-              { label: t('dashboards_type'), value: 'dashboard' },
-              { label: t('charts_type'), value: 'chart' },
-              { label: t('insights_type'), value: 'insight' },
-            ]}
-          />
-          <Select
-            size="small"
-            className="min-w-[120px]"
-            value={sortBy}
-            onChange={onChangeSortBy}
-            options={[
-              { label: t('sort_promoted'), value: 'popular' },
-              { label: t('sort_most_voted'), value: 'voted' },
-              { label: t('sort_most_viewed'), value: 'viewed' },
-              { label: t('sort_discussed'), value: 'discussed' },
-            ]}
-          />
+    <AicserUi>
+    <div className="sticky top-4 flex w-full flex-col gap-4">
+      <SideCard title={t('top_leaderboard')}>
+        <div className="flex flex-wrap gap-1.5 border-b bg-muted/40 p-3">
+          <NativeSelect size="sm" className="min-w-[100px]" aria-label={t('today')} value={timeRange} onChange={(e) => onChangeTimeRange(e.target.value as LeaderboardTimeRange)}>
+            <NativeSelectOption value="today">{t('today')}</NativeSelectOption>
+            <NativeSelectOption value="week">{t('this_week')}</NativeSelectOption>
+            <NativeSelectOption value="month">{t('this_month')}</NativeSelectOption>
+            <NativeSelectOption value="all">{t('all_time')}</NativeSelectOption>
+          </NativeSelect>
+          <NativeSelect size="sm" className="min-w-[110px]" aria-label={t('all_types')} value={contentType} onChange={(e) => onChangeContentType(e.target.value as AssetType | 'all')}>
+            <NativeSelectOption value="all">{t('all_types')}</NativeSelectOption>
+            <NativeSelectOption value="dashboard">{t('dashboards_type')}</NativeSelectOption>
+            <NativeSelectOption value="chart">{t('charts_type')}</NativeSelectOption>
+            <NativeSelectOption value="insight">{t('insights_type')}</NativeSelectOption>
+          </NativeSelect>
+          <NativeSelect size="sm" className="min-w-[120px]" aria-label={t('sort_promoted')} value={sortBy} onChange={(e) => onChangeSortBy(e.target.value as LeaderboardSortBy)}>
+            <NativeSelectOption value="popular">{t('sort_promoted')}</NativeSelectOption>
+            <NativeSelectOption value="voted">{t('sort_most_voted')}</NativeSelectOption>
+            <NativeSelectOption value="viewed">{t('sort_most_viewed')}</NativeSelectOption>
+            <NativeSelectOption value="discussed">{t('sort_discussed')}</NativeSelectOption>
+          </NativeSelect>
         </div>
-
-        {(data.leaderboard ?? []).length === 0 && !loading ? (
+        {loading ? (
+          <div className="flex justify-center p-8"><Spinner /></div>
+        ) : (data.leaderboard ?? []).length === 0 ? (
           <div className="p-8">
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={<span className="text-[var(--ant-color-text-description)]">{t('no_leaderboard_data')}</span>}
-            />
+            <Empty description={t('no_leaderboard_data')} />
           </div>
         ) : (
-          <List
-            dataSource={data.leaderboard}
-            loading={loading}
-            renderItem={(item) => (
+          <div>
+            {(data.leaderboard ?? []).map((item) => (
               <div
-                className="group flex flex-col gap-3 p-4 border-b border-[var(--ant-color-border-secondary)] last:border-0 hover:bg-[var(--ant-color-bg-layout)]/80 transition-colors cursor-pointer"
+                key={item.postId}
+                className="group flex cursor-pointer flex-col gap-3 border-b p-4 transition-colors last:border-0 hover:bg-muted/80"
                 onClick={() => onOpenItem(item.postId)}
               >
                 <div className="flex items-start gap-3">
                   <div className={getRankStyles(item.rank)}>{item.rank}</div>
-                  <div className="flex-1 min-w-0">
-                    <h4 className="text-sm font-semibold text-[var(--ant-color-text)] leading-tight line-clamp-2 mb-1">
-                      {item.title}
-                    </h4>
-                    <p className="text-xs text-[var(--ant-color-text-secondary)] truncate">
-                      {item.creator.name}
-                    </p>
+                  <div className="min-w-0 flex-1">
+                    <h4 className="mb-1 line-clamp-2 text-sm font-semibold leading-tight text-foreground">{item.title}</h4>
+                    <p className="truncate text-xs text-muted-foreground">{item.creator.name}</p>
                   </div>
                   <div className="shrink-0 pt-0.5">{trendIcon(item.trend)}</div>
                 </div>
-
-                <div className="flex items-center justify-between mt-1 pl-10">
-                  <div className="flex items-center gap-4 text-xs text-[var(--ant-color-text-secondary)] font-medium">
-                    <span className="flex items-center gap-1.5" title={t('sidebar_tooltip_views')}>
-                      <EyeOutlined className="text-[var(--ant-color-text-description)]" /> {item.viewCount}
-                    </span>
-                    <span className="flex items-center gap-1.5" title={t('sidebar_tooltip_likes')}>
-                      <HeartOutlined className="text-[var(--ant-color-text-description)]" /> {item.voteCount}
-                    </span>
-                    <span className="flex items-center gap-1.5" title={t('sidebar_tooltip_comments')}>
-                      <MessageOutlined className="text-[var(--ant-color-text-description)]" /> {item.commentCount}
-                    </span>
+                <div className="mt-1 flex items-center justify-between pl-10">
+                  <div className="flex items-center gap-4 text-xs font-medium text-muted-foreground">
+                    <span className="flex items-center gap-1.5" title={t('sidebar_tooltip_views')}><Eye className="size-3.5" /> {item.viewCount}</span>
+                    <span className="flex items-center gap-1.5" title={t('sidebar_tooltip_likes')}><Heart className="size-3.5" /> {item.voteCount}</span>
+                    <span className="flex items-center gap-1.5" title={t('sidebar_tooltip_comments')}><MessageSquare className="size-3.5" /> {item.commentCount}</span>
                   </div>
-
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button
-                      type="text"
-                      size="small"
-                      className="text-[var(--ant-color-text-description)] hover:text-[var(--ant-color-primary)] hover:bg-[var(--ant-color-primary-bg)]"
-                      icon={<HeartOutlined />}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onLikeItem(item.postId);
-                      }}
-                    />
-                    <Button
-                      type="text"
-                      size="small"
-                      className="text-[var(--ant-color-text-description)] hover:text-[var(--ant-color-primary)] hover:bg-[var(--ant-color-primary-bg)]"
-                      icon={<SaveOutlined />}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSaveItem(item.postId);
-                      }}
-                    />
+                  <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                    <Button size="icon-sm" variant="ghost" aria-label={t('sidebar_tooltip_likes')} onClick={(e) => { e.stopPropagation(); onLikeItem(item.postId); }}><Heart /></Button>
+                    <Button size="icon-sm" variant="ghost" aria-label={t('sidebar_tooltip_likes')} onClick={(e) => { e.stopPropagation(); onSaveItem(item.postId); }}><Save /></Button>
                   </div>
                 </div>
               </div>
-            )}
-          />
+            ))}
+          </div>
         )}
-      </Card>
+      </SideCard>
 
       {showRecommended && (data.recommended ?? []).length > 0 && (
-        <Card
-          className={cardStyles}
-          styles={cardStylesProp}
-          title={<span className="font-medium text-[var(--ant-color-text)]">{t('recommended_for_you')}</span>}
-        >
-          <List
-            dataSource={data.recommended}
-            renderItem={(entry) => (
-              <div
-                className="flex flex-col gap-1 p-4 border-b border-[var(--ant-color-border-secondary)] last:border-0 hover:bg-[var(--ant-color-bg-layout)] transition-colors cursor-pointer"
-                onClick={() => onOpenItem(entry.postId)}
-              >
-                <span className="text-sm font-medium text-[var(--ant-color-text)] line-clamp-2">{entry.title}</span>
-                <span className="text-xs text-[var(--ant-color-text-description)]">{entry.creator.name}</span>
-              </div>
-            )}
-          />
-        </Card>
+        <SideCard title={t('recommended_for_you')}>
+          {(data.recommended ?? []).map((entry) => (
+            <div
+              key={entry.postId}
+              className="flex cursor-pointer flex-col gap-1 border-b p-4 transition-colors last:border-0 hover:bg-muted"
+              onClick={() => onOpenItem(entry.postId)}
+            >
+              <span className="line-clamp-2 text-sm font-medium text-foreground">{entry.title}</span>
+              <span className="text-xs text-muted-foreground">{entry.creator.name}</span>
+            </div>
+          ))}
+        </SideCard>
       )}
 
-      {/* Top Contributors Card */}
-      <Card
-        className={cardStyles}
-        styles={cardStylesProp}
-        title={<span className="font-medium text-[var(--ant-color-text)]">{t('top_contributors')}</span>}
-      >
-        <List
-          dataSource={data.topContributors ?? []}
-          locale={{
-            emptyText: <div className="p-4 text-[var(--ant-color-text-description)]">{t('no_contributor_data')}</div>,
-          }}
-          renderItem={(entry, index) => {
-            const authorProfileHref = entry.author.username
-              ? `/discover/author/${encodeURIComponent(entry.author.username.replace(/^@/, ''))}`
-              : null;
-            const avatar = (
-              <FeedAuthorAvatar
-                author={entry.author}
-                size={32}
-                className={`bg-blue-100 text-[var(--ant-color-primary)] shrink-0 ${authorProfileHref ? 'cursor-pointer' : ''}`}
-              />
-            );
-            const name = authorProfileHref ? (
-              <Link href={authorProfileHref}>
-                <SidebarAuthorLabel author={entry.author} />
-              </Link>
-            ) : (
-              <SidebarAuthorLabel author={entry.author} />
-            );
-            return (
-            <div className="flex items-center gap-3 p-4 border-b border-[var(--ant-color-border-secondary)] last:border-0 hover:bg-[var(--ant-color-bg-layout)] transition-colors">
+      <SideCard title={t('top_contributors')}>
+        {(data.topContributors ?? []).length === 0 ? (
+          <div className="p-4 text-muted-foreground">{t('no_contributor_data')}</div>
+        ) : (data.topContributors ?? []).map((entry, index) => {
+          const authorProfileHref = entry.author.username
+            ? `/discover/author/${encodeURIComponent(entry.author.username.replace(/^@/, ''))}`
+            : null;
+          const avatar = (
+            <FeedAuthorAvatar
+              author={entry.author}
+              size={32}
+              className={`shrink-0 bg-blue-100 text-primary ${authorProfileHref ? 'cursor-pointer' : ''}`}
+            />
+          );
+          const name = authorProfileHref ? (
+            <Link href={authorProfileHref}><SidebarAuthorLabel author={entry.author} /></Link>
+          ) : (
+            <SidebarAuthorLabel author={entry.author} />
+          );
+          return (
+            <div key={entry.author.id ?? index} className="flex items-center gap-3 border-b p-4 transition-colors last:border-0 hover:bg-muted">
               {authorProfileHref ? <Link href={authorProfileHref}>{avatar}</Link> : avatar}
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between mb-0.5">
+              <div className="min-w-0 flex-1">
+                <div className="mb-0.5 flex items-center justify-between">
                   {name}
                   {index < 3 && (
-                    <TrophyOutlined
-                      className={`text-xs ${index === 0 ? 'text-yellow-500' : index === 1 ? 'text-[var(--ant-color-text-description)]' : 'text-orange-400'}`}
-                    />
+                    <Trophy className={`size-3.5 ${index === 0 ? 'text-yellow-500' : index === 1 ? 'text-muted-foreground' : 'text-orange-400'}`} />
                   )}
                 </div>
-                <div className="text-xs text-[var(--ant-color-text-secondary)]">
+                <div className="text-xs text-muted-foreground">
                   {entry.contributionCount} · {entry.engagementScore}
                 </div>
               </div>
             </div>
-            );
-          }}
-        />
-      </Card>
+          );
+        })}
+      </SideCard>
 
-      {/* Collections Card */}
-      <Card
-        className={cardStyles}
-        styles={cardStylesProp}
-        title={
-          <div className="flex items-center justify-between gap-2 w-full">
-            <span className="font-medium text-[var(--ant-color-text)]">{t('collections')}</span>
-            <Tooltip title={t('collection_create')}>
+      <SideCard
+        title={t('collections')}
+        extra={
+          <Tooltip>
+            <TooltipTrigger asChild>
               <Button
-                type="text"
-                size="small"
-                icon={<PlusOutlined />}
+                size="icon-sm"
+                variant="ghost"
                 aria-label={t('collection_create')}
                 onClick={(e) => {
                   e.stopPropagation();
                   setDraftName('');
                   setCreateOpen(true);
                 }}
-              />
-            </Tooltip>
-          </div>
+              >
+                <Plus />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('collection_create')}</TooltipContent>
+          </Tooltip>
         }
       >
-        <List
-          dataSource={data.collections ?? []}
-          locale={{ emptyText: <div className="p-4 text-[var(--ant-color-text-description)]">{t('no_collections')}</div> }}
-          renderItem={(collection) => {
-            const isUserCollection = !SYNTHETIC_COLLECTION_IDS.has(collection.id);
-            return (
-              <div className="flex items-center gap-2 p-3 border-b border-[var(--ant-color-border-secondary)] last:border-0 hover:bg-[var(--ant-color-bg-layout)] transition-colors group">
+        {(data.collections ?? []).length === 0 ? (
+          <div className="p-4 text-muted-foreground">{t('no_collections')}</div>
+        ) : (data.collections ?? []).map((collection) => {
+          const isUserCollection = !SYNTHETIC_COLLECTION_IDS.has(collection.id);
+          return (
+            <div key={collection.id} className="group flex items-center gap-2 border-b p-3 transition-colors last:border-0 hover:bg-muted">
+              <div className="flex min-w-0 flex-1 cursor-pointer items-center gap-3" onClick={() => openCollection(collection.id)}>
                 <div
-                  className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
-                  onClick={() => openCollection(collection.id)}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg shadow-sm"
+                  style={{ backgroundColor: `${collection.color}15`, color: collection.color }}
                 >
-                  <div
-                    className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 shadow-sm"
-                    style={{ backgroundColor: `${collection.color}15`, color: collection.color }}
-                  >
-                    <FolderOpenOutlined />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-semibold text-[var(--ant-color-text)] group-hover:text-[var(--ant-color-primary)] transition-colors truncate">
-                      {collection.name}
-                    </div>
-                    <div className="text-xs text-[var(--ant-color-text-secondary)] mt-0.5">
-                      {t('collections_n_items', { count: collection.count })}
-                    </div>
-                  </div>
+                  <FolderOpen className="size-4" />
                 </div>
-                {isUserCollection ? (
-                  <Dropdown
-                    trigger={['click']}
-                    menu={{
-                      items: [
-                        {
-                          key: 'rename',
-                          icon: <EditOutlined />,
-                          label: t('collection_rename'),
-                          onClick: () => {
-                            setActiveCollection({ id: collection.id, name: collection.name });
-                            setDraftName(collection.name);
-                            setRenameOpen(true);
-                          },
-                        },
-                        {
-                          key: 'delete',
-                          icon: <DeleteOutlined />,
-                          label: t('collection_delete'),
-                          danger: true,
-                          onClick: () => handleDeleteCollection({ id: collection.id, name: collection.name }),
-                        },
-                      ],
-                    }}
-                  >
-                    <Button type="text" size="small" icon={<MoreOutlined />} aria-label={t('collection_manage')} />
-                  </Dropdown>
-                ) : null}
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-semibold text-foreground transition-colors group-hover:text-primary">{collection.name}</div>
+                  <div className="mt-0.5 text-xs text-muted-foreground">{t('collections_n_items', { count: collection.count })}</div>
+                </div>
               </div>
-            );
-          }}
-        />
-      </Card>
-
-      {/* Trending Tags Card */}
-      <Card
-        className={cardStyles}
-        styles={{ header: cardHeadStyles }}
-        title={<span className="font-medium text-[var(--ant-color-text)]">{t('trending_tags')}</span>}
-      >
-        <div className="flex flex-wrap gap-2">
-          {(data.trendingTags ?? []).map((tag) => (
-            <div
-              key={tag.tag}
-              role="button"
-              tabIndex={0}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--ant-color-bg-layout)] hover:bg-[var(--ant-color-border-secondary)] border border-[var(--ant-color-border)] rounded-full cursor-pointer transition-colors text-sm"
-              onClick={() => onTagClick?.(tag.tag)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onTagClick?.(tag.tag);
-                }
-              }}
-            >
-              <span className="text-[var(--ant-color-text-secondary)] font-medium">#{tag.tag}</span>
-              <span className="text-xs bg-[var(--ant-color-bg-container)] px-1.5 rounded-full text-[var(--ant-color-text-secondary)] border border-[var(--ant-color-border)]">
-                {tag.count}
-              </span>
+              {isUserCollection ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="icon-sm" variant="ghost" aria-label={t('collection_manage')}><MoreHorizontal /></Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => {
+                      setActiveCollection({ id: collection.id, name: collection.name });
+                      setDraftName(collection.name);
+                      setRenameOpen(true);
+                    }}>
+                      <Pencil />{t('collection_rename')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem variant="destructive" onSelect={() => handleDeleteCollection({ id: collection.id, name: collection.name })}>
+                      <Trash2 />{t('collection_delete')}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : null}
             </div>
-          ))}
+          );
+        })}
+      </SideCard>
+
+      <Card className="gap-0 overflow-hidden rounded-lg border bg-card py-0 shadow-none">
+        <div className="border-b px-4 py-3">
+          <span className="text-sm font-medium text-foreground">{t('trending_tags')}</span>
         </div>
+        <CardContent>
+          <div className="flex flex-wrap gap-2">
+            {(data.trendingTags ?? []).map((tag) => (
+              <div
+                key={tag.tag}
+                role="button"
+                tabIndex={0}
+                className="flex cursor-pointer items-center gap-1.5 rounded-full border bg-muted px-3 py-1.5 text-sm transition-colors hover:bg-accent"
+                onClick={() => onTagClick?.(tag.tag)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onTagClick?.(tag.tag);
+                  }
+                }}
+              >
+                <span className="font-medium text-muted-foreground">#{tag.tag}</span>
+                <span className="rounded-full border bg-card px-1.5 text-xs text-muted-foreground">{tag.count}</span>
+              </div>
+            ))}
+          </div>
+        </CardContent>
       </Card>
 
-      {/* Latest Activity Card */}
-      <Card
-        className={cardStyles}
-        styles={cardStylesProp}
-        title={<span className="font-medium text-[var(--ant-color-text)]">{t('latest_activity')}</span>}
-      >
-        <List
-          dataSource={(data.activity ?? []).slice(0, 6)}
-          renderItem={(activity) => {
-            const actorProfileHref = activity.actor.username
-              ? `/discover/author/${encodeURIComponent(activity.actor.username.replace(/^@/, ''))}`
-              : null;
-            const actorAvatar = (
-              <FeedAuthorAvatar
-                author={activity.actor}
-                size={28}
-                className={`bg-[var(--ant-color-border-secondary)] text-[var(--ant-color-text-secondary)] shrink-0 mt-0.5 ${actorProfileHref ? 'cursor-pointer' : ''}`}
-              />
-            );
-            return (
+      <SideCard title={t('latest_activity')}>
+        {(data.activity ?? []).slice(0, 6).map((activity, index) => {
+          const actorProfileHref = activity.actor.username
+            ? `/discover/author/${encodeURIComponent(activity.actor.username.replace(/^@/, ''))}`
+            : null;
+          const actorAvatar = (
+            <FeedAuthorAvatar
+              author={activity.actor}
+              size={28}
+              className={`mt-0.5 shrink-0 bg-muted text-muted-foreground ${actorProfileHref ? 'cursor-pointer' : ''}`}
+            />
+          );
+          return (
             <div
-              className="p-4 border-b border-[var(--ant-color-border-secondary)] last:border-0 hover:bg-[var(--ant-color-bg-layout)] transition-colors flex gap-3 items-start cursor-pointer"
+              key={`${activity.postId ?? 'activity'}-${index}`}
+              className="flex cursor-pointer items-start gap-3 border-b p-4 transition-colors last:border-0 hover:bg-muted"
               role="button"
               tabIndex={0}
               onClick={() => activity.postId && onOpenItem(activity.postId)}
@@ -534,72 +456,48 @@ const FeedSidebar: React.FC<FeedSidebarProps> = ({
                 }
               }}
             >
-              {/* Avatar links to the actor's profile independently of the row's
-                  own click-to-open-post behavior — stopPropagation keeps the two
-                  targets from fighting over the same click. */}
               {actorProfileHref ? (
-                <Link href={actorProfileHref} onClick={(e) => e.stopPropagation()}>
-                  {actorAvatar}
-                </Link>
-              ) : (
-                actorAvatar
-              )}
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-[var(--ant-color-text-secondary)] leading-snug line-clamp-2 m-0">
-                  <span className="font-medium text-[var(--ant-color-text)]">{activity.actor.name}</span>{' '}
+                <Link href={actorProfileHref} onClick={(e) => e.stopPropagation()}>{actorAvatar}</Link>
+              ) : actorAvatar}
+              <div className="min-w-0 flex-1">
+                <p className="m-0 line-clamp-2 text-sm leading-snug text-muted-foreground">
+                  <span className="font-medium text-foreground">{activity.actor.name}</span>{' '}
                   {formatActivityAction(activity.action)}
-                  <span className="text-[var(--ant-color-text)]"> · {activity.title}</span>
+                  <span className="text-foreground"> · {activity.title}</span>
                 </p>
-                <div className="flex items-center gap-1 mt-1 text-[11px] text-[var(--ant-color-text-description)]">
-                  <ClockCircleOutlined />
+                <div className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
+                  <Clock className="size-3" />
                   <span>{activity.time}</span>
                 </div>
               </div>
             </div>
-            );
-          }}
-        />
-      </Card>
+          );
+        })}
+      </SideCard>
 
-      <Modal
-        title={t('collection_create')}
-        open={createOpen}
-        onCancel={() => setCreateOpen(false)}
-        onOk={() => void handleCreate()}
-        confirmLoading={busy}
-        destroyOnHidden
-      >
-        <Input
-          autoFocus
-          value={draftName}
-          onChange={(e) => setDraftName(e.target.value)}
-          placeholder={t('collection_name_placeholder')}
-          maxLength={80}
-          onPressEnter={() => void handleCreate()}
-        />
-      </Modal>
+      <Dialog open={createOpen} onOpenChange={(open) => { if (!open) setCreateOpen(false); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{t('collection_create')}</DialogTitle></DialogHeader>
+          {createOpen ? nameField(handleCreate) : null}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCreateOpen(false)}>{t('cancel')}</Button>
+            <Button disabled={busy} onClick={() => void handleCreate()}>{busy ? <Spinner /> : null}{t('collection_create')}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-      <Modal
-        title={t('collection_rename')}
-        open={renameOpen}
-        onCancel={() => {
-          setRenameOpen(false);
-          setActiveCollection(null);
-        }}
-        onOk={() => void handleRename()}
-        confirmLoading={busy}
-        destroyOnHidden
-      >
-        <Input
-          autoFocus
-          value={draftName}
-          onChange={(e) => setDraftName(e.target.value)}
-          placeholder={t('collection_name_placeholder')}
-          maxLength={80}
-          onPressEnter={() => void handleRename()}
-        />
-      </Modal>
+      <Dialog open={renameOpen} onOpenChange={(open) => { if (!open) { setRenameOpen(false); setActiveCollection(null); } }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{t('collection_rename')}</DialogTitle></DialogHeader>
+          {renameOpen ? nameField(handleRename) : null}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setRenameOpen(false); setActiveCollection(null); }}>{t('cancel')}</Button>
+            <Button disabled={busy} onClick={() => void handleRename()}>{busy ? <Spinner /> : null}{t('collection_rename')}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
+    </AicserUi>
   );
 };
 

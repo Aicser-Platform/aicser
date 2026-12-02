@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Button, Tooltip, Typography } from 'antd';
-import { DownOutlined, UpOutlined } from '@ant-design/icons';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import {
   buildWidgetSections,
   type WidgetTemplate,
@@ -16,8 +18,6 @@ import {
 import { STORY_STARTERS, type StoryStarterId } from '../utils/storyStarters';
 import Link from 'next/link';
 import { endCanvasDrag, startCanvasDrag } from '../utils/canvasDrag';
-
-const { Text } = Typography;
 
 const SECTION_TITLE_KEYS: Record<string, string> = {
   Charts: 'block_section_charts',
@@ -92,18 +92,8 @@ function WidgetBlockTile({
   draggable?: boolean;
 }) {
   return (
-    <Tooltip
-      title={
-        <BlockTooltipContent
-          name={item.name}
-          description={item.description}
-          bestFor={item.bestFor}
-          bestForLabel={bestForLabel}
-        />
-      }
-      placement={variant === 'popover' ? 'right' : 'top'}
-      mouseEnterDelay={0.35}
-    >
+    <Tooltip>
+      <TooltipTrigger asChild>
       <button
         type="button"
         className={
@@ -128,6 +118,15 @@ function WidgetBlockTile({
           {item.name}
         </span>
       </button>
+      </TooltipTrigger>
+      <TooltipContent side={variant === 'popover' ? 'right' : 'top'} className="max-w-xs">
+        <BlockTooltipContent
+          name={item.name}
+          description={item.description}
+          bestFor={item.bestFor}
+          bestForLabel={bestForLabel}
+        />
+      </TooltipContent>
     </Tooltip>
   );
 }
@@ -197,6 +196,7 @@ export function WidgetBlockPicker({
     const showFeaturedOnly = !normalizedSearch && !showExpanded;
 
     return (
+      <AicserUi>
       <div>
         {showFeaturedOnly && filteredFeatured.length > 0 && (
           <>
@@ -214,12 +214,12 @@ export function WidgetBlockPicker({
               ))}
             </div>
             <Button
-              type="link"
-              size="small"
-              className="block mx-auto mt-0.5 mb-1 text-[11px] px-2.5"
-              icon={<DownOutlined />}
+              variant="link"
+              size="sm"
+              className="mx-auto mt-0.5 mb-1 block px-2.5 text-[11px]"
               onClick={() => setExpanded(true)}
             >
+              <ChevronDown />
               {t('blocks_show_all')}
             </Button>
           </>
@@ -248,37 +248,39 @@ export function WidgetBlockPicker({
 
         {!normalizedSearch && showExpanded ? (
           <Button
-            type="link"
-            size="small"
-            className="block mx-auto mt-0.5 mb-1 text-[11px] px-2.5"
-            icon={<UpOutlined />}
+            variant="link"
+            size="sm"
+            className="mx-auto mt-0.5 mb-1 block px-2.5 text-[11px]"
             onClick={() => setExpanded(false)}
           >
+            <ChevronUp />
             {t('blocks_show_less')}
           </Button>
         ) : null}
       </div>
+      </AicserUi>
     );
   }
 
   return (
+    <AicserUi>
     <div className="w-full max-w-[720px] mx-auto text-center">
       {title !== null ? (
         <>
-          <Text strong className="!block !mb-1.5 text-lg text-text">
+          <p className="mb-1.5 block text-lg font-semibold text-text">
             {title ?? t('empty_state_title')}
-          </Text>
-          <Text type="secondary" className="!block !mb-5 text-sm opacity-85 leading-relaxed">
+          </p>
+          <p className="mb-5 block text-sm leading-relaxed text-text-secondary opacity-85">
             {hintText ?? t('empty_state_hint')}
-          </Text>
+          </p>
         </>
       ) : null}
       {onApplyStoryStarter && !normalizedSearch ? (
-        <Text type="secondary" className="!block !mb-4 text-xs">
+        <p className="mb-4 block text-xs text-text-secondary">
           <Link href="/chart-designer" className="text-brand hover:underline">
             {t('open_chart_library')}
           </Link>
-        </Text>
+        </p>
       ) : null}
 
       {onApplyStoryStarter && !normalizedSearch ? (
@@ -324,7 +326,8 @@ export function WidgetBlockPicker({
 
       {!normalizedSearch && !showExpanded && !hideBlocks ? (
         <div className="mt-4">
-          <Button type="default" icon={<DownOutlined />} onClick={() => setExpanded(true)}>
+          <Button variant="outline" onClick={() => setExpanded(true)}>
+            <ChevronDown />
             {t('blocks_show_all')}
           </Button>
         </div>
@@ -353,12 +356,14 @@ export function WidgetBlockPicker({
 
       {!normalizedSearch && showExpanded && !chartsOnly ? (
         <div className="mt-4">
-          <Button type="link" icon={<UpOutlined />} onClick={() => setExpanded(false)}>
+          <Button variant="link" onClick={() => setExpanded(false)}>
+            <ChevronUp />
             {t('blocks_show_less')}
           </Button>
         </div>
       ) : null}
     </div>
+    </AicserUi>
   );
 }
 

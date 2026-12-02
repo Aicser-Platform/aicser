@@ -26,6 +26,8 @@ export function useOfficeFile<Body>(store: OfficeStore<Body>, id: string) {
   const writingRef = useRef<Promise<void> | null>(null);
   const versionRef = useRef(0);
   const blockedRef = useRef(false);
+  // Edited together: only the room's saver writes (others' changes reach the file through it).
+  const savesRef = useRef<() => boolean>(() => true);
 
   useEffect(() => {
     let live = true;
@@ -82,7 +84,7 @@ export function useOfficeFile<Body>(store: OfficeStore<Body>, id: string) {
 
   const schedule = useCallback(
     (patch: OfficePatch<Body>) => {
-      if (blockedRef.current) return;
+      if (blockedRef.current || !savesRef.current()) return;
       pendingRef.current = { ...pendingRef.current, ...patch };
       setSaveState('dirty');
       if (timerRef.current) clearTimeout(timerRef.current);
@@ -123,12 +125,48 @@ export function useOfficeFile<Body>(store: OfficeStore<Body>, id: string) {
     [schedule]
   );
 
+  /**
+   * The file as saved now, without a loading screen: after Aicser changed it, the open editor shows
+   * the new version and keeps saving on top of it.
+   */
+  const refresh = useCallback(async (): Promise<{ title: string; body: Body } | null> => {
+    await flush();
+    try {
+      const { summary, body } = await store.get(id);
+      versionRef.current = summary.version;
+      blockedRef.current = summary.role === 'view';
+      pendingRef.current = null;
+      setSaveState(summary.role === 'view' ? 'readonly' : 'saved');
+      setState({ status: 'ready', summary, title: summary.title, body });
+      return { title: summary.title, body };
+    } catch {
+      return null;
+    }
+  }, [flush, store, id]);
+
+  /** Edited together: who saves, and the version someone else in the room just saved. */
+  const setSaver = useCallback((saves: () => boolean) => {
+    savesRef.current = saves;
+  }, []);
+  const adopt = useCallback((version: number) => {
+    if (version <= versionRef.current) return;
+    versionRef.current = version;
+    if (blockedRef.current && saveState === 'conflict') {
+      blockedRef.current = false;
+      setSaveState('saved');
+    }
+    setState((s) => (s.status === 'ready' ? { ...s, summary: { ...s.summary, version } } : s));
+  }, [saveState]);
+
   return {
     state,
     saveState,
+    setSaver,
+    adopt,
     setBody,
     rename,
     flush,
+    refresh,
     reload: () => {
       setState({ status: 'loading' });
       setReloadKey((k) => k + 1);

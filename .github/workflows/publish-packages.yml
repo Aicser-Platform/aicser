@@ -1,0 +1,85 @@
+name: Publish packages
+
+# Releases the client packages people install, one tag per package:
+#   cli-v0.2.0          → aicser (PyPI): the aicser CLI and MCP bridge
+#   embed-v0.3.3        → @aicser/embed (npm) and aicser-embed (PyPI), released together
+# The tag's version must match the package's own version, or nothing is published.
+# PyPI uses trusted publishing (OIDC, no stored token): add this repository and workflow as a
+# trusted publisher for both projects on pypi.org. npm needs an NPM_TOKEN secret; packages are
+# published with provenance.
+
+on:
+  push:
+    tags: ["cli-v*", "embed-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  cli:
+    if: startsWith(github.ref_name, 'cli-v')
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check the tag matches the version
+        run: |
+          want="${GITHUB_REF_NAME#cli-v}"
+          have=$(python -c "import tomllib;print(tomllib.load(open('packages/cli/pyproject.toml','rb'))['project']['version'])")
+          test "$want" = "$have" || { echo "Tag $want != pyproject $have"; exit 1; }
+      - run: python -m pip install pytest build ./packages/cli
+      - run: python -m pytest -q packages/cli/tests
+      - run: python -m build packages/cli --outdir dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  embed-npm:
+    if: startsWith(github.ref_name, 'embed-v')
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      id-token: write
+    defaults:
+      run:
+        working-directory: packages/embed
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          registry-url: "https://registry.npmjs.org"
+      - name: Check the tag matches the version
+        run: |
+          want="${GITHUB_REF_NAME#embed-v}"
+          have=$(node -p "require('./package.json').version")
+          test "$want" = "$have" || { echo "Tag $want != package.json $have"; exit 1; }
+      - run: npm ci
+      - run: npm test
+      - run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  embed-python:
+    if: startsWith(github.ref_name, 'embed-v')
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check the tag matches the version
+        run: |
+          want="${GITHUB_REF_NAME#embed-v}"
+          have=$(python -c "import tomllib;print(tomllib.load(open('packages/embed-python/pyproject.toml','rb'))['project']['version'])")
+          test "$want" = "$have" || { echo "Tag $want != pyproject $have"; exit 1; }
+      - run: python -m pip install pytest build ./packages/embed-python
+      - run: python -m pytest -q packages/embed-python/tests
+      - run: python -m build packages/embed-python --outdir dist
+      - uses: pypa/gh-action-pypi-publish@release/v1

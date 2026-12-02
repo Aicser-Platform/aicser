@@ -1,10 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Alert, Typography } from 'antd';
+import { Alert } from '@/components/aicser-ui/alert';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import './guided-form.css';
-
-const { Text } = Typography;
 
 /**
  * The "New alert" way of asking for settings: a few numbered, plain-language questions with
@@ -20,11 +19,11 @@ export function GuidedStep({ n, title, hint, children }: { n: number; title: Rea
     <section className="guided-form__step" aria-label={typeof title === 'string' ? title : undefined}>
       <div className="guided-form__title">
         <span className="guided-form__n" aria-hidden>{n}</span>
-        <Text strong>{title}</Text>
+        <span className="font-medium">{title}</span>
       </div>
       <div className="guided-form__body">
         {/* Guidance for the question comes before its fields, where it's read before choosing */}
-        {hint ? <Text type="secondary" className="guided-form__hint">{hint}</Text> : null}
+        {hint ? <span className="guided-form__hint text-muted-foreground">{hint}</span> : null}
         {children}
       </div>
     </section>
@@ -33,5 +32,9 @@ export function GuidedStep({ n, title, hint, children }: { n: number; title: Rea
 
 /** What will happen, in one sentence; a warning when something needed is still missing. */
 export function GuidedSummary({ children, missing }: { children: React.ReactNode; missing?: React.ReactNode }) {
-  return <Alert className="guided-form__summary" type={missing ? 'warning' : 'info'} showIcon title={missing || children} />;
+  return (
+    <AicserUi>
+      <Alert className="guided-form__summary" variant={missing ? 'warning' : 'info'} title={missing || children} />
+    </AicserUi>
+  );
 }

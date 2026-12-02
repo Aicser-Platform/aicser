@@ -1,15 +1,15 @@
 'use client';
 
-import React, { useMemo } from 'react';
-import { Button, Table, Typography } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
-import { DownloadOutlined } from '@ant-design/icons';
+import React, { useMemo, useState } from 'react';
+import { Download } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ChartSpec } from '@/services/notebookService';
 import { pivot, type Pivot } from './chartShape';
 import { toCsv } from './CellOutputView';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
 
-const { Text } = Typography;
 const num = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const fmt = (v: number | null) => (v == null ? '' : num.format(v));
 
@@ -28,6 +28,7 @@ export function pivotGrid(p: Pivot, totalLabel: string): { columns: string[]; ro
 
 export function PivotView({ spec, columns, rows, fileName }: { spec: ChartSpec; columns: string[]; rows: unknown[][]; fileName: string }) {
   const t = useTranslations('notebooks');
+  const [page, setPage] = useState(0);
   const p = useMemo(() => pivot(columns, rows, {
     rows: spec.rows,
     columns: spec.columns,
@@ -39,39 +40,20 @@ export function PivotView({ spec, columns, rows, fileName }: { spec: ChartSpec; 
   }), [columns, rows, spec]);
   const measureCount = new Set(p.colKeys.map((c) => c.measure)).size;
   const hasTotal = p.body.some((r) => r.total != null);
-
-  const tableColumns: ColumnsType<Row> = [
-    ...p.rowHeaders.map((h, i) => ({
-      title: h,
-      key: `r${i}`,
-      fixed: 'left' as const,
-      ellipsis: true,
-      render: (_: unknown, row: Row) => row.keys[i],
-    })),
-  ];
-  // Group measures under each column value when both are present.
-  const byCol = new Map<string, Array<{ idx: number; measure: string }>>();
-  p.colKeys.forEach((c, idx) => {
-    const k = c.col ?? '';
-    if (!byCol.has(k)) byCol.set(k, []);
-    byCol.get(k)!.push({ idx, measure: c.measure });
-  });
-  const cellCol = (idx: number, title: React.ReactNode) => ({
-    title,
-    key: `c${idx}`,
-    align: 'right' as const,
-    render: (_: unknown, row: Row) => fmt(row.cells[idx]),
-  });
-  for (const [col, list] of byCol) {
-    if (!col) list.forEach(({ idx, measure }) => tableColumns.push(cellCol(idx, measure)));
-    else if (measureCount === 1) tableColumns.push(cellCol(list[0].idx, col));
-    else tableColumns.push({ title: col, key: `g${col}`, children: list.map(({ idx, measure }) => cellCol(idx, measure)) });
-  }
-  if (hasTotal) {
-    tableColumns.push({ title: t('pivot_total'), key: 'total', align: 'right', fixed: 'right', render: (_: unknown, row: Row) => <strong>{fmt(row.total)}</strong> });
-  }
-
   const data: Row[] = p.body.map((r, i) => ({ key: String(i), ...r }));
+  const pageSize = 50;
+  const pages = Math.max(1, Math.ceil(data.length / pageSize));
+  const safePage = Math.min(page, pages - 1);
+  const slice = data.length > pageSize ? data.slice(safePage * pageSize, (safePage + 1) * pageSize) : data;
+
+  const heads: Array<{ key: string; title: string }> = [
+    ...p.rowHeaders.map((h, i) => ({ key: `r${i}`, title: h })),
+  ];
+  p.colKeys.forEach((c, idx) => {
+    const title = !c.col ? c.measure : measureCount === 1 ? c.col : `${c.col} · ${c.measure}`;
+    heads.push({ key: `c${idx}`, title });
+  });
+  if (hasTotal) heads.push({ key: 'total', title: t('pivot_total') });
 
   const downloadCsv = () => {
     const grid = pivotGrid(p, t('pivot_total'));
@@ -84,35 +66,50 @@ export function PivotView({ spec, columns, rows, fileName }: { spec: ChartSpec; 
   };
 
   return (
-    <div className="nb-pivot">
-      <Table<Row>
-        size="small"
-        bordered
-        columns={tableColumns}
-        dataSource={data}
-        pagination={data.length > 50 ? { pageSize: 50, size: 'small', showSizeChanger: false } : false}
-        scroll={{ x: 'max-content' }}
-        summary={() => (
-          <Table.Summary fixed>
-            <Table.Summary.Row className="nb-pivot__totals">
+    <AicserUi>
+      <div className="nb-pivot">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {heads.map((h) => <TableHead key={h.key}>{h.title}</TableHead>)}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {slice.map((row) => (
+              <TableRow key={row.key}>
+                {p.rowHeaders.map((_, i) => <TableCell key={`r${i}`}>{row.keys[i]}</TableCell>)}
+                {row.cells.map((v, i) => <TableCell key={`c${i}`} className="text-right">{fmt(v)}</TableCell>)}
+                {hasTotal ? <TableCell className="text-right"><strong>{fmt(row.total)}</strong></TableCell> : null}
+              </TableRow>
+            ))}
+          </TableBody>
+          <TableFooter>
+            <TableRow className="nb-pivot__totals">
               {p.rowHeaders.length ? (
-                <Table.Summary.Cell index={0} colSpan={p.rowHeaders.length}><strong>{t('pivot_total')}</strong></Table.Summary.Cell>
+                <TableCell colSpan={p.rowHeaders.length}><strong>{t('pivot_total')}</strong></TableCell>
               ) : null}
               {p.totals.map((v, i) => (
-                <Table.Summary.Cell key={i} index={p.rowHeaders.length + i} align="right"><strong>{fmt(v)}</strong></Table.Summary.Cell>
+                <TableCell key={i} className="text-right"><strong>{fmt(v)}</strong></TableCell>
               ))}
-              {hasTotal ? <Table.Summary.Cell index={p.rowHeaders.length + p.totals.length} align="right"><strong>{fmt(p.grand)}</strong></Table.Summary.Cell> : null}
-            </Table.Summary.Row>
-          </Table.Summary>
-        )}
-      />
-      <div className="nb-output-footer">
-        <Text type="secondary" className="nb-output-meta">
-          {t('pivot_shape', { rows: p.body.length, cols: p.colKeys.length })}
-          {p.truncated ? ` · ${t('pivot_truncated')}` : ''}
-        </Text>
-        <Button size="small" type="text" icon={<DownloadOutlined />} onClick={downloadCsv}>{t('download_csv')}</Button>
+              {hasTotal ? <TableCell className="text-right"><strong>{fmt(p.grand)}</strong></TableCell> : null}
+            </TableRow>
+          </TableFooter>
+        </Table>
+        {data.length > pageSize ? (
+          <div className="flex items-center justify-end gap-2 px-2 py-1 text-xs text-muted-foreground">
+            <Button size="sm" variant="outline" disabled={safePage <= 0} onClick={() => setPage(safePage - 1)}>Prev</Button>
+            <span>{safePage + 1} / {pages}</span>
+            <Button size="sm" variant="outline" disabled={safePage >= pages - 1} onClick={() => setPage(safePage + 1)}>Next</Button>
+          </div>
+        ) : null}
+        <div className="nb-output-footer">
+          <span className="nb-output-meta text-sm text-muted-foreground">
+            {t('pivot_shape', { rows: p.body.length, cols: p.colKeys.length })}
+            {p.truncated ? ` · ${t('pivot_truncated')}` : ''}
+          </span>
+          <Button size="sm" variant="ghost" onClick={downloadCsv}><Download />{t('download_csv')}</Button>
+        </div>
       </div>
-    </div>
+    </AicserUi>
   );
 }

@@ -1,0 +1,1 @@
+export { handleEntraCallback } from '@/ee';

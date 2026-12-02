@@ -28,6 +28,11 @@ describe('accessLevelFor', () => {
     expect(accessLevelFor(['share', 'manage', 'edit', 'query', 'view'])).toBe('manage');
   });
 
+  it('names edit, and treats any grant with manage as Manage', () => {
+    expect(accessLevelFor(['view', 'query', 'edit'])).toBe('edit');
+    expect(accessLevelFor(['view', 'edit', 'manage', 'query'])).toBe('manage');
+  });
+
   it('falls back to custom for anything else', () => {
     expect(accessLevelFor(['view', 'edit'])).toBe('custom');
     expect(accessLevelFor([])).toBe('custom');
@@ -42,6 +47,16 @@ describe('BypassBanner', () => {
 
   it('stays silent when every query grant is filtered', () => {
     const { container } = render(<BypassBanner grants={[grant({ rls_policy_id: 'p1' })]} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('stays silent for managers, who see every row by design', () => {
+    const { container } = render(<BypassBanner grants={[grant({ permissions: ['view', 'query', 'edit', 'manage'] })]} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('stays silent when there is no row rule to pick yet', () => {
+    const { container } = render(<BypassBanner grants={[grant({})]} ruleCount={0} />);
     expect(container).toBeEmptyDOMElement();
   });
 

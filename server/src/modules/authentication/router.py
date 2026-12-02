@@ -64,6 +64,13 @@ async def _register(db: AsyncSession, email: str, username: str, password: str):
     return await get_auth_provider().register(db, email, username, password)
 
 
+def _email_hash(email: str) -> str:
+    """Failed sign-ins are audited by a hash of the email, never the email itself (it may not be anyone's account)."""
+    import hashlib
+
+    return hashlib.sha256((email or "").strip().lower().encode()).hexdigest()[:16]
+
+
 def _reject_if_sso_only() -> None:
     """Block local email/password login and registration on an EE deployment
     that has been explicitly pointed at an external identity provider.
@@ -93,12 +100,26 @@ def _reject_if_sso_only() -> None:
 
 
 @router.post("/auth/login", response_model=LoginResponse)
-async def login(body: LoginRequest, response: Response, db: AsyncSession = Depends(get_async_session)):
+async def login(body: LoginRequest, request: Request, response: Response, db: AsyncSession = Depends(get_async_session)):
     _reject_if_sso_only()
+    from src.shared import login_guard
+    from src.shared.middleware.audit_logger import log_audit_event
+
+    ip = request.client.host if request.client else None
+    wait = await login_guard.locked_for(body.email)
+    if wait:
+        await log_audit_event("login_blocked", category="security", action="login", ip_address=ip,
+                              metadata={"reason": "account_locked", "email_hash": _email_hash(body.email)})
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                            detail=f"Too many failed sign-ins. Try again in {max(1, wait // 60)} minutes.")
     user = await _authenticate(db, body.email, body.password)
     if not user:
+        locked = await login_guard.record_failure(body.email)
+        await log_audit_event("account_locked" if locked else "login_failed", category="security", action="login",
+                              ip_address=ip, metadata={"email_hash": _email_hash(body.email)})
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
                             detail="Invalid email or password")
+    await login_guard.clear(body.email)
 
     # 2FA accounts: password alone isn't enough yet. Don't issue a session token
     # or set the auth cookie -- hand back a short-lived pending-login token the
@@ -164,6 +185,60 @@ async def logout_all_sessions(request: Request, response: Response):
     revoke_all_sessions_for_user(str(payload["sub"]))
     clear_auth_token_cookie(response)
     return {"message": "Logged out of all sessions"}
+
+
+API_KEY_TOKEN_TTL_SECONDS = 15 * 60
+
+
+@router.post("/auth/token/api-key")
+async def exchange_api_key(request: Request, db: AsyncSession = Depends(get_async_session)):
+    """Swap a platform API key for a short session token (the CLI, scripts, CI).
+
+    The key goes in ``Authorization: Bearer aicser_…`` only — never in a body or URL, which end
+    up in logs. The token acts as the key's owner in the key's organization, lasts 15 minutes,
+    and records how it was obtained (``amr``); revoking the key stops new tokens at once.
+    """
+    from src.modules.pricing.feature_gate import get_user_organization_id, org_entitlement
+    from src.modules.user.api_keys import verify_api_key
+
+    auth_h = (request.headers.get("authorization") or "").strip()
+    raw = auth_h.split(None, 1)[1].strip() if auth_h.lower().startswith("bearer ") and len(auth_h.split(None, 1)) > 1 else ""
+    if not raw.startswith("aicser_"):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
+                            detail="Send the API key as Authorization: Bearer aicser_…")
+    ident = await verify_api_key(raw)
+    if ident is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="This API key is invalid or revoked.")
+    org_id = await get_user_organization_id(ident.user_id, db, ident.organization_id)
+    if ident.organization_id and str(org_id) != str(ident.organization_id):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
+                            detail="The key's owner is no longer a member of its organization.")
+    allowed, reason = await org_entitlement(org_id, db, "api_access")
+    if not allowed:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=reason or "API access isn't on this plan.")
+
+    email = None
+    try:
+        import uuid as _uuid
+
+        from sqlalchemy import select
+
+        from src.modules.user.models import User
+
+        row = (await db.execute(select(User.email).where(User.id == _uuid.UUID(ident.user_id)))).first()
+        email = row[0] if row else None
+    except Exception:
+        email = None
+    token = create_access_token(
+        ident.user_id, email, ttl_seconds=API_KEY_TOKEN_TTL_SECONDS,
+        extra_claims={"amr": ["api_key"], "key_id": ident.key_id},
+    )
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "expires_in": API_KEY_TOKEN_TTL_SECONDS,
+        "organization_id": str(org_id) if org_id else None,
+    }
 
 
 @router.post("/auth/forgot-password", response_model=PasswordResetMessageResponse)
@@ -281,6 +356,9 @@ async def two_factor_enroll_confirm(
         backup_codes = await confirm_totp_enrollment(db, str(payload["sub"]), body.code)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    from src.shared.security_policy import forget
+
+    forget(str(payload["sub"]))  # an organization that requires two-step sign-in lets them in at once
     return {"enabled": True, "backup_codes": backup_codes}
 
 
@@ -296,6 +374,11 @@ async def two_factor_disable(
     from src.modules.authentication.deps.auth_bearer import get_current_user
 
     payload = await get_current_user(request)
+    from src.shared.security_policy import requires_two_step
+
+    if await requires_two_step(str(payload.get("sub"))):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="Your organization requires two-step sign-in, so it can't be turned off.")
     try:
         await disable_totp(db, str(payload["sub"]), body.password, body.code)
     except ValueError as e:

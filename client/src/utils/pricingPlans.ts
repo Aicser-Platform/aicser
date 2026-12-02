@@ -94,7 +94,7 @@ export const pricingPlans: PricingPlan[] = [
     stats: [
       { label: 'AI Credits', value: '100 / month' },
       { label: 'Storage', value: '5 GB' },
-      { label: 'Data History', value: '7 days' },
+      { label: 'Data History', value: '30 days' },
     ],
     features: [
       '1 member, 1 project, 2 data sources',

@@ -41,6 +41,9 @@ class UserResponse(BaseModel):
     id: UUID
     email: Optional[str]
     username: Optional[str]
+    # The name people set in their profile: greetings and mentions use it, not the email address.
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
     is_verified: Optional[bool]
     # Same JWT as httpOnly auth_token; CE clients may send Authorization: Bearer.
     access_token: Optional[str] = None
@@ -60,7 +63,7 @@ class MarketingSessionResponse(BaseModel):
 
 
 class TokenExchangeRequest(BaseModel):
-    provider: Literal["supabase", "keycloak"]
+    provider: Literal["supabase", "keycloak", "entra"]
     token: str
 
 

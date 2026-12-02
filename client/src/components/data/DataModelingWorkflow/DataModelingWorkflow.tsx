@@ -2,31 +2,11 @@
 
 import React, { useState, useEffect } from 'react';
 import {
-    Steps,
-    Card,
-    Button,
-    Space,
-    Typography,
-    Tabs,
-    Rate,
-    Input,
-    message,
-    Spin,
-    Alert,
-    Tag,
-    Divider,
-    Row,
-    Col
-} from 'antd';
+    Steps, Card, Button, Space, Typography, Tabs, Rate, Input, Spin, Alert, Tag, Divider, Row, Col,
+    ExperimentOutlined, CheckCircleOutlined, EditOutlined, EyeOutlined, DeploymentUnitOutlined, StarOutlined,
+} from '@/components/data/legacyControls';
+import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
-import {
-    ExperimentOutlined,
-    CheckCircleOutlined,
-    EditOutlined,
-    EyeOutlined,
-    DeploymentUnitOutlined,
-    StarOutlined
-} from '@ant-design/icons';
 import { WorkflowNavigation, WorkflowStep } from '../WorkflowNavigation';
 
 const { Title, Text, Paragraph } = Typography;

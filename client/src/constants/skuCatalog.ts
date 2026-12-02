@@ -32,7 +32,7 @@ export const SKU_CATALOG: SkuDefinition[] = [
     layer: 'kernel',
     minTier: 'ce',
     features: [],
-    navKeys: [],
+    navKeys: ['channels'],
   },
   {
     id: 'analyze',
@@ -80,7 +80,7 @@ export const SKU_CATALOG: SkuDefinition[] = [
     layer: 'addon',
     minTier: 'pro',
     features: ['agent', 'digital_worker', 'code_mode', 'browser_use'],
-    navKeys: ['agent', 'agents'],
+    navKeys: ['agent', 'agents', 'company'],
   },
   {
     id: 'platform',
@@ -88,7 +88,7 @@ export const SKU_CATALOG: SkuDefinition[] = [
     layer: 'addon',
     minTier: 'pro',
     features: ['platform', 'lakehouse', 'catalog', 'platform_services'],
-    navKeys: ['warehouse', 'pipelines'],
+    navKeys: ['warehouse', 'pipelines', 'apps'],
   },
   {
     id: 'channel',
@@ -96,7 +96,7 @@ export const SKU_CATALOG: SkuDefinition[] = [
     layer: 'addon',
     minTier: 'pro',
     features: ['channel_pack', 'embed_analytics', 'bi_sync', 'slack_teams'],
-    navKeys: [],
+    navKeys: ['drives'],
   },
   {
     id: 'industry',
@@ -116,6 +116,8 @@ export const NAV_FEATURE_GATE: Record<string, string> = {
   pipelines: 'lakehouse',
   models: 'ml_models',
   'ai-decisions': 'ai_decisions',
+  apps: 'platform',
+  drives: 'channel_pack',
   agent: 'agent',
   agents: 'agent',
 };

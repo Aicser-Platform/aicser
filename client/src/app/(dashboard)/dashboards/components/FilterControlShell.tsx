@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Typography } from 'antd';
+import { AicserUi } from '@/components/aicser-ui/scope';
 
 type Props = {
   label: string;
@@ -14,9 +14,9 @@ export function FilterFieldLabel({ label, scopeTag, trailing }: Props) {
   return (
     <div className="gfb-field-label-row">
       <div className="gfb-field-label-main">
-        <Typography.Text type="secondary" className="gfb-field-label">
+        <span className="gfb-field-label text-sm text-muted-foreground">
           {label}
-        </Typography.Text>
+        </span>
         {scopeTag}
       </div>
       {trailing}
@@ -35,10 +35,12 @@ type ShellProps = {
 
 export function FilterControlShell({ label, scopeTag, trailing, className, style, children }: ShellProps) {
   return (
-    <div className={`gfb-filter-control${className ? ` ${className}` : ''}`} style={style}>
-      <FilterFieldLabel label={label} scopeTag={scopeTag} trailing={trailing} />
-      <div className="gfb-filter-control-body">{children}</div>
-    </div>
+    <AicserUi>
+      <div className={`gfb-filter-control${className ? ` ${className}` : ''}`} style={style}>
+        <FilterFieldLabel label={label} scopeTag={scopeTag} trailing={trailing} />
+        <div className="gfb-filter-control-body">{children}</div>
+      </div>
+    </AicserUi>
   );
 }
 

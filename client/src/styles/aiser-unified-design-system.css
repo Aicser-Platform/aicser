@@ -212,13 +212,10 @@
    ======================================== */
 
 /* Layout shells (.chat-panel, .data-panel, .monaco-sql-editor-container) — see workspace-chrome.css */
-.enhanced-chat-panel,
-.enhanced-data-panel,
 .chat-history-panel,
 .chart-preview-panel,
 .chart-config-panel,
 .dashboard-canvas,
-.unified-design-panel,
 .ant-panel,
 .panel-container,
 .ChatHistoryPanel,
@@ -237,7 +234,6 @@
 .panel-header,
 .ant-panel-header,
 .DataHeader,
-.ChatHistoryHeader,
 .history-panel-header {
   background: var(--ant-color-bg-elevated) !important;
   border-bottom: var(--border-thin) solid var(--ant-color-border) !important;
@@ -441,17 +437,13 @@
 }
 
 /* Special buttons */
-.send-button,
-.analyze-button,
-.sample-data-button {
+.send-button {
   background: var(--ant-color-primary) !important;
   border-color: var(--ant-color-primary) !important;
   color: #ffffff !important;
 }
 
-.send-button:hover,
-.analyze-button:hover,
-.sample-data-button:hover {
+.send-button:hover {
   background: var(--ant-color-primary-hover) !important;
   border-color: var(--ant-color-primary-hover) !important;
 }
@@ -990,16 +982,8 @@
   animation: fadeIn var(--transition-base) ease-out;
 }
 
-.fade-in-up {
-  animation: fadeInUp var(--transition-slow) ease-out;
-}
-
 .slide-in-right {
   animation: slideInRight var(--transition-slow) ease-out;
-}
-
-.scale-in {
-  animation: scaleIn var(--transition-base) ease-out;
 }
 
 /* ========================================
@@ -1064,35 +1048,9 @@
   align-items: center !important;
 }
 
-.action-button-primary,
-.action-button-secondary {
-  border-radius: var(--radius-md) !important;
-  font-weight: var(--font-weight-medium) !important;
-  padding: var(--spacing-sm) var(--spacing-lg) !important;
-  height: auto !important;
-  min-height: 36px !important;
-  transition: all var(--transition-base) !important;
-}
-
 /* ========================================
    VISUAL SEPARATION - CLEAR HIERARCHY
    ======================================== */
-
-.content-section {
-  background: var(--ant-color-bg-container) !important;
-  border: var(--border-thin) solid var(--ant-color-border) !important;
-  border-radius: var(--radius-lg) !important;
-  padding: var(--spacing-lg) !important;
-  margin-bottom: var(--spacing-lg) !important;
-  box-shadow: none !important;
-}
-
-.content-section .content-section {
-  background: var(--ant-color-bg-elevated) !important;
-  border-color: var(--ant-color-border-secondary) !important;
-  box-shadow: none !important;
-  margin-top: var(--spacing-md) !important;
-}
 
 .page-section {
   background: var(--ant-color-bg-container) !important;
@@ -1101,13 +1059,6 @@
   padding: var(--spacing-lg) !important;
   margin-bottom: var(--spacing-xl) !important;
   box-shadow: none !important;
-}
-
-.card-group {
-  display: grid !important;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important;
-  gap: var(--spacing-lg) !important;
-  margin-bottom: var(--spacing-lg) !important;
 }
 
 /* ========================================
@@ -1280,12 +1231,6 @@ textarea[class*="ant-input"] {
    ======================================== */
 
 /* Profile Card */
-.profile-card {
-  background: var(--ant-color-bg-container) !important;
-  border: var(--border-thin) solid var(--ant-color-border) !important;
-  border-radius: var(--radius-lg) !important;
-  box-shadow: none !important;
-}
 
 
 .profile-card .ant-card-head {
@@ -1298,13 +1243,6 @@ textarea[class*="ant-input"] {
 }
 
 /* Usage Card */
-.usage-card {
-  background: var(--ant-color-bg-container) !important;
-  border: var(--border-thin) solid var(--ant-color-border) !important;
-  border-radius: var(--radius-lg) !important;
-  box-shadow: none !important;
-  height: 100% !important;
-}
 
 
 /* Billing Plan Card */

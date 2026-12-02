@@ -7,9 +7,17 @@ import { ThemeProvider } from './ThemeProvider';
 import { BrandThemeProvider } from '@/ee/components/Providers/BrandThemeProvider';
 import { LocaleProvider } from './LocaleProvider';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { OrgFontsLoader } from '@/hooks/useOrgFonts';
+import { AuthModal } from '@/components/auth/AuthModal';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { useAuthStore } from '@/stores/useAuthStore';
 import ClientDebugOverlay from '@/components/DevTools/ClientDebugOverlay';
+import { Toaster } from '@/components/aicser-ui/sonner';
+import { installGateToastFilter } from '@/lib/ui/gatePrompts';
+
+// A gate's prompt (keep your work, plans) replaces the screen's own error toast about it (lib/ui/gatePrompts).
+if (typeof window !== 'undefined') installGateToastFilter();
+import { DialogHost } from '@/components/aicser-ui/confirm';
 
 const FeaturebaseMessenger = dynamic(
   () => import('@/ee/components/FeaturebaseMessenger/FeaturebaseMessenger'),
@@ -92,14 +100,23 @@ export function Providers({ children }: { children: ReactNode }) {
             {/* Outside LocaleProvider: it waits for auth and renders nothing until its messages load. */}
             <AuthInitializer />
             <LocaleProvider>
+              <OrgFontsLoader />
               <ChunkLoadRecovery />
               {children}
               <FeaturebaseMessenger />
               <ClientDebugOverlay />
+              {/* One place every "Are you sure?" dialog opens (confirm() and dialog.confirm()). */}
+              <DialogHost />
+              {/* Sign in / sign up over any page: public pages and trial workspaces open it (openAuthModal). */}
+              <AuthModal />
               {process.env.NODE_ENV === 'development' && (
                 <ReactQueryDevtools initialIsOpen={false} />
               )}
             </LocaleProvider>
+            {/* One toast area for every page (signed in or not): app toasts and the notify() messages. */}
+            <div className="aicser-ui">
+              <Toaster />
+            </div>
           </BrandThemeProvider>
         </ThemeProvider>
       </QueryClientProvider>

@@ -1,12 +1,10 @@
 'use client';
 
 import React from 'react';
-import { Modal, Typography } from 'antd';
 import { useTranslations } from 'next-intl';
 import { fetchApi } from '@/utils/api';
 import { useProjectStore } from '@/stores/useProjectStore';
-
-const { Text } = Typography;
+import { dialog } from '@/lib/ui/dialog';
 
 export type ImpactKind = 'data_source' | 'chart' | 'dashboard' | 'metric' | 'recipe' | 'model' | 'decision';
 
@@ -33,28 +31,28 @@ export function ImpactList({ impact, t, heading = true }: { impact: Impact | nul
   const more = impact.items.length - SHOWN;
   return (
     <div style={heading ? { marginTop: 12 } : undefined}>
-      {heading ? <Text strong>{t('used_by')}</Text> : null}
+      {heading ? <span className="font-medium">{t('used_by')}</span> : null}
       <ul style={{ margin: heading ? '4px 0 0' : 0, paddingInlineStart: 18 }}>
         {impact.items.slice(0, SHOWN).map((item) => (
           <li key={`${item.kind}-${item.id}`}>
-            <Text type="secondary">{t(`kind_${item.kind}`)} · </Text>
+            <span className="text-muted-foreground">{t(`kind_${item.kind}`)} · </span>
             {item.href ? (
               <a href={item.href} target="_blank" rel="noreferrer">
                 {item.name}
               </a>
             ) : (
-              <Text>{item.name}</Text>
+              <span>{item.name}</span>
             )}
           </li>
         ))}
         {more > 0 ? (
           <li>
-            <Text type="secondary">{t('and_more', { count: more })}</Text>
+            <span className="text-muted-foreground">{t('and_more', { count: more })}</span>
           </li>
         ) : null}
         {impact.hidden ? (
           <li>
-            <Text type="secondary">{t('hidden', { count: impact.hidden })}</Text>
+            <span className="text-muted-foreground">{t('hidden', { count: impact.hidden })}</span>
           </li>
         ) : null}
       </ul>
@@ -80,7 +78,7 @@ export function useImpactConfirm() {
     onOk: () => unknown;
   }) => {
     const impact = await fetchImpact(opts.kind, opts.id, projectId != null ? String(projectId) : null);
-    Modal.confirm({
+    dialog.confirm({
       title: opts.title,
       content: (
         <>

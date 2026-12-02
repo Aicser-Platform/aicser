@@ -1,8 +1,12 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Card, Space, Spin, Typography } from 'antd';
 import { useTranslations } from 'next-intl';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { Card, CardContent } from '@/components/aicser-ui/card';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { fetchApi } from '@/utils/api';
 
 interface ConsentInfo {
@@ -55,18 +59,27 @@ export default function OAuthConsentPage() {
   };
 
   return (
-    <main style={{ maxWidth: 460, margin: '12vh auto', padding: '0 16px' }}>
-      {error ? <Alert type="error" showIcon title={error} /> : !info ? <Spin style={{ display: 'block', margin: '0 auto' }} /> : (
-        <Card>
-          <Typography.Title level={3} style={{ marginTop: 0 }}>{t('title', { name: info.client_name })}</Typography.Title>
-          <Typography.Paragraph>{t('body')}</Typography.Paragraph>
-          <Typography.Paragraph type="secondary">{t('site', { host: info.redirect_host })} {t('unverified')}</Typography.Paragraph>
-          <Space>
-            <Button type="primary" loading={busy} onClick={() => void allow()}>{t('allow')}</Button>
-            <Button onClick={cancel}>{t('cancel')}</Button>
-          </Space>
-        </Card>
-      )}
-    </main>
+    <AicserUi>
+      <main className="mx-auto max-w-[460px] px-4 pt-[12vh]">
+        {error ? <Alert variant="destructive" title={error} /> : !info ? (
+          <Spinner className="mx-auto block size-6" />
+        ) : (
+          <Card>
+            <CardContent>
+              <h3 className="m-0 mb-2 text-xl font-semibold">{t('title', { name: info.client_name })}</h3>
+              <p>{t('body')}</p>
+              <p className="text-muted-foreground">{t('site', { host: info.redirect_host })} {t('unverified')}</p>
+              <div className="flex gap-2">
+                <Button disabled={busy} onClick={() => void allow()}>
+                  {busy ? <Spinner /> : null}
+                  {t('allow')}
+                </Button>
+                <Button variant="outline" onClick={cancel}>{t('cancel')}</Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </main>
+    </AicserUi>
   );
 }

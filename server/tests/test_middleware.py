@@ -36,7 +36,7 @@ class TestSecurityHeadersMiddleware:
     def test_sets_baseline_headers_on_a_normal_response(self):
         client = self._client()
         res = client.get("/plain")
-        assert res.headers["Strict-Transport-Security"] == "max-age=31536000; includeSubDomains"
+        assert res.headers["Strict-Transport-Security"] == "max-age=31536000"
         assert res.headers["X-Content-Type-Options"] == "nosniff"
         assert res.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
         assert "Permissions-Policy" in res.headers

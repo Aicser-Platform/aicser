@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Button, Input } from 'antd';
-import type { InputRef } from 'antd';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import { Input } from '@/components/aicser-ui/input';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import {
   CHART_CLICK_EVENT,
   WIDGET_OPTIONS_PATCH_EVENT,
@@ -38,7 +39,7 @@ export function ChartInlineEditor({
   const t = useTranslations('chart_options');
   const [editing, setEditing] = useState<Editing | null>(null);
   const [text, setText] = useState('');
-  const inputRef = useRef<InputRef>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const optionsRef = useRef(chartOptions);
   optionsRef.current = chartOptions;
@@ -87,7 +88,10 @@ export function ChartInlineEditor({
 
   useEffect(() => {
     if (!editing) return;
-    const id = window.setTimeout(() => inputRef.current?.focus({ cursor: 'all' }), 0);
+    const id = window.setTimeout(() => {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    }, 0);
     const close = (e: MouseEvent) => {
       if (boxRef.current && !boxRef.current.contains(e.target as Node)) setEditing(null);
     };
@@ -124,28 +128,29 @@ export function ChartInlineEditor({
   const top = Math.min(editing.y + 8, window.innerHeight - 110);
 
   return (
-    <div ref={boxRef} className="chart-inline-editor" style={{ left, top }} role="dialog" aria-label={heading}>
-      <div className="chart-inline-editor-title">{heading}</div>
-      <Input
-        ref={inputRef}
-        size="small"
-        value={text}
-        maxLength={editing.kind === 'note' ? 80 : 60}
-        placeholder={editing.kind === 'note' ? t('annotation_note_placeholder') : t('axis_title_placeholder')}
-        onChange={(e) => setText(e.target.value)}
-        onPressEnter={save}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') setEditing(null);
-        }}
-      />
-      <div className="chart-inline-editor-actions">
-        <Button size="small" type="text" onClick={() => setEditing(null)}>
-          {t('inline_cancel')}
-        </Button>
-        <Button size="small" type="primary" onClick={save}>
-          {t('inline_save')}
-        </Button>
+    <AicserUi>
+      <div ref={boxRef} className="chart-inline-editor" style={{ left, top }} role="dialog" aria-label={heading}>
+        <div className="chart-inline-editor-title">{heading}</div>
+        <Input
+          ref={inputRef}
+          value={text}
+          maxLength={editing.kind === 'note' ? 80 : 60}
+          placeholder={editing.kind === 'note' ? t('annotation_note_placeholder') : t('axis_title_placeholder')}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') save();
+            if (e.key === 'Escape') setEditing(null);
+          }}
+        />
+        <div className="chart-inline-editor-actions">
+          <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>
+            {t('inline_cancel')}
+          </Button>
+          <Button size="sm" onClick={save}>
+            {t('inline_save')}
+          </Button>
+        </div>
       </div>
-    </div>
+    </AicserUi>
   );
 }

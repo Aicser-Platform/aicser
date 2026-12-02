@@ -1,3 +1,4 @@
+import { cellsText } from './table';
 import JSZip from 'jszip';
 import {
   ElementSchema,
@@ -14,7 +15,7 @@ import {
 // PowerPoint .pptx → Slides presentation. Reads the package's XML in a detached XML document (nothing is run or
 // inserted into the page): text boxes and placeholders (positions from the slide, its layout or its master),
 // preset shapes, pictures (PNG/JPEG/GIF/WebP), lines, groups, solid backgrounds and speaker notes. Charts, SmartArt,
-// tables, animations and gradient/picture fills are skipped (counted in `skipped`).
+// animations and gradient/picture fills are skipped (counted in `skipped`).
 
 export interface ImportedPresentation {
   body: PresentationBody;
@@ -268,6 +269,31 @@ function toBox(x: Xfrm, ctx: Context) {
   };
 }
 
+/** A PowerPoint table: its words, row by row (merged cells keep theirs in the first). */
+function readTable(frame: El, ctx: Context, transform: Transform): SlideElement | null {
+  const tbl = frame.getElementsByTagName('a:tbl')[0];
+  const xfrm = readXfrm(kid(frame, 'p:xfrm'));
+  if (!tbl || !xfrm) return null;
+  const cells = Array.from(tbl.getElementsByTagName('a:tr')).map((tr) =>
+    Array.from(tr.getElementsByTagName('a:tc')).map((tc) =>
+      Array.from(tc.getElementsByTagName('a:p'))
+        .map((p) => Array.from(p.getElementsByTagName('a:t')).map((t) => t.textContent ?? '').join(''))
+        .join(' ')
+    )
+  );
+  if (!cells.length) return null;
+  const size = Number(tbl.getElementsByTagName('a:rPr')[0]?.getAttribute('sz')) / 100;
+  const parsed = ElementSchema.safeParse({
+    id: newId(),
+    kind: 'table',
+    ...toBox(transform(xfrm), ctx),
+    text: cellsText(cells),
+    header: tbl.getElementsByTagName('a:tblPr')[0]?.getAttribute('firstRow') === '1',
+    style: { fontSize: size >= 4 && size <= 400 ? size : 14 },
+  });
+  return parsed.success ? parsed.data : null;
+}
+
 function readShape(sp: El, ctx: Context, transform: Transform): SlideElement | null {
   const spPr = kid(sp, 'p:spPr');
   const ph = placeholderOf(sp);
@@ -361,7 +387,9 @@ async function readTree(tree: El | null, part: Part, ctx: Context, transform: Tr
     } else if (child.nodeName === 'p:grpSp') {
       out.push(...(await readTree(child, part, ctx, groupTransform(kid(child, 'p:grpSpPr'), transform))));
     } else if (child.nodeName === 'p:graphicFrame') {
-      ctx.skipped++;
+      const el = readTable(child, ctx, transform);
+      if (el) out.push(el);
+      else ctx.skipped++;
     }
   }
   return out;
@@ -422,6 +450,10 @@ export async function pptxToPresentation(bytes: Uint8Array): Promise<ImportedPre
     slides.push({
       id: newId(),
       layout: 'blank',
+      transition: { effect: 'none', durationMs: 600 },
+      section: null,
+      // PowerPoint's own "hide slide" (show="0") carries over.
+      hidden: part.doc.documentElement?.getAttribute('show') === '0',
       background: background(part, colors) ?? background(layout, colors) ?? background(master, colors) ?? '#ffffff',
       elements,
       notes: await readNotes(zip, part),

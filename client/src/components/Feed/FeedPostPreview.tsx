@@ -1,14 +1,16 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Avatar, Tag } from 'antd';
-import { BarChartOutlined, CodeOutlined } from '@ant-design/icons';
+import { BarChart3, Code } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { AssetType, FeedItem } from '@/services/socialFeedService';
 import FeedPreviewVisual from '@/app/(dashboard)/feed/components/FeedPreviewVisual';
 import { FeedPostContent } from '@/components/Feed/FeedPostContent';
 import { assetTypeLabelKey, buildPreviewFeedItem, showFeedAssetTypeBadge } from '@/components/Feed/feedPostDisplay';
 import type { FeedPublishDraft } from '@/components/Feed/feedPublishDraft';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/aicser-ui/avatar';
+import { Badge } from '@/components/aicser-ui/badge';
 
 export interface FeedPostPreviewProps {
   draft: FeedPublishDraft;
@@ -60,50 +62,55 @@ export function FeedPostPreview({
   const showTypeBadge = showFeedAssetTypeBadge(assetType);
 
   return (
-    <div className="feed-post-preview">
-      <div className="feed-publish-preview-label">{t('preview_label')}</div>
+    <AicserUi>
+      <div className="feed-post-preview">
+        <div className="feed-publish-preview-label">{t('preview_label')}</div>
 
-      <div className="feed-publish-author">
-        <Avatar size={36} className="feed-publish-author-avatar" src={authorAvatarUrl || undefined}>
-          {authorName.charAt(0).toUpperCase()}
-        </Avatar>
-        <div>
-          <div className="feed-publish-author-name">{authorName}</div>
-          {authorHandle ? <div className="feed-publish-author-handle">@{authorHandle}</div> : null}
+        <div className="feed-publish-author">
+          <Avatar className="feed-publish-author-avatar size-9">
+            {authorAvatarUrl ? <AvatarImage src={authorAvatarUrl} alt="" /> : null}
+            <AvatarFallback>{authorName.charAt(0).toUpperCase()}</AvatarFallback>
+          </Avatar>
+          <div>
+            <div className="feed-publish-author-name">{authorName}</div>
+            {authorHandle ? <div className="feed-publish-author-handle">@{authorHandle}</div> : null}
+          </div>
+        </div>
+
+        <FeedPostContent
+          item={previewItem}
+          titleOverride={title.trim() || draft.title}
+          descriptionOverride={description}
+          compactTitle
+        />
+
+        {showTypeBadge || draft.hasChart || draft.hasSql ? (
+          <div className="feed-publish-preview-badges">
+            {showTypeBadge ? <Badge variant="secondary">{typeLabel}</Badge> : null}
+            {draft.hasChart ? (
+              <Badge>
+                <BarChart3 />
+                {t('includes_chart')}
+              </Badge>
+            ) : null}
+            {draft.hasSql ? (
+              <Badge>
+                <Code />
+                SQL
+              </Badge>
+            ) : null}
+          </div>
+        ) : null}
+
+        <div
+          className={`feed-post-preview-visual ${compact ? 'feed-post-preview-visual--compact' : ''} ${
+            assetType === 'dashboard' ? 'feed-post-preview-visual--dashboard' : ''
+          }`}
+        >
+          <FeedPreviewVisual item={previewItem} maxPreviews={4} showOverflowBadge={compact} />
         </div>
       </div>
-
-      <FeedPostContent
-        item={previewItem}
-        titleOverride={title.trim() || draft.title}
-        descriptionOverride={description}
-        compactTitle
-      />
-
-      {showTypeBadge || draft.hasChart || draft.hasSql ? (
-        <div className="feed-publish-preview-badges">
-          {showTypeBadge ? <Tag>{typeLabel}</Tag> : null}
-          {draft.hasChart ? (
-            <Tag icon={<BarChartOutlined />} color="blue">
-              {t('includes_chart')}
-            </Tag>
-          ) : null}
-          {draft.hasSql ? (
-            <Tag icon={<CodeOutlined />} color="geekblue">
-              SQL
-            </Tag>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div
-        className={`feed-post-preview-visual ${compact ? 'feed-post-preview-visual--compact' : ''} ${
-          assetType === 'dashboard' ? 'feed-post-preview-visual--dashboard' : ''
-        }`}
-      >
-        <FeedPreviewVisual item={previewItem} maxPreviews={4} showOverflowBadge={compact} />
-      </div>
-    </div>
+    </AicserUi>
   );
 }
 

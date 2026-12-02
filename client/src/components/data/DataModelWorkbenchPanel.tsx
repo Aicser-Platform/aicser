@@ -1,9 +1,19 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Select, Spin, Empty, message, Typography, Button, Tooltip, Collapse } from 'antd';
+import { ChevronDown, ExternalLink, Info, X } from 'lucide-react';
+import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
-import { ExportOutlined, InfoCircleOutlined } from '@ant-design/icons';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/aicser-ui/accordion';
+import { Button } from '@/components/aicser-ui/button';
+import { Checkbox } from '@/components/aicser-ui/checkbox';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import './DataModelWorkbenchPanel.css';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
@@ -16,7 +26,60 @@ import { DataModelRelationships } from '@/components/data/DataModelRelationships
 import { semanticLayerStudioHref } from '@/app/(dashboard)/data/sources/[id]/_components/tabParam';
 import { isModelEligibleDataSource } from '@/components/data/modelEligible';
 
-const { Text } = Typography;
+function SourceMultiSelect({
+  value,
+  onChange,
+  options,
+  placeholder,
+  ariaLabel,
+}: {
+  value: string[];
+  onChange: (ids: string[]) => void;
+  options: { value: string; label: string }[];
+  placeholder: string;
+  ariaLabel: string;
+}) {
+  const [query, setQuery] = useState('');
+  const filtered = options.filter((option) => option.label.toLowerCase().includes(query.toLowerCase()));
+  const labels = value.map((id) => options.find((option) => option.value === id)?.label || id);
+  return (
+    <div className="flex min-w-[180px] flex-1 items-center gap-1">
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button type="button" variant="outline" size="sm" aria-label={ariaLabel} className="min-w-0 flex-1 justify-between font-normal">
+            <span className="truncate">{labels.length ? labels.join(', ') : placeholder}</span>
+            <ChevronDown />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-72">
+          <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={placeholder} />
+          <div className="max-h-48 overflow-auto">
+            {filtered.map((option) => (
+              <label key={option.value} className="flex items-center gap-2 px-1 py-1">
+                <Checkbox
+                  checked={value.includes(option.value)}
+                  onCheckedChange={(checked) => {
+                    onChange(
+                      checked === true
+                        ? [...value, option.value]
+                        : value.filter((id) => id !== option.value),
+                    );
+                  }}
+                />
+                {option.label}
+              </label>
+            ))}
+          </div>
+        </PopoverContent>
+      </Popover>
+      {value.length > 0 ? (
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={placeholder} onClick={() => onChange([])}>
+          <X />
+        </Button>
+      ) : null}
+    </div>
+  );
+}
 
 function typeFamily(type: string): 'number' | 'date' | 'bool' | 'text' | 'unknown' {
   const t = type.toUpperCase();
@@ -506,27 +569,29 @@ export function DataModelWorkbenchPanel({
 
   if (dsLoading) {
     return (
-      <div style={{ padding: 24, textAlign: 'center' }}>
-        <Spin size="small" />
-      </div>
+      <AicserUi>
+        <div style={{ padding: 24, textAlign: 'center' }}>
+          <Spinner className="size-4" />
+        </div>
+      </AicserUi>
     );
   }
 
   if (!eligibleSources.length) {
     return (
-      <Empty
-        image={Empty.PRESENTED_IMAGE_SIMPLE}
-        description={t('modeling_no_sources')}
-        style={{ padding: '24px 16px' }}
-      >
-        <Button
-          type="primary"
-          size="small"
-          onClick={() => window.dispatchEvent(new CustomEvent('aiser-open-data-source-modal'))}
-        >
-          {t('data_connect_source_cta')}
-        </Button>
-      </Empty>
+      <AicserUi>
+        <Empty
+          description={t('modeling_no_sources')}
+          action={
+            <Button
+              size="sm"
+              onClick={() => window.dispatchEvent(new CustomEvent('aiser-open-data-source-modal'))}
+            >
+              {t('data_connect_source_cta')}
+            </Button>
+          }
+        />
+      </AicserUi>
     );
   }
 
@@ -534,6 +599,7 @@ export function DataModelWorkbenchPanel({
   const toolbarPadding = variant === 'sidebar' ? '8px 12px' : '0 0 8px';
 
   return (
+    <AicserUi>
     <div
       style={{
         display: 'flex',
@@ -543,51 +609,41 @@ export function DataModelWorkbenchPanel({
         gap: showRelationshipTable ? (compactEmbedded ? 6 : 16) : 0,
       }}
     >
-      <div style={{ padding: toolbarPadding, borderBottom: variant === 'sidebar' ? '1px solid var(--ant-color-border)' : undefined }}>
+      <div className={variant === 'sidebar' ? 'border-b' : undefined} style={{ padding: toolbarPadding }}>
         {/* One row: which sources, all of them or not, and the rest in a tooltip or an icon. */}
         <div className="data-model-toolbar">
           {showProjectScopeToggle ? (
             <>
               {/* On a connection's own page the focus is that connection; elsewhere it can be changed. */}
-              {primarySourceIdProp ? null : <Select
-                size="small"
-                showSearch
-                optionFilterProp="label"
-                value={primarySourceId ?? undefined}
-                onChange={(id) => {
-                  setPrimarySourceId(id);
-                  handleRelationshipSelect(null);
-                }}
-                options={sourceOptions}
-                style={{ minWidth: 160, flex: '0 1 220px' }}
-                aria-label={t('modeling_select_sources')}
-              />}
-              <Select
-                mode="multiple"
-                size="small"
-                allowClear
-                showSearch
-                optionFilterProp="label"
-                maxTagCount="responsive"
-                placeholder={t('modeling_attach_sources')}
+              {primarySourceIdProp ? null : (
+                <Combobox
+                  className="min-w-[160px] max-w-[220px] flex-[0_1_220px]"
+                  value={primarySourceId ?? undefined}
+                  onChange={(id) => {
+                    setPrimarySourceId(id);
+                    handleRelationshipSelect(null);
+                  }}
+                  options={sourceOptions}
+                  aria-label={t('modeling_select_sources')}
+                />
+              )}
+              <SourceMultiSelect
                 value={attachedIds}
+                placeholder={t('modeling_attach_sources')}
+                ariaLabel={t('modeling_attach_sources')}
+                options={sourceOptions.filter((o) => o.value !== primarySourceId)}
                 onChange={(ids) => {
                   updateAttached(ids);
                   handleRelationshipSelect(null);
                 }}
-                options={sourceOptions.filter((o) => o.value !== primarySourceId)}
-                style={{ minWidth: 180, flex: 1 }}
-                aria-label={t('modeling_attach_sources')}
               />
             </>
           ) : effectiveScope === 'project' ? (
-            <Select
-              mode="multiple"
-              size="small"
-              allowClear
-              maxTagCount="responsive"
-              placeholder={t('modeling_select_sources')}
+            <SourceMultiSelect
               value={canvasSourceIds}
+              placeholder={t('modeling_select_sources')}
+              ariaLabel={t('modeling_select_sources')}
+              options={sourceOptions}
               onChange={(ids) => {
                 setCanvasSourceIds(ids);
                 handleRelationshipSelect(null);
@@ -596,37 +652,45 @@ export function DataModelWorkbenchPanel({
                   setPrimarySourceId(ids[0]);
                 }
               }}
-              options={sourceOptions}
-              style={{ minWidth: 180, flex: 1 }}
-              aria-label={t('modeling_select_sources')}
             />
           ) : (
-            <Select
-              size="small"
+            <Combobox
+              className="min-w-[160px] flex-1"
               value={primarySourceId ?? undefined}
+              aria-label={t('modeling_select_sources')}
+              options={sourceOptions}
               onChange={(id) => {
                 setPrimarySourceId(id);
                 handleRelationshipSelect(null);
               }}
-              options={sourceOptions}
-              style={{ minWidth: 160, flex: 1 }}
-              aria-label={t('modeling_select_sources')}
             />
           )}
-          <Tooltip
-            title={
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button type="button" className="data-model-toolbar__info" aria-label={t('modeling_focus_source_hint')}>
+                <Info className="size-4" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>
               <span>
                 {t('modeling_focus_source_hint')}
                 {effectiveScope === 'project' && multiSource ? <><br />{t('modeling_project_canvas', { count: modelSources.length })}</> : null}
               </span>
-            }
-          >
-            <InfoCircleOutlined className="data-model-toolbar__info" aria-label={t('modeling_focus_source_hint')} />
+            </TooltipContent>
           </Tooltip>
           {primarySourceId && !hideSemanticNavLink ? (
-            <Tooltip title={t('open_semantic_layer_full')}>
-              <Button size="small" type="text" icon={<ExportOutlined />} aria-label={t('open_semantic_layer_full')}
-                onClick={() => router.push(semanticLayerStudioHref(primarySourceId, 'joins'))} />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={t('open_semantic_layer_full')}
+                  onClick={() => router.push(semanticLayerStudioHref(primarySourceId, 'joins'))}
+                >
+                  <ExternalLink />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t('open_semantic_layer_full')}</TooltipContent>
             </Tooltip>
           ) : null}
         </div>
@@ -654,14 +718,10 @@ export function DataModelWorkbenchPanel({
       >
         {isLoading ? (
           <div style={{ padding: 24, textAlign: 'center' }}>
-            <Spin size="small" />
+            <Spinner className="size-4" />
           </div>
         ) : allTables.length === 0 ? (
-          <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={t('modeling_no_tables')}
-            style={{ padding: '24px 16px' }}
-          />
+          <Empty description={t('modeling_no_tables')} />
         ) : (
           <ERDCanvas
             dataSourceId={primarySourceId ?? 'no-source'}
@@ -680,32 +740,30 @@ export function DataModelWorkbenchPanel({
 
       {showRelationshipTable && primarySourceId ? (
         compactEmbedded ? (
-          <Collapse
-            size="small"
-            bordered={false}
-            defaultActiveKey={joinListDefaultOpen ? ['joins'] : []}
+          <Accordion
+            type="single"
+            collapsible
+            defaultValue={joinListDefaultOpen ? 'joins' : undefined}
             className="data-model-workbench__join-collapse"
-            items={[
-              {
-                key: 'joins',
-                label: `${t('data_model_join_list')} (${joinListRelationships.length})`,
-                children: (
-                  <DataModelRelationships
-                    dataSourceId={primarySourceId}
-                    compact
-                    relationships={joinListRelationships}
-                    sourceLabelById={Object.fromEntries(eligibleSources.map((ds) => [ds.id, ds.name]))}
-                    onChanged={onRelationshipsChanged}
-                  />
-                ),
-              },
-            ]}
-          />
+          >
+            <AccordionItem value="joins">
+              <AccordionTrigger>{`${t('data_model_join_list')} (${joinListRelationships.length})`}</AccordionTrigger>
+              <AccordionContent>
+                <DataModelRelationships
+                  dataSourceId={primarySourceId}
+                  compact
+                  relationships={joinListRelationships}
+                  sourceLabelById={Object.fromEntries(eligibleSources.map((ds) => [ds.id, ds.name]))}
+                  onChanged={onRelationshipsChanged}
+                />
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
         ) : (
           <div>
-            <Text strong style={{ display: 'block', marginBottom: 8 }}>
+            <strong style={{ display: 'block', marginBottom: 8 }}>
               {t('data_model_join_list')}
-            </Text>
+            </strong>
             <DataModelRelationships
               dataSourceId={primarySourceId}
               compact
@@ -717,5 +775,6 @@ export function DataModelWorkbenchPanel({
         )
       ) : null}
     </div>
+    </AicserUi>
   );
 }

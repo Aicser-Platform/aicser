@@ -1,14 +1,22 @@
 'use client';
 
 import React from 'react';
-import { Button, Input, Select } from 'antd';
-import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import { Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { Input } from '@/components/aicser-ui/input';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import { AdvancedCollapse } from './AdvancedCollapse';
 import { makeCategoryLabelFormatter } from '../utils/numberFormatter';
 import type { ChartAnnotation } from '../widgets/chartNotes';
 
 const ANNOTATABLE = new Set(['bar', 'line', 'area']);
+
+function withCurrent(options: { value: string; label: string }[], value?: string) {
+  if (!value || options.some((o) => o.value === value)) return options;
+  return [{ value, label: value }, ...options];
+}
 
 /**
  * Format → Annotations: notes pinned to a bar or point, and shaded highlights between two
@@ -37,74 +45,73 @@ export function ChartNotesFields({
   return (
     <div className="pp-format-section">
       <AdvancedCollapse title={t('annotations')} active={annotations.length > 0}>
-        <div className="pp-notes">
-          <p className="pp-notes-hint">{t('annotations_click_hint')}</p>
-          {annotations.map((a, i) => (
-            <div key={i} className="pp-note-row">
-              {a.kind === 'note' ? (
-                <>
-                  <Select
-                    size="small"
-                    showSearch
-                    optionFilterProp="label"
-                    value={a.category}
-                    options={options}
-                    aria-label={t('annotation_at')}
-                    onChange={(v) => update(i, { category: v })}
-                  />
-                  <Input
-                    size="small"
-                    value={a.text}
-                    placeholder={t('annotation_note_placeholder')}
-                    onChange={(e) => update(i, { text: e.target.value })}
-                  />
-                </>
-              ) : (
-                <>
-                  <div className="pp-note-range">
-                    <Select size="small" showSearch optionFilterProp="label" value={a.from} options={options} aria-label={t('axis_range_start')} onChange={(v) => update(i, { from: v })} />
-                    <Select size="small" showSearch optionFilterProp="label" value={a.to} options={options} aria-label={t('axis_range_end')} onChange={(v) => update(i, { to: v })} />
-                  </div>
-                  <Input
-                    size="small"
-                    value={a.text ?? ''}
-                    placeholder={t('annotation_highlight_placeholder')}
-                    onChange={(e) => update(i, { text: e.target.value || undefined })}
-                  />
-                </>
-              )}
-              <Button
-                type="text"
-                size="small"
-                icon={<DeleteOutlined />}
-                aria-label={t('annotation_remove')}
-                onClick={() => set(annotations.filter((_, j) => j !== i))}
-              />
-            </div>
-          ))}
-          {raw.length ? (
-            <div className="pp-notes-actions">
-              <Button
-                type="link"
-                size="small"
-                icon={<PlusOutlined />}
-                onClick={() => set([...annotations, { kind: 'note', category: raw[0], text: '' }])}
-              >
-                {t('annotation_add_note')}
-              </Button>
-              <Button
-                type="link"
-                size="small"
-                icon={<PlusOutlined />}
-                onClick={() =>
-                  set([...annotations, { kind: 'highlight', from: raw[0], to: raw[Math.min(1, raw.length - 1)] }])
-                }
-              >
-                {t('annotation_add_highlight')}
-              </Button>
-            </div>
-          ) : null}
-        </div>
+        <AicserUi>
+          <div className="pp-notes">
+            <p className="pp-notes-hint">{t('annotations_click_hint')}</p>
+            {annotations.map((a, i) => (
+              <div key={i} className="pp-note-row">
+                {a.kind === 'note' ? (
+                  <>
+                    <Combobox
+                      size="sm"
+                      aria-label={t('annotation_at')}
+                      value={a.category}
+                      options={withCurrent(options, a.category)}
+                      onChange={(v) => update(i, { category: v })}
+                    />
+                    <Input
+                      value={a.text}
+                      placeholder={t('annotation_note_placeholder')}
+                      onChange={(e) => update(i, { text: e.target.value })}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <div className="pp-note-range">
+                      <Combobox size="sm" aria-label={t('axis_range_start')} value={a.from} options={withCurrent(options, a.from)} onChange={(v) => update(i, { from: v })} />
+                      <Combobox size="sm" aria-label={t('axis_range_end')} value={a.to} options={withCurrent(options, a.to)} onChange={(v) => update(i, { to: v })} />
+                    </div>
+                    <Input
+                      value={a.text ?? ''}
+                      placeholder={t('annotation_highlight_placeholder')}
+                      onChange={(e) => update(i, { text: e.target.value || undefined })}
+                    />
+                  </>
+                )}
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t('annotation_remove')}
+                  onClick={() => set(annotations.filter((_, j) => j !== i))}
+                >
+                  <Trash2 />
+                </Button>
+              </div>
+            ))}
+            {raw.length ? (
+              <div className="pp-notes-actions">
+                <Button
+                  variant="link"
+                  size="sm"
+                  onClick={() => set([...annotations, { kind: 'note', category: raw[0], text: '' }])}
+                >
+                  <Plus />
+                  {t('annotation_add_note')}
+                </Button>
+                <Button
+                  variant="link"
+                  size="sm"
+                  onClick={() =>
+                    set([...annotations, { kind: 'highlight', from: raw[0], to: raw[Math.min(1, raw.length - 1)] }])
+                  }
+                >
+                  <Plus />
+                  {t('annotation_add_highlight')}
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        </AicserUi>
       </AdvancedCollapse>
     </div>
   );

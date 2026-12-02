@@ -1,17 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { Button, Popover, message } from 'antd';
-import {
-  CheckCircleFilled,
-  EyeOutlined,
-  HeartOutlined,
-  LikeOutlined,
-  LinkOutlined,
-  MessageOutlined,
-  ReadOutlined,
-  ShareAltOutlined,
-} from '@ant-design/icons';
+import { BookOpen, CircleCheck, Eye, Heart, Link as LinkIcon, MessageSquare, Share2, ThumbsUp } from 'lucide-react';
+import { notify as message } from '@/lib/ui/notify';
 import { BookmarkIcon } from '@/components/icons/BookmarkIcon';
 import { socialFeedService } from '@/services/socialFeedService';
 import type { FeedItem, ReactionType } from '@/services/socialFeedService';
@@ -19,6 +10,10 @@ import { errorMessage } from '@/hooks/feed/feedInteractionUtils';
 import { reactionOptions } from './constants';
 import ReactionBreakdownTooltip from './ReactionBreakdownTooltip';
 import { useTranslations } from 'next-intl';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
+import { Spinner } from '@/components/aicser-ui/spinner';
 
 export interface FeedCardActionsHandle {
   closeReactionPicker: () => void;
@@ -319,7 +314,7 @@ const FeedCardActions = React.forwardRef<FeedCardActionsHandle, FeedCardActionsP
           className={`flex items-center gap-2.5 px-4 py-3 text-left font-medium transition-colors ${isLinkCopied ? 'bg-[var(--ant-color-success-bg)] text-[var(--ant-color-success)]' : 'text-[var(--ant-color-text)] hover:bg-[var(--ant-color-bg-layout)]'}`}
           onClick={handleCopyShareLink}
         >
-          {isLinkCopied ? <CheckCircleFilled className="text-lg" /> : <LinkOutlined className="text-lg" />}
+          {isLinkCopied ? <CircleCheck className="size-4" /> : <LinkIcon className="size-4" />}
           <span>{isLinkCopied ? t('link_copied') : t('copy_link')}</span>
         </button>
         <div className="h-px bg-[var(--ant-color-border-secondary)] w-full" />
@@ -357,6 +352,7 @@ const FeedCardActions = React.forwardRef<FeedCardActionsHandle, FeedCardActionsP
     if (compact) {
       const isBookmarked = item.userInteraction.isBookmarked;
       return (
+        <AicserUi>
         <div
           className="flex items-center justify-between gap-3 px-3 py-2 border-t border-[var(--ant-color-border-secondary)]"
           onClick={stopPropagation}
@@ -414,7 +410,7 @@ const FeedCardActions = React.forwardRef<FeedCardActionsHandle, FeedCardActionsP
                   onPointerCancel={clearLongPressTimer}
                   onPointerLeave={clearLongPressTimer}
                 >
-                  {selectedReaction?.icon || <HeartOutlined className="text-base" />}
+                  {selectedReaction?.icon || <Heart className="size-4" />}
                   <span>{item.metrics.reactions}</span>
                 </button>
               </ReactionBreakdownTooltip>
@@ -429,14 +425,11 @@ const FeedCardActions = React.forwardRef<FeedCardActionsHandle, FeedCardActionsP
                 onToggleCommentBox();
               }}
             >
-              <MessageOutlined className="text-base" />
+              <MessageSquare className="size-4" />
               <span>{item.metrics.comments}</span>
             </button>
 
             <Popover
-              trigger="click"
-              placement="top"
-              overlayClassName="p-0 shadow-xl rounded-xl border border-[var(--ant-color-border-secondary)] bg-[var(--ant-color-bg-elevated)]"
               open={isSharePopoverOpen}
               onOpenChange={(open) => {
                 setIsSharePopoverOpen(open);
@@ -445,16 +438,20 @@ const FeedCardActions = React.forwardRef<FeedCardActionsHandle, FeedCardActionsP
                   setIsLinkCopied(false);
                 }
               }}
-              content={shareMenuContent}
             >
-              <button
-                type="button"
-                className="flex items-center text-[var(--ant-color-text-secondary)] hover:text-[var(--ant-color-text)] transition-colors"
-                aria-label={t('share')}
-                onClick={stopPropagation}
-              >
-                <ShareAltOutlined className="text-base" />
-              </button>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className="flex items-center text-muted-foreground transition-colors hover:text-foreground"
+                  aria-label={t('share')}
+                  onClick={stopPropagation}
+                >
+                  <Share2 className="size-4" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent side="top" className="w-auto p-0">
+                {shareMenuContent}
+              </PopoverContent>
             </Popover>
           </div>
 
@@ -475,10 +472,12 @@ const FeedCardActions = React.forwardRef<FeedCardActionsHandle, FeedCardActionsP
             <span>{isBookmarked ? t('saved') : t('save')}</span>
           </button>
         </div>
+        </AicserUi>
       );
     }
 
     return (
+      <AicserUi>
       <div className="flex flex-col border-t border-[var(--ant-color-border-secondary)]" onClick={stopPropagation}>
         {/* LinkedIn-style social metrics summary */}
         {hasMetrics && !hideMetricsSummary && (
@@ -519,7 +518,7 @@ const FeedCardActions = React.forwardRef<FeedCardActionsHandle, FeedCardActionsP
               )}
               {item.metrics.views > 0 && (
                 <span className="flex items-center gap-1 font-medium">
-                  <EyeOutlined className="text-xs text-[var(--ant-color-text-tertiary)]" />
+                  <Eye className="size-3 text-muted-foreground" />
                   <span>{item.metrics.views} view{item.metrics.views !== 1 ? 's' : ''}</span>
                 </span>
               )}
@@ -569,8 +568,8 @@ const FeedCardActions = React.forwardRef<FeedCardActionsHandle, FeedCardActionsP
               </div>
             )}
             <Button
-              type="text"
-              className={`w-full flex items-center justify-center gap-2 h-10 rounded-md font-medium transition-colors ${reactionClass}`}
+              variant="ghost"
+              className={`h-10 w-full gap-2 font-medium ${reactionClass}`}
               style={
                 currentReaction
                   ? {
@@ -579,8 +578,6 @@ const FeedCardActions = React.forwardRef<FeedCardActionsHandle, FeedCardActionsP
                     }
                   : undefined
               }
-              icon={selectedReaction?.icon || <LikeOutlined className="text-lg" />}
-              loading={reacting}
               disabled={reacting}
               onClick={(event) => {
                 event.stopPropagation();
@@ -592,43 +589,41 @@ const FeedCardActions = React.forwardRef<FeedCardActionsHandle, FeedCardActionsP
               onPointerCancel={clearLongPressTimer}
               onPointerLeave={clearLongPressTimer}
             >
+              {reacting ? <Spinner /> : selectedReaction?.icon || <ThumbsUp />}
               <span className="hidden sm:inline">{reactionLabel}</span>
             </Button>
           </div>
 
           <Button
-            type="text"
-            className={`flex-1 flex items-center justify-center gap-2 h-10 rounded-md font-medium text-[var(--ant-color-text-secondary)] hover:text-[var(--ant-color-text)] hover:bg-[var(--ant-color-fill-secondary)] transition-colors ${showCommentBox ? 'bg-[var(--ant-color-fill-secondary)] text-[var(--ant-color-text)]' : ''}`}
-            icon={<MessageOutlined className="text-lg" />}
-            loading={commenting}
+            variant="ghost"
+            className={`h-10 flex-1 gap-2 font-medium text-muted-foreground ${showCommentBox ? 'bg-muted text-foreground' : ''}`}
             disabled={commenting}
             onClick={(event) => {
               event.stopPropagation();
               onToggleCommentBox();
             }}
           >
+            {commenting ? <Spinner /> : <MessageSquare />}
             <span className="hidden sm:inline">{t('comment')}</span>
           </Button>
 
           <Button
-            type="text"
-            className={`flex-1 flex items-center justify-center gap-2 h-10 rounded-md font-medium text-[var(--ant-color-text-secondary)] hover:text-[var(--ant-color-text)] hover:bg-[var(--ant-color-fill-secondary)] transition-colors ${item.userInteraction.isBookmarked ? 'text-[var(--ant-color-primary)] bg-[var(--ant-color-primary-bg)]' : ''}`}
-            icon={<BookmarkIcon filled={item.userInteraction.isBookmarked} className="text-lg" />}
-            loading={saving}
+            variant="ghost"
+            className={`h-10 flex-1 gap-2 font-medium text-muted-foreground ${item.userInteraction.isBookmarked ? 'bg-primary/10 text-primary' : ''}`}
             disabled={saving}
             onClick={(event) => {
               event.stopPropagation();
               onSave(item.id);
             }}
           >
+            {saving ? <Spinner /> : <BookmarkIcon filled={item.userInteraction.isBookmarked} className="size-4" />}
             <span className="hidden sm:inline">{item.userInteraction.isBookmarked ? t('saved') : t('save')}</span>
           </Button>
 
           {!hideOpen ? (
             <Button
-              type="text"
-              className="flex-1 flex items-center justify-center gap-2 h-10 rounded-md font-medium text-[var(--ant-color-text-secondary)] hover:text-[var(--ant-color-text)] hover:bg-[var(--ant-color-fill-secondary)] transition-colors"
-              icon={<ReadOutlined className="text-lg" />}
+              variant="ghost"
+              className="h-10 flex-1 gap-2 font-medium text-muted-foreground"
               onMouseEnter={onPrefetch}
               onFocus={onPrefetch}
               onClick={(event) => {
@@ -636,14 +631,12 @@ const FeedCardActions = React.forwardRef<FeedCardActionsHandle, FeedCardActionsP
                 onOpen();
               }}
             >
+              <BookOpen />
               <span className="hidden sm:inline">{t('open')}</span>
             </Button>
           ) : null}
 
           <Popover
-            trigger="click"
-            placement="top"
-            overlayClassName="p-0 shadow-xl rounded-xl border border-[var(--ant-color-border-secondary)] bg-[var(--ant-color-bg-elevated)]"
             open={isSharePopoverOpen}
             onOpenChange={(open) => {
               setIsSharePopoverOpen(open);
@@ -652,19 +645,24 @@ const FeedCardActions = React.forwardRef<FeedCardActionsHandle, FeedCardActionsP
                 setIsLinkCopied(false);
               }
             }}
-            content={shareMenuContent}
           >
-            <Button
-              type="text"
-              className={`flex-1 flex items-center justify-center gap-2 h-10 rounded-md font-medium text-[var(--ant-color-text-secondary)] hover:text-[var(--ant-color-text)] hover:bg-[var(--ant-color-bg-layout)] transition-colors ${isSharePopoverOpen ? 'bg-[var(--ant-color-bg-layout)] text-[var(--ant-color-text)]' : ''}`}
-              icon={<ShareAltOutlined className="text-lg" />}
-              onClick={stopPropagation}
-            >
-              <span className="hidden sm:inline">{t('share')}</span>
-            </Button>
+            <PopoverTrigger asChild>
+              <Button
+                variant="ghost"
+                className={`h-10 flex-1 gap-2 font-medium text-muted-foreground ${isSharePopoverOpen ? 'bg-muted text-foreground' : ''}`}
+                onClick={stopPropagation}
+              >
+                <Share2 />
+                <span className="hidden sm:inline">{t('share')}</span>
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent side="top" className="w-auto p-0">
+              {shareMenuContent}
+            </PopoverContent>
           </Popover>
         </div>
       </div>
+      </AicserUi>
     );
   }
 );

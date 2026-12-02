@@ -32,12 +32,16 @@ export function EditorHeader({
   saveState,
   onBack,
   onRename,
+  lockTitle = false,
   onReload,
   onCopy,
   onDelete,
   menu,
+  presence,
   children,
 }: Readonly<{
+  /** Who else has it open (live editing). */
+  presence?: ReactNode;
   fileId: string;
   /** owner | edit | view (shared with this person). */
   role: 'owner' | 'edit' | 'view';
@@ -50,6 +54,8 @@ export function EditorHeader({
   saveState: OfficeSaveState;
   onBack: () => void;
   onRename: (title: string) => void;
+  /** The title stays as it was when this version is sealed. */
+  lockTitle?: boolean;
   onReload: () => void;
   onCopy: () => void;
   onDelete: () => void;
@@ -63,7 +69,7 @@ export function EditorHeader({
   const failed = saveState === 'error' || saveState === 'conflict';
   const StatusIcon = saveState === 'saving' ? Loader2 : failed ? CloudAlert : Cloud;
   return (
-    <header className="flex flex-wrap items-center gap-2 border-b bg-background px-4 py-2">
+    <header className="flex flex-wrap items-center gap-2 border-b bg-background px-3 py-1">
       <Button variant="ghost" size="icon-sm" aria-label={`Back to ${listLabel}`} onClick={onBack}>
         <ArrowLeft />
       </Button>
@@ -71,8 +77,8 @@ export function EditorHeader({
       <Input
         aria-label={`${noun[0]?.toUpperCase()}${noun.slice(1)} title`}
         value={title}
-        readOnly={readOnly}
-        className="h-9 max-w-md border-transparent bg-transparent px-1 text-lg font-semibold shadow-none hover:border-input focus-visible:border-input dark:bg-transparent"
+        readOnly={readOnly || lockTitle}
+        className="h-8 max-w-md border-transparent bg-transparent px-1 text-base font-semibold shadow-none hover:border-input focus-visible:border-input dark:bg-transparent"
         onChange={(e) => onRename(e.target.value)}
       />
       <span
@@ -82,6 +88,7 @@ export function EditorHeader({
         <StatusIcon className={cn('size-3.5', saveState === 'saving' && 'animate-spin')} aria-hidden="true" />
         {SAVE_LABELS[saveState]}
       </span>
+      {presence}
       {!owner && (
         <Badge variant="outline" title="Shared with you">
           {role === 'edit' ? 'Shared with you · can edit' : 'Shared with you · view only'}
@@ -97,13 +104,16 @@ export function EditorHeader({
           <Copy /> Make a copy to edit
         </Button>
       )}
-      <div className="ml-auto flex items-center gap-2">
-        {children}
-        {owner && (
-          <Button size="sm" variant="outline" onClick={() => setSharing(true)}>
-            <Share2 /> Share
-          </Button>
-        )}
+      <div className="ml-auto flex min-w-0 max-w-full items-center gap-2">
+        {/* On a phone the actions scroll sideways; the More menu stays in reach. */}
+        <div className="flex min-w-0 items-center gap-2 overflow-x-auto">
+          {children}
+          {owner && (
+            <Button size="icon-sm" variant="outline" aria-label="Share" title="Share" onClick={() => setSharing(true)}>
+              <Share2 />
+            </Button>
+          )}
+        </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button size="icon-sm" variant="ghost" aria-label={`More ${noun} actions`}>

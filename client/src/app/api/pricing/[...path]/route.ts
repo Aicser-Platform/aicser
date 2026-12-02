@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { proxyEePricingRequest } from '@/ee/api/pricingProxy';
 
-type RouteContext = { params?: Promise<Record<string, unknown>> | Record<string, unknown> };
+type RouteContext = { params: Promise<Record<string, unknown>> };
 
 export async function GET(request: NextRequest, context: RouteContext) {
   return proxyEePricingRequest(request, context, 'GET');

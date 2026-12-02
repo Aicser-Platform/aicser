@@ -1,9 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Button, Empty, Input, Upload, message, Segmented } from 'antd';
-import { LinkOutlined, PictureOutlined, UploadOutlined } from '@ant-design/icons';
+import { Image as ImageIcon, Link, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import { Empty } from '@/components/aicser-ui/empty';
+import { FileButton } from '@/components/aicser-ui/file-button';
+import { Input } from '@/components/aicser-ui/input';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { notify as message } from '@/lib/ui/notify';
 import './ImageWidget.css';
 
 const MAX_UPLOAD_BYTES = 2.5 * 1024 * 1024; // ~2.5MB — stored on the widget config
@@ -59,11 +65,11 @@ export function ImageWidget({ config = {}, onUpdate, readOnly = false }: ImageWi
   const handleFile = (file: File) => {
     if (!file.type.startsWith('image/')) {
       message.error(tw('image_invalid_file'));
-      return false;
+      return;
     }
     if (file.size > MAX_UPLOAD_BYTES) {
       message.error(tw('image_too_large'));
-      return false;
+      return;
     }
     const reader = new FileReader();
     reader.onload = () => {
@@ -74,59 +80,68 @@ export function ImageWidget({ config = {}, onUpdate, readOnly = false }: ImageWi
       message.error(tw('image_upload_failed'));
     };
     reader.readAsDataURL(file);
-    return false;
   };
 
   if (!src) {
     if (readOnly) {
       return (
-        <div className="image-widget image-widget--empty">
-          <Empty description={tw('image_empty_readonly')} imageStyle={{ height: 40 }} />
-        </div>
+        <AicserUi>
+          <div className="image-widget image-widget--empty">
+            <Empty title={tw('image_empty_readonly')} className="py-4" />
+          </div>
+        </AicserUi>
       );
     }
 
     return (
-      <div className="image-widget image-widget--setup no-drag" onClick={(e) => e.stopPropagation()}>
-        <div className="image-widget-setup-icon" aria-hidden>
-          <PictureOutlined />
-        </div>
-        <div className="image-widget-setup-title">{t('image_url')}</div>
-        <Segmented
-          size="small"
-          value={mode}
-          onChange={(v) => setMode(v as 'url' | 'upload')}
-          options={[
-            { label: tw('image_mode_url'), value: 'url', icon: <LinkOutlined /> },
-            { label: tw('image_mode_upload'), value: 'upload', icon: <UploadOutlined /> },
-          ]}
-        />
-        {mode === 'url' ? (
-          <div className="image-widget-setup-row">
-            <Input
-              size="small"
-              value={urlDraft}
-              placeholder={t('image_url_placeholder')}
-              onChange={(e) => setUrlDraft(e.target.value)}
-              onPressEnter={() => applyUrl(urlDraft)}
-              allowClear
-            />
-            <Button size="small" type="primary" onClick={() => applyUrl(urlDraft)}>
-              {tw('image_apply')}
-            </Button>
+      <AicserUi>
+        <div className="image-widget image-widget--setup no-drag" onClick={(e) => e.stopPropagation()}>
+          <div className="image-widget-setup-icon" aria-hidden>
+            <ImageIcon />
           </div>
-        ) : (
-          <Upload.Dragger
-            accept="image/*"
-            showUploadList={false}
-            beforeUpload={handleFile}
-            className="image-widget-dragger"
-          >
-            <p className="image-widget-dragger-text">{tw('image_drop_hint')}</p>
-            <p className="image-widget-dragger-hint">{tw('image_drop_limit')}</p>
-          </Upload.Dragger>
-        )}
-      </div>
+          <div className="image-widget-setup-title">{t('image_url')}</div>
+          <Segmented
+            label={t('image_url')}
+            size="sm"
+            value={mode}
+            onChange={(v) => setMode(v as 'url' | 'upload')}
+            options={[
+              { label: <span className="inline-flex items-center gap-1"><Link className="size-3.5" />{tw('image_mode_url')}</span>, value: 'url' },
+              { label: <span className="inline-flex items-center gap-1"><Upload className="size-3.5" />{tw('image_mode_upload')}</span>, value: 'upload' },
+            ]}
+          />
+          {mode === 'url' ? (
+            <div className="image-widget-setup-row">
+              <Input
+                value={urlDraft}
+                placeholder={t('image_url_placeholder')}
+                onChange={(e) => setUrlDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') applyUrl(urlDraft);
+                }}
+              />
+              <Button size="sm" onClick={() => applyUrl(urlDraft)}>
+                {tw('image_apply')}
+              </Button>
+            </div>
+          ) : (
+            <div
+              className="image-widget-dragger"
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const file = e.dataTransfer.files?.[0];
+                if (file) handleFile(file);
+              }}
+            >
+              <FileButton accept="image/*" variant="outline" onFiles={(files) => files[0] && handleFile(files[0])}>
+                {tw('image_drop_hint')}
+              </FileButton>
+              <p className="image-widget-dragger-hint">{tw('image_drop_limit')}</p>
+            </div>
+          )}
+        </div>
+      </AicserUi>
     );
   }
 
@@ -146,17 +161,20 @@ export function ImageWidget({ config = {}, onUpdate, readOnly = false }: ImageWi
         }}
       />
       {!readOnly && (
-        <div className="image-widget-replace no-drag" onClick={(e) => e.stopPropagation()}>
-          <Button
-            size="small"
-            onClick={() => {
-              onUpdate?.({ imageUrl: '' });
-              setUrlDraft('');
-            }}
-          >
-            {tw('image_replace')}
-          </Button>
-        </div>
+        <AicserUi>
+          <div className="image-widget-replace no-drag" onClick={(e) => e.stopPropagation()}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                onUpdate?.({ imageUrl: '' });
+                setUrlDraft('');
+              }}
+            >
+              {tw('image_replace')}
+            </Button>
+          </div>
+        </AicserUi>
       )}
     </div>
   );

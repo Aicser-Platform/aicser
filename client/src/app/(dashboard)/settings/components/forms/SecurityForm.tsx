@@ -1,84 +1,83 @@
 import React from 'react';
-import { Form, Switch, Select, Space, Typography } from 'antd';
 import { useTranslations } from 'next-intl';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/aicser-ui/field';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { Switch } from '@/components/aicser-ui/switch';
 import { SecurityFormValues } from '../../types';
 
-const { Text } = Typography;
-const { Option } = Select;
+const TIMEOUTS = [
+  [15, 'security_timeout_15m'],
+  [30, 'security_timeout_30m'],
+  [60, 'security_timeout_1h'],
+  [120, 'security_timeout_2h'],
+  [240, 'security_timeout_4h'],
+  [480, 'security_timeout_8h'],
+  [0, 'security_timeout_never'],
+] as const;
 
 interface SecurityFormProps {
-  form: any;
-  initialValues?: Partial<SecurityFormValues>;
-  onFinish: (values: SecurityFormValues) => void;
+  values: Pick<SecurityFormValues, 'session_timeout' | 'login_notifications' | 'suspicious_activity_alerts'>;
+  onChange: (
+    patch: Partial<Pick<SecurityFormValues, 'session_timeout' | 'login_notifications' | 'suspicious_activity_alerts'>>,
+  ) => void;
   disabled?: boolean;
 }
 
-export const SecurityForm: React.FC<SecurityFormProps> = ({ 
-  form, 
-  initialValues, 
-  onFinish, 
-  disabled = false 
-}) => {
+export const SecurityForm: React.FC<SecurityFormProps> = ({ values, onChange, disabled = false }) => {
   const t = useTranslations('settings');
+  const known = TIMEOUTS.map(([minutes]) => minutes);
   return (
-    <Form
-      form={form}
-      layout="vertical"
-      onFinish={onFinish}
-      initialValues={initialValues}
-      disabled={disabled}
-    >
-      <Form.Item
-        label={
-          <Space orientation="vertical" size={0}>
-            <Text strong>{t('security_session_timeout_title')}</Text>
-            <Text type="secondary" style={{ fontSize: '12px' }}>
-              {t('security_session_timeout_desc')}
-            </Text>
-          </Space>
-        }
-        name="session_timeout"
-      >
-        <Select placeholder={t('security_session_timeout_placeholder')} style={{ maxWidth: 320 }}>
-          <Option value={15}>{t('security_timeout_15m')}</Option>
-          <Option value={30}>{t('security_timeout_30m')}</Option>
-          <Option value={60}>{t('security_timeout_1h')}</Option>
-          <Option value={120}>{t('security_timeout_2h')}</Option>
-          <Option value={240}>{t('security_timeout_4h')}</Option>
-          <Option value={480}>{t('security_timeout_8h')}</Option>
-          <Option value={0}>{t('security_timeout_never')}</Option>
-        </Select>
-      </Form.Item>
+    <AicserUi>
+    <div className="flex flex-col gap-5">
+      <Field>
+        <FieldLabel htmlFor="security-timeout">{t('security_session_timeout_title')}</FieldLabel>
+        <FieldDescription>{t('security_session_timeout_desc')}</FieldDescription>
+        <NativeSelect
+          id="security-timeout"
+          className="w-full max-w-xs"
+          disabled={disabled}
+          value={String(values.session_timeout)}
+          onChange={(e) => onChange({ session_timeout: Number(e.target.value) })}
+        >
+          {known.includes(values.session_timeout as (typeof known)[number]) ? null : (
+            <NativeSelectOption value={String(values.session_timeout)}>{String(values.session_timeout)}</NativeSelectOption>
+          )}
+          {TIMEOUTS.map(([minutes, key]) => (
+            <NativeSelectOption key={minutes} value={String(minutes)}>
+              {t(key)}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      </Field>
 
-      <Form.Item
-        label={
-          <Space orientation="vertical" size={0}>
-            <Text strong>{t('security_login_notifications_title')}</Text>
-            <Text type="secondary" style={{ fontSize: '12px' }}>
-              {t('security_login_notifications_desc')}
-            </Text>
-          </Space>
-        }
-        name="login_notifications"
-        valuePropName="checked"
-      >
-        <Switch />
-      </Form.Item>
+      <p className="m-0 text-sm text-muted-foreground">{t('security_alerts_scope')}</p>
+      <Field orientation="horizontal">
+        <FieldContent>
+          <FieldLabel htmlFor="security-login">{t('security_login_notifications_title')}</FieldLabel>
+          <FieldDescription>{t('security_login_notifications_desc')}</FieldDescription>
+        </FieldContent>
+        <Switch
+          id="security-login"
+          checked={values.login_notifications}
+          disabled={disabled}
+          onCheckedChange={(login_notifications) => onChange({ login_notifications })}
+        />
+      </Field>
 
-      <Form.Item
-        label={
-          <Space orientation="vertical" size={0}>
-            <Text strong>{t('security_suspicious_title')}</Text>
-            <Text type="secondary" style={{ fontSize: '12px' }}>
-              {t('security_suspicious_desc')}
-            </Text>
-          </Space>
-        }
-        name="suspicious_activity_alerts"
-        valuePropName="checked"
-      >
-        <Switch />
-      </Form.Item>
-    </Form>
+      <Field orientation="horizontal">
+        <FieldContent>
+          <FieldLabel htmlFor="security-suspicious">{t('security_suspicious_title')}</FieldLabel>
+          <FieldDescription>{t('security_suspicious_desc')}</FieldDescription>
+        </FieldContent>
+        <Switch
+          id="security-suspicious"
+          checked={values.suspicious_activity_alerts}
+          disabled={disabled}
+          onCheckedChange={(suspicious_activity_alerts) => onChange({ suspicious_activity_alerts })}
+        />
+      </Field>
+    </div>
+    </AicserUi>
   );
 };

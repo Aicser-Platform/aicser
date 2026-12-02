@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { Button, Tooltip } from 'antd';
-import { ShareAltOutlined } from '@ant-design/icons';
+import React, { useState } from 'react';
+import { Share2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Button } from '@/components/aicser-ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import PublishToFeedModal from '@/components/Feed/PublishToFeedModal';
-import { chatDraftToPublishDraft } from '@/components/Feed/feedPublishDraft';
 import type { ChatFeedDraft } from './chatFeedDraft';
 import { socialFeedService } from '@/services/socialFeedService';
 
@@ -35,8 +36,6 @@ const ShareToFeedButton: React.FC<ShareToFeedButtonProps> = ({
   const t = useTranslations('feed_publish_page');
   const [open, setOpen] = useState(false);
 
-  const publishDraft = useMemo(() => chatDraftToPublishDraft(draft), [draft]);
-
   if (!draft.conversationId) return null;
 
   const handleShare = () => {
@@ -50,18 +49,22 @@ const ShareToFeedButton: React.FC<ShareToFeedButtonProps> = ({
   };
 
   return (
-    <>
-      <Tooltip title={t('share_tooltip')}>
-        <Button
-          size="small"
-          type="text"
-          icon={<ShareAltOutlined />}
-          className="message-feedback-btn"
-          data-guide="publish-insight"
-          disabled={disabled}
-          aria-label={t('share_tooltip')}
-          onClick={handleShare}
-        />
+    <AicserUi>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            className="message-feedback-btn"
+            data-guide="publish-insight"
+            disabled={disabled}
+            aria-label={t('share_tooltip')}
+            onClick={handleShare}
+          >
+            <Share2 />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{t('share_tooltip')}</TooltipContent>
       </Tooltip>
       <PublishToFeedModal
         open={open}
@@ -79,7 +82,7 @@ const ShareToFeedButton: React.FC<ShareToFeedButtonProps> = ({
         modalTitle={t('heading')}
         onCancel={() => setOpen(false)}
       />
-    </>
+    </AicserUi>
   );
 };
 

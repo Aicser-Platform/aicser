@@ -7,6 +7,7 @@ export interface FooterContent {
   date: string | null;
   text: string | null;
   number: string | null;
+  image: string | null;
 }
 
 /** The boxes, in canvas px (960 × 540): PowerPoint's date, footer and slide number placeholders. */
@@ -36,6 +37,7 @@ export function slideFooter(
     date: footer.date ? footerDate(now) : null,
     text: footer.text.trim() || null,
     number: footer.slideNumbers ? String(index + 1) : null,
+    image: footer.image ?? null,
   };
-  return content.date || content.text || content.number ? content : null;
+  return content.date || content.text || content.number || content.image ? content : null;
 }

@@ -113,6 +113,9 @@ function EmbedDashboardView({ dashboardId, session }: { dashboardId: string; ses
         onCrossFilter={viewer.handleCrossFilter}
         widgets={viewer.visibleWidgets}
         layout={viewer.visibleLayout}
+        allWidgets={viewer.widgets}
+        allLayout={viewer.layout}
+        defaultPageId={viewer.defaultPageId}
         dashboardId={dashboardId}
         onRetryWidget={viewer.handleRetryWidget}
         onManualRefresh={viewer.handleManualRefresh}

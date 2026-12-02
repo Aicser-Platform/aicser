@@ -1,24 +1,36 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Dropdown, Button, message, Tooltip } from 'antd';
-import type { MenuProps } from 'antd';
 import {
-  ShareAltOutlined,
-  LinkOutlined,
-  CodeOutlined,
-  FileImageOutlined,
-  FilePdfOutlined,
-  EyeOutlined,
-  SendOutlined,
-  ClockCircleOutlined,
-  UnorderedListOutlined,
-  GlobalOutlined,
-  LockOutlined,
-  PrinterOutlined,
-  DownloadOutlined,
-} from '@ant-design/icons';
+  Clock,
+  Code,
+  Download,
+  Eye,
+  FileImage,
+  FileText,
+  Link2,
+  List,
+  Lock,
+  Printer,
+  Send,
+  Share2,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import { notify as message } from '@/lib/ui/notify';
 import { chartService } from '../services/chartService';
 import type { RuntimeFilter } from '../stores/useDashboardStore';
 import { EmbedDialog } from '@/components/embed/EmbedDialog';
@@ -69,9 +81,9 @@ export function DashboardShareMenu({
 }: Props) {
   const t = useTranslations('dashboards');
   const tt = useTranslations('dashboard_tabs');
+  const tShare = useTranslations('share_links');
   const [embedOpen, setEmbedOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
-  const tShare = useTranslations('share_links');
 
   const showEmbed = () => {
     if (dashboardId) setEmbedOpen(true);
@@ -91,134 +103,96 @@ export function DashboardShareMenu({
     window.addEventListener('afterprint', cleanup);
   };
 
-  const items: MenuProps['items'] = [
-    {
-      key: 'share',
-      icon: <LinkOutlined />,
-      label: tShare('open'),
-      disabled: !dashboardId,
-      onClick: () => setShareOpen(true),
-    },
-    ...(onPreview
-      ? [
-          {
-            key: 'preview',
-            icon: <EyeOutlined />,
-            label: t('preview_shared'),
-            onClick: onPreview,
-          },
-        ]
-      : []),
-    {
-      key: 'embed',
-      icon: <CodeOutlined />,
-      label: t('share_embed_snippet'),
-      onClick: showEmbed,
-    },
-    // Dashboards made public before share links: this closes them. New sharing is in the dialog.
-    ...(isEditMode && dashboardId && isPublic
-      ? [
-          {
-            key: 'public-access',
-            icon: isPublic ? <LockOutlined /> : <GlobalOutlined />,
-            label: isPublic ? t('make_private') : t('allow_public_access'),
-            onClick: () => {
-              void (async () => {
-                try {
-                  const next = !isPublic;
-                  const res = await chartService.publishDashboardAccess(dashboardId, next);
-                  if (next && res?.is_public === false) {
-                    message.info(t('public_sent_for_approval'));
-                    return;
-                  }
-                  onPublicAccessChange?.(next);
-                  message.success(next ? t('made_public') : t('made_private'));
-                } catch (err) {
-                  message.error(err instanceof Error && err.message ? err.message : t('public_access_failed'));
-                }
-              })();
-            },
-          } as const,
-        ]
-      : []),
-    { type: 'divider' as const },
-    {
-      key: 'export',
-      icon: <DownloadOutlined />,
-      label: t('export_menu'),
-      disabled: exportBusy,
-      children: [
-        {
-          key: 'png',
-          icon: <FileImageOutlined />,
-          label: menuItemWithDescription(t('export_png'), t('export_png_desc')),
-          disabled: exportBusy,
-          onClick: () => onExport?.('png'),
-        },
-        {
-          key: 'pdf',
-          icon: <FilePdfOutlined />,
-          label: menuItemWithDescription(t('export_pdf'), t('export_pdf_desc')),
-          disabled: exportBusy,
-          onClick: () => onExport?.('pdf'),
-        },
-        {
-          key: 'pdf_report',
-          icon: <FilePdfOutlined />,
-          label: menuItemWithDescription(t('export_pdf_report'), t('export_pdf_report_desc')),
-          disabled: exportBusy,
-          onClick: () => onExport?.('pdf_report'),
-        },
-        {
-          key: 'print',
-          icon: <PrinterOutlined />,
-          label: menuItemWithDescription(t('export_print'), t('export_print_desc')),
-          disabled: exportBusy,
-          onClick: runPrint,
-        },
-      ],
-    },
-  ];
-
-  if (onPublish) {
-    items.push(
-      { type: 'divider' as const },
-      {
-        key: 'publish',
-        icon: <SendOutlined />,
-        label: menuItemWithDescription(tt('publish'), tt('publish_desc')),
-        onClick: onPublish,
+  const togglePublic = () => {
+    if (!dashboardId) return;
+    void (async () => {
+      try {
+        const next = !isPublic;
+        const res = await chartService.publishDashboardAccess(dashboardId, next);
+        if (next && res?.is_public === false) {
+          message.info(t('public_sent_for_approval'));
+          return;
+        }
+        onPublicAccessChange?.(next);
+        message.success(next ? t('made_public') : t('made_private'));
+      } catch (err) {
+        message.error(err instanceof Error && err.message ? err.message : t('public_access_failed'));
       }
-    );
-  }
-
-  if (isEditMode && isEnterprise && canSchedule && onScheduleDelivery && onManageSchedules) {
-    items.push(
-      { type: 'divider' as const },
-      {
-        key: 'schedule',
-        icon: <ClockCircleOutlined />,
-        label: tt('schedule_delivery'),
-        onClick: onScheduleDelivery,
-      },
-      {
-        key: 'manage-schedules',
-        icon: <UnorderedListOutlined />,
-        label: tt('manage_schedules'),
-        onClick: onManageSchedules,
-      }
-    );
-  }
+    })();
+  };
 
   return (
-    <>
-      <Dropdown menu={{ items }} trigger={['click']}>
-        <Tooltip title={t('share_tooltip')}>
-          <Button data-guide="publish-insight" icon={<ShareAltOutlined />} disabled={!dashboardId} loading={exportBusy}>
-            {t('share')}
-          </Button>
+    <AicserUi>
+      <DropdownMenu>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DropdownMenuTrigger asChild>
+              <Button data-guide="publish-insight" disabled={!dashboardId || exportBusy}>
+                {exportBusy ? <Spinner /> : <Share2 />}
+                {t('share')}
+              </Button>
+            </DropdownMenuTrigger>
+          </TooltipTrigger>
+          <TooltipContent>{t('share_tooltip')}</TooltipContent>
         </Tooltip>
-      </Dropdown>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem disabled={!dashboardId} onSelect={() => setShareOpen(true)}>
+            <Link2 /> {tShare('open')}
+          </DropdownMenuItem>
+          {onPreview ? (
+            <DropdownMenuItem onSelect={onPreview}>
+              <Eye /> {t('preview_shared')}
+            </DropdownMenuItem>
+          ) : null}
+          <DropdownMenuItem onSelect={showEmbed}>
+            <Code /> {t('share_embed_snippet')}
+          </DropdownMenuItem>
+          {isEditMode && dashboardId && isPublic ? (
+            <DropdownMenuItem onSelect={togglePublic}>
+              <Lock /> {t('make_private')}
+            </DropdownMenuItem>
+          ) : null}
+          <DropdownMenuSeparator />
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger disabled={exportBusy}>
+              <Download /> {t('export_menu')}
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuItem disabled={exportBusy} onSelect={() => onExport?.('png')}>
+                <FileImage /> {menuItemWithDescription(t('export_png'), t('export_png_desc'))}
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={exportBusy} onSelect={() => onExport?.('pdf')}>
+                <FileText /> {menuItemWithDescription(t('export_pdf'), t('export_pdf_desc'))}
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={exportBusy} onSelect={() => onExport?.('pdf_report')}>
+                <FileText /> {menuItemWithDescription(t('export_pdf_report'), t('export_pdf_report_desc'))}
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={exportBusy} onSelect={runPrint}>
+                <Printer /> {menuItemWithDescription(t('export_print'), t('export_print_desc'))}
+              </DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          {onPublish ? (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={onPublish}>
+                <Send /> {menuItemWithDescription(tt('publish'), tt('publish_desc'))}
+              </DropdownMenuItem>
+            </>
+          ) : null}
+          {isEditMode && isEnterprise && canSchedule && onScheduleDelivery && onManageSchedules ? (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={onScheduleDelivery}>
+                <Clock /> {tt('schedule_delivery')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={onManageSchedules}>
+                <List /> {tt('manage_schedules')}
+              </DropdownMenuItem>
+            </>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
       <ShareDialog
         open={shareOpen}
         onClose={() => setShareOpen(false)}
@@ -240,7 +214,7 @@ export function DashboardShareMenu({
         filters={runtimeFilters}
         iframeHeight={420}
       />
-    </>
+    </AicserUi>
   );
 }
 

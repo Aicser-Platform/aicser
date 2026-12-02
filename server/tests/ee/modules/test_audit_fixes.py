@@ -5,7 +5,7 @@ import asyncio
 import pytest
 
 
-def test_socket_token_is_read_from_the_handshake_before_the_url(monkeypatch):
+def test_socket_token_is_read_from_the_handshake_never_the_url(monkeypatch):
     from ee.modules.collaboration import socketio_manager as S
     import src.modules.authentication.deps.auth_bearer as ab
 
@@ -18,8 +18,20 @@ def test_socket_token_is_read_from_the_handshake_before_the_url(monkeypatch):
     monkeypatch.setattr(ab, "verify_supabase_token", verify)
     user = asyncio.run(S._authenticate_socket({"QUERY_STRING": "token=from-url"}, {"token": "from-handshake"}))
     assert user and user["user_id"] == "u1" and seen == ["from-handshake"]
-    asyncio.run(S._authenticate_socket({"QUERY_STRING": "token=legacy"}, None))
-    assert seen[-1] == "legacy"  # older clients still work
+    asyncio.run(S._authenticate_socket({"QUERY_STRING": "token=in-a-log"}, None))
+    assert seen == ["from-handshake"]
+
+
+def test_sockets_open_only_from_the_apps_own_pages(monkeypatch):
+    from ee.modules.collaboration.socketio_manager import allowed_origins
+
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("CORS_ORIGINS", "https://a.example, https://b.example/,*")
+    monkeypatch.setenv("FRONTEND_URL", "https://app.example")
+    assert allowed_origins() == ["https://a.example", "https://app.example", "https://b.example"]
+    monkeypatch.delenv("CORS_ORIGINS")
+    monkeypatch.delenv("FRONTEND_URL")
+    assert allowed_origins() is None
 
 
 def test_long_jobs_get_their_own_timeouts():

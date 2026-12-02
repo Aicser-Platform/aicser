@@ -1,8 +1,10 @@
 'use client';
 
 import React from 'react';
-import { Empty, Spin } from 'antd';
-import { FilterOutlined } from '@ant-design/icons';
+import { Filter } from 'lucide-react';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { useTranslations } from 'next-intl';
 import { useDashboardViewerState } from '@/app/(dashboard)/dashboards/hooks/useDashboardViewerState';
 import { DashboardFilterPanel } from '@/app/(dashboard)/dashboards/components/DashboardFilterPanel';
@@ -46,7 +48,12 @@ export function FeedDashboardViewer({ dashboardId, variant = 'detail', maxWidget
   if (viewer.isLoading) {
     return (
       <div className="feed-dashboard-viewer feed-dashboard-viewer--loading">
-        <Spin description={t('detail_loading_dashboard')} />
+        <AicserUi>
+          <div className="flex flex-col items-center gap-2 py-8">
+            <Spinner className="size-5" label={t('detail_loading_dashboard')} />
+            <span className="text-sm text-muted-foreground">{t('detail_loading_dashboard')}</span>
+          </div>
+        </AicserUi>
       </div>
     );
   }
@@ -54,7 +61,9 @@ export function FeedDashboardViewer({ dashboardId, variant = 'detail', maxWidget
   if (viewer.error) {
     return (
       <div className="feed-dashboard-viewer feed-dashboard-viewer--error">
-        <Empty description={viewer.error || t('detail_err_dashboard')} />
+        <AicserUi>
+          <Empty description={viewer.error || t('detail_err_dashboard')} />
+        </AicserUi>
       </div>
     );
   }
@@ -62,7 +71,9 @@ export function FeedDashboardViewer({ dashboardId, variant = 'detail', maxWidget
   if (!widgets.length) {
     return (
       <div className="feed-dashboard-viewer feed-dashboard-viewer--empty">
-        <Empty description={t('detail_no_charts')} />
+        <AicserUi>
+          <Empty description={t('detail_no_charts')} />
+        </AicserUi>
       </div>
     );
   }
@@ -72,7 +83,7 @@ export function FeedDashboardViewer({ dashboardId, variant = 'detail', maxWidget
       <div className="feed-dashboard-viewer feed-dashboard-viewer--card">
         {viewer.combinedFiltersConfig.length > 0 ? (
           <div className="flex items-center gap-1.5 px-1 pb-2 text-xs text-[var(--ant-color-text-tertiary)]">
-            <FilterOutlined style={{ fontSize: 11 }} />
+            <Filter className="size-3" aria-hidden />
             <span>{t('card_filters_available', { count: viewer.combinedFiltersConfig.length })}</span>
           </div>
         ) : null}

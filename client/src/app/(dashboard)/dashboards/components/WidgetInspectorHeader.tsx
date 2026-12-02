@@ -1,8 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Tag } from 'antd';
 import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/aicser-ui/badge';
+import { AicserUi } from '@/components/aicser-ui/scope';
 import type { WidgetInstance } from '../stores/dashboardStoreTypes';
 import { getWidgetSetupIssues } from '../utils/widgetSetupStatus';
 
@@ -19,22 +20,24 @@ export function WidgetInspectorHeader({ widget, chartTypeLabel }: Props) {
   if (!widget) return null;
 
   return (
-    <header className="widget-inspector-header">
-      <p className="widget-inspector-header-title">
-        {widget.title?.trim() || chartTypeLabel || widget.chartType}
-      </p>
-      {issues.length > 0 ? (
-        <ul className="widget-inspector-issues">
-          {issues.map((issue) => (
-            <li key={issue.key}>{td(issue.messageKey as 'setup_missing_source')}</li>
-          ))}
-        </ul>
-      ) : (
-        <Tag color="success" bordered={false} style={{ fontSize: 11 }}>
-          {t('setup_complete')}
-        </Tag>
-      )}
-    </header>
+    <AicserUi>
+      <header className="widget-inspector-header">
+        <p className="widget-inspector-header-title">
+          {widget.title?.trim() || chartTypeLabel || widget.chartType}
+        </p>
+        {issues.length > 0 ? (
+          <ul className="widget-inspector-issues">
+            {issues.map((issue) => (
+              <li key={issue.key}>{td(issue.messageKey as 'setup_missing_source')}</li>
+            ))}
+          </ul>
+        ) : (
+          <Badge className="bg-green-600/15 text-xs text-green-700 dark:text-green-400">
+            {t('setup_complete')}
+          </Badge>
+        )}
+      </header>
+    </AicserUi>
   );
 }
 

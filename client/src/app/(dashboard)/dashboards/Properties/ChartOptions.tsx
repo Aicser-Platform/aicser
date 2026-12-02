@@ -1,5 +1,8 @@
 import React from 'react';
-import { Checkbox, InputNumber, Slider } from 'antd';
+import { Checkbox } from '@/components/aicser-ui/checkbox';
+import { NumberInput } from '@/components/aicser-ui/number-input';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Slider } from '@/components/aicser-ui/slider';
 import { legendPlacement } from '../widgets/WidgetRendererConfig';
 import { CurrencySymbolField } from './CurrencySymbolField';
 import { dataLabelPositionsFor } from '../widgets/dataLabelPosition';
@@ -126,7 +129,7 @@ export const ChartOptions: React.FC<ChartOptionsProps> = ({
   ];
 
   return (
-    <>
+    <AicserUi>
       <div className="pp-format-section">
         <PpLabel>{t('labels')}</PpLabel>
         <div className="pp-options-grid">
@@ -188,16 +191,23 @@ export const ChartOptions: React.FC<ChartOptionsProps> = ({
         {showDataLabel && (chartType === 'pie' || chartType === 'donut') ? (
           <div>
             <PpLabel>{t('label_shows')}</PpLabel>
-            <Checkbox.Group
-              className="pp-label-parts"
-              value={chartOptions.pieLabelParts?.length ? chartOptions.pieLabelParts : ['name', 'value', 'percent']}
-              options={[
-                { label: t('label_part_name'), value: 'name' },
-                { label: t('label_part_value'), value: 'value' },
-                { label: t('label_part_percent'), value: 'percent' },
-              ]}
-              onChange={(v) => onUpdateChartOption('pieLabelParts', v.length === 3 || v.length === 0 ? undefined : v)}
-            />
+            <div className="pp-label-parts flex flex-wrap gap-3">
+              {(['name', 'value', 'percent'] as const).map((part) => {
+                const current: string[] = chartOptions.pieLabelParts?.length ? chartOptions.pieLabelParts : ['name', 'value', 'percent'];
+                return (
+                  <label key={part} className="flex items-center gap-2 text-sm">
+                    <Checkbox
+                      checked={current.includes(part)}
+                      onCheckedChange={(checked) => {
+                        const next = checked === true ? Array.from(new Set([...current, part])) : current.filter((p) => p !== part);
+                        onUpdateChartOption('pieLabelParts', next.length === 3 || next.length === 0 ? undefined : next);
+                      }}
+                    />
+                    {t(`label_part_${part}`)}
+                  </label>
+                );
+              })}
+            </div>
           </div>
         ) : null}
         {profile.showValueFormat ? (
@@ -260,22 +270,20 @@ export const ChartOptions: React.FC<ChartOptionsProps> = ({
                     min={-90}
                     max={90}
                     step={5}
-                    value={dragRotate ?? xRotate}
-                    marks={{ '-90': '-90°', 0: '0°', 45: '45°', 90: '90°' }}
-                    tooltip={{ formatter: (v) => `${v}°` }}
-                    onChange={(v) => setDragRotate(v)}
-                    onChangeComplete={(v) => {
+                    value={[dragRotate ?? xRotate]}
+                    thumbLabel={t('label_angle')}
+                    onValueChange={([v]) => setDragRotate(v)}
+                    onValueCommit={([v]) => {
                       setDragRotate(null);
                       patch({ hAxisLabelRotate: v, hAxisLabelSlant: undefined });
                     }}
                   />
-                  <InputNumber
-                    size="small"
+                  <NumberInput
+                    className="w-24"
                     min={-90}
                     max={90}
+                    suffix="°"
                     value={xRotate}
-                    formatter={(v) => `${v ?? 0}°`}
-                    parser={(v) => Number(String(v ?? '').replace('°', '')) || 0}
                     aria-label={t('label_angle')}
                     onChange={(v) => patch({ hAxisLabelRotate: Number(v ?? 0), hAxisLabelSlant: undefined })}
                   />
@@ -288,19 +296,17 @@ export const ChartOptions: React.FC<ChartOptionsProps> = ({
               <div>
                 <PpLabel tip={t('axis_range_tip')}>{t('axis_range')}</PpLabel>
                 <div className="pp-range-row">
-                  <InputNumber
-                    size="small"
+                  <NumberInput
                     placeholder={t('axis_range_auto')}
                     aria-label={t('axis_range_start')}
-                    addonBefore={t('axis_range_start')}
+                    prefix={t('axis_range_start')}
                     value={typeof chartOptions.valueAxisMin === 'number' ? chartOptions.valueAxisMin : null}
                     onChange={(v) => onUpdateChartOption('valueAxisMin', v === null ? undefined : Number(v))}
                   />
-                  <InputNumber
-                    size="small"
+                  <NumberInput
                     placeholder={t('axis_range_auto')}
                     aria-label={t('axis_range_end')}
-                    addonBefore={t('axis_range_end')}
+                    prefix={t('axis_range_end')}
                     value={typeof chartOptions.valueAxisMax === 'number' ? chartOptions.valueAxisMax : null}
                     onChange={(v) => onUpdateChartOption('valueAxisMax', v === null ? undefined : Number(v))}
                   />
@@ -335,19 +341,17 @@ export const ChartOptions: React.FC<ChartOptionsProps> = ({
               <div>
                 <PpLabel tip={t('axis_range_tip')}>{t('axis_range')}</PpLabel>
                 <div className="pp-range-row">
-                  <InputNumber
-                    size="small"
+                  <NumberInput
                     placeholder={t('axis_range_auto')}
                     aria-label={t('axis_range_start')}
-                    addonBefore={t('axis_range_start')}
+                    prefix={t('axis_range_start')}
                     value={typeof chartOptions.valueAxisMin === 'number' ? chartOptions.valueAxisMin : null}
                     onChange={(v) => onUpdateChartOption('valueAxisMin', v === null ? undefined : Number(v))}
                   />
-                  <InputNumber
-                    size="small"
+                  <NumberInput
                     placeholder={t('axis_range_auto')}
                     aria-label={t('axis_range_end')}
-                    addonBefore={t('axis_range_end')}
+                    prefix={t('axis_range_end')}
                     value={typeof chartOptions.valueAxisMax === 'number' ? chartOptions.valueAxisMax : null}
                     onChange={(v) => onUpdateChartOption('valueAxisMax', v === null ? undefined : Number(v))}
                   />
@@ -379,6 +383,6 @@ export const ChartOptions: React.FC<ChartOptionsProps> = ({
           </div>
         </div>
       ) : null}
-    </>
+    </AicserUi>
   );
 };

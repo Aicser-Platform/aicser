@@ -26,9 +26,11 @@ const style = (patch: Partial<TextStyle>): TextStyle => ({
   bold: false,
   italic: false,
   underline: false,
+  strike: false,
   align: 'left',
   valign: 'top',
   bullets: false,
+  numbered: false,
   ...patch,
 });
 

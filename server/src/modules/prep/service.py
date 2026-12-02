@@ -145,25 +145,40 @@ def _connection_over(sample: pa.Table, assets: Optional[Dict[str, pa.Table]] = N
 _ASSET_NAME = re.compile(r"^[A-Za-z0-9_ .\-$]{1,255}$")
 
 
+ASSET_STEPS = ("join", "union", "history")
+
+
 async def _load_assets(caller: Caller, source: Dict[str, Any], steps: List[Dict[str, Any]],
                        rows: int) -> tuple[List[Dict[str, Any]], Dict[str, pa.Table]]:
-    """Merge/Append name another table of the same connection; load a governed sample of each
-    and point the step at it, so the preview shows the combined result."""
+    """Merge, Append and History name another table — of this connection, or of another one the
+    person can query (``source``: its id), so a recipe can combine a DMS, an ERP and a planning
+    file. Each is read under the person's own permissions and row security, then combined in the
+    sandboxed engine; the step is pointed at it, so the preview shows the combined result."""
     out: List[Dict[str, Any]] = []
     assets: Dict[str, pa.Table] = {}
-    by_name: Dict[str, str] = {}
+    by_name: Dict[tuple, str] = {}
+    sources: Dict[str, Dict[str, Any]] = {}
     for raw in steps:
         kind, payload = (next(iter(raw.items())) if isinstance(raw, dict) and len(raw) == 1 else (None, None))
-        name = payload.get("asset") if isinstance(payload, dict) and kind in ("join", "union") else None
+        name = payload.get("asset") if isinstance(payload, dict) and kind in ASSET_STEPS else None
         if not isinstance(name, str) or not _ASSET_NAME.match(name):
             out.append(raw)
             continue
-        if name not in by_name:
+        other = str(payload.get("source") or "").strip() or None
+        if other == str(source.get("id")):
+            other = None  # naming this connection is the same as leaving it out
+        key = (other or "", name)
+        if key not in by_name:
             alias = f"asset_{len(by_name) + 1}"
-            result = await run_sql(caller, source, f"SELECT * FROM {quote_table(name)} LIMIT {int(rows)}")
+            target = source
+            if other:
+                if other not in sources:
+                    sources[other] = await load_source_for(caller, other)  # 403/404 when not theirs to query
+                target = sources[other]
+            result = await run_sql(caller, target, f"SELECT * FROM {quote_table(name)} LIMIT {int(rows)}")
             assets[alias] = _to_arrow(result)
-            by_name[name] = alias
-        out.append({kind: {**payload, "asset": by_name[name]}})
+            by_name[key] = alias
+        out.append({kind: {**payload, "asset": by_name[key], "source": None}})
     return out, assets
 
 

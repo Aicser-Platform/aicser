@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { OfficeFilesPage } from '@/components/office/OfficeFilesPage';
 import { importPptx } from '@/lib/office/imports';
 import { blankPresentation, presentationStore } from '@/lib/slides/model';
+import { SLIDE_TEMPLATES } from '@/lib/slides/templates';
 
 function SlidesList() {
   const router = useRouter();
@@ -21,6 +22,7 @@ function SlidesList() {
       title="Slides"
       fileType="slides"
       blank={blankPresentation}
+      templates={SLIDE_TEMPLATES}
       importFile={{ label: 'Open .pptx', extension: 'pptx', run: importPptx }}
       open={(id) => router.push(`/slides/${encodeURIComponent(id)}`)}
       details={(item) =>

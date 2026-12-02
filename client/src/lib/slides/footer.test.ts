@@ -17,7 +17,12 @@ describe('slide footer', () => {
   it('numbers slides and skips title slides unless asked', () => {
     const f = footer({ text: 'Aicser', slideNumbers: true });
     expect(slideFooter(f, newSlide('title'), 0, NOW)).toBeNull();
-    expect(slideFooter(f, newSlide('title-content'), 2, NOW)).toEqual({ date: null, text: 'Aicser', number: '3' });
+    expect(slideFooter(f, newSlide('title-content'), 2, NOW)).toEqual({
+      date: null,
+      text: 'Aicser',
+      number: '3',
+      image: null,
+    });
     expect(slideFooter({ ...f, skipTitle: false }, newSlide('title'), 0, NOW)?.number).toBe('1');
   });
 

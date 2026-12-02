@@ -17,6 +17,8 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from '@/components/aicser-ui/sidebar';
+import { useQuery } from '@tanstack/react-query';
+import { fetchApi } from '@/utils/api';
 import { NAV_HINT_KEYS, NAV_ROUTES, NAV_LABEL_KEYS, type NavLinkDef } from '@/layouts/Navigation/navConfig';
 import { preloadRoute } from '@/layouts/Navigation/routePreload';
 import { NAV_ICONS } from './navIcons';
@@ -42,8 +44,41 @@ function writeFolded(value: Record<string, boolean>) {
   }
 }
 
+/** How many things wait for the person (the "Needs me" tab of My work), shown on its sidebar item. */
+function useNeedsMeCount(enabled: boolean): number {
+  const q = useQuery({
+    queryKey: ['inbox'],
+    queryFn: () => fetchApi<{ items: { needs_me?: boolean }[] }>('notifications/inbox'),
+    enabled,
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+  });
+  // Every nav item calls this and shares the ['inbox'] cache, so only the enabled one may count.
+  return enabled ? (q.data?.items ?? []).filter((i) => i.needs_me).length : 0;
+}
+
+/** Unread team messages (channels and direct messages), on whichever entry holds them: Ask, or Channels. */
+function useChannelUnread(enabled: boolean): { unread: number; mentions: number } {
+  const q = useQuery({
+    queryKey: ['channels', 'unread'],
+    queryFn: async () => {
+      const { unreadCounts } = await import('@/ee/api/channels');
+      return unreadCounts();
+    },
+    enabled,
+    refetchInterval: 120_000,
+    staleTime: 60_000,
+  });
+  return enabled ? { unread: q.data?.unread ?? 0, mentions: q.data?.mentions ?? 0 } : { unread: 0, mentions: 0 };
+}
+
 function NavMenuItem({ link, active }: { link: NavLinkDef; active: boolean }) {
   const t = useTranslations('nav');
+  const work = useNeedsMeCount(link.key === 'work' && isEnterpriseEdition);
+  const talk = useChannelUnread((link.key === 'chat' || link.key === 'channels') && isEnterpriseEdition);
+  // @mentions and direct messages are counted; other unread chatter is a dot.
+  const needs = work || talk.mentions;
+  const dot = !needs && talk.unread > 0;
   const Icon = NAV_ICONS[link.key];
   const label = t(link.labelKey);
   const hintKey = NAV_HINT_KEYS[link.key];
@@ -51,9 +86,18 @@ function NavMenuItem({ link, active }: { link: NavLinkDef; active: boolean }) {
   return (
     <SidebarMenuItem>
       <SidebarMenuButton asChild isActive={active} tooltip={hint ? `${label} — ${hint}` : label}>
-        <Link href={link.href} title={hint} data-guide={`nav-${link.key}`} onMouseEnter={() => preloadRoute(link.href)}>
+        <Link href={link.href} title={hint} data-guide={`nav-${link.key}`} className="relative" onMouseEnter={() => preloadRoute(link.href)}>
           {Icon ? <Icon aria-hidden /> : null}
           <span>{label}</span>
+          {needs || dot ? (
+            <span aria-hidden className="absolute right-1 top-1 hidden h-2 w-2 rounded-full bg-primary group-data-[collapsible=icon]:block" />
+          ) : null}
+          {dot ? <span className="ml-auto h-2 w-2 rounded-full bg-primary group-data-[collapsible=icon]:hidden" aria-label={t('unread_messages')} /> : null}
+          {needs ? (
+            <span className="ml-auto rounded-full bg-primary px-1.5 text-[10px] font-semibold leading-4 text-primary-foreground" aria-label={t('needs_me_count', { count: needs })}>
+              {needs > 99 ? '99+' : needs}
+            </span>
+          ) : null}
         </Link>
       </SidebarMenuButton>
     </SidebarMenuItem>
@@ -67,7 +111,7 @@ export function AppSidebar() {
   const tHeader = useTranslations('header');
   const selected = useSelectedNavKey();
   const { items, defaultFolded, viewsOnly, essentialsOnly, toggleAllTools } = useSidebarItems();
-  const brand = isEnterpriseEdition ? tCommon('brand_name') : `${tCommon('brand_name')} Community Edition`;
+  const brand = isEnterpriseEdition ? tCommon('brand_name') : `${tCommon('brand_name')} Community`;
 
   // The person's own folding (remembered) over the role default; the section holding the current page stays open.
   const [folded, setFolded] = React.useState<Record<string, boolean>>({});
@@ -122,7 +166,7 @@ export function AppSidebar() {
             return (
               <SidebarGroup key={item.key} className="py-0">
                 <SidebarMenu>
-                  <NavMenuItem link={item} active={selected === item.key} />
+                  <NavMenuItem link={item} active={selected === item.key || (item.key === 'chat' && selected === 'channels')} />
                 </SidebarMenu>
               </SidebarGroup>
             );
@@ -150,7 +194,7 @@ export function AppSidebar() {
               <SidebarGroupContent>
                 <SidebarMenu className={sectionFolded ? 'hidden group-data-[collapsible=icon]:flex' : undefined}>
                   {item.children.map((link) => (
-                    <NavMenuItem key={link.key} link={link} active={selected === link.key} />
+                    <NavMenuItem key={link.key} link={link} active={selected === link.key || (link.key === 'chat' && selected === 'channels')} />
                   ))}
                 </SidebarMenu>
               </SidebarGroupContent>

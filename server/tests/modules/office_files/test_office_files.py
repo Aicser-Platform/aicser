@@ -42,6 +42,15 @@ class FakeDB:
     async def refresh(self, _obj):
         pass
 
+    last_kept = None
+
+    async def execute(self, _statement):
+        db = self
+        return SimpleNamespace(scalar=lambda: db.last_kept, scalars=lambda: SimpleNamespace(all=list))
+
+    def add(self, row):
+        self.kept = getattr(self, "kept", []) + [row]
+
 
 @pytest.fixture
 def shares(monkeypatch):
@@ -116,8 +125,48 @@ def test_body_size_and_details_are_limited(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_saving_a_signed_document_is_refused(shares):
+    f = office_file()
+    f.frozen = True
+    with pytest.raises(HTTPException) as err:
+        await R.update_file(str(f.id), OfficeFileUpdate(title="Changed", version=1), {"id": ME, "organization_id": ORG}, FakeDB(f))
+    assert err.value.status_code == 409 and "signed" in err.value.detail and f.title == "Plan"
+    out = await R.update_file(str(f.id), OfficeFileUpdate(meta={"words": 4}, version=1), {"id": ME, "organization_id": ORG}, FakeDB(f))
+    assert out["version"] == 2 and f.title == "Plan"
+
+
+@pytest.mark.asyncio
 async def test_saving_details_keeps_the_ones_set_at_creation(shares):
     f = office_file()
     f.meta = {"words": 3, "source": "report:c:m"}
     await R.update_file(str(f.id), OfficeFileUpdate(meta={"words": 9}, version=1), {"id": ME, "organization_id": ORG}, FakeDB(f))
     assert f.meta == {"words": 9, "source": "report:c:m"}
+
+
+async def test_a_save_that_takes_most_away_keeps_what_was_there(shares):
+    full = {"content": {"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "word " * 300}]}]}}
+    kept = []
+    db = SimpleNamespace(add=kept.append)
+    f = office_file()
+    f.body = full
+    R.keep_before_big_loss(db, f, {"content": {"type": "doc", "content": []}}, caller())
+    assert [(v.version, v.body, v.source) for v in kept] == [(1, full, "before_loss")]
+    R.keep_before_big_loss(db, f, {"content": {"type": "doc", "content": full["content"]["content"][:1]}}, caller())
+    f.body = {"content": {}}
+    R.keep_before_big_loss(db, f, {"content": {}}, caller())
+    assert len(kept) == 1  # ordinary editing keeps nothing extra
+
+
+async def test_what_a_file_was_is_kept_every_half_hour_of_editing(shares):
+    from datetime import datetime, timedelta, timezone
+
+    f = office_file()
+    db = FakeDB(f)
+    db.last_kept = datetime.now(timezone.utc) - timedelta(minutes=5)
+    await R.keep_now_and_then(db, f, caller())
+    assert not getattr(db, "kept", [])
+    db.last_kept = datetime.now(timezone.utc) - timedelta(minutes=40)
+    await R.keep_now_and_then(db, f, caller())
+    assert [(v.source, v.version) for v in db.kept] == [("editor", 1)]
+    await R.keep_now_and_then(db, f, caller(user="guest"))  # not a person: nothing to say who
+    assert len(db.kept) == 1

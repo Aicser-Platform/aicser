@@ -2,9 +2,11 @@
 
 import React from 'react';
 import dynamic from 'next/dynamic';
-import { Empty, Tooltip } from 'antd';
+import { TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { WarningOutlined } from '@ant-design/icons';
+import { Empty } from '@/components/aicser-ui/empty';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { AppLoadingIndicator } from '@/components/ui/AppLoadingIndicator';
 import { TableWidget } from './TableWidget';
 import { RawRowsTableWidget } from './RawRowsTableWidget';
@@ -50,29 +52,34 @@ const RawEChartWidget = dynamic(
 );
 
 const StaleDataBadge: React.FC<{ tooltip: string }> = ({ tooltip }) => (
-  <Tooltip title={tooltip}>
-    <div
-      className="widget-stale-badge"
-      style={{
-        position: 'absolute',
-        top: 6,
-        right: 6,
-        zIndex: 11,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: 20,
-        height: 20,
-        borderRadius: '50%',
-        background: 'var(--ant-color-warning-bg, #fffbe6)',
-        color: 'var(--ant-color-warning, #d48806)',
-        border: '1px solid var(--ant-color-warning-border, #ffe58f)',
-        cursor: 'help',
-      }}
-    >
-      <WarningOutlined style={{ fontSize: 11 }} />
-    </div>
-  </Tooltip>
+  <AicserUi>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <div
+          className="widget-stale-badge"
+          style={{
+            position: 'absolute',
+            top: 6,
+            right: 6,
+            zIndex: 11,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: 20,
+            height: 20,
+            borderRadius: '50%',
+            background: '#fffbe6',
+            color: '#d48806',
+            border: '1px solid #ffe58f',
+            cursor: 'help',
+          }}
+        >
+          <TriangleAlert className="size-3" />
+        </div>
+      </TooltipTrigger>
+      <TooltipContent>{tooltip}</TooltipContent>
+    </Tooltip>
+  </AicserUi>
 );
 
 interface QueryMetric {
@@ -136,6 +143,8 @@ interface WidgetRendererProps {
   dashboardId?: string;
   onFilter?: (field: string, value: unknown) => void;
   runtimeFilters?: import('../stores/useDashboardStore').RuntimeFilter[];
+  /** Force chart colors (docs live charts sit on white paper). */
+  colorMode?: 'light' | 'dark';
 }
 
 /**
@@ -159,6 +168,7 @@ export const WidgetRenderer: React.FC<WidgetRendererProps> = ({
   dashboardId,
   onFilter,
   runtimeFilters = [],
+  colorMode,
 }) => {
   const t = useTranslations('dashboard_viewer');
   const { data: activePluginsData, isLoading: isPluginsLoading } = useActivePlugins();
@@ -273,15 +283,7 @@ export const WidgetRenderer: React.FC<WidgetRendererProps> = ({
     const friendlyError = getFriendlyWidgetError(error, t);
     return (
       <div className="widget-center" title={friendlyError.technicalDetail}>
-        <Empty
-          description={
-            <span>
-              <strong>{friendlyError.title}</strong>
-              <br />
-              {friendlyError.detail}
-            </span>
-          }
-        />
+        <AicserUi><Empty title={friendlyError.title} description={friendlyError.detail} /></AicserUi>
       </div>
     );
   }
@@ -383,7 +385,7 @@ export const WidgetRenderer: React.FC<WidgetRendererProps> = ({
   if (type === 'placeholder') {
     return (
       <div className="widget-center">
-        <Empty description={config.text || 'Reserved Space'} />
+        <AicserUi><Empty title={config.text || 'Reserved Space'} /></AicserUi>
       </div>
     );
   }
@@ -438,15 +440,7 @@ export const WidgetRenderer: React.FC<WidgetRendererProps> = ({
   if (needsData && !hasData) {
     return (
       <div className="widget-center">
-        <Empty
-          description={
-            <span>
-              <strong>{t('widget_error_not_connected_title')}</strong>
-              <br />
-              {t('widget_error_not_connected_detail')}
-            </span>
-          }
-        />
+        <AicserUi><Empty title={t('widget_error_not_connected_title')} description={t('widget_error_not_connected_detail')} /></AicserUi>
       </div>
     );
   }
@@ -536,6 +530,7 @@ export const WidgetRenderer: React.FC<WidgetRendererProps> = ({
           runtimeFilters={runtimeFilters}
           minHeight={minHeight}
           isDesigner={isDesigner}
+          colorMode={colorMode}
         />
       );
     }
@@ -543,7 +538,7 @@ export const WidgetRenderer: React.FC<WidgetRendererProps> = ({
     // Unknown
     return (
       <div className="widget-center">
-        <Empty description={`Unknown widget type: ${type}`} />
+        <AicserUi><Empty title={`Unknown widget type: ${type}`} /></AicserUi>
       </div>
     );
   };

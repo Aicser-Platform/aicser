@@ -29,9 +29,6 @@ router = APIRouter()
 auth_scheme = JWTCookieBearer()
 
 
-ALLOWED_ADMIN_ROLES = {"admin", "owner", "superadmin", "system_admin"}
-
-
 def _extract_caller(
     current_token: Union[str, dict],
 ) -> tuple[str, Optional[str], dict]:
@@ -175,30 +172,17 @@ async def _require_plugin_admin(
     payload: dict,
     db: Optional[AsyncSession] = None,
 ) -> None:
-    explicit_role = str(payload.get("role") or "").strip().lower()
-    if not explicit_role and db is not None and user_id:
-        try:
-            import uuid as _uuid
-            from sqlalchemy import select as _select
-            from src.modules.user.models import User as _User
+    # CE is single-tenant ("instance" scope) with no way to grant admin roles
+    # and a no-op RBAC guard, so any authenticated user manages plug-ins.
+    if not is_ee_enabled():
+        return
 
-            uid_obj = _uuid.UUID(str(user_id))
-            res = await db.execute(_select(_User.role).where(_User.id == uid_obj))
-            role_val = res.scalar_one_or_none()
-            if isinstance(role_val, str):
-                explicit_role = role_val.strip().lower()
-        except Exception as exc:
-            logger.error("Failed to query user role for user '%s': %s", user_id, exc)
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Could not verify administrator permissions",
-            )
-
-    if explicit_role not in ALLOWED_ADMIN_ROLES:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Administrator permission required to manage plug-ins",
-        )
+    # In EE an admin is whoever the organization's RBAC says may manage it (org owners and admins),
+    # not the global ``users.role`` column, which stays "user" for org owners.
+    denied = HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Administrator permission required to manage plug-ins",
+    )
     try:
         await require_permission(
             user_id,
@@ -206,17 +190,22 @@ async def _require_plugin_admin(
             organization_id=org_id,
             project_id=None,
         )
+        return
+    except HTTPException as exc:
+        if exc.status_code != status.HTTP_403_FORBIDDEN:
+            raise
+    # Fall back to org:edit while plugin:manage is not seeded in RBAC
+    try:
+        await require_permission(
+            user_id,
+            "org:edit",
+            organization_id=org_id,
+            project_id=None,
+        )
     except HTTPException as exc:
         if exc.status_code == status.HTTP_403_FORBIDDEN:
-            # Fall back to org:edit when plugin:manage is not yet seeded in RBAC
-            await require_permission(
-                user_id,
-                "org:edit",
-                organization_id=org_id,
-                project_id=None,
-            )
-        else:
-            raise
+            raise denied
+        raise
 
 
 @router.get("/active", response_model=ActivePluginsResponse)

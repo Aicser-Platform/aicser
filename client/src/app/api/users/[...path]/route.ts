@@ -3,7 +3,7 @@ import { getBackendUrlForApi } from '@/utils/backendUrl';
 import { fetchBackendWithRetry } from '@/utils/backendFetch';
 import { buildProxyAuthHeaders } from '@/utils/proxyAuthHeaders';
 
-async function handleRequest(request: NextRequest, context: { params?: any }, method: string) {
+async function handleRequest(request: NextRequest, context: { params: any }, method: string) {
   try {
     const rawParams = context?.params;
     const resolved = rawParams && typeof rawParams.then === 'function' ? await rawParams : rawParams;

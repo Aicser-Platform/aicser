@@ -1,26 +1,20 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  Input,
-  Button,
-  Select,
-  List,
-  Typography,
-  Tag,
-  Empty,
-  Spin,
-  Space,
-  Alert,
-} from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import { Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
+import { Button } from '@/components/aicser-ui/button';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { PermissionGuard } from '@/components/PermissionGuard';
 import { Permission } from '@/hooks/usePermissions';
 import { useSearchKnowledge } from '@/hooks/useKnowledge';
 import type { RetrievedChunk } from '@/api/knowledge';
-
-const { Text, Paragraph } = Typography;
 
 /** Passages from PDF tables arrive as markdown-ish text ("|a|b|", "|---|", "<br>", "**x**");
  * show them as plain readable lines. */
@@ -34,6 +28,23 @@ export function cleanPassage(text: string): string {
     .replace(/\s*\|\s*/g, '  ·  ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+}
+
+function Passage({ text, more }: { text: string; more: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <p
+        className="m-0 whitespace-pre-wrap text-sm"
+        style={open ? undefined : { display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+      >
+        {text}
+      </p>
+      <button type="button" className="mt-1 text-sm text-primary" onClick={() => setOpen((value) => !value)}>
+        {more}
+      </button>
+    </div>
+  );
 }
 
 export interface KnowledgeSearchPanelProps {
@@ -85,92 +96,73 @@ export const KnowledgeSearchPanel: React.FC<KnowledgeSearchPanelProps> = ({
   const canSearch = !!dataSourceId && query.trim().length > 0;
 
   return (
-    <div>
-      {showRetrievalHint ? (
-        <Alert type="info" showIcon title={t('tab_search_hint')} style={{ marginBottom: 16 }} />
-      ) : null}
-      <Space orientation="vertical" style={{ width: '100%' }} size="middle">
-        {showDataSourceSelector && dataSourceOptions.length > 0 && (
-          <Select
-            style={{ width: '100%' }}
-            placeholder={t('select_knowledge_base')}
-            value={dataSourceId ?? undefined}
-            onChange={onDataSourceChange}
-            options={dataSourceOptions}
-          />
-        )}
-
-        <Space.Compact style={{ width: '100%' }}>
-          <Input
-            placeholder={t('search_placeholder')}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onPressEnter={() => void handleSearch()}
-            disabled={!dataSourceId}
-          />
-          <PermissionGuard permission={Permission.KNOWLEDGE_SEARCH}>
-            <Button
-              type="primary"
-              icon={<SearchOutlined />}
-              loading={isPending}
-              disabled={!canSearch}
-              onClick={() => void handleSearch()}
-            >
-              {t('search')}
-            </Button>
-          </PermissionGuard>
-        </Space.Compact>
-      </Space>
-
-      <div style={{ marginTop: 16 }}>
-        {isPending ? (
-          <div style={{ textAlign: 'center', padding: 24 }}>
-            <Spin />
-            <div style={{ marginTop: 8 }}>
-              <Text type="secondary">{t('searching')}</Text>
-            </div>
+    <AicserUi>
+      <div>
+        {showRetrievalHint ? (
+          <div className="mb-4">
+            <Alert variant="info" title={t('tab_search_hint')} />
           </div>
-        ) : error ? (
-          <Alert
-            type="warning"
-            showIcon
-            title={t('search_failed')}
-            description={error}
-            action={
-              <Button size="small" onClick={() => void handleSearch()}>
-                {t('retry')}
-              </Button>
-            }
-          />
-        ) : results.length > 0 ? (
-          <List
-            dataSource={results}
-            renderItem={(item) => (
-              <List.Item key={item.chunk_id}>
-                <List.Item.Meta
-                  title={
-                    <Space>
-                      <Text strong>{item.document_filename ?? t('unknown_document')}</Text>
-                      <Tag color="blue">{Math.round(item.score * 100)}%</Tag>
-                    </Space>
-                  }
-                  description={
-                    <Paragraph
-                      ellipsis={{ rows: 4, expandable: true, symbol: t('show_more') }}
-                      style={{ marginBottom: 0, whiteSpace: 'pre-wrap' }}
-                    >
-                      {cleanPassage(item.content)}
-                    </Paragraph>
-                  }
-                />
-              </List.Item>
-            )}
-          />
-        ) : searchedFor ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('no_results')} />
         ) : null}
+        <div className="flex w-full flex-col gap-3">
+          {showDataSourceSelector && dataSourceOptions.length > 0 && (
+            <NativeSelect
+              className="w-full"
+              aria-label={t('select_knowledge_base')}
+              value={dataSourceId ?? ''}
+              onChange={(e) => onDataSourceChange?.(e.target.value)}
+            >
+              <NativeSelectOption value="">{t('select_knowledge_base')}</NativeSelectOption>
+              {dataSourceOptions.map((option) => (
+                <NativeSelectOption key={option.value} value={option.value}>{option.label}</NativeSelectOption>
+              ))}
+            </NativeSelect>
+          )}
+
+          <div className="flex w-full items-center gap-2">
+            <Input
+              placeholder={t('search_placeholder')}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') void handleSearch(); }}
+              disabled={!dataSourceId}
+            />
+            <PermissionGuard permission={Permission.KNOWLEDGE_SEARCH}>
+              <Button disabled={isPending || !canSearch} onClick={() => void handleSearch()}>
+                {isPending ? <Spinner /> : <Search />}
+                {t('search')}
+              </Button>
+            </PermissionGuard>
+          </div>
+        </div>
+
+        <div className="mt-4">
+          {isPending ? (
+            <div className="flex flex-col items-center gap-2 py-6">
+              <Spinner />
+              <span className="text-sm text-muted-foreground">{t('searching')}</span>
+            </div>
+          ) : error ? (
+            <Alert variant="warning" title={t('search_failed')} action={<Button size="sm" variant="outline" onClick={() => void handleSearch()}>{t('retry')}</Button>}>
+              {error}
+            </Alert>
+          ) : results.length > 0 ? (
+            <div className="flex flex-col">
+              {results.map((item) => (
+                <div key={item.chunk_id} className="border-b py-3">
+                  <div className="mb-1 flex items-center gap-2">
+                    <span className="font-medium">{item.document_filename ?? t('unknown_document')}</span>
+                    <Badge>{Math.round(item.score * 100)}%</Badge>
+                  </div>
+                  <Passage text={cleanPassage(item.content)} more={t('show_more')} />
+                </div>
+              ))}
+            </div>
+          ) : searchedFor ? (
+            <Empty description={t('no_results')} />
+          ) : null}
+        </div>
       </div>
-    </div>
+    </AicserUi>
   );
 };
 

@@ -6,7 +6,7 @@ import { Ellipsis } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/aicser-ui/sheet';
 import { useAiAvailability } from '@/hooks/useAiAvailability';
-import { useOrgMenu } from '@/hooks/useOrgMenu';
+import { useMenuAudience, useOrgMenu } from '@/hooks/useOrgMenu';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Permission } from '@/constants/permissions';
 import { cn } from '@/lib/ui/utils';
@@ -34,6 +34,7 @@ export function MobileNav() {
   const showAiNav = isEnterpriseEdition && aiAvailability.configured;
   const { hasPermission, loading: permissionsLoading } = usePermissions();
   const menu = useOrgMenu();
+  const audience = useMenuAudience();
   const hasFeature = useHasFeature();
   const isAdmin = hasPermission(Permission.ORG_EDIT);
 
@@ -43,18 +44,23 @@ export function MobileNav() {
         ? EE_MOBILE_TABS
         : EE_MOBILE_TABS.filter((tab) => tab.key !== 'chat')
       : CE_MOBILE_TABS
-  ).filter((tab) => linkAllowed(tab.key, { menu, isAdmin }));
+  ).filter((tab) => linkAllowed(tab.key, { menu, isAdmin, userId: audience.userId, roleIds: audience.roleIds }));
+  const askTab = tabs.some((tab) => tab.key === 'chat');
   const moreItems = React.useMemo(() => {
     const raw = isEnterpriseEdition ? enterpriseMoreNavItems() : communityMoreNavItems();
     if (!isEnterpriseEdition) return raw;
-    return filterSidebarItems(raw, {
+    const shown = filterSidebarItems(raw, {
       hasFeature,
       hasPermission: permissionsLoading ? undefined : (code) => hasPermission(code as Permission),
       menu,
       isAdmin,
+      userId: audience.userId,
+      roleIds: audience.roleIds,
     });
-  }, [hasFeature, hasPermission, permissionsLoading, menu, isAdmin]);
-  const moreActive = isMoreNavActive(selected, isEnterpriseEdition, showAiNav);
+    // Channels are inside Ask when Ask is a tab: one way in.
+    return askTab ? shown.filter((i) => !(i.kind === 'link' && i.key === 'channels')) : shown;
+  }, [hasFeature, hasPermission, permissionsLoading, menu, isAdmin, audience.userId, audience.roleIds, askTab]);
+  const moreActive = isMoreNavActive(askTab && selected === 'channels' ? 'chat' : selected, isEnterpriseEdition, showAiNav);
 
   return (
     <>
@@ -65,7 +71,7 @@ export function MobileNav() {
         <ul className="m-0 mx-auto flex h-14 max-w-[560px] list-none items-stretch gap-1 px-1 py-1">
           {tabs.map((tab) => {
             const Icon = NAV_ICONS[tab.key];
-            const active = selected === tab.key;
+            const active = selected === tab.key || (tab.key === 'chat' && selected === 'channels');
             return (
               <li key={tab.key} className="flex min-w-0 flex-1">
                 <Link

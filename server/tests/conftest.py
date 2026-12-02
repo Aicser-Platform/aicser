@@ -20,5 +20,9 @@ import tempfile as _tempfile
 
 os.environ['AISER_ARTIFACTS_DIR'] = _tempfile.mkdtemp(prefix='aicser-test-artifacts-')
 os.environ['ML_MODEL_DIR'] = _tempfile.mkdtemp(prefix='aicser-test-models-')
+os.environ['DBT_PROJECTS_ROOT'] = _tempfile.mkdtemp(prefix='aicser-test-dbt-')
+# A developer's .env may pick another sign-in provider; the suite tests the built-in one
+# unless a test chooses otherwise.
+os.environ.setdefault('AUTH_PROVIDER', 'local')
 
 

@@ -1089,12 +1089,15 @@ class DatabaseConnectorService:
                            c.column_name,
                            c.data_type,
                            c.is_nullable,
-                           c.ordinal_position
+                           c.ordinal_position,
+                           t.table_type
                     FROM information_schema.columns c
                     JOIN information_schema.tables t
                       ON t.table_schema = c.table_schema
                      AND t.table_name = c.table_name
-                    WHERE t.table_type = 'BASE TABLE'
+                    -- Views too: they're queried like tables, and some connections expose only views (an Aicser
+                    -- app's read-only schema), which used to come back with no tables at all.
+                    WHERE t.table_type IN ('BASE TABLE', 'VIEW')
                       AND c.table_schema NOT IN ('information_schema', 'pg_catalog', 'pg_toast')
                     ORDER BY c.table_schema, c.table_name, c.ordinal_position
                     """
@@ -1108,6 +1111,7 @@ class DatabaseConnectorService:
                             "name": key[1],
                             "columns": [],
                             "rowCount": 0,
+                            **({"kind": "view"} if str(row[6]).upper() == "VIEW" else {}),
                         },
                     )
                     table["columns"].append({

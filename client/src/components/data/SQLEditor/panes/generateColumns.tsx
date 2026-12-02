@@ -1,12 +1,27 @@
 import React from 'react';
-import { message, Tooltip, Tag } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
+import { notify as message } from '@/lib/ui/notify';
+import { AicserUiInline } from '@/components/aicser-ui/scope';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { columnHeaderFromKey } from '@/utils/columnLabels';
 import { formatNumber as formatLocaleNumber } from '@/utils/localeFormat';
 
 type TranslateFn = (key: string, values?: Record<string, string | number>) => string;
 
-export function generateColumns(data: Record<string, unknown>[], t: TranslateFn): ColumnsType<Record<string, unknown>> {
+export type ResultColumn = {
+  title: React.ReactNode;
+  dataIndex: string;
+  key: string;
+  width?: number;
+  onCell?: (record: Record<string, unknown>) => {
+    onClick?: () => void;
+    style?: React.CSSProperties;
+    title?: string;
+  };
+  render?: (value: unknown, record: Record<string, unknown>) => React.ReactNode;
+  sorter?: (a: Record<string, unknown>, b: Record<string, unknown>) => number;
+};
+
+export function generateColumns(data: Record<string, unknown>[], t: TranslateFn): ResultColumn[] {
   if (!data || data.length === 0) return [];
 
   const columnKeys = Object.keys(data[0]);
@@ -21,7 +36,6 @@ export function generateColumns(data: Record<string, unknown>[], t: TranslateFn)
     dataIndex: key,
     key,
     width: 160,
-    ellipsis: { showTitle: false },
     onCell: (record: Record<string, unknown>) => ({
       onClick: () => copyCell(record[key]),
       style: { cursor: 'copy' },
@@ -33,17 +47,7 @@ export function generateColumns(data: Record<string, unknown>[], t: TranslateFn)
     render: (value: unknown) => {
       if (value === null || value === undefined) {
         return (
-          <span
-            style={{
-              color: 'var(--ant-color-text-quaternary)',
-              fontStyle: 'italic',
-              fontSize: 11,
-              background: 'var(--ant-color-fill-tertiary)',
-              borderRadius: 3,
-              padding: '0 4px',
-              userSelect: 'none',
-            }}
-          >
+          <span className="select-none rounded bg-muted px-1 text-[11px] italic text-muted-foreground">
             NULL
           </span>
         );
@@ -51,87 +55,68 @@ export function generateColumns(data: Record<string, unknown>[], t: TranslateFn)
       if (typeof value === 'object') {
         const str = JSON.stringify(value);
         return (
-          <Tooltip
-            title={<pre style={{ margin: 0, fontSize: 11, maxHeight: 200, overflow: 'auto' }}>{str}</pre>}
-            placement="topLeft"
-          >
-            <span style={{ fontFamily: 'monospace', fontSize: 11, color: 'var(--ant-color-text-secondary)' }}>
-              {'{…}'}
-            </span>
-          </Tooltip>
+          <AicserUiInline>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="font-mono text-[11px] text-muted-foreground">{'{…}'}</span>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-sm">
+                <pre className="m-0 max-h-48 overflow-auto text-[11px]">{str}</pre>
+              </TooltipContent>
+            </Tooltip>
+          </AicserUiInline>
         );
       }
       if (typeof value === 'number') {
-        return <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatLocaleNumber(value)}</span>;
+        return <span className="tabular-nums">{formatLocaleNumber(value)}</span>;
       }
       if (typeof value === 'boolean') {
-        return <span style={{ fontFamily: 'monospace', fontSize: 12 }}>{value ? 'TRUE' : 'FALSE'}</span>;
+        return <span className="font-mono text-xs">{value ? 'TRUE' : 'FALSE'}</span>;
       }
       if (typeof value === 'string') {
         if (value.length > 60) {
           return (
-            <Tooltip title={value} placement="topLeft">
-              <span style={{ fontFamily: 'monospace', fontSize: 12 }}>{value.slice(0, 60)}…</span>
-            </Tooltip>
+            <AicserUiInline>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="font-mono text-xs">{value.slice(0, 60)}…</span>
+                </TooltipTrigger>
+                <TooltipContent>{value}</TooltipContent>
+              </Tooltip>
+            </AicserUiInline>
           );
         }
 
         const lowerVal = value.toLowerCase().trim();
         const isIdColumn = key.toLowerCase().includes('id');
-        
-        // Match specific status pills from screenshot
+
         if (['active', 'success', 'completed', 'online'].includes(lowerVal)) {
           return (
-            <span style={{ 
-              display: 'inline-block',
-              padding: '2px 10px', 
-              background: 'rgba(0, 137, 123, 0.12)', // Light teal
-              color: 'var(--ant-color-primary, #00897b)', // Dark teal
-              borderRadius: '999px',
-              fontSize: '12px',
-              fontWeight: 500
-            }}>
+            <span className="inline-block rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-medium text-primary">
               {value}
             </span>
           );
         }
         if (['idle', 'pending', 'inactive'].includes(lowerVal)) {
           return (
-            <span style={{ 
-              display: 'inline-block',
-              padding: '2px 10px', 
-              background: '#f1f5f9', 
-              color: '#475569', 
-              borderRadius: '999px',
-              fontSize: '12px',
-              fontWeight: 500
-            }}>
+            <span className="inline-block rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
               {value}
             </span>
           );
         }
         if (['failed', 'error', 'offline'].includes(lowerVal)) {
           return (
-            <span style={{ 
-              display: 'inline-block',
-              padding: '2px 10px', 
-              background: '#fee2e2', 
-              color: '#b91c1c', 
-              borderRadius: '999px',
-              fontSize: '12px',
-              fontWeight: 500
-            }}>
+            <span className="inline-block rounded-full bg-destructive/10 px-2.5 py-0.5 text-xs font-medium text-destructive">
               {value}
             </span>
           );
         }
 
-        // Emphasize IDs (like PHN-01, SR-05)
         if (isIdColumn) {
-          return <span style={{ fontWeight: 600, color: 'var(--ant-color-primary, #00897b)', fontFamily: 'monospace' }}>{value}</span>;
+          return <span className="font-mono font-semibold text-primary">{value}</span>;
         }
       }
-      return <span style={{ fontSize: 13, color: 'var(--ant-color-text)' }}>{value as React.ReactNode}</span>;
+      return <span className="text-[13px]">{value as React.ReactNode}</span>;
     },
     sorter: (a: Record<string, unknown>, b: Record<string, unknown>) => {
       const aVal = a[key];

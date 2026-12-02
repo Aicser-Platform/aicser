@@ -1,8 +1,11 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Select } from 'antd';
 import { useTranslations } from 'next-intl';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import { PpLabel } from './PpLabel';
 import { CONTINENTS, loadCountryLevels, loadWorld, type AdminLevel, type GeoCollection } from '../widgets/mapBoundaries';
 
@@ -42,51 +45,65 @@ export function MapAreaFields({
         .map((f) => f.properties)
         .filter((p) => p.iso3 && p.continent !== 'Antarctica')
         .sort((a, b) => a.name.localeCompare(b.name))
-        .map((p) => ({ value: `country:${p.iso3}`, label: p.name, search: `${p.name} ${p.iso3} ${p.iso2 ?? ''} ${(p.altNames || []).join(' ')}` })),
+        .map((p) => ({ value: `country:${p.iso3}`, label: p.name, keywords: `${p.name} ${p.iso3} ${p.iso2 ?? ''} ${(p.altNames || []).join(' ')}` })),
     [world],
   );
 
+  const areaOptions = useMemo(
+    () => [
+      { value: 'auto', label: t('map_area_auto') },
+      { value: 'world', label: t('map_area_world') },
+      ...CONTINENTS.map((c) => ({
+        value: `continent:${c}`,
+        label: t(`continent_${c.replace(' ', '_').toLowerCase()}`),
+        group: t('map_area_continents'),
+        keywords: c,
+      })),
+      ...countries.map((c) => ({ ...c, group: t('map_area_countries') })),
+    ],
+    [countries, t],
+  );
+
+  const levelOptions = levels && levels.length ? levels : (['ADM1'] as AdminLevel[]);
+
   return (
-    <div className="pp-map-area">
-      <div>
-        <PpLabel tip={t('map_area_tip')}>{t('map_area')}</PpLabel>
-        <Select
-          size="small"
-          style={{ width: '100%' }}
-          showSearch
-          value={area || 'auto'}
-          onChange={(v) => onChange({ mapArea: v === 'auto' ? undefined : v, mapLevel: undefined })}
-          filterOption={(input, opt) =>
-            String((opt as { search?: string })?.search ?? opt?.label ?? '').toLowerCase().includes(input.toLowerCase())
-          }
-          options={[
-            { value: 'auto', label: t('map_area_auto'), search: t('map_area_auto') },
-            { value: 'world', label: t('map_area_world'), search: t('map_area_world') },
-            {
-              label: t('map_area_continents'),
-              options: CONTINENTS.map((c) => ({ value: `continent:${c}`, label: t(`continent_${c.replace(' ', '_').toLowerCase()}`), search: c })),
-            },
-            { label: t('map_area_countries'), options: countries },
-          ]}
-        />
-      </div>
-      {country ? (
+    <AicserUi>
+      <div className="pp-map-area">
         <div>
-          <PpLabel tip={t('map_level_tip')}>{t('map_level')}</PpLabel>
-          <Select
-            size="small"
-            style={{ width: '100%' }}
-            loading={levels === null}
-            value={level || 'ADM1'}
-            onChange={(v) => onChange({ mapLevel: v })}
-            options={(levels && levels.length ? levels : (['ADM1'] as AdminLevel[])).map((lv) => ({
-              value: lv,
-              label: t(`map_level_${lv.toLowerCase()}`),
-            }))}
-            notFoundContent={t('map_level_none')}
+          <PpLabel tip={t('map_area_tip')}>{t('map_area')}</PpLabel>
+          <Combobox
+            size="sm"
+            value={area || 'auto'}
+            options={areaOptions}
+            placeholder={t('map_area')}
+            searchPlaceholder={t('map_area')}
+            onChange={(v) => onChange({ mapArea: v === 'auto' ? undefined : v, mapLevel: undefined })}
           />
         </div>
-      ) : null}
-    </div>
+        {country ? (
+          <div>
+            <PpLabel tip={t('map_level_tip')}>{t('map_level')}</PpLabel>
+            <div className="flex items-center gap-2">
+              <NativeSelect
+                size="sm"
+                className="w-full"
+                aria-label={t('map_level')}
+                disabled={levels === null}
+                value={level || 'ADM1'}
+                onChange={(e) => onChange({ mapLevel: e.target.value as AdminLevel })}
+              >
+                {levelOptions.map((lv) => (
+                  <NativeSelectOption key={lv} value={lv}>
+                    {t(`map_level_${lv.toLowerCase()}`)}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+              {levels === null ? <Spinner /> : null}
+            </div>
+            {levels && levels.length === 0 ? <p className="mt-1 text-xs text-muted-foreground">{t('map_level_none')}</p> : null}
+          </div>
+        ) : null}
+      </div>
+    </AicserUi>
   );
 }

@@ -2,14 +2,19 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Alert, App, Checkbox, Input, Modal, Select, Space, Typography } from 'antd';
+import { notify } from '@/lib/ui/notify';
 import PublishToFeedModal from '@/components/Feed/PublishToFeedModal';
 import { useTranslations } from 'next-intl';
 import { useProjectStore } from '@/stores/useProjectStore';
 import { notebookService, type NotebookCell } from '@/services/notebookService';
 import { chartModelFor, publishSource } from './notebookPublish';
-
-const { Text } = Typography;
+import { Alert } from '@/components/aicser-ui/alert';
+import { Button } from '@/components/aicser-ui/button';
+import { Checkbox } from '@/components/aicser-ui/checkbox';
+import { Combobox } from '@/components/aicser-ui/combobox';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { Input } from '@/components/aicser-ui/input';
+import { Spinner } from '@/components/aicser-ui/spinner';
 
 export type PublishTarget = 'library' | 'dashboard';
 
@@ -30,7 +35,7 @@ export function PublishDialog({
   onClose: () => void;
 }) {
   const t = useTranslations('notebooks');
-  const { message } = App.useApp();
+  const message = notify;
   const router = useRouter();
   const projectId = useProjectStore((s) => s.currentProjectId);
   const [title, setTitle] = useState('');
@@ -42,6 +47,7 @@ export function PublishDialog({
 
   const source = useMemo(() => (cell ? publishSource(cell, cells) : null), [cell, cells]);
   const model = useMemo(() => (cell ? chartModelFor(cell) : null), [cell]);
+  const canPublish = Boolean(source && source.kind !== 'missing' && title.trim());
 
   useEffect(() => {
     if (!open || !cell) return;
@@ -75,7 +81,6 @@ export function PublishDialog({
         sql = source.sql;
         dataSourceId = source.dataSourceId;
       } else {
-        // A Python result has no query to re-run: keep it as a dataset and chart that.
         const frame = await frameFor(source.name);
         if (!frame) throw new Error(t('chart_not_run', { name: source.name }));
         const saved = await notebookService.saveDataset(`${title} (data)`, frame.columns, frame.rows, projectId ? String(projectId) : null);
@@ -107,7 +112,6 @@ export function PublishDialog({
         );
         const createdId = (created as { id?: string | number } | null)?.id;
         if (alsoShare && createdId != null) {
-          // Same publish step as the chart library, Ask AI, SQL editor and dashboards.
           setShareChartId(String(createdId));
         } else {
           onClose();
@@ -131,61 +135,65 @@ export function PublishDialog({
 
   return (
     <>
-    <Modal
-      open={open && !shareChartId}
-      title={target === 'library' ? t('save_to_library') : t('add_to_dashboard')}
-      okText={target === 'library' ? t('save') : t('add')}
-      okButtonProps={{ disabled: !source || source.kind === 'missing' || !title.trim() }}
-      confirmLoading={busy}
-      onOk={() => void publish()}
-      onCancel={onClose}
-      destroyOnHidden
-    >
-      <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-        <label className="nb-field" style={{ width: '100%' }}>
-          <span className="nb-field__label">{t('publish_title')}</span>
-          <Input value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} />
-        </label>
-        {target === 'dashboard' ? (
-          <label className="nb-field" style={{ width: '100%' }}>
-            <span className="nb-field__label">{t('publish_dashboard')}</span>
-            <Select
-              showSearch
-              optionFilterProp="label"
-              placeholder={t('publish_pick_dashboard')}
-              value={dashboardId}
-              options={dashboards}
-              onChange={setDashboardId}
-              notFoundContent={t('publish_no_dashboards')}
-            />
-          </label>
-        ) : null}
-        {source?.kind === 'sql' ? (
-          <Text type="secondary">{t('publish_live', { name: source.name })}</Text>
-        ) : source?.kind === 'python' ? (
-          <Alert type="info" showIcon title={t('publish_snapshot', { name: source.name })} />
-        ) : (
-          <Alert type="warning" showIcon title={t('publish_missing')} />
-        )}
-        {model?.dropped.length ? <Alert type="warning" showIcon title={t('publish_dropped')} /> : null}
-        {target === 'library' ? (
-          <Checkbox checked={alsoShare} onChange={(e) => setAlsoShare(e.target.checked)}>
-            {t('publish_also_share')}
-          </Checkbox>
-        ) : null}
-      </Space>
-    </Modal>
-    {shareChartId ? (
-      <PublishToFeedModal
-        open
-        assetType="chart"
-        assetId={shareChartId}
-        defaultTitle={title}
-        projectId={projectId ? String(projectId) : undefined}
-        onCancel={() => { setShareChartId(null); onClose(); }}
-        onSuccess={() => { setShareChartId(null); onClose(); }}
-      />
-    ) : null}
+      <Dialog open={open && !shareChartId} onOpenChange={(next) => { if (!next) onClose(); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{target === 'library' ? t('save_to_library') : t('add_to_dashboard')}</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col gap-3">
+            <label className="nb-field w-full">
+              <span className="nb-field__label">{t('publish_title')}</span>
+              <Input value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} />
+            </label>
+            {target === 'dashboard' ? (
+              <label className="nb-field w-full">
+                <span className="nb-field__label">{t('publish_dashboard')}</span>
+                <Combobox
+                  className="w-full"
+                  value={dashboardId}
+                  options={dashboards}
+                  placeholder={t('publish_pick_dashboard')}
+                  emptyText={t('publish_no_dashboards')}
+                  aria-label={t('publish_dashboard')}
+                  onChange={setDashboardId}
+                />
+              </label>
+            ) : null}
+            {source?.kind === 'sql' ? (
+              <p className="m-0 text-sm text-muted-foreground">{t('publish_live', { name: source.name })}</p>
+            ) : source?.kind === 'python' ? (
+              <Alert variant="info" title={t('publish_snapshot', { name: source.name })} />
+            ) : (
+              <Alert variant="warning" title={t('publish_missing')} />
+            )}
+            {model?.dropped.length ? <Alert variant="warning" title={t('publish_dropped')} /> : null}
+            {target === 'library' ? (
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox checked={alsoShare} onCheckedChange={(v) => setAlsoShare(v === true)} />
+                {t('publish_also_share')}
+              </label>
+            ) : null}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={onClose}>{t('cancel')}</Button>
+            <Button disabled={!canPublish || busy} onClick={() => void publish()}>
+              {busy ? <Spinner /> : null}
+              {target === 'library' ? t('save') : t('add')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {shareChartId ? (
+        <PublishToFeedModal
+          open
+          assetType="chart"
+          assetId={shareChartId}
+          defaultTitle={title}
+          projectId={projectId ? String(projectId) : undefined}
+          onCancel={() => { setShareChartId(null); onClose(); }}
+          onSuccess={() => { setShareChartId(null); onClose(); }}
+        />
+      ) : null}
     </>
   );
 }

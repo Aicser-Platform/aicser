@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { fetchApi, fetchApiBlob } from '@/utils/api';
 
 /** Pyodide release served from jsDelivr by default; set NEXT_PUBLIC_PYODIDE_URL to self-host
  * it (for air-gapped installs) — the folder that holds pyodide.js, ending in a slash. */
@@ -78,11 +79,24 @@ export function usePythonRuntime() {
     [spawn],
   );
 
+  /** The organisation's approved extra packages (Enterprise; none elsewhere), as bytes for the worker. */
+  const approvedWheels = async (): Promise<Array<{ file: string; data: ArrayBuffer }>> => {
+    try {
+      const policy = await fetchApi<{ extra?: Array<{ file: string }> }>('/api/notebook-runs/packages');
+      return await Promise.all((policy.extra ?? []).map(async (p) => ({
+        file: p.file,
+        data: await (await fetchApiBlob(`/api/notebook-runs/packages/files/${encodeURIComponent(p.file)}`)).blob.arrayBuffer(),
+      })));
+    } catch {
+      return []; // no package list here (Community edition, or not signed in to Enterprise features)
+    }
+  };
+
   const start = useCallback(async () => {
     if (status === 'ready' || status === 'busy') return;
     setStatus('starting');
     try {
-      await call('init', { indexURL: PYODIDE_URL });
+      await call('init', { indexURL: PYODIDE_URL, wheels: await approvedWheels() });
       setStatus('ready');
     } catch (err) {
       setStatus('failed');

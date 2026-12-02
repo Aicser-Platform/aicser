@@ -1,16 +1,10 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Empty, Input, Select, Space, Spin, Tag, Tooltip, Tree, Typography } from 'antd';
-import type { DataNode } from 'antd/es/tree';
 import {
-  CompressOutlined,
-  DatabaseOutlined,
-  PlusOutlined,
-  ReloadOutlined,
-  SearchOutlined,
-  TableOutlined,
-} from '@ant-design/icons';
+  Button, Empty, Input, Select, Space, Spin, Tag, Tooltip, Tree, Typography, type DataNode,
+  CompressOutlined, DatabaseOutlined, PlusOutlined, ReloadOutlined, SearchOutlined, TableOutlined,
+} from '@/components/data/legacyControls';
 import { DataSourceIcon } from '@/utils/dataSourceIcons';
 import {
   type DataSource,
@@ -116,7 +110,7 @@ function buildTreeData(
         'table',
         'column',
         search,
-        <TableOutlined style={{ color: 'var(--ant-color-primary)' }} />,
+        <TableOutlined style={{ color: 'var(--color-primary, currentColor)' }} />,
         typeof table.rowCount === 'number' ? (
           <Tag style={{ marginInlineEnd: 0 }}>{table.rowCount.toLocaleString()}</Tag>
         ) : null,
@@ -133,7 +127,7 @@ function buildTreeData(
         'view',
         'view-column',
         search,
-        <TableOutlined style={{ color: 'var(--ant-color-success)' }} />,
+        <TableOutlined style={{ color: 'var(--color-success, #16a34a)' }} />,
         <Tag color="green" style={{ marginInlineEnd: 0 }}>view</Tag>,
         onTableClick,
         onColumnClick
@@ -244,7 +238,7 @@ const QueryEditorDataPanel: React.FC<QueryEditorDataPanelProps> = ({
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
-        background: 'var(--ant-color-bg-container)',
+        background: 'var(--color-bg-container)',
       }}
     >
       <div
@@ -255,11 +249,11 @@ const QueryEditorDataPanel: React.FC<QueryEditorDataPanelProps> = ({
           justifyContent: 'space-between',
           gap: 8,
           padding: '12px',
-          borderBottom: '1px solid var(--ant-color-border-secondary)',
+          borderBottom: '1px solid var(--color-border)',
         }}
       >
         <Space size={8} style={{ minWidth: 0 }}>
-          <DatabaseOutlined style={{ color: 'var(--ant-color-primary)' }} />
+          <DatabaseOutlined style={{ color: 'var(--color-primary, currentColor)' }} />
           <Text strong style={{ whiteSpace: 'nowrap' }}>{t('data_sources')}</Text>
           {dataSources.length ? <Tag style={{ marginInlineEnd: 0 }}>{dataSources.length}</Tag> : null}
         </Space>
@@ -378,7 +372,7 @@ const QueryEditorDataPanel: React.FC<QueryEditorDataPanelProps> = ({
                 <Input
                   size="small"
                   allowClear
-                  prefix={<SearchOutlined style={{ color: 'var(--ant-color-text-tertiary)' }} />}
+                  prefix={<SearchOutlined style={{ color: 'var(--color-text-secondary)' }} />}
                   placeholder={t('filter_tables')}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
