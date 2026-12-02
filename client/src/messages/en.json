@@ -4841,7 +4841,9 @@
     "status_failed": "Failed",
     "status_not_checked": "Not checked",
     "filter_apps": "Apps",
-    "filter_integrations": "Integrations"
+    "filter_integrations": "Integrations",
+    "source_type_prepared": "Prepared",
+    "source_type_prepared_from": "Prepared from {name}"
   },
   "data_panel_legacy": {
     "data_panel": "Data panel",
@@ -20006,6 +20008,12 @@
     "since": "Since",
     "why": "Why",
     "show_more": "Show {n} more",
-    "everywhere_hint": "Also in the project's Segments connection (segment_members, segment_sizes, segment_moves) for dashboards, Ask, Prepare and alerts."
+    "everywhere_hint": "Also in the project's Segments connection (segment_members, segment_sizes, segment_moves) for dashboards, Ask, Prepare and alerts.",
+    "prepared": "Prepared: {name}",
+    "related_title": "Add what they did",
+    "related_what": "events by {date}",
+    "related_what_money": "events by {date}, {money}",
+    "related_add": "Add",
+    "related_hint": "Counts, amounts and days since the last, as a Prepare recipe you can change."
   }
 }

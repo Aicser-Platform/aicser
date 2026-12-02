@@ -4817,7 +4817,9 @@
     "linked_sheet": "Linked sheet",
     "added_to_project": "{name} added to this project",
     "in_project": "in {project}",
-    "other_project": "another project"
+    "other_project": "another project",
+    "source_type_prepared": "បានរៀបចំ",
+    "source_type_prepared_from": "បានរៀបចំពី {name}"
   },
   "data_panel_legacy": {
     "data_panel": "ផ្ទាំងទិន្នន័យ",
@@ -18519,6 +18521,12 @@
     "since": "ចាប់តាំងពី",
     "why": "ហេតុអ្វី",
     "show_more": "បង្ហាញ {n} ទៀត",
-    "everywhere_hint": "មានផងដែរក្នុងការតភ្ជាប់ Segments របស់គម្រោង (segment_members, segment_sizes, segment_moves) សម្រាប់ផ្ទាំងគ្រប់គ្រង សួរ រៀបចំ និងការជូនដំណឹង។"
+    "everywhere_hint": "មានផងដែរក្នុងការតភ្ជាប់ Segments របស់គម្រោង (segment_members, segment_sizes, segment_moves) សម្រាប់ផ្ទាំងគ្រប់គ្រង សួរ រៀបចំ និងការជូនដំណឹង។",
+    "prepared": "បានរៀបចំ៖ {name}",
+    "related_title": "បន្ថែមអ្វីដែលពួកគេបានធ្វើ",
+    "related_what": "ព្រឹត្តិការណ៍តាម {date}",
+    "related_what_money": "ព្រឹត្តិការណ៍តាម {date}, {money}",
+    "related_add": "បន្ថែម",
+    "related_hint": "ចំនួន ទឹកប្រាក់ និងថ្ងៃចាប់តាំងពីលើកចុងក្រោយ ជារូបមន្តរៀបចំដែលអ្នកអាចកែបាន។"
   }
 }

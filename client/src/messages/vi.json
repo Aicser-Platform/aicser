@@ -5436,7 +5436,9 @@
     "linked_sheet": "Linked sheet",
     "added_to_project": "{name} added to this project",
     "in_project": "in {project}",
-    "other_project": "another project"
+    "other_project": "another project",
+    "source_type_prepared": "Đã chuẩn bị",
+    "source_type_prepared_from": "Chuẩn bị từ {name}"
   },
   "data_panel_legacy": {
     "data_panel": "Bảng dữ liệu",
@@ -19015,6 +19017,12 @@
     "since": "Từ",
     "why": "Lý do",
     "show_more": "Hiện thêm {n}",
-    "everywhere_hint": "Cũng có trong kết nối Segments của dự án (segment_members, segment_sizes, segment_moves) cho bảng điều khiển, Hỏi, Chuẩn bị và cảnh báo."
+    "everywhere_hint": "Cũng có trong kết nối Segments của dự án (segment_members, segment_sizes, segment_moves) cho bảng điều khiển, Hỏi, Chuẩn bị và cảnh báo.",
+    "prepared": "Đã chuẩn bị: {name}",
+    "related_title": "Thêm những gì họ đã làm",
+    "related_what": "sự kiện theo {date}",
+    "related_what_money": "sự kiện theo {date}, {money}",
+    "related_add": "Thêm",
+    "related_hint": "Số lượng, số tiền và số ngày từ lần cuối, dưới dạng công thức Chuẩn bị bạn có thể sửa."
   }
 }

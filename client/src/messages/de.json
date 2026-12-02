@@ -4817,7 +4817,9 @@
     "linked_sheet": "Linked sheet",
     "added_to_project": "{name} added to this project",
     "in_project": "in {project}",
-    "other_project": "another project"
+    "other_project": "another project",
+    "source_type_prepared": "Vorbereitet",
+    "source_type_prepared_from": "Vorbereitet aus {name}"
   },
   "data_panel_legacy": {
     "data_panel": "Datenbereich",
@@ -18134,6 +18136,12 @@
     "since": "Seit",
     "why": "Warum",
     "show_more": "{n} weitere anzeigen",
-    "everywhere_hint": "Auch in der Segments-Verbindung des Projekts (segment_members, segment_sizes, segment_moves) für Dashboards, Fragen, Vorbereiten und Warnungen."
+    "everywhere_hint": "Auch in der Segments-Verbindung des Projekts (segment_members, segment_sizes, segment_moves) für Dashboards, Fragen, Vorbereiten und Warnungen.",
+    "prepared": "Vorbereitet: {name}",
+    "related_title": "Hinzufügen, was sie getan haben",
+    "related_what": "Ereignisse nach {date}",
+    "related_what_money": "Ereignisse nach {date}, {money}",
+    "related_add": "Hinzufügen",
+    "related_hint": "Anzahl, Beträge und Tage seit dem letzten, als änderbares Vorbereiten-Rezept."
   }
 }

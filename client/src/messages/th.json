@@ -4817,7 +4817,9 @@
     "linked_sheet": "Linked sheet",
     "added_to_project": "{name} added to this project",
     "in_project": "in {project}",
-    "other_project": "another project"
+    "other_project": "another project",
+    "source_type_prepared": "เตรียมแล้ว",
+    "source_type_prepared_from": "เตรียมจาก {name}"
   },
   "data_panel_legacy": {
     "data_panel": "แผงข้อมูล",
@@ -18131,6 +18133,12 @@
     "since": "ตั้งแต่",
     "why": "เหตุผล",
     "show_more": "แสดงอีก {n}",
-    "everywhere_hint": "มีในการเชื่อมต่อ Segments ของโปรเจกต์ด้วย (segment_members, segment_sizes, segment_moves) สำหรับแดชบอร์ด ถาม เตรียมข้อมูล และการแจ้งเตือน"
+    "everywhere_hint": "มีในการเชื่อมต่อ Segments ของโปรเจกต์ด้วย (segment_members, segment_sizes, segment_moves) สำหรับแดชบอร์ด ถาม เตรียมข้อมูล และการแจ้งเตือน",
+    "prepared": "เตรียมแล้ว: {name}",
+    "related_title": "เพิ่มสิ่งที่พวกเขาทำ",
+    "related_what": "เหตุการณ์ตาม {date}",
+    "related_what_money": "เหตุการณ์ตาม {date}, {money}",
+    "related_add": "เพิ่ม",
+    "related_hint": "จำนวน ยอดเงิน และวันนับจากครั้งล่าสุด เป็นสูตรเตรียมข้อมูลที่แก้ไขได้"
   }
 }

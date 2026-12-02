@@ -4817,7 +4817,9 @@
     "linked_sheet": "Linked sheet",
     "added_to_project": "{name} added to this project",
     "in_project": "in {project}",
-    "other_project": "another project"
+    "other_project": "another project",
+    "source_type_prepared": "Disiapkan",
+    "source_type_prepared_from": "Disiapkan dari {name}"
   },
   "data_panel_legacy": {
     "data_panel": "Panel Data",
@@ -18133,6 +18135,12 @@
     "since": "Sejak",
     "why": "Alasan",
     "show_more": "Tampilkan {n} lagi",
-    "everywhere_hint": "Juga ada di koneksi Segments proyek (segment_members, segment_sizes, segment_moves) untuk dasbor, Tanya, Siapkan dan peringatan."
+    "everywhere_hint": "Juga ada di koneksi Segments proyek (segment_members, segment_sizes, segment_moves) untuk dasbor, Tanya, Siapkan dan peringatan.",
+    "prepared": "Disiapkan: {name}",
+    "related_title": "Tambahkan apa yang mereka lakukan",
+    "related_what": "kejadian menurut {date}",
+    "related_what_money": "kejadian menurut {date}, {money}",
+    "related_add": "Tambah",
+    "related_hint": "Jumlah, nilai dan hari sejak yang terakhir, sebagai resep Siapkan yang bisa Anda ubah."
   }
 }

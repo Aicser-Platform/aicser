@@ -4817,7 +4817,9 @@
     "linked_sheet": "Linked sheet",
     "added_to_project": "{name} added to this project",
     "in_project": "in {project}",
-    "other_project": "another project"
+    "other_project": "another project",
+    "source_type_prepared": "Preparado",
+    "source_type_prepared_from": "Preparado de {name}"
   },
   "data_panel_legacy": {
     "data_panel": "Panel de Datos",
@@ -18131,6 +18133,12 @@
     "since": "Desde",
     "why": "Por qué",
     "show_more": "Mostrar {n} más",
-    "everywhere_hint": "También en la conexión Segments del proyecto (segment_members, segment_sizes, segment_moves) para paneles, Preguntar, Preparar y alertas."
+    "everywhere_hint": "También en la conexión Segments del proyecto (segment_members, segment_sizes, segment_moves) para paneles, Preguntar, Preparar y alertas.",
+    "prepared": "Preparado: {name}",
+    "related_title": "Añadir lo que hicieron",
+    "related_what": "eventos por {date}",
+    "related_what_money": "eventos por {date}, {money}",
+    "related_add": "Añadir",
+    "related_hint": "Recuentos, importes y días desde el último, como una receta de Preparar que puedes cambiar."
   }
 }

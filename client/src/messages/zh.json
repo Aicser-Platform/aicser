@@ -4817,7 +4817,9 @@
     "linked_sheet": "Linked sheet",
     "added_to_project": "{name} added to this project",
     "in_project": "in {project}",
-    "other_project": "another project"
+    "other_project": "another project",
+    "source_type_prepared": "已准备",
+    "source_type_prepared_from": "由 {name} 准备"
   },
   "data_panel_legacy": {
     "data_panel": "数据面板",
@@ -18134,6 +18136,12 @@
     "since": "起始",
     "why": "原因",
     "show_more": "再显示 {n} 个",
-    "everywhere_hint": "也可在项目的 Segments 连接中使用（segment_members、segment_sizes、segment_moves），用于仪表板、提问、准备和告警。"
+    "everywhere_hint": "也可在项目的 Segments 连接中使用（segment_members、segment_sizes、segment_moves），用于仪表板、提问、准备和告警。",
+    "prepared": "已准备：{name}",
+    "related_title": "添加他们的行为",
+    "related_what": "按 {date} 的事件",
+    "related_what_money": "按 {date} 的事件，{money}",
+    "related_add": "添加",
+    "related_hint": "次数、金额和距上次的天数，生成可修改的准备配方。"
   }
 }

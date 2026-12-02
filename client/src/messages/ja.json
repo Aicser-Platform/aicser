@@ -4817,7 +4817,9 @@
     "linked_sheet": "Linked sheet",
     "added_to_project": "{name} added to this project",
     "in_project": "in {project}",
-    "other_project": "another project"
+    "other_project": "another project",
+    "source_type_prepared": "準備済み",
+    "source_type_prepared_from": "{name} から準備"
   },
   "data_panel_legacy": {
     "data_panel": "データパネル",
@@ -18134,6 +18136,12 @@
     "since": "開始",
     "why": "理由",
     "show_more": "さらに {n} 件表示",
-    "everywhere_hint": "プロジェクトの Segments 接続（segment_members、segment_sizes、segment_moves）にもあり、ダッシュボード、質問、準備、アラートで使えます。"
+    "everywhere_hint": "プロジェクトの Segments 接続（segment_members、segment_sizes、segment_moves）にもあり、ダッシュボード、質問、準備、アラートで使えます。",
+    "prepared": "準備済み：{name}",
+    "related_title": "行動を追加",
+    "related_what": "{date} によるイベント",
+    "related_what_money": "{date} によるイベント、{money}",
+    "related_add": "追加",
+    "related_hint": "件数、金額、最終からの日数を、編集できる準備レシピとして作成します。"
   }
 }

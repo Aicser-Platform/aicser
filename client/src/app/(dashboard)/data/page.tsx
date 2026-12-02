@@ -98,6 +98,14 @@ const normalizeConnectionStatus = (
 ): NormalizedConnectionStatus =>
     status === 'connected' || status === 'active' ? 'connected' : status === 'failed' ? 'failed' : 'unknown';
 
+/** A Prepare clean copy is stored as a file, but people know it as the prepared version of a source:
+ * the source's name ('' when unknown), or null for anything else. */
+function preparedFrom(ds: DataSource): string | null {
+  const schema = (ds as { schema?: unknown }).schema;
+  const from = schema && typeof schema === 'object' ? (schema as { prepared_from?: { source_name?: string | null } }).prepared_from : undefined;
+  return from ? String(from.source_name ?? '') : null;
+}
+
 const SOURCE_TYPE_KEYS = ['file', 'database', 'warehouse', 'api', 'cube', 'knowledge_base', 'sample_duckdb', 'google_sheets'];
 
 const DataSourcesPage: React.FC = () => {
@@ -519,7 +527,9 @@ const DataSourcesPage: React.FC = () => {
                                                 </TableCell>
                                                 <TableCell>
                                                     <span className="text-muted-foreground">
-                                                        {SOURCE_TYPE_KEYS.includes(record.type) ? t(`source_type_${record.type}` as 'source_type_file') : record.type}
+                                                        {preparedFrom(record) !== null
+                                                            ? (preparedFrom(record) ? t('source_type_prepared_from', { name: preparedFrom(record) as string }) : t('source_type_prepared'))
+                                                            : SOURCE_TYPE_KEYS.includes(record.type) ? t(`source_type_${record.type}` as 'source_type_file') : record.type}
                                                     </span>
                                                 </TableCell>
                                                 <TableCell>
