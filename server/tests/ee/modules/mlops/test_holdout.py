@@ -64,6 +64,7 @@ def test_snapshot_cutoffs_are_tested_whole_and_never_predict():
     val = res["metrics"]["validation"]
     assert val["method"] == "out_of_time" and val["time_column"] == "as_of"
     assert res["metrics"]["test_rows"] == 400  # the latest cutoff, whole
+    assert val["test_share"] == 0.33  # and the share says so
     assert "as_of" not in [f["name"] for f in res["spec"]]
 
 
