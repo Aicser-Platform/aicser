@@ -5137,7 +5137,8 @@
     "see_as_sample": "{table}, as they see it",
     "see_as_no_rows": "They see no rows in this table.",
     "overview_predict": "Predict from this",
-    "overview_decide": "Ask AI about every row"
+    "overview_decide": "Ask AI about every row",
+    "prepare_action": "Prepare"
   },
   "data_source_modal": {
     "title_wizard": "Assistant de source de données",
@@ -12705,7 +12706,15 @@
     "forecast_drivers": "Facteurs",
     "drivers_used": "Avec {inputs} : {with} % d’erreur avec eux contre {without} % sans, sur les {n, number} dernières périodes",
     "drivers_not_used": "{inputs} écartés : {with} % d’erreur avec eux contre {without} % sans, sur les {n, number} dernières périodes",
-    "drivers_untested": "{inputs} n’a pas pu être testé sur cet historique"
+    "drivers_untested": "{inputs} n’a pas pu être testé sur cet historique",
+    "results_title": "{rows} lignes évaluées",
+    "results_ask": "Poser une question sur les résultats",
+    "results_range": "Minimum {min} · moyenne {mean} · maximum {max}",
+    "results_class": "{value} : {rows} ({share})",
+    "results_other": "Autres : {rows}",
+    "results_sorted": "{column} le plus élevé d'abord · {shown} lignes sur {rows}",
+    "results_first": "{shown} lignes sur {rows}",
+    "results_last": "Dernière exécution {when} : {rows} lignes évaluées"
   },
   "sheets": {
     "title": "Feuilles de calcul",
@@ -17710,7 +17719,12 @@
     "field_segment_key": "Colonne du membre",
     "segment_none": "Aucune segmentation. Créez-en une dans Modèles › Segments.",
     "segment_hint": "segment",
-    "s_segment": "Ajouter le segment de {column} dans {name}"
+    "s_segment": "Ajouter le segment de {column} dans {name}",
+    "column_chart": "Valeurs de {column}. Choisissez une barre pour voir ses lignes.",
+    "pick_showing": "{column} : {value} · {count} lignes",
+    "pick_make_step": "En faire une étape",
+    "pick_clear": "Afficher toutes les lignes",
+    "resize_column": "Redimensionner {column}"
   },
   "column_roles": {
     "role_amount": "Amount",

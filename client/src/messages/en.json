@@ -5164,7 +5164,8 @@
     "data_source_access_level_desc_edit": "Also changes its descriptions, semantic model and settings.",
     "effective_access_level_edit_desc": "Can see it, ask questions and run queries, and change its descriptions, semantic model and settings. Can't share it or change who has access.",
     "row_filter_overridden": "Filter has no effect",
-    "row_filter_overridden_hint": "{grants} also lets these people query every row, and access adds up to the most permissive grant. Give that grant this row filter too, or remove its query access."
+    "row_filter_overridden_hint": "{grants} also lets these people query every row, and access adds up to the most permissive grant. Give that grant this row filter too, or remove its query access.",
+    "prepare_action": "Prepare"
   },
   "data_source_modal": {
     "title_wizard": "Data source wizard",
@@ -13284,7 +13285,15 @@
     "forecast_drivers": "Drivers",
     "drivers_used": "Using {inputs}: {with}% error with them vs {without}% without, on the latest {n, number} periods",
     "drivers_not_used": "{inputs} left out: {with}% error with them vs {without}% without, on the latest {n, number} periods",
-    "drivers_untested": "{inputs} couldn't be tested on this history"
+    "drivers_untested": "{inputs} couldn't be tested on this history",
+    "results_title": "{rows} rows scored",
+    "results_ask": "Ask about the results",
+    "results_range": "Lowest {min} · average {mean} · highest {max}",
+    "results_class": "{value}: {rows} ({share})",
+    "results_other": "Other: {rows}",
+    "results_sorted": "Highest {column} first · showing {shown} of {rows} rows",
+    "results_first": "Showing {shown} of {rows} rows",
+    "results_last": "Last run {when}: {rows} rows scored"
   },
   "sheets": {
     "title": "Sheets",
@@ -15854,7 +15863,12 @@
     "field_segment_key": "Member column",
     "segment_none": "No segmentation yet. Make one in Models › Segments.",
     "segment_hint": "segment",
-    "s_segment": "Add segment of {column} as {name}"
+    "s_segment": "Add segment of {column} as {name}",
+    "column_chart": "Values in {column}. Pick a bar to see its rows.",
+    "pick_showing": "{column}: {value} · {count} rows",
+    "pick_make_step": "Make it a step",
+    "pick_clear": "Show all rows",
+    "resize_column": "Resize {column}"
   },
   "governance": {
     "overview_desc": "Who can see which rows and columns, for every connection in this project. Rules are edited on each connection.",

@@ -5137,7 +5137,8 @@
     "see_as_sample": "{table}, as they see it",
     "see_as_no_rows": "They see no rows in this table.",
     "overview_predict": "Predict from this",
-    "overview_decide": "Ask AI about every row"
+    "overview_decide": "Ask AI about every row",
+    "prepare_action": "Prepare"
   },
   "data_source_modal": {
     "title_wizard": "Asistente de Fuentes de Datos",
@@ -12705,7 +12706,15 @@
     "forecast_drivers": "Impulsores",
     "drivers_used": "Usando {inputs}: {with}% de error con ellos frente a {without}% sin ellos, en los últimos {n, number} periodos",
     "drivers_not_used": "{inputs} sin usar: {with}% de error con ellos frente a {without}% sin ellos, en los últimos {n, number} periodos",
-    "drivers_untested": "No se pudo probar {inputs} con este historial"
+    "drivers_untested": "No se pudo probar {inputs} con este historial",
+    "results_title": "{rows} filas puntuadas",
+    "results_ask": "Preguntar por los resultados",
+    "results_range": "Mínimo {min} · media {mean} · máximo {max}",
+    "results_class": "{value}: {rows} ({share})",
+    "results_other": "Otros: {rows}",
+    "results_sorted": "Mayor {column} primero · {shown} de {rows} filas",
+    "results_first": "{shown} de {rows} filas",
+    "results_last": "Última ejecución {when}: {rows} filas puntuadas"
   },
   "sheets": {
     "title": "Hojas de cálculo",
@@ -17707,7 +17716,12 @@
     "field_segment_key": "Columna del miembro",
     "segment_none": "Aún no hay segmentaciones. Crea una en Modelos › Segmentos.",
     "segment_hint": "segment",
-    "s_segment": "Añadir segmento de {column} como {name}"
+    "s_segment": "Añadir segmento de {column} como {name}",
+    "column_chart": "Valores de {column}. Elige una barra para ver sus filas.",
+    "pick_showing": "{column}: {value} · {count} filas",
+    "pick_make_step": "Convertir en paso",
+    "pick_clear": "Mostrar todas las filas",
+    "resize_column": "Cambiar el ancho de {column}"
   },
   "column_roles": {
     "role_amount": "Amount",

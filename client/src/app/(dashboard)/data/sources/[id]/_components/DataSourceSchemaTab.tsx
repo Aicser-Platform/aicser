@@ -1,7 +1,10 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Eye, EyeOff, Search, X } from 'lucide-react';
+import { Check, Eye, EyeOff, Search, Wand2, X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { createRecipe, listRecipes } from '@/api/prep';
+import { useWorkspace } from '@/lib/desktop/workspace';
 import { notify as message } from '@/lib/ui/notify';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -67,6 +70,24 @@ export const DataSourceSchemaTab: React.FC<{ dataSourceId: string }> = ({ dataSo
   const [savingDescKey, setSavingDescKey] = useState<string | null>(null);
   const [savingRoleKey, setSavingRoleKey] = useState<string | null>(null);
   const tr = useTranslations('column_roles');
+  const router = useRouter();
+  const { project } = useWorkspace();
+  const [preparing, setPreparing] = useState<string | null>(null);
+  // Open the table's recipe in Prepare, starting one when there is none yet.
+  const openInPrepare = async (table: string) => {
+    setPreparing(table);
+    try {
+      const projectId = project?.id ?? null;
+      const existing = (await listRecipes(projectId, dataSourceId)).find((r) => r.table === table);
+      const recipe =
+        existing ??
+        (await createRecipe({ name: `${table} (clean)`, data_source_id: dataSourceId, table, project_id: projectId }));
+      router.push(`/prepare/${encodeURIComponent(recipe.id)}`);
+    } catch (err) {
+      message.error(err instanceof Error ? err.message : String(err));
+      setPreparing(null);
+    }
+  };
 
   const saveColumnRole = async (key: string, role: ColumnRole) => {
     setSavingRoleKey(key);
@@ -220,10 +241,21 @@ export const DataSourceSchemaTab: React.FC<{ dataSourceId: string }> = ({ dataSo
             <CardContent>
               <div className="mb-3 flex items-center justify-between gap-2">
                 <span className="font-medium">{table.id}</span>
-                <Button size="sm" variant="outline" onClick={() => togglePreview(table)}>
-                  {isExpanded ? <EyeOff /> : <Eye />}
-                  {isExpanded ? t('preview_data_hide_action') : t('preview_data_action')}
-                </Button>
+                <span className="flex items-center gap-2">
+                  <Button size="sm" variant="outline" onClick={() => togglePreview(table)}>
+                    {isExpanded ? <EyeOff /> : <Eye />}
+                    {isExpanded ? t('preview_data_hide_action') : t('preview_data_action')}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={preparing !== null}
+                    onClick={() => void openInPrepare(table.id)}
+                  >
+                    {preparing === table.id ? <Spinner /> : <Wand2 />}
+                    {t('prepare_action')}
+                  </Button>
+                </span>
               </div>
               {isLoading ? (
                 <Skeleton className="h-24 w-full" />

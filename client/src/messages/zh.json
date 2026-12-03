@@ -5137,7 +5137,8 @@
     "see_as_sample": "{table}, as they see it",
     "see_as_no_rows": "They see no rows in this table.",
     "overview_predict": "Predict from this",
-    "overview_decide": "Ask AI about every row"
+    "overview_decide": "Ask AI about every row",
+    "prepare_action": "Prepare"
   },
   "data_source_modal": {
     "title_wizard": "数据源向导",
@@ -12705,7 +12706,15 @@
     "forecast_drivers": "驱动因素",
     "drivers_used": "使用 {inputs}：有时误差 {with}%，无时 {without}%（最近 {n, number} 期）",
     "drivers_not_used": "未使用 {inputs}：有时误差 {with}%，无时 {without}%（最近 {n, number} 期）",
-    "drivers_untested": "无法在此历史上测试 {inputs}"
+    "drivers_untested": "无法在此历史上测试 {inputs}",
+    "results_title": "已评分 {rows} 行",
+    "results_ask": "询问结果",
+    "results_range": "最低 {min} · 平均 {mean} · 最高 {max}",
+    "results_class": "{value}：{rows}（{share}）",
+    "results_other": "其他：{rows}",
+    "results_sorted": "按 {column} 从高到低 · 显示 {rows} 行中的 {shown} 行",
+    "results_first": "显示 {rows} 行中的 {shown} 行",
+    "results_last": "上次运行 {when}：已评分 {rows} 行"
   },
   "sheets": {
     "title": "表格",
@@ -17710,7 +17719,12 @@
     "field_segment_key": "成员列",
     "segment_none": "还没有分群。请在 模型 › 客户分群 中创建。",
     "segment_hint": "segment",
-    "s_segment": "将 {column} 的分群添加为 {name}"
+    "s_segment": "将 {column} 的分群添加为 {name}",
+    "column_chart": "{column} 的值。选择一个柱形以查看其行。",
+    "pick_showing": "{column}：{value} · {count} 行",
+    "pick_make_step": "设为步骤",
+    "pick_clear": "显示所有行",
+    "resize_column": "调整 {column} 的宽度"
   },
   "column_roles": {
     "role_amount": "Amount",

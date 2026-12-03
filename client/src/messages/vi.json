@@ -5825,7 +5825,8 @@
     "see_as_sample": "{table}, as they see it",
     "see_as_no_rows": "They see no rows in this table.",
     "overview_predict": "Predict from this",
-    "overview_decide": "Ask AI about every row"
+    "overview_decide": "Ask AI about every row",
+    "prepare_action": "Chuẩn bị"
   },
   "data_source_modal": {
     "title_wizard": "Trình hướng dẫn nguồn dữ liệu",
@@ -13516,7 +13517,15 @@
     "forecast_drivers": "Yếu tố tác động",
     "drivers_used": "Dùng {inputs}: sai số {with}% khi có so với {without}% khi không, trên {n, number} kỳ gần nhất",
     "drivers_not_used": "Không dùng {inputs}: sai số {with}% khi có so với {without}% khi không, trên {n, number} kỳ gần nhất",
-    "drivers_untested": "Không thể kiểm tra {inputs} trên lịch sử này"
+    "drivers_untested": "Không thể kiểm tra {inputs} trên lịch sử này",
+    "results_title": "Đã chấm {rows} dòng",
+    "results_ask": "Hỏi về kết quả",
+    "results_range": "Thấp nhất {min} · trung bình {mean} · cao nhất {max}",
+    "results_class": "{value}: {rows} ({share})",
+    "results_other": "Khác: {rows}",
+    "results_sorted": "{column} cao nhất trước · {shown} trên {rows} dòng",
+    "results_first": "{shown} trên {rows} dòng",
+    "results_last": "Lần chạy gần nhất {when}: đã chấm {rows} dòng"
   },
   "sheets": {
     "title": "Trang tính",
@@ -16977,7 +16986,12 @@
     "field_segment_key": "Cột thành viên",
     "segment_none": "Chưa có phân khúc. Tạo trong Mô hình › Phân khúc.",
     "segment_hint": "segment",
-    "s_segment": "Thêm phân khúc của {column} vào {name}"
+    "s_segment": "Thêm phân khúc của {column} vào {name}",
+    "column_chart": "Giá trị trong {column}. Chọn một cột để xem các dòng.",
+    "pick_showing": "{column}: {value} · {count} dòng",
+    "pick_make_step": "Thêm thành bước",
+    "pick_clear": "Hiện tất cả dòng",
+    "resize_column": "Đổi độ rộng {column}"
   },
   "docs_sign": {
     "sign": "Ký",

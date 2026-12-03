@@ -5137,7 +5137,8 @@
     "see_as_sample": "{table}, as they see it",
     "see_as_no_rows": "They see no rows in this table.",
     "overview_predict": "Predict from this",
-    "overview_decide": "Ask AI about every row"
+    "overview_decide": "Ask AI about every row",
+    "prepare_action": "Prepare"
   },
   "data_source_modal": {
     "title_wizard": "Panduan Sumber Data",
@@ -12705,7 +12706,15 @@
     "forecast_drivers": "Pendorong",
     "drivers_used": "Memakai {inputs}: galat {with}% dengan mereka vs {without}% tanpa, pada {n, number} periode terakhir",
     "drivers_not_used": "{inputs} tidak dipakai: galat {with}% dengan mereka vs {without}% tanpa, pada {n, number} periode terakhir",
-    "drivers_untested": "{inputs} tidak dapat diuji pada riwayat ini"
+    "drivers_untested": "{inputs} tidak dapat diuji pada riwayat ini",
+    "results_title": "{rows} baris dinilai",
+    "results_ask": "Tanyakan tentang hasilnya",
+    "results_range": "Terendah {min} · rata-rata {mean} · tertinggi {max}",
+    "results_class": "{value}: {rows} ({share})",
+    "results_other": "Lainnya: {rows}",
+    "results_sorted": "{column} tertinggi lebih dulu · {shown} dari {rows} baris",
+    "results_first": "{shown} dari {rows} baris",
+    "results_last": "Terakhir dijalankan {when}: {rows} baris dinilai"
   },
   "sheets": {
     "title": "Spreadsheet",
@@ -17709,7 +17718,12 @@
     "field_segment_key": "Kolom anggota",
     "segment_none": "Belum ada segmentasi. Buat di Model › Segmen.",
     "segment_hint": "segment",
-    "s_segment": "Tambah segmen {column} sebagai {name}"
+    "s_segment": "Tambah segmen {column} sebagai {name}",
+    "column_chart": "Nilai di {column}. Pilih batang untuk melihat barisnya.",
+    "pick_showing": "{column}: {value} · {count} baris",
+    "pick_make_step": "Jadikan langkah",
+    "pick_clear": "Tampilkan semua baris",
+    "resize_column": "Ubah lebar {column}"
   },
   "column_roles": {
     "role_amount": "Amount",

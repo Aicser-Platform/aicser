@@ -5137,7 +5137,8 @@
     "see_as_sample": "{table}, as they see it",
     "see_as_no_rows": "They see no rows in this table.",
     "overview_predict": "Predict from this",
-    "overview_decide": "Ask AI about every row"
+    "overview_decide": "Ask AI about every row",
+    "prepare_action": "រៀបចំ"
   },
   "data_source_modal": {
     "title_wizard": "អ្នកជំនួយប្រភពទិន្នន័យ",
@@ -12733,7 +12734,15 @@
     "forecast_drivers": "កត្តាជំរុញ",
     "drivers_used": "ប្រើ {inputs}៖ កំហុស {with}% ពេលមាន ធៀប {without}% ពេលគ្មាន លើ {n, number} រយៈពេលចុងក្រោយ",
     "drivers_not_used": "មិនប្រើ {inputs}៖ កំហុស {with}% ពេលមាន ធៀប {without}% ពេលគ្មាន លើ {n, number} រយៈពេលចុងក្រោយ",
-    "drivers_untested": "មិនអាចសាកល្បង {inputs} លើប្រវត្តិនេះបានទេ"
+    "drivers_untested": "មិនអាចសាកល្បង {inputs} លើប្រវត្តិនេះបានទេ",
+    "results_title": "បានដាក់ពិន្ទុ {rows} ជួរ",
+    "results_ask": "សួរអំពីលទ្ធផល",
+    "results_range": "ទាបបំផុត {min} · មធ្យម {mean} · ខ្ពស់បំផុត {max}",
+    "results_class": "{value}: {rows} ({share})",
+    "results_other": "ផ្សេងទៀត: {rows}",
+    "results_sorted": "{column} ខ្ពស់បំផុតមុន · បង្ហាញ {shown} ក្នុងចំណោម {rows} ជួរ",
+    "results_first": "បង្ហាញ {shown} ក្នុងចំណោម {rows} ជួរ",
+    "results_last": "ដំណើរការចុងក្រោយ {when}: បានដាក់ពិន្ទុ {rows} ជួរ"
   },
   "sheets": {
     "title": "សន្លឹកបញ្ជី",
@@ -16145,7 +16154,12 @@
     "field_segment_key": "ជួរឈរសមាជិក",
     "segment_none": "មិនទាន់មានការបែងចែកទេ។ បង្កើតនៅ ម៉ូដែល › ផ្នែកអតិថិជន។",
     "segment_hint": "segment",
-    "s_segment": "បន្ថែមផ្នែកនៃ {column} ជា {name}"
+    "s_segment": "បន្ថែមផ្នែកនៃ {column} ជា {name}",
+    "column_chart": "តម្លៃក្នុង {column}។ ជ្រើសរបារមួយ ដើម្បីមើលជួររបស់វា។",
+    "pick_showing": "{column}: {value} · {count} ជួរ",
+    "pick_make_step": "ធ្វើជាជំហាន",
+    "pick_clear": "បង្ហាញជួរទាំងអស់",
+    "resize_column": "ប្តូរទំហំ {column}"
   },
   "docs_sign": {
     "sign": "ចុះហត្ថលេខា",

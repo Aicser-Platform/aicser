@@ -5137,7 +5137,8 @@
     "see_as_sample": "{table}, as they see it",
     "see_as_no_rows": "They see no rows in this table.",
     "overview_predict": "Predict from this",
-    "overview_decide": "Ask AI about every row"
+    "overview_decide": "Ask AI about every row",
+    "prepare_action": "Prepare"
   },
   "data_source_modal": {
     "title_wizard": "ตัวช่วยสร้างแหล่งข้อมูล",
@@ -12705,7 +12706,15 @@
     "forecast_drivers": "ปัจจัยขับเคลื่อน",
     "drivers_used": "ใช้ {inputs}: คลาดเคลื่อน {with}% เมื่อใช้ เทียบกับ {without}% เมื่อไม่ใช้ ใน {n, number} ช่วงล่าสุด",
     "drivers_not_used": "ไม่ใช้ {inputs}: คลาดเคลื่อน {with}% เมื่อใช้ เทียบกับ {without}% เมื่อไม่ใช้ ใน {n, number} ช่วงล่าสุด",
-    "drivers_untested": "ทดสอบ {inputs} กับประวัตินี้ไม่ได้"
+    "drivers_untested": "ทดสอบ {inputs} กับประวัตินี้ไม่ได้",
+    "results_title": "ให้คะแนนแล้ว {rows} แถว",
+    "results_ask": "ถามเกี่ยวกับผลลัพธ์",
+    "results_range": "ต่ำสุด {min} · เฉลี่ย {mean} · สูงสุด {max}",
+    "results_class": "{value}: {rows} ({share})",
+    "results_other": "อื่น ๆ: {rows}",
+    "results_sorted": "{column} สูงสุดก่อน · {shown} จาก {rows} แถว",
+    "results_first": "{shown} จาก {rows} แถว",
+    "results_last": "รันล่าสุด {when}: ให้คะแนน {rows} แถว"
   },
   "sheets": {
     "title": "ชีต",
@@ -17707,7 +17716,12 @@
     "field_segment_key": "คอลัมน์สมาชิก",
     "segment_none": "ยังไม่มีการแบ่งกลุ่ม สร้างได้ที่ โมเดล › กลุ่มลูกค้า",
     "segment_hint": "segment",
-    "s_segment": "เพิ่มกลุ่มของ {column} เป็น {name}"
+    "s_segment": "เพิ่มกลุ่มของ {column} เป็น {name}",
+    "column_chart": "ค่าใน {column} เลือกแท่งเพื่อดูแถวของแท่งนั้น",
+    "pick_showing": "{column}: {value} · {count} แถว",
+    "pick_make_step": "ทำเป็นขั้นตอน",
+    "pick_clear": "แสดงทุกแถว",
+    "resize_column": "ปรับความกว้าง {column}"
   },
   "column_roles": {
     "role_amount": "Amount",

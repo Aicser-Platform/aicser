@@ -5137,7 +5137,8 @@
     "see_as_sample": "{table}, as they see it",
     "see_as_no_rows": "They see no rows in this table.",
     "overview_predict": "Predict from this",
-    "overview_decide": "Ask AI about every row"
+    "overview_decide": "Ask AI about every row",
+    "prepare_action": "Prepare"
   },
   "data_source_modal": {
     "title_wizard": "データソースウィザード",
@@ -12705,7 +12706,15 @@
     "forecast_drivers": "要因",
     "drivers_used": "{inputs} を使用：あり {with}% の誤差、なし {without}%（直近 {n, number} 期間）",
     "drivers_not_used": "{inputs} は不使用：あり {with}% の誤差、なし {without}%（直近 {n, number} 期間）",
-    "drivers_untested": "この履歴では {inputs} を検証できませんでした"
+    "drivers_untested": "この履歴では {inputs} を検証できませんでした",
+    "results_title": "{rows} 行をスコアリング",
+    "results_ask": "結果について質問",
+    "results_range": "最小 {min} · 平均 {mean} · 最大 {max}",
+    "results_class": "{value}: {rows} ({share})",
+    "results_other": "その他: {rows}",
+    "results_sorted": "{column} の高い順 · {rows} 行中 {shown} 行を表示",
+    "results_first": "{rows} 行中 {shown} 行を表示",
+    "results_last": "前回の実行 {when}: {rows} 行をスコアリング"
   },
   "sheets": {
     "title": "スプレッドシート",
@@ -17710,7 +17719,12 @@
     "field_segment_key": "メンバー列",
     "segment_none": "セグメンテーションがまだありません。モデル › セグメントで作成してください。",
     "segment_hint": "segment",
-    "s_segment": "{column} のセグメントを {name} として追加"
+    "s_segment": "{column} のセグメントを {name} として追加",
+    "column_chart": "{column} の値。棒を選ぶとその行を表示します。",
+    "pick_showing": "{column}: {value} · {count} 行",
+    "pick_make_step": "ステップにする",
+    "pick_clear": "すべての行を表示",
+    "resize_column": "{column} の幅を変更"
   },
   "column_roles": {
     "role_amount": "Amount",
