@@ -100,3 +100,41 @@ def test_a_range_across_grades_is_said_and_reaches_the_card():
     assert out["grade"].get("range_spans") and "small_test" not in out["checks"]
     lim = _limitations({"task": "classify"}, {"metrics": {"evaluation": {**out, "checks": ["too_good"]}}, "training_rows": 5000})
     assert any("leakage" in x for x in lim) and any("90% range" in x for x in lim)
+
+
+def _history(values, start="2026-01-05"):
+    import pandas as pd
+
+    return [{"date": d.date().isoformat(), "value": float(v)}
+            for d, v in zip(pd.date_range(start, periods=len(values), freq="W-MON"), values)]
+
+
+def _backtest(history, predict, folds=4, h=4):
+    n = len(history)
+    out = []
+    for f in range(folds):
+        o = n - h * (folds - f)
+        for j in range(h):
+            out.append({"fold": f, "date": history[o + j]["date"], "actual": history[o + j]["value"],
+                        "predicted": float(predict(o, j))})
+    return out
+
+
+def test_a_forecast_at_the_noise_floor_is_told_apart_from_one_that_misses_a_pattern():
+    rng = np.random.default_rng(3)
+    noise = 100 + rng.normal(0, 15, 80)
+    hist = _history(noise)
+    flat = _backtest(hist, lambda o, j: noise[o - 13:o].mean())
+    out = E.forecast({"period_accuracy_pct": 88, "accuracy_basis": "horizon_total", "cv_folds": 4}, flat, hist)
+    assert out["grade"]["level"] == "good" and out["grade"]["value"] == 88  # graded per period, not on the total
+    assert "noise_floor" in out["checks"] and out["noise_p"] > 0.05 and out["recent_average"]["skill_pct"] < 5
+    # A clear 4-week cycle the line ignores: not noise, so no excuse; the grade is capped.
+    cycle = 100 + 30 * np.sin(np.arange(80) * np.pi / 2) + rng.normal(0, 3, 80)
+    hist2 = _history(cycle)
+    flat2 = _backtest(hist2, lambda o, j: cycle[o - 13:o].mean())
+    out2 = E.forecast({"period_accuracy_pct": 85, "cv_folds": 4}, flat2, hist2)
+    assert "no_skill_vs_average" in out2["checks"] and out2["grade"]["level"] == "fair" and out2["noise_p"] < 0.05
+    # Following the cycle beats the average: no flag.
+    good = _backtest(hist2, lambda o, j: 100 + 30 * np.sin((o + j) * np.pi / 2))
+    out3 = E.forecast({"period_accuracy_pct": 97, "cv_folds": 4}, good, hist2)
+    assert out3["grade"]["level"] == "excellent" and out3["recent_average"]["skill_pct"] > 50 and out3["checks"] == []

@@ -44,6 +44,18 @@ async def _recipe(caller: Caller, recipe_id: str):
         return r, steps
 
 
+async def output_of(caller: Caller, table: Optional[str]) -> Dict[str, Any]:
+    """What the recipe says about its output (e.g. the table to score with, a snapshot date column)."""
+    rid = recipe_id_of(table)
+    if not rid:
+        return {}
+    try:
+        r, _ = await _recipe(caller, rid)
+    except RecipeError:
+        return {}
+    return dict(getattr(r, "output", None) or {})
+
+
 async def recipes_on(caller: Caller, data_source_id: str) -> List[Dict[str, Any]]:
     """The project's published recipes that read this connection: segmentable like tables."""
     from src.modules.prep.models import PrepRecipe

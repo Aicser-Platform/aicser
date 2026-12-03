@@ -30,7 +30,7 @@ def test_reasons_name_the_inputs_that_drive_the_answer(algorithm):
     res = training.train(df, "churned", None, {"algorithm": algorithm})
     art = {"pipeline": res["pipeline"], "spec": res["spec"], "task": "classify", "classes": res["classes"],
            "extra": res["extra"]}
-    rows = df.drop(columns=["churned"]).head(30)
+    rows = df.drop(columns=["churned"]).head(200)  # enough rows for a stable share
     out = service._predict_sync(art, rows, explain=True)
     firsts = [o["reasons"][0]["field"] for o in out if o.get("reasons")]
     assert firsts and np.mean([f in ("tenure", "plan") for f in firsts]) > 0.8  # noise is rarely the top reason

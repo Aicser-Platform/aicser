@@ -57,7 +57,7 @@ def test_every_prediction_model_exports_and_agrees(data, target, algorithm):
     art, test = _art(data, target, algorithm)
     blob, sig = OX.package(art, test, "Churn risk", 3)
     parity = sig["parity"]
-    assert parity["passed"] and parity["ties"] == parity["disagreeing_rows"] <= 0.01 * parity["rows"]
+    assert parity["passed"] and parity["ties"] == parity["disagreeing_rows"] <= 3 * OX.MAX_TIE_SHARE * parity["rows"]
     assert parity["max_difference"] < 1e-3
     with zipfile.ZipFile(io.BytesIO(blob)) as z:
         assert set(z.namelist()) == {"model.onnx", "signature.json", "README.md", "manifest.json", "manifest.sig"}
