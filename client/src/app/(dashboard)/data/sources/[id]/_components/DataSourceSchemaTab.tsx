@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Eye, EyeOff, Search, Wand2, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { createRecipe, listRecipes } from '@/api/prep';
+import { createRecipe, getSourceOverview } from '@/api/prep';
 import { useWorkspace } from '@/lib/desktop/workspace';
 import { notify as message } from '@/lib/ui/notify';
 import { useQueryClient } from '@tanstack/react-query';
@@ -73,12 +73,13 @@ export const DataSourceSchemaTab: React.FC<{ dataSourceId: string }> = ({ dataSo
   const router = useRouter();
   const { project } = useWorkspace();
   const [preparing, setPreparing] = useState<string | null>(null);
-  // Open the table's recipe in Prepare, starting one when there is none yet.
+  // Open the table's recipe in Prepare (the one Prepare lists for it), starting one when there is none yet.
   const openInPrepare = async (table: string) => {
     setPreparing(table);
     try {
       const projectId = project?.id ?? null;
-      const existing = (await listRecipes(projectId, dataSourceId)).find((r) => r.table === table);
+      const overview = await getSourceOverview(dataSourceId, projectId);
+      const existing = overview.tables.find((row) => row.name === table)?.recipe;
       const recipe =
         existing ??
         (await createRecipe({ name: `${table} (clean)`, data_source_id: dataSourceId, table, project_id: projectId }));
