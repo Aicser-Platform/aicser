@@ -12451,7 +12451,7 @@
     "naive_not_better": "nicht besser als eine naive Prognose",
     "typical_error": "Typischer Fehler",
     "wmape_help": "Wie weit die Prognose im Schnitt danebenlag, in jüngsten Perioden, die sie nicht kannte (WMAPE: Gesamtabweichung ÷ Gesamtwert). Vergleichen Sie ihn damit, wie stark die Zahlen normal schwanken.",
-    "mase_help": "Eine naive Prognose wiederholt einfach den letzten Wert (oder die letzte Saison). MASE vergleicht die Fehler: unter 1 heißt, dieses Modell ist besser; 0,70 heißt 30 % kleinerer Fehler.",
+    "mase_help": "Eine naive Prognose wiederholt einfach den letzten Wert (oder die letzte Saison). Verglichen wird im Backtest beim gleichen Horizont. MASE skaliert Fehler mit einer naiven Ein-Schritt-Prognose, daher liegen Prognosen über mehrere Perioden oft über 1, obwohl sie naiv schlagen; unter 1 ist immer besser.",
     "pattern_found": "Gefunden",
     "pattern_weekly": "ein Wochenmuster",
     "pattern_yearly": "ein Jahresmuster",
@@ -12686,7 +12686,8 @@
     "value_best": "Bei den oberen {share} zu handeln lohnt sich am meisten: etwa {profit} je 1.000 Zeilen, gegenüber {all}, wenn alle angesprochen werden.",
     "value_none": "Bei diesen Beträgen lohnt sich kein Schwellenwert: Jede Aktion kostet mehr, als die erreichten Fälle wert sind.",
     "gini": "Gini",
-    "gini_help": "2 × AUC − 1, die Rangkennzahl im Kreditscoring: 0 ist Raten, 1 perfekt; über 0,6 gilt als stark."
+    "gini_help": "2 × AUC − 1, die Rangkennzahl im Kreditscoring: 0 ist Raten, 1 perfekt; über 0,6 gilt als stark.",
+    "interp_forecast_total": "Etwa {accuracy} % genau bei der Summe über {n} Perioden, auf jüngsten Perioden, die es nicht kannte ({period} % Periode für Periode)."
   },
   "sheets": {
     "title": "Tabellen",

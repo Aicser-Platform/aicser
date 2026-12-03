@@ -13018,7 +13018,7 @@
     "naive_not_better": "no better than a naive forecast",
     "typical_error": "Typical error",
     "wmape_help": "How far off the forecast was, on average, on recent periods it hadn't seen (WMAPE: total miss ÷ total actual). Judge it against how much the numbers normally move.",
-    "mase_help": "A naive forecast just repeats the last value (or the last season). MASE compares errors: below 1 means this model beats it; 0.70 means 30% smaller error.",
+    "mase_help": "A naive forecast just repeats the last value (or the last season). The comparison uses the back-test at the same horizon. MASE scales errors by a one-step naive forecast, so forecasts several periods ahead often read above 1 even when they beat naive; below 1 always means better.",
     "pattern_found": "What it found",
     "pattern_weekly": "a weekly pattern",
     "pattern_yearly": "a yearly pattern",
@@ -13265,7 +13265,8 @@
     "value_best": "Acting on the top {share} pays most: about {profit} per 1,000 rows, against {all} for acting on everyone.",
     "value_none": "At these amounts no cut-off pays: each action costs more than the cases it reaches are worth.",
     "gini": "Gini",
-    "gini_help": "2 × AUC − 1, the ranking measure credit-scoring teams report: 0 is guessing, 1 is perfect; above 0.6 is strong."
+    "gini_help": "2 × AUC − 1, the ranking measure credit-scoring teams report: 0 is guessing, 1 is perfect; above 0.6 is strong.",
+    "interp_forecast_total": "About {accuracy}% accurate on the {n}-period total for recent periods it hadn't seen ({period}% period by period)."
   },
   "sheets": {
     "title": "Sheets",

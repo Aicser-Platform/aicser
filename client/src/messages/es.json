@@ -12451,7 +12451,7 @@
     "naive_not_better": "no mejor que una previsión ingenua",
     "typical_error": "Error típico",
     "wmape_help": "Cuánto se desvió la previsión, en promedio, en periodos recientes que no había visto (WMAPE: desviación total ÷ valor total). Compáralo con cuánto se mueven normalmente las cifras.",
-    "mase_help": "Una previsión ingenua solo repite el último valor (o la última temporada). MASE compara errores: por debajo de 1 este modelo es mejor; 0,70 significa un 30 % menos de error.",
+    "mase_help": "Un pronóstico ingenuo solo repite el último valor (o la última temporada). La comparación usa el back-test al mismo horizonte. El MASE escala los errores por un pronóstico ingenuo a un paso, así que un pronóstico a varios periodos suele superar 1 aunque gane al ingenuo; por debajo de 1 siempre es mejor.",
     "pattern_found": "Qué encontró",
     "pattern_weekly": "un patrón semanal",
     "pattern_yearly": "un patrón anual",
@@ -12686,7 +12686,8 @@
     "value_best": "Actuar sobre el {share} superior rinde más: unos {profit} por 1.000 filas, frente a {all} si se actúa sobre todos.",
     "value_none": "Con estos importes ningún corte compensa: cada acción cuesta más de lo que valen los casos que alcanza.",
     "gini": "Gini",
-    "gini_help": "2 × AUC − 1, la medida de ordenación que usan los equipos de scoring de crédito: 0 es azar, 1 perfecto; por encima de 0,6 es fuerte."
+    "gini_help": "2 × AUC − 1, la medida de ordenación que usan los equipos de scoring de crédito: 0 es azar, 1 perfecto; por encima de 0,6 es fuerte.",
+    "interp_forecast_total": "Aproximadamente {accuracy} % de exactitud en el total de {n} periodos, en periodos recientes que no vio ({period} % periodo a periodo)."
   },
   "sheets": {
     "title": "Hojas de cálculo",

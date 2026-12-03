@@ -12451,7 +12451,7 @@
     "naive_not_better": "tidak lebih baik dari prakiraan naif",
     "typical_error": "Galat tipikal",
     "wmape_help": "Rata-rata seberapa jauh prakiraan meleset pada periode terbaru yang belum dilihatnya (WMAPE: total selisih ÷ total aktual). Bandingkan dengan seberapa besar angka biasanya bergerak.",
-    "mase_help": "Prakiraan naif hanya mengulang nilai terakhir (atau musim terakhir). MASE membandingkan galat: di bawah 1 berarti model ini lebih baik; 0,70 berarti galat 30% lebih kecil.",
+    "mase_help": "Prakiraan naif hanya mengulang nilai terakhir (atau musim terakhir). Perbandingannya memakai back-test pada horizon yang sama. MASE menskalakan galat dengan prakiraan naif satu langkah, jadi prakiraan beberapa periode ke depan sering di atas 1 walau mengalahkan naif; di bawah 1 selalu lebih baik.",
     "pattern_found": "Yang ditemukan",
     "pattern_weekly": "pola mingguan",
     "pattern_yearly": "pola tahunan",
@@ -12686,7 +12686,8 @@
     "value_best": "Bertindak pada {share} teratas paling menguntungkan: sekitar {profit} per 1.000 baris, dibanding {all} bila bertindak pada semua.",
     "value_none": "Dengan angka ini tidak ada batas yang menguntungkan: tiap tindakan lebih mahal daripada nilai kasus yang dijangkau.",
     "gini": "Gini",
-    "gini_help": "2 × AUC − 1, ukuran peringkat yang dilaporkan tim skor kredit: 0 tebakan, 1 sempurna; di atas 0,6 kuat."
+    "gini_help": "2 × AUC − 1, ukuran peringkat yang dilaporkan tim skor kredit: 0 tebakan, 1 sempurna; di atas 0,6 kuat.",
+    "interp_forecast_total": "Sekitar {accuracy}% akurat untuk total {n} periode pada periode terbaru yang belum dilihat ({period}% per periode)."
   },
   "sheets": {
     "title": "Spreadsheet",

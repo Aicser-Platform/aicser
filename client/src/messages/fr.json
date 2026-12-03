@@ -12451,7 +12451,7 @@
     "naive_not_better": "pas meilleure qu'une prévision naïve",
     "typical_error": "Erreur typique",
     "wmape_help": "L'écart moyen de la prévision sur des périodes récentes qu'elle n'avait pas vues (WMAPE : écart total ÷ total réel). À comparer avec l'amplitude normale des chiffres.",
-    "mase_help": "Une prévision naïve répète la dernière valeur (ou la dernière saison). Le MASE compare les erreurs : sous 1, ce modèle fait mieux ; 0,70 signifie 30 % d'erreur en moins.",
+    "mase_help": "Une prévision naïve répète simplement la dernière valeur (ou la dernière saison). La comparaison utilise le back-test au même horizon. Le MASE rapporte les erreurs à une prévision naïve à un pas : une prévision à plusieurs périodes dépasse souvent 1 tout en battant la naïve ; sous 1, elle est toujours meilleure.",
     "pattern_found": "Ce qu'il a trouvé",
     "pattern_weekly": "un motif hebdomadaire",
     "pattern_yearly": "un motif annuel",
@@ -12686,7 +12686,8 @@
     "value_best": "Agir sur les {share} du haut rapporte le plus : environ {profit} pour 1 000 lignes, contre {all} en agissant sur tout le monde.",
     "value_none": "À ces montants, aucun seuil n’est rentable : chaque action coûte plus que ne valent les cas atteints.",
     "gini": "Gini",
-    "gini_help": "2 × AUC − 1, la mesure de classement des équipes de scoring de crédit : 0 est le hasard, 1 la perfection ; au-dessus de 0,6 c’est solide."
+    "gini_help": "2 × AUC − 1, la mesure de classement des équipes de scoring de crédit : 0 est le hasard, 1 la perfection ; au-dessus de 0,6 c’est solide.",
+    "interp_forecast_total": "Environ {accuracy} % de précision sur le total de {n} périodes, sur des périodes récentes non vues ({period} % période par période)."
   },
   "sheets": {
     "title": "Feuilles de calcul",

@@ -13262,7 +13262,7 @@
     "naive_not_better": "không tốt hơn dự báo đơn giản",
     "typical_error": "Sai số điển hình",
     "wmape_help": "Trung bình dự báo lệch bao nhiêu ở các kỳ gần đây chưa thấy (WMAPE: tổng lệch ÷ tổng thực tế). Hãy so với mức dao động thường ngày của số liệu.",
-    "mase_help": "Dự báo đơn giản chỉ lặp lại giá trị cuối (hoặc mùa trước). MASE so sánh sai số: dưới 1 là mô hình này tốt hơn; 0,70 nghĩa là sai số nhỏ hơn 30%.",
+    "mase_help": "Dự báo ngây thơ chỉ lặp lại giá trị cuối (hoặc mùa trước). So sánh dùng back-test ở cùng tầm dự báo. MASE chia sai số cho dự báo ngây thơ một bước, nên dự báo nhiều kỳ tới thường trên 1 dù vẫn thắng cách ngây thơ; dưới 1 luôn là tốt hơn.",
     "pattern_found": "Điều tìm thấy",
     "pattern_weekly": "mẫu theo tuần",
     "pattern_yearly": "mẫu theo năm",
@@ -13497,7 +13497,8 @@
     "value_best": "Hành động với {share} trên cùng có lợi nhất: khoảng {profit} trên 1.000 dòng, so với {all} khi hành động với tất cả.",
     "value_none": "Với các số tiền này không ngưỡng nào có lãi: mỗi hành động tốn hơn giá trị các trường hợp tiếp cận được.",
     "gini": "Gini",
-    "gini_help": "2 × AUC − 1, thước đo xếp hạng mà các nhóm chấm điểm tín dụng dùng: 0 là đoán, 1 là hoàn hảo; trên 0,6 là mạnh."
+    "gini_help": "2 × AUC − 1, thước đo xếp hạng mà các nhóm chấm điểm tín dụng dùng: 0 là đoán, 1 là hoàn hảo; trên 0,6 là mạnh.",
+    "interp_forecast_total": "Chính xác khoảng {accuracy}% với tổng {n} kỳ trên các kỳ gần đây chưa thấy ({period}% theo từng kỳ)."
   },
   "sheets": {
     "title": "Trang tính",
