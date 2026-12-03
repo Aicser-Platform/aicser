@@ -45,3 +45,22 @@ def test_spend_outcome_and_fixed_horizon():
     df = _run(True, "spend", 30)
     assert int(df["horizon_days"].iloc[0]) == 30
     assert df.loc["a", "spend_next_period"] == 60 and df.loc["b", "spend_next_period"] == 0
+
+
+def test_next_item_is_the_first_thing_taken_after_the_cutoff():
+    end = pd.Timestamp("2026-11-30")
+    rows = [("a", end - pd.Timedelta(days=100), "tea"), ("a", end - pd.Timedelta(days=50), "tea"),
+            ("a", end - pd.Timedelta(days=5), "cake"), ("a", end - pd.Timedelta(days=1), "tea"),
+            ("b", end - pd.Timedelta(days=90), "coffee"), ("b", end - pd.Timedelta(days=40), "coffee")]
+    table = pa.Table.from_pandas(pd.DataFrame(rows, columns=["customer", "ordered_at", "product"]), preserve_index=False)
+
+    def run(training):
+        sql = compile_steps(activity.steps("customer", "ordered_at", None, "next", training, 30, "product"),
+                            source_sql="SELECT * FROM src").sql
+        return _connection_over(table).execute(sql).fetchdf().set_index("member")
+
+    train = run(True)
+    assert list(train.index) == ["a"] and train.loc["a", "next_item"] == "cake"
+    assert train.loc["a", "last_item"] == "tea" and train.loc["a", "usual_item"] == "tea"
+    now = run(False)
+    assert "next_item" not in now.columns and now.loc["b", "usual_item"] == "coffee"

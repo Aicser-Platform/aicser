@@ -13402,7 +13402,12 @@
     "activity_build": "Tính",
     "activity_found_stop": "{rows} khách; {pct}% ngừng mua trong {days} ngày.",
     "activity_found_spend": "{rows} khách; chi tiêu trong {days} ngày tới.",
-    "activity_score_now": "Cả hai là công thức Chuẩn bị. Chấm điểm khách hôm nay bằng \"{name}\"."
+    "activity_score_now": "Cả hai là công thức Chuẩn bị. Chấm điểm khách hôm nay bằng \"{name}\".",
+    "activity_link_next": "Không có cột khách lấy gì tiếp theo? Tìm từ đơn hàng",
+    "activity_title_next": "Mỗi khách sẽ lấy gì tiếp theo",
+    "activity_help_next": "Từ đơn hàng của mỗi khách trước mốc cắt và sản phẩm đầu tiên họ lấy sau đó. Khoảng thời gian bằng hai lần nhịp mua thường thấy.",
+    "activity_item": "Sản phẩm hoặc gói",
+    "activity_found_next": "{rows} khách đã lấy một trong {options} lựa chọn trong {days} ngày."
   },
   "sheets": {
     "title": "Trang tính",

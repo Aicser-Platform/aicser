@@ -12591,7 +12591,12 @@
     "activity_build": "Calculer",
     "activity_found_stop": "{rows} clients ; {pct} % ont cessé d'acheter sous {days} jours.",
     "activity_found_spend": "{rows} clients ; dépense sur les {days} prochains jours.",
-    "activity_score_now": "Ce sont deux recettes Préparer. Évaluez les clients d'aujourd'hui avec « {name} »."
+    "activity_score_now": "Ce sont deux recettes Préparer. Évaluez les clients d'aujourd'hui avec « {name} ».",
+    "activity_link_next": "Pas de colonne avec ce qu'ils ont pris ensuite ? Le déduire des commandes",
+    "activity_title_next": "Ce que chaque client prendra ensuite",
+    "activity_help_next": "À partir des commandes de chaque client avant une date de coupure et du premier produit pris ensuite. La fenêtre vaut deux fois le rythme d'achat habituel.",
+    "activity_item": "Produit ou formule",
+    "activity_found_next": "{rows} clients ont pris l'une des {options} options sous {days} jours."
   },
   "sheets": {
     "title": "Feuilles de calcul",

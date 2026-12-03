@@ -12591,7 +12591,12 @@
     "activity_build": "算出",
     "activity_found_stop": "顧客 {rows} 人。{pct}% が {days} 日以内に購入をやめました。",
     "activity_found_spend": "顧客 {rows} 人。今後 {days} 日間の支出。",
-    "activity_score_now": "どちらも準備レシピです。今日の顧客は「{name}」でスコアリングします。"
+    "activity_score_now": "どちらも準備レシピです。今日の顧客は「{name}」でスコアリングします。",
+    "activity_link_next": "次に選んだものの列がない？注文から算出",
+    "activity_title_next": "各顧客が次に選ぶもの",
+    "activity_help_next": "基準日より前の各顧客の注文と、その後最初に選んだ商品から学習します。期間は通常の購入間隔の2倍です。",
+    "activity_item": "商品またはプラン",
+    "activity_found_next": "顧客 {rows} 人が {days} 日以内に {options} 種類のいずれかを選びました。"
   },
   "sheets": {
     "title": "スプレッドシート",

@@ -12591,7 +12591,12 @@
     "activity_build": "计算",
     "activity_found_stop": "{rows} 位客户；{pct}% 在 {days} 天内停止购买。",
     "activity_found_spend": "{rows} 位客户；未来 {days} 天的消费。",
-    "activity_score_now": "两者都是准备配方。用“{name}”为今天的客户打分。"
+    "activity_score_now": "两者都是准备配方。用“{name}”为今天的客户打分。",
+    "activity_link_next": "没有“接下来选了什么”的列？从订单中算出",
+    "activity_title_next": "每位客户接下来会选什么",
+    "activity_help_next": "依据截止日前每位客户的订单，以及之后选的第一个产品。时间窗口为客户通常购买间隔的两倍。",
+    "activity_item": "产品或套餐",
+    "activity_found_next": "{rows} 位客户在 {days} 天内选了 {options} 种选项之一。"
   },
   "sheets": {
     "title": "表格",

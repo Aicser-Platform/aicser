@@ -12591,7 +12591,12 @@
     "activity_build": "Calcular",
     "activity_found_stop": "{rows} clientes; el {pct}% dejó de comprar en {days} días.",
     "activity_found_spend": "{rows} clientes; gasto en los próximos {days} días.",
-    "activity_score_now": "Ambas son recetas de Preparar. Puntúa a los clientes de hoy con \"{name}\"."
+    "activity_score_now": "Ambas son recetas de Preparar. Puntúa a los clientes de hoy con \"{name}\".",
+    "activity_link_next": "¿Sin columna de lo que tomaron después? Dedúcelo de los pedidos",
+    "activity_title_next": "Qué tomará cada cliente después",
+    "activity_help_next": "A partir de los pedidos de cada cliente antes de un corte y el primer producto que tomó después. La ventana es el doble de lo que suelen tardar tus clientes en comprar.",
+    "activity_item": "Producto o plan",
+    "activity_found_next": "{rows} clientes tomaron una de {options} opciones en {days} días."
   },
   "sheets": {
     "title": "Hojas de cálculo",

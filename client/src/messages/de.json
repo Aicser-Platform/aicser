@@ -12591,7 +12591,12 @@
     "activity_build": "Ermitteln",
     "activity_found_stop": "{rows} Kunden; {pct} % kauften innerhalb von {days} Tagen nicht mehr.",
     "activity_found_spend": "{rows} Kunden; Ausgaben in den nächsten {days} Tagen.",
-    "activity_score_now": "Beides sind Vorbereiten-Rezepte. Bewerten Sie die heutigen Kunden mit „{name}“."
+    "activity_score_now": "Beides sind Vorbereiten-Rezepte. Bewerten Sie die heutigen Kunden mit „{name}“.",
+    "activity_link_next": "Keine Spalte mit dem, was sie als Nächstes nahmen? Aus Bestellungen ermitteln",
+    "activity_title_next": "Was jeder Kunde als Nächstes nimmt",
+    "activity_help_next": "Aus den Bestellungen jedes Kunden vor einem Stichtag und dem ersten Produkt danach. Das Fenster ist das Doppelte des üblichen Kaufabstands.",
+    "activity_item": "Produkt oder Tarif",
+    "activity_found_next": "{rows} Kunden nahmen innerhalb von {days} Tagen eine von {options} Optionen."
   },
   "sheets": {
     "title": "Tabellen",

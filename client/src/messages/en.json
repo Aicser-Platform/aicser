@@ -13170,7 +13170,12 @@
     "activity_build": "Work it out",
     "activity_found_stop": "{rows} customers; {pct}% stopped buying within {days} days.",
     "activity_found_spend": "{rows} customers; spend over the next {days} days.",
-    "activity_score_now": "Both are Prepare recipes. Score today's customers with \"{name}\"."
+    "activity_score_now": "Both are Prepare recipes. Score today's customers with \"{name}\".",
+    "activity_link_next": "No column with what they took next? Work it out from orders",
+    "activity_title_next": "What each customer will take next",
+    "activity_help_next": "From each customer's orders before a cutoff and the first product they took after it. The window is twice how often your customers usually buy.",
+    "activity_item": "Product or plan",
+    "activity_found_next": "{rows} customers took one of {options} options within {days} days."
   },
   "sheets": {
     "title": "Sheets",

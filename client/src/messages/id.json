@@ -12591,7 +12591,12 @@
     "activity_build": "Hitung",
     "activity_found_stop": "{rows} pelanggan; {pct}% berhenti membeli dalam {days} hari.",
     "activity_found_spend": "{rows} pelanggan; belanja dalam {days} hari ke depan.",
-    "activity_score_now": "Keduanya resep Siapkan. Beri skor pelanggan hari ini dengan \"{name}\"."
+    "activity_score_now": "Keduanya resep Siapkan. Beri skor pelanggan hari ini dengan \"{name}\".",
+    "activity_link_next": "Tidak ada kolom apa yang mereka ambil berikutnya? Cari tahu dari pesanan",
+    "activity_title_next": "Apa yang akan diambil tiap pelanggan berikutnya",
+    "activity_help_next": "Dari pesanan tiap pelanggan sebelum titik potong dan produk pertama yang mereka ambil sesudahnya. Jendelanya dua kali jarak beli biasa pelanggan Anda.",
+    "activity_item": "Produk atau paket",
+    "activity_found_next": "{rows} pelanggan mengambil salah satu dari {options} pilihan dalam {days} hari."
   },
   "sheets": {
     "title": "Spreadsheet",
