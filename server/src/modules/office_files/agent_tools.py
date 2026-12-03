@@ -447,7 +447,29 @@ def apply_slide_operations(body: Dict[str, Any], title: str, operations: List[Di
     if not slides:
         raise ToolError("A presentation needs at least one slide.")
     body["slides"] = slides
-    return body, title, changes
+    return body, title, _tidy_changes(changes)
+
+
+def _tidy_changes(changes: List[str]) -> List[str]:
+    """Each change once: element edits on a slide that was changed as a whole are part of that change,
+    and repeats are counted ("Changed 3 elements on slide 2"), not listed again."""
+    import re
+    from collections import Counter
+
+    counts = Counter(changes)
+    out = []
+    for c in dict.fromkeys(changes):
+        m = re.fullmatch(r"(Changed an element on|Added a \w+ to|Removed an element from) slide (\d+)", c)
+        if m and m.group(1) == "Changed an element on" and f"Changed slide {m.group(2)}" in counts:
+            continue
+        n = counts[c]
+        if n > 1 and m:
+            verb = {"Changed an element on": "Changed {n} elements on", "Removed an element from": "Removed {n} elements from"}
+            c = verb.get(m.group(1), m.group(1)).format(n=n) + f" slide {m.group(2)}" if m.group(1) in verb else f"{c} ({n}×)"
+        elif n > 1:
+            c = f"{c} ({n}×)"
+        out.append(c)
+    return out
 
 
 async def _brand_if_asked(caller: ToolCaller, operations: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
