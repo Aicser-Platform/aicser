@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional, Union
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import Text, and_, cast, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.db.session import get_async_session
 from src.modules.authentication.deps.auth_bearer import JWTCookieBearer
 from src.modules.authentication.rbac.guard import require_permission
-from src.modules.data.services.governed_sql import Caller, caller_from_token
+from src.modules.data.services.governed_sql import Caller, caller_from_token, resolve_organization
 from src.modules.office_files import sharing
 from src.modules.office_files.models import OfficeFile, OfficeFileShare, OfficeFileVersion
 from src.modules.office_files.schemas import MAX_BODY_BYTES, MAX_META_KEYS, OfficeFileCreate, OfficeFileUpdate, OfficeKind
@@ -99,13 +99,15 @@ async def list_files(
     project_id: Optional[str] = Query(None, max_length=64),
     q: Optional[str] = Query(None, max_length=200),
     links_to: Optional[str] = Query(None, max_length=64, description="Only files that link to this file (backlinks)"),
+    x_organization_id: Optional[str] = Header(None, max_length=64),
     current_token: Union[str, dict] = Depends(JWTCookieBearer()),
     db: AsyncSession = Depends(get_async_session),
 ) -> Dict[str, Any]:
     """Your documents or presentations in the current project, plus the ones shared with you (any project).
     ``q`` matches the title or the text; ``links_to`` keeps the ones that link to that file (a wiki's
     "linked from")."""
-    caller = caller_from_token(current_token, project_id)
+    # The sign-in doesn't always carry the organization: the one asked for if they belong to it, else theirs.
+    caller = await resolve_organization(caller_from_token(current_token, project_id), db, x_organization_id)
     await require_permission(caller.user_id, "query:execute", organization_id=caller.organization_id, project_id=caller.project_id)
     ids = await sharing.user_ids(db, caller.user_id)
     mine = [uuid.UUID(i) for i in ids if sharing._is_uuid(i)]
@@ -118,7 +120,10 @@ async def list_files(
         or_(
             and_(
                 OfficeFile.user_id.in_(mine),
-                OfficeFile.organization_id == org if org else OfficeFile.organization_id.is_(None),
+                # Files made in the organization, and the person's own files saved before it was recorded
+                # (the agent saves the organization; older and app-made files have none).
+                or_(OfficeFile.organization_id == org, OfficeFile.organization_id.is_(None)) if org
+                else OfficeFile.organization_id.is_(None),
                 OfficeFile.project_id == proj if proj else OfficeFile.project_id.is_(None),
             ),
             OfficeFile.id.in_(shared),
