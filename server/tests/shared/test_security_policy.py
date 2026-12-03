@@ -68,3 +68,20 @@ async def test_suspended_member_is_refused_but_can_sign_out(monkeypatch):
     assert e.value.detail["error"] == "account_suspended"
     await SP.enforce(_request(org="org-b"), {"id": "u1"})  # still a member elsewhere
     await SP.enforce(_request(path="/auth/logout", org="org-a"), {"id": "u1"})
+
+
+def test_the_request_carries_the_organization_it_is_for():
+    """Every route reads one organization: the one asked for when the person belongs to it, else their only
+    one; never one they don't belong to, and no guess among several."""
+    from src.shared.security_policy import _record_organization
+
+    def pick(wanted, member_of, **payload):
+        _record_organization(payload, wanted, member_of)
+        return payload.get("organization_id")
+
+    assert pick("o2", ["o1", "o2"]) == "o2"
+    assert pick(None, ["o1"]) == "o1"
+    assert pick(None, ["o1", "o2"]) is None
+    assert pick("o9", ["o1"]) is None  # asked for another organization: not theirs
+    assert pick(None, ["o1", "o2"], org="o1") == "o1"  # an agent run's organization
+    assert pick("o2", ["o1", "o2"], organization_id="o1") == "o1"  # a verified claim stays
