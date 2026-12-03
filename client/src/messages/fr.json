@@ -12673,7 +12673,20 @@
     "rmse_help": "Racine de l’erreur quadratique moyenne : comme l’erreur typique mais pèse davantage les grosses erreurs. Bien plus grande que l’erreur typique signifie des erreurs importantes occasionnelles.",
     "wape": "WAPE",
     "wape_help": "Erreur totale en part du total réel : l’erreur en pourcentage, robuste aux petites valeurs.",
-    "vs_average": "moyenne devinée {v}"
+    "vs_average": "moyenne devinée {v}",
+    "grade_range": "plage à 90 % {lo}–{hi}",
+    "grade_range_help": "De combien la mesure pourrait varier avec un autre échantillon de test de même taille : lignes de test rééchantillonnées 200 fois (bootstrap). Une plage large signifie que plus de données rendraient la note plus sûre.",
+    "grade_range_spans": "pourrait aller de {from} à {to}",
+    "chart_value": "Valeur",
+    "chart_value_cap": "Indiquez ce que vaut chaque cas « {positive} » atteint et ce que coûte chaque action : la ligne est le profit attendu pour 1 000 lignes en agissant sur la part du haut par score. Le point est le meilleur seuil.",
+    "axis_value": "Profit pour 1 000 lignes",
+    "value_tip": "Top {share} : {profit} pour 1 000 lignes",
+    "value_worth": "Chaque « {positive} » atteint vaut",
+    "value_cost": "chaque action coûte",
+    "value_best": "Agir sur les {share} du haut rapporte le plus : environ {profit} pour 1 000 lignes, contre {all} en agissant sur tout le monde.",
+    "value_none": "À ces montants, aucun seuil n’est rentable : chaque action coûte plus que ne valent les cas atteints.",
+    "gini": "Gini",
+    "gini_help": "2 × AUC − 1, la mesure de classement des équipes de scoring de crédit : 0 est le hasard, 1 la perfection ; au-dessus de 0,6 c’est solide."
   },
   "sheets": {
     "title": "Feuilles de calcul",

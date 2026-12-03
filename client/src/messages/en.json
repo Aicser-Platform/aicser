@@ -13252,7 +13252,20 @@
     "rmse_help": "Root mean squared error: like the typical miss but weighs big misses more. Much larger than the typical miss means occasional large errors.",
     "wape": "WAPE",
     "wape_help": "Total miss as a share of the total actual: the error in percent, robust to small values.",
-    "vs_average": "average guess {v}"
+    "vs_average": "average guess {v}",
+    "grade_range": "90% range {lo}–{hi}",
+    "grade_range_help": "How much the measure could move with a different test sample of the same size: the test rows resampled 200 times (bootstrap). A wide range means more data would make the grade surer.",
+    "grade_range_spans": "could be anywhere from {from} to {to}",
+    "chart_value": "Value",
+    "chart_value_cap": "Enter what reaching one “{positive}” case is worth and what each action costs: the line is the expected profit per 1,000 rows for acting on the top share by score. The dot is the best cut-off.",
+    "axis_value": "Profit per 1,000 rows",
+    "value_tip": "Top {share}: {profit} per 1,000 rows",
+    "value_worth": "Each “{positive}” reached is worth",
+    "value_cost": "each action costs",
+    "value_best": "Acting on the top {share} pays most: about {profit} per 1,000 rows, against {all} for acting on everyone.",
+    "value_none": "At these amounts no cut-off pays: each action costs more than the cases it reaches are worth.",
+    "gini": "Gini",
+    "gini_help": "2 × AUC − 1, the ranking measure credit-scoring teams report: 0 is guessing, 1 is perfect; above 0.6 is strong."
   },
   "sheets": {
     "title": "Sheets",

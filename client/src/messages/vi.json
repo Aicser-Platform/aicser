@@ -13484,7 +13484,20 @@
     "rmse_help": "Căn bậc hai sai số bình phương trung bình: như sai lệch điển hình nhưng nặng hơn với sai lệch lớn. Lớn hơn nhiều nghĩa là thỉnh thoảng sai lệch lớn.",
     "wape": "WAPE",
     "wape_help": "Tổng sai lệch theo tỷ lệ tổng thực tế: sai số tính bằng phần trăm, ổn định với giá trị nhỏ.",
-    "vs_average": "đoán trung bình {v}"
+    "vs_average": "đoán trung bình {v}",
+    "grade_range": "khoảng 90% {lo}–{hi}",
+    "grade_range_help": "Thước đo có thể thay đổi bao nhiêu với một mẫu kiểm tra khác cùng kích thước: lấy lại mẫu các dòng kiểm tra 200 lần (bootstrap). Khoảng rộng nghĩa là thêm dữ liệu sẽ làm xếp loại chắc chắn hơn.",
+    "grade_range_spans": "có thể từ {from} đến {to}",
+    "chart_value": "Giá trị",
+    "chart_value_cap": "Nhập giá trị khi tiếp cận một trường hợp “{positive}” và chi phí mỗi hành động: đường là lợi nhuận kỳ vọng trên 1.000 dòng khi hành động với phần trên cùng theo điểm. Chấm là ngưỡng tốt nhất.",
+    "axis_value": "Lợi nhuận trên 1.000 dòng",
+    "value_tip": "Top {share}: {profit} trên 1.000 dòng",
+    "value_worth": "Mỗi “{positive}” tiếp cận được trị giá",
+    "value_cost": "mỗi hành động tốn",
+    "value_best": "Hành động với {share} trên cùng có lợi nhất: khoảng {profit} trên 1.000 dòng, so với {all} khi hành động với tất cả.",
+    "value_none": "Với các số tiền này không ngưỡng nào có lãi: mỗi hành động tốn hơn giá trị các trường hợp tiếp cận được.",
+    "gini": "Gini",
+    "gini_help": "2 × AUC − 1, thước đo xếp hạng mà các nhóm chấm điểm tín dụng dùng: 0 là đoán, 1 là hoàn hảo; trên 0,6 là mạnh."
   },
   "sheets": {
     "title": "Trang tính",

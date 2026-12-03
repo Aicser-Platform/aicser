@@ -12673,7 +12673,20 @@
     "rmse_help": "Raíz del error cuadrático medio: como el error típico pero pesa más los errores grandes. Mucho mayor que el error típico indica errores grandes ocasionales.",
     "wape": "WAPE",
     "wape_help": "Error total como parte del total real: el error en porcentaje, robusto con valores pequeños.",
-    "vs_average": "promedio adivinado {v}"
+    "vs_average": "promedio adivinado {v}",
+    "grade_range": "rango del 90 % {lo}–{hi}",
+    "grade_range_help": "Cuánto podría variar la medida con otra muestra de prueba del mismo tamaño: filas de prueba remuestreadas 200 veces (bootstrap). Un rango amplio significa que más datos harían la calificación más segura.",
+    "grade_range_spans": "podría ir de {from} a {to}",
+    "chart_value": "Valor",
+    "chart_value_cap": "Indique cuánto vale alcanzar un caso “{positive}” y cuánto cuesta cada acción: la línea es el beneficio esperado por cada 1.000 filas al actuar sobre la parte superior por puntuación. El punto es el mejor corte.",
+    "axis_value": "Beneficio por 1.000 filas",
+    "value_tip": "Top {share}: {profit} por 1.000 filas",
+    "value_worth": "Cada “{positive}” alcanzado vale",
+    "value_cost": "cada acción cuesta",
+    "value_best": "Actuar sobre el {share} superior rinde más: unos {profit} por 1.000 filas, frente a {all} si se actúa sobre todos.",
+    "value_none": "Con estos importes ningún corte compensa: cada acción cuesta más de lo que valen los casos que alcanza.",
+    "gini": "Gini",
+    "gini_help": "2 × AUC − 1, la medida de ordenación que usan los equipos de scoring de crédito: 0 es azar, 1 perfecto; por encima de 0,6 es fuerte."
   },
   "sheets": {
     "title": "Hojas de cálculo",

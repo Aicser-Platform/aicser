@@ -20,7 +20,7 @@ def test_binary_curves_are_well_formed():
     y, pred, proba = _binary()
     out = E.report("classify", {"auc": 0.93, "balanced_accuracy": 0.85, "test_rows": 2000}, y, pred, proba,
                    ["no", "yes"], "yes")
-    assert out["grade"] == {"level": "excellent", "measure": "auc", "value": 0.93}
+    assert {k: out["grade"][k] for k in ("level", "measure", "value")} == {"level": "excellent", "measure": "auc", "value": 0.93}
     assert out["roc"][0] == [0.0, 0.0] and out["roc"][-1] == [1.0, 1.0] and len(out["roc"]) <= 60
     assert all(a[0] <= b[0] for a, b in zip(out["pr"], out["pr"][1:]))  # recall rises along the curve
     g = out["gains"]
@@ -48,7 +48,7 @@ def test_regression_errors_and_pictures():
     y = rng.uniform(50, 150, 1000)
     p = y * 1.05 + rng.normal(0, 5, 1000)  # 5% too high on average
     out = E.report("predict_number", {"mae": 6.0, "baseline_mae": 25.0, "r2": 0.9, "test_rows": 1000}, y, p, None, None, None)
-    assert out["grade"] == {"level": "excellent", "measure": "skill", "value": 0.76}
+    assert {k: out["grade"][k] for k in ("level", "measure", "value")} == {"level": "excellent", "measure": "skill", "value": 0.76}
     assert out["bias"] > 0 and 0.03 < out["bias_pct"] < 0.07 and 0 < out["wape"] < 0.15
     assert len(out["scatter"]) == E.MAX_POINTS and sum(out["residuals"]["counts"]) == 1000
     assert len(out["deciles"]) == 10 and out["deciles"][0]["actual"] < out["deciles"][-1]["actual"]
@@ -73,3 +73,30 @@ def test_forecast_grades_follow_the_backtest():
     capped = E.forecast_many(8.0, False)
     assert capped["grade"]["level"] == "fair" and capped["checks"] == ["persistence_only"]
     assert E.forecast_many(50.0, True)["grade"] == {"level": "weak", "measure": "accuracy_pct", "value": 50}
+
+
+def test_the_grade_carries_a_bootstrap_range_and_gini():
+    from sklearn.metrics import roc_auc_score
+
+    y, pred, proba = _binary()
+    auc = float(roc_auc_score(y == "yes", proba[:, 1]))
+    out = E.report("classify", {"auc": auc, "balanced_accuracy": 0.8, "test_rows": 2000}, y, pred, proba, ["no", "yes"], "yes")
+    lo, hi = out["grade"]["interval"]
+    assert lo < auc < hi and hi - lo < 0.1 and out["gini"] == round(2 * auc - 1, 4)
+    rng = np.random.default_rng(4)
+    yv = rng.uniform(0, 100, 600)
+    pv = yv + rng.normal(0, 10, 600)
+    num = E.report("predict_number", {"mae": 8.0, "baseline_mae": 25.0, "test_rows": 600}, yv, pv, None, None, None,
+                   baseline=float(yv.mean()))
+    lo, hi = num["grade"]["interval"]
+    assert lo < num["grade"]["value"] < hi
+
+
+def test_a_range_across_grades_is_said_and_reaches_the_card():
+    from src.modules.mlops.card import _limitations
+
+    y, pred, proba = _binary(120, signal=0.9, seed=5)
+    out = E.report("classify", {"auc": 0.8, "balanced_accuracy": 0.7, "test_rows": 120}, y, pred, proba, ["no", "yes"], "yes")
+    assert out["grade"].get("range_spans") and "small_test" not in out["checks"]
+    lim = _limitations({"task": "classify"}, {"metrics": {"evaluation": {**out, "checks": ["too_good"]}}, "training_rows": 5000})
+    assert any("leakage" in x for x in lim) and any("90% range" in x for x in lim)

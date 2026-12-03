@@ -12673,7 +12673,20 @@
     "rmse_help": "均方根误差：类似典型误差，但对大误差权重更高。明显大于典型误差说明偶有较大偏差。",
     "wape": "WAPE",
     "wape_help": "总误差占实际总量的比例：以百分比表示的误差，对小数值稳健。",
-    "vs_average": "平均猜测 {v}"
+    "vs_average": "平均猜测 {v}",
+    "grade_range": "90% 区间 {lo}–{hi}",
+    "grade_range_help": "换一个同样大小的测试样本，该指标可能变动多少：对测试行重抽样 200 次（自助法）。区间越宽，说明数据越多评级会越确定。",
+    "grade_range_spans": "可能在 {from} 到 {to} 之间",
+    "chart_value": "价值",
+    "chart_value_cap": "输入覆盖一个“{positive}”案例的价值和每次行动的成本：曲线是按得分对前一部分采取行动时每 1,000 行的预期利润。圆点是最佳截点。",
+    "axis_value": "每 1,000 行利润",
+    "value_tip": "前 {share}：每 1,000 行 {profit}",
+    "value_worth": "每覆盖一个“{positive}”价值",
+    "value_cost": "每次行动成本",
+    "value_best": "对前 {share} 采取行动收益最高：每 1,000 行约 {profit}，而对所有人行动为 {all}。",
+    "value_none": "按这些金额，没有截点能盈利：每次行动的成本高于所覆盖案例的价值。",
+    "gini": "Gini",
+    "gini_help": "2 × AUC − 1，信用评分团队常用的排序指标：0 为随机猜测，1 为完美；高于 0.6 为强。"
   },
   "sheets": {
     "title": "表格",

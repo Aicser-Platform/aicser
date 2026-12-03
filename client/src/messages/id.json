@@ -12673,7 +12673,20 @@
     "rmse_help": "Akar rata-rata kuadrat galat: seperti meleset umumnya tetapi memberi bobot lebih pada meleset besar. Jauh lebih besar berarti sesekali meleset besar.",
     "wape": "WAPE",
     "wape_help": "Total meleset sebagai bagian dari total aktual: galat dalam persen, tahan terhadap nilai kecil.",
-    "vs_average": "tebakan rata-rata {v}"
+    "vs_average": "tebakan rata-rata {v}",
+    "grade_range": "rentang 90% {lo}–{hi}",
+    "grade_range_help": "Seberapa jauh ukuran bisa berubah dengan sampel uji lain berukuran sama: baris uji diambil ulang 200 kali (bootstrap). Rentang lebar berarti data lebih banyak akan membuat nilai lebih pasti.",
+    "grade_range_spans": "bisa berkisar dari {from} sampai {to}",
+    "chart_value": "Nilai",
+    "chart_value_cap": "Masukkan nilai menjangkau satu kasus “{positive}” dan biaya tiap tindakan: garisnya adalah perkiraan laba per 1.000 baris bila bertindak pada bagian teratas menurut skor. Titiknya adalah batas terbaik.",
+    "axis_value": "Laba per 1.000 baris",
+    "value_tip": "Teratas {share}: {profit} per 1.000 baris",
+    "value_worth": "Tiap “{positive}” yang terjangkau bernilai",
+    "value_cost": "tiap tindakan berbiaya",
+    "value_best": "Bertindak pada {share} teratas paling menguntungkan: sekitar {profit} per 1.000 baris, dibanding {all} bila bertindak pada semua.",
+    "value_none": "Dengan angka ini tidak ada batas yang menguntungkan: tiap tindakan lebih mahal daripada nilai kasus yang dijangkau.",
+    "gini": "Gini",
+    "gini_help": "2 × AUC − 1, ukuran peringkat yang dilaporkan tim skor kredit: 0 tebakan, 1 sempurna; di atas 0,6 kuat."
   },
   "sheets": {
     "title": "Spreadsheet",

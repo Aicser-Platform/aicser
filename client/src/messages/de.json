@@ -12673,7 +12673,20 @@
     "rmse_help": "Wurzel des mittleren quadratischen Fehlers: wie der typische Fehler, gewichtet große Fehler aber stärker. Deutlich größer als der typische Fehler heißt gelegentlich große Fehler.",
     "wape": "WAPE",
     "wape_help": "Gesamtfehler als Anteil der Ist-Summe: der Fehler in Prozent, robust bei kleinen Werten.",
-    "vs_average": "Durchschnitt geraten {v}"
+    "vs_average": "Durchschnitt geraten {v}",
+    "grade_range": "90-%-Bereich {lo}–{hi}",
+    "grade_range_help": "Wie stark sich die Kennzahl mit einer anderen gleich großen Teststichprobe ändern könnte: Testzeilen 200-mal neu gezogen (Bootstrap). Ein breiter Bereich heißt, mehr Daten würden die Bewertung sicherer machen.",
+    "grade_range_spans": "könnte zwischen {from} und {to} liegen",
+    "chart_value": "Wert",
+    "chart_value_cap": "Geben Sie an, was ein erreichter „{positive}“-Fall wert ist und was jede Aktion kostet: Die Linie ist der erwartete Gewinn je 1.000 Zeilen, wenn beim oberen Anteil nach Score gehandelt wird. Der Punkt ist der beste Schwellenwert.",
+    "axis_value": "Gewinn je 1.000 Zeilen",
+    "value_tip": "Obere {share}: {profit} je 1.000 Zeilen",
+    "value_worth": "Jeder erreichte „{positive}“-Fall ist wert",
+    "value_cost": "jede Aktion kostet",
+    "value_best": "Bei den oberen {share} zu handeln lohnt sich am meisten: etwa {profit} je 1.000 Zeilen, gegenüber {all}, wenn alle angesprochen werden.",
+    "value_none": "Bei diesen Beträgen lohnt sich kein Schwellenwert: Jede Aktion kostet mehr, als die erreichten Fälle wert sind.",
+    "gini": "Gini",
+    "gini_help": "2 × AUC − 1, die Rangkennzahl im Kreditscoring: 0 ist Raten, 1 perfekt; über 0,6 gilt als stark."
   },
   "sheets": {
     "title": "Tabellen",
