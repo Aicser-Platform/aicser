@@ -1931,7 +1931,7 @@
     "imc_conversational_tip": "対話型 Q&A — データについて聞いたり、概念を調べたり、チャートを生成せずにフォローアップの質問をしたりできます。",
     "imc_standard_title": "記述的分析",
     "imc_standard_tier": "事後確認",
-    "imc_standard_desc": "チャート、要約、主要指標。",
+    "imc_standard_desc": "グラフとインサイト。質問に応じて理由の説明、予測、提案も行います。",
     "imc_standard_tip": "何が起きたか？トレンドやパターン、KPI を可視化します。",
     "imc_predictive_title": "予測的分析",
     "imc_predictive_tier": "先見",

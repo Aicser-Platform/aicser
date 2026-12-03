@@ -1931,7 +1931,7 @@
     "imc_conversational_tip": "对话式问答 — 询问您的数据，获取自然语言回答，探索概念或提出后续问题，而不生成图表。",
     "imc_standard_title": "描述性",
     "imc_standard_tier": "事后分析",
-    "imc_standard_desc": "图表、总结和关键指标。",
+    "imc_standard_desc": "图表与洞察。当您的问题需要时，会解释原因、做出预测或给出建议。",
     "imc_standard_tip": "发生了什么？从您的数据中可视化趋势、模式和 KPI。",
     "imc_predictive_title": "预测性",
     "imc_predictive_tier": "远见",

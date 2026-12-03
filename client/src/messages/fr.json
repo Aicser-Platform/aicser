@@ -1931,7 +1931,7 @@
     "imc_conversational_tip": "Discussion — parlez de vos données, explorez des concepts sans charts.",
     "imc_standard_title": "Descriptif",
     "imc_standard_tier": "Passé",
-    "imc_standard_desc": "Graphiques, résumés et KPI.",
+    "imc_standard_desc": "Graphiques et analyses. Explique pourquoi, prévoit ou recommande quand votre question le demande.",
     "imc_standard_tip": "Que s'est-il passé ? Visualisez tendances et schémas.",
     "imc_predictive_title": "Prédictif",
     "imc_predictive_tier": "Futur",

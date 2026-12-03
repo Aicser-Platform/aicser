@@ -1977,7 +1977,7 @@
     "imc_conversational_tip": "Chat about your schema and metrics in plain language. Answers stream live. Switch to Analyze when you want a query, chart, and insights.",
     "imc_standard_title": "Analyze",
     "imc_standard_tier": "Hindsight",
-    "imc_standard_desc": "Query, charts, and insights as they land.",
+    "imc_standard_desc": "Charts and insights. Explains why, forecasts or recommends when your question asks.",
     "imc_standard_tip": "What happened? Live query and partial results, then charts and key metrics from your data.",
     "imc_predictive_title": "Forecast",
     "imc_predictive_tier": "Foresight",
