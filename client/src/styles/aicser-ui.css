@@ -2781,6 +2781,9 @@
 .aicser-ui .bg-teal-500\/10 {
   background-color: rgb(20 184 166 / 0.1);
 }
+.aicser-ui .bg-teal-600\/15 {
+  background-color: rgb(13 148 136 / 0.15);
+}
 .aicser-ui .bg-transparent {
   background-color: transparent;
 }
@@ -5297,6 +5300,11 @@ html[data-theme='dark'] {
 .aicser-ui .dark\:text-slate-300:is([data-theme="dark"] *) {
   --tw-text-opacity: 1;
   color: rgb(203 213 225 / var(--tw-text-opacity, 1));
+}
+
+.aicser-ui .dark\:text-teal-300:is([data-theme="dark"] *) {
+  --tw-text-opacity: 1;
+  color: rgb(94 234 212 / var(--tw-text-opacity, 1));
 }
 
 .aicser-ui .dark\:text-teal-400:is([data-theme="dark"] *) {

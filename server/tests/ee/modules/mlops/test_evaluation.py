@@ -1,0 +1,75 @@
+"""The standard evaluation block: curves, grades and checks read the same for every model of a kind."""
+
+from __future__ import annotations
+
+import numpy as np
+
+from src.modules.mlops import evaluation as E
+
+
+def _binary(n=2000, signal=2.0, seed=3):
+    rng = np.random.default_rng(seed)
+    y = rng.random(n) < 0.2
+    score = 1 / (1 + np.exp(-(signal * (y - 0.5) * 2 + rng.normal(0, 1, n))))
+    proba = np.c_[1 - score, score]
+    pred = np.where(score >= 0.5, "yes", "no")
+    return np.where(y, "yes", "no"), pred, proba
+
+
+def test_binary_curves_are_well_formed():
+    y, pred, proba = _binary()
+    out = E.report("classify", {"auc": 0.93, "balanced_accuracy": 0.85, "test_rows": 2000}, y, pred, proba,
+                   ["no", "yes"], "yes")
+    assert out["grade"] == {"level": "excellent", "measure": "auc", "value": 0.93}
+    assert out["roc"][0] == [0.0, 0.0] and out["roc"][-1] == [1.0, 1.0] and len(out["roc"]) <= 60
+    assert all(a[0] <= b[0] for a, b in zip(out["pr"], out["pr"][1:]))  # recall rises along the curve
+    g = out["gains"]
+    assert len(g) == 10 and g[-1]["captured"] == 1.0 and g[0]["lift"] > 2  # the top 10% holds far more than 10%
+    assert all(a["captured"] <= b["captured"] for a, b in zip(g, g[1:]))
+    cal = out["calibration_curve"]
+    assert sum(c["count"] for c in cal) == 2000 and cal[0]["predicted"] < cal[-1]["predicted"]
+    m = out["confusion"]["matrix"]
+    assert out["confusion"]["labels"] == ["no", "yes"] and sum(map(sum, m)) == 2000
+    assert 0 < out["f1_positive"] <= 1 and out["log_loss"] > 0 and 0 < out["ks"] <= 1
+    assert out["checks"] == []
+
+
+def test_multiclass_grade_is_lift_over_chance():
+    rng = np.random.default_rng(1)
+    y = rng.choice(list("ABCD"), 400)
+    pred = np.where(rng.random(400) < 0.6, y, rng.choice(list("ABCD"), 400))
+    out = E.report("classify", {"balanced_accuracy": 0.6, "test_rows": 400}, y, pred, None, list("ABCD"), None)
+    assert out["grade"]["measure"] == "lift_over_chance" and out["grade"]["level"] == "good"  # (0.6-0.25)/0.75 = 0.47
+    assert len(out["confusion"]["matrix"]) == 4 and "roc" not in out and set(out["f1"]) == set("ABCD")
+
+
+def test_regression_errors_and_pictures():
+    rng = np.random.default_rng(2)
+    y = rng.uniform(50, 150, 1000)
+    p = y * 1.05 + rng.normal(0, 5, 1000)  # 5% too high on average
+    out = E.report("predict_number", {"mae": 6.0, "baseline_mae": 25.0, "r2": 0.9, "test_rows": 1000}, y, p, None, None, None)
+    assert out["grade"] == {"level": "excellent", "measure": "skill", "value": 0.76}
+    assert out["bias"] > 0 and 0.03 < out["bias_pct"] < 0.07 and 0 < out["wape"] < 0.15
+    assert len(out["scatter"]) == E.MAX_POINTS and sum(out["residuals"]["counts"]) == 1000
+    assert len(out["deciles"]) == 10 and out["deciles"][0]["actual"] < out["deciles"][-1]["actual"]
+    assert 0 < out["within_10pct"] <= 1
+
+
+def test_checks_warn_about_small_tests_leakage_and_weak_number_models():
+    small = E.report("classify", {"auc": 0.995, "balanced_accuracy": 0.99, "test_rows": 40},
+                     *_binary(40, signal=6)[:3], ["no", "yes"], "yes")
+    assert set(small["checks"]) == {"small_test", "too_good"}
+    weak = E.report("predict_number", {"mae": 9.5, "baseline_mae": 10.0, "test_rows": 500},
+                    np.arange(500.0), np.arange(500.0)[::-1], None, None, None)
+    assert weak["grade"]["level"] == "weak" and weak["checks"] == ["near_average"]
+
+
+def test_forecast_grades_follow_the_backtest():
+    one = E.forecast({"accuracy_rating": "moderate", "accuracy_pct": 72, "cv_folds": 4, "persistence_only": True},
+                     [{"fold": 0, "date": "2026-01", "actual": 1.0, "predicted": 1.1}])
+    assert one["grade"] == {"level": "fair", "measure": "accuracy_pct", "value": 72}
+    assert one["checks"] == ["persistence_only"] and len(one["backtest"]) == 1
+    assert E.forecast_many(8.0, True)["grade"]["level"] == "excellent"
+    capped = E.forecast_many(8.0, False)
+    assert capped["grade"]["level"] == "fair" and capped["checks"] == ["persistence_only"]
+    assert E.forecast_many(50.0, True)["grade"] == {"level": "weak", "measure": "accuracy_pct", "value": 50}

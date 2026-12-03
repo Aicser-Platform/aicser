@@ -108,6 +108,9 @@ def test_classification_churn(prepared):
     res = training.train(df, "churned", None, {"validation": "out_of_time", "time_column": "snapshot_date"})
     assert res["task"] == "classify" and _beats_baseline(res["metrics"]["headline"])
     assert "customer_id" in {d["name"] for d in res["inspection"]["dropped"]}  # an id is never a feature
+    ev = res["metrics"]["evaluation"]
+    assert ev["grade"]["measure"] == "auc" and ev["grade"]["value"] == res["metrics"]["auc"]
+    assert ev["roc"] and ev["pr"] and len(ev["gains"]) == 10 and ev["calibration_curve"] and ev["confusion"]["matrix"]
     art = _art(res)
     one = service._predict_sync(art, _features(prepared).head(1), explain=True)[0]
     assert one["prediction"] in ("yes", "no") and abs(sum(one["probabilities"].values()) - 1) < 1e-3
@@ -132,6 +135,8 @@ def test_regression_customer_value(prepared):
     df = prepared.drop(columns=["churned", "next_product", "converted"])
     res = training.train(df, "value_12m", None, {})
     assert res["task"] == "predict_number" and _beats_baseline(res["metrics"]["headline"])
+    ev = res["metrics"]["evaluation"]
+    assert ev["grade"]["measure"] == "skill" and ev["scatter"] and ev["residuals"]["counts"] and ev["deciles"]
     art = _art(res)
     one = service._predict_sync(art, _features(prepared).head(3), explain=True)
     assert all(o["lower"] <= o["prediction"] <= o["upper"] for o in one)  # an interval around each number
@@ -143,6 +148,8 @@ def test_next_best_offer_ranks_the_options(prepared):
     df = prepared.drop(columns=["churned", "value_12m", "converted"])
     res = training.train(df, "next_product", None, {"emphasis": "multiclass"})
     assert res["task"] == "classify" and len(res["classes"]) == 4 and _beats_baseline(res["metrics"]["headline"])
+    ev = res["metrics"]["evaluation"]
+    assert ev["grade"]["measure"] == "lift_over_chance" and len(ev["confusion"]["labels"]) == 4 and "roc" not in ev
     out = service._predict_sync(_art(res), _features(prepared).head(5), explain=False)
     for o in out:
         assert [t["value"] for t in o["top"]][0] == o["prediction"] and len(o["top"]) == 3
@@ -201,6 +208,9 @@ def test_forecast_one_series():
     spec = forecasting.clean_spec({"sql": "x", "time_col": "sold_at", "value_col": "units", "periods": 6})
     out = forecasting.fit(df, spec)
     assert len(out["forecast"]) == 6 and out["metrics"]["beats_naive"] is not None
+    ev = out["metrics"]["evaluation"]
+    assert ev["grade"]["level"] in ("excellent", "good", "fair", "weak") and ev["backtest"]
+    assert {"fold", "date", "actual", "predicted"} <= set(ev["backtest"][0])
 
 
 def test_forecast_per_brand_and_category():
@@ -211,6 +221,7 @@ def test_forecast_per_brand_and_category():
     out = forecasting.fit(df, spec)
     m = out["metrics"]
     assert m["series_count"] == 9 and m["grain"] == "W" and m["horizon"] == 8 and m["selection_windows"] == 3
+    assert m["evaluation"]["grade"]["measure"] == "accuracy_pct"
     assert set(m["candidates_wmape"]) == {"model", "seasonal_naive", "seasonal_average", "model_and_seasonal", "blend_all"}
     rows = pd.DataFrame(out["forecast"])
     assert set(rows.columns) >= {"brand", "category", "date", "forecast", "lower", "upper"}
