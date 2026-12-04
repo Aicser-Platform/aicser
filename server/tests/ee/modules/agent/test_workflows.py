@@ -183,3 +183,45 @@ async def test_drafting_gives_up_clearly(monkeypatch):
     monkeypatch.setattr(tools_router, "find_as", find_as)
     with pytest.raises(W.WorkflowError):
         await W.draft("Do something useful every day", caller=None, llm=_FakeLLM(["nope", "still nope"]))
+
+
+@pytest.mark.asyncio
+async def test_a_decision_made_while_the_approval_step_finishes_still_moves_the_run(monkeypatch):
+    """Approval rows exist before the run is marked waiting (notices go out in between): once it
+    waits, decisions already made are applied instead of being lost."""
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+
+    graph = _graph([START, {"id": "ok", "type": "approval", "config": {"title": "OK?"}}],
+                   [{"source": "start", "target": "ok"}])
+    run = SimpleNamespace(id="r1", status="running", queue=["ok"], steps={"start": {"status": "succeeded"}},
+                          graph=graph, workflow_id="w1", mode="live", run_as="u1", organization_id=None,
+                          lease_until=None, trigger={}, waiting=None)
+
+    class Session:
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        async def get(self, model, _id): return run if model is E.WorkflowRun else None
+        async def commit(self): pass
+        async def execute(self, *a, **k): return None
+
+    async def claim(_rid): return datetime.now(timezone.utc)
+
+    async def approval(node, ctx, snap):
+        return E.Outcome("waiting", output={}, waiting={"kind": "approval", "approvals": ["a1"]})
+
+    async def record(_rid, node_id, _node, outcome):
+        run.status, run.waiting = "waiting", {**outcome.waiting, "node": node_id}
+        return True
+
+    settled = []
+    async def settle(rid, node_id): settled.append((rid, node_id))
+
+    monkeypatch.setattr(E, "async_session", Session)
+    monkeypatch.setattr(E, "_claim", claim)
+    monkeypatch.setattr(E, "execute", approval)
+    monkeypatch.setattr(E, "_record", record)
+    monkeypatch.setattr(E, "_settle_approval", settle)
+    monkeypatch.setattr(E, "context_of", lambda r: {})
+    await E.advance("r1")
+    assert settled == [("r1", "ok")]
