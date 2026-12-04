@@ -38,6 +38,7 @@ EVENT_TYPES: Dict[str, Dict[str, Any]] = {
     "app.record.deleted": {"label": "A record was removed from an app", "fields": ["app_id", "app", "entity", "record_id"]},
     "alert.fired": {"label": "An alert fired", "fields": ["rule_id", "name", "value", "message"]},
     "agent.run.finished": {"label": "An Aicser Agent task finished", "fields": ["run_id", "goal", "status", "answer"]},
+    "workflow.run.finished": {"label": "A workflow run finished", "fields": ["workflow_id", "run_id", "status", "error"]},
 }
 
 Subscriber = Callable[[Dict[str, Any]], Awaitable[None]]
@@ -46,7 +47,7 @@ BATCH = 100
 
 
 # Modules that act on events; loaded by the dispatcher so the server and the worker both have them.
-SUBSCRIBER_MODULES = ("src.modules.events.triggers", "src.modules.agent.waits")
+SUBSCRIBER_MODULES = ("src.modules.events.triggers", "src.modules.agent.waits", "src.modules.agent.workflows")
 _loaded = False
 
 

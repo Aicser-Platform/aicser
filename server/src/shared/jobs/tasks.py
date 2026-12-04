@@ -1148,12 +1148,18 @@ async def resume_stalled_agent_tasks(ctx: Dict[str, Any]) -> Dict[str, Any]:
 
 
 async def run_due_agent_schedules(ctx: Dict[str, Any]) -> Dict[str, Any]:
-    """Cron (every minute): start Aicser Agent schedules that are due (EE)."""
+    """Cron (every minute): start Aicser Agent schedules and workflows that are due, and wake waiting workflow runs (EE)."""
     try:
         from src.modules.agent.schedules import run_due
+        from src.modules.agent.workflows import run_due as run_due_workflows
     except Exception:
         return {"skipped": "Aicser Agent is part of the Enterprise edition"}
-    return await run_due()
+    out = await run_due()
+    try:
+        out["workflows"] = await run_due_workflows()
+    except Exception as exc:  # noqa: BLE001 - schedules already ran; workflows try again next minute
+        logger.warning("Workflows cron failed: %s", exc)
+    return out
 
 
 async def agent_daily_upkeep(ctx: Dict[str, Any]) -> Dict[str, Any]:

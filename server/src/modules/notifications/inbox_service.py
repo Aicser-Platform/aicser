@@ -883,6 +883,35 @@ async def app_work_notifications(db: AsyncSession, user_id: str) -> list[Notific
     return items
 
 
+async def workflow_approval_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
+    """Workflow steps waiting for this person's approval (Enterprise; Community has none)."""
+    try:
+        async with db.begin_nested():
+            rows = (await db.execute(sa.text(
+                """
+                SELECT a.id, a.workflow_id, a.run_id, a.title, a.detail, a.created_at, a.due_at, w.name AS workflow
+                FROM agent_workflow_approvals a JOIN agent_workflows w ON w.id = a.workflow_id
+                WHERE a.status = 'open' AND w.deleted_at IS NULL AND CAST(a.assignee_id AS text) = :uid
+                ORDER BY a.created_at DESC LIMIT 30
+                """
+            ), {"uid": str(user_id)})).mappings().all()
+    except Exception as exc:
+        logger.debug("workflow approvals unavailable: %s", exc)
+        return []
+    items: list[NotificationItem] = []
+    for r in rows:
+        href = f"/agent/workflows/{r['workflow_id']}?run={r['run_id']}"
+        items.append(NotificationItem(
+            needs_me=True, due_at=_iso(r["due_at"]), ref={"type": "workflow_approval", "id": str(r["id"])},
+            id=f"wfapproval-{r['id']}", kind="activity",
+            title=f"{r['title']} · {r['workflow']}",
+            message=_truncate(r["detail"] or "", 160),
+            severity="warning", created_at=_iso(r["created_at"]), href=href,
+            actions=[NotificationAction(label="Review", href=href)],
+        ))
+    return items
+
+
 async def file_review_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
     """Forms read from files this person uploaded that wait for them to check (low confidence, a failed check)."""
     try:
@@ -1132,6 +1161,7 @@ async def build_inbox(
     chunks.extend(await comment_notifications(db, user_id))
     chunks.extend(await chat_notifications(db, user_id))
     chunks.extend(await app_work_notifications(db, user_id))
+    chunks.extend(await workflow_approval_notifications(db, user_id))
     chunks.extend(await file_review_notifications(db, user_id))
     chunks.extend(await goal_review_notifications(db, user_id))
     chunks.extend(await notebook_run_notifications(db, user_id))
