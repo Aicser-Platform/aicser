@@ -19394,6 +19394,37 @@
     "event_app_record_deleted": "Bản ghi bị xóa khỏi ứng dụng",
     "event_alert_fired": "Một cảnh báo được kích hoạt",
     "event_agent_run_finished": "Một việc của Aicser Agent đã xong",
-    "event_workflow_run_finished": "Một lần chạy quy trình đã xong"
+    "event_workflow_run_finished": "Một lần chạy quy trình đã xong",
+    "notify_groups": "Nhóm và kênh Telegram",
+    "notify_no_groups": "Không có",
+    "groups_n": "{n} nhóm",
+    "search_groups": "Tìm nhóm",
+    "notify_nobody": "Không ai trong Aicser"
+  },
+  "telegramGroups": {
+    "title": "Nhóm và kênh",
+    "subtitle": "Bot trả lời trong nhóm bằng trợ lý bạn chọn, và có thể đăng cảnh báo cùng tin nhắn quy trình.",
+    "rule_hint": "Mọi người trong nhóm đều đọc câu trả lời của bot, nên ở đó bot chỉ trả lời từ nguồn của trợ lý đã chọn, không bao giờ hiển thị dữ liệu riêng của ai hay thực hiện thay đổi. Với những việc đó, hãy nhắn riêng cho bot. Để trả lời mọi tin nhắn, hãy tắt chế độ riêng tư của bot trong BotFather.",
+    "connect": "Kết nối nhóm",
+    "add_by_id": "Thêm bằng id",
+    "add_by_id_hint": "Với kênh, hãy đặt {bot} làm quản trị viên trước; với nhóm, hãy thêm {bot}. Sau đó nhập id hoặc @tên của kênh công khai.",
+    "chat_id": "Id nhóm hoặc kênh",
+    "add": "Thêm",
+    "no_bot": "Bot Telegram chưa được thiết lập trên máy chủ này.",
+    "empty": "Chưa có nhóm nào. Hãy kết nối một nhóm, rồi nhắc {bot} ở đó để hỏi.",
+    "kind_channel": "Kênh",
+    "kind_group": "Nhóm",
+    "channel_sends_only": "Nhận cảnh báo và tin nhắn quy trình",
+    "assistant": "Trợ lý",
+    "no_assistant": "Không có trợ lý",
+    "answers": "Trả lời",
+    "answer_mentions": "Khi được nhắc",
+    "answer_all": "Mọi tin nhắn",
+    "internal": "Nội bộ",
+    "internal_hint": "Mọi người trong nhóm này đều làm việc cho tổ chức của bạn. Khi đó trợ lý dành cho tổ chức hoặc một dự án cũng có thể trả lời ở đây.",
+    "on": "Bật",
+    "remove": "Gỡ",
+    "remove_title": "Gỡ {name}?",
+    "remove_body": "Bot rời nhóm và ngừng trả lời ở đó."
   }
 }

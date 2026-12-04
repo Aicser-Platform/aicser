@@ -18513,6 +18513,37 @@
     "event_app_record_deleted": "アプリからレコードが削除された",
     "event_alert_fired": "アラートが発生した",
     "event_agent_run_finished": "Aicser Agent のタスクが完了した",
-    "event_workflow_run_finished": "ワークフローの実行が完了した"
+    "event_workflow_run_finished": "ワークフローの実行が完了した",
+    "notify_groups": "Telegram のグループとチャンネル",
+    "notify_no_groups": "なし",
+    "groups_n": "{n} グループ",
+    "search_groups": "グループを検索",
+    "notify_nobody": "Aicser 内は誰にも送らない"
+  },
+  "telegramGroups": {
+    "title": "グループとチャンネル",
+    "subtitle": "ボットは選んだアシスタントでグループに回答し、アラートやワークフローのメッセージを投稿できます。",
+    "rule_hint": "グループの全員がボットの返信を読むため、そこでは選んだアシスタントの情報源だけで回答し、誰かの個人データを見せたり変更を行ったりしません。それらはボットへの個別メッセージで行います。すべてのメッセージに回答するには、BotFather でボットのプライバシーモードをオフにしてください。",
+    "connect": "グループを接続",
+    "add_by_id": "IDで追加",
+    "add_by_id_hint": "チャンネルの場合は先に {bot} を管理者に、グループの場合は {bot} を追加してください。その後、IDまたは公開チャンネルの @名前 を入力します。",
+    "chat_id": "グループまたはチャンネルのID",
+    "add": "追加",
+    "no_bot": "このサーバーでは Telegram ボットが設定されていません。",
+    "empty": "まだグループがありません。接続してから、そこで {bot} をメンションして質問してください。",
+    "kind_channel": "チャンネル",
+    "kind_group": "グループ",
+    "channel_sends_only": "アラートとワークフローのメッセージを受信",
+    "assistant": "アシスタント",
+    "no_assistant": "アシスタントなし",
+    "answers": "回答",
+    "answer_mentions": "メンションされたとき",
+    "answer_all": "すべてのメッセージ",
+    "internal": "社内",
+    "internal_hint": "このグループの全員があなたの組織で働いています。組織やプロジェクト向けのアシスタントもここで回答できるようになります。",
+    "on": "オン",
+    "remove": "削除",
+    "remove_title": "{name} を削除しますか？",
+    "remove_body": "ボットはグループを退出し、そこで回答しなくなります。"
   }
 }

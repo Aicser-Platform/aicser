@@ -18512,6 +18512,37 @@
     "event_app_record_deleted": "Data dihapus dari aplikasi",
     "event_alert_fired": "Peringatan berbunyi",
     "event_agent_run_finished": "Tugas Aicser Agent selesai",
-    "event_workflow_run_finished": "Jalannya alur kerja selesai"
+    "event_workflow_run_finished": "Jalannya alur kerja selesai",
+    "notify_groups": "Grup dan kanal Telegram",
+    "notify_no_groups": "Tidak ada",
+    "groups_n": "{n} grup",
+    "search_groups": "Cari grup",
+    "notify_nobody": "Tidak ada di Aicser"
+  },
+  "telegramGroups": {
+    "title": "Grup dan kanal",
+    "subtitle": "Bot menjawab di grup dengan asisten yang Anda pilih, dan dapat mengirim peringatan serta pesan alur kerja.",
+    "rule_hint": "Semua orang di grup membaca balasan bot, jadi di sana bot hanya menjawab dari sumber asisten yang dipilih dan tidak pernah menampilkan data pribadi siapa pun atau membuat perubahan. Untuk itu, kirim pesan langsung ke bot. Agar menjawab setiap pesan, matikan mode privasi bot di BotFather.",
+    "connect": "Hubungkan grup",
+    "add_by_id": "Tambah lewat id",
+    "add_by_id_hint": "Untuk kanal, jadikan {bot} admin terlebih dahulu; untuk grup, tambahkan {bot}. Lalu masukkan id-nya atau @nama kanal publik.",
+    "chat_id": "Id grup atau kanal",
+    "add": "Tambah",
+    "no_bot": "Bot Telegram belum disiapkan di server ini.",
+    "empty": "Belum ada grup. Hubungkan satu, lalu sebut {bot} di sana untuk bertanya.",
+    "kind_channel": "Kanal",
+    "kind_group": "Grup",
+    "channel_sends_only": "Menerima peringatan dan pesan alur kerja",
+    "assistant": "Asisten",
+    "no_assistant": "Tanpa asisten",
+    "answers": "Menjawab",
+    "answer_mentions": "Saat disebut",
+    "answer_all": "Setiap pesan",
+    "internal": "Internal",
+    "internal_hint": "Semua orang di grup ini bekerja untuk organisasi Anda. Asisten untuk organisasi atau proyek juga dapat menjawab di sini.",
+    "on": "Aktif",
+    "remove": "Hapus",
+    "remove_title": "Hapus {name}?",
+    "remove_body": "Bot keluar dari grup dan berhenti menjawab di sana."
   }
 }

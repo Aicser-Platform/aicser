@@ -29,7 +29,7 @@ from fastapi import HTTPException
 from fastapi.responses import StreamingResponse
 
 from ee.modules.ai.api_streaming import ChatRequestSchema
-from ee.modules.embed import chat_router
+from ee.modules.embed import assistant_run, chat_router
 from ee.modules.embed.chat_auth import EmbedChatContext
 
 
@@ -64,7 +64,7 @@ def _ctx(**overrides) -> EmbedChatContext:
 
 @pytest.fixture(autouse=True)
 def _no_rate_limit(monkeypatch):
-    monkeypatch.setattr(chat_router, "check_embed_rate_limit", AsyncMock(return_value=None))
+    monkeypatch.setattr(assistant_run, "check_embed_rate_limit", AsyncMock(return_value=None))
 
 
 @pytest.mark.asyncio
@@ -72,9 +72,9 @@ async def test_client_supplied_data_source_id_is_overridden_by_assistant_config(
     """Never trust an anonymous visitor's data_source_id -- force whatever
     the assistant admin actually configured (EmbedAssistant.primary_data_source_id)."""
     ctx = _ctx(primary_data_source_id="ds-safe")
-    monkeypatch.setattr(chat_router, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
+    monkeypatch.setattr(assistant_run, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
     analyze_mock = AsyncMock(return_value={"ok": True})
-    monkeypatch.setattr(chat_router, "analyze_unified", analyze_mock)
+    monkeypatch.setattr(assistant_run, "analyze_unified", analyze_mock)
 
     body = ChatRequestSchema(query="hi", data_source_id="ds-attacker-supplied", analysis_mode="ai_search")
     await chat_router.embed_chat_analyze(
@@ -89,9 +89,9 @@ async def test_client_supplied_data_source_id_is_overridden_by_assistant_config(
 @pytest.mark.asyncio
 async def test_data_source_id_untouched_when_assistant_has_none_configured(monkeypatch):
     ctx = _ctx(primary_data_source_id=None)
-    monkeypatch.setattr(chat_router, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
+    monkeypatch.setattr(assistant_run, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
     analyze_mock = AsyncMock(return_value={"ok": True})
-    monkeypatch.setattr(chat_router, "analyze_unified", analyze_mock)
+    monkeypatch.setattr(assistant_run, "analyze_unified", analyze_mock)
 
     body = ChatRequestSchema(query="hi", data_source_id="ds-from-client", analysis_mode="ai_search")
     await chat_router.embed_chat_analyze(
@@ -109,9 +109,9 @@ async def test_client_supplied_kb_library_ids_overridden_by_assistant_config(mon
     able to read RAG content from libraries this assistant was never
     granted by passing an arbitrary kb_library_ids array."""
     ctx = _ctx(library_ids=["lib-allowed"])
-    monkeypatch.setattr(chat_router, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
+    monkeypatch.setattr(assistant_run, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
     analyze_mock = AsyncMock(return_value={"ok": True})
-    monkeypatch.setattr(chat_router, "analyze_unified", analyze_mock)
+    monkeypatch.setattr(assistant_run, "analyze_unified", analyze_mock)
 
     body = ChatRequestSchema(
         query="hi", analysis_mode="ai_search", kb_library_ids=["lib-attacker-supplied"],
@@ -128,9 +128,9 @@ async def test_client_supplied_kb_library_ids_overridden_by_assistant_config(mon
 @pytest.mark.asyncio
 async def test_disallowed_analysis_mode_rejected_400_before_calling_analyze(monkeypatch):
     ctx = _ctx(allowed_modes=["ai_search"])
-    monkeypatch.setattr(chat_router, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
+    monkeypatch.setattr(assistant_run, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
     analyze_mock = AsyncMock(return_value={"ok": True})
-    monkeypatch.setattr(chat_router, "analyze_unified", analyze_mock)
+    monkeypatch.setattr(assistant_run, "analyze_unified", analyze_mock)
 
     body = ChatRequestSchema(query="hi", analysis_mode="standard")
     with pytest.raises(HTTPException) as exc:
@@ -145,9 +145,9 @@ async def test_disallowed_analysis_mode_rejected_400_before_calling_analyze(monk
 @pytest.mark.asyncio
 async def test_allowed_analysis_mode_passes_through(monkeypatch):
     ctx = _ctx(allowed_modes=["ai_search", "standard"])
-    monkeypatch.setattr(chat_router, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
+    monkeypatch.setattr(assistant_run, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
     analyze_mock = AsyncMock(return_value={"ok": True})
-    monkeypatch.setattr(chat_router, "analyze_unified", analyze_mock)
+    monkeypatch.setattr(assistant_run, "analyze_unified", analyze_mock)
 
     body = ChatRequestSchema(query="hi", analysis_mode="standard")
     await chat_router.embed_chat_analyze(
@@ -162,9 +162,9 @@ async def test_empty_allowed_modes_permits_any_mode(monkeypatch):
     """allowed_modes=[] (assistant never restricted modes) must not reject
     everything -- only a non-empty allowlist gates request.analysis_mode."""
     ctx = _ctx(allowed_modes=[])
-    monkeypatch.setattr(chat_router, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
+    monkeypatch.setattr(assistant_run, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
     analyze_mock = AsyncMock(return_value={"ok": True})
-    monkeypatch.setattr(chat_router, "analyze_unified", analyze_mock)
+    monkeypatch.setattr(assistant_run, "analyze_unified", analyze_mock)
 
     body = ChatRequestSchema(query="hi", analysis_mode="anything_goes")
     await chat_router.embed_chat_analyze(
@@ -181,9 +181,9 @@ async def test_manufactured_token_carries_owner_identity_not_visitor_id(monkeypa
     never be the visitor id, and must be shaped like JWTCookieBearer's
     normal return value (id/user_id/sub/organization_id)."""
     ctx = _ctx(owner_user_id="admin-owner-123", organization_id="org-999", visitor_id="visitor-should-not-appear")
-    monkeypatch.setattr(chat_router, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
+    monkeypatch.setattr(assistant_run, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
     analyze_mock = AsyncMock(return_value={"ok": True})
-    monkeypatch.setattr(chat_router, "analyze_unified", analyze_mock)
+    monkeypatch.setattr(assistant_run, "analyze_unified", analyze_mock)
 
     body = ChatRequestSchema(query="hi", analysis_mode="ai_search")
     await chat_router.embed_chat_analyze(
@@ -202,9 +202,9 @@ async def test_manufactured_token_carries_owner_identity_not_visitor_id(monkeypa
 @pytest.mark.asyncio
 async def test_resolved_conversation_id_is_set_on_request_before_analyze_call(monkeypatch):
     ctx = _ctx()
-    monkeypatch.setattr(chat_router, "resolve_embed_conversation", AsyncMock(return_value="conv-resolved"))
+    monkeypatch.setattr(assistant_run, "resolve_embed_conversation", AsyncMock(return_value="conv-resolved"))
     analyze_mock = AsyncMock(return_value={"ok": True})
-    monkeypatch.setattr(chat_router, "analyze_unified", analyze_mock)
+    monkeypatch.setattr(assistant_run, "analyze_unified", analyze_mock)
 
     body = ChatRequestSchema(query="hi", analysis_mode="ai_search", conversation_id=None)
     await chat_router.embed_chat_analyze(
@@ -219,8 +219,8 @@ async def test_resolved_conversation_id_is_set_on_request_before_analyze_call(mo
 @pytest.mark.asyncio
 async def test_stream_false_response_gets_conversation_id_key_added(monkeypatch):
     ctx = _ctx()
-    monkeypatch.setattr(chat_router, "resolve_embed_conversation", AsyncMock(return_value="conv-abc"))
-    monkeypatch.setattr(chat_router, "analyze_unified", AsyncMock(return_value={"summary": "hi"}))
+    monkeypatch.setattr(assistant_run, "resolve_embed_conversation", AsyncMock(return_value="conv-abc"))
+    monkeypatch.setattr(assistant_run, "analyze_unified", AsyncMock(return_value={"summary": "hi"}))
 
     body = ChatRequestSchema(query="hi", analysis_mode="ai_search")
     result = await chat_router.embed_chat_analyze(
@@ -233,13 +233,13 @@ async def test_stream_false_response_gets_conversation_id_key_added(monkeypatch)
 @pytest.mark.asyncio
 async def test_stream_true_response_gets_conversation_id_header(monkeypatch):
     ctx = _ctx()
-    monkeypatch.setattr(chat_router, "resolve_embed_conversation", AsyncMock(return_value="conv-xyz"))
+    monkeypatch.setattr(assistant_run, "resolve_embed_conversation", AsyncMock(return_value="conv-xyz"))
 
     async def _gen():
         yield b"data: {}\n\n"
 
     fake_stream_response = StreamingResponse(_gen(), media_type="text/event-stream")
-    monkeypatch.setattr(chat_router, "analyze_unified", AsyncMock(return_value=fake_stream_response))
+    monkeypatch.setattr(assistant_run, "analyze_unified", AsyncMock(return_value=fake_stream_response))
 
     body = ChatRequestSchema(query="hi", analysis_mode="ai_search")
     result = await chat_router.embed_chat_analyze(
@@ -254,9 +254,9 @@ async def test_two_or_more_data_source_ids_activate_federation(monkeypatch):
     """2+ configured data_source_ids -> selected_data_source_ids (cross-source
     DuckDB federation), not the single-source data_source_id field."""
     ctx = _ctx(primary_data_source_id="ds-legacy", data_source_ids=["ds-a", "ds-b"])
-    monkeypatch.setattr(chat_router, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
+    monkeypatch.setattr(assistant_run, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
     analyze_mock = AsyncMock(return_value={"ok": True})
-    monkeypatch.setattr(chat_router, "analyze_unified", analyze_mock)
+    monkeypatch.setattr(assistant_run, "analyze_unified", analyze_mock)
 
     body = ChatRequestSchema(query="hi", analysis_mode="ai_search")
     await chat_router.embed_chat_analyze(
@@ -272,9 +272,9 @@ async def test_two_or_more_data_source_ids_activate_federation(monkeypatch):
 @pytest.mark.asyncio
 async def test_exactly_one_data_source_id_sets_single_data_source_id(monkeypatch):
     ctx = _ctx(primary_data_source_id="ds-legacy", data_source_ids=["ds-only"])
-    monkeypatch.setattr(chat_router, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
+    monkeypatch.setattr(assistant_run, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
     analyze_mock = AsyncMock(return_value={"ok": True})
-    monkeypatch.setattr(chat_router, "analyze_unified", analyze_mock)
+    monkeypatch.setattr(assistant_run, "analyze_unified", analyze_mock)
 
     body = ChatRequestSchema(query="hi", analysis_mode="ai_search")
     await chat_router.embed_chat_analyze(
@@ -290,9 +290,9 @@ async def test_exactly_one_data_source_id_sets_single_data_source_id(monkeypatch
 @pytest.mark.asyncio
 async def test_empty_data_source_ids_falls_back_to_primary_data_source_id(monkeypatch):
     ctx = _ctx(primary_data_source_id="ds-legacy", data_source_ids=[])
-    monkeypatch.setattr(chat_router, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
+    monkeypatch.setattr(assistant_run, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
     analyze_mock = AsyncMock(return_value={"ok": True})
-    monkeypatch.setattr(chat_router, "analyze_unified", analyze_mock)
+    monkeypatch.setattr(assistant_run, "analyze_unified", analyze_mock)
 
     body = ChatRequestSchema(query="hi", analysis_mode="ai_search")
     await chat_router.embed_chat_analyze(
@@ -307,9 +307,9 @@ async def test_empty_data_source_ids_falls_back_to_primary_data_source_id(monkey
 @pytest.mark.asyncio
 async def test_preferred_model_overrides_client_supplied_model(monkeypatch):
     ctx = _ctx(preferred_model="gpt-5")
-    monkeypatch.setattr(chat_router, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
+    monkeypatch.setattr(assistant_run, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
     analyze_mock = AsyncMock(return_value={"ok": True})
-    monkeypatch.setattr(chat_router, "analyze_unified", analyze_mock)
+    monkeypatch.setattr(assistant_run, "analyze_unified", analyze_mock)
 
     body = ChatRequestSchema(query="hi", analysis_mode="ai_search", model="attacker-supplied-model")
     await chat_router.embed_chat_analyze(
@@ -323,9 +323,9 @@ async def test_preferred_model_overrides_client_supplied_model(monkeypatch):
 @pytest.mark.asyncio
 async def test_no_preferred_model_leaves_client_model_untouched(monkeypatch):
     ctx = _ctx(preferred_model=None)
-    monkeypatch.setattr(chat_router, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
+    monkeypatch.setattr(assistant_run, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
     analyze_mock = AsyncMock(return_value={"ok": True})
-    monkeypatch.setattr(chat_router, "analyze_unified", analyze_mock)
+    monkeypatch.setattr(assistant_run, "analyze_unified", analyze_mock)
 
     body = ChatRequestSchema(query="hi", analysis_mode="ai_search", model="client-model")
     await chat_router.embed_chat_analyze(
@@ -339,9 +339,9 @@ async def test_no_preferred_model_leaves_client_model_untouched(monkeypatch):
 @pytest.mark.asyncio
 async def test_temperature_override_applied_when_set(monkeypatch):
     ctx = _ctx(temperature=0.3)
-    monkeypatch.setattr(chat_router, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
+    monkeypatch.setattr(assistant_run, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
     analyze_mock = AsyncMock(return_value={"ok": True})
-    monkeypatch.setattr(chat_router, "analyze_unified", analyze_mock)
+    monkeypatch.setattr(assistant_run, "analyze_unified", analyze_mock)
 
     body = ChatRequestSchema(query="hi", analysis_mode="ai_search")
     await chat_router.embed_chat_analyze(
@@ -357,9 +357,9 @@ async def test_temperature_zero_is_applied_not_treated_as_falsy(monkeypatch):
     """0.0 is a valid, deliberate temperature -- must not be dropped by an
     `if ctx.temperature:` truthiness check."""
     ctx = _ctx(temperature=0.0)
-    monkeypatch.setattr(chat_router, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
+    monkeypatch.setattr(assistant_run, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
     analyze_mock = AsyncMock(return_value={"ok": True})
-    monkeypatch.setattr(chat_router, "analyze_unified", analyze_mock)
+    monkeypatch.setattr(assistant_run, "analyze_unified", analyze_mock)
 
     body = ChatRequestSchema(query="hi", analysis_mode="ai_search")
     await chat_router.embed_chat_analyze(
@@ -373,9 +373,9 @@ async def test_temperature_zero_is_applied_not_treated_as_falsy(monkeypatch):
 @pytest.mark.asyncio
 async def test_no_temperature_configured_leaves_request_temperature_none(monkeypatch):
     ctx = _ctx(temperature=None)
-    monkeypatch.setattr(chat_router, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
+    monkeypatch.setattr(assistant_run, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
     analyze_mock = AsyncMock(return_value={"ok": True})
-    monkeypatch.setattr(chat_router, "analyze_unified", analyze_mock)
+    monkeypatch.setattr(assistant_run, "analyze_unified", analyze_mock)
 
     body = ChatRequestSchema(query="hi", analysis_mode="ai_search")
     await chat_router.embed_chat_analyze(
@@ -389,9 +389,9 @@ async def test_no_temperature_configured_leaves_request_temperature_none(monkeyp
 @pytest.mark.asyncio
 async def test_system_prompt_becomes_custom_instructions(monkeypatch):
     ctx = _ctx(system_prompt="You are a helpful support bot for Acme.")
-    monkeypatch.setattr(chat_router, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
+    monkeypatch.setattr(assistant_run, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
     analyze_mock = AsyncMock(return_value={"ok": True})
-    monkeypatch.setattr(chat_router, "analyze_unified", analyze_mock)
+    monkeypatch.setattr(assistant_run, "analyze_unified", analyze_mock)
 
     body = ChatRequestSchema(query="hi", analysis_mode="ai_search")
     await chat_router.embed_chat_analyze(
@@ -405,9 +405,9 @@ async def test_system_prompt_becomes_custom_instructions(monkeypatch):
 @pytest.mark.asyncio
 async def test_no_system_prompt_leaves_custom_instructions_none(monkeypatch):
     ctx = _ctx(system_prompt=None)
-    monkeypatch.setattr(chat_router, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
+    monkeypatch.setattr(assistant_run, "resolve_embed_conversation", AsyncMock(return_value="conv-1"))
     analyze_mock = AsyncMock(return_value={"ok": True})
-    monkeypatch.setattr(chat_router, "analyze_unified", analyze_mock)
+    monkeypatch.setattr(assistant_run, "analyze_unified", analyze_mock)
 
     body = ChatRequestSchema(query="hi", analysis_mode="ai_search")
     await chat_router.embed_chat_analyze(
@@ -452,9 +452,9 @@ async def test_rate_limit_checked_before_conversation_resolution(monkeypatch):
         call_order.append("resolve_conversation")
         return "conv-1"
 
-    monkeypatch.setattr(chat_router, "check_embed_rate_limit", _rate_limit)
-    monkeypatch.setattr(chat_router, "resolve_embed_conversation", _resolve_conv)
-    monkeypatch.setattr(chat_router, "analyze_unified", AsyncMock(return_value={"ok": True}))
+    monkeypatch.setattr(assistant_run, "check_embed_rate_limit", _rate_limit)
+    monkeypatch.setattr(assistant_run, "resolve_embed_conversation", _resolve_conv)
+    monkeypatch.setattr(assistant_run, "analyze_unified", AsyncMock(return_value={"ok": True}))
 
     body = ChatRequestSchema(query="hi", analysis_mode="ai_search")
     await chat_router.embed_chat_analyze(

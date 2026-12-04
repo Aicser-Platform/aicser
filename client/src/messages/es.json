@@ -18510,6 +18510,37 @@
     "event_app_record_deleted": "Se quitó un registro de una app",
     "event_alert_fired": "Saltó una alerta",
     "event_agent_run_finished": "Terminó una tarea de Aicser Agent",
-    "event_workflow_run_finished": "Terminó la ejecución de un flujo"
+    "event_workflow_run_finished": "Terminó la ejecución de un flujo",
+    "notify_groups": "Grupos y canales de Telegram",
+    "notify_no_groups": "Ninguno",
+    "groups_n": "{n, plural, one {# grupo} other {# grupos}}",
+    "search_groups": "Buscar grupos",
+    "notify_nobody": "Nadie en Aicser"
+  },
+  "telegramGroups": {
+    "title": "Grupos y canales",
+    "subtitle": "El bot responde en grupos con el asistente que elijas y puede publicar alertas y mensajes de flujos.",
+    "rule_hint": "Todos en un grupo leen las respuestas del bot, así que allí solo responde con las fuentes del asistente elegido y nunca muestra datos propios de nadie ni hace cambios. Para eso, se escribe al bot en privado. Para responder a todos los mensajes, desactiva el modo de privacidad del bot en BotFather.",
+    "connect": "Conectar un grupo",
+    "add_by_id": "Añadir por id",
+    "add_by_id_hint": "Para un canal, primero haz a {bot} administrador; para un grupo, añade a {bot}. Luego escribe su id o el @nombre de un canal público.",
+    "chat_id": "Id del grupo o canal",
+    "add": "Añadir",
+    "no_bot": "El bot de Telegram no está configurado en este servidor.",
+    "empty": "Aún no hay grupos. Conecta uno y menciona a {bot} allí para preguntar.",
+    "kind_channel": "Canal",
+    "kind_group": "Grupo",
+    "channel_sends_only": "Recibe alertas y mensajes de flujos",
+    "assistant": "Asistente",
+    "no_assistant": "Sin asistente",
+    "answers": "Responde",
+    "answer_mentions": "Cuando lo mencionan",
+    "answer_all": "Cada mensaje",
+    "internal": "Interno",
+    "internal_hint": "Todos en este grupo trabajan para tu organización. Así también pueden responder los asistentes creados para la organización o un proyecto.",
+    "on": "Activo",
+    "remove": "Quitar",
+    "remove_title": "¿Quitar {name}?",
+    "remove_body": "El bot sale del grupo y deja de responder allí."
   }
 }

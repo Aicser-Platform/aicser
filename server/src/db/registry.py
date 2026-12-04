@@ -182,6 +182,11 @@ if is_ee_enabled():
         pass
 
     try:
+        from src.modules.telegram.models import TelegramGroup
+    except ImportError:
+        pass
+
+    try:
         from src.modules.notebook_runs.models import NotebookRun, NotebookSchedule
     except ImportError:
         pass

@@ -225,3 +225,24 @@ async def test_a_decision_made_while_the_approval_step_finishes_still_moves_the_
     monkeypatch.setattr(E, "context_of", lambda r: {})
     await E.advance("r1")
     assert settled == [("r1", "ok")]
+
+
+@pytest.mark.asyncio
+async def test_a_message_step_posts_to_the_organizations_telegram_groups(monkeypatch):
+    import uuid as _u
+
+    from src.shared import deliver
+
+    gid, posted = str(_u.uuid4()), []
+
+    async def to_group(org, group, text):
+        posted.append((org, group, text))
+        return True
+
+    monkeypatch.setattr(deliver, "telegram_to_group", to_group)
+    run = {**RUN, "mode": "live", "id": "r", "workflow_id": "w", "organization_id": "org-1"}
+    out = await E.execute({"id": "n", "type": "notify", "config": {"title": "Daily", "message": "Total {{trigger.total}}",
+                                                                   "groups": [gid]}},
+                          {"trigger": {"total": 7}, "steps": {}}, run)
+    assert out.status == "succeeded" and out.output["posted"] == 1 and out.output["sent"] == 0
+    assert posted == [("org-1", gid, "Daily\nTotal 7")]

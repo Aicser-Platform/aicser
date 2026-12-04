@@ -18513,6 +18513,37 @@
     "event_app_record_deleted": "Ein Datensatz wurde aus einer App entfernt",
     "event_alert_fired": "Ein Alarm wurde ausgelöst",
     "event_agent_run_finished": "Eine Aufgabe von Aicser Agent ist fertig",
-    "event_workflow_run_finished": "Ein Workflow-Lauf ist fertig"
+    "event_workflow_run_finished": "Ein Workflow-Lauf ist fertig",
+    "notify_groups": "Telegram-Gruppen und -Kanäle",
+    "notify_no_groups": "Keine",
+    "groups_n": "{n, plural, one {# Gruppe} other {# Gruppen}}",
+    "search_groups": "Gruppen suchen",
+    "notify_nobody": "Niemand in Aicser"
+  },
+  "telegramGroups": {
+    "title": "Gruppen und Kanäle",
+    "subtitle": "Der Bot antwortet in Gruppen mit dem gewählten Assistenten und kann Warnungen und Workflow-Nachrichten posten.",
+    "rule_hint": "Alle in einer Gruppe lesen die Antworten des Bots, daher antwortet er dort nur aus den Quellen des gewählten Assistenten und zeigt nie persönliche Daten oder ändert etwas. Dafür schreibt man dem Bot direkt. Damit er auf jede Nachricht antwortet, schalte den Privatsphäre-Modus des Bots in BotFather aus.",
+    "connect": "Gruppe verbinden",
+    "add_by_id": "Per ID hinzufügen",
+    "add_by_id_hint": "Für einen Kanal mache {bot} zuerst zum Admin; für eine Gruppe füge {bot} hinzu. Gib dann die ID oder den @Namen eines öffentlichen Kanals ein.",
+    "chat_id": "Gruppen- oder Kanal-ID",
+    "add": "Hinzufügen",
+    "no_bot": "Der Telegram-Bot ist auf diesem Server nicht eingerichtet.",
+    "empty": "Noch keine Gruppen. Verbinde eine und erwähne dort {bot}, um zu fragen.",
+    "kind_channel": "Kanal",
+    "kind_group": "Gruppe",
+    "channel_sends_only": "Empfängt Warnungen und Workflow-Nachrichten",
+    "assistant": "Assistent",
+    "no_assistant": "Kein Assistent",
+    "answers": "Antwortet",
+    "answer_mentions": "Wenn erwähnt",
+    "answer_all": "Auf jede Nachricht",
+    "internal": "Intern",
+    "internal_hint": "Alle in dieser Gruppe arbeiten für deine Organisation. Dann können hier auch Assistenten für die Organisation oder ein Projekt antworten.",
+    "on": "An",
+    "remove": "Entfernen",
+    "remove_title": "{name} entfernen?",
+    "remove_body": "Der Bot verlässt die Gruppe und antwortet dort nicht mehr."
   }
 }

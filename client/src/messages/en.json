@@ -20385,6 +20385,37 @@
     "event_app_record_deleted": "A record was removed from an app",
     "event_alert_fired": "An alert fired",
     "event_agent_run_finished": "An Aicser Agent task finished",
-    "event_workflow_run_finished": "A workflow run finished"
+    "event_workflow_run_finished": "A workflow run finished",
+    "notify_groups": "Telegram groups and channels",
+    "notify_no_groups": "None",
+    "groups_n": "{n, plural, one {# group} other {# groups}}",
+    "search_groups": "Search groups",
+    "notify_nobody": "No one in Aicser"
+  },
+  "telegramGroups": {
+    "title": "Groups and channels",
+    "subtitle": "The bot answers in groups with the assistant you pick, and can post alerts and workflow messages.",
+    "rule_hint": "Everyone in a group reads the bot's replies, so there it answers only from the chosen assistant's sources and never shows anyone's own data or makes changes. For those, people message the bot directly. To answer every message, turn off the bot's privacy mode in BotFather.",
+    "connect": "Connect a group",
+    "add_by_id": "Add by id",
+    "add_by_id_hint": "For a channel, make {bot} an admin first; for a group, add {bot}. Then enter its id or a public channel's @name.",
+    "chat_id": "Group or channel id",
+    "add": "Add",
+    "no_bot": "The Telegram bot isn't set up on this server.",
+    "empty": "No groups yet. Connect one, then mention {bot} there to ask.",
+    "kind_channel": "Channel",
+    "kind_group": "Group",
+    "channel_sends_only": "Receives alerts and workflow messages",
+    "assistant": "Assistant",
+    "no_assistant": "No assistant",
+    "answers": "Answers",
+    "answer_mentions": "When mentioned",
+    "answer_all": "Every message",
+    "internal": "Internal",
+    "internal_hint": "Everyone in this group works for your organization. Assistants made for the organization or a project can then answer here too.",
+    "on": "On",
+    "remove": "Remove",
+    "remove_title": "Remove {name}?",
+    "remove_body": "The bot leaves the group and stops answering there."
   }
 }

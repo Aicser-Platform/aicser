@@ -4219,6 +4219,10 @@ html[data-theme='dark'] {
   padding-top: 0px;
 }
 
+.aicser-ui .first\:border-t-0:first-child {
+  border-top-width: 0px;
+}
+
 .aicser-ui .last\:border-0:last-child {
   border-width: 0px;
 }

@@ -18513,6 +18513,37 @@
     "event_app_record_deleted": "Un enregistrement a été retiré d’une app",
     "event_alert_fired": "Une alerte s’est déclenchée",
     "event_agent_run_finished": "Une tâche d’Aicser Agent est terminée",
-    "event_workflow_run_finished": "Une exécution de workflow est terminée"
+    "event_workflow_run_finished": "Une exécution de workflow est terminée",
+    "notify_groups": "Groupes et canaux Telegram",
+    "notify_no_groups": "Aucun",
+    "groups_n": "{n, plural, one {# groupe} other {# groupes}}",
+    "search_groups": "Rechercher des groupes",
+    "notify_nobody": "Personne dans Aicser"
+  },
+  "telegramGroups": {
+    "title": "Groupes et canaux",
+    "subtitle": "Le bot répond dans les groupes avec l'assistant choisi et peut publier des alertes et des messages de flux.",
+    "rule_hint": "Tout le monde dans un groupe lit les réponses du bot : il y répond uniquement à partir des sources de l'assistant choisi, sans jamais montrer les données personnelles de quelqu'un ni rien modifier. Pour cela, on écrit au bot en privé. Pour répondre à chaque message, désactivez le mode confidentialité du bot dans BotFather.",
+    "connect": "Connecter un groupe",
+    "add_by_id": "Ajouter par id",
+    "add_by_id_hint": "Pour un canal, faites d'abord de {bot} un administrateur ; pour un groupe, ajoutez {bot}. Puis saisissez son id ou le @nom d'un canal public.",
+    "chat_id": "Id du groupe ou du canal",
+    "add": "Ajouter",
+    "no_bot": "Le bot Telegram n'est pas configuré sur ce serveur.",
+    "empty": "Aucun groupe pour l'instant. Connectez-en un, puis mentionnez {bot} pour poser une question.",
+    "kind_channel": "Canal",
+    "kind_group": "Groupe",
+    "channel_sends_only": "Reçoit les alertes et les messages de flux",
+    "assistant": "Assistant",
+    "no_assistant": "Aucun assistant",
+    "answers": "Répond",
+    "answer_mentions": "Quand il est mentionné",
+    "answer_all": "À chaque message",
+    "internal": "Interne",
+    "internal_hint": "Tout le monde dans ce groupe travaille pour votre organisation. Les assistants créés pour l'organisation ou un projet peuvent alors répondre ici aussi.",
+    "on": "Actif",
+    "remove": "Retirer",
+    "remove_title": "Retirer {name} ?",
+    "remove_body": "Le bot quitte le groupe et n'y répond plus."
   }
 }

@@ -18513,6 +18513,37 @@
     "event_app_record_deleted": "应用中的记录被移除",
     "event_alert_fired": "告警触发",
     "event_agent_run_finished": "Aicser Agent 任务已完成",
-    "event_workflow_run_finished": "工作流运行已结束"
+    "event_workflow_run_finished": "工作流运行已结束",
+    "notify_groups": "Telegram 群组和频道",
+    "notify_no_groups": "无",
+    "groups_n": "{n} 个群组",
+    "search_groups": "搜索群组",
+    "notify_nobody": "不发给 Aicser 中的任何人"
+  },
+  "telegramGroups": {
+    "title": "群组和频道",
+    "subtitle": "机器人用你选择的助手在群组中回答，也可以发布提醒和工作流消息。",
+    "rule_hint": "群组里的每个人都能看到机器人的回复，因此在群里它只根据所选助手的资料回答，绝不显示任何人的个人数据，也不做任何更改。这些需要私信机器人。若要回答每条消息，请在 BotFather 中关闭机器人的隐私模式。",
+    "connect": "连接群组",
+    "add_by_id": "按 ID 添加",
+    "add_by_id_hint": "频道需先将 {bot} 设为管理员；群组需先添加 {bot}。然后输入其 ID 或公开频道的 @名称。",
+    "chat_id": "群组或频道 ID",
+    "add": "添加",
+    "no_bot": "此服务器尚未设置 Telegram 机器人。",
+    "empty": "还没有群组。连接一个后，在群里提及 {bot} 即可提问。",
+    "kind_channel": "频道",
+    "kind_group": "群组",
+    "channel_sends_only": "接收提醒和工作流消息",
+    "assistant": "助手",
+    "no_assistant": "无助手",
+    "answers": "回答",
+    "answer_mentions": "被提及时",
+    "answer_all": "每条消息",
+    "internal": "内部",
+    "internal_hint": "此群组中的每个人都为你的组织工作。这样，为组织或项目创建的助手也可以在此回答。",
+    "on": "开启",
+    "remove": "移除",
+    "remove_title": "移除 {name}？",
+    "remove_body": "机器人将退出群组并停止在那里回答。"
   }
 }
