@@ -16712,7 +16712,8 @@
     "view_unread": "No leídos",
     "view_mentions": "Menciones",
     "view_label": "Mostrar: {view}",
-    "view_empty": "No hay nada aquí por ahora."
+    "view_empty": "No hay nada aquí por ahora.",
+    "record": "Grabar un vídeo para enviar"
   },
   "usage_analytics": {
     "surface_default_title": "Usage",

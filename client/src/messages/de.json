@@ -16715,7 +16715,8 @@
     "view_unread": "Ungelesen",
     "view_mentions": "Erwähnungen",
     "view_label": "Anzeigen: {view}",
-    "view_empty": "Gerade nichts hier."
+    "view_empty": "Gerade nichts hier.",
+    "record": "Video zum Senden aufnehmen"
   },
   "usage_analytics": {
     "surface_default_title": "Usage",

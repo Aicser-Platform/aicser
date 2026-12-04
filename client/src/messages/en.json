@@ -20058,7 +20058,8 @@
     "view_unread": "Unread",
     "view_mentions": "Mentions",
     "view_label": "Show: {view}",
-    "view_empty": "Nothing here right now."
+    "view_empty": "Nothing here right now.",
+    "record": "Record a video to send"
   },
   "segments": {
     "new": "New segmentation",

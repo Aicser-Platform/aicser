@@ -16715,7 +16715,8 @@
     "view_unread": "未读",
     "view_mentions": "提及",
     "view_label": "显示：{view}",
-    "view_empty": "暂时没有内容。"
+    "view_empty": "暂时没有内容。",
+    "record": "录制视频并发送"
   },
   "usage_analytics": {
     "surface_default_title": "Usage",

@@ -16712,7 +16712,8 @@
     "view_unread": "ยังไม่อ่าน",
     "view_mentions": "การกล่าวถึง",
     "view_label": "แสดง: {view}",
-    "view_empty": "ยังไม่มีอะไรที่นี่"
+    "view_empty": "ยังไม่มีอะไรที่นี่",
+    "record": "บันทึกวิดีโอเพื่อส่ง"
   },
   "usage_analytics": {
     "surface_default_title": "Usage",

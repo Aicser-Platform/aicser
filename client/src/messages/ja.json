@@ -16715,7 +16715,8 @@
     "view_unread": "未読",
     "view_mentions": "メンション",
     "view_label": "表示：{view}",
-    "view_empty": "今は何もありません。"
+    "view_empty": "今は何もありません。",
+    "record": "送信する動画を録画"
   },
   "usage_analytics": {
     "surface_default_title": "Usage",

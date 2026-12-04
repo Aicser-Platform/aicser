@@ -8,7 +8,7 @@ import logging
 import re
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Any, AsyncIterator, Dict, Iterable, List, Optional, Tuple
+from typing import Any, AsyncIterator, Awaitable, Callable, Dict, Iterable, List, Optional, Tuple
 
 from fastapi import HTTPException
 from sqlalchemy import select, text
@@ -72,16 +72,37 @@ async def load(db: AsyncSession, recording_id: Any, caller: Caller, *, write: bo
         raise HTTPException(status_code=404, detail="Recording not found")
     if str(r.user_id) == str(caller.user_id):
         return r
-    if write or r.visibility == "private" or r.status != "ready":
+    if write or r.status != "ready":
         raise HTTPException(status_code=404, detail="Recording not found")
+    if r.visibility != "private" and await _visible(db, r, caller):
+        return r
+    if await shared_with(db, r, str(caller.user_id)):
+        return r
+    raise HTTPException(status_code=404, detail="Recording not found")
+
+
+async def _visible(db: AsyncSession, r: Recording, caller: Caller) -> bool:
     try:  # the permission is checked where the recording lives, not where the caller says they are
         await require_permission(caller.user_id, "dashboard:view", organization_id=str(r.organization_id) if r.organization_id else None,
                                  project_id=str(r.project_id) if r.visibility == "project" and r.project_id else None)
-    except HTTPException as exc:
-        raise HTTPException(status_code=404, detail="Recording not found") from exc
-    if r.visibility == "organization" and r.organization_id and not await _member(db, caller.user_id, r.organization_id):
-        raise HTTPException(status_code=404, detail="Recording not found")
-    return r
+    except HTTPException:
+        return False
+    return not (r.visibility == "organization" and r.organization_id and not await _member(db, caller.user_id, r.organization_id))
+
+
+# Places that share one recording with chosen people say yes here (EE: a conversation its owner posted it in).
+# Each check gets (db, recording, user_id) and only ever widens watching, never changing.
+SHARED_BY: List[Callable[[AsyncSession, Recording, str], Awaitable[bool]]] = []
+
+
+async def shared_with(db: AsyncSession, r: Recording, user_id: str) -> bool:
+    for check in SHARED_BY:
+        try:
+            if await check(db, r, user_id):
+                return True
+        except Exception:  # noqa: BLE001 - a broken check never opens anything
+            logger.warning("Recording share check failed", exc_info=True)
+    return False
 
 
 async def _member(db: AsyncSession, user_id: str, organization_id: Any) -> bool:

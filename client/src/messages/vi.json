@@ -18240,7 +18240,8 @@
     "view_unread": "Chưa đọc",
     "view_mentions": "Lượt nhắc",
     "view_label": "Hiển thị: {view}",
-    "view_empty": "Hiện chưa có gì."
+    "view_empty": "Hiện chưa có gì.",
+    "record": "Quay video để gửi"
   },
   "usage_analytics": {
     "surface_default_title": "Usage",

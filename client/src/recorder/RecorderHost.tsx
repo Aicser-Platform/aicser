@@ -15,7 +15,7 @@ import { isAiFrontendEnabled } from '@/utils/aiAvailability';
 import { fetchApi } from '@/utils/api';
 import { clock, RecorderBar } from './RecorderBar';
 import { RecorderDialog } from './RecorderDialog';
-import { askedFor } from './open';
+import { askedFor, useRecordingHandoff, type RecordFor } from './open';
 import { useRecorder } from './store';
 import { announceTab } from './tabs';
 import type { RecordingInfo } from './types';
@@ -33,9 +33,14 @@ export function RecorderHost() {
 
   useEffect(() => {
     load();
-    const open = () => {
+    const openFor = (target: RecordFor | null) => {
+      if (useRecorder.getState().phase !== 'idle') return;
+      useRecordingHandoff.setState({ target });
+      setOpen(true);
+    };
+    const open = (e?: Event) => {
       askedFor();
-      if (useRecorder.getState().phase === 'idle') setOpen(true);
+      openFor((e as CustomEvent<RecordFor | null> | undefined)?.detail ?? null);
     };
     const onKey = (e: KeyboardEvent) => {
       if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return;
@@ -49,7 +54,8 @@ export function RecorderHost() {
       else return;
       e.preventDefault();
     };
-    if (askedFor()) open();
+    const early = askedFor();
+    if (early !== false) openFor(early);
     window.addEventListener('open-recorder', open);
     window.addEventListener('keydown', onKey);
     return () => {
@@ -63,6 +69,13 @@ export function RecorderHost() {
     try {
       const made = await stop();
       if (!made) return;
+      const target = useRecordingHandoff.getState().target;
+      if (target) {
+        // Made for a message: it goes back into that message, ready to send, rather than to its own page.
+        useRecordingHandoff.setState({ target: null, made: { key: target.key, id: made.id, title: made.title } });
+        if (`${window.location.pathname}${window.location.search}` !== target.back) router.push(target.back);
+        return;
+      }
       const { outcome, source, transcript } = options;
       const guide = source !== 'camera' && outcome !== 'video' && made.steps.length > 0;
       // The page makes the guide by itself, once the voice has been read.

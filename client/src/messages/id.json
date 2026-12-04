@@ -16714,7 +16714,8 @@
     "view_unread": "Belum dibaca",
     "view_mentions": "Sebutan",
     "view_label": "Tampilkan: {view}",
-    "view_empty": "Belum ada apa-apa di sini."
+    "view_empty": "Belum ada apa-apa di sini.",
+    "record": "Rekam video untuk dikirim"
   },
   "usage_analytics": {
     "surface_default_title": "Usage",

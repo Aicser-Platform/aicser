@@ -17726,7 +17726,8 @@
     "view_unread": "មិនទាន់អាន",
     "view_mentions": "ការលើកឡើង",
     "view_label": "បង្ហាញ៖ {view}",
-    "view_empty": "មិនមានអ្វីនៅទីនេះទេ។"
+    "view_empty": "មិនមានអ្វីនៅទីនេះទេ។",
+    "record": "ថតវីដេអូដើម្បីផ្ញើ"
   },
   "usage_analytics": {
     "surface_default_title": "Usage",

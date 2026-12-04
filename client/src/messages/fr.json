@@ -16715,7 +16715,8 @@
     "view_unread": "Non lus",
     "view_mentions": "Mentions",
     "view_label": "Afficher : {view}",
-    "view_empty": "Rien pour le moment."
+    "view_empty": "Rien pour le moment.",
+    "record": "Enregistrer une vidéo à envoyer"
   },
   "usage_analytics": {
     "surface_default_title": "Usage",
