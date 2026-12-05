@@ -71,8 +71,10 @@ async def _singleton_lease_heartbeat(name: str) -> None:
         await asyncio.sleep(_SINGLETON_LEASE_RENEW_SECONDS)
         try:
             if cache and getattr(cache, "redis_client", None):
-                cache.redis_client.set(
-                    f"singleton_lease:{name}", os.getpid(), ex=_SINGLETON_LEASE_TTL_SECONDS
+                # A thread: the client is synchronous, and a slow Redis must not stall the event loop.
+                await asyncio.to_thread(
+                    cache.redis_client.set,
+                    f"singleton_lease:{name}", os.getpid(), ex=_SINGLETON_LEASE_TTL_SECONDS,
                 )
         except Exception as e:
             logger.debug("Singleton lease renewal for '%s' failed (non-fatal): %s", name, e)

@@ -896,7 +896,7 @@ class ExplodeStep(Step):
             else:
                 if not self.delimiter:
                     raise ValueError("expand rows needs a delimiter when the values are not JSON lists")
-                items = f"list_transform(string_split(CAST({col} AS VARCHAR), {_sql_str(self.delimiter)}), x -> trim(x))"
+                items = f"list_transform(string_split(CAST({col} AS VARCHAR), {_sql_str(self.delimiter)}), lambda x: trim(x))"
             parts.append(f"UNNEST({items}) AS {col}")
         return f"SELECT * REPLACE ({', '.join(parts)}) FROM {source}"
 
@@ -1070,7 +1070,7 @@ class ChangeCaseStep(Step):
             return f"lower({text})"
         if self.case == "sentence":
             return f"(upper(left({text}, 1)) || lower(substr({text}, 2)))"
-        return f"array_to_string(list_transform(string_split(lower({text}), ' '), w -> upper(w[1]) || w[2:]), ' ')"
+        return f"array_to_string(list_transform(string_split(lower({text}), ' '), lambda w: upper(w[1]) || w[2:]), ' ')"
 
     def to_cte(self, source: str, ctx: CompileContext) -> str:
         parts = ", ".join(f"{self._expr(c)} AS {quote_ident(c)}" for c in self.columns)

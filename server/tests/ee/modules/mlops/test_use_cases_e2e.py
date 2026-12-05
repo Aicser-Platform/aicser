@@ -70,7 +70,8 @@ def make_prepared(raw):
                                 "income_k": "round(income / 1000, 1)"}}},
     ]
     sql = compile_steps(steps, source_sql="SELECT * FROM customers").sql
-    df = con.execute(sql).df()
+    # A join has no row order (DuckDB runs it in parallel); outcomes below are drawn by position, so fix it.
+    df = con.execute(sql).df().sort_values("customer_id", kind="stable").reset_index(drop=True)
     assert len(df) == N and "tier" in df.columns and "valid_from" not in df.columns  # point-in-time join
     # Outcomes that depend on what was known at the snapshot.
     tier_w = df["tier"].map({"bronze": 0.6, "silver": 0.0, "gold": -0.8}).fillna(0.3)

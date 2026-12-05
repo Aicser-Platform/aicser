@@ -62,6 +62,7 @@ from src.modules.data.services.query_identity import (
     passthrough_enabled,
 )
 from src.shared.query_limits import PANDAS_FALLBACK_MAX_ROWS
+from src.shared.duckdb_conn import connect as duckdb_connect
 
 logger = logging.getLogger(__name__)
 
@@ -1988,7 +1989,7 @@ class DuckDBEngine(BaseQueryEngine):
                 from src.shared.sample_data.generate_duckdb import resolve_sample_duckdb_path
                 sample_path = resolve_sample_duckdb_path()
                 if sample_path:
-                    conn = duckdb.connect(sample_path, read_only=True)
+                    conn = duckdb_connect(sample_path, read_only=True)
                     logger.info("🦆 Connected to sample DuckDB at %s", sample_path)
                     # Set search_path to domain schema so unqualified table names resolve (e.g. workspaces -> saas.workspaces)
                     config = data_source.get("connection_config") or data_source.get("config") or {}
@@ -2006,7 +2007,7 @@ class DuckDBEngine(BaseQueryEngine):
                         except Exception as sp_err:
                             logger.debug("Set search_path skipped: %s", sp_err)
                 else:
-                    conn = duckdb.connect()
+                    conn = duckdb_connect()
                     logger.warning("⚠️ SAMPLE_DATA_DUCKDB_PATH not set or file missing; sample_duckdb will have no data")
             elif data_source.get("type") == "lakehouse_iceberg":
                 # Shared serving database: extensions, S3 secret and HTTP
@@ -2014,7 +2015,7 @@ class DuckDBEngine(BaseQueryEngine):
                 from src.modules.pipeline.ingest.lakehouse_serving import serving_connection
                 conn = serving_connection()
             else:
-                conn = duckdb.connect()
+                conn = duckdb_connect()
 
             # CRITICAL: Enforce read-only mode for safety
             logger.debug("🔒 DuckDB connection created (read-only enforced via query validation)")
@@ -3330,7 +3331,7 @@ class PandasEngine(BaseQueryEngine):
             # If SQL is provided, run it against the DataFrame via DuckDB (API/file single-table use "data")
             q_lower = (query or "").lower()
             if "select" in q_lower:
-                conn = duckdb.connect()
+                conn = duckdb_connect()
                 try:
                     conn.register("data", df)
                     lock_duckdb(conn)
@@ -3575,11 +3576,9 @@ class PandasEngine(BaseQueryEngine):
                     elif blob_file_format in ("xlsx", "xls"):
                         return (pd.read_excel(tmp_path), None)
                     elif blob_file_format == "duckdb":
-                        import duckdb as _duckdb
-
                         from src.modules.prep.clean_copy import load_into
 
-                        _conn = _duckdb.connect()
+                        _conn = duckdb_connect()
                         try:
                             load_into(_conn, tmp_path)
                             return (_conn.execute("SELECT * FROM data").df(), None)

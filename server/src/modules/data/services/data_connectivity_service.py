@@ -37,6 +37,7 @@ from src.shared.query_limits import (
     PREVIEW_ROWS,
     UPLOAD_IN_MEMORY_MAX_SAMPLE_ROWS,
 )
+from src.shared.duckdb_conn import connect as duckdb_connect
 
 # NoSQL connector imports (optional)
 try:
@@ -1099,7 +1100,7 @@ class DataConnectivityService:
 
                 from src.modules.prep.clean_copy import load_into
 
-                conn = duckdb.connect()
+                conn = duckdb_connect()
                 try:
                     load_into(conn, file_path)
                     return conn.execute(f"SELECT * FROM data LIMIT {int(limit)}").df().to_dict("records")
@@ -2377,7 +2378,7 @@ class DataConnectivityService:
                 )
 
             # Use DuckDB for direct CSV reading (10-100x faster than Pandas)
-            conn = duckdb.connect()
+            conn = duckdb_connect()
 
             # Read CSV directly into DuckDB (auto-detects types, handles encoding)
             try:
@@ -2466,7 +2467,7 @@ class DataConnectivityService:
             import duckdb
 
             # Use DuckDB for direct Parquet reading (native format, fastest)
-            conn = duckdb.connect()
+            conn = duckdb_connect()
 
             try:
                 # Read Parquet directly into DuckDB (native format, no conversion needed)
@@ -2565,7 +2566,7 @@ class DataConnectivityService:
             import openpyxl  # For reading Excel sheet names
 
             # Use DuckDB for Excel processing (supports multi-sheet)
-            conn = duckdb.connect()
+            conn = duckdb_connect()
 
             try:
                 # Get all sheet names from Excel file
@@ -2731,7 +2732,7 @@ class DataConnectivityService:
             import duckdb
 
             # Use DuckDB for direct JSON reading
-            conn = duckdb.connect()
+            conn = duckdb_connect()
 
             try:
                 # Read JSON directly into DuckDB (handles nested structures)
@@ -4119,7 +4120,7 @@ class DataConnectivityService:
                         "row_count": 0,
                     },
                 }
-            conn = duckdb.connect(sample_path, read_only=True)
+            conn = duckdb_connect(sample_path, read_only=True)
             try:
                 tables_rows = conn.execute(
                     "SELECT table_schema, table_name FROM information_schema.tables "

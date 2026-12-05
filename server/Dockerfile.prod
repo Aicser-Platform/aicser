@@ -215,8 +215,10 @@ USER aiser
 RUN python -m src.shared.sample_data.ensure
 # DuckDB extensions for location analysis and the warehouse (see src/shared/duckdb_extensions.py),
 # installed now so a running server never downloads code.
-RUN python -c "import duckdb; c = duckdb.connect(); [c.execute(s) for s in ('INSTALL spatial', 'INSTALL avro', 'INSTALL iceberg', 'INSTALL httpfs', 'INSTALL postgres', 'INSTALL h3 FROM community')]" \
-    || echo "WARNING: DuckDB extensions not preinstalled; they will be installed on first use"
+# DUCKDB_EXTENSION_REPOSITORY (build arg) installs them from an internal mirror instead of extensions.duckdb.org.
+ARG DUCKDB_EXTENSION_REPOSITORY=""
+RUN DUCKDB_EXTENSION_REPOSITORY="$DUCKDB_EXTENSION_REPOSITORY" python -m src.shared.duckdb_extensions \
+    || echo "WARNING: some DuckDB extensions were not preinstalled; they will be installed on first use"
 USER root
 
 # Remove Python cache
