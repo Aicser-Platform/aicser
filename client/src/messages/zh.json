@@ -2998,11 +2998,6 @@
     "use_case_analyze_standard": "标准",
     "answer_ready_notice": "你的 Aicser 回答已就绪",
     "composer_agent_placeholder": "给 {name} 发消息…",
-    "voice_listening": "正在聆听。请说出您的问题。",
-    "voice_working": "正在将您的语音转为文字…",
-    "voice_denied": "请在浏览器中允许麦克风权限以使用语音。",
-    "voice_unavailable": "语音输入暂时不可用。请改为输入您的问题。",
-    "voice_empty": "未听清。请靠近麦克风再试一次。",
     "app_unreachable": "目前无法连接到 Aicser。请检查网络连接，稍后再试。",
     "composer_plus_documents": "参考的文档",
     "composer_scope_picked": "仅我选择的",
@@ -20258,5 +20253,17 @@
     "placed_detail": "{placed}/{members} 已分配",
     "projects_detail": "{outside}/{n} 个未归入部门",
     "assistants_detail": "{n, plural, one {# 个助手} other {# 个助手}} · {missing} 个未分配职责"
+  },
+  "voice": {
+    "listening": "正在聆听。请说出您的问题。",
+    "working": "正在将您的语音转为文字…",
+    "denied": "请在浏览器中允许麦克风权限以使用语音。",
+    "unavailable": "语音输入暂时不可用。请改为输入您的问题。",
+    "empty": "未听清。请靠近麦克风再试一次。",
+    "start": "Speak to ask",
+    "stop": "Stop recording",
+    "speak": "朗读",
+    "stop_speaking": "停止朗读",
+    "speak_unavailable": "此处无法朗读这条回答。你的浏览器没有这种语言的语音。"
   }
 }

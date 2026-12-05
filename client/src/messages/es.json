@@ -2998,11 +2998,6 @@
     "use_case_analyze_standard": "Estándar",
     "answer_ready_notice": "Tu respuesta de Aicser está lista",
     "composer_agent_placeholder": "Enviar mensaje a {name}…",
-    "voice_listening": "Escuchando. Di tu pregunta.",
-    "voice_working": "Convirtiendo tu voz a texto…",
-    "voice_denied": "Permite el micrófono en tu navegador para usar la voz.",
-    "voice_unavailable": "La entrada de voz no está disponible ahora. Escribe tu pregunta.",
-    "voice_empty": "No te he entendido. Inténtalo de nuevo más cerca del micrófono.",
     "app_unreachable": "No se puede conectar con Aicser ahora. Revise su conexión e inténtelo de nuevo en un momento.",
     "composer_plus_documents": "Documentos a usar",
     "composer_scope_picked": "Solo lo que elija",
@@ -20256,5 +20251,17 @@
     "placed_detail": "{placed} de {members} asignados",
     "projects_detail": "{outside} de {n} fuera de un departamento",
     "assistants_detail": "{n, plural, one {# asistente} other {# asistentes}} · {missing} sin función"
+  },
+  "voice": {
+    "listening": "Escuchando. Di tu pregunta.",
+    "working": "Convirtiendo tu voz a texto…",
+    "denied": "Permite el micrófono en tu navegador para usar la voz.",
+    "unavailable": "La entrada de voz no está disponible ahora. Escribe tu pregunta.",
+    "empty": "No te he entendido. Inténtalo de nuevo más cerca del micrófono.",
+    "start": "Speak to ask",
+    "stop": "Stop recording",
+    "speak": "Leer en voz alta",
+    "stop_speaking": "Dejar de leer",
+    "speak_unavailable": "Esta respuesta no se puede leer en voz alta aquí. Tu navegador no tiene una voz para este idioma."
   }
 }

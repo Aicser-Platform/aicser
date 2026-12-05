@@ -2998,11 +2998,6 @@
     "use_case_analyze_standard": "標準",
     "answer_ready_notice": "Aicser の回答ができました",
     "composer_agent_placeholder": "{name}にメッセージを送信…",
-    "voice_listening": "聞き取り中。質問を話してください。",
-    "voice_working": "音声をテキストに変換中…",
-    "voice_denied": "音声を使用するには、ブラウザでマイクを許可してください。",
-    "voice_unavailable": "現在、音声入力は利用できません。代わりに質問を入力してください。",
-    "voice_empty": "聞き取れませんでした。マイクにもう少し近づいてもう一度お試しください。",
     "app_unreachable": "現在 Aicser に接続できません。接続を確認して、しばらくしてからもう一度お試しください。",
     "composer_plus_documents": "参照するドキュメント",
     "composer_scope_picked": "選んだものだけ",
@@ -20258,5 +20253,17 @@
     "placed_detail": "{members}人中{placed}人を配置済み",
     "projects_detail": "{n}件中{outside}件が部門未設定",
     "assistants_detail": "{n, plural, one {#人のアシスタント} other {#人のアシスタント}} · {missing}人は役割未設定"
+  },
+  "voice": {
+    "listening": "聞き取り中。質問を話してください。",
+    "working": "音声をテキストに変換中…",
+    "denied": "音声を使用するには、ブラウザでマイクを許可してください。",
+    "unavailable": "現在、音声入力は利用できません。代わりに質問を入力してください。",
+    "empty": "聞き取れませんでした。マイクにもう少し近づいてもう一度お試しください。",
+    "start": "Speak to ask",
+    "stop": "Stop recording",
+    "speak": "読み上げる",
+    "stop_speaking": "読み上げを停止",
+    "speak_unavailable": "この回答はここでは読み上げられません。お使いのブラウザーにこの言語の音声がありません。"
   }
 }

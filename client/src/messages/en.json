@@ -3002,11 +3002,6 @@
     "use_case_analyze_standard": "Standard",
     "answer_ready_notice": "Your Aicser answer is ready",
     "composer_agent_placeholder": "Message {name}…",
-    "voice_listening": "Listening. Speak your question.",
-    "voice_working": "Turning your voice into text…",
-    "voice_denied": "Allow the microphone in your browser to use voice.",
-    "voice_unavailable": "Voice input isn't available right now. Type your question instead.",
-    "voice_empty": "Didn't catch that. Try again a little closer to the microphone.",
     "app_unreachable": "Aicser can't be reached right now. Check your connection and try again in a moment.",
     "composer_plus_documents": "Documents to draw on",
     "composer_scope_picked": "Only what I pick",
@@ -20548,5 +20543,17 @@
     "placed_detail": "{placed} of {members} placed",
     "projects_detail": "{outside} of {n} outside a department",
     "assistants_detail": "{n, plural, one {# assistant} other {# assistants}} · {missing} without a job"
+  },
+  "voice": {
+    "listening": "Listening. Speak your question.",
+    "working": "Turning your voice into text…",
+    "denied": "Allow the microphone in your browser to use voice.",
+    "unavailable": "Voice input isn't available right now. Type your question instead.",
+    "empty": "Didn't catch that. Try again a little closer to the microphone.",
+    "start": "Speak to ask",
+    "stop": "Stop recording",
+    "speak": "Read aloud",
+    "stop_speaking": "Stop reading",
+    "speak_unavailable": "This answer can't be read aloud here. Your browser has no voice for this language."
   }
 }

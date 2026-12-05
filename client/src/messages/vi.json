@@ -3175,11 +3175,6 @@
     "use_case_analyze_standard": "Tiêu chuẩn",
     "answer_ready_notice": "Câu trả lời Aicser đã sẵn sàng",
     "composer_agent_placeholder": "Nhắn tin cho {name}…",
-    "voice_listening": "Đang nghe. Hãy nói câu hỏi của bạn.",
-    "voice_working": "Đang chuyển giọng nói thành văn bản…",
-    "voice_denied": "Cho phép truy cập micro trong trình duyệt để dùng tính năng giọng nói.",
-    "voice_unavailable": "Tính năng nhập giọng nói hiện không khả dụng. Vui lòng gõ câu hỏi của bạn.",
-    "voice_empty": "Không nghe rõ. Hãy thử lại gần micro hơn.",
     "app_unreachable": "Hiện không kết nối được Aicser. Hãy kiểm tra kết nối và thử lại sau giây lát.",
     "composer_plus_documents": "Tài liệu dùng để trả lời",
     "composer_scope_picked": "Chỉ những gì tôi chọn",
@@ -21070,5 +21065,17 @@
     "placed_detail": "Đã sắp xếp {placed}/{members}",
     "projects_detail": "{outside}/{n} nằm ngoài phòng ban",
     "assistants_detail": "{n, plural, one {# trợ lý} other {# trợ lý}} · {missing} chưa được giao nhiệm vụ"
+  },
+  "voice": {
+    "listening": "Đang nghe. Hãy nói câu hỏi của bạn.",
+    "working": "Đang chuyển giọng nói thành văn bản…",
+    "denied": "Cho phép truy cập micro trong trình duyệt để dùng tính năng giọng nói.",
+    "unavailable": "Tính năng nhập giọng nói hiện không khả dụng. Vui lòng gõ câu hỏi của bạn.",
+    "empty": "Không nghe rõ. Hãy thử lại gần micro hơn.",
+    "start": "Speak to ask",
+    "stop": "Stop recording",
+    "speak": "Đọc to",
+    "stop_speaking": "Dừng đọc",
+    "speak_unavailable": "Không thể đọc to câu trả lời này ở đây. Trình duyệt của bạn không có giọng đọc cho ngôn ngữ này."
   }
 }

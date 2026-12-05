@@ -2998,11 +2998,6 @@
     "use_case_analyze_standard": "Standard",
     "answer_ready_notice": "Ihre Aicser-Antwort ist fertig",
     "composer_agent_placeholder": "Nachricht an {name}…",
-    "voice_listening": "Hören zu. Sprechen Sie Ihre Frage.",
-    "voice_working": "Sprache in Text umwandeln…",
-    "voice_denied": "Erlauben Sie dem Mikrofon in Ihrem Browser, Sprache zu verwenden.",
-    "voice_unavailable": "Spracheingabe ist derzeit nicht verfügbar. Geben Sie stattdessen Ihre Frage ein.",
-    "voice_empty": "Nicht verstanden. Versuchen Sie es noch einmal, etwas näher am Mikrofon.",
     "app_unreachable": "Aicser ist gerade nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es gleich noch einmal.",
     "composer_plus_documents": "Dokumente einbeziehen",
     "composer_scope_picked": "Nur meine Auswahl",
@@ -20258,5 +20253,17 @@
     "placed_detail": "{placed} von {members} zugewiesen",
     "projects_detail": "{outside} von {n} außerhalb einer Abteilung",
     "assistants_detail": "{n, plural, one {# Assistent} other {# Assistenten}} · {missing} ohne Aufgabe"
+  },
+  "voice": {
+    "listening": "Hören zu. Sprechen Sie Ihre Frage.",
+    "working": "Sprache in Text umwandeln…",
+    "denied": "Erlauben Sie dem Mikrofon in Ihrem Browser, Sprache zu verwenden.",
+    "unavailable": "Spracheingabe ist derzeit nicht verfügbar. Geben Sie stattdessen Ihre Frage ein.",
+    "empty": "Nicht verstanden. Versuchen Sie es noch einmal, etwas näher am Mikrofon.",
+    "start": "Speak to ask",
+    "stop": "Stop recording",
+    "speak": "Vorlesen",
+    "stop_speaking": "Vorlesen beenden",
+    "speak_unavailable": "Diese Antwort kann hier nicht vorgelesen werden. Ihr Browser hat keine Stimme für diese Sprache."
   }
 }

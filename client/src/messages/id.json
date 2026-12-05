@@ -2998,11 +2998,6 @@
     "use_case_analyze_standard": "Standar",
     "answer_ready_notice": "Jawaban Aicser Anda sudah siap",
     "composer_agent_placeholder": "Kirim pesan ke {name}...",
-    "voice_listening": "Mendengarkan. Ucapkan pertanyaan Anda.",
-    "voice_working": "Mengubah suara Anda menjadi teks...",
-    "voice_denied": "Izinkan mikrofon di browser Anda untuk menggunakan suara.",
-    "voice_unavailable": "Input suara tidak tersedia saat ini. Ketik pertanyaan Anda saja.",
-    "voice_empty": "Tidak terdengar. Coba lagi sedikit lebih dekat ke mikrofon.",
     "app_unreachable": "Aicser tidak dapat dijangkau saat ini. Periksa koneksi Anda dan coba lagi sebentar lagi.",
     "composer_plus_documents": "Dokumen yang dipakai",
     "composer_scope_picked": "Hanya yang saya pilih",
@@ -20256,5 +20251,17 @@
     "placed_detail": "{placed} dari {members} ditempatkan",
     "projects_detail": "{outside} dari {n} di luar departemen",
     "assistants_detail": "{n, plural, one {# asisten} other {# asisten}} · {missing} tanpa tugas"
+  },
+  "voice": {
+    "listening": "Mendengarkan. Ucapkan pertanyaan Anda.",
+    "working": "Mengubah suara Anda menjadi teks...",
+    "denied": "Izinkan mikrofon di browser Anda untuk menggunakan suara.",
+    "unavailable": "Input suara tidak tersedia saat ini. Ketik pertanyaan Anda saja.",
+    "empty": "Tidak terdengar. Coba lagi sedikit lebih dekat ke mikrofon.",
+    "start": "Bicara untuk bertanya",
+    "stop": "Hentikan perekaman",
+    "speak": "Bacakan",
+    "stop_speaking": "Berhenti membacakan",
+    "speak_unavailable": "Jawaban ini tidak bisa dibacakan di sini. Browser Anda tidak punya suara untuk bahasa ini."
   }
 }
