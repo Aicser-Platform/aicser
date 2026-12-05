@@ -35,18 +35,24 @@ function dataLabelFormatter(config: ChartConfig, seriesName?: string, percentSta
   };
 }
 
-// Helper to convert hex color to rgba
-const hexToRgba = (hex: string, alpha: number): string => {
-  const hStr = hex.startsWith('#') ? hex.slice(1) : hex;
-  let r = 0,
-    g = 0,
-    b = 0;
+// Helper to convert hex/rgb color to rgba safely
+const hexToRgba = (color: string, alpha: number): string => {
+  const raw = String(color || '').trim();
+  const rgbMatch = raw.match(/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/i);
+  if (rgbMatch) {
+    return `rgba(${rgbMatch[1]}, ${rgbMatch[2]}, ${rgbMatch[3]}, ${alpha})`;
+  }
 
-  if (hStr.length === 3) {
+  const hStr = raw.startsWith('#') ? raw.slice(1) : raw;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+
+  if (/^[0-9a-f]{3}$/i.test(hStr)) {
     r = parseInt(hStr[0] + hStr[0], 16);
     g = parseInt(hStr[1] + hStr[1], 16);
     b = parseInt(hStr[2] + hStr[2], 16);
-  } else if (hStr.length >= 6) {
+  } else if (/^[0-9a-f]{6}([0-9a-f]{2})?$/i.test(hStr)) {
     r = parseInt(hStr.slice(0, 2), 16);
     g = parseInt(hStr.slice(2, 4), 16);
     b = parseInt(hStr.slice(4, 6), 16);
