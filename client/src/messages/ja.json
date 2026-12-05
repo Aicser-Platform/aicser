@@ -7368,7 +7368,8 @@
     "prepare": "Prepare",
     "hint_prepare": "Clean and reshape tables once, reuse everywhere",
     "hint_pipelines": "Bring source data into the lakehouse on a schedule, then clean and shape it",
-    "hint_catalog": "Browse lakehouse tables, their schema, profile and lineage"
+    "hint_catalog": "Browse lakehouse tables, their schema, profile and lineage",
+    "my_work": "マイワーク"
   },
   "notifications_bell": {
     "activity": "アクティビティ",
@@ -15110,7 +15111,9 @@
     "approve": "Approve",
     "pending_with": "{names}からの承認待ちです。彼らには通知済みです。",
     "decline": "拒否",
-    "own_link_tip": "組織は、あなたのリンクを他の誰かに承認するよう求めています。{names}に依頼してください。"
+    "own_link_tip": "組織は、あなたのリンクを他の誰かに承認するよう求めています。{names}に依頼してください。",
+    "drive_download": "Drive のダウンロードリンク",
+    "expired": "期限切れ"
   },
   "khqr_payment": {
     "paid_credits": "支払いが完了しました！クレジットが追加されました。",
@@ -16062,7 +16065,9 @@
     "needs_setup_link": "設定 › 連携",
     "turn_on_title": "{vendor} サインインを全員向けに有効にする",
     "not_on_yet": "このワークスペースではまだ {vendor} サインインが有効になっていません。Aicser の管理者にお問い合わせください。",
-    "advanced": "詳細"
+    "advanced": "詳細",
+    "link_waiting": "このエクスポートのダウンロードリンクにはオーナーか管理者の承認が必要です。結果はマイワークに届きます。",
+    "link_waiting_names": "このエクスポートのダウンロードリンクには {names} の承認が必要です。結果はマイワークに届きます。"
   },
   "apps": {
     "aicser_tasks": "Aicser のタスク",
@@ -16315,7 +16320,8 @@
     "remove_column_has_cards": "削除するには先にカードを移動してください",
     "keep_as_column": "列として残す",
     "add_column": "列を追加",
-    "column_name": "列名"
+    "column_name": "列名",
+    "my_work": "マイワーク"
   },
   "company": {
     "title_page": "会社",

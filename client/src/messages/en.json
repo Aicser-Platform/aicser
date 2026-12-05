@@ -17083,7 +17083,9 @@
     "approve": "Approve",
     "pending_with": "Waiting for approval from {names}. They have been notified.",
     "decline": "Decline",
-    "own_link_tip": "Your organization asks someone else to approve your own links. Ask {names}."
+    "own_link_tip": "Your organization asks someone else to approve your own links. Ask {names}.",
+    "drive_download": "Drive download link",
+    "expired": "Expired"
   },
   "guide": {
     "community": "Join the Aicsertics community",
@@ -18789,7 +18791,9 @@
     "needs_setup_link": "Settings › Integrations",
     "turn_on_title": "Turn on {vendor} sign-in for everyone",
     "not_on_yet": "{vendor} sign-in isn't turned on for this workspace yet. Ask whoever runs Aicser for you.",
-    "advanced": "Advanced"
+    "advanced": "Advanced",
+    "link_waiting": "Download links for this export need an owner or admin to approve them. You'll hear back in My work.",
+    "link_waiting_names": "Download links for this export need approval from {names}. You'll hear back in My work."
   },
   "drive": {
     "drive": "Drive",

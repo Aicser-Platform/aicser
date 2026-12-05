@@ -1323,7 +1323,7 @@ class FeedServiceActionMixin:
 
         return response
 
-    async def take_down_public(self, organization_id: UUID, user_id: Optional[UUID]) -> Dict[str, List[str]]:
+    async def take_down_public(self, organization_id: UUID, user_id: Optional[UUID]) -> Dict[str, Any]:
         """Everything public in the organization goes private at once. Returns what changed, for Undo."""
         posts = (await self.db.execute(select(FeedPost).where(
             FeedPost.organization_id == organization_id, FeedPost.visibility == "public"))).scalars().all()
@@ -1338,13 +1338,18 @@ class FeedServiceActionMixin:
         from src.modules.share_links import service as share_links
 
         links = await share_links.take_down(self.db, organization_id)
+        others: Dict[str, List[str]] = {}
+        for name, (take, _restore) in policy.TAKE_DOWN.items():
+            others[name] = await take(self.db, organization_id)
         rules = await policy.get_policy(self.db, organization_id)
         await policy.set_policy(self.db, organization_id, {**rules, "last_take_down": {
-            "posts": ids, "dashboards": [str(r[0]) for r in dashboards], "links": links, "at": _utcnow().isoformat()}})
+            "posts": ids, "dashboards": [str(r[0]) for r in dashboards], "links": links, "others": others,
+            "at": _utcnow().isoformat()}})
         await policy.audit("public_take_down", user_id=user_id, org_id=organization_id, resource_type="organization", resource_id=organization_id,
                            metadata={"posts": len(ids), "dashboards": len(dashboards)})
         await self.db.commit()
-        return {"posts": ids, "dashboards": [str(r[0]) for r in dashboards], "links": links}
+        return {"posts": ids, "dashboards": [str(r[0]) for r in dashboards], "links": links,
+                "others": sum(len(v) for v in others.values())}
 
     async def restore_public(self, organization_id: UUID, user_id: Optional[UUID]) -> Dict[str, int]:
         """Undo the last take-down, and only that: what comes back is what it took down, for a short
@@ -1370,6 +1375,9 @@ class FeedServiceActionMixin:
         from src.modules.share_links import service as share_links
 
         await share_links.restore(self.db, organization_id, list(last.get("links") or []))
+        for name, ids_taken in (last.get("others") or {}).items():
+            if name in policy.TAKE_DOWN:
+                await policy.TAKE_DOWN[name][1](self.db, organization_id, list(ids_taken or []))
         await policy.audit("public_take_down_undone", user_id=user_id, org_id=organization_id, resource_type="organization", resource_id=organization_id)
         await self.db.commit()
         return {"posts": len(posts), "dashboards": len(dashboards)}

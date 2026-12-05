@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -54,6 +54,10 @@ async def set_policy(db: AsyncSession, org_id: Any, policy: Dict[str, Any]) -> D
     ), {"p": json.dumps(policy), "id": str(org_id)})
     return policy
 
+
+# Other public things that "Take everything down" stops, registered by their modules (Enterprise drives' download
+# links): name -> (take_down(db, org_id) -> ids, restore(db, org_id, ids)). Both run in the caller's transaction.
+TAKE_DOWN: Dict[str, Tuple[Callable[..., Awaitable[List[str]]], Callable[..., Awaitable[None]]]] = {}
 
 OUTSIDE_SHARING_OFF = "Sharing outside the organization is turned off. An owner or admin can change this in Settings › Publishing."
 

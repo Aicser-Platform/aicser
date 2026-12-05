@@ -7368,7 +7368,8 @@
     "hint_prepare": "Clean and reshape tables once, reuse everywhere",
     "hint_pipelines": "Bring source data into the lakehouse on a schedule, then clean and shape it",
     "hint_catalog": "Browse lakehouse tables, their schema, profile and lineage",
-    "hint_semantic_layer": "Official metrics, dimensions, and table joins (star & snowflake) for Ask and dashboards"
+    "hint_semantic_layer": "Official metrics, dimensions, and table joins (star & snowflake) for Ask and dashboards",
+    "my_work": "ការងាររបស់ខ្ញុំ"
   },
   "notifications_bell": {
     "activity": "សកម្មភាព",
@@ -15140,7 +15141,9 @@
     "approve": "Approve",
     "pending_with": "កំពុងរង់ចាំការអនុម័តពី {names}។ ពួកគេត្រូវបានជូនដំណឹងហើយ។",
     "decline": "បដិសេធ",
-    "own_link_tip": "អង្គការរបស់អ្នកស្នើសុំឱ្យអ្នកផ្សេងអនុម័តតំណភ្ជាប់ផ្ទាល់ខ្លួនរបស់អ្នក។ សួរ {names}។"
+    "own_link_tip": "អង្គការរបស់អ្នកស្នើសុំឱ្យអ្នកផ្សេងអនុម័តតំណភ្ជាប់ផ្ទាល់ខ្លួនរបស់អ្នក។ សួរ {names}។",
+    "drive_download": "តំណទាញយក Drive",
+    "expired": "ផុតកំណត់"
   },
   "guide": {
     "community": "ចូលរួមសហគមន៍ Aicsertics",
@@ -16755,7 +16758,9 @@
     "needs_setup_link": "ការកំណត់ › ការភ្ជាប់",
     "turn_on_title": "បើកការចូលដោយ {vendor} សម្រាប់គ្រប់គ្នា",
     "not_on_yet": "ការចូលដោយ {vendor} មិនទាន់បើកសម្រាប់កន្លែងធ្វើការនេះទេ។ សូមសួរអ្នកដែលគ្រប់គ្រង Aicser។",
-    "advanced": "កម្រិតខ្ពស់"
+    "advanced": "កម្រិតខ្ពស់",
+    "link_waiting": "តំណទាញយកសម្រាប់ការនាំចេញនេះ ត្រូវការការអនុម័តពីម្ចាស់ ឬអ្នកគ្រប់គ្រង។ អ្នកនឹងទទួលដំណឹងនៅក្នុង ការងាររបស់ខ្ញុំ។",
+    "link_waiting_names": "តំណទាញយកសម្រាប់ការនាំចេញនេះ ត្រូវការការអនុម័តពី {names}។ អ្នកនឹងទទួលដំណឹងនៅក្នុង ការងាររបស់ខ្ញុំ។"
   },
   "apps": {
     "aicser_tasks": "កិច្ចការរបស់ Aicser",
@@ -17326,7 +17331,8 @@
     "ph_telegram": "ឧ. @username",
     "ph_write": "សរសេរ{name}…",
     "close_page": "បិទ",
-    "on_schedule": "តាមកាលវិភាគ"
+    "on_schedule": "តាមកាលវិភាគ",
+    "my_work": "ការងាររបស់ខ្ញុំ"
   },
   "company": {
     "title_page": "ក្រុមហ៊ុន",

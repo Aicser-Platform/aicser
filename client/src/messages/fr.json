@@ -7368,7 +7368,8 @@
     "prepare": "Prepare",
     "hint_prepare": "Clean and reshape tables once, reuse everywhere",
     "hint_pipelines": "Bring source data into the lakehouse on a schedule, then clean and shape it",
-    "hint_catalog": "Browse lakehouse tables, their schema, profile and lineage"
+    "hint_catalog": "Browse lakehouse tables, their schema, profile and lineage",
+    "my_work": "Mon travail"
   },
   "notifications_bell": {
     "activity": "Activité",
@@ -15110,7 +15111,9 @@
     "approve": "Approve",
     "pending_with": "En attente d'approbation de {names}. Ils ont été notifiés.",
     "decline": "Refuser",
-    "own_link_tip": "Votre organisation demande à quelqu'un d'autre d'approuver vos propres liens. Demandez à {names}."
+    "own_link_tip": "Votre organisation demande à quelqu'un d'autre d'approuver vos propres liens. Demandez à {names}.",
+    "drive_download": "Lien de téléchargement Drive",
+    "expired": "Expiré"
   },
   "khqr_payment": {
     "paid_credits": "Paiement réussi ! Vos crédits ont été ajoutés.",
@@ -16062,7 +16065,9 @@
     "needs_setup_link": "Paramètres › Intégrations",
     "turn_on_title": "Activer la connexion {vendor} pour tous",
     "not_on_yet": "La connexion {vendor} n'est pas encore activée ici. Demandez à la personne qui gère Aicser.",
-    "advanced": "Avancé"
+    "advanced": "Avancé",
+    "link_waiting": "Les liens de téléchargement de cet export doivent être approuvés par un propriétaire ou un administrateur. La réponse arrivera dans Mon travail.",
+    "link_waiting_names": "Les liens de téléchargement de cet export doivent être approuvés par {names}. La réponse arrivera dans Mon travail."
   },
   "apps": {
     "aicser_tasks": "Tâches d’Aicser",
@@ -16315,7 +16320,8 @@
     "remove_column_has_cards": "Déplacez d'abord ses cartes pour la retirer",
     "keep_as_column": "Garder comme colonne",
     "add_column": "Ajouter une colonne",
-    "column_name": "Nom de la colonne"
+    "column_name": "Nom de la colonne",
+    "my_work": "Mon travail"
   },
   "company": {
     "title_page": "Entreprise",

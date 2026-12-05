@@ -7368,7 +7368,8 @@
     "prepare": "Prepare",
     "hint_prepare": "Clean and reshape tables once, reuse everywhere",
     "hint_pipelines": "Bring source data into the lakehouse on a schedule, then clean and shape it",
-    "hint_catalog": "Browse lakehouse tables, their schema, profile and lineage"
+    "hint_catalog": "Browse lakehouse tables, their schema, profile and lineage",
+    "my_work": "Meine Arbeit"
   },
   "notifications_bell": {
     "activity": "Aktivität",
@@ -15110,7 +15111,9 @@
     "approve": "Approve",
     "pending_with": "Warten auf Genehmigung von {names}. Sie wurden benachrichtigt.",
     "decline": "Ablehnen",
-    "own_link_tip": "Ihre Organisation bittet jemand anderen, Ihre eigenen Links zu genehmigen. Fragen Sie {names}."
+    "own_link_tip": "Ihre Organisation bittet jemand anderen, Ihre eigenen Links zu genehmigen. Fragen Sie {names}.",
+    "drive_download": "Drive-Downloadlink",
+    "expired": "Abgelaufen"
   },
   "khqr_payment": {
     "paid_credits": "Zahlung erfolgreich! Ihre Credits wurden hinzugefügt.",
@@ -16062,7 +16065,9 @@
     "needs_setup_link": "Einstellungen › Integrationen",
     "turn_on_title": "{vendor}-Anmeldung für alle einschalten",
     "not_on_yet": "Die {vendor}-Anmeldung ist hier noch nicht eingeschaltet. Fragen Sie, wer Aicser für Sie betreibt.",
-    "advanced": "Erweitert"
+    "advanced": "Erweitert",
+    "link_waiting": "Downloadlinks für diesen Export müssen von einem Inhaber oder Admin freigegeben werden. Die Antwort kommt in Meine Arbeit.",
+    "link_waiting_names": "Downloadlinks für diesen Export müssen von {names} freigegeben werden. Die Antwort kommt in Meine Arbeit."
   },
   "apps": {
     "aicser_tasks": "Aicsers Aufgaben",
@@ -16315,7 +16320,8 @@
     "remove_column_has_cards": "Zuerst die Karten verschieben",
     "keep_as_column": "Als Spalte behalten",
     "add_column": "Spalte hinzufügen",
-    "column_name": "Spaltenname"
+    "column_name": "Spaltenname",
+    "my_work": "Meine Arbeit"
   },
   "company": {
     "title_page": "Unternehmen",

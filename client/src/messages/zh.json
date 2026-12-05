@@ -7368,7 +7368,8 @@
     "prepare": "Prepare",
     "hint_prepare": "Clean and reshape tables once, reuse everywhere",
     "hint_pipelines": "Bring source data into the lakehouse on a schedule, then clean and shape it",
-    "hint_catalog": "Browse lakehouse tables, their schema, profile and lineage"
+    "hint_catalog": "Browse lakehouse tables, their schema, profile and lineage",
+    "my_work": "我的工作"
   },
   "notifications_bell": {
     "activity": "活动",
@@ -15110,7 +15111,9 @@
     "approve": "Approve",
     "pending_with": "正在等待 {names} 批准。他们已收到通知。",
     "decline": "拒绝",
-    "own_link_tip": "您的组织要求其他人批准您自己的链接。请咨询 {names}。"
+    "own_link_tip": "您的组织要求其他人批准您自己的链接。请咨询 {names}。",
+    "drive_download": "Drive 下载链接",
+    "expired": "已过期"
   },
   "khqr_payment": {
     "paid_credits": "支付成功！您的积分已添加。",
@@ -16062,7 +16065,9 @@
     "needs_setup_link": "设置 › 集成",
     "turn_on_title": "为所有人开启 {vendor} 登录",
     "not_on_yet": "此工作区尚未开启 {vendor} 登录。请联系 Aicser 管理员。",
-    "advanced": "高级"
+    "advanced": "高级",
+    "link_waiting": "此导出的下载链接需要所有者或管理员批准。结果会出现在“我的工作”中。",
+    "link_waiting_names": "此导出的下载链接需要 {names} 批准。结果会出现在“我的工作”中。"
   },
   "apps": {
     "aicser_tasks": "Aicser 的任务",
@@ -16315,7 +16320,8 @@
     "remove_column_has_cards": "请先移走卡片再移除",
     "keep_as_column": "保留为列",
     "add_column": "添加列",
-    "column_name": "列名"
+    "column_name": "列名",
+    "my_work": "我的工作"
   },
   "company": {
     "title_page": "公司",

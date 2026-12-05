@@ -99,10 +99,14 @@ async def test_take_down_makes_everything_private_and_is_audited():
     db.execute = AsyncMock(side_effect=[SimpleNamespace(scalars=lambda: SimpleNamespace(all=lambda: posts)),
                                         SimpleNamespace(all=lambda: [("d1",)]),
                                         SimpleNamespace(scalars=lambda: SimpleNamespace(all=lambda: [link]))])
+    # Other modules' public things (Enterprise drive download links) stop too, and are remembered for Undo.
+    other = AsyncMock(return_value=["x1"])
     with patch.object(policy, "audit", AsyncMock()) as audit, patch.object(policy, "get_policy", AsyncMock(return_value={})), \
-            patch.object(policy, "set_policy", AsyncMock()) as remember:
+            patch.object(policy, "set_policy", AsyncMock()) as remember, \
+            patch.dict(policy.TAKE_DOWN, {"drive_links": (other, AsyncMock())}, clear=True):
         out = await _svc(db).take_down_public(org, uuid4())
     assert remember.await_args.args[2]["last_take_down"]["dashboards"] == ["d1"]
+    assert remember.await_args.args[2]["last_take_down"]["others"] == {"drive_links": ["x1"]} and out["others"] == 1
     assert {p.visibility for p in posts} == {"private"} and out["dashboards"] == ["d1"] and len(out["posts"]) == 2
     assert audit.await_args.args[0] == "public_take_down"
     assert link.status == "off" and out["links"] == ["l1"]

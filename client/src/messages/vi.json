@@ -8091,7 +8091,8 @@
     "prepare": "Prepare",
     "hint_prepare": "Clean and reshape tables once, reuse everywhere",
     "hint_pipelines": "Bring source data into the lakehouse on a schedule, then clean and shape it",
-    "hint_catalog": "Browse lakehouse tables, their schema, profile and lineage"
+    "hint_catalog": "Browse lakehouse tables, their schema, profile and lineage",
+    "my_work": "Việc của tôi"
   },
   "notifications_bell": {
     "activity": "Hoạt động",
@@ -15944,7 +15945,9 @@
     "approve": "Approve",
     "pending_with": "Đang chờ phê duyệt từ {names}. Họ đã được thông báo.",
     "decline": "Từ chối",
-    "own_link_tip": "Tổ chức của bạn yêu cầu người khác phê duyệt liên kết của bạn. Hãy hỏi {names}."
+    "own_link_tip": "Tổ chức của bạn yêu cầu người khác phê duyệt liên kết của bạn. Hãy hỏi {names}.",
+    "drive_download": "Liên kết tải xuống Drive",
+    "expired": "Đã hết hạn"
   },
   "khqr_payment": {
     "paid_credits": "Thanh toán thành công! Tín dụng của bạn đã được thêm.",
@@ -17587,7 +17590,9 @@
     "needs_setup_link": "Cài đặt › Tích hợp",
     "turn_on_title": "Bật đăng nhập {vendor} cho mọi người",
     "not_on_yet": "Đăng nhập {vendor} chưa được bật cho không gian này. Hãy hỏi người quản lý Aicser.",
-    "advanced": "Nâng cao"
+    "advanced": "Nâng cao",
+    "link_waiting": "Liên kết tải xuống cho bản xuất này cần chủ sở hữu hoặc quản trị viên phê duyệt. Bạn sẽ nhận phản hồi trong Việc của tôi.",
+    "link_waiting_names": "Liên kết tải xuống cho bản xuất này cần {names} phê duyệt. Bạn sẽ nhận phản hồi trong Việc của tôi."
   },
   "apps": {
     "aicser_tasks": "Việc của Aicser",
@@ -17840,7 +17845,8 @@
     "remove_column_has_cards": "Chuyển thẻ đi trước khi xóa",
     "keep_as_column": "Giữ làm cột",
     "add_column": "Thêm cột",
-    "column_name": "Tên cột"
+    "column_name": "Tên cột",
+    "my_work": "Việc của tôi"
   },
   "company": {
     "title_page": "Công ty",

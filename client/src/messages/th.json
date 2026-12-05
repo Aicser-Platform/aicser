@@ -7368,7 +7368,8 @@
     "hint_prepare": "Clean and reshape tables once, reuse everywhere",
     "hint_pipelines": "Bring source data into the lakehouse on a schedule, then clean and shape it",
     "hint_catalog": "Browse lakehouse tables, their schema, profile and lineage",
-    "hint_semantic_layer": "Official metrics, dimensions, and table joins (star & snowflake) for Ask and dashboards"
+    "hint_semantic_layer": "Official metrics, dimensions, and table joins (star & snowflake) for Ask and dashboards",
+    "my_work": "งานของฉัน"
   },
   "notifications_bell": {
     "activity": "กิจกรรม",
@@ -15107,7 +15108,9 @@
     "approve": "Approve",
     "pending_with": "กำลังรอการอนุมัติจาก {names} พวกเขาได้รับแจ้งแล้ว",
     "decline": "ปฏิเสธ",
-    "own_link_tip": "องค์กรของคุณขอให้ผู้อื่นอนุมัติลิงก์ของคุณเอง ถาม {names}"
+    "own_link_tip": "องค์กรของคุณขอให้ผู้อื่นอนุมัติลิงก์ของคุณเอง ถาม {names}",
+    "drive_download": "ลิงก์ดาวน์โหลด Drive",
+    "expired": "หมดอายุ"
   },
   "khqr_payment": {
     "paid_credits": "ชำระเงินสำเร็จ! เครดิตของคุณถูกเพิ่มแล้ว",
@@ -16059,7 +16062,9 @@
     "needs_setup_link": "การตั้งค่า › การเชื่อมต่อ",
     "turn_on_title": "เปิดการลงชื่อเข้าใช้ {vendor} สำหรับทุกคน",
     "not_on_yet": "ยังไม่ได้เปิดการลงชื่อเข้าใช้ {vendor} สำหรับพื้นที่นี้ โปรดถามผู้ดูแล Aicser",
-    "advanced": "ขั้นสูง"
+    "advanced": "ขั้นสูง",
+    "link_waiting": "ลิงก์ดาวน์โหลดของการส่งออกนี้ต้องได้รับการอนุมัติจากเจ้าของหรือผู้ดูแล คุณจะได้รับคำตอบในงานของฉัน",
+    "link_waiting_names": "ลิงก์ดาวน์โหลดของการส่งออกนี้ต้องได้รับการอนุมัติจาก {names} คุณจะได้รับคำตอบในงานของฉัน"
   },
   "apps": {
     "aicser_tasks": "งานของ Aicser",
@@ -16312,7 +16317,8 @@
     "remove_column_has_cards": "ย้ายการ์ดออกก่อนจึงนำออกได้",
     "keep_as_column": "เก็บเป็นคอลัมน์",
     "add_column": "เพิ่มคอลัมน์",
-    "column_name": "ชื่อคอลัมน์"
+    "column_name": "ชื่อคอลัมน์",
+    "my_work": "งานของฉัน"
   },
   "company": {
     "title_page": "บริษัท",

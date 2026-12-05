@@ -371,6 +371,14 @@ def _feed_approval_copy(actor: str, metadata: Optional[dict]) -> tuple[str, str]
         return _share_link_copy(actor, metadata or {})
     if (metadata or {}).get("kind") == "ai_agent":
         return _ai_agent_copy(actor, metadata or {})
+    if (metadata or {}).get("kind") == "drive_link":
+        title = (metadata or {}).get("title") or "an export"
+        state = (metadata or {}).get("state")
+        if state == "approved":
+            return "Drive · Download link approved", f"{actor} approved download links for {title}."
+        if state == "declined":
+            return "Drive · Download link declined", f"{actor} declined download links for {title}."
+        return "Drive · Approval needed", f"{actor} asked to share {title} with a download link."
     if (metadata or {}).get("kind") == "document_signing":
         title = (metadata or {}).get("title") or "a document"
         return "Document · Your signature", f"{actor} asked you to sign {title}."
@@ -409,7 +417,7 @@ async def feed_notifications(db: AsyncSession, user_payload: Optional[dict]) -> 
     for n in result.items:
         actor_name = (n.actor.name if n.actor else None) or "Someone"
         href = f"/feed/{n.postId}" if n.postId else "/feed"
-        is_link = (n.metadata or {}).get("kind") in ("share_link", "ai_agent", "document_signing")
+        is_link = (n.metadata or {}).get("kind") in ("share_link", "ai_agent", "document_signing", "drive_link")
         if is_link:
             href = (n.metadata or {}).get("href") or href
         meta = n.metadata or {}
@@ -447,12 +455,14 @@ async def feed_notifications(db: AsyncSession, user_payload: Optional[dict]) -> 
 async def _approvals_still_waiting(db: AsyncSession, notices: list) -> set:
     """Which approval requests are still undecided: a link, an AI agent or a feed post still pending.
     Once someone approves or declines, the request is information, not work."""
-    links, agents, posts = {}, {}, {}
+    links, agents, posts, drive_links = {}, {}, {}, {}
     for n in notices:
         meta = n.metadata or {}
         kind = meta.get("kind")
         if kind == "share_link" and meta.get("state") == "waiting" and meta.get("link_id"):
             links.setdefault(str(meta["link_id"]), []).append(n.id)
+        elif kind == "drive_link" and meta.get("state") == "waiting" and meta.get("link_id"):
+            drive_links.setdefault(str(meta["link_id"]), []).append(n.id)
         elif kind == "ai_agent" and meta.get("state") == "waiting" and meta.get("agent_id"):
             agents.setdefault(str(meta["agent_id"]), []).append(n.id)
         elif not kind and str(meta.get("status") or "pending").lower() == "pending" and getattr(n, "postId", None):
@@ -470,6 +480,13 @@ async def _approvals_still_waiting(db: AsyncSession, notices: list) -> set:
         )
         for (row_id,) in rows.fetchall():
             waiting.update(ids.get(row_id, []))
+    # Enterprise drives keep a download link's request on the export itself.
+    if drive_links and (await db.execute(sa.text("SELECT to_regclass('drive_links')"))).scalar():
+        rows = await db.execute(sa.text(
+            "SELECT CAST(id AS text) FROM drive_links WHERE CAST(id AS text) = ANY(:ids) "
+            "AND state -> 'public' ->> 'status' = 'pending' AND deleted_at IS NULL"), {"ids": list(drive_links)})
+        for (row_id,) in rows.fetchall():
+            waiting.update(drive_links.get(row_id, []))
     return waiting
 
 
