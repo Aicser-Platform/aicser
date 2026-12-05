@@ -69,7 +69,7 @@ async def rotate(apply: bool) -> Dict[str, Any]:
             last: Tuple[Any, ...] = ("(0,0)",)
             while True:
                 rows = (await db.execute(text(
-                    f'SELECT ctid::text, "{column}"::text FROM "{table}" WHERE ctid > CAST(:c AS tid) AND '
+                    f'SELECT ctid::text, "{column}"::text FROM "{table}" WHERE ctid > CAST(CAST(:c AS text) AS tid) AND '
                     f'("{column}"::text LIKE :fernet OR "{column}"::text LIKE :aes) ORDER BY ctid LIMIT {PAGE}'),
                     {"c": last[0], "fernet": "%gAAAAA%" if is_json else "gAAAAA%",
                      "aes": f"%{TOKEN_PREFIX}%" if is_json else f"{TOKEN_PREFIX}%"})).all()
@@ -82,7 +82,7 @@ async def rotate(apply: bool) -> Dict[str, Any]:
                         continue
                     changed[f"{table}.{column}"] = changed.get(f"{table}.{column}", 0) + 1
                     if apply:  # only if the row is still what was read
-                        await db.execute(text(f'UPDATE "{table}" SET "{column}" = CAST(:n AS {kind}) WHERE ctid = CAST(:c AS tid) '
+                        await db.execute(text(f'UPDATE "{table}" SET "{column}" = CAST(:n AS {kind}) WHERE ctid = CAST(CAST(:c AS text) AS tid) '
                                               f'AND "{column}"::text = :v'), {"n": new, "c": ctid, "v": value})
                 last = rows[-1]
                 if apply:
