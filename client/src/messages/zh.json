@@ -10556,7 +10556,8 @@
       "token_once": "Copy it now — it won't be shown again.",
       "done": "Done",
       "sso_provider_sso": "Your organization's single sign-on",
-      "sso_provider_managed": "Managed sign-in"
+      "sso_provider_managed": "Managed sign-in",
+      "placement_note": "目录中的职务、部门和经理信息会将人员显示在<chart>组织架构图</chart>中。"
     },
     "residency": {
       "blocks_all": "此策略会阻止下方所有 AI 模型，AI 功能将停止工作。请至少允许一个。",
@@ -11100,7 +11101,11 @@
       "save_failed": "无法保存",
       "load_failed": "无法加载登录规则"
     },
-    "two_step_required_by_org": "你的组织要求使用两步验证登录。请在下方完成设置，以继续使用 Aicser。"
+    "two_step_required_by_org": "你的组织要求使用两步验证登录。请在下方完成设置，以继续使用 Aicser。",
+    "team_add_many": "批量添加",
+    "team_col_department": "职务和部门",
+    "team_not_placed": "未分配",
+    "team_copy_user_id": "复制用户 ID"
   },
   "settings_appearance": {
     "updated_ok": "外观设置更新成功！",
@@ -17692,7 +17697,16 @@
       "link_title": "公司简介",
       "link_desc": "每个助手都知道的公司信息：做什么、使命、愿景、优先事项和客户。"
     },
-    "tab_profile": "简介"
+    "tab_profile": "简介",
+    "no_head": "无负责人",
+    "directory_unmatched": "你的目录中包含以下尚不存在的部门：",
+    "directory_create": "创建 {name}（{n, plural, one {# 人} other {# 人}}）",
+    "department_created": "已创建{name}",
+    "add_people": "添加人员",
+    "from_directory": "由目录设置；请在目录中更改。",
+    "purpose": "部门目标",
+    "purpose_placeholder": "说明该部门的职责和工作范围",
+    "purpose_hint": "在此部门工作的助手会收到这些信息。"
   },
   "country": {
     "title": "国家",
@@ -20185,5 +20199,64 @@
     "lvl_auto": "自动标记为已付款",
     "take_photo": "收据、账单或付款凭证的照片",
     "attach": "添加照片或备注"
+  },
+  "people_import": {
+    "title": "添加人员",
+    "subtitle": "粘贴电子邮件地址或 CSV 文件。新人员会收到邀请；更改生效前，你可以先查看每一行的处理结果。",
+    "paste_label": "人员",
+    "paste_placeholder": "dara@example.com, sok@example.com\n— 或包含标题行的 CSV 文件 —",
+    "paste_hint": "CSV 文件可包含以下列：{columns}。Manager 填写经理的电子邮件地址；role 填写 member、viewer 或 admin。",
+    "choose_csv": "选择 CSV 文件",
+    "template": "下载模板",
+    "template_example": "dara@example.com,Dara Sok,member,Sales,Account manager,sok@example.com",
+    "default_role": "未指定时使用的角色",
+    "role_member": "成员",
+    "role_viewer": "查看者",
+    "role_admin": "管理员",
+    "create_departments": "创建尚不存在的部门",
+    "summary": "{invite, plural, one {# 位新人员待邀请} other {# 位新人员待邀请}} · {place, plural, one {# 位成员待分配} other {# 位成员待分配}} · {waiting, plural, one {# 位已邀请} other {# 位已邀请}} · {errors, plural, one {# 行待修正} other {# 行待修正}}",
+    "new_departments": "新建部门：{list}",
+    "col_email": "电子邮件",
+    "col_department": "部门",
+    "col_title": "职务",
+    "col_manager": "经理",
+    "col_what": "处理结果",
+    "new": "新建",
+    "directory_kept": "目录设置的字段将保持不变。",
+    "back": "返回",
+    "cancel": "取消",
+    "add": "{n, plural, one {添加 # 人员} other {添加 # 人员}}",
+    "preview": "{n, plural, one {检查 # 人员} other {检查 # 人员}}",
+    "action_invite": "邀请",
+    "action_place": "分配",
+    "action_already_invited": "已邀请",
+    "problem_email": "不是有效的电子邮件地址",
+    "problem_duplicate": "重复列出",
+    "problem_role": "未知角色",
+    "problem_department": "部门不存在",
+    "problem_manager": "未找到经理",
+    "result_done": "{done, plural, one {已添加 # 人} other {已添加 # 人}}",
+    "result_some_failed": "已添加 {done} 人，{failed} 人未添加。请检查相关行并重试。"
+  },
+  "org_setup": {
+    "title": "设置组织",
+    "complete": "所有必需项均已设置。",
+    "progress": "已完成 {done}/{of}",
+    "optional": "可选",
+    "step_profile": "介绍公司",
+    "step_country": "选择国家/地区",
+    "step_people": "邀请团队成员",
+    "step_directory": "连接目录（Okta、Entra ID、Google）",
+    "step_departments": "添加部门及负责人",
+    "step_placed": "将所有人分配到部门",
+    "step_projects": "将项目归入部门",
+    "step_assistants": "为助手分配职责并明确负责人",
+    "step_stage": "选择公司的发展阶段",
+    "profile_detail": "{filled}/{of} 已填写",
+    "people_detail": "{members, plural, one {# 位成员} other {# 位成员}} · 已邀请 {invited} 人",
+    "departments_detail": "{n, plural, one {# 个部门} other {# 个部门}} · {missing, plural, =0 {均有负责人} one {# 个缺少负责人} other {# 个缺少负责人}}",
+    "placed_detail": "{placed}/{members} 已分配",
+    "projects_detail": "{outside}/{n} 个未归入部门",
+    "assistants_detail": "{n, plural, one {# 个助手} other {# 个助手}} · {missing} 个未分配职责"
   }
 }

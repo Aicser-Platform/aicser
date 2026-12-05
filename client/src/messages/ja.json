@@ -10556,7 +10556,8 @@
       "token_once": "Copy it now — it won't be shown again.",
       "done": "Done",
       "sso_provider_sso": "Your organization's single sign-on",
-      "sso_provider_managed": "Managed sign-in"
+      "sso_provider_managed": "Managed sign-in",
+      "placement_note": "ディレクトリの役職、部署、上司の情報をもとに、<chart>組織図</chart>上での位置が決まります。"
     },
     "residency": {
       "blocks_all": "このポリシーでは下のすべての AI モデルがブロックされ、AI 機能が止まります。少なくとも 1 つ許可してください。",
@@ -11100,7 +11101,11 @@
       "save_failed": "保存できませんでした",
       "load_failed": "サインインルールを読み込めませんでした"
     },
-    "two_step_required_by_org": "組織で2段階サインインが必須になっています。Aicserを引き続き使用するには、以下から設定してください。"
+    "two_step_required_by_org": "組織で2段階サインインが必須になっています。Aicserを引き続き使用するには、以下から設定してください。",
+    "team_add_many": "一括追加",
+    "team_col_department": "役職と部署",
+    "team_not_placed": "未配置",
+    "team_copy_user_id": "ユーザーIDをコピー"
   },
   "settings_appearance": {
     "updated_ok": "外観の設定を更新しました！",
@@ -17692,7 +17697,16 @@
       "link_title": "会社プロフィール",
       "link_desc": "すべてのアシスタントが知っている会社の情報：事業内容、ミッション、ビジョン、優先事項、顧客。"
     },
-    "tab_profile": "プロフィール"
+    "tab_profile": "プロフィール",
+    "no_head": "責任者なし",
+    "directory_unmatched": "ディレクトリに、まだ登録されていない部署があります：",
+    "directory_create": "{name}を作成（{n, plural, one {#人} other {#人}}）",
+    "department_created": "{name}を作成しました",
+    "add_people": "メンバーを追加",
+    "from_directory": "ディレクトリで設定されています。変更するにはディレクトリを編集してください。",
+    "purpose": "役割",
+    "purpose_placeholder": "この部署の目的と担当範囲",
+    "purpose_hint": "この部署で働くアシスタントに、この内容が伝えられます。"
   },
   "country": {
     "title": "国",
@@ -20185,5 +20199,64 @@
     "take_photo": "レシート、請求書、支払い明細の写真",
     "attach": "写真またはメモを添付",
     "waiting": "{n, plural, one {#件が接続を待っています} other {#件が接続を待っています}}"
+  },
+  "people_import": {
+    "title": "メンバーを追加",
+    "subtitle": "メールアドレスまたはCSVを貼り付けてください。新しいメンバーには招待が送られます。変更を加える前に、各行の処理内容を確認できます。",
+    "paste_label": "メンバー",
+    "paste_placeholder": "dara@example.com, sok@example.com\n— またはヘッダー行付きのCSV —",
+    "paste_hint": "CSVには次の列を指定できます：{columns}。Managerには上司のメールアドレスを、roleにはmember、viewer、adminのいずれかを指定してください。",
+    "choose_csv": "CSVファイルを選択",
+    "template": "テンプレートをダウンロード",
+    "template_example": "dara@example.com,Dara Sok,member,Sales,Account manager,sok@example.com",
+    "default_role": "指定がない場合のロール",
+    "role_member": "メンバー",
+    "role_viewer": "閲覧者",
+    "role_admin": "管理者",
+    "create_departments": "未登録の部署を作成",
+    "summary": "{invite, plural, one {招待する新規メンバー#人} other {招待する新規メンバー#人}} · {place, plural, one {配置するメンバー#人} other {配置するメンバー#人}} · {waiting, plural, one {招待済み#人} other {招待済み#人}} · {errors, plural, one {修正が必要な行#件} other {修正が必要な行#件}}",
+    "new_departments": "新しい部署：{list}",
+    "col_email": "メールアドレス",
+    "col_department": "部署",
+    "col_title": "役職",
+    "col_manager": "上司",
+    "col_what": "処理内容",
+    "new": "新規",
+    "directory_kept": "ディレクトリで設定されている項目はそのまま保持されます。",
+    "back": "戻る",
+    "cancel": "キャンセル",
+    "add": "{n, plural, one {メンバーを#人追加} other {メンバーを#人追加}}",
+    "preview": "{n, plural, one {メンバーを#人確認} other {メンバーを#人確認}}",
+    "action_invite": "招待",
+    "action_place": "配置",
+    "action_already_invited": "招待済み",
+    "problem_email": "メールアドレスの形式ではありません",
+    "problem_duplicate": "重複しています",
+    "problem_role": "不明なロールです",
+    "problem_department": "該当する部署がありません",
+    "problem_manager": "上司が見つかりません",
+    "result_done": "{done, plural, one {メンバーを#人追加しました} other {メンバーを#人追加しました}}",
+    "result_some_failed": "{done}人を追加しました。{failed}人を追加できませんでした。該当する行を確認して、もう一度お試しください。"
+  },
+  "org_setup": {
+    "title": "組織を設定",
+    "complete": "必要な設定はすべて完了しました。",
+    "progress": "{of}件中{done}件完了",
+    "optional": "任意",
+    "step_profile": "会社について説明する",
+    "step_country": "国を選択する",
+    "step_people": "チームを招待する",
+    "step_directory": "ディレクトリを接続する（Okta、Entra ID、Google）",
+    "step_departments": "部署と責任者を追加する",
+    "step_placed": "全員を部署に配置する",
+    "step_projects": "プロジェクトを部門に配置する",
+    "step_assistants": "アシスタントの役割と責任者を設定する",
+    "step_stage": "会社の成長段階を選択する",
+    "profile_detail": "{of}項目中{filled}項目入力済み",
+    "people_detail": "{members, plural, one {#人} other {#人}} · {invited}人招待済み",
+    "departments_detail": "{n, plural, one {#部門} other {#部門}} · {missing, plural, =0 {すべての部門に責任者を設定済み} one {#部門に責任者が未設定} other {#部門に責任者が未設定}}",
+    "placed_detail": "{members}人中{placed}人を配置済み",
+    "projects_detail": "{n}件中{outside}件が部門未設定",
+    "assistants_detail": "{n, plural, one {#人のアシスタント} other {#人のアシスタント}} · {missing}人は役割未設定"
   }
 }

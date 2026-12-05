@@ -10675,7 +10675,8 @@
       "role_saved": "Role saved and applied to current members",
       "token_created_title": "SCIM token created",
       "token_once": "Copy it now — it won't be shown again.",
-      "done": "Done"
+      "done": "Done",
+      "placement_note": "Title, department and manager from your directory place people on the <chart>org chart</chart>."
     },
     "residency": {
       "blocks_all": "This policy would block every AI model below, so AI features would stop working. Allow at least one.",
@@ -11180,7 +11181,11 @@
     "rbac_row_plant": "Plant",
     "rbac_row_audit": "Audit log",
     "rbac_row_alert": "Alerts",
-    "rbac_row_embed": "Embeds"
+    "rbac_row_embed": "Embeds",
+    "team_add_many": "Add many",
+    "team_col_department": "Title and department",
+    "team_not_placed": "Not placed",
+    "team_copy_user_id": "Copy user ID"
   },
   "settings_appearance": {
     "updated_ok": "Appearance settings updated successfully!",
@@ -19932,7 +19937,16 @@
       "link_title": "Company profile",
       "link_desc": "What every assistant knows about the company: what it does, mission, vision, priorities and customers."
     },
-    "tab_profile": "Profile"
+    "tab_profile": "Profile",
+    "no_head": "no head",
+    "directory_unmatched": "Your directory names departments that aren't here yet:",
+    "directory_create": "Create {name} ({n, plural, one {# person} other {# people}})",
+    "department_created": "{name} created",
+    "add_people": "Add people",
+    "from_directory": "Set by your directory; change it there.",
+    "purpose": "Purpose",
+    "purpose_placeholder": "What this department is for and what it owns",
+    "purpose_hint": "Assistants working in this department are told this."
   },
   "country": {
     "title": "Country",
@@ -20475,5 +20489,64 @@
     "remove": "Remove",
     "remove_title": "Remove {name}?",
     "remove_body": "The bot leaves the group and stops answering there."
+  },
+  "people_import": {
+    "title": "Add people",
+    "subtitle": "Paste email addresses or a CSV. New people are invited; you'll see what happens to each row before anything changes.",
+    "paste_label": "People",
+    "paste_placeholder": "dara@example.com, sok@example.com\n— or a CSV with a header row —",
+    "paste_hint": "A CSV can have these columns: {columns}. Manager is the manager's email; role is member, viewer or admin.",
+    "choose_csv": "Choose a CSV file",
+    "template": "Download a template",
+    "template_example": "dara@example.com,Dara Sok,member,Sales,Account manager,sok@example.com",
+    "default_role": "Role when none is given",
+    "role_member": "Member",
+    "role_viewer": "Viewer",
+    "role_admin": "Admin",
+    "create_departments": "Create departments that don't exist yet",
+    "summary": "{invite, plural, one {# new person to invite} other {# new people to invite}} · {place, plural, one {# member to place} other {# members to place}} · {waiting, plural, one {# already invited} other {# already invited}} · {errors, plural, one {# row to fix} other {# rows to fix}}",
+    "new_departments": "New departments: {list}",
+    "col_email": "Email",
+    "col_department": "Department",
+    "col_title": "Title",
+    "col_manager": "Manager",
+    "col_what": "What happens",
+    "new": "new",
+    "directory_kept": "Fields your directory sets are kept.",
+    "back": "Back",
+    "cancel": "Cancel",
+    "add": "{n, plural, one {Add # person} other {Add # people}}",
+    "preview": "{n, plural, one {Check # person} other {Check # people}}",
+    "action_invite": "Invite",
+    "action_place": "Place",
+    "action_already_invited": "Already invited",
+    "problem_email": "Not an email address",
+    "problem_duplicate": "Listed twice",
+    "problem_role": "Unknown role",
+    "problem_department": "No such department",
+    "problem_manager": "Manager not found",
+    "result_done": "{done, plural, one {# person added} other {# people added}}",
+    "result_some_failed": "{done} added, {failed} not added. Check the rows and try those again."
+  },
+  "org_setup": {
+    "title": "Set up your organization",
+    "complete": "Everything required is set up.",
+    "progress": "{done} of {of} done",
+    "optional": "optional",
+    "step_profile": "Describe the company",
+    "step_country": "Choose the country",
+    "step_people": "Invite your team",
+    "step_directory": "Connect your directory (Okta, Entra ID, Google)",
+    "step_departments": "Add departments and their heads",
+    "step_placed": "Place everyone in a department",
+    "step_projects": "Put projects in departments",
+    "step_assistants": "Give assistants a job and someone accountable",
+    "step_stage": "Choose the company's stage",
+    "profile_detail": "{filled} of {of} filled",
+    "people_detail": "{members, plural, one {# member} other {# members}} · {invited} invited",
+    "departments_detail": "{n, plural, one {# department} other {# departments}} · {missing, plural, =0 {all have a head} one {# without a head} other {# without a head}}",
+    "placed_detail": "{placed} of {members} placed",
+    "projects_detail": "{outside} of {n} outside a department",
+    "assistants_detail": "{n, plural, one {# assistant} other {# assistants}} · {missing} without a job"
   }
 }

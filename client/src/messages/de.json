@@ -10556,7 +10556,8 @@
       "token_once": "Copy it now — it won't be shown again.",
       "done": "Done",
       "sso_provider_sso": "Your organization's single sign-on",
-      "sso_provider_managed": "Managed sign-in"
+      "sso_provider_managed": "Managed sign-in",
+      "placement_note": "Position, Abteilung und Führungskraft aus Ihrem Verzeichnis ordnen Personen im <chart>Organigramm</chart> ein."
     },
     "residency": {
       "blocks_all": "Diese Richtlinie würde alle KI-Modelle unten blockieren – KI-Funktionen würden ausfallen. Erlaube mindestens eines.",
@@ -11100,7 +11101,11 @@
       "save_failed": "Speichern fehlgeschlagen",
       "load_failed": "Anmelderegeln konnten nicht geladen werden"
     },
-    "two_step_required_by_org": "Ihre Organisation verlangt die Anmeldung in zwei Schritten. Richten Sie sie unten ein, um Aicser weiter zu nutzen."
+    "two_step_required_by_org": "Ihre Organisation verlangt die Anmeldung in zwei Schritten. Richten Sie sie unten ein, um Aicser weiter zu nutzen.",
+    "team_add_many": "Mehrere hinzufügen",
+    "team_col_department": "Position und Abteilung",
+    "team_not_placed": "Nicht zugeordnet",
+    "team_copy_user_id": "Benutzer-ID kopieren"
   },
   "settings_appearance": {
     "updated_ok": "Erscheinungsbild-Einstellungen erfolgreich aktualisiert!",
@@ -17692,7 +17697,16 @@
       "link_title": "Unternehmensprofil",
       "link_desc": "Was jeder Assistent über das Unternehmen weiß: was es tut, Mission, Vision, Prioritäten und Kunden."
     },
-    "tab_profile": "Profil"
+    "tab_profile": "Profil",
+    "no_head": "Keine Leitung",
+    "directory_unmatched": "In Ihrem Verzeichnis sind Abteilungen aufgeführt, die noch nicht vorhanden sind:",
+    "directory_create": "{name} erstellen ({n, plural, one {# Person} other {# Personen}})",
+    "department_created": "{name} erstellt",
+    "add_people": "Personen hinzufügen",
+    "from_directory": "Von Ihrem Verzeichnis festgelegt; ändern Sie es dort.",
+    "purpose": "Zweck",
+    "purpose_placeholder": "Wofür diese Abteilung da ist und wofür sie zuständig ist",
+    "purpose_hint": "Assistenten in dieser Abteilung erhalten diese Information."
   },
   "country": {
     "title": "Land",
@@ -20185,5 +20199,64 @@
     "lvl_auto": "Markiert als bezahlt",
     "take_photo": "Foto eines Kassenbons, einer Rechnung oder eines Zahlungsbelegs",
     "attach": "Foto oder Notiz anhängen"
+  },
+  "people_import": {
+    "title": "Personen hinzufügen",
+    "subtitle": "Fügen Sie E-Mail-Adressen oder eine CSV-Datei ein. Neue Personen werden eingeladen. Sie sehen vorab, was mit jeder Zeile passiert.",
+    "paste_label": "Personen",
+    "paste_placeholder": "dara@example.com, sok@example.com\n— oder eine CSV-Datei mit Kopfzeile —",
+    "paste_hint": "Eine CSV-Datei kann diese Spalten enthalten: {columns}. Bei „Manager“ wird die E-Mail-Adresse der Führungskraft angegeben; bei „Rolle“ member, viewer oder admin.",
+    "choose_csv": "CSV-Datei auswählen",
+    "template": "Vorlage herunterladen",
+    "template_example": "dara@example.com,Dara Sok,member,Sales,Account manager,sok@example.com",
+    "default_role": "Rolle, wenn keine angegeben ist",
+    "role_member": "Mitglied",
+    "role_viewer": "Betrachter",
+    "role_admin": "Administrator",
+    "create_departments": "Noch nicht vorhandene Abteilungen erstellen",
+    "summary": "{invite, plural, one {# neue Person einzuladen} other {# neue Personen einzuladen}} · {place, plural, one {# Mitglied zuzuordnen} other {# Mitglieder zuzuordnen}} · {waiting, plural, one {# bereits eingeladen} other {# bereits eingeladen}} · {errors, plural, one {# Zeile zu korrigieren} other {# Zeilen zu korrigieren}}",
+    "new_departments": "Neue Abteilungen: {list}",
+    "col_email": "E-Mail",
+    "col_department": "Abteilung",
+    "col_title": "Position",
+    "col_manager": "Führungskraft",
+    "col_what": "Was passiert",
+    "new": "neu",
+    "directory_kept": "Felder, die Ihr Verzeichnis festlegt, bleiben unverändert.",
+    "back": "Zurück",
+    "cancel": "Abbrechen",
+    "add": "{n, plural, one {# Person hinzufügen} other {# Personen hinzufügen}}",
+    "preview": "{n, plural, one {# Person prüfen} other {# Personen prüfen}}",
+    "action_invite": "Einladen",
+    "action_place": "Zuordnen",
+    "action_already_invited": "Bereits eingeladen",
+    "problem_email": "Keine gültige E-Mail-Adresse",
+    "problem_duplicate": "Doppelt aufgeführt",
+    "problem_role": "Unbekannte Rolle",
+    "problem_department": "Abteilung nicht vorhanden",
+    "problem_manager": "Führungskraft nicht gefunden",
+    "result_done": "{done, plural, one {# Person hinzugefügt} other {# Personen hinzugefügt}}",
+    "result_some_failed": "{done} hinzugefügt, {failed} nicht hinzugefügt. Prüfen Sie die Zeilen und versuchen Sie es erneut."
+  },
+  "org_setup": {
+    "title": "Organisation einrichten",
+    "complete": "Alle erforderlichen Einstellungen sind eingerichtet.",
+    "progress": "{done} von {of} erledigt",
+    "optional": "optional",
+    "step_profile": "Unternehmen beschreiben",
+    "step_country": "Land auswählen",
+    "step_people": "Team einladen",
+    "step_directory": "Verzeichnis verbinden (Okta, Entra ID, Google)",
+    "step_departments": "Abteilungen und ihre Leitungen hinzufügen",
+    "step_placed": "Alle einer Abteilung zuordnen",
+    "step_projects": "Projekte Abteilungen zuordnen",
+    "step_assistants": "Assistenten eine Aufgabe und eine verantwortliche Person zuweisen",
+    "step_stage": "Unternehmensphase auswählen",
+    "profile_detail": "{filled} von {of} ausgefüllt",
+    "people_detail": "{members, plural, one {# Mitglied} other {# Mitglieder}} · {invited} eingeladen",
+    "departments_detail": "{n, plural, one {# Abteilung} other {# Abteilungen}} · {missing, plural, =0 {alle haben eine Leitung} one {# ohne Leitung} other {# ohne Leitung}}",
+    "placed_detail": "{placed} von {members} zugewiesen",
+    "projects_detail": "{outside} von {n} außerhalb einer Abteilung",
+    "assistants_detail": "{n, plural, one {# Assistent} other {# Assistenten}} · {missing} ohne Aufgabe"
   }
 }

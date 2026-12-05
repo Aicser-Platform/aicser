@@ -3061,6 +3061,9 @@
 .aicser-ui .pb-\[env\(safe-area-inset-bottom\2c 0px\)\] {
   padding-bottom: env(safe-area-inset-bottom,0px);
 }
+.aicser-ui .pe-3 {
+  padding-inline-end: 0.75rem;
+}
 .aicser-ui .pe-7 {
   padding-inline-end: 1.75rem;
 }

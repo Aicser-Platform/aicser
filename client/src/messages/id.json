@@ -10556,7 +10556,8 @@
       "token_once": "Salin sekarang — tidak akan ditampilkan lagi.",
       "done": "Selesai",
       "sso_provider_sso": "Sistem masuk tunggal (SSO) organisasi Anda",
-      "sso_provider_managed": "Masuk terkelola"
+      "sso_provider_managed": "Masuk terkelola",
+      "placement_note": "Jabatan, departemen, dan atasan dari direktori Anda menentukan posisi orang di <chart>bagan organisasi</chart>."
     },
     "residency": {
       "blocks_all": "Kebijakan ini akan memblokir semua model AI di bawah sehingga fitur AI berhenti. Izinkan setidaknya satu.",
@@ -11100,7 +11101,11 @@
       "save_failed": "Gagal menyimpan",
       "load_failed": "Gagal memuat aturan login"
     },
-    "two_step_required_by_org": "Organisasi Anda mewajibkan login dua langkah. Siapkan di bawah agar tetap dapat menggunakan Aicser."
+    "two_step_required_by_org": "Organisasi Anda mewajibkan login dua langkah. Siapkan di bawah agar tetap dapat menggunakan Aicser.",
+    "team_add_many": "Tambah banyak",
+    "team_col_department": "Jabatan dan departemen",
+    "team_not_placed": "Belum ditempatkan",
+    "team_copy_user_id": "Salin ID pengguna"
   },
   "settings_appearance": {
     "updated_ok": "Pengaturan tampilan berhasil diperbarui!",
@@ -17690,7 +17695,16 @@
       "link_title": "Profil perusahaan",
       "link_desc": "Apa yang diketahui setiap asisten tentang perusahaan: apa yang dilakukan, misi, visi, prioritas, dan pelanggan."
     },
-    "tab_profile": "Profil"
+    "tab_profile": "Profil",
+    "no_head": "belum ada kepala",
+    "directory_unmatched": "Direktori Anda mencantumkan departemen yang belum ada:",
+    "directory_create": "Buat {name} ({n, plural, one {# orang} other {# orang}})",
+    "department_created": "{name} berhasil dibuat",
+    "add_people": "Tambah orang",
+    "from_directory": "Diatur oleh direktori Anda; ubah di sana.",
+    "purpose": "Tujuan",
+    "purpose_placeholder": "Untuk apa departemen ini dan apa tanggung jawabnya",
+    "purpose_hint": "Asisten yang bekerja di departemen ini akan diberi tahu tentang hal ini."
   },
   "country": {
     "title": "Negara",
@@ -20183,5 +20197,64 @@
     "lvl_auto": "Menandai lunas",
     "take_photo": "Foto struk, tagihan, atau bukti pembayaran",
     "attach": "Lampirkan foto atau catatan"
+  },
+  "people_import": {
+    "title": "Tambah orang",
+    "subtitle": "Tempel alamat email atau file CSV. Orang baru akan diundang; Anda dapat melihat hasil untuk setiap baris sebelum perubahan diterapkan.",
+    "paste_label": "Orang",
+    "paste_placeholder": "dara@example.com, sok@example.com\n— atau file CSV dengan baris header —",
+    "paste_hint": "CSV dapat berisi kolom berikut: {columns}. Manager adalah email atasan; role adalah member, viewer, atau admin.",
+    "choose_csv": "Pilih file CSV",
+    "template": "Unduh templat",
+    "template_example": "dara@example.com,Dara Sok,member,Sales,Account manager,sok@example.com",
+    "default_role": "Peran jika tidak diisi",
+    "role_member": "Anggota",
+    "role_viewer": "Pengamat",
+    "role_admin": "Admin",
+    "create_departments": "Buat departemen yang belum ada",
+    "summary": "{invite, plural, one {# orang baru untuk diundang} other {# orang baru untuk diundang}} · {place, plural, one {# anggota untuk ditempatkan} other {# anggota untuk ditempatkan}} · {waiting, plural, one {# sudah diundang} other {# sudah diundang}} · {errors, plural, one {# baris perlu diperbaiki} other {# baris perlu diperbaiki}}",
+    "new_departments": "Departemen baru: {list}",
+    "col_email": "Email",
+    "col_department": "Departemen",
+    "col_title": "Jabatan",
+    "col_manager": "Atasan",
+    "col_what": "Yang akan terjadi",
+    "new": "baru",
+    "directory_kept": "Kolom yang diatur oleh direktori Anda akan dipertahankan.",
+    "back": "Kembali",
+    "cancel": "Batal",
+    "add": "{n, plural, one {Tambah # orang} other {Tambah # orang}}",
+    "preview": "{n, plural, one {Periksa # orang} other {Periksa # orang}}",
+    "action_invite": "Undang",
+    "action_place": "Tempatkan",
+    "action_already_invited": "Sudah diundang",
+    "problem_email": "Bukan alamat email",
+    "problem_duplicate": "Tercantum dua kali",
+    "problem_role": "Peran tidak dikenal",
+    "problem_department": "Departemen tidak ditemukan",
+    "problem_manager": "Atasan tidak ditemukan",
+    "result_done": "{done, plural, one {# orang ditambahkan} other {# orang ditambahkan}}",
+    "result_some_failed": "{done} ditambahkan, {failed} tidak ditambahkan. Periksa barisnya dan coba lagi."
+  },
+  "org_setup": {
+    "title": "Siapkan organisasi Anda",
+    "complete": "Semua yang diperlukan sudah disiapkan.",
+    "progress": "{done} dari {of} selesai",
+    "optional": "opsional",
+    "step_profile": "Jelaskan perusahaan",
+    "step_country": "Pilih negara",
+    "step_people": "Undang tim Anda",
+    "step_directory": "Hubungkan direktori Anda (Okta, Entra ID, Google)",
+    "step_departments": "Tambahkan departemen dan kepala departemennya",
+    "step_placed": "Tempatkan semua orang di departemen",
+    "step_projects": "Tempatkan proyek di departemen",
+    "step_assistants": "Tetapkan tugas untuk asisten dan penanggung jawab",
+    "step_stage": "Pilih tahap perusahaan",
+    "profile_detail": "{filled} dari {of} terisi",
+    "people_detail": "{members, plural, one {# anggota} other {# anggota}} · {invited} diundang",
+    "departments_detail": "{n, plural, one {# departemen} other {# departemen}} · {missing, plural, =0 {semua memiliki kepala departemen} one {# tanpa kepala departemen} other {# tanpa kepala departemen}}",
+    "placed_detail": "{placed} dari {members} ditempatkan",
+    "projects_detail": "{outside} dari {n} di luar departemen",
+    "assistants_detail": "{n, plural, one {# asisten} other {# asisten}} · {missing} tanpa tugas"
   }
 }

@@ -11367,7 +11367,8 @@
       "token_once": "Copy it now — it won't be shown again.",
       "done": "Done",
       "sso_provider_sso": "Your organization's single sign-on",
-      "sso_provider_managed": "Managed sign-in"
+      "sso_provider_managed": "Managed sign-in",
+      "placement_note": "Chức danh, phòng ban và quản lý trong danh bạ giúp xếp mọi người vào <chart>sơ đồ tổ chức</chart>."
     },
     "residency": {
       "blocks_all": "Chính sách này sẽ chặn mọi mô hình AI bên dưới và các tính năng AI sẽ ngừng hoạt động. Hãy cho phép ít nhất một.",
@@ -11911,7 +11912,11 @@
       "save_failed": "Không thể lưu",
       "load_failed": "Không thể tải quy tắc đăng nhập"
     },
-    "two_step_required_by_org": "Tổ chức của bạn yêu cầu đăng nhập hai bước. Hãy thiết lập bên dưới để tiếp tục sử dụng Aicser."
+    "two_step_required_by_org": "Tổ chức của bạn yêu cầu đăng nhập hai bước. Hãy thiết lập bên dưới để tiếp tục sử dụng Aicser.",
+    "team_add_many": "Thêm nhiều",
+    "team_col_department": "Chức danh và phòng ban",
+    "team_not_placed": "Chưa được xếp",
+    "team_copy_user_id": "Sao chép ID người dùng"
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",
@@ -19213,7 +19218,16 @@
       "link_title": "Hồ sơ công ty",
       "link_desc": "Những gì mọi trợ lý biết về công ty: làm gì, sứ mệnh, tầm nhìn, ưu tiên và khách hàng."
     },
-    "tab_profile": "Hồ sơ"
+    "tab_profile": "Hồ sơ",
+    "no_head": "chưa có trưởng phòng",
+    "directory_unmatched": "Danh bạ của bạn có các phòng ban chưa có ở đây:",
+    "directory_create": "Tạo {name} ({n, plural, one {# người} other {# người}})",
+    "department_created": "Đã tạo {name}",
+    "add_people": "Thêm người",
+    "from_directory": "Do danh bạ của bạn thiết lập; hãy thay đổi tại đó.",
+    "purpose": "Mục đích",
+    "purpose_placeholder": "Phòng ban này làm gì và phụ trách những gì",
+    "purpose_hint": "Trợ lý làm việc trong phòng ban này sẽ được cung cấp thông tin này."
   },
   "country": {
     "title": "Quốc gia",
@@ -20997,5 +21011,64 @@
     "lvl_auto": "Tự đánh dấu đã thanh toán",
     "take_photo": "Ảnh hóa đơn, biên lai hoặc phiếu thanh toán",
     "attach": "Đính kèm ảnh hoặc ghi chú"
+  },
+  "people_import": {
+    "title": "Thêm người",
+    "subtitle": "Dán địa chỉ email hoặc tệp CSV. Người mới sẽ được mời; bạn có thể xem từng dòng sẽ được xử lý thế nào trước khi có thay đổi.",
+    "paste_label": "Mọi người",
+    "paste_placeholder": "dara@example.com, sok@example.com\n— hoặc tệp CSV có hàng tiêu đề —",
+    "paste_hint": "Tệp CSV có thể gồm các cột sau: {columns}. Manager là email của người quản lý; role là member, viewer hoặc admin.",
+    "choose_csv": "Chọn tệp CSV",
+    "template": "Tải mẫu xuống",
+    "template_example": "dara@example.com,Dara Sok,member,Sales,Account manager,sok@example.com",
+    "default_role": "Vai trò mặc định",
+    "role_member": "Thành viên",
+    "role_viewer": "Người xem",
+    "role_admin": "Quản trị viên",
+    "create_departments": "Tạo các phòng ban chưa tồn tại",
+    "summary": "{invite, plural, one {# người mới cần mời} other {# người mới cần mời}} · {place, plural, one {# thành viên cần xếp} other {# thành viên cần xếp}} · {waiting, plural, one {# người đã được mời} other {# người đã được mời}} · {errors, plural, one {# dòng cần sửa} other {# dòng cần sửa}}",
+    "new_departments": "Phòng ban mới: {list}",
+    "col_email": "Email",
+    "col_department": "Phòng ban",
+    "col_title": "Chức danh",
+    "col_manager": "Quản lý",
+    "col_what": "Xử lý",
+    "new": "mới",
+    "directory_kept": "Các trường do danh bạ thiết lập sẽ được giữ nguyên.",
+    "back": "Quay lại",
+    "cancel": "Hủy",
+    "add": "{n, plural, one {Thêm # người} other {Thêm # người}}",
+    "preview": "{n, plural, one {Kiểm tra thông tin của # người} other {Kiểm tra thông tin của # người}}",
+    "action_invite": "Mời",
+    "action_place": "Xếp",
+    "action_already_invited": "Đã được mời",
+    "problem_email": "Địa chỉ email không hợp lệ",
+    "problem_duplicate": "Được liệt kê hai lần",
+    "problem_role": "Vai trò không xác định",
+    "problem_department": "Không có phòng ban này",
+    "problem_manager": "Không tìm thấy quản lý",
+    "result_done": "{done, plural, one {Đã thêm # người} other {Đã thêm # người}}",
+    "result_some_failed": "Đã thêm {done} người, chưa thêm được {failed} người. Kiểm tra các dòng rồi thử lại."
+  },
+  "org_setup": {
+    "title": "Thiết lập tổ chức của bạn",
+    "complete": "Đã hoàn tất mọi mục bắt buộc.",
+    "progress": "Đã hoàn tất {done}/{of}",
+    "optional": "không bắt buộc",
+    "step_profile": "Mô tả công ty",
+    "step_country": "Chọn quốc gia",
+    "step_people": "Mời nhóm của bạn",
+    "step_directory": "Kết nối danh bạ (Okta, Entra ID, Google)",
+    "step_departments": "Thêm phòng ban và trưởng phòng",
+    "step_placed": "Xếp mọi người vào phòng ban",
+    "step_projects": "Đưa dự án vào phòng ban",
+    "step_assistants": "Giao nhiệm vụ cho trợ lý và chỉ định người chịu trách nhiệm",
+    "step_stage": "Chọn giai đoạn phát triển của công ty",
+    "profile_detail": "Đã điền {filled}/{of}",
+    "people_detail": "{members, plural, one {# thành viên} other {# thành viên}} · Đã mời: {invited}",
+    "departments_detail": "{n, plural, one {# phòng ban} other {# phòng ban}} · {missing, plural, =0 {tất cả đều có trưởng bộ phận} one {# chưa có trưởng bộ phận} other {# chưa có trưởng bộ phận}}",
+    "placed_detail": "Đã sắp xếp {placed}/{members}",
+    "projects_detail": "{outside}/{n} nằm ngoài phòng ban",
+    "assistants_detail": "{n, plural, one {# trợ lý} other {# trợ lý}} · {missing} chưa được giao nhiệm vụ"
   }
 }

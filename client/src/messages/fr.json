@@ -10556,7 +10556,8 @@
       "token_once": "Copy it now — it won't be shown again.",
       "done": "Done",
       "sso_provider_sso": "Your organization's single sign-on",
-      "sso_provider_managed": "Managed sign-in"
+      "sso_provider_managed": "Managed sign-in",
+      "placement_note": "Le titre, le service et le responsable indiqués dans votre annuaire positionnent les personnes dans l’<chart>organigramme</chart>."
     },
     "residency": {
       "blocks_all": "Cette politique bloquerait tous les modèles ci-dessous : les fonctions IA cesseraient de marcher. Autorisez-en au moins un.",
@@ -11100,7 +11101,11 @@
       "save_failed": "Impossible d’enregistrer",
       "load_failed": "Impossible de charger les règles de connexion"
     },
-    "two_step_required_by_org": "Votre organisation exige l’authentification en deux étapes. Configurez-la ci-dessous pour continuer à utiliser Aicser."
+    "two_step_required_by_org": "Votre organisation exige l’authentification en deux étapes. Configurez-la ci-dessous pour continuer à utiliser Aicser.",
+    "team_add_many": "Ajouter plusieurs",
+    "team_col_department": "Poste et service",
+    "team_not_placed": "Non affecté",
+    "team_copy_user_id": "Copier l’ID utilisateur"
   },
   "settings_appearance": {
     "updated_ok": "Paramètres d'apparence mis à jour avec succès !",
@@ -17692,7 +17697,16 @@
       "link_title": "Profil de l'entreprise",
       "link_desc": "Ce que chaque assistant sait de l'entreprise : ce qu'elle fait, sa mission, sa vision, ses priorités et ses clients."
     },
-    "tab_profile": "Profil"
+    "tab_profile": "Profil",
+    "no_head": "sans responsable",
+    "directory_unmatched": "Votre annuaire mentionne des services qui n’existent pas encore :",
+    "directory_create": "Créer {name} ({n, plural, one {# personne} other {# personnes}})",
+    "department_created": "{name} créé",
+    "add_people": "Ajouter des personnes",
+    "from_directory": "Défini par votre annuaire ; modifiez-le dans l’annuaire.",
+    "purpose": "Mission",
+    "purpose_placeholder": "La mission de ce service et ses responsabilités",
+    "purpose_hint": "Les assistants de ce service en seront informés."
   },
   "country": {
     "title": "Pays",
@@ -20185,5 +20199,64 @@
     "lvl_auto": "Marque comme payée",
     "take_photo": "Photo d’un reçu, d’une facture ou d’un justificatif de paiement",
     "attach": "Joindre une photo ou une note"
+  },
+  "people_import": {
+    "title": "Ajouter des personnes",
+    "subtitle": "Collez des adresses e-mail ou un fichier CSV. Les nouvelles personnes seront invitées. Vous pourrez vérifier ce qui arrivera à chaque ligne avant toute modification.",
+    "paste_label": "Personnes",
+    "paste_placeholder": "dara@example.com, sok@example.com\n— ou un fichier CSV avec une ligne d’en-tête —",
+    "paste_hint": "Un fichier CSV peut contenir ces colonnes : {columns}. Manager correspond à l’adresse e-mail du responsable ; role peut être member, viewer ou admin.",
+    "choose_csv": "Choisir un fichier CSV",
+    "template": "Télécharger un modèle",
+    "template_example": "dara@example.com,Dara Sok,member,Sales,Account manager,sok@example.com",
+    "default_role": "Rôle par défaut",
+    "role_member": "Membre",
+    "role_viewer": "Lecteur",
+    "role_admin": "Administrateur",
+    "create_departments": "Créer les services qui n’existent pas encore",
+    "summary": "{invite, plural, one {# nouvelle personne à inviter} other {# nouvelles personnes à inviter}} · {place, plural, one {# membre à affecter} other {# membres à affecter}} · {waiting, plural, one {# personne déjà invitée} other {# personnes déjà invitées}} · {errors, plural, one {# ligne à corriger} other {# lignes à corriger}}",
+    "new_departments": "Nouveaux services : {list}",
+    "col_email": "E-mail",
+    "col_department": "Service",
+    "col_title": "Poste",
+    "col_manager": "Responsable",
+    "col_what": "Action prévue",
+    "new": "nouveau",
+    "directory_kept": "Les champs définis par votre annuaire sont conservés.",
+    "back": "Retour",
+    "cancel": "Annuler",
+    "add": "{n, plural, one {Ajouter # personne} other {Ajouter # personnes}}",
+    "preview": "{n, plural, one {Vérifier # personne} other {Vérifier # personnes}}",
+    "action_invite": "Inviter",
+    "action_place": "Affecter",
+    "action_already_invited": "Déjà invité",
+    "problem_email": "Adresse e-mail invalide",
+    "problem_duplicate": "Présent deux fois",
+    "problem_role": "Rôle inconnu",
+    "problem_department": "Service introuvable",
+    "problem_manager": "Responsable introuvable",
+    "result_done": "{done, plural, one {# personne ajoutée} other {# personnes ajoutées}}",
+    "result_some_failed": "{done} ajoutés, {failed} non ajoutés. Vérifiez les lignes et réessayez."
+  },
+  "org_setup": {
+    "title": "Configurer votre organisation",
+    "complete": "Tous les éléments requis sont configurés.",
+    "progress": "{done} sur {of} terminés",
+    "optional": "facultatif",
+    "step_profile": "Décrire l’entreprise",
+    "step_country": "Choisir le pays",
+    "step_people": "Inviter votre équipe",
+    "step_directory": "Connecter votre annuaire (Okta, Entra ID, Google)",
+    "step_departments": "Ajouter des services et leurs responsables",
+    "step_placed": "Affecter chacun à un service",
+    "step_projects": "Répartissez les projets dans des départements",
+    "step_assistants": "Attribuez une fonction aux assistants et désignez un responsable",
+    "step_stage": "Choisissez l'étape de l'entreprise",
+    "profile_detail": "{filled} sur {of} renseignés",
+    "people_detail": "{members, plural, one {# membre} other {# membres}} · {invited} invités",
+    "departments_detail": "{n, plural, one {# département} other {# départements}} · {missing, plural, =0 {tous ont un responsable} one {# sans responsable} other {# sans responsable}}",
+    "placed_detail": "{placed} sur {members} affectés",
+    "projects_detail": "{outside} sur {n} hors d'un département",
+    "assistants_detail": "{n, plural, one {# assistant} other {# assistants}} · {missing} sans fonction"
   }
 }

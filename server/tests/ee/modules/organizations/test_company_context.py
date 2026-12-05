@@ -83,3 +83,15 @@ def test_insights_use_the_company_profile_over_one_persons_signup_answers():
     prefs = {"industry": "Banking", "company": "Old name", "company_context": "About the company (set by its admins):\n- Company: Kampot Pepper Co."}
     line = get_audience_context_line({"agent_context": {"metadata": {"user_preferences": prefs}}})
     assert "Kampot Pepper Co" in line and "Banking" not in line and "Old name" not in line
+
+
+def test_approved_company_terms_reach_members_only():
+    prof = _profile(**FULL)
+    prof["company"]["glossary"] = [{"name": "GMV", "definition": "Gross merchandise value before refunds", "synonyms": ["gross sales"]}]
+    assert "GMV (also gross sales): Gross merchandise value" in CC.render(prof, "internal", "")
+    assert "GMV" not in CC.render(prof, "public", "")
+
+
+@pytest.mark.asyncio
+async def test_no_project_means_no_department_line():
+    assert await CC.department_line("org", None) == "" and await CC.department_line(None, "p") == ""

@@ -10556,7 +10556,8 @@
       "token_once": "Copy it now — it won't be shown again.",
       "done": "Done",
       "sso_provider_sso": "Your organization's single sign-on",
-      "sso_provider_managed": "Managed sign-in"
+      "sso_provider_managed": "Managed sign-in",
+      "placement_note": "ตำแหน่ง แผนก และผู้จัดการจากไดเรกทอรีจะกำหนดตำแหน่งบุคลากรบน <chart>ผังองค์กร</chart>"
     },
     "residency": {
       "blocks_all": "นโยบายนี้จะบล็อกโมเดล AI ทั้งหมดด้านล่าง ฟีเจอร์ AI จะหยุดทำงาน โปรดอนุญาตอย่างน้อยหนึ่งรายการ",
@@ -11100,7 +11101,11 @@
       "save_failed": "บันทึกไม่สำเร็จ",
       "load_failed": "โหลดกฎการลงชื่อเข้าใช้ไม่สำเร็จ"
     },
-    "two_step_required_by_org": "องค์กรของคุณกำหนดให้ลงชื่อเข้าใช้แบบสองขั้นตอน ตั้งค่าด้านล่างเพื่อใช้งาน Aicser ต่อ"
+    "two_step_required_by_org": "องค์กรของคุณกำหนดให้ลงชื่อเข้าใช้แบบสองขั้นตอน ตั้งค่าด้านล่างเพื่อใช้งาน Aicser ต่อ",
+    "team_add_many": "เพิ่มหลายคน",
+    "team_col_department": "ตำแหน่งและแผนก",
+    "team_not_placed": "ยังไม่ได้จัดเข้าผัง",
+    "team_copy_user_id": "คัดลอกรหัสผู้ใช้"
   },
   "settings_appearance": {
     "updated_ok": "อัปเดตการตั้งค่าการแสดงผลสำเร็จ!",
@@ -17690,7 +17695,16 @@
       "link_title": "โปรไฟล์บริษัท",
       "link_desc": "สิ่งที่ผู้ช่วยทุกตัวรู้เกี่ยวกับบริษัท: ทำอะไร พันธกิจ วิสัยทัศน์ ลำดับความสำคัญ และลูกค้า"
     },
-    "tab_profile": "โปรไฟล์"
+    "tab_profile": "โปรไฟล์",
+    "no_head": "ไม่มีหัวหน้า",
+    "directory_unmatched": "ไดเรกทอรีของคุณระบุแผนกที่ยังไม่มีในระบบ:",
+    "directory_create": "สร้าง {name} ({n, plural, one {# คน} other {# คน}})",
+    "department_created": "สร้าง {name} แล้ว",
+    "add_people": "เพิ่มบุคลากร",
+    "from_directory": "กำหนดโดยไดเรกทอรี เปลี่ยนได้ที่นั่น",
+    "purpose": "วัตถุประสงค์",
+    "purpose_placeholder": "แผนกนี้มีไว้ทำอะไรและรับผิดชอบเรื่องใด",
+    "purpose_hint": "ผู้ช่วยที่ทำงานในแผนกนี้จะได้รับข้อมูลนี้"
   },
   "country": {
     "title": "ประเทศ",
@@ -20183,5 +20197,64 @@
     "lvl_auto": "ทำเครื่องหมายว่าชำระแล้ว",
     "take_photo": "ถ่ายรูปใบเสร็จ บิล หรือสลิปชำระเงิน",
     "attach": "แนบรูปหรือข้อความ"
+  },
+  "people_import": {
+    "title": "เพิ่มบุคลากร",
+    "subtitle": "วางที่อยู่อีเมลหรือไฟล์ CSV ระบบจะเชิญบุคลากรใหม่ และแสดงผลที่จะเกิดขึ้นในแต่ละแถวก่อนเปลี่ยนแปลงข้อมูล",
+    "paste_label": "บุคลากร",
+    "paste_placeholder": "dara@example.com, sok@example.com\n— หรือไฟล์ CSV ที่มีแถวหัวคอลัมน์ —",
+    "paste_hint": "ไฟล์ CSV ใช้คอลัมน์เหล่านี้ได้: {columns} โดย Manager คืออีเมลของผู้จัดการ ส่วน role คือ member, viewer หรือ admin",
+    "choose_csv": "เลือกไฟล์ CSV",
+    "template": "ดาวน์โหลดเทมเพลต",
+    "template_example": "dara@example.com,Dara Sok,member,Sales,Account manager,sok@example.com",
+    "default_role": "บทบาทเริ่มต้นเมื่อไม่ได้ระบุ",
+    "role_member": "สมาชิก",
+    "role_viewer": "ผู้ชม",
+    "role_admin": "ผู้ดูแลระบบ",
+    "create_departments": "สร้างแผนกที่ยังไม่มี",
+    "summary": "{invite, plural, one {# คนใหม่ที่ต้องเชิญ} other {# คนใหม่ที่ต้องเชิญ}} · {place, plural, one {# คนที่ต้องจัดเข้าผัง} other {# คนที่ต้องจัดเข้าผัง}} · {waiting, plural, one {# คนที่เชิญแล้ว} other {# คนที่เชิญแล้ว}} · {errors, plural, one {# แถวที่ต้องแก้ไข} other {# แถวที่ต้องแก้ไข}}",
+    "new_departments": "แผนกใหม่: {list}",
+    "col_email": "อีเมล",
+    "col_department": "แผนก",
+    "col_title": "ตำแหน่ง",
+    "col_manager": "ผู้จัดการ",
+    "col_what": "สิ่งที่จะเกิดขึ้น",
+    "new": "ใหม่",
+    "directory_kept": "ระบบจะคงค่าฟิลด์ที่ไดเรกทอรีกำหนดไว้",
+    "back": "ย้อนกลับ",
+    "cancel": "ยกเลิก",
+    "add": "{n, plural, one {เพิ่ม # คน} other {เพิ่ม # คน}}",
+    "preview": "{n, plural, one {ตรวจสอบ # คน} other {ตรวจสอบ # คน}}",
+    "action_invite": "เชิญ",
+    "action_place": "จัดเข้าผัง",
+    "action_already_invited": "เชิญแล้ว",
+    "problem_email": "ไม่ใช่ที่อยู่อีเมล",
+    "problem_duplicate": "ระบุซ้ำสองครั้ง",
+    "problem_role": "ไม่รู้จักบทบาทนี้",
+    "problem_department": "ไม่มีแผนกนี้",
+    "problem_manager": "ไม่พบผู้จัดการ",
+    "result_done": "{done, plural, one {เพิ่มบุคลากรแล้ว # คน} other {เพิ่มบุคลากรแล้ว # คน}}",
+    "result_some_failed": "เพิ่มแล้ว {done} คน เพิ่มไม่สำเร็จ {failed} คน ตรวจสอบแถวแล้วลองอีกครั้ง"
+  },
+  "org_setup": {
+    "title": "ตั้งค่าองค์กร",
+    "complete": "ตั้งค่าทุกอย่างที่จำเป็นเรียบร้อยแล้ว",
+    "progress": "เสร็จแล้ว {done} จาก {of}",
+    "optional": "ไม่บังคับ",
+    "step_profile": "อธิบายบริษัท",
+    "step_country": "เลือกประเทศ",
+    "step_people": "เชิญทีมของคุณ",
+    "step_directory": "เชื่อมต่อไดเรกทอรี (Okta, Entra ID, Google)",
+    "step_departments": "เพิ่มแผนกและหัวหน้าแผนก",
+    "step_placed": "จัดทุกคนเข้าประจำแผนก",
+    "step_projects": "จัดโปรเจกต์ไว้ในแผนก",
+    "step_assistants": "กำหนดหน้าที่และผู้รับผิดชอบให้ผู้ช่วย",
+    "step_stage": "เลือกระยะของบริษัท",
+    "profile_detail": "กรอกแล้ว {filled} จาก {of}",
+    "people_detail": "{members, plural, one {# คน} other {# คน}} · เชิญแล้ว {invited} คน",
+    "departments_detail": "{n, plural, one {# แผนก} other {# แผนก}} · {missing, plural, =0 {ทุกแผนกมีหัวหน้า} one {# แผนกไม่มีหัวหน้า} other {# แผนกไม่มีหัวหน้า}}",
+    "placed_detail": "จัดแล้ว {placed} จาก {members}",
+    "projects_detail": "{outside} จาก {n} อยู่นอกแผนก",
+    "assistants_detail": "{n, plural, one {# ผู้ช่วย} other {# ผู้ช่วย}} · {missing} ยังไม่มีหน้าที่"
   }
 }

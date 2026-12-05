@@ -10584,7 +10584,8 @@
       "token_once": "Copy it now — it won't be shown again.",
       "done": "Done",
       "sso_provider_sso": "Your organization's single sign-on",
-      "sso_provider_managed": "Managed sign-in"
+      "sso_provider_managed": "Managed sign-in",
+      "placement_note": "តួនាទី នាយកដ្ឋាន និងអ្នកគ្រប់គ្រងពីបញ្ជីឈ្មោះរបស់អ្នក ជួយកំណត់ទីតាំងមនុស្សនៅលើ<chart>គំនូសតាងអង្គការ</chart>។"
     },
     "residency": {
       "blocks_all": "គោលការណ៍នេះនឹងបិទម៉ូដែល AI ទាំងអស់ខាងក្រោម ហើយមុខងារ AI នឹងឈប់ដំណើរការ។ សូមអនុញ្ញាតយ៉ាងហោចណាស់មួយ។",
@@ -11128,7 +11129,11 @@
       "save_failed": "មិនអាចរក្សាទុកបានទេ",
       "load_failed": "មិនអាចផ្ទុកច្បាប់ចូលគណនីបានទេ"
     },
-    "two_step_required_by_org": "អង្គការរបស់អ្នកតម្រូវឱ្យចូលគណនីពីរជំហាន។ រៀបចំវាខាងក្រោម ដើម្បីបន្តប្រើ Aicser។"
+    "two_step_required_by_org": "អង្គការរបស់អ្នកតម្រូវឱ្យចូលគណនីពីរជំហាន។ រៀបចំវាខាងក្រោម ដើម្បីបន្តប្រើ Aicser។",
+    "team_add_many": "បន្ថែមច្រើន",
+    "team_col_department": "តួនាទី និងនាយកដ្ឋាន",
+    "team_not_placed": "មិនទាន់ចាត់ទីតាំង",
+    "team_copy_user_id": "ចម្លងលេខសម្គាល់អ្នកប្រើ"
   },
   "settings_appearance": {
     "updated_ok": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់រូបរាងដោយជោគជ័យ!",
@@ -18699,7 +18704,16 @@
       "link_title": "ប្រវត្តិរូបក្រុមហ៊ុន",
       "link_desc": "អ្វីដែលជំនួយការទាំងអស់ដឹងអំពីក្រុមហ៊ុន៖ ធ្វើអ្វី បេសកកម្ម ចក្ខុវិស័យ អាទិភាព និងអតិថិជន។"
     },
-    "tab_profile": "ប្រវត្តិរូប"
+    "tab_profile": "ប្រវត្តិរូប",
+    "no_head": "គ្មានប្រធាន",
+    "directory_unmatched": "បញ្ជីឈ្មោះរបស់អ្នកមាននាយកដ្ឋានដែលមិនទាន់មាននៅទីនេះ៖",
+    "directory_create": "បង្កើត {name} ({n, plural, one {មនុស្ស # នាក់} other {មនុស្ស # នាក់}})",
+    "department_created": "បានបង្កើត {name}",
+    "add_people": "បន្ថែមមនុស្ស",
+    "from_directory": "កំណត់ដោយបញ្ជីឈ្មោះរបស់អ្នក។ ប្តូរនៅទីនោះ។",
+    "purpose": "គោលបំណង",
+    "purpose_placeholder": "គោលបំណងរបស់នាយកដ្ឋាននេះ និងអ្វីដែលនាយកដ្ឋាននេះទទួលខុសត្រូវ",
+    "purpose_hint": "ជំនួយការ​ដែលធ្វើការនៅក្នុងនាយកដ្ឋាននេះ នឹងទទួលបានព័ត៌មាននេះ។"
   },
   "country": {
     "title": "ប្រទេស",
@@ -20501,5 +20515,64 @@
     "lvl_auto": "សម្គាល់ថាបានបង់ប្រាក់",
     "take_photo": "រូបថតបង្កាន់ដៃ វិក្កយបត្រ ឬប័ណ្ណទូទាត់",
     "attach": "ភ្ជាប់រូបថត ឬកំណត់ចំណាំ"
+  },
+  "people_import": {
+    "title": "បន្ថែមមនុស្ស",
+    "subtitle": "បិទភ្ជាប់អាសយដ្ឋានអ៊ីមែល ឬឯកសារ CSV។ អ្នកថ្មីនឹងត្រូវបានអញ្ជើញ ហើយអ្នកអាចពិនិត្យមើលលទ្ធផលសម្រាប់ជួរនីមួយៗ មុនពេលមានការផ្លាស់ប្តូរ។",
+    "paste_label": "មនុស្ស",
+    "paste_placeholder": "dara@example.com, sok@example.com\n— ឬឯកសារ CSV ដែលមានជួរដេកចំណងជើង —",
+    "paste_hint": "ឯកសារ CSV អាចមានជួរឈរទាំងនេះ៖ {columns}។ Manager គឺជាអ៊ីមែលអ្នកគ្រប់គ្រង។ role គឺ member, viewer ឬ admin។",
+    "choose_csv": "ជ្រើសរើសឯកសារ CSV",
+    "template": "ទាញយកគំរូ",
+    "template_example": "dara@example.com,Dara Sok,member,Sales,Account manager,sok@example.com",
+    "default_role": "តួនាទីលំនាំដើម បើមិនបានបញ្ជាក់",
+    "role_member": "សមាជិក",
+    "role_viewer": "អ្នកមើល",
+    "role_admin": "អ្នកគ្រប់គ្រង",
+    "create_departments": "បង្កើតនាយកដ្ឋានដែលមិនទាន់មាន",
+    "summary": "{invite, plural, one {មនុស្សថ្មី # នាក់ដែលត្រូវអញ្ជើញ} other {មនុស្សថ្មី # នាក់ដែលត្រូវអញ្ជើញ}} · {place, plural, one {សមាជិក # នាក់ដែលត្រូវចាត់ទីតាំង} other {សមាជិក # នាក់ដែលត្រូវចាត់ទីតាំង}} · {waiting, plural, one {បានអញ្ជើញរួចហើយ # នាក់} other {បានអញ្ជើញរួចហើយ # នាក់}} · {errors, plural, one {ជួរដេក # ដែលត្រូវកែ} other {ជួរដេក # ដែលត្រូវកែ}}",
+    "new_departments": "នាយកដ្ឋានថ្មី៖ {list}",
+    "col_email": "អ៊ីមែល",
+    "col_department": "នាយកដ្ឋាន",
+    "col_title": "តួនាទី",
+    "col_manager": "អ្នកគ្រប់គ្រង",
+    "col_what": "លទ្ធផល",
+    "new": "ថ្មី",
+    "directory_kept": "រក្សាទុកវាលដែលបញ្ជីឈ្មោះរបស់អ្នកកំណត់។",
+    "back": "ត្រឡប់ក្រោយ",
+    "cancel": "បោះបង់",
+    "add": "{n, plural, one {បន្ថែមមនុស្ស # នាក់} other {បន្ថែមមនុស្ស # នាក់}}",
+    "preview": "{n, plural, one {ពិនិត្យមនុស្ស # នាក់} other {ពិនិត្យមនុស្ស # នាក់}}",
+    "action_invite": "អញ្ជើញ",
+    "action_place": "ចាត់ទីតាំង",
+    "action_already_invited": "បានអញ្ជើញរួចហើយ",
+    "problem_email": "មិនមែនជាអាសយដ្ឋានអ៊ីមែលទេ",
+    "problem_duplicate": "មានក្នុងបញ្ជីពីរដង",
+    "problem_role": "មិនស្គាល់តួនាទីនេះទេ",
+    "problem_department": "គ្មាននាយកដ្ឋាននេះទេ",
+    "problem_manager": "រកមិនឃើញអ្នកគ្រប់គ្រងទេ",
+    "result_done": "{done, plural, one {បានបន្ថែមមនុស្ស # នាក់} other {បានបន្ថែមមនុស្ស # នាក់}}",
+    "result_some_failed": "បានបន្ថែម {done} នាក់ មិនបានបន្ថែម {failed} នាក់។ ពិនិត្យជួរដេក ហើយព្យាយាមម្តងទៀត។"
+  },
+  "org_setup": {
+    "title": "រៀបចំអង្គការរបស់អ្នក",
+    "complete": "បានរៀបចំអ្វីៗដែលត្រូវការរួចរាល់ហើយ។",
+    "progress": "រួចរាល់ {done} ក្នុងចំណោម {of}",
+    "optional": "ស្រេចចិត្ត",
+    "step_profile": "ពណ៌នាអំពីក្រុមហ៊ុន",
+    "step_country": "ជ្រើសរើសប្រទេស",
+    "step_people": "អញ្ជើញក្រុមរបស់អ្នក",
+    "step_directory": "ភ្ជាប់បញ្ជីឈ្មោះរបស់អ្នក (Okta, Entra ID, Google)",
+    "step_departments": "បន្ថែមនាយកដ្ឋាន និងប្រធាននាយកដ្ឋាន",
+    "step_placed": "ចាត់មនុស្សគ្រប់គ្នាទៅតាមនាយកដ្ឋាន",
+    "step_projects": "ដាក់គម្រោងក្នុងនាយកដ្ឋាន",
+    "step_assistants": "កំណត់តួនាទីឱ្យជំនួយការ និងអ្នកទទួលខុសត្រូវ",
+    "step_stage": "ជ្រើសរើសដំណាក់កាលរបស់ក្រុមហ៊ុន",
+    "profile_detail": "បានបំពេញ {filled} ក្នុងចំណោម {of}",
+    "people_detail": "{members, plural, one {# សមាជិក} other {# សមាជិក}} · បានអញ្ជើញ {invited} នាក់",
+    "departments_detail": "{n, plural, one {# នាយកដ្ឋាន} other {# នាយកដ្ឋាន}} · {missing, plural, =0 {ទាំងអស់មានប្រធាន} one {# ដែលគ្មានប្រធាន} other {# ដែលគ្មានប្រធាន}}",
+    "placed_detail": "បានដាក់ {placed} ក្នុងចំណោម {members}",
+    "projects_detail": "{outside} ក្នុងចំណោម {n} គម្រោងនៅក្រៅនាយកដ្ឋាន",
+    "assistants_detail": "{n, plural, one {# ជំនួយការ} other {# ជំនួយការ}} · {missing} ដែលគ្មានតួនាទី"
   }
 }

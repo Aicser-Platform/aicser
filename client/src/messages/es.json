@@ -10556,7 +10556,8 @@
       "token_once": "Copy it now — it won't be shown again.",
       "done": "Done",
       "sso_provider_sso": "Your organization's single sign-on",
-      "sso_provider_managed": "Managed sign-in"
+      "sso_provider_managed": "Managed sign-in",
+      "placement_note": "El cargo, el departamento y el responsable de tu directorio ubican a las personas en el <chart>organigrama</chart>."
     },
     "residency": {
       "blocks_all": "Esta política bloquearía todos los modelos de abajo y la IA dejaría de funcionar. Permite al menos uno.",
@@ -11100,7 +11101,11 @@
       "save_failed": "No se pudo guardar",
       "load_failed": "No se pudieron cargar las reglas de inicio de sesión"
     },
-    "two_step_required_by_org": "Tu organización exige el inicio de sesión en dos pasos. Configúralo a continuación para seguir usando Aicser."
+    "two_step_required_by_org": "Tu organización exige el inicio de sesión en dos pasos. Configúralo a continuación para seguir usando Aicser.",
+    "team_add_many": "Añadir varios",
+    "team_col_department": "Cargo y departamento",
+    "team_not_placed": "Sin ubicar",
+    "team_copy_user_id": "Copiar ID de usuario"
   },
   "settings_appearance": {
     "updated_ok": "¡Configuración de apariencia actualizada!",
@@ -17690,7 +17695,16 @@
       "link_title": "Perfil de la empresa",
       "link_desc": "Lo que todo asistente sabe de la empresa: qué hace, misión, visión, prioridades y clientes."
     },
-    "tab_profile": "Perfil"
+    "tab_profile": "Perfil",
+    "no_head": "sin responsable",
+    "directory_unmatched": "Tu directorio incluye departamentos que aún no existen aquí:",
+    "directory_create": "Crear {name} ({n, plural, one {# persona} other {# personas}})",
+    "department_created": "{name} creado",
+    "add_people": "Añadir personas",
+    "from_directory": "Lo establece tu directorio; cámbialo allí.",
+    "purpose": "Propósito",
+    "purpose_placeholder": "Para qué existe este departamento y de qué se encarga",
+    "purpose_hint": "Esto se les indica a los asistentes que trabajan en este departamento."
   },
   "country": {
     "title": "País",
@@ -20183,5 +20197,64 @@
     "lvl_auto": "Marca como pagado",
     "take_photo": "Foto de un recibo, factura o comprobante de pago",
     "attach": "Adjuntar una foto o una nota"
+  },
+  "people_import": {
+    "title": "Añadir personas",
+    "subtitle": "Pega direcciones de correo electrónico o un CSV. Se invitará a las personas nuevas; podrás ver qué ocurrirá en cada fila antes de aplicar los cambios.",
+    "paste_label": "Personas",
+    "paste_placeholder": "dara@example.com, sok@example.com\n— o un CSV con una fila de encabezados —",
+    "paste_hint": "El CSV puede incluir estas columnas: {columns}. Manager es el correo del responsable; role puede ser member, viewer o admin.",
+    "choose_csv": "Elegir un archivo CSV",
+    "template": "Descargar una plantilla",
+    "template_example": "dara@example.com,Dara Sok,member,Sales,Account manager,sok@example.com",
+    "default_role": "Rol si no se especifica",
+    "role_member": "Miembro",
+    "role_viewer": "Lector",
+    "role_admin": "Administrador",
+    "create_departments": "Crear los departamentos que aún no existen",
+    "summary": "{invite, plural, one {# persona nueva por invitar} other {# personas nuevas por invitar}} · {place, plural, one {# miembro por ubicar} other {# miembros por ubicar}} · {waiting, plural, one {# ya invitada} other {# ya invitadas}} · {errors, plural, one {# fila por corregir} other {# filas por corregir}}",
+    "new_departments": "Departamentos nuevos: {list}",
+    "col_email": "Correo electrónico",
+    "col_department": "Departamento",
+    "col_title": "Cargo",
+    "col_manager": "Responsable",
+    "col_what": "Qué ocurrirá",
+    "new": "nuevo",
+    "directory_kept": "Se conservan los campos que establece tu directorio.",
+    "back": "Volver",
+    "cancel": "Cancelar",
+    "add": "{n, plural, one {Añadir # persona} other {Añadir # personas}}",
+    "preview": "{n, plural, one {Revisar # persona} other {Revisar # personas}}",
+    "action_invite": "Invitar",
+    "action_place": "Ubicar",
+    "action_already_invited": "Ya invitada",
+    "problem_email": "No es una dirección de correo electrónico",
+    "problem_duplicate": "Aparece dos veces",
+    "problem_role": "Rol desconocido",
+    "problem_department": "El departamento no existe",
+    "problem_manager": "No se encontró al responsable",
+    "result_done": "{done, plural, one {# persona añadida} other {# personas añadidas}}",
+    "result_some_failed": "Se añadieron {done}; no se añadieron {failed}. Revisa las filas e inténtalo de nuevo."
+  },
+  "org_setup": {
+    "title": "Configura tu organización",
+    "complete": "Todo lo necesario está configurado.",
+    "progress": "{done} de {of} completados",
+    "optional": "opcional",
+    "step_profile": "Describe la empresa",
+    "step_country": "Elige el país",
+    "step_people": "Invita a tu equipo",
+    "step_directory": "Conecta tu directorio (Okta, Entra ID, Google)",
+    "step_departments": "Añade departamentos y responsables",
+    "step_placed": "Ubica a todos en un departamento",
+    "step_projects": "Asigna los proyectos a departamentos",
+    "step_assistants": "Asigna una función y una persona responsable a cada asistente",
+    "step_stage": "Elige la etapa de la empresa",
+    "profile_detail": "{filled} de {of} completados",
+    "people_detail": "{members, plural, one {# miembro} other {# miembros}} · {invited} invitados",
+    "departments_detail": "{n, plural, one {# departamento} other {# departamentos}} · {missing, plural, =0 {todos tienen una persona responsable} one {# sin responsable} other {# sin responsable}}",
+    "placed_detail": "{placed} de {members} asignados",
+    "projects_detail": "{outside} de {n} fuera de un departamento",
+    "assistants_detail": "{n, plural, one {# asistente} other {# asistentes}} · {missing} sin función"
   }
 }
