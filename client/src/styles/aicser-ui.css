@@ -5588,6 +5588,9 @@ html[data-theme='dark'] {
   .aicser-ui .sm\:grid-cols-\[1fr_140px\] {
     grid-template-columns: 1fr 140px;
   }
+  .aicser-ui .sm\:grid-cols-\[1fr_2fr\] {
+    grid-template-columns: 1fr 2fr;
+  }
   .aicser-ui .sm\:flex-row {
     flex-direction: row;
   }

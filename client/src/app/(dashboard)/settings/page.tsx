@@ -295,7 +295,7 @@ const NAV_GROUPS: NavGroup[] = [
         eeOnly: true,
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         component: OrganizationTab,
-        description: 'Name, description and icon',
+        description: 'Name, icon, country and company profile',
       },
       {
         key: 'branding',
