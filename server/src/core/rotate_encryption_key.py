@@ -5,8 +5,10 @@
    python -m src.core.rotate_encryption_key --apply  (change it; safe to run again)
 3. When it reports nothing left, remove ENCRYPTION_KEYS_OLD and restart. Keep the old key with old database backups.
 
-Finds encrypted values wherever they are: any text or JSON column, by the form of the value (a Fernet token this
-installation's keys can open). Values already on the current key are left alone.
+Also moves older Fernet (AES-128) values to AES-256-GCM, with or without a new key: run it once after upgrading.
+
+Finds encrypted values wherever they are: any text or JSON column, by the form of the value (a token this
+installation's keys can open). Values already AES-256-GCM on the current key are left alone.
 """
 
 from __future__ import annotations
@@ -16,11 +18,11 @@ import asyncio
 import json
 from typing import Any, Dict, Tuple
 
-from cryptography.fernet import Fernet, InvalidToken, MultiFernet
+from cryptography.fernet import InvalidToken
 from sqlalchemy import text
 
 from src.db.session import async_session
-from src.modules.data.utils.credentials import encryption_keys
+from src.modules.data.utils.credentials import TOKEN_PREFIX, SecretCipher, encryption_keys
 
 PAGE = 500
 
@@ -30,26 +32,23 @@ class Rotator:
         keys = encryption_keys()
         if not keys:
             raise SystemExit("ENCRYPTION_KEY is not set.")
-        self.current, self.every = Fernet(keys[0]), MultiFernet([Fernet(k) for k in keys])
+        self.cipher = SecretCipher(keys)
         self.unreadable = 0
 
     def token(self, value: str) -> str:
         """The value on the current key; itself when it already is, or isn't one of ours."""
         raw = value.encode()
-        try:
-            self.current.decrypt(raw)
+        if self.cipher.is_current(raw):
             return value
-        except (InvalidToken, ValueError):
-            pass
         try:
-            return self.every.rotate(raw).decode()
+            return self.cipher.rotate(raw).decode()
         except (InvalidToken, ValueError):
             self.unreadable += 1
             return value
 
     def walk(self, value: Any) -> Any:
         if isinstance(value, str):
-            return self.token(value) if value.startswith("gAAAAA") else value
+            return self.token(value) if value.startswith(("gAAAAA", TOKEN_PREFIX)) else value
         if isinstance(value, dict):
             return {k: self.walk(v) for k, v in value.items()}
         if isinstance(value, list):
@@ -71,8 +70,9 @@ async def rotate(apply: bool) -> Dict[str, Any]:
             while True:
                 rows = (await db.execute(text(
                     f'SELECT ctid::text, "{column}"::text FROM "{table}" WHERE ctid > CAST(:c AS tid) AND '
-                    f'"{column}"::text LIKE :like ORDER BY ctid LIMIT {PAGE}'),
-                    {"c": last[0], "like": "%gAAAAA%" if is_json else "gAAAAA%"})).all()
+                    f'("{column}"::text LIKE :fernet OR "{column}"::text LIKE :aes) ORDER BY ctid LIMIT {PAGE}'),
+                    {"c": last[0], "fernet": "%gAAAAA%" if is_json else "gAAAAA%",
+                     "aes": f"%{TOKEN_PREFIX}%" if is_json else f"{TOKEN_PREFIX}%"})).all()
                 if not rows:
                     break
                 for ctid, value in rows:

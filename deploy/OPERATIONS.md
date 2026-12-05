@@ -82,6 +82,23 @@ Set `DATA_REGION` to the country code where the database and files are hosted (f
 residency compares it with each organization's country rule on data location (Vietnam and Indonesia's financial
 sector, for example) and warns when they differ.
 
+## TLS and post-quantum key exchange
+
+Aicser serves plain HTTP inside its network; HTTPS ends at the load balancer or proxy in front. Use TLS 1.3 (1.2 only
+for old clients) with the hybrid post-quantum key exchange `X25519MLKEM768`, so traffic recorded today can't be
+decrypted later by a quantum computer. Current Chrome, Edge, Firefox and Safari offer it.
+
+- AWS ALB (Helm chart): the listener gets `ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09` by default
+  (`ingress.tls.albSslPolicy`; the FIPS variant is `ELBSecurityPolicy-TLS13-1-2-FIPS-PQ-2025-09`).
+- Caddy 2.10 or later: on by default.
+- nginx built with OpenSSL 3.5 or later: `ssl_protocols TLSv1.2 TLSv1.3;` and
+  `ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;`.
+- Cloudflare: on by default towards browsers; turn it on towards your origin too.
+
+Outgoing connections (AI providers, databases, warehouses, mail) use the image's OpenSSL 3.5, which offers the same
+hybrid first and falls back to classic TLS 1.3 or 1.2 when the other side doesn't support it. Check a host with
+`openssl s_client -groups X25519MLKEM768 -connect app.example.com:443` (it fails if the host can't negotiate it).
+
 ## Capacity
 
 One API process serves roughly 250–300 simple requests a second (a page opening makes about 25). For more people at

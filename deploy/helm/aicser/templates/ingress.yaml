@@ -6,7 +6,12 @@ metadata:
   labels:
     {{- include "aicser.labels" . | nindent 4 }}
   annotations:
-    {{- toYaml .Values.ingress.annotations | nindent 4 }}
+    {{- with .Values.ingress.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    {{- if and (eq .Values.ingress.className "alb") .Values.ingress.tls.albSslPolicy (not (hasKey (.Values.ingress.annotations | default dict) "alb.ingress.kubernetes.io/ssl-policy")) }}
+    alb.ingress.kubernetes.io/ssl-policy: {{ .Values.ingress.tls.albSslPolicy | quote }}
+    {{- end }}
 spec:
   ingressClassName: {{ .Values.ingress.className }}
   {{- if .Values.ingress.tls.enabled }}

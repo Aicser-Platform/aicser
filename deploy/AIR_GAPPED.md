@@ -63,6 +63,11 @@ uses Laya when configured, otherwise your local LLM.
 - **Assistants on your network** can use Aicser through the MCP server at `/mcp` with a
   platform API key; they get the same row- and column-level security as the key's owner.
 
+**Query engine extensions:** the image ships DuckDB's spatial, avro, iceberg, httpfs, postgres and h3 extensions, so
+nothing downloads at run time. When you build the image yourself without internet, point the build at your mirror
+(`--build-arg DUCKDB_EXTENSION_REPOSITORY=https://mirror.internal/duckdb`); set the same variable on the server for
+any extension added later.
+
 ## 6. License
 
 Without a route out, use an offline license file (ask us for one): it is checked on this server and nothing is sent.

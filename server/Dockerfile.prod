@@ -1,12 +1,12 @@
 # =========================
 # Builder Stage
 # =========================
-FROM python:3.11-slim-bookworm AS builder
+FROM python:3.11-slim-trixie AS builder
 
 WORKDIR /app
 
-ARG ODBC18_DEB_AMD64=https://packages.microsoft.com/debian/12/prod/pool/main/m/msodbcsql18/msodbcsql18_18.6.1.1-1_amd64.deb
-ARG ODBC18_DEB_ARM64=https://packages.microsoft.com/debian/12/prod/pool/main/m/msodbcsql18/msodbcsql18_18.6.1.1-1_arm64.deb
+ARG ODBC18_DEB_AMD64=https://packages.microsoft.com/debian/13/prod/pool/main/m/msodbcsql18/msodbcsql18_18.7.2.1-1_amd64.deb
+ARG ODBC18_DEB_ARM64=https://packages.microsoft.com/debian/13/prod/pool/main/m/msodbcsql18/msodbcsql18_18.7.2.1-1_arm64.deb
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
@@ -95,13 +95,13 @@ RUN if [ "$FLAVOR" = "full" ]; then \
 # =========================
 # Runtime Stage
 # =========================
-FROM python:3.11-slim-bookworm AS runner
+FROM python:3.11-slim-trixie AS runner
 
 WORKDIR /app
 
 ARG AISER_VERSION=1.1.1
-ARG ODBC18_DEB_AMD64=https://packages.microsoft.com/debian/12/prod/pool/main/m/msodbcsql18/msodbcsql18_18.6.1.1-1_amd64.deb
-ARG ODBC18_DEB_ARM64=https://packages.microsoft.com/debian/12/prod/pool/main/m/msodbcsql18/msodbcsql18_18.6.1.1-1_arm64.deb
+ARG ODBC18_DEB_AMD64=https://packages.microsoft.com/debian/13/prod/pool/main/m/msodbcsql18/msodbcsql18_18.7.2.1-1_amd64.deb
+ARG ODBC18_DEB_ARM64=https://packages.microsoft.com/debian/13/prod/pool/main/m/msodbcsql18/msodbcsql18_18.7.2.1-1_arm64.deb
 # 'community' or 'enterprise'. CE checkouts normally never have ee/ checked
 # out at all (it's a separate git submodule), so this is a no-op for the
 # common case -- it exists as a structural safeguard for the one path where
@@ -152,16 +152,16 @@ RUN set -eux; \
       curl \
       libgssapi-krb5-2 \
       libnss3 \
-      libatk1.0-0 \
-      libatk-bridge2.0-0 \
-      libcups2 \
+      libatk1.0-0t64 \
+      libatk-bridge2.0-0t64 \
+      libcups2t64 \
       libxkbcommon0 \
       libxcomposite1 \
       libxdamage1 \
       libxfixes3 \
       libxrandr2 \
       libgbm1 \
-      libasound2 \
+      libasound2t64 \
       fontconfig \
       fonts-liberation \
       fonts-noto-color-emoji \
