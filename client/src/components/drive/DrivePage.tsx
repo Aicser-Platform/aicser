@@ -381,7 +381,7 @@ export function DrivePage() {
         ? t('shared')
         : view === 'files'
           ? t('my_files')
-          : CATEGORIES.find((c) => c.key === view)?.label ?? t('home');
+          : (CATEGORIES.some((c) => c.key === view) ? t(`category_${view}` as never) : t('home'));
   const recent = useMemo(() => [...all].sort((a, b) => touchedAt(b).localeCompare(touchedAt(a))).slice(0, 12), [all]);
   const rootFolders = tree.filter((f) => !known(f.parent_id)).sort((a, b) => a.name.localeCompare(b.name));
 
@@ -407,7 +407,7 @@ export function DrivePage() {
                 const Icon = KINDS[k].icon;
                 return (
                   <DropdownMenuItem key={k} onSelect={() => void create(k)}>
-                    <Icon /> {KINDS[k].label}
+                    <Icon /> {t(`kind_${k}` as never)}
                   </DropdownMenuItem>
                 );
               })}
@@ -463,7 +463,7 @@ export function DrivePage() {
             onClick={() => void create(k)}
           >
             <KindTile type={k} />
-            {KINDS[k].label}
+            {t(`kind_${k}` as never)}
           </button>
         </li>
       ))}
@@ -681,7 +681,7 @@ export function DrivePage() {
                       )}
                       onClick={() => setKind(k)}
                     >
-                      {k === 'all' ? t('all') : KINDS[k].plural}
+                      {k === 'all' ? t('all') : t(`kind_${k}_plural` as never)}
                     </button>
                   ))}
                 </div>
@@ -893,7 +893,7 @@ function DriveRail({
         <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
           {CATEGORIES.filter((c) => c.kinds.some((k) => available.has(k))).map((c) => {
             const Icon = KINDS[c.kinds[0]].icon;
-            return <RailItem key={c.key} active={view === c.key} icon={<Icon />} label={c.label} onClick={() => onGo({ view: c.key })} />;
+            return <RailItem key={c.key} active={view === c.key} icon={<Icon />} label={t(`category_${c.key}` as never)} onClick={() => onGo({ view: c.key })} />;
           })}
         </ul>
       </div>
@@ -917,7 +917,7 @@ function MobileViews({ view, available, onGo }: Readonly<{ view: View; available
     { key: 'home', label: t('home') },
     { key: 'files', label: t('my_files') },
     { key: 'shared', label: t('shared') },
-    ...CATEGORIES.filter((c) => c.kinds.some((k) => available.has(k))).map((c) => ({ key: c.key as View, label: c.label })),
+    ...CATEGORIES.filter((c) => c.kinds.some((k) => available.has(k))).map((c) => ({ key: c.key as View, label: t(`category_${c.key}` as never) })),
   ];
   return (
     <div className="-mx-1 flex gap-1 overflow-x-auto px-1 md:hidden" role="tablist" aria-label={t('drive')}>

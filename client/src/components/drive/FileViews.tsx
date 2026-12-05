@@ -13,7 +13,7 @@ import {
   Trash2,
   UserRound,
 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import type { DragEvent, ReactNode } from 'react';
 import { useState } from 'react';
 import { Button } from '@/components/aicser-ui/button';
@@ -53,7 +53,9 @@ export interface FolderActions {
 }
 
 export function KindTile({ type, size = 'md' }: Readonly<{ type: DriveFile['type']; size?: 'md' | 'lg' }>) {
-  const { icon: Icon, tile, label } = KINDS[type];
+  const t = useTranslations('drive');
+  const { icon: Icon, tile } = KINDS[type];
+  const label = t(`kind_${type}` as never);
   return (
     <span
       role="img"
@@ -168,18 +170,51 @@ export function useDropTarget(onDrop: (e: DragEvent) => void) {
   };
 }
 
-/** "Bar chart", "Classification model", or the kind's name. */
-export function kindText(file: DriveFile): string {
+const ID_DETAIL_LABELS: Record<string, string> = {
+  bar: 'batang',
+  line: 'garis',
+  area: 'area',
+  pie: 'pie',
+  donut: 'donat',
+  stat: 'statistik',
+  text: 'teks',
+  table: 'tabel',
+  scatter: 'sebar',
+  bubble: 'gelembung',
+  sankey: 'Sankey',
+  heatmap: 'heatmap',
+  histogram: 'histogram',
+  funnel: 'funnel',
+  gauge: 'gauge',
+  radar: 'radar',
+  treemap: 'treemap',
+  waterfall: 'waterfall',
+  bullet: 'bullet',
+  combo: 'kombo',
+  classification: 'klasifikasi',
+  regression: 'regresi',
+  forecasting: 'peramalan',
+  clustering: 'klastering',
+  anomaly: 'anomali',
+};
+
+/** "Bar chart", "Classification model", or the kind's name, in the given kind label. */
+export function kindText(file: DriveFile, kindLabel: string = KINDS[file.type].label, locale?: string): string {
   const d = file.detail?.replace(/_/g, ' ').trim();
   if (d && (file.type === 'chart' || file.type === 'model')) {
-    return `${d[0].toUpperCase()}${d.slice(1)} ${KINDS[file.type].label.toLowerCase()}`;
+    if (locale?.startsWith('id')) {
+      const mapped = ID_DETAIL_LABELS[d.toLowerCase()] ?? d.toLowerCase();
+      return `${kindLabel[0].toUpperCase()}${kindLabel.slice(1)} ${mapped}`;
+    }
+    return `${d[0].toUpperCase()}${d.slice(1)} ${kindLabel.toLowerCase()}`;
   }
-  return KINDS[file.type].label;
+  return kindLabel;
 }
 
 function Meta({ file, location }: Readonly<{ file: DriveFile; location?: string | null }>) {
   const t = useTranslations('drive');
-  const parts = [kindText(file), relativeTime(touchedAt(file))];
+  const locale = useLocale();
+  const parts = [kindText(file, t(`kind_${file.type}` as never), locale), relativeTime(touchedAt(file), undefined, locale)];
   if (location) parts.push(location);
   return (
     <span className="flex min-w-0 items-center gap-1 truncate text-xs text-muted-foreground">
@@ -272,6 +307,7 @@ export function FileTable({
   locationOf?: (f: DriveFile) => string | null;
 }>) {
   const t = useTranslations('drive');
+  const locale = useLocale();
   const head = (key: SortKey, label: string, className?: string) => (
     <th scope="col" className={cn('px-3 py-2 text-left font-medium', className)} aria-sort={sort === key ? (key === 'name' ? 'ascending' : 'descending') : 'none'}>
       <button type="button" className="cursor-pointer border-0 bg-transparent p-0 font-medium text-muted-foreground hover:text-foreground" onClick={() => onSort(key)}>
@@ -322,9 +358,9 @@ export function FileTable({
                   </a>
                 </span>
               </td>
-              <td className="hidden px-3 py-2 text-muted-foreground md:table-cell">{kindText(file)}</td>
+              <td className="hidden px-3 py-2 text-muted-foreground md:table-cell">{kindText(file, t(`kind_${file.type}` as never), locale)}</td>
               {locationOf ? <td className="hidden truncate px-3 py-2 text-muted-foreground lg:table-cell">{locationOf(file) ?? t('my_files')}</td> : null}
-              <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{relativeTime(touchedAt(file))}</td>
+              <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{relativeTime(touchedAt(file), undefined, locale)}</td>
               <td className="hidden px-3 py-2 text-muted-foreground sm:table-cell">
                 {file.mine === false ? t('owner_shared') : file.mine ? t('owner_me') : '—'}
               </td>
