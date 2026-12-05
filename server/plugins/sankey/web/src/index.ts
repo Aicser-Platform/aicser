@@ -3,6 +3,8 @@
  * Uses `ctx.echarts` provided by the host (`echartsHost.ts`).
  */
 
+import type { VisualContext, VisualInstance, VisualPlugin } from '@aicser/plugin-sdk';
+
 const MAX_SANKEY_LINKS = 120;
 
 const esc = (s: unknown): string =>
@@ -13,7 +15,7 @@ const esc = (s: unknown): string =>
 
 const shownName = (name: string): string => String(name || '').replace(/\u200b+$/, '');
 
-function extractLinks(ctx: any) {
+function extractLinks(ctx: VisualContext) {
   const { data, options = {} } = ctx;
   const rows = Array.isArray(data?.rows) ? data.rows : [];
   const cols = Array.isArray(data?.columns) ? data.columns : [];
@@ -49,17 +51,17 @@ function extractLinks(ctx: any) {
   return [...merged.values()].sort((a, b) => b.value - a.value).slice(0, MAX_SANKEY_LINKS);
 }
 
-const plugin = {
-  mount(el: HTMLElement, ctx: any) {
+const plugin: VisualPlugin = {
+  mount(el: HTMLElement, ctx: VisualContext): VisualInstance {
     if (!ctx?.echarts?.init) {
       throw new Error('Host ECharts instance (ctx.echarts) is required for Sankey visual');
     }
 
     const chart = ctx.echarts.init(el, undefined, { renderer: 'canvas' });
 
-    function render(currentCtx: any) {
-      const { options = {}, theme = {}, format } = currentCtx;
-      const palette: string[] = Array.isArray(theme.palette) && theme.palette.length
+    function render(currentCtx: VisualContext) {
+      const { options = {}, theme, format } = currentCtx;
+      const palette: string[] = Array.isArray(theme?.palette) && theme.palette.length
         ? theme.palette
         : ['#2563eb', '#0891b2', '#7c3aed', '#db2777', '#ea580c', '#16a34a'];
       const fmt = (n: number) =>
@@ -79,7 +81,7 @@ const plugin = {
       }));
       const grand = links.reduce((sum, l) => sum + l.value, 0);
       const isDark =
-        theme.mode === 'dark' ||
+        theme?.mode === 'dark' ||
         (typeof document !== 'undefined' &&
           (document.documentElement.classList.contains('dark') ||
             document.documentElement.getAttribute('data-theme') === 'dark' ||
@@ -164,7 +166,7 @@ const plugin = {
     render(ctx);
 
     return {
-      update(newCtx: any) {
+      update(newCtx: VisualContext) {
         render(newCtx);
       },
       destroy() {

@@ -30,7 +30,7 @@ import { useActivePlugins } from '@/plugins/usePlugins';
 import { DisabledVisualPlaceholder } from '@/plugins/DisabledVisualPlaceholder';
 import { PluginVisual } from '@/plugins/PluginVisual';
 
-const PLUGIN_OWNED_TYPES = new Set(['sankey']);
+const PLUGIN_OWNED_TYPES = new Set(['sankey', 'heatmap', 'histogram']);
 
 const widgetChunkLoading = () => (
   <div className="animate-pulse" style={{ minHeight: 200, height: '100%', borderRadius: 8, background: 'var(--ant-color-fill-quaternary)' }} />

@@ -4788,6 +4788,8 @@
     "filter_apis": "APIs",
     "empty_filtered": "No data sources match your filters",
     "empty_none": "No connections in this project yet",
+    "empty_none_description": "Connect a database or upload a file to start exploring your data.",
+    "upload_file": "Upload file",
     "data_model": "Table relationships",
     "data_model_title": "Table relationships — {name}",
     "connected_success": "{name} connected.",

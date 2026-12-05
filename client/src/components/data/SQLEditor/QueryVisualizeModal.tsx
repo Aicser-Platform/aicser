@@ -21,6 +21,7 @@ import {
 } from '@/components/charts/chartTypeCatalog';
 import { getWidgetPropertyProfile } from '@/app/(dashboard)/dashboards/Properties/widgetPropertyProfile';
 import { CHART_TYPE_CONFIGS } from '@/app/(dashboard)/dashboards/Properties/PropertiesPanelConfig';
+import { useVisualTypes } from '@/plugins/useVisualTypes';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Alert } from '@/components/aicser-ui/alert';
 import { Button } from '@/components/aicser-ui/button';
@@ -176,10 +177,11 @@ export function QueryVisualizeModal({
     [columns],
   );
 
+  const { filterChartTypes } = useVisualTypes();
   const chartTypeOptions = useMemo(() => {
-    const available = listDashboardVisualizeChartTypes(resultRows);
+    const available = filterChartTypes(listDashboardVisualizeChartTypes(resultRows));
     return available.length ? chartTypeSelectOptions(available) : FALLBACK_CHART_TYPES;
-  }, [resultRows]);
+  }, [resultRows, filterChartTypes]);
 
   const mappingFields = CHART_TYPE_CONFIGS[chartType]?.fields || [];
   const isMetricOnly =

@@ -40,6 +40,7 @@ import { isContentWidgetType, isControlWidgetType } from './widgetPropertyProfil
 import { duplicateKpis, isEmptyDataWidget, kpiSignature, planEmptyWidgetBindings, planKpiVariety } from '../utils/bindEmptyWidgets';
 import { AUTO_TITLE_KEY, deriveAutoTitle, isAutoTitle } from '../utils/widgetAutoTitle';
 import { buildDashboardChartTypeSwitcherOptions } from './dashboardChartTypeSwitcher';
+import { useActivePlugins } from '@/plugins/usePlugins';
 import { isEnterpriseEdition } from '@/utils/appPaths';
 import { isSafeChartTypeSwitchTarget } from '@/components/charts/chartTypeCatalog';
 import { runsOwnSql } from '../utils/chartQueryMode';
@@ -473,9 +474,15 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
     return derived && derived !== pendingTitle ? derived : null;
   }, [selectedWidget, isSlicer, isContentBlock, tStory, pendingTitle, kpiPlaceholders]);
 
+  const { data: activePlugins } = useActivePlugins();
   const chartTypeSwitcherOptions = useMemo(
-    () => buildDashboardChartTypeSwitcherOptions(selectedWidget?.chartType, selectedWidget?.chartQuery as never),
-    [selectedWidget?.chartType, selectedWidget?.chartQuery],
+    () =>
+      buildDashboardChartTypeSwitcherOptions(
+        selectedWidget?.chartType,
+        selectedWidget?.chartQuery as never,
+        activePlugins,
+      ),
+    [selectedWidget?.chartType, selectedWidget?.chartQuery, activePlugins],
   );
 
   // Sync pending state when widget selection changes

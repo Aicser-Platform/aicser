@@ -70,6 +70,7 @@ class DatabaseConnectorService:
     
     def __init__(self):
         self.active_engines = {}  # Cache of active SQLAlchemy engines
+        self._database_configs_cache: Optional[Tuple[int, Dict[str, Dict[str, Any]]]] = None
         
         # Core / built-in database configuration (plug-in connectors merge dynamically via database_configs)
         self._base_database_configs = {
@@ -152,8 +153,13 @@ class DatabaseConnectorService:
         from src.modules.plugins.manifest import ConnectorContribution
         from src.modules.plugins.registry import registry
 
+        manifests = registry.get_all_manifests()
+        ver = registry.version
+        if self._database_configs_cache is not None and self._database_configs_cache[0] == ver:
+            return self._database_configs_cache[1]
+
         merged = dict(self._base_database_configs)
-        for manifest in registry.get_all_manifests():
+        for manifest in manifests:
             for contrib in manifest.contributions:
                 if isinstance(contrib, ConnectorContribution):
                     db_t = contrib.db_type.lower()
@@ -165,6 +171,7 @@ class DatabaseConnectorService:
                             'plugin_id': manifest.id,
                             'label': contrib.label,
                         }
+        self._database_configs_cache = (ver, merged)
         return merged
     
     async def test_connection(

@@ -46,15 +46,22 @@ class PluginRegistry:
     def __init__(self) -> None:
         self._lock = threading.RLock()
         self._discovered = False
+        self._version = 0
         self._registrations: Dict[str, PluginRegistration] = {}
         self._connectors: Dict[str, Tuple[str, ConnectorContribution]] = {}
         self._resolved_connectors: Dict[str, Any] = {}
         self._visuals: Dict[str, Tuple[str, VisualContribution]] = {}
 
+    @property
+    def version(self) -> int:
+        with self._lock:
+            return self._version
+
     def reset(self) -> None:
         """Clear all registered plug-ins (used in unit tests)."""
         with self._lock:
             self._discovered = False
+            self._version += 1
             self._registrations.clear()
             self._connectors.clear()
             self._resolved_connectors.clear()
@@ -257,6 +264,7 @@ class PluginRegistry:
                 resolved_assets_path=resolved_assets,
                 source=source,
             )
+            self._version += 1
             return manifest
 
     def get_manifest(self, plugin_id: str) -> Optional[PluginManifest]:
@@ -311,17 +319,16 @@ class PluginRegistry:
             _, contrib = entry
             target = contrib.target
 
-        mod_name, attr_name = target.split(":", 1)
-        try:
-            module = importlib.import_module(mod_name.strip())
-            attr = getattr(module, attr_name.strip())
-            instance = attr() if isinstance(attr, type) else attr
-        except (ImportError, AttributeError) as err:
-            raise RuntimeError(f"Failed to load connector for '{key}': {err}") from err
+            mod_name, attr_name = target.split(":", 1)
+            try:
+                module = importlib.import_module(mod_name.strip())
+                attr = getattr(module, attr_name.strip())
+                instance = attr() if isinstance(attr, type) else attr
+            except (ImportError, AttributeError) as err:
+                raise RuntimeError(f"Failed to load connector for '{key}': {err}") from err
 
-        with self._lock:
             self._resolved_connectors[key] = instance
-        return instance
+            return instance
 
     def get_visual(
         self, chart_type: str

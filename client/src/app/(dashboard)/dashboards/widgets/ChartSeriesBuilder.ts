@@ -727,102 +727,10 @@ export const buildSeriesForType = (
     case 'funnel':
       series = buildFunnelSeries(data, config);
       break;
-    case 'heatmap':
-      series = buildHeatmapSeries(data, config);
-      break;
     default:
       series = buildBarSeries(data, config);
   }
   return series;
-};
-
-export const buildHeatmapSeries = (data: ChartData, config: ChartConfig) => {
-  const labelStyle = {
-    show: config.showDataLabel,
-    fontSize: config.axisLabelFontSize ?? 11,
-    color:
-      config.axisLabelColor === 'default'
-        ? CHART_COLORS.text.primary
-        : (config.axisLabelColor ?? CHART_COLORS.text.primary),
-  };
-
-  const heatmapCells = (data as ChartData & { heatmap?: Array<[string, string, number]> }).heatmap;
-  if (Array.isArray(heatmapCells) && heatmapCells.length > 0) {
-    const xLabels =
-      data.x?.length && typeof data.x[0] === 'string'
-        ? data.x.map(String)
-        : Array.from(new Set(heatmapCells.map((cell) => String(cell[0]))));
-    const yLabels =
-      data.y?.length && typeof data.y[0] === 'string'
-        ? data.y.map(String)
-        : Array.from(new Set(heatmapCells.map((cell) => String(cell[1]))));
-
-    const heatmapData = heatmapCells.map(([x, y, val]) => [
-      xLabels.indexOf(String(x)),
-      yLabels.indexOf(String(y)),
-      val,
-    ]);
-
-    return {
-      name: 'Heatmap',
-      type: 'heatmap',
-      data: heatmapData,
-      label: labelStyle,
-      emphasis: {
-        itemStyle: {
-          shadowBlur: 10,
-          shadowColor: 'rgba(0, 0, 0, 0.5)',
-        },
-      },
-    };
-  }
-
-  if (!data.group_field || data.group_field.length === 0) {
-    // If no group_field, heatmap doesn't make much sense, fallback to bar-like heatmap
-    return {
-      type: 'heatmap',
-      data: (data.x || []).map((x, i) => [i, 0, data.y?.[i] || 0]),
-      label: {
-        show: config.showDataLabel,
-        fontSize: config.axisLabelFontSize ?? 11,
-        color:
-          config.axisLabelColor === 'default'
-            ? CHART_COLORS.text.primary
-            : (config.axisLabelColor ?? CHART_COLORS.text.primary),
-      },
-    };
-  }
-
-  // Get unique labels for axes
-  const xLabels = Array.from(new Set((data.x || []).map(String)));
-  const yLabels = Array.from(new Set((data.group_field || []).map(String)));
-
-  // Map data to [xIndex, yIndex, value]
-  const heatmapData = (data.x || []).map((x, i) => {
-    const xIdx = xLabels.indexOf(String(x));
-    const yIdx = yLabels.indexOf(String(data.group_field?.[i]));
-    return [xIdx, yIdx, data.y?.[i] || 0];
-  });
-
-  return {
-    name: 'Heatmap',
-    type: 'heatmap',
-    data: heatmapData,
-    label: {
-      show: config.showDataLabel,
-      fontSize: config.axisLabelFontSize ?? 11,
-      color:
-        config.axisLabelColor === 'default'
-          ? CHART_COLORS.text.primary
-          : (config.axisLabelColor ?? CHART_COLORS.text.primary),
-    },
-    emphasis: {
-      itemStyle: {
-        shadowBlur: 10,
-        shadowColor: 'rgba(0, 0, 0, 0.5)',
-      },
-    },
-  };
 };
 
 export const buildScatterSeries = (data: ChartData, config: ChartConfig) => {

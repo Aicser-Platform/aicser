@@ -94,6 +94,9 @@ const eeAuthActionsMod = isEnterprise
 const eeOrganizationsApi = isEnterprise
   ? path.resolve(__dirname, 'ee/src/ee/api/organizations.ts')
   : eeFallback;
+const eeChannelsApi = isEnterprise
+  ? path.resolve(__dirname, 'ee/src/ee/api/channels.ts')
+  : eeFallback;
 const eeBrandThemeProvider = isEnterprise
   ? path.resolve(__dirname, 'ee/src/ee/components/Providers/BrandThemeProvider.tsx')
   : eeFallback;
@@ -117,6 +120,9 @@ const eeAuthActionsTurbo = isEnterprise
   : './src/ee-fallback.ts';
 const eeOrganizationsApiTurbo = isEnterprise
   ? './ee/src/ee/api/organizations.ts'
+  : './src/ee-fallback.ts';
+const eeChannelsApiTurbo = isEnterprise
+  ? './ee/src/ee/api/channels.ts'
   : './src/ee-fallback.ts';
 const eeBrandThemeProviderTurbo = isEnterprise
   ? './ee/src/ee/components/Providers/BrandThemeProvider.tsx'
@@ -228,6 +234,7 @@ const nextConfig = {
       '@/ee/auth/authClient': eeAuthClientTurbo,
       '@/ee/auth/authActions': eeAuthActionsTurbo,
       '@/ee/api/organizations': eeOrganizationsApiTurbo,
+      '@/ee/api/channels': eeChannelsApiTurbo,
       '@/ee/api/pricingProxy': eePricingProxyTurbo,
       '@/ee/components/Providers/BrandThemeProvider': eeBrandThemeProviderTurbo,
       '@/ee/components/FeaturebaseMessenger/FeaturebaseMessenger': eeFeaturebaseMessengerTurbo,
@@ -248,6 +255,7 @@ const nextConfig = {
       '@/ee/auth/authClient': eeAuthClient,
       '@/ee/auth/authActions': eeAuthActionsMod,
       '@/ee/api/organizations': eeOrganizationsApi,
+      '@/ee/api/channels': eeChannelsApi,
       '@/ee/api/pricingProxy': eePricingProxy,
       '@/ee/components/Providers/BrandThemeProvider': eeBrandThemeProvider,
       '@/ee/components/FeaturebaseMessenger/FeaturebaseMessenger': eeFeaturebaseMessenger,

@@ -132,6 +132,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
         logger.info("Environment: %s; deployment mode: %s", environment(), get_deployment_mode())
 
+        from src.modules.plugins.registry import registry as plugin_registry
+
+        plugin_registry.discover()
+        installed_plugins = [m.id for m in plugin_registry.get_all_manifests()]
+        logger.info("Installed plug-ins (%d): %s", len(installed_plugins), installed_plugins)
+
         # Check predictive analytics dependencies
         predictive_ok = _check_predictive_deps()
         missing = [k for k, v in predictive_ok.items() if not v]

@@ -18,6 +18,8 @@ import {
 import { STORY_STARTERS, type StoryStarterId } from '../utils/storyStarters';
 import Link from 'next/link';
 import { endCanvasDrag, startCanvasDrag } from '../utils/canvasDrag';
+import { useVisualTypes } from '@/plugins/useVisualTypes';
+import { getDashboardChartTypeIcon } from '../Properties/dashboardChartTypeSwitcher';
 
 const SECTION_TITLE_KEYS: Record<string, string> = {
   Charts: 'block_section_charts',
@@ -148,11 +150,26 @@ export function WidgetBlockPicker({
 
   const normalizedSearch = search.trim().toLowerCase();
 
+  const { filterTemplates } = useVisualTypes();
+
   const allTemplates = useMemo(
-    () => WIDGET_TEMPLATES
-      .filter((item) => !chartsOnly || !BOARD_ONLY_TYPES.has(item.type))
-      .map((item) => localizeWidgetTemplate(item, tc as never)),
-    [tc, chartsOnly],
+    () =>
+      filterTemplates(
+        WIDGET_TEMPLATES.filter(
+          (item) => !chartsOnly || !BOARD_ONLY_TYPES.has(item.type),
+        ),
+        (visual) =>
+          ({
+            id: `plugin-${visual.chart_type}`,
+            type: visual.chart_type as WidgetTemplate['type'],
+            name: visual.label,
+            icon: getDashboardChartTypeIcon(visual.chart_type),
+            category: 'Visuals',
+            defaultSize: { w: 8, h: 6 },
+            description: visual.label,
+          }) as WidgetTemplate,
+      ).map((item) => localizeWidgetTemplate(item, tc as never)),
+    [tc, chartsOnly, filterTemplates],
   );
 
   const featuredTemplates = useMemo(() => {

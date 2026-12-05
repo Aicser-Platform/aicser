@@ -13,7 +13,7 @@ import { Alert } from '@/components/aicser-ui/alert';
 import { Badge } from '@/components/aicser-ui/badge';
 import { Button } from '@/components/aicser-ui/button';
 import { Card, CardContent } from '@/components/aicser-ui/card';
-import { Empty } from '@/components/aicser-ui/empty';
+import { DataSourcesEmptyState } from './_components/DataSourcesEmptyState';
 import { Input } from '@/components/aicser-ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
 import { Segmented } from '@/components/aicser-ui/segmented';
@@ -223,6 +223,22 @@ const DataSourcesPage: React.FC = () => {
             return;
         }
         setSelectedDataSource(null);
+        setConnectModalPreset(null);
+        setModalVisible(true);
+    };
+
+    const handleUploadFile = () => {
+        if (!canAddDataSource) {
+            dialog.warning({
+                title: t('limit_reached_title'),
+                content: t('limit_reached_content', { used: dataSourcesUsedCount, limit: dataSourcesLimit }),
+                okText: t('upgrade_plan'),
+                onOk: () => { window.dispatchEvent(new CustomEvent('open-pricing-modal')); },
+            });
+            return;
+        }
+        setSelectedDataSource(null);
+        setConnectModalPreset({ type: 'file' });
         setModalVisible(true);
     };
 
@@ -468,14 +484,16 @@ const DataSourcesPage: React.FC = () => {
                     {isLoading ? (
                         <Skeleton className="h-40 w-full" />
                     ) : pageRows.length === 0 ? (
-                        <Empty
-                            title={searchTerm || typeFilter !== 'all' ? t('empty_filtered') : t('empty_none')}
-                            action={!searchTerm && typeFilter === 'all' && canManageDataSettings ? (
-                                <Button onClick={handleAddDataSource} disabled={!canAddDataSource}>
-                                    <Plus />
-                                    {t('connect_data_source')}
-                                </Button>
-                            ) : undefined}
+                        <DataSourcesEmptyState
+                            isFiltered={Boolean(searchTerm || typeFilter !== 'all')}
+                            canManage={canManageDataSettings}
+                            canAddDataSource={canAddDataSource}
+                            filteredMessage={t('empty_filtered')}
+                            emptyDescription={t('empty_none_description')}
+                            connectLabel={t('connect_data_source')}
+                            uploadLabel={t('upload_file')}
+                            onConnect={handleAddDataSource}
+                            onUpload={handleUploadFile}
                         />
                     ) : (
                         <div className="page-data-table overflow-x-auto">
@@ -500,7 +518,9 @@ const DataSourcesPage: React.FC = () => {
                                             <TableRow key={record.id}>
                                                 <TableCell>
                                                     <div className="flex min-w-0 items-center gap-1.5">
-                                                        <DataSourceIcon type={record.type} dbType={record.db_type} size={18} style={{ opacity: 0.9, flexShrink: 0 }} />
+                                                        <span className="shrink-0 opacity-90">
+                                                            <DataSourceIcon type={record.type} dbType={record.db_type} size={18} />
+                                                        </span>
                                                         <button type="button" className="min-w-0 truncate font-semibold" title={record.name} onClick={() => router.push(`/data/sources/${record.id}`)}>
                                                             {record.name}
                                                         </button>
