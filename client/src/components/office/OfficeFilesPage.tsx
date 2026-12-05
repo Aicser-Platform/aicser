@@ -3,6 +3,7 @@
 import { TemplateGallery } from './TemplateGallery';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, Plus, Search, Trash2, Upload, UserRound } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { type ReactNode, useDeferredValue, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/aicser-ui/button';
@@ -52,6 +53,7 @@ export interface OfficeFilesPageProps<Body> {
 /** Docs / Slides list: search, new, open a Word or PowerPoint file, copy, delete (with Undo). Per project. */
 export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>>) {
   const { store, noun, title, open } = props;
+  const t = useTranslations('office_files');
   const { icon: Icon, text: iconColor } = FILE_TYPES[props.fileType];
   const rawProject = useProjectStore((s) => s.currentProjectId);
   const projectId = rawProject === null || rawProject === undefined ? null : String(rawProject);
@@ -71,7 +73,7 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
   const create = useMutation({
     mutationFn: async (make?: () => NewFile<Body>) => store.create((make ?? props.blank)(), projectId),
     onSuccess: (item) => open(item.id),
-    onError: (error) => toast.error(`Couldn't create the ${noun}: ${message(error)}`),
+    onError: (error) => toast.error(t('create_failed', { noun, error: message(error) })),
   });
 
   const importing = useMutation({
@@ -81,14 +83,14 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
       return store.create(converted, projectId);
     },
     onSuccess: (item) => item && open(item.id),
-    onError: (error) => toast.error(`Couldn't open the file: ${message(error)}`),
+    onError: (error) => toast.error(t('open_failed', { error: message(error) })),
   });
 
   const offerUndo = (id: string) =>
-    toast(`${noun[0]?.toUpperCase()}${noun.slice(1)} deleted.`, {
+    toast(t('deleted', { noun: `${noun[0]?.toUpperCase()}${noun.slice(1)}` }), {
       id: `${store.kind}-deleted-${id}`,
       action: {
-        label: 'Undo',
+        label: t('undo'),
         onClick: () =>
           void store.restore(id).then(
             () => void refresh(),
@@ -126,7 +128,7 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
         setDragging(false);
         const file = Array.from(e.dataTransfer.files).find((f) => f.name.toLowerCase().endsWith(extension));
         if (file) importing.mutate(file);
-        else if (e.dataTransfer.files.length) toast.error(`Drop a ${extension} file to open it.`);
+        else if (e.dataTransfer.files.length) toast.error(t('drop_wrong_file', { extension }));
       }}
     >
       {/* Same width and padding as every other page (components/aicser-ui/page.tsx). */}
@@ -142,7 +144,7 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
               <Upload /> {props.importFile.label}
             </Button>
             <Button onClick={() => create.mutate(undefined)} disabled={create.isPending}>
-              <Plus /> New {noun}
+              <Plus /> {t('new_item', { noun })}
             </Button>
           </div>
         </header>
@@ -156,8 +158,8 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
             aria-hidden="true"
           />
           <Input
-            aria-label={`Search ${title.toLowerCase()}`}
-            placeholder={`Search ${title.toLowerCase()}`}
+            aria-label={t('search', { title: title.toLowerCase() })}
+            placeholder={t('search', { title: title.toLowerCase() })}
             className="pl-8"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -171,7 +173,7 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
             role="status"
             className="m-0 rounded-lg border-2 border-dashed border-ring p-6 text-center text-sm text-muted-foreground"
           >
-            Drop a {extension} file to open it as a new {noun}.
+            {t('drop_hint', { extension, noun })}
           </p>
         )}
 
@@ -183,9 +185,9 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
           </div>
         ) : list.error ? (
           <div role="alert" className="flex flex-col items-start gap-2 text-sm">
-            {title} could not be loaded: {message(list.error)}
+            {t('load_failed', { title, error: message(list.error) })}
             <Button size="sm" variant="outline" onClick={() => void list.refetch()}>
-              Retry
+              {t('retry')}
             </Button>
           </div>
         ) : items.length ? (
@@ -209,7 +211,7 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
                           <Button
                             variant="ghost"
                             size="icon-xs"
-                            aria-label={`Make a copy of ${item.title}`}
+                            aria-label={t('make_copy', { name: item.title })}
                             onClick={() =>
                               void store.duplicate(item.id).then(
                                 (copy) => open(copy.id),
@@ -224,7 +226,7 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
                               variant="ghost"
                               size="icon-xs"
                               className="text-destructive"
-                              aria-label={`Delete ${item.title}`}
+                              aria-label={t('delete_item', { name: item.title })}
                               onClick={() =>
                                 void store.remove(item.id).then(
                                   () => {
@@ -243,7 +245,7 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
                           {!item.isOwner && (
                             <span className="flex items-center gap-1">
                               <UserRound className="size-3.5" aria-hidden="true" />
-                              {item.role === 'edit' ? 'Shared with you · can edit' : 'Shared with you · view only'} ·
+                              {item.role === 'edit' ? t('shared_can_edit') : t('shared_view_only')} ·
                             </span>
                           )}
                           {item.updatedAt ? new Date(item.updatedAt).toLocaleDateString() : ''}
@@ -259,8 +261,8 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
         ) : (
           <p className="m-0 max-w-xl text-sm text-muted-foreground">
             {search.trim()
-              ? `No ${title.toLowerCase()} match.`
-              : `No ${title.toLowerCase()} yet. Create one, ${props.importFile.label.toLowerCase()}, or drop a ${extension} file here.`}
+              ? t('no_match', { title: title.toLowerCase() })
+              : t('empty', { title: title.toLowerCase(), importLabel: props.importFile.label.toLowerCase(), extension })}
           </p>
         )}
       </div>

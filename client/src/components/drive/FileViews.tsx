@@ -170,51 +170,34 @@ export function useDropTarget(onDrop: (e: DragEvent) => void) {
   };
 }
 
-const ID_DETAIL_LABELS: Record<string, string> = {
-  bar: 'batang',
-  line: 'garis',
-  area: 'area',
-  pie: 'pie',
-  donut: 'donat',
-  stat: 'statistik',
-  text: 'teks',
-  table: 'tabel',
-  scatter: 'sebar',
-  bubble: 'gelembung',
-  sankey: 'Sankey',
-  heatmap: 'heatmap',
-  histogram: 'histogram',
-  funnel: 'funnel',
-  gauge: 'gauge',
-  radar: 'radar',
-  treemap: 'treemap',
-  waterfall: 'waterfall',
-  bullet: 'bullet',
-  combo: 'kombo',
-  classification: 'klasifikasi',
-  regression: 'regresi',
-  forecasting: 'peramalan',
-  clustering: 'klastering',
-  anomaly: 'anomali',
-};
 
-/** "Bar chart", "Classification model", or the kind's name, in the given kind label. */
-export function kindText(file: DriveFile, kindLabel: string = KINDS[file.type].label, locale?: string): string {
+/** Translator for the `drive` messages, as kindText needs it. */
+export interface DriveText {
+  text: (key: string, values?: Record<string, string>) => string;
+  has: (key: string) => boolean;
+}
+
+/** "Bar chart" / "Grafik batang", "Classification model", or the kind's name, in the user's language. */
+export function kindText(file: DriveFile, kindLabel: string = KINDS[file.type].label, tr?: DriveText): string {
   const d = file.detail?.replace(/_/g, ' ').trim();
   if (d && (file.type === 'chart' || file.type === 'model')) {
-    if (locale?.startsWith('id')) {
-      const mapped = ID_DETAIL_LABELS[d.toLowerCase()] ?? d.toLowerCase();
-      return `${kindLabel[0].toUpperCase()}${kindLabel.slice(1)} ${mapped}`;
-    }
-    return `${d[0].toUpperCase()}${d.slice(1)} ${kindLabel.toLowerCase()}`;
+    const key = `detail_${d.toLowerCase().replace(/\s+/g, '_')}`;
+    const detail = tr?.has(key) ? tr.text(key) : d.toLowerCase();
+    const joined = tr ? tr.text('kind_with_detail', { detail, kind: kindLabel.toLowerCase() }) : `${detail} ${kindLabel.toLowerCase()}`;
+    return `${joined[0].toUpperCase()}${joined.slice(1)}`;
   }
   return kindLabel;
+}
+
+/** Adapts the `drive` translator to kindText. */
+function driveText(t: ReturnType<typeof useTranslations<'drive'>>): DriveText {
+  return { text: (key, values) => t(key as never, values as never), has: (key) => t.has(key as never) };
 }
 
 function Meta({ file, location }: Readonly<{ file: DriveFile; location?: string | null }>) {
   const t = useTranslations('drive');
   const locale = useLocale();
-  const parts = [kindText(file, t(`kind_${file.type}` as never), locale), relativeTime(touchedAt(file), undefined, locale)];
+  const parts = [kindText(file, t(`kind_${file.type}` as never), driveText(t)), relativeTime(touchedAt(file), undefined, locale)];
   if (location) parts.push(location);
   return (
     <span className="flex min-w-0 items-center gap-1 truncate text-xs text-muted-foreground">
@@ -358,7 +341,7 @@ export function FileTable({
                   </a>
                 </span>
               </td>
-              <td className="hidden px-3 py-2 text-muted-foreground md:table-cell">{kindText(file, t(`kind_${file.type}` as never), locale)}</td>
+              <td className="hidden px-3 py-2 text-muted-foreground md:table-cell">{kindText(file, t(`kind_${file.type}` as never), driveText(t))}</td>
               {locationOf ? <td className="hidden truncate px-3 py-2 text-muted-foreground lg:table-cell">{locationOf(file) ?? t('my_files')}</td> : null}
               <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{relativeTime(touchedAt(file), undefined, locale)}</td>
               <td className="hidden px-3 py-2 text-muted-foreground sm:table-cell">
