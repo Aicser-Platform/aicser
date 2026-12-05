@@ -18551,5 +18551,9 @@
     "remove": "削除",
     "remove_title": "{name} を削除しますか？",
     "remove_body": "ボットはグループを退出し、そこで回答しなくなります。"
+  },
+  "mcp_approval": {
+    "expired_title": "期限切れ",
+    "expired_desc": "何も変更されていません。{client} にもう一度試すよう依頼してください。"
   }
 }

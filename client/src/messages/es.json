@@ -18548,5 +18548,9 @@
     "remove": "Quitar",
     "remove_title": "¿Quitar {name}?",
     "remove_body": "El bot sale del grupo y deja de responder allí."
+  },
+  "mcp_approval": {
+    "expired_title": "Caducada",
+    "expired_desc": "No se cambió nada. Pide a {client} que lo intente de nuevo."
   }
 }

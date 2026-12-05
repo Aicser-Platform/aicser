@@ -68,6 +68,7 @@ from src.modules.semantic_domains.models import SemanticDomain, SemanticDomainSo
 from src.modules.plugins.models import PluginEnablement  # noqa: F401
 
 from src.modules.notifications.models import PushSubscription  # noqa: F401
+from src.modules.notifications.approval_requests import ApprovalRequest  # noqa: F401
 
 # ── EE models (only when enterprise) ─────────────────────────────────────────
 # NOTE: Always import via src.modules.* shim paths (not ee.modules.* directly)

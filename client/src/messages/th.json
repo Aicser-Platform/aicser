@@ -18548,5 +18548,9 @@
     "remove": "นำออก",
     "remove_title": "นำ {name} ออก?",
     "remove_body": "บอตจะออกจากกลุ่มและหยุดตอบที่นั่น"
+  },
+  "mcp_approval": {
+    "expired_title": "หมดอายุแล้ว",
+    "expired_desc": "ไม่มีการเปลี่ยนแปลงใดๆ ให้ {client} ลองอีกครั้ง"
   }
 }

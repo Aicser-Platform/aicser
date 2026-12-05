@@ -17436,7 +17436,9 @@
     "declined_desc": "Nothing was changed. {client} has been told.",
     "missing_title": "This request isn't available",
     "missing_desc": "It expired, was already answered, or belongs to someone else. Ask the AI app to try again.",
-    "error": "Couldn't save your answer. Try again."
+    "error": "Couldn't save your answer. Try again.",
+    "expired_title": "Expired",
+    "expired_desc": "Nothing was changed. Ask {client} to try again."
   },
   "apps": {
     "title": "Apps",

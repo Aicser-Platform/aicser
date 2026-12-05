@@ -18550,5 +18550,9 @@
     "remove": "Hapus",
     "remove_title": "Hapus {name}?",
     "remove_body": "Bot keluar dari grup dan berhenti menjawab di sana."
+  },
+  "mcp_approval": {
+    "expired_title": "Kedaluwarsa",
+    "expired_desc": "Tidak ada yang diubah. Minta {client} mencoba lagi."
   }
 }

@@ -18551,5 +18551,9 @@
     "remove": "移除",
     "remove_title": "移除 {name}？",
     "remove_body": "机器人将退出群组并停止在那里回答。"
+  },
+  "mcp_approval": {
+    "expired_title": "已过期",
+    "expired_desc": "未做任何更改。请让 {client} 重试。"
   }
 }

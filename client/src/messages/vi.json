@@ -19432,5 +19432,9 @@
     "remove": "Gỡ",
     "remove_title": "Gỡ {name}?",
     "remove_body": "Bot rời nhóm và ngừng trả lời ở đó."
+  },
+  "mcp_approval": {
+    "expired_title": "Đã hết hạn",
+    "expired_desc": "Không có gì thay đổi. Hãy yêu cầu {client} thử lại."
   }
 }

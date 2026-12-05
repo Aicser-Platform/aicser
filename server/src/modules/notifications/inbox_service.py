@@ -22,7 +22,7 @@ Assemble the header Activity inbox for AISER:
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Optional
 
 import sqlalchemy as sa
@@ -929,6 +929,31 @@ async def workflow_approval_notifications(db: AsyncSession, user_id: str) -> lis
     return items
 
 
+async def approval_request_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
+    """Permanent approval requests waiting for this person (first: changes an outside AI client asked for)."""
+    from src.modules.notifications import approval_requests
+
+    try:
+        async with db.begin_nested():
+            rows = await approval_requests.waiting_for(db, user_id)
+    except Exception as exc:
+        logger.debug("approval requests unavailable: %s", exc)
+        return []
+    items: list[NotificationItem] = []
+    for r in rows:
+        client = (r["payload"] or {}).get("client") if r["kind"] == "mcp_change" else None
+        href = r["href"] or "/my-work"
+        items.append(NotificationItem(
+            needs_me=True, ref={"type": "approval_request", "id": r["id"]}, id=f"approval-{r['id']}", kind="activity",
+            title=f"{client or 'Outside AI'} · Approval needed" if r["kind"] == "mcp_change" else "Approval needed",
+            message=_truncate(r["title"] or "", 160), severity="warning",
+            created_at=_iso(datetime.fromtimestamp(r["created_at"], tz=timezone.utc)) if r["created_at"] else None,
+            due_at=_iso(datetime.fromtimestamp(r["expires_at"], tz=timezone.utc)) if r["expires_at"] else None,
+            href=href, actions=[NotificationAction(label="Review", href=href)],
+        ))
+    return items
+
+
 async def file_review_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
     """Forms read from files this person uploaded that wait for them to check (low confidence, a failed check)."""
     try:
@@ -1179,6 +1204,7 @@ async def build_inbox(
     chunks.extend(await chat_notifications(db, user_id))
     chunks.extend(await app_work_notifications(db, user_id))
     chunks.extend(await workflow_approval_notifications(db, user_id))
+    chunks.extend(await approval_request_notifications(db, user_id))
     chunks.extend(await file_review_notifications(db, user_id))
     chunks.extend(await goal_review_notifications(db, user_id))
     chunks.extend(await notebook_run_notifications(db, user_id))
