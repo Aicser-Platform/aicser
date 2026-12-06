@@ -227,3 +227,14 @@ def test_the_template_setting_is_a_presentation_id():
     with pytest.raises(ValueError):
         B.clean({"slides_template": "https://example.com/t.pptx"})
     assert B.clean({"slides_template": None})[0] == {"slides_template": None}
+
+
+@pytest.mark.parametrize("design", sorted(D.DESIGNS))
+def test_any_slide_can_be_redesigned_from_its_own_words(design):
+    points = ["Plan: agree the goal", "Do: run the pilot", "Check: read the numbers", "Act: roll it out"]
+    content = D.content_from(design, "How we improve", points)
+    slide = D.build({**content, "design": design}, D.palette_for({}))
+    assert slide["design"] == design and slide["elements"]
+    if design not in ("quote",):
+        assert "How we improve" in str(slide["elements"])
+    assert D._split("Plan: agree the goal") == ("Plan", "agree the goal") and D._split("Just words") == ("Just words", "")

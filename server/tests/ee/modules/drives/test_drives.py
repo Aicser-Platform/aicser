@@ -442,3 +442,45 @@ async def test_personal_onedrive_asks_only_for_own_files(env, monkeypatch):
     team = await S.start_oauth(provider="onedrive", name="Team", owner_id=user, organization_id=org, redirect_uri="https://x/cb",
                                shared=True)
     assert "Sites.ReadWrite.All" in team["authorize_url"]
+
+
+def test_published_office_files_are_the_editors_own_export(monkeypatch):
+    """A deck or document published to a drive is made by the Slides / Docs editor's export (same layout, pictures and
+    fonts as a download); the plain outline is only the fallback when no browser can run."""
+    import asyncio
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+
+    from src.modules.drives import exporter as E
+    from src.modules.exports import slide_images as SI
+    from src.modules.office_files import agent_tools as O
+    import src.db.session as S
+
+    deck = {"themeId": "office", "slides": [{"id": "s1", "layout": "title", "elements": [], "notes": ""}]}
+
+    @asynccontextmanager
+    async def session():
+        yield None
+
+    async def load(db, caller, file_id, *, kind, write):
+        return SimpleNamespace(title="Q4 review", body=deck if kind == "presentation" else {"content": {"type": "doc"}}), "owner"
+
+    async def editor_pptx(body, title):
+        return b"PPTX:" + title.encode()
+
+    async def no_browser(body, title):
+        return None
+
+    async def outline(caller, args):
+        return {"title": "Q4 review", "slides": [{"title": "Q4", "bullets": ["Up"]}]}
+
+    monkeypatch.setattr(S, "async_session", session)
+    monkeypatch.setattr(O, "_load", load)
+    monkeypatch.setattr(O, "slides_read", outline)
+    monkeypatch.setattr(SI, "render_pptx", editor_pptx)
+    owner = SimpleNamespace(user_id="u1", organization_id="o1", project_id=None)
+    made = asyncio.run(E._office(owner, {"file_id": "f1"}, "Q4", {}, "presentation"))
+    assert made.data == b"PPTX:Q4 review" and made.filename.endswith(".pptx")
+    monkeypatch.setattr(SI, "render_pptx", no_browser)
+    fallback = asyncio.run(E._office(owner, {"file_id": "f1"}, "Q4", {}, "presentation"))
+    assert fallback.data.startswith(b"PK")  # still a real .pptx

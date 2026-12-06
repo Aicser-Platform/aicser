@@ -168,6 +168,8 @@ class SlideDesignRequest(BaseModel):
     content: Dict[str, Any] = Field(default_factory=dict)
     theme_id: Optional[str] = None
     brand: Optional[Dict[str, Any]] = None
+    # Redesign: the slide as it is; its title, words, notes and id carry over into the new design.
+    slide: Optional[Dict[str, Any]] = None
 
 
 @router.post("/slides/design")
@@ -186,6 +188,17 @@ async def design_slide(
     if len(json.dumps(body.content, default=str)) > 2_000_000:
         raise HTTPException(status_code=413, detail="Too much content for one slide.")
     deck = {"themeId": "brand", "brand": body.brand} if body.brand else {"themeId": body.theme_id or "office"}
+    if body.slide:
+        from src.modules.office_files.slides_build import outline
+
+        if len(json.dumps(body.slide, default=str)) > 2_000_000:
+            raise HTTPException(status_code=413, detail="Too much content for one slide.")
+        o = outline({"slides": [body.slide]})[0]
+        points = (o.get("bullets") or []) + (o.get("right_bullets") or []) + (o.get("other_text") or [])
+        content = D.content_from(name, str(o.get("title") or ""), [str(p) for p in points], str(o.get("subtitle") or ""))
+        made = D.build({**content, "design": name, "notes": body.slide.get("notes") or ""}, D.palette_for(deck))
+        made["id"] = str(body.slide.get("id") or made["id"])[:64]
+        return made
     return D.build({**body.content, "design": name}, D.palette_for(deck))
 
 

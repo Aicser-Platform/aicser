@@ -852,6 +852,44 @@ CONTENT = {
 }
 
 
+def _split(point: str) -> Tuple[str, str]:
+    """ "Heading: detail" / "Heading — detail" → (heading, detail); otherwise the whole point is the heading."""
+    m = re.match(r"^\s*(.{1,60}?)\s*(?::|—|–| - )\s+(.+)$", point)
+    return (m.group(1), m.group(2)) if m else (point.strip(), "")
+
+
+def content_from(design: str, title: str, points: List[str], subtitle: str = "") -> Dict[str, Any]:
+    """Content for a design from a slide's own words (its title and points), for "Redesign this slide"."""
+    pts = [p.strip() for p in points if p and p.strip()][:8]
+    pairs = [_split(p) for p in pts]
+    first = pts[0] if pts else ""
+    by = {
+        "title": {"title": title, "subtitle": subtitle or first},
+        "section": {"title": title, "subtitle": subtitle or first},
+        "closing": {"title": title, "subtitle": subtitle or first},
+        "bullets": {"title": title, "bullets": pts[:5]},
+        "big_number": {"title": title, "stats": [{"value": h, "label": d} for h, d in pairs[:4]]},
+        "comparison": {"title": title, "columns": [{"heading": "", "points": pts[: (len(pts) + 1) // 2]},
+                                                   {"heading": "", "points": pts[(len(pts) + 1) // 2:]}]},
+        "timeline": {"title": title, "events": [{"when": h, "label": d or h} if d else {"when": "", "label": h} for h, d in pairs[:7]]},
+        "process": {"title": title, "steps": [{"label": h, "detail": d} for h, d in pairs[:6]]},
+        "funnel": {"title": title, "stages": [{"label": h, "value": d} for h, d in pairs[:6]]},
+        "cycle": {"title": title, "items": [{"label": h, "detail": d} for h, d in pairs[:6]]},
+        "matrix": {"title": title, "quadrants": [{"heading": h, "text": d} for h, d in pairs[:4]]},
+        "icon_grid": {"title": title, "items": [{"heading": h, "text": d, "icon": "circle-check"} for h, d in pairs[:6]]},
+        "agenda": {"title": title, "items": [h for h, _ in pairs]},
+        "actions": {"title": title, "actions": [{"action": h, "when": d} for h, d in pairs[:6]]},
+        "team": {"title": title, "people": [{"name": h, "role": d} for h, d in pairs[:8]]},
+        "quote": {"quote": first or title, "author": pairs[1][0] if len(pairs) > 1 else ""},
+        "table": {"title": title, "header": ["", ""], "rows": [[h, d] for h, d in pairs[:9]]},
+        "org_chart": {"title": title, "root": {"name": pairs[0][0], "role": pairs[0][1],
+                                               "children": [{"name": h, "role": d} for h, d in pairs[1:7]]} if pairs else {}},
+        "image_text": {"title": title, "bullets": pts[:5]},
+        "chart": {"title": title, "takeaways": pts[:3]},
+    }
+    return by.get(design, by["bullets"])
+
+
 def design_name(value: Any) -> Optional[str]:
     v = str(value or "").strip().lower().replace("-", "_").replace(" ", "_")
     return v if v in DESIGNS else ALIASES.get(v)

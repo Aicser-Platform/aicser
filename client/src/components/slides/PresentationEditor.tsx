@@ -409,6 +409,23 @@ function LoadedEditor({
     }
   };
 
+  const redesignSlide = async (design: DesignKey) => {
+    try {
+      const made = await fetchApi<unknown>('api/office-files/slides/design', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ design, slide, theme_id: body.themeId, brand: body.themeId === BRAND_THEME_ID ? (body.brand ?? null) : null }),
+      });
+      const parsed = SlideSchema.safeParse(made);
+      if (!parsed.success) throw parsed.error;
+      const next = dressFromDeck({ ...parsed.data, id: slide.id }, body);
+      updateSlide(slide.id, () => next);
+      setSelectedId(null);
+    } catch {
+      toast.error(tDesigns('failed'));
+    }
+  };
+
   const duplicateSlide = () => {
     const copy = cloneSlide(slide);
     update((b) => {
@@ -777,6 +794,17 @@ function LoadedEditor({
                     {LAYOUT_LABELS[layout]}
                   </DropdownMenuItem>
                 ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>{tDesigns('redesign')}</DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    {DESIGN_KEYS.map((design) => (
+                      <DropdownMenuItem key={design} onSelect={() => void redesignSlide(design)}>
+                        {tDesigns(`names.${design}`)}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>

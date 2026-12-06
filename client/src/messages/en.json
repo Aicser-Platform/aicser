@@ -20786,6 +20786,7 @@
       "owner": "Owner",
       "due": "Date",
       "quote": "A sentence worth remembering."
-    }
+    },
+    "redesign": "Redesign as"
   }
 }

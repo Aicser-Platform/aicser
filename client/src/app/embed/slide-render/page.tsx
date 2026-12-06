@@ -17,6 +17,7 @@ declare global {
   interface Window {
     __renderSlides?: (body: unknown) => Promise<number>;
     __toPptx?: (body: unknown, title: string) => Promise<string | null>;
+    __toDocx?: (body: unknown, title: string) => Promise<string | null>;
   }
 }
 
@@ -35,18 +36,28 @@ function SlideRender() {
         setBody(parsed.data);
         setDone(() => resolve);
       });
-    window.__toPptx = async (raw, title) => {
-      const parsed = PresentationBodySchema.safeParse(raw);
-      if (!parsed.success) return null;
-      const { presentationToPptx } = await import('@/lib/slides/toPptx');
-      const bytes = await presentationToPptx(String(title || 'Presentation'), parsed.data);
+    const base64 = (bytes: Uint8Array) => {
       let bin = '';
       for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       return btoa(bin);
     };
+    window.__toPptx = async (raw, title) => {
+      const parsed = PresentationBodySchema.safeParse(raw);
+      if (!parsed.success) return null;
+      const { presentationToPptx } = await import('@/lib/slides/toPptx');
+      return base64(await presentationToPptx(String(title || 'Presentation'), parsed.data));
+    };
+    window.__toDocx = async (raw, title) => {
+      const { DocumentBodySchema } = await import('@/lib/docs/model');
+      const parsed = DocumentBodySchema.safeParse(raw);
+      if (!parsed.success) return null;
+      const { documentToDocx } = await import('@/lib/docs/toDocx');
+      return base64(await documentToDocx(String(title || 'Document'), parsed.data.content, parsed.data.page));
+    };
     return () => {
       window.__renderSlides = undefined;
       window.__toPptx = undefined;
+      window.__toDocx = undefined;
     };
   }, []);
 

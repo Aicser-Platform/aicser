@@ -64,15 +64,26 @@ async def render_slide_images(body: Dict[str, Any], *, max_slides: int = MAX_SLI
     return out
 
 
-async def render_pptx(body: Dict[str, Any], title: str) -> Optional[bytes]:
-    """The presentation as a .pptx, made by the editor's own export; None when the browser isn't available."""
-    if not (body or {}).get("slides"):
-        return None
+async def _office_export(hook: str, body: Dict[str, Any], title: str) -> Optional[bytes]:
     try:
         async with _slide_page() as page:
-            await page.wait_for_function("() => typeof window.__toPptx === 'function'", timeout=10000)
-            data = await page.evaluate("([b, t]) => window.__toPptx(b, t)", [body, str(title or "Presentation")[:200]])
+            await page.wait_for_function(f"() => typeof window.{hook} === 'function'", timeout=10000)
+            data = await page.evaluate(f"([b, t]) => window.{hook}(b, t)", [body, str(title or "")[:200]])
     except Exception as exc:
-        logger.info("PowerPoint export unavailable: %s", exc)
+        logger.info("Office export (%s) unavailable: %s", hook, exc)
         return None
     return base64.b64decode(data) if data else None
+
+
+async def render_pptx(body: Dict[str, Any], title: str) -> Optional[bytes]:
+    """The presentation as a .pptx, made by the Slides editor's own export; None when the browser isn't available."""
+    if not (body or {}).get("slides"):
+        return None
+    return await _office_export("__toPptx", body, title or "Presentation")
+
+
+async def render_docx(body: Dict[str, Any], title: str) -> Optional[bytes]:
+    """The document as a .docx, made by the Docs editor's own export; None when the browser isn't available."""
+    if not (body or {}).get("content"):
+        return None
+    return await _office_export("__toDocx", body, title or "Document")
