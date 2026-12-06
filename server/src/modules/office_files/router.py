@@ -163,6 +163,32 @@ async def _create(db: AsyncSession, caller: Caller, body: OfficeFileCreate) -> O
     return f
 
 
+class SlideDesignRequest(BaseModel):
+    design: str
+    content: Dict[str, Any] = Field(default_factory=dict)
+    theme_id: Optional[str] = None
+    brand: Optional[Dict[str, Any]] = None
+
+
+@router.post("/slides/design")
+async def design_slide(
+    body: SlideDesignRequest,
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+) -> Dict[str, Any]:
+    """A slide laid out by a design in the deck's colours (the editor's New slide › Designs). Nothing is saved: the
+    editor adds the slide to the open deck. Pictures are only the ones given inline."""
+    from src.modules.office_files import slide_designs as D
+
+    caller_from_token(current_token, None)
+    name = D.design_name(body.design)
+    if not name:
+        raise HTTPException(status_code=400, detail="Unknown design.")
+    if len(json.dumps(body.content, default=str)) > 2_000_000:
+        raise HTTPException(status_code=413, detail="Too much content for one slide.")
+    deck = {"themeId": "brand", "brand": body.brand} if body.brand else {"themeId": body.theme_id or "office"}
+    return D.build({**body.content, "design": name}, D.palette_for(deck))
+
+
 @router.post("", status_code=201)
 async def create_file(
     body: OfficeFileCreate,

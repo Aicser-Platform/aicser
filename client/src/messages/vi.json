@@ -11911,7 +11911,11 @@
     "team_add_many": "Thêm nhiều",
     "team_col_department": "Chức danh và phòng ban",
     "team_not_placed": "Chưa được xếp",
-    "team_copy_user_id": "Sao chép ID người dùng"
+    "team_copy_user_id": "Sao chép ID người dùng",
+    "branding_slides_template": "Mẫu slide",
+    "branding_slides_template_hint": "Bộ slide mới sẽ dùng màu sắc, phông chữ và họa tiết của bản trình chiếu này. Nhập mẫu PowerPoint vào Slides, rồi chọn tại đây.",
+    "branding_slides_template_none": "Không có — chỉ dùng màu thương hiệu",
+    "branding_slides_template_other": "Bản trình chiếu bạn không thể mở"
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",
@@ -21263,5 +21267,47 @@
     "missing_title": "Yêu cầu này không khả dụng",
     "missing_desc": "Yêu cầu đã được quyết định hoặc thuộc về người khác.",
     "error": "Không thể lưu câu trả lời. Thử lại."
+  },
+  "slide_designs": {
+    "menu": "Thiết kế",
+    "layouts": "Bố cục trống",
+    "failed": "Không thể thêm thiết kế này. Thử lại nhé.",
+    "names": {
+      "big_number": "Số liệu chính",
+      "comparison": "So sánh",
+      "timeline": "Dòng thời gian",
+      "process": "Quy trình",
+      "matrix": "Ma trận 2×2",
+      "funnel": "Phễu",
+      "cycle": "Chu kỳ",
+      "org_chart": "Sơ đồ tổ chức",
+      "icon_grid": "Lưới biểu tượng",
+      "table": "Bảng",
+      "agenda": "Chương trình",
+      "actions": "Các bước tiếp theo",
+      "team": "Nhóm",
+      "quote": "Trích dẫn"
+    },
+    "sample": {
+      "detail": "Thêm mô tả ngắn",
+      "label": "Nhãn {n}",
+      "option": "Tùy chọn {n}",
+      "point": "Điểm {n}",
+      "when": "Quý {n}",
+      "milestone": "Cột mốc {n}",
+      "step": "Bước {n}",
+      "x_axis": "Công sức",
+      "y_axis": "Tác động",
+      "quadrant": "Góc phần tư {n}",
+      "stage": "Giai đoạn {n}",
+      "name": "Tên",
+      "role": "Vai trò",
+      "column": "Cột {n}",
+      "topic": "Chủ đề {n}",
+      "action": "Hành động {n}",
+      "owner": "Người phụ trách",
+      "due": "Ngày",
+      "quote": "Một câu đáng ghi nhớ."
+    }
   }
 }

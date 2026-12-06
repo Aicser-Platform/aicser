@@ -11100,7 +11100,11 @@
     "team_add_many": "Añadir varios",
     "team_col_department": "Cargo y departamento",
     "team_not_placed": "Sin ubicar",
-    "team_copy_user_id": "Copiar ID de usuario"
+    "team_copy_user_id": "Copiar ID de usuario",
+    "branding_slides_template": "Plantilla de diapositivas",
+    "branding_slides_template_hint": "Las nuevas presentaciones de marca usarán los colores, las fuentes y los elementos decorativos de esta presentación. Importa tu plantilla de PowerPoint en Slides y selecciónala aquí.",
+    "branding_slides_template_none": "Ninguna: solo colores de marca",
+    "branding_slides_template_other": "Una presentación que no puedes abrir"
   },
   "settings_appearance": {
     "updated_ok": "¡Configuración de apariencia actualizada!",
@@ -20449,5 +20453,47 @@
     "missing_title": "Esta solicitud no está disponible",
     "missing_desc": "Ya se tomó una decisión o pertenece a otra persona.",
     "error": "No se pudo guardar tu respuesta. Inténtalo de nuevo."
+  },
+  "slide_designs": {
+    "menu": "Diseños",
+    "layouts": "Diseños en blanco",
+    "failed": "No se pudo añadir ese diseño. Inténtalo de nuevo.",
+    "names": {
+      "big_number": "Cifras clave",
+      "comparison": "Comparación",
+      "timeline": "Cronología",
+      "process": "Proceso",
+      "matrix": "Matriz 2×2",
+      "funnel": "Embudo",
+      "cycle": "Ciclo",
+      "org_chart": "Organigrama",
+      "icon_grid": "Cuadrícula de iconos",
+      "table": "Tabla",
+      "agenda": "Agenda",
+      "actions": "Próximos pasos",
+      "team": "Equipo",
+      "quote": "Cita"
+    },
+    "sample": {
+      "detail": "Añade un breve detalle",
+      "label": "Etiqueta {n}",
+      "option": "Opción {n}",
+      "point": "Punto {n}",
+      "when": "T{n}",
+      "milestone": "Hito {n}",
+      "step": "Paso {n}",
+      "x_axis": "Esfuerzo",
+      "y_axis": "Impacto",
+      "quadrant": "Cuadrante {n}",
+      "stage": "Etapa {n}",
+      "name": "Nombre",
+      "role": "Cargo",
+      "column": "Columna {n}",
+      "topic": "Tema {n}",
+      "action": "Acción {n}",
+      "owner": "Responsable",
+      "due": "Fecha",
+      "quote": "Una frase que merece ser recordada."
+    }
   }
 }

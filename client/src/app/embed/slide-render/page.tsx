@@ -4,7 +4,8 @@
  * Draws a presentation's slides for the server's visual review of decks the agent made. The server's headless
  * browser opens this page, calls window.__renderSlides(body) and screenshots each [data-slide] frame — so the
  * review sees exactly what people see in Slides (same component, theme, fonts and text wrapping). The page holds
- * no data of its own: it draws only what it is handed.
+ * no data of its own: it draws only what it is handed. window.__toPptx(body, title) returns the same deck as a .pptx
+ * (base64), made by the editor's own PowerPoint export, so a deck the server builds downloads exactly as Slides shows it.
  */
 
 import React, { Suspense, useEffect, useState } from 'react';
@@ -15,6 +16,7 @@ import { SlideView } from '@/components/slides/SlideView';
 declare global {
   interface Window {
     __renderSlides?: (body: unknown) => Promise<number>;
+    __toPptx?: (body: unknown, title: string) => Promise<string | null>;
   }
 }
 
@@ -33,8 +35,18 @@ function SlideRender() {
         setBody(parsed.data);
         setDone(() => resolve);
       });
+    window.__toPptx = async (raw, title) => {
+      const parsed = PresentationBodySchema.safeParse(raw);
+      if (!parsed.success) return null;
+      const { presentationToPptx } = await import('@/lib/slides/toPptx');
+      const bytes = await presentationToPptx(String(title || 'Presentation'), parsed.data);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return btoa(bin);
+    };
     return () => {
       window.__renderSlides = undefined;
+      window.__toPptx = undefined;
     };
   }, []);
 

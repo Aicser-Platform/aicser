@@ -111,11 +111,16 @@ export const ElementSchema = z.object({
     .max(2000)
     .regex(/^(https?:|mailto:|\/(?!\/))/)
     .optional(),
-  /** Pictures: inline data only (no remote images: they would track viewers and break .pptx export). */
+  /** Pictures: inline data only (no remote images: they would track viewers and break .pptx export). SVG is the
+   * icons slide designs draw; it is shown as a picture (no scripts run) and saved to PowerPoint as a PNG. */
   src: z
     .string()
-    .regex(/^data:image\/(png|jpeg|gif|webp);base64,/)
+    .regex(/^data:image\/(png|jpeg|gif|webp|svg\+xml);base64,/)
     .optional(),
+  /** A picture that is an icon from the slide designs' icon set: its name. */
+  icon: z.string().max(40).optional(),
+  /** Decoration from the organization's slide template (slides added later get the same look). */
+  decor: z.boolean().optional(),
   /** How a picture sits in its box or shape. Older decks omit it and stay stretched. */
   pictureFit: z.enum(['fill', 'contain', 'cover']).default('fill'),
 });
@@ -157,6 +162,8 @@ export const SlideSchema = z.object({
   background: color.default(null),
   elements: z.array(ElementSchema).default([]),
   notes: z.string().default(''),
+  /** The slide design it was laid out with (server slide_designs), so it can be laid out again. */
+  design: z.string().max(40).optional(),
 });
 export type Slide = z.infer<typeof SlideSchema>;
 

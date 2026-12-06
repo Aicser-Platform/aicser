@@ -11100,7 +11100,11 @@
     "team_add_many": "批量添加",
     "team_col_department": "职务和部门",
     "team_not_placed": "未分配",
-    "team_copy_user_id": "复制用户 ID"
+    "team_copy_user_id": "复制用户 ID",
+    "branding_slides_template": "演示文稿模板",
+    "branding_slides_template_hint": "新的品牌演示文稿会采用此演示文稿的颜色、字体和装饰。请先在 Slides 中导入 PowerPoint 模板，然后在此处选择。",
+    "branding_slides_template_none": "无 — 仅使用品牌颜色",
+    "branding_slides_template_other": "无法打开的演示文稿"
   },
   "settings_appearance": {
     "updated_ok": "外观设置更新成功！",
@@ -20451,5 +20455,47 @@
     "missing_title": "此请求不可用",
     "missing_desc": "此请求已被处理，或属于其他人。",
     "error": "无法保存你的回复，请重试。"
+  },
+  "slide_designs": {
+    "menu": "设计",
+    "layouts": "空白版式",
+    "failed": "无法添加此设计，请重试。",
+    "names": {
+      "big_number": "关键数字",
+      "comparison": "对比",
+      "timeline": "时间线",
+      "process": "流程",
+      "matrix": "2×2 矩阵",
+      "funnel": "漏斗",
+      "cycle": "循环",
+      "org_chart": "组织架构图",
+      "icon_grid": "图标网格",
+      "table": "表格",
+      "agenda": "议程",
+      "actions": "后续步骤",
+      "team": "团队",
+      "quote": "引言"
+    },
+    "sample": {
+      "detail": "添加简短说明",
+      "label": "标签 {n}",
+      "option": "选项 {n}",
+      "point": "要点 {n}",
+      "when": "第{n}季度",
+      "milestone": "里程碑 {n}",
+      "step": "步骤 {n}",
+      "x_axis": "投入",
+      "y_axis": "影响",
+      "quadrant": "象限 {n}",
+      "stage": "阶段 {n}",
+      "name": "姓名",
+      "role": "角色",
+      "column": "列 {n}",
+      "topic": "主题 {n}",
+      "action": "行动 {n}",
+      "owner": "负责人",
+      "due": "日期",
+      "quote": "值得记住的一句话。"
+    }
   }
 }

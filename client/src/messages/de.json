@@ -11100,7 +11100,11 @@
     "team_add_many": "Mehrere hinzufügen",
     "team_col_department": "Position und Abteilung",
     "team_not_placed": "Nicht zugeordnet",
-    "team_copy_user_id": "Benutzer-ID kopieren"
+    "team_copy_user_id": "Benutzer-ID kopieren",
+    "branding_slides_template": "Folienvorlage",
+    "branding_slides_template_hint": "Neue Präsentationen im Markendesign übernehmen die Farben, Schriftarten und Gestaltung dieser Präsentation. Importieren Sie Ihre PowerPoint-Vorlage in Slides und wählen Sie sie anschließend hier aus.",
+    "branding_slides_template_none": "Keine – nur Markenfarben",
+    "branding_slides_template_other": "Eine Präsentation, die Sie nicht öffnen können"
   },
   "settings_appearance": {
     "updated_ok": "Erscheinungsbild-Einstellungen erfolgreich aktualisiert!",
@@ -20451,5 +20455,47 @@
     "missing_title": "Diese Anfrage ist nicht verfügbar",
     "missing_desc": "Darüber wurde bereits entschieden oder die Anfrage gehört jemand anderem.",
     "error": "Ihre Antwort konnte nicht gespeichert werden. Versuchen Sie es erneut."
+  },
+  "slide_designs": {
+    "menu": "Designs",
+    "layouts": "Leere Layouts",
+    "failed": "Dieses Design konnte nicht hinzugefügt werden. Bitte versuchen Sie es erneut.",
+    "names": {
+      "big_number": "Kennzahlen",
+      "comparison": "Vergleich",
+      "timeline": "Zeitachse",
+      "process": "Prozess",
+      "matrix": "2×2-Matrix",
+      "funnel": "Trichter",
+      "cycle": "Zyklus",
+      "org_chart": "Organigramm",
+      "icon_grid": "Symbolraster",
+      "table": "Tabelle",
+      "agenda": "Agenda",
+      "actions": "Nächste Schritte",
+      "team": "Team",
+      "quote": "Zitat"
+    },
+    "sample": {
+      "detail": "Kurze Beschreibung hinzufügen",
+      "label": "Bezeichnung {n}",
+      "option": "Option {n}",
+      "point": "Punkt {n}",
+      "when": "Q{n}",
+      "milestone": "Meilenstein {n}",
+      "step": "Schritt {n}",
+      "x_axis": "Aufwand",
+      "y_axis": "Wirkung",
+      "quadrant": "Quadrant {n}",
+      "stage": "Phase {n}",
+      "name": "Name",
+      "role": "Rolle",
+      "column": "Spalte {n}",
+      "topic": "Thema {n}",
+      "action": "Aktion {n}",
+      "owner": "Verantwortlich",
+      "due": "Datum",
+      "quote": "Ein Satz, den man sich merken sollte."
+    }
   }
 }

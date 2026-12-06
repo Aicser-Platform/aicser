@@ -11100,7 +11100,11 @@
     "team_add_many": "Ajouter plusieurs",
     "team_col_department": "Poste et service",
     "team_not_placed": "Non affecté",
-    "team_copy_user_id": "Copier l’ID utilisateur"
+    "team_copy_user_id": "Copier l’ID utilisateur",
+    "branding_slides_template": "Modèle de diapositives",
+    "branding_slides_template_hint": "Les nouvelles présentations reprennent les couleurs, les polices et les éléments décoratifs de ce modèle. Importez votre modèle PowerPoint dans Slides, puis sélectionnez-le ici.",
+    "branding_slides_template_none": "Aucun — couleurs de la marque uniquement",
+    "branding_slides_template_other": "Une présentation que vous ne pouvez pas ouvrir"
   },
   "settings_appearance": {
     "updated_ok": "Paramètres d'apparence mis à jour avec succès !",
@@ -20451,5 +20455,47 @@
     "missing_title": "Cette demande n'est pas disponible",
     "missing_desc": "La demande a déjà été traitée ou appartient à quelqu'un d'autre.",
     "error": "Impossible d'enregistrer votre réponse. Réessayez."
+  },
+  "slide_designs": {
+    "menu": "Modèles",
+    "layouts": "Mises en page vierges",
+    "failed": "Impossible d’ajouter ce modèle. Réessayez.",
+    "names": {
+      "big_number": "Chiffres clés",
+      "comparison": "Comparaison",
+      "timeline": "Chronologie",
+      "process": "Processus",
+      "matrix": "Matrice 2×2",
+      "funnel": "Entonnoir",
+      "cycle": "Cycle",
+      "org_chart": "Organigramme",
+      "icon_grid": "Grille d’icônes",
+      "table": "Tableau",
+      "agenda": "Ordre du jour",
+      "actions": "Prochaines étapes",
+      "team": "Équipe",
+      "quote": "Citation"
+    },
+    "sample": {
+      "detail": "Ajoutez un détail",
+      "label": "Libellé {n}",
+      "option": "Option {n}",
+      "point": "Point {n}",
+      "when": "T{n}",
+      "milestone": "Jalon {n}",
+      "step": "Étape {n}",
+      "x_axis": "Effort",
+      "y_axis": "Impact",
+      "quadrant": "Quadrant {n}",
+      "stage": "Phase {n}",
+      "name": "Nom",
+      "role": "Rôle",
+      "column": "Colonne {n}",
+      "topic": "Sujet {n}",
+      "action": "Action {n}",
+      "owner": "Responsable",
+      "due": "Échéance",
+      "quote": "Une phrase à retenir."
+    }
   }
 }

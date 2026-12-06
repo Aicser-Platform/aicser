@@ -11100,7 +11100,11 @@
     "team_add_many": "Tambah banyak",
     "team_col_department": "Jabatan dan departemen",
     "team_not_placed": "Belum ditempatkan",
-    "team_copy_user_id": "Salin ID pengguna"
+    "team_copy_user_id": "Salin ID pengguna",
+    "branding_slides_template": "Templat slide",
+    "branding_slides_template_hint": "Presentasi bermerek baru akan menggunakan warna, font, dan dekorasi dari presentasi ini. Impor templat PowerPoint Anda di Slides, lalu pilih di sini.",
+    "branding_slides_template_none": "Tidak ada — hanya warna merek",
+    "branding_slides_template_other": "Presentasi yang tidak dapat Anda buka"
   },
   "settings_appearance": {
     "updated_ok": "Pengaturan tampilan berhasil diperbarui!",
@@ -20449,5 +20453,47 @@
     "missing_title": "Permintaan ini tidak tersedia",
     "missing_desc": "Permintaan ini sudah diputuskan atau milik orang lain.",
     "error": "Gagal menyimpan jawaban Anda. Coba lagi."
+  },
+  "slide_designs": {
+    "menu": "Desain",
+    "layouts": "Tata letak kosong",
+    "failed": "Gagal menambahkan desain. Coba lagi.",
+    "names": {
+      "big_number": "Angka utama",
+      "comparison": "Perbandingan",
+      "timeline": "Linimasa",
+      "process": "Proses",
+      "matrix": "Matriks 2×2",
+      "funnel": "Funnel",
+      "cycle": "Siklus",
+      "org_chart": "Bagan organisasi",
+      "icon_grid": "Kisi ikon",
+      "table": "Tabel",
+      "agenda": "Agenda",
+      "actions": "Langkah berikutnya",
+      "team": "Tim",
+      "quote": "Kutipan"
+    },
+    "sample": {
+      "detail": "Tambahkan detail singkat",
+      "label": "Label {n}",
+      "option": "Opsi {n}",
+      "point": "Poin {n}",
+      "when": "Q{n}",
+      "milestone": "Tonggak {n}",
+      "step": "Langkah {n}",
+      "x_axis": "Upaya",
+      "y_axis": "Dampak",
+      "quadrant": "Kuadran {n}",
+      "stage": "Tahap {n}",
+      "name": "Nama",
+      "role": "Peran",
+      "column": "Kolom {n}",
+      "topic": "Topik {n}",
+      "action": "Tindakan {n}",
+      "owner": "Penanggung jawab",
+      "due": "Tanggal",
+      "quote": "Kalimat yang layak diingat."
+    }
   }
 }

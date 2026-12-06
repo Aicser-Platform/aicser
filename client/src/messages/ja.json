@@ -11100,7 +11100,11 @@
     "team_add_many": "一括追加",
     "team_col_department": "役職と部署",
     "team_not_placed": "未配置",
-    "team_copy_user_id": "ユーザーIDをコピー"
+    "team_copy_user_id": "ユーザーIDをコピー",
+    "branding_slides_template": "スライドテンプレート",
+    "branding_slides_template_hint": "新しいブランド付きプレゼンテーションには、このプレゼンテーションの色、フォント、装飾が適用されます。SlidesでPowerPointテンプレートをインポートし、ここで選択してください。",
+    "branding_slides_template_none": "なし — ブランドカラーのみ",
+    "branding_slides_template_other": "開けないプレゼンテーション"
   },
   "settings_appearance": {
     "updated_ok": "外観の設定を更新しました！",
@@ -20451,5 +20455,47 @@
     "missing_title": "このリクエストは利用できません",
     "missing_desc": "すでに判断済みか、他の人のリクエストです。",
     "error": "回答を保存できませんでした。もう一度お試しください。"
+  },
+  "slide_designs": {
+    "menu": "デザイン",
+    "layouts": "空白のレイアウト",
+    "failed": "デザインを追加できませんでした。もう一度お試しください。",
+    "names": {
+      "big_number": "主要な数値",
+      "comparison": "比較",
+      "timeline": "タイムライン",
+      "process": "プロセス",
+      "matrix": "2×2マトリクス",
+      "funnel": "ファネル",
+      "cycle": "サイクル",
+      "org_chart": "組織図",
+      "icon_grid": "アイコングリッド",
+      "table": "表",
+      "agenda": "アジェンダ",
+      "actions": "次のステップ",
+      "team": "チーム",
+      "quote": "引用"
+    },
+    "sample": {
+      "detail": "詳細を短く入力",
+      "label": "ラベル {n}",
+      "option": "選択肢 {n}",
+      "point": "ポイント {n}",
+      "when": "第{n}四半期",
+      "milestone": "マイルストーン {n}",
+      "step": "ステップ {n}",
+      "x_axis": "労力",
+      "y_axis": "影響度",
+      "quadrant": "象限 {n}",
+      "stage": "ステージ {n}",
+      "name": "名前",
+      "role": "役割",
+      "column": "列 {n}",
+      "topic": "トピック {n}",
+      "action": "アクション {n}",
+      "owner": "担当者",
+      "due": "日付",
+      "quote": "心に留めておきたい一文。"
+    }
   }
 }

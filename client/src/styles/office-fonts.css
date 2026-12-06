@@ -55,3 +55,20 @@
 @import '@fontsource/libre-baskerville/700.css';
 @import '@fontsource/pt-serif/400.css';
 @import '@fontsource/pt-serif/700.css';
+/* Presentation faces (OFL-1.1): modern sans, editorial serif, display and code */
+@import '@fontsource/plus-jakarta-sans/400.css';
+@import '@fontsource/plus-jakarta-sans/700.css';
+@import '@fontsource/space-grotesk/400.css';
+@import '@fontsource/space-grotesk/700.css';
+@import '@fontsource/outfit/400.css';
+@import '@fontsource/outfit/700.css';
+@import '@fontsource/barlow/400.css';
+@import '@fontsource/barlow/700.css';
+@import '@fontsource/source-serif-4/400.css';
+@import '@fontsource/source-serif-4/700.css';
+@import '@fontsource/eb-garamond/400.css';
+@import '@fontsource/eb-garamond/700.css';
+@import '@fontsource/dm-serif-display/400.css';
+@import '@fontsource/bebas-neue/400.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/700.css';

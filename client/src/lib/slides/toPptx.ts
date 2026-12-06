@@ -123,6 +123,27 @@ async function clippedPicture(
   }
 }
 
+/** An SVG picture as a PNG data URI, drawn at twice its slide size (null if the browser can't draw it). */
+async function svgToPng(src: string, w: number, h: number): Promise<string | null> {
+  try {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w * 2));
+    canvas.height = Math.max(1, Math.round(h * 2));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    const factor = Math.min(canvas.width / (img.naturalWidth || canvas.width), canvas.height / (img.naturalHeight || canvas.height));
+    const dw = (img.naturalWidth || canvas.width) * factor;
+    const dh = (img.naturalHeight || canvas.height) * factor;
+    ctx.drawImage(img, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
+    return canvas.toDataURL('image/png');
+  } catch {
+    return null;
+  }
+}
+
 async function addElement(pres: PptxGenJS, slide: Slide, el: SlideElement, theme: Theme, all: SlideElement[] = []) {
   if (el.kind === 'connector') {
     const { from, fromSide, to, toSide } = connectorEnds(el, all);
@@ -147,10 +168,12 @@ async function addElement(pres: PptxGenJS, slide: Slide, el: SlideElement, theme
     : {};
   const shadow = el.shadow ? { shadow: { type: 'outer' as const, blur: 4, offset: 3, angle: 45, opacity: 0.35, color: '000000' } } : {};
   if (el.kind === 'image') {
-    if (el.src) {
+    // PowerPoint, Keynote and Google Slides don't all read SVG: icons go in as PNG drawn at twice their size.
+    const src = el.src?.startsWith('data:image/svg+xml') ? await svgToPng(el.src, el.w, el.h) : el.src;
+    if (src) {
       const fit = el.pictureFit ?? 'fill';
       slide.addImage({
-        data: el.src.replace(/^data:/, ''),
+        data: src.replace(/^data:/, ''),
         ...box,
         ...(fit === 'fill' ? {} : { sizing: { type: fit, w: box.w, h: box.h } }),
       });

@@ -11180,7 +11180,11 @@
     "team_add_many": "Add many",
     "team_col_department": "Title and department",
     "team_not_placed": "Not placed",
-    "team_copy_user_id": "Copy user ID"
+    "team_copy_user_id": "Copy user ID",
+    "branding_slides_template": "Slide template",
+    "branding_slides_template_hint": "New branded decks take this presentation's colours, fonts and decoration. Import your PowerPoint template in Slides, then pick it here.",
+    "branding_slides_template_none": "None — brand colours only",
+    "branding_slides_template_other": "A presentation you can't open"
   },
   "settings_appearance": {
     "updated_ok": "Appearance settings updated successfully!",
@@ -20741,5 +20745,47 @@
     "missing_title": "This request isn't available",
     "missing_desc": "It was already decided, or it belongs to someone else.",
     "error": "Couldn't save your answer. Try again."
+  },
+  "slide_designs": {
+    "menu": "Designs",
+    "layouts": "Blank layouts",
+    "failed": "Couldn't add that design. Try again.",
+    "names": {
+      "big_number": "Key numbers",
+      "comparison": "Comparison",
+      "timeline": "Timeline",
+      "process": "Process",
+      "matrix": "2×2 matrix",
+      "funnel": "Funnel",
+      "cycle": "Cycle",
+      "org_chart": "Org chart",
+      "icon_grid": "Icon grid",
+      "table": "Table",
+      "agenda": "Agenda",
+      "actions": "Next steps",
+      "team": "Team",
+      "quote": "Quote"
+    },
+    "sample": {
+      "detail": "Add a short detail",
+      "label": "Label {n}",
+      "option": "Option {n}",
+      "point": "Point {n}",
+      "when": "Q{n}",
+      "milestone": "Milestone {n}",
+      "step": "Step {n}",
+      "x_axis": "Effort",
+      "y_axis": "Impact",
+      "quadrant": "Quadrant {n}",
+      "stage": "Stage {n}",
+      "name": "Name",
+      "role": "Role",
+      "column": "Column {n}",
+      "topic": "Topic {n}",
+      "action": "Action {n}",
+      "owner": "Owner",
+      "due": "Date",
+      "quote": "A sentence worth remembering."
+    }
   }
 }

@@ -3,10 +3,10 @@
 // look the same on every computer; system fonts need no download but may fall back. Every stack ends with Noto
 // Sans Khmer, so Khmer text in an English font still renders in a Khmer face.
 
-export type FontGroup = 'Sans serif' | 'Serif' | 'Display' | 'Monospace' | 'Khmer';
+export type FontGroup = 'Sans serif' | 'Serif' | 'Display' | 'Monospace' | 'Khmer' | 'Thai · Japanese · Chinese';
 
 /** The picker's groups, in order. */
-export const FONT_GROUPS: FontGroup[] = ['Sans serif', 'Serif', 'Display', 'Monospace', 'Khmer'];
+export const FONT_GROUPS: FontGroup[] = ['Sans serif', 'Serif', 'Display', 'Monospace', 'Khmer', 'Thai · Japanese · Chinese'];
 
 export interface OfficeFont {
   /** Stored in the file, as Word / PowerPoint name the font. */
@@ -43,15 +43,24 @@ export const OFFICE_FONTS: OfficeFont[] = [
   font('DM Sans', 'Sans serif', ['DM Sans'], 'sans-serif'),
   font('Manrope', 'Sans serif', ['Manrope'], 'sans-serif'),
   font('Fira Sans', 'Sans serif', ['Fira Sans'], 'sans-serif'),
+  font('Plus Jakarta Sans', 'Sans serif', ['Plus Jakarta Sans'], 'sans-serif'),
+  font('Space Grotesk', 'Sans serif', ['Space Grotesk'], 'sans-serif'),
+  font('Outfit', 'Sans serif', ['Outfit'], 'sans-serif'),
+  font('Barlow', 'Sans serif', ['Barlow'], 'sans-serif'),
   font('Merriweather', 'Serif', ['Merriweather Variable', 'Merriweather'], 'serif'),
   font('Lora', 'Serif', ['Lora'], 'serif'),
   font('IBM Plex Serif', 'Serif', ['IBM Plex Serif'], 'serif'),
   font('Noto Serif', 'Serif', ['Noto Serif'], 'serif'),
   font('PT Serif', 'Serif', ['PT Serif'], 'serif'),
   font('Libre Baskerville', 'Serif', ['Libre Baskerville'], 'serif'),
+  font('Source Serif 4', 'Serif', ['Source Serif 4'], 'serif'),
+  font('EB Garamond', 'Serif', ['EB Garamond'], 'serif'),
   font('Playfair Display', 'Display', ['Playfair Display'], 'serif'),
   font('Oswald', 'Display', ['Oswald'], 'sans-serif'),
+  font('DM Serif Display', 'Display', ['DM Serif Display'], 'serif'),
+  font('Bebas Neue', 'Display', ['Bebas Neue'], 'sans-serif'),
   font('Roboto Mono', 'Monospace', ['Roboto Mono Variable', 'Roboto Mono'], 'monospace'),
+  font('JetBrains Mono', 'Monospace', ['JetBrains Mono'], 'monospace'),
   // Widely installed system faces (cross-platform stacks; they fall back where missing)
   font('Arial', 'Sans serif', ['Arial', 'Helvetica Neue', 'Helvetica'], 'sans-serif', false),
   font('Helvetica', 'Sans serif', ['Helvetica Neue', 'Helvetica', 'Arial'], 'sans-serif', false),
@@ -75,6 +84,10 @@ export const OFFICE_FONTS: OfficeFont[] = [
   font('Siemreap', 'Khmer', ['Siemreap'], 'sans-serif'),
   font('Moul', 'Khmer', ['Moul'], 'serif'),
   font('Koulen', 'Khmer', ['Koulen'], 'sans-serif'),
+  // Thai, Japanese and Chinese (bundled with the app's own type, styles/ui-fonts.css)
+  font('Noto Sans Thai', 'Thai · Japanese · Chinese', ['Noto Sans Thai Variable', 'Noto Sans Thai'], 'sans-serif'),
+  font('Noto Sans JP', 'Thai · Japanese · Chinese', ['Noto Sans JP Variable', 'Noto Sans JP'], 'sans-serif'),
+  font('Noto Sans SC', 'Thai · Japanese · Chinese', ['Noto Sans SC Variable', 'Noto Sans SC'], 'sans-serif'),
 ];
 
 const BY_NAME = new Map(OFFICE_FONTS.map((f) => [f.name.toLowerCase(), f]));
