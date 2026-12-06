@@ -20498,5 +20498,19 @@
       "quote": "值得记住的一句话。"
     },
     "redesign": "重新设计为"
+  },
+  "fileSwitcher": {
+    "open_other_sheet": "打开其他工作表",
+    "open_other_doc": "打开其他文档",
+    "open_other_slides": "打开其他演示文稿",
+    "search": "搜索",
+    "loading": "加载中…",
+    "failed": "无法加载列表",
+    "none": "未找到内容",
+    "untitled": "未命名",
+    "open_now": "立即打开",
+    "all_sheet": "所有工作表",
+    "all_doc": "所有文档",
+    "all_slides": "所有演示文稿"
   }
 }

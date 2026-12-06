@@ -20496,5 +20496,19 @@
       "quote": "Kalimat yang layak diingat."
     },
     "redesign": "Desain ulang sebagai"
+  },
+  "fileSwitcher": {
+    "open_other_sheet": "Buka sheet lain",
+    "open_other_doc": "Buka dokumen lain",
+    "open_other_slides": "Buka presentasi lain",
+    "search": "Cari",
+    "loading": "Memuat…",
+    "failed": "Gagal memuat daftar",
+    "none": "Tidak ditemukan",
+    "untitled": "Tanpa judul",
+    "open_now": "Buka sekarang",
+    "all_sheet": "Semua sheet",
+    "all_doc": "Semua dokumen",
+    "all_slides": "Semua presentasi"
   }
 }

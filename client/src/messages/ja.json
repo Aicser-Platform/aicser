@@ -20498,5 +20498,19 @@
       "quote": "心に留めておきたい一文。"
     },
     "redesign": "デザインを変更"
+  },
+  "fileSwitcher": {
+    "open_other_sheet": "別のシートを開く",
+    "open_other_doc": "別のドキュメントを開く",
+    "open_other_slides": "別のプレゼンテーションを開く",
+    "search": "検索",
+    "loading": "読み込み中…",
+    "failed": "リストを読み込めませんでした",
+    "none": "見つかりません",
+    "untitled": "無題",
+    "open_now": "今すぐ開く",
+    "all_sheet": "すべてのシート",
+    "all_doc": "すべてのドキュメント",
+    "all_slides": "すべてのプレゼンテーション"
   }
 }

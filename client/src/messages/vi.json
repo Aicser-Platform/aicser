@@ -21310,5 +21310,19 @@
       "quote": "Một câu đáng ghi nhớ."
     },
     "redesign": "Thiết kế lại thành"
+  },
+  "fileSwitcher": {
+    "open_other_sheet": "Mở trang tính khác",
+    "open_other_doc": "Mở tài liệu khác",
+    "open_other_slides": "Mở bản trình bày khác",
+    "search": "Tìm kiếm",
+    "loading": "Đang tải…",
+    "failed": "Không thể tải danh sách",
+    "none": "Không tìm thấy kết quả",
+    "untitled": "Không có tiêu đề",
+    "open_now": "Mở ngay",
+    "all_sheet": "Tất cả trang tính",
+    "all_doc": "Tất cả tài liệu",
+    "all_slides": "Tất cả bản trình bày"
   }
 }

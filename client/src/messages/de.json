@@ -20498,5 +20498,19 @@
       "quote": "Ein Satz, den man sich merken sollte."
     },
     "redesign": "Neu gestalten als"
+  },
+  "fileSwitcher": {
+    "open_other_sheet": "Weiteres Tabellenblatt öffnen",
+    "open_other_doc": "Weiteres Dokument öffnen",
+    "open_other_slides": "Weitere Präsentation öffnen",
+    "search": "Suchen",
+    "loading": "Wird geladen…",
+    "failed": "Liste konnte nicht geladen werden",
+    "none": "Nichts gefunden",
+    "untitled": "Unbenannt",
+    "open_now": "Jetzt öffnen",
+    "all_sheet": "Alle Tabellenblätter",
+    "all_doc": "Alle Dokumente",
+    "all_slides": "Alle Präsentationen"
   }
 }

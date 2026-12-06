@@ -20496,5 +20496,19 @@
       "quote": "Una frase que merece ser recordada."
     },
     "redesign": "Rediseñar como"
+  },
+  "fileSwitcher": {
+    "open_other_sheet": "Abrir otra hoja",
+    "open_other_doc": "Abrir otro documento",
+    "open_other_slides": "Abrir otra presentación",
+    "search": "Buscar",
+    "loading": "Cargando…",
+    "failed": "No se pudo cargar la lista",
+    "none": "No se encontró nada",
+    "untitled": "Sin título",
+    "open_now": "Abrir ahora",
+    "all_sheet": "Todas las hojas",
+    "all_doc": "Todos los documentos",
+    "all_slides": "Todas las presentaciones"
   }
 }

@@ -284,10 +284,8 @@ textarea.wb-sql {
   font-size: 13px;
   color: var(--palette-common-black);
 }
-.wb-grid:has(.ic-editor-container:not(.ic-editor-container--hidden)) .ic-worksheet-cell-outline {
-  border-color: transparent !important;
-  background: transparent !important;
-}
+/* No rule hides the outline while editing: the engine hides it itself, and the formula bar's editor
+ * is never marked hidden, so a rule keyed on it left the active cell without its outline. */
 .wb-grid .ironcalc-cell-handle {
   border-color: var(--palette-common-white) !important;
 }

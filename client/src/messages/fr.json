@@ -20498,5 +20498,19 @@
       "quote": "Une phrase à retenir."
     },
     "redesign": "Repenser en"
+  },
+  "fileSwitcher": {
+    "open_other_sheet": "Ouvrir une autre feuille",
+    "open_other_doc": "Ouvrir un autre document",
+    "open_other_slides": "Ouvrir une autre présentation",
+    "search": "Rechercher",
+    "loading": "Chargement…",
+    "failed": "Impossible de charger la liste",
+    "none": "Aucun résultat",
+    "untitled": "Sans titre",
+    "open_now": "Ouvrir maintenant",
+    "all_sheet": "Toutes les feuilles",
+    "all_doc": "Tous les documents",
+    "all_slides": "Toutes les présentations"
   }
 }

@@ -20788,5 +20788,19 @@
       "quote": "A sentence worth remembering."
     },
     "redesign": "Redesign as"
+  },
+  "fileSwitcher": {
+    "open_other_sheet": "Open another sheet",
+    "open_other_doc": "Open another document",
+    "open_other_slides": "Open another presentation",
+    "search": "Search",
+    "loading": "Loading…",
+    "failed": "Couldn't load the list",
+    "none": "Nothing found",
+    "untitled": "Untitled",
+    "open_now": "Open now",
+    "all_sheet": "All sheets",
+    "all_doc": "All documents",
+    "all_slides": "All presentations"
   }
 }
