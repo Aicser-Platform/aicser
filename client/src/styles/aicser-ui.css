@@ -753,6 +753,9 @@
 .aicser-ui .h-3\.5 {
   height: 0.875rem;
 }
+.aicser-ui .h-32 {
+  height: 8rem;
+}
 .aicser-ui .h-4 {
   height: 1rem;
 }

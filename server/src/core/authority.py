@@ -53,6 +53,10 @@ _TTL = 30.0
 
 ChartReader = Callable[[str, str], Awaitable[Dict[str, Any]]]
 _chart_reader: Optional[ChartReader] = None
+# Matters a group of companies reserves for itself: reader(org, requester, area, amount) -> people who decide for the
+# group (the company layer registers it). They decide on top of the company's own deciders, never instead.
+ReservedReader = Callable[[str, str, str, Optional[float]], Awaitable[List[str]]]
+_reserved_reader: Optional[ReservedReader] = None
 _cache: Dict[str, Tuple[float, Dict[str, Any]]] = {}
 
 
@@ -71,6 +75,11 @@ def register_chart(reader: ChartReader) -> None:
     "heads": [department heads from their department up], "members": set of active member ids}."""
     global _chart_reader
     _chart_reader = reader
+
+
+def register_reserved(reader: ReservedReader) -> None:
+    global _reserved_reader
+    _reserved_reader = reader
 
 
 def _decider_ok(value: Any) -> bool:
@@ -145,6 +154,7 @@ class Decision:
     amount: Optional[float]
     rule: Optional[Dict[str, Any]] = None
     groups: List[List[str]] = field(default_factory=list)
+    reserved: bool = False  # the last group decides for the group of companies (a reserved matter)
 
     @property
     def needed(self) -> bool:
@@ -152,7 +162,7 @@ class Decision:
 
     def to_dict(self) -> Dict[str, Any]:
         return {"area": self.area, "area_label": AREAS.get(self.area, self.area), "amount": self.amount,
-                "rule": self.rule, "groups": self.groups}
+                "rule": self.rule, "groups": self.groups, "reserved": self.reserved}
 
 
 async def load(organization_id: Optional[str]) -> Dict[str, Any]:
@@ -234,14 +244,20 @@ async def _members(organization_id: str) -> set:
     return {r[0] for r in rows}
 
 
-async def _place(organization_id: str, user_id: str) -> Dict[str, Any]:
-    if _chart_reader is None:
-        try:  # the company layer registers its chart on import (Enterprise); without it, no chart
-            import importlib
+def _load_company_layer() -> None:
+    """The company layer registers its chart and group readers on import (Enterprise); without it, neither."""
+    import importlib
 
-            importlib.import_module("src.modules.company.hierarchy")
+    for name in ("src.modules.company.hierarchy", "src.modules.company.group"):
+        try:
+            importlib.import_module(name)
         except ImportError:
             pass
+
+
+async def _place(organization_id: str, user_id: str) -> Dict[str, Any]:
+    if _chart_reader is None:
+        _load_company_layer()
     if _chart_reader is None:
         return {"manager": None, "heads": []}
     try:
@@ -316,10 +332,9 @@ async def decide(organization_id: Optional[str], requester: str, area: Optional[
     matrix = await load(organization_id)
     rule = band(matrix["rules"], area, amount)
     out.rule = rule
-    if not rule or rule["decides"] == "requester":
-        return out
     groups: List[List[str]] = []
-    for kind in (rule["decides"], rule.get("also")):
+    kinds = [] if not rule or rule["decides"] == "requester" else [rule["decides"], rule.get("also")]
+    for kind in kinds:
         if not kind:
             continue
         people = await resolve(str(organization_id), str(requester), kind, matrix)
@@ -331,6 +346,18 @@ async def decide(organization_id: Optional[str], requester: str, area: Optional[
                 people = [u for u in top if u not in groups[0]]
         if people:
             groups.append(people)
+    if _reserved_reader is None:
+        _load_company_layer()
+    if _reserved_reader is not None:
+        try:
+            group = [u for u in await _reserved_reader(str(organization_id), str(requester), area, amount) if u != requester]
+        except Exception as exc:  # noqa: BLE001 - unreadable group policy: the company's own rules still apply
+            logger.warning("group reserved matters unreadable for %s: %s", organization_id, exc)
+            group = []
+        taken = {u for g in groups for u in g}
+        if group:
+            out.reserved = True
+            groups.append([u for u in group if u not in taken] or group)
     out.groups = groups
     return out
 
