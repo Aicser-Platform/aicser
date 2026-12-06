@@ -88,6 +88,14 @@ def web(monkeypatch):
         saved.update(kw)
         return {"document_id": "doc1", "title": kw.get("title")}
 
+    async def no_sources(org):
+        return []
+
+    async def no_connected(*a, **k):
+        return 0
+
+    monkeypatch.setattr("src.modules.agent.research_sources.available", no_sources)
+    monkeypatch.setattr(R, "_connected", no_connected)
     monkeypatch.setattr(web_tools, "search_web", search)
     monkeypatch.setattr(web_tools, "fetch_page", fetch)
     monkeypatch.setattr("src.modules.agent.documents.save", save)
