@@ -84,9 +84,9 @@ def web(monkeypatch):
 
     saved = {}
 
-    async def save(org, user, **kw):
-        saved.update(kw)
-        return {"document_id": "doc1", "title": kw.get("title")}
+    async def save(caller, args):
+        saved.update(args, content=args["markdown"])
+        return {"file_id": "doc1", "title": args.get("title"), "url": "/docs/doc1"}
 
     async def no_sources(org):
         return []
@@ -98,7 +98,7 @@ def web(monkeypatch):
     monkeypatch.setattr(R, "_connected", no_connected)
     monkeypatch.setattr(web_tools, "search_web", search)
     monkeypatch.setattr(web_tools, "fetch_page", fetch)
-    monkeypatch.setattr("src.modules.agent.documents.save", save)
+    monkeypatch.setattr("src.modules.office_files.agent_tools.docs_create", save)
     return saved
 
 
@@ -124,7 +124,7 @@ async def test_research_keeps_only_quoted_evidence_and_removes_what_its_sources_
 
     llm = FakeLLM()
     out = await R.research(ToolCaller(user_id="u", organization_id="o"), llm, "How is Cambodian retail changing?")
-    assert out["status"] == "ok" and out["document_id"] == "doc1"
+    assert out["status"] == "ok" and out["file_id"] == "doc1"
     report = web["content"]
     # The invented quote never became evidence; the vendor page said nothing quotable.
     assert out["read"] == 2
@@ -149,7 +149,7 @@ async def test_nothing_quotable_is_said_plainly(web, monkeypatch):
 
     monkeypatch.setattr(web_tools, "search_web", nothing)
     out = await R.research(ToolCaller(user_id="u", organization_id="o"), FakeLLM(), "Anything?")
-    assert out["status"] == "no_evidence" and "document_id" not in out
+    assert out["status"] == "no_evidence" and "file_id" not in out
 
 
 def test_the_tool_is_registered_for_the_agent_with_a_long_timeout():

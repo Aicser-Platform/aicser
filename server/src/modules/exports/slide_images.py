@@ -87,3 +87,34 @@ async def render_docx(body: Dict[str, Any], title: str) -> Optional[bytes]:
     if not (body or {}).get("content"):
         return None
     return await _office_export("__toDocx", body, title or "Document")
+
+
+def _escape(text: str) -> str:
+    return (text or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+async def render_doc_pdf(body: Dict[str, Any], title: str) -> Optional[bytes]:
+    """The document as a PDF: drawn by the Docs editor's own renderer and printed on its page size and margins, with
+    its header and page numbers. None when the browser isn't available."""
+    if not (body or {}).get("content"):
+        return None
+    try:
+        async with _slide_page() as page:
+            await page.wait_for_function("() => typeof window.__renderDoc === 'function'", timeout=10000)
+            setup = await page.evaluate("(b) => window.__renderDoc(b)", body)
+            if not setup:
+                return None
+            m = setup["margins"]
+            small = 'style="font-size:8px;width:100%;padding:0 12mm;color:#64748b;font-family:sans-serif"'
+            numbers = '<span class="pageNumber"></span> / <span class="totalPages"></span>'
+            header = f'<div {small}>{_escape(setup.get("header") or "")}</div>'
+            foot_text = _escape(setup.get("footer") or "")
+            footer = (f'<div {small}><span>{foot_text}</span><span style="float:right">{numbers}</span></div>'
+                      if setup.get("pageNumbers") == "footer" else f'<div {small}>{foot_text}</div>')
+            return await page.pdf(
+                width=f"{setup['widthMm']}mm", height=f"{setup['heightMm']}mm", print_background=True,
+                margin={k: f"{m[k]}mm" for k in ("top", "right", "bottom", "left")},
+                display_header_footer=True, header_template=header, footer_template=footer)
+    except Exception as exc:
+        logger.info("Document PDF unavailable: %s", exc)
+        return None

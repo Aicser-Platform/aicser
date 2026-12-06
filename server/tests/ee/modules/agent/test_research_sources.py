@@ -145,9 +145,9 @@ async def test_research_uses_the_sources_it_chose_and_the_persons_connected_apps
 
     saved = {}
 
-    async def save(org, user, **kw):
-        saved.update(kw)
-        return {"document_id": "doc2", "title": kw.get("title")}
+    async def save(caller, args):
+        saved.update(args, content=args["markdown"])
+        return {"file_id": "doc2", "title": args.get("title"), "url": "/docs/doc2"}
 
     monkeypatch.setattr(web_tools, "search_web", no_web)
     monkeypatch.setattr(web_tools, "outbound_ok", ok)
@@ -155,7 +155,7 @@ async def test_research_uses_the_sources_it_chose_and_the_persons_connected_apps
     monkeypatch.setattr("src.modules.tools.router._permitted", permitted)
     monkeypatch.setattr("src.modules.tools.router.call_as", call_as)
     monkeypatch.setattr("src.core.tool_search.search_tools", search_tools)
-    monkeypatch.setattr("src.modules.agent.documents.save", save)
+    monkeypatch.setattr("src.modules.office_files.agent_tools.docs_create", save)
 
     llm = FakeLLM()
     out = await R.research(ToolCaller(user_id="u", organization_id="o"), llm, "Are scooter batteries a problem?")

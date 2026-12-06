@@ -12,18 +12,25 @@ import React, { Suspense, useEffect, useState } from 'react';
 import { slideFooter } from '@/lib/slides/footer';
 import { PresentationBodySchema, SLIDE_HEIGHT, SLIDE_WIDTH, themeOf, type PresentationBody } from '@/lib/slides/model';
 import { SlideView } from '@/components/slides/SlideView';
+import { DocumentPrint } from '@/components/docs/DocumentPrint';
+import { DocumentBodySchema, pageDimensions, pageMarginsMm, type DocumentBody } from '@/lib/docs/model';
+
+/** How the server prints a document: paper size in mm, margins, and the header / footer text. */
+type DocPrintSetup = { widthMm: number; heightMm: number; margins: { top: number; right: number; bottom: number; left: number }; header: string; footer: string; pageNumbers: string };
 
 declare global {
   interface Window {
     __renderSlides?: (body: unknown) => Promise<number>;
     __toPptx?: (body: unknown, title: string) => Promise<string | null>;
     __toDocx?: (body: unknown, title: string) => Promise<string | null>;
+    __renderDoc?: (body: unknown) => Promise<DocPrintSetup | null>;
   }
 }
 
 function SlideRender() {
   const [body, setBody] = useState<PresentationBody | null>(null);
   const [done, setDone] = useState<((n: number) => void) | null>(null);
+  const [doc, setDoc] = useState<{ body: DocumentBody; ready: () => void } | null>(null);
 
   useEffect(() => {
     window.__renderSlides = (raw) =>
@@ -41,6 +48,25 @@ function SlideRender() {
       for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       return btoa(bin);
     };
+    window.__renderDoc = (raw) =>
+      new Promise<DocPrintSetup | null>((resolve) => {
+        const parsed = DocumentBodySchema.safeParse(raw);
+        if (!parsed.success) {
+          resolve(null);
+          return;
+        }
+        const page = parsed.data.page;
+        const { widthMm, heightMm } = pageDimensions(page);
+        const setup: DocPrintSetup = {
+          widthMm,
+          heightMm,
+          margins: pageMarginsMm(page),
+          header: String((page as { header?: string }).header ?? ''),
+          footer: String((page as { footer?: string }).footer ?? ''),
+          pageNumbers: String((page as { pageNumbers?: string }).pageNumbers ?? 'none'),
+        };
+        setDoc({ body: parsed.data, ready: () => resolve(setup) });
+      });
     window.__toPptx = async (raw, title) => {
       const parsed = PresentationBodySchema.safeParse(raw);
       if (!parsed.success) return null;
@@ -58,6 +84,7 @@ function SlideRender() {
       window.__renderSlides = undefined;
       window.__toPptx = undefined;
       window.__toDocx = undefined;
+      window.__renderDoc = undefined;
     };
   }, []);
 
@@ -68,6 +95,7 @@ function SlideRender() {
     ready.then(() => window.setTimeout(() => done(body.slides.length), 150));
   }, [body, done]);
 
+  if (doc) return <DocumentPrint body={doc.body} onReady={doc.ready} />;
   if (!body) return null;
   const theme = themeOf(body);
   return (
