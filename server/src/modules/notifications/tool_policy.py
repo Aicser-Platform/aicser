@@ -11,4 +11,7 @@ ROUTES = {
     "notifications.push_key": hidden("Browser push setup."),
     "notifications.push_subscribe": hidden("Browser push setup."),
     "notifications.push_unsubscribe": hidden("Browser push setup."),
+    "notifications.get_approval_request": tool(T.READ, "One approval request waiting for the person (or that they asked "
+                                               "for): what, how much, status.", sku="kernel"),
+    "notifications.decide_approval_request": hidden("A person's own approve/decline: never decided by an assistant."),
 }

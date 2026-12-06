@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Awaitable, Callable, Dict, List, Optional
 
 from sqlalchemy import Column, DateTime, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -34,7 +34,7 @@ class ApprovalRequest(Base):
     summary = Column(Text, nullable=True)
     href = Column(String(500), nullable=True)
     payload = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
-    status = Column(String(12), nullable=False, server_default="pending")  # pending | approved | declined
+    status = Column(String(12), nullable=False, server_default="pending")  # pending | approved | declined | withdrawn
     decided_at = Column(DateTime(timezone=True), nullable=True)
     expires_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
@@ -114,3 +114,50 @@ async def waiting_for(db: Any, user_id: str, limit: int = 30) -> List[Dict[str, 
         if row is not None:
             out.append(to_dict(row))
     return out
+
+
+# What happens after a decision belongs to the module that opened the request: it registers a handler for its kind
+# (an assistant's task resumes, an app step moves on). The handler gets the decided request.
+Handler = Callable[[Dict[str, Any]], Awaitable[None]]
+_handlers: Dict[str, Handler] = {}
+
+
+def on_decided(kind: str, handler: Handler) -> None:
+    _handlers[kind] = handler
+
+
+async def decide_and_follow(request_id: str, user_id: str, approve: bool) -> Optional[Dict[str, Any]]:
+    """``decide``, then the kind's handler. The decision stands even when the handler fails (it is logged)."""
+    done = await decide(request_id, user_id, approve)
+    if done is None:
+        return None
+    handler = _handlers.get(done["kind"])
+    if handler is not None:
+        try:
+            await handler(done)
+        except Exception:  # noqa: BLE001
+            logger.exception("approval follow-up failed for %s", done["id"])
+    return done
+
+
+async def siblings(group_key: str) -> List[Dict[str, Any]]:
+    """Every request opened together for one decision (payload ``group_key``)."""
+    async with async_session() as db:
+        rows = (await db.execute(text("SELECT id FROM approval_requests WHERE payload->>'group_key' = :k "
+                                      "ORDER BY created_at"), {"k": group_key})).scalars().all()
+        return [to_dict(await db.get(ApprovalRequest, rid)) for rid in rows]
+
+
+async def withdraw(ids: List[str]) -> None:
+    """Close requests nobody needs to decide any more (another approver already did, or the decision fell)."""
+    uids = [u for u in (_uuid(i) for i in ids) if u is not None]
+    if not uids:
+        return
+    async with async_session() as db:
+        await db.execute(text("UPDATE approval_requests SET status = 'withdrawn', decided_at = now() "
+                              "WHERE id = ANY(:ids) AND status = 'pending'"), {"ids": uids})
+        await db.commit()
+
+
+def handles(kind: str) -> bool:
+    return kind in _handlers

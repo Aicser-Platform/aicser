@@ -1939,6 +1939,9 @@
 .aicser-ui .grid-cols-\[9rem_minmax\(0\2c 1fr\)\] {
   grid-template-columns: 9rem minmax(0,1fr);
 }
+.aicser-ui .grid-cols-\[max-content_1fr\] {
+  grid-template-columns: max-content 1fr;
+}
 .aicser-ui .grid-cols-\[minmax\(0\2c 1fr\)_8rem_auto_auto\] {
   grid-template-columns: minmax(0,1fr) 8rem auto auto;
 }

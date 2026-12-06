@@ -184,3 +184,39 @@ async def dismiss_activity_tip(
             detail={"message": "Could not save your preference. Please try again."},
         ) from e
     return MarkViewedResponse()
+
+
+class ApprovalDecisionIn(BaseModel):
+    approve: bool
+
+
+def _uid(payload: dict) -> str:
+    return str((payload or {}).get("id") or (payload or {}).get("user_id") or (payload or {}).get("sub") or "").strip()
+
+
+@router.get("/approval-requests/{request_id}")
+async def get_approval_request(request_id: str, payload: dict = Depends(current_user_payload)):
+    """One approval request: for the person who decides it and the person who asked."""
+    from src.modules.notifications import approval_requests
+
+    me = _uid(payload)
+    found = await approval_requests.get(request_id)
+    if not found or me not in (found["decider_id"], found["requested_by"]):
+        raise HTTPException(status_code=404, detail="Approval request not found.")
+    return {**found, "can_decide": found["decider_id"] == me and found["status"] == "pending"}
+
+
+@router.post("/approval-requests/{request_id}/decide")
+async def decide_approval_request(request_id: str, body: ApprovalDecisionIn, payload: dict = Depends(current_user_payload)):
+    """Approve or decline, once, as the person it waits for; the module that asked takes it from there."""
+    from src.modules.notifications import approval_requests
+
+    me = _uid(payload)
+    found = await approval_requests.get(request_id)
+    if not found or found["decider_id"] != me or not approval_requests.handles(found["kind"]):
+        raise HTTPException(status_code=404, detail="Approval request not found.")
+    done = await approval_requests.decide_and_follow(request_id, me, body.approve)
+    if done is None:
+        raise HTTPException(status_code=409, detail="This request was already decided, withdrawn or has expired.")
+    forget_inbox(me)
+    return done
