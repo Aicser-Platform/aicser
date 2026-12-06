@@ -5594,6 +5594,9 @@ html[data-theme='dark'] {
   .aicser-ui .sm\:grid-cols-\[1fr_2fr\] {
     grid-template-columns: 1fr 2fr;
   }
+  .aicser-ui .sm\:grid-cols-\[1fr_auto_8rem\] {
+    grid-template-columns: 1fr auto 8rem;
+  }
   .aicser-ui .sm\:flex-row {
     flex-direction: row;
   }
@@ -5655,6 +5658,9 @@ html[data-theme='dark'] {
   }
   .aicser-ui .sm\:opacity-0 {
     opacity: 0;
+  }
+  .aicser-ui .sm\:focus-within\:opacity-100:focus-within {
+    opacity: 1;
   }
   .aicser-ui .sm\:focus-visible\:opacity-100:focus-visible {
     opacity: 1;
