@@ -67,7 +67,7 @@ def caller_from_token(current_token: Any, project_id: Optional[str] = None) -> C
     user_id = str(payload.get("id") or payload.get("user_id") or payload.get("sub") or "").strip()
     if not user_id:
         raise HTTPException(status_code=401, detail="Sign in to continue.")
-    org = payload.get("organization_id") or payload.get("org_id")
+    org = payload.get("organization_id") or payload.get("org_id") or payload.get("org")
     return Caller(
         user_id=user_id,
         organization_id=str(org) if org else None,

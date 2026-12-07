@@ -68,6 +68,7 @@ from src.modules.semantic_domains.models import SemanticDomain, SemanticDomainSo
 from src.modules.plugins.models import PluginEnablement  # noqa: F401
 
 from src.modules.notifications.models import PushSubscription  # noqa: F401
+from src.modules.notifications.approval_requests import ApprovalRequest  # noqa: F401
 
 # ── EE models (only when enterprise) ─────────────────────────────────────────
 # NOTE: Always import via src.modules.* shim paths (not ee.modules.* directly)
@@ -176,7 +177,13 @@ if is_ee_enabled():
 
     try:
         from src.modules.agent.models import (AgentArtifact, AgentDevice, AgentMemory, AgentOrgPolicy, AgentRun, AgentSchedule,
-                                              AgentSkill, AgentStep, OrgAgent)
+                                              AgentSkill, AgentStep, OrgAgent, Workflow, WorkflowApproval,
+                                              WorkflowRun, WorkflowVersion)
+    except ImportError:
+        pass
+
+    try:
+        from src.modules.telegram.models import TelegramGroup
     except ImportError:
         pass
 

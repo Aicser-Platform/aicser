@@ -78,7 +78,12 @@ async def _permitted(caller: ToolCaller) -> tuple:
         logger.debug("Route tools unavailable: %s", exc)
     registry = load_registered_tools()
     policy = await org_tool_policy(caller)
-    candidates = [t for t in registry.list() if t.surfaces & set(SURFACES) and int(t.tier) < 4]
+    # Built-in tools plus this person's integrations (outside MCP servers, connected apps, Plug-ins): what the Agent
+    # can find, a Code Mode script and the CLI can find too, under the same rules.
+    from src.core.tool_registry import caller_tools
+
+    candidates = [t for t in [*registry.list(), *await caller_tools(caller)]
+                  if t.surfaces & set(SURFACES) and int(t.tier) < 4]
     return await entitled_tools(caller, candidates, max_tier=int(policy.get("max_tier", 4))), policy
 
 
@@ -140,7 +145,7 @@ class ToolRefused(Exception):
 # counts as untrusted, so anything reaching outside the company still has to be asked for directly, where the person
 # approves it. Results are capped so one call can't flood the script.
 CODE_CLIENT = "code"
-NOT_FROM_CODE = {"run_python", "run_notebook"}
+NOT_FROM_CODE = {"run_python", "run_notebook", "deep_research"}  # the sandbox itself; research runs for minutes
 MAX_CODE_RESULT = 400_000
 
 

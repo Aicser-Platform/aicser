@@ -37,6 +37,7 @@ from src.shared.query_limits import (
     PREVIEW_ROWS,
     UPLOAD_IN_MEMORY_MAX_SAMPLE_ROWS,
 )
+from src.shared.duckdb_conn import connect as duckdb_connect
 
 # NoSQL connector imports (optional)
 try:
@@ -262,7 +263,6 @@ class DataConnectivityService:
             "parquet": {"columns": "auto", "partitions": "auto"},
         }
         self.data_sources = {}
-        self._initialize_demo_data()
         self.database_connector = DatabaseConnectorService()
         self.ai_schema_service = (
             AISchemaService() if AISchemaService else NoOpAISchemaService()
@@ -1099,7 +1099,7 @@ class DataConnectivityService:
 
                 from src.modules.prep.clean_copy import load_into
 
-                conn = duckdb.connect()
+                conn = duckdb_connect()
                 try:
                     load_into(conn, file_path)
                     return conn.execute(f"SELECT * FROM data LIMIT {int(limit)}").df().to_dict("records")
@@ -1634,90 +1634,6 @@ class DataConnectivityService:
             logger.error(f"❌ Failed to get data source {source_id}: {str(e)}")
             # Fallback to in-memory sources
             return self.data_sources.get(source_id)
-
-    async def get_data_sources(
-        self, offset: int = 0, limit: int = None
-    ) -> List[Dict[str, Any]]:
-        """Get all data sources with pagination from database"""
-        if limit is None:
-            limit = DEFAULT_LIST_PAGE_LIMIT
-        try:
-            logger.info(f"🔍 Getting data sources (offset: {offset}, limit: {limit})")
-            logger.info(f"🔍 Available demo sources: {list(self.data_sources.keys())}")
-
-            from src.db.session import async_session
-            from src.modules.data.models import DataSource
-
-            async with async_session() as db:
-                # Query database for data sources using async session
-                from sqlalchemy import func, select
-
-                # Count total
-                count_query = select(func.count(DataSource.id)).where(
-                    DataSource.is_active == True
-                )
-                total_result = await db.execute(count_query)
-                total = total_result.scalar()
-
-                # Get paginated results
-                query = (
-                    select(DataSource)
-                    .where(DataSource.is_active == True)
-                    .offset(offset)
-                    .limit(limit)
-                )
-                result = await db.execute(query)
-                sources = result.scalars().all()
-
-                # Convert to dictionary format
-                result_list = []
-                for source in sources:
-                    source_dict = {
-                        "id": source.id,
-                        "name": source.name,
-                        "type": source.type,
-                        "format": source.format,
-                        "db_type": source.db_type,
-                        "size": source.size,
-                        "row_count": source.row_count,
-                        "schema": source.schema,
-                        "created_at": source.created_at.isoformat()
-                        if source.created_at
-                        else None,
-                        "updated_at": source.updated_at.isoformat()
-                        if source.updated_at
-                        else None,
-                        "is_active": source.is_active,
-                        "last_accessed": source.last_accessed.isoformat()
-                        if source.last_accessed
-                        else None,
-                    }
-                    result_list.append(source_dict)
-
-                logger.info(
-                    f"✅ Retrieved {len(result_list)} data sources from database"
-                )
-
-                # Always include demo data sources for testing
-                demo_sources = list(self.data_sources.values())
-                logger.info(f"🔍 Adding {len(demo_sources)} demo sources")
-                all_sources = result_list + demo_sources
-                logger.info(f"🔍 Total sources after combining: {len(all_sources)}")
-
-                # Apply pagination to combined sources
-                result = all_sources[offset : offset + limit]
-                logger.info(f"🔍 Returning {len(result)} sources after pagination")
-                return result
-
-        except Exception as e:
-            logger.error(f"❌ Failed to get data sources from database: {str(e)}")
-            import traceback
-
-            logger.error(f"❌ Traceback: {traceback.format_exc()}")
-            # Fallback to in-memory sources
-            sources = list(self.data_sources.values())
-            logger.info(f"✅ Using {len(sources)} in-memory demo data sources")
-            return sources[offset : offset + limit]
 
     async def _save_data_source_to_db(self, data_source: Dict[str, Any]) -> bool:
         """Save data source to database"""
@@ -2377,7 +2293,7 @@ class DataConnectivityService:
                 )
 
             # Use DuckDB for direct CSV reading (10-100x faster than Pandas)
-            conn = duckdb.connect()
+            conn = duckdb_connect()
 
             # Read CSV directly into DuckDB (auto-detects types, handles encoding)
             try:
@@ -2466,7 +2382,7 @@ class DataConnectivityService:
             import duckdb
 
             # Use DuckDB for direct Parquet reading (native format, fastest)
-            conn = duckdb.connect()
+            conn = duckdb_connect()
 
             try:
                 # Read Parquet directly into DuckDB (native format, no conversion needed)
@@ -2565,7 +2481,7 @@ class DataConnectivityService:
             import openpyxl  # For reading Excel sheet names
 
             # Use DuckDB for Excel processing (supports multi-sheet)
-            conn = duckdb.connect()
+            conn = duckdb_connect()
 
             try:
                 # Get all sheet names from Excel file
@@ -2731,7 +2647,7 @@ class DataConnectivityService:
             import duckdb
 
             # Use DuckDB for direct JSON reading
-            conn = duckdb.connect()
+            conn = duckdb_connect()
 
             try:
                 # Read JSON directly into DuckDB (handles nested structures)
@@ -4119,7 +4035,7 @@ class DataConnectivityService:
                         "row_count": 0,
                     },
                 }
-            conn = duckdb.connect(sample_path, read_only=True)
+            conn = duckdb_connect(sample_path, read_only=True)
             try:
                 tables_rows = conn.execute(
                     "SELECT table_schema, table_name FROM information_schema.tables "
@@ -5178,200 +5094,6 @@ class DataConnectivityService:
         except Exception as e:
             logger.error(f"❌ File preview generation failed: {str(e)}")
             return {"success": False, "error": str(e)}
-
-    def _initialize_demo_data(self):
-        """Initialize demo data sources for testing and demonstration"""
-        try:
-            logger.info("🚀 Initializing demo data sources...")
-
-            # Demo sales data
-            demo_sales = {
-                "id": "demo_sales_data",
-                "name": "Demo Sales Data",
-                "type": "file",
-                "format": "csv",
-                "description": "Sample sales data for demonstration and testing",
-                "created_at": datetime.now().isoformat(),
-                "updated_at": datetime.now().isoformat(),
-                "size": 24576,  # 24KB
-                "row_count": 1000,
-                "schema": {
-                    "columns": [
-                        {"name": "date", "type": "datetime", "nullable": False},
-                        {"name": "product_name", "type": "string", "nullable": False},
-                        {"name": "category", "type": "string", "nullable": False},
-                        {"name": "sales_amount", "type": "numeric", "nullable": False},
-                        {"name": "quantity", "type": "integer", "nullable": False},
-                        {"name": "region", "type": "string", "nullable": False},
-                        {"name": "customer_id", "type": "string", "nullable": False},
-                    ]
-                },
-                "sample_data": [
-                    {
-                        "date": "2024-01-15",
-                        "product_name": "Laptop Pro",
-                        "category": "Electronics",
-                        "sales_amount": 1299.99,
-                        "quantity": 1,
-                        "region": "North",
-                        "customer_id": "C001",
-                    },
-                    {
-                        "date": "2024-01-15",
-                        "product_name": "Wireless Mouse",
-                        "category": "Accessories",
-                        "sales_amount": 29.99,
-                        "quantity": 2,
-                        "region": "South",
-                        "customer_id": "C002",
-                    },
-                    {
-                        "date": "2024-01-16",
-                        "product_name": "Monitor 4K",
-                        "category": "Electronics",
-                        "sales_amount": 599.99,
-                        "quantity": 1,
-                        "region": "East",
-                        "customer_id": "C003",
-                    },
-                    {
-                        "date": "2024-01-16",
-                        "product_name": "Keyboard",
-                        "category": "Accessories",
-                        "sales_amount": 89.99,
-                        "quantity": 1,
-                        "region": "West",
-                        "customer_id": "C004",
-                    },
-                    {
-                        "date": "2024-01-17",
-                        "product_name": "Tablet",
-                        "category": "Electronics",
-                        "sales_amount": 399.99,
-                        "quantity": 1,
-                        "region": "North",
-                        "customer_id": "C005",
-                    },
-                ],
-                "metadata": {
-                    "source": "demo_data",
-                    "business_domain": "retail",
-                    "data_quality": "high",
-                    "last_updated": datetime.now().isoformat(),
-                },
-            }
-
-            # Demo customer data
-            demo_customers = {
-                "id": "demo_customers_data",
-                "name": "Demo Customer Data",
-                "type": "file",
-                "format": "csv",
-                "description": "Sample customer data for demonstration and testing",
-                "created_at": datetime.now().isoformat(),
-                "updated_at": datetime.now().isoformat(),
-                "size": 15360,  # 15KB
-                "row_count": 500,
-                "schema": {
-                    "columns": [
-                        {"name": "customer_id", "type": "string", "nullable": False},
-                        {"name": "first_name", "type": "string", "nullable": False},
-                        {"name": "last_name", "type": "string", "nullable": False},
-                        {"name": "email", "type": "string", "nullable": False},
-                        {"name": "age", "type": "integer", "nullable": True},
-                        {"name": "city", "type": "string", "nullable": False},
-                        {"name": "country", "type": "string", "nullable": False},
-                        {
-                            "name": "registration_date",
-                            "type": "datetime",
-                            "nullable": False,
-                        },
-                    ]
-                },
-                "sample_data": [
-                    {
-                        "customer_id": "C001",
-                        "first_name": "John",
-                        "last_name": "Doe",
-                        "email": "john.doe@email.com",
-                        "age": 35,
-                        "city": "New York",
-                        "country": "USA",
-                        "registration_date": "2023-01-15",
-                    },
-                    {
-                        "customer_id": "C002",
-                        "first_name": "Jane",
-                        "last_name": "Smith",
-                        "email": "jane.smith@email.com",
-                        "age": 28,
-                        "city": "Los Angeles",
-                        "country": "USA",
-                        "registration_date": "2023-02-20",
-                    },
-                    {
-                        "customer_id": "C003",
-                        "first_name": "Bob",
-                        "last_name": "Johnson",
-                        "email": "bob.johnson@email.com",
-                        "age": 42,
-                        "city": "Chicago",
-                        "country": "USA",
-                        "registration_date": "2023-03-10",
-                    },
-                    {
-                        "customer_id": "C004",
-                        "first_name": "Alice",
-                        "last_name": "Brown",
-                        "email": "alice.brown@email.com",
-                        "age": 31,
-                        "city": "Houston",
-                        "country": "USA",
-                        "registration_date": "2023-04-05",
-                    },
-                    {
-                        "customer_id": "C005",
-                        "first_name": "Charlie",
-                        "last_name": "Wilson",
-                        "email": "charlie.wilson@email.com",
-                        "age": 39,
-                        "city": "Phoenix",
-                        "country": "USA",
-                        "registration_date": "2023-05-12",
-                    },
-                ],
-                "metadata": {
-                    "source": "demo_data",
-                    "business_domain": "customer_management",
-                    "data_quality": "high",
-                    "last_updated": datetime.now().isoformat(),
-                },
-            }
-
-            # Add demo data sources to the registry
-            self.data_sources["demo_sales_data"] = demo_sales
-            self.data_sources["demo_customers_data"] = demo_customers
-
-            # Also expose convenient aliases commonly used by the UI
-            self.data_sources["duckdb_local"] = self.data_sources["demo_sales_data"]
-            self.data_sources["csv_sales"] = self.data_sources["demo_sales_data"]
-            self.data_sources["snowflake_warehouse"] = self.data_sources[
-                "demo_customers_data"
-            ]
-            self.data_sources["postgresql_prod"] = self.data_sources[
-                "demo_customers_data"
-            ]
-
-            logger.info(
-                f"✅ Demo data sources initialized successfully: {list(self.data_sources.keys())}"
-            )
-            logger.info(f"✅ Total demo sources: {len(self.data_sources)}")
-
-        except Exception as e:
-            logger.error(f"❌ Failed to initialize demo data: {str(e)}")
-            import traceback
-
-            logger.error(f"❌ Traceback: {traceback.format_exc()}")
 
     def _get_current_user_id(self) -> int:
         """Unused legacy helper — API handlers pass ``user_id`` from JWT. Do not use for authorization."""

@@ -22,14 +22,28 @@ PLAN = {"title": "Q3 loan book", "subtitle": "Board · October", "slides": [
 ]}
 
 
-def test_plan_layouts_map_to_editor_layouts():
+def test_plan_layouts_map_to_slide_designs():
     specs = DS.plan_to_specs(PLAN)
-    assert [s["layout"] for s in specs] == ["title", "title-content", "title-content", "two-content", "title-content",
-                                            "section"]
+    assert [s["design"] for s in specs] == ["title", "bullets", "chart", "comparison", "actions", "section"]
     assert specs[0]["subtitle"] == "Board · October" and specs[2]["_chart"] == 0
-    assert specs[3]["bullets"] == ["Q2:", "6 overdue"] and specs[3]["right_bullets"] == ["Q3:", "12 overdue"]
-    assert specs[4]["bullets"] == ["Call Kampot borrowers weekly — Branch lead · November"]
+    assert specs[2]["takeaways"] == ["Kampot 7 of 12"]
+    assert specs[3]["columns"][0] == {"heading": "Q2", "points": ["6 overdue"]}
+    assert specs[4]["actions"][0]["action"] == "Call Kampot borrowers weekly" and specs[4]["actions"][0]["owner"] == "Branch lead"
     assert all("notes" in s for s in specs)
+
+
+def test_key_numbers_agenda_and_roadmap_get_their_designs():
+    plan = {"title": "T", "kpis": [{"label": "Overdue", "value": "12", "delta": "+6"}], "slides": [
+        {"layout": "agenda", "title": "Agenda"},
+        {"layout": "kpis", "title": "Numbers", "bullets": ["Kampot leads"]},
+        {"layout": "roadmap", "title": "Plan", "items": [{"action": a, "when": w} for a, w in
+                                                          (("Call", "Nov"), ("Visit", "Dec"), ("Review", "Jan"))]},
+    ]}
+    agenda, kpis, roadmap = DS.plan_to_specs(plan)
+    assert agenda["design"] == "agenda" and agenda["items"] == ["Numbers", "Plan"]
+    assert kpis["design"] == "big_number" and kpis["stats"] == [{"value": "12", "label": "Overdue", "detail": "+6"}]
+    assert kpis["takeaway"] == "Kampot leads"
+    assert roadmap["design"] == "timeline" and [e["when"] for e in roadmap["events"]] == ["Nov", "Dec", "Jan"]
 
 
 def test_chart_slides_get_their_picture_beside_the_takeaways():
@@ -40,9 +54,10 @@ def test_chart_slides_get_their_picture_beside_the_takeaways():
     bodies = [e for e in chart_slide["elements"] if e.get("placeholder") == "body"]
     assert len(images) == 1 and images[0]["src"].startswith("data:image/png;base64,")
     assert images[0]["x"] + images[0]["w"] <= bodies[0]["x"]  # picture left, takeaways right, no overlap
-    assert chart_slide["notes"] == "Show it."
+    assert chart_slide["notes"] == "Show it." and chart_slide["design"] == "chart"
     assert not [e for e in body["slides"][1]["elements"] if e["kind"] == "image"]
-    assert DS.presentation(PLAN, [])["slides"][2]["elements"]  # no picture: the slide still has its text
+    no_picture = DS.presentation(PLAN, [])["slides"][2]  # no picture: the takeaways still make the slide
+    assert no_picture["design"] == "bullets" and "Kampot 7 of 12" in str(no_picture["elements"])
 
 
 def test_saved_for_the_person_in_their_brand(monkeypatch):
@@ -59,12 +74,13 @@ def test_saved_for_the_person_in_their_brand(monkeypatch):
         return F()
 
     async def fake_brand(user_id, org_id):
-        return {"accent": "#0057b8"}
+        return {"name": "Bank", "accent": "#0057b8", "background": "#ffffff", "title": "#0b1f3a", "text": "#1f2937",
+                "headingFont": "Inter", "bodyFont": "Inter"}
 
     monkeypatch.setattr(OT, "_create", fake_create)
     monkeypatch.setattr(B, "brand_theme", fake_brand)
     out = asyncio.run(DS.save_as_slides(PLAN, [PNG], {"user_id": "u1", "organization_id": "o1"}))
     assert out == {"file_id": "f1", "url": "/slides/f1", "title": "Q3 loan book"}
     assert made["caller"].user_id == "u1" and made["kind"] == "presentation"
-    assert made["body"]["themeId"] == "brand" and made["body"]["brand"] == {"accent": "#0057b8"}
+    assert made["body"]["themeId"] == "brand" and made["body"]["brand"]["accent"] == "#0057b8"
     assert asyncio.run(DS.save_as_slides(PLAN, [PNG], {"organization_id": "o1"})) is None  # nobody to own it

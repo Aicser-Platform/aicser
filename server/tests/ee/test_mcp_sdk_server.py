@@ -64,6 +64,44 @@ def _registry() -> ToolRegistry:
     return reg
 
 
+@pytest.fixture(autouse=True)
+def approval_store(monkeypatch):
+    """Approval requests kept in memory (the real store is a Postgres table)."""
+    import time
+    import uuid as _uuid
+
+    from src.modules.notifications import approval_requests as store
+
+    rows: Dict[str, Dict[str, Any]] = {}
+
+    async def create(kind, *, decider_id, title, summary=None, href=None, organization_id=None, requested_by=None,
+                     payload=None, ttl_seconds=None, request_id=None):
+        rid = _uuid.uuid4().hex
+        rows[rid] = {"id": rid, "kind": kind, "decider_id": str(decider_id), "organization_id": str(organization_id or ""),
+                     "title": title, "summary": summary, "href": (href or "").replace("{id}", rid), "payload": payload or {},
+                     "status": "pending", "created_at": int(time.time()), "decided_at": None,
+                     "expires_at": int(time.time()) + ttl_seconds if ttl_seconds else None, "requested_by": requested_by}
+        return dict(rows[rid])
+
+    async def get(rid):
+        row = rows.get(str(rid))
+        if row and row["status"] == "pending" and row["expires_at"] and row["expires_at"] < time.time():
+            return {**row, "status": "expired"}
+        return dict(row) if row else None
+
+    async def decide(rid, user_id, approve):
+        row = await get(rid)
+        if not row or row["status"] != "pending" or row["decider_id"] != str(user_id):
+            return None
+        rows[rid].update(status="approved" if approve else "declined", decided_at=int(time.time()))
+        return dict(rows[rid])
+
+    monkeypatch.setattr(store, "create", create)
+    monkeypatch.setattr(store, "get", get)
+    monkeypatch.setattr(store, "decide", decide)
+    return rows
+
+
 @pytest.fixture
 def mcp_app(monkeypatch):
     from ee.modules.mcp_server import router as R
@@ -173,14 +211,14 @@ async def test_older_clients_approve_in_aicser_and_the_call_runs_exactly_once(mc
         first = _data(await client.call_tool("use_tool", call))
         assert first["status"] == "approval_required" and first["url"].endswith(first["approval_id"])
         assert ran == []
-        record = A.get_pending(first["approval_id"])
+        record = await A.get_pending(first["approval_id"])
         assert record["title"] == "Run pipeline p1 now" and record["preview"]["changes"]
 
         waiting = _data(await client.call_tool("use_tool", {**call, "approval_id": first["approval_id"]}))
         assert waiting["status"] == "approval_pending" and ran == []
 
-        assert A.decide(first["approval_id"], "someone-else", True) is None  # only the person decides
-        assert A.decide(first["approval_id"], USER, True)["status"] == "approved"
+        assert await A.decide(first["approval_id"], "someone-else", True) is None  # only the person decides
+        assert (await A.decide(first["approval_id"], USER, True))["status"] == "approved"
 
         other_args = await client.call_tool("use_tool", {"name": call["name"], "arguments": {"pipeline_id": "p2"},
                                                          "approval_id": first["approval_id"]})
@@ -200,7 +238,7 @@ async def test_declined_in_aicser_means_it_never_runs(mcp_app):
     call = {"name": "pipeline__run_pipeline", "arguments": {"pipeline_id": "p1"}}
     async with _client(mcp_app) as client:
         first = _data(await client.call_tool("use_tool", call))
-        A.decide(first["approval_id"], USER, False)
+        await A.decide(first["approval_id"], USER, False)
         result = await client.call_tool("use_tool", {**call, "approval_id": first["approval_id"]})
     assert _data(result)["status"] == "declined" if result.structured_content else "declined" in str(result.content)
     assert ran == []
@@ -307,8 +345,8 @@ async def test_the_approval_page_shows_and_decides_only_for_its_person(monkeypat
         return dict(who)
 
     monkeypatch.setattr(JWTCookieBearer, "__call__", signed_in)
-    pending = A.create_pending(CALLER, "pipeline__run_pipeline", {"pipeline_id": "p1"}, title="Run pipeline p1 now",
-                               effect="changes shared work (asks first)", preview=None, client="Claude Code")
+    pending = await A.create_pending(CALLER, "pipeline__run_pipeline", {"pipeline_id": "p1"}, title="Run pipeline p1 now",
+                                     effect="changes shared work (asks first)", preview=None, client="Claude Code")
     app = FastAPI()
     app.include_router(router, prefix="/api/mcp/approvals")
     url = f"/api/mcp/approvals/{pending['approval_id']}"
@@ -327,3 +365,15 @@ async def test_the_approval_page_shows_and_decides_only_for_its_person(monkeypat
         assert (await http.post(f"{url}/decide", json={"approve": True})).json()["status"] == "approved"
         assert (await http.post(f"{url}/decide", json={"approve": False})).status_code == 409
         assert (await http.get("/api/mcp/approvals/doesnotexist")).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_an_expired_approval_cannot_be_used_or_decided(approval_store):
+    from ee.modules.mcp_server import approvals as A
+
+    pending = await A.create_pending(CALLER, "pipeline__run_pipeline", {"pipeline_id": "p1"}, title="Run pipeline p1 now",
+                                     effect="changes shared work (asks first)", preview=None, client="Claude Code")
+    approval_store[pending["approval_id"]]["expires_at"] = 1
+    assert await A.decide(pending["approval_id"], USER, True) is None
+    status, _ = await A.consume(pending["approval_id"], CALLER, "pipeline__run_pipeline", {"pipeline_id": "p1"})
+    assert status == "invalid"

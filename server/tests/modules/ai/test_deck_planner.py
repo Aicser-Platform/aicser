@@ -69,37 +69,53 @@ def test_requested_length_only_raises_report_depth():
     assert P.tier_for_length(None, "standard") == "standard"
 
 
-def test_deck_is_drawn_in_the_brand_with_notes(tmp_path):
-    from pptx import Presentation
-
-    from ee.modules.ai.services.brand_config_service import BrandConfig
-
-    plan = P.check_plan({"title": "Customer analytics", "subtitle": "Q3 review", "audience": "Leadership", "slides": [
+def _plan():
+    return P.check_plan({"title": "Customer analytics", "subtitle": "Q3 review", "audience": "Leadership", "slides": [
         {"layout": "cover", "title": "Customer analytics"},
-        {"layout": "kpis", "title": "Where we stand", "bullets": ["VIPs drive 46% of revenue"]},
         {"layout": "chart", "title": "VIPs drive 46% of revenue", "chart": 0, "bullets": ["Top 10% drive 46%"], "notes": "Say this."},
         {"layout": "recommendations", "title": "Protect the VIP base", "items": [{"action": "Launch a VIP retention programme", "priority": "high"}]},
         {"layout": "closing", "title": "Thank you"},
     ]}, P.gather_facts(CTX, CHARTS), CHARTS, CTX)
-    brand = BrandConfig(primary="#ff6600", secondary="#112233", font_family="Georgia", org_name="Acme")
-    out = B.build_planned_deck(plan, [_png(), _png(), _png()], brand, CTX, tmp_path / "d.pptx", logo=_png(60, 20))
-    prs = Presentation(str(out))
-    assert len(prs.slides) == len(plan["slides"])
-    fonts = {r.font.name for sl in prs.slides for sh in sl.shapes if sh.has_text_frame for p in sh.text_frame.paragraphs for r in p.runs}
-    assert "Georgia" in fonts
-    pictures = sum(1 for sl in prs.slides for sh in sl.shapes if sh.shape_type == 13)
-    assert pictures >= 4  # charts + logo on cover and footers
-    notes = [sl.notes_slide.notes_text_frame.text for sl in prs.slides if sl.has_notes_slide]
-    assert "Say this." in notes
 
 
-def test_logo_fetch_refuses_private_addresses_and_accepts_inline_images():
-    assert asyncio.run(B.fetch_logo("http://127.0.0.1/logo.png")) is None
-    assert asyncio.run(B.fetch_logo("http://169.254.169.254/latest/meta-data")) is None
-    assert asyncio.run(B.fetch_logo("file:///etc/passwd")) is None
-    import base64
-    data = "data:image/png;base64," + base64.b64encode(_png()).decode()
-    assert asyncio.run(B.fetch_logo(data)) == _png()
+def test_one_deck_the_slides_file_and_the_download_are_the_same(monkeypatch, tmp_path):
+    from ee.modules.ai.services import deck_slides as DS
+    from ee.modules.ai.services import export_artifacts_service as E
+    from src.modules.exports import slide_images as SI
+
+    plan = _plan()
+    seen = {}
+
+    async def fake_plan(ctx, charts, brief=""):
+        return plan
+
+    async def fake_pngs(ctx, charts):
+        return [_png() for _ in charts]
+
+    async def fake_body(plan_, pngs, ctx):
+        return DS.presentation(plan_, pngs, None)
+
+    async def fake_pptx(body, title):
+        seen["pptx_body"] = body
+        return b"PK-pptx"
+
+    async def fake_save(plan_, pngs, ctx, body=None):
+        seen["slides_body"] = body
+        return {"file_id": "f1", "url": "/slides/f1", "title": "Customer analytics"}
+
+    monkeypatch.setattr(P, "plan_deck", fake_plan)
+    monkeypatch.setattr(E, "chart_pngs", fake_pngs)
+    monkeypatch.setattr(DS, "branded_presentation", fake_body)
+    monkeypatch.setattr(DS, "save_as_slides", fake_save)
+    monkeypatch.setattr(SI, "render_pptx", fake_pptx)
+    monkeypatch.setattr(E, "_ARTIFACTS_ROOT", tmp_path)
+    monkeypatch.setattr(E, "chart_options", lambda ctx: CHARTS)
+    out = asyncio.run(E._generate_planned_deck({**CTX, "organization_id": "o1", "user_id": "u1"}))
+    assert out["success"] and out["slides_file"]["file_id"] == "f1" and ".pptx" in out["message"]
+    assert seen["pptx_body"] is seen["slides_body"]  # one presentation, two ways to open it
+    designs = [s["design"] for s in seen["slides_body"]["slides"]]
+    assert designs[0] == "title" and "chart" in designs and "actions" in designs
+    assert any(s["notes"] == "Say this." for s in seen["slides_body"]["slides"])
 
 
 def test_brand_palette_goes_onto_charts():

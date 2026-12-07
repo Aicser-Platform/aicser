@@ -65,9 +65,14 @@ def _lines(value: Any) -> str:
     return str(value or "").strip()
 
 
-def build_slide(spec: Dict[str, Any]) -> Dict[str, Any]:
-    """A slide from {layout, title, subtitle, bullets, right_bullets, notes}; the layout defaults from
-    what is given (bullets → title and content; two lists → two content; only a title → title only)."""
+def build_slide(spec: Dict[str, Any], palette: Any = None) -> Dict[str, Any]:
+    """A slide from a design and its content (slide_designs), or from {layout, title, subtitle, bullets,
+    right_bullets, notes} where the layout defaults from what is given (bullets → title and content; two lists →
+    two content; only a title → title only)."""
+    from src.modules.office_files import slide_designs as D
+
+    if D.design_name(spec.get("design")):
+        return D.build(spec, palette or D.palette_for(theme_id="office"))
     layout = str(spec.get("layout") or "").strip()
     if layout not in LAYOUTS:
         if spec.get("right_bullets"):
@@ -100,17 +105,47 @@ MAX_BULLETS = 5
 _MIN_PT = {"title": 26, "subtitle": 18, "body": 18}
 
 
-def lines_needed(text: str, width: float, size: float) -> int:
-    per_line = max(1, int(width / (size * 0.52)))  # average glyph is about half the point size
-    return sum(max(1, -(-len(line) // per_line)) for line in text.split("\n"))
-
-
+# Font sizes are points; the slide is 960 units wide for 10 inches, so one point is 4/3 of a unit. Measured on
+# the editor's own rendering across its theme fonts: a character is up to 0.7 of the size wide (0.76 bold), and a
+# line is 1.6. Measured on the wide side: text that shrinks a point too far reads fine, text cut off does not.
+LINE = 1.6
 _PAD = 8  # the editor's text box inset, each side
+_BULLET_INDENT = 24
 
 
-def fits(text: str, w: float, h: float, size: float) -> bool:
-    """Inside the box as drawn: its padding taken off and the last line's descenders (g, y, p) included."""
-    return lines_needed(text, w - 2 * _PAD, size) * size * 1.25 + size * 0.1 <= h - 2 * _PAD
+def char_width(size: float, bold: bool = False) -> float:
+    return size * (0.78 if bold else 0.72)
+
+
+def lines_needed(text: str, width: float, size: float, bold: bool = False) -> int:
+    """Lines the text takes in a box ``width`` wide, wrapping at word boundaries as the editor does."""
+    per = max(1, int(width / char_width(size, bold)))
+    total = 0
+    for para in text.split("\n"):
+        count, line = 1, 0
+        for word in para.split(" "):
+            n = len(word)
+            if line == 0:
+                line = n
+            elif line + 1 + n <= per:
+                line += 1 + n
+            else:
+                count, line = count + 1, n
+            while line > per:  # a word longer than the line breaks
+                count, line = count + 1, line - per
+        total += count
+    return total
+
+
+def text_height(text: str, w: float, size: float, bold: bool = False, bullets: bool = False) -> float:
+    """Height the text needs in a box ``w`` wide, padding included."""
+    width = w - 2 * _PAD - (_BULLET_INDENT if bullets else 0)
+    return lines_needed(text, width, size, bold) * size * LINE + 2 * _PAD
+
+
+def fits(text: str, w: float, h: float, size: float, bold: bool = False, bullets: bool = False) -> bool:
+    """Inside the box as drawn: its padding taken off, bullets' indent too."""
+    return text_height(text, w, size, bold, bullets) <= h + size * 0.2
 
 
 def fit_text(el: Element) -> Element:
@@ -123,7 +158,8 @@ def fit_text(el: Element) -> Element:
         return el
     style = dict(el.get("style") or {})
     size = float(style.get("fontSize") or 18)
-    while size > floor and not fits(text, w, h, size):
+    bold, bullets = bool(style.get("bold")), bool(style.get("bullets"))
+    while size > floor and not fits(text, w, h, size, bold, bullets):
         size -= 2
     if size != style.get("fontSize"):
         el["style"] = {**style, "fontSize": max(size, floor)}
@@ -133,7 +169,7 @@ def fit_text(el: Element) -> Element:
 def split_long(spec: Dict[str, Any]) -> List[Dict[str, Any]]:
     """One idea per slide: a slide asked for with more than five bullets becomes as many slides as it needs,
     each titled as the same topic continued, each keeping the speaker notes."""
-    if not isinstance(spec, dict) or spec.get("right_bullets"):
+    if not isinstance(spec, dict) or spec.get("right_bullets") or spec.get("design") not in (None, "", "bullets"):
         return [spec]
     raw = spec.get("bullets")
     items = [ln for ln in (_lines(raw).split("\n") if raw else []) if ln.strip()]
@@ -192,7 +228,7 @@ def outline(body: Dict[str, Any]) -> List[Dict[str, Any]]:
                 bodies += 1
             elif text.strip():
                 texts["other_text"].append(text)
-        item = {"number": n, "layout": slide.get("layout"), **{k: v for k, v in texts.items() if v or k in ("title", "bullets")},
+        item = {"number": n, "layout": slide.get("layout"), **({"design": slide["design"]} if slide.get("design") else {}), **{k: v for k, v in texts.items() if v or k in ("title", "bullets")},
                 "notes": slide.get("notes") or "", "elements": element_outline(slide)}
         if slide.get("background"):
             item["background"] = slide["background"]
@@ -200,11 +236,20 @@ def outline(body: Dict[str, Any]) -> List[Dict[str, Any]]:
     return out
 
 
-def new_presentation(slides: List[Dict[str, Any]], theme_id: Optional[str] = None) -> Dict[str, Any]:
+def new_presentation(slides: List[Dict[str, Any]], theme_id: Optional[str] = None,
+                     brand: Optional[Dict[str, Any]] = None, look: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """A presentation from slide descriptions; ``look`` is the organization's slide template (slide_template)."""
+    from src.modules.office_files import slide_designs as D
+    from src.modules.office_files.slide_template import dress
+
+    body: Dict[str, Any] = {"themeId": theme_id if theme_id in THEMES else "office"}
+    if brand:
+        body["themeId"], body["brand"] = BRAND_THEME, brand
+    pal = D.palette_for(body)
     specs = [part for s in (slides or []) if isinstance(s, dict) for part in split_long(s)]
-    built = [build_slide(s) for s in specs[:MAX_SLIDES]]
-    theme = theme_id if theme_id in THEMES else "office"
-    return {"themeId": theme, "slides": built or [build_slide({"layout": "title"})]}
+    built = [dress(build_slide(s, pal), look) for s in specs[:MAX_SLIDES]]
+    body["slides"] = built or [build_slide({"layout": "title"})]
+    return body
 
 
 # ── Elements: text boxes, shapes and pictures placed anywhere (the editor's ElementSchema) ──────────
@@ -267,9 +312,20 @@ def clean_element(spec: Dict[str, Any], base: Optional[Element] = None) -> Eleme
                                            "style": _style()}
     if not base:
         kind = spec.get("kind") or ("image" if spec.get("src") else "shape" if spec.get("shape") else "text")
-        if kind not in ("text", "shape", "image"):
-            raise ValueError("kind is text, shape or image.")
+        if kind == "icon":
+            from src.modules.office_files import slide_designs as D
+
+            size = _num(spec.get("w") or spec.get("size"), 8, 400, 48)
+            made = D.icon(spec.get("icon"), _num(spec.get("x"), -SLIDE_W, 2 * SLIDE_W, 80),
+                          _num(spec.get("y"), -SLIDE_H, 2 * SLIDE_H, 80), size, _color(spec.get("color")) or "#1971c2")
+            if made is None:
+                raise ValueError(f"No icon called {spec.get('icon')!r}. Try a plain word: users, rocket, shield, chart-pie.")
+            return made
+        if kind not in ("text", "shape", "image", "table"):
+            raise ValueError("kind is text, shape, image, icon or table.")
         el["kind"] = kind
+        if kind == "table":
+            el["header"] = spec.get("header", True) is not False
     for key, lo, hi in (("x", -SLIDE_W, 2 * SLIDE_W), ("y", -SLIDE_H, 2 * SLIDE_H), ("w", 1, 2 * SLIDE_W),
                         ("h", 0, 2 * SLIDE_H), ("rotation", -360, 360)):
         if key in spec:
@@ -290,7 +346,10 @@ def clean_element(spec: Dict[str, Any], base: Optional[Element] = None) -> Eleme
         el["shadow"] = bool(spec["shadow"])
     if "opacity" in spec:
         el["opacity"] = _num(spec["opacity"], 0, 1, 1)
-    if "text" in spec:
+    if el["kind"] == "table" and isinstance(spec.get("rows"), list):
+        el["text"] = "\n".join("\t".join(str(c).replace("\t", " ").replace("\n", " ") for c in (r or []))
+                               for r in spec["rows"][:30] if isinstance(r, (list, tuple)))
+    elif "text" in spec:
         el["text"] = _lines(spec["text"])[:5000]
     if "style" in spec or not base:
         el["style"] = _clean_style(spec.get("style"), el.get("style"))

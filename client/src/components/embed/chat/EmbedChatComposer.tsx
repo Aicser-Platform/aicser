@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { Send, Sparkles, Square } from 'lucide-react';
+import { Mic, Send, Sparkles, Square } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 const MAX_TEXTAREA_PX = 160;
@@ -14,6 +14,7 @@ export function EmbedChatComposer({
   onStop,
   loading,
   modeLabel,
+  voice,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -22,8 +23,11 @@ export function EmbedChatComposer({
   loading: boolean;
   /** What the assistant does with a question (search knowledge, analyze data…). */
   modeLabel?: string;
+  /** The mic (useVoiceInput): left out, no mic. */
+  voice?: { recording: boolean; toggle: () => void };
 }) {
   const t = useTranslations('embed_chat');
+  const tv = useTranslations('voice');
   const ref = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -61,6 +65,19 @@ export function EmbedChatComposer({
           </span>
         ) : null}
         <div className="flex-1" />
+        {voice ? (
+          <button
+            type="button"
+            onClick={voice.toggle}
+            disabled={loading && !voice.recording}
+            aria-pressed={voice.recording}
+            aria-label={voice.recording ? tv('stop') : tv('start')}
+            title={voice.recording ? tv('stop') : tv('start')}
+            className={`inline-flex items-center rounded-lg border border-border bg-transparent p-1.5 text-text hover:bg-[var(--ant-color-fill-tertiary,rgba(0,0,0,0.04))] disabled:opacity-40 ${voice.recording ? 'animate-pulse text-[var(--ant-color-error,#ff4d4f)]' : ''}`}
+          >
+            {voice.recording ? <Square className="h-4 w-4 fill-current" /> : <Mic className="h-4 w-4" />}
+          </button>
+        ) : null}
         {loading ? (
           <button
             type="button"

@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional, Union
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import Text, and_, cast, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.db.session import get_async_session
 from src.modules.authentication.deps.auth_bearer import JWTCookieBearer
 from src.modules.authentication.rbac.guard import require_permission
-from src.modules.data.services.governed_sql import Caller, caller_from_token
+from src.modules.data.services.governed_sql import Caller, caller_from_token, resolve_organization
 from src.modules.office_files import sharing
 from src.modules.office_files.models import OfficeFile, OfficeFileShare, OfficeFileVersion
 from src.modules.office_files.schemas import MAX_BODY_BYTES, MAX_META_KEYS, OfficeFileCreate, OfficeFileUpdate, OfficeKind
@@ -99,13 +99,15 @@ async def list_files(
     project_id: Optional[str] = Query(None, max_length=64),
     q: Optional[str] = Query(None, max_length=200),
     links_to: Optional[str] = Query(None, max_length=64, description="Only files that link to this file (backlinks)"),
+    x_organization_id: Optional[str] = Header(None, max_length=64),
     current_token: Union[str, dict] = Depends(JWTCookieBearer()),
     db: AsyncSession = Depends(get_async_session),
 ) -> Dict[str, Any]:
     """Your documents or presentations in the current project, plus the ones shared with you (any project).
     ``q`` matches the title or the text; ``links_to`` keeps the ones that link to that file (a wiki's
     "linked from")."""
-    caller = caller_from_token(current_token, project_id)
+    # The sign-in doesn't always carry the organization: the one asked for if they belong to it, else theirs.
+    caller = await resolve_organization(caller_from_token(current_token, project_id), db, x_organization_id)
     await require_permission(caller.user_id, "query:execute", organization_id=caller.organization_id, project_id=caller.project_id)
     ids = await sharing.user_ids(db, caller.user_id)
     mine = [uuid.UUID(i) for i in ids if sharing._is_uuid(i)]
@@ -118,7 +120,10 @@ async def list_files(
         or_(
             and_(
                 OfficeFile.user_id.in_(mine),
-                OfficeFile.organization_id == org if org else OfficeFile.organization_id.is_(None),
+                # Files made in the organization, and the person's own files saved before it was recorded
+                # (the agent saves the organization; older and app-made files have none).
+                or_(OfficeFile.organization_id == org, OfficeFile.organization_id.is_(None)) if org
+                else OfficeFile.organization_id.is_(None),
                 OfficeFile.project_id == proj if proj else OfficeFile.project_id.is_(None),
             ),
             OfficeFile.id.in_(shared),
@@ -156,6 +161,45 @@ async def _create(db: AsyncSession, caller: Caller, body: OfficeFileCreate) -> O
     await db.commit()
     await db.refresh(f)
     return f
+
+
+class SlideDesignRequest(BaseModel):
+    design: str
+    content: Dict[str, Any] = Field(default_factory=dict)
+    theme_id: Optional[str] = None
+    brand: Optional[Dict[str, Any]] = None
+    # Redesign: the slide as it is; its title, words, notes and id carry over into the new design.
+    slide: Optional[Dict[str, Any]] = None
+
+
+@router.post("/slides/design")
+async def design_slide(
+    body: SlideDesignRequest,
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+) -> Dict[str, Any]:
+    """A slide laid out by a design in the deck's colours (the editor's New slide › Designs). Nothing is saved: the
+    editor adds the slide to the open deck. Pictures are only the ones given inline."""
+    from src.modules.office_files import slide_designs as D
+
+    caller_from_token(current_token, None)
+    name = D.design_name(body.design)
+    if not name:
+        raise HTTPException(status_code=400, detail="Unknown design.")
+    if len(json.dumps(body.content, default=str)) > 2_000_000:
+        raise HTTPException(status_code=413, detail="Too much content for one slide.")
+    deck = {"themeId": "brand", "brand": body.brand} if body.brand else {"themeId": body.theme_id or "office"}
+    if body.slide:
+        from src.modules.office_files.slides_build import outline
+
+        if len(json.dumps(body.slide, default=str)) > 2_000_000:
+            raise HTTPException(status_code=413, detail="Too much content for one slide.")
+        o = outline({"slides": [body.slide]})[0]
+        points = (o.get("bullets") or []) + (o.get("right_bullets") or []) + (o.get("other_text") or [])
+        content = D.content_from(name, str(o.get("title") or ""), [str(p) for p in points], str(o.get("subtitle") or ""))
+        made = D.build({**content, "design": name, "notes": body.slide.get("notes") or ""}, D.palette_for(deck))
+        made["id"] = str(body.slide.get("id") or made["id"])[:64]
+        return made
+    return D.build({**body.content, "design": name}, D.palette_for(deck))
 
 
 @router.post("", status_code=201)

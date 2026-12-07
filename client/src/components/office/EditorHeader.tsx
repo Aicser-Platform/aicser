@@ -13,8 +13,9 @@ import {
 } from '@/components/aicser-ui/dropdown-menu';
 import { Input } from '@/components/aicser-ui/input';
 import { SAVE_LABELS, type OfficeSaveState } from '@/hooks/useOfficeFile';
-import { FILE_TYPES, type FileType } from '@/lib/office/fileTypes';
+import { type FileType } from '@/lib/office/fileTypes';
 import { cn } from '@/lib/ui/utils';
+import { FileSwitcher } from './FileSwitcher';
 import { ShareDialog } from './ShareDialog';
 
 /**
@@ -62,7 +63,6 @@ export function EditorHeader({
   menu?: ReactNode;
   children?: ReactNode;
 }>) {
-  const { icon: Icon, text } = FILE_TYPES[fileType];
   const [sharing, setSharing] = useState(false);
   const readOnly = saveState === 'readonly' || role === 'view';
   const owner = role === 'owner';
@@ -73,7 +73,7 @@ export function EditorHeader({
       <Button variant="ghost" size="icon-sm" aria-label={`Back to ${listLabel}`} onClick={onBack}>
         <ArrowLeft />
       </Button>
-      <Icon className={cn('size-5', text)} aria-hidden="true" />
+      <FileSwitcher fileType={fileType} currentId={fileId} />
       <Input
         aria-label={`${noun[0]?.toUpperCase()}${noun.slice(1)} title`}
         value={title}

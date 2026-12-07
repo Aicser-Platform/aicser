@@ -112,6 +112,11 @@ def in_process_payload(token: str) -> Optional[dict]:
     if not token or _IN_PROCESS_TOKEN.get() != token:
         return None
     try:
-        return decode_delegated_token(token, required_scopes=(IN_PROCESS_SCOPE,))
+        payload = decode_delegated_token(token, required_scopes=(IN_PROCESS_SCOPE,))
     except JWTError:
         return None
+    # Routes read the person and organization under the session token's names; without them a
+    # route called by the agent ran with no organization and missed everything made in one.
+    if payload.get("org") and not payload.get("organization_id"):
+        payload = {**payload, "organization_id": payload["org"]}
+    return {**payload, "id": payload.get("id") or payload.get("sub")}

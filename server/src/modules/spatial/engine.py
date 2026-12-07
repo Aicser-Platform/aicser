@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
+from src.shared.duckdb_conn import connect as duckdb_connect
 
 EARTH_KM = 6371.0088
 # Mean hexagon edge length in km for each H3 resolution.
@@ -133,7 +134,7 @@ def auto_resolution(points: Points, max_cells: int = 600) -> int:
 def _duckdb():
     import duckdb
 
-    conn = duckdb.connect()
+    conn = duckdb_connect()
     conn.execute("SET threads TO 2")
     return conn
 

@@ -14,6 +14,7 @@ from datetime import date, timedelta
 from typing import Callable, List
 
 import duckdb
+from src.shared.duckdb_conn import connect as duckdb_connect
 
 SEED = 42
 ROW_COUNT = 120
@@ -1573,7 +1574,7 @@ def generate_accounting_sample_data(
     if os.path.isfile(target):
         os.remove(target)
 
-    conn = duckdb.connect(target)
+    conn = duckdb_connect(target)
     try:
         _create_accounting(conn)
         export_dir = csv_dir or os.path.join(os.path.dirname(os.path.abspath(target)), "accounting_csv")
@@ -1651,7 +1652,7 @@ def generate_sample_duckdb(output_path: str | None = None, force: bool = False) 
         os.remove(target)
 
     random.seed(SEED)
-    conn = duckdb.connect(target)
+    conn = duckdb_connect(target)
     try:
         # The same data on every build: the samples back docs, evals and demos, so a figure must not change between
         # deploys. DuckDB's random() needs its own seed, and one thread so rows (and their draws) come in one order.

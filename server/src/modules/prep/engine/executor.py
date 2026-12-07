@@ -8,6 +8,8 @@ from typing import Any, Dict, List, Optional
 import pyarrow as pa
 
 from src.modules.prep.engine.compiler import compile_steps
+from src.shared.duckdb_conn import connect as duckdb_connect
+from src.shared.duckdb_conn import to_arrow as duckdb_to_arrow
 
 _STEP_ERROR_RE = re.compile(r"^step (\d+): (.*)$", re.DOTALL)
 _MISSING_COLUMN_RE = re.compile(r'(?:Referenced column|Column) "([^"]+)"[^\n]*not found', re.IGNORECASE)
@@ -34,14 +36,11 @@ def _first_failing_step(steps, source_sql: str, conn, count: int, fallback: str)
 def connect():
     import duckdb
 
-    return duckdb.connect()
+    return duckdb_connect()
 
 
 def as_table(result) -> pa.Table:
-    table = result.arrow()
-    if hasattr(table, "read_all"):
-        return table.read_all()
-    return table
+    return duckdb_to_arrow(result)
 
 
 def preview_steps(

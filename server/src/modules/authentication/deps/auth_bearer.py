@@ -563,6 +563,8 @@ class JWTCookieBearer(HTTPBearer):
                     "email": ce_payload.get("email"),
                     # For the organization's sign-in policy (session length, idle, API-key sessions).
                     "iat": ce_payload.get("iat"), "jti": ce_payload.get("jti"), "amr": ce_payload.get("amr"),
+                    # An agent run's organization (signed into its delegated token); checked against membership.
+                    **({"org": ce_payload["org"]} if ce_payload.get("org") else {}),
                 }
         except Exception as _ce_exc:
             # A valid session that was revoked (logout / "sign out everywhere") is final:

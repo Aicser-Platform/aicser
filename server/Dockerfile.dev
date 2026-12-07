@@ -1,4 +1,4 @@
-FROM python:3.11-slim-bookworm
+FROM python:3.11-slim-trixie
 
 WORKDIR /app
 
@@ -10,8 +10,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     DEBUG=true \
     WATCHFILES_FORCE_POLLING=true
 
-ARG ODBC18_DEB_AMD64=https://packages.microsoft.com/debian/12/prod/pool/main/m/msodbcsql18/msodbcsql18_18.6.1.1-1_amd64.deb
-ARG ODBC18_DEB_ARM64=https://packages.microsoft.com/debian/12/prod/pool/main/m/msodbcsql18/msodbcsql18_18.6.1.1-1_arm64.deb
+ARG ODBC18_DEB_AMD64=https://packages.microsoft.com/debian/13/prod/pool/main/m/msodbcsql18/msodbcsql18_18.7.2.1-1_amd64.deb
+ARG ODBC18_DEB_ARM64=https://packages.microsoft.com/debian/13/prod/pool/main/m/msodbcsql18/msodbcsql18_18.7.2.1-1_arm64.deb
 
 # Install system dependencies + Microsoft ODBC Driver 18 via direct .deb
 # instead of adding packages.microsoft.com as an apt repository.

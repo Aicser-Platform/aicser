@@ -84,6 +84,9 @@ class ToolSpec:
     # Returns text written outside Aicser (web pages, emails, uploaded documents). After such
     # a call, outside effects in the same task need a fresh approval (see approval_for).
     untrusted_output: bool = False
+    # Seconds the Agent gives one call before calling it timed out (None: the Agent's default). Long by design for
+    # work that takes minutes, such as deep research.
+    timeout_s: Optional[float] = None
     # AI credits a call costs on cloud plans, for tools that run AI themselves (an analysis,
     # a dashboard build): a number, or a function of the call's arguments. Plain data tools
     # cost nothing beyond the agent's own steps.
@@ -170,6 +173,7 @@ TOOL_MODULES = (
     "src.modules.plant.agent_tools",
     "src.modules.activation.agent_tools",
     "src.modules.office_files.agent_tools",
+    "src.modules.agent.research",
 )
 
 
@@ -191,11 +195,47 @@ def get_tool_registry() -> ToolRegistry:
     return _REGISTRY
 
 
+# Tools that exist per organization or person rather than in code: outside MCP servers an admin connected, apps people
+# connected (Connections › Apps), Plug-ins' MCP servers. A module registers a provider; the Agent, Code Mode, the CLI
+# and MCP all read the same list (caller_tools), so a connected integration is usable wherever the person works.
+ToolProvider = Callable[[ToolCaller], Awaitable[List[ToolSpec]]]
+_PROVIDERS: Dict[str, ToolProvider] = {}
+PROVIDER_MODULES = (
+    "src.modules.agent.mcp_client",
+    "src.modules.connections.service",
+    "src.modules.plugins.mcp.tools",
+)
+
+
+def register_tool_provider(name: str, provider: ToolProvider) -> None:
+    _PROVIDERS[name] = provider
+
+
+async def caller_tools(caller: ToolCaller) -> List[ToolSpec]:
+    """Every provider's tools for this person, side by side; one failing provider never hides the others."""
+    import asyncio
+
+    load_registered_tools()
+    names = list(_PROVIDERS)
+
+    async def one(name: str) -> List[ToolSpec]:
+        try:
+            return list(await _PROVIDERS[name](caller))
+        except Exception as exc:  # noqa: BLE001 - an unreachable integration is skipped, not fatal
+            logger.debug("Tool provider %s unavailable: %s", name, exc)
+            return []
+
+    out: List[ToolSpec] = []
+    for specs in await asyncio.gather(*(one(n) for n in names)):
+        out.extend(specs)
+    return out
+
+
 def load_registered_tools() -> ToolRegistry:
     """Import every tool module once so its tools are in the registry."""
     import importlib
 
-    for name in TOOL_MODULES:
+    for name in TOOL_MODULES + PROVIDER_MODULES:
         try:
             importlib.import_module(name)
         except ImportError:

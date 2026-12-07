@@ -113,7 +113,7 @@ pyasn1 = "^0.6.5"
 defusedxml = "^0.7.1"
 idna = "^3.18"
 filelock = "^4.2.1"
-duckdb = "^1.5"
+duckdb = "^2.0"
 # Data pipeline: Iceberg write path, cron parsing
 croniter = "^3.0.0"
 pyiceberg = {extras = ["s3fs", "sql-postgres"], version = "^0.12.0"}

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Check, ChevronRight, Copy, Lightbulb, Loader2, RotateCcw } from 'lucide-react';
+import { Check, ChevronRight, Copy, Lightbulb, Loader2, RotateCcw, Square, Volume2 } from 'lucide-react';
+import { useSpeakToggle } from '@/components/voice/SpeakButton';
 import { useTranslations } from 'next-intl';
 import MarkdownRenderer from '@/components/ui/markdown/MarkdownRenderer';
 
@@ -33,6 +34,7 @@ export function EmbedChatAssistantMessage({
   followUps,
   onFollowUp,
   onRetry,
+  speakId,
 }: {
   avatar: React.ReactNode;
   content: string;
@@ -50,8 +52,11 @@ export function EmbedChatAssistantMessage({
   followUps: string[];
   onFollowUp: (question: string) => void;
   onRetry?: () => void;
+  /** Set to offer reading this answer aloud (the browser's voices: visitors aren't signed in). */
+  speakId?: string;
 }) {
   const t = useTranslations('embed_chat');
+  const speech = useSpeakToggle(false);
   const [stepsOpen, setStepsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -153,6 +158,18 @@ export function EmbedChatAssistantMessage({
                 className="inline-flex items-center rounded-md border-0 bg-transparent p-1.5 text-text-secondary hover:bg-[var(--ant-color-fill-tertiary,rgba(0,0,0,0.04))] hover:text-text"
               >
                 {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              </button>
+            )}
+            {content && !error && speakId && (
+              <button
+                type="button"
+                onClick={() => speech.toggle(speakId, content)}
+                title={speech.label(speakId)}
+                aria-label={speech.label(speakId)}
+                aria-pressed={speech.speakingId === speakId}
+                className="inline-flex items-center rounded-md border-0 bg-transparent p-1.5 text-text-secondary hover:bg-[var(--ant-color-fill-tertiary,rgba(0,0,0,0.04))] hover:text-text"
+              >
+                {speech.speakingId === speakId ? <Square className="h-3.5 w-3.5 fill-current" /> : <Volume2 className="h-3.5 w-3.5" />}
               </button>
             )}
             {onRetry && (

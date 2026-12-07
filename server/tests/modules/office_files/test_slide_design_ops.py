@@ -60,3 +60,11 @@ def test_brand_theme_needs_a_brand_and_is_saved_in_the_file():
              "headingFont": "Inter", "bodyFont": "Inter", "logo": PNG}
     body, _, _ = apply_slide_operations(deck(), "Deck", [{"op": "set_theme", "theme": "brand"}], brand)
     assert body["themeId"] == "brand" and body["brand"] == brand
+
+
+def test_the_change_list_names_each_change_once():
+    from src.modules.office_files.agent_tools import _tidy_changes
+
+    assert _tidy_changes(["Changed slide 1", "Changed an element on slide 1", "Changed an element on slide 1"]) == ["Changed slide 1"]
+    assert _tidy_changes(["Changed an element on slide 2"] * 3 + ["Wrote speaker notes for slide 1"]) == [
+        "Changed 3 elements on slide 2", "Wrote speaker notes for slide 1"]

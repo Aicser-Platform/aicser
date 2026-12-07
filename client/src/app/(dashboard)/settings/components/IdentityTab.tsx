@@ -9,6 +9,7 @@
 import { InfoHint } from '@/components/ui/InfoHint';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { isEnterpriseEdition } from '@/utils/appPaths';
 import { Copy, Plus, Trash2 } from 'lucide-react';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Alert } from '@/components/aicser-ui/alert';
@@ -268,6 +269,12 @@ export default function IdentityTab(_: TabComponentProps) {
               {t('groups_title')}
               <InfoHint text={t('groups_desc')} />
             </h3>
+            {isEnterpriseEdition() ? (
+              // Title, department and manager from the directory place people on the org chart (Company › People).
+              <p className="m-0 text-sm text-muted-foreground">
+                {t.rich('placement_note', { chart: (c) => <a href="/company?tab=chart" className="underline-offset-2 hover:underline">{c}</a> })}
+              </p>
+            ) : null}
             {loading && groups.length === 0 ? (
               <div className="flex flex-col gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-8" />)}</div>
             ) : (

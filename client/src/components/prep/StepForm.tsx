@@ -123,10 +123,12 @@ function useAiChoices(kind: FormKind): AiChoice[] | null {
   const projectId = useProjectStore((s) => s.currentProjectId);
   const [choices, setChoices] = useState<AiChoice[] | null>(null);
   useEffect(() => {
-    if (kind !== 'predict' && kind !== 'ai_answer') return;
+    if (kind !== 'predict' && kind !== 'ai_answer' && kind !== 'segment') return;
     const qs = projectId ? `?project_id=${encodeURIComponent(String(projectId))}` : '';
-    const load =
-      kind === 'predict'
+    const load = kind === 'segment'
+      ? fetchApi<{ segmentations?: { id: string; name: string; status: string }[] }>('/api/segments').then((r) =>
+          (r.segmentations ?? []).map((s) => ({ value: s.id, label: s.name, ready: s.status === 'ready' })))
+      : kind === 'predict'
         ? fetchApi<{ items?: { id: string; name: string; task: string; production?: unknown }[] }>(`/api/models${qs}`).then(
             (r) =>
               (r.items ?? [])
@@ -1086,6 +1088,23 @@ export function StepForm({
           </>
         );
       }
+      case 'segment':
+        return (
+          <>
+            <FormRow label={t('field_segmentation')}>
+              <NativeSelect aria-label={t('field_segmentation')} className="w-full" value={v.segmentation_id ?? ''}
+                onChange={(e) => set({ segmentation_id: e.target.value })}>
+                <NativeSelectOption value="">{aiChoices === null ? '…' : '—'}</NativeSelectOption>
+                {(aiChoices ?? []).map((c) => (
+                  <NativeSelectOption key={c.value} value={c.value} disabled={!c.ready}>{c.label}</NativeSelectOption>
+                ))}
+              </NativeSelect>
+              {aiChoices !== null && !aiChoices.length ? <p className="text-xs text-muted-foreground">{t('segment_none')}</p> : null}
+            </FormRow>
+            {single('key', t('field_segment_key'))}
+            {text('into', t('field_output_column'), 'segment', t('segment_hint'))}
+          </>
+        );
       case 'unpivot':
         return (
           <>

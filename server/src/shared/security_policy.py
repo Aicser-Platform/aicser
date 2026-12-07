@@ -137,6 +137,18 @@ def _deny(status: int, code: str, message: str) -> HTTPException:
     return HTTPException(status_code=status, detail={"error": code, "message": message})
 
 
+def _record_organization(payload: Dict[str, Any], wanted: Optional[str], member_of: List[str]) -> None:
+    """The organization the request is for, on the signed-in identity, so every route reads the same one:
+    the one asked for (the app's organization switcher, or the agent's run) when the person belongs to it,
+    else their only organization. Someone in several who names none stays unresolved rather than guessed."""
+    if payload.get("organization_id"):
+        return
+    asked = wanted or payload.get("org")
+    pick = asked if asked in member_of else (member_of[0] if len(member_of) == 1 and not asked else None)
+    if pick:
+        payload["organization_id"] = pick
+
+
 async def enforce(request: Request, payload: Dict[str, Any]) -> None:
     """Raise when the request breaks the policy of the organization it's for."""
     user_id = str(payload.get("id") or payload.get("user_id") or payload.get("sub") or "")
@@ -147,6 +159,7 @@ async def enforce(request: Request, payload: Dict[str, Any]) -> None:
     suspended = info.get("suspended") or []
     if suspended and (wanted in suspended or not info.get("member_of")) and not request.url.path.startswith(("/auth/", "/api/auth/")):
         raise _deny(403, "account_suspended", "Your access to this organization is suspended. Ask an admin to reactivate it.")
+    _record_organization(payload, wanted, info.get("member_of") or [])
     orgs: Dict[str, Dict[str, Any]] = info["orgs"]
     if not orgs:
         return

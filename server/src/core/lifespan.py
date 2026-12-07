@@ -71,11 +71,45 @@ async def _singleton_lease_heartbeat(name: str) -> None:
         await asyncio.sleep(_SINGLETON_LEASE_RENEW_SECONDS)
         try:
             if cache and getattr(cache, "redis_client", None):
-                cache.redis_client.set(
-                    f"singleton_lease:{name}", os.getpid(), ex=_SINGLETON_LEASE_TTL_SECONDS
+                # A thread: the client is synchronous, and a slow Redis must not stall the event loop.
+                await asyncio.to_thread(
+                    cache.redis_client.set,
+                    f"singleton_lease:{name}", os.getpid(), ex=_SINGLETON_LEASE_TTL_SECONDS,
                 )
         except Exception as e:
             logger.debug("Singleton lease renewal for '%s' failed (non-fatal): %s", name, e)
+
+
+async def _start_singleton(name: str, start, label: str) -> None:
+    try:
+        await start()
+        asyncio.create_task(_singleton_lease_heartbeat(name))
+        logger.info("%s started", label)
+    except Exception as e:
+        logger.warning("Failed to start %s: %s", label, e)
+
+
+async def _run_singleton(name: str, start, label: str) -> None:
+    """Start a container-wide job now if this process gets its lease; otherwise keep trying in the background.
+
+    A redeploy replaces the container while the old holder's lease is still fresh (up to
+    _SINGLETON_LEASE_TTL_SECONDS): giving up at startup left the job running nowhere until the next restart
+    (seen live: the Telegram bot was down after a deploy). Retrying until the stale lease expires fixes that,
+    and a live sibling keeps renewing its lease, so this never starts a second copy.
+    """
+    if _try_acquire_singleton_lease(name):
+        await _start_singleton(name, start, label)
+        return
+    logger.info("%s already owned by another process; will take over if it stops", label)
+
+    async def _wait() -> None:
+        while True:
+            await asyncio.sleep(_SINGLETON_LEASE_RENEW_SECONDS)
+            if _try_acquire_singleton_lease(name):
+                await _start_singleton(name, start, label)
+                return
+
+    asyncio.create_task(_wait())
 
 
 def _check_predictive_deps() -> dict:
@@ -330,44 +364,26 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
             # Trial lifecycle jobs (EE) — one container-wide instance; see
             # _try_acquire_singleton_lease's docstring for why this needs a lease.
-            if _try_acquire_singleton_lease("trial_jobs"):
-                try:
-                    from src.shared.tasks.trial_jobs import revert_expired_trials, notify_expiring_trials
-                    from src.modules.sandbox.service import run_forever as sandbox_clean_up
-                    asyncio.create_task(sandbox_clean_up())
-                    asyncio.create_task(revert_expired_trials())
-                    asyncio.create_task(notify_expiring_trials())
-                    asyncio.create_task(_singleton_lease_heartbeat("trial_jobs"))
-                    logger.info("Trial lifecycle background jobs started")
-                except Exception as e:
-                    logger.warning("Failed to start trial jobs: %s", e)
-            else:
-                logger.info("Trial lifecycle background jobs already owned by another worker process")
+            async def _trial_jobs() -> None:
+                from src.shared.tasks.trial_jobs import revert_expired_trials, notify_expiring_trials
+                from src.modules.sandbox.service import run_forever as sandbox_clean_up
+                asyncio.create_task(sandbox_clean_up())
+                asyncio.create_task(revert_expired_trials())
+                asyncio.create_task(notify_expiring_trials())
 
-            # Scheduled email dispatcher (EE) — one container-wide instance.
-            if _try_acquire_singleton_lease("scheduled_email_dispatcher"):
-                try:
-                    from src.shared.tasks.background import schedule_email_dispatcher
-                    asyncio.create_task(schedule_email_dispatcher())
-                    asyncio.create_task(_singleton_lease_heartbeat("scheduled_email_dispatcher"))
-                    logger.info("Background scheduled-email dispatcher started")
-                except Exception as e:
-                    logger.warning("Failed to start scheduled-email dispatcher: %s", e)
-            else:
-                logger.info("Scheduled-email dispatcher already owned by another worker process")
+            async def _email_dispatcher() -> None:
+                from src.shared.tasks.background import schedule_email_dispatcher
+                asyncio.create_task(schedule_email_dispatcher())
 
             # Telegram bot (EE) — Bot API allows only one active getUpdates
             # poller per token, so this must be a single container-wide instance.
-            if _try_acquire_singleton_lease("telegram_bot"):
-                try:
-                    from src.modules.telegram.bot import setup_bot
-                    await setup_bot()
-                    asyncio.create_task(_singleton_lease_heartbeat("telegram_bot"))
-                    logger.info("Telegram bot initialized")
-                except Exception as e:
-                    logger.warning("Failed to initialize Telegram bot: %s", e)
-            else:
-                logger.info("Telegram bot already owned by another worker process")
+            async def _telegram_bot() -> None:
+                from src.modules.telegram.bot import setup_bot
+                await setup_bot()
+
+            await _run_singleton("trial_jobs", _trial_jobs, "Trial lifecycle background jobs")
+            await _run_singleton("scheduled_email_dispatcher", _email_dispatcher, "Scheduled-email dispatcher")
+            await _run_singleton("telegram_bot", _telegram_bot, "Telegram bot")
 
         from src.core.loop_watchdog import start_loop_watchdog
 

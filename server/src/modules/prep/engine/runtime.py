@@ -1,4 +1,4 @@
-"""Model and AI steps in a recipe (predict, ai_answer).
+"""Model, segment and AI steps in a recipe (predict, segment, ai_answer).
 
 SQL can't call a model or the AI, so the runner stops at each such step: it runs the steps
 before it, adds the new columns in Python, and registers the result as the table the step
@@ -42,6 +42,10 @@ def _enricher(kind: str):
         from src.modules.mlops.prep_step import add_prediction
 
         return add_prediction
+    if kind == "segment":
+        from src.modules.segments.prep_step import add_segment
+
+        return add_segment
     from src.modules.ai.decisions.prep_step import add_ai_answer
 
     return add_ai_answer

@@ -18,6 +18,9 @@ import { ToolButton } from './Toolbar';
 // Font name + size controls shared by Sheets, Docs and Slides: one look (menu with English / Khmer groups, each
 // font drawn in itself) and one behaviour everywhere.
 
+// Each font drawn in itself, in the script it is for.
+const SAMPLE: Record<string, string> = { 'Noto Sans Thai': 'สวัสดี', 'Noto Sans JP': 'あア', 'Noto Sans SC': '你好' };
+
 const sameName = (a: string | null | undefined, b: string) => !!a && a.toLowerCase() === b.toLowerCase();
 
 export function FontPicker({
@@ -90,7 +93,7 @@ export function FontPicker({
               <DropdownMenuItem key={f.name} onSelect={() => onChange(f.name)}>
                 <span style={{ fontFamily: f.stack }}>{f.name}</span>
                 <span className="ml-auto pl-4 text-muted-foreground" style={{ fontFamily: f.stack }} aria-hidden="true">
-                  {group === 'Khmer' ? 'សួស្តី' : 'Aa'}
+                  {SAMPLE[f.name] ?? (group === 'Khmer' ? 'សួស្តី' : 'Aa')}
                 </span>
                 {sameName(value, f.name) && <Check aria-label="Current" />}
               </DropdownMenuItem>

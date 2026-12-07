@@ -991,6 +991,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
         titleReadOnly={readOnly}
         titleAriaLabel={t('title_label')}
         fileType="sheet"
+        fileId={wb.id}
         onBack={() => router.push('/sheets')}
         backLabel={t('back_to_sheets')}
         titlePlaceholder={t('untitled')}

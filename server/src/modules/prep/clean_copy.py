@@ -25,6 +25,7 @@ import pyarrow as pa
 from fastapi import HTTPException
 
 from src.modules.data.services.governed_sql import Caller
+from src.shared.duckdb_conn import connect as duckdb_connect
 
 STORAGE_FORMAT = "duckdb"
 SAMPLE_ROWS = 50
@@ -97,7 +98,7 @@ def _write_tables(path: str, tables: Dict[str, pa.Table], drop: List[str]) -> Di
     schema: every table with its columns and row count, and the first rows of the first one."""
     import duckdb
 
-    conn = duckdb.connect(path)
+    conn = duckdb_connect(path)
     try:
         for name in drop:
             conn.execute(f"DROP TABLE IF EXISTS {_quote(name)}")
