@@ -76,9 +76,10 @@ async def test_invoice_totals_balances_and_lookups_are_calculated(env):
     # Calculated fields sort and filter like any other.
     assert (await S.list_records(app, "invoices", conditions=[{"field": "balance", "op": "gt", "value": 20}]))["total"] == 1
     crm = await _app(S, org, "crm")
-    acc = await S.write_record(crm, "accounts", {"name": "Lotte", "tier": "Key"}, USER)
+    acc = await S.write_record(crm, "accounts", {"name": "Lotte", "tier": "A"}, USER)
     deal = await S.write_record(crm, "deals", {"title": "Display", "account": acc["id"], "amount": 1000, "probability": 40}, USER)
-    assert deal["account_tier"] == "Key" and deal["weighted_amount"] == 400
+    assert deal["weighted_amount"] == 400
+    assert (await S.get_record(crm, "accounts", acc["id"]))["open_pipeline"] == 1000  # rollup of open deals
 
 
 @pytest.mark.asyncio
@@ -104,7 +105,7 @@ async def test_filters_search_and_cursor_pages(env):
     S, org, _ = env
     app = await _app(S, org, "crm")
     for i in range(7):
-        await S.write_record(app, "accounts", {"name": f"Shop {i}", "country": "VN" if i % 2 else "TH", "tier": "Key" if i < 3 else None}, USER)
+        await S.write_record(app, "accounts", {"name": f"Shop {i}", "country": "VN" if i % 2 else "TH", "tier": "A" if i < 3 else None}, USER)
     page1 = await S.list_records(app, "accounts", limit=3)
     page2 = await S.list_records(app, "accounts", limit=3, cursor=page1["next_cursor"])
     page3 = await S.list_records(app, "accounts", limit=3, cursor=page2["next_cursor"])
@@ -159,7 +160,7 @@ async def test_automations_set_create_and_notify_without_loops(env, monkeypatch)
     S, org, _ = env
     sent = []
 
-    async def fake_deliver(channels, title, text, link=None):
+    async def fake_deliver(channels, title, text, link=None, organization_id=None):
         sent.append((title, text))
         return {"sent": 1, "failed": 0}
 
@@ -167,7 +168,7 @@ async def test_automations_set_create_and_notify_without_loops(env, monkeypatch)
     monkeypatch.setattr(automations, "kick", lambda app_id: None)  # the test runs dispatch itself, in order
     app = await _app(S, org, "crm")
     await S.set_automations(app, [
-        {"name": "Won deals", "entity": "deals", "on": ["update"], "when": [{"field": "stage", "op": "eq", "value": "Won"}],
+        {"name": "Won deals", "entity": "deals", "on": ["update"], "when": [{"field": "stage", "op": "eq", "value": "Closed Won"}],
          "actions": [{"type": "set", "values": {"probability": 100}},
                      {"type": "create", "entity": "activities", "values": {"subject": "Kick-off for {title}", "kind": "Meeting",
                                                                          "deal": "{id}"}},
@@ -181,14 +182,14 @@ async def test_automations_set_create_and_notify_without_loops(env, monkeypatch)
     deal = await S.write_record(app, "deals", {"title": "Big one", "account": acc["id"], "amount": 900}, USER)
     await automations.dispatch(str(app.id))
     assert sent == []  # created, not won: nothing
-    await S.write_record(app, "deals", {"stage": "Won"}, USER, deal["id"])
+    await S.write_record(app, "deals", {"stage": "Closed Won"}, USER, deal["id"])
     await automations.dispatch(str(app.id))
     await automations.dispatch(str(app.id))  # the automation's own change doesn't fire again
     got = await S.get_record(app, "deals", deal["id"])
     assert got["probability"] == 100, await automations.runs(app)
     acts = await S.list_records(app, "activities")
     assert [a["subject"] for a in acts["records"]] == ["Kick-off for Big one"] and acts["records"][0]["deal"] == deal["id"]
-    assert sent == [("Won: Big one", "900.0 from Lead")]
+    assert sent == [("Won: Big one", "900.0 from Qualification")]
     runs = await automations.runs(app)
     assert runs and runs[0]["status"] == "ok"
     await S.write_record(app, "deals", {"amount": 950}, USER, deal["id"])  # still Won, but not a change into Won
@@ -208,19 +209,92 @@ async def test_import_checks_everything_first_then_writes_or_upserts(env):
     assert (await S.list_records(app, "contacts"))["total"] == 0  # all or nothing
     ok = await S.import_records(app, "contacts", [rows[0], {"full_name": "Bo", "email": "bo@x.com"}], USER)
     assert ok["written"] == 2
-    up = await S.import_records(app, "contacts", [{"full_name": "An Nguyen", "email": "an@x.com"}], USER, mode="upsert", key="email")
-    assert up["written"] == 1
-    names = sorted(r["full_name"] for r in (await S.list_records(app, "contacts"))["records"])
-    assert names == ["An Nguyen", "Bo"]
+    # Upserts go by a unique field (a contact's email isn't one: two people may share an office address).
+    up = await S.import_records(app, "accounts", [{"name": "Big C", "industry": "Retail"}, {"name": "Lotte"}], USER,
+                                mode="upsert", key="name")
+    assert up["written"] == 2
+    rows = {r["name"]: r for r in (await S.list_records(app, "accounts"))["records"]}
+    assert sorted(rows) == ["Big C", "Lotte"] and rows["Big C"]["industry"] == "Retail"
+
+
+@pytest.mark.asyncio
+async def test_an_upsert_import_changes_only_records_the_person_may_change(env):
+    from src.modules.apps.policy import Actor, AppForbidden
+
+    S, org, _ = env
+    app = await _app(S, org, "crm")
+    await S.set_access(app, {"rules": {"accounts": {"read": "all", "write": "own"}}}, None)
+    app = await S.load(str(app.id), org)
+    await S.write_record(app, "accounts", {"name": "Big C", "industry": "Retail"}, USER)
+    other = Actor(user_id=OTHER)
+    theirs = [{"name": "Big C", "industry": "Taken over"}]
+    # Listed by row, in a dry run too; nothing written.
+    out = await S.import_records(app, "accounts", theirs, OTHER, mode="upsert", key="name", dry_run=True, actor=other)
+    assert not out["ok"] and out["errors"][0]["row"] == 1 and "someone else's" in out["errors"][0]["error"]
+    out = await S.import_records(app, "accounts", theirs + [{"name": "Mine"}], OTHER, mode="upsert", key="name", actor=other)
+    assert not out["ok"] and out["written"] == 0
+    rows = {r["name"]: r for r in (await S.list_records(app, "accounts"))["records"]}
+    assert rows["Big C"]["industry"] == "Retail" and "Mine" not in rows
+    # Their own and new records go through.
+    ok = await S.import_records(app, "accounts", [{"name": "Mine", "industry": "A"}], OTHER, mode="upsert", key="name", actor=other)
+    ok = await S.import_records(app, "accounts", [{"name": "Mine", "industry": "B"}], OTHER, mode="upsert", key="name", actor=other)
+    assert ok["written"] == 1
+    # The owner may.
+    ok = await S.import_records(app, "accounts", [{"name": "Big C", "industry": "Grocery"}], USER, mode="upsert", key="name",
+                                actor=Actor(user_id=USER))
+    assert ok["written"] == 1
+    rows = {r["name"]: r for r in (await S.list_records(app, "accounts"))["records"]}
+    assert rows["Big C"]["industry"] == "Grocery" and rows["Mine"]["industry"] == "B"
+    # Someone else's record that appears after the check: the write itself refuses it, and nothing is kept.
+    from src.modules.apps import records as R
+
+    async def appeared_since(*args, **kwargs):
+        return set()
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(R, "_not_theirs", appeared_since)
+        with pytest.raises(AppForbidden, match="Nothing was imported"):
+            await S.import_records(app, "accounts", [{"name": "New one"}, {"name": "Big C", "industry": "Again"}], OTHER,
+                                   mode="upsert", key="name", actor=other)
+    rows = {r["name"]: r for r in (await S.list_records(app, "accounts"))["records"]}
+    assert rows["Big C"]["industry"] == "Grocery" and "New one" not in rows
+
+
+@pytest.mark.asyncio
+async def test_a_public_page_shows_a_records_cover_picture(env):
+    from types import SimpleNamespace
+
+    from src.modules.apps import pages
+    from src.modules.apps.spec import parse
+
+    S, org, _ = env
+    app = await _app(S, org, "content")
+    png = await S.save_file(app, "photo.png", "image/png", b"\x89PNG\r\n\x1a\n" + b"0" * 64, USER)
+    pdf = await S.save_file(app, "notes.pdf", "application/pdf", b"%PDF-1.4 " + b"0" * 64, USER)
+    post = await S.write_record(app, "posts", {"title": "Hello", "slug": "hello", "status": "Published",
+                                               "publish_on": "2026-01-01", "cover": [pdf, png]}, USER)
+    assert post["cover"] == [{"id": pdf["id"], "name": "notes.pdf", "size": pdf["size"]},
+                             {"id": png["id"], "name": "photo.png", "size": png["size"]}]
+    entity = parse(app.spec).entity("posts")
+    cfg = pages.check_config(entity, {"title_field": "title", "cover_field": "cover", "slug_field": "slug",
+                                      "conditions": [{"field": "status", "op": "eq", "value": "Published"}]})
+    view = SimpleNamespace(config={**cfg, "link": {"slug": "news", "access": "public"}})
+    listed = await pages.list_items(app, view, entity)
+    assert listed["items"][0]["cover"] == f"/api/apps/public-pages/news/cover/{post['id']}"
+    assert (await pages.get_item(app, view, entity, "hello"))["cover"] == listed["items"][0]["cover"]
+    picture = await pages.cover(app, view, entity, post["id"])
+    assert picture["content_type"] == "image/png" and picture["data"].startswith(b"\x89PNG")
 
 
 @pytest.mark.asyncio
 async def test_bulk_changes_and_saved_views(env):
     S, org, _ = env
     app = await _app(S, org, "crm")
+    packaged = {v["id"] for v in await S.list_views(app, USER)}  # the CRM's own board, calendar and form
+    mine = lambda views: [v["name"] for v in views if v["id"] not in packaged]  # noqa: E731
     acc = await S.write_record(app, "accounts", {"name": "A"}, USER)
     ids = [(await S.write_record(app, "deals", {"title": f"D{i}", "account": acc["id"]}, USER))["id"] for i in range(3)]
-    assert (await S.bulk_update(app, "deals", ids[:2], {"stage": "Proposal"}, USER))["updated"] == 2
+    assert (await S.bulk_update(app, "deals", ids[:2], {"stage": "Proposal Sent"}, USER))["updated"] == 2
     with pytest.raises(S.AppError):
         await S.bulk_update(app, "deals", ids[:2], {"stage": "Bogus"}, USER)
     await S.delete_records(app, "deals", ids[1:], USER)
@@ -230,9 +304,9 @@ async def test_bulk_changes_and_saved_views(env):
     with pytest.raises(S.AppError, match="choice"):
         await S.save_view(app, USER, {"entity": "deals", "name": "x", "kind": "board", "config": {"group_by": "title"}})
     await S.save_view(app, OTHER, {"entity": "activities", "name": "Mine", "kind": "calendar", "config": {"date_field": "due"}})
-    assert [v["name"] for v in await S.list_views(app, USER)] == ["Pipeline"]  # the other person's private view stays theirs
+    assert mine(await S.list_views(app, USER)) == ["Pipeline"]  # the other person's private view stays theirs
     await S.delete_view(app, USER, board["id"])
-    assert await S.list_views(app, USER) == []
+    assert mine(await S.list_views(app, USER)) == []
 
 
 @pytest.mark.asyncio

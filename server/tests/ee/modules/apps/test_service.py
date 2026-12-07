@@ -58,9 +58,9 @@ async def test_crm_records_are_validated_linked_and_audited(svc):
     with pytest.raises(S.AppError):
         await S.load(created["id"], str(uuid.uuid4()))  # another organization can't see it
 
-    acc = await S.write_record(app, "accounts", {"name": "Big C", "tier": "Key"}, USER)
+    acc = await S.write_record(app, "accounts", {"name": "Big C", "tier": "A"}, USER)
     deal = await S.write_record(app, "deals", {"title": "Milo display", "account": acc["id"], "amount": "1250.50"}, USER)
-    assert deal["stage"] == "Lead" and float(deal["amount"]) == 1250.5  # default applied, money kept exact
+    assert deal["stage"] == "Qualification" and float(deal["amount"]) == 1250.5  # default applied, money kept exact
 
     for bad in ({"name": "Big C"}, {"name": "Other", "tier": "Gold"}):  # duplicate name; unknown choice
         with pytest.raises(S.AppError):
@@ -70,8 +70,8 @@ async def test_crm_records_are_validated_linked_and_audited(svc):
     with pytest.raises(S.AppError):
         await S.get_record(app, "deals", "not-an-id")
 
-    await S.write_record(app, "deals", {"stage": "Won"}, USER, deal["id"])
-    listed = await S.list_records(app, "deals", filters={"stage": "Won"})
+    await S.write_record(app, "deals", {"stage": "Closed Won"}, USER, deal["id"])
+    listed = await S.list_records(app, "deals", filters={"stage": "Closed Won"})
     assert listed["total"] == 1 and listed["records"][0]["id"] == deal["id"]
     assert (await S.list_records(app, "accounts", search="big"))["total"] == 1
 
@@ -80,9 +80,12 @@ async def test_crm_records_are_validated_linked_and_audited(svc):
     assert (await S.get_record(app, "deals", deal["id"]))["deleted_at"]  # soft: still readable, out of lists
 
     changes = await S.history(app, "deals", deal["id"])
-    assert [c["op"] for c in changes] == ["UPDATE", "UPDATE", "INSERT"]
-    assert all(c["changed_by"] == USER for c in changes)
-    assert changes[1]["before"]["stage"] == "Lead" and changes[1]["after"]["stage"] == "Won"
+    # Newest first: the delete, the stage change (the package's "Kick-off when won" may add its own step), the insert.
+    ops = [c["op"] for c in changes]
+    assert ops[-1] == "INSERT" and ops.count("UPDATE") >= 2
+    assert all(c["changed_by"] == USER for c in changes if c["op"] == "INSERT" or c["after"].get("deleted_at"))
+    assert any(c["before"] and c["before"]["stage"] == "Qualification" and c["after"]["stage"] == "Closed Won" and
+               c["changed_by"] == USER for c in changes)
 
 
 @pytest.mark.asyncio
@@ -142,10 +145,10 @@ async def test_a_stale_edit_is_refused_with_what_is_there_now(svc):
     S, org = svc
     app = await S.load((await S.create_app(organization_id=org, project_id=None, user_id=USER, template="crm"))["id"], org)
     acc = await S.write_record(app, "accounts", {"name": "Lotte"}, USER)
-    mine = await S.write_record(app, "accounts", {"tier": "Key"}, USER, acc["id"], expected_updated_at=acc["updated_at"])
+    mine = await S.write_record(app, "accounts", {"tier": "A"}, USER, acc["id"], expected_updated_at=acc["updated_at"])
     with pytest.raises(S.AppConflict) as caught:  # a second person still holding the first read
-        await S.write_record(app, "accounts", {"tier": "Standard"}, USER, acc["id"], expected_updated_at=acc["updated_at"])
-    assert caught.value.current["tier"] == "Key" == mine["tier"]
+        await S.write_record(app, "accounts", {"tier": "C"}, USER, acc["id"], expected_updated_at=acc["updated_at"])
+    assert caught.value.current["tier"] == "A" == mine["tier"]
 
 
 @pytest.mark.asyncio
