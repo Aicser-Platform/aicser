@@ -1,7 +1,7 @@
 # =========================
 # Builder Stage
 # =========================
-FROM python:3.11-slim-trixie AS builder
+FROM python:3.15-slim-trixie AS builder
 
 WORKDIR /app
 
@@ -95,7 +95,7 @@ RUN if [ "$FLAVOR" = "full" ]; then \
 # =========================
 # Runtime Stage
 # =========================
-FROM python:3.11-slim-trixie AS runner
+FROM python:3.15-slim-trixie AS runner
 
 WORKDIR /app
 
