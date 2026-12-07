@@ -50,14 +50,14 @@ async def test_a_crm_schema_enforces_its_rules_and_keeps_history(db):
     async with engine.begin() as conn:
         await conn.execute(sa.text("SELECT set_config('aicser.user', '11111111-1111-1111-1111-111111111111', true)"))
         acc = (await conn.execute(sa.text(f'INSERT INTO "{schema}".accounts (name, tier) VALUES (:n, :t) RETURNING id'),
-                                  {"n": "Big C", "t": "Key"})).scalar()
+                                  {"n": "Big C", "t": "A"})).scalar()
         await conn.execute(sa.text(f'INSERT INTO "{schema}".deals (title, account, amount, stage) VALUES (:t, :a, 1000, :s)'),
-                           {"t": "Milo display", "a": acc, "s": "Lead"})
+                           {"t": "Milo display", "a": acc, "s": "Qualification"})
         hist = (await conn.execute(sa.text(f'SELECT entity, op, changed_by FROM "{schema}"._history ORDER BY id'))).all()
     assert [(h[0], h[1]) for h in hist] == [("accounts", "INSERT"), ("deals", "INSERT")]
     assert hist[0][2] == "11111111-1111-1111-1111-111111111111"
     bad = [
-        (f'INSERT INTO "{schema}".deals (title, account, stage) VALUES (\'x\', gen_random_uuid(), \'Lead\')', "foreign key"),
+        (f'INSERT INTO "{schema}".deals (title, account, stage) VALUES (\'x\', gen_random_uuid(), \'Qualification\')', "foreign key"),
         (f'INSERT INTO "{schema}".accounts (name, tier) VALUES (\'Other\', \'Gold\')', "check constraint"),
         (f'INSERT INTO "{schema}".accounts (name) VALUES (\'Big C\')', "duplicate key"),
         (f'INSERT INTO "{schema}".deals (title, account) VALUES (\'no stage\', \'{acc}\')', None),
@@ -72,7 +72,7 @@ async def test_a_crm_schema_enforces_its_rules_and_keeps_history(db):
         if message:
             assert raised and message in raised, stmt
         else:
-            assert raised is None  # stage has a default ("Lead"), so it's filled in
+            assert raised is None  # stage has a default ("Qualification"), so it's filled in
     # Soft-deleted rows don't block a new one with the same unique value.
     async with engine.begin() as conn:
         await conn.execute(sa.text(f'UPDATE "{schema}".accounts SET deleted_at = now() WHERE name = \'Big C\''))
@@ -85,10 +85,13 @@ async def test_changes_are_planned_and_destructive_ones_marked(db):
     v1 = S.parse(S.TEMPLATES["crm"])
     await _apply(engine, ddl.plan(None, v1, schema))
     raw = S.TEMPLATES["crm"]
+    by_name = {e["name"]: e for e in raw["entities"]}
+    accounts, contacts = by_name["accounts"], by_name["contacts"]
+    # Only companies, contacts and deals stay: everything else is removed (activities among them).
     v2 = S.parse({**raw, "entities": [
-        {**raw["entities"][0], "fields": [*raw["entities"][0]["fields"], {"name": "segment", "type": "choice", "choices": ["SME", "Enterprise"]}]},
-        {**raw["entities"][1], "fields": [f for f in raw["entities"][1]["fields"] if f["name"] != "phone"]},
-        raw["entities"][2],
+        {**accounts, "fields": [*accounts["fields"], {"name": "segment", "type": "choice", "choices": ["SME", "Enterprise"]}]},
+        {**contacts, "fields": [f for f in contacts["fields"] if f["name"] != "phone"]},
+        by_name["deals"],
     ]})
     ops = ddl.plan(v1, v2, schema)
     by = {o["describe"]: o["destructive"] for o in ops}

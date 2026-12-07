@@ -36,6 +36,7 @@ function Combobox({
   'aria-label': ariaLabel,
   id,
   onOpenChange,
+  renderValue,
 }: {
   value?: string | null;
   onChange: (value: string) => void;
@@ -50,6 +51,8 @@ function Combobox({
   id?: string;
   /** Fires when the option list opens or closes (so a wrapping tooltip can hide). */
   onOpenChange?: (open: boolean) => void;
+  /** What the closed button shows for the choice, when shorter than its label (a flag and +855 for Cambodia). */
+  renderValue?: (option: ComboboxOption) => React.ReactNode;
 }) {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
@@ -112,9 +115,9 @@ function Combobox({
             className
           )}
         >
-          {selected?.icon ? <span className="flex shrink-0 items-center [&_svg]:size-4">{selected.icon}</span> : null}
+          {selected?.icon && !renderValue ? <span className="flex shrink-0 items-center [&_svg]:size-4">{selected.icon}</span> : null}
           <span className={cn('min-w-0 flex-1 truncate', !selected && 'text-muted-foreground')}>
-            {selected ? selected.label : placeholder}
+            {selected ? (renderValue ? renderValue(selected) : selected.label) : placeholder}
           </span>
           <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         </button>

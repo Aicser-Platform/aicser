@@ -274,6 +274,18 @@ class UploadDatasourceStorageService:
 
         return await self._azure_storage().get_file(object_key, project_id)
 
+    async def signed_url(self, object_key: str, project_id: Optional[str], *, filename: str, content_type: str,
+                         inline: bool, expires: int = 900) -> Optional[str]:
+        """A short-lived link straight to the object when it lives in S3; None when the API must send it itself
+        (PostgreSQL, Azure, Community, or a key kept in PostgreSQL before S3 was set up)."""
+        if self._use_postgres_for_key(object_key):
+            return None
+        backend, storage_config = await self._resolved_backend()
+        if backend != "s3":
+            return None
+        return self._s3_storage(storage_config).signed_url(object_key, filename=filename, content_type=content_type,
+                                                            inline=inline, expires=expires)
+
     async def get_local_file_path(
         self,
         object_key: str,
