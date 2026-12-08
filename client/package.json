@@ -148,7 +148,7 @@
     "lucide-react": "^1.48.0",
     "mammoth": "^1.13.0",
     "maplibre-gl": "^6.19.0",
-    "marked": "^14.0.0",
+    "marked": "^18.3.0",
     "mermaid": "^12.3.0",
     "next": "16.4.6",
     "next-intl": "^4.9.0",
