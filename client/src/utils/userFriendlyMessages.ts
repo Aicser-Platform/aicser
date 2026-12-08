@@ -829,7 +829,27 @@ export function formatTableCellValue(value: unknown): string {
     return value.toLocaleString(undefined, { maximumSignificantDigits: 4 });
   }
   if (typeof value === 'object') return JSON.stringify(value);
-  return String(value);
+  const text = String(value);
+  return formatIsoDateTime(text) ?? text;
+}
+
+const ISO_DATE_TIME = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/;
+
+/**
+ * A SQL timestamp as people read it: "2026-12-07T10:14:31.529130+00:00" → "Dec 7, 2026, 5:14 PM" (in the reader's
+ * time zone); a midnight with no zone is a plain date ("Dec 7, 2026"). Anything else is left as it is (null).
+ */
+export function formatIsoDateTime(text: string): string | null {
+  const m = ISO_DATE_TIME.exec(text.trim());
+  if (!m) return null;
+  const [, day, hh, mm, zone] = m;
+  if (!zone && hh === '00' && mm === '00') {
+    const d = new Date(`${day}T00:00:00`);
+    return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+  const d = new Date(text.trim().replace(' ', 'T').replace(/(\.\d{3})\d+/, '$1'));
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
 export type ChartConfidenceLevel = 'high' | 'medium' | 'low';
