@@ -9,7 +9,7 @@
 
 import React, { Suspense, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
-import * as echarts from 'echarts';
+import { echarts } from '@/components/charts/echartsHost';
 
 declare global {
   interface Window {

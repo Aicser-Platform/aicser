@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import { WidgetInstance } from '../stores/useDashboardStore';
 import { WidgetRenderer } from './WidgetRenderer';
-import * as echarts from 'echarts';
+import type { ECharts } from 'echarts';
 import type { RuntimeFilter } from '../stores/useDashboardStore';
 import { effectiveWidgetPalette, resolveChartPaletteId } from '../utils/chartPaletteCatalog';
 import { useDashboardPalette } from './DashboardPaletteContext';
@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl';
 
 export const WidgetPreview: React.FC<{
   widget: WidgetInstance;
-  onChartReady?: (instance: echarts.ECharts) => void;
+  onChartReady?: (instance: ECharts) => void;
   onUpdateConfig?: (updates: any) => void;
   readOnly?: boolean;
   minHeight?: number;

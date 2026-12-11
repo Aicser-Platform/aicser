@@ -1,10 +1,13 @@
 'use client';
 
 import React, { createContext, useContext } from 'react';
+import type { ThemeMode } from './themeStorage';
 
 export type ThemeModeContextValue = {
   isDarkMode: boolean;
   setIsDarkMode: (value: boolean) => void;
+  themeMode: ThemeMode;
+  setThemeMode: (mode: ThemeMode) => void;
 };
 
 export const ThemeModeContext = createContext<ThemeModeContextValue | null>(null);

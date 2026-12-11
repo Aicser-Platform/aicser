@@ -3,6 +3,7 @@ import { notify as message } from '@/lib/ui/notify';
 import { AicserUiInline } from '@/components/aicser-ui/scope';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { columnHeaderFromKey } from '@/utils/columnLabels';
+import { formatNumber as formatLocaleNumber } from '@/utils/localeFormat';
 
 type TranslateFn = (key: string, values?: Record<string, string | number>) => string;
 
@@ -67,7 +68,7 @@ export function generateColumns(data: Record<string, unknown>[], t: TranslateFn)
         );
       }
       if (typeof value === 'number') {
-        return <span className="tabular-nums">{value.toLocaleString()}</span>;
+        return <span className="tabular-nums">{formatLocaleNumber(value)}</span>;
       }
       if (typeof value === 'boolean') {
         return <span className="font-mono text-xs">{value ? 'TRUE' : 'FALSE'}</span>;

@@ -1,6 +1,6 @@
 /**
- * Option builders for the chart types that aren't a plain category × number grid: sankey,
- * histogram, waterfall, bullet, funnel, treemap and heatmap. Each returns the parts of an
+ * Option builders for the chart types that aren't a plain category × number grid:
+ * waterfall, bullet, funnel and treemap. Each returns the parts of an
  * ECharts option it owns (series, axes, tooltip…); ChartOptionsBuilder merges them and runs the
  * shared finishing steps (design, labels, text styles, notes, colour overrides).
  */
@@ -53,116 +53,6 @@ export function primaryValues(data: ChartData): number[] {
   if (Array.isArray(data.y) && data.y.length) return data.y.map(num);
   const s = data.series?.[0]?.data;
   return Array.isArray(s) ? s.map((v) => num(Array.isArray(v) ? v[v.length - 1] : v)) : [];
-}
-
-// ─── Sankey ─────────────────────────────────────────────────────────────────
-
-const MAX_SANKEY_LINKS = 120;
-
-/**
- * Flows from one column to another (x → group_field, sized by y). The two columns name different
- * things, so a value that appears in both ("Cash" as account and as category) becomes two nodes —
- * one flow can't loop back on itself, which ECharts can't draw.
- */
-export function sankeyParts(data: ChartData, colors: string[], fmt: Fmt, text: ChartText): Parts {
-  const sources = (data.x || []).map(String);
-  const targets = ((data as { group_field?: unknown[] }).group_field || []).map(String);
-  const values = primaryValues(data);
-  const sourceSet = new Set(sources);
-  const targetId = (t: string) => (sourceSet.has(t) ? `${t}​` : t);
-
-  const merged = new Map<string, { source: string; target: string; value: number }>();
-  sources.forEach((s, i) => {
-    const t = targets[i];
-    const v = values[i];
-    if (t === undefined || !(v > 0)) return; // flows are positive amounts
-    const key = `${s}\u0000${t}`;
-    const cur = merged.get(key);
-    if (cur) cur.value += v;
-    else merged.set(key, { source: s, target: targetId(t), value: v });
-  });
-  const links = [...merged.values()].sort((a, b) => b.value - a.value).slice(0, MAX_SANKEY_LINKS);
-
-  const totals = new Map<string, number>();
-  for (const l of links) {
-    totals.set(l.source, (totals.get(l.source) || 0) + l.value);
-    totals.set(l.target, (totals.get(l.target) || 0) + l.value);
-  }
-  const names = [...new Set(links.flatMap((l) => [l.source, l.target]))];
-  const nodes = names.map((name, i) => ({ name, itemStyle: { color: colors[i % colors.length] } }));
-  const shown = (name: string) => name.replace(/​$/, '');
-  const grand = links.reduce((sum, l) => sum + l.value, 0);
-
-  return {
-    tooltip: {
-      trigger: 'item',
-      confine: true,
-      formatter: (p: { dataType?: string; data?: { source?: string; target?: string; value?: number }; name?: string }) => {
-        if (p.dataType === 'edge' && p.data) {
-          return `${esc(shown(p.data.source || ''))} → ${esc(shown(p.data.target || ''))}<br/><strong>${esc(fmt(num(p.data.value)))}</strong> · ${esc(fill(text.ofTotal, { pct: pct(num(p.data.value), grand) }))}`;
-        }
-        const total = totals.get(p.name || '') || 0;
-        return `${esc(shown(p.name || ''))}<br/><strong>${esc(fmt(total))}</strong>`;
-      },
-    },
-    series: [
-      {
-        type: 'sankey',
-        left: 8,
-        // Destination labels sit right of their nodes: keep room so they aren't clipped.
-        right: 130,
-        top: 8,
-        bottom: 8,
-        nodeGap: 10,
-        nodeWidth: 14,
-        draggable: false,
-        emphasis: { focus: 'adjacency' },
-        lineStyle: { color: 'gradient', curveness: 0.5, opacity: 0.35 },
-        label: {
-          color: CHART_COLORS.text.secondary,
-          textBorderWidth: 0,
-          fontSize: 11,
-          width: 120,
-          overflow: 'truncate',
-          formatter: (p: { name: string }) => shown(p.name),
-        },
-        data: nodes,
-        links,
-      },
-    ],
-    legend: { show: false },
-  };
-}
-
-// ─── Histogram ──────────────────────────────────────────────────────────────
-
-/** Touching bars over value ranges; labels read "1,000–2,000". Counts every row, not a sample. */
-export function histogramParts(data: ChartData, color: string, fmt: Fmt, text: ChartText): Parts {
-  const bins = ((data as { bins?: number[][] }).bins || []).filter((b) => Array.isArray(b) && b.length === 2);
-  const counts = primaryValues(data);
-  const total = counts.reduce((a, b) => a + b, 0);
-  const labels = bins.map(([lo, hi]) => `${fmt(lo)}–${fmt(hi)}`);
-  return {
-    categories: labels,
-    tooltip: {
-      trigger: 'item',
-      confine: true,
-      formatter: (p: { dataIndex: number }) => {
-        const c = counts[p.dataIndex] ?? 0;
-        return `${esc(labels[p.dataIndex])}<br/><strong>${esc(fill(text.rows, { count: c.toLocaleString() }))}</strong> · ${esc(fill(text.ofTotal, { pct: pct(c, total) }))}`;
-      },
-    },
-    series: [
-      {
-        name: text.count,
-        type: 'bar',
-        data: counts,
-        barCategoryGap: '2%',
-        itemStyle: { color, borderRadius: 0 },
-      },
-    ],
-    legend: { show: false },
-  };
 }
 
 // ─── Waterfall ──────────────────────────────────────────────────────────────
@@ -398,12 +288,4 @@ export function treemapLabels(values: number[], fmt: Fmt, text: ChartText): Part
         `${esc(p.name)}<br/><strong>${esc(fmt(p.value))}</strong> · ${esc(fill(text.ofTotal, { pct: pct(p.value, total) }))}`,
     },
   };
-}
-
-/** Colour scale over the values actually present (never ±Infinity on empty data). */
-export function heatmapScale(values: number[], fmt: Fmt): { min: number; max: number; formatter: (v: number) => string } {
-  const finite = values.filter((v) => Number.isFinite(v));
-  const min = finite.length ? Math.min(...finite) : 0;
-  const max = finite.length ? Math.max(...finite) : 1;
-  return { min, max: max === min ? min + 1 : max, formatter: (v: number) => fmt(v) };
 }

@@ -5,6 +5,7 @@ Revises: 2026_12_11_agent_said_once
 """
 
 from alembic import op
+import sqlalchemy as sa
 
 revision = "2026_12_12_company_structure"
 down_revision = "2026_12_11_agent_said_once"
@@ -29,19 +30,20 @@ def upgrade() -> None:
             CONSTRAINT uq_company_people_member UNIQUE (organization_id, user_id))
     """)
     op.execute("CREATE INDEX IF NOT EXISTS ix_company_people_organization_id ON company_people (organization_id)")
-    op.execute("""
-        CREATE TABLE IF NOT EXISTS company_agent_jobs (
-            agent_id uuid PRIMARY KEY REFERENCES embed_assistants(id) ON DELETE CASCADE,
-            organization_id uuid NOT NULL,
-            title varchar(120) NOT NULL,
-            accountable_user_id uuid NOT NULL,
-            responsibilities text,
-            risk varchar(8) NOT NULL DEFAULT 'low',
-            updated_by uuid,
-            created_at timestamptz NOT NULL DEFAULT now(),
-            updated_at timestamptz NOT NULL DEFAULT now())
-    """)
-    op.execute("CREATE INDEX IF NOT EXISTS ix_company_agent_jobs_organization_id ON company_agent_jobs (organization_id)")
+    if "embed_assistants" in sa.inspect(op.get_bind()).get_table_names():
+        op.execute("""
+            CREATE TABLE IF NOT EXISTS company_agent_jobs (
+                agent_id uuid PRIMARY KEY REFERENCES embed_assistants(id) ON DELETE CASCADE,
+                organization_id uuid NOT NULL,
+                title varchar(120) NOT NULL,
+                accountable_user_id uuid NOT NULL,
+                responsibilities text,
+                risk varchar(8) NOT NULL DEFAULT 'low',
+                updated_by uuid,
+                created_at timestamptz NOT NULL DEFAULT now(),
+                updated_at timestamptz NOT NULL DEFAULT now())
+        """)
+        op.execute("CREATE INDEX IF NOT EXISTS ix_company_agent_jobs_organization_id ON company_agent_jobs (organization_id)")
 
 
 def downgrade() -> None:

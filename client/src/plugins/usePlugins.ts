@@ -14,7 +14,7 @@ export function useActivePlugins() {
   return useQuery<ActivePluginsPayload>({
     queryKey: ['plugins', 'active'],
     queryFn: () => pluginService.getActivePlugins(),
-    staleTime: 30 * 1000,
+    staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
     retry: 1,
   });

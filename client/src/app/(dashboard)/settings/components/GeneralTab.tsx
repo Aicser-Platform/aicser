@@ -21,6 +21,13 @@ import {
 } from '@/config/locales';
 import { notify } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
+import {
+  THEME_MODE_KEY,
+  THEME_PREFERENCE_EVENT,
+  isThemeMode,
+  readThemeMode,
+  writeThemeMode,
+} from '@/components/Providers/themeStorage';
 import type { TabComponentProps } from '../page';
 
 type GeneralValues = {
@@ -39,7 +46,7 @@ const DEFAULTS: GeneralValues = {
   timezone: 'UTC',
   dateFormat: 'MM/DD/YYYY',
   currency: 'USD',
-  theme: 'light',
+  theme: 'auto',
   autoSave: true,
   notifications: true,
   dataSharing: false,
@@ -47,18 +54,8 @@ const DEFAULTS: GeneralValues = {
 
 const THEMES = ['light', 'dark', 'auto'] as const;
 
-const AISER_THEME_MODE_KEY = 'aiser_theme_mode';
-
 function persistThemeModeAndNotify(theme: string) {
-  if (typeof window === 'undefined') return;
-  try {
-    if (theme === 'auto') window.localStorage.setItem(AISER_THEME_MODE_KEY, 'auto');
-    else if (theme === 'dark') window.localStorage.setItem(AISER_THEME_MODE_KEY, 'dark');
-    else window.localStorage.setItem(AISER_THEME_MODE_KEY, 'light');
-    window.dispatchEvent(new Event('aiser-theme-preference'));
-  } catch {
-    /* ignore */
-  }
+  if (isThemeMode(theme)) writeThemeMode(theme);
 }
 
 /** Keep a stored value visible when it is not one of the built-in choices. */
@@ -99,12 +96,12 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
         const data = await fetchApi('users/settings');
         if (!cancelled && data?.settings && typeof data.settings === 'object') {
           const s = data.settings as Record<string, unknown>;
-          const serverTheme = (s.theme as string) || DEFAULTS.theme;
-          // Prefer explicit local theme (header toggle / last session) over stale server value
+          const serverTheme = isThemeMode(s.theme) ? s.theme : DEFAULTS.theme;
+          // Read order: localStorage aiser_theme_mode -> users/settings.theme -> 'auto'
           let theme = serverTheme;
           if (typeof window !== 'undefined') {
-            const ls = window.localStorage.getItem(AISER_THEME_MODE_KEY);
-            if (ls === 'dark' || ls === 'light' || ls === 'auto') {
+            const ls = window.localStorage.getItem(THEME_MODE_KEY);
+            if (isThemeMode(ls)) {
               theme = ls;
             }
           }
@@ -118,12 +115,10 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
             notifications: (s.notifications as boolean) ?? DEFAULTS.notifications,
             dataSharing: (s.dataSharing as boolean) ?? DEFAULTS.dataSharing,
           });
-          persistThemeModeAndNotify(theme);
         }
       } catch {
         if (!cancelled) {
-          setValues(DEFAULTS);
-          persistThemeModeAndNotify(DEFAULTS.theme);
+          setValues({ ...DEFAULTS, theme: readThemeMode() });
         }
       } finally {
         if (!cancelled) setLoadingSettings(false);
@@ -132,6 +127,15 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  useEffect(() => {
+    const syncTheme = () => {
+      const next = readThemeMode();
+      setValues((current) => (current.theme === next ? current : { ...current, theme: next }));
+    };
+    window.addEventListener(THEME_PREFERENCE_EVENT, syncTheme);
+    return () => window.removeEventListener(THEME_PREFERENCE_EVENT, syncTheme);
   }, []);
 
   const languageOptions = useMemo(
@@ -214,6 +218,7 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
       // would put back an older value when General is saved later.
       const rest: Record<string, unknown> = { ...current };
       delete rest.notifications;
+      delete rest.theme;
       await fetchApi('users/settings', {
         method: 'PATCH',
         body: JSON.stringify(rest),
@@ -222,7 +227,6 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
       if (current.language) {
         window.dispatchEvent(new CustomEvent('aicser-locale-change', { detail: current.language }));
       }
-      persistThemeModeAndNotify(current.theme || DEFAULTS.theme);
       notify.success(t('saved'));
     } catch {
       notify.error(t('save_failed'));
@@ -320,6 +324,13 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
                     const theme = e.target.value;
                     patch({ theme });
                     persistThemeModeAndNotify(theme);
+                    if (isThemeMode(theme)) {
+                      fetchApi('users/settings', {
+                        method: 'PATCH',
+                        body: JSON.stringify({ theme }),
+                        headers: { 'Content-Type': 'application/json' },
+                      }).catch(() => {});
+                    }
                   }}
                 >
                   {THEMES.includes(values.theme as (typeof THEMES)[number]) ? null : (

@@ -5,6 +5,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@/lib/desktop/router';
 import { ChevronRight, Database, Loader2, Plus, Wrench } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { createRecipe, listCleanCopies, listRecipes, listSourceTables, type Recipe } from '@/api/prep';
@@ -38,21 +39,30 @@ export function RecipeStatus({ recipe }: { recipe: Pick<Recipe, 'status' | 'vers
   );
 }
 
-const newRecipeSchema = z.object({
-  data_source_id: z.string().min(1, t('field_source_placeholder')),
-  table: z.string(),
-  name: z.string().trim().min(1, t('field_name_placeholder')).max(200),
-});
-type NewRecipe = z.infer<typeof newRecipeSchema>;
+type NewRecipe = {
+  data_source_id: string;
+  table: string;
+  name: string;
+};
 
 function NewRecipeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const tMsg = useTranslations('prepare');
   const { project } = useWorkspace();
   const projectId = project?.id ?? null;
   const navigate = useNavigate();
   const sources = useDataSources(projectId);
   const list = useMemo(() => (sources.data ?? []).filter((s) => s.type !== 'warehouse'), [sources.data]);
+  const schema = useMemo(
+    () =>
+      z.object({
+        data_source_id: z.string().min(1, tMsg('field_source_placeholder')),
+        table: z.string(),
+        name: z.string().trim().min(1, tMsg('field_name_placeholder')).max(200),
+      }),
+    [tMsg],
+  );
   const form = useForm<NewRecipe>({
-    resolver: zodResolver(newRecipeSchema),
+    resolver: zodResolver(schema),
     defaultValues: { data_source_id: '', table: '', name: '' },
   });
   const sourceId = useWatch({ control: form.control, name: 'data_source_id' });

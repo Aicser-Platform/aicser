@@ -4,7 +4,7 @@ import { mergeFilterConfigs } from '../utils/filterConfigMerge';
 import { resolveRuntimeFiltersForWidget } from '../utils/filterOperators';
 import type { DashboardFilter } from '@/types/dashboard';
 
-export type WidgetType =
+export type CoreWidgetType =
   | 'pie'
   | 'line'
   | 'area'
@@ -22,12 +22,15 @@ export type WidgetType =
   | 'treemap'
   | 'waterfall'
   | 'bullet'
-  | 'sankey'
   | 'histogram'
   | 'divider'
   | 'image'
   | 'geo'
   | 'embed';
+
+export type PluginWidgetType = string & { readonly __brand?: 'PluginWidgetType' };
+
+export type WidgetType = CoreWidgetType | PluginWidgetType;
 
 const NON_DATA_WIDGET_TYPES = new Set<string>(['text', 'slicer', 'filter', 'divider', 'image', 'embed']);
 

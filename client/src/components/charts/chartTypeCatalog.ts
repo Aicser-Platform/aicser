@@ -19,17 +19,14 @@ export const SHARED_CHART_TYPE_ORDER = [
   'stat',
 ] as const;
 
-/** Dashboard-only visuals (Build switcher; not in chat client-side transform yet). */
+/** Dashboard-only Core visuals (Build switcher; Plug-in visuals are merged dynamically via useVisualTypes). */
 export const DASHBOARD_EXTENDED_CHART_TYPES = [
-  'heatmap',
   'funnel',
   'gauge',
   'treemap',
   'waterfall',
   'bullet',
   'geo',
-  'sankey',
-  'histogram',
 ] as const;
 
 /** Full Build → chart type switcher list (chat core first, then dashboard extensions). */

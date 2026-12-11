@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, Empty, Input, Segmented, Spin, message } from 'antd';
 import { AppstoreAddOutlined, SearchOutlined } from '@ant-design/icons';
+import { useTranslations } from 'next-intl';
 import { useAdminPlugins, useTogglePlugin } from '@/plugins/usePlugins';
 import type { PluginStateItem } from '@/services/pluginService';
 import { PluginCard } from './PluginCard';
@@ -13,6 +14,7 @@ export interface PluginsSettingsTabProps {
 }
 
 export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
+  const t = useTranslations('plugins');
   const { data: plugins = [], isLoading, error } = useAdminPlugins(true);
   const toggleMutation = useTogglePlugin();
 
@@ -43,12 +45,12 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
       await toggleMutation.mutateAsync({ id: plugin.id, enabled });
       void message.success(
         enabled
-          ? `${plugin.name} plug-in enabled.`
-          : `${plugin.name} plug-in disabled (saved charts and data sources remain intact).`,
+          ? t('enabled_toast', { name: plugin.name })
+          : t('disabled_toast', { name: plugin.name }),
       );
     } catch (err) {
       void message.error(
-        err instanceof Error ? err.message : `Failed to update ${plugin.name} plug-in`,
+        err instanceof Error ? err.message : t('update_failed', { name: plugin.name }),
       );
     } finally {
       setMutatingId(null);
@@ -67,7 +69,7 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12" data-testid="plugins-loading">
-        <Spin description="Loading installed plug-ins..." />
+        <Spin description={t('loading_plugins')} />
       </div>
     );
   }
@@ -77,8 +79,8 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
       <Alert
         type="error"
         showIcon
-        title="Could not load plug-ins"
-        description={error instanceof Error ? error.message : 'Unexpected error'}
+        title={t('load_error_title')}
+        description={error instanceof Error ? error.message : t('load_error_unexpected')}
       />
     );
   }
@@ -89,7 +91,8 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
         <Input
           allowClear
           prefix={<SearchOutlined className="text-[var(--ant-color-text-quaternary)]" />}
-          placeholder="Search installed plug-ins..."
+          placeholder={t('search_placeholder')}
+          aria-label={t('search_placeholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="max-w-xs"
@@ -99,10 +102,10 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
           value={kindFilter}
           onChange={(val) => setKindFilter(String(val))}
           options={[
-            { label: 'All', value: 'all' },
-            { label: 'Visuals', value: 'visual' },
-            { label: 'Connectors', value: 'connector' },
-            { label: 'AI & MCP', value: 'mcp_server' },
+            { label: t('filter_all'), value: 'all' },
+            { label: t('filter_visuals'), value: 'visual' },
+            { label: t('filter_connectors'), value: 'connector' },
+            { label: t('filter_ai_mcp'), value: 'mcp_server' },
           ]}
         />
       </div>
@@ -110,7 +113,7 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
       {filteredPlugins.length === 0 ? (
         <Empty
           image={<AppstoreAddOutlined className="text-4xl text-[var(--ant-color-text-quaternary)]" />}
-          description="No matching plug-ins found"
+          description={t('empty_plugins')}
         />
       ) : (
         <div className="space-y-3">

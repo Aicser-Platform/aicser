@@ -631,7 +631,7 @@ html:not(.dark):not([data-theme='dark']) .dashboard-chart-tooltip *,
   flex: 1;
   width: 100%;
   height: 100%;
-  min-height: 180px;
+  min-height: 0;
   padding: 24px;
   text-align: center;
 }
@@ -1261,14 +1261,15 @@ h2.studio-stat-value {
 }
 
 @container (max-width: 260px) or (max-height: 170px) {
-  .widget-state .ant-empty-image,
-  .widget-state .widget-state-detail {
+  .widget-state [data-slot='empty'] {
+    padding: 4px 8px;
+    gap: 4px;
+  }
+  .widget-state [data-slot='empty'] > span,
+  .widget-state [data-slot='empty'] > p:nth-of-type(2) {
     display: none;
   }
-  .widget-state .ant-empty {
-    margin: 0;
-  }
-  .widget-state .ant-empty-description {
+  .widget-state [data-slot='empty'] > p:first-of-type {
     font-size: 12px;
     line-height: 1.35;
   }

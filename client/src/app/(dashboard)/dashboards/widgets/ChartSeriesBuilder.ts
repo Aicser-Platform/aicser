@@ -3,7 +3,8 @@
  * Makes it easy to add new chart types or modify existing ones
  */
 
-import * as echarts from 'echarts';
+import { echarts } from '@/components/charts/echartsHost';
+import { formatNumber as formatLocaleNumber } from '@/utils/localeFormat';
 import { ChartConfig, ChartData, ChartValueFormat, CHART_COLORS, legendSide, formatByValueFormat, getCartesianEmphasis, getCartesianBlur } from './WidgetRendererConfig';
 import { getPieLayout, getChartSliceBorderColor } from './chartLayoutUtils';
 import { getSeriesPointColors } from './utils/conditionalFormatting';
@@ -34,18 +35,24 @@ function dataLabelFormatter(config: ChartConfig, seriesName?: string, percentSta
   };
 }
 
-// Helper to convert hex color to rgba
-const hexToRgba = (hex: string, alpha: number): string => {
-  const hStr = hex.startsWith('#') ? hex.slice(1) : hex;
-  let r = 0,
-    g = 0,
-    b = 0;
+// Helper to convert hex/rgb color to rgba safely
+const hexToRgba = (color: string, alpha: number): string => {
+  const raw = String(color || '').trim();
+  const rgbMatch = raw.match(/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/i);
+  if (rgbMatch) {
+    return `rgba(${rgbMatch[1]}, ${rgbMatch[2]}, ${rgbMatch[3]}, ${alpha})`;
+  }
 
-  if (hStr.length === 3) {
+  const hStr = raw.startsWith('#') ? raw.slice(1) : raw;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+
+  if (/^[0-9a-f]{3}$/i.test(hStr)) {
     r = parseInt(hStr[0] + hStr[0], 16);
     g = parseInt(hStr[1] + hStr[1], 16);
     b = parseInt(hStr[2] + hStr[2], 16);
-  } else if (hStr.length >= 6) {
+  } else if (/^[0-9a-f]{6}([0-9a-f]{2})?$/i.test(hStr)) {
     r = parseInt(hStr.slice(0, 2), 16);
     g = parseInt(hStr.slice(2, 4), 16);
     b = parseInt(hStr.slice(4, 6), 16);
@@ -597,7 +604,7 @@ export const buildPieSeries = (data: ChartData, config: ChartConfig, colors?: st
           formatter: (params: any) => {
             const percentage = total > 0 ? ((params.value / total) * 100).toFixed(1) : '0.0';
             // Show raw value in tooltip for precision
-            const rawValue = typeof params.value === 'number' ? params.value.toLocaleString() : params.value;
+            const rawValue = typeof params.value === 'number' ? formatLocaleNumber(params.value) : params.value;
             return `<strong>${s.name}</strong><br/>${params.name}: ${rawValue} (${percentage}%)`;
           },
         },
@@ -726,102 +733,10 @@ export const buildSeriesForType = (
     case 'funnel':
       series = buildFunnelSeries(data, config);
       break;
-    case 'heatmap':
-      series = buildHeatmapSeries(data, config);
-      break;
     default:
       series = buildBarSeries(data, config);
   }
   return series;
-};
-
-export const buildHeatmapSeries = (data: ChartData, config: ChartConfig) => {
-  const labelStyle = {
-    show: config.showDataLabel,
-    fontSize: config.axisLabelFontSize ?? 11,
-    color:
-      config.axisLabelColor === 'default'
-        ? CHART_COLORS.text.primary
-        : (config.axisLabelColor ?? CHART_COLORS.text.primary),
-  };
-
-  const heatmapCells = (data as ChartData & { heatmap?: Array<[string, string, number]> }).heatmap;
-  if (Array.isArray(heatmapCells) && heatmapCells.length > 0) {
-    const xLabels =
-      data.x?.length && typeof data.x[0] === 'string'
-        ? data.x.map(String)
-        : Array.from(new Set(heatmapCells.map((cell) => String(cell[0]))));
-    const yLabels =
-      data.y?.length && typeof data.y[0] === 'string'
-        ? data.y.map(String)
-        : Array.from(new Set(heatmapCells.map((cell) => String(cell[1]))));
-
-    const heatmapData = heatmapCells.map(([x, y, val]) => [
-      xLabels.indexOf(String(x)),
-      yLabels.indexOf(String(y)),
-      val,
-    ]);
-
-    return {
-      name: 'Heatmap',
-      type: 'heatmap',
-      data: heatmapData,
-      label: labelStyle,
-      emphasis: {
-        itemStyle: {
-          shadowBlur: 10,
-          shadowColor: 'rgba(0, 0, 0, 0.5)',
-        },
-      },
-    };
-  }
-
-  if (!data.group_field || data.group_field.length === 0) {
-    // If no group_field, heatmap doesn't make much sense, fallback to bar-like heatmap
-    return {
-      type: 'heatmap',
-      data: (data.x || []).map((x, i) => [i, 0, data.y?.[i] || 0]),
-      label: {
-        show: config.showDataLabel,
-        fontSize: config.axisLabelFontSize ?? 11,
-        color:
-          config.axisLabelColor === 'default'
-            ? CHART_COLORS.text.primary
-            : (config.axisLabelColor ?? CHART_COLORS.text.primary),
-      },
-    };
-  }
-
-  // Get unique labels for axes
-  const xLabels = Array.from(new Set((data.x || []).map(String)));
-  const yLabels = Array.from(new Set((data.group_field || []).map(String)));
-
-  // Map data to [xIndex, yIndex, value]
-  const heatmapData = (data.x || []).map((x, i) => {
-    const xIdx = xLabels.indexOf(String(x));
-    const yIdx = yLabels.indexOf(String(data.group_field?.[i]));
-    return [xIdx, yIdx, data.y?.[i] || 0];
-  });
-
-  return {
-    name: 'Heatmap',
-    type: 'heatmap',
-    data: heatmapData,
-    label: {
-      show: config.showDataLabel,
-      fontSize: config.axisLabelFontSize ?? 11,
-      color:
-        config.axisLabelColor === 'default'
-          ? CHART_COLORS.text.primary
-          : (config.axisLabelColor ?? CHART_COLORS.text.primary),
-    },
-    emphasis: {
-      itemStyle: {
-        shadowBlur: 10,
-        shadowColor: 'rgba(0, 0, 0, 0.5)',
-      },
-    },
-  };
 };
 
 export const buildScatterSeries = (data: ChartData, config: ChartConfig) => {
@@ -861,7 +776,7 @@ export const buildScatterSeries = (data: ChartData, config: ChartConfig) => {
             config.axisLabelColor === 'default'
               ? CHART_COLORS.text.primary
               : (config.axisLabelColor ?? CHART_COLORS.text.primary),
-          formatter: (params: any) => params.data[1]?.toLocaleString() ?? '',
+          formatter: (params: any) => params.data[1] != null ? formatLocaleNumber(params.data[1]) : '',
         },
         data: points,
       }));

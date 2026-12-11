@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { formatNumber as formatLocaleNumber } from '@/utils/localeFormat';
 
 type Tab = 'chart' | 'query' | 'table';
 
@@ -10,7 +11,7 @@ const MAX_TABLE_ROWS = 100;
 
 function formatCell(value: unknown): string {
   if (value === null || value === undefined) return '';
-  if (typeof value === 'number') return value.toLocaleString();
+  if (typeof value === 'number') return formatLocaleNumber(value);
   if (typeof value === 'object') return JSON.stringify(value);
   return String(value);
 }

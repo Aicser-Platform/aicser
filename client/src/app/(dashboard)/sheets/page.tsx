@@ -4,20 +4,22 @@ import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } fr
 import { useCachedState } from '@/hooks/useCachedState';
 import Link from 'next/link';
 import { TemplateGallery } from '@/components/office/TemplateGallery';
+import { FileTypeIcon } from '@/components/office/FileTypeIcon';
+import { OfficeEmptyState } from '@/components/office/OfficeEmptyState';
+import { OfficeListPage } from '@/components/office/OfficeListPage';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
-import { Copy, Folder, Plus, Table2, Trash2, Upload, Users } from 'lucide-react';
+import { useFormatter, useTranslations } from 'next-intl';
+import { Copy, Folder, Trash2, Users } from 'lucide-react';
 import { notify } from '@/lib/ui/notify';
 import { AicserUi, AicserUiInline } from '@/components/aicser-ui/scope';
 import { Badge } from '@/components/aicser-ui/badge';
 import { Button } from '@/components/aicser-ui/button';
 import { Card, CardContent } from '@/components/aicser-ui/card';
-import { Empty } from '@/components/aicser-ui/empty';
+import { Segmented } from '@/components/aicser-ui/segmented';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
-import { DashboardPageHeader, DashboardPageShell } from '@/components/layout/DashboardPageShell';
 import { useProjectStore } from '@/stores/useProjectStore';
-import { AssetFilterBar, filterAssets, type AssetScope } from '@/components/assets/AssetFilterBar';
+import { filterAssets, type AssetScope } from '@/components/assets/AssetFilterBar';
 import { FolderFilter, MoveToFolderModal, inFolderView, useProjectFolders, type FolderView } from '@/components/assets/Folders';
 import { workbookService, type WorkbookSummary } from '@/services/workbookService';
 import './sheets.css';
@@ -32,7 +34,10 @@ function browserZone(): string {
 
 function WorkbooksList() {
   const t = useTranslations('sheets');
+  const tOffice = useTranslations('office_files');
   const tf = useTranslations('folders');
+  const taf = useTranslations('asset_filter');
+  const format = useFormatter();
   const message = notify;
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -58,29 +63,40 @@ function WorkbooksList() {
       setItems([]);
       message.error(err instanceof Error ? err.message : t('load_failed'));
     }
-  }, [projectId, message, t]);
+  }, [projectId, message, t, setItems]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  const undoDelete = useCallback((id: string) => {
-    message.open({
-      type: 'info',
-      key: 'wb-deleted',
-      duration: 8,
-      content: (
-        <span>
-          {t('sheet_deleted')}{' '}
-          <AicserUiInline>
-            <Button variant="link" size="sm" onClick={async () => { await workbookService.restore(id); message.destroy('wb-deleted'); void load(); }}>
-              {t('undo')}
-            </Button>
-          </AicserUiInline>
-        </span>
-      ),
-    });
-  }, [message, t, load]);
+  const undoDelete = useCallback(
+    (id: string) => {
+      message.open({
+        type: 'info',
+        key: 'wb-deleted',
+        duration: 8,
+        content: (
+          <span>
+            {t('sheet_deleted')}{' '}
+            <AicserUiInline>
+              <Button
+                variant="link"
+                size="sm"
+                onClick={async () => {
+                  await workbookService.restore(id);
+                  message.destroy('wb-deleted');
+                  void load();
+                }}
+              >
+                {t('undo')}
+              </Button>
+            </AicserUiInline>
+          </span>
+        ),
+      });
+    },
+    [message, t, load],
+  );
 
   useEffect(() => {
     const deleted = searchParams?.get('deleted');
@@ -91,12 +107,19 @@ function WorkbooksList() {
   }, [searchParams, undoDelete, router]);
 
   const [templates, setTemplates] = useState<{ key: string; name: string; group: string; description: string }[]>([]);
-  useEffect(() => { workbookService.templates().then(setTemplates).catch(() => setTemplates([])); }, []);
+  useEffect(() => {
+    workbookService.templates().then(setTemplates).catch(() => setTemplates([]));
+  }, []);
+
   const create = async (template?: { key: string; name: string }) => {
     setBusy(true);
     try {
-      const wb = await workbookService.create({ title: template ? template.name : t('untitled'), project_id: projectId ? String(projectId) : null,
-        timezone: browserZone(), template: template?.key });
+      const wb = await workbookService.create({
+        title: template ? template.name : t('untitled'),
+        project_id: projectId ? String(projectId) : null,
+        timezone: browserZone(),
+        template: template?.key,
+      });
       router.push(`/sheets/${wb.id}`);
     } catch (err) {
       message.error(err instanceof Error ? err.message : t('create_failed'));
@@ -132,76 +155,141 @@ function WorkbooksList() {
     undoDelete(id);
   };
 
+  const hasItems = (items?.length ?? 0) > 0;
+
   return (
-    <DashboardPageShell className="sheets-page">
-      <DashboardPageHeader
-        icon={<Table2 className="size-4" />}
-        title={t('title')}
-        description={t('subtitle')}
-        extra={
-          <AicserUi>
-            <div className="flex flex-wrap items-center gap-2">
-              <input ref={fileRef} type="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" hidden
-                onChange={(e) => { const f = e.target.files?.[0]; if (f) void importFile(f); e.target.value = ''; }} />
-              <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={busy}><Upload />{t('import_xlsx')}</Button>
-              <Button disabled={busy} onClick={() => void create()}>{busy ? <Spinner /> : <Plus />}{t('new')}</Button>
-            </div>
-          </AicserUi>
-        }
+    <>
+      <input
+        ref={fileRef}
+        type="file"
+        accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void importFile(f);
+          e.target.value = '';
+        }}
       />
-      {templates.length ? (
-        // Start from a common sheet: structure and working formulas, no data (built by the server's engine).
-        <AicserUi>
-          <TemplateGallery templates={templates} disabled={busy} onPick={(x) => void create(x)} label={t('start_from')} startFrom={t('start_from')} />
-        </AicserUi>
-      ) : null}
-      {items === null ? (
-        <AicserUi><div className="wb-loading"><Spinner className="size-5" /></div></AicserUi>
-      ) : items.length === 0 ? (
-        <AicserUi>
-          <Card>
-            <CardContent>
-              <Empty
-                description={t('empty')}
-                action={
-                  <div className="flex flex-wrap justify-center gap-2">
-                    <Button onClick={() => void create()} disabled={busy}><Plus />{t('new')}</Button>
-                    <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={busy}><Upload />{t('import_xlsx')}</Button>
-                  </div>
-                }
+      <OfficeListPage
+        fileType="sheet"
+        title={t('title')}
+        subtitle={t('subtitle')}
+        noun={t('title').toLowerCase()}
+        importLabel={t('import_xlsx')}
+        newLabel={t('new')}
+        onImport={(file) => {
+          if (file) void importFile(file);
+          else fileRef.current?.click();
+        }}
+        onNew={() => void create()}
+        importDisabled={busy}
+        newDisabled={busy}
+        acceptedExtensions={['.xlsx', '.xlsm']}
+        extensionLabel=".xlsx"
+        onDropWrongFile={(ext) => message.error(tOffice('drop_wrong_file', { extension: ext }))}
+        templates={
+          templates.length ? (
+            <TemplateGallery
+              templates={templates}
+              disabled={busy}
+              onPick={(x) => void create(x)}
+              label={t('start_from')}
+              startFrom={t('start_from')}
+            />
+          ) : null
+        }
+        search={query}
+        onSearchChange={setQuery}
+        searchPlaceholder={t('search_placeholder')}
+        searchDisabled={!hasItems}
+        toolbar={
+          hasItems ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <FolderFilter
+                folders={folders}
+                value={folderView}
+                onChange={setFolderView}
+                projectId={projectId ? String(projectId) : null}
+                onFoldersChanged={reloadFolders}
               />
-            </CardContent>
-          </Card>
-        </AicserUi>
-      ) : (
-        <>
-        <AssetFilterBar
-          query={query} onQuery={setQuery} scope={scope} onScope={setScope} placeholder={t('search_placeholder')}
-          leading={<FolderFilter folders={folders} value={folderView} onChange={setFolderView}
-            projectId={projectId ? String(projectId) : null} onFoldersChanged={reloadFolders} />}
-        />
-        {shown.length === 0 ? (
-          <AicserUi><Empty description={t('no_match')} /></AicserUi>
-        ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <Segmented
+                aria-label={taf('all')}
+                value={scope}
+                onChange={(v) => setScope(v as AssetScope)}
+                options={[
+                  { value: 'all', label: taf('all') },
+                  { value: 'mine', label: taf('mine') },
+                  { value: 'shared', label: taf('shared') },
+                ]}
+              />
+            </div>
+          ) : null
+        }
+        loading={items === null}
+        isEmpty={shown.length === 0}
+        emptyState={
+          <OfficeEmptyState
+            fileType="sheet"
+            title={
+              hasItems
+                ? t('no_match')
+                : tOffice('empty', {
+                    title: t('title').toLowerCase(),
+                    importLabel: t('import_xlsx').toLowerCase(),
+                    extension: '.xlsx',
+                  })
+            }
+            importLabel={t('import_xlsx')}
+            newLabel={t('new')}
+            onImport={() => fileRef.current?.click()}
+            onNew={() => void create()}
+            importDisabled={busy}
+            newDisabled={busy}
+            dropHint={!hasItems ? tOffice('drop_hint', { extension: '.xlsx', noun: tOffice('noun_sheet') }) : undefined}
+          />
+        }
+      >
+        <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-4" aria-label={t('title')}>
           {shown.map((wb) => (
-            <AicserUi key={wb.id}>
-              <Card>
-                <CardContent className="flex flex-col gap-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <Link href={`/sheets/${wb.id}`} className="wb-card__title font-medium">{wb.title}</Link>
-                    <div className="flex items-center">
+            <li key={wb.id}>
+              <Card className="gap-2 py-4">
+                <CardContent className="flex items-start gap-3 px-4">
+                  <FileTypeIcon type="sheet" />
+                  <div className="flex min-w-0 flex-1 flex-col gap-2">
+                    <div className="flex items-start gap-2">
+                      <Link
+                        href={`/sheets/${wb.id}`}
+                        className="min-w-0 flex-1 truncate text-sm font-medium text-primary-active hover:underline"
+                      >
+                        {wb.title}
+                      </Link>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <Button size="icon-sm" variant="ghost" aria-label={t('duplicate')}
-                            onClick={async () => { const c = await workbookService.duplicate(wb.id); router.push(`/sheets/${c.id}`); }}><Copy /></Button>
+                          <Button
+                            size="icon-xs"
+                            variant="ghost"
+                            aria-label={t('duplicate')}
+                            onClick={async () => {
+                              const c = await workbookService.duplicate(wb.id);
+                              router.push(`/sheets/${c.id}`);
+                            }}
+                          >
+                            <Copy />
+                          </Button>
                         </TooltipTrigger>
                         <TooltipContent>{t('duplicate')}</TooltipContent>
                       </Tooltip>
                       {wb.is_owner ? (
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Button size="icon-sm" variant="ghost" aria-label={tf('move_to_folder')} onClick={() => setMoving(wb)}><Folder /></Button>
+                            <Button
+                              size="icon-xs"
+                              variant="ghost"
+                              aria-label={tf('move_to_folder')}
+                              onClick={() => setMoving(wb)}
+                            >
+                              <Folder />
+                            </Button>
                           </TooltipTrigger>
                           <TooltipContent>{tf('move_to_folder')}</TooltipContent>
                         </Tooltip>
@@ -209,27 +297,39 @@ function WorkbooksList() {
                       {wb.is_owner ? (
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Button size="icon-sm" variant="ghost" aria-label={t('delete')} onClick={() => void remove(wb.id)}><Trash2 /></Button>
+                            <Button
+                              size="icon-xs"
+                              variant="ghost"
+                              className="text-destructive"
+                              aria-label={t('delete')}
+                              onClick={() => void remove(wb.id)}
+                            >
+                              <Trash2 />
+                            </Button>
                           </TooltipTrigger>
                           <TooltipContent>{t('delete')}</TooltipContent>
                         </Tooltip>
                       ) : null}
                     </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
-                    {wb.range_count ? <span>{t('ranges_count', { count: wb.range_count })}</span> : null}
-                    {wb.updated_at ? <span>{new Date(wb.updated_at).toLocaleDateString()}</span> : null}
-                    {wb.visibility === 'project' ? <Badge variant="secondary"><Users />{t('shared')}</Badge> : null}
-                    {!wb.is_owner ? <Badge variant="outline">{t('view_only')}</Badge> : null}
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                      {wb.range_count ? <span>{t('ranges_count', { count: wb.range_count })}</span> : null}
+                      {wb.updated_at ? <span>{format.dateTime(new Date(wb.updated_at), { dateStyle: 'medium' })}</span> : null}
+                      {wb.visibility === 'project' ? (
+                        <Badge variant="secondary">
+                          <Users />
+                          {t('shared')}
+                        </Badge>
+                      ) : null}
+                      {!wb.is_owner ? <Badge variant="outline">{t('view_only')}</Badge> : null}
+                    </div>
                   </div>
                 </CardContent>
               </Card>
-            </AicserUi>
+            </li>
           ))}
-        </div>
-        )}
-        </>
-      )}
+        </ul>
+      </OfficeListPage>
+
       <MoveToFolderModal
         open={moving !== null}
         onClose={() => setMoving(null)}
@@ -238,15 +338,25 @@ function WorkbooksList() {
         assetId={moving?.id ?? null}
         currentFolderId={moving?.folder_id}
         projectId={projectId ? String(projectId) : null}
-        onMoved={(folderId) => setItems((prev) => (prev ?? []).map((x) => (x.id === moving?.id ? { ...x, folder_id: folderId } : x)))}
+        onMoved={(folderId) =>
+          setItems((prev) => (prev ?? []).map((x) => (x.id === moving?.id ? { ...x, folder_id: folderId } : x)))
+        }
       />
-    </DashboardPageShell>
+    </>
   );
 }
 
 export default function WorkbooksPage() {
   return (
-    <Suspense fallback={<AicserUi><div className="wb-loading"><Spinner className="size-5" /></div></AicserUi>}>
+    <Suspense
+      fallback={
+        <AicserUi>
+          <div className="wb-loading">
+            <Spinner className="size-5" />
+          </div>
+        </AicserUi>
+      }
+    >
       <WorkbooksList />
     </Suspense>
   );

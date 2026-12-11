@@ -7,6 +7,7 @@ import {
 } from '@/components/data/legacyControls';
 import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
+import { formatNumber as formatLocaleNumber } from '@/utils/localeFormat';
 
 const { Text } = Typography;
 
@@ -42,7 +43,9 @@ function isFlatTextRowArray(plan: unknown): plan is Array<Record<string, unknown
 }
 
 function formatNumber(n: number): string {
-  return Number.isInteger(n) ? n.toLocaleString() : n.toFixed(2);
+  return Number.isInteger(n)
+    ? formatLocaleNumber(n)
+    : formatLocaleNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 interface PlanLabels {

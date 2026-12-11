@@ -1140,7 +1140,13 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
 
       const chart = await chartService.createChart(activeDashboardId, createPayload);
 
-      const skipDataFetch = isNonDataWidget(widget.chartType);
+      const hasDataSource = Boolean(
+        chart.data_source_id ||
+          widget.chartQuery?.dataSourceId ||
+          widget.chartQuery?.data_source_id ||
+          (widget.chartQuery as { sql?: string } | undefined)?.sql,
+      );
+      const skipDataFetch = isNonDataWidget(widget.chartType) || !hasDataSource;
 
       set((state) => {
         const nextWidgets = state.widgets.map((w) =>

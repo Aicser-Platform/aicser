@@ -9,6 +9,7 @@ import {
   LockOutlined,
   ThunderboltOutlined,
 } from '@ant-design/icons';
+import { useTranslations } from 'next-intl';
 import type { PluginContributionItem, PluginStateItem } from '@/services/pluginService';
 
 interface PluginCardProps {
@@ -17,32 +18,36 @@ interface PluginCardProps {
   onToggle: (plugin: PluginStateItem, nextEnabled: boolean) => void;
 }
 
-function renderContributionTag(contrib: PluginContributionItem, idx: number) {
+function renderContributionTag(
+  contrib: PluginContributionItem,
+  idx: number,
+  t: ReturnType<typeof useTranslations<'plugins'>>,
+) {
   if (contrib.kind === 'visual') {
     return (
       <Tag key={`v-${idx}`} color="blue" icon={<BarChartOutlined />}>
-        Visual: {contrib.label || contrib.chart_type}
+        {t('contrib_visual', { name: contrib.label || contrib.chart_type || '' })}
       </Tag>
     );
   }
   if (contrib.kind === 'connector') {
     return (
       <Tag key={`c-${idx}`} color="purple" icon={<DatabaseOutlined />}>
-        Connector: {contrib.label || contrib.db_type}
+        {t('contrib_connector', { name: contrib.label || contrib.db_type || '' })}
       </Tag>
     );
   }
   if (contrib.kind === 'ai_skill') {
     return (
       <Tag key={`s-${idx}`} color="green" icon={<ThunderboltOutlined />}>
-        AI Skill: {contrib.skill_name}
+        {t('contrib_ai_skill', { name: contrib.skill_name || '' })}
       </Tag>
     );
   }
   if (contrib.kind === 'mcp_server') {
     return (
       <Tag key={`m-${idx}`} color="cyan" icon={<ApiOutlined />}>
-        MCP: {contrib.server_name}
+        {t('contrib_mcp', { name: contrib.server_name || '' })}
       </Tag>
     );
   }
@@ -54,6 +59,9 @@ export const PluginCard: React.FC<PluginCardProps> = ({
   loading = false,
   onToggle,
 }) => {
+  const t = useTranslations('plugins');
+  const toggleAriaLabel = t('toggle_aria_label', { name: plugin.name });
+
   return (
     <div
       data-testid={`plugin-card-${plugin.id}`}
@@ -66,17 +74,23 @@ export const PluginCard: React.FC<PluginCardProps> = ({
           </span>
           <Tag className="m-0 text-[11px]">v{plugin.version}</Tag>
           {plugin.active ? (
-            <Badge status="success" text={<span className="text-xs text-[var(--ant-color-success)]">Active</span>} />
+            <Badge
+              status="success"
+              text={<span className="text-xs text-[var(--ant-color-success)]">{t('status_active')}</span>}
+            />
           ) : !plugin.entitled ? (
             <Tag color="gold" icon={<LockOutlined />} className="m-0 text-xs">
-              Upgrade Required
+              {t('status_upgrade_required')}
             </Tag>
           ) : (
-            <Badge status="default" text={<span className="text-xs text-[var(--ant-color-text-tertiary)]">Disabled</span>} />
+            <Badge
+              status="default"
+              text={<span className="text-xs text-[var(--ant-color-text-tertiary)]">{t('status_disabled')}</span>}
+            />
           )}
           {plugin.author && (
             <span className="text-xs text-[var(--ant-color-text-quaternary)]">
-              by {plugin.author}
+              {t('by_author', { author: plugin.author })}
             </span>
           )}
         </div>
@@ -88,17 +102,18 @@ export const PluginCard: React.FC<PluginCardProps> = ({
         )}
 
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          {plugin.contributions.map((c, idx) => renderContributionTag(c, idx))}
+          {plugin.contributions.map((c, idx) => renderContributionTag(c, idx, t))}
         </div>
       </div>
 
       <div className="flex shrink-0 items-center gap-3 self-end sm:self-center">
         {!plugin.entitled ? (
           <Tooltip
-            title={`Requires plan feature: ${plugin.requires_feature || 'enterprise'}. Upgrade your plan to activate.`}
+            title={t('requires_feature', { feature: plugin.requires_feature || 'enterprise' })}
           >
             <span>
               <Switch
+                aria-label={toggleAriaLabel}
                 data-testid={`plugin-toggle-${plugin.id}`}
                 checked={false}
                 disabled
@@ -107,6 +122,7 @@ export const PluginCard: React.FC<PluginCardProps> = ({
           </Tooltip>
         ) : (
           <Switch
+            aria-label={toggleAriaLabel}
             data-testid={`plugin-toggle-${plugin.id}`}
             checked={plugin.enabled}
             loading={loading}

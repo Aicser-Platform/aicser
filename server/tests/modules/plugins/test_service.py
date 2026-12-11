@@ -15,6 +15,7 @@ from src.modules.plugins.registry import registry
 @pytest.fixture(autouse=True)
 def reset_plugin_registry(monkeypatch):
     monkeypatch.setenv("ENCRYPTION_KEY", Fernet.generate_key().decode())
+    service.clear_enablement_cache()
     registry.reset()
     registry._discovered = True
     registry.register_manifest_dict(
@@ -125,4 +126,60 @@ async def test_config_is_fernet_encrypted_and_never_exposed_in_state():
         assert sankey_state.has_config is True
         dumped = sankey_state.model_dump()
         assert "super-secret-token" not in str(dumped)
+
+
+@pytest.mark.asyncio
+async def test_enablement_cache_avoids_repeat_db_queries_and_invalidates_on_toggle():
+    db = _mock_db_with_rows([])
+    active1 = await service.is_plugin_active(db, scope_key="instance", plugin_id="sankey")
+    active2 = await service.is_plugin_active(db, scope_key="instance", plugin_id="sankey")
+    assert active1 is True
+    assert active2 is True
+    assert db.execute.await_count == 1
+
+    disabled_row = PluginEnablement(scope_key="instance", plugin_id="sankey", enabled=False)
+    toggle_db = _mock_db_with_rows([disabled_row])
+    await service.set_plugin_enablement(
+        toggle_db,
+        scope_key="instance",
+        plugin_id="sankey",
+        enabled=False,
+    )
+
+    read_db = _mock_db_with_rows([disabled_row])
+    active_after_toggle = await service.is_plugin_active(
+        read_db, scope_key="instance", plugin_id="sankey"
+    )
+    assert active_after_toggle is False
+    assert read_db.execute.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_get_plugin_states_deduplicates_entitlement_checks():
+    registry.register_manifest_dict(
+        {
+            "id": "enterprise_conn_2",
+            "name": "Enterprise Warehouse 2",
+            "version": "1.0.0",
+            "api_version": "1",
+            "default_enabled": True,
+            "requires_feature": "enterprise_connectors",
+            "contributions": [
+                {
+                    "kind": "connector",
+                    "db_type": "ent_wh_2",
+                    "label": "Enterprise Warehouse 2",
+                    "target": "ent_pkg:Conn2",
+                }
+            ],
+        }
+    )
+    db = _mock_db_with_rows([])
+    ent_mock = AsyncMock(return_value=True)
+    with patch("src.modules.plugins.service.org_has_plan_feature", new=ent_mock):
+        states = await service.get_plugin_states(
+            db, scope_key="org-1", organization_id="org-1"
+        )
+    assert len(states) == 3
+    assert ent_mock.await_count == 1
 

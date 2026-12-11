@@ -3,6 +3,7 @@
 import React from 'react';
 import { Modal } from 'antd';
 import { ExclamationCircleOutlined } from '@ant-design/icons';
+import { useTranslations } from 'next-intl';
 import type { PluginStateItem } from '@/services/pluginService';
 
 interface PluginConfirmModalProps {
@@ -20,6 +21,7 @@ export const PluginConfirmModal: React.FC<PluginConfirmModalProps> = ({
   onConfirm,
   onCancel,
 }) => {
+  const t = useTranslations('plugins');
   if (!plugin) return null;
 
   return (
@@ -28,20 +30,18 @@ export const PluginConfirmModal: React.FC<PluginConfirmModalProps> = ({
       title={
         <span className="flex items-center gap-2">
           <ExclamationCircleOutlined className="text-[var(--ant-color-warning)]" />
-          <span>Disable {plugin.name}?</span>
+          <span>{t('confirm_disable_title', { name: plugin.name })}</span>
         </span>
       }
-      okText="Disable Plug-in"
+      okText={t('confirm_disable_ok')}
       okButtonProps={{ danger: true, loading, 'data-testid': 'confirm-disable-plugin-btn' }}
-      cancelText="Cancel"
+      cancelText={t('confirm_disable_cancel')}
       onOk={onConfirm}
       onCancel={onCancel}
       destroyOnClose
     >
       <p className="mt-2 text-sm leading-relaxed text-[var(--ant-color-text-secondary)]">
-        Disabling this plug-in will temporarily hide its charts and pause connector queries for your
-        organization. Saved dashboards and database configurations will remain completely safe and
-        intact.
+        {t('confirm_disable_body')}
       </p>
     </Modal>
   );

@@ -5,15 +5,20 @@ import type { Locale as AntdLocale } from 'antd/es/locale';
 import { DEFAULT_LOCALE, loadAntdLocale } from '@/config/locales';
 import { MULTILINGUAL_FONT_STACK } from '@/config/typography';
 import { ThemeModeContext } from './ThemeModeContext';
+import {
+    BRAND_THEME_KEY,
+    LEGACY_DARK_MODE_KEY,
+    THEME_MODE_KEY,
+    THEME_PREFERENCE_EVENT,
+    type ThemeMode,
+    readThemeMode,
+    writeThemeMode,
+} from './themeStorage';
 import AntdMessageBridgeConnector from './AntdMessageBridgeConnector';
-import { ReactNode, useLayoutEffect, useState, useEffect, useMemo } from 'react';
+import { ReactNode, useLayoutEffect, useState, useEffect, useMemo, useCallback } from 'react';
 import {
     accessiblePrimary, contrastRatio, primaryLinkTokens, primaryTintTokens, statusTintTokens, darkenForWhiteText, hexToRgb, pickReadableTextColor, relativeLuminance,
 } from '@/utils/colorContrast';
-
-const BRAND_THEME_STORAGE_KEY = 'aiser_brand_theme_vars';
-/** light | dark | auto — synced from Settings → General; header toggle sets light/dark explicitly */
-const AISER_THEME_MODE_KEY = 'aiser_theme_mode';
 
 /**
  * Light-mode surface layers (dark mode keeps its own values). As in Ant Design, Material 3 and
@@ -35,17 +40,9 @@ const darkAlgorithmKeepingBrand: typeof theme.darkAlgorithm = (seed, mapToken) =
     colorPrimary: seed.colorPrimary,
 });
 
-function readEffectiveDarkFromStorage(): boolean {
+function readSystemDark(): boolean {
     if (typeof window === 'undefined') return false;
     try {
-        const mode = window.localStorage.getItem(AISER_THEME_MODE_KEY);
-        if (mode === 'dark') return true;
-        if (mode === 'light') return false;
-        if (mode === 'auto') {
-            return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
-        }
-        const legacy = window.localStorage.getItem('darkMode');
-        if (legacy !== null) return legacy === 'true';
         return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
     } catch {
         return false;
@@ -56,7 +53,7 @@ function readEffectiveDarkFromStorage(): boolean {
 function readBrandTokens(isDarkMode: boolean): Record<string, string> {
     if (typeof window === 'undefined') return {};
     try {
-        const stored = window.localStorage.getItem(BRAND_THEME_STORAGE_KEY);
+        const stored = window.localStorage.getItem(BRAND_THEME_KEY);
         if (!stored) return {};
         const parsed = JSON.parse(stored);
         return parsed.light && parsed.dark ? (isDarkMode ? parsed.dark : parsed.light) : parsed;
@@ -66,7 +63,9 @@ function readBrandTokens(isDarkMode: boolean): Record<string, string> {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-    const [isDarkMode, setIsDarkMode] = useState<boolean>(() => readEffectiveDarkFromStorage());
+    const [themeMode, setThemeModeState] = useState<ThemeMode>(() => readThemeMode());
+    const [systemDark, setSystemDark] = useState<boolean>(() => readSystemDark());
+    const isDarkMode = themeMode === 'dark' ? true : themeMode === 'light' ? false : systemDark;
     const [antdLocale, setAntdLocale] = useState<AntdLocale | undefined>(undefined);
 
     useEffect(() => {
@@ -93,19 +92,22 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
     // Settings page, other tabs, and system preference (when mode is auto)
     useEffect(() => {
-        const apply = () => setIsDarkMode(readEffectiveDarkFromStorage());
-        apply();
+        const sync = () => {
+            setThemeModeState(readThemeMode());
+            setSystemDark(readSystemDark());
+        };
+        sync();
         const onStorage = (e: StorageEvent) => {
-            if (e.key === AISER_THEME_MODE_KEY || e.key === 'darkMode') apply();
+            if (e.key === THEME_MODE_KEY || e.key === LEGACY_DARK_MODE_KEY) sync();
         };
         window.addEventListener('storage', onStorage);
-        window.addEventListener('aiser-theme-preference', apply);
+        window.addEventListener(THEME_PREFERENCE_EVENT, sync);
         const mql = window.matchMedia('(prefers-color-scheme: dark)');
-        mql.addEventListener('change', apply);
+        mql.addEventListener('change', sync);
         return () => {
             window.removeEventListener('storage', onStorage);
-            window.removeEventListener('aiser-theme-preference', apply);
-            mql.removeEventListener('change', apply);
+            window.removeEventListener(THEME_PREFERENCE_EVENT, sync);
+            mql.removeEventListener('change', sync);
         };
     }, []);
 
@@ -207,30 +209,25 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         const handleThemeTokenUpdate = (e: CustomEvent) => {
             if (e.detail?.token === '--color-bg-navigation') {
                 // Force re-render to pick up new navigation color
-                setIsDarkMode(prev => prev);
+                setSystemDark(prev => prev);
             }
         };
         window.addEventListener('theme-token-updated', handleThemeTokenUpdate as EventListener);
         return () => window.removeEventListener('theme-token-updated', handleThemeTokenUpdate as EventListener);
     }, []);
     
-    // Apply theme changes immediately and persist to localStorage
+    // Apply theme changes to DOM immediately without overwriting user's themeMode preference
     useLayoutEffect(() => {
-        // Persist to localStorage
-        try {
-            window.localStorage.setItem('darkMode', isDarkMode.toString());
-        } catch (e) {
-            console.warn('Failed to persist theme preference:', e);
-        }
-        
         // Apply to DOM
         const root = document.documentElement;
         if (isDarkMode) {
             root.classList.add('dark');
             root.setAttribute('data-theme', 'dark');
+            root.style.colorScheme = 'dark';
         } else {
             root.classList.remove('dark');
             root.setAttribute('data-theme', 'light');
+            root.style.colorScheme = 'light';
         }
         
         // Sync Ant Design theme tokens to CSS variables for CSS file usage
@@ -342,22 +339,29 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         });
     }, [isDarkMode, brandTokens, primaryShades, primaryColor, primaryColorHover, primaryColorActive, primaryColorOutline, primaryColorText, primaryBubbleBg, primaryBubbleBgHover]);
 
+    const setThemeMode = useCallback((mode: ThemeMode) => {
+        setThemeModeState(mode);
+        writeThemeMode(mode);
+    }, []);
+
     // Wrapper to ensure persistence on every change
-    const setDarkModeWithPersistence = (value: boolean | ((prev: boolean) => boolean)) => {
-        setIsDarkMode(prev => {
-            const newValue = typeof value === 'function' ? value(prev) : value;
-            try {
-                window.localStorage.setItem('darkMode', newValue.toString());
-                window.localStorage.setItem(AISER_THEME_MODE_KEY, newValue ? 'dark' : 'light');
-            } catch (e) {
-                console.warn('Failed to persist theme preference:', e);
-            }
-            return newValue;
-        });
-    };
+    const setDarkModeWithPersistence = useCallback((value: boolean | ((prev: boolean) => boolean)) => {
+        const next = typeof value === 'function' ? value(isDarkMode) : value;
+        setThemeMode(next ? 'dark' : 'light');
+    }, [isDarkMode, setThemeMode]);
+
+    const contextValue = useMemo(
+        () => ({
+            isDarkMode,
+            setIsDarkMode: setDarkModeWithPersistence,
+            themeMode,
+            setThemeMode,
+        }),
+        [isDarkMode, setDarkModeWithPersistence, themeMode, setThemeMode],
+    );
 
     return (
-        <ThemeModeContext.Provider value={{ isDarkMode, setIsDarkMode: setDarkModeWithPersistence }}>
+        <ThemeModeContext.Provider value={contextValue}>
             <ConfigProvider
                 locale={antdLocale}
                 theme={{

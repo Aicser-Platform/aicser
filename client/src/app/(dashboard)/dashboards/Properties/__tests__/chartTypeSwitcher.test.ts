@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildDashboardChartTypeSwitcherOptions } from '../dashboardChartTypeSwitcher';
 
-const enabled = (type: string, q: any) =>
-  buildDashboardChartTypeSwitcherOptions(type, q).filter((o) => !('disabled' in o && o.disabled)).map((o) => o.type);
+const enabled = (type: string, q: any, activePlugins?: any) =>
+  buildDashboardChartTypeSwitcherOptions(type, q, activePlugins).filter((o) => !('disabled' in o && o.disabled)).map((o) => o.type);
 
 describe('chart type switcher', () => {
   const bar = { x: 'province', yMetrics: [{ field: 'sales', aggregation: 'sum' }] };
@@ -18,8 +18,15 @@ describe('chart type switcher', () => {
     expect(enabled('stat', bar)).toContain('geo');
   });
 
-  it('offers a heatmap once there is a second category', () => {
-    expect(enabled('bar', { ...bar, groupField: 'region' })).toContain('heatmap');
+  it('offers a heatmap when the heatmap plug-in is active and there is a second category', () => {
+    const withHeatmap = {
+      active_plugins: ['heatmap'],
+      visuals: [{ chart_type: 'heatmap', label: 'Heatmap', bundle_url: '/api/plugins/heatmap/assets/1.0.0/index.js', plugin_id: 'heatmap' }],
+      connectors: [],
+      disabled_chart_types: {},
+    };
+    expect(enabled('bar', { ...bar, groupField: 'region' }, withHeatmap)).toContain('heatmap');
+    expect(enabled('bar', { ...bar, groupField: 'region' })).not.toContain('heatmap');
   });
 
   it('offers nothing extended without fields', () => {

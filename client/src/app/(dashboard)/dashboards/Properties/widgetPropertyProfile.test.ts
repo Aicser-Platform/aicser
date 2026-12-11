@@ -17,7 +17,7 @@ describe('widgetPropertyProfile', () => {
     expect(isContentWidgetType('bar')).toBe(false);
   });
 
-  it('exposes all data visuals in the chart-type switcher', () => {
+  it('exposes all Core data visuals in the chart-type switcher', () => {
     for (const type of [
       'bar',
       'line',
@@ -27,7 +27,6 @@ describe('widgetPropertyProfile', () => {
       'scatter',
       'table',
       'stat',
-      'heatmap',
       'funnel',
       'gauge',
       'treemap',
@@ -39,6 +38,10 @@ describe('widgetPropertyProfile', () => {
       expect(getWidgetPropertyProfile(type).inChartTypeSwitcher).toBe(true);
     }
     expect(SWITCHABLE_CHART_TYPES).not.toContain('text');
+    // Plug-in Visuals join the switcher at runtime through useVisualTypes, only while Active.
+    for (const pluginType of ['heatmap', 'histogram', 'sankey']) {
+      expect(SWITCHABLE_CHART_TYPES).not.toContain(pluginType);
+    }
     // Chat-aligned order: bar before line
     expect(SWITCHABLE_CHART_TYPES.indexOf('bar')).toBeLessThan(SWITCHABLE_CHART_TYPES.indexOf('line'));
   });

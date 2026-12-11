@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "paths": {
+      "@aicser/plugin-sdk": ["../../../../packages/plugin-sdk/src/index.ts"],
+      "echarts/core": ["../../../../client/node_modules/echarts/core.d.ts"]
+    }
+  },
+  "include": ["src"]
+}
