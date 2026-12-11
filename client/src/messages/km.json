@@ -11261,7 +11261,9 @@
     "integration_messenger_write": "Aicser ឆ្លើយក្នុង ២៤ ម៉ោង។",
     "notif_whatsapp_link": "ទទួលការជូនដំណឹងតាម WhatsApp",
     "notif_whatsapp_send": "ផ្ញើ “{code}” ពី WhatsApp របស់អ្នកទៅ {number} ក្នុង ១៥ នាទី។",
-    "notif_whatsapp_open": "បើក WhatsApp"
+    "notif_whatsapp_open": "បើក WhatsApp",
+    "ai_balance_low": "គណនី AI រួម នៅសល់ ${left}។ សូមបញ្ចូល ឬបន្ថែមកូនសោអ្នកផ្តល់ផ្សេងខាងក្រោម មុនពេលចម្លើយឈប់។",
+    "ai_balance_unusable": "គណនី AI រួម មិនអាចប្រើបានឥឡូវនេះ។ ពិនិត្យកូនសោខាងក្រោម ឬបន្ថែមអ្នកផ្តល់ផ្សេង។"
   },
   "settings_appearance": {
     "updated_ok": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់រូបរាងដោយជោគជ័យ!",

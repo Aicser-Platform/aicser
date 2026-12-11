@@ -11213,7 +11213,9 @@
     "integration_messenger_write": "Aicser répond dans les 24 heures.",
     "notif_whatsapp_link": "Recevoir les avis sur WhatsApp",
     "notif_whatsapp_send": "Envoyez « {code} » depuis votre WhatsApp au {number} sous 15 minutes.",
-    "notif_whatsapp_open": "Ouvrir WhatsApp"
+    "notif_whatsapp_open": "Ouvrir WhatsApp",
+    "ai_balance_low": "Le compte IA partagé n’a plus que ${left}. Rechargez-le ou ajoutez ci-dessous la clé d’un autre fournisseur avant que les réponses ne s’arrêtent.",
+    "ai_balance_unusable": "Le compte IA partagé est inutilisable pour l’instant. Vérifiez sa clé ci-dessous ou ajoutez un autre fournisseur."
   },
   "settings_appearance": {
     "updated_ok": "Paramètres d'apparence mis à jour avec succès !",

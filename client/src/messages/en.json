@@ -11346,7 +11346,9 @@
     "integration_messenger_write": "Aicser replies within 24 hours of their message.",
     "notif_whatsapp_link": "Get notices on WhatsApp",
     "notif_whatsapp_send": "Send “{code}” from your WhatsApp to {number} within 15 minutes.",
-    "notif_whatsapp_open": "Open WhatsApp"
+    "notif_whatsapp_open": "Open WhatsApp",
+    "ai_balance_low": "The shared AI account has ${left} left. Top it up or add another provider's key below, before answers stop.",
+    "ai_balance_unusable": "The shared AI account can't be used right now. Check its key below, or add another provider's."
   },
   "settings_appearance": {
     "updated_ok": "Appearance settings updated successfully!",

@@ -12020,7 +12020,9 @@
     "integration_messenger_write": "Aicser trả lời trong 24 giờ.",
     "notif_whatsapp_link": "Nhận thông báo qua WhatsApp",
     "notif_whatsapp_send": "Gửi “{code}” từ WhatsApp của bạn tới {number} trong 15 phút.",
-    "notif_whatsapp_open": "Mở WhatsApp"
+    "notif_whatsapp_open": "Mở WhatsApp",
+    "ai_balance_low": "Tài khoản AI dùng chung còn ${left}. Hãy nạp thêm hoặc thêm khóa nhà cung cấp khác bên dưới trước khi câu trả lời dừng.",
+    "ai_balance_unusable": "Hiện không dùng được tài khoản AI dùng chung. Kiểm tra khóa bên dưới hoặc thêm nhà cung cấp khác."
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",
