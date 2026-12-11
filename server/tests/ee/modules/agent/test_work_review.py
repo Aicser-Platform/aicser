@@ -203,3 +203,38 @@ def test_eval_judges_the_deliverable(monkeypatch):
     none = asyncio.run(E.judge_deliverable({"goal": "x", "expect_deliverable": {"kind": "sheet"}}, Run(),
                                            {"user_id": "u", "org": "o"}))
     assert none["problems"] == ["made no sheet"]
+
+
+@pytest.mark.asyncio
+async def test_a_dashboard_is_looked_at_as_drawn(monkeypatch):
+    import io
+    import types
+
+    from PIL import Image
+
+    from src.modules.agent import work_review as WR
+    import src.modules.exports.dashboard_report as DR
+
+    buf = io.BytesIO()
+    Image.new("RGB", (2880, 1800), "white").save(buf, "PNG")
+
+    async def picture(dashboard_id, user_id, org_id=None):
+        assert (dashboard_id, user_id) == ("d1", "u1")
+        return buf.getvalue()
+
+    sent = {}
+
+    class LLM:
+        available_models = {"vision": {"model": "gpt-4o", "supports_vision": True}}
+        default_model = "vision"
+
+        async def generate_completion(self, **kw):
+            sent.update(kw)
+            return {"content": '{"issues": [{"where": "Revenue chart", "problem": "Labels overlap", "fix": "Rotate them"}]}'}
+
+    monkeypatch.setattr(DR, "render_dashboard_picture", picture)
+    caller = types.SimpleNamespace(user_id="u1", organization_id="o1")
+    out = await WR.dashboard_visual_review(LLM(), caller, {"id": "d1", "title": "Sales"})
+    assert out == ["Revenue chart (as drawn): Labels overlap Fix: Rotate them"]
+    url = sent["messages"][1]["content"][1]["image_url"]["url"]
+    assert url.startswith("data:image/jpeg;base64,")  # shrunk to a readable JPEG

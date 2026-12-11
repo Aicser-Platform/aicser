@@ -20,7 +20,7 @@ def test_agents_are_found_by_id_or_name():
 
 def _run(**ctx):
     return types.SimpleNamespace(id="parent", user_id="u1", organization_id="o1", project_id=None, unattended=False,
-                                 context=ctx, __dict__={})
+                                 untrusted_seen=False, context=ctx)
 
 
 @pytest.mark.asyncio
@@ -42,7 +42,6 @@ async def test_refusals(monkeypatch, ctx, ref, says):
 @pytest.mark.asyncio
 async def test_the_specialist_works_as_the_person_and_its_answer_comes_back(monkeypatch):
     import ee.modules.embed.agents as A
-    from src.modules.agent import loop as L
     from src.modules.agent import workspace as W
 
     async def directory(*a, **k):
@@ -71,11 +70,14 @@ async def test_the_specialist_works_as_the_person_and_its_answer_comes_back(monk
         assert (agent_id, user_id) == ("a-fin", "u1")
         return {"id": "a-fin", "name": "Finance", "system_prompt": "Be exact.", "data_source_ids": ["ds-1"]}
 
-    async def run_agent(rid, llm, decided=None):
-        return "completed"
+    queued = []
+
+    async def enqueue(rid, *a, **k):
+        queued.append(rid)
 
     async def get_run(rid):
-        return types.SimpleNamespace(result={"answer": "Unpaid: 4,200."}, outputs=[], error=None)
+        return types.SimpleNamespace(status="completed", result={"answer": "Unpaid: 4,200."}, outputs=[], error=None,
+                                     untrusted_seen=False)
 
     import src.db.session as session
 
@@ -85,20 +87,23 @@ async def test_the_specialist_works_as_the_person_and_its_answer_comes_back(monk
     monkeypatch.setattr(W, "add_step", add_step)
     monkeypatch.setattr(W, "get_run", get_run)
     monkeypatch.setattr(A, "run_scope", scope)
-    monkeypatch.setattr(L, "run_agent", run_agent)
+    import src.modules.agent.service as AS
+
+    monkeypatch.setattr(AS, "_enqueue", enqueue)
     monkeypatch.setattr(session, "async_session", lambda: DB())
     payload, pending = await H.ask(_run(), "Finance", "Total unpaid invoices?", None)
+    assert queued == ["child"]  # its own job: it survives the asking task pausing
     assert pending is None and payload["answer"] == "Unpaid: 4,200." and payload["agent"] == "Finance"
     assert started["user_id"] == "u1" and started["trigger"] == "handoff"  # the person who asked, never the agent's owner
     ctx = updated["context"]
     assert ctx["handoff_from"] == "parent" and ctx["handoff_chain"] == ["a-fin"] and ctx["agent_id"] == "a-fin"
     assert ctx["data_source_id"] == "ds-1" and ctx["max_tier"] <= 3
+    assert ctx["root_run_id"] == "parent"
 
 
 @pytest.mark.asyncio
 async def test_a_specialist_that_must_wait_makes_the_asker_wait_for_it(monkeypatch):
     import ee.modules.embed.agents as A
-    from src.modules.agent import loop as L
     from src.modules.agent import workspace as W
     import src.db.session as session
 
@@ -111,11 +116,11 @@ async def test_a_specialist_that_must_wait_makes_the_asker_wait_for_it(monkeypat
     async def scope(*a, **k):
         return {"id": "a-sup", "name": "Support desk"}
 
-    async def run_agent(rid, llm, decided=None):
-        return "waiting_approval"
+    async def enqueue(*a, **k):
+        return None
 
     async def get_run(rid):
-        return types.SimpleNamespace(result=None, outputs=[], error=None)
+        return types.SimpleNamespace(status="waiting_approval", result=None, outputs=[], error=None, untrusted_seen=False)
 
     class DB:
         async def __aenter__(self):
@@ -128,7 +133,9 @@ async def test_a_specialist_that_must_wait_makes_the_asker_wait_for_it(monkeypat
         monkeypatch.setattr(W, name, fn)
     monkeypatch.setattr(H, "directory", directory)
     monkeypatch.setattr(A, "run_scope", scope)
-    monkeypatch.setattr(L, "run_agent", run_agent)
+    import src.modules.agent.service as AS
+
+    monkeypatch.setattr(AS, "_enqueue", enqueue)
     monkeypatch.setattr(session, "async_session", lambda: DB())
     payload, pending = await H.ask(_run(), "Support desk", "Reply to Dara", None)
     assert payload is None and pending["type"] == "wait" and pending["event_type"] == "agent.task.finished"

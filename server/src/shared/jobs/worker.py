@@ -65,6 +65,7 @@ from src.shared.jobs.tasks import (
     run_notebook,
     run_due_notebook_schedules,
     run_agent_task,
+    index_large_schema,
     resume_stalled_agent_tasks,
     run_due_agent_schedules,
     agent_daily_upkeep,
@@ -77,9 +78,11 @@ from src.shared.jobs.tasks import (
     score_scheduled_ml_models,
     sweep_app_automations,
     send_shop_digests,
+    deliver_messages,
     dispatch_platform_events,
     run_due_drive_links,
     drift_retrain_ml_models,
+    watch_platform_health,
     export_report_file,
     reindex_stale_knowledge_chunks,
     classify_data_source_columns,
@@ -154,6 +157,7 @@ _JOB_FUNCTIONS = [
     run_notebook,                    # on-demand: one notebook run in the sandboxed runner (EE)
     run_due_notebook_schedules,      # cron (every minute): queue due notebook schedules (EE)
     run_agent_task,                  # on-demand: run or resume one Aicser Agent task (EE)
+    index_large_schema,              # on-demand: every table of a very large database into the schema index (EE)
     resume_stalled_agent_tasks,      # cron (every 5 minutes): re-queue agent tasks a crashed worker left running (EE)
     run_due_agent_schedules,         # cron (every minute): start agent schedules that are due (EE)
     agent_daily_upkeep,              # cron (daily): pause ownerless org agents, apply agent run retention (EE)
@@ -166,9 +170,11 @@ _JOB_FUNCTIONS = [
     score_scheduled_ml_models,       # cron (hourly): scheduled batch scoring into a refreshed dataset (EE Models)
     sweep_app_automations,           # cron (every minute): app automations not yet handled (EE Apps)
     send_shop_digests,               # cron (hourly): each shop's day summary at its hour, shop time (EE Apps)
+    deliver_messages,                # cron (every minute): queued WhatsApp/Telegram/Messenger messages, retries, retention (EE)
     dispatch_platform_events,        # cron (every minute): events to triggers and waiting agent tasks; due waits
     run_due_drive_links,             # cron (every 5 minutes): due exports and inbox folders (EE Drives)
     drift_retrain_ml_models,         # cron (hourly): retrain when input drift exceeds threshold (EE Models)
+    watch_platform_health,           # cron (daily): drifted models and stale metrics open incidents (EE)
     export_report_file,              # on-demand: build a report/deck/workbook for a chat answer (EE exports)
     reindex_stale_knowledge_chunks,  # cron: re-embeds chunks with missing/stale embeddings, bounded batch per run
     classify_data_source_columns,    # on-demand: LLM column classification cache population (see column_semantic_classifier.py)
@@ -183,7 +189,7 @@ _JOB_FUNCTIONS = [
     record_service_status,           # cron (every minute): the status page's probes and down/up emails
     refresh_exchange_rates,          # cron (daily 00:20 UTC): exchange rates for foreign-currency documents (EE)
     check_spend_alerts,              # cron (daily 07:10 UTC): AI and lakehouse budget alerts to admins (EE)
-    refresh_segments,                # cron (daily 05:30 UTC): recompute customer segments (EE)
+    refresh_segments,                # cron (every 5 minutes): recompute customer segments that are due (EE)
     sync_salesforce_object,          # on-demand: pull one Salesforce object into a connected Postgres data source
     sync_hubspot_object,             # on-demand: pull one HubSpot object into a connected Postgres data source
     dispatch_due_pipelines_job,
@@ -203,6 +209,7 @@ _LONG_JOB_TIMEOUTS = {
     "export_report_file": 900,
     "run_notebook": 1900,
     "run_agent_task": 2400,
+    "index_large_schema": 6 * 3600,  # a million tables, read and embedded page by page
     "run_workbook": 900,
 }
 
@@ -410,12 +417,12 @@ class WorkerSettings:
         ),
         cron(
             _FUNCTIONS_BY_NAME["retrain_scheduled_ml_models"],
-            minute=25,
+            minute={1, 6, 11, 16, 21, 26, 31, 36, 41, 46, 51, 56},
             name="ml_model_scheduled_retrain",
         ),
         cron(
             _FUNCTIONS_BY_NAME["score_scheduled_ml_models"],
-            minute=40,  # after retraining, so a same-hour auto-approved version scores
+            minute={4, 9, 14, 19, 24, 29, 34, 39, 44, 49, 54, 59},  # after retraining
             name="ml_model_scheduled_scoring",
             timeout=1800,
         ),
@@ -433,7 +440,7 @@ class WorkerSettings:
         ),
         cron(
             _FUNCTIONS_BY_NAME["refresh_segments"],
-            hour={5}, minute=30,  # before the working day, so morning dashboards show today's segments
+            minute={2, 7, 12, 17, 22, 27, 32, 37, 42, 47, 52, 57},  # each on its own schedule (05:30 UTC unless chosen)
             name="refresh_segments",
             timeout=3600,
         ),
@@ -462,6 +469,12 @@ class WorkerSettings:
             timeout=300,
         ),
         cron(
+            _FUNCTIONS_BY_NAME["deliver_messages"],
+            minute=set(range(60)),
+            name="deliver_messages",
+            timeout=300,
+        ),
+        cron(
             _FUNCTIONS_BY_NAME["send_shop_digests"],
             minute=2,  # hourly; each shop checks its own hour in its own timezone
             name="shop_digests",
@@ -475,7 +488,7 @@ class WorkerSettings:
         ),
         cron(
             _FUNCTIONS_BY_NAME["run_scheduled_ai_decisions"],
-            minute=35,
+            minute={3, 8, 13, 18, 23, 28, 33, 38, 43, 48, 53, 58},
             name="ai_decision_schedules",
             timeout=3600,
         ),
@@ -489,6 +502,13 @@ class WorkerSettings:
             _FUNCTIONS_BY_NAME["drift_retrain_ml_models"],
             minute=50,
             name="ml_model_drift_retrain",
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["watch_platform_health"],
+            hour=5,
+            minute=40,
+            name="platform_health_watch",
+            timeout=1800,
         ),
         cron(
             _FUNCTIONS_BY_NAME["run_plant_machine_health"],

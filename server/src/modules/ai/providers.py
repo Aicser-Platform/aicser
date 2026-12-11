@@ -16,47 +16,41 @@ from src.modules.user.user_setting_repository import UserSettingRepository
 _settings_repo = UserSettingRepository()
 
 PROVIDER_MODELS: dict[str, list[dict[str, Any]]] = {
-    # GPT-5.6 (Sol/Terra/Luna tiers) is the current flagship generation as of Jul
-    # 2026; gpt-4.1-mini retired Oct 23 2026 and gpt-4o/gpt-4o-mini were dropped as
-    # fully superseded. Use the custom-model field for any
-    # of these that a user still specifically needs.
+    # Each provider's own ids, checked against its model page on 2026-12-11; the first is the default. Anything else
+    # goes through the custom-model field, and today's newest models are suggested beside these (model_catalog.py).
     "openai": [
-        {"id": "gpt-5.6-luna", "name": "GPT-5.6 Luna", "tier": "fast", "cost_per_1k_tokens": 0},
         {"id": "gpt-6-luna", "name": "GPT-6 Luna", "tier": "fast", "cost_per_1k_tokens": 0},
+        {"id": "gpt-6.2-sol", "name": "GPT-6.2 Sol", "tier": "reasoning", "cost_per_1k_tokens": 0},
+        {"id": "gpt-6.2-astra", "name": "GPT-6.2 Astra", "tier": "reasoning", "cost_per_1k_tokens": 0},
+        {"id": "gpt-6.1-terra", "name": "GPT-6.1 Terra", "tier": "standard", "cost_per_1k_tokens": 0},
+        {"id": "gpt-5.6-luna", "name": "GPT-5.6 Luna", "tier": "fast", "cost_per_1k_tokens": 0},
         {"id": "gpt-5.6-terra", "name": "GPT-5.6 Terra", "tier": "standard", "cost_per_1k_tokens": 0},
-        {"id": "gpt-5.6-sol", "name": "GPT-5.6 Sol", "tier": "reasoning", "cost_per_1k_tokens": 0},
     ],
     "anthropic": [
-        {"id": "claude-haiku-4-5-20251001", "name": "Claude Haiku 4.5", "tier": "fast", "cost_per_1k_tokens": 0},
-        {"id": "claude-sonnet-5", "name": "Claude Sonnet 5", "tier": "standard", "cost_per_1k_tokens": 0},
-        {"id": "claude-opus-4-8", "name": "Claude Opus 4.8", "tier": "reasoning", "cost_per_1k_tokens": 0},
+        {"id": "claude-haiku-5-5", "name": "Claude Haiku 5.5", "tier": "fast", "cost_per_1k_tokens": 0},
+        {"id": "claude-sonnet-5-5", "name": "Claude Sonnet 5.5", "tier": "standard", "cost_per_1k_tokens": 0},
+        {"id": "claude-opus-5-5", "name": "Claude Opus 5.5", "tier": "reasoning", "cost_per_1k_tokens": 0},
+        {"id": "claude-fable-5-2", "name": "Claude Fable 5.2", "tier": "reasoning", "cost_per_1k_tokens": 0},
     ],
-    # gemini-2.0-flash was shut down 2026-06-01 and gemini-1.5-pro is fully retired —
-    # both replaced outright rather than kept as broken options. gemini-2.5-* is
-    # still nominally alive (shutdown Oct 16 2026) but has been intermittently
-    # 404ing since Jul 9 2026, so the 3.x family is the safe default now.
     "google": [
         {"id": "gemini-3.8-flash", "name": "Gemini 3.8 Flash", "tier": "standard", "cost_per_1k_tokens": 0},
-        {"id": "gemini-3.7-flash", "name": "Gemini 3.7 Flash", "tier": "standard", "cost_per_1k_tokens": 0},
+        {"id": "gemini-4-neon", "name": "Gemini 4 Neon", "tier": "standard", "cost_per_1k_tokens": 0},
+        {"id": "gemini-4-hydrogen", "name": "Gemini 4 Hydrogen", "tier": "fast", "cost_per_1k_tokens": 0},
+        {"id": "gemini-4-carbon", "name": "Gemini 4 Carbon", "tier": "reasoning", "cost_per_1k_tokens": 0},
         {"id": "gemini-3.5-flash-lite", "name": "Gemini 3.5 Flash Lite", "tier": "fast", "cost_per_1k_tokens": 0},
-        {"id": "gemini-3.6-flash", "name": "Gemini 3.6 Flash", "tier": "standard", "cost_per_1k_tokens": 0},
-        {"id": "gemini-3.1-pro-preview", "name": "Gemini 3.1 Pro (preview)", "tier": "reasoning", "cost_per_1k_tokens": 0},
     ],
     "azure_openai": [
-        {"id": "azure/gpt-5.6-luna", "name": "Azure GPT-5.6 Luna", "tier": "fast", "cost_per_1k_tokens": 0},
-        {"id": "azure/gpt-5.6-terra", "name": "Azure GPT-5.6 Terra", "tier": "standard", "cost_per_1k_tokens": 0},
-        {"id": "azure/gpt-5.6-sol", "name": "Azure GPT-5.6 Sol", "tier": "reasoning", "cost_per_1k_tokens": 0},
+        {"id": "azure/gpt-6-luna", "name": "Azure GPT-6 Luna", "tier": "fast", "cost_per_1k_tokens": 0},
+        {"id": "azure/gpt-6.1-terra", "name": "Azure GPT-6.1 Terra", "tier": "standard", "cost_per_1k_tokens": 0},
+        {"id": "azure/gpt-6.2-sol", "name": "Azure GPT-6.2 Sol", "tier": "reasoning", "cost_per_1k_tokens": 0},
     ],
-    # DeepSeek's legacy "deepseek-chat"/"deepseek-reasoner" aliases were retired by
-    # DeepSeek on 2026-07-24 in favor of explicit V4 model ids — use those directly.
     "deepseek": [
-        {"id": "deepseek-v4-flash", "name": "DeepSeek V4 Flash", "tier": "fast", "cost_per_1k_tokens": 0},
+        {"id": "deepseek-flash", "name": "DeepSeek Flash", "tier": "fast", "cost_per_1k_tokens": 0},
         {"id": "deepseek-v4-pro", "name": "DeepSeek V4 Pro", "tier": "standard", "cost_per_1k_tokens": 0},
     ],
-    # OpenRouter fronts hundreds of vendor/model slugs — most aren't worth
-    # pre-listing, but GLM 5.2 is called out explicitly since it's a common ask.
-    # Anything else goes through the custom-model field.
     "openrouter": [
+        {"id": "openai/gpt-6-luna", "name": "GPT-6 Luna (via OpenRouter)", "tier": "fast", "cost_per_1k_tokens": 0},
+        {"id": "google/gemini-3.8-flash", "name": "Gemini 3.8 Flash (via OpenRouter)", "tier": "standard", "cost_per_1k_tokens": 0},
         {"id": "z-ai/glm-5.2", "name": "GLM 5.2 (via OpenRouter)", "tier": "reasoning", "cost_per_1k_tokens": 0},
     ],
     "ollama": [

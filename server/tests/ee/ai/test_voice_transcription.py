@@ -192,5 +192,42 @@ async def test_transcribe_endpoint_says_unavailable(monkeypatch):
 
     upload.read = read
     with pytest.raises(HTTPException) as err:
-        await api_streaming.transcribe_voice(file=upload, preview=False, current_token={"sub": "u-1"})
+        await api_streaming.transcribe_voice(file=upload, preview=False, language="", model_id="", current_token={"sub": "u-1"})
     assert err.value.status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_language_hint_is_forwarded_to_self_hosted_stt(monkeypatch):
+    import httpx
+
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["body"] = request.content
+        return httpx.Response(200, json={"text": "សួស្តី"})
+
+    _whisper(monkeypatch, handler)
+    out = await MI._transcribe_audio(WAV, "audio/wav", raise_on_failure=True, language="km-KH")
+    assert out == "សួស្តី"
+    assert b'name="language"\r\n\r\nkm-KH' in seen["body"]
+
+
+@pytest.mark.asyncio
+async def test_text_to_speech_prefers_native_ai_when_self_hosted_unset(monkeypatch):
+    import litellm
+    from ee.modules.ai.router import SpeechBody, text_to_speech
+
+    monkeypatch.delenv("AISER_TTS_URL", raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    called = {}
+
+    async def fake_aspeech(**kwargs):
+        called.update(kwargs)
+        return SimpleNamespace(content=b"ID3-mp3-audio")
+
+    monkeypatch.setattr(litellm, "aspeech", fake_aspeech)
+    resp = await text_to_speech(SpeechBody(text="Hello world"), current_token={"id": "u-1"})
+    assert resp.status_code == 200
+    assert resp.media_type == "audio/mpeg"
+    assert resp.body == b"ID3-mp3-audio"
+    assert called["model"] == "openai/gpt-4o-mini-tts"

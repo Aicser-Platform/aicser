@@ -114,7 +114,9 @@ async def world(monkeypatch):
         queued.append((run_id, decided))  # the test runs the job itself: nothing reaches a real worker
 
     async def tools(caller, policy=None, **_):
-        return SPECS, [s.to_function_schema() for s in SPECS.values()]
+        from src.modules.agent.tools import RUNTIME_TOOLS
+
+        return SPECS, [s.to_function_schema() for s in SPECS.values()] + RUNTIME_TOOLS
 
     async def nothing(*a, **k):
         return ""

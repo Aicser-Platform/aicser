@@ -116,8 +116,9 @@ class RateLimiter:
 
             user_count = results[2]
             if user_count > self.requests_per_minute:
-                # Undo the add
+                # Undo the add: trying again while limited must not keep the person limited.
                 await redis.zremrangebyscore(user_key, now, now)
+                await redis.aclose()
                 logger.warning(f"Rate limit exceeded for user {user_id}: {user_count}/{self.requests_per_minute}")
                 return False, f"Rate limit exceeded: {user_count}/{self.requests_per_minute} requests per minute"
 
@@ -133,6 +134,9 @@ class RateLimiter:
 
             org_count = results2[2]
             if org_count > org_limit:
+                await redis.zremrangebyscore(org_key, now, now)
+                await redis.zremrangebyscore(user_key, now, now)
+                await redis.aclose()
                 logger.warning(f"Org rate limit exceeded for org {org_id}: {org_count}/{org_limit}")
                 return False, f"Organization rate limit exceeded: {org_count}/{org_limit} requests per minute"
 

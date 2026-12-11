@@ -529,8 +529,12 @@ async def _collect_mapped(app: Any, dest: Dict[str, Any], ex: FileExtraction, td
             fitted = _fit(fields[target], values[source])
             if fitted is not None:
                 record[target] = fitted
+    for target, parts in (dest.get("compose") or {}).items():
+        if target in fields:
+            record[target] = " ".join(str(values[p]) for p in parts if values.get(p) is not None)
+    titles: Dict[str, Any] = {}
     for target, lk in (dest.get("lookups") or {}).items():
-        title = values.get(lk["from"])
+        title = titles[target] = values.get(lk["from"])
         if not title:
             continue
         found = await app_records.list_records(app, lk["entity"], filters={lk["match"]: {"op": "eq", "value": title}}, limit=1)
@@ -541,6 +545,21 @@ async def _collect_mapped(app: Any, dest: Dict[str, Any], ex: FileExtraction, td
             extra = {k: values.get(v) for k, v in (lk.get("also") or {}).items() if values.get(v) is not None}
             made = await app_records.write_record(app, lk["entity"], {lk["match"]: title, **extra}, user_id)
             record[target] = str(made["id"])
+    # The same document sent twice (another photo, the paper and the email) is one record.
+    same = [k for k in dest.get("same") or [] if record.get(k)]
+    if same and len(same) == len(dest["same"]):
+        found = await app_records.list_records(app, dest["entity"], conditions=[{"field": k, "op": "eq", "value": record[k]} for k in same], limit=1)
+        if found.get("records"):
+            return {"app_id": str(app.id), "record_id": str(found["records"][0]["id"]), "entity": dest["entity"], "duplicate": True}
+    unlike = dest.get("distinct")
+    if unlike and record.get(unlike):
+        found = await app_records.list_records(app, dest["entity"], conditions=[{"field": unlike, "op": "eq", "value": record[unlike]}], limit=1)
+        party = next((str(v) for v in titles.values() if v), "")
+        if found.get("records") and party:
+            record[unlike] = f"{record[unlike]} ({party[:60]})"
+            again = await app_records.list_records(app, dest["entity"], conditions=[{"field": unlike, "op": "eq", "value": record[unlike]}], limit=1)
+            if again.get("records"):
+                return {"app_id": str(app.id), "record_id": str(again["records"][0]["id"]), "entity": dest["entity"], "duplicate": True}
     if dest.get("uploader_field") in fields:
         email = await _uploader_email(f.user_id)
         if email:

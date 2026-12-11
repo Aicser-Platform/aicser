@@ -278,6 +278,25 @@ if is_ee_enabled():
         logger.warning("Channels router not loaded: %s", _err)
 
     try:
+        # WhatsApp, Telegram bots, Messenger and Instagram: accounts, the customer inbox, members' notices (EE, Channel).
+        from src.modules.messaging.router import router as messaging_router, webhooks as messaging_webhooks
+
+        api_router.include_router(messaging_router, prefix="/api/messaging", tags=["messaging"],
+                                  dependencies=[Depends(require_valid_license)])
+        api_router.include_router(messaging_webhooks, prefix="/api/messaging/webhooks", tags=["messaging"])
+        # Who may answer a conversation: the shop's assistant, a published assistant, members' notices and approvals.
+        import importlib
+
+        for _name in ("src.modules.apps.shop_channel", "src.enterprise.modules.embed.messaging_handler",
+                      "src.modules.agent.member_messages"):
+            try:
+                importlib.import_module(_name).register()
+            except Exception as _herr:  # noqa: BLE001 - that feature isn't installed
+                logger.warning("Messaging handler %s not registered: %s", _name, _herr)
+    except Exception as _err:
+        logger.warning("Messaging router not loaded: %s", _err)
+
+    try:
         from src.modules.decision_os.router import router as decision_os_router
         api_router.include_router(
             decision_os_router, prefix="/api/decision-os", tags=["decision-os"],

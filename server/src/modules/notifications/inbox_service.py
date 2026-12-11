@@ -538,6 +538,34 @@ async def agent_task_notifications(db: AsyncSession, user_id: str) -> list[Notif
     return items
 
 
+_ASSIGNMENT_TITLES = {"proposed": "Assignment to accept", "review": "Assignment to review", "blocked": "Assignment stopped",
+                      "open": "Assignment for you", "doing": "Assignment for you"}
+
+
+async def assignment_notifications(org_id: str, user_id: str) -> list[NotificationItem]:
+    """Company assignments waiting for this person: proposals and results to decide, stopped work, their own to do."""
+    try:
+        from src.modules.company.assignments import waiting_for
+    except ImportError:  # Community: no company layer
+        return []
+    try:
+        rows = await waiting_for(str(org_id), str(user_id))
+    except Exception as exc:  # noqa: BLE001 - the rest of the inbox still shows
+        logger.debug("assignments not read: %s", exc)
+        return []
+    items = []
+    for r in rows:
+        href = "/my-work?tab=work"
+        conflict = (r.get("conflict") or {}).get("constraint")
+        items.append(NotificationItem(
+            id=f"assignment-{r['id']}-{r['status']}", kind="ai", severity="warning" if conflict or r["status"] == "blocked" else "info",
+            title=_ASSIGNMENT_TITLES.get(r["status"], "Assignment"),
+            message=_truncate(r["title"] + (f" — may break: {conflict}" if conflict else ""), 220),
+            created_at=r.get("created_at"), href=href, needs_me=True, due_at=r.get("due"),
+            actions=[NotificationAction(label="Open", href=href)], ref={"type": "assignment", "id": r["id"]}))
+    return items
+
+
 CATALOG_LOOKBACK_DAYS = 14
 CATALOG_LIMIT = 10
 
@@ -586,7 +614,7 @@ async def catalog_notifications(db: AsyncSession, org_id: str, user_id: str) -> 
     try:
         async with db.begin_nested():
             incidents = (await db.execute(sa.text("""
-                SELECT i.id, i.asset_kind, i.asset_ref, i.title, i.severity, i.last_seen, i.occurrences
+                SELECT i.id, i.asset_kind, i.asset_ref, i.title, i.severity, i.last_seen, i.occurrences, i.cause, i.status
                 FROM catalog_incidents i
                 WHERE i.organization_id = CAST(:org AS uuid) AND i.status <> 'resolved'
                   AND (CAST(i.assignee_user_id AS text) = :uid OR EXISTS (
@@ -609,12 +637,19 @@ async def catalog_notifications(db: AsyncSession, org_id: str, user_id: str) -> 
         return []
     items: list[NotificationItem] = []
     for r in incidents:
-        href = _catalog_href(r["asset_kind"], r["asset_ref"], "quality")
+        on_table = r["cause"] in ("quality_test", "contract")
+        # Incidents on tables open the table's quality tab; any other (a pipeline, a scheduled run, a model…) opens
+        # the incident itself, where it can be investigated.
+        href = _catalog_href(r["asset_kind"], r["asset_ref"], "quality") if on_table else f"/my-work?tab=incidents&incident={r['id']}"
         repeats = f" ({r['occurrences']} times)" if (r["occurrences"] or 1) > 1 else ""
+        state = {"diagnosed": "Diagnosed: a fix may be waiting for you", "needs_person": "Needs you: the fix didn't hold",
+                 "investigating": "Being investigated", "fixing": "A fix is being applied"}.get(r["status"])
         items.append(NotificationItem(
             id=f"catalog-incident-{r['id']}", kind="activity", title=r["title"],
-            message=f"Open quality incident{repeats}.", severity="error" if r["severity"] == "fail" else "warning",
-            created_at=_iso(r["last_seen"]), href=href, actions=[NotificationAction(label="Open in Catalog", href=href)],
+            message=f"{state or ('Open quality incident' if on_table else 'Open incident')}{repeats}.",
+            severity="error" if r["severity"] == "fail" else "warning",
+            created_at=_iso(r["last_seen"]), href=href,
+            actions=[NotificationAction(label="Open in Catalog" if on_table else "Open incident", href=href)],
         ))
     for r in threads:
         href = _catalog_href(r["asset_kind"], r["asset_ref"], "activity")
@@ -1211,6 +1246,7 @@ async def build_inbox(
     chunks.extend(await review_notifications(db, org_id, user_id))
     chunks.extend(await agent_task_notifications(db, user_id))
     if org_id:
+        chunks.extend(await assignment_notifications(org_id, user_id))
         chunks.extend(await engagement_notifications(db, org_id, user_id, dismissed_tips))
         chunks.extend(await data_alert_notifications(db, org_id))
         chunks.extend(await pipeline_run_notifications(db, org_id))
@@ -1240,7 +1276,8 @@ async def build_inbox(
         if c.id.startswith(NEEDS_ME_PREFIXES) or (c.id.startswith("catalog-thread-") and c.severity == "warning"):
             c.needs_me = True
 
+    # What waits for the person first: a full list never drops something they must act on for something only to read.
     chunks.sort(
-        key=lambda it: (notification_priority(it), -ts_sort_value(it.created_at)),
+        key=lambda it: (not it.needs_me, notification_priority(it), -ts_sort_value(it.created_at)),
     )
     return chunks[:MAX_INBOX_ITEMS]

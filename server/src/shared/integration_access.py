@@ -8,6 +8,8 @@ What read and write mean, per integration, and where each is enforced:
 * slack      read: people ask Aicser in Slack · write: Aicser posts to channels     slack/router.py · deliver, alerts
 * teams      read: people ask Aicser in Teams · write: Aicser posts to channels     teams/handlers.py · deliver, alerts
 * telegram   read: people ask Aicser in Telegram · write: Aicser messages people     telegram/handlers.py
+* whatsapp   read: customers and members write in · write: Aicser messages them     messaging/
+* messenger  read/write: the same on Facebook Messenger and Instagram                 messaging/
 * microsoft  read: OneDrive/SharePoint files in, Outlook mail and calendar · write: files out to OneDrive
 * google     read: Google Drive files in, Gmail and Google Calendar · write: files out to Google Drive
 * dropbox    read: files in · write: files out                                       drives/service.py
@@ -29,6 +31,8 @@ CATALOG: Dict[str, Tuple[str, ...]] = {
     "slack": ("read", "write"),
     "teams": ("read", "write"),
     "telegram": ("read", "write"),
+    "whatsapp": ("read", "write"),
+    "messenger": ("read", "write"),
     "microsoft": ("read", "write"),
     "google": ("read", "write"),
     "dropbox": ("read", "write"),

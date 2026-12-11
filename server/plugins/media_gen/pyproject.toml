@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aicser-plugin-media-gen"
+version = "1.0.0"
+description = "Image generation and short-video storyboarding AI skills for Aicser"
+readme = "README.md"
+requires-python = ">=3.11"
+# httpx already ships with the Aicser backend; no extra runtime dependency.
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["aicser_plugin_media_gen*"]
+
+[project.entry-points."aicser.plugins"]
+media_gen = "aicser_plugin_media_gen:manifest"

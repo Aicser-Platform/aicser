@@ -198,7 +198,9 @@ class AuditLoggingMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         start = time.time()
         request_id = request.headers.get("X-Request-ID") or request.headers.get("X-Correlation-ID")
-        ip = request.client.host if request.client else "unknown"
+        from src.core.middleware import client_ip
+
+        ip = client_ip(request)
         ua = request.headers.get("User-Agent", "")[:255]
         method = request.method
         path = request.url.path

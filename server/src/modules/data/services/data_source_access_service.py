@@ -102,6 +102,13 @@ def _normalize_grantee_type(grantee_type: str) -> str:
     return normalized
 
 
+def _within_envelope(ids):
+    from src.core import run_envelope
+
+    envelope = run_envelope.current()
+    return ids if envelope is None else [i for i in ids if envelope.allows_source(i)]
+
+
 class DataSourceAccessService:
     """Resolve explicit data-source grants for users, projects, groups, and roles."""
 
@@ -228,6 +235,11 @@ class DataSourceAccessService:
         session: Optional[AsyncSession] = None,
     ) -> bool:
         """Return whether user has an explicit grant for a data-source permission."""
+        from src.core import run_envelope
+
+        envelope = run_envelope.current()
+        if envelope is not None and not envelope.allows_source(data_source_id):
+            return False  # an AI task limited to other connections
         owns_session = session is None
         db = session or async_session()
         if owns_session:
@@ -446,7 +458,12 @@ class DataSourceAccessService:
         ]
 
     @staticmethod
-    async def list_accessible_source_ids(
+    async def list_accessible_source_ids(user_id: str, organization_id: Optional[str], **kwargs) -> list[str]:
+        """The data sources this person may use, within the AI task's own limits when there is one."""
+        return _within_envelope(await DataSourceAccessService._list_accessible_source_ids(user_id, organization_id, **kwargs))
+
+    @staticmethod
+    async def _list_accessible_source_ids(
         user_id: str,
         organization_id: Optional[str],
         *,
@@ -460,7 +477,7 @@ class DataSourceAccessService:
         db = session or async_session()
         if owns_session:
             async with db as scoped:
-                return await DataSourceAccessService.list_accessible_source_ids(
+                return await DataSourceAccessService._list_accessible_source_ids(
                     user_id,
                     organization_id,
                     project_id=project_id,
@@ -565,6 +582,90 @@ class DataSourceAccessService:
             if _grant_allows(permissions, permission)
         )
         return sorted(accessible_ids)
+
+    @staticmethod
+    async def list_accessible_source_ids_many(
+        user_id: str, contexts: Sequence[tuple[Optional[str], Optional[str]]], **kwargs
+    ) -> set[str]:
+        """list_accessible_source_ids for several (organization, project) pairs, together."""
+        return set(_within_envelope(await DataSourceAccessService._list_accessible_source_ids_many(user_id, contexts, **kwargs)))
+
+    @staticmethod
+    async def _list_accessible_source_ids_many(
+        user_id: str,
+        contexts: Sequence[tuple[Optional[str], Optional[str]]],
+        *,
+        permission: str = DATA_SOURCE_PERMISSION_VIEW,
+        session: AsyncSession,
+    ) -> set[str]:
+        """What list_accessible_source_ids gives for each (organization, project), together. The rules are the same;
+        the person's roles, permissions, own sources and grants are read once instead of once per project (a person
+        with 20 projects cost over 100 queries on every page)."""
+        async def one(org: Optional[str], proj: Optional[str]) -> list[str]:
+            return await DataSourceAccessService.list_accessible_source_ids(
+                user_id, org, project_id=proj, permission=permission, session=session)
+
+        out: set[str] = set()
+        batch = [c for c in contexts if c[0] and _uuid_or_none(c[0])]
+        if permission != DATA_SOURCE_PERMISSION_VIEW or not is_ee_enabled():
+            batch = []
+        rest = [c for c in contexts if c not in batch]
+        for org, proj in rest:
+            out.update(await one(org, proj))
+        if not batch:
+            return out
+
+        from src.modules.authentication.rbac.models import Permission, Role, RolePermission, UserRole
+        from src.modules.authentication.rbac.rbac_service import RBACService
+
+        uid = _uuid_or_none(user_id)
+        orgs = {_uuid_or_none(o) for o, _ in batch}
+        assigned = and_(UserRole.user_id == uid, UserRole.organization_id.in_(orgs),
+                        UserRole.is_active == True, UserRole.is_deleted == False)
+        roles: dict[tuple[str, Optional[str]], set[str]] = {}
+        for org, proj, name, rid in (await session.execute(
+            select(UserRole.organization_id, UserRole.project_id, Role.name, Role.id)
+            .join(Role, Role.id == UserRole.role_id).where(assigned))).all():
+            roles.setdefault((str(org), str(proj) if proj else None), set()).update((str(name), str(rid)))
+        codes: dict[tuple[str, Optional[str]], set[str]] = {}
+        for org, proj, code in (await session.execute(
+            select(UserRole.organization_id, UserRole.project_id, Permission.code)
+            .join(Role, Role.id == UserRole.role_id)
+            .join(RolePermission, RolePermission.role_id == Role.id)
+            .join(Permission, Permission.id == RolePermission.permission_id)
+            .where(assigned, Role.is_active == True, Role.is_deleted == False,
+                   Permission.is_active == True, Permission.is_deleted == False).distinct())).all():
+            codes.setdefault((str(org), str(proj) if proj else None), set()).add(code)
+        owned = [(str(i), str(o) if o else None, str(p) if p else None) for i, o, p in (await session.execute(
+            select(DataSource.id, DataSource.organization_id, DataSource.project_id)
+            .where(DataSource.user_id == uid, DataSource.organization_id.in_(orgs)))).all()]
+        grants: dict[str, list] = {}
+        for sid, perms, org, kind, who in (await session.execute(
+            select(DataSourceAccessGrant.data_source_id, DataSourceAccessGrant.permissions, DataSourceAccessGrant.organization_id,
+                   DataSourceAccessGrant.grantee_type, DataSourceAccessGrant.grantee_id)
+            .where(DataSourceAccessGrant.is_active == True, DataSourceAccessGrant.is_deleted == False,
+                   DataSourceAccessGrant.organization_id.in_(orgs),
+                   DataSourceAccessGrant.grantee_id.in_({str(user_id), *(p for _, p in batch if p),
+                                                         *(r for names in roles.values() for r in names)})))).all():
+            if _grant_allows(perms, permission):
+                grants.setdefault(str(org), []).append((str(sid), kind, str(who)))
+
+        for org, proj in batch:
+            org_key = str(_uuid_or_none(org))
+            out.update(i for i, o, p in owned if o == org_key and (not proj or p == str(proj)))
+            org_roles = roles.get((org_key, None), set())
+            project_roles = roles.get((org_key, str(proj)), set()) if proj else set()
+            member = False
+            if proj and any(k == "project" and w == str(proj) for _, k, w in grants.get(org_key, ())):
+                held = codes.get((org_key, str(proj)), set()) | codes.get((org_key, None), set())
+                member = RBACService._permissions_include(held, "project:view") and not (
+                    await RBACService._is_self_host_default_project_for_non_admin(user_id, org, proj))
+            out.update(sid for sid, kind, who in grants.get(org_key, ())
+                       if (kind == "user" and who == str(user_id))
+                       or (kind == "org_role" and who in org_roles)
+                       or (kind == "project_role" and who in project_roles)
+                       or (kind == "project" and member and who == str(proj)))
+        return out
 
     @staticmethod
     async def _has_active_rls_policy(

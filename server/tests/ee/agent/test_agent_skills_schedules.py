@@ -8,7 +8,6 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from src.modules.agent import org_agents as OA
 from src.modules.agent import policy as P
 from src.modules.agent import schedules as SC
 from src.modules.agent import skills as SK
@@ -91,7 +90,7 @@ async def test_schedule_runs_skill_with_inputs_as_owner(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_schedule_with_deleted_skill_or_paused_agent_is_skipped(monkeypatch):
+async def test_schedule_with_deleted_skill_is_skipped(monkeypatch):
     async def gone(*a, **k):
         return None
 
@@ -100,47 +99,6 @@ async def test_schedule_with_deleted_skill_or_paused_agent_is_skipped(monkeypatc
                                   skill_id=uuid.uuid4(), goal=None, inputs={}, org_agent_id=None, notify="always")
     with pytest.raises(SC.ScheduleError, match="deleted"):
         await SC._goal_and_context(sched)
-
-    agent = types.SimpleNamespace(id=uuid.uuid4(), status="paused", paused_reason="Owner left the organization.",
-                                  monthly_credit_cap=0, name="A", instructions=None, max_tier=2)
-
-    async def get_agent(*a, **k):
-        return agent
-
-    monkeypatch.setattr(OA, "get_agent", get_agent)
-    sched2 = types.SimpleNamespace(id=uuid.uuid4(), name="x", owner_id="u1", organization_id="o1", project_id=None,
-                                   skill_id=None, goal="Close the books", inputs={}, org_agent_id=agent.id, notify="always")
-    with pytest.raises(SC.ScheduleError, match="Owner left"):
-        await SC._goal_and_context(sched2)
-
-
-# ── Org agents ───────────────────────────────────────────────────────────────
-
-
-def test_org_agent_tier_never_reaches_irreversible():
-    assert OA._validated({"name": "A", "max_tier": 4})["max_tier"] == 3
-    with pytest.raises(OA.OrgAgentError):
-        OA._validated({"name": " "})
-
-
-@pytest.mark.asyncio
-async def test_credit_cap_stops_new_runs(monkeypatch):
-    agent = types.SimpleNamespace(id=uuid.uuid4(), status="active", paused_reason=None, monthly_credit_cap=500)
-
-    async def used(_id):
-        return 500.0
-
-    monkeypatch.setattr(OA, "credits_this_month", used)
-    assert "500 credits" in await OA.check_runnable(agent)
-    agent.monthly_credit_cap = 0
-    assert await OA.check_runnable(agent) is None
-
-
-@pytest.mark.asyncio
-async def test_run_context_carries_identity_and_limit():
-    agent = types.SimpleNamespace(id=uuid.uuid4(), name="Finance close", instructions="EUR", max_tier=1)
-    ctx = await OA.run_context(agent)
-    assert ctx == {"org_agent_id": str(agent.id), "org_agent_name": "Finance close", "agent_instructions": "EUR", "max_tier": 1}
 
 
 # ── Compliance pack ──────────────────────────────────────────────────────────

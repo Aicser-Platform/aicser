@@ -148,7 +148,9 @@ def _tools(monkeypatch):
     calls.clear()
 
     async def available(caller, policy=None, **_kwargs):
-        return SPECS, [s.to_function_schema() for s in SPECS.values()]
+        from src.modules.agent.tools import RUNTIME_TOOLS
+
+        return SPECS, [s.to_function_schema() for s in SPECS.values()] + RUNTIME_TOOLS
 
     async def policy(caller):
         return {"pre_approved": set(), "max_tier": 4, "device": {}}
@@ -346,23 +348,25 @@ async def test_skill_run_is_limited_to_its_tools_and_named_in_the_prompt(store, 
 
 
 @pytest.mark.asyncio
-async def test_org_agent_tier_limit_and_unattended_schedule_prompt(store, monkeypatch):
+async def test_assistant_tier_limit_and_unattended_schedule_prompt(store, monkeypatch):
     _ctx(monkeypatch)
     seen_policy = {}
 
     async def available(caller, policy=None, **_kwargs):
         seen_policy.update(policy or {})
-        return SPECS, [s.to_function_schema() for s in SPECS.values()]
+        from src.modules.agent.tools import RUNTIME_TOOLS
+
+        return SPECS, [s.to_function_schema() for s in SPECS.values()] + RUNTIME_TOOLS
 
     monkeypatch.setattr(L, "available_tools", available)
     rid = store.new_run()
-    store.runs[rid].context = {"org_agent_id": "a1", "org_agent_name": "Finance close", "max_tier": 1,
+    store.runs[rid].context = {"agent_id": "a1", "ai_agent_name": "Finance close", "max_tier": 1,
                                "agent_instructions": "Use the GL in EUR.", "schedule_id": "sc1"}
     llm = RecordingLLM([("Done.", [])])
     assert await L.run_agent(rid, llm) == "completed"
     assert seen_policy["max_tier"] == 1
     system = llm.systems[0]
-    assert 'organization\'s agent "Finance close"' in system and "Use the GL in EUR." in system
+    assert system.startswith("You are Finance close.") and "Use the GL in EUR." in system
     assert "started by a schedule" in system
 
 

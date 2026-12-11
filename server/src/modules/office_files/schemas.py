@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, field_validator
 MAX_BODY_BYTES = 25 * 1024 * 1024
 MAX_META_KEYS = 10
 
-OfficeKind = Literal["document", "presentation"]
+OfficeKind = Literal["document", "presentation", "board"]
 ShareRole = Literal["view", "edit"]
 LinkAccess = Literal["organization", "public"]
 

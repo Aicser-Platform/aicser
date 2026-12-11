@@ -10,6 +10,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.shared import abuse
 from src.core.edition import is_ee_enabled
 from src.db.session import get_async_session
 from src.modules.authentication.deps.auth_bearer import JWTCookieBearer, current_user_payload
@@ -740,7 +741,7 @@ async def track_public_feed_item_view(
     db: AsyncSession = Depends(get_async_session),
 ) -> TrackViewResponse:
     service = FeedService(db)
-    ip_address = request.client.host if request.client else None
+    ip_address = abuse.address(request) or None
     user_agent = request.headers.get("user-agent")
     referrer = request.headers.get("referer")
     user_payload = _normalize_user_payload(current_user) if current_user else None
@@ -763,7 +764,7 @@ async def track_feed_item_view(
     db: AsyncSession = Depends(get_async_session),
 ) -> TrackViewResponse:
     service = FeedService(db)
-    ip_address = request.client.host if request.client else None
+    ip_address = abuse.address(request) or None
     user_agent = request.headers.get("user-agent")
     referrer = request.headers.get("referer")
     user_payload = _normalize_user_payload(current_user) if current_user else None
