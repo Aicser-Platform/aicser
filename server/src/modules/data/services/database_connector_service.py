@@ -811,8 +811,9 @@ class DatabaseConnectorService:
                 'error': f"ClickHouse schema retrieval failed: {str(e)}"
             }
     
-    def _get_schema_sqlalchemy_sync(self, config: Dict[str, Any]) -> Dict[str, Any]:
-        """Get database schema using SQLAlchemy Inspector (sync, runs in thread pool)"""
+    def _get_schema_sqlalchemy_sync(self, config: Dict[str, Any], engine_only: bool = False) -> Dict[str, Any]:
+        """Get database schema using SQLAlchemy Inspector (sync, runs in thread pool). ``engine_only``: just the
+        connected engine ({"success", "engine", "db_type"}), for reading a very large schema page by page."""
         try:
             db_type = config.get('type', '').lower()
             
@@ -881,6 +882,25 @@ class DatabaseConnectorService:
                 echo=False,
                 **(engine_extra if db_type in _url_types() else {}),
             )
+            if engine_only:
+                return {'success': True, 'engine': engine, 'db_type': db_type}
+
+            # A very large database: a stored preview and the real count; every table goes to the schema index in
+            # the background, page by page (large_schema.py).
+            from src.modules.data.services import large_schema
+
+            if db_type in large_schema.TYPES:
+                try:
+                    total = large_schema.count_tables(engine, db_type)
+                except Exception as count_err:  # noqa: BLE001 - read it the usual way
+                    logger.info("Table count skipped: %s", count_err)
+                    total = 0
+                if total > large_schema.LARGE_SCHEMA_TABLES:
+                    try:
+                        return large_schema.preview(engine, db_type, total)
+                    finally:
+                        engine.dispose()
+
             if db_type in ('postgresql', 'redshift'):
                 return self._get_postgresql_schema_fast(engine)
 

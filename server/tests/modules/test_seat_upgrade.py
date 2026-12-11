@@ -121,7 +121,46 @@ async def test_buying_seats_prices_the_rest_of_the_period(monkeypatch):
 @pytest.mark.asyncio
 async def test_card_customers_are_billed_by_stripe_not_a_payment_link(monkeypatch):
     _team(monkeypatch, provider="stripe")
+    monkeypatch.setattr(B, "seat_price_ids", lambda plan, period: {"ai": "price_ai", "platform": "price_light"})
     assert not (await B.extras_preview("o", 1, 0))["needs_payment"]
+
+
+@pytest.mark.asyncio
+async def test_without_seat_prices_a_card_subscription_pays_seats_by_khqr(monkeypatch):
+    from src.modules.billing.khqr.cutluy_service import CutLuyService
+
+    _team(monkeypatch, provider="stripe")
+    monkeypatch.setattr(B, "seat_price_ids", lambda plan, period: {"ai": "", "platform": ""})
+    monkeypatch.setattr(CutLuyService, "is_enabled", staticmethod(lambda: True))
+    out = await B.extras_preview("o", 1, 0)
+    assert out["renews_by_khqr"] and out["needs_payment"] and not out["pays_by_card"]
+    monkeypatch.setattr(CutLuyService, "is_enabled", staticmethod(lambda: False))
+    with pytest.raises(B.SeatBillingError, match="KHQR isn't set up"):
+        await B.extras_preview("o", 1, 0)
+
+
+@pytest.mark.asyncio
+async def test_fewer_khqr_seats_change_without_stripe(monkeypatch):
+    saved = []
+
+    async def save(org, ai, light):
+        saved.append((ai, light))
+
+    async def never(org):
+        raise AssertionError("Stripe must not be asked")
+
+    monkeypatch.setattr(B, "save_extras", save)
+    monkeypatch.setattr(B, "sync_seats", never)
+    assert (await B.change_extras("o", 0, 1, by_khqr=True))["reason"] == "paid_by_khqr" and saved == [(0, 1)]
+
+
+@pytest.mark.asyncio
+async def test_a_licensed_server_buys_seats_through_its_licence(monkeypatch):
+    import src.core.licensing.state as LS
+
+    monkeypatch.setattr(LS, "license_required", lambda: True)
+    with pytest.raises(B.SeatBillingError, match="licence"):
+        await B.extras_preview("o", 1, 0)
 
 
 @pytest.mark.asyncio

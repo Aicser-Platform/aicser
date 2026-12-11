@@ -1,6 +1,6 @@
 """Knowledge / RAG domain SQLAlchemy models."""
 from sqlalchemy import (
-    Column, String, Integer, BigInteger, DateTime, Text, ForeignKey,
+    Boolean, Column, String, Integer, BigInteger, DateTime, Text, ForeignKey,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.sql import func, text
@@ -100,6 +100,13 @@ class SchemaTableIndex(Base):
     # Domain cluster for two-stage retrieval (schema scale: 10K+ tables)
     domain_tag = Column(String(64), nullable=True, index=True)
     updated_at = Column(DateTime(timezone=True), nullable=True, server_default=func.now())
+    # Warehouse scale (migration 2027_01_09): the vector searched inside Postgres (HNSW), the words matched by trigram,
+    # a hash of the table's shape (only changed tables are re-indexed), and ranking signals.
+    # embedding_vec vector(384) is in the table too, read and written with SQL (schema_index_service.py).
+    signature = Column(String(40), nullable=True)
+    search_text = Column(Text, nullable=True)
+    certified = Column(Boolean, nullable=False, server_default=text("false"))
+    popularity = Column(Integer, nullable=False, server_default=text("0"))
 
 
 class SchemaColumnIndex(Base):

@@ -168,6 +168,8 @@ RUN set -eux; \
       fonts-freefont-ttf \
       # Khmer OS (2.5 MB): Khmer text in charts, slides and PDFs drawn on the server; without it Khmer is boxes.
       fonts-khmeros \
+      # ffmpeg (run as its own program): a deck as a narrated video (exports/deck_video.py).
+      ffmpeg \
       gosu; \
     arch="$(dpkg --print-architecture)"; \
     case "$arch" in \

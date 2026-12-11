@@ -68,4 +68,4 @@ async def test_code_mode_finds_and_runs_integration_reads_but_not_outside_effect
 
 def test_every_integration_module_registers_a_provider():
     R.load_registered_tools()
-    assert {"mcp_servers", "connected_apps", "plugin_mcp"} <= set(R._PROVIDERS)
+    assert {"mcp_servers", "connected_apps", "plugin_mcp", "plugin_skills"} <= set(R._PROVIDERS)

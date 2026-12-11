@@ -18,7 +18,7 @@ from src.modules.authentication.deps.auth_bearer import JWTCookieBearer
 from src.modules.authentication.rbac.guard import require_permission
 from src.modules.data.services.governed_sql import Caller, caller_from_token
 from src.modules.dashboards.comments_router import CommentCreate, CommentUpdate
-from src.modules.notebooks import comments, ipynb
+from src.modules.notebooks import comments, files, ipynb
 from src.modules.notebooks.models import Notebook, NotebookVersion
 from src.shared.middleware.rate_limiter import rate_limit
 from src.modules.notebooks.schemas import (
@@ -37,6 +37,7 @@ from src.modules.notebooks.enterprise_router import router as enterprise_router
 
 router = APIRouter()
 router.include_router(enterprise_router)
+router.include_router(files.router)
 
 # Backward-compatible aliases for tests / EE imports
 _load = load_notebook
@@ -174,7 +175,11 @@ async def import_notebook(
             cells.append(Cell(**raw))
         except Exception:
             raw.pop("name", None)  # a Jupyter variable name that isn't a valid result name
+            raw.pop("output", None)  # or a result this version can't show
             cells.append(Cell(**raw))
+    if len(json.dumps([c.model_dump(exclude_none=True) for c in cells], default=str)) > MAX_NOTEBOOK_BYTES:
+        for c in cells:  # too big with its results: the code alone comes in, and can be run
+            c.output = None
     title = body.title or str((body.notebook.get("metadata") or {}).get("title") or "Imported notebook")
     return await create_notebook(
         NotebookCreate(title=title[:200], cells=cells, project_id=body.project_id), current_token, db
@@ -339,25 +344,31 @@ async def duplicate_notebook(
     caller = caller_from_token(current_token)
     src = await _load(db, notebook_id, caller, write=False)
     cells = [Cell(**{k: v for k, v in c.items() if k != "output"}) for c in (src.cells or [])]
-    return await create_notebook(
+    copy = await create_notebook(
         NotebookCreate(
             title=f"{src.title} (copy)"[:200], description=src.description, cells=cells,
             project_id=str(src.project_id) if src.project_id else None,
         ),
         current_token, db,
     )
+    for f in await files.of_notebook(db, src.id):
+        await files.keep(db, await db.get(Notebook, _uuid(copy["id"])), f.name, await files.content(f), caller.user_id)
+    await db.commit()
+    return copy
 
 
 @router.get("/{notebook_id}/export")
 async def export_notebook(
     notebook_id: str,
+    outputs: bool = Query(False, description="Include each cell's saved result"),
     current_token: Union[str, dict] = Depends(JWTCookieBearer()),
     db: AsyncSession = Depends(get_async_session),
 ) -> Dict[str, Any]:
-    """The notebook as a Jupyter .ipynb document (without outputs)."""
+    """The notebook as a Jupyter .ipynb document. Results are left out unless asked for: they are data
+    the file's next reader may not be allowed to see."""
     caller = caller_from_token(current_token)
     nb = await _load(db, notebook_id, caller, write=False)
-    return ipynb.to_ipynb(nb.title, nb.cells or [])
+    return ipynb.to_ipynb(nb.title, nb.cells or [], outputs=outputs)
 
 
 @router.post("/save-dataset")

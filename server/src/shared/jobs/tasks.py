@@ -758,11 +758,18 @@ async def check_spend_alerts(ctx: Dict[str, Any]) -> Dict[str, Any]:
         return {"skipped": "community edition"}
     from src.modules.warehouse.spend import check_alerts
 
-    return await check_alerts()
+    out = await check_alerts()
+    try:  # card subscriptions whose extra seats are paid by KHQR: a reminder each new period
+        from src.modules.pricing.seat_billing import remind_khqr_seat_renewals
+
+        out = {**(out or {}), **await remind_khqr_seat_renewals()}
+    except Exception as exc:  # noqa: BLE001 - the budget alerts above already ran
+        logger.warning("KHQR seat reminders skipped: %s", exc)
+    return out
 
 
 async def refresh_segments(ctx: Dict[str, Any]) -> Dict[str, Any]:
-    """Daily (weekly ones on Mondays): recompute customer segments as the person who made each (EE)."""
+    """Cron (every 5 minutes): recompute customer segments that are due, as the person who made each (EE)."""
     from src.core.edition import is_ee_enabled
 
     if not is_ee_enabled():
@@ -982,7 +989,7 @@ async def run_ai_decision(ctx: Dict[str, Any], run_id: str) -> Dict[str, Any]:
 
 
 async def run_scheduled_ai_decisions(ctx: Dict[str, Any]) -> Dict[str, Any]:
-    """Cron (hourly): run scheduled AI decisions again and refresh their saved datasets (EE)."""
+    """Cron (every 5 minutes): run scheduled AI decisions again and refresh their saved datasets (EE)."""
     try:
         from src.modules.ai.decisions.tool_service import run_due_decisions
     except Exception:
@@ -1009,7 +1016,7 @@ async def train_ml_model(ctx: Dict[str, Any], version_id: str) -> Dict[str, Any]
 
 
 async def score_scheduled_ml_models(ctx: Dict[str, Any]) -> Dict[str, Any]:
-    """Cron (hourly): re-score tables on a schedule and refresh their datasets (EE Models)."""
+    """Cron (every 5 minutes): re-score tables on a schedule and refresh their datasets (EE Models)."""
     try:
         from src.modules.mlops.service import score_due_models
     except Exception:
@@ -1057,6 +1064,24 @@ async def send_shop_digests(ctx: Dict[str, Any]) -> Dict[str, Any]:
     return {"sent": await send_digests()}
 
 
+async def deliver_messages(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Cron (every minute): messages waiting to go out on WhatsApp, Telegram, Messenger and Instagram, with retries; at
+    04:00 UTC, messages older than their account keeps them are deleted and template approvals refreshed (EE)."""
+    try:
+        from src.modules.messaging.send import deliver_due
+    except Exception:
+        return {"skipped": "Messaging is part of the Enterprise edition"}
+    out: Dict[str, Any] = {"sent": await deliver_due()}
+    from datetime import datetime, timezone
+
+    now = datetime.now(timezone.utc)
+    if now.hour == 4 and now.minute == 0:
+        from src.modules.messaging.store import let_go
+
+        out["deleted"] = await let_go()
+    return out
+
+
 async def run_due_drive_links(ctx: Dict[str, Any]) -> Dict[str, Any]:
     """Cron (every 5 minutes): refresh exports and check inbox folders whose time has come (EE Drives)."""
     try:
@@ -1076,7 +1101,7 @@ async def export_report_file(ctx: Dict[str, Any], job_id: str) -> Dict[str, Any]
 
 
 async def retrain_scheduled_ml_models(ctx: Dict[str, Any]) -> Dict[str, Any]:
-    """Cron (hourly): start retraining for models whose retrain schedule has come round (EE Models)."""
+    """Cron (every 5 minutes): start retraining for models whose retrain schedule has come round (EE Models)."""
     try:
         from src.modules.mlops.service import retrain_due_models
     except Exception:
@@ -1091,6 +1116,21 @@ async def drift_retrain_ml_models(ctx: Dict[str, Any]) -> Dict[str, Any]:
     except Exception:
         return {"skipped": "Models are part of the Enterprise edition"}
     return await drift_retrain_models()
+
+
+async def watch_platform_health(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Cron (daily): checks that run by themselves and open incidents (EE): drifted models, stale certified metrics.
+    Each area owns its check; one that isn't here is skipped."""
+    out: Dict[str, Any] = {}
+    for label, module, fn in (("models", "src.modules.mlops.service", "drift_watch_models"),
+                              ("metrics", "src.modules.ontology.service", "stale_metric_watch")):
+        try:
+            import importlib
+
+            out[label] = await getattr(importlib.import_module(module), fn)()
+        except Exception as exc:  # noqa: BLE001 - one check never stops the others
+            out[label] = {"skipped": str(exc)[:200]}
+    return out
 
 
 async def run_notebook(ctx: Dict[str, Any], run_id: str) -> Dict[str, Any]:
@@ -1147,6 +1187,57 @@ async def resume_stalled_agent_tasks(ctx: Dict[str, Any]) -> Dict[str, Any]:
     return await resume_stalled()
 
 
+async def index_large_schema(ctx: Dict[str, Any], data_source_id: str) -> Dict[str, Any]:
+    """On demand: put every table of a very large database into the schema index, page by page from the database
+    (data/services/large_schema.py), embedding only new and changed tables; then remove tables that are gone (EE)."""
+    import asyncio as _aio
+    import json as _json
+
+    try:
+        from src.modules.ai.services.schema_index_service import index_tables, prune_tables
+    except Exception:
+        return {"skipped": "The schema index is part of the Enterprise edition"}
+    from src.db.session import async_session
+    from src.modules.data.models import DataSource
+    from src.modules.data.services import large_schema
+    from src.modules.data.services.database_connector_service import DatabaseConnectorService
+    from src.modules.data.utils.credentials import decrypt_credentials
+
+    async with async_session() as db:
+        ds = await db.get(DataSource, data_source_id)
+        if ds is None:
+            return {"skipped": "no such data source"}
+        raw = ds.connection_config
+        config = decrypt_credentials(dict(_json.loads(raw) if isinstance(raw, str) else (raw or {})))
+        config.setdefault("type", ds.db_type)
+    made = await _aio.to_thread(DatabaseConnectorService()._get_schema_sqlalchemy_sync, config, True)
+    if not made.get("success"):
+        return {"failed": made.get("error")}
+    engine, db_type = made["engine"], made["db_type"]
+    pages = large_schema.iter_table_batches(engine, db_type)
+    seen: set = set()
+    totals = {"tables": 0, "embedded": 0, "columns": 0}
+    try:
+        while True:
+            batch = await _aio.to_thread(next, pages, None)
+            if batch is None:
+                break
+            seen.update((t["schema_name"], t["name"]) for t in batch)
+            async with async_session() as db:
+                got = await index_tables(db, data_source_id, batch)
+            for k in totals:
+                totals[k] += got[k]
+            if totals["tables"] % 50_000 < len(batch):
+                logger.info("Large schema index %s: %d tables so far (%d embedded)", data_source_id,
+                            totals["tables"], totals["embedded"])
+    finally:
+        engine.dispose()
+    async with async_session() as db:
+        removed = await prune_tables(db, data_source_id, seen)
+    logger.info("Large schema index %s done: %s, %d removed", data_source_id, totals, removed)
+    return {**totals, "removed": removed}
+
+
 async def run_due_agent_schedules(ctx: Dict[str, Any]) -> Dict[str, Any]:
     """Cron (every minute): start Aicser Agent schedules and workflows that are due, and wake waiting workflow runs (EE)."""
     try:
@@ -1163,16 +1254,28 @@ async def run_due_agent_schedules(ctx: Dict[str, Any]) -> Dict[str, Any]:
 
 
 async def agent_daily_upkeep(ctx: Dict[str, Any]) -> Dict[str, Any]:
-    """Cron (daily): pause org agents whose owner left, and apply each organization's run retention (EE)."""
+    """Cron (daily): apply each organization's run retention and review earned trust (EE)."""
     try:
         from src.modules.agent.compliance import purge_expired
-        from src.modules.agent.org_agents import pause_orphans
         from src.modules.agent.trust import daily as review_trust
     except Exception:
         return {"skipped": "Aicser Agent is part of the Enterprise edition"}
     from src.modules.agent.said_once import sweep
 
-    return {**await pause_orphans(), **await purge_expired(), "trust": await review_trust(), "said_once_swept": await sweep()}
+    out = {**await purge_expired(), "trust": await review_trust(), "said_once_swept": await sweep()}
+    try:  # what models exist today (ai/services/model_catalog.py)
+        from src.modules.ai.services.model_catalog import refresh as refresh_models
+
+        out["models_in_catalog"] = await refresh_models()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("model catalog not refreshed: %s", exc)
+    try:  # finished assignments whose day to measure has come (company/assignments.py)
+        from src.modules.company.assignments import measure_due
+
+        out.update(await measure_due())
+    except Exception as exc:  # noqa: BLE001 - the rest of the upkeep already ran
+        logger.warning("assignment measurement skipped: %s", exc)
+    return out
 
 
 async def bill_platform_overage(ctx: Dict[str, Any]) -> Dict[str, Any]:

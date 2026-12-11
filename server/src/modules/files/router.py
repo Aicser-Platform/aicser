@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response
@@ -59,7 +59,8 @@ def _scope(model: Any, caller: Caller) -> List[Any]:
 def file_dict(f: WorkspaceFile, caller: Caller, extraction: Optional[FileExtraction] = None) -> Dict[str, Any]:
     out = {
         "id": str(f.id), "name": f.name, "ext": f.ext, "mime": f.mime, "size": f.size, "sha256": f.sha256, "kind": f.kind,
-        "kind_chosen_by": f.kind_chosen_by, "doc_type": f.doc_type, "status": f.status, "detail": f.detail or {},
+        "kind_chosen_by": f.kind_chosen_by, "doc_type": f.doc_type, "status": f.status,
+        "detail": {k: v for k, v in (f.detail or {}).items() if k != "film"},  # a video's script and drawings: large
         "links": f.links or {}, "template_id": str(f.template_id) if f.template_id else None, "error": f.error,
         "folder_id": str(f.folder_id) if f.folder_id else None, "project_id": str(f.project_id) if f.project_id else None,
         "user_id": str(f.user_id), "is_owner": str(f.user_id) == caller.user_id,
@@ -354,13 +355,23 @@ async def set_up_package(package_key: str, project_id: Optional[str] = Query(Non
         from src.modules.apps import service as app_service  # Enterprise Apps, via its shim
     except ImportError:
         raise HTTPException(status_code=400, detail="Assistants need Aicser Apps (Enterprise).") from None
-    # The app comes with its package (forms, approvals, reminders) and its reading template is wired in.
-    app = await app_service.create_app(organization_id=caller.organization_id, project_id=caller.project_id,
-                                       user_id=caller.user_id, template=pkg["app_template"], name=pkg["name"])
+    # A project that keeps its books in an Accounting app gets its bills there, next to the bank, not in a second app.
+    from src.modules.apps.models import AppDefinition
+
+    books = (await db.execute(select(AppDefinition).where(
+        AppDefinition.template == "accounting", AppDefinition.deleted_at.is_(None),
+        AppDefinition.organization_id.is_not_distinct_from(_uuid(caller.organization_id)),
+        AppDefinition.project_id.is_not_distinct_from(_uuid(caller.project_id))).order_by(AppDefinition.created_at).limit(1))).scalars().first()
+    if books:
+        app = {"id": str(books.id)}
+    else:
+        # The app comes with its package (forms, approvals, reminders) and its reading template is wired in.
+        app = await app_service.create_app(organization_id=caller.organization_id, project_id=caller.project_id,
+                                           user_id=caller.user_id, template=pkg["app_template"], name=pkg["name"])
     from src.modules.files.packages import wire_reading
 
     t = await wire_reading(db, package_key=package_key, app_id=app["id"], user_id=caller.user_id,
-                           organization_id=caller.organization_id, project_id=caller.project_id)
+                           organization_id=caller.organization_id, project_id=caller.project_id, accounting=books is not None)
     return {"template": pipeline.template_dict(t), "app_id": app["id"], "already": False}
 
 
@@ -550,6 +561,10 @@ async def inbound_email(token: str, request: Request) -> Dict[str, Any]:
     owner = await _member_of(email, org) if email else None
     if not owner:
         return {"accepted": 0, "reason": "sender is not a member"}
+    from src.shared import abuse
+
+    if not abuse.allow(f"inbound-email:{token}", (60, 3600), (300, 86400)):  # a From address is easily faked
+        return {"accepted": 0, "reason": "too many emails for now"}
     items = [v for _, v in form.multi_items() if hasattr(v, "filename") and getattr(v, "filename", None)]
     saved = 0
     for up in items[:MAX_FILES]:
@@ -602,8 +617,26 @@ async def get_file(file_id: str, project_id: Optional[str] = Query(None, max_len
     return file_dict(f, caller, ex)
 
 
+_SHOWN = ("application/pdf", "image/png", "image/jpeg", "image/webp", "video/mp4")
+
+
+def _byte_range(header: Optional[str], size: int) -> Optional[Tuple[int, int]]:
+    """The one byte range asked for (first, last), or None to send the whole file."""
+    import re
+
+    match = re.fullmatch(r"bytes=(\d*)-(\d*)", (header or "").strip())
+    if not match or not (match.group(1) or match.group(2)):
+        return None
+    if match.group(1):
+        start, end = int(match.group(1)), int(match.group(2)) if match.group(2) else size - 1
+    else:
+        start, end = max(0, size - int(match.group(2))), size - 1
+    end = min(end, size - 1)
+    return (start, end) if start <= end else None
+
+
 @router.get("/{file_id}/download")
-async def download_file(file_id: str, project_id: Optional[str] = Query(None, max_length=64),
+async def download_file(file_id: str, request: Request, project_id: Optional[str] = Query(None, max_length=64),
                         inline: bool = Query(False),
                         current_token: Union[str, dict] = Depends(JWTCookieBearer()),
                         db: AsyncSession = Depends(get_async_session)) -> Response:
@@ -614,8 +647,17 @@ async def download_file(file_id: str, project_id: Optional[str] = Query(None, ma
 
     content = await UploadDatasourceStorageService().get_file(f.storage_key, str(f.project_id) if f.project_id else None)
     safe = f.name.encode("ascii", "replace").decode().replace('"', "'")
-    # Only pictures and PDFs open in the page; everything else downloads (no HTML from uploads in our origin).
-    show = inline and (f.mime or "").split(";")[0] in ("application/pdf", "image/png", "image/jpeg", "image/webp")
+    # Only pictures, videos and PDFs open in the page; everything else downloads (no HTML from uploads in our origin).
+    show = inline and (f.mime or "").split(";")[0] in _SHOWN
+    if show and f.mime.startswith("video/"):
+        part = _byte_range(request.headers.get("range"), len(content))  # players seek by asking for a part
+        headers = {"Content-Disposition": f'inline; filename="{safe}"', "X-Content-Type-Options": "nosniff",
+                   "Cache-Control": "private, max-age=300", "Accept-Ranges": "bytes"}
+        if part:
+            start, end = part
+            return Response(content=content[start:end + 1], status_code=206, media_type=f.mime,
+                            headers={**headers, "Content-Range": f"bytes {start}-{end}/{len(content)}"})
+        return Response(content=content, media_type=f.mime, headers=headers)
     return Response(content=content, media_type=f.mime if show else "application/octet-stream", headers={
         "Content-Disposition": f'{"inline" if show else "attachment"}; filename="{safe}"',
         "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=300"})

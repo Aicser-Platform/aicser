@@ -61,6 +61,15 @@ def _fake_app_server():
     return httpx.MockTransport(handle)
 
 
+@pytest.fixture(autouse=True)
+def nothing_registered(monkeypatch):
+    """No operator-entered registration (it would be read from the database)."""
+    async def none(_family):
+        return None
+
+    monkeypatch.setattr("src.modules.drives.app_registrations.saved_client", none)
+
+
 @pytest.fixture
 def fake_net(monkeypatch):
     transport = _fake_app_server()
@@ -287,3 +296,63 @@ async def test_a_refused_key_says_why_and_odd_app_names_never_reach_the_gateway(
     for bad in ("../api/runtime-tokens", "a/b", "", "a?b"):
         with pytest.raises(G.ToolError):
             await G.start(bad, org, ana)
+
+
+async def test_apps_that_cannot_be_connected_say_so(monkeypatch):
+    from src.modules.connections import readiness as R
+    from src.modules.drives import app_registrations as A
+
+    held = {}
+    monkeypatch.setattr(R.cache, "get", lambda k: held.get(k))
+    monkeypatch.setattr(R.cache, "set", lambda k, v, ttl=None: held.__setitem__(k, v))
+    monkeypatch.delenv("SLACK_BOT_TOKEN", raising=False)
+    monkeypatch.delenv("AISER_APP_OAUTH_CLIENTS", raising=False)
+    saved = {}
+
+    async def none(_key):
+        return saved.get(_key)
+
+    monkeypatch.setattr(A, "_saved", none)
+    monkeypatch.setattr(A, "_env", lambda _p: None)
+
+    async def statuses(admin=False):
+        out = {"apps": [a.to_dict() for a in C.APPS],
+               "gateway": {"apps": [{"id": "oc:x", "methods": ["setup"]}, {"id": "oc:y", "methods": ["key"]}]}}
+        await R.add_to(out, is_admin=admin)
+        return {a["id"]: a["status"] for a in out["apps"] + out["gateway"]["apps"]}
+
+    s = await statuses()
+    assert s["notion"] == "ready" and s["github"] == s["meta"] == s["google"] == s["slack"] == s["oc:x"] == "unregistered"
+    assert s["oc:y"] == "ready" and (await statuses(admin=True))["slack"] == "ready"
+    R.remember("notion", R.UNREACHABLE)
+    R.remember("figma", R.UNREGISTERED)
+    s = await statuses()
+    assert s["notion"] == "unreachable" and s["figma"] == "unregistered"
+    monkeypatch.setenv("AISER_APP_OAUTH_CLIENTS", '{"github": {"client_id": "x"}}')
+    assert (await statuses())["github"] == "ready"
+
+
+async def test_an_app_that_refuses_to_register_aicser_is_not_registered(monkeypatch):
+    real = httpx.AsyncClient
+    transport = httpx.MockTransport(lambda r: httpx.Response(403))
+    monkeypatch.setattr(O.httpx, "AsyncClient", lambda *a, **k: real(*a, **{**k, "transport": transport}))
+
+    async def yes(_u):
+        return True
+
+    async def nobody(_a):
+        return None
+
+    monkeypatch.setattr(O, "_allowed", yes)
+    monkeypatch.setattr(O, "client_for", nobody)
+    with pytest.raises(O.NotRegistered):
+        await O.register({"register": "https://x.example.com/r"}, "https://a/cb", "figma")
+    with pytest.raises(O.NotRegistered):
+        await O.register({"register": None}, "https://a/cb", "github")
+
+
+def test_registrations_are_known_only_for_real_apps():
+    from src.modules.drives import app_registrations as A
+
+    assert A.known("meta") and A.known("app-github")
+    assert not A.known("app-nope") and not A.known("app-slack") and not A.known("github")

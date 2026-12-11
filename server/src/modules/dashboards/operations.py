@@ -671,7 +671,49 @@ async def refresh_dashboard_charts(
     results = list(await asyncio.gather(*[_execute_one(req) for req in chart_requests]))
     ok = sum(1 for r in results if r.get("success"))
     failed = len(results) - ok
+    _signal_charts(identity, chart_requests, results)
     return {"results": results, "ok": ok, "failed": failed, "total": len(results)}
+
+
+def _signal_charts(identity: Any, requests: List[Dict[str, Any]], results: List[Dict[str, Any]]) -> None:
+    """A saved chart whose own query can't work (table or column gone, broken SQL) opens an incident; charts that
+    load close theirs. Only unfiltered runs count (a viewer's filter or access isn't the chart's fault). In the
+    background, so the dashboard never waits on it."""
+    from src.core.ops_signals import report_failure, report_recovered_many, structural_error
+
+    org = getattr(identity, "organization_id", None)
+    if not org:
+        return
+    plain = {str(r.get("chart_id")) for r in requests if not r.get("runtime_filters") and not r.get("drill_context")}
+    broken = [r for r in results if not r.get("success") and str(r.get("chart_id")) in plain and structural_error(r.get("error"))]
+    fine = [str(r.get("chart_id")) for r in results if r.get("success") and str(r.get("chart_id")) in plain]
+
+    async def _go() -> None:
+        about: Dict[str, Any] = {}
+        if broken:
+            from sqlalchemy import text as _text
+
+            from src.db.session import async_session
+
+            async with async_session() as db:
+                rows = (await db.execute(_text(
+                    "SELECT id::text AS id, COALESCE(NULLIF(title, ''), 'A chart') AS title, user_id::text AS owner, "
+                    "project_id::text AS project FROM charts WHERE id::text = ANY(:ids)"),
+                    {"ids": [str(r.get("chart_id")) for r in broken]})).mappings().all()
+            about = {r["id"]: r for r in rows}
+        for r in broken:
+            cid = str(r.get("chart_id"))
+            info = about.get(cid) or {}
+            await report_failure(org, "chart_broken", cid, name=str(info.get("title") or "A chart"),
+                                 error=str(r.get("error") or ""), href=f"/chart-designer?chart={cid}",
+                                 owner_user_id=info.get("owner"), project_id=info.get("project"))
+        await report_recovered_many(org, "chart_broken", fine)
+
+    if broken or fine:
+        try:
+            asyncio.get_running_loop().create_task(_go())
+        except RuntimeError:
+            pass
 
 
 async def get_filter_options(

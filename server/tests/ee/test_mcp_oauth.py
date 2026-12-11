@@ -53,3 +53,15 @@ def test_the_copilot_package_calls_mcp_as_the_signed_in_person():
     runtime = plugin["runtimes"][0]
     assert runtime["type"] == "RemoteMCPServer" and runtime["spec"]["url"] == "https://x/mcp"
     assert runtime["auth"] == {"type": "OAuthPluginVault", "reference_id": "ref"}
+
+
+def test_the_app_address_is_the_public_one_and_old_tokens_still_work(monkeypatch):
+    from ee.modules.mcp_server import oauth_service as O
+
+    monkeypatch.delenv("MCP_PUBLIC_URL", raising=False)
+    monkeypatch.setenv("FRONTEND_URL", "https://app.aicser.com/")
+    assert O.public_base("https://aicserserver-production.up.railway.app/") == "https://app.aicser.com"
+    assert O.audiences("https://aicserserver-production.up.railway.app/") == [
+        "https://app.aicser.com/mcp", "https://aicserserver-production.up.railway.app/mcp"]
+    monkeypatch.setenv("MCP_PUBLIC_URL", "https://mcp.aicser.com")
+    assert O.public_base("http://server:8000/") == "https://mcp.aicser.com"

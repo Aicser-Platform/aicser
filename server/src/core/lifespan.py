@@ -162,9 +162,17 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
         hide_memory()  # other processes of the app's user can't read this one's secrets (/proc, ptrace)
         from src.core.deployment_mode import get_deployment_mode
-        from src.core.runtime_env import environment
+        from src.core.runtime_env import environment, is_development
 
-        logger.info("Environment: %s; deployment mode: %s", environment(), get_deployment_mode())
+        resolved_mode = get_deployment_mode()
+        explicit_mode = (os.getenv("AISER_DEPLOYMENT_MODE") or "").strip().lower()
+        if not is_development() and explicit_mode not in ("saas", "self_host"):
+            logger.warning(
+                "AISER_DEPLOYMENT_MODE is unset or legacy (%r); inferred %r. Set AISER_DEPLOYMENT_MODE=saas or self_host explicitly.",
+                explicit_mode,
+                resolved_mode,
+            )
+        logger.info("Environment: %s; deployment mode: %s", environment(), resolved_mode)
 
         # Check predictive analytics dependencies
         predictive_ok = _check_predictive_deps()
@@ -238,6 +246,19 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             asyncio.create_task(licensing_service.refresh_loop())
         except Exception as e:
             logger.warning("Licensing bootstrap failed: %s", e)
+
+        if is_ee_enabled():
+            # What models exist today (model_catalog.py): read in the background, never waited for.
+            async def _model_catalog() -> None:
+                try:
+                    from src.modules.ai.services.model_catalog import cached, refresh
+
+                    if not cached():
+                        await refresh()
+                except Exception as exc:  # noqa: BLE001 - the curated models are enough
+                    logger.info("Model catalog not read at startup: %s", exc)
+
+            asyncio.create_task(_model_catalog())
 
         if is_ee_enabled():
             # Register EE's auth provider so CE's router resolves login/register
