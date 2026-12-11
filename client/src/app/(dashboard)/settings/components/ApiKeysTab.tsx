@@ -3,6 +3,7 @@ import dynamic from 'next/dynamic';
 import { Bot, ChevronLeft, ChevronRight, Copy, Eraser, Eye, EyeOff, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { getAiProviderLogo } from '@/config/aiProviders';
+import { useQuery } from '@tanstack/react-query';
 import { fetchApi } from '@/utils/api';
 import { getMcpUrl } from '@/utils/backendUrl';
 import { PicturesSetting } from '@/components/ai/PicturesSetting';
@@ -155,6 +156,11 @@ function RowPager({ page, pageSize, total, onPage }: { page: number; pageSize: n
 /** `only` shows one part on its own: AI provider keys live in AI setup, personal API tokens in Security. */
 export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'platform' }> = ({ onSetAction, only }) => {
   const t = useTranslations('settings');
+  // Self-hosted: the shared AI account's balance, read hourly by the server (provider_watch.py), shown before it runs out.
+  const balanceQ = useQuery({ queryKey: ['ai', 'balance'], queryFn: () => fetchApi<{ platform_balance?: { left: number | null; low: boolean } | null }>('ai/availability?validate=false'),
+    staleTime: 10 * 60_000, retry: false });
+  const balance = balanceQ.data?.platform_balance ?? null;
+
   const message = notify;
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -624,6 +630,9 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
                 <TabsTrigger value="platform">{t('platform_api_keys')}</TabsTrigger>
               </TabsList>
             </Tabs>
+          ) : null}
+          {activeApiTab !== 'platform' && balance?.low ? (
+            <Alert variant="warning" title={balance.left == null ? t('ai_balance_unusable') : t('ai_balance_low', { left: balance.left.toFixed(2) })} />
           ) : null}
           {activeApiTab === 'platform' ? platformPanel : providersPanel}
         </CardContent>

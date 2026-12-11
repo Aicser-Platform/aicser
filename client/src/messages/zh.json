@@ -11213,7 +11213,9 @@
     "integration_messenger_write": "Aicser 在24小时内回复。",
     "notif_whatsapp_link": "在 WhatsApp 接收通知",
     "notif_whatsapp_send": "请在15分钟内用你的 WhatsApp 向 {number} 发送“{code}”。",
-    "notif_whatsapp_open": "打开 WhatsApp"
+    "notif_whatsapp_open": "打开 WhatsApp",
+    "ai_balance_low": "共享 AI 账户仅剩 ${left}。请在回答停止前充值，或在下方添加其他服务商的密钥。",
+    "ai_balance_unusable": "共享 AI 账户目前无法使用。请检查下方的密钥，或添加其他服务商。"
   },
   "settings_appearance": {
     "updated_ok": "外观设置更新成功！",

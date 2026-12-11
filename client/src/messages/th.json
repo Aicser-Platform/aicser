@@ -11213,7 +11213,9 @@
     "integration_messenger_write": "Aicser ตอบภายใน 24 ชั่วโมง",
     "notif_whatsapp_link": "รับการแจ้งเตือนทาง WhatsApp",
     "notif_whatsapp_send": "ส่ง “{code}” จาก WhatsApp ของคุณไปที่ {number} ภายใน 15 นาที",
-    "notif_whatsapp_open": "เปิด WhatsApp"
+    "notif_whatsapp_open": "เปิด WhatsApp",
+    "ai_balance_low": "บัญชี AI ที่ใช้ร่วมกันเหลือ ${left} เติมเงินหรือเพิ่มคีย์ผู้ให้บริการอื่นด้านล่างก่อนที่คำตอบจะหยุด",
+    "ai_balance_unusable": "ตอนนี้ใช้บัญชี AI ที่ใช้ร่วมกันไม่ได้ ตรวจคีย์ด้านล่าง หรือเพิ่มผู้ให้บริการอื่น"
   },
   "settings_appearance": {
     "updated_ok": "อัปเดตการตั้งค่าการแสดงผลสำเร็จ!",

@@ -11213,7 +11213,9 @@
     "integration_messenger_write": "Aicser antwortet innerhalb von 24 Stunden.",
     "notif_whatsapp_link": "Hinweise auf WhatsApp erhalten",
     "notif_whatsapp_send": "Senden Sie „{code}“ innerhalb von 15 Minuten von Ihrem WhatsApp an {number}.",
-    "notif_whatsapp_open": "WhatsApp öffnen"
+    "notif_whatsapp_open": "WhatsApp öffnen",
+    "ai_balance_low": "Das gemeinsame KI-Konto hat noch ${left}. Laden Sie es auf oder fügen Sie unten einen weiteren Anbieter-Schlüssel hinzu, bevor Antworten ausbleiben.",
+    "ai_balance_unusable": "Das gemeinsame KI-Konto ist gerade nicht nutzbar. Prüfen Sie unten den Schlüssel oder fügen Sie einen anderen Anbieter hinzu."
   },
   "settings_appearance": {
     "updated_ok": "Erscheinungsbild-Einstellungen erfolgreich aktualisiert!",

@@ -11213,7 +11213,9 @@
     "integration_messenger_write": "Aicserは24時間以内に返信。",
     "notif_whatsapp_link": "WhatsAppで通知を受け取る",
     "notif_whatsapp_send": "15分以内にWhatsAppから{number}へ「{code}」を送ってください。",
-    "notif_whatsapp_open": "WhatsAppを開く"
+    "notif_whatsapp_open": "WhatsAppを開く",
+    "ai_balance_low": "共有AIアカウントの残高は${left}です。回答が止まる前にチャージするか、下で別のプロバイダーのキーを追加してください。",
+    "ai_balance_unusable": "共有AIアカウントは現在使用できません。下でキーを確認するか、別のプロバイダーを追加してください。"
   },
   "settings_appearance": {
     "updated_ok": "外観の設定を更新しました！",
