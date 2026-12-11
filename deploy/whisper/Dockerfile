@@ -1,10 +1,12 @@
-# AicserAI speech (optional): speech to text with Whisper on CPU, a Khmer speech model, and text to speech.
-# Start with `make ee-voice` (speech to text only) or `make -C deploy aicser-ai-speech-up` (Khmer + voice out).
+# AicserAI speech (optional): speech to text with Whisper (large-v3-turbo) + Moonshine live preview on CPU,
+# optional Khmer ASR, and text to speech with Piper TTS (default, lightweight CPU) + optional VoxCPM2 for Khmer.
+# Start with `make ee-voice` (STT + Piper TTS) or `make -C deploy aicser-ai-speech-up` (Khmer + VoxCPM2).
 #
 # Build arguments:
 #   KHMER_ASR=Thareah/Tha-ASR   a Whisper fine-tune for Khmer (Transformers format, MIT), converted here to the
 #                               CTranslate2 format faster-whisper reads; the converter stays in the build stage
-#   WITH_TTS=1                  VoxCPM2 text to speech (Apache-2.0; adds PyTorch, ~1 GB)
+#   WITH_TTS=1                  VoxCPM2 text to speech for Khmer (Apache-2.0; adds PyTorch, ~1 GB).
+#                               Piper TTS is always included for lightweight CPU TTS.
 #   TORCH_INDEX=https://download.pytorch.org/whl/cpu   (or a CUDA index for a GPU host)
 ARG KHMER_ASR=""
 

@@ -1,16 +1,14 @@
-"""AicserAI speech: speech to text (Whisper, with a Khmer model) and text to speech (VoxCPM2), on this install.
+"""AicserAI speech: speech to text (faster-whisper large-v3-turbo + Moonshine live preview, with optional Khmer model)
+and text to speech (Piper TTS lightweight CPU default + optional VoxCPM2 for Khmer), on this install.
 
 OpenAI-compatible routes, so the app server talks to it like any speech API, and audio never leaves the install:
 
-- POST /v1/audio/transcriptions   faster-whisper (MIT). WHISPER_MODEL for the final text, a faster
-  WHISPER_PREVIEW_MODEL (model="preview") for live words while someone is still speaking. With KHMER_MODEL set (a
-  Whisper fine-tune in CTranslate2 format, e.g. Tha-ASR converted at build time), Khmer speech — asked for with
-  language=km, or detected — is transcribed with it: generic Whisper is weak at Khmer.
-- POST /v1/audio/speech           VoxCPM2 (Apache-2.0, speaks Khmer and 30+ languages) when the image was built with
-  WITH_TTS=1; otherwise it answers 503 "text to speech is off". WAV out.
-
-Whisper reads 30-second windows, so a pass costs about the same for any short clip: ~1.8 s with base, ~5.5 s with
-small on a laptop CPU. VoxCPM2 is a 2B model: real time on a GPU, slow on a CPU (fewer steps there: TTS_STEPS).
+- POST /v1/audio/transcriptions   faster-whisper (MIT). WHISPER_MODEL (default: large-v3-turbo) for the final
+  text, Moonshine (or WHISPER_PREVIEW_MODEL) for fast live words while someone is still speaking. With KHMER_MODEL
+  set (a Whisper fine-tune in CTranslate2 format, e.g. Tha-ASR converted at build time), Khmer speech — asked for
+  with language=km, or detected — is transcribed with it.
+- POST /v1/audio/speech           Piper TTS (MIT, fast CPU ONNX) for general speech, and optional VoxCPM2
+  (Apache-2.0, built with WITH_TTS=1) when Khmer text is detected. WAV out.
 """
 
 from __future__ import annotations
@@ -18,16 +16,19 @@ from __future__ import annotations
 import hmac
 import io
 import os
+import re
 import tempfile
 import threading
 import wave
+from pathlib import Path
 from typing import Any, Dict, Optional
 
 from fastapi import Body, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import Response
 
-MODEL = os.getenv("WHISPER_MODEL", "small")
-PREVIEW_MODEL = os.getenv("WHISPER_PREVIEW_MODEL", "base")
+MODEL = os.getenv("WHISPER_MODEL", "large-v3-turbo")
+PREVIEW_MODEL = os.getenv("WHISPER_PREVIEW_MODEL", "moonshine/tiny")
+PREVIEW_FALLBACK_MODEL = os.getenv("WHISPER_PREVIEW_FALLBACK_MODEL", "base")
 KHMER_MODEL = os.getenv("KHMER_MODEL", "").strip()
 DEVICE = os.getenv("WHISPER_DEVICE", "cpu")
 COMPUTE_TYPE = os.getenv("WHISPER_COMPUTE_TYPE", "int8")
@@ -36,17 +37,23 @@ KHMER_COMPUTE_TYPE = os.getenv("KHMER_COMPUTE_TYPE", "float32")
 API_KEY = os.getenv("WHISPER_API_KEY", "")
 MAX_BYTES = int(os.getenv("WHISPER_MAX_BYTES", str(25 * 1024 * 1024)))
 
+PIPER_VOICE = os.getenv("PIPER_VOICE", "en_US-lessac-medium")
+PIPER_DATA_DIR = os.getenv("PIPER_DATA_DIR", os.path.join(os.getenv("HF_HOME", "/models"), "piper"))
 TTS_MODEL = os.getenv("TTS_MODEL", "openbmb/VoxCPM2")
 TTS_DEVICE = os.getenv("TTS_DEVICE", "cpu")
 TTS_STEPS = int(os.getenv("TTS_STEPS", "6" if TTS_DEVICE == "cpu" else "10"))
 TTS_CFG = float(os.getenv("TTS_CFG", "2.0"))
 MAX_TTS_CHARS = int(os.getenv("TTS_MAX_CHARS", "2000"))
 
+_KHMER_RE = re.compile(r"[\u1780-\u17FF]")
+
 app = FastAPI(title="AicserAI speech", docs_url=None, redoc_url=None)
 _models: Dict[str, Any] = {}
 _lock = threading.Lock()
 _tts: Dict[str, Any] = {}
 _tts_lock = threading.Lock()
+_piper: Dict[str, Any] = {}
+_piper_lock = threading.Lock()
 
 
 def _check_key(authorization: str) -> None:
@@ -80,30 +87,55 @@ def _language(requested: str) -> Optional[str]:
 OTHER_LANGUAGE_CONFIDENCE = float(os.getenv("KHMER_OTHER_LANGUAGE_CONFIDENCE", "0.8"))
 
 
+def _moonshine_available() -> bool:
+    if not PREVIEW_MODEL.startswith("moonshine"):
+        return False
+    try:
+        import moonshine_onnx  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+def _transcribe_moonshine(path: str) -> str:
+    import moonshine_onnx
+
+    out = moonshine_onnx.transcribe(path, model=PREVIEW_MODEL)
+    if isinstance(out, (list, tuple)):
+        return " ".join(str(x).strip() for x in out if str(x).strip()).strip()
+    return str(out or "").strip()
+
+
 def pick_model(requested: Optional[str], detected: Optional[str], preview: bool, confidence: float = 0.0) -> str:
-    """Which model transcribes: the Khmer one for Khmer (asked for, detected, or not clearly something else)."""
-    if KHMER_MODEL and not preview:
+    """Which model transcribes: Moonshine for fast English previews (when available), Khmer model for Khmer, else WHISPER_MODEL."""
+    if preview:
+        if _moonshine_available() and requested in (None, "en"):
+            return PREVIEW_MODEL
+        return PREVIEW_FALLBACK_MODEL if PREVIEW_MODEL.startswith("moonshine") else PREVIEW_MODEL
+    if KHMER_MODEL:
         if requested == "km":
             return KHMER_MODEL
         if requested is None:
             clearly_other = detected not in (None, "km", "en") and confidence >= OTHER_LANGUAGE_CONFIDENCE
             if not clearly_other:
                 return KHMER_MODEL
-    return PREVIEW_MODEL if preview else MODEL
+    return MODEL
 
 
 def _detect(path: str) -> tuple:
     """The spoken language and how sure, from the fast model (only needed when a Khmer model is configured).
     The segments aren't read, so nothing is decoded: detection only."""
     try:
-        _segments, info = _get_model(PREVIEW_MODEL).transcribe(path, beam_size=1, vad_filter=True)
+        detect_model = PREVIEW_FALLBACK_MODEL if PREVIEW_MODEL.startswith("moonshine") else PREVIEW_MODEL
+        _segments, info = _get_model(detect_model).transcribe(path, beam_size=1, vad_filter=True)
         return getattr(info, "language", None), float(getattr(info, "language_probability", 0.0) or 0.0)
     except Exception:  # noqa: BLE001 - unknown: the Khmer model hears it
         return None, 0.0
 
 
 def _preload_all() -> None:
-    _get_model(PREVIEW_MODEL)  # small download first: live words work sooner on a fresh install
+    if not _moonshine_available():
+        _get_model(PREVIEW_FALLBACK_MODEL if PREVIEW_MODEL.startswith("moonshine") else PREVIEW_MODEL)
     _get_model(MODEL)
     if KHMER_MODEL:
         _get_model(KHMER_MODEL, KHMER_COMPUTE_TYPE)
@@ -116,6 +148,14 @@ def _preload() -> None:
         threading.Thread(target=_preload_all, daemon=True).start()
 
 
+def _piper_available() -> bool:
+    try:
+        import piper  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
 def _tts_available() -> bool:
     try:
         import voxcpm  # noqa: F401
@@ -124,18 +164,34 @@ def _tts_available() -> bool:
     return True
 
 
+def _any_tts_available() -> bool:
+    return _piper_available() or _tts_available()
+
+
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "model": MODEL, "preview_model": PREVIEW_MODEL,
-            "loaded": MODEL in _models, "preview_loaded": PREVIEW_MODEL in _models,
+    return {"status": "ok", "model": MODEL, "preview_model": PREVIEW_MODEL if _moonshine_available() else PREVIEW_FALLBACK_MODEL,
+            "moonshine": _moonshine_available(),
+            "loaded": MODEL in _models,
+            "preview_loaded": _moonshine_available() or PREVIEW_FALLBACK_MODEL in _models or PREVIEW_MODEL in _models,
             "khmer_model": KHMER_MODEL or None, "khmer_loaded": bool(KHMER_MODEL) and KHMER_MODEL in _models,
-            "tts": _tts_available(), "tts_model": TTS_MODEL if _tts_available() else None,
-            "tts_loaded": "model" in _tts}
+            "tts": _any_tts_available(),
+            "piper": _piper_available(),
+            "piper_voice": PIPER_VOICE if _piper_available() else None,
+            "voxcpm": _tts_available(),
+            "tts_model": (PIPER_VOICE if _piper_available() else TTS_MODEL) if _any_tts_available() else None,
+            "tts_loaded": ("voice" in _piper) or ("model" in _tts)}
 
 
 @app.get("/v1/models")
 def models() -> dict:
-    ids = [MODEL, PREVIEW_MODEL] + ([KHMER_MODEL] if KHMER_MODEL else []) + ([TTS_MODEL] if _tts_available() else [])
+    ids = [MODEL, PREVIEW_MODEL if _moonshine_available() else PREVIEW_FALLBACK_MODEL]
+    if KHMER_MODEL:
+        ids.append(KHMER_MODEL)
+    if _piper_available():
+        ids.append(f"piper/{PIPER_VOICE}")
+    if _tts_available():
+        ids.append(TTS_MODEL)
     return {"object": "list", "data": [{"id": i, "object": "model", "owned_by": "aicser-ai"} for i in ids]}
 
 
@@ -159,6 +215,9 @@ def transcribe(
         tmp.flush()
         detected, confidence = _detect(tmp.name) if KHMER_MODEL and requested is None and not preview else (None, 0.0)
         chosen = pick_model(requested, detected, preview, confidence)
+        if chosen.startswith("moonshine"):
+            text = _transcribe_moonshine(tmp.name)
+            return {"text": text, "language": requested or "en", "model": chosen}
         whisper = _get_model(chosen, KHMER_COMPUTE_TYPE if chosen == KHMER_MODEL else COMPUTE_TYPE)
         segments, info = whisper.transcribe(
             tmp.name,
@@ -172,6 +231,36 @@ def transcribe(
 
 
 # ── Text to speech ─────────────────────────────────────────────────────────────────────────────────────
+
+def _get_piper():
+    loaded = _piper.get("voice")
+    if loaded is not None:
+        return loaded
+    with _piper_lock:
+        if "voice" not in _piper:
+            from piper.voice import PiperVoice
+
+            data_dir = Path(PIPER_DATA_DIR)
+            onnx_path = Path(os.getenv("PIPER_MODEL_PATH", "") or (data_dir / f"{PIPER_VOICE}.onnx"))
+            if not onnx_path.exists():
+                from piper.download_voices import download_voice
+
+                data_dir.mkdir(parents=True, exist_ok=True)
+                download_voice(PIPER_VOICE, data_dir)
+            _piper["voice"] = PiperVoice.load(str(onnx_path))
+        return _piper["voice"]
+
+
+def _piper_wav(text: str, speed: float = 1.0) -> bytes:
+    from piper.config import SynthesisConfig
+
+    voice = _get_piper()
+    buf = io.BytesIO()
+    syn_cfg = SynthesisConfig(length_scale=1.0 / max(0.5, min(2.0, speed))) if speed and abs(speed - 1.0) > 0.05 else None
+    with wave.open(buf, "wb") as w:
+        voice.synthesize_wav(text, w, syn_config=syn_cfg)
+    return buf.getvalue()
+
 
 def _get_tts():
     loaded = _tts.get("model")
@@ -210,10 +299,10 @@ def tts_prompt(text: str, instructions: str = "", speed: float = 1.0) -> str:
 
 @app.post("/v1/audio/speech")
 def speech(body: Dict[str, Any] = Body(...), authorization: str = Header("")) -> Response:
-    """OpenAI-compatible text to speech: {"input": "...", "instructions": "a calm voice", "speed": 1.0} → WAV."""
+    """OpenAI-compatible text to speech: Piper TTS (fast CPU) by default, optional VoxCPM2 for Khmer → WAV."""
     _check_key(authorization)
-    if not _tts_available():
-        raise HTTPException(status_code=503, detail="Text to speech is off (build the image with WITH_TTS=1).")
+    if not _any_tts_available():
+        raise HTTPException(status_code=503, detail="Text to speech is off (install piper-tts or build with WITH_TTS=1).")
     text = str(body.get("input") or "").strip()
     if not text:
         raise HTTPException(status_code=400, detail="Nothing to say.")
@@ -226,11 +315,19 @@ def speech(body: Dict[str, Any] = Body(...), authorization: str = Header("")) ->
         speed = float(body.get("speed") or 1.0)
     except (TypeError, ValueError):
         speed = 1.0
-    tts = _get_tts()
-    samples = tts.generate(text=tts_prompt(text, str(body.get("instructions") or body.get("voice_style") or ""), speed),
-                           cfg_value=TTS_CFG, inference_timesteps=TTS_STEPS)
-    rate = int(getattr(getattr(tts, "tts_model", None), "sample_rate", 48000))
-    audio = wav_bytes(samples, rate)
+
+    use_voxcpm = (_KHMER_RE.search(text) is not None and _tts_available()) or not _piper_available()
+    if use_voxcpm:
+        tts = _get_tts()
+        samples = tts.generate(text=tts_prompt(text, str(body.get("instructions") or body.get("voice_style") or ""), speed),
+                               cfg_value=TTS_CFG, inference_timesteps=TTS_STEPS)
+        rate = int(getattr(getattr(tts, "tts_model", None), "sample_rate", 48000))
+        audio = wav_bytes(samples, rate)
+    else:
+        audio = _piper_wav(text, speed)
+        with wave.open(io.BytesIO(audio)) as w:
+            rate = w.getframerate()
+
     if fmt == "pcm":
         return Response(content=audio[44:], media_type="audio/pcm", headers={"X-Sample-Rate": str(rate)})
     return Response(content=audio, media_type="audio/wav")
