@@ -67,7 +67,7 @@ def _row(kind: str, item: Item, *, name: Any, on: Any, when: Dict[str, Any], hre
 def _tasks(item: Item) -> List[Row]:
     return [_row("task", item, name=item.get("name"), on=item.get("enabled"),
                  when={"every": item.get("frequency"), "hour": item.get("hour"), "minute": item.get("minute"),
-                       "weekday": item.get("weekday"), "timezone": item.get("timezone")},
+                       "weekday": item.get("weekday"), "timezone": item.get("timezone"), "rule": item.get("rule")},
                  result=item.get("last_status"), last_at=item.get("last_run_at"), next_at=item.get("next_run_at"),
                  href="/agent?tab=schedules&kind=task")]
 
@@ -82,7 +82,7 @@ def _briefings(item: Item) -> List[Row]:
 
 def _alerts(item: Item) -> List[Row]:
     return [_row("alert", item, name=item.get("name"), on=item.get("is_active"),
-                 when={"check_minutes": (item.get("source") or {}).get("check_every_minutes") or 1},
+                 when={"check_minutes": item.get("check_minutes") or (item.get("source") or {}).get("check_every_minutes") or 1},
                  result=item.get("state"), last_at=item.get("last_evaluated_at"), href=f"/alerts?rule={item['id']}")]
 
 
@@ -102,9 +102,10 @@ def _app_automations(app: Item) -> List[Row]:
 
 
 def _pipelines(item: Item) -> List[Row]:
-    if not item.get("schedule_cron"):
+    if not item.get("schedule_cron") and not item.get("schedule_rule"):
         return []  # runs only when someone starts it: not something that runs on its own
-    return [_row("pipeline", item, name=item.get("name"), on=item.get("enabled"), when={"cron": item.get("schedule_cron")},
+    return [_row("pipeline", item, name=item.get("name"), on=item.get("enabled"),
+                 when={"cron": item.get("schedule_cron"), "rule": item.get("schedule_rule")},
                  result=item.get("last_run_status"), last_at=item.get("last_run_at"), next_at=item.get("next_run_at"),
                  href=f"/pipelines/{item['id']}")]
 
@@ -113,7 +114,7 @@ def _run_schedule(kind: str, href: str) -> Callable[[Item], List[Row]]:
     def rows(item: Item) -> List[Row]:
         return [_row(kind, item, name=item.get("name"), on=item.get("enabled"),
                      when={"every": item.get("frequency"), "hour": item.get("hour"), "minute": item.get("minute"),
-                           "weekday": item.get("weekday"), "timezone": item.get("timezone")},
+                           "weekday": item.get("weekday"), "timezone": item.get("timezone"), "rule": item.get("rule")},
                      result=item.get("last_status"), last_at=item.get("last_run_at"), next_at=item.get("next_run_at"),
                      href=href.format(id=item["id"]))]
     return rows
@@ -122,7 +123,7 @@ def _run_schedule(kind: str, href: str) -> Callable[[Item], List[Row]]:
 def _syncs(item: Item) -> List[Row]:
     if (item.get("schedule") or "manual") == "manual":
         return []
-    return [_row("sync", item, name=item.get("name"), on=item.get("enabled"), when={"every": item.get("schedule")},
+    return [_row("sync", item, name=item.get("name"), on=item.get("enabled"), when={"every": item.get("schedule"), "rule": item.get("rule")},
                  result=item.get("last_status"), last_at=item.get("last_run_at"), next_at=item.get("next_run_at"),
                  href="/drive?view=sync", can_toggle=False)]
 
@@ -132,10 +133,12 @@ def _models(item: Item) -> List[Row]:
     out = []
     for job, label in (("retrain", "retrain"), ("score", "score")):
         cfg = ops.get(job) or {}
+        if not isinstance(cfg, dict):  # retraining is kept as a word
+            cfg = {"schedule": cfg, "rule": ops.get("retrain_rule")}
         if cfg.get("schedule") in (None, "", "off", "manual"):
             continue
         out.append(_row("model", item, id=f"{item['id']}:{job}", name=item.get("name"), on=True,
-                        when={"every": cfg.get("schedule"), "job": label}, result=cfg.get("last_status"),
+                        when={"every": cfg.get("schedule"), "rule": cfg.get("rule"), "job": label}, result=cfg.get("last_status"),
                         last_at=cfg.get("last_run_at"), href=f"/models/{item['id']}", can_toggle=False))
     return out
 
@@ -144,7 +147,7 @@ def _decisions(item: Item) -> List[Row]:
     out = item.get("output") or {}
     if out.get("schedule") in (None, "", "off", "manual"):
         return []
-    return [_row("decision", item, name=item.get("name"), on=True, when={"every": out.get("schedule")},
+    return [_row("decision", item, name=item.get("name"), on=True, when={"every": out.get("schedule"), "rule": out.get("rule")},
                  result=out.get("last_status"), last_at=out.get("last_run_at"), href=f"/ai-decisions/{item['id']}",
                  can_toggle=False)]
 

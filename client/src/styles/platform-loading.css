@@ -132,10 +132,6 @@
   color: var(--ant-color-text-secondary);
 }
 
-.app-loading-indicator-minimal .ant-spin-dot-item {
-  background-color: var(--ant-color-primary) !important;
-}
-
 .page-state-loading {
   display: flex;
   flex-direction: column;

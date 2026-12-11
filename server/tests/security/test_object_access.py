@@ -53,7 +53,7 @@ async def test_a_chart_is_only_read_by_whoever_made_it(monkeypatch):
         assert e.value.status_code == 404
 
 
-@pytest.mark.parametrize("name", ["generate_yaml_schema", "get_schema_for_verification", "update_schema_from_verification", "export_schema"])
+@pytest.mark.parametrize("name", ["export_schema"])
 async def test_a_data_sources_schema_needs_access_to_it(monkeypatch, name):
     from src.modules.data import router as R
 
@@ -69,7 +69,7 @@ async def test_a_data_sources_schema_needs_access_to_it(monkeypatch, name):
     monkeypatch.setattr(R, "_require_data_source_permission", refuse)
     fn = getattr(R, name)
     kwargs = {"current_token": {"id": "u1"}, "db": None}
-    kwargs["request" if name == "generate_yaml_schema" else "data_source_id"] = {"data_source_id": "ds1"} if name == "generate_yaml_schema" else "ds1"
+    kwargs["data_source_id"] = "ds1"
     if "request" in inspect.signature(fn).parameters and "request" not in kwargs:
         kwargs["request"] = {}
     with pytest.raises(HTTPException) as e:

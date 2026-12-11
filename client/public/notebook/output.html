@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- One cell's HTML output (Plotly, Altair, styled tables…). Only ever shown inside a sandboxed frame: scripts here
+     run with no access to Aicser, the session or the network beyond the chart libraries' CDNs. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https://cdn.plot.ly https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'unsafe-inline' https:; font-src https: data:; img-src data: blob:">
+<style>
+  body { margin: 0; font: 13px/1.5 system-ui, sans-serif; color: #1f2328; overflow-x: auto; }
+  body.dark { color: #e6e6e6; }
+  table { border-collapse: collapse; font-variant-numeric: tabular-nums; margin-bottom: 8px; }
+  th, td { padding: 4px 10px; text-align: right; border: 0; border-bottom: 1px solid #8884; }
+  thead th { font-weight: 600; }
+</style>
+</head>
+<body>
+<script>
+  // Sandboxed frames have no origin of their own; opened any other way, this page shows nothing.
+  if (self.origin === 'null' && parent !== self) {
+    const size = () => parent.postMessage({ aicserOutput: 'size', height: Math.ceil(document.documentElement.getBoundingClientRect().height) }, '*');
+    new ResizeObserver(size).observe(document.documentElement);
+    let shown = false;
+    addEventListener('message', (event) => {
+      if (event.source !== parent || shown || !event.data || typeof event.data.html !== 'string') return;
+      shown = true;
+      document.body.classList.toggle('dark', Boolean(event.data.dark));
+      const holder = document.createElement('div');
+      holder.innerHTML = event.data.html;
+      const scripts = [...holder.querySelectorAll('script')];
+      const run = scripts.map((old) => {
+        const next = document.createElement('script');
+        for (const a of old.attributes) next.setAttribute(a.name, a.value);
+        next.textContent = old.textContent;
+        next.async = false;
+        old.remove();
+        return next;
+      });
+      document.body.append(...holder.childNodes);
+      // One after another: a library, then the code that uses it.
+      (async () => {
+        for (const s of run) {
+          const data = s.type && !/javascript|module/i.test(s.type);
+          await new Promise((done) => {
+            if (s.src) { s.onload = done; s.onerror = done; }
+            document.body.append(s);
+            if (!s.src || data) done();
+          });
+        }
+        size();
+      })();
+    });
+    parent.postMessage({ aicserOutput: 'ready' }, '*');
+  }
+</script>
+</body>
+</html>

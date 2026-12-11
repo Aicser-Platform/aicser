@@ -2,26 +2,56 @@
 
 import { AicserAvatar } from '@/components/ui/AicserAvatar';
 
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/aicser-ui/button';
+import { Segmented } from '@/components/aicser-ui/segmented';
 import { Sheet, SheetContent, SheetTitle } from '@/components/aicser-ui/sheet';
 import { isEnterpriseEdition } from '@/utils/appPaths';
 import { SurfaceAgentPanel, type SurfaceAgentPanelProps } from './SurfaceAgentPanel';
 
+export interface AskAicserExtraTab {
+  id: string;
+  label: string;
+  content: React.ReactNode;
+}
+
 /**
- * "Ask Aicser" for pages without a side column (Prepare, the semantic layer): a button that opens
- * the same panel as the editors in a side sheet. ⌘J opens it too. Enterprise only.
+ * Unified "Ask Aicser" sheet across surfaces (Notebooks, Sheets, Prepare, Semantic Layer):
+ * one button, one ⌘J entry point, and optional surface helper tabs (e.g. Formula in Sheets).
+ * Enterprise only.
  */
 export function AskAicserSheet({
   shortcut = true,
   label = 'Ask Aicser',
+  open: controlledOpen,
+  onOpenChange,
+  extraTab,
+  activeTab: controlledTab,
+  onActiveTabChange,
   ...props
 }: Omit<SurfaceAgentPanelProps, 'onClose'> & {
   /** ⌘J opens it (off where ⌘J already asks about a cell). */
   shortcut?: boolean;
   label?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  extraTab?: AskAicserExtraTab;
+  activeTab?: string;
+  onActiveTabChange?: (tab: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const [internalTab, setInternalTab] = useState('ask');
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = (next: boolean) => {
+    if (controlledOpen === undefined) setInternalOpen(next);
+    onOpenChange?.(next);
+  };
+  const currentTab = controlledTab ?? internalTab;
+  const setTab = (next: string) => {
+    if (controlledTab === undefined) setInternalTab(next);
+    onActiveTabChange?.(next);
+  };
+
   const enabled = isEnterpriseEdition();
   useEffect(() => {
     if (!enabled || !shortcut) return undefined;
@@ -33,17 +63,41 @@ export function AskAicserSheet({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, shortcut]);
   if (!enabled) return null;
+
+  const showExtra = Boolean(extraTab && currentTab === extraTab.id);
+
   return (
     <>
       <Button size="sm" variant={open ? 'secondary' : 'outline'} title="Ask Aicser (⌘J)" onClick={() => setOpen(true)}>
         <AicserAvatar size={16} /> {label}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" showCloseButton={false} className="w-[min(28rem,100vw)] gap-0 p-0 sm:max-w-md">
-          <SheetTitle className="sr-only">Ask Aicser</SheetTitle>
-          <SurfaceAgentPanel {...props} onClose={() => setOpen(false)} />
+        <SheetContent side="right" showCloseButton={false} className="flex w-[min(28rem,100vw)] flex-col gap-0 p-0 sm:max-w-md">
+          <SheetTitle className="sr-only">{label}</SheetTitle>
+          {extraTab ? (
+            <div className="flex items-center justify-between border-b px-3 py-2">
+              <Segmented
+                size="sm"
+                label="Assistant mode"
+                value={showExtra ? extraTab.id : 'ask'}
+                onChange={setTab}
+                options={[
+                  { label: 'Agent', value: 'ask' },
+                  { label: extraTab.label, value: extraTab.id },
+                ]}
+              />
+            </div>
+          ) : null}
+          {showExtra && extraTab ? (
+            <div className="min-h-0 flex-1 overflow-y-auto p-3">{extraTab.content}</div>
+          ) : (
+            <div className="min-h-0 flex-1">
+              <SurfaceAgentPanel {...props} onClose={() => setOpen(false)} />
+            </div>
+          )}
         </SheetContent>
       </Sheet>
     </>

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { Rocket } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Button } from '@/components/aicser-ui/button';
 
@@ -29,4 +30,12 @@ export function UpgradePrompt({ icon, title, description, cta }: { icon: ReactNo
 /** A page that is only passing through (a redirect): the standard loading line, nothing else. */
 export function PassingThrough() {
   return <div className="p-12" aria-busy="true" />;
+}
+
+/** An Enterprise page opened on the Community edition: the standard prompt, never a blank page. */
+export function EnterpriseOnlyPage({ icon }: { icon: ReactNode }) {
+  const t = useTranslations('common');
+  return (
+    <UpgradePrompt icon={icon} title={t('upgrade_needed_ce_title')} description={t('upgrade_needed_ce')} cta={t('upgrade_needed_ce_open')} />
+  );
 }

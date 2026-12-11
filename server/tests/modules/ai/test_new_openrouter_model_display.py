@@ -73,10 +73,10 @@ class TestOpenRouterByokShowsRealVendorLogo:
         internal_id, cfg = _build_litellm_config("openrouter", _openrouter_row("z-ai/glm-5.2"))
         assert cfg["provider"] == "zai"
 
-    def test_default_model_is_qwen3_8_27b_when_none_specified(self):
+    def test_default_model_is_gpt_6_luna_when_none_specified(self):
         internal_id, cfg = _build_litellm_config("openrouter", _openrouter_row(""))
-        assert cfg["model"] == "openrouter/qwen/qwen3.8-27b"
-        assert cfg["provider"] == "qwen"
+        assert cfg["model"] == "openrouter/openai/gpt-6-luna"
+        assert cfg["provider"] == "openai"
 
     def test_byok_provider_stays_openrouter_for_actual_routing(self):
         """The display-brand fix must not disturb the field actual API

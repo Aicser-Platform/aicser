@@ -91,6 +91,12 @@ function errorDetail(error: unknown): string | null {
  * Header trail "organization › project" (Enterprise): switch either one, create a project, and the first
  * organization for someone who has none (SaaS only; self-hosted servers have one organization).
  */
+
+/** The project someone lands in: the one with the most connections (the list comes newest first, so ties keep it). */
+export function pickStartingProject<P extends { data_source_count?: number | null }>(projects: P[]): P {
+  return projects.reduce((best, p) => ((p.data_source_count ?? 0) > (best.data_source_count ?? 0) ? p : best), projects[0]);
+}
+
 export function WorkspaceSwitcher({ compact }: { compact: boolean }) {
   const t = useTranslations('header');
   const router = useRouter();
@@ -137,7 +143,8 @@ export function WorkspaceSwitcher({ compact }: { compact: boolean }) {
     }
   }, [currentOrganization, currentProject, clearProject]);
 
-  // Pick the first project when none (or a deleted one) is selected.
+  // When none (or a deleted one) is selected, open the project that holds the data, not the newest one: a fresh
+  // "New department" otherwise hides every connection and Ask starts with "No data sources connected".
   React.useEffect(() => {
     if (projectsLoading) return;
     if (projects.length === 0) {
@@ -145,7 +152,7 @@ export function WorkspaceSwitcher({ compact }: { compact: boolean }) {
       return;
     }
     if (!currentProject || !projects.some((p) => String(p.id) === String(currentProject.id)))
-      selectProject(projects[0]);
+      selectProject(pickStartingProject(projects));
   }, [projectsLoading, projects, currentProject, selectProject, clearProject]);
 
   const changeProject = (projectId: number | string) => {

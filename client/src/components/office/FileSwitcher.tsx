@@ -11,6 +11,7 @@ import { FILE_TYPES, type FileType } from '@/lib/office/fileTypes';
 import { documentStore } from '@/lib/docs/model';
 import { presentationStore } from '@/lib/slides/model';
 import { cn } from '@/lib/ui/utils';
+import { notebookService } from '@/services/notebookService';
 import { workbookService } from '@/services/workbookService';
 import { useProjectStore } from '@/stores/useProjectStore';
 
@@ -36,6 +37,11 @@ const LIST: Record<FileType, { href: string; load: (projectId: string | null) =>
     load: async (p) =>
       (await presentationStore.list(p)).map((f) => ({ id: f.id, title: f.title, updated: f.updatedAt ? new Date(f.updatedAt).toISOString() : null })),
   },
+  notebook: {
+    href: '/notebooks',
+    load: async (p) =>
+      ((await notebookService.list(p)).items ?? []).map((n) => ({ id: n.id, title: n.title, updated: n.updated_at ?? null })),
+  },
 };
 
 /** Most recently changed first, filtered by the search words; the open file stays in the list (marked). */
@@ -49,7 +55,7 @@ export function switchList(items: SwitchItem[], needle: string, limit = 12): Swi
 
 /**
  * The file's icon beside its title: click it to jump to another file of the same kind (recent first, searchable),
- * without going back to the list. Sheets, Docs and Slides.
+ * without going back to the list. Sheets, Docs, Slides and Notebooks.
  */
 export function FileSwitcher({ fileType, currentId }: Readonly<{ fileType: FileType; currentId: string }>) {
   const t = useTranslations('fileSwitcher');

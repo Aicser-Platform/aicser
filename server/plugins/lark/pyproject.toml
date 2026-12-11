@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aicser-plugin-lark"
+version = "1.0.0"
+description = "Lark / Feishu work collaboration skills (Docs, Drive, Wiki, Messenger, Calendar, Approvals, Tasks) for Aicser"
+readme = "README.md"
+requires-python = ">=3.11"
+# httpx already ships with the Aicser backend; no extra runtime dependency.
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["aicser_plugin_lark*"]
+
+[project.entry-points."aicser.plugins"]
+lark = "aicser_plugin_lark:manifest"

@@ -19,10 +19,6 @@
 
 /* ── Root shell: sidebar rail + main column ───────────────── */
 
-.layout-app-shell.ant-layout.ant-layout-has-sider {
-  flex-direction: row !important;
-}
-
 .layout-app-shell > .layout-main-column {
   flex: 1 1 auto !important;
   flex-direction: column !important;
@@ -44,43 +40,7 @@
    both visible without raising drawers above modals opened from them. Pages without the app
    header (shared, embed) are untouched. */
 
-body:has(.layout-app-header) .ant-drawer.ant-drawer-right,
-body:has(.layout-app-header) .ant-drawer.ant-drawer-left {
-  top: var(--app-header-height, 52px);
-}
-
 /* ── Fixed sidebar (custom SidebarNav, not Ant Menu) ──────── */
-
-.app-navigation-sider.ant-layout-sider {
-  position: fixed !important;
-  top: 0 !important;
-  left: 0 !important;
-  bottom: 0 !important;
-  height: 100vh !important;
-  z-index: 1000 !important;
-  width: var(--sidebar-width, 256px) !important;
-  min-width: var(--sidebar-width, 256px) !important;
-  max-width: var(--sidebar-width, 256px) !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  overflow: hidden !important;
-  box-sizing: border-box !important;
-  border: none !important;
-  border-right: 1px solid var(--ant-color-border) !important;
-  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.08) !important;
-  transition: width 0.2s ease, min-width 0.2s ease, max-width 0.2s ease !important;
-}
-
-.app-navigation-sider .ant-layout-sider-children {
-  height: 100% !important;
-  display: flex !important;
-  flex-direction: column !important;
-  overflow: hidden !important;
-}
-
-[data-theme='dark'] .app-navigation-sider.ant-layout-sider {
-  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.28) !important;
-}
 
 /* ── Fixed top header ─────────────────────────────────────── */
 
@@ -306,13 +266,6 @@ body:has(.layout-app-header) .ant-drawer.ant-drawer-left {
   border: none !important;
 }
 
-.layout-app-header .header-right .header-profile-trigger .ant-avatar {
-  width: 24px !important;
-  height: 24px !important;
-  line-height: 24px !important;
-  font-size: 12px !important;
-}
-
 .layout-app-header .header-right {
   gap: 4px !important;
   align-items: center !important;
@@ -326,24 +279,6 @@ body:has(.layout-app-header) .ant-drawer.ant-drawer-left {
 }
 
 /* Tooltip wrapper must not shrink the 28×28 icon hit target */
-.layout-app-header .header-left .ant-tooltip-disabled-compatible-wrapper {
-  display: inline-flex !important;
-  align-items: center !important;
-  line-height: 1 !important;
-}
-
-.layout-app-header .header-right .ant-badge {
-  display: inline-flex;
-  align-items: center;
-  line-height: 1;
-}
-
-.layout-app-header .header-right .ant-badge .ant-badge-dot {
-  width: 6px;
-  height: 6px;
-  min-width: 6px;
-  box-shadow: none;
-}
 
 .layout-app-header .header-right .header-toolbar-divider {
   width: 1px;
@@ -669,10 +604,6 @@ div.page-container,
 
 /* Sidebar sections: a small foldable caption over a short flat list (Build, Data…). */
 /* Aligned with the item icons (menu item inline padding). */
-.app-navigation-sider .ant-menu-inline .ant-menu-item-group > .ant-menu-item-group-title {
-  padding-block: 12px 4px;
-  padding-inline: 24px 16px;
-}
 
 .app-navigation-sider .nav-section-toggle {
   display: flex;

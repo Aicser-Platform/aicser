@@ -106,19 +106,8 @@ export const API_URL = ((): string => {
   return getBackendUrl();
 })();
 
-// Default AUTH_URL to the auth service port when not explicitly set in the environment.
-// This makes dev workflows simpler (upgrade-demo and other dev helpers live on the chat2chart service).
-// Default AUTH_URL: prefer explicit NEXT_PUBLIC_AUTH_URL, otherwise default to the auth service dev port
-export const AUTH_URL = (() => {
-  if (typeof window !== 'undefined') {
-    // derive auth host from current hostname to ensure cookies match
-    const host = window.location.hostname === '127.0.0.1' ? 'localhost' : window.location.hostname;
-    const protocol = window.location.protocol;
-    const authPort = process.env.NEXT_PUBLIC_AUTH_PORT || '5000';
-    return `${protocol}//${host}:${authPort}`;
-  }
-  return process.env.NEXT_PUBLIC_AUTH_URL || 'http://auth-service:5000';
-})();
+// Server-side fallback when calling backend auth endpoints directly (SSR / Route Handlers).
+export const AUTH_URL = process.env.NEXT_PUBLIC_AUTH_URL || getBackendUrl();
 
 const getSelectedOrganizationId = (): string | null => {
   if (typeof window === 'undefined') return null;

@@ -171,6 +171,8 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
             onChange={(e) => onChange({ phone_number: e.target.value })}
           />
         </Field>
+        {/* The organization owns its name: a greyed-out copy here only repeated it. */}
+        {companyManaged ? null : (
         <Field>
           <FieldLabel htmlFor="profile-company">{t('profile_company')}</FieldLabel>
           <Input
@@ -190,6 +192,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
             </FieldDescription>
           ) : null}
         </Field>
+        )}
         <Field>
           <FieldLabel htmlFor="profile-location">{t('profile_location')}</FieldLabel>
           <Combobox
@@ -214,6 +217,8 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
             onChange={(e) => onChange({ job_role: e.target.value })}
           />
         </Field>
+        {companyManaged ? null : (
+          <>
         <Field>
           <FieldLabel htmlFor="profile-industry">{t('profile_industry')}</FieldLabel>
           <Input
@@ -245,6 +250,15 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
             ))}
           </NativeSelect>
         </Field>
+          </>
+        )}
+      </div>
+
+      {/* Sign-up questions: kept and editable, folded so the profile reads as who you are. */}
+      <details className="rounded-lg border border-border px-4 py-3">
+        <summary className="cursor-pointer text-sm font-medium">{t('profile_usage_section')}</summary>
+        <p className="mt-1 text-xs text-muted-foreground">{t('profile_usage_section_help')}</p>
+        <div className="mt-3 grid w-full grid-cols-1 gap-4 gap-x-6 lg:grid-cols-2">
         <Field>
           <FieldLabel htmlFor="profile-experience">{t('profile_data_experience')}</FieldLabel>
           <NativeSelect
@@ -306,20 +320,11 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
             ))}
           </NativeSelect>
         </Field>
-      </div>
+        </div>
+      </details>
 
-      {/* Timezone used to be a second, separately-editable field here — a genuine
-          duplicate of General's timezone setting (a different backend field
-          entirely, /users/profile vs /users/settings, with no sync between them
-          and no shorter timezone list here ever actually consumed for date/time
-          display anywhere in the app). Pointing here instead of re-adding an
-          editable copy avoids reintroducing the same drift. */}
-      <p className="text-sm text-muted-foreground">
-        {t('profile_timezone_moved_prefix')}{' '}
-        <Link href="/settings?tab=general" className="text-primary underline underline-offset-4">
-          {t('profile_timezone_moved_link')}
-        </Link>
-      </p>
+      {/* Timezone lives in Preferences, the sub-tab beside this one (a different backend field, /users/settings);
+          no copy here, so the two never drift. */}
 
       <Field>
         <FieldLabel htmlFor="profile-bio">{t('profile_bio')}</FieldLabel>

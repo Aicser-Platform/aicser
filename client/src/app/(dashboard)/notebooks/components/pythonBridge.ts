@@ -159,6 +159,8 @@ export function createPythonBridge(deps: BridgeDeps) {
         const d = pick(await listDecisions(), String(p.decision ?? ''), 'decision', text);
         return post(`/api/ai-decisions/definitions/${encodeURIComponent(d.id)}/decide`, { rows: p.rows, text_columns: p.text_columns });
       }
+      case 'input': // the notebook page answers this itself
+        throw new Error('input() needs someone at the notebook. Use a notebook parameter instead.');
       default:
         throw new Error(`aicser can't do "${kind}" here.`);
     }

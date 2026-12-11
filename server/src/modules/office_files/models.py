@@ -13,7 +13,7 @@ class OfficeFile(BaseModel):
 
     __tablename__ = "office_files"
 
-    kind = Column(String(20), nullable=False)  # document | presentation
+    kind = Column(String(20), nullable=False)  # document | presentation | board
     title = Column(String(200), nullable=False)
     body = Column(JSONB, nullable=False, server_default="{}")
     meta = Column(JSONB, nullable=False, server_default="{}")
@@ -29,7 +29,7 @@ class OfficeFile(BaseModel):
 
     __table_args__ = (
         Index("ix_office_files_scope", "organization_id", "project_id", "kind", "visibility"),
-        CheckConstraint("kind IN ('document', 'presentation')", name="ck_office_files_kind"),
+        CheckConstraint("kind IN ('document', 'presentation', 'board')", name="ck_office_files_kind"),
     )
 
 

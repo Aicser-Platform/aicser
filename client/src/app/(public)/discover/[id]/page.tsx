@@ -2,9 +2,9 @@
 
 export const dynamic = 'force-dynamic';
 
+import { FeedAuthorAvatar } from '@/components/Feed/FeedAuthorAvatar';
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/aicser-ui/avatar';
 import { Badge } from '@/components/aicser-ui/badge';
 import { Button } from '@/components/aicser-ui/button';
 import { Empty } from '@/components/aicser-ui/empty';
@@ -43,16 +43,10 @@ function DiscoverDetailAuthorRow({ item }: { item: FeedItem }) {
       <div className="discover-detail-author-info">
         {authorHref ? (
           <Link href={authorHref}>
-            <Avatar className="size-10">
-              {avatarUrl ? <AvatarImage src={avatarUrl} alt={name} /> : null}
-              <AvatarFallback>{name.charAt(0).toUpperCase()}</AvatarFallback>
-            </Avatar>
+            <FeedAuthorAvatar author={item.author} size={40} />
           </Link>
         ) : (
-          <Avatar className="size-10">
-            {avatarUrl ? <AvatarImage src={avatarUrl} alt={name} /> : null}
-            <AvatarFallback>{name.charAt(0).toUpperCase()}</AvatarFallback>
-          </Avatar>
+          <FeedAuthorAvatar author={item.author} size={40} />
         )}
         <div className="discover-detail-author-names">
           <div className="flex items-center gap-1.5">

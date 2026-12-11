@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle, Ellipsis, MessageSquare, RotateCcw, Send } from 'lucide-react';
 import { Alert } from '@/components/aicser-ui/alert';
-import { Avatar, AvatarFallback } from '@/components/aicser-ui/avatar';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { Badge } from '@/components/aicser-ui/badge';
 import { Button } from '@/components/aicser-ui/button';
 import { Checkbox } from '@/components/aicser-ui/checkbox';
@@ -223,9 +223,7 @@ export function DashboardCollabCommentsPanel({
     ];
     return (
       <div className={`dashboard-comment${isReply ? ' dashboard-comment--reply' : ''}`}>
-        <Avatar size={isReply ? 'sm' : 'default'} className="dashboard-comment-avatar">
-          <AvatarFallback>{name.slice(0, 1).toUpperCase()}</AvatarFallback>
-        </Avatar>
+        <UserAvatar id={c.author.id} name={name} size={isReply ? 24 : 32} />
         <div className="dashboard-comment-main">
           <div className="dashboard-comment-meta">
             <span className="dashboard-comment-author font-medium">

@@ -540,7 +540,7 @@ async def preview_slides_edit(caller: ToolCaller, args: Dict[str, Any]) -> Dict[
 
 
 async def _resolve_element_pictures(caller: ToolCaller, ops: List[Dict[str, Any]]) -> List[str]:
-    """add_element / update_element pictures given as {"search": …} or {"generate": …}."""
+    """add_element / update_element pictures given as {"search": …}, {"generate": …} or {"draw": …}."""
     from src.modules.office_files import picture_sources as P
 
     missing = []
@@ -629,7 +629,11 @@ async def office_versions(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str,
 _FILE = {"file_id": {"type": "string", "description": "The document's or presentation's id (from a list or a create)."}}
 _PROJECT = {"project_id": {"type": "string", "description": "Optional: the project to create it in (default: current)."}}
 _PICTURE = ('a picture: {"search": "what the photo shows"} (a free-licence stock photo, credited in the notes), '
-            '{"generate": "what to draw"} (when the organization has an image model), or a data:image')
+            '{"draw": "what to draw"} (an illustration, icon, scene or infographic drawn by Aicser as vector art; '
+            'always available), {"generate": "what to draw"} (a photo-like image from the organization\'s image '
+            'model; drawn instead when there is none), {"diagram": "<Mermaid source>"} (a flowchart, sequence, timeline, '
+            'mind map or state diagram, drawn as written: use it for any free-form diagram the slide designs don\'t '
+            'cover), or a data:image')
 _SLIDE = {
     "type": "object",
     "description": ("A slide. Prefer a design: name it and give its content, and the layout, sizes and colours are done "

@@ -26,6 +26,7 @@ import { Textarea } from '@/components/aicser-ui/textarea';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { useTranslations } from 'next-intl';
 import type { ChartSpec, NotebookCell as Cell, CellType } from '@/services/notebookService';
+import { CellControls, CellInput, type Control } from './CellControls';
 import { CellOutputView, type OutputAction } from './CellOutputView';
 import { NotebookChart, defaultAgg } from './NotebookChart';
 import { PivotView } from './PivotView';
@@ -34,14 +35,15 @@ import { PivotFieldsPanel, emptyPivotLayout } from '@/components/analytics/Pivot
 import { layoutToPivotSpec } from '@/components/analytics/pivotFieldLayout';
 import type { PivotFieldLayout } from '@/components/analytics/pivotFieldLayout';
 import { bindModelSchema, defineNotebookThemes, registerSqlCompletion, schemaFor } from './sqlCompletion';
-import { registerPythonCompletion } from './pythonCompletion';
+import { openCall, registerPythonCompletion } from './pythonCompletion';
 import { registerInlineAi } from './inlineAi';
 import { activeSlashLine, BlockSlashMenu } from './BlockSlashMenu';
 
 const Editor = dynamic(() => import('@monaco-editor/react'), { ssr: false });
 
 export type ResultInfo = { name: string; columns: string[]; rows?: number };
-export type EditorHandle = { focus: () => void; insert: (text: string) => void };
+export type EditorHandle = { focus: () => void; insert: (text: string) => void; /** Where the cursor is in the source. */ offset?: () => number | null };
+export type CellAction = 'copy' | 'cut' | 'paste' | 'split' | 'merge';
 
 export const TYPE_ICON: Record<CellType, React.ReactNode> = {
   sql: <Database className="size-3.5" />,
@@ -82,6 +84,15 @@ type Props = {
   /** For a chart whose data isn't loaded: the cell that makes it, if any. */
   chartProducer?: { id: string; name: string } | null;
   liveImages?: string[];
+  /** Printed so far, while it runs. */
+  liveText?: string;
+  /** The controls (ipywidgets) it shows. */
+  controls?: Control[];
+  onControl?: (id: string, value: unknown) => void;
+  /** Its Python is waiting for an input(). */
+  asking?: { prompt: string; answer: (text: string) => void } | null;
+  canMerge?: boolean;
+  onCellAction?: (action: CellAction) => void;
   aiAvailable: boolean;
   onChange: (patch: Partial<Cell>) => void;
   onPickChartSource: (from: string) => void;
@@ -113,10 +124,11 @@ export function NotebookCell(props: Props) {
   const [aiOpen, setAiOpen] = useState(false);
   const [aiPrompt, setAiPrompt] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
-  const [height, setHeight] = useState(Math.min(Math.max((cell.source || '').split('\n').length, 2), 30) * LINE + 12);
+  const [height, setHeight] = useState(Math.min(Math.max((cell.source || '').split('\n').length, 1), 30) * LINE + 12);
   const runRef = useRef(props.onRun);
-  const keysRef = useRef({ insert: props.onRunInsert, escape: props.onEscape, save: props.onSaveNow });
-  keysRef.current = { insert: props.onRunInsert, escape: props.onEscape, save: props.onSaveNow };
+  const keys = { insert: props.onRunInsert, escape: props.onEscape, save: props.onSaveNow, split: () => props.onCellAction?.('split') };
+  const keysRef = useRef(keys);
+  keysRef.current = keys;
   const editorRef = useRef<import('monaco-editor').editor.IStandaloneCodeEditor | null>(null);
   useEffect(() => {
     runRef.current = props.onRun;
@@ -262,14 +274,17 @@ export function NotebookCell(props: Props) {
               <button
                 type="button"
                 className="nb-cell__gutter-run"
-                disabled={!runnable || props.busy || readOnly}
+                disabled={!runnable || props.busy}
                 aria-label={t('run')}
                 onClick={() => props.onRun(false)}
               >
                 {running ? (
                   <span className="nb-cell__count" title={t('run_count_help')}>[*]</span>
                 ) : props.execCount ? (
-                  <span className="nb-cell__count" title={t('run_count_help')}>{`[${props.execCount}]`}</span>
+                  <>
+                    <span className="nb-cell__count" title={t('run_count_help')}>{`[${props.execCount}]`}</span>
+                    <Play className="nb-cell__again size-3.5" aria-hidden />
+                  </>
                 ) : (
                   <Play className="size-3.5" />
                 )}
@@ -355,22 +370,7 @@ export function NotebookCell(props: Props) {
           {code ? (
             running ? (
               <Button size="sm" variant="destructive" onClick={props.onStop}><Square />{t('stop')}</Button>
-            ) : (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={!runnable || props.busy}
-                  onClick={() => props.onRun(false)}
-                >
-                  <Play />
-                  {t('run')}
-                </Button>
-                </TooltipTrigger>
-                <TooltipContent>{t('run_cell_keys')}</TooltipContent>
-              </Tooltip>
-            )
+            ) : null
           ) : null}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -405,6 +405,19 @@ export function NotebookCell(props: Props) {
               {readOnly ? null : (
                 <>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => props.onCellAction?.('copy')}>{t('copy_cell')}<kbd className="ml-auto text-xs text-muted-foreground">C</kbd></DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => props.onCellAction?.('cut')}>{t('cut_cell')}<kbd className="ml-auto text-xs text-muted-foreground">X</kbd></DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => props.onCellAction?.('paste')}>{t('paste_cell')}<kbd className="ml-auto text-xs text-muted-foreground">V</kbd></DropdownMenuItem>
+                  {code && !cell.collapsed ? <DropdownMenuItem onSelect={() => props.onCellAction?.('split')}>{t('split_cell')}</DropdownMenuItem> : null}
+                  {props.canMerge ? <DropdownMenuItem onSelect={() => props.onCellAction?.('merge')}>{t('merge_cell')}</DropdownMenuItem> : null}
+                  {code ? (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onSelect={() => onChange({ collapsed: !cell.collapsed })}>{t(cell.collapsed ? 'show_code' : 'hide_code')}</DropdownMenuItem>
+                      {cell.output ? <DropdownMenuItem onSelect={() => onChange({ output_hidden: !cell.output_hidden })}>{t(cell.output_hidden ? 'show_output' : 'hide_output')}</DropdownMenuItem> : null}
+                    </>
+                  ) : null}
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem variant="destructive" onSelect={() => handleMore('delete')}><Trash2 />{t('delete_cell')}</DropdownMenuItem>
                 </>
               )}
@@ -434,7 +447,11 @@ export function NotebookCell(props: Props) {
         </div>
       ) : null}
 
-      {code ? (
+      {code && cell.collapsed ? (
+        <button type="button" className="nb-cell__folded" onClick={() => onChange({ collapsed: false })} aria-label={t('show_code')} title={t('show_code')}>
+          {cell.source.trim().split('\n')[0] || t('show_code')} …
+        </button>
+      ) : code ? (
         <div className="nb-cell__editor">
           <Editor
             height={height}
@@ -451,16 +468,28 @@ export function NotebookCell(props: Props) {
             onMount={(editor, monaco) => {
               editorRef.current = editor as never;
               // Shift+Enter runs and moves on (like Jupyter); Ctrl/Cmd+Enter runs in place.
-              editor.addCommand(monaco.KeyMod.Shift | monaco.KeyCode.Enter, () => runRef.current(true));
-              editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => runRef.current(false));
-              editor.addCommand(monaco.KeyMod.Alt | monaco.KeyCode.Enter, () => keysRef.current.insert?.());
-              editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => keysRef.current.save?.());
+              // Actions, not commands: a command belongs to whichever editor was made last, so with several cells the
+              // shortcut would run another one.
+              const act = (id: string, key: number, run: () => void) => editor.addAction({ id: `aicser.${id}`, label: id, keybindings: [key], run });
+              act('run-next', monaco.KeyMod.Shift | monaco.KeyCode.Enter, () => runRef.current(true));
+              act('run', monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => runRef.current(false));
+              act('run-insert', monaco.KeyMod.Alt | monaco.KeyCode.Enter, () => keysRef.current.insert?.());
+              act('save', monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => keysRef.current.save?.());
+              act('split', monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Minus, () => keysRef.current.split?.());
+              // Shift+Tab in the middle of code shows what the name or call is, as in Jupyter; elsewhere it still outdents.
+              if (cell.type === 'python') editor.addAction({ id: 'aicser.docs', label: 'docs', keybindings: [monaco.KeyMod.Shift | monaco.KeyCode.Tab], run: () => {
+                const at = editor.getPosition();
+                const line = at ? editor.getModel()?.getLineContent(at.lineNumber).slice(0, at.column - 1) ?? '' : '';
+                if (!line.trim() || !editor.getSelection()?.isEmpty()) editor.trigger('keyboard', 'outdent', null);
+                else if (openCall(editor.getModel()?.getValueInRange({ startLineNumber: 1, startColumn: 1, endLineNumber: at!.lineNumber, endColumn: at!.column }) ?? '')) editor.trigger('keyboard', 'editor.action.triggerParameterHints', null);
+                else editor.trigger('keyboard', 'editor.action.showHover', null);
+              }, precondition: '!suggestWidgetVisible && !inSnippetMode' });
               // Esc leaves the editor for command mode, unless it's closing a suggestion or search.
-              editor.addCommand(monaco.KeyCode.Escape, () => {
+              editor.addAction({ id: 'aicser.leave', label: 'leave', keybindings: [monaco.KeyCode.Escape], run: () => {
                 (document.activeElement as HTMLElement | null)?.blur();
                 keysRef.current.escape?.();
-              }, '!suggestWidgetVisible && !findWidgetVisible && !parameterHintsVisible && !inlineSuggestionVisible');
-              const fit = () => setHeight(Math.min(Math.max(editor.getContentHeight(), 2 * LINE + 12), 30 * LINE + 12));
+              }, precondition: '!suggestWidgetVisible && !findWidgetVisible && !parameterHintsVisible && !inlineSuggestionVisible' });
+              const fit = () => setHeight(Math.min(Math.max(editor.getContentHeight(), LINE + 12), 30 * LINE + 12));
               editor.onDidContentSizeChange(fit);
               fit();
               props.registerEditor({
@@ -473,6 +502,10 @@ export function NotebookCell(props: Props) {
                   if (!selection) return;
                   editor.executeEdits('notebook-insert', [{ range: selection, text, forceMoveMarkers: true }]);
                   editor.focus();
+                },
+                offset: () => {
+                  const at = editor.getPosition();
+                  return at ? editor.getModel()?.getOffsetAt(at) ?? null : null;
                 },
               });
               if (cell.type === 'sql' && cell.data_source_id) {
@@ -519,12 +552,14 @@ export function NotebookCell(props: Props) {
         editingText && !readOnly ? (
           <div className="nb-cell__text-edit">
             <Textarea
-              className="border-0 shadow-none focus-visible:ring-0"
+              className="nb-cell__text-input"
               autoFocus
-              rows={2}
+              rows={1}
               value={cell.source}
               placeholder={t('text_placeholder_notion')}
               onChange={(e) => onChange({ source: e.target.value })}
+              onFocus={(e) => e.target.setSelectionRange(e.target.value.length, e.target.value.length)}
+              onBlur={() => { if (cell.source.trim() && document.hasFocus()) setEditingText(false); }}
               onKeyDown={(e) => {
                 if (e.key === 'Escape') {
                   e.preventDefault();
@@ -539,7 +574,6 @@ export function NotebookCell(props: Props) {
                 onPick={(type) => props.onSlashBlock?.(type)}
               />
             ) : null}
-            <Button size="sm" variant="link" onClick={() => setEditingText(false)}>{t('done')}</Button>
           </div>
         ) : (
           <div
@@ -657,9 +691,21 @@ export function NotebookCell(props: Props) {
       ) : null}
 
       {cell.type === 'sql' || cell.type === 'python' ? (
-        <CellOutputView
+        <>
+        {props.controls?.length && !cell.output_hidden ? (
+          <CellControls controls={props.controls} disabled={props.busy || !props.onControl} onChange={(id, value) => props.onControl?.(id, value)} />
+        ) : null}
+        {running && (props.liveText !== undefined || props.asking) ? (
+          <>
+            {props.liveText ? <div className="nb-output"><pre className="nb-output-text">{props.liveText}</pre></div> : null}
+            {props.asking ? <CellInput key={props.asking.prompt} prompt={props.asking.prompt} onAnswer={props.asking.answer} /> : null}
+          </>
+        ) : cell.output_hidden && cell.output ? (
+          <div className="nb-output"><Button size="sm" variant="ghost" className="w-fit" onClick={() => onChange({ output_hidden: false })}>{t('show_output')}</Button></div>
+        ) : <CellOutputView
           output={cell.output}
           images={props.liveImages}
+          dark={dark}
           canChart={cell.type === 'sql' && Boolean(cell.name)}
           readOnly={readOnly}
           onAction={props.onOutputAction}
@@ -668,7 +714,8 @@ export function NotebookCell(props: Props) {
               `The cell fails with the error below. Fix the code so it runs and still does what it was written to do; change as little as possible.\n\nError:\n${cell.output!.text!.slice(-3000)}`,
             )
             : undefined}
-        />
+        />}
+        </>
       ) : null}
         </div>
       </div>

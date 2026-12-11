@@ -173,7 +173,9 @@ TOOL_MODULES = (
     "src.modules.plant.agent_tools",
     "src.modules.activation.agent_tools",
     "src.modules.office_files.agent_tools",
+    "src.modules.office_files.media_tools",
     "src.modules.agent.research",
+    "src.modules.drives.agent_tools",
 )
 
 
@@ -204,6 +206,7 @@ PROVIDER_MODULES = (
     "src.modules.agent.mcp_client",
     "src.modules.connections.service",
     "src.modules.plugins.mcp.tools",
+    "src.modules.plugins.skills_provider",
 )
 
 

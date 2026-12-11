@@ -6,47 +6,21 @@
 
 /* ── Overlays — one visible rim (wrapper is positioning-only) ── */
 
-.ant-dropdown:not(.ant-dropdown-hidden),
-.ant-dropdown.ant-dropdown-menu-submenu-popup,
-.ant-dropdown-menu-submenu-popup,
-/* antd 6 gives the submenu popup wrapper the .ant-dropdown-menu class too; without this the
-   surface rule below paints it as a second rim around the submenu list. */
-.ant-dropdown-menu.ant-dropdown-menu-submenu-popup {
+.ant-dropdown:not(.ant-dropdown-hidden) {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
   padding: 0 !important;
-  outline: none !important;
-}
-
-.ant-dropdown-menu:not(.ant-dropdown-menu-submenu-popup),
-.ant-dropdown-menu-submenu-popup > .ant-dropdown-menu,
-.ant-dropdown-menu-submenu-popup .ant-dropdown-menu:not(.ant-dropdown-menu-submenu-popup) {
-  background: var(--ant-color-bg-elevated) !important;
-  border: var(--overlay-border) !important;
-  border-radius: var(--overlay-radius) !important;
-  box-shadow: var(--overlay-shadow) !important;
-  padding: 4px !important;
   outline: none !important;
 }
 
 /* Nested submenu: sit beside parent with a single surface (no stacked rims) */
-.ant-dropdown-menu-submenu-popup {
-  margin-left: 4px !important;
-}
 
-.widget-overflow-dropdown.ant-dropdown,
-.widget-overflow-dropdown .ant-dropdown-menu-submenu-popup {
+.widget-overflow-dropdown.ant-dropdown {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
   padding: 0 !important;
-}
-
-.widget-overflow-dropdown .ant-dropdown-menu:not(.ant-dropdown-menu-submenu-popup),
-.widget-overflow-dropdown .ant-dropdown-menu-submenu-popup > .ant-dropdown-menu {
-  border: var(--overlay-border) !important;
-  box-shadow: var(--overlay-shadow) !important;
 }
 
 .ant-select-dropdown:not(.ant-select-dropdown-hidden) {
@@ -55,19 +29,6 @@
   border: var(--overlay-border) !important;
   box-shadow: var(--overlay-shadow) !important;
   border-radius: var(--overlay-radius) !important;
-}
-
-.ant-popover .ant-popover-inner {
-  background: var(--ant-color-bg-elevated) !important;
-  border: var(--overlay-border) !important;
-  box-shadow: var(--overlay-shadow) !important;
-  border-radius: var(--overlay-radius) !important;
-  padding: var(--spacing-sm) var(--spacing-md) !important;
-}
-
-.ant-tooltip .ant-tooltip-inner {
-  border-radius: var(--radius-sm) !important;
-  box-shadow: var(--overlay-shadow) !important;
 }
 
 /* Modal background/border/shadow are owned by antd's own defaults +
@@ -82,22 +43,6 @@
 }
 
 /* ── Menu / select items ── */
-
-.ant-dropdown-menu-item,
-.ant-dropdown-menu-submenu-title,
-.ant-select-item {
-  border-radius: var(--radius-sm) !important;
-  margin: 1px 0 !important;
-  transition: var(--interaction-hover-transition) !important;
-}
-
-.ant-dropdown-menu-item:hover,
-.ant-dropdown-menu-submenu-title:hover,
-.ant-select-item-option-active:not(.ant-select-item-option-disabled),
-.ant-select-item-option:hover:not(.ant-select-item-option-disabled) {
-  background: var(--interaction-hover-bg-strong) !important;
-  transform: none !important;
-}
 
 /* ── Buttons — flat motion ── */
 
@@ -128,11 +73,6 @@
 
 /* ── Navigation menus ── */
 
-.ant-menu-item,
-.ant-menu-submenu-title {
-  transition: var(--interaction-hover-transition) !important;
-}
-
 /* Sidebar SubMenu (a collapsible nav section like "Dashboard Studio" or
    "Data & Model") in inline mode: both the SubMenu's own title text AND
    its expanded children's container repeatedly resolve through antd's own
@@ -144,11 +84,6 @@
    itemColor/itemBg pair directly (see ThemeProvider.tsx's Menu component
    tokens) rather than depending on antd's token resolution for these
    elements specifically. */
-.ant-menu-dark .ant-menu-submenu-title,
-.ant-menu-dark .ant-menu-submenu-title .ant-menu-submenu-arrow,
-.ant-menu-dark .ant-menu-submenu-title .ant-menu-title-content {
-  color: #e6edf3 !important;
-}
 /* NOT --ant-menu-item-selected-color: that token is dark navy (#0d1117),
    meant for text sitting on the filled teal --ant-menu-item-selected-bg a
    selected *leaf* item gets (see the .ant-menu-item-selected rule below,
@@ -157,74 +92,11 @@
    stays transparent, so the earlier version of this rule was pasting
    near-black text onto the dark sidebar itself. Fall back to the same
    light base color used for the unselected state. */
-.ant-menu-dark .ant-menu-submenu-selected > .ant-menu-submenu-title,
-.ant-menu-dark .ant-menu-submenu-selected > .ant-menu-submenu-title .ant-menu-title-content,
-.ant-menu-dark .ant-menu-submenu-selected > .ant-menu-submenu-title .ant-menu-submenu-arrow {
-  /* The section holding the current page: brand colour + weight, so you can see where you
-     are even when the section is folded (it used to look identical to the others). */
-  color: var(--ant-color-primary-text, #5eead4) !important;
-  font-weight: 600;
-}
-.ant-menu-dark .ant-menu-sub.ant-menu-inline {
-  background: var(--color-bg-navigation-sider, #030712) !important;
-}
-.ant-menu-dark .ant-menu-sub.ant-menu-inline .ant-menu-item,
-.ant-menu-dark .ant-menu-sub.ant-menu-inline .ant-menu-item .ant-menu-title-content {
-  color: #e6edf3 !important;
-}
-.ant-menu-dark .ant-menu-sub.ant-menu-inline .ant-menu-item-selected,
-.ant-menu-dark .ant-menu-sub.ant-menu-inline .ant-menu-item-selected .ant-menu-title-content {
-  color: var(--ant-menu-item-selected-color, #ffffff) !important;
-}
-
-.ant-menu-light .ant-menu-submenu-title,
-.ant-menu-light .ant-menu-submenu-title .ant-menu-submenu-arrow,
-.ant-menu-light .ant-menu-submenu-title .ant-menu-title-content {
-  color: #24292f !important;
-}
-.ant-menu-light .ant-menu-submenu-selected > .ant-menu-submenu-title,
-.ant-menu-light .ant-menu-submenu-selected > .ant-menu-submenu-title .ant-menu-title-content,
-.ant-menu-light .ant-menu-submenu-selected > .ant-menu-submenu-title .ant-menu-submenu-arrow {
-  color: var(--ant-color-primary, #0f766e) !important;
-  font-weight: 600;
-}
-.ant-menu-light .ant-menu-sub.ant-menu-inline {
-  background: var(--color-bg-navigation-sider, #eef1f5) !important;
-}
-.ant-menu-light .ant-menu-sub.ant-menu-inline .ant-menu-item,
-.ant-menu-light .ant-menu-sub.ant-menu-inline .ant-menu-item .ant-menu-title-content {
-  color: #24292f !important;
-}
-
-.ant-menu-item:hover,
-.ant-menu-submenu-title:hover {
-  transform: none !important;
-}
 
 /* ── Tables & lists ── */
 
-.ant-table-tbody > tr {
-  transition: var(--interaction-hover-transition) !important;
-}
-
-.ant-table-tbody > tr:hover > td {
-  background: var(--interaction-hover-bg) !important;
-}
-
-.ant-list-item {
-  transition: var(--interaction-hover-transition) !important;
-}
-
 /* Hover highlight only where a row is actually clickable (antd sets cursor:pointer via
    onClick → .ant-list-item with a role/button, or opt-in .list-item-interactive). */
-.ant-list-item.list-item-interactive:hover,
-.ant-list-item[role="button"]:hover,
-.ant-list-item[style*="cursor: pointer"]:hover {
-  background: var(--interaction-hover-bg) !important;
-}
-.ant-list-item:hover {
-  transform: none !important;
-}
 
 /* ── Tabs ── */
 
@@ -238,115 +110,23 @@
 
 /* ── Cards — lift only on intentional marketing/stat tiles ── */
 
-.ant-card:hover:not(.page-section-card):not(.stat-card):not(.summary-card),
 .content-card:hover:not(.page-section-card):not(.stat-card):not(.summary-card) {
   transform: none !important;
 }
 
-.page-section-card.ant-card:hover,
-.stat-card.ant-card:hover,
 .summary-card:hover {
   transform: translateY(-1px) !important;
 }
 
 /* ── Trees — row hover, bare chevrons (icon centered in row) ── */
 
-.ant-tree .ant-tree-treenode {
-  display: flex !important;
-  align-items: center !important;
-  border-radius: var(--radius-xs);
-  transition: var(--interaction-hover-transition);
-}
-
-.ant-tree .ant-tree-switcher {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  align-self: center !important;
-  flex: none !important;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
-  width: 20px !important;
-  min-width: 20px !important;
-  height: 28px !important;
-  min-height: 28px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  line-height: 0 !important;
-  color: var(--ant-color-text-quaternary);
-  transition: color 0.15s ease;
-}
-
-.ant-tree .ant-tree-switcher:hover,
-.ant-tree .ant-tree-switcher:focus,
-.ant-tree .ant-tree-switcher:active {
-  background: transparent !important;
-  box-shadow: none !important;
-}
-
-.ant-tree .ant-tree-switcher .ant-tree-switcher-icon,
-.ant-tree .ant-tree-switcher .anticon {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  font-size: 10px !important;
-  line-height: 1 !important;
-  vertical-align: middle !important;
-}
-
-.ant-tree .ant-tree-switcher-noop {
-  width: 20px !important;
-  min-width: 20px !important;
-  background: transparent !important;
-  cursor: default;
-}
-
-.ant-tree .ant-tree-treenode:hover {
-  background: var(--interaction-hover-bg);
-}
-
-.ant-tree .ant-tree-treenode:hover .ant-tree-switcher {
-  color: var(--ant-color-text-secondary);
-}
-
-.ant-tree .ant-tree-treenode.ant-tree-treenode-selected {
-  background: var(--ant-color-primary-bg);
-}
-
-.ant-tree .ant-tree-node-content-wrapper,
-.ant-tree .ant-tree-node-content-wrapper:hover,
-.ant-tree .ant-tree-node-selected .ant-tree-node-content-wrapper {
-  background: transparent !important;
-  transition: none !important;
-}
-
 /* Workspace filter inputs — single border ring */
-.chat-page-container .schema-explorer-toolbar .ant-input-affix-wrapper,
-.query-editor-workspace .schema-explorer-toolbar .ant-input-affix-wrapper {
-  box-shadow: none !important;
-}
-
-.chat-page-container .schema-explorer-toolbar .ant-input-affix-wrapper-focused,
-.query-editor-workspace .schema-explorer-toolbar .ant-input-affix-wrapper-focused {
-  box-shadow: none !important;
-  outline: none !important;
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .ant-btn,
-  .ant-dropdown-menu-item,
-  .ant-menu-item,
-  .ant-table-tbody > tr,
-  .ant-list-item,
-  .ant-tree-treenode,
-  .ant-tree-switcher {
+  .ant-btn {
     transition: none !important;
   }
 
-  .page-section-card.ant-card:hover,
-  .stat-card.ant-card:hover,
   .summary-card:hover {
     transform: none !important;
   }

@@ -4,13 +4,15 @@
  */
 const LOADERS: Record<string, () => Promise<unknown>> = {
   '/chat': () => import('../../ee/chat-page'),
-  '/agent': () => import('@/ee-lazy/AgentPage'),
-  '/agents': () => import('@/ee-lazy/AiAgentsPage'),
+  // Assistants, pipelines and AI decisions open as tabs of AI team, Prepare and Predictions: load both.
+  '/agent': () => Promise.all([import('@/ee-lazy/AgentPage'), import('@/ee-lazy/AiAgentsPage')]),
+  '/agents': () => Promise.all([import('@/ee-lazy/AgentPage'), import('@/ee-lazy/AiAgentsPage')]),
   '/alerts': () => import('@/ee-lazy/AlertsPage'),
   '/catalog': () => import('@/ee-lazy/CatalogPage'),
   '/pipelines': () => import('@/ee-lazy/PipelinesPage'),
-  '/models': () => import('@/ee-lazy/ModelsPage'),
-  '/ai-decisions': () => import('@/ee-lazy/AIDecisionsPage'),
+  '/prepare': () => import('@/ee-lazy/PipelinesPage'),
+  '/models': () => Promise.all([import('@/ee-lazy/ModelsPage'), import('@/ee-lazy/AIDecisionsPage')]),
+  '/ai-decisions': () => Promise.all([import('@/ee-lazy/ModelsPage'), import('@/ee-lazy/AIDecisionsPage')]),
   '/master-data': () => import('@/ee-lazy/MasterDataPage'),
   '/apps': () => import('@/ee-lazy/AppsPage'),
   '/drives': () => import('@/ee-lazy/DrivesPage'),

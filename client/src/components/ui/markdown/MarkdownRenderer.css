@@ -520,6 +520,12 @@
     text-align: center;
 }
 
+.markdown-content .markdown-svg img {
+    width: 100%;
+    max-width: 720px;
+    height: auto;
+}
+
 .markdown-content .markdown-diagram svg {
     max-width: 100%;
     height: auto;

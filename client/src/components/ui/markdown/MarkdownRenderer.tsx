@@ -116,6 +116,28 @@ function MermaidDiagram({ code }: { code: string }) {
         : <div className="markdown-diagram" aria-busy="true" />;
 }
 
+/** ```svg blocks as pictures (an illustration, icon or infographic Aicser drew). The SVG is the model's output, so
+ * only drawing is kept (DOMPurify's SVG profile: no scripts, handlers, foreign HTML or outside links); if nothing
+ * drawable is left, the source shows as code. */
+function SvgPicture({ code }: { code: string }) {
+    const [clean, setClean] = React.useState<string | null | false>(null);
+    React.useEffect(() => {
+        let cancelled = false;
+        void import('dompurify').then(({ default: DOMPurify }) => {
+            const body = DOMPurify.sanitize(code, { USE_PROFILES: { svg: true, svgFilters: true }, FORBID_TAGS: ['foreignObject', 'image', 'a'], RETURN_DOM: true });
+            const svg = body.querySelector('svg');
+            // Shown as an image, not inline: the picture's own CSS (colours, keyframes) animates it but can't restyle
+            // the page around it, and an image never loads anything from outside.
+            if (!cancelled) setClean(svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}` : false);
+        }).catch(() => { if (!cancelled) setClean(false); });
+        return () => { cancelled = true; };
+    }, [code]);
+    if (clean === false) return <MarkdownCodeBlock className="language-svg">{code}</MarkdownCodeBlock>;
+    return clean
+        ? <div className="markdown-diagram markdown-svg"><img src={clean} alt="Picture" /></div>
+        : <div className="markdown-diagram" aria-busy="true" />;
+}
+
 const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ 
     content, 
     className = '' 
@@ -142,6 +164,9 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
                         const isBlock = inline === false || (inline !== true && hasFenceLanguage);
                         if (isBlock && /\blanguage-mermaid\b/.test(cls)) {
                             return <MermaidDiagram code={reactNodeToPlainText(children).replace(/\n$/, '')} />;
+                        }
+                        if (isBlock && /\blanguage-svg\b/.test(cls)) {
+                            return <SvgPicture code={reactNodeToPlainText(children).replace(/\n$/, '')} />;
                         }
                         if (isBlock) {
                             return (

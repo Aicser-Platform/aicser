@@ -558,6 +558,8 @@ const SocialFeedPage: React.FC = () => {
       {/* Toolbar: stays in view while the posts scroll under it. */}
       <div className="sticky top-0 z-30 -mx-4 bg-background/95 px-4 pb-3 pt-4 backdrop-blur sm:-mx-6 sm:px-6">
         <div className="mx-auto w-full max-w-6xl">
+          {/* Same header as every page: the title, then the filters. */}
+          <h1 className="page-title m-0 mb-3">{t('page_title')}</h1>
           <FeedFilters
             value={filters}
             options={filterOptions}

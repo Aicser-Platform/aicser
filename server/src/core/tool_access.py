@@ -137,12 +137,17 @@ async def entitled_tools(
     """The candidates this person may use now, by name."""
     disabled = await disabled_capabilities(caller.organization_id)
     disabled |= {str(n).strip() for n in (disabled_extra or []) if str(n).strip()}
+    from src.core import run_envelope
+
+    envelope = run_envelope.current()  # an AI task held below its person
     sandboxed = await in_sandbox(caller.organization_id)
     features: Dict[str, bool] = {}
     perms: Dict[str, bool] = {}
     out: Dict[str, ToolSpec] = {}
     for spec in candidates:
         if spec.name in disabled or int(spec.tier) > int(max_tier):
+            continue
+        if envelope is not None and not envelope.allows_tool(spec.name, int(spec.tier)):
             continue
         if sandboxed and not _sandbox_allows(spec):
             continue

@@ -87,7 +87,9 @@ class GuestActIn(BaseModel):
 
 
 def _ip(request: Request) -> str:
-    return (request.client.host if request.client else "")[:64]
+    from src.shared import abuse
+
+    return abuse.address(request)[:64]
 
 
 def _party_view(party: OfficeSigningParty, *, reveal_email: bool, is_you: bool) -> Dict[str, Any]:

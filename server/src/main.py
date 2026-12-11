@@ -213,6 +213,7 @@ if is_ee_enabled():
         ("src.modules.ai.semantic_router", "router", "/api", "Semantic layer"),
         ("src.modules.lakehouse.router", "router", "/api", "Lakehouse"),
         ("src.modules.catalog.router", "router", "/api", "Catalog bridge"),
+        ("src.modules.catalog.incidents_router", "router", "/api", "Incidents"),
         ("src.modules.bi_sync.router", "router", "/api", "BI Sync"),
         ("src.modules.warehouse.router", "router", "/api", "Warehouse"),
         ("src.modules.master_data.router", "router", "/api", "Master data"),

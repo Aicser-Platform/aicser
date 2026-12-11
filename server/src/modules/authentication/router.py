@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 import logging
 
+from src.shared import abuse
 from src.db.session import get_async_session
 from src.modules.authentication.schemas import (
     ChangePasswordRequest,
@@ -105,8 +106,8 @@ async def login(body: LoginRequest, request: Request, response: Response, db: As
     from src.shared import login_guard
     from src.shared.middleware.audit_logger import log_audit_event
 
-    ip = request.client.host if request.client else None
-    wait = await login_guard.locked_for(body.email)
+    ip = abuse.address(request) or None
+    wait = await login_guard.locked_for(body.email, ip)
     if wait:
         await log_audit_event("login_blocked", category="security", action="login", ip_address=ip,
                               metadata={"reason": "account_locked", "email_hash": _email_hash(body.email)})
@@ -114,12 +115,12 @@ async def login(body: LoginRequest, request: Request, response: Response, db: As
                             detail=f"Too many failed sign-ins. Try again in {max(1, wait // 60)} minutes.")
     user = await _authenticate(db, body.email, body.password)
     if not user:
-        locked = await login_guard.record_failure(body.email)
+        locked = await login_guard.record_failure(body.email, ip)
         await log_audit_event("account_locked" if locked else "login_failed", category="security", action="login",
                               ip_address=ip, metadata={"email_hash": _email_hash(body.email)})
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
                             detail="Invalid email or password")
-    await login_guard.clear(body.email)
+    await login_guard.clear(body.email, ip)
 
     # 2FA accounts: password alone isn't enough yet. Don't issue a session token
     # or set the auth cookie -- hand back a short-lived pending-login token the
@@ -250,7 +251,7 @@ async def forgot_password(
     await request_password_reset(
         db,
         body.email,
-        request_ip=request.client.host if request.client else None,
+        request_ip=abuse.address(request) or None,
         user_agent=request.headers.get("user-agent"),
     )
     return {"message": PASSWORD_RESET_PUBLIC_MESSAGE}

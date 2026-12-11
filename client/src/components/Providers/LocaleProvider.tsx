@@ -1,11 +1,12 @@
 'use client';
 
-import { ReactNode, useEffect, useState } from 'react';
-import { NextIntlClientProvider } from 'next-intl';
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { IntlErrorCode, NextIntlClientProvider, type IntlError } from 'next-intl';
 import { DEFAULT_LOCALE, loadDayjsLocale } from '@/config/locales';
 import { applyTypographyForLocale } from '@/config/typography';
 import { mergeMessagesWithEnglishFallback } from '@/utils/mergeMessagesWithEnglish';
 import { loadLocaleMessages } from '@/utils/loadLocaleMessages';
+import { BootSkeleton } from '@/components/ui/BootSkeleton';
 import { fetchApi } from '@/utils/api';
 import { getCeBearerToken } from '@/auth/ce/bearerToken';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -42,6 +43,12 @@ function waitForAuthSettled(maxMs = 4000): Promise<void> {
     });
 }
 
+/** What shows for a missing text while it's fetched: "company.review.col_goal" reads "Goal". */
+export function readableKey({ key }: { key: string }): string {
+    const words = (key.split('.').pop() ?? '').replace(/^(tab|col|status|st|why)_/, '').replace(/_/g, ' ');
+    return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export function LocaleProvider({ children }: { children: ReactNode }) {
     const [locale, setLocale] = useState<string>(DEFAULT_LOCALE);
     const [timeZone, setTimeZone] = useState<string>(() => getInitialTimezone());
@@ -49,14 +56,14 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
     const loadLocaleData = async (targetLocale: string) => {
         try {
-            const [loaded] = await Promise.all([
+            const [loaded, en] = await Promise.all([
                 loadLocaleMessages(targetLocale),
+                targetLocale === DEFAULT_LOCALE ? null : loadLocaleMessages(DEFAULT_LOCALE),
                 loadDayjsLocale(targetLocale).catch(() => targetLocale),
             ]);
-            if (targetLocale === DEFAULT_LOCALE) {
+            if (!en) {
                 setMessages(loaded);
             } else {
-                const en = await loadLocaleMessages(DEFAULT_LOCALE);
                 setMessages(mergeMessagesWithEnglishFallback(en, loaded));
             }
             setLocale(targetLocale);
@@ -121,12 +128,30 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
         };
     }, [locale]);
 
+    // A tab left open across a release holds that day's wording, so a new page's text would show as raw keys. The
+    // first one missing fetches the wording again (the browser's copy is checked by ETag); one that's still missing
+    // isn't asked for twice.
+    const asked = useRef(new Set<string>());
+    const refetching = useRef(false);
+    const onError = useCallback((error: IntlError) => {
+        if (process.env.NODE_ENV !== 'production') console.error(error);
+        if (error.code !== IntlErrorCode.MISSING_MESSAGE) return;
+        const known = asked.current.has(error.message);
+        asked.current.add(error.message);
+        if (known || refetching.current) return;
+        refetching.current = true;
+        window.setTimeout(() => void loadLocaleData(locale).finally(() => { refetching.current = false; }), 0);
+        // loadLocaleData only sets state.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [locale]);
+
     if (!messages) {
-        return null;
+        return <BootSkeleton />;
     }
 
     return (
-        <NextIntlClientProvider key={locale} locale={locale} messages={messages} timeZone={timeZone}>
+        <NextIntlClientProvider key={locale} locale={locale} messages={messages} timeZone={timeZone}
+            onError={onError} getMessageFallback={readableKey}>
             {children}
         </NextIntlClientProvider>
     );

@@ -34,3 +34,38 @@ def test_cards_and_files_are_cleaned():
     assert cards == [{"kind": "chart", "id": "1", "title": "Sales"}]
     files = S._clean_attachments([{"id": "f1", "name": "a.pdf", "size": "12"}, {"name": "no id"}])
     assert files == [{"id": "f1", "name": "a.pdf", "type": "", "size": 12}]
+
+
+def test_a_voice_message_keeps_its_length_and_loudness():
+    [a] = S._clean_attachments([{"id": "f1", "voice": {"seconds": 4.26, "wave": [0, 99, -3, 12], "evil": "x"}}])
+    assert a["voice"] == {"seconds": 4.3, "wave": [0, 31, 0, 12]}
+    for bad in ({"seconds": "x"}, {"seconds": 0}, {"seconds": 3, "wave": ["loud"]}, {"seconds": float("nan")}, "voice", {"seconds": 1, "wave": 5}):
+        assert "voice" not in S._clean_attachments([{"id": "f1", "voice": bad}])[0]
+    assert len(S._clean_voice({"seconds": 1, "wave": [1] * 500})["wave"]) == 64
+
+
+@pytest.mark.asyncio
+async def test_only_sound_files_can_be_voice_messages():
+    class Rows:
+        def mappings(self): return self
+        def all(self): return [{"id": "a", "name": "v.webm", "content_type": "audio/webm", "size": 9},
+                               {"id": "b", "name": "x.pdf", "content_type": "application/pdf", "size": 9}]
+
+    class Db:
+        async def execute(self, *_): return Rows()
+
+    voice = {"seconds": 2.0, "wave": [1]}
+    out = await S._own_files(Db(), "c", [{"id": "a", "voice": voice}, {"id": "b", "voice": voice}, {"id": "stranger"}])
+    assert [(x["id"], x.get("voice")) for x in out] == [("a", voice), ("b", None)]
+
+
+def test_recorded_types_lose_their_codec():
+    assert S.plain_type("audio/webm;codecs=opus") == "audio/webm"
+    assert S.plain_type(None) == "application/octet-stream"
+
+
+def test_notifications_say_it_is_a_voice_message():
+    from ee.modules.channels.notify import _sent
+
+    assert _sent([{"id": "a", "voice": {"seconds": 1}}]) == "Sent a voice message"
+    assert _sent([{"id": "a"}]) == "Sent a file"

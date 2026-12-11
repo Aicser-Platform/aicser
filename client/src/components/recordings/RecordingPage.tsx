@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Captions, Crop, Download, FileText, Pause, Play, Scissors, Sparkles, Trash2, X } from 'lucide-react';
+import { Captions, Crop, Download, FileText, Pause, Play, Scissors, Trash2, X, Wand2 } from 'lucide-react';
 import { DashboardPageShell } from '@/components/layout/DashboardPageShell';
 import { PageLoading } from '@/components/ui/AppLoadingIndicator';
 import { AicserUi } from '@/components/aicser-ui/scope';
@@ -335,7 +335,7 @@ export function RecordingPage({ id }: { id: string }) {
               </Button>
               {rec.ai_on ? (
                 <Button disabled={making !== 'choose' || (!steps.length && !segments.length)} onClick={() => void make(true)}>
-                  {making === 'ai' ? <Spinner /> : <Sparkles />}{t('with_ai')}
+                  {making === 'ai' ? <Spinner /> : <Wand2 />}{t('with_ai')}
                 </Button>
               ) : null}
             </DialogFooter>

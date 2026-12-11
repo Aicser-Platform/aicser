@@ -59,7 +59,7 @@ async function exists(path: string): Promise<boolean> {
 
 async function run(input: {
   cells: Cell[]; callback: string; secret: string; sources: Array<{ id: string; name: string; type?: string }>; projectId?: string | null;
-  packages?: Pkg[];
+  packages?: Pkg[]; files?: string[];
 }) {
   // Package files come through the same door as data: this run's callback, with its secret.
   const fetchFile = async (kind: "packages" | "pyodide", file: string, sha: string): Promise<Uint8Array> => {
@@ -163,6 +163,12 @@ async function run(input: {
     for (const p of input.packages) py.FS.writeFile(`/tmp/wheels/${p.file}`, await fetchFile("packages", p.file, p.sha256));
     await installFiles(input.packages.map((p) => p.file));
   }
+  // The notebook's own files, where its Python opens them by name.
+  for (const name of input.files ?? []) {
+    const res = await fetch(`${input.callback}/files/${encodeURIComponent(name)}`, { headers: { "X-Run-Secret": input.secret } });
+    if (!res.ok) throw new Error(`The file ${name} isn't available (${res.status}).`);
+    py.FS.writeFile(`${py.FS.cwd()}/${name}`, new Uint8Array(await res.arrayBuffer()));
+  }
   let lastSqlSource: string | null = null;
   const bridge = createPythonBridge({
     api,
@@ -204,14 +210,18 @@ async function run(input: {
         let stdout = "";
         py.setStdout({ batched: (s: string) => { stdout += `${s}\n`; } });
         py.setStderr({ batched: (s: string) => { stdout += `${s}\n`; } });
+        py.runPython("_aicser_shown.clear()");
+        py.globals.set("_aicser_src", cell.source);
+        // !pip and %magics become plain Python; the approved packages are installed already.
+        const [code, wanted] = py.runPython("_aicser_jupyter(_aicser_src)").toJs() as [string, string[]];
         // Package loading reports progress on stdout; keep it out of the cell's output.
         const quiet = { messageCallback: () => {}, errorCallback: () => {} };
-        if (/\bmatplotlib\b|\bplt\b/.test(cell.source)) {
+        if (/\bmatplotlib\b|\bplt\b/.test(code)) {
           await py.loadPackage("matplotlib", quiet);
           py.runPython("import matplotlib\nmatplotlib.use('AGG')");
         }
-        await ensurePyodide(cell.source);
-        py.globals.set("_aicser_src", cell.source);
+        await ensurePyodide([...wanted.map((w) => `import ${w.split(/[=<>~!]/)[0].replace(/[-.]/g, "_")}`), code].join("\n"));
+        py.globals.set("_aicser_src", code);
         const prepared = py.runPython("_aicser_prepare(_aicser_src)");
         py.runPython("del _aicser_src");
         const value = await py.runPythonAsync(prepared);
@@ -221,7 +231,8 @@ async function run(input: {
           if (py.runPython("isinstance(_aicser_last, (pd.DataFrame, pd.Series))")) {
             out = { kind: "table", ...py.runPython(`_aicser_frame(_aicser_last, ${OUTPUT_ROWS})`).toJs({ dict_converter: Object.fromEntries }) };
           } else {
-            out = { kind: "text", text: String(py.runPython("repr(_aicser_last)")).slice(0, 20000) };
+            if (py.runPython("_aicser_html(_aicser_last)")) py.runPython("display(_aicser_last)");
+            else out = { kind: "text", text: String(py.runPython("repr(_aicser_last)")).slice(0, 20000) };
           }
           py.runPython("del _aicser_last");
           if (typeof value.destroy === "function") value.destroy();
@@ -230,7 +241,8 @@ async function run(input: {
         const text = [stdout.trim(), out.kind === "text" ? out.text : null].filter(Boolean).join("\n").slice(0, 20000);
         if (out.kind === "table") out = { ...out, text: stdout.trim() || undefined };
         else out = { kind: images.length ? "image" : "text", text: text || undefined, image: images[0] };
-        outputs[cell.id] = { ...out, ran_at: ranAt, duration_ms: Math.round(performance.now() - started) };
+        const html = py.runPython("_aicser_take_shown()") || undefined;
+        outputs[cell.id] = { ...out, html, ran_at: ranAt, duration_ms: Math.round(performance.now() - started) };
       }
     } catch (err) {
       const message = cell.type === "python" ? cleanError(err) : String((err as Error)?.message ?? err);

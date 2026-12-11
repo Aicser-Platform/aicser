@@ -20,8 +20,8 @@ from src.modules.office_files.models import OfficeFile, OfficeFileShare
 
 SLUG_ALPHABET = string.ascii_letters + string.digits
 SLUG_LENGTH = 12  # ~71 bits: unguessable
-NOUNS = {"document": "document", "presentation": "presentation"}
-LIST_PATHS = {"document": "/docs", "presentation": "/slides"}
+NOUNS = {"document": "document", "presentation": "presentation", "board": "board"}
+LIST_PATHS = {"document": "/docs", "presentation": "/slides", "board": "/board"}
 
 
 def now() -> datetime:

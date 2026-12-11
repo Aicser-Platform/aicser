@@ -231,11 +231,6 @@ html.dark .studio-sidebar-panel--ai,
   flex-shrink: 0;
 }
 
-.dashboard-drawer-search .ant-input-affix-wrapper {
-  border-radius: 8px;
-  padding-block: 5px;
-}
-
 .dashboard-drawer-facets.ant-segmented {
   width: 100%;
   padding: 2px;
@@ -245,16 +240,6 @@ html.dark .studio-sidebar-panel--ai,
 .dashboard-drawer-facets.ant-segmented .ant-segmented-item {
   flex: 1 1 0;
   min-width: 0;
-}
-
-.dashboard-drawer-facets.ant-segmented .ant-segmented-item-label {
-  min-height: 28px;
-  line-height: 28px;
-  padding: 0 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
 }
 
 .dashboard-drawer-facet-label {
@@ -459,27 +444,10 @@ html.dark .studio-sidebar-panel--ai,
   margin: 0 !important;
 }
 
-.dashboard-drawer-empty .ant-empty-description {
-  font-size: 12px;
-  color: var(--ant-color-text-tertiary);
-}
-
 .dashboard-drawer-templates {
   margin-top: auto;
   flex-shrink: 0;
   border-top: 1px solid var(--ant-color-border-secondary);
-}
-
-.dashboard-drawer-templates .ant-collapse-header {
-  padding: 10px 12px !important;
-  color: var(--ant-color-text-tertiary) !important;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-
-.dashboard-drawer-templates .ant-collapse-content-box {
-  padding: 0 10px 12px !important;
 }
 
 .dashboard-template-list {

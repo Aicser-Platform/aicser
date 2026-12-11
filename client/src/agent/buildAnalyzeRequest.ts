@@ -2,6 +2,7 @@ import { activeChatAgent } from './activeChatAgent';
 import type { SurfaceContext } from '@/agent/surfaceContext';
 import { analysisModeForSurface } from '@/agent/surfaceContext';
 import { knowledgeScope } from './knowledgeScope';
+import { effortField } from './thinkingEffort';
 
 export type AnalyzeRequestLifecycle = {
   target_dashboard_id?: string;
@@ -102,6 +103,7 @@ export function buildChatAnalyzeRequestBody(opts: {
       : {}),
     // Libraries picked for this question win; otherwise the documents in the person's chosen scope.
     ...(!opts.kbLibraryIds?.length && knowledgeScope() ? { knowledge_scope: knowledgeScope() } : {}),
+    ...effortField(),
     ...(opts.actionsApproved ? { actions_approved: true } : {}),
     ...(opts.attachments?.length ? { attachments: opts.attachments } : {}),
   };

@@ -617,8 +617,9 @@ class OnboardingService:
         # ── Check whether user already has an organization ─────────────
         existing = await self.db.execute(
             text("""
-                SELECT ur.organization_id
+                SELECT ur.organization_id, (r.name = 'org_owner') AS is_owner
                 FROM   user_roles ur
+                LEFT JOIN roles r ON r.id = ur.role_id
                 WHERE  ur.user_id = :user_id
                   AND  ur.organization_id IS NOT NULL
                 ORDER BY ur.created_at ASC
@@ -628,7 +629,11 @@ class OnboardingService:
         )
         row = existing.fetchone()
 
-        if row and row.organization_id:
+        if row and row.organization_id and not row.is_owner:
+            # A member who joined someone else's organization: their onboarding answer is their own
+            # "company" field, never a new name for the whole organization.
+            organization_id = row.organization_id
+        elif row and row.organization_id:
             organization_id = row.organization_id
             # Update the name (rename only – no new row)
             await self.db.execute(
