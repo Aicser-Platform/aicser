@@ -1,6 +1,7 @@
 import { useOrganizationStore } from '@/stores/useOrganizationStore';
 import { useProjectStore } from '@/stores/useProjectStore';
 import { clearTrialEnded } from '@/lib/trialEnded';
+import { BRAND_THEME_KEY, LEGACY_DARK_MODE_KEY, THEME_MODE_KEY } from '@/components/Providers/themeStorage';
 
 /**
  * Clear all localStorage data on logout.
@@ -11,16 +12,16 @@ export function clearLocalStorageOnLogout(): void {
   if (typeof window === 'undefined') return;
   try {
     const locale = window.localStorage.getItem('aiser_locale');
-    const darkMode = window.localStorage.getItem('darkMode');
-    const themeMode = window.localStorage.getItem('aicser_theme_mode');
-    const brandTheme = window.localStorage.getItem('aicser_brand_theme');
+    const darkMode = window.localStorage.getItem(LEGACY_DARK_MODE_KEY);
+    const themeMode = window.localStorage.getItem(THEME_MODE_KEY);
+    const brandTheme = window.localStorage.getItem(BRAND_THEME_KEY);
 
     window.localStorage.clear();
 
     if (locale) window.localStorage.setItem('aiser_locale', locale);
-    if (darkMode) window.localStorage.setItem('darkMode', darkMode);
-    if (themeMode) window.localStorage.setItem('aicser_theme_mode', themeMode);
-    if (brandTheme) window.localStorage.setItem('aicser_brand_theme', brandTheme);
+    if (darkMode) window.localStorage.setItem(LEGACY_DARK_MODE_KEY, darkMode);
+    if (themeMode) window.localStorage.setItem(THEME_MODE_KEY, themeMode);
+    if (brandTheme) window.localStorage.setItem(BRAND_THEME_KEY, brandTheme);
   } catch (e) {
     console.warn('Failed to clear localStorage on logout:', e);
   }

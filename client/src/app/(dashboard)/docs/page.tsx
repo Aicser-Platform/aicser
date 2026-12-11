@@ -23,6 +23,7 @@ function DocsList() {
       store={documentStore}
       noun={t('noun_document')}
       title={t('title_docs')}
+      subtitle={t('subtitle_docs')}
       fileType="doc"
       blank={blankDocument}
       templates={DOC_TEMPLATES}

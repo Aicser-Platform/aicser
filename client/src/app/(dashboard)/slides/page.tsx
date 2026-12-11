@@ -22,6 +22,7 @@ function SlidesList() {
       store={presentationStore}
       noun={t('noun_presentation')}
       title={t('title_slides')}
+      subtitle={t('subtitle_slides')}
       fileType="slides"
       blank={blankPresentation}
       templates={SLIDE_TEMPLATES}

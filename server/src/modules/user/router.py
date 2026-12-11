@@ -10,7 +10,7 @@ import os
 import uuid as _uuid
 import base64
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Literal, Optional, Union
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile, File, status
 from pydantic import BaseModel
@@ -394,7 +394,7 @@ class UserSettingsUpdate(BaseModel):
     dateFormat: Optional[str] = None
     timeFormat: Optional[str] = None
     currency: Optional[str] = None
-    theme: Optional[str] = None
+    theme: Optional[Literal["light", "dark", "auto"]] = None
     autoSave: Optional[bool] = None
     notifications: Optional[bool] = None
     emailUpdates: Optional[bool] = None

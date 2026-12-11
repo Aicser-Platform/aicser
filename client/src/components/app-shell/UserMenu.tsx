@@ -11,6 +11,7 @@ import {
   Headset,
   LogOut,
   MessageSquareText,
+  Monitor,
   Moon,
   Palette,
   Rocket,
@@ -37,6 +38,7 @@ import { Progress } from '@/components/aicser-ui/progress';
 import PricingModal from '@/components/PricingModal';
 import { LocaleFlagIcon } from '@/components/LocaleFlagIcon/LocaleFlagIcon';
 import { useThemeMode } from '@/components/Providers/ThemeModeContext';
+import type { ThemeMode } from '@/components/Providers/themeStorage';
 import { getLocaleMeta, LOCALE_OPTIONS } from '@/config/locales';
 import { COMMUNITY_URL, showCommunity } from '@/constants/community';
 import { Permission } from '@/constants/permissions';
@@ -105,7 +107,7 @@ export function UserMenu() {
     (onboardingStore as { onboardingCompleted?: boolean }).onboardingCompleted ??
     true;
   const { profile, fetchProfile } = useProfileStore();
-  const { isDarkMode, setIsDarkMode } = useThemeMode();
+  const { isDarkMode, themeMode, setThemeMode } = useThemeMode();
   const { isSelfHost } = useWorkspaceConfig({ enabled: isEnterpriseEdition });
   const showHostedBilling = isEnterpriseEdition && !isSelfHostDeploymentFromEnv() && !isSelfHost;
   // Aicser Cloud (plans and billing), Enterprise on the customer's servers (a license), or Community.
@@ -160,12 +162,12 @@ export function UserMenu() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per mount, as before
   }, []);
 
-  const setTheme = (dark: boolean) => {
-    setIsDarkMode(dark);
+  const selectTheme = (mode: ThemeMode) => {
+    setThemeMode(mode);
     fetchApi('users/settings', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ theme: dark ? 'dark' : 'light' }),
+      body: JSON.stringify({ theme: mode }),
     }).catch(() => {});
   };
 
@@ -407,18 +409,31 @@ export function UserMenu() {
           <DropdownMenuSeparator />
           {planBlock}
           <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onSelect={(event) => {
-              event.preventDefault();
-              setTheme(!isDarkMode);
-            }}
-          >
-            {isDarkMode ? <Moon /> : <Sun />}
-            <span>{t('appearance')}</span>
-            <span className="ml-auto text-xs text-muted-foreground">
-              {isDarkMode ? t('dark_mode') : t('light_mode')}
-            </span>
-          </DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              {themeMode === 'auto' ? <Monitor /> : isDarkMode ? <Moon /> : <Sun />}
+              <span>{t('appearance')}</span>
+              <span className="ml-auto text-xs text-muted-foreground">
+                {themeMode === 'auto' ? t('system_mode') : themeMode === 'dark' ? t('dark_mode') : t('light_mode')}
+              </span>
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuRadioGroup value={themeMode} onValueChange={(value) => selectTheme(value as ThemeMode)}>
+                <DropdownMenuRadioItem value="light">
+                  <Sun />
+                  {t('light_mode')}
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="dark">
+                  <Moon />
+                  {t('dark_mode')}
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="auto">
+                  <Monitor />
+                  {t('system_mode')}
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
           {isEnterpriseEdition ? (
             <DropdownMenuItem onSelect={() => window.dispatchEvent(new CustomEvent('open-theme-customizer'))}>
               <Palette />
