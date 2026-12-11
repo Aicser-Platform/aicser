@@ -22,7 +22,7 @@ Assemble the header Activity inbox for AISER:
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Optional
 
 import sqlalchemy as sa
@@ -371,6 +371,14 @@ def _feed_approval_copy(actor: str, metadata: Optional[dict]) -> tuple[str, str]
         return _share_link_copy(actor, metadata or {})
     if (metadata or {}).get("kind") == "ai_agent":
         return _ai_agent_copy(actor, metadata or {})
+    if (metadata or {}).get("kind") == "drive_link":
+        title = (metadata or {}).get("title") or "an export"
+        state = (metadata or {}).get("state")
+        if state == "approved":
+            return "Drive · Download link approved", f"{actor} approved download links for {title}."
+        if state == "declined":
+            return "Drive · Download link declined", f"{actor} declined download links for {title}."
+        return "Drive · Approval needed", f"{actor} asked to share {title} with a download link."
     if (metadata or {}).get("kind") == "document_signing":
         title = (metadata or {}).get("title") or "a document"
         return "Document · Your signature", f"{actor} asked you to sign {title}."
@@ -409,7 +417,7 @@ async def feed_notifications(db: AsyncSession, user_payload: Optional[dict]) -> 
     for n in result.items:
         actor_name = (n.actor.name if n.actor else None) or "Someone"
         href = f"/feed/{n.postId}" if n.postId else "/feed"
-        is_link = (n.metadata or {}).get("kind") in ("share_link", "ai_agent", "document_signing")
+        is_link = (n.metadata or {}).get("kind") in ("share_link", "ai_agent", "document_signing", "drive_link")
         if is_link:
             href = (n.metadata or {}).get("href") or href
         meta = n.metadata or {}
@@ -447,12 +455,14 @@ async def feed_notifications(db: AsyncSession, user_payload: Optional[dict]) -> 
 async def _approvals_still_waiting(db: AsyncSession, notices: list) -> set:
     """Which approval requests are still undecided: a link, an AI agent or a feed post still pending.
     Once someone approves or declines, the request is information, not work."""
-    links, agents, posts = {}, {}, {}
+    links, agents, posts, drive_links = {}, {}, {}, {}
     for n in notices:
         meta = n.metadata or {}
         kind = meta.get("kind")
         if kind == "share_link" and meta.get("state") == "waiting" and meta.get("link_id"):
             links.setdefault(str(meta["link_id"]), []).append(n.id)
+        elif kind == "drive_link" and meta.get("state") == "waiting" and meta.get("link_id"):
+            drive_links.setdefault(str(meta["link_id"]), []).append(n.id)
         elif kind == "ai_agent" and meta.get("state") == "waiting" and meta.get("agent_id"):
             agents.setdefault(str(meta["agent_id"]), []).append(n.id)
         elif not kind and str(meta.get("status") or "pending").lower() == "pending" and getattr(n, "postId", None):
@@ -470,6 +480,13 @@ async def _approvals_still_waiting(db: AsyncSession, notices: list) -> set:
         )
         for (row_id,) in rows.fetchall():
             waiting.update(ids.get(row_id, []))
+    # Enterprise drives keep a download link's request on the export itself.
+    if drive_links and (await db.execute(sa.text("SELECT to_regclass('drive_links')"))).scalar():
+        rows = await db.execute(sa.text(
+            "SELECT CAST(id AS text) FROM drive_links WHERE CAST(id AS text) = ANY(:ids) "
+            "AND state -> 'public' ->> 'status' = 'pending' AND deleted_at IS NULL"), {"ids": list(drive_links)})
+        for (row_id,) in rows.fetchall():
+            waiting.update(drive_links.get(row_id, []))
     return waiting
 
 
@@ -883,6 +900,60 @@ async def app_work_notifications(db: AsyncSession, user_id: str) -> list[Notific
     return items
 
 
+async def workflow_approval_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
+    """Workflow steps waiting for this person's approval (Enterprise; Community has none)."""
+    try:
+        async with db.begin_nested():
+            rows = (await db.execute(sa.text(
+                """
+                SELECT a.id, a.workflow_id, a.run_id, a.title, a.detail, a.created_at, a.due_at, w.name AS workflow
+                FROM agent_workflow_approvals a JOIN agent_workflows w ON w.id = a.workflow_id
+                WHERE a.status = 'open' AND w.deleted_at IS NULL AND CAST(a.assignee_id AS text) = :uid
+                ORDER BY a.created_at DESC LIMIT 30
+                """
+            ), {"uid": str(user_id)})).mappings().all()
+    except Exception as exc:
+        logger.debug("workflow approvals unavailable: %s", exc)
+        return []
+    items: list[NotificationItem] = []
+    for r in rows:
+        href = f"/agent/workflows/{r['workflow_id']}?run={r['run_id']}"
+        items.append(NotificationItem(
+            needs_me=True, due_at=_iso(r["due_at"]), ref={"type": "workflow_approval", "id": str(r["id"])},
+            id=f"wfapproval-{r['id']}", kind="activity",
+            title=f"{r['title']} · {r['workflow']}",
+            message=_truncate(r["detail"] or "", 160),
+            severity="warning", created_at=_iso(r["created_at"]), href=href,
+            actions=[NotificationAction(label="Review", href=href)],
+        ))
+    return items
+
+
+async def approval_request_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
+    """Permanent approval requests waiting for this person (first: changes an outside AI client asked for)."""
+    from src.modules.notifications import approval_requests
+
+    try:
+        async with db.begin_nested():
+            rows = await approval_requests.waiting_for(db, user_id)
+    except Exception as exc:
+        logger.debug("approval requests unavailable: %s", exc)
+        return []
+    items: list[NotificationItem] = []
+    for r in rows:
+        client = (r["payload"] or {}).get("client") if r["kind"] == "mcp_change" else None
+        href = r["href"] or "/my-work"
+        items.append(NotificationItem(
+            needs_me=True, ref={"type": "approval_request", "id": r["id"]}, id=f"approval-{r['id']}", kind="activity",
+            title=f"{client or 'Outside AI'} · Approval needed" if r["kind"] == "mcp_change" else "Approval needed",
+            message=_truncate(r["title"] or "", 160), severity="warning",
+            created_at=_iso(datetime.fromtimestamp(r["created_at"], tz=timezone.utc)) if r["created_at"] else None,
+            due_at=_iso(datetime.fromtimestamp(r["expires_at"], tz=timezone.utc)) if r["expires_at"] else None,
+            href=href, actions=[NotificationAction(label="Review", href=href)],
+        ))
+    return items
+
+
 async def file_review_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
     """Forms read from files this person uploaded that wait for them to check (low confidence, a failed check)."""
     try:
@@ -1132,6 +1203,8 @@ async def build_inbox(
     chunks.extend(await comment_notifications(db, user_id))
     chunks.extend(await chat_notifications(db, user_id))
     chunks.extend(await app_work_notifications(db, user_id))
+    chunks.extend(await workflow_approval_notifications(db, user_id))
+    chunks.extend(await approval_request_notifications(db, user_id))
     chunks.extend(await file_review_notifications(db, user_id))
     chunks.extend(await goal_review_notifications(db, user_id))
     chunks.extend(await notebook_run_notifications(db, user_id))

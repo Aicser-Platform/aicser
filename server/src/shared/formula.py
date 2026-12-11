@@ -130,7 +130,7 @@ _FUNCS: Dict[str, tuple] = {
     "LEN": (1, 1, lambda a, r: f"length({_txt(a[0])})"),
     "UPPER": (1, 1, lambda a, r: f"upper({_txt(a[0])})"),
     "LOWER": (1, 1, lambda a, r: f"lower({_txt(a[0])})"),
-    "PROPER": (1, 1, lambda a, r: f"array_to_string(list_transform(string_split(lower({_txt(a[0])}), ' '), w -> upper(w[1]) || w[2:]), ' ')"),
+    "PROPER": (1, 1, lambda a, r: f"array_to_string(list_transform(string_split(lower({_txt(a[0])}), ' '), lambda w: upper(w[1]) || w[2:]), ' ')"),
     "TRIM": (1, 1, lambda a, r: f"trim(regexp_replace({_txt(a[0])}, '\\s+', ' ', 'g'))"),
     "CONCAT": (1, None, lambda a, r: f"concat({', '.join(a)})"),
     "CONCATENATE": (1, None, lambda a, r: f"concat({', '.join(a)})"),

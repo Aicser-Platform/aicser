@@ -180,8 +180,8 @@ async def datasource_target_refusal(config: Optional[Mapping[str, Any]], db_type
 
 
 async def _platform_app_source(config: Mapping[str, Any], hosts: List[str]) -> bool:
-    """An app's read-only source on the platform database (Enterprise apps): its only host is the
-    platform database and it signs in as that app's own read-only role."""
+    """An app's (or a project's segments) read-only source on the platform database (Enterprise): its only host
+    is the platform database and it signs in as that app's or store's own read-only role."""
     try:
         from src.modules.apps.access import platform_target, read_target, safe_is_app_target
     except ImportError:  # Community: no apps
@@ -189,7 +189,14 @@ async def _platform_app_source(config: Mapping[str, Any], hosts: List[str]) -> b
     platform_hosts = {str(platform_target()["host"]).strip().lower(), str(read_target()["host"]).strip().lower()}
     if not {h.strip().lower() for h in hosts} <= platform_hosts or len({h.strip().lower() for h in hosts}) != 1:
         return False
-    return await safe_is_app_target(config)
+    if await safe_is_app_target(config):
+        return True
+    # A project's own segments source (segments/store.py): the same narrow exception, its own read-only role.
+    try:
+        from src.modules.segments.store import safe_is_store_target
+    except ImportError:
+        return False
+    return await safe_is_store_target(config)
 
 
 async def ensure_datasource_target_allowed(config: Optional[Mapping[str, Any]], db_type: Optional[str] = None) -> None:

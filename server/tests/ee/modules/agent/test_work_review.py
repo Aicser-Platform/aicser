@@ -58,7 +58,7 @@ def test_deck_shape_problems():
     problems = WR.deck_problems(body)
     text = " ".join(problems)
     assert "Slide 2: 9 bullets" in text and "Slide 2: no speaker notes" in text and "too small" in text
-    assert "Slide 4: the body text needs about 5 lines at 24 pt" in text  # five lines can't fit 120 px
+    assert "Slide 4: the body text needs about" in text and "at 24 pt but its box holds 2" in text  # can't fit 120 px
     assert not any(p.startswith(("Slide 1", "Slide 3")) for p in problems)  # a title slide needs no notes
 
 

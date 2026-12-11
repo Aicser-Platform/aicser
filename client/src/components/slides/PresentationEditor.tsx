@@ -48,6 +48,8 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { DESIGN_KEYS, designStarter, dressFromDeck, type DesignKey } from '@/lib/slides/designStarters';
+import { fetchApi } from '@/utils/api';
 import { toast } from 'sonner';
 import { AicserCaret } from '@/components/office/AicserCaret';
 import { EditorHeader } from '@/components/office/EditorHeader';
@@ -75,6 +77,9 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/aicser-ui/dropdown-menu';
 import { Input } from '@/components/aicser-ui/input';
@@ -114,6 +119,7 @@ import {
   type SlideFooter,
   type TextStyle,
   PresentationBodySchema,
+  SlideSchema,
 } from '@/lib/slides/model';
 import { slideFooter } from '@/lib/slides/footer';
 import { SHAPE_DEFS, SHAPE_GROUPS, SHAPE_KINDS } from '@/lib/slides/shapes';
@@ -228,6 +234,7 @@ function LoadedEditor({
   // Shared with this person to view: look and present, no changes.
   const tLive = useTranslations('live');
   const tTabs = useTranslations('office_tabs');
+  const tDesigns = useTranslations('slide_designs');
   const readOnly = saveState === 'readonly' || room?.role === 'view';
   // Together: the deck is shared; each slide, element and text merges on its own (lib/live/json).
   const shared = useMemo(
@@ -378,6 +385,45 @@ function LoadedEditor({
     });
     setCurrentId(s.id);
     setSelectedId(null);
+  };
+
+  const addDesignedSlide = async (design: DesignKey) => {
+    try {
+      const made = await fetchApi<unknown>('api/office-files/slides/design', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ design, content: designStarter(design, tDesigns), theme_id: body.themeId, brand: body.themeId === BRAND_THEME_ID ? (body.brand ?? null) : null }),
+      });
+      const parsed = SlideSchema.safeParse(made);
+      if (!parsed.success) throw parsed.error;
+      const s = dressFromDeck(parsed.data, body);
+      update((b) => {
+        const slides = [...b.slides];
+        slides.splice(index + 1, 0, s);
+        return { ...b, slides };
+      });
+      setCurrentId(s.id);
+      setSelectedId(null);
+    } catch {
+      toast.error(tDesigns('failed'));
+    }
+  };
+
+  const redesignSlide = async (design: DesignKey) => {
+    try {
+      const made = await fetchApi<unknown>('api/office-files/slides/design', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ design, slide, theme_id: body.themeId, brand: body.themeId === BRAND_THEME_ID ? (body.brand ?? null) : null }),
+      });
+      const parsed = SlideSchema.safeParse(made);
+      if (!parsed.success) throw parsed.error;
+      const next = dressFromDeck({ ...parsed.data, id: slide.id }, body);
+      updateSlide(slide.id, () => next);
+      setSelectedId(null);
+    } catch {
+      toast.error(tDesigns('failed'));
+    }
   };
 
   const duplicateSlide = () => {
@@ -714,13 +760,24 @@ function LoadedEditor({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
               <DropdownMenuGroup>
-              <DropdownMenuLabel>Layout</DropdownMenuLabel>
-              {LAYOUTS.map((layout) => (
-                <DropdownMenuItem key={layout} onSelect={() => addSlide(layout)}>
-                  {LAYOUT_LABELS[layout]}
-                </DropdownMenuItem>
-              ))}
+                <DropdownMenuLabel>{tDesigns('layouts')}</DropdownMenuLabel>
+                {LAYOUTS.map((layout) => (
+                  <DropdownMenuItem key={layout} onSelect={() => addSlide(layout)}>
+                    {LAYOUT_LABELS[layout]}
+                  </DropdownMenuItem>
+                ))}
               </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>{tDesigns('menu')}</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  {DESIGN_KEYS.map((design) => (
+                    <DropdownMenuItem key={design} onSelect={() => void addDesignedSlide(design)}>
+                      {tDesigns(`names.${design}`)}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
             </DropdownMenuContent>
           </DropdownMenu>
           <DropdownMenu>
@@ -737,6 +794,17 @@ function LoadedEditor({
                     {LAYOUT_LABELS[layout]}
                   </DropdownMenuItem>
                 ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>{tDesigns('redesign')}</DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    {DESIGN_KEYS.map((design) => (
+                      <DropdownMenuItem key={design} onSelect={() => void redesignSlide(design)}>
+                        {tDesigns(`names.${design}`)}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>

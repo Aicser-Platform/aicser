@@ -9,6 +9,7 @@ import { Badge } from '@/components/aicser-ui/badge';
 import { Input } from '@/components/aicser-ui/input';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import { FileSwitcher } from '@/components/office/FileSwitcher';
 import './work-surface.css';
 
 export type DocumentSaveTone = 'ok' | 'warn' | 'danger';
@@ -33,6 +34,8 @@ export type DocumentToolbarProps = {
   backLabel?: string;
   /** The file's kind, for its icon beside the title. */
   fileType?: FileType;
+  /** The open file: its icon then switches to another file of the same kind. */
+  fileId?: string;
 };
 
 /**
@@ -56,6 +59,7 @@ export function DocumentToolbar({
   onBack,
   backLabel,
   fileType,
+  fileId,
 }: DocumentToolbarProps) {
   const kind = fileType ? FILE_TYPES[fileType] : null;
   const saveClass = saveTone === 'danger' ? 'text-destructive' : saveTone === 'warn' ? 'text-amber-600' : 'text-muted-foreground';
@@ -81,7 +85,8 @@ export function DocumentToolbar({
             {onBack ? (
               <Button variant="ghost" size="icon-sm" aria-label={backLabel} title={backLabel} onClick={onBack}><ArrowLeft /></Button>
             ) : null}
-            {kind ? <kind.icon className={cn('size-5 shrink-0', kind.text)} aria-hidden="true" /> : null}
+            {fileType && fileId ? <FileSwitcher fileType={fileType} currentId={fileId} />
+              : kind ? <kind.icon className={cn('size-5 shrink-0', kind.text)} aria-hidden="true" /> : null}
             <Input
               className="ws-doc__title-input border-0 bg-transparent shadow-none focus-visible:ring-0"
               value={title}

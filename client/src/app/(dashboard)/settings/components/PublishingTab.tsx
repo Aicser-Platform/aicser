@@ -19,6 +19,14 @@ import { InfoHint } from '@/components/ui/InfoHint';
 import { fetchApi } from '@/utils/api';
 
 type Policy = { public: 'off' | 'approval' | 'members'; expiry_days: number | null; second_approver: boolean };
+/** Download links of Drive exports (Enterprise): anyone with the address can download, so they follow these rules too. */
+type DriveLinkRow = {
+  id: string; name: string; owner: string | null; status: 'pending' | 'active' | 'expired';
+  review: { allowed: boolean; reason: string | null; approvers: string[] };
+};
+const driveLinks = () => fetchApi<{ links: DriveLinkRow[] }>('/api/drives/publishing').then((r) => r.links ?? []).catch(() => [] as DriveLinkRow[]);
+const decideDriveLink = (id: string, verdict: 'approve' | 'decline' | 'off') =>
+  fetchApi(`/api/drives/publishing/${encodeURIComponent(id)}`, post({ verdict }));
 const post = (body?: unknown) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) });
 
 function ExpiryDays({ days, onCommit }: { days: number | null; onCommit: (v: number | null) => void }) {
@@ -56,10 +64,10 @@ export default function PublishingTab() {
     message.success(t('publishing_saved'));
   };
   const takeDown = async () => {
-    const taken = await fetchApi<{ posts: string[]; dashboards: string[]; links?: string[] }>('/api/feed/publishing/take-down', post());
+    const taken = await fetchApi<{ posts: string[]; dashboards: string[]; links?: string[]; others?: number }>('/api/feed/publishing/take-down', post());
     message.open({ type: 'success', key: 'taken-down', duration: 12, content: (
       <span>
-        {t('publishing_taken_down', { count: taken.posts.length + taken.dashboards.length + (taken.links?.length ?? 0) })}{' '}
+        {t('publishing_taken_down', { count: taken.posts.length + taken.dashboards.length + (taken.links?.length ?? 0) + (taken.others ?? 0) })}{' '}
         <AicserUiInline>
           <Button variant="ghost" size="sm" onClick={() => { void fetchApi('/api/feed/publishing/take-down/undo', post()); message.destroy('taken-down'); }}>
             {t('publishing_undo')}
@@ -136,6 +144,7 @@ function ShareLinksList() {
   const message = notify;
   const qc = useQueryClient();
   const links = useQuery({ queryKey: ['share-links'], queryFn: organizationShareLinks, retry: false });
+  const drives = useQuery({ queryKey: ['share-links', 'drives'], queryFn: driveLinks, retry: false });
   const act = async (action: Promise<unknown>) => {
     try {
       await action;
@@ -145,7 +154,8 @@ function ShareLinksList() {
     }
   };
   const rows = links.data ?? [];
-  if (rows.length === 0) return null;
+  const driveRows = drives.data ?? [];
+  if (rows.length === 0 && driveRows.length === 0) return null;
   return (
     <Table>
       <TableHeader>
@@ -186,6 +196,42 @@ function ShareLinksList() {
                   <Button variant="destructive" size="sm" onClick={() => void act(declineShareLink(r.id))}>{t('decline')}</Button>
                 ) : (
                   <Button variant="destructive" size="sm" onClick={() => void act(turnShareLinkOff(r.id))}>{t('turn_off')}</Button>
+                )}
+              </div>
+            </TableCell>
+          </TableRow>
+        ))}
+        {driveRows.map((r) => (
+          <TableRow key={`drive-${r.id}`}>
+            <TableCell className="whitespace-normal">
+              <a href="/drives" className="underline">{r.name}</a>
+              <span className="text-muted-foreground"> · {t('drive_download')}{r.owner ? ` · ${r.owner}` : ''}</span>
+            </TableCell>
+            <TableCell>
+              {r.status === 'pending' ? <Badge variant="warning">{t('waiting')}</Badge>
+                : r.status === 'expired' ? <Badge variant="outline">{t('expired')}</Badge> : t('who_public')}
+            </TableCell>
+            <TableCell className="text-right text-muted-foreground">–</TableCell>
+            <TableCell>
+              <div className="flex items-center justify-end gap-1">
+                {r.status === 'pending' ? (
+                  r.review.allowed ? (
+                    <>
+                      <Button variant="ghost" size="sm" onClick={() => void act(decideDriveLink(r.id, 'approve'))}>{t('approve')}</Button>
+                      <Button variant="destructive" size="sm" onClick={() => void act(decideDriveLink(r.id, 'decline'))}>{t('decline')}</Button>
+                    </>
+                  ) : (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="inline-flex">
+                          <Button variant="ghost" size="sm" disabled>{t('approve')}</Button>
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent>{t('own_link_tip', { names: r.review.approvers.join(', ') })}</TooltipContent>
+                    </Tooltip>
+                  )
+                ) : (
+                  <Button variant="destructive" size="sm" onClick={() => void act(decideDriveLink(r.id, 'off'))}>{t('turn_off')}</Button>
                 )}
               </div>
             </TableCell>

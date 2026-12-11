@@ -245,6 +245,18 @@ if is_ee_enabled():
         logger.warning("Agent router not loaded: %s", _err)
 
     try:
+        # Customer segments (rules, RFM, lifecycle, value tiers, ML groups) over any data source (EE, Analyze).
+        from src.modules.segments.router import router as segments_router
+        from src.modules.pricing.feature_gate import require_plan_feature as _seg_feature
+
+        api_router.include_router(
+            segments_router, prefix="/api/segments", tags=["segments"],
+            dependencies=[Depends(require_valid_license), Depends(_seg_feature("segments"))],
+        )
+    except Exception as _err:
+        logger.warning("Segments router not loaded: %s", _err)
+
+    try:
         from src.modules.company.router import router as company_router
         from src.modules.pricing.feature_gate import require_plan_feature as _plan_feature
 

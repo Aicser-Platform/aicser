@@ -45,7 +45,8 @@ export function SheetMath({ model }: Readonly<{ model: MathModel | null }>) {
         setPainted([]);
         return;
       }
-      const editing = !!document.querySelector('.wb-grid .ic-editor-container:not(.ic-editor-container--hidden)');
+      // The in-cell editor only: the formula bar's editor is never marked hidden.
+      const editing = !!document.querySelector('.wb-grid .ic-worksheet-editor-wrapper .ic-editor-container:not(.ic-editor-container--hidden)');
       let next: Painted[] = [];
       try {
         const sheet = model.getSelectedSheet();

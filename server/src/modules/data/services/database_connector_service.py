@@ -33,6 +33,7 @@ from sqlalchemy import create_engine, inspect, text, MetaData
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncEngine
 from sqlalchemy.pool import NullPool, AsyncAdaptedQueuePool
 from sqlalchemy.engine import URL
+from src.shared.duckdb_conn import connect as duckdb_connect
 
 # Database drivers
 try:
@@ -425,7 +426,7 @@ class DatabaseConnectorService:
                     'error': f'DuckDB file not found: {path}',
                 }
             import duckdb
-            conn = await asyncio.to_thread(duckdb.connect, path, read_only=True)
+            conn = await asyncio.to_thread(duckdb_connect, path, read_only=True)
             conn.close()
             return {'success': True, 'message': 'DuckDB connection successful', 'connection_info': {}}
         except Exception as e:
@@ -439,7 +440,7 @@ class DatabaseConnectorService:
             if not path:
                 return {'success': False, 'error': 'DuckDB path required', 'tables': [], 'schemas': [], 'total_rows': 0}
             import duckdb
-            conn = await asyncio.to_thread(duckdb.connect, path, read_only=True)
+            conn = await asyncio.to_thread(duckdb_connect, path, read_only=True)
             try:
                 # DuckDB: list tables from information_schema
                 tables_sql = """

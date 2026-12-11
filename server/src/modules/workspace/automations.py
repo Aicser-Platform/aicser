@@ -1,4 +1,4 @@
-"""Everything that runs without anyone asking, in one list: agent schedules, email briefings, alerts,
+"""Everything that runs without anyone asking, in one list: workflows, agent schedules, email briefings, alerts,
 app automations, pipelines, scheduled notebooks and sheets, folder syncs, model retraining and scoring,
 and scheduled AI decisions.
 
@@ -158,6 +158,17 @@ def _triggers(item: Item) -> List[Row]:
                  href="/agent?tab=triggers")]
 
 
+def _workflows(item: Item) -> List[Row]:
+    trig = item.get("trigger") or {}
+    kind = trig.get("kind") or "manual"
+    when = ({"every": trig.get("frequency"), "hour": trig.get("hour"), "minute": trig.get("minute"),
+             "weekday": trig.get("weekday"), "timezone": trig.get("timezone")} if kind == "schedule"
+            else {"event": trig.get("event_type"), "does": "workflow"} if kind == "event" else {"start": kind})
+    return [_row("workflow", item, name=item.get("name"), on=item.get("status") == "on", when=when,
+                 result=item.get("last_status"), last_at=item.get("last_run_at"), next_at=item.get("next_run_at"),
+                 href=f"/agent/workflows/{item['id']}", can_toggle=item.get("status") != "draft")]
+
+
 @dataclass(frozen=True)
 class Kind:
     kind: str
@@ -168,6 +179,7 @@ class Kind:
 
 
 KINDS: List[Kind] = [
+    Kind("workflow", "agent.list_workflows", _rows("workflows"), _workflows),
     Kind("task", "agent.list_schedules", _rows("schedules"), _tasks),
     Kind("briefing", "schedule_email.list_scheduled_emails", _rows("items"), _briefings),
     Kind("alert", "alerts.list_rules", _rows("rules"), _alerts),
@@ -305,6 +317,8 @@ async def set_on(app, caller: ToolCaller, kind: str, row_id: str, on: bool) -> D
     """Switch one automation on or off. Raises ValueError when this kind is switched in its own editor."""
     if kind == "task":
         await _call(app, caller, "agent.edit_schedule", {"schedule_id": row_id, "enabled": on})
+    elif kind == "workflow":
+        await _call(app, caller, "agent.set_workflow_status", {"workflow_id": row_id, "on": on})
     elif kind == "alert":
         await _call(app, caller, "alerts.update_rule", {"rule_id": row_id, "is_active": on})
     elif kind == "pipeline":

@@ -139,7 +139,6 @@ from src.modules.data.services.query_identity import QueryIdentity, SystemQuery
 from src.shared.query_limits import (
     DEFAULT_PAGE_LIMIT,
     DEFAULT_LIST_PAGE_LIMIT,
-    MAX_DATA_SOURCES_CHECK,
     DEFAULT_PREVIEW_ROWS_REQUEST,
     PREVIEW_ROWS,
 )
@@ -1749,33 +1748,14 @@ async def upload_file(
             "preview_only": preview_only,  # Explicitly set preview_only flag
         }
 
-        # Prevent duplicate display names (case-insensitive) for this project
+        # A name already used in this project (or among the person's own sources) gets " (2)", " (3)"…:
+        # the upload never stops to ask for a name, and it can be renamed in place afterwards.
         try:
-            from src.db.session import async_session
+            from src.modules.data.services.source_names import unique_source_name
 
-            async with async_session() as db:
-                # existing = await data_crud_service.list_data_sources(
-                #     project_id=project_id,
-                #     user_id=user_id,
-                #     session=db
-                # )
-                existing = await data_service.get_data_sources(
-                    # project_id=project_id,
-                    # user_id=user_id,
-                    0,
-                    MAX_DATA_SOURCES_CHECK,
-                )
-                # Check for name conflicts in the same project
-                if any((ds.name or "").lower() == name.lower() for ds in existing):
-                    raise HTTPException(
-                        status_code=400,
-                        detail="A data source with this name already exists. Please rename your file or choose a different name.",
-                    )
-        except HTTPException:
-            raise
-        except Exception as e:
-            logger.warning(f"Failed to check for duplicate names: {str(e)}")
-            pass
+            options["name"] = name = await unique_source_name(name, project_id=project_id, user_id=user_id)
+        except Exception as e:  # noqa: BLE001 - a repeated name is untidy, never a reason to lose the upload
+            logger.warning("Unique name check skipped: %s", e)
 
         # Use the data service to handle the upload
         try:

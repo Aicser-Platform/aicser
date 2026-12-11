@@ -17,6 +17,8 @@ import {
   Search,
   Zap,
   FlaskConical,
+  Users,
+  X,
 } from 'lucide-react';
 import { isEnterpriseEdition } from '@/utils/appPaths';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -61,7 +63,7 @@ import { formForStep, type FormKind } from '@/lib/prep/stepForm';
 import { stepSentence, toggleDisabled } from '@/lib/prep/stepText';
 import { cn } from '@/lib/ui/utils';
 import { CleanPanel, type AugmentAction } from './CleanPanel';
-import { ColumnHeader } from './ColumnHeader';
+import { ColumnHeader, pickLabel, type ColumnPick } from './ColumnHeader';
 import { ColumnMeaningDialog } from './ColumnMeaningDialog';
 import { Segmented, Tag } from './controls';
 import { SqlView, YamlView } from './CodeViews';
@@ -122,6 +124,10 @@ export function RecipeEditor({
   const [view, setView] = useState<'steps' | 'yaml' | 'sql'>('steps');
   const [sampleMode, setSampleMode] = useState<SampleMode>('first');
   const [search, setSearch] = useState('');
+  // A bar picked in a column chart shows only its rows here; "Make it a step" keeps them in the recipe.
+  const [barPick, setBarPick] = useState<ColumnPick | null>(null);
+  // Column widths the person dragged (px); others keep the default.
+  const [widths, setWidths] = useState<Record<string, number>>({});
   const [page, setPage] = useState(0);
   const [failures, setFailures] = useState<{ step: number; column: string } | null>(null);
   const [detectOpen, setDetectOpen] = useState(false);
@@ -420,7 +426,7 @@ export function RecipeEditor({
   const added = new Set(changes?.added ?? []);
   const q = search.trim().toLowerCase();
   const rows = (preview.data?.rows ?? []).map((r, i) => ({ i, r }));
-  const filteredRows = q
+  const searched = q
     ? rows.filter(({ r }) =>
         Object.values(r).some((v) =>
           String(v ?? '')
@@ -429,6 +435,7 @@ export function RecipeEditor({
         )
       )
     : rows;
+  const filteredRows = barPick ? searched.filter(({ r }) => inPick(barPick, r[barPick.column])) : searched;
   const pages = Math.max(1, Math.ceil(filteredRows.length / PAGE));
   const pageNow = Math.min(page, pages - 1);
   const pageRows = filteredRows.slice(pageNow * PAGE, pageNow * PAGE + PAGE);
@@ -485,6 +492,7 @@ export function RecipeEditor({
       ? [
           { key: 'ai_answer', icon: <Zap />, label: t('add_ai_answer'), onClick: () => open('ai_answer', selCols) },
           { key: 'predict', icon: <FlaskConical />, label: t('add_predict'), onClick: () => open('predict', selCols) },
+          { key: 'segment', icon: <Users />, label: t('add_segment'), onClick: () => open('segment', selCols) },
         ]
       : []),
   ];
@@ -623,6 +631,33 @@ export function RecipeEditor({
           </span>
           {preview.isFetching && <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-hidden="true" />}
           {preview.data?.sampled && <Tag tone="warn">{t('sample_partial')}</Tag>}
+          {barPick && (
+            <span className="flex items-center gap-1 rounded-md border border-primary/40 bg-primary/10 px-1.5 py-0.5">
+              <span>
+                {t('pick_showing', { column: barPick.column, value: pickLabel(barPick), count: filteredRows.length })}
+              </span>
+              {!readOnly && (
+                <button
+                  type="button"
+                  className="font-medium text-primary hover:underline"
+                  onClick={() => {
+                    add({ filter_rows: { conditions: pickConditions(barPick), match: 'all', action: 'keep' } } as PrepStep);
+                    setBarPick(null);
+                  }}
+                >
+                  {t('pick_make_step')}
+                </button>
+              )}
+              <button
+                type="button"
+                className="rounded p-0.5 text-muted-foreground hover:text-foreground"
+                aria-label={t('pick_clear')}
+                onClick={() => setBarPick(null)}
+              >
+                <X className="size-3" />
+              </button>
+            </span>
+          )}
           {selected !== null && selected >= 0 && changes && (
             <span className="flex flex-wrap items-center gap-1">
               <span className="text-muted-foreground">{t('this_step')}</span>
@@ -698,8 +733,9 @@ export function RecipeEditor({
                       <th
                         key={col.name}
                         data-prep-col={col.name}
+                        style={{ width: widths[col.name] ?? COL_WIDTH, minWidth: widths[col.name] ?? COL_WIDTH, maxWidth: widths[col.name] ?? COL_WIDTH }}
                         className={cn(
-                          'border-r px-2 text-left align-top font-normal',
+                          'relative border-r px-2 text-left align-top font-normal',
                           selCols.includes(col.name) && 'bg-primary/10',
                           added.has(col.name) && 'bg-(--status-good)/10'
                         )}
@@ -713,6 +749,11 @@ export function RecipeEditor({
                           meaning={columnMeta?.[col.name]}
                           readOnly={readOnly}
                           menu={columnMenu(col.name)}
+                          pick={barPick}
+                          onPick={(p) => {
+                            setBarPick(p);
+                            setPage(0);
+                          }}
                           onSelect={(additive) =>
                             setSelCols((cur) =>
                               additive
@@ -724,6 +765,11 @@ export function RecipeEditor({
                                   : [col.name]
                             )
                           }
+                        />
+                        <ColumnResizer
+                          label={t('resize_column', { column: col.name })}
+                          width={widths[col.name] ?? COL_WIDTH}
+                          onWidth={(w) => setWidths((cur) => ({ ...cur, [col.name]: w }))}
                         />
                       </th>
                     ))}
@@ -737,8 +783,9 @@ export function RecipeEditor({
                         return (
                           <td
                             key={col.name}
+                            style={{ maxWidth: widths[col.name] ?? COL_WIDTH }}
                             className={cn(
-                              'max-w-60 truncate border-r px-2 py-1',
+                              'truncate border-r px-2 py-1',
                               changed[col.name]?.includes(i) && 'bg-primary/15',
                               added.has(col.name) && 'bg-(--status-good)/10',
                               selCols.includes(col.name) && 'bg-primary/5'
@@ -982,5 +1029,67 @@ export function RecipeEditor({
         />
       )}
     </div>
+  );
+}
+
+
+const COL_WIDTH = 176;
+
+/** Is this cell in the picked bar? Ranges include their start; the last one also its end. */
+function inPick(pick: ColumnPick, value: unknown): boolean {
+  if (value === null || value === undefined || value === '') return false;
+  if (pick.kind === 'value') return String(value) === pick.value;
+  const n = pick.date ? Date.parse(String(value)) / 1000 : Number(value);
+  if (!Number.isFinite(n)) return false;
+  return n >= pick.start && (pick.last ? n <= pick.end : n < pick.end);
+}
+
+/** The picked bar as Filter rows conditions (dates as ISO text, which the engine reads as timestamps). */
+function pickConditions(pick: ColumnPick) {
+  if (pick.kind === 'value') return [{ column: pick.column, op: 'equals', value: pick.value }];
+  const v = (n: number) => (pick.date ? new Date(n * 1000).toISOString() : n);
+  return [
+    { column: pick.column, op: 'gte', value: v(pick.start) },
+    { column: pick.column, op: pick.last ? 'lte' : 'lt', value: v(pick.end) },
+  ];
+}
+
+/** Drag the column's right edge to widen or narrow it; arrow keys do the same. */
+function ColumnResizer({ label, width, onWidth }: { label: string; width: number; onWidth: (w: number) => void }) {
+  const clamp = (w: number) => Math.max(72, Math.min(640, Math.round(w)));
+  return (
+    // A focusable separator is the WAI-ARIA window-splitter pattern; the rule doesn't know it.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={label}
+      aria-valuenow={width}
+      aria-valuemin={72}
+      aria-valuemax={640}
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={0}
+      className="absolute top-0 right-0 z-10 h-full w-1.5 cursor-col-resize hover:bg-primary/40 focus-visible:bg-primary/60 focus-visible:outline-none"
+      onPointerDown={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const x0 = e.clientX;
+        const w0 = width;
+        const move = (ev: PointerEvent) => onWidth(clamp(w0 + ev.clientX - x0));
+        const up = () => {
+          window.removeEventListener('pointermove', move);
+          window.removeEventListener('pointerup', up);
+          document.body.style.cursor = '';
+        };
+        document.body.style.cursor = 'col-resize';
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', up);
+      }}
+      onDoubleClick={() => onWidth(COL_WIDTH)}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft') onWidth(clamp(width - 16));
+        if (e.key === 'ArrowRight') onWidth(clamp(width + 16));
+      }}
+    />
   );
 }

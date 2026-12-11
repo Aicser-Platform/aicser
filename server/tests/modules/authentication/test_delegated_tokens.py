@@ -71,3 +71,16 @@ def test_a_scope_is_required_and_ttl_is_capped(cache):
 
     p = jwt.decode(_mint(ttl_seconds=10 ** 9), options={"verify_signature": False})
     assert p["exp"] - p["iat"] <= D.MAX_TTL_SECONDS
+
+
+def test_a_route_called_by_the_agent_sees_the_organization(cache):
+    """The agent's routes run in the person's organization: a route reading the session token's
+    names finds it, so a search for a deck the agent just made in that organization finds it."""
+    from src.modules.data.services.governed_sql import caller_from_token
+
+    token = _mint(scopes=[D.IN_PROCESS_SCOPE])
+    with D.in_process_identity(token):
+        payload = decode_access_token(token)
+    assert payload["organization_id"] == "o1" and payload["id"] == "u1"
+    assert caller_from_token(payload).organization_id == "o1"
+    assert caller_from_token({"sub": "u1", "org": "o1"}).organization_id == "o1"

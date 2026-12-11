@@ -6,6 +6,8 @@ import { useSearchParams } from 'next/navigation';
 import { Bot, MessageSquare, Plus } from 'lucide-react';
 import { AppLoadingIndicator } from '@/components/ui/AppLoadingIndicator';
 import { EmbedChatComposer } from '@/components/embed/chat/EmbedChatComposer';
+import { useVoiceInput } from '@/lib/voice/useVoiceInput';
+import { speak as speakAloud } from '@/lib/voice/speech';
 import { EmbedChatAssistantMessage, EmbedChatUserMessage } from '@/components/embed/chat/EmbedChatMessage';
 import { EmbedChatResultCard } from '@/components/embed/chat/EmbedChatResultCard';
 import { useTranslations } from 'next-intl';
@@ -180,6 +182,16 @@ function EmbedChatView({ session }: { session: EmbedSessionState }) {
   const [prompt, setPrompt] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The mic uses the browser's speech service only (visitors aren't signed in); a spoken question's answer is read back.
+  const voice = useVoiceInput({ value: prompt, onChange: setPrompt, server: false, onProblem: (_p, message) => setError(message) });
+  const speakReplyRef = useRef(false);
+  useEffect(() => {
+    if (loading || !speakReplyRef.current) return;
+    const last = messages[messages.length - 1];
+    if (!last || last.role !== 'assistant' || last.streaming) return;
+    speakReplyRef.current = false;
+    if (last.content && !last.error) void speakAloud(last.id, last.content, { lang: voice.lang, server: false });
+  }, [loading, messages, voice.lang]);
   const [assistantConfig, setAssistantConfig] = useState<{
     library_ids?: string[];
     allowed_modes?: string[];
@@ -295,6 +307,8 @@ function EmbedChatView({ session }: { session: EmbedSessionState }) {
       if (!text || loading) return;
 
       setError(null);
+      speakReplyRef.current = overridePrompt === undefined && voice.consumeAskedByVoice();
+      voice.stop();
       setPrompt('');
 
       const userMsg: ChatMessage = { id: `u_${Date.now()}`, role: 'user', content: text };
@@ -543,7 +557,7 @@ function EmbedChatView({ session }: { session: EmbedSessionState }) {
         setMessages((prev) => prev.map((m) => (m.streaming ? { ...m, streaming: false } : m)));
       }
     },
-    [prompt, loading, assistantConfig, token, assistantId, libraryIdsParam, openDashboard],
+    [prompt, loading, assistantConfig, token, assistantId, libraryIdsParam, openDashboard, voice],
   );
 
   /** A fresh conversation: the next question starts a new one on the server. */
@@ -660,6 +674,7 @@ function EmbedChatView({ session }: { session: EmbedSessionState }) {
             return (
               <EmbedChatAssistantMessage
                 key={msg.id}
+                speakId={msg.id}
                 avatar={renderAssistantAvatar('sm')}
                 content={msg.content}
                 streaming={msg.streaming}
@@ -751,6 +766,7 @@ function EmbedChatView({ session }: { session: EmbedSessionState }) {
             onStop={handleStop}
             loading={loading}
             modeLabel={modeLabel}
+            voice={voice}
           />
           <div className="mt-2 flex items-center justify-center gap-3 text-xs text-text-tertiary">
             <span>{tEmbed('disclaimer')}</span>

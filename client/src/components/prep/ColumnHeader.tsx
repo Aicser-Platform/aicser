@@ -29,30 +29,85 @@ const TYPE_ICON: Record<string, LucideIcon> = {
   other: CircleHelp,
 };
 
-function MiniChart({ dist }: { dist: ColumnDistribution }) {
+/** A bar picked in a column's chart: a range of numbers or dates, or one of the most common values. */
+export type ColumnPick =
+  | { column: string; kind: 'range'; start: number; end: number; last: boolean; date: boolean }
+  | { column: string; kind: 'value'; value: string };
+
+/** How a picked range reads: numbers as numbers, dates (seconds since 1970) as dates. */
+export function pickLabel(pick: ColumnPick): string {
+  if (pick.kind === 'value') return pick.value;
+  const f = (n: number) =>
+    pick.date ? new Date(n * 1000).toISOString().slice(0, 10) : n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  return `${f(pick.start)} – ${f(pick.end)}`;
+}
+
+function MiniChart({
+  column,
+  dist,
+  pick,
+  onPick,
+}: {
+  column: string;
+  dist: ColumnDistribution;
+  pick?: ColumnPick | null;
+  onPick?: (pick: ColumnPick | null) => void;
+}) {
   if (dist.histogram?.length) {
-    const max = Math.max(...dist.histogram.map((b) => b.count), 1);
+    const bins = dist.histogram;
+    const max = Math.max(...bins.map((b) => b.count), 1);
+    const date = dist.kind === 'date';
     return (
-      <svg className="h-5 w-full fill-primary/60" viewBox="0 0 120 22" preserveAspectRatio="none" aria-hidden="true">
-        {dist.histogram.map((b, i) => {
-          const h = Math.max(1, (b.count / max) * 20);
-          return <rect key={i} x={i * 10 + 1} y={22 - h} width={8} height={h} rx={1} />;
+      <div className="flex h-5 w-full items-end gap-px" role="group" aria-label={t('column_chart', { column })}>
+        {bins.map((b, i) => {
+          const mine: ColumnPick = { column, kind: 'range', start: b.start, end: b.end, last: i === bins.length - 1, date };
+          const on = pick?.kind === 'range' && pick.start === b.start;
+          const label = `${pickLabel(mine)}: ${b.count.toLocaleString()}`;
+          return (
+            <button
+              key={i}
+              type="button"
+              title={label}
+              aria-label={label}
+              aria-pressed={on}
+              disabled={!onPick || !b.count}
+              onClick={() => onPick?.(on ? null : mine)}
+              className={cn(
+                'min-w-0 flex-1 rounded-[1px] enabled:cursor-pointer enabled:hover:bg-primary',
+                on ? 'bg-primary' : pick?.column === column ? 'bg-primary/25' : 'bg-primary/60'
+              )}
+              style={{ height: `${Math.max(5, (b.count / max) * 100)}%` }}
+            />
+          );
         })}
-      </svg>
+      </div>
     );
   }
   const top = (dist.top ?? []).slice(0, 3);
   const max = Math.max(...top.map((x) => x.count), 1);
   return (
-    <div className="flex flex-col gap-px" aria-hidden="true">
-      {top.map((x) => (
-        <div key={x.value} className="relative h-1.5 overflow-hidden">
-          <span
-            className="absolute inset-y-0 left-0 rounded-sm bg-primary/50"
-            style={{ width: `${(x.count / max) * 100}%` }}
-          />
-        </div>
-      ))}
+    <div className="flex flex-col gap-px" role="group" aria-label={t('column_chart', { column })}>
+      {top.map((x) => {
+        const on = pick?.kind === 'value' && pick.value === x.value;
+        const label = `${x.value}: ${x.count.toLocaleString()}`;
+        return (
+          <button
+            key={x.value}
+            type="button"
+            title={label}
+            aria-label={label}
+            aria-pressed={on}
+            disabled={!onPick}
+            onClick={() => onPick?.(on ? null : { column, kind: 'value', value: x.value })}
+            className="relative h-1.5 overflow-hidden rounded-sm enabled:cursor-pointer enabled:hover:bg-muted"
+          >
+            <span
+              className={cn('absolute inset-y-0 left-0 rounded-sm', on ? 'bg-primary' : 'bg-primary/50')}
+              style={{ width: `${(x.count / max) * 100}%` }}
+            />
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -68,6 +123,8 @@ export function ColumnHeader({
   readOnly,
   menu,
   onSelect,
+  pick,
+  onPick,
 }: {
   name: string;
   engineType: string;
@@ -79,6 +136,9 @@ export function ColumnHeader({
   readOnly: boolean;
   menu: MenuEntry[];
   onSelect: (additive: boolean) => void;
+  /** The bar picked in a chart (this column's or another's): clicking a bar shows only its rows. */
+  pick?: ColumnPick | null;
+  onPick?: (pick: ColumnPick | null) => void;
 }) {
   const kind = friendlyType(engineType);
   // A category keeps its storage type; the icon shows how it is used.
@@ -100,7 +160,7 @@ export function ColumnHeader({
       : null;
 
   return (
-    <div className={cn('flex w-40 flex-col gap-1 py-1', selected && 'text-primary-active')}>
+    <div className={cn('flex w-full min-w-0 flex-col gap-1 py-1', selected && 'text-primary-active')}>
       <div className="flex items-center gap-1">
         <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-label={typeLabel} />
         <button
@@ -153,7 +213,7 @@ export function ColumnHeader({
       ) : (
         <div className="h-1 animate-pulse rounded-full bg-muted" />
       )}
-      {dist ? <MiniChart dist={dist} /> : <div className="h-5" />}
+      {dist ? <MiniChart column={name} dist={dist} pick={pick} onPick={onPick} /> : <div className="h-5" />}
     </div>
   );
 }

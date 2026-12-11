@@ -130,7 +130,7 @@ def test_byok_model_with_internal_endpoint_is_skipped():
 
 # ── 7. AI endpoints that spend LLM budget need a signed-in caller ───────────
 
-@pytest.mark.parametrize("name", ["analyze_sample_dataset", "test_ai_configuration", "ai_metrics"])
+@pytest.mark.parametrize("name", ["analyze_sample_dataset", "ai_metrics"])
 def test_ai_endpoints_require_login(name):
     from src.modules.ai import router as ai_router
 

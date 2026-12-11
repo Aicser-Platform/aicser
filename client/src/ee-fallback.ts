@@ -87,6 +87,7 @@ export function BrandThemeProvider({ children }: ProviderProps) {
 // ── Page stubs ───────────────────────────────────────────────────────────────
 export const AIDecisionsPage         = (): null => null;
 export const AlertsPage              = (): null => null;
+export const MiniAppPage             = (_props: { appId: string }): null => null;
 export const DecisionDetailPage      = (): null => null;
 export const FeedbackPage            = (): null => null;
 export const LakeTablesPage          = (): null => null;

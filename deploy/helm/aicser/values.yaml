@@ -152,6 +152,10 @@ ingress:
   tls:
     enabled: false
     secretName: ""
+    # AWS ALB listener policy: TLS 1.3 and 1.2, with hybrid post-quantum key exchange (X25519MLKEM768) for clients
+    # that offer it. The FIPS variant is ELBSecurityPolicy-TLS13-1-2-FIPS-PQ-2025-09. An ssl-policy set in
+    # `annotations` wins.
+    albSslPolicy: ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09
 
 nodeSelector:
   workload: aicser-app

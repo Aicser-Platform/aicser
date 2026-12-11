@@ -1,5 +1,6 @@
 """Send a finished piece of work (a brief, a report) to where people read it: a Teams channel or
-a Slack channel (incoming webhooks), email, or a person's linked Telegram chat (the Aicser bot). Addresses come sealed (channel_secrets.py) and are
+a Slack channel (incoming webhooks), email, a person's linked Telegram chat, or a Telegram group or channel connected
+to the organization (the Aicser bot; ``{"type": "telegram", "group_id": …}``). Addresses come sealed (channel_secrets.py) and are
 opened only here; every webhook must be https and resolve to a public address."""
 
 from __future__ import annotations
@@ -85,6 +86,25 @@ async def telegram_to_user(user_id: Any, text: str, reply_markup: Optional[Dict[
     return bool(chat_id) and (await telegram_to_chat(chat_id, text, reply_markup)) is not None
 
 
+async def telegram_to_group(organization_id: Optional[str], group_id: Any, text: str) -> bool:
+    """To a Telegram group or channel connected to this organization (Settings › Integrations › Telegram) and on.
+    Never to another organization's group, and never without knowing whose it is."""
+    if not organization_id or not group_id or not _bot_token():
+        return False
+    from sqlalchemy import text as sql
+
+    from src.db.session import async_session
+
+    try:
+        async with async_session() as db:
+            chat_id = (await db.execute(sql(
+                "SELECT chat_id FROM telegram_groups WHERE id::text = :g AND organization_id::text = :o AND status = 'on'"),
+                {"g": str(group_id), "o": str(organization_id)})).scalar()
+    except Exception:  # noqa: BLE001 - no groups table (Community edition)
+        return False
+    return bool(chat_id) and (await telegram_to_chat(chat_id, text)) is not None
+
+
 def teams_card(title: str, text: str, link: Optional[str], link_title: str = "Open in Aicser") -> Dict[str, Any]:
     body = [{"type": "TextBlock", "size": "Medium", "weight": "Bolder", "text": title, "wrap": True},
             {"type": "TextBlock", "text": text[:MAX_TEXT], "wrap": True}]
@@ -118,6 +138,8 @@ async def deliver(channels: List[Dict[str, Any]], title: str, text: str, link: O
 
                 await send_transactional_email([str(e) for e in ch["emails"]][:50], title, text + (f"\n\n{link}" if link else ""))
                 ok = True
+            elif kind == "telegram" and ch.get("group_id"):
+                ok = await telegram_to_group(organization_id, ch["group_id"], f"{title}\n{text}" + (f"\n\n{link}" if link else ""))
             elif kind == "telegram" and ch.get("user_id"):
                 ok = await telegram_to_user(ch["user_id"], f"{title}\n{text}" + (f"\n\n{link}" if link else ""))
             else:

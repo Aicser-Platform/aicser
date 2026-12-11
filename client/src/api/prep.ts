@@ -115,7 +115,11 @@ export type Recipe = {
   steps: PrepStep[];
   status: 'draft' | 'published';
   version: number;
-  output: { mode?: 'view' | 'table'; data_source_id?: string; name?: string; rows?: number; ran_at?: string };
+  output: {
+    mode?: 'view' | 'table'; data_source_id?: string; name?: string; rows?: number; ran_at?: string;
+    /** Made by Models from activity: the recipe with today's customers, to score a model trained on this one. */
+    score_with?: string; score_with_label?: string;
+  };
   column_meta?: Record<string, ColumnMeaning>;
   cleaning?: CleaningLog;
   project_id?: string | null;

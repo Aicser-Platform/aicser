@@ -25,6 +25,7 @@ from src.db.session import async_session
 from src.modules.data.services.governed_sql import Caller
 from src.modules.office_files import markdown_doc as M
 from src.modules.office_files import slides_build as SB
+from src.modules.office_files import slide_designs as _D
 from src.modules.office_files.models import OfficeFile, OfficeFileVersion
 from src.modules.office_files.schemas import OfficeFileCreate
 
@@ -327,18 +328,35 @@ async def verify_docs_edit(caller: ToolCaller, args: Dict[str, Any], result: Dic
 
 # ── Presentations ────────────────────────────────────────────────────────────
 
+async def _resolve_pictures(caller: ToolCaller, specs: List[Dict[str, Any]], body: Dict[str, Any]) -> List[str]:
+    """Pictures asked for in designed slides ({"search": …}, {"generate": …}, chart_id) found before layout."""
+    from src.modules.office_files import picture_sources as P
+    from src.modules.office_files import slide_designs as D
+
+    return await P.resolve([s for s in specs if isinstance(s, dict)], caller, D.palette_for(body))
+
+
 async def slides_create(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, Any]:
-    body = SB.new_presentation(list(args.get("slides") or []), args.get("theme"))
+    brand = look = None
+    theme = args.get("theme") if args.get("theme") in SB.THEMES else None
     if args.get("theme") == SB.BRAND_THEME:
         from src.modules.office_files.brand import brand_theme
+        from src.modules.office_files.slide_template import look_brand, org_template
 
         brand = await brand_theme(caller.user_id, caller.organization_id)
-        if brand:
-            body["themeId"], body["brand"] = SB.BRAND_THEME, brand
+        look = await org_template(caller.user_id, caller.organization_id)
+        chosen = look_brand(look, brand)
+        theme, brand = chosen["theme_id"], chosen["brand"]
+    specs = [dict(x) for x in (args.get("slides") or []) if isinstance(x, dict)]
+    missing = await _resolve_pictures(caller, specs, {"themeId": SB.BRAND_THEME, "brand": brand} if brand else {"themeId": theme})
+    body = SB.new_presentation(specs, theme, brand, look)
     f = await _create(caller, "presentation", str(args.get("title") or "Untitled presentation"), body,
                       {"slides": len(body["slides"])}, args.get("project_id"))
-    return {"file_id": str(f.id), "title": f.title, "url": _url(f), "slides": len(body["slides"]),
-            "theme": body["themeId"], "version": f.version}
+    out = {"file_id": str(f.id), "title": f.title, "url": _url(f), "slides": len(body["slides"]),
+           "theme": body["themeId"], "version": f.version}
+    if missing:
+        out["pictures_not_found"] = missing
+    return out
 
 
 async def slides_read(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -366,12 +384,17 @@ def apply_slide_operations(body: Dict[str, Any], title: str, operations: List[Di
             raise ToolError(f"There is no slide {n}; the presentation has {len(slides)}.")
         return n - 1
 
+    D = _D
+    from src.modules.office_files.slide_template import dress, look_of_deck
+
+    look = look_of_deck(body)  # a deck made in the company template: added slides take the same look
     for op in operations[:100]:
         kind = str((op or {}).get("op") or "")
+        pal = D.palette_for(body)
         if kind == "add_slide":
             if len(slides) >= SB.MAX_SLIDES:
                 raise ToolError(f"A presentation can have at most {SB.MAX_SLIDES} slides.")
-            parts = [SB.build_slide(spec) for spec in SB.split_long(op.get("slide") or op)]
+            parts = [dress(SB.build_slide(spec, pal), look) for spec in SB.split_long(op.get("slide") or op)]
             pos = op.get("position")
             at = len(slides) if pos in (None, "") else max(0, min(int(pos) - 1, len(slides)))
             slides[at:at] = parts
@@ -379,8 +402,16 @@ def apply_slide_operations(body: Dict[str, Any], title: str, operations: List[Di
                            f"Added slides {at + 1}–{at + len(parts)} ({parts[0]['layout']}, split to five bullets each)")
         elif kind == "update_slide":
             i = index(op)
-            slides[i] = SB.apply_to_slide(slides[i], op.get("slide") or op)
-            changes.append(f"Changed slide {i + 1}")
+            spec = op.get("slide") or op
+            if D.design_name(spec.get("design")):
+                # A new design (or the same one with new content): the slide is laid out again, keeping its notes.
+                rebuilt = dress(D.build({**spec, "notes": spec.get("notes", slides[i].get("notes") or "")}, pal), look)
+                rebuilt["id"] = slides[i].get("id") or rebuilt["id"]
+                slides[i] = rebuilt
+                changes.append(f"Redesigned slide {i + 1} ({rebuilt['design']})")
+            else:
+                slides[i] = SB.apply_to_slide(slides[i], spec)
+                changes.append(f"Changed slide {i + 1}")
         elif kind == "delete_slide":
             i = index(op)
             del slides[i]
@@ -412,7 +443,9 @@ def apply_slide_operations(body: Dict[str, Any], title: str, operations: List[Di
                 if kind == "add_element":
                     el = SB.clean_element(spec)
                     slide["elements"].append(el)
-                    changes.append(f"Added a {el['kind']} to slide {i + 1}")
+                    if op.get("_credit"):
+                        slide["notes"] = (str(slide.get("notes") or "") + f"\n\nPicture: {op['_credit']}").strip()
+                    changes.append(f"Added a {'icon' if el.get('icon') else el['kind']} to slide {i + 1}")
                 else:
                     eid = str(op.get("element_id") or spec.get("id") or "")
                     at = next((k for k, e in enumerate(slide["elements"]) if str(e.get("id")) == eid), None)
@@ -447,7 +480,29 @@ def apply_slide_operations(body: Dict[str, Any], title: str, operations: List[Di
     if not slides:
         raise ToolError("A presentation needs at least one slide.")
     body["slides"] = slides
-    return body, title, changes
+    return body, title, _tidy_changes(changes)
+
+
+def _tidy_changes(changes: List[str]) -> List[str]:
+    """Each change once: element edits on a slide that was changed as a whole are part of that change,
+    and repeats are counted ("Changed 3 elements on slide 2"), not listed again."""
+    import re
+    from collections import Counter
+
+    counts = Counter(changes)
+    out = []
+    for c in dict.fromkeys(changes):
+        m = re.fullmatch(r"(Changed an element on|Added a \w+ to|Removed an element from) slide (\d+)", c)
+        if m and m.group(1) == "Changed an element on" and f"Changed slide {m.group(2)}" in counts:
+            continue
+        n = counts[c]
+        if n > 1 and m:
+            verb = {"Changed an element on": "Changed {n} elements on", "Removed an element from": "Removed {n} elements from"}
+            c = verb.get(m.group(1), m.group(1)).format(n=n) + f" slide {m.group(2)}" if m.group(1) in verb else f"{c} ({n}×)"
+        elif n > 1:
+            c = f"{c} ({n}×)"
+        out.append(c)
+    return out
 
 
 async def _brand_if_asked(caller: ToolCaller, operations: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
@@ -459,25 +514,69 @@ async def _brand_if_asked(caller: ToolCaller, operations: List[Dict[str, Any]]) 
     return await brand_theme(caller.user_id, caller.organization_id)
 
 
+_PREVIEW_PICTURE = ("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk"
+                    "YAAAAAYAAjCB0C8AAAAASUVORK5CYII=")
+
+
+def _preview_ops(ops: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Operations as previewed: pictures still to be found stand in as a blank, so the preview never searches."""
+    out = []
+    for op in ops:
+        op = dict(op) if isinstance(op, dict) else {}
+        el = op.get("element")
+        if isinstance(el, dict) and isinstance(el.get("src"), dict):
+            op["element"] = {**el, "src": _PREVIEW_PICTURE}
+        out.append(op)
+    return out
+
+
 async def preview_slides_edit(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, Any]:
     async with async_session() as db:
         f, _ = await _load(db, caller, args.get("file_id"), kind="presentation", write=True)
-        ops = list(args.get("operations") or [])
+        ops = _preview_ops(list(args.get("operations") or []))
         after, _title, changes = apply_slide_operations(f.body or {}, f.title, ops, await _brand_if_asked(caller, ops))
         return {"title": f'Edit "{f.title}"', "changes": [{"field": c, "before": "", "after": ""} for c in changes] + [
             {"field": "slides", "before": len((f.body or {}).get("slides") or []), "after": len(after["slides"])}]}
 
 
+async def _resolve_element_pictures(caller: ToolCaller, ops: List[Dict[str, Any]]) -> List[str]:
+    """add_element / update_element pictures given as {"search": …} or {"generate": …}."""
+    from src.modules.office_files import picture_sources as P
+
+    missing = []
+    for op in ops:
+        el = op.get("element") if isinstance(op, dict) else None
+        if isinstance(el, dict) and isinstance(el.get("src"), dict):
+            got = await P.resolve_one(caller, el["src"], "landscape")
+            if got:
+                el["src"] = got["src"]
+                if got.get("credit"):
+                    op.setdefault("_credit", got["credit"])
+            else:
+                missing.append(str(el["src"])[:80])
+                el.pop("src", None)
+    return missing
+
+
 async def slides_edit(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, Any]:
+    ops = [dict(o) for o in (args.get("operations") or []) if isinstance(o, dict)]
+    brand = await _brand_if_asked(caller, ops)
     async with async_session() as db:
-        ops = list(args.get("operations") or [])
-        brand = await _brand_if_asked(caller, ops)
+        f, _ = await _load(db, caller, args.get("file_id"), kind="presentation", write=False)
+        current = f.body or {}
+    # Pictures are found before the file is locked: a search may take seconds.
+    specs = [o.get("slide") or o for o in ops if o.get("op") in ("add_slide", "update_slide")]
+    missing = await _resolve_pictures(caller, specs, current) + await _resolve_element_pictures(caller, ops)
+    async with async_session() as db:
         f, _ = await _load(db, caller, args.get("file_id"), kind="presentation", write=True, lock=True)
         body, title, changes = apply_slide_operations(f.body or {}, f.title, ops, brand)
         version = await _snapshot(db, f, caller, "; ".join(changes))
         await _save(db, f, title=title, body=body, meta={"slides": len(body["slides"])})
-        return {"file_id": str(f.id), "version": f.version, "changes": changes, "url": _url(f),
-                "slides": SB.outline(body), "undo": _undo(f, version)}
+        out = {"file_id": str(f.id), "version": f.version, "changes": changes, "url": _url(f),
+               "slides": SB.outline(body), "undo": _undo(f, version)}
+        if missing:
+            out["pictures_not_found"] = missing
+        return out
 
 
 # ── Versions and undo ────────────────────────────────────────────────────────
@@ -529,9 +628,18 @@ async def office_versions(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str,
 
 _FILE = {"file_id": {"type": "string", "description": "The document's or presentation's id (from a list or a create)."}}
 _PROJECT = {"project_id": {"type": "string", "description": "Optional: the project to create it in (default: current)."}}
+_PICTURE = ('a picture: {"search": "what the photo shows"} (a free-licence stock photo, credited in the notes), '
+            '{"generate": "what to draw"} (when the organization has an image model), or a data:image')
 _SLIDE = {
     "type": "object",
+    "description": ("A slide. Prefer a design: name it and give its content, and the layout, sizes and colours are done "
+                    "for you (aligned on a grid, text fitted, in the deck's theme). Designs and their content: "
+                    + "; ".join(f"{k}: {v}" for k, v in _D.CONTENT.items())
+                    + f". Any design takes source (a source line) and notes. image / photo take {_PICTURE}. icon is a "
+                    "plain icon name (users, rocket, shield-check, truck, coins…). Without a design: layout, title, "
+                    "bullets, right_bullets."),
     "properties": {
+        "design": {"type": "string", "enum": list(_D.DESIGNS)},
         "layout": {"type": "string", "enum": list(SB.LAYOUTS),
                    "description": "Defaults from the content: bullets → title-content; two lists → two-content."},
         "title": {"type": "string"},
@@ -560,7 +668,10 @@ _ELEMENT = {
     "type": "object",
     "description": "A text box, shape or picture on a 960 × 540 slide (x, y, w, h in those units; 0,0 is top left).",
     "properties": {
-        "kind": {"type": "string", "enum": ["text", "shape", "image"]},
+        "kind": {"type": "string", "enum": ["text", "shape", "image", "icon", "table"],
+                 "description": "icon: a named icon (icon, color, size); table: rows [[…]] with a header row."},
+        "icon": {"type": "string"}, "color": {"type": "string"}, "size": {"type": "number"},
+        "rows": {"type": "array", "items": {"type": "array", "items": {"type": "string"}}},
         "x": {"type": "number"}, "y": {"type": "number"}, "w": {"type": "number"}, "h": {"type": "number"},
         "rotation": {"type": "number"},
         "text": {"type": "string", "description": "Text inside it (a shape can hold text too); one line per paragraph."},
@@ -576,7 +687,7 @@ _ELEMENT = {
             "underline": {"type": "boolean"}, "bullets": {"type": "boolean"},
             "align": {"type": "string", "enum": ["left", "center", "right"]},
             "valign": {"type": "string", "enum": ["top", "middle", "bottom"]}}},
-        "src": {"type": "string", "description": "Pictures: a data:image (png, jpeg, gif or webp)."},
+        "src": {"description": f"Pictures: {_PICTURE}."},
         "animation": {"type": "object", "properties": {
             "effect": {"type": "string", "enum": list(SB.ANIMATIONS)},
             "start": {"type": "string", "enum": ["click", "after", "with"]}, "order": {"type": "integer"}}},
