@@ -17,9 +17,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/
 type Approved = { name: string; version: string; license?: string | null; size: number; sha256: string; added_at?: string };
 type Policy = { pyodide_version: string; extra: Approved[] };
 
-/** One `name==version` per line (or comma-separated). Mirrors the server `_SPEC` rule. */
-/** Mirrors server/ee/modules/notebook_runs/packages.py `_SPEC`. */
-const SPEC_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*==[A-Za-z0-9][A-Za-z0-9.+!_-]*$/;
+/** A package name, or one with a version (the server checks it properly). */
+const SPEC_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*((==|>=|<=|~=|!=|<|>)[A-Za-z0-9][A-Za-z0-9.+!_*-]*)?$/;
 
 function parseSpecs(raw: string): string[] {
   const seen = new Set<string>();

@@ -9,39 +9,10 @@
    ======================================== */
 
 /* Root Layout Container */
-.layout-app-shell.ant-layout,
-body > .ant-layout {
-  margin: 0 !important;
-  padding: 0 !important;
-  background: var(--ant-color-bg-layout) !important;
-  min-height: 100vh !important;
-  width: 100% !important;
-  display: flex !important;
-}
-
-.ant-layout {
-  margin: 0;
-  padding: 0;
-  background: var(--ant-color-bg-layout);
-}
-
-.page-wrapper .ant-layout,
-.page-container .ant-layout {
-  min-height: 0 !important;
-}
 
 /* App root only: fixed sidebar + main column side-by-side */
-.ant-layout.ant-layout-has-sider {
-  flex-direction: row !important;
-}
 
 /* Main column stacking is handled by .layout-main-column in page-shell.css */
-
-.ant-layout-has-sider {
-  margin: 0 !important;
-  padding: 0 !important;
-  background: var(--ant-color-bg-layout) !important;
-}
 
 /* ========================================
    SIDEBAR & HEADER GEOMETRY
@@ -312,12 +283,6 @@ div.page-container,
 }
 
 /* Row components - Respect left padding from page-wrapper */
-.page-wrapper .ant-row {
-  margin-right: 0 !important; /* No right margin - extend to scrollbar */
-  margin-bottom: 0 !important; /* No bottom margin - extend to bottom edge */
-  margin-left: 0 !important; /* No left margin - use page-wrapper padding */
-  box-sizing: border-box !important;
-}
 
 /* Divider and toolbar - Extend to edges */
 .page-wrapper .page-divider,
@@ -351,7 +316,6 @@ div.page-container,
 
 /* Ensure all content extends to edges - comprehensive override */
 .page-wrapper .content-card:last-child,
-.page-wrapper .ant-row:last-child,
 .page-wrapper .page-divider:last-child,
 .page-wrapper .page-toolbar:last-child {
   margin-bottom: 0 !important;
@@ -471,7 +435,6 @@ div.page-container,
     margin-bottom: 16px !important;
   }
 
-  .page-wrapper .ant-row,
   .page-wrapper .content-card,
   .page-wrapper .page-divider,
   .page-wrapper .page-toolbar {
@@ -497,7 +460,6 @@ div.page-container,
     margin-bottom: 16px !important;
   }
 
-  .page-wrapper .ant-row,
   .page-wrapper .content-card,
   .page-wrapper .page-divider,
   .page-wrapper .page-toolbar {
@@ -558,20 +520,6 @@ div.page-container,
 }
 
 /* Settings cards: full width on mobile */
-@media (max-width: 767.98px) {
-  .settings-page .ant-card {
-    border-radius: 8px;
-  }
-  .settings-page .ant-card-body {
-    padding: 12px 16px !important;
-  }
-  .settings-page .ant-statistic-title {
-    font-size: 12px;
-  }
-  .settings-page .ant-statistic-content {
-    font-size: 18px;
-  }
-}
 
 @media (max-width: 575.98px) {
   .settings-page {
@@ -582,9 +530,6 @@ div.page-container,
     padding-left: 12px !important;
     padding-right: 12px !important;
   }
-  .settings-page .ant-card-body {
-    padding: 12px !important;
-  }
   .settings-page .ant-form-item {
     margin-bottom: 16px;
   }
@@ -593,21 +538,6 @@ div.page-container,
 /* ========================================
    ALL PAGES — RESPONSIVE TABLES & FORMS
    ======================================== */
-@media (max-width: 767.98px) {
-  .page-wrapper .ant-table-wrapper,
-  .settings-page .ant-table-wrapper {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-  .page-wrapper .ant-table,
-  .settings-page .ant-table {
-    min-width: 500px;
-  }
-  .page-wrapper .ant-form-item-label,
-  .settings-page .ant-form-item-label {
-    padding-bottom: 4px !important;
-  }
-}
 
 @media (max-width: 575.98px) {
   .page-wrapper .ant-btn + .ant-btn,
@@ -620,34 +550,13 @@ div.page-container,
     flex-direction: column;
     align-items: stretch !important;
   }
-  .page-wrapper .page-toolbar .ant-space,
-  .settings-page .page-toolbar .ant-space {
-    flex-wrap: wrap;
-  }
   /* Card header: stack title and extra on mobile */
-  .settings-page .ant-card-head {
-    flex-wrap: wrap;
-  }
-  .settings-page .ant-card-head-title {
-    flex: 1 1 100%;
-    margin-bottom: 8px;
-  }
-  .settings-page .ant-card-extra {
-    margin-left: 0;
-  }
   /* Segmented filters: allow horizontal scroll on small screens */
   .page-wrapper .ant-segmented,
   .settings-page .ant-segmented {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     padding-bottom: 4px;
-  }
-  .page-wrapper .ant-segmented-group,
-  .settings-page .ant-segmented-group {
-    flex-wrap: nowrap;
-  }
-  .settings-page .ant-card-extra .ant-space {
-    flex-wrap: wrap;
   }
   /* DataSourcesTab / ApiKeysTab: full-width inputs on mobile */
   .settings-page .ant-input,
@@ -668,9 +577,6 @@ div.page-container,
     width: 100% !important;
   }
   /* ApiKeysTab: provider cards full width */
-  .settings-page .api-provider-cards .ant-card {
-    width: 100%;
-  }
 }
 
 /* Chat page: ensure controls toolbar wraps on mobile */
@@ -858,15 +764,4 @@ div[class*="overflow-auto"]::-webkit-scrollbar-corner,
 /* Session History: prevent horizontal scroll, constrain list */
 .session-history-scroll .session-history-list {
   overflow-x: hidden;
-}
-.session-history-scroll .session-history-list .ant-list-item {
-  min-width: 0;
-  overflow: hidden;
-}
-.session-history-scroll .session-history-list .ant-list-item > * {
-  min-width: 0;
-}
-.session-history-scroll .ant-list-item-meta {
-  min-width: 0;
-  overflow: hidden;
 }

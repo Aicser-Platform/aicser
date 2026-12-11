@@ -1,6 +1,7 @@
 export type DetailTabKey =
   | 'overview'
   | 'schema'
+  | 'prepare'
   | 'semantic'
   | 'access'
   | 'permissions'
@@ -22,6 +23,7 @@ export type SemanticLayerSection =
 const TAB_KEYS: DetailTabKey[] = [
   'overview',
   'schema',
+  'prepare',
   'semantic',
   'access',
   'permissions',

@@ -9,7 +9,9 @@ import {
   Building2,
   CreditCard,
   FolderKanban,
+  Code2,
   Link,
+  Puzzle,
   ShieldCheck,
   Users,
   User,
@@ -61,7 +63,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     id: 'ai',
     label: 'AI',
     pages: [
-      { id: 'ai-rules', label: 'AI setup', description: 'Providers and models, how AI answers, skills and outside tools', icon: <Bot />, keys: ['ai-providers', 'answer-style', 'ai-decision-layer', 'agent-skills', 'agent-mcp'] },
+      { id: 'ai-rules', label: 'AI setup', description: 'Providers and models, and how AI answers', icon: <Bot />, keys: ['ai-providers', 'answer-style', 'ai-decision-layer'] },
       { id: 'agents', label: 'Agents and devices', keys: ['agent-rules'] },
       { id: 'ai-oversight', label: 'AI quality', keys: ['ai-quality'] },
     ],
@@ -70,10 +72,13 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     id: 'sharing',
     label: 'Connect',
     pages: [
-      { id: 'plugins', label: 'Plug-ins', keys: ['plugins'] },
-      { id: 'integrations', label: 'Integrations', description: 'Email, Slack, Teams, Microsoft and Google', icon: <Link />, keys: ['integrations'] },
-      { id: 'sharing', label: 'Embed', keys: ['embed'] },
-      { id: 'api-keys', label: 'API keys', keys: ['api-keys'] },
+      // Each outside service set up once for the organization (Slack, Teams, Google, Microsoft…): channels, Drive sync,
+      // mail and Ask reuse it. People connect their own app accounts in Data › Accounts.
+      { id: 'integrations', label: 'Connected services', description: 'Slack, Teams, Google, Microsoft and email for everyone, and what each may read or send', icon: <Link />, keys: ['integrations'] },
+      // Everything that adds to Aicser, one catalog: plug-ins (visuals, connectors), skill packs, outside tools (MCP).
+      { id: 'extensions', label: 'Extensions', description: 'Plug-ins, skill packs and outside tools (MCP)', icon: <Puzzle />, keys: ['plugins', 'agent-skills', 'agent-mcp'] },
+      // Building on Aicser: API keys (also for the CLI and MCP clients such as Claude or ChatGPT) and embedding.
+      { id: 'developers', label: 'Developers', description: 'API keys, embedding, and using Aicser from MCP clients', icon: <Code2 />, keys: ['api-keys', 'embed'] },
     ],
   },
   {

@@ -15,129 +15,20 @@
   border: none !important;
 }
 
-.table-widget-container .ant-table-wrapper {
-  flex: 1 !important;
-  min-height: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  margin: 0 !important;
-  border: none !important;
-  background: transparent !important;
-  overflow: hidden !important;
-}
-
 .table-widget-container .ant-spin-nested-loading {
   height: 100% !important;
 }
 
-.table-widget-container .ant-spin-container {
-  height: 100% !important;
-  display: flex !important;
-  flex-direction: column !important;
-}
-
-.table-widget-container .ant-table {
-  background: transparent !important;
-  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif) !important;
-  flex: 1 !important;
-  border: none !important;
-  box-shadow: none !important;
-  /* Flex, so the container below can shrink to the card and only the rows scroll. */
-  display: flex !important;
-  flex-direction: column !important;
-  min-height: 0 !important;
-}
-
-.table-widget-container .ant-table-container {
-  border: none !important;
-  border-radius: 0 !important;
-  background: var(--ant-color-bg-container) !important;
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 0 1 auto !important;
-  min-height: 0 !important;
-  width: 100% !important;
-  overflow: hidden !important;
-}
-
 /* Header and pinned Total keep their height; the rows area takes what's left. */
-.table-widget-container .ant-table-container > .ant-table-sticky-holder {
-  flex: none;
-}
-
-.table-widget-container .ant-table-body {
-  overflow-y: auto !important;
-  flex: 1 !important;
-}
 
 /* Without scroll.y antd renders rows in .ant-table-content: make it the card's scroller so rows
    past the card's height can be reached, and pin the Total footer to its bottom edge. */
-.table-widget-container .ant-table-content {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto !important;
-}
-
-.table-widget-container .ant-table-summary > tr > td {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-}
 
 /* Header — same surface as body (Linear/Notion); weight + bottom rule for hierarchy */
-.table-widget-container .ant-table-thead > tr > th {
-  background: var(--ant-color-bg-container) !important;
-  border-right: none !important;
-  border-bottom: 1px solid var(--ant-color-border) !important;
-  font-weight: 600 !important;
-  color: var(--ant-color-text-secondary) !important;
-  padding: 10px 14px !important;
-  font-size: 12px !important;
-  line-height: 1.35 !important;
-  text-transform: none !important;
-  letter-spacing: 0.01em !important;
-  font-family: var(--font-sans) !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  max-width: 240px !important;
-}
-
-.table-widget-container .ant-table-thead > tr > th::before {
-  display: none !important;
-}
-
-.table-widget-container .ant-table-thead > tr > th .ant-table-column-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 /* Body */
-.table-widget-container .ant-table-tbody > tr > td {
-  padding: 10px 14px !important;
-  border-bottom: 1px solid var(--ant-color-border-secondary) !important;
-  transition: background 0.15s ease !important;
-  font-size: 13px !important;
-  color: var(--ant-color-text) !important;
-  background: var(--ant-color-bg-container) !important;
-}
-
-.table-widget-container .ant-table-tbody > tr:last-child > td {
-  border-bottom: none !important;
-}
-
-.table-widget-container .ant-table-tbody > tr:hover > td {
-  background: var(--ant-color-fill-tertiary) !important;
-}
 
 /* Subtle zebra — avoid navy-band clash with dark container */
-.table-widget-container .ant-table-tbody > tr:nth-child(even) > td {
-  background: color-mix(in srgb, var(--ant-color-fill-tertiary) 55%, transparent) !important;
-}
-
-.table-widget-container .ant-table-tbody > tr:nth-child(even):hover > td {
-  background: var(--ant-color-fill-tertiary) !important;
-}
 
 .table-widget-container .table-cell-number {
   font-family: var(--font-sans) !important;
@@ -151,92 +42,10 @@
   font-family: var(--font-sans) !important;
 }
 
-.table-widget-container .ant-table-body {
-  scrollbar-width: thin !important;
-  scrollbar-color: var(--ant-color-border) transparent !important;
-}
-
-.table-widget-container .ant-table-body::-webkit-scrollbar {
-  width: 6px !important;
-  height: 6px !important;
-}
-
-.table-widget-container .ant-table-body::-webkit-scrollbar-thumb {
-  background: var(--ant-color-border) !important;
-  border-radius: 10px !important;
-}
-
-.table-widget-container .ant-table-body::-webkit-scrollbar-thumb:hover {
-  background: var(--ant-color-primary) !important;
-}
-
 /*
  * Pagination — same surface as the table (Stripe/Linear pattern).
  * No navy band; only a top separator.
  */
-.table-widget-container .ant-pagination {
-  margin: auto 0 0 0 !important;
-  padding: 10px 14px !important;
-  background: var(--ant-color-bg-container) !important;
-  border-top: 1px solid var(--ant-color-border) !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-end !important;
-  border-radius: 0 !important;
-  width: 100% !important;
-}
-
-.table-widget-container .ant-pagination-total-text {
-  margin-right: auto !important;
-  font-weight: 500 !important;
-  font-size: 12px !important;
-  color: var(--ant-color-text-secondary) !important;
-}
-
-.table-widget-container .ant-pagination-item {
-  border-radius: 6px !important;
-  border: 1px solid transparent !important;
-  transition: background 0.15s ease, border-color 0.15s ease !important;
-  min-width: 28px !important;
-  height: 28px !important;
-  line-height: 26px !important;
-  font-size: 12px !important;
-}
-
-.table-widget-container .ant-pagination-item:hover {
-  background: var(--ant-color-fill-secondary) !important;
-  border-color: var(--ant-color-border) !important;
-}
-
-.table-widget-container .ant-pagination-item-active {
-  background: var(--ant-color-primary) !important;
-  border-color: var(--ant-color-primary) !important;
-  box-shadow: none !important;
-}
-
-.table-widget-container .ant-pagination-item-active a {
-  color: var(--color-primary-text, #fff) !important;
-}
-
-.table-widget-container .ant-pagination-prev,
-.table-widget-container .ant-pagination-next {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  min-width: 28px !important;
-  height: 28px !important;
-}
-
-.table-widget-container .ant-pagination-prev .ant-pagination-item-link,
-.table-widget-container .ant-pagination-next .ant-pagination-item-link {
-  border-radius: 6px !important;
-  border: 1px solid transparent !important;
-}
-
-.table-widget-container .ant-empty {
-  padding: 48px 0 !important;
-  margin: 0 !important;
-}
 
 .table-widget-container .table-row-total > td {
   background: var(--ant-color-fill-quaternary) !important;
@@ -251,16 +60,6 @@
 
 [data-theme='dark'] .table-widget-container .table-row-cross-filter-active > td {
   background: rgba(0, 194, 203, 0.15) !important;
-}
-
-.table-widget-container .ant-table-thead > tr > th,
-.table-widget-container .ant-table-tbody > tr > td {
-  border-right: none !important;
-}
-
-.table-widget-container .ant-table-thead > tr > th:last-child,
-.table-widget-container .ant-table-tbody > tr > td:last-child {
-  border-right: none !important;
 }
 
 .table-widget-container .table-cell-y {

@@ -9,7 +9,8 @@ import { FeedPostContent } from '@/components/Feed/FeedPostContent';
 import { assetTypeLabelKey, buildPreviewFeedItem, showFeedAssetTypeBadge } from '@/components/Feed/feedPostDisplay';
 import type { FeedPublishDraft } from '@/components/Feed/feedPublishDraft';
 import { AicserUi } from '@/components/aicser-ui/scope';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/aicser-ui/avatar';
+import { useProfileStore } from '@/stores/useProfileStore';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { Badge } from '@/components/aicser-ui/badge';
 
 export interface FeedPostPreviewProps {
@@ -57,6 +58,7 @@ export function FeedPostPreview({
     });
   }, [draft, title, description]);
 
+  const myId = useProfileStore((st) => st.profile?.user_id);
   const assetType: AssetType = draft.assetType;
   const typeLabel = tf(assetTypeLabelKey(assetType) as 'insights_type');
   const showTypeBadge = showFeedAssetTypeBadge(assetType);
@@ -67,10 +69,7 @@ export function FeedPostPreview({
         <div className="feed-publish-preview-label">{t('preview_label')}</div>
 
         <div className="feed-publish-author">
-          <Avatar className="feed-publish-author-avatar size-9">
-            {authorAvatarUrl ? <AvatarImage src={authorAvatarUrl} alt="" /> : null}
-            <AvatarFallback>{authorName.charAt(0).toUpperCase()}</AvatarFallback>
-          </Avatar>
+          <UserAvatar id={myId} name={authorName} src={authorAvatarUrl} size={36} />
           <div>
             <div className="feed-publish-author-name">{authorName}</div>
             {authorHandle ? <div className="feed-publish-author-handle">@{authorHandle}</div> : null}

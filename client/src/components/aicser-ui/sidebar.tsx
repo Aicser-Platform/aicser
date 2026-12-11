@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useDragWidth } from '@/hooks/useDragWidth';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { Slot } from 'radix-ui';
 import { PanelLeftIcon } from 'lucide-react';
@@ -23,6 +24,11 @@ type SidebarContextProps = {
   open: boolean;
   setOpen: (open: boolean) => void;
   toggleSidebar: () => void;
+  /** Expanded width in px, dragged on the rail. */
+  width: number;
+  dragging: boolean;
+  onRailMouseDown: (e: React.MouseEvent) => void;
+  onRailKeyDown: (e: React.KeyboardEvent) => void;
 };
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null);
@@ -49,6 +55,13 @@ function SidebarProvider({
   children: React.ReactNode;
 }) {
   const toggleSidebar = React.useCallback(() => onOpenChange(!open), [onOpenChange, open]);
+  // Drag the rail to widen or narrow the expanded sidebar; a plain click on it still collapses it.
+  const drag = useDragWidth('aicser_sidebar_width', { min: 200, max: 400, initial: 256, onClick: toggleSidebar });
+  const dragStart = drag.onMouseDown;
+  const onRailMouseDown = React.useCallback((e: React.MouseEvent) => {
+    if (open) dragStart(e);
+    else if (e.button === 0) toggleSidebar();
+  }, [open, dragStart, toggleSidebar]);
 
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -62,15 +75,16 @@ function SidebarProvider({
   }, [toggleSidebar]);
 
   const value = React.useMemo<SidebarContextProps>(
-    () => ({ state: open ? 'expanded' : 'collapsed', open, setOpen: onOpenChange, toggleSidebar }),
-    [open, onOpenChange, toggleSidebar]
+    () => ({ state: open ? 'expanded' : 'collapsed', open, setOpen: onOpenChange, toggleSidebar,
+      width: drag.width, dragging: drag.dragging, onRailMouseDown, onRailKeyDown: drag.onKeyDown }),
+    [open, onOpenChange, toggleSidebar, drag.width, drag.dragging, onRailMouseDown, drag.onKeyDown]
   );
 
   return <SidebarContext.Provider value={value}>{children}</SidebarContext.Provider>;
 }
 
 function Sidebar({ className, children, style, ...props }: React.ComponentProps<'div'>) {
-  const { state } = useSidebar();
+  const { state, width, dragging } = useSidebar();
   return (
     <div
       className="app-navigation-sider no-print group peer hidden shrink-0 text-sidebar-foreground lg:block"
@@ -79,17 +93,18 @@ function Sidebar({ className, children, style, ...props }: React.ComponentProps<
       data-variant="sidebar"
       data-side="left"
       data-slot="sidebar"
-      style={sidebarWidths}
+      data-resizing={dragging ? '' : undefined}
+      style={{ ...sidebarWidths, '--sidebar-width': `${width}px` } as React.CSSProperties}
     >
       {/* Keeps the sidebar's room in the row; the sidebar itself is fixed. */}
       <div
         data-slot="sidebar-gap"
-        className="relative w-[--sidebar-width] bg-transparent transition-[width] duration-200 ease-linear group-data-[collapsible=icon]:w-[--sidebar-width-icon]"
+        className="relative w-[--sidebar-width] bg-transparent transition-[width] duration-200 group-data-[resizing]:transition-none ease-linear group-data-[collapsible=icon]:w-[--sidebar-width-icon]"
       />
       <div
         data-slot="sidebar-container"
         className={cn(
-          'fixed inset-y-0 left-0 z-20 hidden h-svh w-[--sidebar-width] border-r transition-[width] duration-200 ease-linear group-data-[collapsible=icon]:w-[--sidebar-width-icon] lg:flex',
+          'fixed inset-y-0 left-0 z-20 hidden h-svh w-[--sidebar-width] border-r transition-[width] duration-200 group-data-[resizing]:transition-none ease-linear group-data-[collapsible=icon]:w-[--sidebar-width-icon] lg:flex',
           className
         )}
         {...props}
@@ -138,7 +153,7 @@ function SidebarRail({
   label = 'Toggle sidebar',
   ...props
 }: React.ComponentProps<'button'> & { label?: string }) {
-  const { toggleSidebar } = useSidebar();
+  const { onRailMouseDown, onRailKeyDown, open, dragging } = useSidebar();
   return (
     <button
       type="button"
@@ -146,10 +161,12 @@ function SidebarRail({
       data-slot="sidebar-rail"
       aria-label={label}
       tabIndex={-1}
-      onClick={toggleSidebar}
+      onMouseDown={onRailMouseDown}
+      onKeyDown={open ? onRailKeyDown : undefined}
       title={label}
       className={cn(
-        'absolute inset-y-0 -right-2 z-20 hidden w-4 cursor-w-resize transition-all ease-linear after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-sidebar-border group-data-[state=collapsed]:cursor-e-resize sm:flex',
+        'absolute inset-y-0 -right-2 z-20 hidden w-4 cursor-col-resize transition-all ease-linear after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-primary/40 group-data-[state=collapsed]:cursor-e-resize sm:flex',
+        dragging && 'after:bg-primary/60',
         className
       )}
       {...props}

@@ -12,7 +12,98 @@ export type NotebookFrame = { name: string; columns: string[]; rows?: number };
 
 let frames: NotebookFrame[] = [];
 let sources: string[] = [];
+let inspector: Inspector | null = null;
 let registered = false;
+
+/** Asks the notebook's running Python about a name (nothing while it's off or busy). */
+export type Inspector = {
+  about: (name: string) => Promise<{ name: string; kind: string; call?: string; params?: string[]; value?: string; doc?: string } | null>;
+  members: (name: string) => Promise<Array<[string, boolean]>>;
+};
+
+export function setNotebookInspector(next: Inspector | null): void {
+  inspector = next;
+}
+
+/** The call the cursor is inside: its name and which argument it's on. */
+export function openCall(before: string): { name: string; argument: number } | null {
+  let depth = 0;
+  let argument = 0;
+  let quote = '';
+  // Quoted text doesn't count, so read forward once to blank it.
+  let text = '';
+  for (let i = 0; i < before.length; i += 1) {
+    const ch = before[i];
+    if (quote) {
+      if (ch === '\\') { text += '  '; i += 1; continue; }
+      if (ch === quote || ch === '\n') quote = '';
+      text += ' ';
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+      text += ' ';
+    } else if (ch === '#') {
+      while (i < before.length && before[i] !== '\n') { text += ' '; i += 1; }
+      i -= 1;
+    } else {
+      text += ch;
+    }
+  }
+  for (let i = text.length - 1; i >= 0; i -= 1) {
+    const ch = text[i];
+    if (ch === ')' || ch === ']' || ch === '}') depth += 1;
+    else if (ch === '[' || ch === '{') {
+      if (depth) depth -= 1;
+      else argument = 0; // the commas passed were inside this list, not the call's
+    } else if (ch === '(') {
+      if (depth) { depth -= 1; continue; }
+      const name = text.slice(0, i).match(/([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\s*$/)?.[1];
+      return name ? { name, argument } : null;
+    } else if (ch === ',' && !depth) argument += 1;
+  }
+  return null;
+}
+
+function registerHints(monaco: Monaco): void {
+  monaco.languages.registerHoverProvider('python', {
+    async provideHover(model, position) {
+      const word = model.getWordAtPosition(position);
+      if (!word || !inspector) return null;
+      const head = model.getLineContent(position.lineNumber).slice(0, word.startColumn - 1).match(/(?:[A-Za-z_]\w*\.)*$/)?.[0] ?? '';
+      const found = await inspector.about(head + word.word).catch(() => null);
+      if (!found) return null;
+      const code = found.call ?? `${found.name}: ${found.kind}${found.value ? ` = ${found.value}` : ''}`;
+      return {
+        range: new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn),
+        contents: [{ value: `\`\`\`python\n${code}\n\`\`\`` }, ...(found.doc ? [{ value: `\`\`\`text\n${found.doc}\n\`\`\`` }] : [])],
+      };
+    },
+  });
+  monaco.languages.registerSignatureHelpProvider('python', {
+    signatureHelpTriggerCharacters: ['(', ','],
+    signatureHelpRetriggerCharacters: [','],
+    async provideSignatureHelp(model, position) {
+      const before = model.getValueInRange({
+        startLineNumber: Math.max(1, position.lineNumber - 30), startColumn: 1, endLineNumber: position.lineNumber, endColumn: position.column,
+      });
+      const call = openCall(before);
+      const found = call && inspector ? await inspector.about(call.name).catch(() => null) : null;
+      if (!call || !found?.call) return null;
+      const params = found.params ?? [];
+      return {
+        value: {
+          signatures: [{
+            label: found.call,
+            documentation: found.doc ? { value: `\`\`\`text\n${found.doc}\n\`\`\`` } : undefined,
+            parameters: params.map((label) => ({ label })),
+          }],
+          activeSignature: 0,
+          activeParameter: Math.min(call.argument, Math.max(0, params.length - 1)),
+        },
+        dispose: () => undefined,
+      };
+    },
+  });
+}
 
 /** The notebook editor keeps this current as cells run. */
 export function setNotebookFrames(next: NotebookFrame[]): void {
@@ -79,6 +170,7 @@ const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
 export function registerPythonCompletion(monaco: Monaco): void {
   if (registered) return;
   registered = true;
+  registerHints(monaco);
   const Kind = monaco.languages.CompletionItemKind;
   monaco.languages.registerCompletionItemProvider('python', {
     triggerCharacters: ['.', '[', '"', "'"],
@@ -153,6 +245,14 @@ export function registerPythonCompletion(monaco: Monaco): void {
               insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet, sortText: `0${name}`, range,
             });
           }
+        } else if (inspector) {
+          // Anything else the notebook has made or imported: ask Python.
+          const path = before.match(/([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\.\s*[A-Za-z_]*$/)?.[1] ?? base;
+          return inspector.members(path).catch(() => []).then((found) => ({
+            suggestions: found.map(([name, callable]) => ({
+              label: name, kind: callable ? Kind.Method : Kind.Property, insertText: name, sortText: `1${name}`, range,
+            })),
+          }));
         }
         return { suggestions: out };
       }

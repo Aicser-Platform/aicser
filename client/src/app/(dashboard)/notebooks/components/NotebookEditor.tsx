@@ -41,18 +41,21 @@ import { rebase } from '@/lib/live/json';
 import { LivePeers } from '@/components/live/LivePeers';
 
 const NOTEBOOK_SYNC = { textKeys: new Set(['source']), listKeys: new Set(['cells']) };
-import { usePythonRuntime, type Frame } from '../hooks/usePythonRuntime';
+import { usePythonRuntime, type Frame, type PythonRun } from '../hooks/usePythonRuntime';
+import { keptFiles, useNotebookFiles, type NotebookFileRow } from '../hooks/useNotebookFiles';
+import { FilesPanel, VariablesPanel } from './SessionPanels';
+import { withValue, type Control } from './CellControls';
 import { NotebookCell, TYPE_ICON, type EditorHandle, type ResultInfo } from './NotebookCell';
 import { toCsv, toTsv, type OutputAction } from './CellOutputView';
 import { AddBar } from './AddBar';
 import { BlockHandle } from './BlockHandle';
 import { activeSlashLine } from './BlockSlashMenu';
 import { DataSidebar } from './DataSidebar';
-import { NotebookRunbookPanel } from './NotebookRunbookPanel';
 import { outlineFromCells } from '../utils/notebookOutline';
-import { setNotebookFrames, setNotebookSources } from './pythonCompletion';
+import { setNotebookFrames, setNotebookInspector, setNotebookSources } from './pythonCompletion';
 import { PublishDialog, type PublishTarget } from './PublishDialog';
 import { createPythonBridge } from './pythonBridge';
+import { installPackage } from './installPackage';
 import { openAsWorkbook } from '../../sheets/components/openAsWorkbook';
 import { configureInlineAi, type InlineRequest } from './inlineAi';
 import { VersionHistoryDrawer } from './VersionHistoryDrawer';
@@ -65,10 +68,7 @@ import { schemaFor, tableName } from './sqlCompletion';
 import { chartImage } from './NotebookChart';
 import { notebookHtml, printHtml } from './notebookExport';
 import { DocumentToolbar } from '@/components/work-surface/DocumentToolbar';
-import { buildNotebookStudioSurfaceContext } from '@/agent/notebookSurfaceContext';
-import type { SurfaceNotebookChanges } from '@/agent/surfaceAgentTypes';
-import { notebookWithChanges } from '@/agent/applyNotebookChanges';
-import { SurfaceCopilotDrawer, SurfaceInlineAsk } from '@/ee';
+import { SurfaceInlineAsk } from '@/ee';
 import { AskAicserSheet } from '@/components/agent-panel/AskAicserSheet';
 import { AicserCaret } from '@/components/office/AicserCaret';
 import { inlineAskShortcutLabel, isInlineAskShortcut, type PendingSurfaceQuestion } from '@/agent/inlineAsk';
@@ -102,6 +102,16 @@ export function cleanTraceback(text: string): string {
   return [header >= 0 ? lines[header] : 'Traceback (most recent call last):', ...lines.slice(start)].join('\n');
 }
 
+/** What a Python cell showed, as the output kept with it. */
+function pythonOutput(out: PythonRun, ranAt: string): CellOutput {
+  const stdout = out.stdout?.trim() || undefined;
+  if (out.result?.kind === 'table') {
+    return { kind: 'table', columns: out.result.columns, rows: out.result.rows, row_count: out.result.row_count, text: stdout, html: out.html, ran_at: ranAt, duration_ms: out.duration_ms };
+  }
+  const text = [stdout, out.result?.kind === 'text' ? out.result.text : undefined].filter(Boolean).join('\n');
+  return { kind: out.images.length ? 'image' : 'text', text: text || undefined, html: out.html, image: out.images[0], ran_at: ranAt, duration_ms: out.duration_ms };
+}
+
 function safeFileName(name: string): string {
   return name.replace(/[^\w\- ]+/g, '').trim() || 'notebook';
 }
@@ -122,7 +132,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
   const projectId = useProjectStore((s) => s.currentProjectId);
   const { dataSources } = useDataSources();
   const ai = useAiAvailability(false, isEnterpriseEdition());
-  const py = usePythonRuntime();
+  const py = usePythonRuntime(useCallback(() => keptFiles(notebookId), [notebookId]));
 
   const [nb, setNb] = useState<Notebook | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -136,6 +146,14 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
   const [runningId, setRunningId] = useState<string | null>(null);
   const [runningAll, setRunningAll] = useState(false);
   const [liveImages, setLiveImages] = useState<Record<string, string[]>>({});
+  /** What the running cell has printed so far. */
+  const [liveText, setLiveText] = useState<{ id: string; text: string } | null>(null);
+  /** The controls (ipywidgets) each cell shows, while this session lasts. */
+  const [controls, setControls] = useState<Record<string, Control[]>>({});
+  const controlsRef = useRef(controls);
+  controlsRef.current = controls;
+  /** A running cell's input(), waiting for an answer. */
+  const [asking, setAsking] = useState<{ id: string; prompt: string; answer: (text: string) => void; cancel: () => void } | null>(null);
   const [chartFrames, setChartFrames] = useState<Record<string, Frame>>({});
   const [resultsTick, setResultsTick] = useState(0);
   const [saveOpen, setSaveOpen] = useState(false);
@@ -183,6 +201,12 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
       (notebookSettings.certification.status === 'approved' &&
         notebookSettings.certification.locks_edits === true)
     : true;
+
+  const files = useNotebookFiles(notebookId, py, !readOnly);
+  useEffect(() => {
+    setNotebookInspector({ about: py.about, members: py.members });
+    return () => setNotebookInspector(null);
+  }, [py.about, py.members]);
 
   const load = useCallback(async () => {
     try {
@@ -458,6 +482,41 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
     },
   }), [projectId, pySourceId, t]);
 
+  /** What a Python cell may ask the page for: aicser.* calls, a package, or an answer to input(). */
+  const loaderFor = useCallback((cell: Cell, signal: AbortSignal) => {
+    const bridge = bridgeFor(cell, signal);
+    return (kind: string, payload: Record<string, unknown>): Promise<unknown> => {
+      if (kind === 'install') {
+        return installPackage(String(payload.spec ?? ''), isEnterpriseEdition(), {
+          notApproved: (name) => t('pip_not_approved', { name }),
+          title: (name) => t('pip_confirm_title', { name }),
+          body: t('pip_confirm_body'),
+          approve: t('packages_add'),
+        });
+      }
+      if (kind === 'input') {
+        return new Promise((resolve, reject) => setAsking({
+          id: cell.id,
+          prompt: String(payload.prompt ?? ''),
+          answer: (text) => { setAsking(null); resolve({ text }); },
+          cancel: () => { setAsking(null); reject(new Error(t('stopped'))); },
+        }));
+      }
+      return bridge(kind, payload);
+    };
+  }, [bridgeFor, t]);
+
+  const restartPython = useCallback(() => {
+    py.restart();
+    setControls({});
+    setAsking(null);
+  }, [py]);
+
+  /** A control being handled: a cell waits for it, since Python does one thing at a time. */
+  const controlRun = useRef<Promise<unknown> | null>(null);
+  const controlNext = useRef(new Map<string, { cell: Cell; value: unknown }>());
+  const stopAsked = useRef(false);
+
   const runCell = useCallback(async (cell: Cell): Promise<boolean> => {
     if (cell.type !== 'sql' && cell.type !== 'python') return true;
     const [applied] = substituteParameters([cell], paramValues, notebookSettings.parameters);
@@ -466,6 +525,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
     const controller = new AbortController();
     abortRef.current = controller;
     runningKind.current = cell.type;
+    stopAsked.current = false;
     setRunningId(cell.id);
     const ranAt = new Date().toISOString();
     let output: CellOutput;
@@ -488,27 +548,18 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
       } else {
         const inputs: Record<string, Result> = {};
         results.current.forEach((v, k) => { inputs[k] = v; });
-        const out = await py.run(execCell.source, inputs, { sources: pySources, load: bridgeFor(cell, controller.signal) });
+        await controlRun.current;
+        const load = loaderFor(cell, controller.signal);
+        const out = await py.run(execCell.source, inputs, { sources: pySources, load }, (text) => setLiveText({ id: cell.id, text }));
         setLiveImages((prev) => ({ ...prev, [cell.id]: out.images }));
-        const stdout = out.stdout?.trim() || undefined;
-        if (out.result?.kind === 'table') {
-          output = { kind: 'table', columns: out.result.columns, rows: out.result.rows, row_count: out.result.row_count, text: stdout, ran_at: ranAt, duration_ms: out.duration_ms };
-        } else {
-          const text = [stdout, out.result?.kind === 'text' ? out.result.text : undefined].filter(Boolean).join('\n');
-          output = {
-            kind: out.images.length ? 'image' : 'text',
-            text: text || undefined,
-            image: out.images[0],
-            ran_at: ranAt,
-            duration_ms: out.duration_ms,
-          } satisfies CellOutput;
-        }
+        setControls((prev) => ({ ...prev, [cell.id]: out.controls ?? [] }));
+        output = pythonOutput(out, ranAt);
       }
       patchCell(cell.id, { output });
       return true;
     } catch (err) {
       const raw = err instanceof Error ? err.message : String(err);
-      const text = controller.signal.aborted ? t('stopped') : cell.type === 'python' ? cleanTraceback(raw) : raw;
+      const text = controller.signal.aborted ? t(cell.type === 'python' && raw.includes('KeyboardInterrupt') ? 'stopped_kept' : 'stopped') : cell.type === 'python' ? cleanTraceback(raw) : raw;
       patchCell(cell.id, { output: { kind: 'error', text, ran_at: ranAt } });
       return false;
     } finally {
@@ -519,18 +570,75 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
       abortRef.current = null;
       runningKind.current = null;
       setRunningId(null);
+      setLiveText(null);
+      setAsking(null);
     }
-  }, [bridgeFor, notebookSettings.parameters, paramValues, patchCell, projectId, py, pySources, t]);
+  }, [loaderFor, notebookSettings.parameters, paramValues, patchCell, projectId, py, pySources, t]);
 
-  /** Stop what's running: a query is cancelled; Python can only be stopped by restarting it. */
+  /** Stop what's running. A query is cancelled and Python is interrupted, keeping its variables; asking again (some
+   * library calls can't be interrupted) restarts Python. */
   const stop = useCallback(() => {
     stopRef.current = true;
-    if (runningKind.current === 'python') {
-      py.restart();
-      message.info(t('python_stopped'));
-    }
     abortRef.current?.abort();
-  }, [message, py, t]);
+    asking?.cancel();
+    if (runningKind.current !== 'python') return;
+    if (stopAsked.current || !py.interrupt()) {
+      restartPython();
+      message.info(t('python_stopped'));
+      return;
+    }
+    stopAsked.current = true;
+    window.setTimeout(() => {
+      if (stopAsked.current && runningKind.current === 'python') message.info(t('python_stop_slow'));
+    }, 4000);
+  }, [asking, message, py, restartPython, t]);
+
+  /** A control moved: its Python runs, the newest value of each control first come, first served. */
+  const moveControl = useCallback((cell: Cell, id: string, value: unknown) => {
+    setControls((prev) => ({ ...prev, [cell.id]: (prev[cell.id] ?? []).map((c) => withValue(c, id, value)) }));
+    controlNext.current.set(id, { cell, value });
+    if (controlRun.current) return;
+    const work = async () => {
+      for (;;) {
+        const next = controlNext.current.entries().next().value;
+        if (!next) return;
+        const [widget, { cell: from, value: to }] = next;
+        controlNext.current.delete(widget);
+        const roots = (controlsRef.current[from.id] ?? []).map((c) => c.root ?? c.id);
+        const controller = new AbortController();
+        // Quick handlers don't flash the cell as running; a long one shows Stop.
+        const slow = window.setTimeout(() => {
+          runningKind.current = 'python';
+          abortRef.current = controller;
+          stopAsked.current = false;
+          setRunningId(from.id);
+        }, 800);
+        const ranAt = new Date().toISOString();
+        try {
+          const out = await py.moveControl(widget, to, roots, loaderFor(from, controller.signal), (text) => setLiveText({ id: from.id, text }));
+          // Values the handlers changed show, except where the person has already moved on.
+          setControls((prev) => ({ ...prev, [from.id]: [...controlNext.current].reduce((list, [w, n]) => list.map((c) => withValue(c, w, n.value)), out.controls ?? []) }));
+          if (out.stdout || out.html || out.images.length) {
+            setLiveImages((prev) => ({ ...prev, [from.id]: out.images }));
+            patchCell(from.id, { output: pythonOutput(out, ranAt) });
+          }
+        } catch (err) {
+          const raw = err instanceof Error ? err.message : String(err);
+          patchCell(from.id, { output: { kind: 'error', text: controller.signal.aborted ? t('stopped') : cleanTraceback(raw), ran_at: ranAt } });
+          controlNext.current.clear();
+        } finally {
+          window.clearTimeout(slow);
+          if (abortRef.current === controller) {
+            abortRef.current = null;
+            runningKind.current = null;
+            setRunningId(null);
+          }
+          setLiveText(null);
+        }
+      }
+    };
+    controlRun.current = work().finally(() => { controlRun.current = null; });
+  }, [loaderFor, patchCell, py, t]);
 
   const runMany = useCallback(async (list: Cell[]) => {
     stopRef.current = false;
@@ -568,6 +676,42 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
   }, [addCell, focusCell, readOnly, runCell]);
 
   const runAll = () => runMany(cellsRef.current);
+  /** A clean start: Python's variables cleared, then every cell in order. */
+  const restartAndRunAll = async () => {
+    restartPython();
+    await runMany(cellsRef.current);
+  };
+
+  // ── Cells as blocks: copy, paste, split, merge ──
+  const copiedCell = useRef<Cell | null>(null);
+  const copyCell = (id: string) => {
+    copiedCell.current = cellsRef.current.find((c) => c.id === id) ?? null;
+  };
+  const pasteCell = (afterIndex: number) => {
+    const from = copiedCell.current;
+    if (!from) return;
+    const { id: _id, output: _output, name, ...rest } = from;
+    setSelectedId(addCell(from.type, afterIndex, { ...rest, name: from.type === 'sql' && name ? nextResultName(cellsRef.current, 'q') : null }));
+  };
+  const splitCell = (id: string) => {
+    const index = cellsRef.current.findIndex((c) => c.id === id);
+    const cell = cellsRef.current[index];
+    const offset = editors.current.get(id)?.offset?.();
+    if (!cell || offset == null || offset <= 0 || offset >= cell.source.length) return;
+    patchCell(id, { source: cell.source.slice(0, offset).replace(/\n+$/, ''), output: null });
+    addCell(cell.type, index, { source: cell.source.slice(offset).replace(/^\n+/, ''), data_source_id: cell.data_source_id ?? null });
+  };
+  const canMerge = (index: number) => {
+    const [a, b] = [cells[index], cells[index + 1]];
+    return Boolean(a && b && a.type === b.type && (a.type === 'python' || a.type === 'markdown' || (a.type === 'sql' && a.data_source_id === b.data_source_id)));
+  };
+  const mergeBelow = (index: number) => {
+    const [a, b] = [cellsRef.current[index], cellsRef.current[index + 1]];
+    if (!a || !b || !canMerge(index)) return;
+    const gap = a.type === 'markdown' ? '\n\n' : a.type === 'sql' ? ';\n\n' : '\n\n';
+    patchCell(a.id, { source: `${a.type === 'sql' ? a.source.replace(/;\s*$/, '') : a.source}${gap}${b.source}`, output: null });
+    setCells((prev) => prev.filter((c) => c.id !== b.id));
+  };
 
   // ── Keyboard: Jupyter's command mode (a cell is selected, nothing is being typed) ──
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -672,7 +816,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
         return;
       case 'h': case '?': e.preventDefault(); setShortcutsOpen(true); return;
       case 'i': case 'I': if (twice('i')) stop(); return;
-      case '0': if (twice('0')) { py.restart(); message.info(t('python_restarted')); } return;
+      case '0': if (twice('0')) { restartPython(); message.info(t('python_restarted')); } return;
     }
     if (readOnly) return;
     switch (e.key) {
@@ -685,6 +829,11 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
       }
       case 'd': if (cell && twice('d')) { const next = list[index + 1] ?? list[index - 1]; removeCell(cell.id); setSelectedId(next?.id ?? null); } return;
       case 'z': undoDelete(); return;
+      case 'c': if (cell) copyCell(cell.id); return;
+      case 'x': if (cell) { copyCell(cell.id); const next = list[index + 1] ?? list[index - 1]; removeCell(cell.id); setSelectedId(next?.id ?? null); } return;
+      case 'v': pasteCell(index < 0 ? list.length - 1 : index); return;
+      case 'M': if (e.shiftKey && cell) mergeBelow(index); return;
+      case 'o': if (cell) patchCell(cell.id, { output_hidden: !cell.output_hidden }); return;
       case 'y': if (cell) changeType(cell.id, 'python'); return;
       case 'm': if (cell) changeType(cell.id, 'markdown'); return;
       case 'q': if (cell) changeType(cell.id, 'sql'); return;
@@ -794,19 +943,6 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cells, py.frames, resultsTick]);
 
-  const notebookCopilotContext = useMemo(
-    () =>
-      buildNotebookStudioSurfaceContext({
-        notebookId,
-        title,
-        intent: 'ask',
-        cells,
-        resultInfos,
-        dataSourceId: sideSource ?? undefined,
-      }),
-    [notebookId, title, cells, resultInfos, sideSource],
-  );
-
   // A run's outputs (scheduled or "Run now") shown in the cells, as if run here.
   const showRun = useCallback(async (runId: string) => {
     if (!nb) return;
@@ -870,9 +1006,10 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
     }
   }, [cells, py, resultFor, chartFrames]);
 
-  const exportIpynb = async () => {
+  const exportIpynb = async (outputs: boolean) => {
     if (!nb) return;
-    const doc = await notebookService.exportIpynb(nb.id);
+    if (outputs && saveState === 'dirty') await saveNow(); // the file is made from what's saved
+    const doc = await notebookService.exportIpynb(nb.id, outputs);
     download(`${safeFileName(title)}.ipynb`, JSON.stringify(doc, null, 1), 'application/x-ipynb+json');
   };
 
@@ -977,6 +1114,25 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
     handle.insert(text);
   }, [focusedId, message, pySources, readOnly, t]);
 
+  /** Types Python into the Python cell being edited, else the last one. */
+  const insertPython = (text: string) => {
+    const python = cellsRef.current.filter((c) => c.type === 'python' && editors.current.has(c.id));
+    const target = python.find((c) => c.id === focusedId) ?? python[python.length - 1];
+    if (target) editors.current.get(target.id)!.insert(text);
+    else if (!readOnly) addCell('python', insertAfterIndex, { source: text });
+  };
+  const tell = (work: Promise<unknown>) => {
+    work.catch((err) => message.error(err instanceof Error ? err.message : t('files_failed')));
+  };
+  const downloadFile = async (f: NotebookFileRow) => {
+    const url = URL.createObjectURL(await files.bytes(f));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = f.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  };
+
   const toggleSidebar = (open: boolean) => {
     setSidebarOpen(open);
     try {
@@ -1046,7 +1202,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
 
   const onExport = async (key: string) => {
     try {
-      if (key === 'ipynb') await exportIpynb();
+      if (key.startsWith('ipynb')) await exportIpynb(key === 'ipynb-outputs');
       else await exportReport(key.startsWith('pdf') ? 'pdf' : 'html', key.endsWith('-code'));
     } catch (err) {
       message.error(err instanceof Error ? err.message : t('export_failed'));
@@ -1117,7 +1273,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
 
   const onMore = async (key: string) => {
     if (!nb) return;
-    if (key === 'restart') py.restart();
+    if (key === 'restart') restartPython();
     if (key === 'clear') clearOutputs();
     if (key === 'shortcuts') setShortcutsOpen(true);
     if (key === 'schedule') {
@@ -1147,6 +1303,10 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
       setSaveFrom(resultInfos[resultInfos.length - 1]?.name);
       setSaveName(title);
       setSaveOpen(true);
+    }
+    if (key === 'restart_run') {
+      await restartAndRunAll();
+      return;
     }
     if (key === 'duplicate') {
       const copy = await notebookService.duplicate(nb.id);
@@ -1179,7 +1339,12 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
     <AicserUi>
     <AicserCaret active={aicserWorking} target={caretOf} />
     <div className="nb-editor">
+      <div className="nb-head">
       <DocumentToolbar
+        fileType="notebook"
+        fileId={nb.id}
+        onBack={() => router.push('/notebooks')}
+        backLabel={t('back')}
         title={title}
         titleReadOnly={readOnly}
         titleAriaLabel={t('title_label')}
@@ -1246,6 +1411,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
                 <DropdownMenuItem onSelect={() => void onExport('pdf-code')}><FileText />{t('export_pdf_code')}</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void onExport('html-code')}><Code />{t('export_html_code')}</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void onExport('ipynb')}><Download />{t('export_ipynb')}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void onExport('ipynb-outputs')}><Download />{t('export_ipynb_outputs')}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
             {ai.available && nb ? (
@@ -1254,6 +1420,9 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
               <AicserUi>
                 <AskAicserSheet
                   shortcut={false}
+                  open={copilotOpen}
+                  onOpenChange={setCopilotOpen}
+                  pendingQuestion={pendingQuestion}
                   surface={{ kind: 'notebook', id: nb.id, title }}
                   getContext={() => {
                     const cell = cells.find((c) => c.id === focusedId);
@@ -1292,6 +1461,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem disabled={py.status === 'off'} onSelect={() => void onMore('restart')}><RefreshCw />{t('restart_python')}</DropdownMenuItem>
+                {readOnly ? null : <DropdownMenuItem disabled={busy || !cells.length} onSelect={() => void onMore('restart_run')}><Play />{t('restart_run_all')}</DropdownMenuItem>}
                 {readOnly ? null : <DropdownMenuItem onSelect={() => void onMore('clear')}><Eraser />{t('clear_outputs')}</DropdownMenuItem>}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => void onMore('shortcuts')}>{t('keyboard_shortcuts')}</DropdownMenuItem>
@@ -1386,6 +1556,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
           ) : null}
         </div>
       </div>
+      </div>
 
       {cells.length && notebookSettings.certification.status === 'approved' ? (
         <div className="nb-meta-strip" aria-label={t('meta_strip')}>
@@ -1419,7 +1590,6 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
             />
           ) : (
             <div className="nb-cells">
-              {!readOnly ? <AddBar label={t('add_cell')} onAdd={(type) => addCell(type, -1)} /> : null}
               {cells.map((cell, index) => {
                 const from = cell.type === 'chart' || cell.type === 'pivot' ? cell.chart?.from : undefined;
                 const chartData = from ? resultFor(from) ?? chartFrames[`${cell.id}:${from}`] ?? null : null;
@@ -1427,7 +1597,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
                 const stale = Boolean(cell.output && ranSig[cell.id] !== undefined && ranSig[cell.id] !== signature(cell));
                 return (
                   <div className="nb-block-wrap" key={cell.id}>
-                    {!readOnly ? <BlockHandle onInsert={(type) => addCell(type, index - 1)} /> : null}
+                    {!readOnly ? <BlockHandle onInsert={(type, above) => addCell(type, above ? index - 1 : index)} /> : null}
                     <NotebookCell
                       cell={cell}
                       index={index}
@@ -1447,6 +1617,18 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
                       chartData={chartData}
                       chartProducer={producer ? { id: producer.id, name: from! } : null}
                       liveImages={liveImages[cell.id]}
+                      liveText={liveText?.id === cell.id ? liveText.text : undefined}
+                      controls={controls[cell.id]}
+                      onControl={(id, value) => moveControl(cell, id, value)}
+                      asking={asking?.id === cell.id ? asking : null}
+                      canMerge={canMerge(index)}
+                      onCellAction={(action) => {
+                        if (action === 'copy') copyCell(cell.id);
+                        else if (action === 'cut') { copyCell(cell.id); removeCell(cell.id); }
+                        else if (action === 'paste') pasteCell(index);
+                        else if (action === 'split') splitCell(cell.id);
+                        else mergeBelow(index);
+                      }}
                       aiAvailable={ai.available}
                       onChange={(patch) => changeCell(cell.id, patch)}
                       onPickChartSource={(f) => void pickChartSource(cell.id, f)}
@@ -1476,10 +1658,10 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
                         }
                       }}
                     />
-                    {!readOnly ? <AddBar label={t('add_cell')} end={index === cells.length - 1} onAdd={(type) => addCell(type, index)} /> : null}
                   </div>
                 );
               })}
+              {!readOnly ? <AddBar label={t('add_cell')} onAdd={(type) => addCell(type, cells.length - 1)} /> : null}
             </div>
           )}
           </div>
@@ -1488,11 +1670,6 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
           <DataSidebar
             dataSources={sourceOptions}
             outline={notebookOutline}
-            notebookId={nb.id}
-            rowPreviewLimit={OUTPUT_ROWS}
-            dataSourceName={sideSourceName}
-            onOpenHistory={() => void openHistory()}
-            onOpenSchedule={() => setScheduleOpen(true)}
             sourceId={sidebarSource}
             onSourceChange={(id) => {
               setSideSource(id);
@@ -1501,6 +1678,19 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
             results={resultInfos}
             onInsert={(text, kind) => insertIntoCell(text, { kind, sourceId: sidebarSource })}
             onClose={() => toggleSidebar(false)}
+            variables={<VariablesPanel variables={py.variables} onInsert={insertPython} />}
+            files={(
+              <FilesPanel
+                files={files.files}
+                canEdit={!readOnly}
+                uploading={files.uploading}
+                onUpload={(list) => tell(files.upload(list))}
+                onInsert={insertPython}
+                onDownload={(f) => tell(downloadFile(f))}
+                onKeep={(f) => tell(files.keep(f))}
+                onRemove={(f) => tell(files.remove(f))}
+              />
+            )}
           />
         ) : null}
       </div>
@@ -1521,8 +1711,8 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
           <DialogHeader><DialogTitle>{t('keyboard_shortcuts')}</DialogTitle></DialogHeader>
         <div className="nb-shortcuts">
           {([
-            ['editing', [['Shift+Enter', 'sc_run_next'], ['Ctrl/⌘+Enter', 'sc_run'], ['Alt+Enter', 'sc_run_insert'], ['Ctrl/⌘+S', 'sc_save'], ['Esc', 'sc_command']]],
-            ['command', [['Enter', 'sc_edit'], ['↑ / K · ↓ / J', 'sc_move'], ['A · B', 'sc_insert'], ['D D', 'sc_delete'], ['Z', 'sc_undo'], ['Y · M · Q', 'sc_type'], ['I I', 'sc_stop'], ['0 0', 'sc_restart'], ['H · ?', 'sc_help']]],
+            ['editing', [['Shift+Enter', 'sc_run_next'], ['Ctrl/⌘+Enter', 'sc_run'], ['Alt+Enter', 'sc_run_insert'], ['Shift+Tab', 'sc_docs'], ['Ctrl/⌘+Shift+-', 'sc_split'], ['Ctrl/⌘+S', 'sc_save'], ['Esc', 'sc_command']]],
+            ['command', [['Enter', 'sc_edit'], ['↑ / K · ↓ / J', 'sc_move'], ['A · B', 'sc_insert'], ['D D', 'sc_delete'], ['Z', 'sc_undo'], ['C · X · V', 'sc_copy'], ['Shift+M', 'sc_merge'], ['O', 'sc_output'], ['Y · M · Q', 'sc_type'], ['I I', 'sc_stop'], ['0 0', 'sc_restart'], ['H · ?', 'sc_help']]],
             ['anywhere', [['Ctrl/⌘+Shift+Enter', 'sc_run_all']]],
           ] as Array<[string, Array<[string, string]>]>).map(([group, rows]) => (
             <section key={group}>
@@ -1579,38 +1769,6 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
         onSubmit={(question: string) => {
           setPendingQuestion({ id: Date.now(), text: tAsk('inline_question', { scope: inlineAskScope, question }) });
           setCopilotOpen(true);
-        }}
-      />
-      <SurfaceCopilotDrawer
-        title={t('ai_copilot')}
-        open={copilotOpen}
-        onClose={() => setCopilotOpen(false)}
-        surfaceContext={notebookCopilotContext}
-        projectId={nb?.project_id ?? undefined}
-        dataSourceId={sideSource ?? undefined}
-        pendingQuestion={pendingQuestion}
-        cellLabel={(id) => {
-          const c = cellsRef.current.find((x) => x.id === id);
-          return c?.name || (c ? t('cell_n', { n: cellsRef.current.indexOf(c) + 1 }) : id);
-        }}
-        onApplyActions={async (actions) => {
-          const change = actions.find((a): a is SurfaceNotebookChanges => a.type === 'notebook_changes');
-          if (!change) return undefined;
-          const before = cellsRef.current;
-          const { cells: next, run, applied } = notebookWithChanges(before, change);
-          if (!applied && !run.length) return undefined;
-          setCells(next);
-          markDirty();
-          message.success(t('ai_copilot_applied'));
-          if (run.length) {
-            // Run once the new cells are in place (the run reads the current list).
-            await new Promise((r) => setTimeout(r, 0));
-            void runMany(next.filter((c) => run.includes(c.id)));
-          }
-          return () => {
-            setCells(before);
-            markDirty();
-          };
         }}
       />
       <Dialog open={saveOpen} onOpenChange={(open) => { if (!open) setSaveOpen(false); }}>

@@ -1190,12 +1190,12 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
             {(closeOverflow) => (
               <>
                 {isEditMode && (
-                  <div className="flex items-center justify-between gap-2 px-1 py-1 text-sm text-text-secondary">
+                  <div className="flex items-center justify-between gap-2 px-1 py-1 text-sm text-muted-foreground">
                     <span>{t('undo_redo')}</span>
-                    <div className="flex items-center gap-0.5 rounded-md border border-border-light bg-bg-container p-0.5">
+                    <div className="flex items-center gap-0.5 rounded-md border bg-card p-0.5">
                       <button
                         type="button"
-                        className="flex items-center justify-center w-7 h-7 rounded text-text-secondary text-sm transition-colors hover:bg-bg-elevated hover:text-text disabled:opacity-35 disabled:pointer-events-none"
+                        className="flex items-center justify-center w-7 h-7 rounded text-muted-foreground text-sm transition-colors hover:bg-accent hover:text-foreground disabled:opacity-35 disabled:pointer-events-none"
                         disabled={!canUndo}
                         onClick={() => undo?.()}
                         title={t('undo_shortcut')}
@@ -1205,7 +1205,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                       </button>
                       <button
                         type="button"
-                        className="flex items-center justify-center w-7 h-7 rounded text-text-secondary text-sm transition-colors hover:bg-bg-elevated hover:text-text disabled:opacity-35 disabled:pointer-events-none"
+                        className="flex items-center justify-center w-7 h-7 rounded text-muted-foreground text-sm transition-colors hover:bg-accent hover:text-foreground disabled:opacity-35 disabled:pointer-events-none"
                         disabled={!canRedo}
                         onClick={() => redo?.()}
                         title={t('redo_shortcut')}
@@ -1220,7 +1220,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                 {isEditMode && (
                   <Button
                     variant="ghost"
-                    className="w-full justify-start text-text-secondary"
+                    className="w-full justify-start text-muted-foreground"
                     onClick={() => {
                       setVersionHistoryOpen(true);
                       closeOverflow();
@@ -1231,12 +1231,12 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                   </Button>
                 )}
 
-                <div className="flex items-center justify-between gap-2 px-1 py-1 text-sm text-text-secondary">
+                <div className="flex items-center justify-between gap-2 px-1 py-1 text-sm text-muted-foreground">
                   <span>{t('zoom')}</span>
-                  <div className="flex items-center h-8 rounded-md border border-border-light bg-bg-container overflow-hidden">
+                  <div className="flex items-center h-8 rounded-md border bg-card overflow-hidden">
                     <button
                       type="button"
-                      className="flex items-center justify-center w-7 h-full text-text-secondary text-sm transition-colors hover:bg-bg-elevated hover:text-text disabled:opacity-35 disabled:pointer-events-none"
+                      className="flex items-center justify-center w-7 h-full text-muted-foreground text-sm transition-colors hover:bg-accent hover:text-foreground disabled:opacity-35 disabled:pointer-events-none"
                       onClick={zoomOut}
                       disabled={canvasZoom <= 25}
                       title={t('zoom_out')}
@@ -1246,7 +1246,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                     </button>
                     <button
                       type="button"
-                      className="flex items-center justify-center min-w-[42px] h-full border-x border-border-light text-text-secondary text-xs font-medium px-1 whitespace-nowrap transition-colors hover:bg-bg-elevated hover:text-text"
+                      className="flex items-center justify-center min-w-[42px] h-full border-x text-muted-foreground text-xs font-medium px-1 whitespace-nowrap transition-colors hover:bg-accent hover:text-foreground"
                       onClick={() => setCanvasZoom(100)}
                       title={t('reset_zoom')}
                       aria-label={t('reset_zoom')}
@@ -1255,7 +1255,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                     </button>
                     <button
                       type="button"
-                      className="flex items-center justify-center w-7 h-full text-text-secondary text-sm transition-colors hover:bg-bg-elevated hover:text-text disabled:opacity-35 disabled:pointer-events-none"
+                      className="flex items-center justify-center w-7 h-full text-muted-foreground text-sm transition-colors hover:bg-accent hover:text-foreground disabled:opacity-35 disabled:pointer-events-none"
                       onClick={zoomIn}
                       disabled={canvasZoom >= 200}
                       title={t('zoom_in')}

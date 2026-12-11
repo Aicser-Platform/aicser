@@ -198,53 +198,6 @@
 
 /* ── Stat tiles ─────────────────────────────────────────── */
 
-.page-stat-grid.ant-row {
-  margin-bottom: 0 !important;
-}
-
-.page-stat-tile.ant-card {
-  height: 100%;
-  background: var(--ant-color-fill-quaternary, rgba(0, 0, 0, 0.02)) !important;
-  border: 1px solid var(--ant-color-border-secondary) !important;
-  border-radius: 10px !important;
-  box-shadow: none !important;
-  transform: none !important;
-}
-
-.page-stat-tile.ant-card .ant-card-body {
-  padding: var(--page-space-md) !important;
-}
-
-.page-stat-tile.ant-card::before,
-.page-stat-tile.ant-card::after {
-  display: none !important;
-}
-
-.page-stat-tile.ant-card:hover {
-  transform: none !important;
-  box-shadow: none !important;
-  border-color: var(--ant-color-border) !important;
-  background: var(--ant-color-fill-tertiary, rgba(0, 0, 0, 0.04)) !important;
-}
-
-.page-stat-tile .ant-statistic-title {
-  font-size: 12px !important;
-  font-weight: 500 !important;
-  color: var(--ant-color-text-secondary) !important;
-  margin-bottom: var(--page-space-xs) !important;
-}
-
-.page-stat-tile .ant-statistic-content {
-  font-size: 24px !important;
-  font-weight: 600 !important;
-  line-height: 1.2 !important;
-}
-
-.page-stat-tile .ant-statistic-content-prefix {
-  margin-inline-end: var(--page-space-sm) !important;
-  color: var(--ant-color-primary) !important;
-}
-
 .page-stat-tile__hint {
   display: block;
   margin-top: var(--page-space-xs);
@@ -254,27 +207,6 @@
 }
 
 /* ── Section cards ──────────────────────────────────────── */
-
-.page-wrapper .page-section-card.ant-card,
-.page-wrapper .content-card.page-section-card.ant-card {
-  border-radius: 12px !important;
-  border-color: var(--ant-color-border-secondary) !important;
-}
-
-.page-wrapper .page-section-card > .ant-card-head {
-  border-bottom-color: var(--ant-color-border-secondary) !important;
-  min-height: 48px;
-  padding: 0 var(--page-space-lg) !important;
-}
-
-.page-wrapper .page-section-card > .ant-card-body {
-  padding: var(--page-space-lg) !important;
-}
-
-.page-wrapper .page-section-card > .ant-card-head-title {
-  font-size: var(--type-headline, 16px) !important;
-  font-weight: 600 !important;
-}
 
 .page-scope-bar {
   padding: var(--page-space-md);
@@ -291,19 +223,6 @@
   gap: var(--page-space-md);
   min-height: 240px;
   padding: var(--page-space-xl) var(--page-space-lg);
-}
-
-.page-state-empty.ant-card {
-  border-radius: 12px !important;
-  border-style: dashed !important;
-  border-color: var(--ant-color-border-secondary) !important;
-  background: var(--ant-color-fill-quaternary, rgba(0, 0, 0, 0.02)) !important;
-  box-shadow: none !important;
-}
-
-.page-state-empty.ant-card:hover {
-  transform: none !important;
-  box-shadow: none !important;
 }
 
 /* ── Tabs ───────────────────────────────────────────────── */
@@ -338,30 +257,9 @@
   font-weight: 600 !important;
 }
 
-.page-wrapper .page-tabs .ant-tabs-ink-bar {
-  height: 2px !important;
-  background: var(--ant-color-primary) !important;
-}
-
 .page-wrapper .page-tabs .ant-tabs-body-holder,
 .page-wrapper .page-tabs .ant-tabs-content {
   padding: 0 !important;
-}
-
-.page-wrapper.settings-page .page-tabs.ant-tabs-card > .ant-tabs-nav .ant-tabs-tab {
-  padding: 6px 14px !important;
-  margin: 0 var(--page-space-sm) 0 0 !important;
-  border-radius: 8px !important;
-  background: var(--ant-color-fill-quaternary) !important;
-}
-
-.page-wrapper.settings-page .page-tabs.ant-tabs-card > .ant-tabs-nav .ant-tabs-tab-active {
-  background: var(--ant-color-primary-bg) !important;
-  border-color: var(--ant-color-primary-border) !important;
-}
-
-.page-wrapper.settings-page .page-tabs.ant-tabs-card .ant-tabs-ink-bar {
-  display: none !important;
 }
 
 .page-wrapper.alerts-page .page-tabs.ant-tabs {
@@ -469,62 +367,9 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35) !important;
 }
 
-.page-wrapper .ant-segmented-thumb {
-  background: var(--ant-color-bg-elevated) !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
-}
-
 /* ── Table tags (subtle on dark) ────────────────────────── */
 
-.page-wrapper .page-table-tag.ant-tag {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.03em;
-  line-height: 18px;
-  border-radius: 6px;
-}
-
-.page-wrapper .ant-tag.ant-tag-bordered:not(.ant-tag-has-color) {
-  background: var(--ant-color-fill-quaternary);
-  border-color: var(--ant-color-border);
-  color: var(--ant-color-text-secondary);
-}
-
 /* ── Data tables ────────────────────────────────────────── */
-
-.page-wrapper .page-data-table .ant-table-cell {
-  vertical-align: middle !important;
-  white-space: nowrap;
-}
-
-.page-wrapper .page-data-table .ant-table-cell.ant-table-cell-ellipsis {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.page-wrapper .page-data-table .ant-table-wrapper {
-  width: 100%;
-  min-width: 0;
-}
-
-.page-wrapper .page-data-table .ant-table-thead > tr > th {
-  font-weight: 600 !important;
-  font-size: 12px !important;
-  letter-spacing: 0.03em;
-  color: var(--ant-color-text-secondary) !important;
-  background: transparent !important;
-}
-
-.page-wrapper .page-data-table .ant-table-pagination.ant-pagination {
-  margin: var(--page-space-md) 0 0 !important;
-  padding-top: var(--page-space-sm);
-}
-
-.page-wrapper .page-section-card > .ant-card-body {
-  padding: var(--page-space-lg) !important;
-}
 
 /* ── Mobile / small tablet ───────────────────────────────── */
 
@@ -545,17 +390,8 @@
     justify-content: stretch;
   }
 
-  .page-wrapper .page-header-actions > .ant-btn,
-  .page-wrapper .page-header-actions > .ant-space {
+  .page-wrapper .page-header-actions > .ant-btn {
     width: 100%;
-  }
-
-  .page-wrapper .page-header-actions .ant-space {
-    justify-content: stretch;
-  }
-
-  .page-wrapper .page-header-actions .ant-space-item {
-    flex: 1 1 auto;
   }
 
   .page-wrapper .page-header-actions .ant-btn {
@@ -593,12 +429,6 @@
 
   .page-quota-strip__action {
     width: 100%;
-  }
-
-  .page-wrapper .page-data-table .ant-table-pagination.ant-pagination {
-    flex-wrap: wrap;
-    justify-content: center;
-    row-gap: var(--page-space-sm);
   }
 }
 

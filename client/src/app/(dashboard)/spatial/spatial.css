@@ -18,18 +18,6 @@
   width: 100%;
 }
 
-.spatial-questions .spatial-question.ant-radio-button-wrapper {
-  height: auto;
-  padding: 8px 12px;
-  line-height: 1.35;
-  border-radius: var(--ant-border-radius, 6px);
-  border-inline-start-width: 1px;
-}
-
-.spatial-questions .spatial-question.ant-radio-button-wrapper::before {
-  display: none;
-}
-
 .spatial-question > span:last-child {
   display: flex;
   align-items: flex-start;

@@ -1,14 +1,10 @@
 'use client';
 
-import { App as AntdApp, ConfigProvider, theme } from 'antd';
-import type { Locale as AntdLocale } from 'antd/es/locale';
-import { DEFAULT_LOCALE, loadAntdLocale } from '@/config/locales';
-import { MULTILINGUAL_FONT_STACK } from '@/config/typography';
 import { ThemeModeContext } from './ThemeModeContext';
 import AntdMessageBridgeConnector from './AntdMessageBridgeConnector';
 import { ReactNode, useLayoutEffect, useState, useEffect, useMemo } from 'react';
 import {
-    accessiblePrimary, contrastRatio, primaryLinkTokens, primaryTintTokens, statusTintTokens, darkenForWhiteText, hexToRgb, pickReadableTextColor, relativeLuminance,
+    accessiblePrimary, darkenForWhiteText, hexToRgb, pickReadableTextColor,
 } from '@/utils/colorContrast';
 
 const BRAND_THEME_STORAGE_KEY = 'aiser_brand_theme_vars';
@@ -29,11 +25,6 @@ const LIGHT = {
     control: '#8c959f', // input, select, picker and button edges (3:1 against white, WCAG 1.4.11)
 } as const;
 
-// antd's dark algorithm remaps the seed colour (#00c2cb becomes #03a8b0); keep the brand colour as set.
-const darkAlgorithmKeepingBrand: typeof theme.darkAlgorithm = (seed, mapToken) => ({
-    ...theme.darkAlgorithm(seed, mapToken),
-    colorPrimary: seed.colorPrimary,
-});
 
 function readEffectiveDarkFromStorage(): boolean {
     if (typeof window === 'undefined') return false;
@@ -67,29 +58,6 @@ function readBrandTokens(isDarkMode: boolean): Record<string, string> {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
     const [isDarkMode, setIsDarkMode] = useState<boolean>(() => readEffectiveDarkFromStorage());
-    const [antdLocale, setAntdLocale] = useState<AntdLocale | undefined>(undefined);
-
-    useEffect(() => {
-        let active = true;
-        const applyLocale = (target: string) => {
-            void loadAntdLocale(target)
-                .then((loc) => {
-                    if (active) setAntdLocale(loc);
-                })
-                .catch(() => {});
-        };
-        const initial = (typeof window !== 'undefined' && window.localStorage.getItem('aiser_locale')) || DEFAULT_LOCALE;
-        applyLocale(initial);
-        const onLocaleChange = (e: Event) => {
-            const next = (e as CustomEvent<string>).detail;
-            if (next) applyLocale(next);
-        };
-        window.addEventListener('aicser-locale-change', onLocaleChange);
-        return () => {
-            active = false;
-            window.removeEventListener('aicser-locale-change', onLocaleChange);
-        };
-    }, []);
 
     // Settings page, other tabs, and system preference (when mode is auto)
     useEffect(() => {
@@ -108,30 +76,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
             mql.removeEventListener('change', apply);
         };
     }, []);
-
-    // Calculate navigation background - always use theme-appropriate default
-    // IMPORTANT: Dark mode = #030712 (Aiser obsidian navy), Light mode = the page canvas
-    // This is recalculated on every render to ensure it updates when isDarkMode changes
-    // We ignore any stale custom values to prevent colors from getting stuck
-    const getNavigationBg = () => {
-        if (typeof window === 'undefined') {
-            return isDarkMode ? '#030712' : LIGHT.canvas;
-        }
-        // Always use theme-appropriate default to prevent stuck colors after multiple toggles
-        // Dark mode = brand obsidian navy (#030712), Light mode = off-white (#fafafa)
-        return isDarkMode ? '#030712' : LIGHT.canvas;
-    };
-    
-    // Recalculate navigationBg whenever isDarkMode changes
-    const navigationBg = getNavigationBg();
-
-    const resolveCSSVar = (varName: string, fallback: string) => {
-        if (typeof window === 'undefined') {
-            return fallback;
-        }
-        const value = getComputedStyle(document.documentElement).getPropertyValue(varName)?.trim();
-        return value || fallback;
-    };
 
     // Brand color overrides from the (EE) ThemeCustomizer — falls back to the Aiser teal.
     const brandTokens = useMemo(() => readBrandTokens(isDarkMode), [isDarkMode]);
@@ -158,13 +102,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         const rgb = hexToRgb(primaryColor);
         return rgb ? `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})` : primaryColorOutline;
     };
-    const darkPrimaryTintTokens = {
-        colorPrimaryBg: primaryAlpha(0.16),
-        colorPrimaryBgHover: primaryAlpha(0.24),
-        colorPrimaryBorder: primaryAlpha(0.45),
-        colorPrimaryBorderHover: primaryAlpha(0.6),
-    };
-
     const primaryColorText = useMemo(
         () => pickReadableTextColor(primaryColor, '#0d1117', '#ffffff'),
         [primaryColor]
@@ -174,34 +111,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     // want white text rather than switching to dark text on light brand
     // colors - darkening the background instead keeps both legible.
     const primaryBubbleBg = useMemo(() => darkenForWhiteText(primaryColor), [primaryColor]);
-    // Selected sidebar item text: the brand colour, kept AA-readable on its tint - darkened in light
-    // mode; in dark mode the brand colour itself unless it's too dark to read there.
-    const navSelectedText = useMemo(() => {
-        if (!isDarkMode) return darkenForWhiteText(primaryColor, 5.6);
-        const rgb = hexToRgb(primaryColor);
-        const dark = relativeLuminance(13, 17, 23); // #0d1117
-        return rgb && contrastRatio(relativeLuminance(...rgb), dark) >= 4.5 ? primaryColor : '#e6edf3';
-    }, [isDarkMode, primaryColor]);
     const primaryBubbleBgHover = useMemo(
         () => darkenForWhiteText(primaryColorHover),
         [primaryColorHover]
     );
 
-    const navigationSiderBg = useMemo(
-        () => resolveCSSVar('--color-bg-navigation-sider', isDarkMode ? '#030712' : LIGHT.canvas),
-        [isDarkMode]
-    );
-
-    const navigationHeaderBg = useMemo(
-        () => resolveCSSVar('--color-bg-navigation-header', isDarkMode ? '#10131c' : LIGHT.canvas),
-        [isDarkMode]
-    );
-
-    const navigationHeaderGlow = useMemo(
-        () => resolveCSSVar('--color-bg-navigation-header-glow', isDarkMode ? '#1c2432' : '#dfe4ec'),
-        [isDarkMode]
-    );
-    
     // Listen for navigation background changes from BrandThemeProvider
     useEffect(() => {
         const handleThemeTokenUpdate = (e: CustomEvent) => {
@@ -358,318 +272,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
     return (
         <ThemeModeContext.Provider value={{ isDarkMode, setIsDarkMode: setDarkModeWithPersistence }}>
-            <ConfigProvider
-                locale={antdLocale}
-                theme={{
-                    algorithm: isDarkMode ? darkAlgorithmKeepingBrand : theme.defaultAlgorithm,
-                    token: {
-                        // Core brand colors - follows the (EE) ThemeCustomizer's brand overrides
-                        colorPrimary: primaryColor,
-                        colorPrimaryHover: primaryColorHover,
-                        colorPrimaryActive: primaryColorActive,
-                        controlOutline: primaryColorOutline,
-                        // Text color for anything filled with colorPrimary (Button
-                        // type="primary", Tag, Badge, ...) - white on the default
-                        // teal measured ~2.2:1, failing WCAG AA; adapts per the
-                        // actual resolved primary color instead of assuming white.
-                        colorTextLightSolid: primaryColorText,
-                        // Light-mode tints only: in dark mode antd's dark algorithm derives dark fills from the seed.
-                        ...(isDarkMode ? darkPrimaryTintTokens : primaryTintTokens(primaryShades)),
-                        ...primaryLinkTokens(primaryShades, isDarkMode),
-                        colorSuccess: '#16a34a',
-                        colorWarning: '#f97316',
-                        colorError: '#dc2626',
-                        colorInfo: '#0891b2',
-                        ...statusTintTokens(isDarkMode, { success: '#16a34a', warning: '#f97316', error: '#dc2626', info: '#0891b2' }),
-                        
-                        // Simplified 5-color system - synchronized with CSS variables
-                        colorBgLayout: isDarkMode ? '#0d1117' : LIGHT.canvas, // 1. Base (page background)
-                        colorBgContainer: isDarkMode ? '#161b22' : LIGHT.surface, // 2. Container (cards, panels, tables, forms)
-                        colorBgElevated: isDarkMode ? '#1c2128' : LIGHT.surface, // 3. Elevated (modals, dropdowns, hover, table headers)
-                        // antd's own default (colorFillTertiary: 8%/4% white/black overlay) measures
-                        // ~1.1-1.3:1 against colorBgElevated above - barely perceptible as a hover
-                        // cue on a plain <Dropdown menu={...}> popup (Select/Menu get their own
-                        // component-level overrides below for the same reason). A brand tint keeps
-                        // a visible hue shift regardless of how dark/light the popup surface is.
-                        controlItemBgHover: primaryColorOutline,
-
-                        // Text tokens - Clear hierarchy (synchronized with CSS variables)
-                        colorText: isDarkMode ? '#e6edf3' : '#24292f',
-                        colorTextSecondary: isDarkMode ? '#8b949e' : '#57606a',
-                        colorTextTertiary: isDarkMode ? '#848d97' : '#5f6773', // ≥4.5:1 on the dark container (#6e7681 measured 3.9)
-                        colorTextQuaternary: isDarkMode ? '#6b7280' : '#7c8590',
-                        
-                        // Border tokens - Single consistent color (synchronized)
-                        colorBorder: isDarkMode ? '#67717d' : LIGHT.control,
-                        colorBorderSecondary: isDarkMode ? '#67717d' : LIGHT.edge,
-                        
-                        // Typography - Enhanced for premium feel
-                        fontSize: 14,
-                        fontFamily: MULTILINGUAL_FONT_STACK,
-                        // One type scale for the app (same steps as --type-* in
-                        // aiser-unified-design-system.css): 28 / 22 / 18 / 16 / 14.
-                        fontSizeHeading1: 28,
-                        fontSizeHeading2: 22,
-                        fontSizeHeading3: 18,
-                        fontSizeHeading4: 16,
-                        fontSizeHeading5: 14,
-                        lineHeight: 1.6,
-                        lineHeightHeading1: 1.2,
-                        lineHeightHeading2: 1.3,
-                        lineHeightHeading3: 1.4,
-                        
-                        // Spacing and borders - shadcn-flavored rounding
-                        borderRadius: 10,
-                        borderRadiusXS: 2,
-                        borderRadiusSM: 6,
-                        borderRadiusLG: 14,
-
-                        // Control heights: Aicser UI's h-8 / h-9 / h-7 (shared with the Tailwind components)
-                        controlHeight: 32,
-                        controlHeightLG: 36,
-                        controlHeightSM: 28,
-
-                        // Motion
-                        motionDurationSlow: '0.3s',
-                        motionDurationMid: '0.2s',
-                        motionDurationFast: '0.1s',
-
-                        // Flat shadcn-style shadows
-                        boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)',
-                        boxShadowSecondary:
-                            '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)',
-                    },
-                    components: {
-                        Layout: {
-                            // Simplified 5-color system
-                            bodyBg: isDarkMode ? '#0d1117' : LIGHT.canvas, // 1. Base
-                            headerBg: navigationHeaderBg, // 4. Navigation (uses custom value if set)
-                            siderBg: navigationSiderBg, // 4. Navigation (uses custom value if set)
-                        },
-                        Menu: {
-                            // Menu uses navigation color (matches sidebar/header)
-                            itemBg: navigationSiderBg, // 4. Navigation (uses custom value if set)
-                            // Selected item: a brand tint with brand-coloured text (a solid brand bar
-                            // was the loudest thing on every page); the text is darkened as needed to
-                            // stay AA-readable on the tint, whatever the brand colour.
-                            itemSelectedBg: primaryColorOutline,
-                            itemSelectedColor: navSelectedText,
-                            // Popup background is navigationSiderBg below (popupBg) - this used to
-                            // be a fixed Elevated-tier gray, which measures ~1:1-1.24:1 against
-                            // that background (imperceptible, and worse against a custom brand
-                            // navigation color). A brand-tinted overlay keeps a visible hue shift
-                            // regardless of how light/dark the popup background actually is.
-                            itemHoverBg: primaryColorOutline,
-                            itemHoverColor: isDarkMode ? '#e6edf3' : '#24292f', // Hover changes bg only, not text
-                            itemColor: isDarkMode ? '#e6edf3' : '#24292f', // Text primary
-                            popupBg: navigationSiderBg, // 4. Navigation (matches sidebar, uses custom value if set)
-                            colorText: isDarkMode ? '#e6edf3' : '#24292f',
-                            colorTextSecondary: isDarkMode ? '#8b949e' : '#57606a',
-                            // SidebarNav.tsx passes theme={isDarkMode ? 'dark' : 'light'} to antd's
-                            // <Menu> - that per-instance prop switches which token family antd's
-                            // Menu style generator reads (menuDarkToken overrides itemColor with
-                            // darkItemColor, itemHoverColor with darkItemHoverColor, etc. - see
-                            // antd/es/menu/style/index.js), completely bypassing every itemXxx
-                            // override above. Without these, the dark-mode sidebar silently used
-                            // antd's own generic dark-menu defaults - including darkItemHoverColor,
-                            // which defaults to colorTextLightSolid (repurposed above for
-                            // brand-color-adaptive button text, so it can resolve to a DARK navy)
-                            // rendered against antd's own dark hover background: dark-on-dark,
-                            // near-invisible hover text on every non-selected sidebar item.
-                            darkItemBg: navigationSiderBg,
-                            darkItemColor: '#e6edf3',
-                            darkItemHoverBg: primaryColorOutline, // see itemHoverBg above - same fix, dark-Menu token family
-                            darkItemHoverColor: '#e6edf3',
-                            darkItemSelectedBg: primaryColorOutline,
-                            darkItemSelectedColor: navSelectedText,
-                            darkPopupBg: navigationSiderBg,
-                            darkSubMenuItemBg: navigationSiderBg,
-                            // Navigation density: 36px rows with 2px between them (common for
-                            // app sidebars that keep growing — Linear/GitHub/VS Code sit at 28–34),
-                            // 16px icons with a steady gap to the label.
-                            itemHeight: 36,
-                            itemMarginBlock: 2,
-                            iconSize: 16,
-                            iconMarginInlineEnd: 12,
-                        },
-                        Card: {
-                            // Spacing via tokens (not global !important CSS) so size="small" keeps
-                            // its tighter inset; header and body share the same horizontal inset
-                            // so a card's title lines up with its content.
-                            headerPadding: 24,
-                            bodyPadding: 24,
-                            headerPaddingSM: 16,
-                            bodyPaddingSM: 16,
-                            // Cards use container color
-                            colorBgContainer: isDarkMode ? '#161b22' : LIGHT.surface, // 2. Container
-                            colorBorderSecondary: isDarkMode ? '#67717d' : LIGHT.edge, // 5. Border
-                        },
-                        Tooltip: {
-                            // Tooltip's background (colorBgSpotlight) is a near-black solid
-                            // regardless of light/dark theme, so its text token must stay a
-                            // fixed light color - it must NOT default to colorTextLightSolid
-                            // above, which is deliberately repurposed for readability against
-                            // the (possibly light/mid-toned) brand primary color and can
-                            // resolve to a dark navy there (see the Menu comment below for the
-                            // same class of bug) - rendered against a near-black tooltip, that
-                            // measured well under WCAG AA, reading as barely-legible dim text.
-                            colorTextLightSolid: '#ffffff',
-                        },
-                        Table: {
-                            // Tables use container color
-                            colorBgContainer: isDarkMode ? '#161b22' : LIGHT.surface, // 2. Container
-                            // Aicser UI tables: no header band, medium-weight header text, hairline rows
-                            headerBg: isDarkMode ? '#161b22' : LIGHT.surface,
-                            headerSplitColor: 'transparent',
-                            headerColor: isDarkMode ? '#e6edf3' : '#24292f',
-                            borderColor: isDarkMode ? '#67717d' : LIGHT.edge, // 5. Border
-                        },
-                        Form: {
-                            // Forms use container color
-                            colorBgContainer: isDarkMode ? '#161b22' : LIGHT.surface, // 2. Container
-                        },
-                        Button: {
-                            // Aicser UI buttons: h-8 / h-9 / h-7, rounded-lg (--ui-radius)
-                            controlHeight: 32,
-                            controlHeightLG: 36,
-                            controlHeightSM: 28,
-                            fontWeight: 500,
-                            borderRadius: 10,
-                            borderRadiusSM: 8,
-                            borderRadiusLG: 10,
-                            // Flat shadcn look: no drop shadow on any button variant
-                            primaryShadow: 'none',
-                            defaultShadow: 'none',
-                            dangerShadow: 'none',
-                            defaultColor: isDarkMode ? '#e6edf3' : '#24292f', // Text primary
-                            defaultBg: isDarkMode ? '#161b22' : '#ffffff',
-                            defaultBorderColor: isDarkMode ? '#67717d' : LIGHT.control, // 5. Border
-                            defaultHoverColor: isDarkMode ? '#e6edf3' : '#24292f',
-                            defaultHoverBg: isDarkMode ? '#1c2128' : '#f1f3f5', // 3. Elevated
-                            defaultHoverBorderColor: isDarkMode ? '#67717d' : LIGHT.control,
-                            defaultActiveBg: isDarkMode ? '#0d1117' : '#e1e4e8',
-                            defaultActiveBorderColor: isDarkMode ? '#67717d' : LIGHT.control,
-                        },
-                        Input: {
-                            controlHeight: 32,
-                            controlHeightLG: 36,
-                            controlHeightSM: 28,
-                            colorBgContainer: isDarkMode ? '#161b22' : LIGHT.surface, // 2. Container
-                            // Deliberately stronger than the sitewide colorBorder
-                            // (~1.2:1/1.4:1 against this same container color in
-                            // each mode - well under WCAG 1.4.11's 3:1 non-text
-                            // minimum). Inputs sit ON that container color, so a
-                            // field the user needs to locate and type into can't
-                            // rely on it as the only edge cue - scoped to just
-                            // form controls rather than the global border token,
-                            // which would visibly darken every card/table/divider
-                            // site-wide.
-                            colorBorder: isDarkMode ? '#67717d' : LIGHT.control,
-                            borderRadius: 10,
-                            borderRadiusSM: 8,
-                            borderRadiusLG: 10,
-                            activeShadow: 'none',
-                            hoverBorderColor: primaryColor,
-                            activeBorderColor: primaryColor,
-                        },
-                        Select: {
-                            controlHeight: 32,
-                            controlHeightLG: 36,
-                            controlHeightSM: 28,
-                            colorBgContainer: isDarkMode ? '#161b22' : LIGHT.surface, // 2. Container
-                            colorBorder: isDarkMode ? '#67717d' : LIGHT.control, // see Input above
-                            borderRadius: 10,
-                            borderRadiusSM: 8,
-                            borderRadiusLG: 10,
-                            // Input (above) sets these explicitly so hover/focus reads as the
-                            // brand color rather than antd's derived default - Select lacked
-                            // the same pair, so a Select sitting next to an Input in the same
-                            // form (e.g. Settings → Profile) looked inconsistent the moment a
-                            // user interacted with either field, even though both look
-                            // identical at rest.
-                            hoverBorderColor: primaryColor,
-                            activeBorderColor: primaryColor,
-                            // The popup itself renders on colorBgElevated ('#1c2128'/'#f1f3f5') -
-                            // these used to reuse that same Elevated tier (or the adjacent
-                            // Container tier, one step away) for hover/selected, which measures
-                            // ~1.06:1 against the popup background - essentially invisible.
-                            // primaryColorOutline is a brand-aware tint (hue, not just a gray
-                            // step), so it stays visually distinct regardless of how dark/light
-                            // colorBgElevated is.
-                            optionSelectedBg: primaryColorOutline,
-                            optionActiveBg: primaryColorOutline,
-                            optionSelectedFontWeight: 500,
-                        },
-                        Progress: {
-                            defaultColor: primaryColor,
-                            remainingColor: isDarkMode ? '#1c2128' : '#f1f3f5', // 3. Elevated
-                        },
-                        Switch: {
-                            trackHeight: 24,
-                            trackMinWidth: 44,
-                            innerMinMargin: 4,
-                            innerMaxMargin: 24,
-                        },
-                        Checkbox: {
-                            borderRadiusSM: 4,
-                        },
-                        Slider: {
-                            trackBg: isDarkMode ? '#1c2128' : '#f1f3f5', // 3. Elevated
-                            trackHoverBg: isDarkMode ? '#30363d' : '#e1e4e8', // 5. Border (fill, not a boundary - WCAG 1.4.11 doesn't apply)
-                            handleSize: 18,
-                            handleSizeHover: 20,
-                            railSize: 6,
-                        },
-                        ColorPicker: {
-                            borderRadius: 10,
-                        },
-                        Dropdown: {
-                            // Dropdowns use elevated color
-                            colorBgElevated: isDarkMode ? '#1c2128' : LIGHT.surface, // 3. Elevated
-                            colorBorder: isDarkMode ? '#67717d' : LIGHT.edge, // 5. Border
-                        },
-                        Modal: {
-                            // Modals use elevated color
-                            colorBgElevated: isDarkMode ? '#1c2128' : LIGHT.surface, // 3. Elevated
-                            colorBorder: isDarkMode ? '#67717d' : LIGHT.edge, // 5. Border
-                            borderRadiusLG: 14, // Aicser UI dialogs: rounded-xl
-                        },
-                        Alert: {
-                            borderRadiusLG: 10,
-                        },
-                        Segmented: {
-                            // Aicser UI's segmented control: a bordered track, the chosen one filled
-                            borderRadius: 10,
-                            borderRadiusSM: 8,
-                            trackBg: isDarkMode ? '#0d1117' : LIGHT.canvas,
-                            itemSelectedBg: isDarkMode ? '#1c2432' : '#dfe4ec',
-                        },
-                        Tabs: {
-                            inkBarColor: primaryColor,
-                            itemSelectedColor: isDarkMode ? '#e6edf3' : '#24292f',
-                            itemHoverColor: isDarkMode ? '#e6edf3' : '#24292f',
-                            itemColor: isDarkMode ? '#8b949e' : '#57606a',
-                        },
-                        List: {
-                            // Plain lists: row spacing only. Bordered lists keep antd's own inset
-                            // (the text used to touch the border).
-                            itemPadding: '12px 0',
-                        },
-                        Drawer: {
-                            // Drawers use elevated color
-                            colorBgElevated: isDarkMode ? '#1c2128' : LIGHT.surface, // 3. Elevated
-                            colorBorder: isDarkMode ? '#67717d' : LIGHT.edge, // 5. Border
-                        },
-                    },
-                }}
-            >
-                {/* component={false}: no wrapper DOM node, just App context (message/notification/
-                    Modal static-function calls can consume the dynamic theme via App.useApp()) */}
-                <AntdApp component={false}>
-                    <AntdMessageBridgeConnector />
-                    {children}
-                </AntdApp>
-            </ConfigProvider>
+            {/* The look comes from the CSS variables set above and the aicser-ui kit; Ant Design is gone. The
+                bridge lets non-component code (stores, services) show a message. */}
+            <AntdMessageBridgeConnector />
+            {children}
         </ThemeModeContext.Provider>
     );
 }

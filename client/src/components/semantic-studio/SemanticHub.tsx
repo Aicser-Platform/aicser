@@ -38,7 +38,8 @@ interface Row {
 }
 
 /** Connections of the selected project that can hold a semantic model, with how far each model is. */
-export function SemanticHub() {
+/** `embedded`: the Metrics view of Catalog, under Catalog's own title. */
+export function SemanticHub({ embedded = false }: { embedded?: boolean } = {}) {
   const t = useTranslations('semantic_layer_hub');
   const { project } = useWorkspace();
   const projectId = project?.id ?? null;
@@ -106,7 +107,7 @@ export function SemanticHub() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle title={t('title')} description={t('subtitle')} />
+      {embedded ? null : <PageTitle title={t('title')} description={t('subtitle')} />}
       {!projectId ? (
         <p className="text-sm text-muted-foreground">{t('pick_project')}</p>
       ) : (

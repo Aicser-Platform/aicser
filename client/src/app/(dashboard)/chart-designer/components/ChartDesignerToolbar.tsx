@@ -2,18 +2,22 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  BarChart3, Blocks, Copy, Download, FileSpreadsheet, FileText, Globe, History, Image, LayoutDashboard,
-  Link, Maximize2, MoreHorizontal, Share2, Table2, Trash2,
+  BarChart3, Blocks, Columns2, Copy, Download, FileSpreadsheet, FileText, Globe, History, Image, LayoutDashboard,
+  Link, Maximize2, MoreHorizontal, Share2, Table2, Trash2, TrendingUp,
 } from 'lucide-react';
+import { Badge } from '@/components/aicser-ui/badge';
 import { Button } from '@/components/aicser-ui/button';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub,
   DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from '@/components/aicser-ui/dropdown-menu';
 import { Input } from '@/components/aicser-ui/input';
+import { Label } from '@/components/aicser-ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Segmented } from '@/components/aicser-ui/segmented';
 import { Spinner } from '@/components/aicser-ui/spinner';
+import { Switch } from '@/components/aicser-ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { notify as message } from '@/lib/ui/notify';
 import { AssetHistoryDrawer } from '@/components/history/AssetHistoryDrawer';
@@ -37,9 +41,9 @@ import { exportChartByWidget } from '../../dashboards/services/exportChartImageS
 
 interface ChartDesignerToolbarProps {
   selectedWidget: ChartDesignerWidget | null;
-  /** The canvas shows the chart or the data behind it. */
-  view?: 'chart' | 'data';
-  onViewChange?: (view: 'chart' | 'data') => void;
+  /** The canvas shows the chart, the data behind it, or both split. */
+  view?: 'chart' | 'data' | 'both';
+  onViewChange?: (view: 'chart' | 'data' | 'both') => void;
   /** Show the chart as viewers see it, without the editor. */
   onPreview?: () => void;
 }
@@ -255,15 +259,98 @@ export function ChartDesignerToolbar({ selectedWidget, view = 'chart', onViewCha
           </span>
         )}
         <div className="chart-designer-toolbar-actions">
+          {selectedWidget?.chartData ? (() => {
+            const d = selectedWidget.chartData as { x?: unknown[]; categories?: unknown[]; series?: Array<{ data?: unknown[] }> };
+            const rows = d.x?.length ?? d.categories?.length ?? d.series?.[0]?.data?.length ?? 0;
+            return rows > 0 ? (
+              <Badge variant="outline" className="hidden sm:inline-flex tabular-nums text-xs font-normal">
+                {t('rows_count', { count: rows })}
+              </Badge>
+            ) : null;
+          })() : null}
+          {selectedWidget && ['line', 'area', 'bar'].includes(selectedWidget.chartType) ? (() => {
+            const opts = (selectedWidget.chartOptions ?? {}) as Record<string, any>;
+            const patch = (next: Record<string, unknown>) => emitWidgetOptionsPatch(String(selectedWidget.id), next);
+            const activeCount = [opts.showAverageLine, opts.showTrendLine, opts.showMovingAverage, opts.showForecast].filter(Boolean).length;
+            return (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button size="sm" variant={activeCount > 0 ? 'secondary' : 'outline'}>
+                    <TrendingUp />
+                    {t('analytics_button')}
+                    {activeCount > 0 ? <Badge variant="outline" className="ml-1 px-1 text-[10px]">{activeCount}</Badge> : null}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-72 p-3">
+                  <div className="flex flex-col gap-3">
+                    <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('analytics_title')}</div>
+                    <div className="flex items-center justify-between gap-2">
+                      <Label htmlFor="cd-avg" className="text-sm font-normal">{t('analytics_average')}</Label>
+                      <Switch id="cd-avg" checked={Boolean(opts.showAverageLine)} onCheckedChange={(v) => patch({ showAverageLine: v })} />
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <Label htmlFor="cd-trend" className="text-sm font-normal">{t('analytics_trendline')}</Label>
+                      <Switch id="cd-trend" checked={Boolean(opts.showTrendLine)} onCheckedChange={(v) => patch({ showTrendLine: v })} />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <Label htmlFor="cd-ma" className="text-sm font-normal">{t('analytics_moving_avg')}</Label>
+                        <Switch id="cd-ma" checked={Boolean(opts.showMovingAverage)} onCheckedChange={(v) => patch({ showMovingAverage: v })} />
+                      </div>
+                      {opts.showMovingAverage ? (
+                        <div className="flex items-center justify-between gap-2 pl-2">
+                          <span className="text-xs text-muted-foreground">{t('analytics_window')}</span>
+                          <Input
+                            type="number"
+                            min={2}
+                            max={30}
+                            className="h-7 w-16 text-right tabular-nums"
+                            value={Number(opts.movingAverageWindow) || 3}
+                            onChange={(e) => patch({ movingAverageWindow: Math.max(2, Math.min(30, Number(e.target.value) || 3)) })}
+                          />
+                        </div>
+                      ) : null}
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <Label htmlFor="cd-fc" className="text-sm font-normal">{t('analytics_forecast')}</Label>
+                        <Switch id="cd-fc" checked={Boolean(opts.showForecast)} onCheckedChange={(v) => patch({ showForecast: v })} />
+                      </div>
+                      {opts.showForecast ? (
+                        <div className="flex flex-col gap-1.5 pl-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs text-muted-foreground">{t('analytics_periods')}</span>
+                            <Input
+                              type="number"
+                              min={1}
+                              max={24}
+                              className="h-7 w-16 text-right tabular-nums"
+                              value={Number(opts.forecastPeriods) || 6}
+                              onChange={(e) => patch({ forecastPeriods: Math.max(1, Math.min(24, Number(e.target.value) || 6)) })}
+                            />
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <Label htmlFor="cd-fc-ci" className="text-xs font-normal text-muted-foreground">{t('analytics_confidence')}</Label>
+                            <Switch id="cd-fc-ci" checked={opts.forecastConfidence !== false} onCheckedChange={(v) => patch({ forecastConfidence: v })} />
+                          </div>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            );
+          })() : null}
           {selectedWidget && onViewChange ? (
             <Segmented
               size="sm"
               label={tDash('view_chart')}
               value={view}
-              onChange={(v) => onViewChange(v as 'chart' | 'data')}
+              onChange={(v) => onViewChange(v as 'chart' | 'data' | 'both')}
               options={[
                 { value: 'chart', label: <BarChart3 aria-label={tDash('view_chart')} /> },
                 { value: 'data', label: <Table2 aria-label={tDash('view_data')} /> },
+                { value: 'both', label: <Columns2 aria-label={t('view_both')} /> },
               ]}
             />
           ) : null}

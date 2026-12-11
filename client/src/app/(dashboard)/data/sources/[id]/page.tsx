@@ -4,6 +4,8 @@ export const dynamic = 'force-dynamic';
 
 import React from 'react';
 import nextDynamic from 'next/dynamic';
+import { DashboardPageLoading } from '@/components/layout/DashboardPageShell';
+import { SourcePrepPage } from '@/components/prep/SourcePrepPage';
 import { ArrowLeft } from 'lucide-react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -30,7 +32,7 @@ import {
 } from './_components/tabParam';
 
 const SemanticStudio = isEnterpriseEdition
-  ? nextDynamic(() => import('@/ee-lazy/SemanticStudio').then((m) => m.SemanticStudio), { ssr: false })
+  ? nextDynamic(() => import('@/ee-lazy/SemanticStudio').then((m) => m.SemanticStudio), { ssr: false, loading: () => <DashboardPageLoading /> })
   : null;
 
 const DataSourceDetailFrame: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -49,6 +51,8 @@ export default function DataSourceDetailPage() {
   const dataSourceId = String(params?.id || '');
   const { dataSource, isLoading, error } = useDataSource(dataSourceId);
   const modelEligible = isModelEligibleDataSource(dataSource?.type);
+  // Lake tables and clean copies are outputs: they are prepared at their source.
+  const canPrepare = Boolean(dataSource) && dataSource?.type !== 'warehouse';
   // Surfaced on Overview too — a bypass is a source-wide condition, not a tab-local one.
   const { grants } = useDataSourceAccessGrants(dataSourceId, isEnterpriseEdition);
 
@@ -120,6 +124,8 @@ export default function DataSourceDetailPage() {
             <TabsList variant="line">
               <TabsTrigger value="overview">{t('tab_overview')}</TabsTrigger>
               <TabsTrigger value="schema">{t('tab_schema')}</TabsTrigger>
+              {/* Cleaning a source happens on the source itself: no second list of connections in Prepare. */}
+              {canPrepare ? <TabsTrigger value="prepare">{t('tab_prepare')}</TabsTrigger> : null}
               {isEnterpriseEdition && SemanticStudio && modelEligible ? (
                 <TabsTrigger value="semantic">{t('tab_semantic')}</TabsTrigger>
               ) : null}
@@ -150,6 +156,13 @@ export default function DataSourceDetailPage() {
                 <DataSourceSchemaTab dataSourceId={dataSourceId} />
               </div>
             </TabsContent>
+            {canPrepare ? (
+              <TabsContent value="prepare">
+                <div className={styles.tabPanel}>
+                  <SourcePrepPage sourceId={dataSourceId} embedded />
+                </div>
+              </TabsContent>
+            ) : null}
             {isEnterpriseEdition && SemanticStudio && modelEligible ? (
               <TabsContent value="semantic">
                 <div className={styles.tabPanel}>

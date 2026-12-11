@@ -9,6 +9,8 @@ export type CellOutput = {
   row_count?: number;
   text?: string;
   image?: string;
+  /** What display() and rich objects showed; drawn in a sandboxed frame. */
+  html?: string;
   ran_at?: string;
   duration_ms?: number;
 };
@@ -41,7 +43,9 @@ export type NotebookCell = {
   name?: string | null;
   data_source_id?: string | null;
   chart?: ChartSpec | null;
+  /** The code is hidden. */
   collapsed?: boolean;
+  output_hidden?: boolean;
   output?: CellOutput | null;
 };
 
@@ -125,7 +129,7 @@ export const notebookService = {
   remove: (id: string) => fetchApi<void>(`${base}/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   restore: (id: string) => fetchApi<NotebookSummary>(`${base}/${encodeURIComponent(id)}/restore`, { method: 'POST' }),
   duplicate: (id: string) => fetchApi<Notebook>(`${base}/${encodeURIComponent(id)}/duplicate`, { method: 'POST' }),
-  exportIpynb: (id: string) => fetchApi<Record<string, unknown>>(`${base}/${encodeURIComponent(id)}/export`),
+  exportIpynb: (id: string, outputs = false) => fetchApi<Record<string, unknown>>(`${base}/${encodeURIComponent(id)}/export${outputs ? '?outputs=true' : ''}`),
   importIpynb: (notebook: Record<string, unknown>, title?: string, projectId?: string | null) =>
     fetchApi<Notebook>(`${base}/import`, {
       method: 'POST',

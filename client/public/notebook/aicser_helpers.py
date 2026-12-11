@@ -236,7 +236,7 @@ class _Aicser:
                 "— help(aicser.<name>) for details")
 
 _AICSER_MAX_ROWS = 50000
-_AICSER_ASYNC = {"sql", "table", "inspect", "create_model", "models", "predict", "forecast", "save_forecast", "decisions", "decide"}
+_AICSER_ASYNC = {"sql", "table", "inspect", "create_model", "models", "predict", "forecast", "save_forecast", "decisions", "decide", "metrics", "metric"}
 
 def _aicser_need_frame(df):
     if not isinstance(df, pd.DataFrame):
@@ -266,7 +266,13 @@ class _AicserAwait(_ast.NodeTransformer):
         return node
     def visit_Call(self, node):
         self.generic_visit(node)
+        if _aicser_input_call(node):
+            node.func.id = "_aicser_input"
+            return _ast.copy_location(_ast.Await(node), node)
         return _ast.copy_location(_ast.Await(node), node) if _aicser_call(node) else node
+
+def _aicser_input_call(node):
+    return isinstance(node.func, _ast.Name) and node.func.id == "input"
 
 def _aicser_call(node):
     f = node.func
@@ -274,9 +280,145 @@ def _aicser_call(node):
 
 def _aicser_prepare(src):
     tree = _ast.parse(src)
-    if not any(isinstance(n, _ast.Call) and _aicser_call(n) for n in _ast.walk(tree)):
+    if not any(isinstance(n, _ast.Call) and (_aicser_call(n) or _aicser_input_call(n)) for n in _ast.walk(tree)):
         return src
     return _ast.unparse(_ast.fix_missing_locations(_AicserAwait().visit(tree)))
+
+def _aicser_packages():
+    """What `pip list` shows."""
+    import importlib.metadata as _meta
+    for d in sorted(_meta.distributions(), key=lambda d: (d.metadata["Name"] or "").lower()):
+        print(f"{d.metadata['Name']}=={d.version}")
+
+def _aicser_pip(rest):
+    """(packages to install, code to run instead) for the words after `pip`."""
+    import shlex
+    words = shlex.split(rest, comments=True)
+    verb, args = (words[0], words[1:]) if words else ("", [])
+    if verb in ("list", "freeze"):
+        return [], "_aicser_packages()"
+    if verb != "install":
+        raise SyntaxError(f"pip {verb or '…'} doesn't work in notebooks. pip install and pip list do.")
+    names = []
+    for a in args:
+        if a in ("-r", "--requirement", "-e", "--editable", "-i", "--index-url"):
+            raise SyntaxError(f"pip install {a} doesn't work in notebooks. Name the packages instead.")
+        if a.startswith("-"):
+            continue  # -q, -U and the like
+        if not re.match(r"^[A-Za-z0-9][A-Za-z0-9._-]*(\[[A-Za-z0-9,._-]*\])?((==|>=|<=|~=|!=|<|>)[^\s]+)?$", a):
+            raise SyntaxError(f"pip install takes package names in notebooks, like pip install rapidfuzz. This isn't one: {a}")
+        names.append(re.sub(r"\[.*?\]", "", a))
+    if not names:
+        raise SyntaxError("Name a package: pip install rapidfuzz")
+    return names, "pass"
+
+def _aicser_jupyter(src):
+    """(code, packages): a cell's Jupyter commands (!pip, %magics, name?) turned into plain Python, line for line."""
+    try:
+        _ast.parse(src)
+        return src, []
+    except SyntaxError:
+        pass
+    out, packages = [], []
+    lines = src.split("\n")
+    first = next((i for i, l in enumerate(lines) if l.strip()), 0)
+    if lines[first].startswith("%%"):
+        word = lines[first][2:].split(" ")[0].strip()
+        if word in ("time", "timeit", "capture", "python", "python3", "prun"):
+            lines[first] = "pass"
+        elif word in ("html", "markdown"):
+            kind = "HTML" if word == "html" else "Markdown"
+            return f"display({kind}({chr(10).join(lines[first + 1:])!r}))", []
+        elif word == "sql":
+            raise SyntaxError("Use a SQL cell for this query: + Cell › SQL.")
+        else:
+            raise SyntaxError(f"%%{word} doesn't work in Aicser notebooks.")
+    for line in lines:
+        indent = line[:len(line) - len(line.lstrip())]
+        text = line.strip()
+        pip = re.match(r"^[!%]{1,2}\s*(?:(?:python3?|\{sys\.executable\})\s+-m\s+)?(?:uv\s+)?pip3?\b(.*)$", text) \
+            or re.match(r"^pip3?\s+(.*)$", text)
+        about = re.match(r"^\?{1,2}([A-Za-z_][\w.]*)$", text) or re.match(r"^([A-Za-z_][\w.]*)\?{1,2}$", text)
+        timed = re.match(r"^%(?:time|timeit)\s+(?:-\w+\s+\d+\s+)*(.*)$", text)
+        if pip:
+            names, code = _aicser_pip(pip.group(1))
+            packages += [n for n in names if n not in packages]
+            out.append(indent + code)
+        elif about:
+            out.append(f"{indent}help({about.group(1)})")
+        elif timed:
+            out.append(indent + timed.group(1))
+        elif text.startswith("!"):
+            raise SyntaxError(f"Shell commands don't run in notebooks: {text}")
+        elif re.match(r"^%[a-z]", text):
+            name = re.split(r"\s", text[1:], maxsplit=1)[0]
+            if name not in ("matplotlib", "load_ext", "autoreload", "config", "reload_ext", "precision"):
+                raise SyntaxError(f"%{name} doesn't work in Aicser notebooks.")
+            out.append(indent + "pass")  # set up already here
+        else:
+            out.append(line)
+    return "\n".join(out), packages
+
+# What a cell shows with display(), as HTML, in order.
+_aicser_shown = []
+
+def _aicser_html(v):
+    """An object's own rich form (Plotly, Altair, a styled table, anything with _repr_html_), or None."""
+    mod = type(v).__module__ or ""
+    try:
+        if mod.startswith("plotly") and hasattr(v, "to_html"):
+            return v.to_html(include_plotlyjs="cdn", full_html=False)
+        if mod.startswith("altair") and hasattr(v, "to_html"):
+            return v.to_html(fullhtml=False, output_div="vis-" + str(id(v)))
+        f = getattr(v, "_repr_html_", None)
+        return f() if f is not None and not isinstance(v, type) else None
+    except Exception:
+        return None
+
+class HTML:
+    def __init__(self, data="", **_kw):
+        self.data = str(data)
+    def _repr_html_(self):
+        return self.data
+
+class Markdown(HTML):
+    def _repr_html_(self):
+        import html as _h
+        return "<div style='white-space:pre-wrap'>" + _h.escape(self.data) + "</div>"
+
+def display(*values, **_kw):
+    """Show values in the cell's output, as Jupyter does."""
+    import html as _h
+    for v in values:
+        if isinstance(v, (pd.DataFrame, pd.Series)):
+            df = v.to_frame() if isinstance(v, pd.Series) else v
+            _aicser_shown.append(df.to_html(max_rows=20, max_cols=30, border=0))
+        elif (type(v).__module__ or "").startswith("matplotlib"):
+            continue  # figures are shown on their own
+        else:
+            if isinstance(v, _AicserWidget):
+                _aicser_controls.append(v)
+                continue
+            rich = _aicser_html(v)
+            _aicser_shown.append(rich if rich is not None else "<pre>" + _h.escape(v if isinstance(v, str) else repr(v)) + "</pre>")
+
+def _aicser_take_shown():
+    out = "\n".join(_aicser_shown)
+    _aicser_shown.clear()
+    if len(out) > 3_000_000:
+        return "<p>This output is too large to show.</p>"
+    return out or None
+
+def _aicser_ipython():
+    import types
+    ip, disp = types.ModuleType("IPython"), types.ModuleType("IPython.display")
+    for m in (ip, disp):
+        m.display, m.HTML, m.Markdown = display, HTML, Markdown
+    disp.clear_output = lambda *a, **k: _aicser_shown.clear()
+    ip.display, ip.get_ipython, ip.__path__, ip.__version__ = disp, lambda: None, [], "8.0.0"
+    sys.modules["IPython"], sys.modules["IPython.display"] = ip, disp
+
+_aicser_ipython()
 
 def _aicser_figures():
     try:
@@ -291,3 +433,339 @@ def _aicser_figures():
         images.append("data:image/png;base64," + base64.b64encode(buf.getvalue()).decode())
         plt.close(fig)
     return images
+
+# ── input(): the notebook page asks, and the answer comes back ──
+async def _aicser_input(prompt=""):
+    text = str((await aicser._call("input", prompt=str(prompt))).get("text") or "")
+    print(f"{prompt}{text}")
+    return text
+
+def _aicser_input_now(prompt=""):
+    """input() inside a function: the browser must be able to pause Python (Chrome and Edge can)."""
+    try:
+        from pyodide.ffi import can_run_sync, run_sync
+        able = can_run_sync()
+    except ImportError:
+        able = False
+    if not able:
+        raise RuntimeError("In this browser, input() works at the top level of a cell, not inside a function.")
+    return run_sync(_aicser_input(prompt))
+
+import builtins as _builtins
+_builtins.input = _aicser_input_now
+
+# ── Controls: the part of ipywidgets notebooks use most, drawn by the page under the cell ──
+_aicser_controls = []  # shown by the cell being run
+_aicser_widgets = {}   # every control made in this session, by id
+
+class _AicserWidget:
+    _kind = "label"
+    _value = None
+    _defaults = {}
+
+    def __init__(self, value=None, **kw):
+        self._id = f"w{len(_aicser_widgets) + 1}"
+        self._watch, self._clicks = [], []
+        _aicser_widgets[self._id] = self
+        self.description, self.disabled = "", False
+        for k, v in {**self._defaults, **kw}.items():
+            setattr(self, k, v)
+        if value is not None:
+            self._value = value
+
+    @property
+    def value(self):
+        return self._value
+
+    @value.setter
+    def value(self, new):
+        old, self._value = self._value, new
+        if old != new:
+            for fn in list(self._watch):
+                fn({"name": "value", "old": old, "new": new, "owner": self, "type": "change"})
+
+    def observe(self, handler, names=None, type="change"):
+        self._watch.append(handler)
+
+    def unobserve(self, handler, names=None, type="change"):
+        self._watch = [h for h in self._watch if h is not handler]
+
+    def unobserve_all(self, *_a, **_k):
+        self._watch = []
+
+    def on_click(self, handler, remove=False):
+        self._clicks = [h for h in self._clicks if h is not handler] if remove else self._clicks + [handler]
+
+    def _spec(self):
+        return {"value": _aicser_cell(self._value)}
+
+    def _take(self, value):
+        """The page's value for this control, as Python's."""
+        return value
+
+    def _show(self):
+        return {"id": self._id, "kind": self._kind, "label": str(self.description or ""),
+                "disabled": bool(self.disabled), **self._spec()}
+
+    def __repr__(self):
+        return f"{type(self).__name__}(value={self._value!r})"
+
+def _aicser_ipywidgets():
+    """The module notebooks import as ipywidgets. Its names stay in it, out of the person's own."""
+    import types
+    class _AicserNumber(_AicserWidget):
+        _kind, _value = "slider", 0
+        _defaults = {"min": 0, "max": 100, "step": 1}
+        _cast = int
+        def _spec(self):
+            return {"value": self._value, "min": self.min, "max": self.max, "step": self.step}
+        def _take(self, value):
+            return self._cast(value)
+
+    class IntSlider(_AicserNumber): pass
+    class FloatSlider(_AicserNumber):
+        _value, _cast, _defaults = 0.0, float, {"min": 0.0, "max": 10.0, "step": 0.1}
+    class IntText(_AicserNumber):
+        _kind, _defaults = "number", {"min": None, "max": None, "step": 1}
+    class FloatText(IntText):
+        _value, _cast, _defaults = 0.0, float, {"min": None, "max": None, "step": None}
+    class BoundedIntText(IntSlider):
+        _kind = "number"
+    class BoundedFloatText(FloatSlider):
+        _kind = "number"
+    class IntProgress(IntSlider):
+        _kind = "progress"
+    class FloatProgress(FloatSlider):
+        _kind = "progress"
+    class Text(_AicserWidget):
+        _kind, _value, _defaults = "text", "", {"placeholder": ""}
+        def _spec(self):
+            return {"value": str(self._value), "placeholder": self.placeholder}
+    class Textarea(Text):
+        _kind = "textarea"
+    class Checkbox(_AicserWidget):
+        _kind, _value = "checkbox", False
+        def _take(self, value):
+            return bool(value)
+    class ToggleButton(Checkbox): pass
+    class Label(_AicserWidget):
+        _kind, _value = "label", ""
+    class Valid(Checkbox): pass
+    class DatePicker(_AicserWidget):
+        _kind = "date"
+        def _take(self, value):
+            return datetime.date.fromisoformat(value) if value else None
+    class Button(_AicserWidget):
+        _kind = "button"
+
+    class Dropdown(_AicserWidget):
+        _kind, _many = "select", False
+        def __init__(self, options=(), value=None, **kw):
+            pairs = list(options.items()) if isinstance(options, dict) else list(options)
+            self._pairs = [tuple(p) if isinstance(p, tuple) and len(p) == 2 else (str(p), p) for p in pairs]
+            super().__init__(None, **kw)
+            if self._many:
+                self._value = tuple(value or ())
+            else:
+                self._value = value if value is not None else (self._pairs[0][1] if self._pairs else None)
+        @property
+        def options(self):
+            return [v for _, v in self._pairs]
+        def _at(self, value):
+            return next((i for i, (_, v) in enumerate(self._pairs) if v is value or v == value), None)
+        def _spec(self):
+            chosen = [self._at(v) for v in self._value] if self._many else self._at(self._value)
+            return {"options": [str(label) for label, _ in self._pairs], "value": chosen}
+        def _take(self, value):
+            if self._many:
+                return tuple(self._pairs[int(i)][1] for i in value)
+            return self._pairs[int(value)][1]
+    class RadioButtons(Dropdown): pass
+    class Select(Dropdown): pass
+    class ToggleButtons(Dropdown): pass
+    class SelectionSlider(Dropdown): pass
+    class SelectMultiple(Dropdown):
+        _kind, _many = "multiselect", True
+
+    class VBox(_AicserWidget):
+        _kind = "column"
+        def __init__(self, children=(), **kw):
+            super().__init__(None, **kw)
+            self.children = [c if isinstance(c, _AicserWidget) else Label(str(c)) for c in children]
+        def _spec(self):
+            return {"children": [c._show() for c in self.children]}
+    class HBox(VBox):
+        _kind = "row"
+
+    class Output(_AicserWidget):
+        """What's printed inside `with out:` shows in the cell, like everything else it prints."""
+        _kind = "none"
+        def __enter__(self): return self
+        def __exit__(self, *_a): return False
+        def clear_output(self, *_a, **_k): _aicser_shown.clear()
+        def capture(self, *_a, **_k): return lambda f: f
+
+    class fixed:
+        def __init__(self, value): self.value = value
+
+    def _aicser_control(spec, name):
+        if isinstance(spec, (_AicserWidget, fixed)):
+            w = spec
+        elif isinstance(spec, bool):
+            w = Checkbox(spec)
+        elif isinstance(spec, str):
+            w = Text(spec)
+        elif isinstance(spec, (int, float)):
+            top = spec * 3 if spec else 10
+            low, high = sorted((-abs(spec) if spec else 0, top))
+            w = (IntSlider if isinstance(spec, int) else FloatSlider)(spec, min=low, max=high)
+        elif isinstance(spec, tuple) and len(spec) in (2, 3) and all(isinstance(v, (int, float)) for v in spec):
+            whole = all(isinstance(v, int) for v in spec)
+            step = spec[2] if len(spec) == 3 else (1 if whole else (spec[1] - spec[0]) / 100)
+            mid = spec[0] + ((spec[1] - spec[0]) // 2 if whole else (spec[1] - spec[0]) / 2)
+            w = (IntSlider if whole else FloatSlider)(mid, min=spec[0], max=spec[1], step=step)
+        else:
+            w = Dropdown(spec)
+        if isinstance(w, _AicserWidget) and not w.description:
+            w.description = name
+        return w
+
+    def _aicser_interact(f, controls, manual):
+        import inspect as _inspect
+        given = dict(controls)
+        for name, p in _inspect.signature(f).parameters.items():
+            if name not in given and p.default is not p.empty:
+                given[name] = p.default
+        made = {k: _aicser_control(v, k) for k, v in given.items()}
+        def run(*_a):
+            _aicser_shown.clear()
+            out = f(**{k: w.value for k, w in made.items()})
+            if out is not None:
+                display(out)
+        shown = [w for w in made.values() if isinstance(w, _AicserWidget)]
+        if manual:
+            go = Button(description="Run")
+            go.on_click(run)
+            shown.append(go)
+        else:
+            for w in shown:
+                w.observe(run)
+        display(VBox(shown))
+        if not manual:
+            run()
+        return f
+
+    def interact(f=None, **controls):
+        """interact(f, x=(0, 10)) or @interact(x=(0, 10)): controls for a function's arguments; a change runs it again."""
+        return (lambda g: _aicser_interact(g, controls, False)) if f is None else _aicser_interact(f, controls, False)
+
+    def interact_manual(f=None, **controls):
+        return (lambda g: _aicser_interact(g, controls, True)) if f is None else _aicser_interact(f, controls, True)
+
+    m = types.ModuleType("ipywidgets")
+    for w in (IntSlider, FloatSlider, IntText, FloatText, BoundedIntText, BoundedFloatText, IntProgress, FloatProgress, Text,
+              Textarea, Checkbox, ToggleButton, Valid, Label, DatePicker, Button, Dropdown, RadioButtons, Select, ToggleButtons,
+              SelectionSlider, SelectMultiple, VBox, HBox, Output, fixed, interact, interact_manual):
+        setattr(m, w.__name__, w)
+    m.HTML = Label
+    m.Layout = m.ButtonStyle = lambda *a, **k: None
+    m.widgets = m
+    sys.modules["ipywidgets"] = m
+
+def _aicser_take_controls():
+    out = list(_aicser_controls)
+    _aicser_controls.clear()
+    return json.dumps([{"root": w._id, **w._show()} for w in out])
+
+def _aicser_controls_now(ids):
+    return json.dumps([{"root": i, **_aicser_widgets[i]._show()} for i in json.loads(ids) if i in _aicser_widgets])
+
+def _aicser_changed(wid, value):
+    """The person moved a control (or clicked a button) on the page."""
+    w = _aicser_widgets.get(wid)
+    if w is None:
+        raise ValueError("This control is from an earlier session. Run the cell again.")
+    if w._kind == "button":
+        for fn in list(w._clicks):
+            fn(w)
+    else:
+        w.value = w._take(json.loads(value))
+
+_aicser_ipywidgets()
+
+# ── What the page shows about this session ──
+def _aicser_variables():
+    import types
+    out = []
+    for k, v in list(globals().items()):
+        if k.startswith("_") or k in _aicser_own or isinstance(v, types.ModuleType):
+            continue
+        if isinstance(v, (types.BuiltinFunctionType, type, types.FunctionType)):
+            if getattr(v, "__module__", None) not in (None, __name__) or "<locals>" in getattr(v, "__qualname__", ""):
+                continue  # imported, not made here
+            kind, about = "class" if isinstance(v, type) else "function", ""
+        else:
+            kind = type(v).__name__
+            try:
+                if isinstance(v, (pd.DataFrame, pd.Series, np.ndarray)):
+                    about = " × ".join(f"{n:,}" for n in v.shape)
+                elif isinstance(v, (bool, int, float, complex, str, bytes, type(None), datetime.date, decimal.Decimal)):
+                    about = repr(v[:80] if isinstance(v, (str, bytes)) else v)[:80]
+                elif hasattr(v, "__len__"):
+                    about = f"{len(v):,}"
+                else:
+                    about = ""
+            except Exception:
+                about = ""
+        out.append({"name": k, "kind": kind, "about": about})
+        if len(out) >= 300:
+            break
+    return out
+
+def _aicser_find(path):
+    """The object a dotted name means, without running anything else."""
+    if not re.match(r"^[A-Za-z_]\w*(\.[A-Za-z_]\w*)*$", path):
+        return None
+    first, *rest = path.split(".")
+    obj = globals().get(first, getattr(_builtins, first, None))
+    for part in rest:
+        obj = getattr(obj, part, None)
+    return obj
+
+def _aicser_about(path):
+    """What a name is: how it's called, its documentation, or its value."""
+    import inspect as _inspect
+    obj = _aicser_find(path)
+    if obj is None:
+        return None
+    out = {"name": path, "kind": type(obj).__name__}
+    try:
+        if callable(obj):
+            sig = _inspect.signature(obj)
+            out["call"] = f"{path}{sig}"
+            out["params"] = [str(p) for p in sig.parameters.values()]
+        elif not isinstance(obj, type(sys)):
+            out["value"] = " × ".join(map(str, obj.shape)) if hasattr(obj, "shape") else repr(obj)[:300]
+    except Exception:
+        pass
+    if callable(obj) or isinstance(obj, type(sys)):
+        out["doc"] = (_inspect.getdoc(obj) or "")[:3000]
+    return json.dumps(out)
+
+def _aicser_members(path):
+    obj = _aicser_find(path)
+    if obj is None:
+        return "[]"
+    return json.dumps([[n, callable(getattr(type(obj), n, None)) or isinstance(obj, type(sys)) and callable(getattr(obj, n, None))]
+                       for n in dir(obj) if not n.startswith("_")][:400])
+
+def _aicser_files():
+    import os
+    out = []
+    for e in os.scandir("."):
+        if e.is_file() and not e.name.startswith("."):
+            st = e.stat()
+            out.append({"name": e.name, "size": st.st_size, "changed": st.st_mtime})
+    return sorted(out, key=lambda f: f["name"])[:200]
+
+_aicser_own = set(globals())

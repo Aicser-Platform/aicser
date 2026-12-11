@@ -1,8 +1,14 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Alert, Empty, Input, Segmented, Spin, message } from 'antd';
-import { AppstoreAddOutlined, SearchOutlined } from '@ant-design/icons';
+import { PackagePlus, Search } from 'lucide-react';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { notify } from '@/lib/ui/notify';
 import { useAdminPlugins, useTogglePlugin } from '@/plugins/usePlugins';
 import type { PluginStateItem } from '@/services/pluginService';
 import { PluginCard } from './PluginCard';
@@ -41,13 +47,13 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
     setMutatingId(plugin.id);
     try {
       await toggleMutation.mutateAsync({ id: plugin.id, enabled });
-      void message.success(
+      notify.success(
         enabled
           ? `${plugin.name} plug-in enabled.`
           : `${plugin.name} plug-in disabled (saved charts and data sources remain intact).`,
       );
     } catch (err) {
-      void message.error(
+      notify.error(
         err instanceof Error ? err.message : `Failed to update ${plugin.name} plug-in`,
       );
     } finally {
@@ -66,79 +72,85 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12" data-testid="plugins-loading">
-        <Spin description="Loading installed plug-ins..." />
-      </div>
+      <AicserUi>
+        <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground" data-testid="plugins-loading">
+          <Spinner label="Loading installed plug-ins..." />
+          <span>Loading installed plug-ins...</span>
+        </div>
+      </AicserUi>
     );
   }
 
   if (error) {
     return (
-      <Alert
-        type="error"
-        showIcon
-        title="Could not load plug-ins"
-        description={error instanceof Error ? error.message : 'Unexpected error'}
-      />
+      <AicserUi>
+        <Alert variant="destructive" title="Could not load plug-ins">
+          {error instanceof Error ? error.message : 'Unexpected error'}
+        </Alert>
+      </AicserUi>
     );
   }
 
   return (
-    <div className="space-y-4" data-testid="plugins-settings-tab">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <Input
-          allowClear
-          prefix={<SearchOutlined className="text-[var(--ant-color-text-quaternary)]" />}
-          placeholder="Search installed plug-ins..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="max-w-xs"
-          data-testid="plugins-search-input"
-        />
-        <Segmented
-          value={kindFilter}
-          onChange={(val) => setKindFilter(String(val))}
-          options={[
-            { label: 'All', value: 'all' },
-            { label: 'Visuals', value: 'visual' },
-            { label: 'Connectors', value: 'connector' },
-            { label: 'AI & MCP', value: 'mcp_server' },
-          ]}
+    <AicserUi>
+      <div className="space-y-4" data-testid="plugins-settings-tab">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="relative max-w-xs flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              placeholder="Search installed plug-ins..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-8"
+              data-testid="plugins-search-input"
+            />
+          </div>
+          <Segmented
+            label="Filter plug-ins by contribution kind"
+            value={kindFilter}
+            onChange={(val) => setKindFilter(String(val))}
+            options={[
+              { label: 'All', value: 'all' },
+              { label: 'Visuals', value: 'visual' },
+              { label: 'Connectors', value: 'connector' },
+              { label: 'AI & MCP', value: 'mcp_server' },
+            ]}
+          />
+        </div>
+
+        {filteredPlugins.length === 0 ? (
+          <Empty
+            icon={<PackagePlus />}
+            description="No matching plug-ins found"
+          />
+        ) : (
+          <div className="space-y-3">
+            {filteredPlugins.map((plugin) => (
+              <PluginCard
+                key={plugin.id}
+                plugin={plugin}
+                loading={mutatingId === plugin.id}
+                onToggle={handleToggleRequest}
+              />
+            ))}
+          </div>
+        )}
+
+        <PluginConfirmModal
+          plugin={pendingDisable}
+          open={Boolean(pendingDisable)}
+          loading={Boolean(pendingDisable && mutatingId === pendingDisable.id)}
+          onConfirm={() => {
+            if (pendingDisable) {
+              void executeToggle(pendingDisable, false);
+            }
+          }}
+          onCancel={() => setPendingDisable(null)}
         />
       </div>
-
-      {filteredPlugins.length === 0 ? (
-        <Empty
-          image={<AppstoreAddOutlined className="text-4xl text-[var(--ant-color-text-quaternary)]" />}
-          description="No matching plug-ins found"
-        />
-      ) : (
-        <div className="space-y-3">
-          {filteredPlugins.map((plugin) => (
-            <PluginCard
-              key={plugin.id}
-              plugin={plugin}
-              loading={mutatingId === plugin.id}
-              onToggle={handleToggleRequest}
-            />
-          ))}
-        </div>
-      )}
-
-      <PluginConfirmModal
-        plugin={pendingDisable}
-        open={Boolean(pendingDisable)}
-        loading={Boolean(pendingDisable && mutatingId === pendingDisable.id)}
-        onConfirm={() => {
-          if (pendingDisable) {
-            void executeToggle(pendingDisable, false);
-          }
-        }}
-        onCancel={() => setPendingDisable(null)}
-      />
-    </div>
+    </AicserUi>
   );
 };
 
 export default PluginsSettingsTab;
-

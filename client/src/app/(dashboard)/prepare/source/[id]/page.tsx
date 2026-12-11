@@ -1,18 +1,7 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { useParams } from 'next/navigation';
-import { PageBody } from '@/components/aicser-ui/page';
-import { SourcePrepPage } from '@/components/prep/SourcePrepPage';
-
-export const dynamic = 'force-dynamic';
-
-/** Every table of one source: what to clean, its recipes, and the source's clean copy. */
-export default function SourcePrepRoute() {
-  const params = useParams<{ id: string }>();
-  const sourceId = String(params?.id ?? '');
-  return (
-    <PageBody>
-      <SourcePrepPage key={sourceId} sourceId={sourceId} />
-    </PageBody>
-  );
+/** A source is prepared on its own page in Connections (its Prepare tab): one home per connection. */
+export default async function SourcePrepRoute({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  redirect(`/data/sources/${encodeURIComponent(id)}?tab=prepare`);
 }

@@ -290,7 +290,6 @@ function LoadedEditor({
         body: JSON.stringify({
           name: `Refresh "${title}"`.slice(0, 120),
           enabled: true,
-          org_agent_id: null,
           skill_id: null,
           goal: `In the Aicser document with file_id ${documentId} ("${title}"): ${refreshRequest()} Use docs_read and docs_edit on that file.`,
           inputs: {},
