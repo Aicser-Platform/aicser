@@ -84,9 +84,6 @@
   margin-top: 16px;
   border-top: 1px solid var(--ant-color-border-secondary);
 }
-.kb-more .ant-collapse-header {
-  padding-left: 0 !important;
-}
 
 @media (max-width: 768px) {
   .kb-layout {

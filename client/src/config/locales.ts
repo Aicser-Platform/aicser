@@ -155,32 +155,6 @@ export const CURRENCY_OPTIONS: CurrencyOption[] = [
   { value: 'NZD', label: 'NZD', symbol: 'NZ$' },
 ];
 
-export async function loadAntdLocale(locale: string): Promise<import('antd/es/locale').Locale> {
-  switch (locale) {
-    case 'id':
-      return (await import('antd/locale/id_ID')).default;
-    case 'zh':
-      return (await import('antd/locale/zh_CN')).default;
-    case 'fr':
-      return (await import('antd/locale/fr_FR')).default;
-    case 'de':
-      return (await import('antd/locale/de_DE')).default;
-    case 'ja':
-      return (await import('antd/locale/ja_JP')).default;
-    case 'km':
-      return (await import('antd/locale/km_KH')).default;
-    case 'es':
-      return (await import('antd/locale/es_ES')).default;
-    case 'th':
-      return (await import('antd/locale/th_TH')).default;
-    case 'vi':
-      return (await import('antd/locale/vi_VN')).default;
-    case 'en':
-    default:
-      return (await import('antd/locale/en_US')).default;
-  }
-}
-
 export async function loadDayjsLocale(locale: string): Promise<string> {
   const dayjs = (await import('dayjs')).default;
   switch (locale) {

@@ -817,55 +817,10 @@ html:not(.dark):not([data-theme='dark']) .dashboard-chart-tooltip *,
 }
 
 /* Custom Dropdown Menu Styles */
-.ant-dropdown-menu {
-  font-size: 12px !important;
-}
-
-.ant-dropdown-menu-item,
-.ant-dropdown-menu-submenu-title {
-  font-size: 12px !important;
-  padding: 8px 24px 8px 12px !important; /* Extra right padding for arrow space */
-  line-height: 1.5 !important;
-  position: relative !important;
-}
-
-.ant-dropdown-menu-item .anticon,
-.ant-dropdown-menu-submenu-title .anticon {
-  font-size: 12px !important;
-  margin-right: 8px !important;
-}
-
-.ant-dropdown-menu-submenu-title {
-  padding-right: 32px !important; /* More space for submenu arrow */
-}
 
 /* Submenu arrow positioning */
-.ant-dropdown-menu-submenu-arrow {
-  position: absolute !important;
-  right: 1px !important;
-}
 
 /* Custom Dropdown Menu Styles */
-.ant-dropdown-menu {
-  font-size: 12px !important;
-}
-
-.ant-dropdown-menu-item,
-.ant-dropdown-menu-submenu-title {
-  font-size: 12px !important;
-  padding: 6px 12px !important;
-  line-height: 1.4 !important;
-}
-
-.ant-dropdown-menu-item .anticon,
-.ant-dropdown-menu-submenu-title .anticon {
-  font-size: 12px !important;
-  margin-right: 8px;
-}
-
-.ant-dropdown-menu-item-label {
-  font-size: 12px !important;
-}
 
 /* =================================================================
    NUMBER FORMATTING CLASSES
@@ -898,10 +853,6 @@ html:not(.dark):not([data-theme='dark']) .dashboard-chart-tooltip *,
 }
 
 /* Table number formatting */
-.ant-table-tbody .number-display {
-  text-align: right;
-  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
-}
 
 /* Mobile responsive number display */
 @media (max-width: 768px) {
@@ -949,7 +900,6 @@ h2.studio-stat-value {
 .studio-stat-executive .studio-stat-value,
 .studio-stat-executive .studio-stat-label,
 .studio-stat-executive .ant-typography,
-.studio-stat-executive .ant-typography-title,
 .studio-stat-executive h1,
 .studio-stat-executive h2,
 .studio-stat-executive h3,
@@ -969,10 +919,6 @@ h2.studio-stat-value {
 }
 
 /* Table Number Formatting */
-.table-widget-container .ant-table-tbody .ant-typography {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: 'tnum';
-}
 
 /* Chart Axis Labels */
 .echarts-container text {
@@ -981,9 +927,6 @@ h2.studio-stat-value {
 }
 
 /* Tooltip Number Display */
-.ant-tooltip-inner {
-  font-variant-numeric: tabular-nums;
-}
 
 /* Compact number display (k, M, B suffixes) */
 .number-compact {
@@ -1043,24 +986,6 @@ h2.studio-stat-value {
    FILTER POPOVER & INPUT STYLES
    ========================================== */
 
-.filter-popover .ant-popover-inner {
-  padding: 12px 16px !important;
-  border-radius: 8px !important;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.1) !important;
-  border: 1px solid var(--ant-color-border);
-}
-
-.filter-select.ant-select-multiple .ant-select-selection-item {
-  height: 22px !important;
-  line-height: 20px !important;
-  background: var(--color-brand-primary-light) !important;
-  border: 1px solid var(--ant-color-primary) !important;
-  color: var(--ant-color-primary) !important;
-  border-radius: 4px !important;
-  margin-block: 2px !important;
-  font-size: 11px !important;
-}
-
 .filter-select.ant-select .ant-select-selector {
   border-radius: 6px !important;
   border-color: var(--ant-color-border) !important;
@@ -1068,8 +993,7 @@ h2.studio-stat-value {
   min-height: 32px !important;
 }
 
-.filter-select.ant-select:hover .ant-select-selector,
-.filter-select.ant-select-focused .ant-select-selector {
+.filter-select.ant-select:hover .ant-select-selector {
   border-color: var(--ant-color-primary) !important;
   box-shadow: 0 0 0 2px var(--color-brand-primary-light) !important;
 }
@@ -1084,15 +1008,6 @@ h2.studio-stat-value {
 .premium-input.ant-input:focus {
   border-color: var(--ant-color-primary) !important;
   box-shadow: 0 0 0 2px var(--color-brand-primary-light) !important;
-}
-
-.premium-input.ant-input-disabled {
-  background-color: #f7f8f9 !important;
-  border-color: #d1d5db !important;
-  border-style: dashed !important;
-  color: #9ca3af !important;
-  cursor: not-allowed !important;
-  opacity: 0.8;
 }
 
 .filter-item-details {
@@ -1193,21 +1108,6 @@ h2.studio-stat-value {
   flex-direction: column;
 }
 
-.studio-widget-inspect-modal .ant-modal-body {
-  overflow: hidden;
-  flex: 1;
-  min-height: 0;
-}
-
-.studio-widget-inspect-modal--kpi .ant-modal-body {
-  overflow: hidden;
-}
-
-.studio-widget-inspect-modal--table .ant-modal-body {
-  padding-top: 8px;
-  overflow: auto;
-}
-
 .studio-widget-inspect-modal .widget-card {
   box-shadow: none;
 }
@@ -1261,16 +1161,8 @@ h2.studio-stat-value {
 }
 
 @container (max-width: 260px) or (max-height: 170px) {
-  .widget-state .ant-empty-image,
   .widget-state .widget-state-detail {
     display: none;
-  }
-  .widget-state .ant-empty {
-    margin: 0;
-  }
-  .widget-state .ant-empty-description {
-    font-size: 12px;
-    line-height: 1.35;
   }
 }
 

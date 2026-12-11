@@ -1,6 +1,6 @@
 'use client';
 
-import { AlignHorizontalSpaceAround, Group, Link2, Sparkles, SlidersHorizontal, Wand2 } from 'lucide-react';
+import { AlignHorizontalSpaceAround, Group, Link2, SlidersHorizontal, Wand2, Clapperboard } from 'lucide-react';
 import { Button } from '@/components/aicser-ui/button';
 import {
   DropdownMenu,
@@ -228,7 +228,7 @@ export function SlideTools({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button size="sm" variant="ghost" disabled={!selected.length} aria-label="Animate">
-            <Sparkles /> Animate
+            <Clapperboard /> Animate
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">

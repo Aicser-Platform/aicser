@@ -58,10 +58,8 @@ import { areaRef, cellRef, newRangeId, overlaps, runRangeQuery, seedKey } from '
 import { resolveSheetWriteAnchor } from './sheetInsertAnchor';
 import type { SheetGridSelection } from './sheetTableExtract';
 import { selectionFromModel } from './sheetTableExtract';
-import { buildSheetStudioSurfaceContext } from '@/agent/sheetSurfaceContext';
-import { applySheetChanges } from '@/agent/applySheetChanges';
-import type { SurfaceAgentAction, SurfaceSheetChanges } from '@/agent/surfaceAgentTypes';
-import { SurfaceCopilotDrawer, SurfaceInlineAsk } from '@/ee';
+import { FormulaAssistantPanel } from './FormulaAssistant';
+import { SurfaceInlineAsk } from '@/ee';
 import { AskAicserSheet } from '@/components/agent-panel/AskAicserSheet';
 import { inlineAskShortcutLabel, isInlineAskShortcut, type PendingSurfaceQuestion } from '@/agent/inlineAsk';
 import { forDarkGrid, readSheetThemeToken, sheetCss, sheetThemeVariables } from './sheetTheme';
@@ -138,7 +136,6 @@ type SaveState = 'saved' | 'dirty' | 'saving' | 'conflict' | 'error' | 'gone';
 export function WorkbookEditor({ workbookId }: { workbookId: string }) {
   const t = useTranslations('sheets');
   const tAsk = useTranslations('surface_copilot');
-  const tSurface = useTranslations('surface_copilot');
 
   const message = notify;
   const router = useRouter();
@@ -452,39 +449,6 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
     const idx = model.getSelectedSheet?.() ?? 0;
     return sheetName(idx);
   }, [model, sheetName]);
-
-  const sheetCopilotContext = useMemo(
-    () =>
-      buildSheetStudioSurfaceContext({
-        workbookId,
-        title,
-        intent: 'ask',
-        model,
-        ranges,
-        sheetName,
-        gridSelection,
-        selectionA1: selectedRef ?? gridSelection?.label,
-        sheetNameActive: activeSheetName,
-        parameters: paramValues,
-        askSnapshotStale: Boolean(syncedSourceId && saveState === 'dirty'),
-        linkedAskDataSourceId: syncedSourceId ?? undefined,
-        dataSourceId: syncedSourceId ?? ranges[0]?.data_source_id ?? undefined,
-      }),
-    [
-      workbookId,
-      title,
-      model,
-      ranges,
-      sheetName,
-      gridSelection,
-      selectedRef,
-      activeSheetName,
-      paramValues,
-      syncedSourceId,
-      saveState,
-      renderKey,
-    ],
-  );
 
   const fill = useCallback((m: Model, r: DataRange, columns: string[], rows: unknown[][]): DataRange => {
     clearArea(m, r.sheet, r.row, r.column, r.width, r.height);
@@ -1010,8 +974,41 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
               <AicserUi>
                 <AskAicserSheet
                   shortcut={false}
+                  open={copilotOpen}
+                  onOpenChange={setCopilotOpen}
+                  pendingQuestion={pendingQuestion}
+                  activeTab={copilotView}
+                  onActiveTabChange={(tab) => setCopilotView(tab === 'formula' ? 'formula' : 'ask')}
+                  extraTab={
+                    model && !readOnly
+                      ? {
+                          id: 'formula',
+                          label: t('formula_helper', { defaultValue: 'Formula' }),
+                          content: (
+                            <FormulaAssistantPanel
+                              model={model}
+                              ranges={ranges}
+                              sheetName={sheetName}
+                              activeCellLabel={selectedCell}
+                              subMode={formulaSubMode}
+                              workbookId={String(wb.id)}
+                              onChanged={() => {
+                                markDirty();
+                                redraw();
+                              }}
+                              onCellNotePosted={() => setCommentsOpen(true)}
+                            />
+                          ),
+                        }
+                      : undefined
+                  }
                   surface={{ kind: 'sheet', id: wb.id, title: wb.title }}
-                  getContext={() => (activeSheetName ? { where: `the sheet ${activeSheetName}` } : {})}
+                  getContext={() => ({
+                    ...(activeSheetName ? { where: `the sheet ${activeSheetName}` } : {}),
+                    ...(gridSelection?.label || selectedCell
+                      ? { selection: gridSelection?.label ?? selectedCell }
+                      : {}),
+                  })}
                   onBeforeRun={async () => {
                     await saveNow();
                   }}
@@ -1341,65 +1338,6 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
           });
           setCopilotView('ask');
           setCopilotOpen(true);
-        }}
-      />
-      <SurfaceCopilotDrawer
-        title={t('ai_copilot')}
-        open={copilotOpen}
-        pendingQuestion={pendingQuestion}
-        onClose={() => setCopilotOpen(false)}
-        width={400}
-        placeholder={tSurface('workbook_cleaning_hint')}
-        surfaceContext={sheetCopilotContext}
-        projectId={wb?.project_id ?? (projectId != null ? String(projectId) : undefined)}
-        dataSourceId={syncedSourceId ?? ranges[0]?.data_source_id ?? undefined}
-        copilotView={copilotView}
-        onCopilotViewChange={setCopilotView}
-        formulaSubMode={formulaSubMode}
-        sheetFormula={
-          ai.available && !readOnly
-            ? {
-                model,
-                ranges,
-                sheetName,
-                activeCellLabel: selectedCell,
-                workbookId: String(wb.id),
-                onSheetChanged: () => {
-                  markDirty();
-                  redraw();
-                },
-                onCellNotePosted: () => setCommentsOpen(true),
-              }
-            : undefined
-        }
-        onApplyActions={async (actions: SurfaceAgentAction[]) => {
-          const m = modelRef.current;
-          const change = actions.find((a): a is SurfaceSheetChanges => a.type === 'sheet_changes');
-          if (!m || !change) return undefined;
-          // One undo for the whole set: the workbook, its live ranges and charts as they were.
-          const before = { doc: m.toBytes(), ranges: rangesRef.current, embeds: visualEmbeds };
-          const n = await applySheetChanges(change, {
-            model: m,
-            insertRangeAt: (req, at) => insertRange(req, at),
-            sourceName: (id) => sourceOptions.find((o) => o.value === id)?.label ?? '',
-            visualEmbeds,
-            persistVisualEmbeds,
-          });
-          if (!n) return undefined;
-          m.evaluate();
-          markDirty();
-          redraw();
-          message.success(t('ai_actions_applied', { count: n }));
-          return async () => {
-            const restored = Model.from_bytes(before.doc, LANGUAGE);
-            installWrapFit(restored);
-            modelRef.current = restored;
-            setModel(restored);
-            setRanges(before.ranges);
-            await persistVisualEmbeds(before.embeds);
-            markDirty();
-            redraw();
-          };
         }}
       />
     </div>

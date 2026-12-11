@@ -74,4 +74,40 @@ describe('Ask Aicser in an editor', () => {
     expect(screen.getByText('Added a Q3 section')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Undo/ })).toBeTruthy();
   });
+
+  it('sends pendingQuestion once per id and hides close button when onClose is omitted', async () => {
+    fetchApi.mockResolvedValue({ id: 't2', status: 'running' });
+    const { rerender } = render(
+      <SurfaceAgentPanel
+        surface={{ kind: 'notebook', id: 'n1' }}
+        pendingQuestion={{ id: 101, text: 'Explain cell 2' }}
+        onChanged={() => undefined}
+      />
+    );
+    expect(screen.queryByLabelText('Close')).toBeNull();
+    await waitFor(() => expect(fetchApi).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(fetchApi.mock.calls[0][1].body).goal).toBe('Explain cell 2');
+
+    // Re-rendering with the same id does not re-send; once finished, a new id does.
+    rerender(
+      <SurfaceAgentPanel
+        surface={{ kind: 'notebook', id: 'n1' }}
+        pendingQuestion={{ id: 101, text: 'Explain cell 2' }}
+        onChanged={() => undefined}
+      />
+    );
+    expect(fetchApi).toHaveBeenCalledTimes(1);
+
+    await waitFor(() => expect(handlers).not.toBeNull());
+    handlers!.onTask({ id: 't2', status: 'completed', result: { answer: 'Explained.' } });
+
+    rerender(
+      <SurfaceAgentPanel
+        surface={{ kind: 'notebook', id: 'n1' }}
+        pendingQuestion={{ id: 102, text: 'Plot column A' }}
+        onChanged={() => undefined}
+      />
+    );
+    await waitFor(() => expect(fetchApi).toHaveBeenCalledTimes(2));
+  });
 });

@@ -379,9 +379,10 @@
 
 .chart-designer-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
   padding: 6px 16px;
   border-bottom: 1px solid var(--ant-color-border-secondary);
   background: var(--ant-color-bg-container);
@@ -390,8 +391,9 @@
 
 .chart-designer-toolbar-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin-left: auto;
   flex-shrink: 0;
 }
@@ -414,8 +416,8 @@
 /* Heading with its one-line subtitle, edited in place (no box around them). */
 .chart-designer-toolbar-meta,
 .chart-designer-toolbar-heading {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 180px;
+  min-width: 160px;
   display: flex;
   flex-direction: column;
   gap: 0;

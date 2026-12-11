@@ -233,7 +233,7 @@ export function RecipePage({ recipeId }: { recipeId: string }) {
       {/* One bar for name, state and actions: the rows below belong to the data. */}
       <header className="flex flex-wrap items-center gap-2">
         <Button asChild size="icon-sm" variant="ghost" aria-label={t('back_to_source')} title={t('back_to_source')}>
-          <Link to="/prepare/source/$sourceId" params={{ sourceId: r.data_source_id }}>
+          <Link to="/data/sources/$sourceId" params={{ sourceId: r.data_source_id }} search={{ tab: 'prepare' }}>
             <ArrowLeft />
           </Link>
         </Button>
@@ -280,8 +280,9 @@ export function RecipePage({ recipeId }: { recipeId: string }) {
           >
             <History />
           </Button>
-          <Button size="sm" variant="outline" title={t('save_to_copy_hint')} onClick={() => setTableOpen(true)}>
-            <Table2 /> {t('save_to_copy')}
+          <Button size="icon-sm" variant="outline" aria-label={t('save_to_copy')} title={`${t('save_to_copy')}: ${t('save_to_copy_hint')}`}
+            onClick={() => setTableOpen(true)}>
+            <Table2 />
           </Button>
           {outputSource && (
             <Button
@@ -421,7 +422,7 @@ export function RecipePage({ recipeId }: { recipeId: string }) {
             {saved && (
               <>
                 <Button asChild variant="outline">
-                  <Link to="/prepare/source/$sourceId" params={{ sourceId: r.data_source_id }}>
+                  <Link to="/data/sources/$sourceId" params={{ sourceId: r.data_source_id }} search={{ tab: 'prepare' }}>
                     {t('next_table')}
                   </Link>
                 </Button>

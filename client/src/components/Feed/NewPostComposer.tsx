@@ -9,7 +9,7 @@ import { useProjectStore } from '@/stores/useProjectStore';
 import { useOrganizationStore } from '@/stores/useOrganizationStore';
 import { socialFeedService, type FeedImage, type FeedScope, type FeedVisibility } from '@/services/socialFeedService';
 import { FeedImageView } from './FeedImages';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/aicser-ui/avatar';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { Button } from '@/components/aicser-ui/button';
 import { MentionTextarea } from '@/components/aicser-ui/mention-textarea';
 import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
@@ -223,12 +223,7 @@ export function NewPostComposer({ onPosted, feedScope, onAudienceChange }: NewPo
   return (
     <AicserUi>
       <div className="flex gap-3 rounded-xl border bg-card p-4">
-        <Avatar className="size-9">
-          {profile?.avatar_url ? <AvatarImage src={profile.avatar_url} alt="" /> : null}
-          <AvatarFallback className="bg-secondary text-sm font-medium text-secondary-foreground">
-            {authorName.slice(0, 1).toUpperCase() || '?'}
-          </AvatarFallback>
-        </Avatar>
+        <UserAvatar id={profile?.user_id} name={authorName} src={profile?.avatar_url} size={36} />
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <MentionTextarea
             value={text}

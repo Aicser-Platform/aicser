@@ -61,10 +61,6 @@
   overflow-x: auto;
 }
 
-.icon-picker-categories .ant-segmented-group {
-  flex-wrap: nowrap;
-}
-
 .icon-picker-grid {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -107,10 +103,6 @@
   margin: 4px 0 0;
   font-size: 11px;
   color: var(--ant-color-text-quaternary);
-}
-
-.icon-picker-dragger .ant-upload-drag {
-  padding: 10px !important;
 }
 
 .icon-picker-brand-list {

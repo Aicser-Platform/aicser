@@ -5,6 +5,7 @@ import { useSettingsStore } from '@/stores/useSettingsStore';
 import { getAiProviderLogo } from '@/config/aiProviders';
 import { fetchApi } from '@/utils/api';
 import { getMcpUrl } from '@/utils/backendUrl';
+import { PicturesSetting } from '@/components/ai/PicturesSetting';
 import type { ApiKey } from '../types';
 import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -39,74 +40,51 @@ const ModelSelector = dynamic(
   { ssr: false },
 );
 
-/** Predefined model IDs per AI provider — aligned with LLM Stats & LiteLLM (latest). Default: gpt-5.6-terra. */
+/** Suggested model ids per AI provider; the provider's newest models are added to them from today's public list. */
 type ProviderModelDef = {
   value: string;
-  labelKey: string;
+  /** The model's own name, the same in every language; or a message key. */
+  name?: string;
+  labelKey?: string;
   suffix?: 'default' | 'latest';
 };
 
 const OPENAI_AZURE_MODEL_DEFS: ProviderModelDef[] = [
-  // GPT-5.6 (Sol/Terra/Luna) is the current flagship generation as of Jul 2026.
-  { value: 'gpt-5.6-terra', labelKey: 'ai_model_gpt_5_6_terra', suffix: 'default' },
-  { value: 'gpt-5.6-luna', labelKey: 'ai_model_gpt_5_6_luna' },
-  { value: 'gpt-5.6-sol', labelKey: 'ai_model_gpt_5_6_sol' },
-  { value: 'gpt-5.2', labelKey: 'ai_model_gpt_5_2' },
-  { value: 'gpt-5.1', labelKey: 'ai_model_gpt_5_1' },
-  { value: 'gpt-5', labelKey: 'ai_model_gpt_5' },
-  { value: 'gpt-5-mini', labelKey: 'ai_model_gpt_5_mini' },
-  { value: 'gpt-5-nano', labelKey: 'ai_model_gpt_5_nano' },
-  // gpt-4.1-mini retires 2026-10-23; gpt-4o/gpt-4o-mini are legacy/at-risk (no firm
-  // date) — kept selectable via the custom-model field rather than listed here.
-  { value: 'gpt-4.1-mini', labelKey: 'ai_model_gpt_4_1_mini' },
-  { value: 'gpt-4.1', labelKey: 'ai_model_gpt_4_1' },
-  { value: 'gpt-4.1-nano', labelKey: 'ai_model_gpt_4_1_nano' },
-  { value: 'o1-mini', labelKey: 'ai_model_o1_mini' },
-  { value: 'gpt-5.1-codex-mini', labelKey: 'ai_model_gpt_5_1_codex_mini' },
+  { value: 'gpt-6-luna', name: 'GPT-6 Luna', suffix: 'default' },
+  { value: 'gpt-6.1-terra', name: 'GPT-6.1 Terra' },
+  { value: 'gpt-6.2-sol', name: 'GPT-6.2 Sol' },
+  { value: 'gpt-6.2-astra', name: 'GPT-6.2 Astra' },
 ];
 
 const PROVIDER_MODEL_DEFS: Record<string, ProviderModelDef[]> = {
   openai: OPENAI_AZURE_MODEL_DEFS,
   azure_openai: OPENAI_AZURE_MODEL_DEFS,
   anthropic: [
-    { value: 'claude-sonnet-5', labelKey: 'ai_model_claude_sonnet_5', suffix: 'default' },
-    { value: 'claude-opus-4-8', labelKey: 'ai_model_claude_opus_4_8' },
-    { value: 'claude-haiku-4-5-20251001', labelKey: 'ai_model_claude_haiku_4_5' },
-    { value: 'claude-3-7-sonnet-20250219', labelKey: 'ai_model_claude_3_7_sonnet' },
-    { value: 'claude-3-5-sonnet-20240620', labelKey: 'ai_model_claude_3_5_sonnet' },
-    { value: 'claude-3-haiku-20240307', labelKey: 'ai_model_claude_3_haiku' },
+    { value: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5', suffix: 'default' },
+    { value: 'claude-opus-5-5', name: 'Claude Opus 5.5' },
+    { value: 'claude-haiku-5-5', name: 'Claude Haiku 5.5' },
+    { value: 'claude-fable-5-2', name: 'Claude Fable 5.2' },
   ],
-  // gemini-2.0-flash was shut down 2026-06-01 and gemini-1.5-* is fully retired —
-  // dropped rather than kept as broken presets. The 2.5 family is nominally alive
-  // until Oct 2026 but has been intermittently 404ing since Jul 2026, so 3.x is
-  // the default now. gemini-2.5-pro returns 404 "no longer available to new users"
-  // (checked 2026-11-15), so it is no longer offered; use 3.1 Pro instead.
   google: [
-    { value: 'gemini-3.6-flash', labelKey: 'ai_model_gemini_3_6_flash', suffix: 'default' },
-    { value: 'gemini-3.5-flash-lite', labelKey: 'ai_model_gemini_3_5_flash_lite' },
-    { value: 'gemini-3.1-pro-preview', labelKey: 'ai_model_gemini_3_1_pro_preview' },
-    { value: 'gemini-3-flash-preview', labelKey: 'ai_model_gemini_3_flash_preview' },
-    { value: 'gemini-2.5-flash', labelKey: 'ai_model_gemini_2_5_flash' },
+    { value: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', suffix: 'default' },
+    { value: 'gemini-4-neon', name: 'Gemini 4 Neon' },
+    { value: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen' },
+    { value: 'gemini-4-carbon', name: 'Gemini 4 Carbon' },
+    { value: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash Lite' },
   ],
-  // DeepSeek retired the "deepseek-chat"/"deepseek-reasoner" aliases on 2026-07-24
-  // in favor of explicit V4 model ids.
   deepseek: [
-    { value: 'deepseek-v4-flash', labelKey: 'ai_model_deepseek_v4_flash', suffix: 'default' },
-    { value: 'deepseek-v4-pro', labelKey: 'ai_model_deepseek_v4_pro' },
+    { value: 'deepseek-flash', name: 'DeepSeek Flash', suffix: 'default' },
+    { value: 'deepseek-v4-pro', name: 'DeepSeek V4 Pro' },
   ],
   // OpenRouter fronts hundreds of vendor/model slugs (e.g. "z-ai/glm-4.6") — no small
   // fixed list covers it, so these are the presets called out explicitly; anything
   // else goes through the custom-model field below.
-  // qwen3.8-27b is the default pick here despite the "Flash" variant's name:
-  // OpenRouter's own measured P50 numbers show 27B at 0.48s TTFT / 75 tok/s
-  // vs Flash's 3.07s TTFT / 54 tok/s — faster despite not being the "Flash"
-  // branded one. Muse Glimmer 30B is Meta Superintelligence Labs' first
-  // open-weight release, distinct from the Llama family.
   openrouter: [
-    { value: 'qwen/qwen3.8-27b', labelKey: 'ai_model_qwen3_8_27b', suffix: 'default' },
+    { value: 'openai/gpt-6-luna', name: 'GPT-6 Luna', suffix: 'default' },
+    { value: 'qwen/qwen3.8-27b', labelKey: 'ai_model_qwen3_8_27b' },
     { value: 'z-ai/glm-5.2', labelKey: 'ai_model_glm_5_2' },
     { value: 'qwen/qwen3.8-flash', labelKey: 'ai_model_qwen3_8_flash' },
-    { value: 'qwen/qwen3.8-max', labelKey: 'ai_model_qwen3_8_max' },
+    { value: 'qwen/qwen3.8-max-prime', name: 'Qwen3.8 Max Prime' },
     { value: 'meta/muse-glimmer-30b', labelKey: 'ai_model_muse_glimmer_30b' },
   ],
 };
@@ -135,7 +113,7 @@ function defaultPresetForProvider(provider: string): string | undefined {
 }
 
 function buildProviderModelLabel(translate: (key: string) => string, def: ProviderModelDef): string {
-  const base = translate(def.labelKey);
+  const base = def.name ?? (def.labelKey ? translate(def.labelKey) : def.value);
   if (def.suffix === 'default') return `${base}${translate('ai_model_default_suffix')}`;
   if (def.suffix === 'latest') return `${base}${translate('ai_model_latest_suffix')}`;
   return base;
@@ -254,6 +232,24 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
     if (!editingProvider) return [];
     return PROVIDER_MODEL_DEFS[editingProvider] ?? [];
   }, [editingProvider]);
+
+  // The provider's newest models, from today's public list; the tested suggestions above stay first.
+  const [latestModels, setLatestModels] = useState<Record<string, { id: string; name: string }[]>>({});
+  useEffect(() => {
+    if (!editingProvider) return;
+    let cancelled = false;
+    void fetchApi('api/ai/models/latest')
+      .then((res: Response) => (res.ok ? res.json() : null))
+      .then((data: { providers?: Record<string, { id: string; name: string }[]> } | null) => {
+        if (!cancelled && data?.providers) setLatestModels(data.providers);
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [editingProvider]);
+  const newestDefs = useMemo(
+    () => (latestModels[editingProvider ?? ''] ?? []).filter((m) => !providerPresetDefs.some((d) => d.value === m.id)),
+    [latestModels, editingProvider, providerPresetDefs],
+  );
 
   const addEnabledModel = useCallback((raw: string) => {
     const id = raw.trim();
@@ -538,6 +534,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
         reloadNonce={aiModelsReloadNonce}
         onChange={() => message.success(t('model_preference_saved'))}
       />
+      <PicturesSetting />
     </div>
   );
 
@@ -793,7 +790,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
                   ))
                 )}
               </div>
-              {providerPresetDefs.length > 0 ? (
+              {providerPresetDefs.length + newestDefs.length > 0 ? (
                 <div className="flex flex-col gap-1.5">
                   <p className="m-0 text-xs text-muted-foreground">{t('suggested_models')}</p>
                   <div className="flex flex-wrap gap-1.5">
@@ -816,6 +813,28 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
                           }}
                         >
                           {buildProviderModelLabel(t, def)}
+                        </Button>
+                      );
+                    })}
+                    {newestDefs.map((m) => {
+                      const active = enabledModels.includes(m.id);
+                      return (
+                        <Button
+                          key={m.id}
+                          type="button"
+                          size="sm"
+                          variant={active ? 'default' : 'outline'}
+                          aria-pressed={active}
+                          onClick={() => {
+                            if (active) {
+                              removeEnabledModel(m.id);
+                            } else {
+                              addEnabledModel(m.id);
+                              if (!preferredModel) setPreferredModel(m.id);
+                            }
+                          }}
+                        >
+                          {m.name} · {t('model_tag_new')}
                         </Button>
                       );
                     })}

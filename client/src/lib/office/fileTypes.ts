@@ -1,9 +1,9 @@
-import { FileText, Presentation, Sheet, type LucideIcon } from 'lucide-react';
+import { FileText, NotebookPen, Presentation, Sheet, type LucideIcon } from 'lucide-react';
 
-// One colour per file type, used on list cards and page headers: Docs blue, Sheets green, Slides orange
+// One colour per file type, used on list cards and page headers: Docs blue, Sheets green, Slides orange, Notebooks violet
 // (tokens `--ui-file-*` in styles/aicser-ui.css, light + dark).
 
-export type FileType = 'doc' | 'sheet' | 'slides';
+export type FileType = 'doc' | 'sheet' | 'slides' | 'notebook';
 
 export const FILE_TYPES: Record<FileType, { icon: LucideIcon; label: string; text: string; tile: string }> = {
   doc: { icon: FileText, label: 'Document', text: 'text-file-doc', tile: 'bg-file-doc/10 text-file-doc' },
@@ -13,5 +13,11 @@ export const FILE_TYPES: Record<FileType, { icon: LucideIcon; label: string; tex
     label: 'Presentation',
     text: 'text-file-slides',
     tile: 'bg-file-slides/10 text-file-slides',
+  },
+  notebook: {
+    icon: NotebookPen,
+    label: 'Notebook',
+    text: 'text-file-notebook',
+    tile: 'bg-file-notebook/10 text-file-notebook',
   },
 };

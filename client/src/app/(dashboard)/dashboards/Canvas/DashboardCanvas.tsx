@@ -570,7 +570,6 @@ export default function DashboardCanvas({
 
   // ─── Global canvas keyboard shortcuts ─────────────────────────────────────
   useEffect(() => {
-    if (readOnly) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       // Don't capture when typing inside an input, textarea or contenteditable
       const target = e.target as HTMLElement;
@@ -585,6 +584,27 @@ export default function DashboardCanvas({
       ) {
         return;
       }
+
+      // Zoom shortcuts work in both View and Edit modes
+      if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) {
+        e.preventDefault();
+        const next = ZOOM_STEPS_CANVAS.find((z) => z > canvasZoom);
+        if (next) setCanvasZoom(next);
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === '-') {
+        e.preventDefault();
+        const next = [...ZOOM_STEPS_CANVAS].reverse().find((z) => z < canvasZoom);
+        if (next) setCanvasZoom(next);
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === '0') {
+        e.preventDefault();
+        setCanvasZoom(100);
+        return;
+      }
+
+      if (readOnly) return;
 
       // Escape during drag/resize — cancel and restore pre-gesture layout
       if (e.key === 'Escape' && layoutGestureRef.current) {
@@ -659,29 +679,6 @@ export default function DashboardCanvas({
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && selectedWidgetId) {
         e.preventDefault();
         setFocusedWidgetId(selectedWidgetId);
-        return;
-      }
-
-      // Ctrl/Cmd+= or Ctrl/Cmd++ — zoom in
-      if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) {
-        e.preventDefault();
-        const next = ZOOM_STEPS_CANVAS.find((z) => z > canvasZoom);
-        if (next) setCanvasZoom(next);
-        return;
-      }
-
-      // Ctrl/Cmd+- — zoom out
-      if ((e.ctrlKey || e.metaKey) && e.key === '-') {
-        e.preventDefault();
-        const next = [...ZOOM_STEPS_CANVAS].reverse().find((z) => z < canvasZoom);
-        if (next) setCanvasZoom(next);
-        return;
-      }
-
-      // Ctrl/Cmd+0 — reset zoom
-      if ((e.ctrlKey || e.metaKey) && e.key === '0') {
-        e.preventDefault();
-        setCanvasZoom(100);
         return;
       }
 
@@ -1045,13 +1042,19 @@ export default function DashboardCanvas({
     setEditingWidgetId(null);
   };
 
+  const zoomScale = canvasZoom / 100;
   const zoomStyle: React.CSSProperties = canvasZoom !== 100
-    ? { zoom: `${canvasZoom}%` }
+    ? {
+        transform: `scale(${zoomScale})`,
+        transformOrigin: 'top left',
+        ...(zoomScale < 1 ? { width: `${100 / zoomScale}%` } : {}),
+      }
     : {};
 
   return (
     <div
       className={`dashboard-container ${isDragOver && isEditing ? 'drag-over' : ''} ${readOnly ? 'read-only is-viewing' : 'is-editing'}`}
+      data-canvas-zoom={canvasZoom}
       style={zoomStyle}
       onClick={(e) => {
         if (!isDesigner && !readOnly) {

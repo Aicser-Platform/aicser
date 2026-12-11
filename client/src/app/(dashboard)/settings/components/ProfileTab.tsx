@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, User } from 'lucide-react';
+import { Camera } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { AicserUi } from '@/components/aicser-ui/scope';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/aicser-ui/avatar';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { Button } from '@/components/aicser-ui/button';
 import { Card, CardContent } from '@/components/aicser-ui/card';
 import { FileButton } from '@/components/aicser-ui/file-button';
@@ -129,7 +129,6 @@ export const ProfileTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
   };
 
   const displayName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || user?.email || '';
-  const initial = displayName.trim().charAt(0).toUpperCase();
 
   const onChange = (patch: Partial<ProfileFields>) => {
     setValues((current) => ({ ...current, ...patch }));
@@ -171,12 +170,7 @@ export const ProfileTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
                 }}
               >
                 <span className="relative block">
-                  <Avatar className="h-16 w-16 border-2 border-border">
-                    {profile?.avatar_url ? <AvatarImage src={profile.avatar_url} alt="" /> : null}
-                    <AvatarFallback>
-                      {initial ? initial : <User className="size-4" />}
-                    </AvatarFallback>
-                  </Avatar>
+                  <UserAvatar id={profile?.user_id} name={displayName} src={profile?.avatar_url} size={64} />
                   {avatarUploading ? (
                     <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40">
                       <Spinner className="text-white" />

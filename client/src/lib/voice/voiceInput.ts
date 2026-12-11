@@ -66,7 +66,7 @@ function wavFrom(samples: Float32Array): Blob {
   return new Blob([data], { type: 'audio/wav' });
 }
 
-async function toWav(recording: Blob): Promise<Blob> {
+export async function toWav(recording: Blob): Promise<Blob> {
   const context = new AudioContext();
   try {
     const decoded = await context.decodeAudioData(await recording.arrayBuffer());
@@ -163,6 +163,7 @@ async function recordAndTranscribe(handlers: Handlers): Promise<VoiceSession | n
       const body = new FormData();
       body.append('file', wav, 'voice.wav');
       body.append('preview', 'true');
+      if (handlers.lang) body.append('language', handlers.lang);
       return fetchApi<{ text?: string; live?: boolean }>('/ai/transcribe', { method: 'POST', body });
     },
     onText: handlers.onText,
@@ -181,6 +182,7 @@ async function recordAndTranscribe(handlers: Handlers): Promise<VoiceSession | n
     try {
       const body = new FormData();
       body.append('file', await toWav(new Blob(chunks, { type: recorder.mimeType || mimeType })), 'voice.wav');
+      if (handlers.lang) body.append('language', handlers.lang);
       const { text } = await fetchApi<{ text: string }>('/ai/transcribe', { method: 'POST', body });
       if (text?.trim()) handlers.onText(text.trim());
       else handlers.onError('empty');
@@ -223,26 +225,16 @@ export async function startVoice(
 
   let active: VoiceSession | null = null;
   let switched = false;
+  let userStopped = false;
+  let heardAnything = false;
   const rec = new Service();
   rec.continuous = true;
   rec.interimResults = true;
   rec.lang = handlers.lang;
   let final = '';
-  rec.onresult = (event) => {
-    let interim = '';
-    for (let i = event.resultIndex; i < event.results.length; i += 1) {
-      if (event.results[i].isFinal) final += event.results[i][0].transcript;
-      else interim += event.results[i][0].transcript;
-    }
-    handlers.onText(final + interim);
-  };
-  rec.onerror = (event) => {
-    if (event.error === 'no-speech' || event.error === 'aborted') return;
-    if (event.error === 'not-allowed') {
-      handlers.onError('denied');
-      return;
-    }
-    switched = true; // network, service-not-allowed and the like: the service is out of reach
+  const fallbackToServer = () => {
+    if (switched) return;
+    switched = true;
     if (!server) {
       handlers.onError('unavailable');
       handlers.onEnd();
@@ -253,9 +245,39 @@ export async function startVoice(
       if (!session) handlers.onEnd();
     });
   };
+  rec.onresult = (event) => {
+    let interim = '';
+    for (let i = event.resultIndex; i < event.results.length; i += 1) {
+      if (event.results[i].isFinal) final += event.results[i][0].transcript;
+      else interim += event.results[i][0].transcript;
+    }
+    const combined = (final + interim).trim();
+    if (combined) heardAnything = true;
+    handlers.onText(final + interim);
+  };
+  rec.onerror = (event) => {
+    if (event.error === 'no-speech' || event.error === 'aborted') return;
+    if (event.error === 'not-allowed') {
+      handlers.onError('denied');
+      return;
+    }
+    fallbackToServer(); // network, service-not-allowed, language-not-supported: use server STT
+  };
   rec.onend = () => {
+    // Some Chromium/Linux builds end SpeechRecognition immediately without firing onerror;
+    // if the user didn't stop and nothing was heard, fall back to server recording.
+    if (!switched && !userStopped && !heardAnything && server) {
+      fallbackToServer();
+      return;
+    }
     if (!switched) handlers.onEnd();
   };
   rec.start();
-  return { stop: () => (active ? active.stop() : rec.stop()) };
+  return {
+    stop: () => {
+      userStopped = true;
+      if (active) active.stop();
+      else rec.stop();
+    },
+  };
 }

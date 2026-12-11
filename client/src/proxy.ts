@@ -37,6 +37,12 @@ const PUBLIC_PATHS = [
   '/office/excel',
   // Collaboration sockets authenticate themselves (token in the handshake).
   '/socket.io',
+  // MCP and its sign-in endpoints: clients send an API key or OAuth token, not a browser session.
+  '/mcp',
+  '/.well-known/oauth-',
+  '/oauth/register',
+  '/oauth/token',
+  '/oauth/revoke',
 ];
 
 /** Where Office hosts an add-in's taskpane. */
@@ -47,7 +53,7 @@ const TELEGRAM_HOSTS = ['https://web.telegram.org'];
 const TELEGRAM_PAGES = ['/tg', '/shop'];
 
 /** Static asset prefixes — always allowed. */
-const STATIC_PREFIXES = ['/_next/', '/public/', '/icons/', '/images/', '/favicon', '/sw.js'];
+const STATIC_PREFIXES = ['/_next/', '/public/', '/icons/', '/images/', '/favicon', '/sw.js', '/notebook/'];
 
 /** Root public files (e.g. `/aiser-logo.png`) must not be auth-gated — Next/Image fetches them. */
 const STATIC_FILE_RE =
@@ -267,6 +273,11 @@ export function proxy(request: NextRequest) {
     const keep = NextResponse.redirect(new URL('/keep-workspace', request.url));
     keep.cookies.set(KEEP_COOKIE, '', { maxAge: 0, path: '/' });
     return keep;
+  }
+  if (pathname === '/') {
+    // Straight to the app: the page at "/" would load all of it only to send them on.
+    const ee = ['enterprise', 'ee'].includes((process.env.NEXT_PUBLIC_EDITION || '').toLowerCase());
+    return NextResponse.redirect(new URL(ee ? '/chat' : '/dashboards', request.url));
   }
   const response = page(request);
   if (GUEST_FIRST && !request.cookies.get(RETURNING_COOKIE)) {

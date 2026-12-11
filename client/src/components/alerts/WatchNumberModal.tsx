@@ -30,6 +30,8 @@ export type WatchTarget =
       title?: string;
       numberColumns: string[];
       currentValues?: Record<string, number>;
+      /** The Ask conversation the answer is in: the alert reports there when it fires, reminds or recovers. */
+      conversationId?: string | null;
     };
 
 const EVERY = [15, 60, 240, 1440];
@@ -90,6 +92,7 @@ export function WatchNumberModal({ open, target, onClose }: { open: boolean; tar
             data_source_id: target.dataSourceId,
             value_column: column,
             project_id: target.projectId ?? undefined,
+            conversation_id: target.conversationId ?? undefined,
             name: `${target.title || column} ${direction === 'above' ? '>' : '<'} ${threshold}`,
           };
     setSaving(true);

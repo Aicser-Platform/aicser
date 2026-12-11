@@ -4,7 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/aicser-ui/avatar';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { Button } from '@/components/aicser-ui/button';
 import { Empty } from '@/components/aicser-ui/empty';
 import { AicserUi } from '@/components/aicser-ui/scope';
@@ -152,10 +152,7 @@ export default function DiscoverAuthorPage() {
       </Button>
 
       <section className="discover-author-hero">
-        <Avatar className="size-14">
-          {profile.author.avatarUrl ? <AvatarImage src={profile.author.avatarUrl} alt={profile.author.name} /> : null}
-          <AvatarFallback>{profile.author.name.charAt(0).toUpperCase()}</AvatarFallback>
-        </Avatar>
+        <UserAvatar id={profile.author.id} name={profile.author.name} src={profile.author.avatarUrl} size={56} />
         <div>
           <h1 className="discover-author-name">{profile.author.name}</h1>
           {profile.author.username ? (

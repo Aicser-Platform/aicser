@@ -37,6 +37,7 @@
   --ui-file-doc: 37 99 235;
   --ui-file-sheet: 21 128 61;
   --ui-file-slides: 194 65 12;
+  --ui-file-notebook: 124 58 237;
   --ui-sidebar: 240 242 245;
   --ui-sidebar-foreground: 36 41 47;
   --ui-sidebar-accent: 223 228 236;
@@ -60,17 +61,19 @@ html[data-theme='dark'] {
   --ui-accent: 28 36 50;
   --ui-accent-foreground: 230 237 243;
   --ui-destructive: 255 100 103;
-  --ui-border: 103 113 125;
+  /* Structural dividers stay quiet against dark surfaces; interactive inputs keep 3:1 contrast (WCAG 1.4.11). */
+  --ui-border: 48 54 61;
   --ui-input: 103 113 125;
   --ui-ring: 0 194 203;
   --ui-file-doc: 96 165 250;
   --ui-file-sheet: 74 222 128;
   --ui-file-slides: 251 146 60;
+  --ui-file-notebook: 167 139 250;
   --ui-sidebar: 3 7 18;
   --ui-sidebar-foreground: 230 237 243;
   --ui-sidebar-accent: 28 36 50;
   --ui-sidebar-accent-foreground: 230 237 243;
-  --ui-sidebar-border: 103 113 125;
+  --ui-sidebar-border: 48 54 61;
   --ui-sidebar-ring: 0 194 203;
 }
 

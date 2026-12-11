@@ -1,6 +1,5 @@
 'use client';
 
-import { AntdRegistry } from '@ant-design/nextjs-registry';
 import { ReactNode, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { ThemeProvider } from './ThemeProvider';
@@ -93,7 +92,7 @@ function ChunkLoadRecovery() {
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
-    <AntdRegistry>
+    <>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
           <BrandThemeProvider>
@@ -120,6 +119,6 @@ export function Providers({ children }: { children: ReactNode }) {
           </BrandThemeProvider>
         </ThemeProvider>
       </QueryClientProvider>
-    </AntdRegistry>
+    </>
   );
 }

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/useAuthStore';
 import dynamic from 'next/dynamic';
 import { asDynamicModule } from '@/utils/asDynamicModule';
-import { PageLoading } from '@/components/ui/AppLoadingIndicator';
+import { BootSkeleton } from '@/components/ui/BootSkeleton';
 import { SkipToContentLink } from '@/components/layout/SkipToContentLink';
 import { CommandPalette } from '@/components/search/CommandPalette';
 import { TrialGate, signedOutReason } from '@/components/sandbox/TrialGate';
@@ -96,7 +96,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   }, [authLoading, isAuthenticated, router]);
 
   if (authLoading) {
-    return <PageLoading />;
+    return <BootSkeleton />;
   }
   if (!isAuthenticated) return null;
   return <>{children}</>;

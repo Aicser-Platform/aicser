@@ -9,7 +9,6 @@
 
 /* Panel Headers - Use Elevated (Color 3) for distinction */
 .panel-header,
-.ant-panel-header,
 .chat-header,
 .data-header,
 .history-panel-header,
@@ -20,7 +19,6 @@
 
 /* Panel Content - Use Container (Color 2) */
 .panel-content,
-.ant-panel-content,
 .chat-messages,
 .data-content,
 .history-panel-content,
@@ -103,9 +101,7 @@
 }
 
 /* Query Editor Panels - Use Container (Color 2) */
-.query-editor-panel,
-.query-editor-panel .ant-card,
-.query-editor-panel .ant-tree {
+.query-editor-panel {
   background: var(--color-bg-container) !important;
   border-color: var(--color-border) !important;
 }
@@ -132,14 +128,6 @@
    ======================================== */
 
 /* Menu Dropdowns - Match Navigation (Color 4) */
-.ant-menu-submenu-popup,
-.ant-menu-submenu-popup .ant-menu {
-  background: var(--color-bg-navigation) !important;
-}
-
-.ant-menu-submenu-popup .ant-menu-item:hover {
-  background: var(--color-bg-elevated) !important;
-}
 
 /* ========================================
    TABLE DEFAULT STYLING
@@ -154,19 +142,11 @@
 
 /* Ensure no component uses the same color as its parent incorrectly */
 /* Navigation components should never use container colors */
-.ant-layout-header,
-.ant-layout-sider,
-.ant-menu {
+.ant-layout-header {
   /* Already handled by aiser-navigation-unified.css */
 }
 
 /* Content components should never use navigation colors */
-.ant-card,
-.ant-table,
-.ant-form,
-.ant-panel {
-  /* Already handled by aiser-color-system.css */
-}
 
 /* Input areas should be distinct from message areas */
 .input-container {

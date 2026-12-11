@@ -2,11 +2,13 @@
 
 import { AicserAvatar } from '@/components/ui/AicserAvatar';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/aicser-ui/button';
 import { AicserUi } from '@/components/aicser-ui/scope';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { SurfaceAgentPanel } from '@/components/agent-panel/SurfaceAgentPanel';
 import { getChatHref, isEnterpriseEdition } from '@/utils/appPaths';
 import { useDashboardStore } from '../../../stores/useDashboardStore';
 import { buildDashboardStudioSurfaceContext } from '@/agent/dashboardSurfaceContext';
@@ -22,6 +24,7 @@ interface AiChatSectionProps {
 
 export function AiChatSection({ activeDashboardId, activeDashboardName, pendingQuestion }: AiChatSectionProps) {
   const t = useTranslations('dashboards');
+  const [mode, setMode] = useState<'agent' | 'quick'>('agent');
   const layout = useDashboardStore((s) => s.layout);
   const widgets = useDashboardStore((s) => s.widgets);
   const runtimeFilters = useDashboardStore((s) => s.runtimeFilters);
@@ -44,31 +47,64 @@ export function AiChatSection({ activeDashboardId, activeDashboardName, pendingQ
       })
     : null;
 
-  const eeCopilot = isEnterpriseEdition() && surfaceContext;
+  const eeEnabled = isEnterpriseEdition() && Boolean(activeDashboardId && surfaceContext);
 
-  if (eeCopilot) {
+  if (eeEnabled && activeDashboardId && surfaceContext) {
     return (
       <div
-        className="dashboard-ai-sidebar"
+        className="dashboard-ai-sidebar flex h-full flex-col"
         onPointerDown={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
         onWheel={(e) => e.stopPropagation()}
       >
-        <SurfaceCopilotPanel
-          surfaceContext={surfaceContext}
-          dataSourceId={primaryDataSourceId}
-          fillHeight
-          placeholder={t('ai_assistant_prompt_placeholder_short')}
-          pendingQuestion={pendingQuestion}
-          onRunComplete={(result) => {
-            // The assistant edited (or undid) this board on the server: show its version here.
-            const changed = result.dashboard_created as { dashboard_id?: string } | undefined;
-            if (changed?.dashboard_id && String(changed.dashboard_id) === String(activeDashboardId)) {
-              void loadDashboardById(String(activeDashboardId));
-            }
-          }}
-        />
+        <AicserUi>
+          <div className="flex items-center justify-between border-b px-2.5 py-1.5">
+            <Segmented
+              size="sm"
+              label="Dashboard AI mode"
+              value={mode}
+              onChange={(v) => setMode(v)}
+              options={[
+                { label: 'Agent', value: 'agent' },
+                { label: 'Quick Ask', value: 'quick' },
+              ]}
+            />
+          </div>
+        </AicserUi>
+        <div className="min-h-0 flex-1">
+          {mode === 'agent' ? (
+            <SurfaceAgentPanel
+              surface={{ kind: 'dashboard', id: activeDashboardId, title: activeDashboardName }}
+              getContext={() => {
+                const selectedWidget = widgets.find((w) => w.id === surfaceContext.selection?.widget_id);
+                return selectedWidget
+                  ? { where: selectedWidget.title || selectedWidget.id }
+                  : {};
+              }}
+              pendingQuestion={pendingQuestion}
+              placeholder={t('ai_assistant_prompt_placeholder_short')}
+              onChanged={async () => {
+                await loadDashboardById(String(activeDashboardId));
+              }}
+            />
+          ) : (
+            <SurfaceCopilotPanel
+              surfaceContext={surfaceContext}
+              dataSourceId={primaryDataSourceId}
+              fillHeight
+              placeholder={t('ai_assistant_prompt_placeholder_short')}
+              pendingQuestion={pendingQuestion}
+              onRunComplete={(result) => {
+                // The assistant edited (or undid) this board on the server: show its version here.
+                const changed = result.dashboard_created as { dashboard_id?: string } | undefined;
+                if (changed?.dashboard_id && String(changed.dashboard_id) === String(activeDashboardId)) {
+                  void loadDashboardById(String(activeDashboardId));
+                }
+              }}
+            />
+          )}
+        </div>
       </div>
     );
   }

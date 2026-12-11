@@ -1,14 +1,13 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Database, Search, Table2, X } from 'lucide-react';
+import { Search, Table2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useDataSourceSchema } from '@/hooks/useDataSources';
 import type { ResultInfo } from './NotebookCell';
 import { tableName } from './sqlCompletion';
 import type { OutlineItem } from '../utils/notebookOutline';
 import { scrollToCell } from '../utils/notebookOutline';
-import { NotebookRunbookPanel } from './NotebookRunbookPanel';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Button } from '@/components/aicser-ui/button';
 import { Combobox } from '@/components/aicser-ui/combobox';
@@ -29,12 +28,12 @@ type SchemaNode = {
 };
 
 /**
- * What there is to work with: the tables and columns of a data source, and the results this
- * notebook has made. Clicking a name types it into the cell being edited.
+ * What there is to work with: the results this notebook has made, then the tables and columns of a
+ * data source; and the notebook's contents (its headings). Clicking a name types it into the cell
+ * being edited. History, governance and schedules live in the toolbar's ⋯ menu, not here.
  */
 export function DataSidebar({
-  dataSources, sourceId, onSourceChange, results, onInsert, onClose, outline = [],
-  notebookId, rowPreviewLimit = 200, dataSourceName, onOpenHistory, onOpenSchedule,
+  dataSources, sourceId, onSourceChange, results, onInsert, onClose, outline = [], variables, files,
 }: {
   dataSources: Array<{ value: string; label: string }>;
   sourceId: string | null;
@@ -43,11 +42,9 @@ export function DataSidebar({
   onInsert: (text: string, kind: 'table' | 'column' | 'result') => void;
   onClose: () => void;
   outline?: OutlineItem[];
-  notebookId?: string;
-  rowPreviewLimit?: number;
-  dataSourceName?: string | null;
-  onOpenHistory?: () => void;
-  onOpenSchedule?: () => void;
+  /** The Variables and Files tabs' contents. */
+  variables: React.ReactNode;
+  files: React.ReactNode;
 }) {
   const t = useTranslations('notebooks');
   const { schema, isLoading } = useDataSourceSchema(sourceId);
@@ -89,16 +86,34 @@ export function DataSidebar({
 
   const sourceLabel = dataSources.find((d) => d.value === sourceId)?.label;
 
+  const resultsList = results.length ? (
+    <section className="nb-side__section" aria-label={t('side_results_title')}>
+      <p className="nb-side__section-title m-0">{t('side_results_title')}</p>
+      <ul className="nb-side__results">
+        {results.map((r) => (
+          <li key={r.name}>
+            <button type="button" onClick={() => onInsert(r.name, 'result')} className="nb-side__result" title={r.columns.join(', ')}>
+              <strong className="truncate">{r.name}</strong>
+              <span className="nb-side__meta text-muted-foreground">
+                {r.rows != null ? t('side_shape', { rows: r.rows, cols: r.columns.length }) : t('side_cols', { cols: r.columns.length })}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ) : null;
+
   return (
     <AicserUi>
       <aside className="nb-side" aria-label={t('sidebar')}>
-        <Tabs defaultValue="data">
-          <div className="flex items-center justify-between gap-2">
-            <TabsList>
-              <TabsTrigger value="data">{t('side_data')}</TabsTrigger>
-              <TabsTrigger value="outline">{t('side_outline')}</TabsTrigger>
-              {notebookId && onOpenHistory && onOpenSchedule ? <TabsTrigger value="runbook">{t('side_runbook')}</TabsTrigger> : null}
-              <TabsTrigger value="results">{t('side_results', { n: results.length })}</TabsTrigger>
+        <Tabs defaultValue="data" className="min-w-0">
+          <div className="flex min-w-0 items-center justify-between gap-1">
+            <TabsList className="min-w-0">
+              <TabsTrigger value="data" className="px-2 text-xs">{t('side_data')}</TabsTrigger>
+              <TabsTrigger value="variables" className="px-2 text-xs">{t('side_variables')}</TabsTrigger>
+              <TabsTrigger value="files" className="px-2 text-xs">{t('side_files')}</TabsTrigger>
+              <TabsTrigger value="outline" className="px-2 text-xs">{t('side_outline')}</TabsTrigger>
             </TabsList>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -107,42 +122,43 @@ export function DataSidebar({
               <TooltipContent>{t('hide_sidebar')}</TooltipContent>
             </Tooltip>
           </div>
-          <TabsContent value="data">
+          <TabsContent value="data" className="min-w-0">
             <div className="nb-side__body">
-              <Combobox
-                className="w-full"
-                size="sm"
-                value={sourceId}
-                options={dataSources}
-                placeholder={sourceId && !sourceLabel ? t('data_unavailable') : t('choose_data')}
-                aria-label={t('choose_data')}
-                onChange={onSourceChange}
-              />
-              {sourceId ? (
-                <div className="relative">
-                  <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                  <Input className="h-7 pl-7" placeholder={t('side_filter')} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={t('side_filter')} />
-                </div>
-              ) : null}
-              {!sourceId ? (
-                <p className="nb-side__hint m-0 text-sm text-muted-foreground">{t('side_pick_source')}</p>
-              ) : isLoading ? (
-                <Spinner />
-              ) : tree.length ? (
-                <>
-                  <p className="nb-side__hint m-0 flex items-center gap-1 text-sm text-muted-foreground"><Database className="size-3.5" />{t('side_click_to_insert')}</p>
-                  <ul className="m-0 list-none p-0">
+              {resultsList}
+              <section className="nb-side__section" aria-label={t('side_tables_title')}>
+                {resultsList ? <p className="nb-side__section-title m-0">{t('side_tables_title')}</p> : null}
+                <Combobox
+                  className="w-full min-w-0"
+                  size="sm"
+                  value={sourceId}
+                  options={dataSources}
+                  placeholder={sourceId && !sourceLabel ? t('data_unavailable') : t('choose_data')}
+                  aria-label={t('choose_data')}
+                  onChange={onSourceChange}
+                />
+                {sourceId ? (
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                    <Input className="h-7 pl-7" placeholder={t('side_filter')} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={t('side_filter')} />
+                  </div>
+                ) : null}
+                {!sourceId ? (
+                  <p className="nb-side__hint m-0 text-muted-foreground">{t('side_pick_source')}</p>
+                ) : isLoading ? (
+                  <Spinner />
+                ) : tree.length ? (
+                  <ul className="nb-side__tree m-0 list-none p-0" title={t('side_click_to_insert')}>
                     {tree.map((node) => (
                       <li key={node.key}>
-                        <button type="button" className="flex w-full items-center gap-1 text-left" onClick={() => insertKey(node.key)}>
-                          <Table2 className="size-3.5 shrink-0" />
+                        <button type="button" className="nb-side__item nb-side__item--table" onClick={() => insertKey(node.key)}>
+                          <Table2 className="size-3.5 shrink-0" aria-hidden />
                           {node.title}
                         </button>
                         {node.children?.length ? (
-                          <ul className="m-0 list-none pl-5">
+                          <ul className="m-0 list-none p-0">
                             {node.children.map((child) => (
                               <li key={child.key}>
-                                <button type="button" className="w-full text-left" onClick={() => insertKey(child.key)}>{child.title}</button>
+                                <button type="button" className="nb-side__item nb-side__item--column" onClick={() => insertKey(child.key)}>{child.title}</button>
                               </li>
                             ))}
                           </ul>
@@ -150,13 +166,15 @@ export function DataSidebar({
                       </li>
                     ))}
                   </ul>
-                </>
-              ) : (
-                <Empty description={t('side_no_tables')} />
-              )}
+                ) : (
+                  <Empty description={t('side_no_tables')} />
+                )}
+              </section>
             </div>
           </TabsContent>
-          <TabsContent value="outline">
+          <TabsContent value="variables" className="min-w-0"><div className="nb-side__body">{variables}</div></TabsContent>
+          <TabsContent value="files" className="min-w-0"><div className="nb-side__body">{files}</div></TabsContent>
+          <TabsContent value="outline" className="min-w-0">
             <div className="nb-side__body">
               {outline.length ? (
                 <ul className="nb-side__outline">
@@ -169,43 +187,7 @@ export function DataSidebar({
                   ))}
                 </ul>
               ) : (
-                <p className="nb-side__hint m-0 text-sm text-muted-foreground">{t('side_outline_empty')}</p>
-              )}
-            </div>
-          </TabsContent>
-          {notebookId && onOpenHistory && onOpenSchedule ? (
-            <TabsContent value="runbook">
-              <NotebookRunbookPanel
-                notebookId={notebookId}
-                dataSourceId={sourceId}
-                dataSourceName={dataSourceName}
-                rowPreviewLimit={rowPreviewLimit}
-                onOpenHistory={onOpenHistory}
-                onOpenSchedule={onOpenSchedule}
-              />
-            </TabsContent>
-          ) : null}
-          <TabsContent value="results">
-            <div className="nb-side__body">
-              {results.length ? (
-                <>
-                  <p className="nb-side__hint m-0 text-sm text-muted-foreground">{t('side_results_help')}</p>
-                  <ul className="nb-side__results">
-                    {results.map((r) => (
-                      <li key={r.name}>
-                        <button type="button" onClick={() => onInsert(r.name, 'result')} className="nb-side__result">
-                          <strong>{r.name}</strong>
-                          <span className="nb-side__meta text-muted-foreground">
-                            {r.rows != null ? t('side_shape', { rows: r.rows, cols: r.columns.length }) : t('side_cols', { cols: r.columns.length })}
-                          </span>
-                        </button>
-                        <p className="nb-side__cols m-0 truncate text-sm text-muted-foreground" title={r.columns.join(', ')}>{r.columns.join(', ')}</p>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              ) : (
-                <p className="nb-side__hint m-0 text-sm text-muted-foreground">{t('side_no_results')}</p>
+                <p className="nb-side__hint m-0 text-muted-foreground">{t('side_outline_empty')}</p>
               )}
             </div>
           </TabsContent>

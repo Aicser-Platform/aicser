@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import { ApprovalCard } from '@/components/approvals/ApprovalCard';
 import { AicserAvatar } from '@/components/ui/AicserAvatar';
 
 import { ArrowUp, Check, Loader2, RotateCcw, Square, TextSelect, X } from 'lucide-react';
@@ -47,11 +49,13 @@ export interface SurfaceAgentPanelProps {
   onChanged: () => void | Promise<void>;
   /** True while Aicser is working on the file, so the editor can show its cursor. */
   onPresence?: (active: boolean) => void;
-  onClose: () => void;
+  onClose?: () => void;
   /** Words for the empty panel ("Ask about this document or have it rewritten…"). */
   placeholder?: string;
   /** A request to start with, sent once when the panel opens (e.g. "write the report" from the Docs list). */
   autoAsk?: string;
+  /** An inline question (⌘J) queued from the editor; keyed by id so repeat questions fire cleanly. */
+  pendingQuestion?: { id: number; text: string } | null;
 }
 
 const json = (body: unknown) => ({
@@ -72,7 +76,7 @@ const toolWords = (name: string) => {
  * file and the data, changes the file through its tools (saved as versions), and reports back here;
  * the editor reloads the file when it changed, and every change has an Undo.
  */
-export function SurfaceAgentPanel({ surface, getContext, onBeforeRun, onChanged, onClose, placeholder, autoAsk, onPresence }: SurfaceAgentPanelProps) {
+export function SurfaceAgentPanel({ surface, getContext, onBeforeRun, onChanged, onClose, placeholder, autoAsk, pendingQuestion, onPresence }: SurfaceAgentPanelProps) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState('');
   const [starting, setStarting] = useState(false);
@@ -175,15 +179,27 @@ export function SurfaceAgentPanel({ surface, getContext, onBeforeRun, onChanged,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoAsk]);
 
+  // Inline ⌘J question from the editor: sent once per unique id.
+  const askedQuestionId = useRef<number | null>(null);
+  useEffect(() => {
+    if (!pendingQuestion || askedQuestionId.current === pendingQuestion.id) return;
+    askedQuestionId.current = pendingQuestion.id;
+    void ask(pendingQuestion.text);
+    // ask reads the latest state when it runs; this fires once per question id
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingQuestion]);
+
   return (
     <aside className="flex h-full w-full flex-col border-l bg-background" aria-label="Ask Aicser">
       <header className="flex items-center justify-between gap-2 border-b px-3 py-2">
         <h2 className="m-0 flex items-center gap-2 text-sm font-semibold">
           <AicserAvatar size={22} active={running} /> Ask Aicser
         </h2>
-        <Button size="icon-sm" variant="ghost" aria-label="Close" onClick={onClose}>
-          <X />
-        </Button>
+        {onClose ? (
+          <Button size="icon-sm" variant="ghost" aria-label="Close" onClick={onClose}>
+            <X />
+          </Button>
+        ) : null}
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3" aria-live="polite">
@@ -335,6 +351,7 @@ function Pending({
   onAnswer: (text: string) => void;
 }) {
   const [reply, setReply] = useState('');
+  const tApproval = useTranslations('approval_card');
   if (pending.type === 'question') {
     return (
       <div className="flex flex-col gap-2 rounded-md border p-2 text-sm">
@@ -368,8 +385,14 @@ function Pending({
   const changes = (pending.preview?.changes ?? []).map((c) => c.field).filter((f) => f && !/^(words|slides)$/.test(f)).slice(0, 6);
   const reason = pending.sensitive?.length ? pending.description : null;
   return (
-    <div className="flex flex-col gap-2 rounded-md border p-2 text-sm">
-      <p className="m-0 font-medium">{pending.preview?.title || 'Aicser wants to make a change'}</p>
+    <ApprovalCard
+      title={pending.preview?.title || tApproval('default_title')}
+      who="Aicser"
+      risky={Boolean(reason)}
+      riskReason={reason}
+      onAllow={() => onApprove(true)}
+      onDecline={() => onApprove(false)}
+    >
       {changes.length ? (
         <ul className="m-0 list-disc pl-5 text-muted-foreground">
           {changes.map((c) => (
@@ -377,15 +400,6 @@ function Pending({
           ))}
         </ul>
       ) : null}
-      {reason ? <p className="m-0 text-destructive">{reason}</p> : null}
-      <div className="flex gap-2">
-        <Button size="sm" onClick={() => onApprove(true)}>
-          Allow
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => onApprove(false)}>
-          Don&apos;t allow
-        </Button>
-      </div>
-    </div>
+    </ApprovalCard>
   );
 }

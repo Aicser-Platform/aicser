@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import type { CellOutput } from '@/services/notebookService';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Alert } from '@/components/aicser-ui/alert';
+import { HtmlOutput } from './HtmlOutput';
 import { Button } from '@/components/aicser-ui/button';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
@@ -40,10 +41,11 @@ function Pager({ page, pages, onChange }: { page: number; pages: number; onChang
 /** A cell's output: a table (first 200 rows), printed text, figures, or an error, with the
  * next steps people take from a result right beside it. */
 export function CellOutputView({
-  output, images, canChart = false, readOnly = true, onAction, onFix,
+  output, images, dark = false, canChart = false, readOnly = true, onAction, onFix,
 }: {
   output?: CellOutput | null;
   images?: string[];
+  dark?: boolean;
   canChart?: boolean;
   readOnly?: boolean;
   onAction?: (action: OutputAction) => void;
@@ -81,6 +83,9 @@ export function CellOutputView({
   }
   if ((output?.kind === 'text' || output?.kind === 'table' || output?.kind === 'image') && output.text) {
     blocks.push(<pre key="text" className="nb-output-text">{output.text}</pre>);
+  }
+  if (output?.html && output.kind !== 'error') {
+    blocks.push(<HtmlOutput key={`html-${output.ran_at ?? ''}-${dark}`} html={output.html} dark={dark} title={t('html_output')} />);
   }
   if (output?.kind === 'table' && output.columns) {
     const rows = (output.rows ?? []) as unknown[][];

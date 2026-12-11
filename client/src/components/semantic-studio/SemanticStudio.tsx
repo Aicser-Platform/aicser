@@ -38,7 +38,7 @@ export function SemanticStudio({ sourceId, section }: { sourceId: string; sectio
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-center gap-3">
         <Button asChild size="icon-sm" variant="ghost" aria-label="All semantic models" title="All semantic models">
-          <Link to="/semantic-layer">
+          <Link to="/catalog" search={{ view: 'metrics' }}>
             <ArrowLeft />
           </Link>
         </Button>

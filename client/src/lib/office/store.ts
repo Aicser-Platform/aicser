@@ -4,11 +4,11 @@ import { fetchApi } from '@/utils/api';
 // Docs documents and Slides presentations, stored on the server (`/api/office-files`, server module
 // office_files): a title, the editor's JSON body (validated with Zod on the way in) and small list details.
 
-export type OfficeKind = 'document' | 'presentation';
+export type OfficeKind = 'document' | 'presentation' | 'board';
 
 const SummarySchema = z.object({
   id: z.string(),
-  kind: z.enum(['document', 'presentation']),
+  kind: z.enum(['document', 'presentation', 'board']),
   title: z.string(),
   meta: z.record(z.string(), z.unknown()).default({}),
   visibility: z.enum(['private', 'project']),

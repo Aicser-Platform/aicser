@@ -208,7 +208,7 @@ export function ShelfSelect({
           ))}
           {mode === 'tags' ? (
             <Input
-              className="h-7 min-w-[6rem] flex-1 border-0 shadow-none focus-visible:ring-0"
+              className="h-7 min-w-[6rem] flex-1 border-0 shadow-none focus-visible:ring-0 dark:bg-transparent"
               placeholder={placeholder}
               disabled={disabled || loading}
               onKeyDown={(e) => {

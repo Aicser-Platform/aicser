@@ -3,6 +3,7 @@
 import {
   ChevronDown,
   ChevronRight,
+  Camera,
   Clock,
   Folder as FolderIcon,
   FolderPlus,
@@ -12,6 +13,7 @@ import {
   List,
   Plus,
   RefreshCw,
+  PenTool,
   ScanText,
   Search,
   Upload,
@@ -20,7 +22,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { type DragEvent, type ReactNode, useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
+import { type DragEvent, type ReactNode, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/aicser-ui/button';
 import {
@@ -308,7 +310,7 @@ export function DrivePage() {
           pipeline: '/pipelines/new',
           alert: '/alerts?new=1',
           model: '/models',
-          decision: '/ai-decisions?new=1',
+          decision: '/models?tab=decisions&new=1',
         };
         router.push(where[what] ?? '/drive');
       }
@@ -316,6 +318,17 @@ export function DrivePage() {
       toast.error(t('create_failed', { reason: message(e) }));
     }
   };
+
+  // "+ New" in the header opens Drive with ?new=<kind>: the same create, then the editor.
+  const asked = params?.get('new') as DriveKind | null;
+  const handledNew = useRef<string | null>(null);
+  useEffect(() => {
+    if (!asked || !(asked in KINDS) || handledNew.current === asked) return;
+    handledNew.current = asked;
+    router.replace('/drive');
+    void create(asked);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per ?new= request
+  }, [asked]);
 
   const upload = async (list: FileList | File[]) => {
     const all = Array.from(list);
@@ -414,6 +427,15 @@ export function DrivePage() {
             </div>
           );
         })}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => router.push('/board')}>
+          <PenTool /> {t('new_board')}
+        </DropdownMenuItem>
+        {isEnterpriseEdition() ? (
+          <DropdownMenuItem onSelect={() => router.push('/capture')}>
+            <Camera /> {t('scan_receipt')}
+          </DropdownMenuItem>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -821,6 +843,7 @@ function DriveRail({
   onSync: () => void;
 }>) {
   const t = useTranslations('drive');
+  const router = useRouter();
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const known = new Set(folders.map((f) => f.id));
   const childrenOf = (parent: string | null) =>
@@ -888,6 +911,15 @@ function DriveRail({
         {tree(null, 1)}
         <RailItem active={view === 'shared'} icon={<Users />} label={t('shared')} onClick={() => onGo({ view: 'shared' })} />
       </ul>
+      {/* The Office apps live here, not in the sidebar: one click from Drive, each opening on its own files. */}
+      <div className="flex flex-col gap-0.5">
+        <h2 className="m-0 px-2 pb-1 text-xs font-medium text-muted-foreground">{t('apps_heading')}</h2>
+        <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+          {OFFICE_APPS.map((a) => (
+            <RailItem key={a.href} active={false} icon={<a.icon />} label={t(a.label)} onClick={() => router.push(a.href)} />
+          ))}
+        </ul>
+      </div>
       <div className="flex flex-col gap-0.5">
         <h2 className="m-0 px-2 pb-1 text-xs font-medium text-muted-foreground">{t('by_kind')}</h2>
         <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
@@ -909,6 +941,14 @@ function DriveRail({
     </aside>
   );
 }
+
+/** Docs, Sheets, Slides and Board: opened from Drive's rail. */
+const OFFICE_APPS = [
+  { href: '/docs', label: 'app_docs', icon: KINDS.doc.icon },
+  { href: '/sheets', label: 'app_sheets', icon: KINDS.sheet.icon },
+  { href: '/slides', label: 'app_slides', icon: KINDS.slides.icon },
+  { href: '/board', label: 'app_board', icon: PenTool },
+] as const;
 
 /** Phones: the rail's places as one row of choices. */
 function MobileViews({ view, available, onGo }: Readonly<{ view: View; available: Set<DriveKind>; onGo: (next: { view?: View }) => void }>) {

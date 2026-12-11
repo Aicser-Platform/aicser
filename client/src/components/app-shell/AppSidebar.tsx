@@ -19,7 +19,7 @@ import {
 } from '@/components/aicser-ui/sidebar';
 import { useQuery } from '@tanstack/react-query';
 import { fetchApi } from '@/utils/api';
-import { NAV_HINT_KEYS, NAV_ROUTES, NAV_LABEL_KEYS, type NavLinkDef } from '@/layouts/Navigation/navConfig';
+import { NAV_HINT_KEYS, NAV_ROUTES, NAV_LABEL_KEYS, hostedSelectedKey, type NavLinkDef } from '@/layouts/Navigation/navConfig';
 import { preloadRoute } from '@/layouts/Navigation/routePreload';
 import { NAV_ICONS } from './navIcons';
 import { isEnterpriseEdition, useSelectedNavKey, useSidebarItems } from './useNavItems';
@@ -109,8 +109,10 @@ export function AppSidebar() {
   const t = useTranslations('nav');
   const tCommon = useTranslations('common');
   const tHeader = useTranslations('header');
-  const selected = useSelectedNavKey();
+  const selectedKey = useSelectedNavKey();
   const { items, defaultFolded, viewsOnly, essentialsOnly, toggleAllTools } = useSidebarItems();
+  // A page that opens as a tab of another (alerts in the AI team, pipelines in Prepare…) highlights its host.
+  const selected = hostedSelectedKey(selectedKey, items);
   const brand = isEnterpriseEdition ? tCommon('brand_name') : `${tCommon('brand_name')} Community`;
 
   // The person's own folding (remembered) over the role default; the section holding the current page stays open.

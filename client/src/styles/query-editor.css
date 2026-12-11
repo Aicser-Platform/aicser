@@ -327,11 +327,6 @@
   box-shadow: none !important;
 }
 
-.query-editor-workspace .query-editor-query-tabs .ant-tabs-nav-extra-left {
-  margin-right: 2px !important;
-  padding-left: 0 !important;
-}
-
 /* New query tab: right after the last tab, like a browser's. */
 .query-editor-workspace .query-editor-query-tabs .ant-tabs-nav-add {
   display: inline-flex;
@@ -355,10 +350,6 @@
 .query-editor-workspace .query-editor-query-tabs .ant-tabs-nav-add:focus-visible {
   outline: 2px solid var(--ant-color-primary);
   outline-offset: 1px;
-}
-
-.query-editor-workspace .qe-tab-toolbar.ant-space {
-  gap: 3px !important;
 }
 
 /* Icon-only toolbar buttons (format, duplicate tab, close, etc.) get squeezed
@@ -448,21 +439,6 @@
 
 .query-editor-workspace .model-selector-compact.ant-select:not(.model-selector-composer-embed):hover .ant-select-selector {
   background: var(--ant-color-fill-tertiary, rgba(0, 0, 0, 0.04)) !important;
-}
-
-.query-editor-workspace .model-selector-compact.ant-select-focused:not(.model-selector-composer-embed) .ant-select-selector {
-  background: var(--ant-color-fill-tertiary, rgba(0, 0, 0, 0.04)) !important;
-}
-
-.query-editor-workspace .model-selector-compact.ant-select:not(.model-selector-composer-embed) .ant-select-selection-item {
-  display: flex !important;
-  align-items: center !important;
-  line-height: normal !important;
-  font-size: 13px !important;
-}
-
-.query-editor-workspace .model-selector-compact.ant-select:not(.model-selector-composer-embed) .ant-select-arrow {
-  display: none;
 }
 
 .query-editor-workspace .qe-query-tab-label {
@@ -573,23 +549,12 @@
   border-radius: 6px !important;
 }
 
-.query-editor-workspace .qe-run-bar .ant-select-single .ant-select-selector {
-  height: var(--qe-control-h) !important;
-  min-height: var(--qe-control-h) !important;
-  align-items: center !important;
-  border-radius: 6px !important;
-}
-
 .query-editor-workspace .qe-row-limit-select {
   min-width: 108px !important;
 }
 
 .query-editor-workspace .qe-row-limit-select .ant-select-selector {
   min-width: 108px !important;
-}
-
-.query-editor-workspace .qe-row-limit-select .ant-select-selection-item {
-  padding-inline-end: 22px !important;
 }
 
 .query-editor-workspace .qe-engine-select {
@@ -723,9 +688,7 @@
   flex-direction: column;
 }
 
-.query-editor-workspace .qe-results-table-host .ant-table-wrapper,
-.query-editor-workspace .qe-results-table-host .ant-spin-nested-loading,
-.query-editor-workspace .qe-results-table-host .ant-spin-container {
+.query-editor-workspace .qe-results-table-host .ant-spin-nested-loading {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -733,86 +696,10 @@
   height: 100%;
 }
 
-.query-editor-workspace .qe-results-table-host .ant-table {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.query-editor-workspace .qe-results-table-host .ant-table-container {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.query-editor-workspace .qe-results-table-host .ant-table-body {
-  flex: 1;
-  overflow-y: auto !important;
-  max-height: none !important;
-  height: 100% !important;
-}
-
-.query-editor-workspace .qe-results-table .ant-table-pagination {
-  margin: 8px 0 4px !important;
-  flex-shrink: 0;
-}
-
-.query-editor-workspace .qe-results-table .ant-table {
-  font-size: 12px;
-}
-
-.query-editor-workspace .qe-results-table .ant-table-thead > tr > th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  /* Same surface as body — weight + bottom rule only (no tinted header band) */
-  background: var(--ant-color-bg-container) !important;
-  text-transform: none;
-  font-weight: 600;
-  font-size: 12px;
-  letter-spacing: 0.01em;
-  color: var(--ant-color-text-secondary) !important;
-  border: none !important;
-  border-bottom: 1px solid var(--ant-color-border) !important;
-  padding: 10px 14px !important;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 240px;
-}
-
 /* Remove vertical dividers in Ant Design table headers */
-.query-editor-workspace .qe-results-table .ant-table-thead > tr > th::before {
-  display: none !important;
-}
-
-.query-editor-workspace .qe-results-table .ant-table-tbody > tr > td {
-  padding: 10px 16px !important;
-  border: none !important;
-  color: var(--ant-color-text);
-  font-size: 13px;
-  background: transparent;
-}
-
-.query-editor-workspace .qe-results-table .ant-table-tbody > tr:nth-child(odd) > td {
-  background-color: var(--ant-color-bg-container) !important;
-}
-
-.query-editor-workspace .qe-results-table .ant-table-tbody > tr:nth-child(even) > td {
-  background-color: var(--ant-color-fill-alter) !important;
-}
-
-.query-editor-workspace .qe-results-table .ant-table-tbody > tr:hover > td {
-  background-color: var(--ant-color-fill-quaternary) !important;
-}
 
 /* Aggressively remove any outer container borders from Ant Design */
-.query-editor-workspace .qe-results-table,
-.query-editor-workspace .qe-results-table .ant-table,
-.query-editor-workspace .qe-results-table .ant-table-container,
-.query-editor-workspace .qe-results-table .ant-table-wrapper {
+.query-editor-workspace .qe-results-table {
   border: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -856,35 +743,15 @@
   min-height: 32px !important;
 }
 
-.query-editor-workspace .data-panel .ant-select-selection-item {
-  display: flex !important;
-  align-items: center !important;
-}
-
-.query-editor-workspace .data-source-badge.ant-badge .ant-badge-count {
-  min-width: 16px;
-  height: 16px;
-  line-height: 16px;
-  font-size: 10px;
-  box-shadow: none;
-}
-
 .query-editor-workspace .data-source-logo-wrapper {
   background: transparent !important;
   padding: 0 !important;
   border-radius: 2px !important;
 }
 
-.query-editor-workspace .ant-select-selector .data-source-logo-wrapper,
-.query-editor-workspace .ant-select-selection-item .data-source-logo-wrapper,
-.query-editor-workspace .ant-select-item-option-content .data-source-logo-wrapper {
+.query-editor-workspace .ant-select-selector .data-source-logo-wrapper {
   background: transparent !important;
   padding: 0 !important;
-}
-
-.query-editor-workspace .schema-tree-compact.ant-tree .ant-tree-node-content-wrapper {
-  min-height: 24px !important;
-  padding-inline: 4px !important;
 }
 
 .query-editor-workspace .schema-tree-compact .schema-tree-col-type {
@@ -932,15 +799,6 @@
    levels) — without this, rows fall back to AntD's own algorithm-derived hover
    color, which reads inconsistent/too-strong against this app's customized
    dark palette (fine on the schema row, off on table rows). */
-.schema-tree-wrapper .ant-tree .ant-tree-node-content-wrapper:hover,
-.schema-tree-wrapper .ant-tree .ant-tree-treenode:hover .ant-tree-node-content-wrapper {
-  background: var(--ant-color-fill-quaternary) !important;
-}
-
-.chat-page-container .data-panel.data-panel-flat .schema-tree-compact.ant-tree .ant-tree-node-content-wrapper,
-.query-editor-workspace .data-panel.data-panel-flat .schema-tree-compact.ant-tree .ant-tree-node-content-wrapper {
-  min-height: 24px !important;
-}
 
 .chat-page-container .data-panel.data-panel-flat .ant-select-selector,
 .query-editor-workspace .data-panel.data-panel-flat .ant-select-selector {
@@ -1051,25 +909,8 @@
   min-height: 0;
 }
 
-.query-editor-workspace .query-history-table .ant-table-wrapper,
-.query-editor-workspace .query-history-table .ant-spin-nested-loading,
-.query-editor-workspace .query-history-table .ant-spin-container {
+.query-editor-workspace .query-history-table .ant-spin-nested-loading {
   height: 100%;
-}
-
-.query-editor-workspace .query-history-table .ant-table {
-  font-size: 12px;
-}
-
-.query-editor-workspace .query-history-table .ant-table-thead > tr > th {
-  font-size: 11px;
-  padding: 6px 8px !important;
-  white-space: nowrap;
-}
-
-.query-editor-workspace .query-history-table .ant-table-tbody > tr > td {
-  padding: 4px 8px !important;
-  vertical-align: middle;
 }
 
 .qe-history-cell {
@@ -1126,9 +967,6 @@
 }
 
 /* Saved Queries & Snapshots modal */
-.qe-saved-modal .ant-modal-body {
-  padding: 0 !important;
-}
 
 .qe-saved-modal .ant-tabs-nav {
   padding: 0 24px !important;
@@ -1185,20 +1023,6 @@
   border: 1px solid var(--ant-color-border-secondary);
   border-radius: 8px;
   overflow: hidden;
-}
-
-.qe-saved-table .ant-table-thead > tr > th {
-  font-size: 12px;
-  padding: 10px 12px !important;
-  white-space: nowrap;
-  background-color: var(--ant-color-bg-layout) !important;
-  color: var(--ant-color-text-secondary) !important;
-  font-weight: 600;
-}
-
-.qe-saved-table .ant-table-tbody > tr > td {
-  padding: 8px 12px !important;
-  vertical-align: middle;
 }
 
 .qe-saved-name-cell {
@@ -1274,11 +1098,6 @@
   font-size: 14px !important;
 }
 
-.qe-saved-modal .qe-saved-table .ant-table-cell-fix-right {
-  padding-left: 4px !important;
-  padding-right: 4px !important;
-}
-
 .query-editor-workspace .qe-saved-action-btn.ant-btn.icon-only-btn {
   width: 26px !important;
   min-width: 26px !important;
@@ -1290,16 +1109,6 @@
 
 .query-editor-workspace .qe-saved-action-btn.ant-btn .anticon {
   font-size: 14px !important;
-}
-
-.query-editor-workspace .qe-saved-table .ant-table-cell-fix-right {
-  padding-left: 4px !important;
-  padding-right: 4px !important;
-}
-
-.query-editor-workspace .query-history-table .ant-table-cell-fix-right {
-  padding-left: 4px !important;
-  padding-right: 4px !important;
 }
 
 /* Data panel resize (matches /chat) */
@@ -1374,11 +1183,6 @@
   background: transparent;
 }
 
-.qe-performance-pane__suggestions .ant-card-body {
-  background: transparent;
-  padding: 12px;
-}
-
 .qe-performance-pane__suggestions-scroll {
   max-height: 200px;
   overflow-y: auto;
@@ -1408,15 +1212,6 @@
   background: transparent;
 }
 
-.qe-performance-pane__plan .ant-card-body {
-  flex: 1;
-  min-height: 0;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  background: transparent;
-}
-
 .qe-performance-pane__plan-scroll {
   flex: 1;
   min-height: 0;
@@ -1428,21 +1223,6 @@
 
 [data-theme='dark'] .qe-performance-pane__plan-scroll {
   background: rgba(0, 0, 0, 0.2);
-}
-
-.qe-performance-pane__plan-tree.ant-tree {
-  background: transparent;
-  font-size: 12px;
-}
-
-.qe-performance-pane__plan-tree .ant-tree-node-content-wrapper {
-  min-height: 22px;
-  display: flex;
-  align-items: center;
-}
-
-.qe-performance-pane__plan-tree .ant-tree-treenode {
-  padding: 1px 0;
 }
 
 /* Tabs that overflow into the "…" menu: name, then its close button. */
@@ -1464,9 +1244,6 @@
   background: transparent;
   color: var(--ant-color-text-tertiary);
   cursor: pointer;
-}
-.qe-query-tabs-dropdown .ant-tabs-dropdown-menu {
-  max-height: 320px;
 }
 
 .qe-performance-pane__plan-text {
@@ -1525,18 +1302,6 @@
 }
 
 /* Sources Drawer for Mobile & Compact Screens (< 992px) */
-.qe-sources-drawer .ant-drawer-header {
-  padding: 10px 16px !important;
-  border-bottom: 1px solid var(--ant-color-border-secondary) !important;
-}
-
-.qe-sources-drawer .ant-drawer-body {
-  padding: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  overflow: hidden !important;
-  height: 100% !important;
-}
 
 .qe-sources-drawer .data-panel {
   height: 100% !important;
@@ -1578,10 +1343,6 @@
     padding: 6px 12px !important;
     flex-wrap: wrap !important;
     gap: 8px !important;
-  }
-
-  .query-editor-workspace .qe-results-table-host .ant-table-body {
-    overflow-x: auto !important;
   }
 }
 

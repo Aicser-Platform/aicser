@@ -1,6 +1,7 @@
 'use client';
 
-import dynamic from 'next/dynamic';
+import { Suspense, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { PageLoading } from '@/components/ui/AppLoadingIndicator';
 import { useTranslations } from 'next-intl';
 import { UpgradePrompt } from '@/components/layout/UpgradePrompt';
@@ -11,10 +12,17 @@ import { isEnterpriseEdition } from '@/utils/appPaths';
 
 const isEE = isEnterpriseEdition();
 
-const EEAIDecisionsPage = dynamic(
-  () => import('@/ee-lazy/AIDecisionsPage').then((m) => ({ default: m.AIDecisionsPage })),
-  { ssr: false, loading: PageLoading }
-);
+/** AI decisions are a tab of Predictions (/models?tab=decisions); a single decision still opens at /ai-decisions/[id]. */
+function ToPredictions() {
+  const router = useRouter();
+  const params = useSearchParams();
+  useEffect(() => {
+    const rest = new URLSearchParams(params?.toString() ?? '');
+    rest.set('tab', 'decisions');
+    router.replace(`/models?${rest.toString()}`);
+  }, [params, router]);
+  return <PageLoading />;
+}
 
 function AIDecisionsCEFallback() {
   const t = useTranslations('ai_decisions');
@@ -30,5 +38,9 @@ function AIDecisionsCEFallback() {
 
 export default function AIDecisionsPage() {
   if (!isEE) return <AIDecisionsCEFallback />;
-  return <EEAIDecisionsPage />;
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <ToPredictions />
+    </Suspense>
+  );
 }

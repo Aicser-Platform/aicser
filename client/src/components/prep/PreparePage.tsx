@@ -3,7 +3,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@/lib/desktop/router';
-import { ChevronRight, Database, Loader2, Plus, Wrench } from 'lucide-react';
+import { ChevronDown, ChevronRight, Database, Loader2, Plus, Route, Wrench } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -12,6 +14,16 @@ import { DataTable } from '@/components/aicser-ui/data-table';
 import type { DataTableColumn } from '@/components/aicser-ui/data-table';
 import { PageTitle, QueryState } from '@/components/aicser-ui/page';
 import { Button } from '@/components/aicser-ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
+import { Tabs, TabsList, TabsTrigger } from '@/components/aicser-ui/tabs';
+import { DashboardPageLoading } from '@/components/layout/DashboardPageShell';
+import { useHasFeature } from '@/components/app-shell/useNavItems';
+import { isEnterpriseEdition } from '@/utils/appPaths';
 import {
   Dialog,
   DialogContent,
@@ -132,6 +144,12 @@ function NewRecipeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
                     </NativeSelectOption>
                   ))}
                 </NativeSelect>
+                {/* Connecting is done in Connections, never repeated here. */}
+                {!sources.isLoading && !list.length ? (
+                  <Link to="/data" search={{ openDataSource: '1' }} className="text-sm text-primary-active hover:underline">
+                    {t('connect_first')}
+                  </Link>
+                ) : null}
                 {fieldState.error && <FieldError errors={[fieldState.error]} />}
               </Field>
             )}
@@ -195,11 +213,31 @@ function NewRecipeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
   );
 }
 
-/** Prepare: recipes of the selected project, each cleaning one table step by step. */
+/** Pipelines (Enterprise) shown as Prepare's second tab, without their own page header. */
+const EmbeddedPipelines = dynamic(
+  () => import('@/ee-lazy/PipelinesPage').then((m) => ({ default: () => <m.PipelinesPage embedded /> })),
+  { ssr: false, loading: () => <DashboardPageLoading /> }
+);
+
+type PrepareTab = 'recipes' | 'pipelines';
+
+/** The tab lives in the address (?tab=pipelines), so links and Back land on it. */
+function usePrepareTab(): [PrepareTab, (tab: PrepareTab) => void] {
+  const params = useSearchParams();
+  const router = useRouter();
+  const tab: PrepareTab = params?.get('tab') === 'pipelines' ? 'pipelines' : 'recipes';
+  return [tab, (next) => router.replace(next === 'pipelines' ? '/prepare?tab=pipelines' : '/prepare', { scroll: false })];
+}
+
+/** Prepare: recipes of the selected project, each cleaning one table step by step, and the pipelines that copy data. */
 export function PreparePage() {
   const { project } = useWorkspace();
   const projectId = project?.id ?? null;
   const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+  const hasFeature = useHasFeature();
+  const showPipelines = isEnterpriseEdition() && hasFeature('lakehouse');
+  const [tab, setTab] = usePrepareTab();
   const recipes = useQuery({
     queryKey: ['prep', 'recipes', projectId],
     queryFn: () => listRecipes(projectId),
@@ -210,84 +248,6 @@ export function PreparePage() {
     const names = new Map((sources.data ?? []).map((s) => [s.id, s.name || s.id]));
     return (id: string) => names.get(id) ?? t('unknown_source');
   }, [sources.data]);
-  const copies = useQuery({
-    queryKey: ['prep', 'clean-copies', projectId],
-    queryFn: () => listCleanCopies(projectId),
-    enabled: projectId !== null,
-  });
-  // One row per source: how many recipes clean it and where its clean copy is. Clean copies are outputs, listed
-  // on their source's row rather than as sources to clean.
-  const sourceRows = useMemo(() => {
-    const copyIds = new Set((copies.data ?? []).map((c) => c.id));
-    const copyOf = new Map((copies.data ?? []).map((c) => [c.source_id ?? '', c]));
-    return (sources.data ?? [])
-      .filter((s) => s.type !== 'warehouse' && !copyIds.has(s.id))
-      .map((s) => {
-        const mine = (recipes.data ?? []).filter((r) => r.data_source_id === s.id);
-        return {
-          id: s.id,
-          name: s.name || s.id,
-          recipes: mine.length,
-          published: mine.filter((r) => r.version > 0).length,
-          copy: copyOf.get(s.id) ?? null,
-        };
-      })
-      .sort((a, b) => b.recipes - a.recipes || a.name.localeCompare(b.name));
-  }, [sources.data, copies.data, recipes.data]);
-  type SourceRow = (typeof sourceRows)[number];
-  const sourceColumns = useMemo<DataTableColumn<SourceRow>[]>(
-    () => [
-      {
-        id: 'source',
-        header: t('field_source'),
-        cell: ({ row }) => (
-          <Link
-            to="/prepare/source/$sourceId"
-            params={{ sourceId: row.original.id }}
-            className="flex items-center gap-2 font-medium text-primary-active hover:underline"
-          >
-            <Database className="size-4" aria-hidden="true" />
-            {row.original.name}
-          </Link>
-        ),
-      },
-      {
-        id: 'recipes',
-        header: t('col_recipes'),
-        cell: ({ row }) =>
-          row.original.recipes ? (
-            t('recipes_count', { count: row.original.recipes, published: row.original.published })
-          ) : (
-            <span className="text-muted-foreground">—</span>
-          ),
-      },
-      {
-        id: 'copy',
-        header: t('col_clean_copy'),
-        cell: ({ row }) =>
-          row.original.copy ? (
-            <Link to="/data/sources/$sourceId" params={{ sourceId: row.original.copy.id }}>
-              <Tag tone="good">{row.original.copy.name}</Tag>
-            </Link>
-          ) : (
-            <Tag>{t('output_none')}</Tag>
-          ),
-      },
-      {
-        id: 'open',
-        header: () => <span className="sr-only">{t('open_source')}</span>,
-        cell: ({ row }) => (
-          <Button asChild size="sm" variant="ghost">
-            <Link to="/prepare/source/$sourceId" params={{ sourceId: row.original.id }}>
-              {t('open_source')} <ChevronRight />
-            </Link>
-          </Button>
-        ),
-      },
-    ],
-    []
-  );
-
   const columns = useMemo<DataTableColumn<Recipe>[]>(
     () => [
       {
@@ -308,8 +268,9 @@ export function PreparePage() {
         header: t('col_source'),
         cell: ({ row }) => (
           <Link
-            to="/prepare/source/$sourceId"
+            to="/data/sources/$sourceId"
             params={{ sourceId: row.original.data_source_id }}
+            search={{ tab: 'prepare' }}
             className="hover:underline"
           >
             {sourceName(row.original.data_source_id)}
@@ -350,46 +311,67 @@ export function PreparePage() {
     [sourceName]
   );
 
+  const recipesView = !projectId ? (
+    <p className="text-sm text-muted-foreground">{t('pick_project')}</p>
+  ) : (
+    <QueryState query={recipes} feature="Prepare">
+      {recipes.data?.length ? (
+        <div className="rounded-xl border bg-card">
+          <DataTable columns={columns} data={recipes.data} />
+        </div>
+      ) : (
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-10 text-center">
+          <Wrench className="size-8 text-primary" aria-hidden="true" />
+          <p className="max-w-md text-sm text-muted-foreground">{t('empty')}</p>
+          <Button onClick={() => setOpen(true)}>
+            <Plus /> {t('new_recipe')}
+          </Button>
+        </div>
+      )}
+    </QueryState>
+  );
+
+  // One page for getting data ready: recipes clean a table once; pipelines copy and refresh it on a schedule (and can
+  // run a recipe as they go). Connections stay in Connections: each source's own page has its Prepare tab.
   return (
     <div className="flex flex-col gap-6">
       <PageTitle
-        icon={<Wrench className="size-5" aria-hidden="true" />}
         title={t('title')}
         description={t('description')}
         actions={
-          <Button onClick={() => setOpen(true)} disabled={!projectId}>
-            <Plus /> {t('new_recipe')}
-          </Button>
+          showPipelines ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button disabled={!projectId}>
+                  <Plus /> {t('new_menu')} <ChevronDown className="opacity-70" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuItem onSelect={() => setOpen(true)}>
+                  <Wrench /> {t('new_menu_recipe')}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void navigate({ to: '/pipelines/new' })}>
+                  <Route /> {t('new_menu_pipeline')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button onClick={() => setOpen(true)} disabled={!projectId}>
+              <Plus /> {t('new_recipe')}
+            </Button>
+          )
         }
       />
-      {!projectId ? (
-        <p className="text-sm text-muted-foreground">{t('pick_project')}</p>
+      {showPipelines ? (
+        <Tabs value={tab} onValueChange={(v) => setTab(v as PrepareTab)}>
+          <TabsList variant="line">
+            <TabsTrigger value="recipes">{t('tab_recipes')}</TabsTrigger>
+            <TabsTrigger value="pipelines">{t('tab_pipelines')}</TabsTrigger>
+          </TabsList>
+          <div className="pt-4">{tab === 'pipelines' ? <EmbeddedPipelines /> : recipesView}</div>
+        </Tabs>
       ) : (
-        <QueryState query={recipes} feature="Prepare">
-          {sourceRows.length > 0 && (
-            <section className="flex flex-col gap-2">
-              <h2 className="text-sm font-semibold">{t('sources_title')}</h2>
-              <p className="text-sm text-muted-foreground">{t('sources_hint')}</p>
-              <div className="rounded-xl border bg-card">
-                <DataTable columns={sourceColumns} data={sourceRows} />
-              </div>
-            </section>
-          )}
-          <h2 className="text-sm font-semibold">{t('recipes_title')}</h2>
-          {recipes.data?.length ? (
-            <div className="rounded-xl border bg-card">
-              <DataTable columns={columns} data={recipes.data} />
-            </div>
-          ) : (
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-10 text-center">
-              <Wrench className="size-8 text-primary" aria-hidden="true" />
-              <p className="max-w-md text-sm text-muted-foreground">{t('empty')}</p>
-              <Button onClick={() => setOpen(true)}>
-                <Plus /> {t('new_recipe')}
-              </Button>
-            </div>
-          )}
-        </QueryState>
+        recipesView
       )}
       <NewRecipeDialog open={open} onOpenChange={setOpen} />
     </div>

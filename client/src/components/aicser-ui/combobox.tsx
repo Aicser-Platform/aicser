@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { Popover as PopoverPrimitive } from 'radix-ui';
 import { Check, ChevronsUpDown, Search } from 'lucide-react';
+import { Badge } from '@/components/aicser-ui/badge';
 import { cn } from '@/lib/ui/utils';
 
 export type ComboboxOption = {
@@ -10,6 +11,8 @@ export type ComboboxOption = {
   label: string;
   /** A second line (a category, a type). */
   description?: string;
+  /** A few words about it, after the label (a price, a speed). The search matches them. */
+  tags?: string[];
   /** Shown before the label (a logo, an icon). */
   icon?: React.ReactNode;
   /** Groups the list under this heading. */
@@ -40,8 +43,7 @@ function Combobox({
   id,
   onOpenChange,
   renderValue,
-  onTyped,
-  typedLabel,
+  footer,
 }: {
   value?: string | null;
   onChange: (value: string) => void;
@@ -58,9 +60,8 @@ function Combobox({
   onOpenChange?: (open: boolean) => void;
   /** What the closed button shows for the choice, when shorter than its label (a flag and +855 for Cambodia). */
   renderValue?: (option: ComboboxOption) => React.ReactNode;
-  /** Allows an answer that isn't an option: the typed words, offered after the matches as ``typedLabel`` says. */
-  onTyped?: (text: string) => void;
-  typedLabel?: (text: string) => string;
+  /** One row under the list (a link to where the options are set up). */
+  footer?: React.ReactNode;
 }) {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
@@ -79,11 +80,8 @@ function Combobox({
   const shown = React.useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return options;
-    const found = options.filter((o) => `${o.label} ${o.description ?? ''} ${o.group ?? ''} ${o.keywords ?? ''}`.toLowerCase().includes(q));
-    if (!onTyped || options.some((o) => o.label.trim().toLowerCase() === q)) return found;
-    return [...found, { value: TYPED, label: typedLabel ? typedLabel(query.trim()) : query.trim() }];
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the callbacks only decide whether typing is allowed
-  }, [options, query, Boolean(onTyped)]);
+    return options.filter((o) => `${o.label} ${o.description ?? ''} ${o.group ?? ''} ${o.keywords ?? ''} ${o.tags?.join(' ') ?? ''}`.toLowerCase().includes(q));
+  }, [options, query]);
   const enabled = shown.filter((o) => !o.disabled);
 
   React.useEffect(() => {
@@ -199,11 +197,17 @@ function Combobox({
                       <span className="truncate font-medium">{row.option.label}</span>
                       {row.option.description ? <span className="truncate text-xs text-muted-foreground">{row.option.description}</span> : null}
                     </span>
+                    {row.option.tags?.map((tag) => (
+                      <Badge key={tag} variant="secondary" className="font-normal">
+                        {tag}
+                      </Badge>
+                    ))}
                     {row.option.value === value ? <Check className="size-4 shrink-0" aria-hidden /> : null}
                   </li>
                 )
               )}
             </ul>
+            {footer ? <div className="border-t p-1">{footer}</div> : null}
           </PopoverPrimitive.Content>
         </div>
       </PopoverPrimitive.Portal>

@@ -148,11 +148,6 @@ html[data-theme='dark'] .form-card {
   max-width: 100%;
 }
 
-.login-error-alert .ant-alert-message {
-  word-break: break-word;
-  overflow-wrap: anywhere;
-}
-
 .login-forgot-row {
   display: flex;
   justify-content: flex-end;
