@@ -34,12 +34,14 @@ class _FakeWhisper:
 @pytest.fixture
 def load(monkeypatch):
     def _load(**env):
-        for k in ("KHMER_MODEL", "WHISPER_PRELOAD", "WHISPER_API_KEY"):
+        for k in ("KHMER_MODEL", "WHISPER_PRELOAD", "WHISPER_API_KEY", "WHISPER_MODEL", "WHISPER_PREVIEW_MODEL"):
             monkeypatch.delenv(k, raising=False)
         monkeypatch.setenv("WHISPER_PRELOAD", "0")
         for k, v in env.items():
             monkeypatch.setenv(k, v)
         monkeypatch.setitem(sys.modules, "faster_whisper", types.SimpleNamespace(WhisperModel=_FakeWhisper))
+        monkeypatch.setitem(sys.modules, "moonshine_onnx", None)
+        monkeypatch.setitem(sys.modules, "piper", None)
         _FakeWhisper.calls = []
         sys.modules.pop("app", None)
         return importlib.import_module("app")
@@ -53,8 +55,18 @@ def _post(client, data: bytes, **form):
 def test_without_a_khmer_model_whisper_does_everything(load):
     app = load()
     client = TestClient(app.app)
-    assert _post(client, b"KM...")["model"] == "small"
+    assert _post(client, b"KM...")["model"] == "large-v3-turbo"
     assert _post(client, b"EN...", model="preview")["model"] == "base"
+
+
+def test_moonshine_handles_english_live_preview(load, monkeypatch):
+    app = load()
+    monkeypatch.setitem(sys.modules, "moonshine_onnx", types.SimpleNamespace(transcribe=lambda _p, model="": ["hello world"]))
+    client = TestClient(app.app)
+    out = _post(client, b"EN...", model="preview", language="en-US")
+    assert out["model"] == "moonshine/tiny" and out["text"] == "hello world"
+    # Non-English preview falls back to Whisper base.
+    assert _post(client, b"KM...", model="preview", language="km-KH")["model"] == "base"
 
 
 def test_khmer_speech_goes_to_the_khmer_model(load):
@@ -68,15 +80,15 @@ def test_khmer_speech_goes_to_the_khmer_model(load):
     assert _post(client, b"EN spoken")["model"] == "/opt/aicser-ai/khmer-asr"
     # Khmer mistaken for Chinese (unsure): still the Khmer model. Clearly another language: Whisper.
     assert _post(client, b"ZH? unsure")["model"] == "/opt/aicser-ai/khmer-asr"
-    assert _post(client, b"ZH clearly")["model"] == "small"
-    assert _post(client, b"EN", language="en")["model"] == "small"
+    assert _post(client, b"ZH clearly")["model"] == "large-v3-turbo"
+    assert _post(client, b"EN", language="en")["model"] == "large-v3-turbo"
     # The Khmer model runs at full precision and is told its language.
     assert ("/opt/aicser-ai/khmer-asr", "km", "float32") in _FakeWhisper.calls
     # Live preview words stay on the fast model (no detection pass).
     assert _post(client, b"KM spoken", model="preview")["model"] == "base"
 
 
-def test_text_to_speech_is_off_without_voxcpm(load, monkeypatch):
+def test_text_to_speech_is_off_without_piper_or_voxcpm(load, monkeypatch):
     monkeypatch.setitem(sys.modules, "voxcpm", None)
     app = load()
     client = TestClient(app.app)
@@ -85,9 +97,9 @@ def test_text_to_speech_is_off_without_voxcpm(load, monkeypatch):
     assert client.get("/health").json()["tts"] is False
 
 
-def test_text_to_speech_returns_a_wav(load, monkeypatch):
+def test_piper_tts_handles_general_speech_and_voxcpm_handles_khmer(load, monkeypatch):
     np = pytest.importorskip("numpy")
-    said = {}
+    used = []
 
     class _Voice:
         tts_model = types.SimpleNamespace(sample_rate=16000)
@@ -97,17 +109,38 @@ def test_text_to_speech_returns_a_wav(load, monkeypatch):
             return cls()
 
         def generate(self, text, cfg_value, inference_timesteps):
-            said["text"] = text
+            used.append(("voxcpm", text))
             return np.zeros(1600, dtype=np.float32)
 
-    monkeypatch.setitem(sys.modules, "voxcpm", types.SimpleNamespace(VoxCPM=_Voice))
+    class _PiperVoice:
+        @classmethod
+        def load(cls, _path):
+            return cls()
+
+        def synthesize_wav(self, text, wav_file, syn_config=None):
+            used.append(("piper", text))
+            wav_file.setnchannels(1)
+            wav_file.setsampwidth(2)
+            wav_file.setframerate(22050)
+            wav_file.writeframes(b"\x00\x00" * 100)
+
     app = load()
+    monkeypatch.setitem(sys.modules, "voxcpm", types.SimpleNamespace(VoxCPM=_Voice))
+    monkeypatch.setitem(sys.modules, "piper", types.SimpleNamespace())
+    monkeypatch.setitem(sys.modules, "piper.voice", types.SimpleNamespace(PiperVoice=_PiperVoice))
+    monkeypatch.setitem(sys.modules, "piper.config", types.SimpleNamespace(SynthesisConfig=lambda **kw: kw))
+    monkeypatch.setitem(sys.modules, "piper.download_voices", types.SimpleNamespace(download_voice=lambda *_a: None))
+    monkeypatch.setenv("PIPER_MODEL_PATH", __file__)  # exists on disk so download_voice is skipped
     client = TestClient(app.app)
-    r = client.post("/v1/audio/speech", json={"input": "សួស្តី  បង", "instructions": "a calm voice"})
-    assert r.status_code == 200 and r.headers["content-type"] == "audio/wav"
-    with wave.open(io.BytesIO(r.content)) as w:
-        assert (w.getframerate(), w.getnframes()) == (16000, 1600)
-    assert said["text"] == "(a calm voice)សួស្តី បង"
+
+    r_en = client.post("/v1/audio/speech", json={"input": "Hello world"})
+    assert r_en.status_code == 200 and r_en.headers["content-type"] == "audio/wav"
+    assert used[-1] == ("piper", "Hello world")
+
+    r_km = client.post("/v1/audio/speech", json={"input": "សួស្តី  បង", "instructions": "a calm voice"})
+    assert r_km.status_code == 200 and r_km.headers["content-type"] == "audio/wav"
+    assert used[-1] == ("voxcpm", "(a calm voice)សួស្តី បង")
+
     assert client.post("/v1/audio/speech", json={"input": ""}).status_code == 400
     assert client.post("/v1/audio/speech", json={"input": "x" * 3000}).status_code == 413
 

@@ -92,11 +92,11 @@ services:
     image: aiser-ee-whisper
     container_name: aiser-whisper-ee
     environment:
-      WHISPER_MODEL: ${WHISPER_MODEL:-small}
+      WHISPER_MODEL: ${WHISPER_MODEL:-large-v3-turbo}
       WHISPER_API_KEY: ${WHISPER_API_KEY:-}
     volumes:
       - whisper_ee_models:/models
-    mem_limit: ${WHISPER_MEMORY:-2g}
+    mem_limit: ${WHISPER_MEMORY:-4g}
     restart: unless-stopped
 
   # Drive-time and routing for location analysis: Valhalla (MIT) on OpenStreetMap roads
@@ -152,6 +152,9 @@ services:
       # use the AI provider's audio model instead.
       AISER_STT_URL: ${AISER_STT_URL-http://whisper:8000/v1}
       AISER_STT_API_KEY: ${WHISPER_API_KEY:-}
+      # Read aloud with Piper TTS in the same speech service (natural CPU voice instead of the browser's).
+      # Set AISER_TTS_URL= (empty) to use native AI TTS (AISER_TTS_MODEL / OPENAI_API_KEY) instead.
+      AISER_TTS_URL: ${AISER_TTS_URL-http://whisper:8000/v1}
       TRINO_URL: ${TRINO_URL:-}
       APP_VERSION: ${AISER_VERSION:-1.1.1}
       AISER_VERSION: ${AISER_VERSION:-1.1.1}
