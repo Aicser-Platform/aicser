@@ -1065,13 +1065,17 @@ async def send_shop_digests(ctx: Dict[str, Any]) -> Dict[str, Any]:
 
 
 async def deliver_messages(ctx: Dict[str, Any]) -> Dict[str, Any]:
-    """Cron (every minute): messages waiting to go out on WhatsApp, Telegram, Messenger and Instagram, with retries; at
+    """Cron (every minute): incoming webhooks not yet handled, and messages waiting to go out on WhatsApp, Telegram,
+    Messenger and Instagram, with retries; at
     04:00 UTC, messages older than their account keeps them are deleted and template approvals refreshed (EE)."""
     try:
         from src.modules.messaging.send import deliver_due
     except Exception:
         return {"skipped": "Messaging is part of the Enterprise edition"}
     out: Dict[str, Any] = {"sent": await deliver_due()}
+    from src.modules.messaging.inbox import sweep
+
+    out["incoming"] = await sweep()
     from datetime import datetime, timezone
 
     now = datetime.now(timezone.utc)
@@ -1080,6 +1084,15 @@ async def deliver_messages(ctx: Dict[str, Any]) -> Dict[str, Any]:
 
         out["deleted"] = await let_go()
     return out
+
+
+async def watch_ai_balance(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Cron (hourly): warn whoever pays before the shared AI account runs out (EE)."""
+    try:
+        from src.modules.ai.provider_watch import watch
+    except Exception:
+        return {"skipped": "AI is part of the Enterprise edition"}
+    return await watch()
 
 
 async def run_due_drive_links(ctx: Dict[str, Any]) -> Dict[str, Any]:
