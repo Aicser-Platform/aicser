@@ -165,4 +165,9 @@ async def open_link(slug: str, body: OpenBody, request: Request, db: AsyncSessio
         viewer: Optional[Dict[str, Any]] = await get_current_user(request)
     except HTTPException:
         viewer = None
+    from src.core import tenant_scope
+
+    # The link decides who may open it (public, or the organization's own people: checked in open_link), not the
+    # viewer's organizations: a signed-in person from elsewhere opening a public link must see what it shares.
+    tenant_scope.elevate("share link")
     return await S.open_link(db, slug, password=body.password, parent_origin=body.parent_origin.strip(), viewer=viewer)
