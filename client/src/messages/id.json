@@ -17045,6 +17045,11 @@
     "discard_message": "Buang",
     "message_sent": "Terkirim.",
     "message_discarded": "Dibuang.",
+    "form_pick_day": "Hari",
+    "form_no_times": "Tidak ada waktu tersisa pada hari ini.",
+    "form_choose_first": "Pilih yang ingin dipesan terlebih dahulu.",
+    "form_times_in": "Waktu {zone}",
+    "form_places_left": "Sisa {n}",
     "my_work": "Pekerjaan saya",
     "title": "Aplikasi",
     "description": "Simpan catatan bisnis—pelanggan, transaksi, karyawan, faktur—dalam tabel dengan aturan, tautan, dan riwayat lengkap.",
@@ -21647,5 +21652,20 @@
     "tpl_draft": "Draf",
     "tpl_paused": "Dijeda",
     "tpl_disabled": "Nonaktif"
+  },
+  "hours": {
+    "title": "Jam buka",
+    "subtitle": "Waktu {zone}. Pemesanan hanya menawarkan jam ini.",
+    "not_set": "Belum diatur: hari kerja 9:00–17:00 waktu {zone} sampai Anda menyimpan.",
+    "opens": "Buka",
+    "closes": "Tutup",
+    "closed": "Tutup",
+    "add_break": "Tambah istirahat",
+    "holidays": "Tutup pada hari libur nasional",
+    "closed_days": "Hari tutup lainnya",
+    "add": "Tambah",
+    "remove": "Hapus",
+    "save": "Simpan jam",
+    "saved": "Jam buka disimpan"
   }
 }

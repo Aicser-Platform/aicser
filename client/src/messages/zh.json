@@ -17046,6 +17046,11 @@
     "discard_message": "放弃",
     "message_sent": "已发送。",
     "message_discarded": "已放弃。",
+    "form_pick_day": "日期",
+    "form_no_times": "这一天没有可预约的时间了。",
+    "form_choose_first": "请先选择要预约的项目。",
+    "form_times_in": "时间以 {zone} 为准",
+    "form_places_left": "剩 {n} 个",
     "my_work": "我的工作",
     "title": "应用",
     "description": "将客户、交易、员工、发票等业务记录保存为真实的数据表，并支持规则、关联和完整的历史记录。",
@@ -21330,5 +21335,20 @@
     "tpl_draft": "草稿",
     "tpl_paused": "已暂停",
     "tpl_disabled": "已停用"
+  },
+  "hours": {
+    "title": "营业时间",
+    "subtitle": "按 {zone} 时间。预约只提供这些时段。",
+    "not_set": "尚未设置：保存前按 {zone} 时间工作日 9:00–17:00。",
+    "opens": "开门",
+    "closes": "关门",
+    "closed": "休息",
+    "add_break": "添加休息时间",
+    "holidays": "法定节假日休息",
+    "closed_days": "其他休息日",
+    "add": "添加",
+    "remove": "移除",
+    "save": "保存时间",
+    "saved": "营业时间已保存"
   }
 }

@@ -17044,6 +17044,11 @@
     "discard_message": "Descartar",
     "message_sent": "Enviado.",
     "message_discarded": "Descartado.",
+    "form_pick_day": "Día",
+    "form_no_times": "No quedan horas libres este día.",
+    "form_choose_first": "Elige primero qué reservar.",
+    "form_times_in": "Horas en {zone}",
+    "form_places_left": "Quedan {n}",
     "my_work": "Mi trabajo",
     "title": "Aplicaciones",
     "description": "Guarda registros empresariales —clientes, acuerdos, empleados, facturas— en tablas reales con reglas, relaciones e historial completo.",
@@ -21328,5 +21333,20 @@
     "tpl_draft": "Borrador",
     "tpl_paused": "En pausa",
     "tpl_disabled": "Desactivada"
+  },
+  "hours": {
+    "title": "Horario",
+    "subtitle": "En {zone}. Las reservas solo ofrecen estas horas.",
+    "not_set": "Sin definir: días laborables 9:00–17:00 en {zone} hasta que guardes.",
+    "opens": "Abre",
+    "closes": "Cierra",
+    "closed": "Cerrado",
+    "add_break": "Añadir pausa",
+    "holidays": "Cerrado en festivos",
+    "closed_days": "Otros días cerrados",
+    "add": "Añadir",
+    "remove": "Quitar",
+    "save": "Guardar horario",
+    "saved": "Horario guardado"
   }
 }

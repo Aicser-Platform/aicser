@@ -17046,6 +17046,11 @@
     "discard_message": "Abandonner",
     "message_sent": "Envoyé.",
     "message_discarded": "Abandonné.",
+    "form_pick_day": "Jour",
+    "form_no_times": "Plus aucun créneau ce jour-là.",
+    "form_choose_first": "Choisissez d'abord ce que vous réservez.",
+    "form_times_in": "Heures en {zone}",
+    "form_places_left": "Encore {n}",
     "my_work": "Mon travail",
     "title": "Applications",
     "description": "Gérez vos données métier — clients, contrats, employés, factures — dans de vraies tables avec des règles, des liens et un historique complet.",
@@ -21330,5 +21335,20 @@
     "tpl_draft": "Brouillon",
     "tpl_paused": "En pause",
     "tpl_disabled": "Désactivé"
+  },
+  "hours": {
+    "title": "Horaires d'ouverture",
+    "subtitle": "En {zone}. Les réservations ne proposent que ces horaires.",
+    "not_set": "Pas encore définis : jours ouvrés 9:00–17:00 en {zone} jusqu'à l'enregistrement.",
+    "opens": "Ouvre",
+    "closes": "Ferme",
+    "closed": "Fermé",
+    "add_break": "Ajouter une pause",
+    "holidays": "Fermé les jours fériés",
+    "closed_days": "Autres jours de fermeture",
+    "add": "Ajouter",
+    "remove": "Retirer",
+    "save": "Enregistrer les horaires",
+    "saved": "Horaires enregistrés"
   }
 }
