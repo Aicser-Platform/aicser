@@ -60,6 +60,17 @@ def system(reason: str) -> Iterator[None]:
         _scope.reset(token)
 
 
+def elevate(reason: str) -> None:
+    """The rest of this request is system work: an Aicser operator verified, or a share opened by its token (the token
+    is the permission, not the viewer's organizations). Logged like system()."""
+    from src.core.request_id import REQUEST_ID
+
+    before = _scope.get()
+    if before and before[0] == "user":
+        logger.info("rls_bypass reason=%s user=%s request=%s", reason, before[1] or "-", REQUEST_ID.get())
+    _scope.set(("system", reason))
+
+
 def _statement(mode: str, uid: str) -> str:
     # Both values are fixed words or a parsed UUID: nothing from outside reaches the SQL text.
     return f"SELECT set_config('app.rls', '{mode}', true), set_config('app.user_id', '{uid}', true)"
