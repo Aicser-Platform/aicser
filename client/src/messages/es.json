@@ -849,6 +849,7 @@
     "embed_views_unlimited": "{used} / Ilimitado",
     "tab_seats": "Asientos y créditos",
     "no_usage_in_days": "Sin uso de IA en los últimos {days} días",
+    "agent_calls": "Llamadas de agentes y apps externos este mes",
     "plan_granted_until": "Gratis de Aicser hasta el {date}. No se factura nada.",
     "plan_granted": "Otorgado por Aicser. No se factura nada.",
     "billing_via_enterprise": "Enterprise agreement — contact your account team for contract and invoices.",

@@ -1301,12 +1301,18 @@ async def agent_daily_upkeep(ctx: Dict[str, Any]) -> Dict[str, Any]:
 
 
 async def bill_platform_overage(ctx: Dict[str, Any]) -> Dict[str, Any]:
-    """Cron (monthly): add last month's platform overage to Stripe invoices (EE SaaS)."""
+    """Cron (monthly): add last month's platform overage and payment fees to Stripe invoices (EE SaaS)."""
     try:
+        from src.modules.pricing.payment_fees import bill_previous_month as bill_fees
         from src.modules.pricing.platform_usage import bill_previous_month
     except Exception:
         return {"skipped": "Platform metering is part of the Enterprise edition"}
-    return await bill_previous_month()
+    out = await bill_previous_month()
+    try:
+        out["payment_fees"] = await bill_fees()
+    except Exception as exc:  # noqa: BLE001 - usage was billed; fees are tried again next run
+        logger.error("payment fee billing failed: %s", exc)
+    return out
 
 
 async def issue_pending_personal_licenses(ctx: Dict[str, Any]) -> Dict[str, Any]:

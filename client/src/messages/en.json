@@ -854,7 +854,8 @@
     "embed_views": "Embedded views this month",
     "embed_views_unlimited": "{used} / Unlimited",
     "tab_seats": "Seats & credits",
-    "no_usage_in_days": "No AI use in the last {days} days"
+    "no_usage_in_days": "No AI use in the last {days} days",
+    "agent_calls": "Calls from outside agents and apps this month"
   },
   "ce_onboarding": {
     "modal_title": "Welcome to Aicser",

@@ -849,6 +849,7 @@
     "embed_views_unlimited": "{used} / 無制限",
     "tab_seats": "シートとクレジット",
     "no_usage_in_days": "過去 {days} 日間の AI 利用はありません",
+    "agent_calls": "今月の外部エージェントとアプリからの呼び出し",
     "plan_granted_until": "{date}までAicserから無料で提供。請求はありません。",
     "plan_granted": "Aicserから提供。請求はありません。",
     "billing_via_enterprise": "Enterprise agreement — contact your account team for contract and invoices.",

@@ -326,3 +326,120 @@ async def test_cutluy_notices_are_verified_and_the_payment_read_back(monkeypatch
     assert await cutluy.PROVIDER.events(creds, {}, raw, {"x-cutluy-signature": _signed("cs_1", raw)}) == []
     with pytest.raises(PP.PayError):
         await cutluy.PROVIDER.events(creds, {}, raw, {"x-cutluy-signature": _signed("wrong", raw)})
+
+
+# ── Aicser's fee on payments (pricing/payment_fees.py) ──────────────────────────────────────
+
+def test_fees_are_percent_plus_fixed_within_the_cap_and_never_more_than_the_payment():
+    from src.modules.pricing import payment_fees as F
+
+    t = {"percent": "2.5", "fixed_usd": "0.30", "cap_usd": None}
+    assert F.compute(t, Decimal("100"), Decimal(1)) == {"fee": Decimal("2.8000"), "fee_usd": Decimal("2.8000")}
+    assert F.compute({**t, "cap_usd": "2"}, Decimal("100"), Decimal(1))["fee_usd"] == Decimal("2.0000")
+    assert F.compute(t, Decimal("0.10"), Decimal(1))["fee_usd"] == Decimal("0.1000")  # not more than was paid
+    khr = F.compute(t, Decimal("400000"), Decimal("0.00025"))  # 400,000 riel ≈ 100 USD
+    assert khr["fee_usd"] == Decimal("2.8000") and khr["fee"] == Decimal("11200.0000")
+    assert F.compute(t, Decimal("400000"), None) == {"fee": Decimal("10000.0000"), "fee_usd": None}  # percent only, USD later
+
+
+def test_fee_terms_are_checked_and_off_by_default():
+    from src.modules.pricing import payment_fees as F
+
+    assert F.clean({})["enabled"] is False
+    for bad in ({"percent": "25"}, {"percent": "x"}, {"fixed_usd": "-1"}):
+        with pytest.raises(F.FeeError):
+            F.clean(bad)
+    cfg = F.clean({"enabled": True, "percent": "1", "plans": {"team": {"percent": "0.5"}}, "orgs": {"o1": {"enabled": False}}})
+    assert cfg["plans"]["team"] == {"percent": "0.5"} and cfg["orgs"]["o1"] == {"enabled": False}
+
+
+@pytest.mark.asyncio
+async def test_the_organizations_terms_win_over_its_plans_and_the_default(monkeypatch):
+    from src.modules.pricing import payment_fees as F
+
+    cfg = F.clean({"enabled": True, "percent": "2", "plans": {"team": {"percent": "1"}},
+                   "orgs": {"waived": {"enabled": False}, "deal": {"percent": "0.5", "cap_usd": "5"}}})
+
+    async def config():
+        return cfg
+
+    async def plan(org):
+        return "team"
+
+    monkeypatch.setattr(F, "config", config)
+    monkeypatch.setattr(F, "_plan", plan)
+    monkeypatch.setattr(F, "is_self_host_deployment", lambda: False)
+    assert (await F.terms_for("someone"))["percent"] == "1"
+    assert await F.terms_for("waived") is None
+    deal = await F.terms_for("deal")
+    assert (deal["percent"], deal["cap_usd"]) == ("0.5", "5")
+    monkeypatch.setattr(F, "is_self_host_deployment", lambda: True)
+    assert await F.terms_for("someone") is None  # self-hosted installs are never charged
+    cfg["enabled"] = False
+    monkeypatch.setattr(F, "is_self_host_deployment", lambda: False)
+    assert await F.terms_for("someone") is None
+
+
+@pytest.mark.asyncio
+async def test_a_paid_request_keeps_its_fee_and_refunds_carry_none(pay, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    from src.db.session import async_session
+    from src.modules.pricing import payment_fees as F
+
+    S, org, P = pay
+    app = await _app(S, org, "invoicing")
+    await P.save_account(org, USER, "qr", "Bank", {"scheme": "KHQR", "qr_payload": "000201"}, {})
+    inv = await _invoice(S, app, total="200")
+    link = await P.create_request(app, "invoices", inv["id"], USER)
+    assert link["platform_fee"] is None  # off by default
+
+    async def terms(o):
+        return {"enabled": True, "percent": "1", "fixed_usd": "0", "cap_usd": None, "plan": "team"}
+
+    monkeypatch.setattr(F, "terms_for", terms)
+    paid = await P.confirm(app, link["id"], USER)
+    assert Decimal(paid["platform_fee"]) == Decimal("2")
+    async with async_session() as db:
+        now = datetime.now(timezone.utc)
+        bill = await F.month(db, org, now - timedelta(days=1), now + timedelta(days=1))
+        assert bill == {"payments": 1, "fees_usd": Decimal("2.00"), "unconverted": 0}
+        await db.execute(sa.text("UPDATE app_pay_requests SET status = 'refunded' WHERE id = CAST(:i AS uuid)"), {"i": link["id"]})
+        assert (await F.month(db, org, now - timedelta(days=1), now + timedelta(days=1)))["payments"] == 0
+
+
+# ── Calls from outside agents count against the plan (pricing/usage_tracker.track_api_call) ──────
+
+@pytest.mark.asyncio
+async def test_outside_agent_calls_stop_at_the_plans_monthly_limit(pay, monkeypatch):
+    import asyncio
+
+    from src.db.session import async_session
+    from src.modules.pricing import usage_tracker as U
+
+    S, org, P = pay
+    limit = {"n": 3}
+
+    async def limits(o, db):
+        return "team", {"api_calls_per_month": limit["n"]}
+
+    monkeypatch.setattr(U, "_get_effective_plan_limits", limits)
+    monkeypatch.setattr(U, "is_self_host_deployment", lambda: False)
+    try:
+        results = await asyncio.gather(*(U.track_api_call(org) for _ in range(6)))  # arriving together
+        assert sum(ok for ok, _ in results) == 3
+        ok, why = await U.track_api_call(org)
+        assert not ok and "used up" in why
+        limit["n"] = 0
+        ok, why = await U.track_api_call(org)
+        assert not ok and "doesn't include" in why
+        limit["n"] = -1
+        assert (await U.track_api_call(org))[0]
+        monkeypatch.setattr(U, "is_self_host_deployment", lambda: True)
+        limit["n"] = 0
+        assert (await U.track_api_call(org))[0]  # self-hosted: not metered
+    finally:
+        async with async_session() as db:
+            await db.execute(sa.text("DELETE FROM organization_usage WHERE organization_id = CAST(:o AS uuid) AND metric = 'api_calls'"),
+                             {"o": org})
+            await db.commit()

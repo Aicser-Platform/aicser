@@ -849,6 +849,7 @@
     "embed_views_unlimited": "{used} / ไม่จำกัด",
     "tab_seats": "ที่นั่งและเครดิต",
     "no_usage_in_days": "ไม่มีการใช้ AI ใน {days} วันที่ผ่านมา",
+    "agent_calls": "การเรียกจากเอเจนต์และแอปภายนอกในเดือนนี้",
     "plan_granted_until": "ฟรีจาก Aicser ถึง {date} ไม่มีการเรียกเก็บเงิน",
     "plan_granted": "มอบให้โดย Aicser ไม่มีการเรียกเก็บเงิน",
     "billing_via_enterprise": "Enterprise agreement — contact your account team for contract and invoices.",

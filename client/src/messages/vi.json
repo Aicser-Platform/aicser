@@ -849,6 +849,7 @@
     "embed_views_unlimited": "{used} / Không giới hạn",
     "tab_seats": "Chỗ ngồi & tín dụng",
     "no_usage_in_days": "Không dùng AI trong {days} ngày qua",
+    "agent_calls": "Lượt gọi từ tác tử và ứng dụng bên ngoài tháng này",
     "plan_granted_until": "Miễn phí từ Aicser đến {date}. Không tính phí.",
     "plan_granted": "Do Aicser cấp. Không tính phí.",
     "billing_via_enterprise": "Enterprise agreement — contact your account team for contract and invoices.",
