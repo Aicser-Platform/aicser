@@ -48,3 +48,8 @@ def default_org_name() -> str:
 
 def default_project_name() -> str:
     return os.getenv("AISER_DEFAULT_PROJECT_NAME", "My Project").strip() or "My Project"
+
+
+def operator_emails() -> set:
+    """Who runs this Aicser (AISER_OPERATOR_EMAILS): on Aicser Cloud, Aicser's own staff."""
+    return {e.strip().lower() for e in os.getenv("AISER_OPERATOR_EMAILS", "").split(",") if e.strip()}

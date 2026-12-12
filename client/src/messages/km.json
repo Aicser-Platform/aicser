@@ -869,6 +869,7 @@
     "embed_views_unlimited": "{used} / គ្មានដែនកំណត់",
     "tab_seats": "កៅអី និងក្រេឌីត",
     "no_usage_in_days": "គ្មានការប្រើ AI ក្នុងរយៈពេល {days} ថ្ងៃចុងក្រោយ",
+    "agent_calls": "ការហៅពីភ្នាក់ងារ និងកម្មវិធីខាងក្រៅក្នុងខែនេះ",
     "plan_granted_until": "ឥតគិតថ្លៃពី Aicser រហូតដល់ {date}។ មិនគិតប្រាក់ទេ។",
     "plan_granted": "ផ្តល់ដោយ Aicser។ មិនគិតប្រាក់ទេ។",
     "billing_via_enterprise": "Enterprise agreement — contact your account team for contract and invoices.",

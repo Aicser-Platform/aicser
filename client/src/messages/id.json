@@ -869,6 +869,7 @@
     "embed_views_unlimited": "{used} / Tanpa batas",
     "tab_seats": "Kursi & kredit",
     "no_usage_in_days": "Tidak ada penggunaan AI dalam {days} hari terakhir",
+    "agent_calls": "Panggilan dari agen dan aplikasi luar bulan ini",
     "plan_granted_until": "Gratis dari Aicser hingga {date}. Tidak ada tagihan.",
     "plan_granted": "Diberikan oleh Aicser. Tidak ada tagihan.",
     "billing_via_enterprise": "Enterprise agreement — contact your account team for contract and invoices.",

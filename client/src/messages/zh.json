@@ -849,6 +849,7 @@
     "embed_views_unlimited": "{used} / 无限制",
     "tab_seats": "席位与积分",
     "no_usage_in_days": "最近 {days} 天没有使用 AI",
+    "agent_calls": "本月外部智能体和应用的调用次数",
     "plan_granted_until": "Aicser 免费提供至 {date}，不收取费用。",
     "plan_granted": "由 Aicser 提供，不收取费用。",
     "billing_via_enterprise": "Enterprise agreement — contact your account team for contract and invoices.",
