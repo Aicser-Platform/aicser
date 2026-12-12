@@ -18909,7 +18909,10 @@
     "repeat_times": "times",
     "series_booked": "{count} bookings made",
     "series_some": "{booked} booked, {skipped} times were taken",
-    "series_free_only": "Book the free times only"
+    "series_free_only": "Book the free times only",
+    "customer_title": "This customer elsewhere",
+    "customer_owes": "Owes",
+    "customer_booking": "Booking"
   },
   "drives": {
     "title": "Sync to your drives",

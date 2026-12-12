@@ -312,7 +312,7 @@ async def test_teams_tenant_claimed_only_by_one_orgs_admin():
                 scope = (await c.execute(sa.text("SELECT udt_name FROM information_schema.columns "
                                                  "WHERE table_name = 'roles' AND column_name = 'scope'"))).scalar()
                 role = (await c.execute(sa.text(f"INSERT INTO roles (name, display_name, scope) VALUES ('org_admin', "
-                                                f"'Organization admin', (enum_range(NULL::{scope}))[1]) RETURNING id"))).scalar()
+                                                f"'Organization admin', CAST('organization' AS {scope})) RETURNING id"))).scalar()
             await c.execute(sa.text("INSERT INTO user_roles (id, user_id, role_id, organization_id, is_active, is_deleted) "
                                     "VALUES (gen_random_uuid(), :u, :r, :o, true, false)"), {"u": user, "r": role, "o": org})
         async with AsyncSession(engine) as db:
