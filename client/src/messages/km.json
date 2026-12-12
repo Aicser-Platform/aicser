@@ -21669,7 +21669,11 @@
     "related": "ពាក់ព័ន្ធ",
     "related_lineage": "ប្រភពដើម",
     "related_conversation": "ការសន្ទនា",
-    "subject_gone": "ធាតុនេះលែងមានទៀតហើយ។ សូមដោះស្រាយឧប្បត្តិហេតុនេះ។"
+    "subject_gone": "ធាតុនេះលែងមានទៀតហើយ។ សូមដោះស្រាយឧប្បត្តិហេតុនេះ។",
+    "cause_payment_stuck": "ការបង់ប្រាក់មិនទាន់កត់ត្រា",
+    "cause_payment_unknown": "ការបង់ប្រាក់មិនត្រូវនឹងតំណ",
+    "cause_automation_run": "ស្វ័យប្រវត្តិកម្ម",
+    "cause_message_send": "សារ"
   },
   "schedule_picker": {
     "manual": "តែពេលមាននរណាចាប់ផ្តើម",

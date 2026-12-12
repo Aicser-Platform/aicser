@@ -21071,7 +21071,11 @@
     "related": "相关",
     "related_lineage": "血缘",
     "related_conversation": "对话",
-    "subject_gone": "相关项目已不存在。请解决此事件。"
+    "subject_gone": "相关项目已不存在。请解决此事件。",
+    "cause_payment_stuck": "未入账的付款",
+    "cause_payment_unknown": "无法匹配的付款",
+    "cause_automation_run": "自动化",
+    "cause_message_send": "消息"
   },
   "schedule_picker": {
     "manual": "仅在手动启动时",

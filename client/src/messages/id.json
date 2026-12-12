@@ -21516,7 +21516,11 @@
     "related": "Terkait",
     "related_lineage": "Silsilah",
     "related_conversation": "Percakapan",
-    "subject_gone": "Item yang dimaksud sudah tidak ada. Selesaikan insiden ini."
+    "subject_gone": "Item yang dimaksud sudah tidak ada. Selesaikan insiden ini.",
+    "cause_payment_stuck": "Pembayaran belum tercatat",
+    "cause_payment_unknown": "Pembayaran tanpa tautan",
+    "cause_automation_run": "Otomatisasi",
+    "cause_message_send": "Pesan"
   },
   "schedule_picker": {
     "manual": "Hanya saat dijalankan manual",

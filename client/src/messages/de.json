@@ -21071,7 +21071,11 @@
     "related": "Verwandt",
     "related_lineage": "Herkunft",
     "related_conversation": "Unterhaltung",
-    "subject_gone": "Das betroffene Element existiert nicht mehr. Schließen Sie den Vorfall."
+    "subject_gone": "Das betroffene Element existiert nicht mehr. Schließen Sie den Vorfall.",
+    "cause_payment_stuck": "Zahlung nicht erfasst",
+    "cause_payment_unknown": "Nicht zugeordnete Zahlung",
+    "cause_automation_run": "Automatisierung",
+    "cause_message_send": "Nachrichten"
   },
   "schedule_picker": {
     "manual": "Nur bei manuellem Start",

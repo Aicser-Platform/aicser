@@ -30,6 +30,14 @@ CAUSES: Dict[str, Dict[str, Any]] = {
     "model_drift": {"event": "model.drift.detected", "label": "A prediction model drifted", "serious": False, "area": "model"},
     "metric_stale": {"event": "metric.stale", "label": "A metric's source tables changed", "serious": False, "area": "metric"},
     "chart_broken": {"event": "chart.broken", "label": "A saved chart stopped working", "serious": True, "area": "chart"},
+    # The business's own work, not only the platform's: money and messages that need a person.
+    "payment_stuck": {"event": "payment.unapplied", "label": "A payment arrived but isn't in the app yet",
+                          "serious": True, "area": "payment"},
+    "payment_unknown": {"event": "payment.unmatched", "label": "A payment arrived that matches no payment link",
+                          "serious": True, "area": "payment"},
+    "automation_run": {"event": "app.automation.failed", "label": "An app automation failed", "serious": True, "area": "app"},
+    "message_send": {"event": "message.send.failed", "label": "Messages aren't being delivered", "serious": True,
+                     "area": "messaging"},
 }
 RECOVERED_EVENT = "ops.recovered"
 FAILURE_FIELDS = ["cause", "subject_id", "name", "error", "href", "owner_user_id", "project_id", "details"]
@@ -40,6 +48,15 @@ def failure_event_types() -> Dict[str, Dict[str, Any]]:
     out = {c["event"]: {"label": c["label"], "fields": FAILURE_FIELDS} for c in CAUSES.values()}
     out[RECOVERED_EVENT] = {"label": "Something that was failing works again", "fields": ["cause", "subject_id", "name"]}
     return out
+
+
+def subject_key(*parts: Any) -> str:
+    """One subject made of several ids (an app and its automation), within the incident's 64 characters: readable when
+    it fits, else a stable digest, so the recovery finds the same incident."""
+    import hashlib
+
+    key = ":".join(str(p) for p in parts)
+    return key if len(key) <= 64 else "h:" + hashlib.sha256(key.encode()).hexdigest()[:62]
 
 
 def cause_of(event_type: str) -> Optional[str]:
