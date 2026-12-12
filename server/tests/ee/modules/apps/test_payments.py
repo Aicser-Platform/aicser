@@ -460,7 +460,7 @@ def test_payment_routes_resolve_to_themselves_not_to_an_app():
 
     assert first("GET", "/apps/payment-accounts") == "list_payment_accounts"
     assert first("DELETE", "/apps/payment-accounts/a1") == "remove_payment_account"
-    assert first("POST", "/apps/a1/records/invoices/r1/payment-link") == "create_payment_link"
-    assert first("GET", "/apps/a1/records/invoices/r1/payments") == "list_record_payments"
+    assert first("POST", "/apps/a1/entities/invoices/records/r1/payment-link") == "create_payment_link"
+    assert first("GET", "/apps/a1/entities/invoices/records/r1/payments") == "list_record_payments"
     assert first("POST", "/apps/a1/payments/q1/confirm") == "confirm_payment"
     assert first("GET", "/apps/public-pay/tok") == "open_payment"
