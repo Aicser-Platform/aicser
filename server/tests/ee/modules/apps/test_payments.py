@@ -181,6 +181,8 @@ async def pay(env, monkeypatch):
 
     S, org, engine = env
     monkeypatch.setattr(P, "async_session", __import__("src.db.session", fromlist=["x"]).async_session)
+    from src.modules.apps import work  # bound the pooled maker at import: use this test's engine (its own loop)
+    monkeypatch.setattr(work, "async_session", __import__("src.db.session", fromlist=["x"]).async_session)
     yield S, org, P
     async with engine.begin() as conn:
         await conn.execute(sa.text("DELETE FROM app_pay_requests WHERE organization_id = CAST(:o AS uuid)"), {"o": org})
