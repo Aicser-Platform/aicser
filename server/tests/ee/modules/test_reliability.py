@@ -95,3 +95,23 @@ def test_the_cap_table_template_is_a_valid_app():
 
     spec = parse(dict(TEMPLATES["cap_table"]))
     assert spec.entity("holdings") and spec.entity("shareholders")
+
+
+@pytest.mark.asyncio
+async def test_chat_app_buttons_decide_app_and_workflow_approvals_as_the_person(monkeypatch):
+    from src.modules.agent import channel_chat as CC
+
+    calls = []
+
+    async def app_decide(item, user, decision, note=None):
+        calls.append(("app", item, user, decision))
+
+    async def wf_decide(aid, user, approve, note=None):
+        calls.append(("workflow", aid, user, approve))
+
+    monkeypatch.setattr("src.modules.apps.work.decide", app_decide)
+    monkeypatch.setattr("src.modules.agent.workflow_engine.decide", wf_decide)
+    assert await CC.act("a:item-1", "ok", "u1") == "Approved."
+    assert await CC.act("w:appr-2", "no", "u1") == "Rejected."
+    assert calls == [("app", "item-1", "u1", "approve"), ("workflow", "appr-2", "u1", False)]
+    assert CC.buttons_for({"type": "decision"}) == [("Approve", "ok"), ("Reject", "no")]
