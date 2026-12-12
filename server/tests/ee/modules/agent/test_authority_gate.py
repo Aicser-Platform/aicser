@@ -145,3 +145,40 @@ async def test_asker_cannot_approve_but_can_withdraw(world, monkeypatch):
 
 def test_handler_registered():
     assert AR.handles(G.KIND)
+
+
+def _steps(monkeypatch, steps):
+    from src.modules.agent import workspace as W
+
+    async def list_steps(_run_id):
+        return [SimpleNamespace(tool_name=t, kind=k, status=st, args=a) for t, k, st, a in steps]
+
+    async def amount_for(_name, args, _org):
+        return args.get("amount")
+
+    monkeypatch.setattr(W, "list_steps", list_steps)
+    monkeypatch.setattr("src.core.autonomy.amount_for", amount_for)
+    monkeypatch.setattr("src.core.autonomy.area_of", lambda name: "payments" if name.startswith("payments") else None)
+
+
+@pytest.mark.asyncio
+async def test_a_payment_split_into_pieces_is_decided_as_the_whole(world, monkeypatch):
+    asked = []
+
+    async def decide(org, requester, area, amount):
+        asked.append(amount)
+        return authority.Decision(area=area, amount=amount, rule={"area": area}, groups=[] if amount <= 30000 else [["cfo"]])
+
+    monkeypatch.setattr(authority, "decide", decide)
+    # Two refunds of 20,000 already went out in this task; the third piece takes the task to 60,000.
+    _steps(monkeypatch, [("payments_refund", "tool", "ok", {"amount": 20000}), ("payments_refund", "tool", "ok", {"amount": 20000}),
+                         ("search_docs", "tool", "ok", {"amount": 99999})])
+    needed = await G.check(world.run, CALLER, SPEC, {"name": "payments_refund", "arguments": {"amount": 20000}}, "call-3")
+    assert asked == [60000] and needed and needed["requests"]
+
+
+@pytest.mark.asyncio
+async def test_after_a_no_every_further_action_in_that_area_asks(world, monkeypatch):
+    _decision(monkeypatch, [])
+    _steps(monkeypatch, [("payments_refund", "approval", "denied", {"amount": 25000})])
+    assert await G.check(world.run, CALLER, SPEC, {"name": "payments_transfer", "arguments": {"amount": 10}}, "call-2") == {"own": True}
