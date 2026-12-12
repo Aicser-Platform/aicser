@@ -17040,6 +17040,10 @@
     "pay_confirm_title": "Estos movimientos parecen pagos",
     "pay_confirm": "{n, plural, one {Confirmar # pago} other {Confirmar # pagos}}",
     "pay_confirmed": "{n, plural, one {# pago confirmado} other {# pagos confirmados}}",
+    "send_message": "Enviar",
+    "discard_message": "Descartar",
+    "message_sent": "Enviado.",
+    "message_discarded": "Descartado.",
     "my_work": "Mi trabajo",
     "title": "Aplicaciones",
     "description": "Guarda registros empresariales —clientes, acuerdos, empleados, facturas— en tablas reales con reglas, relaciones e historial completo.",
@@ -18226,7 +18230,9 @@
     "view_goals": "Todos los objetivos",
     "view_week": "Esta semana",
     "who_decides": "Quién decide",
-    "who_decides_tip": "Quién aprueba pagos, compras y contratos según el importe, y suplentes en ausencias."
+    "who_decides_tip": "Quién aprueba pagos, compras y contratos según el importe, y suplentes en ausencias.",
+    "measures_in_goals": "Medidas: crea un objetivo con métrica y meta en Objetivos",
+    "goals_earlier": "Medidas de etapa anteriores ({count})"
   },
   "country": {
     "title": "País",

@@ -17042,6 +17042,10 @@
     "pay_confirm_title": "Ces lignes bancaires ressemblent à des paiements",
     "pay_confirm": "{n, plural, one {Confirmer # paiement} other {Confirmer # paiements}}",
     "pay_confirmed": "{n, plural, one {# paiement confirmé} other {# paiements confirmés}}",
+    "send_message": "Envoyer",
+    "discard_message": "Abandonner",
+    "message_sent": "Envoyé.",
+    "message_discarded": "Abandonné.",
     "my_work": "Mon travail",
     "title": "Applications",
     "description": "Gérez vos données métier — clients, contrats, employés, factures — dans de vraies tables avec des règles, des liens et un historique complet.",
@@ -18228,7 +18232,9 @@
     "view_goals": "Tous les objectifs",
     "view_week": "Cette semaine",
     "who_decides": "Qui décide",
-    "who_decides_tip": "Qui approuve paiements, achats et contrats selon le montant, et les suppléants en cas d’absence."
+    "who_decides_tip": "Qui approuve paiements, achats et contrats selon le montant, et les suppléants en cas d’absence.",
+    "measures_in_goals": "Mesures : créez un objectif avec un indicateur et une cible dans Objectifs",
+    "goals_earlier": "Anciennes mesures d’étape ({count})"
   },
   "country": {
     "title": "Pays",

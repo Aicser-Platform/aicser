@@ -18565,6 +18565,10 @@
     "pay_confirm_title": "Các giao dịch này có vẻ là khoản thanh toán",
     "pay_confirm": "{n, plural, other {Xác nhận # khoản thanh toán}}",
     "pay_confirmed": "{n, plural, other {Đã xác nhận # khoản thanh toán}}",
+    "send_message": "Gửi",
+    "discard_message": "Bỏ",
+    "message_sent": "Đã gửi.",
+    "message_discarded": "Đã bỏ.",
     "my_work": "Việc của tôi",
     "title": "Ứng dụng",
     "description": "Quản lý dữ liệu kinh doanh — khách hàng, giao dịch, nhân viên, hóa đơn — trong các bảng có quy tắc, liên kết và lịch sử đầy đủ.",
@@ -19751,7 +19755,9 @@
     "view_goals": "Mọi mục tiêu",
     "view_week": "Tuần này",
     "who_decides": "Ai quyết định",
-    "who_decides_tip": "Ai duyệt thanh toán, mua hàng và hợp đồng theo số tiền, và người thay khi vắng mặt."
+    "who_decides_tip": "Ai duyệt thanh toán, mua hàng và hợp đồng theo số tiền, và người thay khi vắng mặt.",
+    "measures_in_goals": "Chỉ số: đặt mục tiêu có chỉ số và chỉ tiêu trong Mục tiêu",
+    "goals_earlier": "Chỉ số giai đoạn trước ({count})"
   },
   "country": {
     "title": "Quốc gia",

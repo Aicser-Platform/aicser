@@ -17042,6 +17042,10 @@
     "pay_confirm_title": "这些银行流水像是付款",
     "pay_confirm": "{n, plural, other {确认 # 笔付款}}",
     "pay_confirmed": "{n, plural, other {已确认 # 笔付款}}",
+    "send_message": "发送",
+    "discard_message": "放弃",
+    "message_sent": "已发送。",
+    "message_discarded": "已放弃。",
     "my_work": "我的工作",
     "title": "应用",
     "description": "将客户、交易、员工、发票等业务记录保存为真实的数据表，并支持规则、关联和完整的历史记录。",
@@ -18228,7 +18232,9 @@
     "view_goals": "全部目标",
     "view_week": "本周",
     "who_decides": "谁来决定",
-    "who_decides_tip": "按金额谁批准付款、采购和合同，以及有人不在时的代理人。"
+    "who_decides_tip": "按金额谁批准付款、采购和合同，以及有人不在时的代理人。",
+    "measures_in_goals": "衡量：在“目标”中设置带指标和目标值的目标",
+    "goals_earlier": "以前的阶段衡量（{count}）"
   },
   "country": {
     "title": "国家",

@@ -80,6 +80,7 @@ from src.shared.jobs.tasks import (
     send_shop_digests,
     deliver_messages,
     watch_ai_balance,
+    watch_ai_quality,
     dispatch_platform_events,
     run_due_drive_links,
     drift_retrain_ml_models,
@@ -171,6 +172,7 @@ _JOB_FUNCTIONS = [
     score_scheduled_ml_models,       # cron (hourly): scheduled batch scoring into a refreshed dataset (EE Models)
     sweep_app_automations,           # cron (every minute): app automations not yet handled (EE Apps)
     send_shop_digests,               # cron (hourly): each shop's day summary at its hour, shop time (EE Apps)
+    watch_ai_quality,                # cron (daily): warn when AI answers got clearly worse this week (EE)
     watch_ai_balance,                # cron (hourly): warn before the shared AI account runs out (EE)
     deliver_messages,                # cron (every minute): queued WhatsApp/Telegram/Messenger messages, retries, retention (EE)
     dispatch_platform_events,        # cron (every minute): events to triggers and waiting agent tasks; due waits
@@ -469,6 +471,13 @@ class WorkerSettings:
             second=15,  # every minute
             name="platform_events",
             timeout=300,
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["watch_ai_quality"],
+            hour=6,
+            minute=40,
+            name="watch_ai_quality",
+            timeout=600,
         ),
         cron(
             _FUNCTIONS_BY_NAME["watch_ai_balance"],

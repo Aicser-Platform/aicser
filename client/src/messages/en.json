@@ -18880,7 +18880,11 @@
     "standing_read_start": "Read them here",
     "pay_confirm_title": "These bank lines look like payments",
     "pay_confirm": "{n, plural, one {Confirm # payment} other {Confirm # payments}}",
-    "pay_confirmed": "{n, plural, one {# payment confirmed} other {# payments confirmed}}"
+    "pay_confirmed": "{n, plural, one {# payment confirmed} other {# payments confirmed}}",
+    "send_message": "Send",
+    "discard_message": "Discard",
+    "message_sent": "Sent.",
+    "message_discarded": "Discarded."
   },
   "drives": {
     "title": "Sync to your drives",
@@ -20540,7 +20544,9 @@
     "view_goals": "All goals",
     "view_week": "This week",
     "who_decides": "Who decides",
-    "who_decides_tip": "Who approves payments, purchases and contracts, by amount, and deputies while someone is away."
+    "who_decides_tip": "Who approves payments, purchases and contracts, by amount, and deputies while someone is away.",
+    "measures_in_goals": "Measures: set a goal with a metric and a target in Goals",
+    "goals_earlier": "Earlier stage measures ({count})"
   },
   "country": {
     "title": "Country",

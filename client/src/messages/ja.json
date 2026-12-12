@@ -17042,6 +17042,10 @@
     "pay_confirm_title": "支払いと思われる銀行明細",
     "pay_confirm": "{n, plural, other {#件の支払いを確定}}",
     "pay_confirmed": "{n, plural, other {#件の支払いを確定しました}}",
+    "send_message": "送信",
+    "discard_message": "破棄",
+    "message_sent": "送信しました。",
+    "message_discarded": "破棄しました。",
     "my_work": "マイワーク",
     "title": "アプリ",
     "description": "顧客、商談、従業員、請求書などの業務データを、ルールや関連付け、完全な履歴を備えた実際のテーブルで管理できます。",
@@ -18228,7 +18232,9 @@
     "view_goals": "すべての目標",
     "view_week": "今週",
     "who_decides": "決裁者",
-    "who_decides_tip": "金額ごとの支払・購買・契約の承認者と、不在時の代理人。"
+    "who_decides_tip": "金額ごとの支払・購買・契約の承認者と、不在時の代理人。",
+    "measures_in_goals": "指標：目標タブで指標と目標値のある目標を設定",
+    "goals_earlier": "以前のステージ指標（{count}）"
   },
   "country": {
     "title": "国",

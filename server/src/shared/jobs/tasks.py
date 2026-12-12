@@ -1095,6 +1095,15 @@ async def watch_ai_balance(ctx: Dict[str, Any]) -> Dict[str, Any]:
     return await watch()
 
 
+async def watch_ai_quality(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Cron (daily): tell an organization's owners and admins when its AI answers got clearly worse this week (EE)."""
+    try:
+        from src.modules.ai.quality_watch import watch
+    except Exception:
+        return {"skipped": "AI is part of the Enterprise edition"}
+    return await watch()
+
+
 async def run_due_drive_links(ctx: Dict[str, Any]) -> Dict[str, Any]:
     """Cron (every 5 minutes): refresh exports and check inbox folders whose time has come (EE Drives)."""
     try:
