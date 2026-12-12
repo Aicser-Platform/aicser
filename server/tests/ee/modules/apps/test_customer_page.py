@@ -93,3 +93,29 @@ async def test_what_their_customer_record_owes_can_be_paid_from_the_page(env, mo
     assert "/pay/" in (await C.pay(token, str(app.id), "invoices", inv["id"]))["url"]
     with pytest.raises(AppError, match="Nothing is owed"):
         await C.pay(C.sign(org, "someone@else.example"), str(app.id), "invoices", inv["id"])
+
+
+@pytest.mark.asyncio
+async def test_staff_see_one_customer_across_apps_by_email_or_phone_and_only_apps_they_may_open(env, monkeypatch, quiet):
+    S, org, _ = env
+    _always_open(monkeypatch)
+    crm = await _app(S, org, "bookings")
+    other = await _app(S, org, "bookings")
+    svc = await S.write_record(crm, "services", {"name": "Massage", "minutes": 60, "capacity": 1}, USER)
+    client = await S.write_record(crm, "clients", {"name": "Dara", "email": "Dara@Example.com", "phone": "+855 12 345 678"}, USER)
+    booked = await S.write_record(crm, "bookings", {"title": "Dara", "service": svc["id"], "starts_at": _soon(2),
+                                                    "contact_email": "dara@example.com"}, USER)
+    by_phone = await S.write_record(other, "clients", {"name": "Dara S.", "phone": "012 345 678"}, USER)
+    hidden = await _app(S, org, "bookings")
+    await S.write_record(hidden, "clients", {"name": "Dara", "email": "dara@example.com"}, USER)
+
+    async def may_open(app):
+        return str(app.id) != str(hidden.id)
+
+    p = await C.profile(crm, "clients", client["id"], may_open)
+    assert (p["email"], p["phone"]) == ("dara@example.com", "12345678")
+    assert C._digits("+855 12 345 678") == C._digits("012 345 678") == "12345678" and C._digits("1234") == ""
+    found = {(r["app_id"], r["id"]) for r in p["records"]}
+    assert (str(other.id), by_phone["id"]) in found and (str(crm.id), client["id"]) in found
+    assert all(r["app_id"] != str(hidden.id) for r in p["records"])  # an app they can't open isn't hinted at
+    assert [b["id"] for b in p["bookings"]] == [booked["id"]]
