@@ -76,3 +76,29 @@ async def test_two_people_booking_the_last_place_at_once_cannot_both_get_it(env)
              for i in range(4)]
     results = await asyncio.gather(*tries, return_exceptions=True)
     assert sum(not isinstance(r, Exception) for r in results) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_time_without_a_zone_means_the_businesss_time(env, monkeypatch):
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+
+    from src.modules.apps import records
+
+    S, org, _ = env
+
+    async def phnom_penh(_org):
+        return ZoneInfo("Asia/Phnom_Penh")
+
+    monkeypatch.setattr(records, "org_zone", phnom_penh)
+    app = await _app(S, org, "bookings")
+    svc = await S.write_record(app, "services", {"name": "Facial", "minutes": 45}, USER)
+    said = await S.write_record(app, "bookings", {"title": "From chat", "service": svc["id"], "starts_at": "2027-03-01T09:00:00"}, USER)
+    given = await S.write_record(app, "bookings", {"title": "From the page", "service": svc["id"],
+                                                   "starts_at": "2027-03-01T03:00:00Z"}, USER)
+
+    def utc(v):
+        return (v if isinstance(v, datetime) else datetime.fromisoformat(str(v).replace("Z", "+00:00"))).astimezone(timezone.utc)
+
+    assert utc(said["starts_at"]).hour == 2   # 9:00 in Phnom Penh, not 9:00 UTC
+    assert utc(given["starts_at"]).hour == 3  # a time with its zone is kept
