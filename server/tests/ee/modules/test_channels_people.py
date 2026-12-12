@@ -12,6 +12,15 @@ from src.db.session import async_session
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 
+@pytest.fixture(autouse=True)
+async def _fresh_pool():
+    # Connections an earlier module opened belong to its event loop: start each test on new ones.
+    from src.db.session import async_engine
+
+    await async_engine.dispose()
+    yield
+
+
 async def _role(db, name: str) -> str:
     found = (await db.execute(text("SELECT id FROM roles WHERE name = :n"), {"n": name})).scalar()
     if found is None:  # an unseeded test database: make the role this check reads

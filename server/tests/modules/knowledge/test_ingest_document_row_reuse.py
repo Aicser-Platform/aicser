@@ -44,7 +44,14 @@ async def test_ingest_document_reuses_precreated_row_instead_of_inserting_second
     row_result = MagicMock()
     row_result.scalar_one_or_none.return_value = placeholder  # the pre-created row
     update_result = MagicMock()
-    session.execute = AsyncMock(side_effect=[dedup_result, row_result, update_result])
+    answers = iter([dedup_result, row_result, update_result])
+
+    async def execute(*_a, **_k):
+        # The duplicate check, the pre-created row and its update; anything ingestion reads later (settings,
+        # counters) gets an empty result.
+        return next(answers, None) or MagicMock()
+
+    session.execute = AsyncMock(side_effect=execute)
 
     service = DocumentIngestionService(session)
     service._parse_file = AsyncMock(return_value=([RawSection(text="hello world")], {}))

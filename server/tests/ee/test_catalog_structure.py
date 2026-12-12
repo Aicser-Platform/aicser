@@ -15,7 +15,7 @@ async def db():
     from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
     from src.core.config import settings
-    from src.modules.catalog.models import CatalogAnnotation, GlossaryTerm
+    from src.modules.catalog.models import CatalogAnnotation, CatalogChange, GlossaryTerm
 
     url = str(getattr(settings, "DATABASE_URL", "") or "")
     if not url.startswith("postgresql+asyncpg://"):
@@ -28,6 +28,7 @@ async def db():
     async with scoped.begin() as conn:
         await conn.run_sync(lambda c: CatalogAnnotation.__table__.create(c))
         await conn.run_sync(lambda c: GlossaryTerm.__table__.create(c))
+        await conn.run_sync(lambda c: CatalogChange.__table__.create(c))  # filing keeps a history (catalog/hub.py)
     make = async_sessionmaker(scoped, class_=AsyncSession, expire_on_commit=False)
     try:
         async with make() as session:
