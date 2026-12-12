@@ -30,4 +30,10 @@ export ENCRYPTION_KEY="$(.venv/bin/python -c 'from cryptography.fernet import Fe
 
 docker exec "$PG" psql -U aicser -d aicser_test -qc "CREATE EXTENSION IF NOT EXISTS vector" >/dev/null
 .venv/bin/alembic upgrade heads >/dev/null
+# TEST_AS_APP_ROLE=1: run the tests as the server's own role (no superuser, row-level security on), as in production.
+if [ "${TEST_AS_APP_ROLE:-}" = 1 ]; then
+  export AISER_DB_APP_PASSWORD="$(openssl rand -hex 16)"
+  db_env="$(.venv/bin/python scripts/db_roles.py setup)"
+  eval "$db_env"
+fi
 .venv/bin/python -m pytest -q -p no:cacheprovider --import-mode=importlib -W ignore --ignore=tests/integration "${@:-tests}"

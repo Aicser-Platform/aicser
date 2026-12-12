@@ -392,6 +392,9 @@ services:
         set -e
         echo "Running migrations..."
         alembic -c alembic.ini upgrade heads
+        # With AISER_DB_APP_PASSWORD set, run as the app's own role (no superuser, row-level security on).
+        db_env="$$(python scripts/db_roles.py setup)"
+        eval "$$db_env"
         echo "Starting server with ${SERVER_WORKERS:-1} worker process(es)..."
         # Horizontal scale-out is opt-in via SERVER_WORKERS, not the default --
         # most self-hosted deployments are single-instance and a second
@@ -440,7 +443,12 @@ services:
         condition: service_healthy
       server:
         condition: service_healthy
-    entrypoint: ["/app/scripts/docker-entrypoint.sh", "python", "-m", "arq", "src.shared.jobs.worker.WorkerSettings"]
+    # With AISER_DB_APP_PASSWORD set, the worker uses the app's own role too (scripts/db_roles.py).
+    entrypoint:
+      - /app/scripts/docker-entrypoint.sh
+      - /bin/sh
+      - -c
+      - db_env="$$(python scripts/db_roles.py env)" && eval "$$db_env" && exec python -m arq src.shared.jobs.worker.WorkerSettings
     restart: unless-stopped
     networks: [default, runner]
 

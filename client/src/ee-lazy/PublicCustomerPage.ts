@@ -1,0 +1,1 @@
+export { PublicCustomerPage } from '@/ee';
