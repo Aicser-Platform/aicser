@@ -195,11 +195,16 @@ def models() -> dict:
     return {"object": "list", "data": [{"id": i, "object": "model", "owned_by": "aicser-ai"} for i in ids]}
 
 
+# Whisper reads at most ~224 tokens of prompt; longer only pushes out the words that matter.
+MAX_PROMPT_CHARS = 600
+
+
 @app.post("/v1/audio/transcriptions")
 def transcribe(
     file: UploadFile = File(...),
     model: str = Form(""),  # "preview": the fast model; anything else: WHISPER_MODEL (or the Khmer model)
     language: str = Form(""),
+    prompt: str = Form(""),  # words that may be said (names, products, field names): spelled the way they're written
     authorization: str = Header(""),
 ) -> dict:
     _check_key(authorization)
@@ -225,6 +230,7 @@ def transcribe(
             language="km" if chosen == KHMER_MODEL else requested,
             vad_filter=True,  # skip silence: no invented words on a quiet clip
             beam_size=1,
+            initial_prompt=prompt.strip()[:MAX_PROMPT_CHARS] or None,
         )
         text = " ".join(segment.text.strip() for segment in segments).strip()
     return {"text": text, "language": getattr(info, "language", None) or requested, "model": chosen}

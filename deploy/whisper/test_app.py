@@ -22,8 +22,11 @@ class _FakeWhisper:
     def __init__(self, name, device="cpu", compute_type="int8"):
         self.name, self.compute_type = name, compute_type
 
+    prompts = []
+
     def transcribe(self, path, language=None, **kwargs):
         _FakeWhisper.calls.append((self.name, language, self.compute_type))
+        _FakeWhisper.prompts.append(kwargs.get("initial_prompt"))
         head = open(path, "rb").read()
         detected = "km" if head.startswith(b"KM") else "zh" if head.startswith(b"ZH") else "en"
         probability = 0.4 if head.startswith(b"ZH?") else 0.95
@@ -150,3 +153,15 @@ def test_a_key_is_required_when_set(load):
     client = TestClient(app.app)
     r = client.post("/v1/audio/transcriptions", files={"file": ("a.wav", b"EN", "audio/wav")})
     assert r.status_code == 401
+
+
+def test_words_that_may_be_said_reach_whisper_as_its_prompt(load):
+    app = load()
+    client = TestClient(app.app)
+    _FakeWhisper.prompts = []
+    _post(client, b"EN...", prompt="Angkor Mart, Sokha Chan, Amount due.")
+    _post(client, b"EN...", prompt="x" * 5000)
+    _post(client, b"EN...")
+    assert _FakeWhisper.prompts[0] == "Angkor Mart, Sokha Chan, Amount due."
+    assert len(_FakeWhisper.prompts[1]) == app.MAX_PROMPT_CHARS  # longer only pushes out the words that matter
+    assert _FakeWhisper.prompts[2] is None
