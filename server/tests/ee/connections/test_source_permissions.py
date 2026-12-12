@@ -32,6 +32,7 @@ def test_the_rule_matches_owner_people_domains_and_groups_and_fails_closed():
 async def test_the_sql_filter_gives_the_same_answers_as_the_rule():
     from src.db import session as db_session
 
+    await db_session.async_engine.dispose()  # each test has its own event loop
     async with db_session.async_session() as db:
         for name, viewer in VIEWERS.items():
             got = await db.scalar(text(f"SELECT {acl_sql('kd')} FROM (SELECT CAST(:acl AS jsonb) AS source_acl) kd"),

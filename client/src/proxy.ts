@@ -23,6 +23,8 @@ const PUBLIC_PATHS = [
   '/f/',
   // Payment links a business sends its customers (the token in the address is the key).
   '/pay/',
+  // A customer's own page (bookings, what they owe): the signed token in the address is the key.
+  '/c/',
   // Pages published from apps (a blog, directory, catalog, jobs, events): the server checks each page's link.
   '/p/',
   // Phone remote for a slide show: the token in the address is the key, the phone isn't signed in.

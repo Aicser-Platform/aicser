@@ -18897,7 +18897,19 @@
     "form_no_times": "No times left on this day.",
     "form_choose_first": "Choose what to book first.",
     "form_times_in": "Times in {zone}",
-    "form_places_left": "{n} left"
+    "form_places_left": "{n} left",
+    "customer_link": "Send their page by email",
+    "customer_link_sent": "Sent to {email}",
+    "customer_link_copied": "Email isn't set up here, so the link was copied",
+    "repeat": "Repeat",
+    "repeat_none": "Doesn't repeat",
+    "repeat_daily": "Every day",
+    "repeat_weekly": "Every week",
+    "repeat_monthly": "Every month",
+    "repeat_times": "times",
+    "series_booked": "{count} bookings made",
+    "series_some": "{booked} booked, {skipped} times were taken",
+    "series_free_only": "Book the free times only"
   },
   "drives": {
     "title": "Sync to your drives",
@@ -21703,5 +21715,21 @@
     "reference": "Your payment's reference",
     "your_name": "Your name (optional)",
     "i_paid": "I've paid"
+  },
+  "customer_page": {
+    "title": "Your bookings and payments",
+    "bookings": "Coming up",
+    "owed": "To pay",
+    "invoice": "Invoice",
+    "pay": "Pay",
+    "move": "Change time",
+    "keep_time": "Keep this time",
+    "day": "Day",
+    "no_times": "No free times that day. Try another.",
+    "cancel": "Cancel",
+    "cancel_sure": "Cancel this booking?",
+    "cancel_yes": "Yes, cancel",
+    "cancel_no": "Keep it",
+    "nothing": "Nothing coming up and nothing to pay."
   }
 }
