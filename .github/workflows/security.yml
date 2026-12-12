@@ -23,7 +23,7 @@ jobs:
           python-version: "3.11"
       - run: python -m pip install pip-audit
       - name: Audit server requirements
-        run: pip-audit -r server/requirements.txt --progress-spinner off --desc on
+        run: pip-audit -r server/requirements-full.txt --progress-spinner off --desc on
 
   node-dependencies:
     name: Node dependencies (npm audit)

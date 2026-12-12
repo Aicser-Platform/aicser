@@ -87,7 +87,10 @@ services:
   # browser's speech service is missing or turned off; audio stays here and costs no AI credits.
   # The model (WHISPER_MODEL: tiny, base, small, medium) downloads into the volume once, at first
   # start (small: ~500 MB, a few minutes); voice falls back to "unavailable" until it's loaded.
+  # Off by default (about 250 MB of memory idle, a 1.5 GB image). Turn on with
+  # COMPOSE_PROFILES=voice plus AISER_STT_URL and AISER_TTS_URL=http://whisper:8000/v1 in deploy/.env.
   whisper:
+    profiles: [voice]
     build: ./whisper
     image: aiser-ee-whisper
     container_name: aiser-whisper-ee
@@ -104,7 +107,10 @@ services:
   # its road graph (minutes for one country; larger regions need more memory and time); later
   # starts reuse the built tiles. Change ROUTING_OSM_PBF_URL to cover your region, e.g. several
   # comma-separated Geofabrik extracts, then remove the volume to rebuild.
+  # Off by default (about 900 MB image plus the road graph). Turn on with COMPOSE_PROFILES=routing
+  # plus ROUTING_URL=http://routing:8002 in deploy/.env; without it, drive-time says it isn't set up.
   routing:
+    profiles: [routing]
     image: ghcr.io/gis-ops/docker-valhalla/valhalla:3.5.1
     container_name: aiser-routing-ee
     environment:
@@ -143,18 +149,19 @@ services:
       - path: .env.ee
         required: false
     environment: &server-env
-      ROUTING_URL: ${ROUTING_URL:-http://routing:8002}
-      WAREHOUSE_COMPUTE_URL: ${WAREHOUSE_COMPUTE_URL:-http://warehouse-compute:8100}
+      ROUTING_URL: ${ROUTING_URL:-}
+      # Set to http://warehouse-compute:8100 with WAREHOUSE_COMPUTE_REPLICAS=1 or more to use the pool.
+      WAREHOUSE_COMPUTE_URL: ${WAREHOUSE_COMPUTE_URL:-}
       # Scheduled notebook runs (the notebook-runner service); off while the key is empty.
       NOTEBOOK_RUNNER_URL: ${NOTEBOOK_RUNNER_URL:-http://notebook-runner:8200}
       NOTEBOOK_RUNNER_KEY: ${NOTEBOOK_RUNNER_KEY:-}
-      # Voice input fallback (the whisper service). Set AISER_STT_URL= (empty) in deploy/.env to
-      # use the AI provider's audio model instead.
-      AISER_STT_URL: ${AISER_STT_URL-http://whisper:8000/v1}
+      # Voice input on this server (the whisper service, profile "voice"). Empty: the AI provider's
+      # audio model hears it instead.
+      AISER_STT_URL: ${AISER_STT_URL:-}
       AISER_STT_API_KEY: ${WHISPER_API_KEY:-}
       # Read aloud with Piper TTS in the same speech service (natural CPU voice instead of the browser's).
-      # Set AISER_TTS_URL= (empty) to use native AI TTS (AISER_TTS_MODEL / OPENAI_API_KEY) instead.
-      AISER_TTS_URL: ${AISER_TTS_URL-http://whisper:8000/v1}
+      # Empty: native AI TTS (AISER_TTS_MODEL / OPENAI_API_KEY) instead.
+      AISER_TTS_URL: ${AISER_TTS_URL:-}
       TRINO_URL: ${TRINO_URL:-}
       APP_VERSION: ${AISER_VERSION:-1.1.1}
       AISER_VERSION: ${AISER_VERSION:-1.1.1}
@@ -467,6 +474,7 @@ services:
   # from the app server. Gold tables stay in object storage, so scale out by raising
   # WAREHOUSE_COMPUTE_REPLICAS (or `docker compose up -d --scale warehouse-compute=N`); the
   # service name resolves to every replica and busy nodes hand work to the next one.
+  # Off by default (0 replicas): queries run on the embedded engine in the app server.
   warehouse-compute:
     image: aiser-ee-server
     env_file: *server-env-file
@@ -481,7 +489,7 @@ services:
         condition: service_healthy
     entrypoint: ["/app/scripts/docker-entrypoint.sh", "python", "-m", "uvicorn", "ee.modules.warehouse.compute_app:app", "--host", "0.0.0.0", "--port", "8100"]
     deploy:
-      replicas: ${WAREHOUSE_COMPUTE_REPLICAS:-2}
+      replicas: ${WAREHOUSE_COMPUTE_REPLICAS:-0}
       resources:
         limits:
           cpus: "${WAREHOUSE_NODE_CPUS:-2}"

@@ -369,7 +369,7 @@ class DatabaseConnectorService:
             # BigQuery
             elif db_type == 'bigquery':
                 if not bigquery:
-                    return {'success': False, 'error': 'google-cloud-bigquery not installed'}
+                    return {'success': False, 'error': "BigQuery isn't included in this server image. Use the full image to connect to it."}
                 
                 from google.cloud import bigquery
                 client = bigquery.Client(project=config.get('project_id'))
