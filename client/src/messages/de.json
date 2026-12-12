@@ -17045,6 +17045,11 @@
     "discard_message": "Verwerfen",
     "message_sent": "Gesendet.",
     "message_discarded": "Verworfen.",
+    "form_pick_day": "Tag",
+    "form_no_times": "An diesem Tag sind keine Zeiten mehr frei.",
+    "form_choose_first": "Wählen Sie zuerst, was Sie buchen möchten.",
+    "form_times_in": "Zeiten in {zone}",
+    "form_places_left": "Noch {n}",
     "my_work": "Meine Arbeit",
     "title": "Apps",
     "description": "Verwalten Sie Geschäftsdaten – Kunden, Deals, Mitarbeitende, Rechnungen – in echten Tabellen mit Regeln, Verknüpfungen und vollständigem Verlauf.",
@@ -21329,5 +21334,20 @@
     "tpl_draft": "Entwurf",
     "tpl_paused": "Pausiert",
     "tpl_disabled": "Deaktiviert"
+  },
+  "hours": {
+    "title": "Öffnungszeiten",
+    "subtitle": "In {zone}. Buchungen bieten nur diese Zeiten an.",
+    "not_set": "Noch nicht festgelegt: werktags 9:00–17:00 in {zone}, bis Sie speichern.",
+    "opens": "Öffnet",
+    "closes": "Schließt",
+    "closed": "Geschlossen",
+    "add_break": "Pause hinzufügen",
+    "holidays": "An Feiertagen geschlossen",
+    "closed_days": "Weitere Schließtage",
+    "add": "Hinzufügen",
+    "remove": "Entfernen",
+    "save": "Zeiten speichern",
+    "saved": "Öffnungszeiten gespeichert"
   }
 }

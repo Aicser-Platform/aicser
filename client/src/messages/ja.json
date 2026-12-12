@@ -17045,6 +17045,11 @@
     "discard_message": "破棄",
     "message_sent": "送信しました。",
     "message_discarded": "破棄しました。",
+    "form_pick_day": "日付",
+    "form_no_times": "この日に空いている時間はありません。",
+    "form_choose_first": "先に予約する内容を選んでください。",
+    "form_times_in": "{zone} の時刻",
+    "form_places_left": "残り {n}",
     "my_work": "マイワーク",
     "title": "アプリ",
     "description": "顧客、商談、従業員、請求書などの業務データを、ルールや関連付け、完全な履歴を備えた実際のテーブルで管理できます。",
@@ -21329,5 +21334,20 @@
     "tpl_draft": "下書き",
     "tpl_paused": "一時停止",
     "tpl_disabled": "無効"
+  },
+  "hours": {
+    "title": "営業時間",
+    "subtitle": "{zone} の時刻です。予約はこの時間だけを案内します。",
+    "not_set": "未設定：保存するまで {zone} の平日 9:00–17:00 です。",
+    "opens": "開店",
+    "closes": "閉店",
+    "closed": "休業",
+    "add_break": "休憩を追加",
+    "holidays": "祝日は休業",
+    "closed_days": "その他の休業日",
+    "add": "追加",
+    "remove": "削除",
+    "save": "営業時間を保存",
+    "saved": "営業時間を保存しました"
   }
 }

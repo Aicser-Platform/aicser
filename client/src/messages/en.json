@@ -19105,7 +19105,12 @@
     "send_message": "Send",
     "discard_message": "Discard",
     "message_sent": "Sent.",
-    "message_discarded": "Discarded."
+    "message_discarded": "Discarded.",
+    "form_pick_day": "Day",
+    "form_no_times": "No times left on this day.",
+    "form_choose_first": "Choose what to book first.",
+    "form_times_in": "Times in {zone}",
+    "form_places_left": "{n} left"
   },
   "drives": {
     "title": "Sync to your drives",
@@ -21835,5 +21840,20 @@
     "tpl_draft": "Draft",
     "tpl_paused": "Paused",
     "tpl_disabled": "Disabled"
+  },
+  "hours": {
+    "title": "Opening hours",
+    "subtitle": "In {zone}. Bookings offer only these times.",
+    "not_set": "Not set yet: weekdays 9:00–17:00 in {zone} until you save.",
+    "opens": "Opens",
+    "closes": "Closes",
+    "closed": "Closed",
+    "add_break": "Add a break",
+    "holidays": "Closed on public holidays",
+    "closed_days": "Other closed days",
+    "add": "Add",
+    "remove": "Remove",
+    "save": "Save hours",
+    "saved": "Opening hours saved"
   }
 }

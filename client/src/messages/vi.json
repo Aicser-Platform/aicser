@@ -18568,6 +18568,11 @@
     "discard_message": "Bỏ",
     "message_sent": "Đã gửi.",
     "message_discarded": "Đã bỏ.",
+    "form_pick_day": "Ngày",
+    "form_no_times": "Không còn giờ trống trong ngày này.",
+    "form_choose_first": "Hãy chọn dịch vụ cần đặt trước.",
+    "form_times_in": "Giờ theo {zone}",
+    "form_places_left": "Còn {n}",
     "my_work": "Việc của tôi",
     "title": "Ứng dụng",
     "description": "Quản lý dữ liệu kinh doanh — khách hàng, giao dịch, nhân viên, hóa đơn — trong các bảng có quy tắc, liên kết và lịch sử đầy đủ.",
@@ -22137,5 +22142,20 @@
     "tpl_draft": "Nháp",
     "tpl_paused": "Tạm dừng",
     "tpl_disabled": "Đã tắt"
+  },
+  "hours": {
+    "title": "Giờ mở cửa",
+    "subtitle": "Theo giờ {zone}. Lịch đặt chỉ hiển thị các giờ này.",
+    "not_set": "Chưa thiết lập: ngày thường 9:00–17:00 theo giờ {zone} cho đến khi bạn lưu.",
+    "opens": "Mở cửa",
+    "closes": "Đóng cửa",
+    "closed": "Đóng cửa",
+    "add_break": "Thêm giờ nghỉ",
+    "holidays": "Nghỉ vào ngày lễ",
+    "closed_days": "Ngày nghỉ khác",
+    "add": "Thêm",
+    "remove": "Xóa",
+    "save": "Lưu giờ",
+    "saved": "Đã lưu giờ mở cửa"
   }
 }
