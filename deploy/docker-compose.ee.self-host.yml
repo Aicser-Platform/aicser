@@ -49,9 +49,14 @@ services:
   # start (small: ~500 MB, a few minutes); voice reports "unavailable" until it's loaded.
   whisper:
     image: ${AISER_WHISPER_IMAGE:-aiser-ee-whisper:self-host}
-    build: ./whisper
+    build:
+      context: ./whisper
+      args:
+        KHMER_KRAMA: ${KHMER_KRAMA:-1}
     container_name: aiser-whisper-ee
     environment:
+      KHMER_ENGINE: ${KHMER_ENGINE:-krama}
+      KH_ASR_BEAM: ${KH_ASR_BEAM:-}
       WHISPER_MODEL: ${WHISPER_MODEL:-small}
       WHISPER_API_KEY: ${WHISPER_API_KEY:-}
     volumes:

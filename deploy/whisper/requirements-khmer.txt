@@ -1,0 +1,6 @@
+# Krama Khmer ASR (KHMER_KRAMA=1). PyTorch comes from TORCH_INDEX (CPU by default).
+transformers>=5.18
+safetensors>=0.4
+soundfile>=0.12
+soxr>=0.5
+huggingface_hub>=0.30

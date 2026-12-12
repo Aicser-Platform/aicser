@@ -298,6 +298,7 @@ async def test_teams_tenant_claimed_only_by_one_orgs_admin():
 
     engine = create_async_engine(session.async_engine.url, poolclass=NullPool)
     org, user, tenant = str(uuid.uuid4()), str(uuid.uuid4()), f"tenant-{uuid.uuid4().hex[:8]}"
+    made_role, role = False, None
     email = f"admin-{user[:8]}@example.com"
     try:
         async with engine.begin() as c:
@@ -306,6 +307,12 @@ async def test_teams_tenant_claimed_only_by_one_orgs_admin():
             await c.execute(sa.text("INSERT INTO users (id, user_id, email, username, is_active) VALUES (:u, :u, :e, :e, true)"),
                             {"u": user, "e": email})
             role = (await c.execute(sa.text("SELECT id FROM roles WHERE name = 'org_admin' LIMIT 1"))).scalar()
+            made_role = role is None  # an unseeded test database: the role this check reads
+            if made_role:
+                scope = (await c.execute(sa.text("SELECT udt_name FROM information_schema.columns "
+                                                 "WHERE table_name = 'roles' AND column_name = 'scope'"))).scalar()
+                role = (await c.execute(sa.text(f"INSERT INTO roles (name, display_name, scope) VALUES ('org_admin', "
+                                                f"'Organization admin', (enum_range(NULL::{scope}))[1]) RETURNING id"))).scalar()
             await c.execute(sa.text("INSERT INTO user_roles (id, user_id, role_id, organization_id, is_active, is_deleted) "
                                     "VALUES (gen_random_uuid(), :u, :r, :o, true, false)"), {"u": user, "r": role, "o": org})
         async with AsyncSession(engine) as db:
@@ -318,6 +325,8 @@ async def test_teams_tenant_claimed_only_by_one_orgs_admin():
             await c.execute(sa.text("DELETE FROM user_roles WHERE user_id = :u"), {"u": user})
             await c.execute(sa.text("DELETE FROM users WHERE id = :u"), {"u": user})
             await c.execute(sa.text("DELETE FROM organizations WHERE id = :o"), {"o": org})
+            if made_role:
+                await c.execute(sa.text("DELETE FROM roles WHERE id = :r"), {"r": role})
         await engine.dispose()
 
 
