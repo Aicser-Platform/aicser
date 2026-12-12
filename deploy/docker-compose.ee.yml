@@ -109,6 +109,37 @@ services:
     mem_limit: ${WHISPER_MEMORY:-4g}
     restart: unless-stopped
 
+  # Aicser's own model (aicser-llm, kh-tts): Gemma 4 E4B with the round's LoRA, on this machine's CPU. Off by default;
+  # turn on with COMPOSE_PROFILES=aicser-llm and, for the server, AISER_MODEL_RUNTIME_URL=http://aicser-llm:8080/v1 and
+  # AISER_RUNTIME_TIERS=0 (in the model picker only; the default models stay). AICSER_LLM_DIR holds the base GGUF and
+  # the LoRA GGUF (convert_lora_to_gguf.py); AICSER_LLM_LORA empty serves a merged GGUF as it is.
+  aicser-llm:
+    profiles: [aicser-llm]
+    image: ${LLAMACPP_IMAGE:-ghcr.io/ggml-org/llama.cpp:server}
+    container_name: aiser-aicser-llm-ee
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        exec /app/llama-server -m "/models/$$AICSER_LLM_BASE" $${AICSER_LLM_LORA:+--lora "/models/$$AICSER_LLM_LORA"}
+        --alias "$$AICSER_LLM_NAME" --host 0.0.0.0 --port 8080 -c $$AICSER_LLM_CONTEXT --jinja --parallel 1
+        --cache-reuse 256 -t $$AICSER_LLM_THREADS
+    environment:
+      AICSER_LLM_BASE: ${AICSER_LLM_BASE:-gemma-4-E4B-it-Q4_K_M.gguf}
+      AICSER_LLM_LORA: ${AICSER_LLM_LORA-lora-r5.gguf}
+      AICSER_LLM_NAME: ${AICSER_LLM_NAME:-aicser-llm-v1.0-e4b}
+      AICSER_LLM_CONTEXT: ${AICSER_LLM_CONTEXT:-16384}
+      AICSER_LLM_THREADS: ${AICSER_LLM_THREADS:-4}
+    volumes:
+      - ${AICSER_LLM_DIR:-./models/aicser-llm}:/models:ro
+    mem_limit: ${AICSER_LLM_MEMORY:-8g}
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+    restart: unless-stopped
+
   # Drive-time and routing for location analysis: Valhalla (MIT) on OpenStreetMap roads
   # (© OpenStreetMap contributors, ODbL). The first start downloads the region below and builds
   # its road graph (minutes for one country; larger regions need more memory and time); later

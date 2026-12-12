@@ -686,3 +686,16 @@ def test_sqlgym_notebooks_are_private_and_compile(tmp_path):
             assert meta["dataset_sources"] == ["someone/aicser-sqlgym-examples"]
             run = sources[-1]
             assert "load_in_4bit=False" in run and "tuned_acc > base_acc" in run  # bf16 LoRA, gated save
+
+
+def test_picker_only_keeps_the_defaults_and_lists_aicsers_own_model(monkeypatch):
+    import os
+
+    monkeypatch.setenv("AISER_MODEL_RUNTIME_URL", "http://aicser-llm:8080/v1")
+    monkeypatch.setenv("AISER_RUNTIME_TIERS", "0")
+    p = R.apply_runtime_env(_lister({"http://aicser-llm:8080/v1": ["aicser-llm-v1.0-e4b"]}))
+    assert p.served[0].entry.id == "aicser-llm-v1.0-e4b" and p.served[0].verdict == "ok"
+    assert "PRIMARY_MODEL_ENDPOINT" not in os.environ and "REASONING_MODEL_ENDPOINT" not in os.environ
+    [entry] = json.loads(os.environ["AISER_PRIVATE_MODELS"])
+    assert (entry["model"], entry["api_base"], entry["name"]) == ("openai/aicser-llm-v1.0-e4b", "http://aicser-llm:8080/v1",
+                                                                  "Aicser · aicser-llm-v1.0-e4b")
