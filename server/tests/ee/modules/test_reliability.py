@@ -34,8 +34,10 @@ def test_only_a_mode_built_on_data_needs_a_source(mode, fields, refused):
 
     from src.modules.ai.api_streaming import ChatRequestSchema, _refuse_data_mode_without_data
 
-    class Url:
-        url = "http://x/api/ai/analyze"
+    from starlette.datastructures import URL
+
+    class Url:  # the query string must not hide the path (it did: ?stream=false skipped the rule)
+        url = URL("http://x/api/ai/analyze?stream=false")
 
     req = ChatRequestSchema(query="q", analysis_mode=mode, conversation_id="c", **fields)
     if refused:
@@ -49,8 +51,10 @@ def test_only_a_mode_built_on_data_needs_a_source(mode, fields, refused):
 def test_calls_from_inside_the_server_bring_their_own_scope():
     from src.modules.ai.api_streaming import ChatRequestSchema, _refuse_data_mode_without_data
 
+    from starlette.datastructures import URL
+
     class Inside:
-        url = "http://x/messaging"
+        url = URL("http://x/messaging?next=/analyze")
 
     _refuse_data_mode_without_data(ChatRequestSchema(query="q", analysis_mode="standard", conversation_id="c"), Inside())
 
