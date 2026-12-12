@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { AppHeader } from '@/components/app-shell/AppHeader';
@@ -15,8 +14,6 @@ import { OnboardingBootstrap } from '@/components/onboarding/OnboardingBootstrap
 import { CE_ONBOARDING_AWAITING_DATA, CE_ONBOARDING_DATA_CONNECTED } from '@/components/onboarding/CeOnboardingModal';
 import { useDataSources } from '@/hooks/useDataSources';
 import { useDataSourceStore } from '@/stores/useDataSourceStore';
-import { fetchApi } from '@/utils/api';
-import { isEnterpriseEdition } from '@/utils/appPaths';
 import '@/styles/aicser-ui.css';
 import '@/styles/app-shell.css';
 
@@ -90,10 +87,10 @@ const CustomLayout: React.FC<CustomLayoutProps> = React.memo(({ children, banner
   );
   const { select: selectDataSource } = useDataSourceStore();
   const queryClient = useQueryClient();
-  const router = useRouter();
 
-  // Right after onboarding (once): an admin whose plan has assistants and whose company isn't set up yet starts with
-  // "What's your business?" on Company › Stage; anyone else with no data source is asked to connect one.
+  // Right after onboarding (once): value first. Anyone with no data source is asked to connect one (or open the
+  // sample), so the first minutes end in an answer; the company's structure (departments, stage) waits in Company ›
+  // Company, set up when there is something to organize.
   React.useEffect(() => {
     if (dataSourcesLoading) return;
     let justDone = false;
@@ -103,20 +100,9 @@ const CustomLayout: React.FC<CustomLayoutProps> = React.memo(({ children, banner
     } catch {
       // storage unavailable
     }
-    if (!justDone) return;
-    let cancelled = false;
-    const connect = () => { if (!cancelled && dataSources.length === 0) setShowDataSourceModal(true); };
-    const companyFirst = isEnterpriseEdition()
-      ? fetchApi<{ setup: unknown; can_edit: boolean }>('api/company/setup').then((r) => !r.setup && r.can_edit).catch(() => false)
-      : Promise.resolve(false);
-    const id = setTimeout(() => {
-      void companyFirst.then((first) => {
-        if (cancelled) return;
-        if (first) router.push('/company?tab=stage');
-        else connect();
-      });
-    }, 800);
-    return () => { cancelled = true; clearTimeout(id); };
+    if (!justDone || dataSources.length) return;
+    const id = setTimeout(() => setShowDataSourceModal(true), 800);
+    return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataSourcesLoading]);
 
