@@ -16396,7 +16396,10 @@
     "download_file": "Télécharger le fichier",
     "file_downloading": "Démarrage…",
     "file_done": "Prêt",
-    "read_licence": "{licence} est une licence spécifique. Téléchargez seulement si vous l’avez lue et qu’elle convient à votre usage."
+    "read_licence": "{licence} est une licence spécifique. Téléchargez seulement si vous l’avez lue et qu’elle convient à votre usage.",
+    "running_here": "En service sur cette installation",
+    "running_here_hint": "Prêt : choisissez-le dans le menu des modèles du chat",
+    "ready": "Prêt"
   },
   "docs_fields": {
     "menu": "Insérer un champ",

@@ -16396,7 +16396,10 @@
     "download_file": "ファイルをダウンロード",
     "file_downloading": "開始中…",
     "file_done": "使用可能",
-    "read_licence": "{licence} は独自ライセンスです。読んで用途に合う場合のみダウンロードしてください。"
+    "read_licence": "{licence} は独自ライセンスです。読んで用途に合う場合のみダウンロードしてください。",
+    "running_here": "このインストールで稼働中",
+    "running_here_hint": "使用可能：チャットのモデルメニューで選択",
+    "ready": "使用可能"
   },
   "docs_fields": {
     "menu": "フィールドを挿入",

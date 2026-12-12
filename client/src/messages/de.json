@@ -16396,7 +16396,10 @@
     "download_file": "Datei laden",
     "file_downloading": "Startet…",
     "file_done": "Bereit",
-    "read_licence": "{licence} ist eine eigene Lizenz. Nur laden, wenn Sie sie gelesen haben und sie passt."
+    "read_licence": "{licence} ist eine eigene Lizenz. Nur laden, wenn Sie sie gelesen haben und sie passt.",
+    "running_here": "Läuft auf dieser Installation",
+    "running_here_hint": "Einsatzbereit: im Modellmenü des Chats auswählen",
+    "ready": "Bereit"
   },
   "docs_fields": {
     "menu": "Feld einfügen",

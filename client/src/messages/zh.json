@@ -16396,7 +16396,10 @@
     "download_file": "下载文件",
     "file_downloading": "正在开始…",
     "file_done": "可以使用",
-    "read_licence": "{licence} 是自定义许可证。请在阅读并确认适用后再下载。"
+    "read_licence": "{licence} 是自定义许可证。请在阅读并确认适用后再下载。",
+    "running_here": "在此安装上运行",
+    "running_here_hint": "可直接使用：在聊天的模型菜单中选择",
+    "ready": "就绪"
   },
   "docs_fields": {
     "menu": "插入字段",

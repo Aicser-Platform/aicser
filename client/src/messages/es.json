@@ -16394,7 +16394,10 @@
     "download_file": "Descargar archivo",
     "file_downloading": "Empezando…",
     "file_done": "Listo para usar",
-    "read_licence": "{licence} es una licencia propia. Descarga solo si la leíste y encaja con tu uso."
+    "read_licence": "{licence} es una licencia propia. Descarga solo si la leíste y encaja con tu uso.",
+    "running_here": "Funcionando en esta instalación",
+    "running_here_hint": "Listo: elígelo en el menú de modelos del chat",
+    "ready": "Listo"
   },
   "docs_fields": {
     "menu": "Insertar un campo",

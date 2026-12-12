@@ -19794,7 +19794,10 @@
     "download_file": "Download file",
     "file_downloading": "Starting…",
     "file_done": "Ready to use",
-    "read_licence": "{licence} is a custom licence. Download only if you have read it and it fits your use."
+    "read_licence": "{licence} is a custom licence. Download only if you have read it and it fits your use.",
+    "running_here": "Running on this installation",
+    "running_here_hint": "Ready to use: pick it in the chat's model menu",
+    "ready": "Ready"
   },
   "docs_fields": {
     "menu": "Insert a field",

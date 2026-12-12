@@ -202,3 +202,15 @@ def test_without_the_khmer_extra_khmer_falls_back_to_whisper(load, monkeypatch):
     app = load(KHMER_ENGINE="krama")
     assert app.KHMER_MODEL == ""
     assert _post(TestClient(app.app), b"KM...", language="km")["model"] == "large-v3-turbo"
+
+
+def test_text_the_voice_cannot_read_is_refused_not_garbled(load, monkeypatch):
+    app = load()
+    monkeypatch.setattr(app, "_piper_available", lambda: True)
+    monkeypatch.setattr(app, "_tts_available", lambda: False)
+    monkeypatch.setattr(app, "_piper_wav", lambda text, speed: b"RIFF" + b"\x00" * 60)
+    client = TestClient(app.app)
+    khmer = client.post("/v1/audio/speech", json={"input": "ការលក់សរុបខែនេះគឺ ១២,៤០០ ដុល្លារ"})
+    assert khmer.status_code == 422
+    assert app.piper_speaks("Total sales were 12,400 dollars, mostly from ABA.")
+    assert app.piper_speaks("Sales at Angkor Mart: សួស្តី")  # a Khmer word in an English sentence is still read

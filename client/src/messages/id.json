@@ -16395,7 +16395,10 @@
     "download_file": "Unduh berkas",
     "file_downloading": "Memulai…",
     "file_done": "Siap dipakai",
-    "read_licence": "{licence} adalah lisensi khusus. Unduh hanya jika sudah dibaca dan sesuai."
+    "read_licence": "{licence} adalah lisensi khusus. Unduh hanya jika sudah dibaca dan sesuai.",
+    "running_here": "Berjalan di instalasi ini",
+    "running_here_hint": "Siap dipakai: pilih di menu model obrolan",
+    "ready": "Siap"
   },
   "docs_fields": {
     "menu": "Sisipkan bidang",
