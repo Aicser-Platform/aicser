@@ -17918,7 +17918,10 @@
     "download_file": "Tải tệp",
     "file_downloading": "Đang bắt đầu…",
     "file_done": "Sẵn sàng",
-    "read_licence": "{licence} là giấy phép riêng. Chỉ tải khi bạn đã đọc và phù hợp."
+    "read_licence": "{licence} là giấy phép riêng. Chỉ tải khi bạn đã đọc và phù hợp.",
+    "running_here": "Đang chạy trên bản cài đặt này",
+    "running_here_hint": "Sẵn sàng: chọn trong menu mô hình của trò chuyện",
+    "ready": "Sẵn sàng"
   },
   "docs_fields": {
     "menu": "Chèn trường",

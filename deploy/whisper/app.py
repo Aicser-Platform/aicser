@@ -168,6 +168,20 @@ def _preload() -> None:
         threading.Thread(target=_preload_all, daemon=True).start()
 
 
+# Writing systems Piper's Latin-script voices can't read; the voice's own language decides the rest.
+_NON_LATIN = re.compile(r"[\u1780-\u17FF\u0E00-\u0EFF\u1000-\u109F\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF"
+                        r"\u0600-\u06FF\u0900-\u097F\u0400-\u04FF\u0590-\u05FF]")
+
+
+def piper_speaks(text: str) -> bool:
+    """Whether the configured Piper voice can read this text: mostly letters of its own (Latin) script."""
+    letters = [ch for ch in text if ch.isalpha()]
+    if not letters:
+        return True
+    other = sum(1 for ch in letters if _NON_LATIN.match(ch))
+    return other / len(letters) < 0.3
+
+
 def _piper_available() -> bool:
     try:
         import piper  # noqa: F401
@@ -347,6 +361,9 @@ def speech(body: Dict[str, Any] = Body(...), authorization: str = Header("")) ->
         speed = 1.0
 
     use_voxcpm = (_KHMER_RE.search(text) is not None and _tts_available()) or not _piper_available()
+    if not use_voxcpm and not piper_speaks(text):
+        # The Piper voice would read these letters as noise: say so, and the app uses a voice for the language instead.
+        raise HTTPException(status_code=422, detail="No voice for this language here.")
     if use_voxcpm:
         tts = _get_tts()
         samples = tts.generate(text=tts_prompt(text, str(body.get("instructions") or body.get("voice_style") or ""), speed),

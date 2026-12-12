@@ -107,6 +107,38 @@ function Downloading({ endpoint, name, onEnd }: { endpoint: string; name: string
   );
 }
 
+/** Models this installation already serves (its own model server, AicserAI runtime: e.g. Aicser's own model). They are
+ * in the chat model menu already; nothing to connect here. */
+function RunningHere() {
+  const t = useTranslations('local_models');
+  const [models, setModels] = useState<{ id: string; name?: string; description?: string }[]>([]);
+  useEffect(() => {
+    let on = true;
+    fetchApi<{ models?: { id: string; name?: string; description?: string }[] }>('ai/models')
+      .then((r) => on && setModels((r?.models ?? []).filter((m) => String(m.id).startsWith('runtime_'))))
+      .catch(() => undefined);
+    return () => { on = false; };
+  }, []);
+  if (!models.length) return null;
+  return (
+    <section className="flex flex-col gap-2" aria-label={t('running_here')}>
+      <span className="text-sm font-medium">{t('running_here')}</span>
+      <ul className="m-0 flex list-none flex-col divide-y rounded-lg border p-0">
+        {models.map((m) => (
+          <li key={m.id} className="flex items-center gap-3 px-3 py-2">
+            <Server className="size-4 text-muted-foreground" aria-hidden />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">{m.name ?? m.id}</span>
+              <span className="block truncate text-xs text-muted-foreground">{t('running_here_hint')}</span>
+            </span>
+            <Badge variant="secondary">{t('ready')}</Badge>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Find a model on Hugging Face and pick its size; what is downloaded is named exactly. */
 /** Measured by Aicser on ordinary computers, licensed for any use (Apache-2.0). */
 const SUGGESTED = [
@@ -430,6 +462,7 @@ export function LocalModelsPanel({ saved, onSave, onClear, onCancel, saving }: {
 
   return (
     <div className="flex flex-col gap-5">
+      <RunningHere />
       {!can.this_machine ? (
         <>
           <Alert title={t('hosted_title')} action={<Button asChild size="sm" variant="outline"><a href={DESKTOP} target="_blank" rel="noreferrer"><Monitor />{t('get_desktop')}</a></Button>}>
