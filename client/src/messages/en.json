@@ -16140,7 +16140,14 @@
     "review_cancel": "Cancel",
     "pager_range": "{from}–{to} of {total}",
     "pager_previous": "Previous",
-    "pager_next": "Next"
+    "pager_next": "Next",
+    "why_title": "Why can they open it?",
+    "why_person": "Pick a person",
+    "why_link": "Paste a link to a dashboard, chart, data source or app",
+    "why_ask": "Explain",
+    "why_link_unknown": "That link isn't to a dashboard, chart, data source or app.",
+    "why_can": "They can open “{name}”:",
+    "why_cannot": "They can't open “{name}”:"
   },
   "column_roles": {
     "role_amount": "Amount",

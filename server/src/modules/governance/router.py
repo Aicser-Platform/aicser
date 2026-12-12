@@ -254,6 +254,27 @@ class ReviewDone(BaseModel):
     changes: int = Field(default=0, ge=0, le=100000)
 
 
+@router.get("/why")
+async def why_access(
+    kind: str = Query(..., pattern="^(dashboard|chart|data_source|app)$"),
+    resource_id: str = Query(..., max_length=64),
+    person_id: str = Query(..., max_length=64),
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+    db: AsyncSession = Depends(get_async_session),
+) -> Dict[str, Any]:
+    """Why a person can (or can't) open one dashboard, chart, data source or app: ownership, a public link, their
+    organization and project roles and which of them carries the permission, each with where it is changed. Admins."""
+    from src.modules.authentication.rbac.guard import require_permission
+    from src.modules.data.services.governed_sql import resolve_organization
+    from src.modules.governance.why import explain
+
+    caller = await resolve_organization(caller_from_token(current_token, None), db)
+    if not caller.organization_id:
+        return {"found": False, "reason": "Join or create an organization first."}
+    await require_permission(caller.user_id, "org:manage_users", organization_id=caller.organization_id)
+    return await explain(kind, resource_id, person_id, str(caller.organization_id))
+
+
 @router.post("/access-review/complete")
 async def complete_access_review(
     body: ReviewDone,
