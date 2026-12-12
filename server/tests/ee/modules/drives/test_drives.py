@@ -87,7 +87,7 @@ async def env(monkeypatch):
 
 async def _crm(A, org, user):
     app = await A.load((await A.create_app(organization_id=org, project_id=None, user_id=user, template="crm"))["id"], org)
-    await A.write_record(app, "accounts", {"name": "Big C", "tier": "Key", "country": "VN"}, user)
+    await A.write_record(app, "accounts", {"name": "Big C", "tier": "A", "country": "VN"}, user)
     await A.write_record(app, "accounts", {"name": "Lotte", "country": "TH"}, user)
     return app
 

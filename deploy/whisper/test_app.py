@@ -37,7 +37,7 @@ class _FakeWhisper:
 @pytest.fixture
 def load(monkeypatch):
     def _load(**env):
-        for k in ("KHMER_MODEL", "WHISPER_PRELOAD", "WHISPER_API_KEY", "WHISPER_MODEL", "WHISPER_PREVIEW_MODEL"):
+        for k in ("KHMER_MODEL", "KHMER_ENGINE", "WHISPER_PRELOAD", "WHISPER_API_KEY", "WHISPER_MODEL", "WHISPER_PREVIEW_MODEL"):
             monkeypatch.delenv(k, raising=False)
         monkeypatch.setenv("WHISPER_PRELOAD", "0")
         for k, v in env.items():
@@ -165,3 +165,40 @@ def test_words_that_may_be_said_reach_whisper_as_its_prompt(load):
     assert _FakeWhisper.prompts[0] == "Angkor Mart, Sokha Chan, Amount due."
     assert len(_FakeWhisper.prompts[1]) == app.MAX_PROMPT_CHARS  # longer only pushes out the words that matter
     assert _FakeWhisper.prompts[2] is None
+
+
+def _krama_stubs(monkeypatch, installed=True):
+    import importlib.machinery
+
+    heard = []
+    backend = types.SimpleNamespace(transcribe=lambda path: heard.append(path) or "សួស្តី", warm=lambda: None)
+    khmer = types.ModuleType("khmer")
+    khmer.backend = backend
+    monkeypatch.setitem(sys.modules, "khmer", khmer)
+    monkeypatch.setitem(sys.modules, "khmer.backend", backend)
+    for name in ("torch", "transformers"):
+        if installed:
+            mod = types.ModuleType(name)
+            mod.__spec__ = importlib.machinery.ModuleSpec(name, None)
+            monkeypatch.setitem(sys.modules, name, mod)
+        else:
+            monkeypatch.setitem(sys.modules, name, None)
+    return heard
+
+
+def test_khmer_goes_to_krama_also_for_live_words(load, monkeypatch):
+    heard = _krama_stubs(monkeypatch)
+    app = load(KHMER_ENGINE="krama")
+    client = TestClient(app.app)
+    got = _post(client, b"KM...", language="km")
+    assert (got["model"], got["text"], got["language"]) == ("aicser-llm-kh", "សួស្តី", "km")
+    assert _post(client, b"KM...", language="km", model="preview")["model"] == "aicser-llm-kh"
+    assert _post(client, b"EN...", language="en")["model"] == "large-v3-turbo"  # English stays with Whisper
+    assert len(heard) == 2
+
+
+def test_without_the_khmer_extra_khmer_falls_back_to_whisper(load, monkeypatch):
+    _krama_stubs(monkeypatch, installed=False)
+    app = load(KHMER_ENGINE="krama")
+    assert app.KHMER_MODEL == ""
+    assert _post(TestClient(app.app), b"KM...", language="km")["model"] == "large-v3-turbo"

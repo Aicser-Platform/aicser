@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hmac
 import io
+import logging
 import os
 import re
 import tempfile
@@ -29,7 +30,20 @@ from fastapi.responses import Response
 MODEL = os.getenv("WHISPER_MODEL", "large-v3-turbo")
 PREVIEW_MODEL = os.getenv("WHISPER_PREVIEW_MODEL", "moonshine/tiny")
 PREVIEW_FALLBACK_MODEL = os.getenv("WHISPER_PREVIEW_FALLBACK_MODEL", "base")
-KHMER_MODEL = os.getenv("KHMER_MODEL", "").strip()
+# KHMER_ENGINE=krama: Khmer goes to Krama Khmer ASR (khmer/, image built with KHMER_KRAMA=1), not a Whisper fine-tune.
+KRAMA = "aicser-llm-kh"
+KHMER_ENGINE = os.getenv("KHMER_ENGINE", "").strip().lower()
+def _krama_installed() -> bool:
+    import importlib.util
+
+    return importlib.util.find_spec("torch") is not None and importlib.util.find_spec("transformers") is not None
+
+
+if KHMER_ENGINE == "krama" and not _krama_installed():
+    logging.getLogger(__name__).warning("KHMER_ENGINE=krama, but this image was built without KHMER_KRAMA=1: "
+                                        "Khmer goes to Whisper")
+    KHMER_ENGINE = ""
+KHMER_MODEL = KRAMA if KHMER_ENGINE == "krama" else os.getenv("KHMER_MODEL", "").strip()
 DEVICE = os.getenv("WHISPER_DEVICE", "cpu")
 COMPUTE_TYPE = os.getenv("WHISPER_COMPUTE_TYPE", "int8")
 # Khmer fine-tunes lose accuracy at int8 (Tha-ASR's card): full precision by default.
@@ -109,6 +123,8 @@ def _transcribe_moonshine(path: str) -> str:
 def pick_model(requested: Optional[str], detected: Optional[str], preview: bool, confidence: float = 0.0) -> str:
     """Which model transcribes: Moonshine for fast English previews (when available), Khmer model for Khmer, else WHISPER_MODEL."""
     if preview:
+        if KHMER_MODEL == KRAMA and requested == "km":
+            return KRAMA  # a phrase at a time is short: Krama keeps up on a CPU, Whisper's preview can't read Khmer
         if _moonshine_available() and requested in (None, "en"):
             return PREVIEW_MODEL
         return PREVIEW_FALLBACK_MODEL if PREVIEW_MODEL.startswith("moonshine") else PREVIEW_MODEL
@@ -137,7 +153,11 @@ def _preload_all() -> None:
     if not _moonshine_available():
         _get_model(PREVIEW_FALLBACK_MODEL if PREVIEW_MODEL.startswith("moonshine") else PREVIEW_MODEL)
     _get_model(MODEL)
-    if KHMER_MODEL:
+    if KHMER_MODEL == KRAMA:
+        from khmer import backend
+
+        backend.warm()
+    elif KHMER_MODEL:
         _get_model(KHMER_MODEL, KHMER_COMPUTE_TYPE)
 
 
@@ -223,6 +243,10 @@ def transcribe(
         if chosen.startswith("moonshine"):
             text = _transcribe_moonshine(tmp.name)
             return {"text": text, "language": requested or "en", "model": chosen}
+        if chosen == KRAMA:
+            from khmer import backend
+
+            return {"text": backend.transcribe(tmp.name), "language": "km", "model": chosen}
         whisper = _get_model(chosen, KHMER_COMPUTE_TYPE if chosen == KHMER_MODEL else COMPUTE_TYPE)
         segments, info = whisper.transcribe(
             tmp.name,

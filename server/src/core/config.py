@@ -7,7 +7,9 @@ from dotenv import load_dotenv
 
 from src.core.runtime_env import environment, shared_jwt_secret, signing_secret
 
-load_dotenv()
+# AISER_NO_DOTENV=1: only the real environment (tests that check what a missing variable does).
+if os.getenv("AISER_NO_DOTENV") != "1":
+    load_dotenv()
 
 
 def strip_env_value(value: str) -> str:

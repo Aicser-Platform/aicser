@@ -247,7 +247,12 @@ async def test_cloud_connect_uses_the_platform_app_and_returns_to_connections(mo
 async def test_cloud_connect_says_when_the_app_is_not_configured(monkeypatch):
     monkeypatch.delenv("DRIVE_META_CLIENT_ID", raising=False)
     monkeypatch.delenv("DRIVE_META_CLIENT_SECRET", raising=False)
-    with pytest.raises(svc.OAuthConnectorError, match="not turned on"):
+
+    async def not_registered(_vendor):
+        return None  # no Meta app registered on this deployment (src/modules/drives/app_registrations.py)
+
+    monkeypatch.setattr("src.modules.drives.app_registrations.credentials", not_registered)
+    with pytest.raises(svc.OAuthConnectorError, match="Not yet registered for Meta"):
         await svc.start_customer_connection(
             _FakeSession(), _FakeCache(),
             organization_id=str(uuid4()), project_id=None, connected_by_user_id=str(uuid4()), vendor="meta",

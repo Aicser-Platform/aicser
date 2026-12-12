@@ -57,6 +57,11 @@ async def test_the_import_block_alone_is_bypassed():
     "import_('resource').prlimit(os.getppid(), 7); result = 1",
 ])
 async def test_escapes_are_refused_by_the_kernel(what):
+    import re
+
+    listed = re.search(r"os\.listdir\('([^']+)'\)", what)
+    if listed and not os.path.exists(listed.group(1)):
+        pytest.skip(f"{listed.group(1)} exists only in the server container")
     out = await run(ESCAPE + "open_ = import_('builtins').open\n" + what)
     assert out["success"] is False, out
     # The kernel's refusal, not a broken attempt or the import block.

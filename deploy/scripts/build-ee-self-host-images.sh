@@ -62,6 +62,7 @@ DOCKER_BUILDKIT=1 docker build \
 
 echo "Building voice transcription image: ${WHISPER_IMAGE}:${IMAGE_TAG}"
 DOCKER_BUILDKIT=1 docker build \
+  --build-arg KHMER_KRAMA="${KHMER_KRAMA:-1}" \
   -t "${WHISPER_IMAGE}:${IMAGE_TAG}" \
   "${ROOT_DIR}/deploy/whisper"
 
