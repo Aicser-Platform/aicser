@@ -53,3 +53,45 @@ def test_calls_from_inside_the_server_bring_their_own_scope():
         url = "http://x/messaging"
 
     _refuse_data_mode_without_data(ChatRequestSchema(query="q", analysis_mode="standard", conversation_id="c"), Inside())
+
+
+def test_one_rule_says_where_a_question_goes():
+    from src.modules.ai.question_route import decide
+
+    assert decide("agent", has_data=False).route == "agent"
+    assert decide("auto", has_data=False, files=["Plan.DOCX"]).route == "agent"
+    assert decide("auto", has_data=False).route == "ask" and decide("auto", has_data=False).refused is None
+    assert decide("predictive", has_data=False).refused == "needs_data_source"
+    assert decide("predictive", has_data=False, files=["sales.csv"]).refused is None
+    assert decide("standard", has_data=False, agent_can_act=True).route == "agent"
+    assert decide("standard", has_data=False, agent_can_act=False, agent_has_data=True).mode == "auto"
+    assert decide("standard", has_data=False, agent_can_act=False).mode == "ai_search"
+
+
+def test_a_clear_drop_in_answer_quality_is_said_and_a_quiet_week_is_not():
+    from src.modules.ai.quality_watch import drops
+
+    before = {"total_turns": 200, "avg_grounding_score": 0.82, "thumbs_up_rate": 0.8, "error_rate": 0.02}
+    worse = {"total_turns": 40, "avg_grounding_score": 0.65, "thumbs_up_rate": 0.6, "error_rate": 0.09}
+    said = drops(worse, before)
+    assert len(said) == 3 and "82% to 65%" in said[0]
+    assert drops({**worse, "total_turns": 5}, before) == []
+    assert drops({**before, "total_turns": 40}, before) == []
+
+
+def test_the_cap_table_adds_up_by_shareholder_and_class():
+    from src.modules.company.data_room import cap_table
+
+    holders = {"a": {"name": "Sokha", "kind": "Founder"}, "b": {"name": "Seed Fund", "kind": "Investor"}}
+    rows = cap_table(holders, [{"shareholder": "a", "share_class": "Ordinary", "shares": 600},
+                               {"shareholder": "a", "share_class": "Ordinary", "shares": 200},
+                               {"shareholder": "b", "share_class": "Preferred", "shares": 200}])
+    assert rows[0] == {"shareholder": "Sokha", "kind": "Founder", "share_class": "Ordinary", "shares": 800.0, "ownership": "80.00%"}
+    assert rows[1]["ownership"] == "20.00%"
+
+
+def test_the_cap_table_template_is_a_valid_app():
+    from src.modules.apps.spec import TEMPLATES, parse
+
+    spec = parse(dict(TEMPLATES["cap_table"]))
+    assert spec.entity("holdings") and spec.entity("shareholders")

@@ -17041,6 +17041,10 @@
     "pay_confirm_title": "Diese Bankbuchungen sehen wie Zahlungen aus",
     "pay_confirm": "{n, plural, one {# Zahlung bestätigen} other {# Zahlungen bestätigen}}",
     "pay_confirmed": "{n, plural, one {# Zahlung bestätigt} other {# Zahlungen bestätigt}}",
+    "send_message": "Senden",
+    "discard_message": "Verwerfen",
+    "message_sent": "Gesendet.",
+    "message_discarded": "Verworfen.",
     "my_work": "Meine Arbeit",
     "title": "Apps",
     "description": "Verwalten Sie Geschäftsdaten – Kunden, Deals, Mitarbeitende, Rechnungen – in echten Tabellen mit Regeln, Verknüpfungen und vollständigem Verlauf.",
@@ -18227,7 +18231,9 @@
     "view_goals": "Alle Ziele",
     "view_week": "Diese Woche",
     "who_decides": "Wer entscheidet",
-    "who_decides_tip": "Wer Zahlungen, Einkäufe und Verträge je nach Betrag freigibt, und Vertretungen bei Abwesenheit."
+    "who_decides_tip": "Wer Zahlungen, Einkäufe und Verträge je nach Betrag freigibt, und Vertretungen bei Abwesenheit.",
+    "measures_in_goals": "Messgrößen: ein Ziel mit Kennzahl und Zielwert unter Ziele anlegen",
+    "goals_earlier": "Frühere Stufen-Messgrößen ({count})"
   },
   "country": {
     "title": "Land",

@@ -964,6 +964,54 @@ async def workflow_approval_notifications(db: AsyncSession, user_id: str) -> lis
     return items
 
 
+async def customer_message_notifications(db: AsyncSession, org_id: Optional[str], user_id: str) -> list[NotificationItem]:
+    """Customers waiting for a person, and messages an agent wrote to a customer waiting for approval, on the WhatsApp,
+    Telegram, Messenger and Instagram accounts this person looks after (every account, for an owner or admin). The
+    same items Channels › Customers shows; answered there, approved here or there (Enterprise; Community has none)."""
+    if not org_id:
+        return []
+    try:
+        async with db.begin_nested():
+            mine = """a.organization_id::text = :o AND a.deleted_at IS NULL AND (a.created_by::text = :u
+                      OR (a.settings->'people') ? :u
+                      OR EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id::text = :u
+                                 AND ur.organization_id::text = :o AND ur.is_active AND NOT ur.is_deleted
+                                 AND lower(r.name) IN ('owner', 'admin')))"""
+            waiting = (await db.execute(sa.text(
+                "SELECT h.id::text AS id, h.thread_id::text AS thread_id, h.question, h.created_at, c.name, c.phone, a.provider "
+                "FROM msg_handovers h JOIN msg_threads t ON t.id = h.thread_id JOIN msg_contacts c ON c.id = t.contact_id "
+                f"JOIN msg_accounts a ON a.id = t.account_id WHERE h.status = 'waiting' AND {mine} "
+                "ORDER BY h.created_at LIMIT 30"), {"o": str(org_id), "u": str(user_id)})).mappings().all()
+            pending = (await db.execute(sa.text(
+                "SELECT m.id, m.thread_id::text AS thread_id, m.body, m.created_at, c.name, c.phone, a.provider "
+                "FROM msg_messages m JOIN msg_threads t ON t.id = m.thread_id JOIN msg_contacts c ON c.id = t.contact_id "
+                f"JOIN msg_accounts a ON a.id = t.account_id WHERE m.status = 'pending' AND {mine} "
+                "ORDER BY m.created_at LIMIT 30"), {"o": str(org_id), "u": str(user_id)})).mappings().all()
+    except Exception as exc:
+        logger.debug("customer conversations unavailable: %s", exc)
+        return []
+    items: list[NotificationItem] = []
+    for r in waiting:
+        href = f"/chat/channels/customers?thread={r['thread_id']}"
+        who = r["name"] or r["phone"] or "A customer"
+        items.append(NotificationItem(
+            needs_me=True, ref={"type": "customer_question", "id": r["id"], "thread_id": r["thread_id"]},
+            id=f"customer-q-{r['id']}", kind="activity", title=f"{who} is waiting for an answer ({str(r['provider']).title()})",
+            message=_truncate(r["question"] or "", 160), severity="warning", created_at=_iso(r["created_at"]), href=href,
+            actions=[NotificationAction(label="Answer", href=href)],
+        ))
+    for r in pending:
+        href = f"/chat/channels/customers?thread={r['thread_id']}"
+        who = r["name"] or r["phone"] or "a customer"
+        items.append(NotificationItem(
+            needs_me=True, ref={"type": "customer_message", "id": str(r["id"]), "thread_id": r["thread_id"]},
+            id=f"customer-m-{r['id']}", kind="activity", title=f"An agent wants to message {who}",
+            message=_truncate(r["body"] or "", 160), severity="warning", created_at=_iso(r["created_at"]), href=href,
+            actions=[NotificationAction(label="Review", href=href)],
+        ))
+    return items
+
+
 async def approval_request_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
     """Permanent approval requests waiting for this person (first: changes an outside AI client asked for)."""
     from src.modules.notifications import approval_requests
@@ -1240,6 +1288,7 @@ async def build_inbox(
     chunks.extend(await app_work_notifications(db, user_id))
     chunks.extend(await workflow_approval_notifications(db, user_id))
     chunks.extend(await approval_request_notifications(db, user_id))
+    chunks.extend(await customer_message_notifications(db, org_id, user_id))
     chunks.extend(await file_review_notifications(db, user_id))
     chunks.extend(await goal_review_notifications(db, user_id))
     chunks.extend(await notebook_run_notifications(db, user_id))

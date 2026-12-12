@@ -17167,6 +17167,10 @@
     "pay_confirm_title": "Baris bank ini tampak seperti pembayaran",
     "pay_confirm": "{n, plural, other {Konfirmasi # pembayaran}}",
     "pay_confirmed": "{n, plural, other {# pembayaran dikonfirmasi}}",
+    "send_message": "Kirim",
+    "discard_message": "Buang",
+    "message_sent": "Terkirim.",
+    "message_discarded": "Dibuang.",
     "my_work": "Pekerjaan saya",
     "title": "Aplikasi",
     "description": "Simpan catatan bisnis—pelanggan, transaksi, karyawan, faktur—dalam tabel dengan aturan, tautan, dan riwayat lengkap.",
@@ -18825,7 +18829,9 @@
     "view_goals": "Semua tujuan",
     "view_week": "Minggu ini",
     "who_decides": "Siapa memutuskan",
-    "who_decides_tip": "Siapa menyetujui pembayaran, pembelian, dan kontrak menurut jumlah, serta pengganti saat seseorang tidak ada."
+    "who_decides_tip": "Siapa menyetujui pembayaran, pembelian, dan kontrak menurut jumlah, serta pengganti saat seseorang tidak ada.",
+    "measures_in_goals": "Ukuran: buat tujuan dengan metrik dan target di Tujuan",
+    "goals_earlier": "Ukuran tahap sebelumnya ({count})"
   },
   "country": {
     "title": "Negara",
