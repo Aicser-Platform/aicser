@@ -443,3 +443,24 @@ async def test_outside_agent_calls_stop_at_the_plans_monthly_limit(pay, monkeypa
             await db.execute(sa.text("DELETE FROM organization_usage WHERE organization_id = CAST(:o AS uuid) AND metric = 'api_calls'"),
                              {"o": org})
             await db.commit()
+
+
+def test_payment_routes_resolve_to_themselves_not_to_an_app():
+    """Fixed paths sit before /apps/{app_id}, and record routes aren't doubled (/apps/apps/…)."""
+    from starlette.routing import Match
+
+    from src.modules.apps.router import public_router, router
+
+    def first(method, path):
+        for r in router.routes + public_router.routes:
+            m, _ = r.matches({"type": "http", "path": path, "method": method})
+            if m == Match.FULL:
+                return r.name
+        return None
+
+    assert first("GET", "/apps/payment-accounts") == "list_payment_accounts"
+    assert first("DELETE", "/apps/payment-accounts/a1") == "remove_payment_account"
+    assert first("POST", "/apps/a1/records/invoices/r1/payment-link") == "create_payment_link"
+    assert first("GET", "/apps/a1/records/invoices/r1/payments") == "list_record_payments"
+    assert first("POST", "/apps/a1/payments/q1/confirm") == "confirm_payment"
+    assert first("GET", "/apps/public-pay/tok") == "open_payment"

@@ -232,7 +232,7 @@ async def exchange_api_key(request: Request, db: AsyncSession = Depends(get_asyn
         email = None
     token = create_access_token(
         ident.user_id, email, ttl_seconds=API_KEY_TOKEN_TTL_SECONDS,
-        extra_claims={"amr": ["api_key"], "key_id": ident.key_id},
+        extra_claims={"amr": ["api_key"], "key_id": ident.key_id, **({"key_org": str(org_id)} if org_id else {})},
     )
     return {
         "access_token": token,

@@ -181,7 +181,7 @@ class EmbedSignRequest(BaseModel):
 
 @router.post("/sign")
 async def sign_embed(body: EmbedSignRequest, request: Request, db: AsyncSession = Depends(get_async_session)):
-    """Called by the host app's backend with an Aicser API key (Authorization: Bearer aiser_sk_…).
+    """Called by the host app's backend with an Aicser API key (Authorization: Bearer aicser_…).
     Returns a token and URL for an iframe; every query made with it is pinned to the locked
     filters (e.g. {"field": "tenant_id", "value": "acme"}) and runs with the key owner's access."""
     from src.modules.user.api_keys import verify_api_key
@@ -191,6 +191,9 @@ async def sign_embed(body: EmbedSignRequest, request: Request, db: AsyncSession 
     if ident is None:
         raise HTTPException(status_code=401, detail="A valid Aicser API key is required.")
     org_id = ident.organization_id or await get_user_organization_id(ident.user_id, db)
+    from src.core.api_metering import count_call
+
+    await count_call(org_id, request)
     await enforce_permission(ident.user_id, "embed:create", organization_id=org_id)
     await publish_policy.require_embed_publisher(db, org_id, ident.user_id)
     await _require_embed_analytics_entitlement(org_id, db)

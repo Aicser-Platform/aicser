@@ -458,6 +458,19 @@ def _jwt_from_supabase_auth_cookies(request: Request) -> Optional[str]:
     return None
 
 
+async def _member_org(user_id: str) -> Optional[str]:
+    """The organization an API-key session acts in, for tokens issued before they carried it."""
+    try:
+        from src.db.session import async_session
+        from src.modules.pricing.feature_gate import get_user_organization_id
+
+        async with async_session() as db:
+            org = await get_user_organization_id(user_id, db)
+        return str(org) if org else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 async def _enforce_policy(request: Request, payload: dict) -> None:
     """The organization's sign-in policy: two-step sign-in, session length, idle time, allowed networks."""
     from src.shared.security_policy import enforce
@@ -585,6 +598,10 @@ class JWTCookieBearer(HTTPBearer):
         if ce_result:
             # Outside the try above, so a policy refusal is never swallowed by its except.
             await _enforce_policy(request, ce_result)
+            if "api_key" in (ce_payload.get("amr") or []):  # a script, app or agent with an API key: counts on the plan
+                from src.core.api_metering import count_call
+
+                await count_call(ce_payload.get("key_org") or await _member_org(uid), request)
             return ce_result
 
         # Keycloak OIDC (async path — proper signature verification before sync fallbacks) — EE only
