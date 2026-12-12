@@ -21072,7 +21072,11 @@
     "related": "Lié",
     "related_lineage": "Lignage",
     "related_conversation": "Conversation",
-    "subject_gone": "L'élément concerné n'existe plus. Résolvez l'incident."
+    "subject_gone": "L'élément concerné n'existe plus. Résolvez l'incident.",
+    "cause_payment_stuck": "Paiement non enregistré",
+    "cause_payment_unknown": "Paiement sans lien",
+    "cause_automation_run": "Automatisation",
+    "cause_message_send": "Messages"
   },
   "schedule_picker": {
     "manual": "Seulement au lancement manuel",

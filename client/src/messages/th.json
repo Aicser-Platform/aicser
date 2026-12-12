@@ -21070,7 +21070,11 @@
     "related": "เกี่ยวข้อง",
     "related_lineage": "ที่มาของข้อมูล",
     "related_conversation": "บทสนทนา",
-    "subject_gone": "รายการที่เกี่ยวข้องไม่มีอยู่แล้ว โปรดปิดเหตุการณ์นี้"
+    "subject_gone": "รายการที่เกี่ยวข้องไม่มีอยู่แล้ว โปรดปิดเหตุการณ์นี้",
+    "cause_payment_stuck": "การชำระเงินที่ยังไม่บันทึก",
+    "cause_payment_unknown": "การชำระเงินที่ไม่ตรงลิงก์",
+    "cause_automation_run": "ระบบอัตโนมัติ",
+    "cause_message_send": "ข้อความ"
   },
   "schedule_picker": {
     "manual": "เฉพาะเมื่อมีคนเริ่ม",

@@ -21070,7 +21070,11 @@
     "related": "Relacionado",
     "related_lineage": "Linaje",
     "related_conversation": "Conversación",
-    "subject_gone": "El elemento afectado ya no existe. Resuelve el incidente."
+    "subject_gone": "El elemento afectado ya no existe. Resuelve el incidente.",
+    "cause_payment_stuck": "Pago no registrado",
+    "cause_payment_unknown": "Pago sin enlace",
+    "cause_automation_run": "Automatización",
+    "cause_message_send": "Mensajes"
   },
   "schedule_picker": {
     "manual": "Solo cuando alguien lo inicia",

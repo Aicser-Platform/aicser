@@ -21363,7 +21363,11 @@
     "related": "Related",
     "related_lineage": "Lineage",
     "related_conversation": "Conversation",
-    "subject_gone": "The item this was about no longer exists. Resolve the incident."
+    "subject_gone": "The item this was about no longer exists. Resolve the incident.",
+    "cause_payment_stuck": "Payment not recorded",
+    "cause_payment_unknown": "Unmatched payment",
+    "cause_automation_run": "Automation",
+    "cause_message_send": "Messages"
   },
   "schedule_picker": {
     "manual": "Only when someone starts it",

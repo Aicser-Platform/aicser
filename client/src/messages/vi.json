@@ -21880,7 +21880,11 @@
     "related": "Liên quan",
     "related_lineage": "Dòng dữ liệu",
     "related_conversation": "Cuộc trò chuyện",
-    "subject_gone": "Mục liên quan không còn tồn tại. Hãy giải quyết sự cố này."
+    "subject_gone": "Mục liên quan không còn tồn tại. Hãy giải quyết sự cố này.",
+    "cause_payment_stuck": "Thanh toán chưa ghi nhận",
+    "cause_payment_unknown": "Thanh toán không khớp",
+    "cause_automation_run": "Tự động hóa",
+    "cause_message_send": "Tin nhắn"
   },
   "schedule_picker": {
     "manual": "Chỉ khi có người chạy",
