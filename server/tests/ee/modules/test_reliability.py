@@ -119,3 +119,17 @@ async def test_chat_app_buttons_decide_app_and_workflow_approvals_as_the_person(
     assert await CC.act("w:appr-2", "no", "u1") == "Rejected."
     assert calls == [("app", "item-1", "u1", "approve"), ("workflow", "appr-2", "u1", False)]
     assert CC.buttons_for({"type": "decision"}) == [("Approve", "ok"), ("Reject", "no")]
+
+
+@pytest.mark.parametrize("q,readable", [
+    ("why did sales drop last month", True),
+    ("ហេតុអ្វីបានជាការលក់ធ្លាក់ចុះខែមុន", False),   # Khmer
+    ("ทำไมยอดขายลดลงเดือนที่แล้ว", False),          # Thai
+    ("Tại sao doanh số giảm tháng trước?", False),  # Vietnamese
+    ("¿Por qué bajaron las ventas?", False),
+    ("revenue by region 2026", True),
+])
+def test_english_trigger_words_only_judge_english(q, readable):
+    from src.modules.ai.utils.routing_utils import keywords_can_read
+
+    assert keywords_can_read(q) is readable
