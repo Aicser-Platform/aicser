@@ -7381,8 +7381,8 @@
     "plan_time_ms": "{ms} ms",
     "plan_time_ms_loops": "{ms} ms × {loops} loops",
     "stop": "Stop",
-    "generating_sql": "Generating SQL… {seconds}s",
-    "generating_python": "Generating Python… {seconds}s",
+    "generating_sql": "កំពុងសរសេរ SQL…",
+    "generating_python": "កំពុងសរសេរ Python…",
     "generating_taking_longer": "Still working — complex schemas can take a bit longer.",
     "visualize": "បង្ហាញជាក្រាហ្វ",
     "visualize_tooltip": "បង្កើតក្រាហ្វពីលទ្ធផលនេះ — បន្ថែមទៅផ្ទាំងគ្រប់គ្រង ឬបើកក្នុង Chart Designer",
@@ -15346,6 +15346,7 @@
     "steer_open": "បន្ថែមការណែនាំ",
     "error_provider_out_of_credit": "គណនីអ្នកផ្តល់ AI អស់ឥណទាន។ អ្នកគ្រប់គ្រងអាចបញ្ចូល ឬជ្រើសម៉ូដែលផ្សេងនៅក្នុងការកំណត់។",
     "tab_results": "លទ្ធផល",
+    "status_still_working": "នៅតែកំពុងធ្វើការ",
     "output_report": "Executive report",
     "output_image": "Image"
   },

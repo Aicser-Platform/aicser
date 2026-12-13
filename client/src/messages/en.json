@@ -7059,8 +7059,8 @@
     "ai_generation_cancelled": "Generation cancelled.",
     "cancel_generation": "Cancel generation",
     "stop": "Stop",
-    "generating_sql": "Generating SQL… {seconds}s",
-    "generating_python": "Generating Python… {seconds}s",
+    "generating_sql": "Writing SQL…",
+    "generating_python": "Writing Python…",
     "generating_taking_longer": "Still working — complex schemas can take a bit longer.",
     "saved_queries_snapshots_title": "Saved queries & snapshots",
     "no_saved_queries_yet": "No saved queries in this project yet.",
@@ -17035,7 +17035,8 @@
     "send_feedback": "Send",
     "steer_open": "Add an instruction",
     "error_provider_out_of_credit": "The AI provider's account is out of credit. An admin can top it up or pick another model in Settings.",
-    "tab_results": "Results"
+    "tab_results": "Results",
+    "status_still_working": "Still working"
   },
   "billing_seats": {
     "seats_used": "{used} of {capacity} seats in use",

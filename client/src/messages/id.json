@@ -7375,8 +7375,8 @@
     "plan_time_ms": "{ms} ms",
     "plan_time_ms_loops": "{ms} ms × {loops} loops",
     "stop": "Stop",
-    "generating_sql": "Generating SQL… {seconds}s",
-    "generating_python": "Generating Python… {seconds}s",
+    "generating_sql": "Menulis SQL…",
+    "generating_python": "Menulis Python…",
     "generating_taking_longer": "Still working — complex schemas can take a bit longer.",
     "visualize": "Visualisasikan",
     "visualize_tooltip": "Jadikan hasil ini grafik — tambahkan ke dasbor atau buka di Chart Designer",
@@ -15319,6 +15319,7 @@
     "steer_open": "Tambah instruksi",
     "error_provider_out_of_credit": "Akun penyedia AI kehabisan saldo. Admin dapat mengisi ulang atau memilih model lain di Pengaturan.",
     "tab_results": "Hasil",
+    "status_still_working": "Masih bekerja",
     "output_report": "Executive report",
     "output_image": "Image"
   },

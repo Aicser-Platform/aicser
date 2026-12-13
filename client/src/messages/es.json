@@ -7375,8 +7375,8 @@
     "plan_time_ms": "{ms} ms",
     "plan_time_ms_loops": "{ms} ms × {loops} loops",
     "stop": "Stop",
-    "generating_sql": "Generating SQL… {seconds}s",
-    "generating_python": "Generating Python… {seconds}s",
+    "generating_sql": "Escribiendo SQL…",
+    "generating_python": "Escribiendo Python…",
     "generating_taking_longer": "Still working — complex schemas can take a bit longer.",
     "visualize": "Visualizar",
     "visualize_tooltip": "Graficar este resultado: añádelo a un dashboard o ábrelo en Chart Designer",
@@ -15318,6 +15318,7 @@
     "steer_open": "Añadir una instrucción",
     "error_provider_out_of_credit": "La cuenta del proveedor de IA no tiene saldo. Un administrador puede recargarla o elegir otro modelo en Ajustes.",
     "tab_results": "Resultados",
+    "status_still_working": "Sigue trabajando",
     "output_report": "Executive report",
     "output_image": "Image"
   },

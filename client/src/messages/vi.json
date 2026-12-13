@@ -7904,8 +7904,8 @@
     "col_actions": "Actions",
     "col_status": "Status",
     "stop": "Stop",
-    "generating_sql": "Generating SQL… {seconds}s",
-    "generating_python": "Generating Python… {seconds}s",
+    "generating_sql": "Đang viết SQL…",
+    "generating_python": "Đang viết Python…",
     "generating_taking_longer": "Still working — complex schemas can take a bit longer.",
     "visualize": "Trực quan hóa",
     "visualize_tooltip": "Vẽ biểu đồ từ kết quả này — thêm vào dashboard hoặc mở trong Chart Designer",
@@ -16146,6 +16146,7 @@
     "steer_open": "Thêm chỉ dẫn",
     "error_provider_out_of_credit": "Tài khoản nhà cung cấp AI đã hết tín dụng. Quản trị viên có thể nạp thêm hoặc chọn mô hình khác trong Cài đặt.",
     "tab_results": "Kết quả",
+    "status_still_working": "Vẫn đang làm",
     "output_report": "Executive report",
     "output_image": "Image"
   },

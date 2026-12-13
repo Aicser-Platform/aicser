@@ -7375,8 +7375,8 @@
     "plan_time_ms": "{ms} ms",
     "plan_time_ms_loops": "{ms} ms × {loops} loops",
     "stop": "Stop",
-    "generating_sql": "Generating SQL… {seconds}s",
-    "generating_python": "Generating Python… {seconds}s",
+    "generating_sql": "正在编写 SQL…",
+    "generating_python": "正在编写 Python…",
     "generating_taking_longer": "Still working — complex schemas can take a bit longer.",
     "visualize": "可视化",
     "visualize_tooltip": "将此结果制成图表 — 添加到仪表板或在 Chart Designer 中打开",
@@ -15320,6 +15320,7 @@
     "steer_open": "添加指示",
     "error_provider_out_of_credit": "AI 服务商账户余额不足。管理员可充值，或在设置中选择其他模型。",
     "tab_results": "成果",
+    "status_still_working": "仍在处理",
     "output_report": "Executive report",
     "output_image": "Image"
   },
