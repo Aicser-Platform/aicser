@@ -3,7 +3,6 @@
 import * as React from 'react';
 import { Popover as PopoverPrimitive } from 'radix-ui';
 import { Check, ChevronsUpDown, Search } from 'lucide-react';
-import { Badge } from '@/components/aicser-ui/badge';
 import { cn } from '@/lib/ui/utils';
 
 export type ComboboxOption = {
@@ -190,14 +189,14 @@ function Combobox({
                   >
                     {row.option.icon ? <span className="flex w-5 shrink-0 justify-center [&_svg]:size-4">{row.option.icon}</span> : null}
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate font-medium">{row.option.label}</span>
-                      {row.option.description ? <span className="truncate text-xs text-muted-foreground">{row.option.description}</span> : null}
+                      <span className="truncate font-medium" title={row.option.label}>{row.option.label}</span>
+                      {/* Tags as one quiet line under the name: the name keeps the row's width. */}
+                      {row.option.description || row.option.tags?.length ? (
+                        <span className="truncate text-xs text-muted-foreground">
+                          {[row.option.description, ...(row.option.tags ?? [])].filter(Boolean).join(' · ')}
+                        </span>
+                      ) : null}
                     </span>
-                    {row.option.tags?.map((tag) => (
-                      <Badge key={tag} variant="secondary" className="font-normal">
-                        {tag}
-                      </Badge>
-                    ))}
                     {row.option.value === value ? <Check className="size-4 shrink-0" aria-hidden /> : null}
                   </li>
                 )
