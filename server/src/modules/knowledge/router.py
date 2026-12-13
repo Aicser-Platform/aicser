@@ -446,7 +446,7 @@ async def list_knowledge_documents(
             chunk_count=d.chunk_count or 0,
             status=d.status or "unknown",
             error_message=d.error_message,
-            metadata=d.doc_metadata,
+            metadata=_list_metadata(d.doc_metadata),
             created_at=d.created_at,
             updated_at=d.updated_at,
         )
@@ -616,6 +616,13 @@ async def update_knowledge_document(
 
 
 # ── Delete Document ──────────────────────────────────────────────────────
+
+def _list_metadata(meta):
+    """A document list carries how many sections a long document's outline has, not the outline itself."""
+    if not isinstance(meta, dict) or not meta.get("outline"):
+        return meta
+    return {**{k: v for k, v in meta.items() if k != "outline"}, "outline_sections": len(meta["outline"])}
+
 
 @router.delete("/documents/{doc_id}")
 async def delete_knowledge_document(
