@@ -124,15 +124,27 @@ services:
       - >-
         exec /app/llama-server -m "/models/$$AICSER_LLM_BASE" $${AICSER_LLM_LORA:+--lora "/models/$$AICSER_LLM_LORA"}
         $${AICSER_LLM_MMPROJ:+--mmproj "/models/$$AICSER_LLM_MMPROJ"}
-        --alias "$$AICSER_LLM_NAME" --host 0.0.0.0 --port 8080 -c $$AICSER_LLM_CONTEXT --jinja --parallel 1
-        --cache-reuse 256 -t $$AICSER_LLM_THREADS
+        --alias "$$AICSER_LLM_NAME" --host 0.0.0.0 --port 8080 -c $$AICSER_LLM_CONTEXT --jinja
+        --parallel $$AICSER_LLM_SLOTS --kv-unified --flash-attn on
+        --cache-type-k $$AICSER_LLM_KV_TYPE --cache-type-v $$AICSER_LLM_KV_TYPE
+        $${AICSER_LLM_THREADS:+-t $$AICSER_LLM_THREADS} -tb $${AICSER_LLM_BATCH_THREADS:-$$(nproc)}
+        $$AICSER_LLM_EXTRA_ARGS
     environment:
       AICSER_LLM_BASE: ${AICSER_LLM_BASE:-gemma-4-E4B-it-Q4_K_M.gguf}
       AICSER_LLM_LORA: ${AICSER_LLM_LORA-}
       AICSER_LLM_MMPROJ: ${AICSER_LLM_MMPROJ-mmproj-F16.gguf}
       AICSER_LLM_NAME: ${AICSER_LLM_NAME:-aicser-llm-v1.0-e4b}
       AICSER_LLM_CONTEXT: ${AICSER_LLM_CONTEXT:-32768}
-      AICSER_LLM_THREADS: ${AICSER_LLM_THREADS:-4}
+      # Speed (measured 2026-12-13 on a 3-core/6-thread CPU: prompt reading 23→36 tokens/s, writing ~5→7).
+      # Writing is limited by memory speed, so it runs one thread per physical core (empty = llama.cpp finds
+      # them); reading the prompt is arithmetic, so it uses every logical CPU. Flash attention with an 8-bit
+      # KV cache was faster and halves the cache's memory. Slots share one cache (--kv-unified): a short
+      # question is worked on alongside a long one instead of waiting minutes behind it.
+      AICSER_LLM_THREADS: ${AICSER_LLM_THREADS-}
+      AICSER_LLM_BATCH_THREADS: ${AICSER_LLM_BATCH_THREADS-}
+      AICSER_LLM_SLOTS: ${AICSER_LLM_SLOTS:-2}
+      AICSER_LLM_KV_TYPE: ${AICSER_LLM_KV_TYPE:-q8_0}
+      AICSER_LLM_EXTRA_ARGS: ${AICSER_LLM_EXTRA_ARGS-}
     volumes:
       - ${AICSER_LLM_DIR:-./models/aicser-llm}:/models:ro
     mem_limit: ${AICSER_LLM_MEMORY:-8g}
