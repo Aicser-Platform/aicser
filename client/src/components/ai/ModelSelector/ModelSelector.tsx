@@ -106,6 +106,8 @@ function ProviderLogo({ provider, size = 18 }: { provider: string; size?: number
 }
 
 const TAG_KEYS = ['new', 'fast', 'reasoning', 'audio', 'low_cost', 'high_cost', 'private'] as const;
+/** A person's own model (BYOK) or one on the installation's own model server (AicserAI runtime). */
+const isOwnModel = (id: string) => id.startsWith('byok_') || id.startsWith('runtime_');
 const SETUP_HREF = '/settings?tab=ai-providers';
 
 // Distinct from the mode selector's "Auto" pill (InlineModeSelector) which sits right next
@@ -375,7 +377,8 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
   // server-side, it's just not offered as an explicit pick here. BYOK model ids
   // always start with 'byok_' (see user_byok_models.py's BYOK_INTERNAL_ID /
   // byok_internal_id()).
-  const visibleModels = useMemo(() => models.filter((m) => m.id.startsWith('byok_')), [models]);
+  // Also the installation's own model server (runtime_*: AicserAI, e.g. Aicser's own model): chosen by its admins.
+  const visibleModels = useMemo(() => models.filter((m) => isOwnModel(m.id)), [models]);
   const allModels = useMemo(() => [AUTO_MODEL, ...visibleModels], [visibleModels]);
   const selectedData = allModels.find((m) => m.id === selectedModel);
 
@@ -386,7 +389,8 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
                 label: model.id === 'auto' ? t('model_best_available') : shortComposerModelDisplayName(model.name),
                 tags: TAG_KEYS.filter((tag) => model.tags?.includes(tag)).map((tag) => t(`model_tag_${tag}`)),
                 disabled: !model.available,
-                icon: <ProviderLogo provider={model.provider} size={16} />,
+                // The installation's own models speak the OpenAI protocol; their maker isn't OpenAI.
+                icon: <ProviderLogo provider={model.id.startsWith('runtime_') ? (/aicser/i.test(model.name) ? 'aicser' : 'ollama') : model.provider} size={16} />,
                 keywords: [model.provider, model.id, model.name].join(' '),
             })),
         [visibleModels, t],
@@ -436,7 +440,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
     }
 
     // ── Full (settings) mode ──────────────────────────────────────────────────
-    if (!loading && allModels.filter((m) => m.id === 'auto' || m.id.startsWith('byok_')).length <= 1) {
+    if (!loading && allModels.filter((m) => m.id === 'auto' || isOwnModel(m.id)).length <= 1) {
         // Nothing to choose: not shown in settings; as a form field it says what is used.
         return shouldPersist ? null : <AicserUi><span className="text-sm text-muted-foreground">{t('model_best_available')}</span></AicserUi>;
     }

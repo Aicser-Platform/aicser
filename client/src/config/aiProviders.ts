@@ -14,6 +14,7 @@ const LOGOS: Record<string, string> = {
   google: 'https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/gemini-color.png',
   gemini: 'https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/gemini-color.png',
   ollama: 'https://cdn.simpleicons.org/ollama/000000',
+  aicser: '/aicser_logo.png',  // Aicser's own model (AicserAI runtime)
   groq: 'https://cdn.simpleicons.org/groq/F4A261',
   cohere: 'https://cdn.simpleicons.org/cohere/FF6B35',
   deepseek: 'https://cdn.simpleicons.org/deepseek/4D6BFE',
