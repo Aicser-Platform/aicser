@@ -1,4 +1,5 @@
 import type { LocalOptions, LocalSetup } from '@/components/settings/LocalModelsPanel';
+import type { ModelProfile } from '@/components/settings/ModelConnectionFields';
 /**
  * Type definitions for Settings module
  */
@@ -69,6 +70,12 @@ export interface ProviderApiKey {
   kind?: LocalSetup['kind'];
   options?: LocalOptions;
   scope?: 'personal' | 'organization';
+  /** Local server on a company network: header names (values never sent back), whether a certificate is saved,
+   * the proxy (password hidden), and what each model's automatic check found. */
+  headers?: Record<string, string>;
+  has_ca_cert?: boolean;
+  proxy?: string;
+  profiles?: Record<string, ModelProfile>;
 }
 
 export interface ProviderApiKeys {
@@ -88,6 +95,11 @@ export interface ProviderKeyFormValues {
   kind?: LocalSetup['kind'];
   options?: LocalOptions;
   preferred_model?: string;
+  headers?: Record<string, string>;
+  ca_cert?: string | null;
+  proxy?: string;
+  /** Bedrock / Vertex AI / Azure managed identity: region, project, how Aicser signs in (see ApiKeysTab). */
+  cloud?: Record<string, string>;
 }
 
 export interface TeamMember {

@@ -105,7 +105,7 @@ function ProviderLogo({ provider, size = 18 }: { provider: string; size?: number
   return <>{PROVIDER_ICONS[provider] || <Bot style={{ width: size, height: size }} />}</>;
 }
 
-const TAG_KEYS = ['new', 'fast', 'reasoning', 'audio', 'low_cost', 'high_cost', 'private'] as const;
+const TAG_KEYS = ['new', 'fast', 'reasoning', 'audio', 'low_cost', 'high_cost', 'private', 'slow', 'vision', 'chat_only'] as const;
 /** A person's own model (BYOK) or one on the installation's own model server (AicserAI runtime). */
 const isOwnModel = (id: string) => id.startsWith('byok_') || id.startsWith('runtime_');
 const SETUP_HREF = '/settings?tab=ai-providers';

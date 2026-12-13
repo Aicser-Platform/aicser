@@ -57,6 +57,7 @@ export const BrandingSettingsTab = (): null => null;
 export const TeamSettingsTab         = (): null => null;
 export const IntegrationSettingsTab  = (): null => null;
 export const OutboundEmailSettingsTab = (): null => null;
+export const ModelServersSettings = (): null => null;
 export const SubscriptionSettingsTab = (): null => null;
 export const PersonalLicenseTab = (): null => null;
 export const UsageAnalyticsSettingsTab = (): null => null;

@@ -16,6 +16,7 @@ import { notify } from '@/lib/ui/notify';
 import type { TabComponentProps } from '../page';
 import { Tabs, TabsList, TabsTrigger } from '@/components/aicser-ui/tabs';
 import { LocalModelsPanel, type LocalSetup } from '@/components/settings/LocalModelsPanel';
+import { ModelServersSettings } from '@/ee';
 import { dialog } from '@/lib/ui/dialog';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Alert } from '@/components/aicser-ui/alert';
@@ -28,6 +29,7 @@ import { Empty } from '@/components/aicser-ui/empty';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/aicser-ui/field';
 import { Input } from '@/components/aicser-ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
+import { Textarea } from '@/components/aicser-ui/textarea';
 import { Separator } from '@/components/aicser-ui/separator';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
@@ -128,9 +130,27 @@ const PROVIDER_I18N_KEYS: Record<string, { nameKey: string; descKey: string }> =
   deepseek: { nameKey: 'api_keys_provider_name_deepseek', descKey: 'api_keys_provider_desc_deepseek' },
   openrouter: { nameKey: 'api_keys_provider_name_openrouter', descKey: 'api_keys_provider_desc_openrouter' },
   ollama: { nameKey: 'api_keys_provider_name_ollama', descKey: 'api_keys_provider_desc_ollama' },
+  bedrock: { nameKey: 'api_keys_provider_name_bedrock', descKey: 'api_keys_provider_desc_bedrock' },
+  vertex: { nameKey: 'api_keys_provider_name_vertex', descKey: 'api_keys_provider_desc_vertex' },
 };
 
-const PROVIDER_CARD_ORDER = ['openai', 'anthropic', 'google', 'azure_openai', 'deepseek', 'openrouter', 'ollama'] as const;
+const PROVIDER_CARD_ORDER = ['openai', 'anthropic', 'google', 'azure_openai', 'bedrock', 'vertex', 'deepseek', 'openrouter', 'ollama'] as const;
+
+/** Signing in by the company's identity instead of a pasted key (server: ai/services/cloud_auth.py). */
+const CLOUD_AUTH: Record<string, string[]> = {
+  bedrock: ['role', 'keys', 'assume_role'],
+  vertex: ['workload', 'service_account'],
+  azure_openai: ['key', 'identity'],
+};
+type Cloud = Record<string, string>;
+const needsKey = (provider: string | null, cloud: Cloud) =>
+  provider !== 'ollama' && provider !== 'bedrock' && provider !== 'vertex' && !(provider === 'azure_openai' && cloud.auth === 'identity');
+const cloudFromSaved = (provider: string, saved: Record<string, unknown> | undefined): Cloud => {
+  const keep = ['region', 'auth', 'access_key_id', 'role_arn', 'project', 'location', 'client_id'];
+  const out: Cloud = { auth: CLOUD_AUTH[provider]?.[0] ?? '' };
+  for (const k of keep) if (typeof saved?.[k] === 'string' && saved[k]) out[k] = saved[k] as string;
+  return out;
+};
 
 const API_KEY_PAGE_SIZE = 10;
 
@@ -154,6 +174,58 @@ function RowPager({ page, pageSize, total, onPage }: { page: number; pageSize: n
 }
 
 /** `only` shows one part on its own: AI provider keys live in AI setup, personal API tokens in Security. */
+/** Region, project and how Aicser signs in (the machine's own identity, keys, or a role to assume). Saved secrets
+ * are never sent back: a blank field keeps them. */
+function CloudSignInFields({ provider, cloud, saved, onChange }: {
+  provider: string; cloud: Cloud; saved?: Record<string, unknown>; onChange: (next: Cloud) => void;
+}) {
+  const t = useTranslations('settings');
+  const set = (k: string, v: string) => onChange({ ...cloud, [k]: v });
+  const text = (k: string, label: string, placeholder: string, hint?: string, secret = false) => (
+    <Field>
+      <FieldLabel htmlFor={`cloud-${k}`}>{label}</FieldLabel>
+      <Input id={`cloud-${k}`} autoComplete="off" type={secret ? 'password' : 'text'} value={cloud[k] ?? ''}
+        placeholder={secret && saved?.[`has_${k}`] ? t('cloud_saved_secret') : placeholder} onChange={(e) => set(k, e.target.value)} />
+      {hint ? <FieldDescription>{hint}</FieldDescription> : null}
+    </Field>
+  );
+  const auth = cloud.auth || CLOUD_AUTH[provider][0];
+  return (
+    <div className="flex flex-col gap-4">
+      {provider === 'bedrock' ? text('region', t('cloud_region'), 'us-east-1') : null}
+      {provider === 'vertex' ? (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {text('project', t('cloud_project'), 'my-project-id')}
+          {text('location', t('cloud_location'), 'us-central1')}
+        </div>
+      ) : null}
+      <Field>
+        <FieldLabel htmlFor="cloud-auth">{t('cloud_signin')}</FieldLabel>
+        <NativeSelect id="cloud-auth" className="w-full" value={auth} onChange={(e) => set('auth', e.target.value)}>
+          {CLOUD_AUTH[provider].map((a) => <NativeSelectOption key={a} value={a}>{t(`cloud_signin_${a}`)}</NativeSelectOption>)}
+        </NativeSelect>
+        <FieldDescription>{t(`cloud_signin_${auth}_hint`)}</FieldDescription>
+      </Field>
+      {provider === 'bedrock' && auth !== 'role' ? (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {text('access_key_id', t('cloud_access_key_id'), 'AKIA…')}
+          {text('secret_access_key', t('cloud_secret_access_key'), '', undefined, true)}
+        </div>
+      ) : null}
+      {provider === 'bedrock' && auth === 'assume_role' ? text('role_arn', t('cloud_role_arn'), 'arn:aws:iam::123456789012:role/aicser') : null}
+      {provider === 'vertex' && auth === 'service_account' ? (
+        <Field>
+          <FieldLabel htmlFor="cloud-sa">{t('cloud_service_account_json')}</FieldLabel>
+          <Textarea id="cloud-sa" rows={4} className="font-mono text-xs" spellCheck={false} value={cloud.service_account_json ?? ''}
+            placeholder={saved?.has_service_account_json ? t('cloud_saved_secret') : '{ "type": "service_account", … }'}
+            onChange={(e) => set('service_account_json', e.target.value)} />
+        </Field>
+      ) : null}
+      {provider === 'azure_openai' && auth === 'identity' ? text('client_id', t('cloud_client_id'), '00000000-0000-0000-0000-000000000000', t('cloud_client_id_hint')) : null}
+    </div>
+  );
+}
+
 export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'platform' }> = ({ onSetAction, only }) => {
   const t = useTranslations('settings');
   // Self-hosted: the shared AI account's balance, read hourly by the server (provider_watch.py), shown before it runs out.
@@ -185,6 +257,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
   const [preferredModel, setPreferredModel] = useState<string | undefined>(undefined);
   const [providerFieldErrors, setProviderFieldErrors] = useState<{ api_key?: string; endpoint?: string }>({});
   const [showProviderSecret, setShowProviderSecret] = useState(false);
+  const [cloud, setCloud] = useState<Cloud>({});
 
   const {
     apiKeys,
@@ -324,6 +397,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
     setShowProviderSecret(false);
     const existingKey = providerApiKeys[provider];
     const existingModels = modelsFromProviderKey(existingKey);
+    setCloud(cloudFromSaved(provider, existingKey as Record<string, unknown> | undefined));
     if (existingKey) {
       setEnabledModels(existingModels);
       setProviderApiKey(existingKey.api_key ?? '');
@@ -370,7 +444,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
     event.preventDefault();
     if (!editingProvider) return;
     const errors: { api_key?: string; endpoint?: string } = {};
-    if (editingProvider !== 'ollama' && !providerApiKey) errors.api_key = t('api_key_enter_required');
+    if (needsKey(editingProvider, cloud) && !providerApiKey) errors.api_key = t('api_key_enter_required');
     if ((editingProvider === 'azure_openai' || editingProvider === 'ollama') && !providerEndpoint) {
       errors.endpoint = editingProvider === 'ollama' ? t('ollama_endpoint_required') : t('azure_endpoint_required');
     }
@@ -404,6 +478,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
         models: ordered,
         endpoint: showEndpoint ? providerEndpoint : undefined,
         workspace_id: savedProvider === 'anthropic' ? providerWorkspaceId : undefined,
+        ...(CLOUD_AUTH[savedProvider] ? { cloud } : {}),
       });
       setAiModelsReloadNonce((n) => n + 1);
       closeProviderModal();
@@ -534,6 +609,8 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
           );
         })}
       </div>
+      {/* Self-hosted, admins: the installation's own model servers (renders nothing for anyone else). */}
+      <ModelServersSettings />
       <Separator className="my-2" />
       <ModelSelector
         persistPreference
@@ -718,7 +795,11 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
             />
           ) : (
           <form className="flex flex-col gap-4" onSubmit={(event) => void handleSaveProviderKey(event)}>
-            {editingProvider !== 'ollama' ? (
+            {editingProvider && CLOUD_AUTH[editingProvider] ? (
+              <CloudSignInFields provider={editingProvider} cloud={cloud} saved={providerApiKeys[editingProvider] as Record<string, unknown> | undefined}
+                onChange={setCloud} />
+            ) : null}
+            {needsKey(editingProvider, cloud) ? (
               <Field data-invalid={providerFieldErrors.api_key ? true : undefined}>
                 <FieldLabel htmlFor="provider-api-key">{t('api_key')}</FieldLabel>
                 <div className="flex gap-2">
