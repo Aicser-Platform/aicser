@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Union
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile, File, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -417,6 +417,13 @@ class ProviderKeyPayload(BaseModel):
     # Local models: which server this is (ollama, lmstudio, llamacpp, mlx, vllm, sglang, openai) and how to run it.
     kind: Optional[str] = None
     options: Optional[Dict[str, Any]] = None
+    # A server behind a company network: extra headers (a blank value keeps the saved one; values are never sent
+    # back), the company's certificate authority (PEM; "" removes it) and a proxy address.
+    headers: Optional[Dict[str, str]] = None
+    ca_cert: Optional[str] = Field(default=None, max_length=20000)
+    proxy: Optional[str] = Field(default=None, max_length=300)
+    # Signing in by the company's identity (Bedrock, Vertex AI, Azure managed identity): see ai/services/cloud_auth.
+    cloud: Optional[Dict[str, str]] = None
 
 
 class AiModelPreferenceRequest(BaseModel):
@@ -599,6 +606,46 @@ async def delete_api_key(
     return {"success": True}
 
 
+def _cloud_field_names(provider: str) -> tuple:
+    try:
+        from src.modules.ai.services.cloud_auth import FIELDS
+    except ImportError:  # Community: no cloud sign-in
+        return ()
+    return tuple(FIELDS.get(provider, ()))
+
+
+_PROVIDER_SECRETS = ("secret_access_key", "service_account_json", "client_secret")
+
+
+def _public_provider_store(data: dict) -> dict:
+    """What the settings page may see of a provider's settings: secrets masked or reduced to "is set"."""
+    from urllib.parse import urlsplit, urlunsplit
+
+    from src.modules.ai.provider_key_store import stored_headers
+
+    out = dict(data)
+    if "api_key" in out:
+        out["api_key"] = mask_key(out["api_key"])
+    for name in _PROVIDER_SECRETS:  # not even partly: a key file's first characters are still the key file
+        if name in out:
+            out[f"has_{name}"] = bool(out.pop(name))
+    if out.get("access_key_id"):
+        v = str(out["access_key_id"])
+        out["access_key_id"] = v[:4] + "••••" + v[-4:] if len(v) > 8 else "••••"
+    if "headers_json" in out:
+        out["headers"] = {k: "" for k in stored_headers(out)}  # names only: values are often a gateway's secret
+        out.pop("headers_json", None)
+    if "ca_cert" in out:
+        out["has_ca_cert"] = bool(str(out.pop("ca_cert") or "").strip())
+    if out.get("proxy"):
+        parts = urlsplit(str(out["proxy"]))
+        if parts.password:
+            host = parts.hostname or ""
+            out["proxy"] = urlunsplit((parts.scheme, f"{parts.username}:••••@{host}" + (f":{parts.port}" if parts.port else ""),
+                                       parts.path, parts.query, parts.fragment))
+    return {k: v for k, v in out.items() if not k.startswith("__enc_")}
+
+
 @router.get("/ai-provider-keys")
 async def get_ai_provider_keys(
     request: Request,
@@ -615,8 +662,7 @@ async def get_ai_provider_keys(
             data = json.loads(v)
             data = decrypt_credentials(data)
             if isinstance(data, dict):
-                if "api_key" in data:
-                    data["api_key"] = mask_key(data["api_key"])
+                data = _public_provider_store(data)
                 data["scope"] = "organization"
             result[provider] = data
         except Exception:
@@ -629,8 +675,7 @@ async def get_ai_provider_keys(
             data = json.loads(v)
             data = decrypt_credentials(data)
             if isinstance(data, dict):
-                if "api_key" in data:
-                    data["api_key"] = mask_key(data["api_key"])
+                data = _public_provider_store(data)
                 data["scope"] = "personal"
             result[provider] = data
         except Exception:
@@ -696,11 +741,19 @@ async def save_ai_provider_key(
             existing = decrypt_credentials(json.loads(existing_raw_value))
         except Exception:
             pass
+    cloud: Optional[dict] = None
+    if payload.cloud is not None or key_normalized in ("bedrock", "vertex"):
+        from src.modules.ai.services import cloud_auth
+
+        try:
+            cloud = cloud_auth.clean_cloud(key_normalized, payload.cloud or {}, existing)
+        except ValueError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
     if api_key_val and not api_key_val.startswith("••••"):
         existing["api_key"] = api_key_val
     elif existing.get("api_key"):
         api_key_val = existing["api_key"]
-    elif key_normalized != "ollama":
+    elif key_normalized != "ollama" and (cloud is None or cloud_auth.needs_key(key_normalized, cloud)):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="api_key is required for new provider key")
     if key_normalized == "ollama" and not (endpoint_val or existing.get("endpoint")):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="endpoint is required for Ollama")
@@ -712,6 +765,37 @@ async def save_ai_provider_key(
     elif existing.get("api_key"):
         resolved_key = existing["api_key"]
 
+    from src.modules.local_models.checks import clean_headers, valid_ca_cert
+
+    connection: dict = {}
+    if payload.headers is not None:
+        from src.modules.ai.provider_key_store import stored_headers
+
+        saved = stored_headers(existing)
+        try:
+            given = clean_headers(payload.headers)
+        except ValueError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        connection["headers"] = {k: (v or saved.get(k, "")) for k, v in given.items()}
+        connection["headers"] = {k: v for k, v in connection["headers"].items() if v}
+    if payload.ca_cert is not None:
+        if not valid_ca_cert(payload.ca_cert):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                                detail="The certificate couldn't be read. Paste the authority's certificate in PEM form.")
+        connection["ca_cert"] = payload.ca_cert.strip()
+    if payload.proxy is not None and "••••" not in payload.proxy:  # shown with its password hidden: unchanged
+        proxy_val = payload.proxy.strip()
+        if proxy_val and not proxy_val.startswith(("http://", "https://", "socks5://")):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                                detail="The proxy address must start with http://, https:// or socks5://")
+        connection["proxy"] = proxy_val
+    from src.modules.local_models.engines import root as _server_root
+
+    moved = bool(endpoint_val) and _server_root(endpoint_val) != _server_root(str(existing.get("endpoint") or ""))
+    if moved or payload.models is not None:
+        # Check results hold for the same server and model; a new address or a dropped model loses them.
+        keep = set(payload.models if payload.models is not None else (existing.get("models") or []))
+        connection["profiles"] = {} if moved else {m: p for m, p in (existing.get("profiles") or {}).items() if m in keep}
     store = normalize_store_for_save(
         api_key=resolved_key,
         endpoint=endpoint_val or None,
@@ -720,6 +804,9 @@ async def save_ai_provider_key(
         existing=existing,
         kind=payload.kind,
         options=payload.options,
+        connection=connection,
+        cloud=cloud,
+        cloud_fields=_cloud_field_names(key_normalized),
     )
     workspace_id_resolved = workspace_id_val or existing.get("workspace_id")
     if workspace_id_resolved:
@@ -735,9 +822,91 @@ async def save_ai_provider_key(
         await _save_org_ai_provider_setting(organization_id, key_normalized, json.dumps(store))
         if publish_personal_to_org:
             await _user_settings_repo.delete_setting(user_id, f"provider_key.{key_normalized}")
+        if key_normalized == "ollama":
+            _check_local_models_later(user_id, organization_id)
         return {"success": True, "provider": key_normalized, "scope": "organization"}
     await _user_settings_repo.set_setting(user_id, f"provider_key.{key_normalized}", json.dumps(store))
+    if key_normalized == "ollama":
+        _check_local_models_later(user_id, None)
     return {"success": True, "provider": key_normalized, "scope": "personal"}
+
+
+# ── Checks on the organization's own local server (context, speed, tools, images) ─────────────────────────────────
+
+_local_checks: set = set()  # running check tasks (kept so they aren't collected mid-run)
+_local_checks_lock = None  # one read-change-save of a provider setting at a time
+
+
+async def _load_local_store(user_id: str, organization_id: Optional[str]) -> dict:
+    if organization_id:
+        raw = (await _get_org_ai_provider_settings(user_id, organization_id)).get("ollama")
+    else:
+        row = await _user_settings_repo.get_setting(user_id, "provider_key.ollama")
+        raw = row.value if row else None
+    if not raw:
+        return {}
+    try:
+        return decrypt_credentials(json.loads(raw))
+    except Exception:  # noqa: BLE001 - unreadable: nothing to check
+        return {}
+
+
+async def _check_local_models(user_id: str, organization_id: Optional[str], only: Optional[List[str]] = None) -> None:
+    import asyncio
+
+    from src.modules.ai.provider_key_store import stored_headers
+    from src.modules.local_models.checks import Connection, run_checks
+
+    global _local_checks_lock
+    if _local_checks_lock is None:
+        _local_checks_lock = asyncio.Lock()
+    store = await _load_local_store(user_id, organization_id)
+    endpoint = str(store.get("endpoint") or "")
+    models = [m for m in (store.get("models") or ([store["model"]] if store.get("model") else [])) if m]
+    done = store.get("profiles") or {}
+    todo = [m for m in models if (m in (only or []) if only is not None else m not in done)]
+    if not endpoint or not todo:
+        return
+    conn = Connection(endpoint=endpoint, api_key=str(store.get("api_key") or ""), headers=stored_headers(store),
+                      ca_cert=str(store.get("ca_cert") or ""), proxy=str(store.get("proxy") or ""))
+    for model in todo:
+        try:
+            profile = await run_checks(conn, str(store.get("kind") or "ollama"), model)
+        except Exception as exc:  # noqa: BLE001 - run_checks reports; this is a last guard
+            logger.warning("Local model check failed: %s", exc)
+            continue
+        async with _local_checks_lock:  # read again: the setting may have changed while the model was checked
+            current = await _load_local_store(user_id, organization_id)
+            if str(current.get("endpoint") or "") != endpoint or model not in (current.get("models") or [current.get("model")]):
+                continue
+            current["profiles"] = {**(current.get("profiles") or {}), model: profile}
+            value = json.dumps(encrypt_credentials(current))
+            if organization_id:
+                await _save_org_ai_provider_setting(organization_id, "ollama", value)
+            else:
+                await _user_settings_repo.set_setting(user_id, "provider_key.ollama", value)
+
+
+async def saved_local_store(request: Request, user_id: str) -> dict:
+    """The local server setting in use for this person: their own wins over the organization's (as everywhere)."""
+    if await _user_settings_repo.get_setting(user_id, "provider_key.ollama") is not None:
+        return await _load_local_store(user_id, None)
+    organization_id = await _resolve_request_organization_id(request, user_id)
+    if not organization_id or not await _user_is_org_member(user_id, organization_id):
+        return {}
+    return await _load_local_store(user_id, organization_id)
+
+
+def _check_local_models_later(user_id: str, organization_id: Optional[str], only: Optional[List[str]] = None) -> None:
+    """In the background: a check can take minutes on a slow machine; the results show when the page reloads."""
+    import asyncio
+
+    try:
+        task = asyncio.get_running_loop().create_task(_check_local_models(user_id, organization_id, only))
+    except RuntimeError:
+        return
+    _local_checks.add(task)
+    task.add_done_callback(_local_checks.discard)
 
 
 @router.delete("/ai-provider-keys/{provider}")
@@ -767,6 +936,35 @@ async def delete_ai_provider_key(
         "scope": "organization" if deleted_org else "personal",
         "deleted": True,
     }
+
+
+class LocalModelCheckPayload(BaseModel):
+    models: Optional[List[str]] = Field(default=None, max_length=40)  # none: every model of the server
+
+
+@router.post("/ai-provider-keys/ollama/check")
+async def check_local_models(
+    payload: LocalModelCheckPayload,
+    request: Request,
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+):
+    """Check the local server's models again (context, speed, tools, images) after the server or a model changed."""
+    user_id = _require_user_id(current_token)
+    # The setting in use, as everywhere else: a personal one wins over the organization's.
+    if await _user_settings_repo.get_setting(user_id, "provider_key.ollama") is not None:
+        organization_id = None
+    else:
+        organization_id = await _resolve_request_organization_id(request, user_id)
+        if not organization_id or not await _user_is_org_member(user_id, organization_id):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No local model server is set up")
+        await _require_org_provider_key_manager(user_id, organization_id)
+    store = await _load_local_store(user_id, organization_id)
+    models = list(store.get("models") or ([store["model"]] if store.get("model") else []))
+    if not store.get("endpoint") or not models:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No local model server is set up")
+    chosen = [m for m in (payload.models or models) if m in models]
+    _check_local_models_later(user_id, organization_id, chosen)
+    return {"checking": chosen}
 
 
 @router.get("/ai-provider-keys/ollama/tags")

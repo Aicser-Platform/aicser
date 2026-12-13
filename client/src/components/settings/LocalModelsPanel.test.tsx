@@ -56,4 +56,14 @@ describe('LocalModelsPanel', () => {
     await act(async () => undefined);
     expect(fetchApi.mock.calls.some(([p]) => p === 'local-models/detect')).toBe(false);
   });
+  it('shows what the check found for a saved model and sends a gateway header with the save', async () => {
+    const onSave = vi.fn();
+    const saved = { endpoint: 'http://h:11434', kind: 'ollama' as const, models: ['qwen3:4b'], model: 'qwen3:4b',
+      headers: { 'X-Gateway-Key': '' }, profiles: { 'qwen3:4b': { ok: true, context: 32768, speed: 'ok' as const, tools: false, vision: true } } };
+    render(<LocalModelsPanel saved={saved} saving={false} onSave={onSave} />);
+    expect(await screen.findByText(/reads 32768 · speed_ok · no_tools · sees_images/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('header_value'), { target: { value: 'secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'save' }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ headers: { 'X-Gateway-Key': 'secret' }, ca_cert: null }));
+  });
 });
