@@ -3201,6 +3201,10 @@
   padding-top: 2rem;
   padding-bottom: 2rem;
 }
+.aicser-ui .py-px {
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
 .aicser-ui .pb-0 {
   padding-bottom: 0px;
 }
