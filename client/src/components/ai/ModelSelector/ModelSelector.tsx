@@ -1,5 +1,6 @@
 'use client';
 
+import { useProjectStore } from '@/stores/useProjectStore';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { Bot, CircleAlert, CircleCheck, Cloud, Crown, FlaskConical, Home, RotateCw, Settings, Zap } from 'lucide-react';
@@ -268,7 +269,9 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
         const hideLoadingUi = compact && composerEmbed;
         if (!hideLoadingUi) setLoading(true);
         try {
-            const data = await fetchApi('ai/models');
+            // The project matters: some models are open only in some projects (Settings › AI models › Who can use).
+            const projectId = useProjectStore.getState().currentProjectId;
+            const data = await fetchApi(projectId ? `ai/models?project_id=${encodeURIComponent(projectId)}` : 'ai/models');
             const { list, def } = normalizeModels(data);
             setModels(list);
             setServerDefault(def);

@@ -745,8 +745,17 @@ async def save_ai_provider_key(
     if payload.cloud is not None or key_normalized in ("bedrock", "vertex"):
         from src.modules.ai.services import cloud_auth
 
+        given_cloud = dict(payload.cloud or {})
+        if given_cloud.get("auth") == "google_signin" and given_cloud.get("signin"):
+            from src.modules.ai.services.provider_signin import take_pending
+
+            signed_in = await take_pending(user_id, str(given_cloud.pop("signin")))
+            if not signed_in:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                                    detail="The Google sign-in expired. Sign in with Google again.")
+            given_cloud["service_account_json"] = signed_in
         try:
-            cloud = cloud_auth.clean_cloud(key_normalized, payload.cloud or {}, existing)
+            cloud = cloud_auth.clean_cloud(key_normalized, given_cloud, existing)
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
     if api_key_val and not api_key_val.startswith("••••"):

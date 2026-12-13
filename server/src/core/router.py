@@ -505,6 +505,15 @@ if is_ee_enabled():
         logger.warning("AI residency router not loaded: %s", _err)
 
     try:
+        from src.modules.organizations.model_access_router import router as model_access_router
+        api_router.include_router(
+            model_access_router, prefix="/api/ai-model-access", tags=["ai-model-access"],
+            dependencies=[Depends(require_valid_license)],
+        )
+    except Exception as _err:
+        logger.warning("AI model access router not loaded: %s", _err)
+
+    try:
         from src.enterprise.modules.mcp_server.router import router as mcp_router
         api_router.include_router(
             mcp_router, prefix="/mcp", tags=["mcp"],

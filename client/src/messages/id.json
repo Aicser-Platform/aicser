@@ -11269,7 +11269,19 @@
     "cloud_service_account_json": "JSON akun layanan",
     "cloud_client_id": "Client ID",
     "cloud_client_id_hint": "Hanya untuk identitas yang ditetapkan pengguna; kosongkan untuk yang ditetapkan sistem.",
-    "cloud_saved_secret": "Tersimpan — kosongkan untuk mempertahankan"
+    "cloud_saved_secret": "Tersimpan — kosongkan untuk mempertahankan",
+    "signin_openrouter": "Masuk dengan OpenRouter",
+    "signin_openrouter_hint": "Membuat kunci di akun OpenRouter Anda dan menyimpannya di sini. Anda juga bisa menempelkan kunci di bawah.",
+    "cloud_signin_google_signin": "Masuk dengan Google",
+    "cloud_signin_google_signin_hint": "Memakai akses akun Google Anda ke proyek. Cocok untuk satu orang atau tim kecil.",
+    "cloud_google_signin": "Masuk dengan Google",
+    "cloud_google_signed_in": "Sudah masuk. Pilih proyek, lalu simpan.",
+    "cloud_google_saved": "Masuk dengan Google.",
+    "cloud_google_not_yet": "Belum masuk.",
+    "model_signin_cancelled": "Proses masuk dibatalkan atau tidak selesai. Coba lagi.",
+    "model_signin_openrouter_done": "OpenRouter terhubung.",
+    "model_signin_finishing": "Menyelesaikan proses masuk…",
+    "model_signin_back": "Kembali ke pengaturan AI"
   },
   "settings_appearance": {
     "updated_ok": "Pengaturan tampilan berhasil diperbarui!",
@@ -21979,5 +21991,23 @@
     "delete": "Hapus",
     "delete_title": "Hapus {name}?",
     "delete_body": "Model-modelnya keluar dari menu model. Chat yang memakainya beralih ke model terbaik yang tersedia."
+  },
+  "model_access": {
+    "title": "Siapa yang boleh memakai tiap model",
+    "title_hint": "Pilih siapa yang boleh memilih tiap model di menu model. Orang yang tidak boleh memakai model akan mendapat model terbaik yang tersedia.",
+    "save": "Simpan",
+    "saved": "Tersimpan.",
+    "save_failed": "Gagal menyimpan.",
+    "who_for": "Siapa yang boleh memakai {model}",
+    "who_everyone": "Semua orang",
+    "who_admins": "Admin",
+    "who_roles": "Peran terpilih",
+    "who_off": "Mati",
+    "roles": "Peran",
+    "pick_roles": "Pilih peran",
+    "roles_count": "{count} peran",
+    "projects": "Proyek",
+    "all_projects": "Semua proyek",
+    "projects_count": "{count} proyek"
   }
 }

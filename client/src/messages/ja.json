@@ -11249,7 +11249,19 @@
     "cloud_service_account_json": "サービスアカウント JSON",
     "cloud_client_id": "クライアント ID",
     "cloud_client_id_hint": "ユーザー割り当て ID の場合のみ。システム割り当て ID の場合は空欄にします。",
-    "cloud_saved_secret": "保存済み — 空欄のままで維持"
+    "cloud_saved_secret": "保存済み — 空欄のままで維持",
+    "signin_openrouter": "OpenRouter でサインイン",
+    "signin_openrouter_hint": "OpenRouter アカウントでキーを作成し、ここに保存します。下にキーを貼り付けることもできます。",
+    "cloud_signin_google_signin": "Google でサインイン",
+    "cloud_signin_google_signin_hint": "Google アカウントのプロジェクトへのアクセス権を使います。個人や小規模チームに最適です。",
+    "cloud_google_signin": "Google でサインイン",
+    "cloud_google_signed_in": "サインインしました。プロジェクトを選んで保存してください。",
+    "cloud_google_saved": "Google でサインイン済みです。",
+    "cloud_google_not_yet": "まだサインインしていません。",
+    "model_signin_cancelled": "サインインがキャンセルされたか、完了しませんでした。もう一度お試しください。",
+    "model_signin_openrouter_done": "OpenRouter に接続しました。",
+    "model_signin_finishing": "サインインを完了しています…",
+    "model_signin_back": "AI 設定に戻る"
   },
   "settings_appearance": {
     "updated_ok": "外観の設定を更新しました！",
@@ -21534,5 +21546,23 @@
     "delete": "削除",
     "delete_title": "{name}を削除しますか？",
     "delete_body": "そのモデルはモデルメニューから外れます。使っていたチャットは利用可能な最適なモデルに切り替わります。"
+  },
+  "model_access": {
+    "title": "各モデルを使える人",
+    "title_hint": "モデルメニューで各モデルを選べる人を決めます。使えないモデルを指定した人には、利用可能な最適なモデルが使われます。",
+    "save": "保存",
+    "saved": "保存しました。",
+    "save_failed": "保存できませんでした。",
+    "who_for": "{model}を使える人",
+    "who_everyone": "全員",
+    "who_admins": "管理者",
+    "who_roles": "選んだロール",
+    "who_off": "オフ",
+    "roles": "ロール",
+    "pick_roles": "ロールを選択",
+    "roles_count": "{count}件のロール",
+    "projects": "プロジェクト",
+    "all_projects": "すべてのプロジェクト",
+    "projects_count": "{count}件のプロジェクト"
   }
 }

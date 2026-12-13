@@ -12056,7 +12056,19 @@
     "cloud_service_account_json": "JSON tài khoản dịch vụ",
     "cloud_client_id": "Client ID",
     "cloud_client_id_hint": "Chỉ cho danh tính do người dùng gán; để trống cho danh tính do hệ thống gán.",
-    "cloud_saved_secret": "Đã lưu — để trống để giữ nguyên"
+    "cloud_saved_secret": "Đã lưu — để trống để giữ nguyên",
+    "signin_openrouter": "Đăng nhập bằng OpenRouter",
+    "signin_openrouter_hint": "Tạo khóa trong tài khoản OpenRouter của bạn và lưu tại đây. Bạn cũng có thể dán khóa bên dưới.",
+    "cloud_signin_google_signin": "Đăng nhập bằng Google",
+    "cloud_signin_google_signin_hint": "Dùng quyền truy cập dự án của tài khoản Google của bạn. Phù hợp cho một người hoặc nhóm nhỏ.",
+    "cloud_google_signin": "Đăng nhập bằng Google",
+    "cloud_google_signed_in": "Đã đăng nhập. Chọn dự án rồi lưu.",
+    "cloud_google_saved": "Đã đăng nhập bằng Google.",
+    "cloud_google_not_yet": "Chưa đăng nhập.",
+    "model_signin_cancelled": "Đăng nhập đã bị hủy hoặc chưa hoàn tất. Hãy thử lại.",
+    "model_signin_openrouter_done": "Đã kết nối OpenRouter.",
+    "model_signin_finishing": "Đang hoàn tất đăng nhập…",
+    "model_signin_back": "Quay lại cài đặt AI"
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",
@@ -22342,5 +22354,23 @@
     "delete": "Xóa",
     "delete_title": "Xóa {name}?",
     "delete_body": "Các mô hình của nó sẽ rời khỏi menu mô hình. Các cuộc trò chuyện đã dùng chúng sẽ chuyển sang mô hình tốt nhất hiện có."
+  },
+  "model_access": {
+    "title": "Ai được dùng từng mô hình",
+    "title_hint": "Chọn ai được chọn từng mô hình trong menu mô hình. Người không được dùng một mô hình sẽ nhận mô hình tốt nhất hiện có.",
+    "save": "Lưu",
+    "saved": "Đã lưu.",
+    "save_failed": "Không lưu được.",
+    "who_for": "Ai được dùng {model}",
+    "who_everyone": "Mọi người",
+    "who_admins": "Quản trị viên",
+    "who_roles": "Vai trò đã chọn",
+    "who_off": "Tắt",
+    "roles": "Vai trò",
+    "pick_roles": "Chọn vai trò",
+    "roles_count": "{count} vai trò",
+    "projects": "Dự án",
+    "all_projects": "Tất cả dự án",
+    "projects_count": "{count} dự án"
   }
 }
