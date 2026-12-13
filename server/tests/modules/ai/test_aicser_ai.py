@@ -699,3 +699,21 @@ def test_picker_only_keeps_the_defaults_and_lists_aicsers_own_model(monkeypatch)
     [entry] = json.loads(os.environ["AISER_PRIVATE_MODELS"])
     assert (entry["model"], entry["api_base"], entry["name"]) == ("openai/aicser-llm-v1.0-e4b", "http://aicser-llm:8080/v1",
                                                                   "Aicser · aicser-llm-v1.0-e4b")
+
+
+def test_a_model_server_that_starts_after_the_app_is_picked_up(monkeypatch):
+    """At startup the server was down; once it answers, its models are registered (no restart needed)."""
+    import os
+
+    monkeypatch.setenv("AISER_MODEL_RUNTIME_URL", "http://llm:8080")
+    monkeypatch.setenv("AISER_RUNTIME_TIERS", "0")
+
+    def boom(url, key):
+        raise ConnectionError("refused")
+
+    assert not R.apply_runtime_env(boom).served
+    assert R.retry_due() and not R.retry_due()  # once a minute, not on every menu open
+    p = R.apply_runtime_env(_lister({"http://llm:8080/v1": ["aicser-llm-v1.0-e4b"]}))
+    assert p and p.served
+    assert "runtime_aicser-llm-v1_0-e4b" in os.environ["AISER_PRIVATE_MODELS"]
+    assert not R.retry_due()  # registered: nothing left to retry
