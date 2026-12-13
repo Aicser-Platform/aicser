@@ -3076,6 +3076,7 @@
     "composer_tip_effort_low": "เร็วที่สุด ใช้เครดิตน้อยที่สุด",
     "composer_tip_effort_medium": "สมดุลระหว่างความเร็วกับความละเอียด",
     "composer_tip_effort_high": "ช้ากว่าแต่ละเอียดกว่า ใช้เครดิตมากขึ้น",
+    "model_switched_note": "โมเดลที่คุณเลือก ({model}) ไม่ตอบสนอง จึงใช้โมเดลอื่นตอบแทน",
     "data_sources_title": "Data sources & schema",
     "data_sources": "Sources",
     "composer_plus_tooltip": "เพิ่ม",

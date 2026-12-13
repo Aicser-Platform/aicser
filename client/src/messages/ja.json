@@ -3076,6 +3076,7 @@
     "composer_tip_effort_low": "最も速く、クレジットの消費も最小です。",
     "composer_tip_effort_medium": "速さと深さのバランスを取ります。",
     "composer_tip_effort_high": "時間をかけて詳しく考え、クレジットを多く使います。",
+    "model_switched_note": "選択したモデル（{model}）が応答しなかったため、別のモデルが回答しました。",
     "data_sources_title": "Data sources & schema",
     "data_sources": "Sources",
     "composer_plus_tooltip": "追加",

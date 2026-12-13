@@ -3076,6 +3076,7 @@
     "composer_tip_effort_low": "Paling cepat, kredit paling sedikit.",
     "composer_tip_effort_medium": "Seimbang antara cepat dan mendalam.",
     "composer_tip_effort_high": "Lebih lambat dan teliti, memakai lebih banyak kredit.",
+    "model_switched_note": "Model pilihan Anda ({model}) tidak merespons, jadi model lain yang menjawab.",
     "data_sources_title": "Sumber data & skema",
     "data_sources": "Sumber",
     "composer_plus_tooltip": "Tambah",

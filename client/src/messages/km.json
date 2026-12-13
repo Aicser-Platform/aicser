@@ -3076,6 +3076,7 @@
     "composer_tip_effort_low": "លឿនបំផុត ប្រើក្រេឌីតតិចបំផុត។",
     "composer_tip_effort_medium": "តុល្យភាពរវាងល្បឿន និងភាពស៊ីជម្រៅ។",
     "composer_tip_effort_high": "យឺតជាង តែលម្អិតជាង ប្រើក្រេឌីតច្រើនជាង។",
+    "model_switched_note": "ម៉ូដែលដែលអ្នកបានជ្រើស ({model}) មិនបានឆ្លើយតប ដូច្នេះម៉ូដែលផ្សេងបានឆ្លើយជំនួស។",
     "data_sources_title": "Data sources & schema",
     "data_sources": "Sources",
     "composer_plus_tooltip": "បន្ថែម",

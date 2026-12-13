@@ -3076,6 +3076,7 @@
     "composer_tip_effort_low": "最快，消耗积分最少。",
     "composer_tip_effort_medium": "兼顾速度与深度。",
     "composer_tip_effort_high": "更慢更深入，消耗更多积分。",
+    "model_switched_note": "您选择的模型（{model}）没有响应，因此由另一个模型回答。",
     "data_sources_title": "Data sources & schema",
     "data_sources": "Sources",
     "composer_plus_tooltip": "添加",

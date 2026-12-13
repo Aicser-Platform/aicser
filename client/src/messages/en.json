@@ -3079,7 +3079,8 @@
     "composer_tip_effort_auto": "Aicser decides for each step.",
     "composer_tip_effort_low": "Fastest, uses the fewest credits.",
     "composer_tip_effort_medium": "A balance of speed and depth.",
-    "composer_tip_effort_high": "Slower and more thorough, uses more credits."
+    "composer_tip_effort_high": "Slower and more thorough, uses more credits.",
+    "model_switched_note": "Your chosen model ({model}) didn't respond, so another model answered."
   },
   "chat_sql_editor": {
     "enter_sql": "Please enter a SQL query",
