@@ -3076,6 +3076,7 @@
     "composer_tip_effort_low": "Am schnellsten, verbraucht die wenigsten Credits.",
     "composer_tip_effort_medium": "Ausgewogen zwischen Tempo und Tiefe.",
     "composer_tip_effort_high": "Langsamer und gründlicher, verbraucht mehr Credits.",
+    "model_switched_note": "Das gewählte Modell ({model}) hat nicht reagiert, daher hat ein anderes Modell geantwortet.",
     "data_sources_title": "Data sources & schema",
     "data_sources": "Sources",
     "composer_plus_tooltip": "Hinzufügen",

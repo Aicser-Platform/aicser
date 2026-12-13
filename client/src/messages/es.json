@@ -3076,6 +3076,7 @@
     "composer_tip_effort_low": "Lo más rápido y con menos créditos.",
     "composer_tip_effort_medium": "Equilibrio entre rapidez y profundidad.",
     "composer_tip_effort_high": "Más lento y minucioso, usa más créditos.",
+    "model_switched_note": "El modelo elegido ({model}) no respondió, así que respondió otro modelo.",
     "data_sources_title": "Data sources & schema",
     "data_sources": "Sources",
     "composer_plus_tooltip": "Añadir",

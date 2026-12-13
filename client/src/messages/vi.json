@@ -3253,6 +3253,7 @@
     "composer_tip_effort_low": "Nhanh nhất, ít tín dụng nhất.",
     "composer_tip_effort_medium": "Cân bằng giữa tốc độ và độ sâu.",
     "composer_tip_effort_high": "Chậm và kỹ hơn, tốn nhiều tín dụng hơn.",
+    "model_switched_note": "Mô hình bạn chọn ({model}) không phản hồi, nên một mô hình khác đã trả lời.",
     "composer_plus_tooltip": "Thêm",
     "composer_plus_attach": "Attach file",
     "composer_plus_voice": "Đọc để nhập",
