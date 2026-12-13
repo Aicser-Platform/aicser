@@ -80,18 +80,25 @@ def _apply(conn) -> None:  # noqa: ANN001
     want = current()
     mode = "system" if want[0] == "system" else "user"
     uid = want[1] if mode == "user" else ""
-    if conn.info.get(_KEY) == (mode, uid):
+    raw = conn.connection.dbapi_connection
+    # Keyed to the database connection itself: one reconnected after an error is a new session and gets the scope again.
+    if conn.info.get(_KEY) == (mode, uid, id(raw)):
         return
-    c = conn.connection.dbapi_connection.cursor()
+    c = raw.cursor()
     try:
         c.execute(_statement(mode, uid))
     finally:
         c.close()
-    conn.info[_KEY] = (mode, uid)
+    conn.info[_KEY] = (mode, uid, id(raw))
 
 
 def _forget(conn) -> None:  # noqa: ANN001
-    conn.info.pop(_KEY, None)
+    # Runs inside begin/commit/rollback: it must never raise there. A connection whose transaction already failed
+    # can't be read (PendingRollbackError); raising here broke the rollback itself and left the worker stuck.
+    try:
+        conn.info.pop(_KEY, None)
+    except Exception:  # noqa: BLE001 - nothing to forget on a broken connection; the key above re-checks it
+        pass
 
 
 def _target(url) -> tuple:  # noqa: ANN001

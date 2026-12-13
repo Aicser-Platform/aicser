@@ -7375,8 +7375,8 @@
     "plan_time_ms": "{ms} ms",
     "plan_time_ms_loops": "{ms} ms × {loops} loops",
     "stop": "Stop",
-    "generating_sql": "Generating SQL… {seconds}s",
-    "generating_python": "Generating Python… {seconds}s",
+    "generating_sql": "SQL wird geschrieben…",
+    "generating_python": "Python wird geschrieben…",
     "generating_taking_longer": "Still working — complex schemas can take a bit longer.",
     "visualize": "Visualisieren",
     "visualize_tooltip": "Ergebnis als Diagramm — zu einem Dashboard hinzufügen oder im Chart Designer öffnen",
@@ -15319,6 +15319,7 @@
     "steer_open": "Anweisung hinzufügen",
     "error_provider_out_of_credit": "Das Konto beim KI-Anbieter hat kein Guthaben mehr. Ein Admin kann es aufladen oder in den Einstellungen ein anderes Modell wählen.",
     "tab_results": "Ergebnisse",
+    "status_still_working": "Arbeitet noch",
     "output_report": "Executive report",
     "output_image": "Image"
   },

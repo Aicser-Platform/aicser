@@ -7375,8 +7375,8 @@
     "plan_time_ms": "{ms} ms",
     "plan_time_ms_loops": "{ms} ms × {loops} loops",
     "stop": "Stop",
-    "generating_sql": "Generating SQL… {seconds}s",
-    "generating_python": "Generating Python… {seconds}s",
+    "generating_sql": "กำลังเขียน SQL…",
+    "generating_python": "กำลังเขียน Python…",
     "generating_taking_longer": "Still working — complex schemas can take a bit longer.",
     "visualize": "แสดงเป็นกราฟ",
     "visualize_tooltip": "ทำกราฟจากผลลัพธ์นี้ — เพิ่มลงแดชบอร์ดหรือเปิดใน Chart Designer",
@@ -15317,6 +15317,7 @@
     "steer_open": "เพิ่มคำสั่ง",
     "error_provider_out_of_credit": "บัญชีผู้ให้บริการ AI เครดิตหมด ผู้ดูแลเติมเงินหรือเลือกโมเดลอื่นในการตั้งค่าได้",
     "tab_results": "ผลลัพธ์",
+    "status_still_working": "ยังทำงานอยู่",
     "output_report": "Executive report",
     "output_image": "Image"
   },

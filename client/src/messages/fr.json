@@ -7375,8 +7375,8 @@
     "plan_time_ms": "{ms} ms",
     "plan_time_ms_loops": "{ms} ms × {loops} loops",
     "stop": "Stop",
-    "generating_sql": "Generating SQL… {seconds}s",
-    "generating_python": "Generating Python… {seconds}s",
+    "generating_sql": "Écriture du SQL…",
+    "generating_python": "Écriture du Python…",
     "generating_taking_longer": "Still working — complex schemas can take a bit longer.",
     "visualize": "Visualiser",
     "visualize_tooltip": "Mettre ce résultat en graphique — l’ajouter à un tableau de bord ou l’ouvrir dans Chart Designer",
@@ -15319,6 +15319,7 @@
     "steer_open": "Ajouter une consigne",
     "error_provider_out_of_credit": "Le compte du fournisseur d’IA n’a plus de crédit. Un admin peut le recharger ou choisir un autre modèle dans Paramètres.",
     "tab_results": "Résultats",
+    "status_still_working": "Toujours en cours",
     "output_report": "Executive report",
     "output_image": "Image"
   },

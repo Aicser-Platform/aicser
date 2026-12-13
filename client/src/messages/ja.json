@@ -7375,8 +7375,8 @@
     "plan_time_ms": "{ms} ms",
     "plan_time_ms_loops": "{ms} ms × {loops} loops",
     "stop": "Stop",
-    "generating_sql": "Generating SQL… {seconds}s",
-    "generating_python": "Generating Python… {seconds}s",
+    "generating_sql": "SQL を作成中…",
+    "generating_python": "Python を作成中…",
     "generating_taking_longer": "Still working — complex schemas can take a bit longer.",
     "visualize": "可視化",
     "visualize_tooltip": "この結果をグラフにする — ダッシュボードに追加、または Chart Designer で開く",
@@ -15319,6 +15319,7 @@
     "steer_open": "指示を追加",
     "error_provider_out_of_credit": "AIプロバイダーのクレジットが不足しています。管理者がチャージするか、設定で別のモデルを選べます。",
     "tab_results": "成果",
+    "status_still_working": "引き続き作業中",
     "output_report": "Executive report",
     "output_image": "Image"
   },
