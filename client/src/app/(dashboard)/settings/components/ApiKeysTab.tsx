@@ -16,7 +16,7 @@ import { notify } from '@/lib/ui/notify';
 import type { TabComponentProps } from '../page';
 import { Tabs, TabsList, TabsTrigger } from '@/components/aicser-ui/tabs';
 import { LocalModelsPanel, type LocalSetup } from '@/components/settings/LocalModelsPanel';
-import { ModelServersSettings } from '@/ee';
+import { ModelAccessSettings, ModelServersSettings } from '@/ee';
 import { dialog } from '@/lib/ui/dialog';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Alert } from '@/components/aicser-ui/alert';
@@ -30,6 +30,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ai
 import { Input } from '@/components/aicser-ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
 import { Textarea } from '@/components/aicser-ui/textarea';
+import { VERTEX_PENDING_KEY, startGoogleSignIn, startOpenRouterSignIn, takeVertexPending, type VertexPending } from '@/lib/modelSignIn';
 import { Separator } from '@/components/aicser-ui/separator';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
@@ -139,7 +140,7 @@ const PROVIDER_CARD_ORDER = ['openai', 'anthropic', 'google', 'azure_openai', 'b
 /** Signing in by the company's identity instead of a pasted key (server: ai/services/cloud_auth.py). */
 const CLOUD_AUTH: Record<string, string[]> = {
   bedrock: ['role', 'keys', 'assume_role'],
-  vertex: ['workload', 'service_account'],
+  vertex: ['google_signin', 'workload', 'service_account'],
   azure_openai: ['key', 'identity'],
 };
 type Cloud = Record<string, string>;
@@ -176,8 +177,10 @@ function RowPager({ page, pageSize, total, onPage }: { page: number; pageSize: n
 /** `only` shows one part on its own: AI provider keys live in AI setup, personal API tokens in Security. */
 /** Region, project and how Aicser signs in (the machine's own identity, keys, or a role to assume). Saved secrets
  * are never sent back: a blank field keeps them. */
-function CloudSignInFields({ provider, cloud, saved, onChange }: {
+function CloudSignInFields({ provider, cloud, saved, onChange, projects }: {
   provider: string; cloud: Cloud; saved?: Record<string, unknown>; onChange: (next: Cloud) => void;
+  /** After Google sign-in: the person's Cloud projects to pick from. */
+  projects?: { id: string; name: string }[];
 }) {
   const t = useTranslations('settings');
   const set = (k: string, v: string) => onChange({ ...cloud, [k]: v });
@@ -195,7 +198,14 @@ function CloudSignInFields({ provider, cloud, saved, onChange }: {
       {provider === 'bedrock' ? text('region', t('cloud_region'), 'us-east-1') : null}
       {provider === 'vertex' ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {text('project', t('cloud_project'), 'my-project-id')}
+          {projects?.length ? (
+            <Field>
+              <FieldLabel htmlFor="cloud-project">{t('cloud_project')}</FieldLabel>
+              <NativeSelect id="cloud-project" className="w-full" value={cloud.project ?? ''} onChange={(e) => set('project', e.target.value)}>
+                {projects.map((p) => <NativeSelectOption key={p.id} value={p.id}>{p.name === p.id ? p.id : `${p.name} (${p.id})`}</NativeSelectOption>)}
+              </NativeSelect>
+            </Field>
+          ) : text('project', t('cloud_project'), 'my-project-id')}
           {text('location', t('cloud_location'), 'us-central1')}
         </div>
       ) : null}
@@ -213,6 +223,16 @@ function CloudSignInFields({ provider, cloud, saved, onChange }: {
         </div>
       ) : null}
       {provider === 'bedrock' && auth === 'assume_role' ? text('role_arn', t('cloud_role_arn'), 'arn:aws:iam::123456789012:role/aicser') : null}
+      {provider === 'vertex' && auth === 'google_signin' ? (
+        <div className="flex items-center gap-2">
+          <span className="flex-1 text-sm text-muted-foreground">
+            {cloud.signin ? t('cloud_google_signed_in') : saved?.has_service_account_json && saved?.auth === 'google_signin' ? t('cloud_google_saved') : t('cloud_google_not_yet')}
+          </span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void startGoogleSignIn().catch((e: unknown) => notify.error(e instanceof Error ? e.message : String(e)))}>
+            {t('cloud_google_signin')}
+          </Button>
+        </div>
+      ) : null}
       {provider === 'vertex' && auth === 'service_account' ? (
         <Field>
           <FieldLabel htmlFor="cloud-sa">{t('cloud_service_account_json')}</FieldLabel>
@@ -424,6 +444,20 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
     }
   };
 
+  // Back from Google sign-in for Vertex AI (/settings/model-signin): the Vertex dialog, signed in, to pick a project.
+  const [vertexPending, setVertexPending] = useState<VertexPending | null>(null);
+  useEffect(() => {
+    if (searchParams?.get('open') !== 'vertex') return;
+    const pending = takeVertexPending();
+    sessionStorage.removeItem(VERTEX_PENDING_KEY);
+    router.replace('/settings?tab=ai-providers', { scroll: false });
+    if (!pending) return;
+    setVertexPending(pending);
+    handleOpenProviderKeyModal('vertex');
+    setCloud((c) => ({ ...c, auth: 'google_signin', signin: pending.signin, project: pending.projects.some((p) => p.id === c.project) ? c.project : pending.projects[0]?.id ?? '',
+      location: c.location || 'us-central1' }));
+  }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleClearProviderKey = async () => {
     if (!editingProvider) return;
     setClearingProvider(true);
@@ -611,6 +645,8 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
       </div>
       {/* Self-hosted, admins: the installation's own model servers (renders nothing for anyone else). */}
       <ModelServersSettings />
+      {/* Admins: who may choose which model (renders nothing for anyone else). */}
+      <ModelAccessSettings />
       <Separator className="my-2" />
       <ModelSelector
         persistPreference
@@ -797,7 +833,15 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
           <form className="flex flex-col gap-4" onSubmit={(event) => void handleSaveProviderKey(event)}>
             {editingProvider && CLOUD_AUTH[editingProvider] ? (
               <CloudSignInFields provider={editingProvider} cloud={cloud} saved={providerApiKeys[editingProvider] as Record<string, unknown> | undefined}
-                onChange={setCloud} />
+                onChange={setCloud} projects={vertexPending?.projects} />
+            ) : null}
+            {editingProvider === 'openrouter' ? (
+              <div className="flex flex-col gap-1.5 rounded-lg border p-3">
+                <Button type="button" variant="outline" className="self-start" onClick={() => void startOpenRouterSignIn()}>
+                  {t('signin_openrouter')}
+                </Button>
+                <p className="m-0 text-xs text-muted-foreground">{t('signin_openrouter_hint')}</p>
+              </div>
             ) : null}
             {needsKey(editingProvider, cloud) ? (
               <Field data-invalid={providerFieldErrors.api_key ? true : undefined}>

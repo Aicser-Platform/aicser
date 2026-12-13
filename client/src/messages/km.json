@@ -11277,7 +11277,19 @@
     "cloud_service_account_json": "Service account JSON",
     "cloud_client_id": "Client ID",
     "cloud_client_id_hint": "សម្រាប់អត្តសញ្ញាណដែលអ្នកប្រើកំណត់តែប៉ុណ្ណោះ ទុកទទេសម្រាប់អត្តសញ្ញាណដែលប្រព័ន្ធកំណត់។",
-    "cloud_saved_secret": "បានរក្សាទុក — ទុកទទេដើម្បីរក្សាវា"
+    "cloud_saved_secret": "បានរក្សាទុក — ទុកទទេដើម្បីរក្សាវា",
+    "signin_openrouter": "ចូលដោយ OpenRouter",
+    "signin_openrouter_hint": "បង្កើតកូនសោក្នុងគណនី OpenRouter របស់អ្នក ហើយរក្សាទុកនៅទីនេះ។ អ្នកក៏អាចបិទភ្ជាប់កូនសោខាងក្រោមបានដែរ។",
+    "cloud_signin_google_signin": "ចូលដោយ Google",
+    "cloud_signin_google_signin_hint": "ប្រើសិទ្ធិចូលគម្រោងរបស់គណនី Google អ្នក។ ល្អសម្រាប់មនុស្សម្នាក់ ឬក្រុមតូច។",
+    "cloud_google_signin": "ចូលដោយ Google",
+    "cloud_google_signed_in": "បានចូលហើយ។ ជ្រើសគម្រោង រួចរក្សាទុក។",
+    "cloud_google_saved": "បានចូលដោយ Google។",
+    "cloud_google_not_yet": "មិនទាន់ចូលនៅឡើយ។",
+    "model_signin_cancelled": "ការចូលត្រូវបានបោះបង់ ឬមិនបានបញ្ចប់។ សូមព្យាយាមម្តងទៀត។",
+    "model_signin_openrouter_done": "OpenRouter បានភ្ជាប់ហើយ។",
+    "model_signin_finishing": "កំពុងបញ្ចប់ការចូល…",
+    "model_signin_back": "ត្រឡប់ទៅការកំណត់ AI"
   },
   "settings_appearance": {
     "updated_ok": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់រូបរាងដោយជោគជ័យ!",
@@ -21851,5 +21863,23 @@
     "delete": "លុប",
     "delete_title": "លុប {name}?",
     "delete_body": "ម៉ូដែលរបស់វានឹងចេញពីម៉ឺនុយម៉ូដែល។ ការជជែកដែលបានប្រើវានឹងប្ដូរទៅម៉ូដែលល្អបំផុតដែលមាន។"
+  },
+  "model_access": {
+    "title": "អ្នកណាអាចប្រើម៉ូដែលនីមួយៗ",
+    "title_hint": "ជ្រើសថាអ្នកណាអាចរើសម៉ូដែលនីមួយៗក្នុងម៉ឺនុយម៉ូដែល។ អ្នកដែលមិនអាចប្រើម៉ូដែលមួយ នឹងទទួលបានម៉ូដែលល្អបំផុតដែលមានជំនួស។",
+    "save": "រក្សាទុក",
+    "saved": "បានរក្សាទុក។",
+    "save_failed": "មិនអាចរក្សាទុកបានទេ។",
+    "who_for": "អ្នកណាអាចប្រើ {model}",
+    "who_everyone": "អ្នកទាំងអស់គ្នា",
+    "who_admins": "អ្នកគ្រប់គ្រង",
+    "who_roles": "តួនាទីដែលបានជ្រើស",
+    "who_off": "បិទ",
+    "roles": "តួនាទី",
+    "pick_roles": "ជ្រើសតួនាទី",
+    "roles_count": "តួនាទី {count}",
+    "projects": "គម្រោង",
+    "all_projects": "គម្រោងទាំងអស់",
+    "projects_count": "គម្រោង {count}"
   }
 }

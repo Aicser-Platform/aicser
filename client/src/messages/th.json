@@ -11249,7 +11249,19 @@
     "cloud_service_account_json": "Service account JSON",
     "cloud_client_id": "Client ID",
     "cloud_client_id_hint": "สำหรับตัวตนที่ผู้ใช้กำหนดเท่านั้น เว้นว่างไว้สำหรับตัวตนที่ระบบกำหนด",
-    "cloud_saved_secret": "บันทึกแล้ว — เว้นว่างเพื่อเก็บไว้"
+    "cloud_saved_secret": "บันทึกแล้ว — เว้นว่างเพื่อเก็บไว้",
+    "signin_openrouter": "ลงชื่อเข้าใช้ด้วย OpenRouter",
+    "signin_openrouter_hint": "สร้างคีย์ในบัญชี OpenRouter ของคุณและบันทึกไว้ที่นี่ หรือวางคีย์ด้านล่างก็ได้",
+    "cloud_signin_google_signin": "ลงชื่อเข้าใช้ด้วย Google",
+    "cloud_signin_google_signin_hint": "ใช้สิทธิ์เข้าถึงโปรเจกต์ของบัญชี Google ของคุณ เหมาะกับคนเดียวหรือทีมเล็ก",
+    "cloud_google_signin": "ลงชื่อเข้าใช้ด้วย Google",
+    "cloud_google_signed_in": "ลงชื่อเข้าใช้แล้ว เลือกโปรเจกต์แล้วบันทึก",
+    "cloud_google_saved": "ลงชื่อเข้าใช้ด้วย Google แล้ว",
+    "cloud_google_not_yet": "ยังไม่ได้ลงชื่อเข้าใช้",
+    "model_signin_cancelled": "การลงชื่อเข้าใช้ถูกยกเลิกหรือไม่เสร็จสิ้น ลองอีกครั้ง",
+    "model_signin_openrouter_done": "เชื่อมต่อ OpenRouter แล้ว",
+    "model_signin_finishing": "กำลังลงชื่อเข้าใช้ให้เสร็จ…",
+    "model_signin_back": "กลับไปที่การตั้งค่า AI"
   },
   "settings_appearance": {
     "updated_ok": "อัปเดตการตั้งค่าการแสดงผลสำเร็จ!",
@@ -21533,5 +21545,23 @@
     "delete": "ลบ",
     "delete_title": "ลบ {name} ใช่ไหม",
     "delete_body": "โมเดลของเซิร์ฟเวอร์นี้จะออกจากเมนูโมเดล แชทที่เคยใช้จะเปลี่ยนไปใช้โมเดลที่ดีที่สุดที่มี"
+  },
+  "model_access": {
+    "title": "ใครใช้โมเดลไหนได้บ้าง",
+    "title_hint": "เลือกว่าใครเลือกแต่ละโมเดลในเมนูโมเดลได้ คนที่ใช้โมเดลนั้นไม่ได้จะได้โมเดลที่ดีที่สุดที่มีแทน",
+    "save": "บันทึก",
+    "saved": "บันทึกแล้ว",
+    "save_failed": "บันทึกไม่สำเร็จ",
+    "who_for": "ใครใช้ {model} ได้",
+    "who_everyone": "ทุกคน",
+    "who_admins": "ผู้ดูแล",
+    "who_roles": "บทบาทที่เลือก",
+    "who_off": "ปิด",
+    "roles": "บทบาท",
+    "pick_roles": "เลือกบทบาท",
+    "roles_count": "{count} บทบาท",
+    "projects": "โปรเจกต์",
+    "all_projects": "ทุกโปรเจกต์",
+    "projects_count": "{count} โปรเจกต์"
   }
 }

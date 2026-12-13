@@ -11362,7 +11362,19 @@
     "cloud_service_account_json": "Service account JSON",
     "cloud_client_id": "Client ID",
     "cloud_client_id_hint": "Only for a user-assigned identity; leave empty for the system-assigned one.",
-    "cloud_saved_secret": "Saved — leave empty to keep"
+    "cloud_saved_secret": "Saved — leave empty to keep",
+    "signin_openrouter": "Sign in with OpenRouter",
+    "signin_openrouter_hint": "Makes a key in your OpenRouter account and saves it here. You can also paste one below.",
+    "cloud_signin_google_signin": "Sign in with Google",
+    "cloud_signin_google_signin_hint": "Uses your Google account's access to the project. Best for one person or a small team.",
+    "cloud_google_signin": "Sign in with Google",
+    "cloud_google_signed_in": "Signed in. Pick the project, then save.",
+    "cloud_google_saved": "Signed in with Google.",
+    "cloud_google_not_yet": "Not signed in yet.",
+    "model_signin_cancelled": "The sign-in was cancelled or didn't finish. Try again.",
+    "model_signin_openrouter_done": "OpenRouter is connected.",
+    "model_signin_finishing": "Finishing sign-in…",
+    "model_signin_back": "Back to AI setup"
   },
   "settings_appearance": {
     "updated_ok": "Appearance settings updated successfully!",
@@ -21826,5 +21838,23 @@
     "delete": "Delete",
     "delete_title": "Delete {name}?",
     "delete_body": "Its models leave the model menu. Chats that used them switch to the best available model."
+  },
+  "model_access": {
+    "title": "Who can use each model",
+    "title_hint": "Choose who may pick each model in the model menu. Someone who may not use a model gets the best available one instead.",
+    "save": "Save",
+    "saved": "Saved.",
+    "save_failed": "Couldn't save.",
+    "who_for": "Who can use {model}",
+    "who_everyone": "Everyone",
+    "who_admins": "Admins",
+    "who_roles": "Chosen roles",
+    "who_off": "Off",
+    "roles": "Roles",
+    "pick_roles": "Pick roles",
+    "roles_count": "{count} roles",
+    "projects": "Projects",
+    "all_projects": "All projects",
+    "projects_count": "{count} projects"
   }
 }

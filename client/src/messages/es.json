@@ -11249,7 +11249,19 @@
     "cloud_service_account_json": "JSON de la cuenta de servicio",
     "cloud_client_id": "ID de cliente",
     "cloud_client_id_hint": "Solo para una identidad asignada por el usuario; déjelo vacío para la asignada por el sistema.",
-    "cloud_saved_secret": "Guardado: déjelo vacío para conservarlo"
+    "cloud_saved_secret": "Guardado: déjelo vacío para conservarlo",
+    "signin_openrouter": "Iniciar sesión con OpenRouter",
+    "signin_openrouter_hint": "Crea una clave en tu cuenta de OpenRouter y la guarda aquí. También puedes pegar una abajo.",
+    "cloud_signin_google_signin": "Iniciar sesión con Google",
+    "cloud_signin_google_signin_hint": "Usa el acceso de tu cuenta de Google al proyecto. Ideal para una persona o un equipo pequeño.",
+    "cloud_google_signin": "Iniciar sesión con Google",
+    "cloud_google_signed_in": "Sesión iniciada. Elige el proyecto y guarda.",
+    "cloud_google_saved": "Sesión iniciada con Google.",
+    "cloud_google_not_yet": "Aún no has iniciado sesión.",
+    "model_signin_cancelled": "El inicio de sesión se canceló o no terminó. Inténtalo de nuevo.",
+    "model_signin_openrouter_done": "OpenRouter está conectado.",
+    "model_signin_finishing": "Terminando el inicio de sesión…",
+    "model_signin_back": "Volver a la configuración de IA"
   },
   "settings_appearance": {
     "updated_ok": "¡Configuración de apariencia actualizada!",
@@ -21533,5 +21545,23 @@
     "delete": "Eliminar",
     "delete_title": "¿Eliminar {name}?",
     "delete_body": "Sus modelos salen del menú de modelos. Los chats que los usaban pasan al mejor modelo disponible."
+  },
+  "model_access": {
+    "title": "Quién puede usar cada modelo",
+    "title_hint": "Elija quién puede escoger cada modelo en el menú de modelos. Quien no pueda usar un modelo recibirá el mejor disponible.",
+    "save": "Guardar",
+    "saved": "Guardado.",
+    "save_failed": "No se pudo guardar.",
+    "who_for": "Quién puede usar {model}",
+    "who_everyone": "Todos",
+    "who_admins": "Administradores",
+    "who_roles": "Roles elegidos",
+    "who_off": "Desactivado",
+    "roles": "Roles",
+    "pick_roles": "Elegir roles",
+    "roles_count": "{count} roles",
+    "projects": "Proyectos",
+    "all_projects": "Todos los proyectos",
+    "projects_count": "{count} proyectos"
   }
 }

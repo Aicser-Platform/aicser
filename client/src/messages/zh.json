@@ -11249,7 +11249,19 @@
     "cloud_service_account_json": "服务账号 JSON",
     "cloud_client_id": "客户端 ID",
     "cloud_client_id_hint": "仅用于用户分配的标识；系统分配的标识请留空。",
-    "cloud_saved_secret": "已保存——留空则保留"
+    "cloud_saved_secret": "已保存——留空则保留",
+    "signin_openrouter": "使用 OpenRouter 登录",
+    "signin_openrouter_hint": "在你的 OpenRouter 账户中创建密钥并保存到这里。你也可以在下方粘贴密钥。",
+    "cloud_signin_google_signin": "使用 Google 登录",
+    "cloud_signin_google_signin_hint": "使用你的 Google 账户对该项目的访问权限。适合个人或小团队。",
+    "cloud_google_signin": "使用 Google 登录",
+    "cloud_google_signed_in": "已登录。请选择项目，然后保存。",
+    "cloud_google_saved": "已使用 Google 登录。",
+    "cloud_google_not_yet": "尚未登录。",
+    "model_signin_cancelled": "登录已取消或未完成，请重试。",
+    "model_signin_openrouter_done": "已连接 OpenRouter。",
+    "model_signin_finishing": "正在完成登录…",
+    "model_signin_back": "返回 AI 设置"
   },
   "settings_appearance": {
     "updated_ok": "外观设置更新成功！",
@@ -21535,5 +21547,23 @@
     "delete": "删除",
     "delete_title": "删除 {name}？",
     "delete_body": "它的模型将从模型菜单中移除。使用它们的聊天会切换到最佳可用模型。"
+  },
+  "model_access": {
+    "title": "谁可以使用各个模型",
+    "title_hint": "选择谁可以在模型菜单中选用各个模型。无权使用某个模型的人会改用最佳可用模型。",
+    "save": "保存",
+    "saved": "已保存。",
+    "save_failed": "无法保存。",
+    "who_for": "谁可以使用 {model}",
+    "who_everyone": "所有人",
+    "who_admins": "管理员",
+    "who_roles": "指定角色",
+    "who_off": "关闭",
+    "roles": "角色",
+    "pick_roles": "选择角色",
+    "roles_count": "{count} 个角色",
+    "projects": "项目",
+    "all_projects": "所有项目",
+    "projects_count": "{count} 个项目"
   }
 }

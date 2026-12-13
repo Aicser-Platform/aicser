@@ -192,6 +192,8 @@ services:
         required: false
     environment: &server-env
       ROUTING_URL: ${ROUTING_URL:-}
+      # How the server and worker reach this API (calls to models behind a company's model connector).
+      AISER_INTERNAL_API_URL: ${AISER_INTERNAL_API_URL:-http://server:8000}
       # Set to http://warehouse-compute:8100 with WAREHOUSE_COMPUTE_REPLICAS=1 or more to use the pool.
       WAREHOUSE_COMPUTE_URL: ${WAREHOUSE_COMPUTE_URL:-}
       # Scheduled notebook runs (the notebook-runner service); off while the key is empty.

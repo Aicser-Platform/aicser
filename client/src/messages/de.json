@@ -11249,7 +11249,19 @@
     "cloud_service_account_json": "Dienstkonto-JSON",
     "cloud_client_id": "Client-ID",
     "cloud_client_id_hint": "Nur für eine benutzerseitig zugewiesene Identität; leer lassen für die systemseitig zugewiesene.",
-    "cloud_saved_secret": "Gespeichert – leer lassen, um ihn zu behalten"
+    "cloud_saved_secret": "Gespeichert – leer lassen, um ihn zu behalten",
+    "signin_openrouter": "Mit OpenRouter anmelden",
+    "signin_openrouter_hint": "Erstellt einen Schlüssel in Ihrem OpenRouter-Konto und speichert ihn hier. Sie können auch unten einen einfügen.",
+    "cloud_signin_google_signin": "Mit Google anmelden",
+    "cloud_signin_google_signin_hint": "Nutzt den Zugriff Ihres Google-Kontos auf das Projekt. Ideal für eine Person oder ein kleines Team.",
+    "cloud_google_signin": "Mit Google anmelden",
+    "cloud_google_signed_in": "Angemeldet. Projekt wählen, dann speichern.",
+    "cloud_google_saved": "Mit Google angemeldet.",
+    "cloud_google_not_yet": "Noch nicht angemeldet.",
+    "model_signin_cancelled": "Die Anmeldung wurde abgebrochen oder nicht abgeschlossen. Bitte erneut versuchen.",
+    "model_signin_openrouter_done": "OpenRouter ist verbunden.",
+    "model_signin_finishing": "Anmeldung wird abgeschlossen…",
+    "model_signin_back": "Zurück zur KI-Einrichtung"
   },
   "settings_appearance": {
     "updated_ok": "Erscheinungsbild-Einstellungen erfolgreich aktualisiert!",
@@ -21535,5 +21547,23 @@
     "delete": "Löschen",
     "delete_title": "{name} löschen?",
     "delete_body": "Seine Modelle verschwinden aus dem Modellmenü. Chats, die sie nutzten, wechseln zum besten verfügbaren Modell."
+  },
+  "model_access": {
+    "title": "Wer welches Modell nutzen darf",
+    "title_hint": "Legen Sie fest, wer welches Modell im Modellmenü wählen darf. Wer ein Modell nicht nutzen darf, erhält stattdessen das beste verfügbare.",
+    "save": "Speichern",
+    "saved": "Gespeichert.",
+    "save_failed": "Speichern fehlgeschlagen.",
+    "who_for": "Wer {model} nutzen darf",
+    "who_everyone": "Alle",
+    "who_admins": "Admins",
+    "who_roles": "Ausgewählte Rollen",
+    "who_off": "Aus",
+    "roles": "Rollen",
+    "pick_roles": "Rollen wählen",
+    "roles_count": "{count} Rollen",
+    "projects": "Projekte",
+    "all_projects": "Alle Projekte",
+    "projects_count": "{count} Projekte"
   }
 }
