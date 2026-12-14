@@ -17,6 +17,8 @@ const PUBLIC_PATHS = [
   '/embed/',
   // Short share links: the page itself decides who may open one.
   '/s/',
+  // Owned shop storefront (/store/{code}): the unguessable link code is the key. Buyers are not signed in.
+  '/store',
   // Docs / Slides view links (the page asks the server, which checks approval and who may open it).
   '/o/',
   // App forms (the server checks the form's link: organization members only, or public).
@@ -64,9 +66,9 @@ const STATIC_FILE_RE =
   /\.(?:avif|png|jpe?g|gif|webp|svg|ico|js|mjs|css|woff2?|ttf|eot|mp4|webm|map|txt|json|webmanifest)$/i;
 
 /**
- * Hosted, with trial workspaces on: a signed-out visit to the app's front door (/chat, or / with no
- * query) opens a trial instead of the sign-in page, so people see the product first. /try starts it
- * behind the human check and the server's per-browser and per-IP limits.
+ * Hosted, with trial workspaces on: a signed-out visit to / or /chat opens Ask on sample data.
+ * It does not ask for an account first. A browser that has signed in to a real account is remembered
+ * and sent to sign-in. Deep links still sign in.
  */
 const GUEST_FIRST =
   ['1', 'true', 'yes'].includes((process.env.AISER_SANDBOX_ENABLED || '').trim().toLowerCase()) &&
@@ -78,7 +80,7 @@ const RETURNING_COOKIE = 'aicser_returning';
  * still keep the trial. */
 const KEEP_COOKIE = 'aicser_keep';
 
-function opensTrial(request: NextRequest, pathname: string, search: string): boolean {
+function opensAsk(request: NextRequest, pathname: string, search: string): boolean {
   if (!GUEST_FIRST || request.method !== 'GET' || request.cookies.get(RETURNING_COOKIE)) return false;
   return pathname === '/chat' || (pathname === '/' && !search);
 }
@@ -258,7 +260,7 @@ export function proxy(request: NextRequest) {
   }
 
   const token = request.cookies.get('auth_token');
-  if (!token && opensTrial(request, pathname, search)) {
+  if (!token && opensAsk(request, pathname, search)) {
     return NextResponse.redirect(new URL('/try?auto=1', request.url));
   }
   if (!token) {

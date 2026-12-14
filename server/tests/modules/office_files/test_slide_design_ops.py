@@ -62,6 +62,46 @@ def test_brand_theme_needs_a_brand_and_is_saved_in_the_file():
     assert body["themeId"] == "brand" and body["brand"] == brand
 
 
+def test_a_deck_is_numbered_and_the_footer_can_be_set_or_turned_off():
+    body = deck()
+    assert body["footer"]["slideNumbers"] is True and body["footer"]["skipTitle"] is True
+    one = SB.new_presentation([{"title": "Only"}])
+    assert "footer" not in one
+    named = SB.new_presentation(
+        [{"title": "A"}, {"title": "B"}], brand={"name": "Acme", "background": "#fff"})
+    assert named["footer"]["text"] == "Acme"
+    off = SB.new_presentation([{"title": "A"}, {"title": "B"}], footer={"slideNumbers": False})
+    assert off["footer"]["slideNumbers"] is False
+
+    body, _, changes = apply_slide_operations(body, "Deck", [
+        {"op": "set_footer", "text": "Board pack", "date": True}])
+    assert body["footer"]["text"] == "Board pack" and body["footer"]["date"] is True
+    assert changes == ["Header and footer"]
+
+
+def test_footage_is_a_drive_file_and_a_remote_address_is_refused():
+    fid = "11111111-1111-1111-1111-111111111111"
+    body, _, _ = apply_slide_operations(deck(), "Deck", [{"op": "add_footage", "number": 2, "file_id": fid}])
+    clip = body["slides"][1]["elements"][-1]
+    assert clip["kind"] == "video" and clip["fileId"] == fid and clip["w"] == 864
+    assert SB.outline(body)[1]["elements"][-1]["fileId"] == fid
+    with pytest.raises(ToolError):
+        apply_slide_operations(deck(), "Deck", [{"op": "add_footage", "number": 1, "file_id": "https://cdn.example/clip.mp4"}])
+    with pytest.raises(ToolError):
+        apply_slide_operations(deck(), "Deck", [{"op": "add_element", "number": 1, "element": {"kind": "video", "src": "data:video/mp4;base64,AAAA"}}])
+
+
+def test_a_long_document_gets_a_header_and_page_numbers():
+    from src.modules.office_files.agent_tools import formal_page
+
+    short = formal_page("A note.", "Note", None)
+    assert short.get("pageNumbers", "none") == "none"
+    long = formal_page("[[title: Q3]]\n\n# One\n\n# Two\n\n# Three\n", "Q3", None)
+    assert long["pageNumbers"] == "footer" and long["pageNumberStyle"] == "pageOf" and long["differentFirstPage"] is True
+    given = formal_page("[[title: Q3]]\n\n# One\n\n# Two\n\n# Three\n", "Q3", {"pageNumbers": "none"})
+    assert given["pageNumbers"] == "none"
+
+
 def test_the_change_list_names_each_change_once():
     from src.modules.office_files.agent_tools import _tidy_changes
 

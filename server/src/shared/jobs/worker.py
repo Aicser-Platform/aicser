@@ -78,6 +78,7 @@ from src.shared.jobs.tasks import (
     score_scheduled_ml_models,
     sweep_app_automations,
     send_shop_digests,
+    run_commerce_sweep,
     deliver_messages,
     watch_ai_balance,
     watch_ai_quality,
@@ -172,6 +173,7 @@ _JOB_FUNCTIONS = [
     score_scheduled_ml_models,       # cron (hourly): scheduled batch scoring into a refreshed dataset (EE Models)
     sweep_app_automations,           # cron (every minute): app automations not yet handled (EE Apps)
     send_shop_digests,               # cron (hourly): each shop's day summary at its hour, shop time (EE Apps)
+    run_commerce_sweep,              # cron (every 15 min): unpaid hold expiry, cart reminders, payout maturity (EE Apps)
     watch_ai_quality,                # cron (daily): warn when AI answers got clearly worse this week (EE)
     watch_ai_balance,                # cron (hourly): warn before the shared AI account runs out (EE)
     deliver_messages,                # cron (every minute): queued WhatsApp/Telegram/Messenger messages, retries, retention (EE)
@@ -520,6 +522,12 @@ class WorkerSettings:
             minute=2,  # hourly; each shop checks its own hour in its own timezone
             name="shop_digests",
             timeout=900,
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["run_commerce_sweep"],
+            minute={7, 22, 37, 52},  # every 15 minutes
+            name="commerce_sweep",
+            timeout=600,
         ),
         cron(
             _FUNCTIONS_BY_NAME["sweep_app_automations"],

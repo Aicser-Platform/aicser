@@ -1,3 +1,6 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import type React from 'react';
 import {
   PLACEHOLDER_HINTS,
@@ -14,7 +17,33 @@ import { textBoxStyle } from '@/lib/slides/textStyle';
 import { connectorEnds } from '@/lib/slides/model';
 import { connectorPoints, shapeDef } from '@/lib/slides/shapes';
 import { latexHtml, splitLatex } from '@/lib/office/math';
+import { fetchApiBlob } from '@/utils/api';
 import 'katex/dist/katex.min.css';
+
+function Footage({ fileId }: Readonly<{ fileId: string }>) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let objectUrl = '';
+    let cancelled = false;
+    fetchApiBlob(`/api/files/${encodeURIComponent(fileId)}/download?inline=true`)
+      .then(({ blob }) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setUrl(objectUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setUrl(null);
+      });
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [fileId]);
+  if (!url) {
+    return <div className="flex size-full items-center justify-center bg-neutral-900 text-sm text-white">Video</div>;
+  }
+  return <video src={url} controls playsInline className="pointer-events-auto size-full bg-black object-contain" />;
+}
 
 // Drawing a slide (thumbnails, the editor canvas, presenting). Everything is laid out on the 960 × 540 canvas and
 // scaled with a transform, so text wraps the same at every size.
@@ -208,6 +237,7 @@ export function ElementView({
   hideText = false,
   elements = [],
   extraStyle,
+  live = false,
 }: Readonly<{
   el: SlideElement;
   theme: Theme;
@@ -217,7 +247,18 @@ export function ElementView({
   elements?: SlideElement[];
   /** Presenting: entrance animations. */
   extraStyle?: React.CSSProperties;
+  /** Play a video. Thumbnails stay a still frame so they don't download the file. */
+  live?: boolean;
 }>) {
+  if (el.kind === 'video') {
+    return (
+      <div className="absolute overflow-hidden" style={{ left: el.x, top: el.y, width: el.w, height: el.h, ...extraStyle }}>
+        {live && el.fileId ? <Footage fileId={el.fileId} /> : (
+          <div className="flex size-full items-center justify-center bg-neutral-900 text-sm text-white">Video</div>
+        )}
+      </div>
+    );
+  }
   if (el.kind === 'connector') {
     return (
       <div className="absolute inset-0" style={extraStyle}>
@@ -292,6 +333,7 @@ export function SlideView({
   className,
   footer = null,
   buildStyle,
+  live = false,
 }: Readonly<{
   slide: Slide;
   theme: Theme;
@@ -302,6 +344,8 @@ export function SlideView({
   footer?: FooterContent | null;
   /** Presenting: how each element looks at the current animation step. */
   buildStyle?: (el: SlideElement) => React.CSSProperties | undefined;
+  /** Play videos on this slide. Thumbnails leave this off. */
+  live?: boolean;
 }>) {
   return (
     <div
@@ -329,7 +373,7 @@ export function SlideView({
           />
         ) : null}
         {slide.elements.map((el) => (
-          <ElementView key={el.id} el={el} theme={theme} hints={hints} elements={slide.elements} extraStyle={buildStyle?.(el)} />
+          <ElementView key={el.id} el={el} theme={theme} hints={hints} elements={slide.elements} extraStyle={buildStyle?.(el)} live={live} />
         ))}
       </div>
     </div>

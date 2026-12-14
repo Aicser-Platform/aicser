@@ -1064,6 +1064,15 @@ async def send_shop_digests(ctx: Dict[str, Any]) -> Dict[str, Any]:
     return {"sent": await send_digests()}
 
 
+async def run_commerce_sweep(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Cron (every 15 min): expire unpaid checkout holds, send abandoned-cart/reorder nudges, mature marketplace payouts (EE)."""
+    try:
+        from src.modules.apps.commerce_automation import run_commerce_sweep as _sweep
+    except Exception:
+        return {"skipped": "Apps are part of the Enterprise edition"}
+    return await _sweep()
+
+
 async def deliver_messages(ctx: Dict[str, Any]) -> Dict[str, Any]:
     """Cron (every minute): incoming webhooks not yet handled, and messages waiting to go out on WhatsApp, Telegram,
     Messenger and Instagram, with retries; at
