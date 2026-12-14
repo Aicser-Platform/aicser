@@ -67,7 +67,7 @@ async def test_a_project_editor_edits_that_projects_apps(monkeypatch):
         if permission_code == "data:edit" and project_id != project:
             raise HTTPException(status_code=403)
 
-    async def load(app_id, organization_id):
+    async def load(app_id, organization_id, **_kw):
         return SimpleNamespace(id=app_id, project_id=project, access={"default_role": "editor"})
 
     async def actor_for(user_id, email, organization_id, *, check_write=False, project_id=None):

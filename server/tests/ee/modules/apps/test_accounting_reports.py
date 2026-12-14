@@ -14,7 +14,7 @@ ROWS = [
 
 
 def _run(monkeypatch, kind):
-    async def sums(app, start, end):
+    async def sums(app, start, end, **_kw):
         return ROWS
 
     monkeypatch.setattr(AR, "_sums", sums)

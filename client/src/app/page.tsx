@@ -17,8 +17,10 @@ export default function HomePage() {
     if (authLoading) return;
     if (isAuthenticated) {
       router.replace(getDefaultAppPath());
-    } else {
+    } else if (window.location.search || window.location.hash) {
       router.replace(`/login${window.location.search}${window.location.hash}`);
+    } else {
+      router.replace('/try?auto=1');
     }
   }, [authLoading, isAuthenticated, router]);
 

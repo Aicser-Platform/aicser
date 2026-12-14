@@ -159,13 +159,6 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
   const [claimTicket, setClaimTicket] = useState<string | null>(null);
   const [resuming, setResuming] = useState(false);
   useEffect(() => setClaimTicket(heldClaimTicket()), []);
-  const [sandboxOn, setSandboxOn] = useState(false);
-  useEffect(() => {
-    fetch('/api/sandbox/config')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((c) => setSandboxOn(Boolean(c?.enabled)))
-      .catch(() => undefined);
-  }, []);
   const initialSignUp = inModal
     ? initialMode === 'signup'
     : searchParams?.get('signup') === '1' ||
@@ -686,10 +679,6 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
         >
           {ts('back_to_trial')}
         </Button>
-      ) : sandboxOn ? (
-        <Link href="/try" className="auth-try-link">
-          {t('try_without_account')}
-        </Link>
       ) : null}
 
       <p className="terms-privacy-text">

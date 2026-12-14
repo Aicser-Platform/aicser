@@ -18,6 +18,8 @@ export interface SandboxStatus {
   credits: { used: number; limit: number };
   business?: string;
   questions?: string[];
+  domains?: { key: string; label: string; group?: string }[];
+  questions_by_domain?: Record<string, string[]>;
 }
 
 export const SANDBOX_STATUS_KEY = ['sandbox-status'];

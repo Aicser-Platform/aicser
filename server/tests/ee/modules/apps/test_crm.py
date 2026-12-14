@@ -519,8 +519,8 @@ async def test_a_quote_names_its_tax_and_an_older_crm_gets_the_new_labels(env):
 
 
 async def test_files_are_shown_only_when_they_are_what_they_say_and_come_from_s3_when_it_holds_them(env, monkeypatch):
-    """A record's file opens in the browser only when it is a picture, a PDF or plain text — checked from its bytes;
-    an SVG, a page or a file named .png that isn't one is only ever saved. With S3 the browser gets a short-lived
+    """A record's file opens in the browser only when it is a picture, a video, a PDF or plain text — checked from its
+    bytes; an SVG, a page or a file named .png that isn't one is only ever saved. With S3 the browser gets a short-lived
     link straight to the bucket, carrying the type and disposition to answer with."""
     from src.modules.apps import records as R
 
@@ -531,13 +531,16 @@ async def test_files_are_shown_only_when_they_are_what_they_say_and_come_from_s3
     note = await S.save_file(app, "notes.txt", "text/plain", "ឈ្មោះ notes".encode(), USER)
     svg = await S.save_file(app, "logo.svg", "image/svg+xml", b"<svg onload=alert(1)/>", USER)
     fake = await S.save_file(app, "cat.png", "image/png", b"<html><script>alert(1)</script>", USER)
+    clip = await S.save_file(app, "clip.mp4", "video/mp4", b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00", USER)
+    fake_clip = await S.save_file(app, "clip.mp4", "video/mp4", b"<html>not a video", USER)
 
     shown = {k: await R.serve_file(app, f["id"], None, inline=True) for k, f in
-             {"png": png, "pdf": pdf, "note": note, "svg": svg, "fake": fake}.items()}
+             {"png": png, "pdf": pdf, "note": note, "svg": svg, "fake": fake, "clip": clip, "fake_clip": fake_clip}.items()}
     assert (shown["png"]["content_type"], shown["png"]["inline"]) == ("image/png", True)
     assert (shown["pdf"]["content_type"], shown["pdf"]["inline"]) == ("application/pdf", True)
+    assert (shown["clip"]["content_type"], shown["clip"]["inline"]) == ("video/mp4", True)
     assert shown["note"]["content_type"].startswith("text/plain") and shown["note"]["inline"]
-    for k in ("svg", "fake"):
+    for k in ("svg", "fake", "fake_clip"):
         assert (shown[k]["content_type"], shown[k]["inline"]) == ("application/octet-stream", False)
     assert (await R.serve_file(app, png["id"], None))["inline"] is False  # without inline: saved
     with pytest.raises(R.AppError):  # a logo is a picture or nothing

@@ -94,7 +94,7 @@ def test_the_template_is_a_standard_merchant_record_without_paperwork():
             "latitude", "longitude", "currency", "timezone", "qr_scheme", "qr_merchant_id"} <= names
     assert not names & {"tax_id", "registration_number", "legal_name"}  # not something a stall is asked for
     assert {"visits", "total_spent", "first_bought", "last_bought"} <= {f.name for f in spec.entity("customers").fields}
-    assert {"payment_ref", "cost_of_goods", "profit"} <= {f.name for f in spec.entity("sales").fields}
+    assert {"payment_ref", "cost_of_goods", "profit", "tax_amount"} <= {f.name for f in spec.entity("sales").fields}
     assert {"barcode", "category"} <= {f.name for f in spec.entity("products").fields}
     assert all(len(code) == 4 and code.isdigit() for code in MERCHANT_TYPES.values())
 
@@ -103,6 +103,45 @@ def test_merchant_starts_from_the_owners_timezone():
     assert SH.merchant_defaults("Sokha Mart", "Asia/Phnom_Penh") == {
         "trading_name": "Sokha Mart", "timezone": "Asia/Phnom_Penh", "country": "KH", "currency": "KHR", "qr_scheme": "KHQR"}
     assert SH.merchant_defaults(None, "Europe/Paris") == {"trading_name": "My shop", "timezone": "Europe/Paris"}
+
+
+def test_known_barcodes_rewrite_to_product_names_before_the_llm():
+    codes = {
+        "8850999123456": {"name": "Coke", "barcode": "8850999123456"},
+        "coke-330": {"name": "Coke", "variants": '[{"sku":"COKE-330"}]'},
+    }
+    assert SH.rewrite_known_codes("sold 2 8850999123456", codes) == "sold 2 Coke"
+    assert SH.rewrite_known_codes("sold 1 COKE-330", codes) == "sold 1 Coke"
+    assert SH.rewrite_known_codes("sold 3 500", codes) == "sold 3 500"  # short numbers stay amounts
+
+
+@pytest.mark.asyncio
+async def test_barcode_or_sku_resolves_to_the_product(store):
+    await store.write_record(APP, "products", {
+        "name": "Coke", "price": 500, "barcode": "8850999123456",
+        "variants": json.dumps([{"sku": "COKE-330", "label": "330ml"}]),
+    }, "u1")
+    # After prepare_text, the LLM sees the product name; _Names still accepts a raw code.
+    llm = LLM({"entries": [{"kind": "sale", "product": "Coke", "quantity": 2}], "reply": "Sold 2"})
+    out = await SH.handle(APP, "sold 2 8850999123456", "u1", None, llm=llm)
+    assert "Coke" in llm.seen[0][-1]["content"]  # barcode rewritten in the message the model saw
+    assert len(store._all("products")) == 1
+    assert store._all("sales")[0]["amount"] == 1000 and store._all("sales")[0]["product"] == store._all("products")[0]["id"]
+    llm = LLM({"entries": [{"kind": "sale", "product": "Coke", "quantity": 1}], "reply": "Sold 1"})
+    await SH.handle(APP, "sold 1 COKE-330", "u1", None, llm=llm)
+    assert len(store._all("products")) == 1 and store._all("sales")[-1]["amount"] == 500
+    assert out.get("reply")
+
+
+@pytest.mark.asyncio
+async def test_desk_sale_stores_tax_from_merchant_rate(store):
+    await store.write_record(APP, "merchant", {"trading_name": "Sokha", "tax_rate": 10, "tax_inclusive": True}, "u1")
+    await store.write_record(APP, "products", {"name": "Coke", "price": 1100}, "u1")
+    llm = LLM({"entries": [{"kind": "sale", "product": "Coke", "quantity": 1}], "reply": "Sold"})
+    out = await SH.handle(APP, "sold 1 Coke", "u1", None, llm=llm)
+    sale = store._all("sales")[0]
+    assert sale["amount"] == 1100 and sale["tax_amount"] == 100
+    assert "tax 100" in (out.get("reply") or "")
 
 
 @pytest.mark.asyncio

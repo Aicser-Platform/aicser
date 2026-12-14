@@ -165,10 +165,32 @@ class UploadDatasourceStorageService:
 
         return S3StorageService(config=config)
 
-    async def _resolved_backend(self) -> tuple[str, dict | None]:
+    async def _org_s3_override(self, organization_id: Optional[str]) -> dict | None:
+        """Dedicated/BYOB org bucket (STS or keys). None → platform shared bucket with org prefix."""
+        if not organization_id or not is_ee_enabled():
+            return None
+        try:
+            from src.db.session import AsyncSessionLocal
+            from src.modules.pipeline.org_storage import resolve_org_s3_config
+            import uuid as _uuid
+
+            async with AsyncSessionLocal() as session:
+                return await resolve_org_s3_config(session, _uuid.UUID(str(organization_id)))
+        except ValueError:
+            raise
+        except Exception:
+            logger.exception("org object storage resolve failed for %s", organization_id)
+            return None
+
+    async def _resolved_backend(
+        self, organization_id: Optional[str] = None
+    ) -> tuple[str, dict | None]:
         if not is_ee_enabled():
             return "postgresql", None
         try:
+            org_cfg = await self._org_s3_override(organization_id)
+            if org_cfg:
+                return "s3", org_cfg
             config = await get_effective_storage_config()
             backend = str(config.get("backend") or "").lower().strip()
             if config.get("enabled") and backend in ("s3", "azure_blob", "postgresql"):
@@ -187,10 +209,18 @@ class UploadDatasourceStorageService:
                         "STORAGE_BACKEND=azure_blob configured but credentials missing; auto-detecting fallback"
                     )
                     return detect_storage_backend(), None
-                return backend, config if backend == "s3" else None
+                if backend == "s3":
+                    merged = dict(config or {})
+                    if organization_id:
+                        merged.setdefault("org_id", str(organization_id))
+                    return backend, merged
+                return backend, None
         except Exception:
             logger.exception("Failed to resolve runtime storage config; falling back to env")
-        return detect_storage_backend(), None
+        backend = detect_storage_backend()
+        if backend == "s3" and organization_id:
+            return backend, {"org_id": str(organization_id)}
+        return backend, None
 
     async def store_file(
         self,
@@ -203,7 +233,7 @@ class UploadDatasourceStorageService:
         user_id: Optional[str] = None,
     ) -> str:
         """Store uploaded datasource content and return its object key."""
-        backend, storage_config = await self._resolved_backend()
+        backend, storage_config = await self._resolved_backend(organization_id)
 
         async def _store_postgres() -> str:
             logger.info("Using PostgreSQL local storage for datasource upload")
@@ -264,7 +294,10 @@ class UploadDatasourceStorageService:
         if self._use_postgres_for_key(object_key):
             return await self._postgres_storage().get_file(object_key, project_id)
 
-        backend, storage_config = await self._resolved_backend()
+        from src.modules.data.utils.org_object_keys import org_id_from_key
+
+        organization_id = org_id_from_key(object_key)
+        backend, storage_config = await self._resolved_backend(organization_id)
 
         if backend == "s3":
             return await self._s3_storage(storage_config).get_file(object_key, project_id)
@@ -280,11 +313,30 @@ class UploadDatasourceStorageService:
         (PostgreSQL, Azure, Community, or a key kept in PostgreSQL before S3 was set up)."""
         if self._use_postgres_for_key(object_key):
             return None
-        backend, storage_config = await self._resolved_backend()
+        from src.modules.data.utils.org_object_keys import org_id_from_key
+
+        organization_id = org_id_from_key(object_key)
+        backend, storage_config = await self._resolved_backend(organization_id)
         if backend != "s3":
             return None
         return self._s3_storage(storage_config).signed_url(object_key, filename=filename, content_type=content_type,
                                                             inline=inline, expires=expires)
+
+    async def presigned_put_url(
+        self,
+        object_key: str,
+        *,
+        content_type: str,
+        organization_id: Optional[str] = None,
+        expires: int = 900,
+    ) -> Optional[str]:
+        """Mint a short-lived PUT URL so the browser never sees long-lived bucket keys."""
+        backend, storage_config = await self._resolved_backend(organization_id)
+        if backend != "s3":
+            return None
+        return self._s3_storage(storage_config).presigned_put_url(
+            object_key, content_type=content_type, expires=expires
+        )
 
     async def get_local_file_path(
         self,
@@ -361,7 +413,9 @@ class UploadDatasourceStorageService:
         if self._use_postgres_for_key(object_key):
             return await self._postgres_storage().delete_file(object_key, project_id)
 
-        backend, storage_config = await self._resolved_backend()
+        from src.modules.data.utils.org_object_keys import org_id_from_key
+
+        backend, storage_config = await self._resolved_backend(org_id_from_key(object_key))
 
         if backend == "s3":
             return await self._s3_storage(storage_config).delete_file(object_key, project_id)

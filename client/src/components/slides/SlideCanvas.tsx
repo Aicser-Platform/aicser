@@ -182,7 +182,7 @@ export function SlideCanvas({
       g.boxes.forEach((b, id) => next.set(id, clampBox({ ...b, x: b.x + sx, y: b.y + sy })));
       setLive(next);
     } else {
-      const keepRatio = e.shiftKey || el.kind === 'image';
+      const keepRatio = e.shiftKey || el.kind === 'image' || el.kind === 'video';
       setLive(new Map([[g.id, resizeBox(g.box, g.mode, dx, el.h === 0 ? 0 : dy, keepRatio)]]));
     }
   };
@@ -294,11 +294,11 @@ export function SlideCanvas({
             const single = isSelected && selectedIds.length === 1;
             return (
               <div key={el.id}>
-                <ElementView el={shown} theme={theme} hints hideText={editingId === el.id} elements={liveElements} />
+                <ElementView el={shown} theme={theme} hints hideText={editingId === el.id} elements={liveElements} live />
                 {/* The hit area (and editing box) sits over the drawing. */}
                 <div
                   data-element={el.id}
-                  aria-label={`${el.kind === 'image' ? 'Picture' : el.kind === 'shape' ? 'Shape' : el.kind === 'connector' ? 'Connector' : 'Text box'}${el.text ? `: ${el.text.slice(0, 40)}` : ''}`}
+                  aria-label={`${el.kind === 'image' ? 'Picture' : el.kind === 'video' ? 'Video' : el.kind === 'shape' ? 'Shape' : el.kind === 'connector' ? 'Connector' : 'Text box'}${el.text ? `: ${el.text.slice(0, 40)}` : ''}`}
                   aria-selected={isSelected}
                   className={cn(
                     'absolute',
@@ -318,7 +318,7 @@ export function SlideCanvas({
                   onPointerDown={(e) => begin(e, el, 'move')}
                   onDoubleClick={(e) => {
                     e.stopPropagation();
-                    if (el.kind !== 'image' && el.h > 0) onStartEdit(el.id);
+                    if (el.kind !== 'image' && el.kind !== 'video' && el.h > 0) onStartEdit(el.id);
                   }}
                   onContextMenu={(e) => {
                     if (!onElementMenu) return;

@@ -229,7 +229,7 @@ export function PresentMode({
         </div>
       )}
       <div key={slide.id} className="absolute inset-0" style={leaving ? transitionStyle(slide) : undefined}>
-        <SlideView slide={slide} theme={theme} scale={scale} footer={slideFooter(footer, slide, deckIndex(index))} buildStyle={buildStyle} />
+        <SlideView slide={slide} theme={theme} scale={scale} footer={slideFooter(footer, slide, deckIndex(index))} buildStyle={buildStyle} live />
       </div>
     </div>
   );

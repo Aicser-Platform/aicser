@@ -54,7 +54,7 @@ export function handlePlanLimitError(error: unknown): boolean {
   if (!(error instanceof ApiError) || error.status !== 403) return false;
   if ((error as ApiError & { prompted?: boolean }).prompted) return true; // fetchApi already opened plans
   const detail = error.detail;
-  const limitErrors = ['project_limit_reached', 'data_source_limit_reached', 'ai_credit_limit_reached'];
+  const limitErrors = ['project_limit_reached', 'data_source_limit_reached', 'ai_credit_limit_reached', 'app_limit_reached'];
   if (!detail || !limitErrors.includes(detail.error)) return false;
 
   // Lazy-import antd Modal so this utility works without a direct antd dependency at import time
@@ -295,7 +295,7 @@ export function promptForGate(error: ApiError, endpoint = ''): void {
           : /(?:^|\/)data\//.test(endpoint) ? 'connect' : 'blocked';
     window.dispatchEvent(new CustomEvent('aicser:sandbox-save', { detail: { reason } }));
     opened = true;
-  } else if (error.status === 403 && ['project_limit_reached', 'data_source_limit_reached', 'ai_credit_limit_reached'].includes(detail.error)) {
+  } else if (error.status === 403 && ['project_limit_reached', 'data_source_limit_reached', 'ai_credit_limit_reached', 'app_limit_reached'].includes(detail.error)) {
     window.dispatchEvent(new CustomEvent('open-pricing-modal', {
       detail: { reason: typeof detail.message === 'string' ? detail.message : undefined, feature: detail.feature },
     }));

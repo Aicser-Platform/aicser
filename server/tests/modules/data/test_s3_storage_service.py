@@ -41,6 +41,8 @@ def _make_service(settings_mock):
         svc = S3StorageService.__new__(S3StorageService)
         svc.bucket_name = settings_mock.S3_BUCKET_NAME
         svc._client = mock_client
+        svc._org_id = None
+        svc._kms_key_id = None
     return svc, mock_client
 
 

@@ -70,7 +70,9 @@ export type Animation = z.infer<typeof AnimationSchema>;
 
 export const ElementSchema = z.object({
   id: z.string(),
-  kind: z.enum(['text', 'shape', 'image', 'connector', 'table']),
+  kind: z.enum(['text', 'shape', 'image', 'connector', 'table', 'video']),
+  /** A video saved in Drive (its file id). Never a remote address. */
+  fileId: z.string().max(64).optional(),
   x: z.number(),
   y: z.number(),
   w: z.number().min(1),
