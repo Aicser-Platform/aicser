@@ -57,6 +57,17 @@ def from_context(context: Optional[Dict[str, Any]]) -> Optional[Envelope]:
     return None if out == Envelope() else out
 
 
+def narrowed(env: Optional[Envelope], *, tools: Any, sources: Any, max_tier: int) -> Envelope:
+    """The envelope for a part of the task that may use only these tools and connections: what both allow, never more."""
+    base = env or Envelope()
+    only_tools = frozenset(str(t) for t in tools)
+    # A library can also be read as a connection (allows_source), so a name counts as a library only if it passes both.
+    only_sources = frozenset(str(s) for s in sources if base.allows_source(s))
+    return Envelope(max_tier=min(base.max_tier, int(max_tier)), disabled=base.disabled,
+                    tools=only_tools if base.tools is None else only_tools & base.tools,
+                    sources=only_sources, libraries=frozenset(s for s in only_sources if base.allows_library(s)))
+
+
 def dump(env: Optional[Envelope]) -> Optional[Dict[str, Any]]:
     if env is None:
         return None

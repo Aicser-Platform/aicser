@@ -116,6 +116,23 @@ def test_the_tool_just_found_is_offered_whatever_its_size():
     assert "slides_edit" in names(F.choose_tools(tools, room, always=RUNTIME_TOOL_NAMES, first=["slides_edit"]))
 
 
+def test_a_task_starts_with_a_short_list_and_the_names_of_the_rest():
+    tools = core_schemas()
+    always = [n for n in names(tools) if n in RUNTIME_TOOL_NAMES]
+    offered, more = F.start_with(tools, always=always, found=["slides_edit"], closest=["read_sheet", "create_alert"])
+    assert estimate_tokens(offered) + estimate_tokens(more) < 0.4 * estimate_tokens(tools)
+    assert {"query_data", "run_python", "find_tools", "slides_edit", "read_sheet"} <= set(names(offered))
+    assert set(names(offered)) | set(more) == set(names(tools)) and not set(names(offered)) & set(more)
+    assert offered[0] in tools  # described in full
+    again, _ = F.start_with(tools, always=always, found=[], closest=["format_cells"])
+    assert names(again)[:12] == names(offered)[:12]  # the same opening from task to task, for the prompt cache
+
+
+def test_a_skill_limited_to_a_few_tools_keeps_them_all():
+    few = core_schemas()[:5] + RUNTIME_TOOLS
+    assert F.start_with(few, always=[], found=[], closest=[]) == (few, [])
+
+
 # ── Instructions ─────────────────────────────────────────────────────────────
 
 
