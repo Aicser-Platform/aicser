@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # =========================
 # Builder Stage
 # =========================
@@ -7,15 +8,21 @@ WORKDIR /app
 
 ARG ODBC18_DEB_AMD64=https://packages.microsoft.com/debian/13/prod/pool/main/m/msodbcsql18/msodbcsql18_18.7.2.1-1_amd64.deb
 ARG ODBC18_DEB_ARM64=https://packages.microsoft.com/debian/13/prod/pool/main/m/msodbcsql18/msodbcsql18_18.7.2.1-1_arm64.deb
+ARG WITH_MSSQL=true
+ARG WITH_PLAYWRIGHT=true
+ARG WITH_OCR=true
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-# Install build dependencies + Microsoft ODBC driver.
-# Use the direct driver package to avoid adding the Microsoft apt repository in
-# Docker builds, which is more fragile in restricted/network-cached environments.
-RUN set -eux; \
-    rm -rf /var/lib/apt/lists/*; \
+# Install build dependencies + Microsoft ODBC driver (when WITH_MSSQL=true).
+# Use BuildKit apt caches so rebuilds don't re-download packages, and stash the
+# downloaded msodbcsql18 .deb in /opt/debs so the runner stage installs it
+# without downloading a second time.
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    set -eux; \
+    rm -f /etc/apt/apt.conf.d/docker-clean; \
     apt-get -o Acquire::Retries=5 update; \
     apt-get install -y --no-install-recommends \
       build-essential \
@@ -25,17 +32,18 @@ RUN set -eux; \
       ca-certificates \
       curl \
       libgssapi-krb5-2; \
-    arch="$(dpkg --print-architecture)"; \
-    case "$arch" in \
-      amd64) url="${ODBC18_DEB_AMD64}" ;; \
-      arm64) url="${ODBC18_DEB_ARM64}" ;; \
-      *) echo "Unsupported architecture for msodbcsql18: $arch"; exit 1 ;; \
-    esac; \
-    curl -fsSL -o /tmp/msodbcsql18.deb "$url"; \
-    echo "msodbcsql18 msodbcsql/ACCEPT_EULA boolean true" | debconf-set-selections; \
-    DEBIAN_FRONTEND=noninteractive dpkg -i /tmp/msodbcsql18.deb || apt-get install -y -f --no-install-recommends; \
-    rm -f /tmp/msodbcsql18.deb; \
-    rm -rf /var/lib/apt/lists/*
+    mkdir -p /opt/debs; \
+    if [ "$WITH_MSSQL" = "true" ]; then \
+      arch="$(dpkg --print-architecture)"; \
+      case "$arch" in \
+        amd64) url="${ODBC18_DEB_AMD64}" ;; \
+        arm64) url="${ODBC18_DEB_ARM64}" ;; \
+        *) echo "Unsupported architecture for msodbcsql18: $arch"; exit 1 ;; \
+      esac; \
+      curl -fsSL -o /opt/debs/msodbcsql18.deb "$url"; \
+      echo "msodbcsql18 msodbcsql/ACCEPT_EULA boolean true" | debconf-set-selections; \
+      DEBIAN_FRONTEND=noninteractive dpkg -i /opt/debs/msodbcsql18.deb || apt-get install -y -f --no-install-recommends; \
+    fi
 
 # Create virtual environment
 RUN python -m venv /app/.venv
@@ -45,25 +53,31 @@ ENV PATH="/app/.venv/bin:$PATH"
 COPY requirements.txt requirements-full.txt requirements-databricks.txt ./
 ARG WITH_DATABRICKS=false
 
-# Install Python dependencies + Playwright headless shell used for
+# Install Python dependencies + optional Playwright headless shell used for
 # chart/dashboard PNG/PDF export. Browser system libraries belong in the runner
 # stage; installing them here only inflates the build cache because this stage
 # copies out the venv and Playwright cache, not apt-installed packages.
 ARG FLAVOR=full
 ENV AISER_IMAGE_FLAVOR=${FLAVOR}
-RUN pip install --upgrade pip setuptools wheel \
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --upgrade pip setuptools wheel \
  && if [ "$FLAVOR" = "full" ]; then \
-      pip install --no-cache-dir -r requirements-full.txt; \
+      pip install -r requirements-full.txt; \
     else \
-      pip install --no-cache-dir -r requirements.txt; \
+      pip install -r requirements.txt; \
     fi \
- && if [ "$WITH_DATABRICKS" = "true" ]; then pip install --no-cache-dir -r requirements-databricks.txt; fi \
+ && if [ "$WITH_DATABRICKS" = "true" ]; then pip install -r requirements-databricks.txt; fi \
  && python -c "import telegram.ext; print('python-telegram-bot OK')" \
- && python -c "import playwright; print('playwright OK')" \
- && python -m playwright install --only-shell chromium \
+ && mkdir -p /root/.cache/ms-playwright \
+ && if [ "$WITH_PLAYWRIGHT" = "true" ]; then \
+      python -c "import playwright; print('playwright OK')" \
+      && python -m playwright install --only-shell chromium; \
+    fi \
  # CPU OCR (Apache-2.0, models bundled): --no-deps keeps the headless OpenCV from requirements.txt.
- && pip install --no-cache-dir --no-deps rapidocr_onnxruntime==1.4.4 \
- && python -c "from rapidocr_onnxruntime import RapidOCR; print('rapidocr OK')" \
+ && if [ "$WITH_OCR" = "true" ]; then \
+      pip install --no-deps rapidocr_onnxruntime==1.4.4 \
+      && python -c "from rapidocr_onnxruntime import RapidOCR; print('rapidocr OK')"; \
+    fi \
  && if [ "$FLAVOR" = "full" ]; then \
       # en_core_web_md, not the ~590MB _lg -- see pii_scrubber.py's NlpEngineProvider
       # config, which now explicitly requests this exact model name.
@@ -75,17 +89,18 @@ RUN pip install --upgrade pip setuptools wheel \
       # src/modules/data/services/pii_scrubber.py never uses (entity detection +
       # replace-style anonymization only). Its other real dependencies are already
       # satisfied by presidio-analyzer's own requirements, installed above.
-      && pip install --no-cache-dir --no-deps presidio-anonymizer==2.2.360 \
+      && pip install --no-deps presidio-anonymizer==2.2.360 \
       && python -c "import presidio_analyzer, presidio_anonymizer; print('presidio OK')"; \
     fi
 
 # Install first-party plug-ins AFTER the main pip install so editing a plug-in
 # file does not invalidate the multi-GB dependency layer.
 COPY plugins/ ./plugins/
-RUN if [ "$FLAVOR" = "full" ]; then \
+RUN --mount=type=cache,target=/root/.cache/pip \
+    if [ "$FLAVOR" = "full" ]; then \
       for p in ./plugins/*/; do \
         if [ -f "$p/pyproject.toml" ]; then \
-          pip install --no-cache-dir --no-deps "$p"; \
+          pip install --no-deps "$p"; \
         fi; \
       done; \
     fi \
@@ -115,6 +130,9 @@ ARG EDITION=enterprise
 ARG LICENSE_REQUIRED=false
 ARG LICENSE_PUBLIC_KEY_B64=
 ARG FLAVOR=full
+ARG WITH_MSSQL=true
+ARG WITH_PLAYWRIGHT=true
+ARG WITH_FFMPEG=true
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -124,7 +142,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     APP_VERSION=$AISER_VERSION \
     AISER_IMAGE_FLAVOR=$FLAVOR
 
-# Install runtime dependencies + Microsoft ODBC + Chromium system libs.
+# Reuse the msodbcsql18 .deb downloaded once in the builder stage.
+COPY --from=builder /opt/debs /tmp/debs
+
+# Install runtime dependencies + optional Microsoft ODBC, Chromium system libs, and ffmpeg.
 #
 # The libX*/libatk/libgbm packages below only get Chromium to LAUNCH -- they
 # say nothing about whether it can actually paint text. Root-caused live: this
@@ -141,8 +162,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # have to be rasterized -- while the same content in a real browser (which
 # ships its own fonts) looked fine, making this invisible in every check
 # short of actually rendering an export and looking at it.
-RUN set -eux; \
-    rm -rf /var/lib/apt/lists/*; \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    set -eux; \
+    rm -f /etc/apt/apt.conf.d/docker-clean; \
     apt-get -o Acquire::Retries=5 update; \
     apt-get install -y --no-install-recommends \
       libpq5 \
@@ -151,37 +174,36 @@ RUN set -eux; \
       ca-certificates \
       curl \
       libgssapi-krb5-2 \
-      libnss3 \
-      libatk1.0-0t64 \
-      libatk-bridge2.0-0t64 \
-      libcups2t64 \
-      libxkbcommon0 \
-      libxcomposite1 \
-      libxdamage1 \
-      libxfixes3 \
-      libxrandr2 \
-      libgbm1 \
-      libasound2t64 \
       fontconfig \
       fonts-liberation \
       fonts-noto-color-emoji \
       fonts-freefont-ttf \
       # Khmer OS (2.5 MB): Khmer text in charts, slides and PDFs drawn on the server; without it Khmer is boxes.
       fonts-khmeros \
-      # ffmpeg (run as its own program): a deck as a narrated video (exports/deck_video.py).
-      ffmpeg \
       gosu; \
-    arch="$(dpkg --print-architecture)"; \
-    case "$arch" in \
-      amd64) url="${ODBC18_DEB_AMD64}" ;; \
-      arm64) url="${ODBC18_DEB_ARM64}" ;; \
-      *) echo "Unsupported architecture for msodbcsql18: $arch"; exit 1 ;; \
-    esac; \
-    curl -fsSL -o /tmp/msodbcsql18.deb "$url"; \
-    echo "msodbcsql18 msodbcsql/ACCEPT_EULA boolean true" | debconf-set-selections; \
-    DEBIAN_FRONTEND=noninteractive dpkg -i /tmp/msodbcsql18.deb || apt-get install -y -f --no-install-recommends; \
-    rm -f /tmp/msodbcsql18.deb; \
-    rm -rf /var/lib/apt/lists/*
+    if [ "$WITH_PLAYWRIGHT" = "true" ]; then \
+      apt-get install -y --no-install-recommends \
+        libnss3 \
+        libatk1.0-0t64 \
+        libatk-bridge2.0-0t64 \
+        libcups2t64 \
+        libxkbcommon0 \
+        libxcomposite1 \
+        libxdamage1 \
+        libxfixes3 \
+        libxrandr2 \
+        libgbm1 \
+        libasound2t64; \
+    fi; \
+    if [ "$WITH_FFMPEG" = "true" ]; then \
+      # ffmpeg (run as its own program): a deck as a narrated video (exports/deck_video.py).
+      apt-get install -y --no-install-recommends ffmpeg; \
+    fi; \
+    if [ "$WITH_MSSQL" = "true" ] && [ -f /tmp/debs/msodbcsql18.deb ]; then \
+      echo "msodbcsql18 msodbcsql/ACCEPT_EULA boolean true" | debconf-set-selections; \
+      DEBIAN_FRONTEND=noninteractive dpkg -i /tmp/debs/msodbcsql18.deb || apt-get install -y -f --no-install-recommends; \
+    fi; \
+    rm -rf /tmp/debs
 
 # Runs as an unprivileged user (uid 1001): the entrypoint only fixes ownership of mounted
 # volumes as root, then drops to `aiser` for the app itself.

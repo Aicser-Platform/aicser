@@ -79,7 +79,22 @@ Deno.serve({ port: 8200, hostname: "0.0.0.0" }, async (req) => {
   if (waiting.length >= MAX_QUEUE) return Response.json({ detail: "The runner is busy; try again shortly." }, { status: 429 });
   const body = await req.json() as Record<string, unknown>;
   const callback = String(body.callback ?? "");
-  if (!callback.startsWith(`http://${SERVER}/`)) return Response.json({ detail: "Bad callback." }, { status: 400 });
+  let parsedCallback: URL;
+  try {
+    parsedCallback = new URL(callback);
+  } catch {
+    return Response.json({ detail: "Bad callback." }, { status: 400 });
+  }
+  if (
+    parsedCallback.protocol !== "http:" ||
+    parsedCallback.host !== SERVER ||
+    parsedCallback.username ||
+    parsedCallback.password ||
+    !parsedCallback.pathname.startsWith("/api/notebook-runs/") ||
+    parsedCallback.pathname.includes("..")
+  ) {
+    return Response.json({ detail: "Bad callback." }, { status: 400 });
+  }
   const timeoutS = Math.max(10, Math.min(MAX_TIMEOUT_S, Number(body.timeout_s) || 600));
   const started = performance.now();
   const out = await slot(() => runOnce({

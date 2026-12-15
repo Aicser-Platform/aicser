@@ -265,6 +265,10 @@ class Settings(BaseSettings):
     TELEGRAM_BOT_TOKEN: str = os.getenv("TELEGRAM_BOT_TOKEN", "")
     TELEGRAM_WEBHOOK_URL: str = os.getenv("TELEGRAM_WEBHOOK_URL", "")
     TELEGRAM_BOT_USERNAME: str = os.getenv("TELEGRAM_BOT_USERNAME", "")
+    TELEGRAM_MARKET_BOT_TOKEN: str = os.getenv("TELEGRAM_MARKET_BOT_TOKEN", "")
+    TELEGRAM_MARKET_BOT_USERNAME: str = os.getenv("TELEGRAM_MARKET_BOT_USERNAME", "")
+    TELEGRAM_MARKET_WEBHOOK_SECRET: str = os.getenv("TELEGRAM_MARKET_WEBHOOK_SECRET", "")
+    TELEGRAM_MARKET_MINI_APP_SHORT_NAME: str = os.getenv("TELEGRAM_MARKET_MINI_APP_SHORT_NAME", "")
     # Verifies the X-Telegram-Bot-Api-Secret-Token header on inbound webhook
     # POSTs so /telegram/webhook can't be forged by anyone who learns the
     # (fairly guessable: {base_url}/api/v1/telegram/webhook) URL. If unset,

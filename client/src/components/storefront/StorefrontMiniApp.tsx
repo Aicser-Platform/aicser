@@ -11,6 +11,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BadgeCheck,
   CheckCircle2,
   ChevronLeft,
   CreditCard,
@@ -21,11 +22,13 @@ import {
   MessageCircle,
   Minus,
   Package,
+  PlayCircle,
   Plus,
   Receipt,
   RefreshCw,
   RotateCcw,
   Search,
+  ShieldCheck,
   ShoppingBag,
   ShoppingCart,
   Store,
@@ -39,7 +42,15 @@ import { AicserUi } from '@/components/aicser-ui/scope';
 import { Badge } from '@/components/aicser-ui/badge';
 import { Button } from '@/components/aicser-ui/button';
 import { Input } from '@/components/aicser-ui/input';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/aicser-ui/sheet';
 import { Spinner } from '@/components/aicser-ui/spinner';
+import {
+  hapticImpact,
+  hapticNotify,
+  isInsideTelegramWebApp,
+  useTelegramBackButton,
+  useTelegramMainButton,
+} from '@/hooks/useTelegramWebApp';
 import { applyStorefrontBrandColor } from '@/lib/storefrontBrand';
 
 export type VariantOption = {
@@ -53,10 +64,13 @@ export type StorefrontProduct = {
   id: string;
   name: string;
   price: number;
+  alt_price?: number | null;
+  alt_currency?: string | null;
   unit: string;
   category?: string | null;
   description?: string | null;
   photo_url?: string | null;
+  video_url?: string | null;
   variants?: VariantOption[];
   in_stock: boolean | null;
   left: number | null;
@@ -73,6 +87,11 @@ export type StorefrontInfo = {
   code: string;
   name: string;
   currency: string;
+  second_currency?: string | null;
+  currencies?: string[];
+  fx_rate?: number | null;
+  verified?: boolean;
+  phone?: string | null;
   delivers: boolean;
   delivery_note?: string | null;
   delivery_fee?: number;
@@ -223,7 +242,9 @@ export function StorefrontMiniApp({ code }: { code: string }) {
   const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [fulfilment, setFulfilment] = useState<'Pickup' | 'Delivery'>('Pickup');
+  const [fulfilment, setFulfilment] = useState<'Pickup' | 'Delivery'>('Delivery');
+  const [dropoffTime, setDropoffTime] = useState('ASAP (<24h)');
+  const [riderInstruction, setRiderInstruction] = useState('Call me on arrival');
   const [addrLabel, setAddrLabel] = useState('Home');
   const [addrLine1, setAddrLine1] = useState('');
   const [addrLandmark, setAddrLandmark] = useState('');
@@ -242,8 +263,24 @@ export function StorefrontMiniApp({ code }: { code: string }) {
 
   const storageKey = `aicser_shop_cart_${code}`;
   const sessionKey = `aicser_shop_sess_${code}`;
+  const [detailProduct, setDetailProduct] = useState<StorefrontProduct | null>(null);
+  const [displayCurrency, setDisplayCurrency] = useState<string>('');
   const searchTimer = useRef<number | null>(null);
   const cartSyncTimer = useRef<number | null>(null);
+
+  const activeCurrency = displayCurrency || info?.currency || 'USD';
+  const showMoney = useCallback(
+    (bookAmount: number, explicitAlt?: number | null, explicitAltCcy?: string | null) => {
+      const bookCcy = info?.currency || 'USD';
+      if (!activeCurrency || activeCurrency === bookCcy) return formatMoney(bookAmount, bookCcy);
+      if (explicitAlt != null && explicitAltCcy === activeCurrency) return formatMoney(explicitAlt, activeCurrency);
+      if (info?.second_currency === activeCurrency && info.fx_rate && info.fx_rate > 0) {
+        return formatMoney(bookAmount / info.fx_rate, activeCurrency);
+      }
+      return formatMoney(bookAmount, bookCcy);
+    },
+    [activeCurrency, info?.currency, info?.second_currency, info?.fx_rate],
+  );
 
   useEffect(() => {
     const tg = getTgWebApp();
@@ -254,6 +291,15 @@ export function StorefrontMiniApp({ code }: { code: string }) {
       if (savedCart) setCart(JSON.parse(savedCart));
       const savedSess = localStorage.getItem(sessionKey);
       if (savedSess) setSessionToken(savedSess);
+      const sp = new URLSearchParams(window.location.search);
+      const utm: Record<string, string> = {};
+      for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'] as const) {
+        const v = sp.get(k)?.trim();
+        if (v) utm[k] = v.slice(0, 120);
+      }
+      if (Object.keys(utm).length > 0) {
+        sessionStorage.setItem(`aicser.shop.utm.${code}`, JSON.stringify(utm));
+      }
     } catch {
       // ignore storage errors
     }
@@ -279,7 +325,7 @@ export function StorefrontMiniApp({ code }: { code: string }) {
       .then((data) => {
         if (!active) return;
         setInfo(data);
-        if (data.delivers) setFulfilment('Delivery');
+        setFulfilment(data.delivers ? 'Delivery' : 'Pickup');
         setLoading(false);
       })
       .catch((e) => {
@@ -477,12 +523,35 @@ export function StorefrontMiniApp({ code }: { code: string }) {
 
   const grandTotal = quote ? quote.grand_total : cartSubtotal;
 
+  useTelegramBackButton(
+    Boolean(detailProduct) || Boolean(variantModal) || Boolean(confirmed) || tab !== 'shop',
+    () => {
+      if (detailProduct) setDetailProduct(null);
+      else if (variantModal) setVariantModal(null);
+      else if (confirmed) {
+        setConfirmed(null);
+        setTab('shop');
+      } else setTab('shop');
+    },
+  );
+
+  useTelegramMainButton({
+    visible: tab === 'shop' && !confirmed && cartCount > 0 && !detailProduct && !variantModal,
+    text: `${t('view_cart', { count: cartCount })} · ${showMoney(grandTotal)}`,
+    onClick: () => setTab('cart'),
+  });
+
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!cart.length || submitting) return;
     setCheckoutError(null);
     setSubmitting(true);
     try {
+      const combinedNote = [
+        fulfilment === 'Delivery' && dropoffTime ? `Drop-off: ${dropoffTime}` : null,
+        fulfilment === 'Delivery' && riderInstruction ? `Rider: ${riderInstruction}` : null,
+        note.trim() || null,
+      ].filter(Boolean).join(' · ') || undefined;
       const payload: Record<string, unknown> = {
         lines: cart.map((i) => ({
           product_id: i.product_id,
@@ -492,7 +561,7 @@ export function StorefrontMiniApp({ code }: { code: string }) {
         })),
         fulfilment,
         promo_code: appliedPromo || undefined,
-        note: note.trim() || undefined,
+        note: combinedNote,
       };
       if (fulfilment === 'Delivery') {
         payload.address_obj = {
@@ -509,6 +578,17 @@ export function StorefrontMiniApp({ code }: { code: string }) {
         payload.customer_name = guestName.trim();
         payload.customer_phone = addrPhone.trim() || undefined;
         payload.customer_email = guestEmail.trim() || undefined;
+      }
+      try {
+        const rawUtm = sessionStorage.getItem(`aicser.shop.utm.${code}`);
+        if (rawUtm) {
+          const parsedUtm = JSON.parse(rawUtm) as Record<string, string>;
+          for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'] as const) {
+            if (parsedUtm[k]) payload[k] = parsedUtm[k];
+          }
+        }
+      } catch {
+        // ignore storage errors
       }
       const res = await shopFetch<{ order: PlacedOrder; payment_url?: string | null; session_token?: string }>(
         `${encodeURIComponent(code)}/orders`,
@@ -527,6 +607,7 @@ export function StorefrontMiniApp({ code }: { code: string }) {
       setAppliedPromo('');
       setPromoInput('');
       setConfirmed({ order: res.order, paymentUrl: res.payment_url });
+      hapticNotify('success');
     } catch (err) {
       setCheckoutError(err instanceof Error ? err.message : t('order_failed'));
     } finally {
@@ -587,7 +668,7 @@ export function StorefrontMiniApp({ code }: { code: string }) {
 
   return (
     <AicserUi>
-      <div className="mx-auto flex min-h-dvh max-w-lg flex-col bg-background text-foreground">
+      <div className="mx-auto flex min-h-dvh max-w-5xl flex-col bg-background text-foreground">
         {/* Sticky Header */}
         <header className="sticky top-0 z-20 border-b bg-background/95 px-4 py-3 backdrop-blur">
           <div className="flex items-center justify-between gap-2">
@@ -610,17 +691,36 @@ export function StorefrontMiniApp({ code }: { code: string }) {
                 </span>
               )}
               <div className="min-w-0">
-                <h1 className="truncate text-base font-semibold">{info.name}</h1>
+                <h1 className="m-0 flex items-center gap-1.5 truncate text-base font-semibold">
+                  <span className="truncate">{info.name}</span>
+                  {info.verified ? (
+                    <BadgeCheck className="size-4 shrink-0 text-primary" aria-label="Verified merchant" />
+                  ) : null}
+                </h1>
                 {info.brand?.tagline ? (
-                  <p className="truncate text-xs text-muted-foreground">{info.brand.tagline}</p>
+                  <p className="m-0 truncate text-xs text-muted-foreground">{info.brand.tagline}</p>
                 ) : info.delivery_eta || info.opening_hours || info.address ? (
-                  <p className="truncate text-xs text-muted-foreground">
+                  <p className="m-0 truncate text-xs text-muted-foreground">
                     {[info.delivery_eta ? `🚚 ${info.delivery_eta}` : null, info.opening_hours, info.address].filter(Boolean).join(' · ')}
                   </p>
                 ) : null}
               </div>
             </div>
             <div className="flex items-center gap-1.5">
+              {info.currencies && info.currencies.length > 1 ? (
+                <div className="flex items-center rounded-full border bg-muted/40 p-0.5 text-[11px]" role="group" aria-label="Display currency">
+                  {info.currencies.map((ccy) => (
+                    <button
+                      key={ccy}
+                      type="button"
+                      onClick={() => setDisplayCurrency(ccy)}
+                      className={`rounded-full px-2 py-0.5 font-medium transition-colors ${activeCurrency === ccy ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                    >
+                      {ccy}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
               {info.bot_url ? (
                 <Button asChild size="icon-sm" variant="ghost" title={t('chat_with_shop')}>
                   <a href={info.bot_url} target="_blank" rel="noreferrer" aria-label={t('chat_with_shop')}>
@@ -723,16 +823,16 @@ export function StorefrontMiniApp({ code }: { code: string }) {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('search_placeholder')}
-                className="pl-9 pr-8"
+                className="pl-9 pr-9"
               />
               {query ? (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  className="absolute right-2 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   aria-label={t('clear_search')}
                 >
-                  <X className="size-4" />
+                  <X className="size-3.5" />
                 </button>
               ) : null}
             </div>
@@ -768,19 +868,30 @@ export function StorefrontMiniApp({ code }: { code: string }) {
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                   {products.map((product) => {
                     const soldOut = product.in_stock === false;
                     const hasVariants = (product.variants?.length ?? 0) > 0;
                     const inCartQty = cart.filter((i) => i.product_id === product.id).reduce((s, i) => s + i.quantity, 0);
                     return (
-                      <article key={product.id} className="flex flex-col overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-sm">
-                        <div className="relative aspect-square w-full bg-muted/40">
+                      <article
+                        key={product.id}
+                        onClick={() => setDetailProduct(product)}
+                        className="group flex cursor-pointer flex-col overflow-hidden rounded-xl border bg-card transition-all hover:border-primary/40 hover:shadow-sm"
+                      >
+                        <div className="relative aspect-square w-full overflow-hidden bg-muted/40">
                           {product.photo_url ? (
-                            <img src={product.photo_url} alt={product.name} loading="lazy" className="h-full w-full object-cover" />
+                            <img src={product.photo_url} alt={product.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]" />
                           ) : (
-                            <div className="flex h-full w-full items-center justify-center text-muted-foreground/40">
-                              <ShoppingBag className="size-8" />
+                            <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-muted/70 via-muted/40 to-primary/10 p-4 text-center">
+                              <span className="flex size-11 items-center justify-center rounded-xl bg-background/80 text-sm font-bold tracking-tight text-foreground shadow-sm">
+                                {(product.name || '?').trim().slice(0, 2).toUpperCase()}
+                              </span>
+                              {product.category ? (
+                                <span className="max-w-full truncate rounded-full bg-background/70 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                                  {product.category}
+                                </span>
+                              ) : null}
                             </div>
                           )}
                           {soldOut ? (
@@ -790,25 +901,55 @@ export function StorefrontMiniApp({ code }: { code: string }) {
                               {t('only_left', { count: product.left })}
                             </Badge>
                           ) : null}
+                          {product.video_url ? (
+                            <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-medium text-foreground backdrop-blur">
+                              <PlayCircle className="size-3 text-primary" />
+                              Video
+                            </span>
+                          ) : null}
                           {inCartQty > 0 ? (
                             <Badge className="absolute right-2 top-2 tabular-nums text-[10px]">{inCartQty}</Badge>
                           ) : null}
                         </div>
-                        <div className="flex flex-1 flex-col gap-1 p-2.5">
-                          <h3 className="line-clamp-2 text-sm font-medium leading-snug">{product.name}</h3>
-                          {product.description ? (
-                            <p className="line-clamp-2 text-xs text-muted-foreground">{product.description}</p>
+                        <div className="flex flex-1 flex-col gap-1 p-3">
+                          {product.category ? (
+                            <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{product.category}</span>
                           ) : null}
-                          <div className="mt-auto flex items-center justify-between gap-1 pt-2">
-                            <span className="text-sm font-semibold tabular-nums">{formatMoney(product.price, info.currency)}</span>
-                            <Button
-                              size="icon-sm"
-                              disabled={soldOut}
-                              onClick={() => (hasVariants ? setVariantModal(product) : addToCart(product))}
-                              aria-label={t('add_to_cart', { name: product.name })}
-                            >
-                              <Plus className="size-4" />
-                            </Button>
+                          <h3 className="m-0 line-clamp-2 text-sm font-medium leading-snug">{product.name}</h3>
+                          {product.description ? (
+                            <p className="m-0 line-clamp-2 text-xs text-muted-foreground">{product.description}</p>
+                          ) : null}
+                          <div className="mt-auto flex items-center justify-between gap-1 pt-2" onClick={(e) => e.stopPropagation()}>
+                            <div className="min-w-0">
+                              <span className="block text-sm font-semibold tabular-nums">
+                                {showMoney(product.price, product.alt_price, product.alt_currency)}
+                              </span>
+                              {product.alt_price != null && product.alt_currency && activeCurrency === info.currency ? (
+                                <span className="block text-[11px] text-muted-foreground tabular-nums">
+                                  ≈ {formatMoney(product.alt_price, product.alt_currency)}
+                                </span>
+                              ) : null}
+                            </div>
+                            {!hasVariants && inCartQty > 0 ? (
+                              <div className="flex items-center gap-1 rounded-lg border bg-background p-0.5">
+                                <Button size="icon-xs" variant="ghost" onClick={() => updateQty(cartKey(product.id), -1)} aria-label="Decrease quantity">
+                                  {inCartQty <= 1 ? <Trash2 className="size-3" /> : <Minus className="size-3" />}
+                                </Button>
+                                <span className="w-5 text-center text-xs font-medium tabular-nums">{inCartQty}</span>
+                                <Button size="icon-xs" variant="ghost" onClick={() => updateQty(cartKey(product.id), 1)} aria-label="Increase quantity">
+                                  <Plus className="size-3" />
+                                </Button>
+                              </div>
+                            ) : (
+                              <Button
+                                size="icon-sm"
+                                disabled={soldOut}
+                                onClick={() => (hasVariants ? setVariantModal(product) : addToCart(product))}
+                                aria-label={t('add_to_cart', { name: product.name })}
+                              >
+                                <Plus className="size-4" />
+                              </Button>
+                            )}
                           </div>
                         </div>
                       </article>
@@ -846,171 +987,231 @@ export function StorefrontMiniApp({ code }: { code: string }) {
                 <Button variant="outline" onClick={() => setTab('shop')}>{t('browse_products')}</Button>
               </div>
             ) : (
-              <form onSubmit={handleCheckout} className="flex flex-col gap-4">
-                {/* Free-shipping progress nudge */}
-                {fulfilment === 'Delivery' && quote && quote.amount_to_free > 0 ? (
-                  <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-xs">
-                    <Truck className="size-4 shrink-0 text-primary" />
-                    <span>{t('add_for_free_delivery', { amount: formatMoney(quote.amount_to_free, info.currency) })}</span>
-                  </div>
-                ) : null}
+              <form onSubmit={handleCheckout} className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+                {/* Left column: Items + Fulfilment + Contact + Note */}
+                <div className="flex min-w-0 flex-col gap-4">
+                  {/* Free-shipping progress nudge */}
+                  {fulfilment === 'Delivery' && quote && quote.amount_to_free > 0 ? (
+                    <div className="flex items-center gap-2 rounded-xl border border-primary/25 bg-primary/5 px-3.5 py-2.5 text-xs">
+                      <Truck className="size-4 shrink-0 text-primary" />
+                      <span>{t('add_for_free_delivery', { amount: showMoney(quote.amount_to_free) })}</span>
+                    </div>
+                  ) : null}
 
-                {/* Cart items + live price breakdown */}
-                <div className="divide-y rounded-xl border bg-card">
-                  {cart.map((item) => (
-                    <div key={item.key} className="flex items-center justify-between gap-3 p-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{item.name}</p>
-                        {item.variant ? <p className="text-xs text-muted-foreground">{item.variant}</p> : null}
-                        <p className="text-xs font-medium text-muted-foreground tabular-nums">
-                          {formatMoney(item.unit_price, info.currency)}
-                        </p>
+                  {/* Cart items */}
+                  <div className="divide-y rounded-xl border bg-card">
+                    {cart.map((item) => (
+                      <div key={item.key} className="flex items-center justify-between gap-3 p-3.5">
+                        <div className="min-w-0 flex-1">
+                          <p className="m-0 truncate text-sm font-medium">{item.name}</p>
+                          {item.variant ? <p className="m-0 text-xs text-muted-foreground">{item.variant}</p> : null}
+                          <p className="m-0 text-xs font-medium text-muted-foreground tabular-nums">
+                            {showMoney(item.unit_price)}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <Button type="button" size="icon-xs" variant="outline" onClick={() => updateQty(item.key, -1)} aria-label={t('decrease')}>
+                            {item.quantity <= 1 ? <Trash2 className="size-3.5" /> : <Minus className="size-3.5" />}
+                          </Button>
+                          <span className="w-6 text-center text-sm font-medium tabular-nums">{item.quantity}</span>
+                          <Button type="button" size="icon-xs" variant="outline" onClick={() => updateQty(item.key, 1)} aria-label={t('increase')}>
+                            <Plus className="size-3.5" />
+                          </Button>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        <Button type="button" size="icon-xs" variant="outline" onClick={() => updateQty(item.key, -1)} aria-label={t('decrease')}>
-                          {item.quantity <= 1 ? <Trash2 className="size-3.5" /> : <Minus className="size-3.5" />}
+                    ))}
+                  </div>
+
+                  {/* Fulfilment + Structured Address + GPS Pin */}
+                  {info.delivers ? (
+                    <div className="space-y-3 rounded-xl border bg-card p-4">
+                      <p className="m-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Fulfilment</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button type="button" variant={fulfilment === 'Pickup' ? 'default' : 'outline'} onClick={() => setFulfilment('Pickup')}>
+                          {t('pickup')}
                         </Button>
-                        <span className="w-6 text-center text-sm font-medium tabular-nums">{item.quantity}</span>
-                        <Button type="button" size="icon-xs" variant="outline" onClick={() => updateQty(item.key, 1)} aria-label={t('increase')}>
-                          <Plus className="size-3.5" />
+                        <Button type="button" variant={fulfilment === 'Delivery' ? 'default' : 'outline'} onClick={() => setFulfilment('Delivery')}>
+                          <MapPin className="mr-1.5 size-4" />
+                          {t('delivery')}
                         </Button>
+                      </div>
+                      {fulfilment === 'Delivery' ? (
+                        <div className="space-y-2.5 pt-1">
+                          {savedAddresses.length > 0 ? (
+                            <div className="flex flex-wrap gap-1.5">
+                              {savedAddresses.map((a, idx) => (
+                                <Button
+                                  key={idx}
+                                  type="button"
+                                  size="sm"
+                                  variant={addrLine1 === a.line1 ? 'secondary' : 'outline'}
+                                  className="h-7 rounded-full text-xs"
+                                  onClick={() => applySavedAddress(a)}
+                                >
+                                  {a.label}
+                                </Button>
+                              ))}
+                            </div>
+                          ) : null}
+                          <Input
+                            required
+                            value={addrLine1}
+                            onChange={(e) => setAddrLine1(e.target.value)}
+                            placeholder={t('delivery_address_placeholder')}
+                            className="w-full"
+                          />
+                          <Input
+                            value={addrLandmark}
+                            onChange={(e) => setAddrLandmark(e.target.value)}
+                            placeholder={t('landmark_placeholder')}
+                            className="w-full"
+                          />
+                          <Input
+                            required
+                            value={addrPhone}
+                            onChange={(e) => setAddrPhone(e.target.value)}
+                            placeholder="Phone number (for rider to call) *"
+                            className="w-full"
+                          />
+                          <div className="flex flex-wrap gap-1.5">
+                            {['ASAP (<24h)', 'Afternoon (1–5 PM)', 'Evening (5–9 PM)', 'Tomorrow morning'].map((slot) => (
+                              <Button
+                                key={slot}
+                                type="button"
+                                size="sm"
+                                variant={dropoffTime === slot ? 'secondary' : 'outline'}
+                                className="h-7 rounded-full text-xs"
+                                onClick={() => setDropoffTime(slot)}
+                              >
+                                {slot}
+                              </Button>
+                            ))}
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {['Call me on arrival', 'Leave at reception / gate'].map((instr) => (
+                              <Button
+                                key={instr}
+                                type="button"
+                                size="sm"
+                                variant={riderInstruction === instr ? 'secondary' : 'outline'}
+                                className="h-7 rounded-full text-xs"
+                                onClick={() => setRiderInstruction(instr)}
+                              >
+                                {instr}
+                              </Button>
+                            ))}
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <Button type="button" size="sm" variant="outline" onClick={captureGpsPin} disabled={locating} className="gap-1.5 text-xs">
+                              {locating ? <Loader2 className="size-3.5 animate-spin" /> : <LocateFixed className="size-3.5" />}
+                              {addrCoords ? t('gps_pinned') : t('share_gps_pin')}
+                            </Button>
+                            {addrCoords ? (
+                              <span className="text-[11px] text-muted-foreground tabular-nums">
+                                {addrCoords.lat.toFixed(4)}, {addrCoords.lng.toFixed(4)}
+                              </span>
+                            ) : null}
+                          </div>
+                          {info.delivery_note ? <p className="m-0 text-xs text-muted-foreground">{info.delivery_note}</p> : null}
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  {/* Guest contact fields when not signed in via Telegram */}
+                  {!sessionToken ? (
+                    <div className="space-y-2.5 rounded-xl border bg-card p-4">
+                      <p className="m-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('contact_details')}</p>
+                      <Input required value={guestName} onChange={(e) => setGuestName(e.target.value)} placeholder={t('name_placeholder')} className="w-full" />
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        {fulfilment !== 'Delivery' ? (
+                          <Input value={addrPhone} onChange={(e) => setAddrPhone(e.target.value)} placeholder={t('phone_placeholder')} className="w-full" />
+                        ) : null}
+                        <Input type="email" value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} placeholder={t('email_placeholder')} className="w-full" />
                       </div>
                     </div>
-                  ))}
-                  <div className="space-y-1.5 p-3 text-sm">
+                  ) : customer?.name ? (
+                    <p className="m-0 text-xs text-muted-foreground">{t('ordering_as', { name: customer.name })}</p>
+                  ) : null}
+
+                  <div className="rounded-xl border bg-card p-4">
+                    <label htmlFor="storefront-order-note" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      Order note
+                    </label>
+                    <Input id="storefront-order-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('note_placeholder')} className="w-full" />
+                  </div>
+                </div>
+
+                {/* Right column: Sticky Order Summary + Promo Code + Trust */}
+                <aside className="flex flex-col gap-3.5 rounded-xl border bg-card p-4 lg:sticky lg:top-20">
+                  <h3 className="m-0 text-sm font-semibold">Order summary</h3>
+
+                  {/* Promo code */}
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <div className="relative min-w-0 flex-1">
+                        <Tag className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          value={promoInput}
+                          onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
+                          placeholder={t('promo_placeholder')}
+                          className="w-full pl-8 text-sm"
+                        />
+                      </div>
+                      <Button type="button" variant="outline" className="shrink-0" onClick={() => setAppliedPromo(promoInput.trim())}>
+                        {t('apply_promo')}
+                      </Button>
+                    </div>
+                    {quote?.promo_error ? <p className="m-0 text-xs text-destructive">{quote.promo_error}</p> : null}
+                  </div>
+
+                  {/* Price breakdown */}
+                  <div className="space-y-2 border-t pt-3 text-sm">
                     <div className="flex justify-between text-muted-foreground">
                       <span>{t('subtotal_label')}</span>
-                      <span className="tabular-nums">{formatMoney(quote?.subtotal ?? cartSubtotal, info.currency)}</span>
+                      <span className="tabular-nums">{showMoney(quote?.subtotal ?? cartSubtotal)}</span>
                     </div>
                     {quote && quote.discount > 0 ? (
                       <div className="flex justify-between text-emerald-600">
                         <span>{t('discount_label')} ({quote.promo_code})</span>
-                        <span className="tabular-nums">-{formatMoney(quote.discount, info.currency)}</span>
+                        <span className="tabular-nums">-{showMoney(quote.discount)}</span>
                       </div>
                     ) : null}
                     {fulfilment === 'Delivery' ? (
                       <div className="flex justify-between text-muted-foreground">
                         <span>{t('delivery_fee_label')}</span>
                         <span className="tabular-nums">
-                          {quote && quote.shipping_fee === 0 ? t('free_label') : formatMoney(quote?.shipping_fee ?? info.delivery_fee ?? 0, info.currency)}
+                          {quote && quote.shipping_fee === 0 ? t('free_label') : showMoney(quote?.shipping_fee ?? info.delivery_fee ?? 0)}
                         </span>
                       </div>
                     ) : null}
-                    <div className="flex justify-between border-t pt-1.5 font-semibold">
+                    <div className="flex justify-between border-t pt-2.5 text-base font-semibold">
                       <span>{t('total_label')}</span>
-                      <span className="tabular-nums">{formatMoney(grandTotal, info.currency)}</span>
+                      <span className="tabular-nums">{showMoney(grandTotal)}</span>
                     </div>
-                  </div>
-                </div>
-
-                {/* Promo code */}
-                <div className="space-y-1">
-                  <div className="flex gap-2">
-                    <div className="relative flex-1">
-                      <Tag className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                      <Input
-                        value={promoInput}
-                        onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
-                        placeholder={t('promo_placeholder')}
-                        className="pl-8 text-sm"
-                      />
-                    </div>
-                    <Button type="button" variant="outline" onClick={() => setAppliedPromo(promoInput.trim())}>
-                      {t('apply_promo')}
-                    </Button>
-                  </div>
-                  {quote?.promo_error ? <p className="text-xs text-destructive">{quote.promo_error}</p> : null}
-                </div>
-
-                {/* Fulfilment + Structured Address + GPS Pin */}
-                {info.delivers ? (
-                  <div className="space-y-2.5">
-                    <div className="grid grid-cols-2 gap-2">
-                      <Button type="button" variant={fulfilment === 'Pickup' ? 'default' : 'outline'} onClick={() => setFulfilment('Pickup')}>
-                        {t('pickup')}
-                      </Button>
-                      <Button type="button" variant={fulfilment === 'Delivery' ? 'default' : 'outline'} onClick={() => setFulfilment('Delivery')}>
-                        <MapPin className="mr-1.5 size-4" />
-                        {t('delivery')}
-                      </Button>
-                    </div>
-                    {fulfilment === 'Delivery' ? (
-                      <div className="space-y-2 rounded-xl border bg-muted/20 p-3">
-                        {savedAddresses.length > 0 ? (
-                          <div className="flex flex-wrap gap-1.5">
-                            {savedAddresses.map((a, idx) => (
-                              <Button
-                                key={idx}
-                                type="button"
-                                size="sm"
-                                variant={addrLine1 === a.line1 ? 'secondary' : 'outline'}
-                                className="h-7 rounded-full text-xs"
-                                onClick={() => applySavedAddress(a)}
-                              >
-                                {a.label}
-                              </Button>
-                            ))}
-                          </div>
-                        ) : null}
-                        <Input
-                          required
-                          value={addrLine1}
-                          onChange={(e) => setAddrLine1(e.target.value)}
-                          placeholder={t('delivery_address_placeholder')}
-                        />
-                        <Input
-                          value={addrLandmark}
-                          onChange={(e) => setAddrLandmark(e.target.value)}
-                          placeholder={t('landmark_placeholder')}
-                        />
-                        <Input
-                          value={addrPhone}
-                          onChange={(e) => setAddrPhone(e.target.value)}
-                          placeholder={t('phone_placeholder')}
-                        />
-                        <div className="flex items-center justify-between gap-2">
-                          <Button type="button" size="sm" variant="outline" onClick={captureGpsPin} disabled={locating} className="gap-1.5 text-xs">
-                            {locating ? <Loader2 className="size-3.5 animate-spin" /> : <LocateFixed className="size-3.5" />}
-                            {addrCoords ? t('gps_pinned') : t('share_gps_pin')}
-                          </Button>
-                          {addrCoords ? (
-                            <span className="text-[11px] text-muted-foreground tabular-nums">
-                              {addrCoords.lat.toFixed(4)}, {addrCoords.lng.toFixed(4)}
-                            </span>
-                          ) : null}
-                        </div>
-                        {info.delivery_note ? <p className="text-xs text-muted-foreground">{info.delivery_note}</p> : null}
-                      </div>
+                    {activeCurrency !== info.currency ? (
+                      <p className="m-0 text-right text-[11px] text-muted-foreground tabular-nums">
+                        Billed in {formatMoney(grandTotal, info.currency)}
+                      </p>
                     ) : null}
                   </div>
-                ) : null}
 
-                {/* Guest contact fields when not signed in via Telegram */}
-                {!sessionToken ? (
-                  <div className="space-y-2 rounded-xl border bg-muted/20 p-3">
-                    <p className="text-xs font-medium text-muted-foreground">{t('contact_details')}</p>
-                    <Input required value={guestName} onChange={(e) => setGuestName(e.target.value)} placeholder={t('name_placeholder')} />
-                    {fulfilment !== 'Delivery' ? (
-                      <Input value={addrPhone} onChange={(e) => setAddrPhone(e.target.value)} placeholder={t('phone_placeholder')} />
-                    ) : null}
-                    <Input type="email" value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} placeholder={t('email_placeholder')} />
+                  {checkoutError ? (
+                    <p role="alert" className="m-0 rounded-lg border border-destructive/40 bg-destructive/10 p-2.5 text-xs text-destructive">
+                      {checkoutError}
+                    </p>
+                  ) : null}
+
+                  <Button type="submit" size="lg" disabled={submitting} className="w-full gap-2">
+                    {submitting ? <Loader2 className="size-4 animate-spin" /> : null}
+                    {t('place_order', { total: showMoney(grandTotal) })}
+                  </Button>
+
+                  <div className="flex items-center justify-center gap-1.5 pt-0.5 text-[11px] text-muted-foreground">
+                    <ShieldCheck className="size-3.5 shrink-0 text-primary" />
+                    <span>Direct to {info.name} · Instant receipt</span>
                   </div>
-                ) : customer?.name ? (
-                  <p className="text-xs text-muted-foreground">{t('ordering_as', { name: customer.name })}</p>
-                ) : null}
-
-                <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('note_placeholder')} />
-
-                {checkoutError ? (
-                  <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-2.5 text-xs text-destructive">
-                    {checkoutError}
-                  </p>
-                ) : null}
-
-                <Button type="submit" size="lg" disabled={submitting} className="w-full gap-2">
-                  {submitting ? <Loader2 className="size-4 animate-spin" /> : null}
-                  {t('place_order', { total: formatMoney(grandTotal, info.currency) })}
-                </Button>
+                </aside>
               </form>
             )}
           </main>
@@ -1138,17 +1339,119 @@ export function StorefrontMiniApp({ code }: { code: string }) {
         )}
 
         {/* Sticky Bottom Cart Bar */}
-        {tab === 'shop' && !confirmed && cartCount > 0 ? (
-          <div className="fixed bottom-0 left-1/2 z-20 w-full max-w-lg -translate-x-1/2 border-t bg-background/95 p-3 backdrop-blur">
-            <Button size="lg" className="w-full justify-between" onClick={() => setTab('cart')}>
-              <span className="flex items-center gap-2">
+        {tab === 'shop' && !confirmed && cartCount > 0 && !detailProduct && !variantModal && !isInsideTelegramWebApp() ? (
+          <div className="pointer-events-none fixed inset-x-0 bottom-4 z-20 flex justify-center px-4">
+            <Button size="lg" className="pointer-events-auto w-full max-w-md justify-between rounded-full px-5 shadow-xl" onClick={() => setTab('cart')}>
+              <span className="flex items-center gap-2 font-medium">
                 <ShoppingCart className="size-4" />
                 {t('view_cart', { count: cartCount })}
               </span>
-              <span className="font-semibold tabular-nums">{formatMoney(grandTotal, info.currency)}</span>
+              <span className="font-semibold tabular-nums">{showMoney(grandTotal)}</span>
             </Button>
           </div>
         ) : null}
+
+        {/* Product Detail Sheet */}
+        <Sheet open={Boolean(detailProduct)} onOpenChange={(open) => { if (!open) setDetailProduct(null); }}>
+          <SheetContent side="bottom" className="mx-auto max-h-[85vh] w-full max-w-xl overflow-x-hidden overflow-y-auto rounded-t-2xl p-5">
+            {detailProduct ? (
+              <div className="flex flex-col gap-4 pb-2">
+                <SheetHeader className="p-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {detailProduct.category ? (
+                      <Badge variant="secondary" className="text-[11px]">{detailProduct.category}</Badge>
+                    ) : null}
+                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                      {info.verified ? <BadgeCheck className="size-3.5 text-primary" /> : null}
+                      {info.name}
+                    </span>
+                  </div>
+                  <SheetTitle className="mt-1 text-left text-lg">{detailProduct.name}</SheetTitle>
+                </SheetHeader>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-[160px_minmax(0,1fr)]">
+                  <div className="aspect-square w-full overflow-hidden rounded-xl border bg-muted/40 sm:size-40">
+                    {detailProduct.photo_url ? (
+                      <img src={detailProduct.photo_url} alt={detailProduct.name} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-muted-foreground/40">
+                        <ShoppingBag className="size-10" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex min-w-0 flex-1 flex-col gap-2">
+                    <div>
+                      <span className="text-xl font-bold tabular-nums">
+                        {showMoney(detailProduct.price, detailProduct.alt_price, detailProduct.alt_currency)}
+                      </span>
+                      {detailProduct.unit && detailProduct.unit !== 'each' ? (
+                        <span className="ml-1.5 text-xs text-muted-foreground">/ {detailProduct.unit}</span>
+                      ) : null}
+                      {detailProduct.alt_price != null && detailProduct.alt_currency && activeCurrency === info.currency ? (
+                        <p className="m-0 text-xs text-muted-foreground tabular-nums">
+                          ≈ {formatMoney(detailProduct.alt_price, detailProduct.alt_currency)}
+                        </p>
+                      ) : null}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      {detailProduct.in_stock === false ? (
+                        <Badge variant="destructive" className="text-[11px]">{t('sold_out')}</Badge>
+                      ) : (
+                        <Badge variant="outline" className="border-emerald-500/40 text-emerald-600 dark:text-emerald-400 text-[11px]">
+                          {detailProduct.left !== null ? `${detailProduct.left} in stock` : 'In stock'}
+                        </Badge>
+                      )}
+                      <span className="inline-flex items-center gap-1 text-muted-foreground">
+                        <Truck className="size-3.5" />
+                        {info.delivers ? (info.delivery_fee ? `Delivery ${showMoney(info.delivery_fee)}` : t('free_label')) : t('pickup')}
+                        {info.delivery_eta ? ` · ${info.delivery_eta}` : ''}
+                      </span>
+                    </div>
+
+                    {detailProduct.description ? (
+                      <p className="m-0 text-sm leading-relaxed text-muted-foreground">{detailProduct.description}</p>
+                    ) : (
+                      <p className="m-0 text-xs italic text-muted-foreground/80">Sold directly by {info.name}.</p>
+                    )}
+
+                    {detailProduct.video_url ? (
+                      <a
+                        href={detailProduct.video_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+                      >
+                        <PlayCircle className="size-4" />
+                        Watch product video
+                      </a>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                  <ShieldCheck className="size-4 shrink-0 text-primary" />
+                  <span>Direct order to {info.name} · Transparent pricing · Instant receipt</span>
+                </div>
+
+                <Button
+                  size="lg"
+                  className="w-full"
+                  disabled={detailProduct.in_stock === false}
+                  onClick={() => {
+                    const p = detailProduct;
+                    setDetailProduct(null);
+                    if ((p.variants?.length ?? 0) > 0) setVariantModal(p);
+                    else addToCart(p);
+                  }}
+                >
+                  <Plus className="mr-1.5 size-4" />
+                  Add to cart
+                </Button>
+              </div>
+            ) : null}
+          </SheetContent>
+        </Sheet>
 
         {/* Variant Picker Sheet */}
         {variantModal ? (

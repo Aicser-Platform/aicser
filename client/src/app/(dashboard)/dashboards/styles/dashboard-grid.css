@@ -854,8 +854,28 @@ html:not(.dark):not([data-theme='dark']) .dashboard-chart-tooltip *,
 
 /* Table number formatting */
 
-/* Mobile responsive number display */
+/* Mobile responsive number display & Studio overflow guard */
 @media (max-width: 768px) {
+  .studio-header {
+    gap: 8px;
+    padding: 0 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .studio-header::-webkit-scrollbar {
+    display: none;
+  }
+
+  .studio-canvas-area {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .dashboard-viewer-canvas .react-grid-item {
+    max-width: 100%;
+  }
+
   .number-large {
     font-size: 24px !important;
   }

@@ -67,7 +67,7 @@ export const OtherProjectConnections: React.FC<{ projectSourceIds: Set<string> }
         {t('other_projects_title', { count: others.length })}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent className="w-[520px] sm:max-w-[520px] data-[side=right]:sm:max-w-[520px]">
+        <SheetContent className="w-full sm:max-w-[520px] data-[side=right]:sm:max-w-[520px]">
           <SheetHeader>
             <SheetTitle>{t('other_projects_title', { count: others.length })}</SheetTitle>
           </SheetHeader>

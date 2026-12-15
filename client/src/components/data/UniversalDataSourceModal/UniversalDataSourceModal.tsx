@@ -4544,8 +4544,7 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
       onCancel={onClose}
       footer={renderWizardFooter()}
       width={isCompactViewport ? '95vw' : 800}
-      centered={!isCompactViewport}
-      style={isCompactViewport ? { top: 12 } : undefined}
+      centered
       classNames={{ body: 'aiser-themed-scrollbar' }}
       styles={{
         body: {

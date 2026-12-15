@@ -16,7 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/aicser-ui
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import type { DashboardFilter } from '@/types/dashboard';
 import type { WidgetInstance } from '../stores/dashboardStoreTypes';
-import shortid from 'shortid';
+import { newId } from '@/utils/id';
 import { FilterDefaultValueEditor } from './FilterDefaultValueEditor';
 import { FilterFieldConflictsAlert } from './FilterFieldConflictsAlert';
 import { FilterColumnSelect } from './FilterColumnSelect';
@@ -76,7 +76,7 @@ function FilterEditorForm({
     onChange([
       ...filters,
       {
-        id: shortid.generate(),
+        id: newId(),
         name: t('new_filter_default'),
         type: 'dropdown',
         field: '',

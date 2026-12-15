@@ -33,25 +33,27 @@ PAUSE = 0.7
 DEFAULT_COLORS = ["#0F172A", "#2563EB", "#F59E0B", "#F8FAFC"]
 
 _SCRIPT = (
-    "You write short explainer and promotional films for businesses. From the brief, write the script as JSON only:\n"
+    "You write short explainer, KPI briefing, tutorial, and promotional films for businesses. From the brief, write the script as JSON only:\n"
     '{"title": str, "colors": [4 hex colours: background, main, accent, light], "music": "calm|upbeat|corporate|inspiring|'
     'serious|none", "scenes": [{"narration": what the voice says, "visual": what is seen and how it moves, "seconds": '
     'number, "sfx": [{"at": seconds into the scene, "kind": "whoosh|pop|chime|click|impact|rise"}]}]}\n'
-    "Rules: write the narration in the brief's language, as someone speaking (one or two short sentences a scene); "
-    "open with the point, end with what to do or remember. Use only facts and numbers given in the brief: never invent a "
-    "figure, customer or claim. Each visual is one clear flat illustration with simple motion (things slide in, grow, count "
-    "by bars, connect), that a vector illustrator can draw; no photos, no real people's likeness. At most two effects a scene."
+    "Rules: write the narration in the brief's language, as someone speaking (1-2 crisp sentences a scene, ~12-20 words per 6s); "
+    "open with a strong 3-second hook or headline verdict, end with a clear takeaway or call to action. Use only facts and numbers "
+    "given in the brief: never invent a figure, customer or claim. Vary visual composition across scenes (e.g. hero title, big KPI card, "
+    "animated bar/line/ring chart, step-by-step process flow, split comparison, icon grid, closing CTA) so no two consecutive scenes "
+    "look identical. Each visual must be achievable as a clean flat vector illustration with motion; no photos, no real people's likeness. "
+    "At most two sound effects per scene."
 )
 _SCENE = (
-    "You animate flat vector illustrations for business films. Draw ONE scene as one self-contained SVG, animated with CSS "
+    "You animate studio-grade flat vector illustrations for business films. Draw ONE scene as one self-contained SVG, animated with CSS "
     "@keyframes in a <style> element.\n"
     "- Every moving part gets a class with: animation: name Ns ease-out Ds both; transform-box: fill-box; transform-origin: center.\n"
-    "- Parts enter one after another over the first two thirds of the scene, then hold; one or two small things may keep "
-    "moving gently (animation-iteration-count: infinite).\n"
-    "- A full-bleed background shape first. Big simple shapes, generous margins, real visual depth (layers, soft shadows, "
-    "gradients), the given colours. At most a short title and a few labels, large (at least 40 units), in font-family "
-    "sans-serif; check that no words overlap or leave the canvas.\n"
-    "- Keep the bottom 18% of the canvas free of words and important things: subtitles go there.\n"
+    "- Stagger entrances over the first two thirds of the scene, then hold cleanly; 1-2 subtle ambient motions may loop "
+    "(animation-iteration-count: infinite). Use varied motion: slide-in, scale-pop, bar/progress growth, or SVG path draw-on (stroke-dashoffset).\n"
+    "- Full-bleed background with subtle linearGradient/radialGradient depth, generous margins, clean card/badge containers, soft shadows, "
+    "and the given 4-colour palette. Large legible type (at least 40 units for headlines, 28+ for labels) in font-family sans-serif; "
+    "check that no words overlap or clip outside the canvas.\n"
+    "- Keep the bottom 18% of the canvas free of text and key visuals: subtitles render there.\n"
     "- Never position a moving group with a transform attribute AND animate its transform: put the position on an outer <g> "
     "and the animation on an inner <g>.\n"
     "- No scripts, no <animate> elements, no <image>, no <foreignObject>, nothing from outside. Valid XML. "

@@ -819,15 +819,19 @@ export function Modal({
           </Button>
         </>
       );
+  const resolvedWidth =
+    typeof width === 'number'
+      ? `min(${Math.min(width, 960)}px, calc(100vw - 1.5rem))`
+      : width || undefined;
   return (
     <Dialog open={Boolean(open)} onOpenChange={(next) => { if (!next) onCancel?.(); }}>
       <DialogContent
-        className={cn('flex max-h-[85vh] flex-col sm:max-w-none', className)}
-        style={{ width: typeof width === 'number' ? Math.min(width, 960) : width, maxWidth: '95vw', ...style }}
+        className={cn('flex max-h-[88dvh] flex-col overflow-hidden sm:max-w-none', className)}
+        style={{ ...style, width: resolvedWidth, maxWidth: 'calc(100vw - 1.5rem)' }}
       >
-        {title ? <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader> : null}
-        <div className="min-h-0 overflow-auto" style={styles?.body}>{children}</div>
-        {footerNode ? <DialogFooter>{footerNode}</DialogFooter> : null}
+        {title ? <DialogHeader className="min-w-0"><DialogTitle className="truncate">{title}</DialogTitle></DialogHeader> : null}
+        <div className="min-h-0 min-w-0 overflow-y-auto overflow-x-hidden" style={styles?.body}>{children}</div>
+        {footerNode ? <DialogFooter className="min-w-0 flex-wrap gap-2">{footerNode}</DialogFooter> : null}
       </DialogContent>
     </Dialog>
   );

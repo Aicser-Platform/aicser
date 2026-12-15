@@ -53,9 +53,20 @@ export function RecipeStatus({ recipe }: { recipe: Pick<Recipe, 'status' | 'vers
 const newRecipeSchema = z.object({
   data_source_id: z.string().min(1, t('field_source_placeholder')),
   table: z.string(),
-  name: z.string().trim().min(1, t('field_name_placeholder')).max(200),
+  name: z.string().trim().max(200),
 });
 type NewRecipe = z.infer<typeof newRecipeSchema>;
+
+function defaultRecipeName(table: string, sourceName?: string): string {
+  const cleanTable = table.trim();
+  if (cleanTable) {
+    const short = cleanTable.split('.').pop()?.replace(/[_-]+/g, ' ').trim();
+    if (short) return `Clean ${short}`;
+  }
+  const cleanSource = (sourceName || '').trim();
+  if (cleanSource) return `Clean ${cleanSource}`;
+  return 'Untitled recipe';
+}
 
 function NewRecipeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { project } = useWorkspace();
@@ -68,6 +79,7 @@ function NewRecipeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
     defaultValues: { data_source_id: '', table: '', name: '' },
   });
   const sourceId = useWatch({ control: form.control, name: 'data_source_id' });
+  const selectedTable = useWatch({ control: form.control, name: 'table' });
   const source = list.find((s) => s.id === sourceId);
   // A database needs a table picked; so does a workbook with several sheets. A one-sheet file is its own table.
   const isFile = (source?.type ?? '').toLowerCase() === 'file';
@@ -77,11 +89,12 @@ function NewRecipeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
     enabled: Boolean(source),
   });
   const needsTable = Boolean(source && (!isFile || (tables.data?.length ?? 0) > 1));
+  const suggestedName = defaultRecipeName(needsTable ? selectedTable : '', source?.name);
 
   const create = useMutation({
     mutationFn: (values: NewRecipe) =>
       createRecipe({
-        name: values.name.trim(),
+        name: values.name.trim() || suggestedName,
         data_source_id: values.data_source_id,
         table: needsTable ? values.table : null,
         project_id: projectId,
@@ -190,7 +203,7 @@ function NewRecipeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
                 <Input
                   id="recipe-name"
                   maxLength={200}
-                  placeholder={t('field_name_placeholder')}
+                  placeholder={suggestedName}
                   aria-invalid={fieldState.invalid}
                   {...field}
                 />

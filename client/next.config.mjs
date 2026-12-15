@@ -131,13 +131,6 @@ const sentryEnabled = Boolean(
   process.env.NEXT_PUBLIC_SENTRY_DSN || process.env.SENTRY_DSN,
 );
 
-const antdEllipsisAlias = {
-  'antd/es/typography/Base/Ellipsis': './src/patches/antd-safe-ellipsis.tsx',
-  'antd/es/typography/Base/Ellipsis.js': './src/patches/antd-safe-ellipsis.tsx',
-  'antd/lib/typography/Base/Ellipsis': './src/patches/antd-safe-ellipsis.tsx',
-  'antd/lib/typography/Base/Ellipsis.js': './src/patches/antd-safe-ellipsis.tsx',
-};
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // The client type-checks clean (0 errors); a type error now fails the build instead of shipping.
@@ -213,6 +206,9 @@ const nextConfig = {
       'lodash-es',
       'react-syntax-highlighter',
       '@tanstack/react-query',
+      '@xyflow/react',
+      '@tiptap/react',
+      '@tiptap/starter-kit',
     ],
   },
 
@@ -231,7 +227,6 @@ const nextConfig = {
       '@/ee/api/pricingProxy': eePricingProxyTurbo,
       '@/ee/components/Providers/BrandThemeProvider': eeBrandThemeProviderTurbo,
       '@/ee/components/FeaturebaseMessenger/FeaturebaseMessenger': eeFeaturebaseMessengerTurbo,
-      ...antdEllipsisAlias,
     },
   },
 
@@ -255,10 +250,6 @@ const nextConfig = {
       ...(!isEnterprise
         ? { '@/ee/components/PricingModal': pricingModalNoop }
         : {}),
-      'antd/es/typography/Base/Ellipsis': path.resolve(process.cwd(), 'src/patches/antd-safe-ellipsis.tsx'),
-      'antd/es/typography/Base/Ellipsis.js': path.resolve(process.cwd(), 'src/patches/antd-safe-ellipsis.tsx'),
-      'antd/lib/typography/Base/Ellipsis': path.resolve(process.cwd(), 'src/patches/antd-safe-ellipsis.tsx'),
-      'antd/lib/typography/Base/Ellipsis.js': path.resolve(process.cwd(), 'src/patches/antd-safe-ellipsis.tsx'),
     };
 
     // The @/ee barrel re-exports every Enterprise page. Its modules run nothing on import, so saying
