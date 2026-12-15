@@ -9,9 +9,11 @@ import { useProjectStore } from '@/stores/useProjectStore';
 import { fetchApi } from '@/utils/api';
 import { Button } from '@/components/aicser-ui/button';
 import { goTo, headingsOf } from '@/lib/docs/structure';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 /** Word's Navigation pane: the title and headings, indented by level; the one the cursor is in is marked. */
 export function NavigationPane({ editor, documentId, onClose }: Readonly<{ editor: Editor; documentId?: string; onClose: () => void }>) {
+  const uiText = useUiText();
   // The wiki's "linked from": pages that link to this one (only those the reader can open).
   const project = useProjectStore((s) => s.currentProjectId);
   const backlinks = useQuery({
@@ -39,10 +41,10 @@ export function NavigationPane({ editor, documentId, onClose }: Readonly<{ edito
     equalityFn: (a, b) => !!b && a.at === b.at && a.items.length === b.items.length && a.items.every((h, i) => h.text === b.items[i]?.text && h.pos === b.items[i]?.pos),
   });
   return (
-    <aside className="doc-nav flex w-64 shrink-0 flex-col border-r bg-background" aria-label="Navigation">
+    <aside className="doc-nav flex w-64 shrink-0 flex-col border-r bg-background" aria-label={uiText("Navigation")}>
       <div className="flex items-center justify-between px-3 py-2">
-        <h2 className="text-sm font-semibold">Navigation</h2>
-        <Button size="icon-sm" variant="ghost" aria-label="Close navigation" onClick={onClose}>
+        <h2 className="text-sm font-semibold"><UiText s="Navigation" /></h2>
+        <Button size="icon-sm" variant="ghost" aria-label={uiText("Close navigation")} onClick={onClose}>
           <X />
         </Button>
       </div>
@@ -64,11 +66,11 @@ export function NavigationPane({ editor, documentId, onClose }: Readonly<{ edito
           ))}
         </ol>
       ) : (
-        <p className="px-3 text-sm text-muted-foreground">Add headings (or a title) and they appear here.</p>
+        <p className="px-3 text-sm text-muted-foreground"><UiText s="Add headings (or a title) and they appear here." /></p>
       )}
       {backlinks.data?.length ? (
-        <section className="border-t px-3 py-2" aria-label="Linked from">
-          <h3 className="m-0 mb-1 text-xs font-semibold text-muted-foreground">Linked from</h3>
+        <section className="border-t px-3 py-2" aria-label={uiText("Linked from")}>
+          <h3 className="m-0 mb-1 text-xs font-semibold text-muted-foreground"><UiText s="Linked from" /></h3>
           <ul className="m-0 list-none p-0 text-sm">
             {backlinks.data.map((d) => (
               <li key={d.id}>

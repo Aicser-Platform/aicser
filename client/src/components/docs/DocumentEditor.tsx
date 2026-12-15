@@ -147,6 +147,7 @@ import { SmartFieldView } from '@/components/docs/SmartFieldView';
 import { addSignaturePlace, fieldsOf, insertField, newFieldId, today, withFieldText } from '@/lib/docs/smartField';
 import { LivePeers } from '@/components/live/LivePeers';
 import { liveCaret, liveUser } from '@/components/live/carets';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -190,20 +191,20 @@ export function DocumentEditor({ documentId }: Readonly<{ documentId: string }>)
   if (item.state.status === 'loading' || (item.state.status === 'ready' && live.status === 'connecting')) {
     return (
       <p className="flex items-center gap-2 p-6 text-sm text-muted-foreground" role="status">
-        <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Opening document…
+        <Loader2 className="size-4 animate-spin" aria-hidden="true" /> <UiText s="Opening document…" />
       </p>
     );
   }
   if (item.state.status === 'error') {
     return (
       <div role="alert" className="flex flex-col items-start gap-2 p-6 text-sm">
-        The document could not be opened: {item.state.error.message}
+        <UiText s="The document could not be opened:" /> {item.state.error.message}
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={item.reload}>
-            Retry
+            <UiText s="Retry" />
           </Button>
           <Button variant="ghost" size="sm" onClick={() => router.push('/docs')}>
-            Back to Docs
+            <UiText s="Back to Docs" />
           </Button>
         </div>
       </div>
@@ -260,6 +261,7 @@ function LoadedEditor({
   /** The file as saved now (after Aicser changed it), without a loading screen. */
   onRefresh: () => Promise<{ title: string; body: DocumentBody } | null>;
 }>) {
+  const uiText = useUiText();
   const router = useRouter();
   const tSign = useTranslations('docs_sign');
   const readOnly = saveState === 'readonly';
@@ -602,8 +604,8 @@ function LoadedEditor({
         size="icon-sm"
         variant={toolVariant(navOpen)}
         aria-pressed={navOpen}
-        aria-label="Navigation"
-        title="Navigation"
+        aria-label={uiText("Navigation")}
+        title={uiText("Navigation")}
         onClick={() => setNavOpen((v) => !v)}
       >
         <PanelLeft />
@@ -612,8 +614,8 @@ function LoadedEditor({
         size="icon-sm"
         variant={toolVariant(commentsOpen)}
         aria-pressed={commentsOpen}
-        aria-label="Comments"
-        title="Comments (⌘⌥M comments on the selection)"
+        aria-label={uiText("Comments")}
+        title={uiText("Comments (⌘⌥M comments on the selection)")}
         onClick={() => (commentsOpen ? setCommentsOpen(false) : startComment())}
       >
         <MessageSquare />
@@ -689,20 +691,20 @@ function LoadedEditor({
         menu={
           canAsk ? (
             <DropdownMenuGroup>
-              <DropdownMenuLabel>Keep current</DropdownMenuLabel>
+              <DropdownMenuLabel><UiText s="Keep current" /></DropdownMenuLabel>
               <DropdownMenuItem
                 onSelect={() => {
                   setAskOpen(true);
                   setAutoAsk(`${refreshRequest()} (${new Date().toLocaleString()})`);
                 }}
               >
-                <RefreshCw /> Refresh with Aicser
+                <RefreshCw /> <UiText s="Refresh with Aicser" />
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void scheduleRefresh('weekly')}>
-                <CalendarClock /> Refresh every Monday
+                <CalendarClock /> <UiText s="Refresh every Monday" />
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void scheduleRefresh('daily')}>
-                <CalendarClock /> Refresh every day
+                <CalendarClock /> <UiText s="Refresh every day" />
               </DropdownMenuItem>
               <DropdownMenuSeparator />
             </DropdownMenuGroup>
@@ -715,8 +717,8 @@ function LoadedEditor({
             size="icon-sm"
             variant={askOpen ? 'secondary' : 'outline'}
             aria-pressed={askOpen}
-            aria-label="Ask Aicser"
-            title="Ask Aicser (⌘J)"
+            aria-label={uiText("Ask Aicser")}
+            title={uiText("Ask Aicser (⌘J)")}
             onClick={() => {
               setCommentsOpen(false);
               setAskOpen((v) => !v);
@@ -727,15 +729,15 @@ function LoadedEditor({
         )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="icon-sm" variant="outline" aria-label="Export" title="Export" disabled={exporting}>
+            <Button size="icon-sm" variant="outline" aria-label={uiText("Export")} title={uiText("Export")} disabled={exporting}>
               {exporting ? <Loader2 className="animate-spin" /> : <Download />}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuGroup>
-              <DropdownMenuLabel>Export</DropdownMenuLabel>
-              <DropdownMenuItem onSelect={() => void exportDocx()}>Word (.docx)</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => printDocument(page)}>PDF / Print</DropdownMenuItem>
+              <DropdownMenuLabel><UiText s="Export" /></DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => void exportDocx()}><UiText s="Word (.docx)" /></DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => printDocument(page)}><UiText s="PDF / Print" /></DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -951,7 +953,7 @@ function LoadedEditor({
             }}
             onClose={() => setAskOpen(false)}
             autoAsk={autoAsk}
-            placeholder="Ask about this document, or ask for a change: a new section from your data, a tighter summary, a table, a different tone. Aicser makes the change and you can undo it."
+            placeholder={uiText("Ask about this document, or ask for a change: a new section from your data, a tighter summary, a table, a different tone. Aicser makes the change and you can undo it.")}
           />
         </div>
       )}
@@ -989,6 +991,7 @@ function marginBandAt(
 }
 
 function Counts({ editor }: Readonly<{ editor: Editor }>) {
+  const uiText = useUiText();
   const counts = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -997,7 +1000,7 @@ function Counts({ editor }: Readonly<{ editor: Editor }>) {
     }),
   });
   return (
-    <span role="status" aria-label="Word count">
+    <span role="status" aria-label={uiText("Word count")}>
       {counts.words} {counts.words === 1 ? 'word' : 'words'} · {counts.characters} characters
     </span>
   );
@@ -1008,6 +1011,7 @@ function PageSetupMenu({
   onChange,
   onEditBand,
 }: Readonly<{ page: PageSetup; onChange: (page: PageSetup) => void; onEditBand: () => void }>) {
+  const uiText = useUiText();
   const sides = pageMarginsMm(page);
   const custom = page.marginTop != null || page.marginRight != null || page.marginBottom != null || page.marginLeft != null;
   const setSide = (key: 'marginTop' | 'marginRight' | 'marginBottom' | 'marginLeft' | 'gutter' | 'headerFromEdge' | 'footerFromEdge', raw: string) => {
@@ -1042,14 +1046,14 @@ function PageSetupMenu({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button size="icon-sm" variant="ghost" aria-label="Page" title="Page">
+        <Button size="icon-sm" variant="ghost" aria-label={uiText("Page")} title={uiText("Page")}>
           <PanelTop />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 gap-3 p-3">
         <div className="grid gap-1">
-          <span className="text-xs font-medium">Paper</span>
-          <NativeSelect className="w-full" aria-label="Paper size" value={page.size} onChange={(e) => onChange({ ...page, size: e.target.value as PageSetup['size'] })}>
+          <span className="text-xs font-medium"><UiText s="Paper" /></span>
+          <NativeSelect className="w-full" aria-label={uiText("Paper size")} value={page.size} onChange={(e) => onChange({ ...page, size: e.target.value as PageSetup['size'] })}>
             {Object.entries(PAGE_SIZES).map(([key, size]) => (
               <NativeSelectOption key={key} value={key}>
                 {size.label}
@@ -1058,14 +1062,14 @@ function PageSetupMenu({
           </NativeSelect>
         </div>
         <div className="grid gap-1">
-          <span className="text-xs font-medium">Orientation</span>
-          <NativeSelect className="w-full" aria-label="Orientation" value={page.orientation} onChange={(e) => onChange({ ...page, orientation: e.target.value as PageSetup['orientation'] })}>
-            <NativeSelectOption value="portrait">Portrait</NativeSelectOption>
-            <NativeSelectOption value="landscape">Landscape</NativeSelectOption>
+          <span className="text-xs font-medium"><UiText s="Orientation" /></span>
+          <NativeSelect className="w-full" aria-label={uiText("Orientation")} value={page.orientation} onChange={(e) => onChange({ ...page, orientation: e.target.value as PageSetup['orientation'] })}>
+            <NativeSelectOption value="portrait"><UiText s="Portrait" /></NativeSelectOption>
+            <NativeSelectOption value="landscape"><UiText s="Landscape" /></NativeSelectOption>
           </NativeSelect>
         </div>
         <div className="grid gap-1">
-          <span className="text-xs font-medium">Margins</span>
+          <span className="text-xs font-medium"><UiText s="Margins" /></span>
           <div className="grid grid-cols-4 gap-1">
             {Object.entries(PAGE_MARGINS).map(([key, preset]) => (
               <Button
@@ -1093,11 +1097,11 @@ function PageSetupMenu({
         </div>
         <label className="flex items-center gap-2 text-xs">
           <Checkbox checked={page.mirrorMargins === true} onCheckedChange={(checked) => onChange({ ...page, mirrorMargins: checked === true })} />
-          Mirror margins
+          <UiText s="Mirror margins" />
         </label>
-        <p className="text-xs text-muted-foreground">Centimetres. A side you type is kept; the preset fills the rest. The gutter stays on the inside when margins mirror.</p>
+        <p className="text-xs text-muted-foreground"><UiText s="Centimetres. A side you type is kept; the preset fills the rest. The gutter stays on the inside when margins mirror." /></p>
         <Button variant="outline" onClick={onEditBand}>
-          Edit header and footer
+          <UiText s="Edit header and footer" />
         </Button>
       </PopoverContent>
     </Popover>
@@ -1138,6 +1142,7 @@ function DocToolbar({
   onPage: (page: PageSetup) => void;
   onTitle: (title: string) => void;
 }>) {
+  const uiText = useUiText();
   const tFields = useTranslations('docs_fields');
   const tTabs = useTranslations('office_tabs');
   const [naming, setNaming] = useState(false);
@@ -1204,18 +1209,18 @@ function DocToolbar({
 
   const home = (
     <>
-      <ToolGroup label="History">
-        <ToolButton label="Undo" onClick={() => chain().undo().run()} disabled={!s.canUndo}>
+      <ToolGroup label={uiText("History")}>
+        <ToolButton label={uiText("Undo")} onClick={() => chain().undo().run()} disabled={!s.canUndo}>
           <Undo2 />
         </ToolButton>
-        <ToolButton label="Redo" onClick={() => chain().redo().run()} disabled={!s.canRedo}>
+        <ToolButton label={uiText("Redo")} onClick={() => chain().redo().run()} disabled={!s.canRedo}>
           <Redo2 />
         </ToolButton>
       </ToolGroup>
-      <ToolGroup label="Style">
+      <ToolGroup label={uiText("Style")}>
         <NativeSelect
           size="sm"
-          aria-label="Text style"
+          aria-label={uiText("Text style")}
           className="w-32"
           value={s.block}
           onChange={(e) => setBlock(e.target.value as BlockStyle)}
@@ -1244,42 +1249,42 @@ function DocToolbar({
           onChange={(size) => chain().setFontSize(`${size}pt`).run()}
         />
       </ToolGroup>
-      <ToolGroup label="Format">
-        <ToolButton label="Bold" pressed={s.bold} onClick={() => chain().toggleBold().run()}>
+      <ToolGroup label={uiText("Format")}>
+        <ToolButton label={uiText("Bold")} pressed={s.bold} onClick={() => chain().toggleBold().run()}>
           <Bold />
         </ToolButton>
-        <ToolButton label="Italic" pressed={s.italic} onClick={() => chain().toggleItalic().run()}>
+        <ToolButton label={uiText("Italic")} pressed={s.italic} onClick={() => chain().toggleItalic().run()}>
           <Italic />
         </ToolButton>
-        <ToolButton label="Underline" pressed={s.underline} onClick={() => chain().toggleUnderline().run()}>
+        <ToolButton label={uiText("Underline")} pressed={s.underline} onClick={() => chain().toggleUnderline().run()}>
           <UnderlineIcon />
         </ToolButton>
-        <ToolButton label="Strikethrough" pressed={s.strike} onClick={() => chain().toggleStrike().run()}>
+        <ToolButton label={uiText("Strikethrough")} pressed={s.strike} onClick={() => chain().toggleStrike().run()}>
           <Strikethrough />
         </ToolButton>
-        <ToolButton label="Subscript" pressed={s.subscript} onClick={() => chain().toggleSubscript().run()}>
+        <ToolButton label={uiText("Subscript")} pressed={s.subscript} onClick={() => chain().toggleSubscript().run()}>
           <SubscriptIcon />
         </ToolButton>
-        <ToolButton label="Superscript" pressed={s.superscript} onClick={() => chain().toggleSuperscript().run()}>
+        <ToolButton label={uiText("Superscript")} pressed={s.superscript} onClick={() => chain().toggleSuperscript().run()}>
           <SuperscriptIcon />
         </ToolButton>
         <ColorPicker
-          label="Text color"
+          label={uiText("Text color")}
           icon={<Type />}
           value={s.color}
           onPick={(c) => (c ? chain().setColor(c).run() : chain().unsetColor().run())}
         />
         <ColorPicker
-          label="Highlight"
+          label={uiText("Highlight")}
           icon={<Highlighter />}
           value={s.highlight}
           onPick={(c) => (c ? chain().setHighlight({ color: c }).run() : chain().unsetHighlight().run())}
         />
-        <ToolButton label="Clear formatting" onClick={() => chain().unsetAllMarks().clearNodes().run()}>
+        <ToolButton label={uiText("Clear formatting")} onClick={() => chain().unsetAllMarks().clearNodes().run()}>
           <Eraser />
         </ToolButton>
       </ToolGroup>
-      <ToolGroup label="Align">
+      <ToolGroup label={uiText("Align")}>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button size="icon-sm" variant="ghost" aria-label={tTabs('line_spacing')} title={tTabs('line_spacing')} onMouseDown={(e) => e.preventDefault()}>
@@ -1296,7 +1301,7 @@ function DocToolbar({
         </DropdownMenu>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="icon-sm" variant="ghost" aria-label="Alignment" title="Alignment" onMouseDown={(e) => e.preventDefault()}>
+            <Button size="icon-sm" variant="ghost" aria-label={uiText("Alignment")} title={uiText("Alignment")} onMouseDown={(e) => e.preventDefault()}>
               {(() => {
                 const Icon = ALIGNS.find(([align]) => align === s.align)?.[2] ?? AlignLeft;
                 return <Icon />;
@@ -1312,18 +1317,18 @@ function DocToolbar({
           </DropdownMenuContent>
         </DropdownMenu>
       </ToolGroup>
-      <ToolGroup label="Lists" last>
-        <ToolButton label="Bulleted list" pressed={s.bullet} onClick={() => chain().toggleBulletList().run()}>
+      <ToolGroup label={uiText("Lists")} last>
+        <ToolButton label={uiText("Bulleted list")} pressed={s.bullet} onClick={() => chain().toggleBulletList().run()}>
           <List />
         </ToolButton>
-        <ToolButton label="Numbered list" pressed={s.ordered} onClick={() => chain().toggleOrderedList().run()}>
+        <ToolButton label={uiText("Numbered list")} pressed={s.ordered} onClick={() => chain().toggleOrderedList().run()}>
           <ListOrdered />
         </ToolButton>
-        <ToolButton label="Checklist" pressed={s.task} onClick={() => chain().toggleTaskList().run()}>
+        <ToolButton label={uiText("Checklist")} pressed={s.task} onClick={() => chain().toggleTaskList().run()}>
           <ListChecks />
         </ToolButton>
         <ToolButton
-          label="Decrease indent"
+          label={uiText("Decrease indent")}
           disabled={!s.canLift}
           onClick={() =>
             editor.isActive('taskItem') ? chain().liftListItem('taskItem').run() : chain().liftListItem('listItem').run()
@@ -1332,7 +1337,7 @@ function DocToolbar({
           <IndentDecrease />
         </ToolButton>
         <ToolButton
-          label="Increase indent"
+          label={uiText("Increase indent")}
           disabled={!s.canSink}
           onClick={() =>
             editor.isActive('taskItem') ? chain().sinkListItem('taskItem').run() : chain().sinkListItem('listItem').run()
@@ -1346,12 +1351,12 @@ function DocToolbar({
   const insert = (
     <>
       <ToolGroup label={tFields('media')}>
-        <ToolButton label="Image" onClick={() => void insertImage()}>
+        <ToolButton label={uiText("Image")} onClick={() => void insertImage()}>
           <ImagePlus />
         </ToolButton>
         <TableMenu editor={editor} />
         <InsertChartMenu editor={editor} />
-        <ToolButton label="Equation" onClick={() => chain().insertMath('E = mc^2').run()}>
+        <ToolButton label={uiText("Equation")} onClick={() => chain().insertMath('E = mc^2').run()}>
           <Sigma />
         </ToolButton>
         <SymbolMenu onPick={(c) => chain().insertContent(c).run()} />
@@ -1359,28 +1364,28 @@ function DocToolbar({
         <LinkButton editor={editor} active={s.link} href={s.href} documentId={documentId} />
       </ToolGroup>
       <ToolGroup label={tFields('blocks')}>
-        <ToolButton label="Quote" pressed={s.quote} onClick={() => chain().toggleBlockquote().run()}>
+        <ToolButton label={uiText("Quote")} pressed={s.quote} onClick={() => chain().toggleBlockquote().run()}>
           <Quote />
         </ToolButton>
-        <ToolButton label="Callout" onClick={() => chain().insertCallout().run()}>
+        <ToolButton label={uiText("Callout")} onClick={() => chain().insertCallout().run()}>
           <Lightbulb />
         </ToolButton>
-        <ToolButton label="Toggle" onClick={() => chain().insertToggle().run()}>
+        <ToolButton label={uiText("Toggle")} onClick={() => chain().insertToggle().run()}>
           <SquareChevronDown />
         </ToolButton>
-        <ToolButton label="Two columns" onClick={() => chain().insertColumns().run()}>
+        <ToolButton label={uiText("Two columns")} onClick={() => chain().insertColumns().run()}>
           <Columns2 />
         </ToolButton>
-        <ToolButton label="Code block" pressed={s.code} onClick={() => chain().toggleCodeBlock().run()}>
+        <ToolButton label={uiText("Code block")} pressed={s.code} onClick={() => chain().toggleCodeBlock().run()}>
           <Code2 />
         </ToolButton>
-        <ToolButton label="Horizontal line" onClick={() => chain().setHorizontalRule().run()}>
+        <ToolButton label={uiText("Horizontal line")} onClick={() => chain().setHorizontalRule().run()}>
           <Minus />
         </ToolButton>
-        <ToolButton label="Page break" onClick={() => chain().setPageBreak().run()}>
+        <ToolButton label={uiText("Page break")} onClick={() => chain().setPageBreak().run()}>
           <FilePlus2 />
         </ToolButton>
-        <ToolButton label="Table of contents" onClick={() => chain().insertTableOfContents().run()}>
+        <ToolButton label={uiText("Table of contents")} onClick={() => chain().insertTableOfContents().run()}>
           <ListTree />
         </ToolButton>
       </ToolGroup>
@@ -1456,7 +1461,7 @@ function DocToolbar({
         </ToolGroup>
       )}
           <ToolGroup label={tTabs('review')} last>
-            <ToolButton label="Find and replace" onClick={onFind}>
+            <ToolButton label={uiText("Find and replace")} onClick={onFind}>
               <SearchIcon />
             </ToolButton>
             {tools}
@@ -1471,6 +1476,7 @@ function DocToolbar({
 }
 
 function LinkButton({ editor, active, href, documentId }: Readonly<{ editor: Editor; active: boolean; href: string; documentId?: string }>) {
+  const uiText = useUiText();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState('');
   const apply = () => {
@@ -1499,7 +1505,7 @@ function LinkButton({ editor, active, href, documentId }: Readonly<{ editor: Edi
         <Button
           variant={active ? 'secondary' : 'ghost'}
           size="icon-sm"
-          aria-label="Link"
+          aria-label={uiText("Link")}
           aria-pressed={active}
           onMouseDown={(e) => e.preventDefault()}
         >
@@ -1515,7 +1521,7 @@ function LinkButton({ editor, active, href, documentId }: Readonly<{ editor: Edi
           }}
         >
           <Input
-            aria-label="Link address"
+            aria-label={uiText("Link address")}
             placeholder="https://example.com"
             value={value}
             onChange={(e) => setValue(e.target.value)}
@@ -1554,17 +1560,18 @@ function focusedChain(editor: Editor) {
 }
 
 function TableMenu({ editor }: Readonly<{ editor: Editor }>) {
+  const uiText = useUiText();
   const [open, setOpen] = useState(false);
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label="Table" title="Table" onMouseDown={(e) => e.preventDefault()}>
+        <Button variant="ghost" size="icon-sm" aria-label={uiText("Table")} title={uiText("Table")} onMouseDown={(e) => e.preventDefault()}>
           <Table2 />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" onCloseAutoFocus={(e) => e.preventDefault()}>
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Insert table</DropdownMenuLabel>
+          <DropdownMenuLabel><UiText s="Insert table" /></DropdownMenuLabel>
           <TableSizeGrid
             onPick={(rows, cols) => {
               setOpen(false);

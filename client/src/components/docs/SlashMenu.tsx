@@ -34,6 +34,7 @@ import type { LucideIcon } from 'lucide-react';
 import { pickImages } from '@/lib/office/files';
 import { toast } from 'sonner';
 import { TableSizeGrid } from '@/components/docs/TableSizeGrid';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 interface Item {
   id: string;
@@ -92,6 +93,7 @@ interface SlashState {
 
 /** The `/` menu: type a slash at the start of a line (or after a space) and pick a block. */
 export function SlashMenu({ editor, canSign = false }: Readonly<{ editor: Editor; canSign?: boolean }>) {
+  const uiText = useUiText();
   const t = useTranslations('docs_fields');
   const [slash, setSlash] = useState<SlashState | null>(null);
   const [index, setIndex] = useState(0);
@@ -226,10 +228,10 @@ export function SlashMenu({ editor, canSign = false }: Readonly<{ editor: Editor
 
   if (!slash || (!sizing && !items.length) || typeof document === 'undefined') return null;
   return createPortal(
-    <div className="doc-slash" style={{ top: slash.top, left: slash.left }} role="listbox" aria-label="Insert a block">
+    <div className="doc-slash" style={{ top: slash.top, left: slash.left }} role="listbox" aria-label={uiText("Insert a block")}>
       {sizing ? (
         <>
-          <p className="m-0 px-2 py-1 text-sm font-medium">Table size</p>
+          <p className="m-0 px-2 py-1 text-sm font-medium"><UiText s="Table size" /></p>
           <TableSizeGrid onPick={insertTable} />
         </>
       ) : items.map((item, i) => {

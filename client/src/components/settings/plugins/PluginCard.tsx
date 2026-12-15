@@ -6,6 +6,7 @@ import { Badge } from '@/components/aicser-ui/badge';
 import { Switch } from '@/components/aicser-ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import type { PluginContributionItem, PluginStateItem } from '@/services/pluginService';
+import { UiText } from '@/lib/i18n/uiText';
 
 interface PluginCardProps {
   plugin: PluginStateItem;
@@ -17,21 +18,21 @@ function renderContributionTag(contrib: PluginContributionItem, idx: number) {
   if (contrib.kind === 'visual') {
     return (
       <Badge key={`v-${idx}`} variant="secondary" className="gap-1">
-        <BarChart3 /> Visual: {contrib.label || contrib.chart_type}
+        <BarChart3 /> <UiText s="Visual:" /> {contrib.label || contrib.chart_type}
       </Badge>
     );
   }
   if (contrib.kind === 'connector') {
     return (
       <Badge key={`c-${idx}`} variant="secondary" className="gap-1">
-        <Database /> Connector: {contrib.label || contrib.db_type}
+        <Database /> <UiText s="Connector:" /> {contrib.label || contrib.db_type}
       </Badge>
     );
   }
   if (contrib.kind === 'ai_skill') {
     return (
       <Badge key={`s-${idx}`} variant="secondary" className="gap-1">
-        <Zap /> AI Skill: {contrib.skill_name}
+        <Zap /> <UiText s="AI Skill:" /> {contrib.skill_name}
       </Badge>
     );
   }
@@ -66,16 +67,16 @@ export const PluginCard: React.FC<PluginCardProps> = ({
           {plugin.active ? (
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-green-700 dark:text-green-400">
               <span className="size-1.5 rounded-full bg-green-600 dark:bg-green-400" aria-hidden />
-              Active
+              <UiText s="Active" />
             </span>
           ) : !plugin.entitled ? (
             <Badge variant="warning" className="gap-1">
-              <Lock /> Upgrade Required
+              <Lock /> <UiText s="Upgrade Required" />
             </Badge>
           ) : (
             <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className="size-1.5 rounded-full bg-muted-foreground/50" aria-hidden />
-              Disabled
+              <UiText s="Disabled" />
             </span>
           )}
           {plugin.author && (
@@ -110,7 +111,7 @@ export const PluginCard: React.FC<PluginCardProps> = ({
               </span>
             </TooltipTrigger>
             <TooltipContent>
-              Requires plan feature: {plugin.requires_feature || 'enterprise'}. Upgrade your plan to activate.
+              <UiText s="Requires plan feature:" /> {plugin.requires_feature || 'enterprise'}. Upgrade your plan to activate.
             </TooltipContent>
           </Tooltip>
         ) : (

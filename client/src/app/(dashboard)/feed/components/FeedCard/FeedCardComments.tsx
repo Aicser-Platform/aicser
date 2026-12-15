@@ -13,6 +13,7 @@ import { Button } from '@/components/aicser-ui/button';
 import { MentionTextarea } from '@/components/aicser-ui/mention-textarea';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Textarea } from '@/components/aicser-ui/textarea';
+import { UiText } from '@/lib/i18n/uiText';
 
 interface FeedCardCommentsProps {
   item: FeedItem;
@@ -223,7 +224,7 @@ const FeedCardComments: React.FC<FeedCardCommentsProps> = ({
                   </span>
                   <div className="flex items-center gap-2">
                     <Button size="sm" variant="outline" onClick={onCancelEdit} className="text-xs">
-                      Cancel
+                      <UiText s="Cancel" />
                     </Button>
                     <Button
                       size="sm"
@@ -232,7 +233,7 @@ const FeedCardComments: React.FC<FeedCardCommentsProps> = ({
                       className="text-xs"
                     >
                       {pendingEdit ? <Spinner /> : null}
-                      Save
+                      <UiText s="Save" />
                     </Button>
                   </div>
                 </div>
@@ -301,7 +302,7 @@ const FeedCardComments: React.FC<FeedCardCommentsProps> = ({
                 className={`text-xs font-semibold hover:text-[var(--ant-color-text)] transition-colors ${isReplying ? 'text-[var(--ant-color-text)]' : 'text-[var(--ant-color-text-secondary)]'}`}
                 onClick={() => onToggleReply(comment.id)}
               >
-                Reply
+                <UiText s="Reply" />
               </button>
               {comment.canEdit ? (
                 <>
@@ -310,7 +311,7 @@ const FeedCardComments: React.FC<FeedCardCommentsProps> = ({
                     className="text-xs font-semibold text-[var(--ant-color-text-secondary)] hover:text-[var(--ant-color-text)] transition-colors"
                     onClick={() => onStartEdit(comment)}
                   >
-                    Edit
+                    <UiText s="Edit" />
                   </button>
                   <button
                     type="button"
@@ -344,7 +345,7 @@ const FeedCardComments: React.FC<FeedCardCommentsProps> = ({
                   </span>
                   <div className="flex gap-2">
                     <Button size="sm" variant="outline" onClick={onCancelReply}>
-                      Cancel
+                      <UiText s="Cancel" />
                     </Button>
                     <Button
                       size="sm"
@@ -352,7 +353,7 @@ const FeedCardComments: React.FC<FeedCardCommentsProps> = ({
                       onClick={() => onReplySubmit(comment.id)}
                     >
                       {pendingReply ? <Spinner /> : null}
-                      Reply
+                      <UiText s="Reply" />
                     </Button>
                   </div>
                 </div>
@@ -401,10 +402,10 @@ const FeedCardComments: React.FC<FeedCardCommentsProps> = ({
             </span>
             <div className="flex gap-2">
               <Button variant="ghost" onClick={onCloseCommentBox}>
-                Cancel
+                <UiText s="Cancel" />
               </Button>
               <Button onClick={onCommentSubmit}>
-                Post
+                <UiText s="Post" />
               </Button>
             </div>
           </div>
@@ -435,7 +436,7 @@ const FeedCardComments: React.FC<FeedCardCommentsProps> = ({
           {compact && loadingComments && (
             <div className="text-center py-6 text-sm text-[var(--ant-color-text-secondary)] font-medium flex items-center justify-center gap-2">
               <div className="w-4 h-4 border-2 border-[var(--ant-color-primary)] border-t-transparent rounded-full animate-spin"></div>{' '}
-              Loading comments...
+              <UiText s="Loading comments..." />
             </div>
           )}
           {compact && (hasMoreComments || expandedComments) && (
@@ -453,7 +454,7 @@ const FeedCardComments: React.FC<FeedCardCommentsProps> = ({
               className="mt-4 mx-auto block text-sm font-semibold text-[var(--ant-color-primary)] hover:text-[var(--ant-color-primary-hover)] bg-transparent py-2 px-4 rounded-full hover:bg-[var(--ant-color-primary-bg)] transition-colors"
               onClick={onToggleAllComments}
             >
-              Show comments ({item.metrics.comments})
+              <UiText s="Show comments (" />{item.metrics.comments})
             </button>
           )}
         </div>

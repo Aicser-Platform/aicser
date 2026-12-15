@@ -6,6 +6,7 @@ import { Alert } from '@/components/aicser-ui/alert';
 import { Button } from '@/components/aicser-ui/button';
 import { Card, CardContent } from '@/components/aicser-ui/card';
 import { AicserUi } from '@/components/aicser-ui/scope';
+import { UiText } from '@/lib/i18n/uiText';
 
 interface Props {
   children: ReactNode;
@@ -148,9 +149,9 @@ class ErrorBoundary extends Component<Props, State> {
               <CardContent>
                 <div className="flex flex-col items-center gap-3 text-center">
                   <Bug className="size-10 text-destructive" aria-hidden />
-                  <h2 className="m-0 text-xl font-semibold">Something went wrong</h2>
+                  <h2 className="m-0 text-xl font-semibold"><UiText s="Something went wrong" /></h2>
                   <p className="m-0 text-sm text-muted-foreground">
-                    We&apos;re sorry, but something unexpected happened. Our team has been notified.
+                    <UiText s="We're sorry, but something unexpected happened. Our team has been notified." />
                   </p>
                   {this.state.error?.message ? (
                     <code className="block max-w-full whitespace-pre-wrap text-xs">
@@ -161,7 +162,7 @@ class ErrorBoundary extends Component<Props, State> {
                     <Alert variant="warning" title="Development Error Details" className="text-left">
                       <code>{this.state.error?.message}</code>
                       <details style={{ marginTop: '10px' }}>
-                        <summary>Stack Trace</summary>
+                        <summary><UiText s="Stack Trace" /></summary>
                         <pre className="data-content" style={{
                           fontSize: '12px',
                           background: '#f5f5f5',
@@ -178,14 +179,14 @@ class ErrorBoundary extends Component<Props, State> {
                   <div className="flex flex-wrap justify-center gap-2">
                     <Button onClick={this.handleReload}>
                       <RotateCw />
-                      Reload Page
+                      <UiText s="Reload Page" />
                     </Button>
                     <Button variant="outline" onClick={this.handleGoHome}>
                       <Home />
-                      Go Home
+                      <UiText s="Go Home" />
                     </Button>
                     <Button variant="outline" onClick={this.handleReportBug}>
-                      Report Bug
+                      <UiText s="Report Bug" />
                     </Button>
                   </div>
                 </div>
@@ -198,7 +199,7 @@ class ErrorBoundary extends Component<Props, State> {
                     textAlign: 'center'
                   }}>
                     <span className="text-xs text-muted-foreground">
-                      Error ID: {this.state.errorId}
+                      <UiText s="Error ID:" /> {this.state.errorId}
                     </span>
                   </div>
                 )}

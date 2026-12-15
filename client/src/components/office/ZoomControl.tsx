@@ -10,16 +10,18 @@ import {
   DropdownMenuTrigger,
 } from '@/components/aicser-ui/dropdown-menu';
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_PRESETS, clampZoom } from '@/lib/office/zoom';
+import { useUiText } from '@/lib/i18n/uiText';
 
 /** Excel's zoom at the bottom right: −, a slider, +, and the percentage (presets). */
 export function ZoomControl({ zoom, onZoom }: { zoom: number; onZoom: (zoom: number) => void }) {
+  const uiText = useUiText();
   const percent = Math.round(zoom * 100);
   return (
-    <div className="flex shrink-0 items-center gap-1" role="group" aria-label="Zoom">
+    <div className="flex shrink-0 items-center gap-1" role="group" aria-label={uiText("Zoom")}>
       <Button
         variant="ghost"
         size="icon-xs"
-        aria-label="Zoom out"
+        aria-label={uiText("Zoom out")}
         disabled={zoom <= ZOOM_MIN}
         onClick={() => onZoom(clampZoom(zoom - 0.1))}
       >
@@ -38,7 +40,7 @@ export function ZoomControl({ zoom, onZoom }: { zoom: number; onZoom: (zoom: num
       <Button
         variant="ghost"
         size="icon-xs"
-        aria-label="Zoom in"
+        aria-label={uiText("Zoom in")}
         disabled={zoom >= ZOOM_MAX}
         onClick={() => onZoom(clampZoom(zoom + 0.1))}
       >
@@ -46,7 +48,7 @@ export function ZoomControl({ zoom, onZoom }: { zoom: number; onZoom: (zoom: num
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="h-6 w-12 px-1 text-xs tabular-nums" aria-label="Zoom presets">
+          <Button variant="ghost" size="sm" className="h-6 w-12 px-1 text-xs tabular-nums" aria-label={uiText("Zoom presets")}>
             {percent}%
           </Button>
         </DropdownMenuTrigger>

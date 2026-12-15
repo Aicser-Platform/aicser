@@ -84,6 +84,7 @@ import { buildDashboardSnapshotPayload } from '@/app/(dashboard)/feed/utils/buil
 import type { PublishAssetResponse } from '@/services/socialFeedService';
 import type { DashboardPageItem } from './DashboardPageTabs';
 import { dialog } from '@/lib/ui/dialog';
+import { useUiText } from '@/lib/i18n/uiText';
 
 const PUBLIC_APP_ORIGIN = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '') ?? '';
 const isEnterpriseEdition = ['enterprise', 'ee'].includes(
@@ -145,6 +146,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
   onUpdateSnapshot,
   updatingSnapshot = false,
 }) => {
+  const uiText = useUiText();
   const t = useTranslations('dashboard_tabs');
   const td = useTranslations('dashboards');
   const tp = useTranslations('dashboards_page');
@@ -877,7 +879,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
             aria-label={t('search_dashboards')}
           />
           {searchTerm ? (
-            <button type="button" className="absolute top-1/2 right-1.5 -translate-y-1/2 text-text-tertiary" aria-label="Clear" onClick={(e) => { e.stopPropagation(); setSearchTerm(''); }}>
+            <button type="button" className="absolute top-1/2 right-1.5 -translate-y-1/2 text-text-tertiary" aria-label={uiText("Clear")} onClick={(e) => { e.stopPropagation(); setSearchTerm(''); }}>
               <X className="size-3.5" />
             </button>
           ) : null}

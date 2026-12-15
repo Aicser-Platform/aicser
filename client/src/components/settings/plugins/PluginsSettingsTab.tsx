@@ -13,12 +13,14 @@ import { useAdminPlugins, useTogglePlugin } from '@/plugins/usePlugins';
 import type { PluginStateItem } from '@/services/pluginService';
 import { PluginCard } from './PluginCard';
 import { PluginConfirmModal } from './PluginConfirmModal';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 export interface PluginsSettingsTabProps {
   onSetAction?: (node: React.ReactNode) => void;
 }
 
 export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
+  const uiText = useUiText();
   const { data: plugins = [], isLoading, error } = useAdminPlugins(true);
   const toggleMutation = useTogglePlugin();
 
@@ -74,8 +76,8 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
     return (
       <AicserUi>
         <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground" data-testid="plugins-loading">
-          <Spinner label="Loading installed plug-ins..." />
-          <span>Loading installed plug-ins...</span>
+          <Spinner label={uiText("Loading installed plug-ins...")} />
+          <span><UiText s="Loading installed plug-ins..." /></span>
         </div>
       </AicserUi>
     );
@@ -84,7 +86,7 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
   if (error) {
     return (
       <AicserUi>
-        <Alert variant="destructive" title="Could not load plug-ins">
+        <Alert variant="destructive" title={uiText("Could not load plug-ins")}>
           {error instanceof Error ? error.message : 'Unexpected error'}
         </Alert>
       </AicserUi>
@@ -99,7 +101,7 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="search"
-              placeholder="Search installed plug-ins..."
+              placeholder={uiText("Search installed plug-ins...")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-8"
@@ -107,7 +109,7 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
             />
           </div>
           <Segmented
-            label="Filter plug-ins by contribution kind"
+            label={uiText("Filter plug-ins by contribution kind")}
             value={kindFilter}
             onChange={(val) => setKindFilter(String(val))}
             options={[
@@ -122,7 +124,7 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
         {filteredPlugins.length === 0 ? (
           <Empty
             icon={<PackagePlus />}
-            description="No matching plug-ins found"
+            description={uiText("No matching plug-ins found")}
           />
         ) : (
           <div className="space-y-3">

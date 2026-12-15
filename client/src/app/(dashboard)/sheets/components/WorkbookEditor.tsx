@@ -69,6 +69,7 @@ import * as Y from 'yjs';
 import { useLiveRoom } from '@/hooks/useLiveRoom';
 import type { LiveRoom } from '@/lib/live/room';
 import { LivePeers } from '@/components/live/LivePeers';
+import { useUiText } from '@/lib/i18n/uiText';
 
 const LIVE_LOCAL = Symbol('this tab');
 
@@ -134,6 +135,7 @@ function MenuButton({
 type SaveState = 'saved' | 'dirty' | 'saving' | 'conflict' | 'error' | 'gone';
 
 export function WorkbookEditor({ workbookId }: { workbookId: string }) {
+  const uiText = useUiText();
   const t = useTranslations('sheets');
   const tAsk = useTranslations('surface_copilot');
 
@@ -1014,7 +1016,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
                   }}
                   onChanged={() => load()}
                   onPresence={setAicserWorking}
-                  placeholder="Ask about this workbook, or ask for work: a cleaned table, formulas, a summary sheet from your data, formatting. Aicser checks what it writes."
+                  placeholder={uiText("Ask about this workbook, or ask for work: a cleaned table, formulas, a summary sheet from your data, formatting. Aicser checks what it writes.")}
                 />
               </AicserUi>
             ) : null}

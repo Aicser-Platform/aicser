@@ -12,6 +12,7 @@ import { clearIntentionalLogout } from '@/auth/logoutBarrier';
 import { clearCeBearerToken } from '@/auth/ce/bearerToken';
 import { resetWorkspaceScope } from '@/utils/resetWorkspaceScope';
 import { openAuthModal } from '@/components/auth/AuthModal';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 interface SandboxConfig {
   enabled: boolean;
@@ -77,6 +78,7 @@ function visitSource(): string | undefined {
  * once they are in. Log in and a free account are offered inside the app.
  */
 export default function TryPage() {
+  const uiText = useUiText();
   const t = useTranslations('sandbox');
   const [config, setConfig] = useState<SandboxConfig | null | undefined>(undefined);
   const [error, setError] = useState('');
@@ -163,7 +165,7 @@ export default function TryPage() {
             <p className="m-0 text-sm text-muted-foreground">{t('opening_trial_body')}</p>
             {refCode ? (
               <Badge variant="secondary" className="text-xs">
-                Perk code applied: {refCode}
+                <UiText s="Perk code applied:" /> {refCode}
               </Badge>
             ) : config?.human_check_site_key && !humanToken ? (
               showCodeInput ? (
@@ -180,7 +182,7 @@ export default function TryPage() {
                         // ignore storage errors
                       }
                     }}
-                    placeholder="Optional perk or referral code"
+                    placeholder={uiText("Optional perk or referral code")}
                     className="h-8 text-xs"
                   />
                 </div>
@@ -190,7 +192,7 @@ export default function TryPage() {
                   onClick={() => setShowCodeInput(true)}
                   className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                 >
-                  Have a referral or perk code? (Optional)
+                  <UiText s="Have a referral or perk code? (Optional)" />
                 </button>
               )
             ) : null}

@@ -12,6 +12,7 @@ import {
   useDataSources,
 } from '@/stores/useDataSourceStore';
 import { useTranslations } from 'next-intl';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 const { Text } = Typography;
 
@@ -160,6 +161,7 @@ const QueryEditorDataPanel: React.FC<QueryEditorDataPanelProps> = ({
   onColumnClick,
   compact = false,
 }) => {
+  const uiText = useUiText();
   const t = useTranslations('query_editor');
   const {
     dataSources,
@@ -395,7 +397,7 @@ const QueryEditorDataPanel: React.FC<QueryEditorDataPanelProps> = ({
                 )}
               </>
             ) : selectedDataSource ? (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No schema available">
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={uiText("No schema available")}>
                 <Button
                   onClick={() => {
                     fetchDataSourceSchema(selectedDataSource.id).catch((error) => {
@@ -403,7 +405,7 @@ const QueryEditorDataPanel: React.FC<QueryEditorDataPanelProps> = ({
                     });
                   }}
                 >
-                  Load Schema
+                  <UiText s="Load Schema" />
                 </Button>
               </Empty>
             ) : null}

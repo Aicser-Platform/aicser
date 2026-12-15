@@ -8,6 +8,7 @@ import { Segmented } from '@/components/aicser-ui/segmented';
 import { Sheet, SheetContent, SheetTitle } from '@/components/aicser-ui/sheet';
 import { isEnterpriseEdition } from '@/utils/appPaths';
 import { SurfaceAgentPanel, type SurfaceAgentPanelProps } from './SurfaceAgentPanel';
+import { useUiText } from '@/lib/i18n/uiText';
 
 export interface AskAicserExtraTab {
   id: string;
@@ -39,6 +40,7 @@ export function AskAicserSheet({
   activeTab?: string;
   onActiveTabChange?: (tab: string) => void;
 }) {
+  const uiText = useUiText();
   const [internalOpen, setInternalOpen] = useState(false);
   const [internalTab, setInternalTab] = useState('ask');
   const open = controlledOpen ?? internalOpen;
@@ -71,7 +73,7 @@ export function AskAicserSheet({
 
   return (
     <>
-      <Button size="sm" variant={open ? 'secondary' : 'outline'} title="Ask Aicser (⌘J)" onClick={() => setOpen(true)}>
+      <Button size="sm" variant={open ? 'secondary' : 'outline'} title={uiText("Ask Aicser (⌘J)")} onClick={() => setOpen(true)}>
         <AicserAvatar size={16} /> {label}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
@@ -81,7 +83,7 @@ export function AskAicserSheet({
             <div className="flex items-center justify-between border-b px-3 py-2">
               <Segmented
                 size="sm"
-                label="Assistant mode"
+                label={uiText("Assistant mode")}
                 value={showExtra ? extraTab.id : 'ask'}
                 onChange={setTab}
                 options={[

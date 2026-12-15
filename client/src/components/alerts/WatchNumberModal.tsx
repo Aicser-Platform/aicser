@@ -14,6 +14,7 @@ import { Segmented } from '@/components/aicser-ui/segmented';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { notify } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
+import { UiText } from '@/lib/i18n/uiText';
 
 /**
  * "Watch this number": an alert on a saved chart's number, or on one number column of an AI
@@ -189,7 +190,7 @@ export function WatchNumberModal({ open, target, onClose }: { open: boolean; tar
           </AicserUi>
         ) : null}
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="outline" onClick={onClose}><UiText s="Cancel" /></Button>
           <Button disabled={cannotSave} onClick={() => void save()}>
             {saving ? <Spinner /> : null}
             {t('save')}

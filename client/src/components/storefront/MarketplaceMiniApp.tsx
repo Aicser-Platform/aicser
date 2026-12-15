@@ -44,6 +44,7 @@ import {
   useTelegramMainButton,
 } from '@/hooks/useTelegramWebApp';
 import { formatMoney } from './StorefrontMiniApp';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 type MarketplaceVendor = {
   code: string;
@@ -113,6 +114,7 @@ type CheckoutVendorOrder = {
 };
 
 export function MarketplaceMiniApp() {
+  const uiText = useUiText();
   const t = useTranslations('storefront');
   const [items, setItems] = useState<MarketplaceItem[]>([]);
   const [vendors, setVendors] = useState<MarketplaceVendor[]>([]);
@@ -346,7 +348,7 @@ export function MarketplaceMiniApp() {
             <Button asChild size="sm" variant="outline" className="hidden h-8 rounded-full text-xs sm:inline-flex">
               <a href="/shop">
                 <Store className="mr-1.5 size-3.5" />
-                Sell on Aicser Market
+                <UiText s="Sell on Aicser Market" />
               </a>
             </Button>
             <Button size="sm" variant={tab === 'cart' ? 'default' : 'outline'} onClick={() => { setCompleted(null); setTab(tab === 'cart' ? 'browse' : 'cart'); }} className="h-8 gap-1.5 rounded-full px-3">
@@ -394,7 +396,7 @@ export function MarketplaceMiniApp() {
                   <button
                     type="button"
                     onClick={() => setQuery('')}
-                    aria-label="Clear search"
+                    aria-label={uiText("Clear search")}
                     className="absolute right-2 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
                     <X className="size-3.5" />
@@ -467,7 +469,7 @@ export function MarketplaceMiniApp() {
                   <Button asChild size="sm" variant="outline" className="mt-1 gap-1.5">
                     <a href="/shop">
                       <Store className="size-3.5" />
-                      Sell on Aicser Market
+                      <UiText s="Sell on Aicser Market" />
                     </a>
                   </Button>
                 ) : null}
@@ -511,7 +513,7 @@ export function MarketplaceMiniApp() {
                       {p.video_url ? (
                         <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-medium text-foreground backdrop-blur">
                           <PlayCircle className="size-3 text-primary" />
-                          Video
+                          <UiText s="Video" />
                         </span>
                       ) : null}
                     </div>
@@ -536,11 +538,11 @@ export function MarketplaceMiniApp() {
                         </span>
                         {inCart ? (
                           <div className="flex items-center gap-1 rounded-lg border bg-background p-0.5">
-                            <Button size="icon-xs" variant="ghost" onClick={() => updateQty(cartKey, -1)} aria-label="Decrease quantity">
+                            <Button size="icon-xs" variant="ghost" onClick={() => updateQty(cartKey, -1)} aria-label={uiText("Decrease quantity")}>
                               {inCart.quantity <= 1 ? <Trash2 className="size-3" /> : <Minus className="size-3" />}
                             </Button>
                             <span className="w-5 text-center text-xs font-medium tabular-nums">{inCart.quantity}</span>
-                            <Button size="icon-xs" variant="ghost" onClick={() => updateQty(cartKey, 1)} aria-label="Increase quantity">
+                            <Button size="icon-xs" variant="ghost" onClick={() => updateQty(cartKey, 1)} aria-label={uiText("Increase quantity")}>
                               <Plus className="size-3" />
                             </Button>
                           </div>
@@ -590,7 +592,7 @@ export function MarketplaceMiniApp() {
                       const paying = payIn[vcode] || qshop?.pay_currency || grp.currency;
                       return choices.length > 1 ? (
                         <div className="flex flex-wrap items-center gap-1.5 px-3.5 py-2">
-                          <span className="text-[11px] text-muted-foreground">Currency:</span>
+                          <span className="text-[11px] text-muted-foreground"><UiText s="Currency:" /></span>
                           {choices.map((ccy) => (
                             <Button key={ccy} type="button" size="sm" variant={paying === ccy ? 'default' : 'outline'} className="h-7 rounded-full text-xs"
                               onClick={() => setPayIn((prev) => ({ ...prev, [vcode]: ccy }))}>
@@ -643,7 +645,7 @@ export function MarketplaceMiniApp() {
                   {fulfilment === 'Delivery' ? (
                     <div className="space-y-2.5 border-t pt-3">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-medium text-muted-foreground">Location &amp; GPS pin</span>
+                        <span className="text-xs font-medium text-muted-foreground"><UiText s="Location & GPS pin" /></span>
                         <Button type="button" size="sm" variant="outline" onClick={captureGpsPin} disabled={locating} className="h-7 gap-1.5 text-xs">
                           {locating ? <Loader2 className="size-3.5 animate-spin" /> : <LocateFixed className="size-3.5 text-primary" />}
                           {coords ? 'GPS pinned ✓' : 'Pin my location'}
@@ -653,12 +655,12 @@ export function MarketplaceMiniApp() {
                         required
                         value={addressLine1}
                         onChange={(e) => setAddressLine1(e.target.value)}
-                        placeholder="Address, building, or landmark (or tap Pin my location)"
+                        placeholder={uiText("Address, building, or landmark (or tap Pin my location)")}
                         className="w-full"
                       />
                       <div className="space-y-1.5">
                         <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                          <Clock className="size-3.5" /> Preferred drop-off time
+                          <Clock className="size-3.5" /> <UiText s="Preferred drop-off time" />
                         </span>
                         <div className="flex flex-wrap gap-1.5">
                           {['ASAP (<24h)', 'Afternoon (1–5 PM)', 'Evening (5–9 PM)', 'Tomorrow morning'].map((slot) => (
@@ -695,7 +697,7 @@ export function MarketplaceMiniApp() {
                 </div>
 
                 <aside className="flex flex-col gap-3 rounded-xl border bg-card p-4 lg:sticky lg:top-20">
-                  <h3 className="m-0 text-sm font-semibold">Order summary</h3>
+                  <h3 className="m-0 text-sm font-semibold"><UiText s="Order summary" /></h3>
                   <div className="space-y-2 border-b pb-3">
                     {quote?.shops.map((s) => (
                       <div key={s.vendor_code} className="flex items-center justify-between text-xs text-muted-foreground">
@@ -726,7 +728,7 @@ export function MarketplaceMiniApp() {
                   </Button>
                   <div className="flex items-center justify-center gap-1.5 pt-1 text-[11px] text-muted-foreground">
                     <ShieldCheck className="size-3.5 shrink-0 text-primary" />
-                    <span>Verified merchants · Direct payment · Instant receipt</span>
+                    <span><UiText s="Verified merchants · Direct payment · Instant receipt" /></span>
                   </div>
                 </aside>
               </form>
@@ -741,7 +743,7 @@ export function MarketplaceMiniApp() {
                 <ShoppingCart className="size-4" />
                 <span>{totalCount} · {t('your_cart')}</span>
               </span>
-              <span className="text-xs font-semibold">Checkout →</span>
+              <span className="text-xs font-semibold"><UiText s="Checkout →" /></span>
             </Button>
           </div>
         ) : null}
@@ -804,7 +806,7 @@ export function MarketplaceMiniApp() {
                     {selectedItem.description ? (
                       <p className="m-0 text-sm leading-relaxed text-muted-foreground">{selectedItem.description}</p>
                     ) : (
-                      <p className="m-0 text-xs italic text-muted-foreground/80">Sold directly by {selectedItem.vendor_name}.</p>
+                      <p className="m-0 text-xs italic text-muted-foreground/80"><UiText s="Sold directly by" /> {selectedItem.vendor_name}.</p>
                     )}
 
                     {selectedItem.video_url ? (
@@ -815,7 +817,7 @@ export function MarketplaceMiniApp() {
                         className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-primary hover:underline"
                       >
                         <PlayCircle className="size-4" />
-                        Watch product video
+                        <UiText s="Watch product video" />
                       </a>
                     ) : null}
                   </div>
@@ -823,13 +825,13 @@ export function MarketplaceMiniApp() {
 
                 <div className="flex items-center gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
                   <ShieldCheck className="size-4 shrink-0 text-primary" />
-                  <span>Verified Aicser Market merchant · Transparent pricing · Instant order receipt</span>
+                  <span><UiText s="Verified Aicser Market merchant · Transparent pricing · Instant order receipt" /></span>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
                   {selectedItem.store_path ? (
                     <Button asChild variant="outline" className="flex-1 min-w-[120px]">
-                      <a href={selectedItem.store_path}>Visit store</a>
+                      <a href={selectedItem.store_path}><UiText s="Visit store" /></a>
                     </Button>
                   ) : null}
                   <Button
@@ -841,7 +843,7 @@ export function MarketplaceMiniApp() {
                     }}
                   >
                     <Plus className="mr-1.5 size-4" />
-                    Add to cart
+                    <UiText s="Add to cart" />
                   </Button>
                 </div>
               </div>

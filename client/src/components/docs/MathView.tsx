@@ -4,12 +4,14 @@ import { useRef, useState } from 'react';
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import 'katex/dist/katex.min.css';
 import { latexHtml } from '@/lib/office/math';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 /**
  * The equation on the page. Click it to type the whole TeX source; the document is updated when
  * the field closes. Writing on every key replaced the node and left the caret after one character.
  */
 export function MathView({ node, updateAttributes, editor, getPos }: NodeViewProps) {
+  const uiText = useUiText();
   const latex = String(node.attrs.latex ?? '');
   const display = node.attrs.display === true;
   const [open, setOpen] = useState(false);
@@ -41,7 +43,7 @@ export function MathView({ node, updateAttributes, editor, getPos }: NodeViewPro
         <span className="doc-math__edit">
           <input
             className="doc-math__input"
-            aria-label="Equation"
+            aria-label={uiText("Equation")}
             value={draft}
             spellCheck={false}
             autoFocus
@@ -91,7 +93,7 @@ export function MathView({ node, updateAttributes, editor, getPos }: NodeViewPro
             setOpen(true);
           }}
         >
-          Equation
+          <UiText s="Equation" />
         </span>
       )}
     </NodeViewWrapper>

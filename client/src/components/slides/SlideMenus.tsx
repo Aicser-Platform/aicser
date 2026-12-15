@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { Heading1, List, ListOrdered, Quote, Sigma, Type } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { TextStyle } from '@/lib/slides/model';
+import { useUiText } from '@/lib/i18n/uiText';
 
 export interface SlashItem {
   id: string;
@@ -44,12 +45,13 @@ export function SlideSlashMenu({
   index: number;
   onPick: (item: SlashItem) => void;
 }>) {
+  const uiText = useUiText();
   const items = filterSlash(query);
   if (items.length === 0) return null;
   return (
     <div
       role="listbox"
-      aria-label="Insert"
+      aria-label={uiText("Insert")}
       className="fixed z-50 w-56 overflow-hidden rounded-md border bg-background py-1 text-sm shadow-md"
       style={{ top, left }}
       onMouseDown={(e) => e.preventDefault()}

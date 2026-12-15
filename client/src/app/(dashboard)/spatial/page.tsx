@@ -29,6 +29,7 @@ import {
 import { PointSetPicker, isComplete, type PointSetDraft } from './components/PointSetPicker';
 import './spatial.css';
 import { notify } from '@/lib/ui/notify';
+import { UiText } from '@/lib/i18n/uiText';
 
 const BasemapMap = dynamic(() => import('@/components/maps/BasemapMap'), { ssr: false });
 
@@ -457,7 +458,7 @@ export default function SpatialPage() {
           <p className="m-0 text-sm text-muted-foreground">{t('save_desc', { count: result?.row_count ?? 0 })}</p>
           <Input value={saveName} maxLength={120} onChange={(e) => setSaveName(e.target.value)} aria-label={t('save_name')} />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setSaveOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setSaveOpen(false)}><UiText s="Cancel" /></Button>
             <Button disabled={saving} onClick={() => void save()}>
               {saving ? <Spinner /> : null}
               {t('save')}

@@ -19,6 +19,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-
 import { Textarea } from '@/components/aicser-ui/textarea';
 import { errorText } from '@/lib/semantic/refs';
 import { z } from 'zod';
+import { UiText } from '@/lib/i18n/uiText';
 
 const schema = z.object({
   name: z
@@ -86,7 +87,7 @@ export function DefinitionDialog({
             name="name"
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="definition-name">Name</FieldLabel>
+                <FieldLabel htmlFor="definition-name"><UiText s="Name" /></FieldLabel>
                 <Input id="definition-name" aria-invalid={fieldState.invalid} {...field} />
                 {fieldState.error && <FieldError errors={[fieldState.error]} />}
               </Field>
@@ -119,15 +120,15 @@ export function DefinitionDialog({
                 name="dimension_type"
                 render={({ field }) => (
                   <Field>
-                    <FieldLabel htmlFor="definition-type">Kind</FieldLabel>
+                    <FieldLabel htmlFor="definition-type"><UiText s="Kind" /></FieldLabel>
                     <NativeSelect
                       id="definition-type"
                       className="w-full"
                       value={field.value}
                       onChange={(e) => field.onChange(e.target.value)}
                     >
-                      <NativeSelectOption value="category">Category</NativeSelectOption>
-                      <NativeSelectOption value="time">Time</NativeSelectOption>
+                      <NativeSelectOption value="category"><UiText s="Category" /></NativeSelectOption>
+                      <NativeSelectOption value="time"><UiText s="Time" /></NativeSelectOption>
                     </NativeSelect>
                   </Field>
                 )}
@@ -138,7 +139,7 @@ export function DefinitionDialog({
                   name="default_grain"
                   render={({ field }) => (
                     <Field>
-                      <FieldLabel htmlFor="definition-grain">Default grain</FieldLabel>
+                      <FieldLabel htmlFor="definition-grain"><UiText s="Default grain" /></FieldLabel>
                       <NativeSelect
                         id="definition-grain"
                         className="w-full"
@@ -162,9 +163,9 @@ export function DefinitionDialog({
             name="description"
             render={({ field }) => (
               <Field>
-                <FieldLabel htmlFor="definition-description">Description</FieldLabel>
+                <FieldLabel htmlFor="definition-description"><UiText s="Description" /></FieldLabel>
                 <Textarea id="definition-description" rows={2} maxLength={500} {...field} />
-                <FieldDescription>Shown to people choosing it and to the AI.</FieldDescription>
+                <FieldDescription><UiText s="Shown to people choosing it and to the AI." /></FieldDescription>
               </Field>
             )}
           />
@@ -176,11 +177,11 @@ export function DefinitionDialog({
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            <UiText s="Cancel" />
           </Button>
           <Button type="submit" form="semantic-definition" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting && <Loader2 className="animate-spin" />}
-            Save
+            <UiText s="Save" />
           </Button>
         </DialogFooter>
       </DialogContent>

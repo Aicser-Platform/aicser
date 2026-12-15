@@ -7,6 +7,7 @@ import { useEffect, useId, useState } from 'react';
 import { Button } from '@/components/aicser-ui/button';
 import { Input } from '@/components/aicser-ui/input';
 import { searchState } from '@/lib/docs/search';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 /** Find (⌘F) and replace (⌘H) over the document: all matches highlighted, Enter / ⇧Enter step through them. */
 export function FindReplaceBar({
@@ -15,6 +16,7 @@ export function FindReplaceBar({
   readOnly,
   onClose,
 }: Readonly<{ editor: Editor; replace: boolean; readOnly: boolean; onClose: () => void }>) {
+  const uiText = useUiText();
   const [query, setQuery] = useState(() => {
     const { from, to } = editor.state.selection;
     const picked = editor.state.doc.textBetween(from, to);
@@ -64,7 +66,7 @@ export function FindReplaceBar({
     <div
       className="flex flex-wrap items-center gap-1 border-b bg-background px-3 py-1"
       role="search"
-      aria-label="Find and replace"
+      aria-label={uiText("Find and replace")}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           e.preventDefault();
@@ -77,8 +79,8 @@ export function FindReplaceBar({
         id={findId}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Find in document"
-        aria-label="Find"
+        placeholder={uiText("Find in document")}
+        aria-label={uiText("Find")}
         aria-invalid={Boolean(s.error)}
         className="h-8 w-56"
         onKeyDown={(e) => {
@@ -93,10 +95,10 @@ export function FindReplaceBar({
       <span className="min-w-20 text-xs text-muted-foreground" aria-live="polite">
         {s.error ? 'Invalid pattern' : query ? (s.count ? `${s.current + 1} of ${s.count}` : 'No results') : ''}
       </span>
-      <Button size="icon-sm" variant="ghost" aria-label="Previous match" disabled={!s.count} onClick={() => editor.commands.findPrevious()}>
+      <Button size="icon-sm" variant="ghost" aria-label={uiText("Previous match")} disabled={!s.count} onClick={() => editor.commands.findPrevious()}>
         <ChevronUp />
       </Button>
-      <Button size="icon-sm" variant="ghost" aria-label="Next match" disabled={!s.count} onClick={() => editor.commands.findNext()}>
+      <Button size="icon-sm" variant="ghost" aria-label={uiText("Next match")} disabled={!s.count} onClick={() => editor.commands.findNext()}>
         <ChevronDown />
       </Button>
       {toggle('caseSensitive', 'Match case', 'Aa')}
@@ -104,7 +106,7 @@ export function FindReplaceBar({
       {toggle('regex', 'Regular expression', '.*')}
       {!readOnly && !replaceOpen ? (
         <Button size="sm" variant="ghost" onClick={() => setReplaceOpen(true)}>
-          Replace…
+          <UiText s="Replace…" />
         </Button>
       ) : null}
       {replaceOpen ? (
@@ -113,7 +115,7 @@ export function FindReplaceBar({
             value={replacement}
             onChange={(e) => setReplacement(e.target.value)}
             placeholder={s.options.regex ? 'Replace with ($1 for groups)' : 'Replace with'}
-            aria-label="Replace with"
+            aria-label={uiText("Replace with")}
             className="h-8 w-56"
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
@@ -123,14 +125,14 @@ export function FindReplaceBar({
             }}
           />
           <Button size="sm" variant="outline" disabled={!s.count} onClick={() => editor.commands.replaceCurrent(replacement)}>
-            Replace
+            <UiText s="Replace" />
           </Button>
           <Button size="sm" variant="outline" disabled={!s.count} onClick={() => editor.commands.replaceAll(replacement)}>
-            Replace all
+            <UiText s="Replace all" />
           </Button>
         </>
       ) : null}
-      <Button size="icon-sm" variant="ghost" className="ml-auto" aria-label="Close find" onClick={onClose}>
+      <Button size="icon-sm" variant="ghost" className="ml-auto" aria-label={uiText("Close find")} onClick={onClose}>
         <X />
       </Button>
     </div>

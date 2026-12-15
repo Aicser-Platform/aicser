@@ -5,6 +5,7 @@ import { Copy, Info } from 'lucide-react';
 import { Button } from '@/components/aicser-ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
 import { AicserUiInline } from '@/components/aicser-ui/scope';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 export interface ErrorDetailsButtonProps {
   /** Raw/technical error text — shown copyable inside the popover. */
@@ -27,6 +28,7 @@ export const ErrorDetailsButton: React.FC<ErrorDetailsButtonProps> = ({
   title,
   size = 'small',
 }) => {
+  const uiText = useUiText();
   if (!technicalDetail || !technicalDetail.trim()) return null;
 
   return (
@@ -49,10 +51,10 @@ export const ErrorDetailsButton: React.FC<ErrorDetailsButtonProps> = ({
             size="sm"
             variant="outline"
             onClick={() => { void navigator.clipboard?.writeText(technicalDetail); }}
-            aria-label="Copy"
+            aria-label={uiText("Copy")}
           >
             <Copy />
-            Copy
+            <UiText s="Copy" />
           </Button>
         </PopoverContent>
       </Popover>

@@ -1,5 +1,5 @@
 import type { Slide, SlideFooter } from './model';
-
+import { appLocale } from '@/lib/i18n/appLocale';
 // What a slide's footer row shows: the date on the left, the footer text in the middle and the slide number on the
 // right, in PowerPoint's own widescreen placeholder boxes (so the .pptx matches the canvas).
 
@@ -22,7 +22,7 @@ export const FOOTER_FONT_PT = 12;
 
 /** Today as the footer shows it, e.g. "14 Nov 2026". */
 export const footerDate = (now: Date) =>
-  now.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  now.toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** The footer row of the slide at `index` (0-based), or null when it shows nothing. */
 export function slideFooter(

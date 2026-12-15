@@ -18,6 +18,7 @@ import {
   type Share,
   type ShareRole,
 } from '@/lib/office/sharing';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -26,18 +27,18 @@ export function ShareStatus({ share }: Readonly<{ share: Pick<Share, 'status' | 
   if (share.status === 'active')
     return (
       <Badge variant="secondary">
-        <Check aria-hidden="true" /> Approved
+        <Check aria-hidden="true" /> <UiText s="Approved" />
       </Badge>
     );
   if (share.status === 'pending')
     return (
       <Badge variant="warning">
-        <Clock aria-hidden="true" /> Waiting for approval
+        <Clock aria-hidden="true" /> <UiText s="Waiting for approval" />
       </Badge>
     );
   return (
     <Badge variant="destructive" title={share.note ?? undefined}>
-      <X aria-hidden="true" /> Declined
+      <X aria-hidden="true" /> <UiText s="Declined" />
     </Badge>
   );
 }
@@ -54,6 +55,7 @@ export function ShareDialog({
   open,
   onOpenChange,
 }: Readonly<{ fileId: string; title: string; noun: string; open: boolean; onOpenChange: (open: boolean) => void }>) {
+  const uiText = useUiText();
   const queryClient = useQueryClient();
   const key = ['office-shares', fileId];
   const shares = useQuery({ queryKey: key, queryFn: () => sharingApi.shares(fileId), enabled: open });
@@ -87,20 +89,20 @@ export function ShareDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Share “{title}”</DialogTitle>
+          <DialogTitle><UiText s="Share “" />{title}”</DialogTitle>
           <DialogDescription className="flex items-start gap-1.5">
             <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            Every share waits for an owner or admin of your organization to approve it before it opens the {noun}.
+            <UiText s="Every share waits for an owner or admin of your organization to approve it before it opens the" /> {noun}.
           </DialogDescription>
         </DialogHeader>
 
         <section aria-labelledby="share-people" className="flex flex-col gap-2">
           <h3 id="share-people" className="m-0 flex items-center gap-1.5 text-sm font-medium text-foreground">
-            <Users className="size-4" aria-hidden="true" /> People
+            <Users className="size-4" aria-hidden="true" /> <UiText s="People" />
           </h3>
           {noOrganization ? (
             <p className="m-0 text-sm text-muted-foreground">
-              Sharing with people needs an organization (Enterprise). You can still turn on a view link.
+              <UiText s="Sharing with people needs an organization (Enterprise). You can still turn on a view link." />
             </p>
           ) : (
             <>
@@ -111,26 +113,26 @@ export function ShareDialog({
                     aria-hidden="true"
                   />
                   <Input
-                    aria-label="Find people in your organization"
-                    placeholder="Name or email"
+                    aria-label={uiText("Find people in your organization")}
+                    placeholder={uiText("Name or email")}
                     className="pl-8"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                   />
                 </div>
                 <NativeSelect
-                  aria-label="Access for new people"
+                  aria-label={uiText("Access for new people")}
                   value={role}
                   onChange={(e) => setRole(e.target.value as ShareRole)}
                 >
-                  <NativeSelectOption value="view">Can view</NativeSelectOption>
-                  <NativeSelectOption value="edit">Can edit</NativeSelectOption>
+                  <NativeSelectOption value="view"><UiText s="Can view" /></NativeSelectOption>
+                  <NativeSelectOption value="edit"><UiText s="Can edit" /></NativeSelectOption>
                 </NativeSelect>
               </div>
               {needle && (
                 <ul
                   className="m-0 flex max-h-40 list-none flex-col overflow-y-auto rounded-lg border p-1"
-                  aria-label="People found"
+                  aria-label={uiText("People found")}
                 >
                   {candidates.length ? (
                     candidates.map((p) => (
@@ -165,7 +167,7 @@ export function ShareDialog({
                 </ul>
               )}
               {shared.length > 0 && (
-                <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Shared with">
+                <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label={uiText("Shared with")}>
                   {shared.map((s) => (
                     <li key={s.id} className="flex items-center gap-2 py-1">
                       <div className="flex min-w-0 flex-1 flex-col">
@@ -189,8 +191,8 @@ export function ShareDialog({
                           if (s.person_id) act.mutate(() => sharingApi.sharePerson(fileId, s.person_id!, next));
                         }}
                       >
-                        <NativeSelectOption value="view">Can view</NativeSelectOption>
-                        <NativeSelectOption value="edit">Can edit</NativeSelectOption>
+                        <NativeSelectOption value="view"><UiText s="Can view" /></NativeSelectOption>
+                        <NativeSelectOption value="edit"><UiText s="Can edit" /></NativeSelectOption>
                       </NativeSelect>
                       <Button
                         variant="ghost"
@@ -214,15 +216,15 @@ export function ShareDialog({
 
         <section aria-labelledby="share-link" className="flex flex-col gap-2">
           <h3 id="share-link" className="m-0 flex items-center gap-1.5 text-sm font-medium text-foreground">
-            <Link2 className="size-4" aria-hidden="true" /> View link
+            <Link2 className="size-4" aria-hidden="true" /> <UiText s="View link" />
           </h3>
           <p className="m-0 text-xs text-muted-foreground">
-            People with the link can read the {noun}
+            <UiText s="People with the link can read the" /> {noun}
             {noun === 'presentation' ? ' and present it' : ''}, never change it.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <NativeSelect
-              aria-label="Who can open the link"
+              aria-label={uiText("Who can open the link")}
               value={link?.link_access ?? newLinkAccess}
               disabled={act.isPending}
               onChange={(e) => {
@@ -231,8 +233,8 @@ export function ShareDialog({
                 else setNewLinkAccess(access);
               }}
             >
-              <NativeSelectOption value="organization">People in the organization (signed in)</NativeSelectOption>
-              <NativeSelectOption value="public">Anyone with the link</NativeSelectOption>
+              <NativeSelectOption value="organization"><UiText s="People in the organization (signed in)" /></NativeSelectOption>
+              <NativeSelectOption value="public"><UiText s="Anyone with the link" /></NativeSelectOption>
             </NativeSelect>
             {link ? (
               <>
@@ -244,12 +246,12 @@ export function ShareDialog({
                   onClick={() => {
                     if (!link.slug) return;
                     void navigator.clipboard.writeText(linkUrl(link.slug)).then(
-                      () => toast.success('Link copied.'),
-                      () => toast.error("Couldn't copy the link.")
+                      () => toast.success(uiText("Link copied.")),
+                      () => toast.error(uiText("Couldn't copy the link."))
                     );
                   }}
                 >
-                  <Copy /> Copy link
+                  <Copy /> <UiText s="Copy link" />
                 </Button>
                 <Button
                   size="sm"
@@ -258,7 +260,7 @@ export function ShareDialog({
                   disabled={act.isPending}
                   onClick={() => act.mutate(() => sharingApi.stop(fileId, link.id))}
                 >
-                  Turn off
+                  <UiText s="Turn off" />
                 </Button>
               </>
             ) : (
@@ -267,19 +269,19 @@ export function ShareDialog({
                 disabled={act.isPending}
                 onClick={() => act.mutate(() => sharingApi.setLink(fileId, newLinkAccess))}
               >
-                <Globe /> Create link
+                <Globe /> <UiText s="Create link" />
               </Button>
             )}
           </div>
           {link?.status === 'active' && link.slug && (
-            <p className="m-0 truncate text-xs text-muted-foreground" aria-label="Link address">
+            <p className="m-0 truncate text-xs text-muted-foreground" aria-label={uiText("Link address")}>
               {linkUrl(link.slug)} · opened {link.view_count} {link.view_count === 1 ? 'time' : 'times'}
             </p>
           )}
         </section>
         {shares.isError && (
           <p role="alert" className="m-0 text-sm text-destructive">
-            Sharing couldn&apos;t be loaded: {message(shares.error)}
+            <UiText s="Sharing couldn't be loaded:" /> {message(shares.error)}
           </p>
         )}
       </DialogContent>

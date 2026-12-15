@@ -2,6 +2,7 @@ import { ImagePlus } from 'lucide-react';
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { FOOTER_BOXES, FOOTER_FONT_PT, type FooterContent } from '@/lib/slides/footer';
 import { PX_PER_PT, type Theme } from '@/lib/slides/model';
+import { UiText } from '@/lib/i18n/uiText';
 
 /**
  * The footer row drawn over a slide (canvas px; the slide's own scale applies).
@@ -105,7 +106,7 @@ export function SlideFooterLayer({
             <span className="absolute -top-7 left-0 flex items-center gap-1">
               {onToggleDate ? (
                 <button type="button" aria-pressed={dateOn} className="rounded bg-white/90 px-1.5 text-[11px] text-neutral-800" onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.preventDefault()} onClick={onToggleDate}>
-                  Date
+                  <UiText s="Date" />
                 </button>
               ) : null}
               {onToggleNumbers ? (

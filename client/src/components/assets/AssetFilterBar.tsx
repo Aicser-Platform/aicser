@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Input } from '@/components/aicser-ui/input';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Segmented } from '@/components/aicser-ui/segmented';
+import { useUiText } from '@/lib/i18n/uiText';
 
 export type AssetScope = 'all' | 'mine' | 'shared';
 
@@ -36,6 +37,7 @@ export function AssetFilterBar({
   /** Shown first, e.g. the folder filter. */
   leading?: React.ReactNode;
 }) {
+  const uiText = useUiText();
   const t = useTranslations('asset_filter');
   return (
     <AicserUi>
@@ -54,7 +56,7 @@ export function AssetFilterBar({
             <button
               type="button"
               className="absolute top-1/2 right-2 -translate-y-1/2 border-0 bg-transparent p-0 text-muted-foreground"
-              aria-label="Clear"
+              aria-label={uiText("Clear")}
               onClick={() => onQuery('')}
             >
               <X className="size-3.5" />

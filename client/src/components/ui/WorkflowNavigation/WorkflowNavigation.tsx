@@ -8,6 +8,7 @@ import { Progress } from '@/components/aicser-ui/progress';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import { UiText } from '@/lib/i18n/uiText';
 
 export interface WorkflowStep {
     key: string;
@@ -96,7 +97,7 @@ const WorkflowNavigation: React.FC<WorkflowNavigationProps> = ({
                         marginBottom: 8
                     }}>
                         <span style={{ fontSize: '14px', color: '#666' }}>
-                            Step {currentStep + 1} of {totalSteps}
+                            <UiText s="Step" /> {currentStep + 1} of {totalSteps}
                         </span>
                         <span style={{ fontSize: '14px', color: '#666' }}>
                             {Math.round(progressPercentage)}% Complete
@@ -150,14 +151,14 @@ const WorkflowNavigation: React.FC<WorkflowNavigationProps> = ({
                 <div className="flex items-center gap-2">
                     {onCancel && (
                         <Button variant="outline" onClick={onCancel} disabled={loading}>
-                            Cancel
+                            <UiText s="Cancel" />
                         </Button>
                     )}
 
                     {!isFirstStep && (
                         <Button variant="outline" onClick={handlePrevious} disabled={loading}>
                             <ChevronLeft />
-                            Previous
+                            <UiText s="Previous" />
                         </Button>
                     )}
                 </div>
@@ -172,21 +173,21 @@ const WorkflowNavigation: React.FC<WorkflowNavigationProps> = ({
                     {onSave && currentStepData?.canSkip && (
                         <Button variant="outline" onClick={onSave} disabled={loading}>
                             {loading ? <Spinner /> : <Save />}
-                            Save & Skip
+                            <UiText s="Save & Skip" />
                         </Button>
                     )}
 
                     {!isLastStep && (
                         <Button onClick={handleNext} disabled={loading || !canProceed}>
                             <ChevronRight />
-                            Next
+                            <UiText s="Next" />
                         </Button>
                     )}
 
                     {isLastStep && onComplete && (
                         <Button onClick={onComplete} disabled={loading || !canProceed}>
                             {loading ? <Spinner /> : <CheckCircle2 />}
-                            Complete
+                            <UiText s="Complete" />
                         </Button>
                     )}
                 </div>
@@ -201,7 +202,7 @@ const WorkflowNavigation: React.FC<WorkflowNavigationProps> = ({
                     </div>
                 )}
                 {currentStepData?.isRequired && (
-                    <Badge variant="warning" className="mt-2">Required step</Badge>
+                    <Badge variant="warning" className="mt-2"><UiText s="Required step" /></Badge>
                 )}
             </div>
         </div>

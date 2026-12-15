@@ -12,6 +12,7 @@ import { AicserUi } from '@/components/aicser-ui/scope';
 import { Separator } from '@/components/aicser-ui/separator';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { Badge } from '@/components/aicser-ui/badge';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 export interface ConditionalFormattingRule {
   id: string;
@@ -89,6 +90,7 @@ export const ConditionalFormattingEditor: React.FC<ConditionalFormattingEditorPr
   onChange,
   columnOptions,
 }) => {
+  const uiText = useUiText();
   const updateRule = (id: string, patch: Partial<ConditionalFormattingRule>) => {
     onChange(rules.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   };
@@ -106,10 +108,10 @@ export const ConditionalFormattingEditor: React.FC<ConditionalFormattingEditorPr
       <AicserUi>
         <div className="flex flex-col gap-2">
           <span className="text-xs text-muted-foreground">
-            Highlight cells or rows based on value conditions.
+            <UiText s="Highlight cells or rows based on value conditions." />
           </span>
           <Button size="sm" variant="outline" className="w-full border-dashed" onClick={addRule}>
-            <Plus /> Add Rule
+            <Plus /> <UiText s="Add Rule" />
           </Button>
         </div>
       </AicserUi>
@@ -120,25 +122,25 @@ export const ConditionalFormattingEditor: React.FC<ConditionalFormattingEditorPr
     <AicserUi>
       <div className="flex flex-col gap-3">
         <span className="text-xs text-muted-foreground">
-          Rules are evaluated top-to-bottom; first match wins.
+          <UiText s="Rules are evaluated top-to-bottom; first match wins." />
         </span>
 
         {rules.map((rule, index) => (
           <div key={rule.id} className="cf-rule-card">
             <div className="cf-rule-header">
-              <Badge variant="secondary">Rule {index + 1}</Badge>
+              <Badge variant="secondary"><UiText s="Rule" /> {index + 1}</Badge>
               <div className="flex items-center gap-1">
                 <NativeSelect
                   size="sm"
                   className="w-[4.5rem]"
-                  aria-label="Apply to"
+                  aria-label={uiText("Apply to")}
                   value={rule.applyTo}
                   onChange={(e) => updateRule(rule.id, { applyTo: e.target.value as 'cell' | 'row' })}
                 >
-                  <NativeSelectOption value="cell">Cell</NativeSelectOption>
-                  <NativeSelectOption value="row">Row</NativeSelectOption>
+                  <NativeSelectOption value="cell"><UiText s="Cell" /></NativeSelectOption>
+                  <NativeSelectOption value="row"><UiText s="Row" /></NativeSelectOption>
                 </NativeSelect>
-                <Button variant="ghost" size="icon-sm" aria-label="Remove rule" onClick={() => removeRule(rule.id)}>
+                <Button variant="ghost" size="icon-sm" aria-label={uiText("Remove rule")} onClick={() => removeRule(rule.id)}>
                   <Trash2 />
                 </Button>
               </div>
@@ -148,7 +150,7 @@ export const ConditionalFormattingEditor: React.FC<ConditionalFormattingEditorPr
               <NativeSelect
                 size="sm"
                 className="min-w-[5.5rem] flex-1"
-                aria-label="Column"
+                aria-label={uiText("Column")}
                 value={rule.column}
                 onChange={(e) => updateRule(rule.id, { column: e.target.value })}
               >
@@ -159,7 +161,7 @@ export const ConditionalFormattingEditor: React.FC<ConditionalFormattingEditorPr
               <NativeSelect
                 size="sm"
                 className="min-w-[7rem]"
-                aria-label="Operator"
+                aria-label={uiText("Operator")}
                 value={rule.operator}
                 onChange={(e) => updateRule(rule.id, { operator: e.target.value as ConditionalFormattingRule['operator'] })}
               >
@@ -183,14 +185,14 @@ export const ConditionalFormattingEditor: React.FC<ConditionalFormattingEditorPr
                   <span>
                     <Popover>
                       <PopoverTrigger asChild>
-                        <Button size="icon-sm" variant="outline" aria-label="Background color" style={{ background: rule.bgColor || 'transparent' }}>
+                        <Button size="icon-sm" variant="outline" aria-label={uiText("Background color")} style={{ background: rule.bgColor || 'transparent' }}>
                           <Paintbrush />
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto">
                         <input
                           type="color"
-                          aria-label="Background color"
+                          aria-label={uiText("Background color")}
                           value={pickerHex(rule.bgColor)}
                           onChange={(e) => updateRule(rule.id, { bgColor: e.target.value })}
                         />
@@ -198,7 +200,7 @@ export const ConditionalFormattingEditor: React.FC<ConditionalFormattingEditorPr
                     </Popover>
                   </span>
                 </TooltipTrigger>
-                <TooltipContent>Background color</TooltipContent>
+                <TooltipContent><UiText s="Background color" /></TooltipContent>
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -208,7 +210,7 @@ export const ConditionalFormattingEditor: React.FC<ConditionalFormattingEditorPr
                         <Button
                           size="icon-sm"
                           variant="outline"
-                          aria-label="Text color"
+                          aria-label={uiText("Text color")}
                           style={{ borderBottom: rule.textColor ? `3px solid ${rule.textColor}` : undefined }}
                         >
                           <Type />
@@ -217,7 +219,7 @@ export const ConditionalFormattingEditor: React.FC<ConditionalFormattingEditorPr
                       <PopoverContent className="w-auto">
                         <input
                           type="color"
-                          aria-label="Text color"
+                          aria-label={uiText("Text color")}
                           value={pickerHex(rule.textColor || '#000000')}
                           onChange={(e) => updateRule(rule.id, { textColor: e.target.value })}
                         />
@@ -225,11 +227,11 @@ export const ConditionalFormattingEditor: React.FC<ConditionalFormattingEditorPr
                     </Popover>
                   </span>
                 </TooltipTrigger>
-                <TooltipContent>Text color</TooltipContent>
+                <TooltipContent><UiText s="Text color" /></TooltipContent>
               </Tooltip>
               <label className="flex items-center gap-2 text-xs">
                 <Checkbox checked={rule.bold === true} onCheckedChange={(checked) => updateRule(rule.id, { bold: checked === true })} />
-                Bold
+                <UiText s="Bold" />
               </label>
               {(rule.bgColor || rule.textColor || rule.bold) && (
                 <Button
@@ -238,7 +240,7 @@ export const ConditionalFormattingEditor: React.FC<ConditionalFormattingEditorPr
                   className="px-0 text-xs"
                   onClick={() => updateRule(rule.id, { bgColor: undefined, textColor: undefined, bold: false })}
                 >
-                  Clear style
+                  <UiText s="Clear style" />
                 </Button>
               )}
             </div>
@@ -248,7 +250,7 @@ export const ConditionalFormattingEditor: React.FC<ConditionalFormattingEditorPr
         <Separator />
 
         <Button size="sm" variant="outline" className="w-full border-dashed" onClick={addRule}>
-          <Plus /> Add Rule
+          <Plus /> <UiText s="Add Rule" />
         </Button>
       </div>
     </AicserUi>

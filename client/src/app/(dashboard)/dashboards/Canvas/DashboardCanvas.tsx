@@ -78,6 +78,7 @@ import { formatNumber } from '../utils/numberFormatter';
 import { resolveLayoutCollisions, hasLayoutOverlaps } from '../utils/layoutSanitize';
 import { isSafeChartTypeSwitchTarget } from '@/components/charts/chartTypeCatalog';
 import { dialog } from '@/lib/ui/dialog';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 // Re-lays out once the width settles, not on every frame of a panel opening.
 const ResponsiveGridLayout = SettledWidthProvider(Responsive);
@@ -137,11 +138,12 @@ function CanvasMenuItems({ items, onPick }: { items: CanvasMenuItem[]; onPick: (
 }
 
 function WidgetOverflowMenu({ items, onPick }: { items: CanvasMenuItem[]; onPick: (key: string) => void }) {
+  const uiText = useUiText();
   return (
     <AicserUi>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" className="no-drag" aria-label="More" onClick={(e) => e.stopPropagation()}>
+          <Button variant="ghost" size="icon-sm" className="no-drag" aria-label={uiText("More")} onClick={(e) => e.stopPropagation()}>
             <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
@@ -162,6 +164,7 @@ function WidgetRowsTable({
   columns: { key: string; title: string; render: (val: unknown) => React.ReactNode }[];
   scrollY: number;
 }) {
+  const uiText = useUiText();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const total = rows.length;
@@ -199,7 +202,7 @@ function WidgetRowsTable({
           <NativeSelect
             size="sm"
             value={String(pageSize)}
-            aria-label="Rows per page"
+            aria-label={uiText("Rows per page")}
             onChange={(e) => {
               setPageSize(Number(e.target.value));
               setPage(1);
@@ -209,8 +212,8 @@ function WidgetRowsTable({
               <NativeSelectOption key={size} value={size}>{size}</NativeSelectOption>
             ))}
           </NativeSelect>
-          <Button size="sm" variant="outline" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>Prev</Button>
-          <Button size="sm" variant="outline" disabled={safePage >= pages} onClick={() => setPage(safePage + 1)}>Next</Button>
+          <Button size="sm" variant="outline" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}><UiText s="Prev" /></Button>
+          <Button size="sm" variant="outline" disabled={safePage >= pages} onClick={() => setPage(safePage + 1)}><UiText s="Next" /></Button>
         </div>
       </div>
     </div>
@@ -1181,7 +1184,7 @@ export default function DashboardCanvas({
             variant="outline"
             onClick={clearMultiSelection}
           >
-            Clear
+            <UiText s="Clear" />
           </Button>
           <Button
             size="sm"
@@ -1197,7 +1200,7 @@ export default function DashboardCanvas({
             }}
           >
             <Trash2 />
-            Delete selected
+            <UiText s="Delete selected" />
           </Button>
         </div>
         </AicserUi>
@@ -1407,7 +1410,7 @@ export default function DashboardCanvas({
                           <Lock className="size-3" />
                         </span>
                       </TooltipTrigger>
-                      <TooltipContent>Widget is locked — right-click to unlock</TooltipContent>
+                      <TooltipContent><UiText s="Widget is locked — right-click to unlock" /></TooltipContent>
                     </Tooltip>
                   )}
 

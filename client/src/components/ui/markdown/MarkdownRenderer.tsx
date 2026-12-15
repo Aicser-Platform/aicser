@@ -15,6 +15,7 @@ import {
   escapeCurrencyDollarsForMarkdown,
   repairCollapsedMarkdown,
 } from '@/utils/userFriendlyMessages';
+import { useUiText } from '@/lib/i18n/uiText';
 
 interface MarkdownRendererProps {
     content: string;
@@ -90,6 +91,7 @@ let mermaidSeq = 0;
  * diagram appears; strict mode keeps labels as text (no HTML or scripts). If a diagram doesn't
  * parse, its source shows as code instead. */
 function MermaidDiagram({ code }: { code: string }) {
+  const uiText = useUiText();
     const { isDarkMode } = useThemeMode();
     const [svg, setSvg] = React.useState<string | null>(null);
     const [failed, setFailed] = React.useState(false);
@@ -112,7 +114,7 @@ function MermaidDiagram({ code }: { code: string }) {
         return <MarkdownCodeBlock className="language-mermaid">{code}</MarkdownCodeBlock>;
     }
     return svg
-        ? <div className="markdown-diagram" role="img" aria-label="Diagram" dangerouslySetInnerHTML={{ __html: svg }} />
+        ? <div className="markdown-diagram" role="img" aria-label={uiText("Diagram")} dangerouslySetInnerHTML={{ __html: svg }} />
         : <div className="markdown-diagram" aria-busy="true" />;
 }
 

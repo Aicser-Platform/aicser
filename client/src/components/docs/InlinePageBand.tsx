@@ -8,6 +8,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-
 import type { PageSetup } from '@/lib/docs/model';
 import type { PageElementField, SlotAlign } from '@/lib/docs/pageElements';
 import { pickImages } from '@/lib/office/files';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 const BAND_FONTS = ['Calibri', 'Cambria', 'Georgia', 'Garamond', 'Arial'];
 const BAND_SIZES = [8, 9, 10, 11, 12, 14];
@@ -41,6 +42,7 @@ export function InlinePageBand({
   onChange: (page: PageSetup) => void;
   onClose: () => void;
 }>) {
+  const uiText = useUiText();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     inputRef.current?.focus();
@@ -137,16 +139,16 @@ export function InlinePageBand({
             checked={dated}
             onCheckedChange={(checked) => (field === 'header' ? set({ headerDate: checked === true }) : set({ footerDate: checked === true }))}
           />
-          Date
+          <UiText s="Date" />
         </label>
         <NativeSelect
-          aria-label="Font"
+          aria-label={uiText("Font")}
           className="w-24"
           size="sm"
           value={font}
           onChange={(e) => (field === 'header' ? set({ headerFont: e.target.value || undefined }) : set({ footerFont: e.target.value || undefined }))}
         >
-          <NativeSelectOption value="">Theme</NativeSelectOption>
+          <NativeSelectOption value=""><UiText s="Theme" /></NativeSelectOption>
           {BAND_FONTS.map((name) => (
             <NativeSelectOption key={name} value={name}>
               {name}
@@ -154,7 +156,7 @@ export function InlinePageBand({
           ))}
         </NativeSelect>
         <NativeSelect
-          aria-label="Font size"
+          aria-label={uiText("Font size")}
           className="w-16"
           size="sm"
           value={String(size)}
@@ -170,14 +172,14 @@ export function InlinePageBand({
             </NativeSelectOption>
           ))}
         </NativeSelect>
-        <Button size="icon-sm" variant="ghost" aria-label="Picture" title="Picture" onClick={() => void addImage()}>
+        <Button size="icon-sm" variant="ghost" aria-label={uiText("Picture")} title={uiText("Picture")} onClick={() => void addImage()}>
           <ImagePlus />
         </Button>
         {image ? (
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label="Remove picture"
+            aria-label={uiText("Remove picture")}
             onClick={() => (field === 'header' ? set({ headerImage: undefined }) : set({ footerImage: undefined }))}
           >
             <X />
@@ -188,9 +190,9 @@ export function InlinePageBand({
             checked={page.differentFirstPage === true}
             onCheckedChange={(checked) => set({ differentFirstPage: checked === true })}
           />
-          Different first page
+          <UiText s="Different first page" />
         </label>
-        <Button size="icon-sm" variant="ghost" aria-label="Close" onClick={onClose}>
+        <Button size="icon-sm" variant="ghost" aria-label={uiText("Close")} onClick={onClose}>
           <X />
         </Button>
       </div>

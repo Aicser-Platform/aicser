@@ -17,6 +17,7 @@ import {
 import { Input } from '@/components/aicser-ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
 import { fetchApi } from '@/utils/api';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 type Action = 'rewrite' | 'shorter' | 'longer' | 'fix' | 'professional' | 'friendly' | 'concise' | 'summarize' | 'continue' | 'translate' | 'custom';
 type Result = { text: string; note?: string; mode: 'replace' | 'insert_after' };
@@ -54,6 +55,7 @@ export function textToContent(text: string): JSONContent[] {
 
 /** Docs › AI: work on the selection, preview, then replace it or insert below — nothing changes until you choose. */
 export function AiWriteMenu({ editor, title }: Readonly<{ editor: Editor; title: string }>) {
+  const uiText = useUiText();
   const [busy, setBusy] = useState<Action | null>(null);
   const [result, setResult] = useState<(Result & { from: number; to: number }) | null>(null);
   const [instruction, setInstruction] = useState('');
@@ -67,7 +69,7 @@ export function AiWriteMenu({ editor, title }: Readonly<{ editor: Editor; title:
     const end = empty ? $from.end() : to;
     const selection = doc.textBetween(start, end, '\n\n');
     if (!selection.trim()) {
-      toast.info('Select some text first.');
+      toast.info(uiText("Select some text first."));
       return;
     }
     setBusy(action);
@@ -104,7 +106,7 @@ export function AiWriteMenu({ editor, title }: Readonly<{ editor: Editor; title:
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="sm" variant="ghost" aria-label="Write with AI" disabled={busy !== null}>
+          <Button size="sm" variant="ghost" aria-label={uiText("Write with AI")} disabled={busy !== null}>
             <AicserAvatar size={16} active={!!busy} /> AI
           </Button>
         </DropdownMenuTrigger>
@@ -117,7 +119,7 @@ export function AiWriteMenu({ editor, title }: Readonly<{ editor: Editor; title:
           <DropdownMenuSeparator />
           {LANGUAGES.map((language) => (
             <DropdownMenuItem key={language} onSelect={() => void run('translate', { language })}>
-              Translate to {language}
+              <UiText s="Translate to" /> {language}
             </DropdownMenuItem>
           ))}
           <DropdownMenuSeparator />
@@ -125,8 +127,8 @@ export function AiWriteMenu({ editor, title }: Readonly<{ editor: Editor; title:
             <Input
               value={instruction}
               onChange={(e) => setInstruction(e.target.value)}
-              placeholder="Or tell the AI what to do…"
-              aria-label="Instruction for the AI"
+              placeholder={uiText("Or tell the AI what to do…")}
+              aria-label={uiText("Instruction for the AI")}
               className="h-8"
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && instruction.trim()) void run('custom', { instruction });
@@ -142,23 +144,23 @@ export function AiWriteMenu({ editor, title }: Readonly<{ editor: Editor; title:
         <PopoverContent align="start" className="w-[32rem] max-w-[90vw]">
           {result ? (
             <div className="flex flex-col gap-3" aria-live="polite">
-              <p className="text-xs font-medium text-muted-foreground">AI suggestion — check it before keeping it</p>
+              <p className="text-xs font-medium text-muted-foreground"><UiText s="AI suggestion — check it before keeping it" /></p>
               <div className="max-h-72 overflow-auto whitespace-pre-wrap rounded border bg-muted/40 p-2 text-sm">{result.text}</div>
               {result.note ? <p className="text-xs text-muted-foreground">{result.note}</p> : null}
               <div className="flex flex-wrap gap-2">
                 {result.mode === 'replace' ? (
                   <Button size="sm" onClick={() => apply('replace')}>
-                    Replace selection
+                    <UiText s="Replace selection" />
                   </Button>
                 ) : null}
                 <Button size="sm" variant={result.mode === 'replace' ? 'outline' : 'default'} onClick={() => apply('insert_after')}>
-                  Insert below
+                  <UiText s="Insert below" />
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => void navigator.clipboard.writeText(result.text)}>
-                  Copy
+                  <UiText s="Copy" />
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => setResult(null)}>
-                  Discard
+                  <UiText s="Discard" />
                 </Button>
               </div>
             </div>

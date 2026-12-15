@@ -1,3 +1,4 @@
+import { appLocale } from '@/lib/i18n/appLocale';
 /**
  * Utility to convert technical backend messages to user-friendly messages
  */
@@ -845,7 +846,7 @@ export function formatIsoDateTime(text: string): string | null {
   const [, day, hh, mm, zone] = m;
   if (!zone && hh === '00' && mm === '00') {
     const d = new Date(`${day}T00:00:00`);
-    return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString(appLocale(), { year: 'numeric', month: 'short', day: 'numeric' });
   }
   const d = new Date(text.trim().replace(' ', 'T').replace(/(\.\d{3})\d+/, '$1'));
   if (Number.isNaN(d.getTime())) return null;

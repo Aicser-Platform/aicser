@@ -32,6 +32,7 @@ import { Combobox } from '@/components/aicser-ui/combobox';
 import { Textarea } from '@/components/aicser-ui/textarea';
 import { Tooltip as UiTooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { cn } from '@/lib/ui/utils';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 // Props stay open (antd-shaped callers pass many); the callbacks are typed so callers' handlers are too.
 type Loose = Record<string, any>;
@@ -249,6 +250,7 @@ export function Form({ children, className, style, onSubmit }: any) {
 Form.Item = FieldLabel;
 
 function TextInput({ allowClear, value, onChange, prefix, suffix, showCount, maxLength, onPressEnter, addonBefore, addonAfter, size, ...rest }: TextInputProps) {
+  const uiText = useUiText();
   return scope(
     <span className="inline-flex w-full items-center gap-1">
       {addonBefore}
@@ -265,7 +267,7 @@ function TextInput({ allowClear, value, onChange, prefix, suffix, showCount, max
         }}
       />
       {allowClear && value ? (
-        <button type="button" className="text-muted-foreground" onClick={() => onChange?.({ target: { value: '' } })} aria-label="Clear">
+        <button type="button" className="text-muted-foreground" onClick={() => onChange?.({ target: { value: '' } })} aria-label={uiText("Clear")}>
           <X className="size-3.5" />
         </button>
       ) : null}
@@ -485,11 +487,12 @@ const TAG_VARIANT: Record<string, 'default' | 'secondary' | 'destructive' | 'out
 };
 
 export function Tag({ color, children, icon, style, className, closable, onClose }: any) {
+  const uiText = useUiText();
   return scope(
     <UiBadge variant={TAG_VARIANT[color] || 'outline'} className={className} style={style}>
       {icon}
       {children}
-      {closable ? <button type="button" onClick={onClose} aria-label="Close"><X className="size-3" /></button> : null}
+      {closable ? <button type="button" onClick={onClose} aria-label={uiText("Close")}><X className="size-3" /></button> : null}
     </UiBadge>,
   );
 }
@@ -751,9 +754,9 @@ export function Table({ dataSource = [], columns = [], rowKey, pagination, loadi
       )}
       {pagination !== false && dataSource.length > pageSize ? (
         <div className="mt-2 flex items-center justify-end gap-2 text-xs">
-          <button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Prev</button>
+          <button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}><UiText s="Prev" /></button>
           <span>{page} / {pageCount}</span>
-          <button type="button" disabled={page >= pageCount} onClick={() => setPage((current) => current + 1)}>Next</button>
+          <button type="button" disabled={page >= pageCount} onClick={() => setPage((current) => current + 1)}><UiText s="Next" /></button>
         </div>
       ) : null}
     </div>,
@@ -767,9 +770,9 @@ export function Pagination({ current = 1, pageSize = 10, total = 0, onChange, sh
   return scope(
     <div className={cn('flex items-center gap-2 text-xs', size === 'small' && 'text-[11px]')}>
       {showTotal && !simple ? <span>{showTotal(total, [from, to])}</span> : null}
-      <button type="button" disabled={current <= 1} onClick={() => onChange?.(current - 1, pageSize)}>Prev</button>
+      <button type="button" disabled={current <= 1} onClick={() => onChange?.(current - 1, pageSize)}><UiText s="Prev" /></button>
       {!simple ? <span>{current} / {pageCount}</span> : <span>{current}</span>}
-      <button type="button" disabled={current >= pageCount} onClick={() => onChange?.(current + 1, pageSize)}>Next</button>
+      <button type="button" disabled={current >= pageCount} onClick={() => onChange?.(current + 1, pageSize)}><UiText s="Next" /></button>
       {showSizeChanger ? (
         <select value={pageSize} onChange={(event) => onChange?.(1, Number(event.target.value))}>
           {[10, 20, 50, 100].map((sizeOption) => <option key={sizeOption} value={sizeOption}>{sizeOption}</option>)}
@@ -1032,6 +1035,7 @@ export function Upload(props: UploadProps) {
 Upload.Dragger = Dragger;
 
 function TreeNodes({ nodes, expanded, toggle }: { nodes: DataNode[]; expanded: Set<React.Key>; toggle: (key: React.Key) => void }) {
+  const uiText = useUiText();
   return (
     <ul className="m-0 list-none p-0">
       {nodes.map((node) => {
@@ -1040,7 +1044,7 @@ function TreeNodes({ nodes, expanded, toggle }: { nodes: DataNode[]; expanded: S
           <li key={node.key} className="py-0.5">
             <div className="flex items-start gap-1">
               {node.children?.length ? (
-                <button type="button" className="mt-0.5" onClick={() => toggle(node.key)} aria-label="Toggle">
+                <button type="button" className="mt-0.5" onClick={() => toggle(node.key)} aria-label={uiText("Toggle")}>
                   <ChevronRight className={cn('size-3.5 transition-transform', open && 'rotate-90')} />
                 </button>
               ) : <span className="inline-block w-3.5" />}

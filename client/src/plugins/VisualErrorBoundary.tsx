@@ -4,6 +4,7 @@ import React from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/aicser-ui/button';
 import { AicserUi } from '@/components/aicser-ui/scope';
+import { UiText } from '@/lib/i18n/uiText';
 
 interface VisualErrorBoundaryProps {
   chartType: string;
@@ -45,7 +46,7 @@ export class VisualErrorBoundary extends React.Component<
           >
             <AlertTriangle className="mb-2 size-5 text-destructive" />
             <div className="text-xs font-semibold text-foreground">
-              Failed to render {this.props.chartType} visual
+              <UiText s="Failed to render" /> {this.props.chartType} visual
             </div>
             {this.state.errorMessage && (
               <div className="mt-1 max-w-sm text-[11px] text-muted-foreground">
@@ -53,7 +54,7 @@ export class VisualErrorBoundary extends React.Component<
               </div>
             )}
             <Button size="sm" variant="outline" className="mt-3" onClick={this.handleRetry}>
-              Retry
+              <UiText s="Retry" />
             </Button>
           </div>
         </AicserUi>

@@ -52,6 +52,7 @@ import {
 import { s3ProviderPreset, s3ProviderSelectOptions } from '@/constants/s3CompatibleProviders';
 import { notify } from '@/lib/ui/notify';
 import { hasS3CompatibleCredentials, parseGoogleSheetUrl, s3InteropStorageUri, type ConnectionConfig } from './connectionHelpers';
+import { useUiText } from '@/lib/i18n/uiText';
 const { Option } = Select;
 const { Panel } = Collapse;
 const { Title, Text } = Typography;
@@ -116,6 +117,7 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
   isChatIntegration = false,
   existingDataSource = null,
 }) => {
+  const uiText = useUiText();
   const t = useTranslations('data_source_modal');
   const message = notify;
   const screens = useBreakpoint();
@@ -1165,7 +1167,7 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
       message.success(t('connection_url_parsed'));
     } catch (error) {
       message.error(
-        'Invalid connection URL format. Use username:password@host:port/db (password with @ or : is supported).'
+        uiText("Invalid connection URL format. Use username:password@host:port/db (password with @ or : is supported).")
       );
     }
   };

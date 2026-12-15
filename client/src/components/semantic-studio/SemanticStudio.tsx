@@ -15,6 +15,7 @@ import { MetricsSection } from './MetricsSection';
 import { QuestionsSection } from './QuestionsSection';
 import { RelationshipsSection } from './RelationshipsSection';
 import { TryItSection } from './TryItSection';
+import { UiText } from '@/lib/i18n/uiText';
 
 export function SemanticStudio({ sourceId, section }: { sourceId: string; section: SemanticSection }) {
   const navigate = useNavigate();
@@ -89,7 +90,7 @@ export function SemanticStudio({ sourceId, section }: { sourceId: string; sectio
         />
         <Button asChild size="sm" variant="outline">
           <Link to="/data/sources/$sourceId" params={{ sourceId }}>
-            <Database /> Connection
+            <Database /> <UiText s="Connection" />
           </Link>
         </Button>
       </header>

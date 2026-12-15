@@ -19,6 +19,7 @@ import { connectorPoints, shapeDef } from '@/lib/slides/shapes';
 import { latexHtml, splitLatex } from '@/lib/office/math';
 import { fetchApiBlob } from '@/utils/api';
 import 'katex/dist/katex.min.css';
+import { UiText } from '@/lib/i18n/uiText';
 
 function Footage({ fileId }: Readonly<{ fileId: string }>) {
   const [url, setUrl] = useState<string | null>(null);
@@ -40,7 +41,7 @@ function Footage({ fileId }: Readonly<{ fileId: string }>) {
     };
   }, [fileId]);
   if (!url) {
-    return <div className="flex size-full items-center justify-center bg-neutral-900 text-sm text-white">Video</div>;
+    return <div className="flex size-full items-center justify-center bg-neutral-900 text-sm text-white"><UiText s="Video" /></div>;
   }
   return <video src={url} controls playsInline className="pointer-events-auto size-full bg-black object-contain" />;
 }
@@ -254,7 +255,7 @@ export function ElementView({
     return (
       <div className="absolute overflow-hidden" style={{ left: el.x, top: el.y, width: el.w, height: el.h, ...extraStyle }}>
         {live && el.fileId ? <Footage fileId={el.fileId} /> : (
-          <div className="flex size-full items-center justify-center bg-neutral-900 text-sm text-white">Video</div>
+          <div className="flex size-full items-center justify-center bg-neutral-900 text-sm text-white"><UiText s="Video" /></div>
         )}
       </div>
     );

@@ -11,6 +11,7 @@ import { AicserUi } from '@/components/aicser-ui/scope';
 import { Button } from '@/components/aicser-ui/button';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Textarea } from '@/components/aicser-ui/textarea';
+import { UiText } from '@/lib/i18n/uiText';
 
 const reactionPalette: Record<ReactionType, { color: string; softBg: string }> = {
   like: { color: '#1877F2', softBg: 'rgba(24, 119, 242, 0.12)' },
@@ -228,11 +229,11 @@ const FeedDiscussionComment: React.FC<FeedDiscussionCommentProps> = ({
                 </span>
                 <div className="flex items-center gap-2">
                   <Button size="sm" variant="outline" onClick={onCancelEdit} className="text-xs">
-                    Cancel
+                    <UiText s="Cancel" />
                   </Button>
                   <Button size="sm" disabled={pendingEdit} onClick={() => onSaveEdit(comment.id)} className="text-xs">
                     {pendingEdit ? <Spinner /> : null}
-                    Save
+                    <UiText s="Save" />
                   </Button>
                 </div>
               </div>
@@ -301,7 +302,7 @@ const FeedDiscussionComment: React.FC<FeedDiscussionCommentProps> = ({
               className={`px-2 py-1 rounded text-xs font-medium hover:bg-[var(--ant-color-fill-tertiary)] transition-colors ${isReplying ? 'text-[var(--ant-color-primary)] font-semibold bg-[var(--ant-color-primary-bg)]' : 'text-[var(--ant-color-text-secondary)] hover:text-[var(--ant-color-text)]'}`}
               onClick={() => onToggleReply(comment.id)}
             >
-              Reply
+              <UiText s="Reply" />
             </button>
 
             {comment.canEdit ? (
@@ -311,7 +312,7 @@ const FeedDiscussionComment: React.FC<FeedDiscussionCommentProps> = ({
                   className="px-2 py-1 rounded text-xs font-medium text-[var(--ant-color-text-secondary)] hover:text-[var(--ant-color-text)] hover:bg-[var(--ant-color-fill-tertiary)] transition-colors"
                   onClick={() => onStartEdit(comment)}
                 >
-                  Edit
+                  <UiText s="Edit" />
                 </button>
                 <button
                   type="button"
@@ -342,11 +343,11 @@ const FeedDiscussionComment: React.FC<FeedDiscussionCommentProps> = ({
                 </span>
                 <div className="flex gap-2">
                   <Button size="sm" variant="outline" onClick={onCancelReply}>
-                    Cancel
+                    <UiText s="Cancel" />
                   </Button>
                   <Button size="sm" disabled={pendingReply} onClick={() => onReplySubmit(comment.id)}>
                     {pendingReply ? <Spinner /> : null}
-                    Reply
+                    <UiText s="Reply" />
                   </Button>
                 </div>
               </div>

@@ -11,6 +11,7 @@ import { Button } from '@/components/aicser-ui/button';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import { UiText } from '@/lib/i18n/uiText';
 
 export type OutputAction = 'chart' | 'pivot' | 'save' | 'csv' | 'copy' | 'workbook';
 
@@ -31,9 +32,9 @@ function Pager({ page, pages, onChange }: { page: number; pages: number; onChang
   if (pages <= 1) return null;
   return (
     <div className="flex items-center justify-end gap-2 px-2 py-1 text-xs text-muted-foreground">
-      <Button size="sm" variant="outline" disabled={page <= 0} onClick={() => onChange(page - 1)}>Prev</Button>
+      <Button size="sm" variant="outline" disabled={page <= 0} onClick={() => onChange(page - 1)}><UiText s="Prev" /></Button>
       <span>{page + 1} / {pages}</span>
-      <Button size="sm" variant="outline" disabled={page >= pages - 1} onClick={() => onChange(page + 1)}>Next</Button>
+      <Button size="sm" variant="outline" disabled={page >= pages - 1} onClick={() => onChange(page + 1)}><UiText s="Next" /></Button>
     </div>
   );
 }

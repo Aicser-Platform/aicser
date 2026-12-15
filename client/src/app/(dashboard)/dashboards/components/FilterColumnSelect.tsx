@@ -14,6 +14,7 @@ import {
   type DataSourceWithSchema,
   type SchemaTable,
 } from '../utils/filterSchemaColumns';
+import { useUiText } from '@/lib/i18n/uiText';
 
 type Props = {
   dataSourceId?: string;
@@ -23,6 +24,7 @@ type Props = {
 };
 
 export function FilterColumnSelect({ dataSourceId, tableName, value, onChange }: Props) {
+  const uiText = useUiText();
   const t = useTranslations('dashboards');
   const { schema, isLoading } = useDataSourceSchema(dataSourceId || null);
 
@@ -94,7 +96,7 @@ export function FilterColumnSelect({ dataSourceId, tableName, value, onChange }:
         />
         {isLoading ? <Spinner className="size-3.5 shrink-0" /> : null}
         {value ? (
-          <Button variant="ghost" size="icon-xs" aria-label="Clear" disabled={disabled} onClick={() => onChange('')}>
+          <Button variant="ghost" size="icon-xs" aria-label={uiText("Clear")} disabled={disabled} onClick={() => onChange('')}>
             <X />
           </Button>
         ) : null}

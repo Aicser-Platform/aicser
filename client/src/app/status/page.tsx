@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { getBackendUrlForApi } from '@/utils/backendUrl';
 import { pageWords, fill } from '@/lib/publicPagesApi';
 import '../p/public-page.css';
+import { UiText } from '@/lib/i18n/uiText';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: { absolute: 'Aicser status' }, robots: { index: true } };
@@ -36,7 +37,7 @@ export default async function StatusPage() {
   return (
     <div className="pp">
       <meta httpEquiv="refresh" content="30" />
-      <header className="pp-top"><div className="pp-wrap pp-narrow"><span className="pp-site">Aicser</span>
+      <header className="pp-top"><div className="pp-wrap pp-narrow"><span className="pp-site"><UiText s="Aicser" /></span>
         <span className="pp-meta">{s?.checked_at ? fill(words.status_checked, { time: new Date(s.checked_at).toUTCString().slice(17, 22) }) : ''}</span></div></header>
       <main className="pp-wrap pp-narrow" style={{ paddingTop: 32, paddingBottom: 48 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 20, borderRadius: 12, background: 'var(--pp-soft)' }}>
@@ -72,7 +73,7 @@ export default async function StatusPage() {
               {s!.incidents.map((i) => (
                 <li key={`${i.component}-${i.started_at}`} className="pp-meta" style={{ display: 'block' }}>
                   <strong style={{ color: 'var(--pp-fg)' }}>{words[`status_component_${i.component}`] ?? i.component}</strong>{' · '}
-                  {new Date(i.started_at).toUTCString().slice(5, 22)} UTC · {i.resolved_at
+                  {new Date(i.started_at).toUTCString().slice(5, 22)} <UiText s="UTC ·" /> {i.resolved_at
                     ? fill(words.status_resolved_after, { minutes: i.minutes }) : words.status_ongoing}
                 </li>
               ))}

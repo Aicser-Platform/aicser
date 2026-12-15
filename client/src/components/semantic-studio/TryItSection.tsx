@@ -6,6 +6,7 @@ import { Button } from '@/components/aicser-ui/button';
 import { Checkbox } from '@/components/aicser-ui/checkbox';
 import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
 import type { SemanticModel } from '@/hooks/useSemanticStudioModel';
+import { UiText } from '@/lib/i18n/uiText';
 
 const cell = (v: unknown) =>
   v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
@@ -34,16 +35,16 @@ export function TryItSection({ model, projectId }: { model: SemanticModel; proje
   return (
     <section aria-label="Try it" className="flex flex-col gap-4 rounded-xl border bg-card p-4">
       <div>
-        <h3 className="font-semibold">Try it</h3>
+        <h3 className="font-semibold"><UiText s="Try it" /></h3>
         <p className="text-sm text-muted-foreground">
-          Check a metric before people use it: pick it and how to split it.
+          <UiText s="Check a metric before people use it: pick it and how to split it." />
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-4">
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Metric</span>
+          <span className="font-medium"><UiText s="Metric" /></span>
           <NativeSelect aria-label="Metric" className="w-60" value={metric} onChange={(e) => setMetric(e.target.value)}>
-            <NativeSelectOption value="">Choose a metric…</NativeSelectOption>
+            <NativeSelectOption value=""><UiText s="Choose a metric…" /></NativeSelectOption>
             {metrics.map((m) => (
               <NativeSelectOption key={m.id} value={m.name}>
                 {m.name}
@@ -53,14 +54,14 @@ export function TryItSection({ model, projectId }: { model: SemanticModel; proje
         </label>
         {hasTime && (
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Time grain</span>
+            <span className="font-medium"><UiText s="Time grain" /></span>
             <NativeSelect
               aria-label="Time grain"
               className="w-36"
               value={grain}
               onChange={(e) => setGrain(e.target.value)}
             >
-              <NativeSelectOption value="">Default</NativeSelectOption>
+              <NativeSelectOption value=""><UiText s="Default" /></NativeSelectOption>
               {DIMENSION_GRAINS.map((g) => (
                 <NativeSelectOption key={g} value={g}>
                   {g}
@@ -70,11 +71,11 @@ export function TryItSection({ model, projectId }: { model: SemanticModel; proje
           </label>
         )}
         <Button disabled={!metric || run.isPending} onClick={() => run.mutate()}>
-          {run.isPending ? <Loader2 className="animate-spin" /> : <Play />} Run
+          {run.isPending ? <Loader2 className="animate-spin" /> : <Play />} <UiText s="Run" />
         </Button>
       </div>
       <fieldset className="flex flex-col gap-1">
-        <legend className="mb-1 text-sm font-medium">Split by</legend>
+        <legend className="mb-1 text-sm font-medium"><UiText s="Split by" /></legend>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {dimensions.map((d) => (
             <label key={d.id} className="flex items-center gap-2 text-sm">
@@ -88,7 +89,7 @@ export function TryItSection({ model, projectId }: { model: SemanticModel; proje
             </label>
           ))}
           {!dimensions.length && (
-            <p className="text-sm text-muted-foreground">No dimensions yet: the metric runs as one total.</p>
+            <p className="text-sm text-muted-foreground"><UiText s="No dimensions yet: the metric runs as one total." /></p>
           )}
         </div>
       </fieldset>
@@ -129,7 +130,7 @@ export function TryItSection({ model, projectId }: { model: SemanticModel; proje
                 ))}
                 {!rows.length && (
                   <tr>
-                    <td className="px-3 py-4 text-center text-muted-foreground">No rows.</td>
+                    <td className="px-3 py-4 text-center text-muted-foreground"><UiText s="No rows." /></td>
                   </tr>
                 )}
               </tbody>
@@ -137,7 +138,7 @@ export function TryItSection({ model, projectId }: { model: SemanticModel; proje
           </div>
           {run.data.sql && (
             <details>
-              <summary className="cursor-pointer text-sm text-muted-foreground">SQL it runs</summary>
+              <summary className="cursor-pointer text-sm text-muted-foreground"><UiText s="SQL it runs" /></summary>
               <pre className="mt-1 overflow-x-auto rounded bg-muted/50 p-2 font-mono text-xs whitespace-pre-wrap">
                 {run.data.sql}
               </pre>

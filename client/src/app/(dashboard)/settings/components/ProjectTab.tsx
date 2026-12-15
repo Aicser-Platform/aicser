@@ -21,6 +21,7 @@ import { ProjectCard, type ProjectCardStats } from '@/components/Project/Project
 import { ProjectSettingsModal } from '@/components/Project/ProjectSettingsModal';
 import type { Project } from '@/types/project';
 import type { TabComponentProps } from '../page';
+import { useUiText } from '@/lib/i18n/uiText';
 
 const SKELETON_COUNT = 6;
 const STATS_STALE_TIME = 5 * 60 * 1000;
@@ -39,6 +40,7 @@ const fetchProjectStats = async (projectId: string): Promise<ProjectCardStats> =
 };
 
 export const ProjectTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
+  const uiText = useUiText();
   const t = useTranslations('header');
   const queryClient = useQueryClient();
 
@@ -137,7 +139,7 @@ export const ProjectTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
             <div className="flex flex-col gap-2">{skeletonCards}</div>
           )
         ) : projects.length === 0 ? (
-          <Empty description="No projects in this organization" className="py-12" />
+          <Empty description={uiText("No projects in this organization")} className="py-12" />
         ) : layout === 'grid' ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{cards}</div>
         ) : (

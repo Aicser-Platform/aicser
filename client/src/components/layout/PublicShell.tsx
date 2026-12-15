@@ -14,6 +14,7 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { useThemeMode } from '@/components/Providers/ThemeModeContext';
 import { getDefaultAppPath } from '@/utils/appPaths';
 import './PublicShell.css';
+import { UiText } from '@/lib/i18n/uiText';
 
 type Props = {
   children: React.ReactNode;
@@ -50,7 +51,7 @@ export function PublicShell({ children }: Props) {
               className="public-shell-brand-logo"
               priority
             />
-            <span className="public-shell-brand-title">Aicser</span>
+            <span className="public-shell-brand-title"><UiText s="Aicser" /></span>
             {onTry ? null : <span className="public-shell-brand-badge">{t('discover_badge')}</span>}
           </Link>
           <nav className="public-shell-nav">

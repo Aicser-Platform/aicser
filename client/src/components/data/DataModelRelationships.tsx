@@ -25,6 +25,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-
 import { Skeleton } from '@/components/aicser-ui/skeleton';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
+import { UiText } from '@/lib/i18n/uiText';
 
 type ModelColumn = {
   name: string;
@@ -262,8 +263,8 @@ export function DataModelRelationships({
                   <TableHead>{t('rel_from')}</TableHead>
                   <TableHead>{t('rel_to')}</TableHead>
                   <TableHead>{t('rel_join')}</TableHead>
-                  <TableHead>Cardinality</TableHead>
-                  <TableHead>Filter</TableHead>
+                  <TableHead><UiText s="Cardinality" /></TableHead>
+                  <TableHead><UiText s="Filter" /></TableHead>
                   <TableHead className="w-[88px]" />
                 </TableRow>
               </TableHeader>
@@ -382,18 +383,18 @@ export function DataModelRelationships({
                 </NativeSelect>
               </Field>
               <Field>
-                <FieldLabel>Cardinality</FieldLabel>
+                <FieldLabel><UiText s="Cardinality" /></FieldLabel>
                 <NativeSelect className="w-full" value={addForm.cardinality} onChange={(e) => setAddForm((prev) => ({ ...prev, cardinality: e.target.value }))}>
-                  <NativeSelectOption value="one_to_one">One to one</NativeSelectOption>
-                  <NativeSelectOption value="one_to_many">One to many</NativeSelectOption>
-                  <NativeSelectOption value="many_to_many">Many to many</NativeSelectOption>
+                  <NativeSelectOption value="one_to_one"><UiText s="One to one" /></NativeSelectOption>
+                  <NativeSelectOption value="one_to_many"><UiText s="One to many" /></NativeSelectOption>
+                  <NativeSelectOption value="many_to_many"><UiText s="Many to many" /></NativeSelectOption>
                 </NativeSelect>
               </Field>
               <Field>
-                <FieldLabel>Cross-filter direction</FieldLabel>
+                <FieldLabel><UiText s="Cross-filter direction" /></FieldLabel>
                 <NativeSelect className="w-full" value={addForm.cross_filter_direction} onChange={(e) => setAddForm((prev) => ({ ...prev, cross_filter_direction: e.target.value }))}>
-                  <NativeSelectOption value="single">Single direction</NativeSelectOption>
-                  <NativeSelectOption value="both">Both directions</NativeSelectOption>
+                  <NativeSelectOption value="single"><UiText s="Single direction" /></NativeSelectOption>
+                  <NativeSelectOption value="both"><UiText s="Both directions" /></NativeSelectOption>
                 </NativeSelect>
               </Field>
             </div>
@@ -421,18 +422,18 @@ export function DataModelRelationships({
                 </NativeSelect>
               </Field>
               <Field>
-                <FieldLabel>Cardinality</FieldLabel>
+                <FieldLabel><UiText s="Cardinality" /></FieldLabel>
                 <NativeSelect className="w-full" value={editForm.cardinality} onChange={(e) => setEditForm((prev) => ({ ...prev, cardinality: e.target.value }))}>
-                  <NativeSelectOption value="one_to_one">One to one</NativeSelectOption>
-                  <NativeSelectOption value="one_to_many">One to many</NativeSelectOption>
-                  <NativeSelectOption value="many_to_many">Many to many</NativeSelectOption>
+                  <NativeSelectOption value="one_to_one"><UiText s="One to one" /></NativeSelectOption>
+                  <NativeSelectOption value="one_to_many"><UiText s="One to many" /></NativeSelectOption>
+                  <NativeSelectOption value="many_to_many"><UiText s="Many to many" /></NativeSelectOption>
                 </NativeSelect>
               </Field>
               <Field>
-                <FieldLabel>Cross-filter direction</FieldLabel>
+                <FieldLabel><UiText s="Cross-filter direction" /></FieldLabel>
                 <NativeSelect className="w-full" value={editForm.cross_filter_direction} onChange={(e) => setEditForm((prev) => ({ ...prev, cross_filter_direction: e.target.value }))}>
-                  <NativeSelectOption value="single">Single direction</NativeSelectOption>
-                  <NativeSelectOption value="both">Both directions</NativeSelectOption>
+                  <NativeSelectOption value="single"><UiText s="Single direction" /></NativeSelectOption>
+                  <NativeSelectOption value="both"><UiText s="Both directions" /></NativeSelectOption>
                 </NativeSelect>
               </Field>
               <Field>

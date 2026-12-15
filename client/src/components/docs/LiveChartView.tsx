@@ -7,6 +7,7 @@ import { BarChart3, ExternalLink, Loader2, RefreshCw } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { Button } from '@/components/aicser-ui/button';
 import { fetchApi } from '@/utils/api';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 // The dashboards' chart renderer, loaded only when a document holds a chart.
 const SharedChartRenderer = dynamic(() => import('@/components/charts/SharedChartRenderer'), {
@@ -21,6 +22,7 @@ type ChartResponse = {
 
 /** A live chart inside a document: the saved chart, run now with the reader's own access. */
 export function LiveChartView({ node, selected }: NodeViewProps) {
+  const uiText = useUiText();
   const chartId = String(node.attrs.chartId ?? '');
   const caption = (node.attrs.caption as string | null) || null;
   const q = useQuery({
@@ -42,11 +44,11 @@ export function LiveChartView({ node, selected }: NodeViewProps) {
     >
       <div className="doc-live-chart__bar mb-1 flex items-center gap-2 text-xs text-neutral-500" data-print-hide>
         <BarChart3 className="size-3.5" aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate">Live chart · updates when the document opens</span>
-        <Button size="icon-xs" variant="ghost" aria-label="Refresh chart" onClick={() => void q.refetch()} disabled={q.isFetching}>
+        <span className="min-w-0 flex-1 truncate"><UiText s="Live chart · updates when the document opens" /></span>
+        <Button size="icon-xs" variant="ghost" aria-label={uiText("Refresh chart")} onClick={() => void q.refetch()} disabled={q.isFetching}>
           {q.isFetching ? <Loader2 className="animate-spin" /> : <RefreshCw />}
         </Button>
-        <Button asChild size="icon-xs" variant="ghost" aria-label="Open the chart">
+        <Button asChild size="icon-xs" variant="ghost" aria-label={uiText("Open the chart")}>
           <a href={`/chart-designer?chart=${encodeURIComponent(chartId)}`} target="_blank" rel="noreferrer">
             <ExternalLink />
           </a>
@@ -54,7 +56,7 @@ export function LiveChartView({ node, selected }: NodeViewProps) {
       </div>
       {q.isError ? (
         <p className="m-0 p-6 text-center text-sm text-neutral-500">
-          This chart can&apos;t be shown: it was removed, or you don&apos;t have access to its data.
+          <UiText s="This chart can't be shown: it was removed, or you don't have access to its data." />
         </p>
       ) : (
         <div className="doc-live-chart__plot" style={{ height: 280 }}>

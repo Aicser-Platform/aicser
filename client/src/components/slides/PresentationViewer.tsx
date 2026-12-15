@@ -8,9 +8,11 @@ import { slideFooter } from '@/lib/slides/footer';
 import { SLIDE_WIDTH, slideTitle, themeOf, type PresentationBody } from '@/lib/slides/model';
 import { PresentMode } from './PresentMode';
 import { SlideView } from './SlideView';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 /** A presentation read-only (view links): every slide in order, with its notes, and Present. */
 export function PresentationViewer({ body: deck }: Readonly<{ body: PresentationBody }>) {
+  const uiText = useUiText();
   const body = shownDeck(deck);
   const theme = themeOf(body);
   const [presenting, setPresenting] = useState<number | null>(null);
@@ -20,10 +22,10 @@ export function PresentationViewer({ body: deck }: Readonly<{ body: Presentation
       <div className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
         <div className="flex justify-end">
           <Button onClick={() => setPresenting(0)} disabled={!body.slides.length}>
-            <Play /> Present
+            <Play /> <UiText s="Present" />
           </Button>
         </div>
-        <ol className="m-0 flex list-none flex-col gap-6 p-0" aria-label="Slides">
+        <ol className="m-0 flex list-none flex-col gap-6 p-0" aria-label={uiText("Slides")}>
           {body.slides.map((slide, i) => (
             <li key={slide.id} className="flex flex-col gap-2">
               <button
