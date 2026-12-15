@@ -197,9 +197,43 @@ class PluginRegistry:
                 )
                 return None
 
+            raw_allowlist = os.getenv("AISER_PLUGIN_ALLOWLIST", "").strip()
+            if raw_allowlist and source != "manual":
+                allowed_ids = {p.strip() for p in raw_allowlist.split(",") if p.strip()}
+                if manifest.id not in allowed_ids:
+                    logger.info("Plug-in '%s' (%s) skipped: not in AISER_PLUGIN_ALLOWLIST", manifest.id, source)
+                    return None
+
+            from src.core.deployment_mode import is_saas_deployment
+
+            is_first_party = source.startswith("local:") or source == "manual" or manifest.id.startswith("aicser-")
+            allow_third_party_py = os.getenv("AISER_SAAS_ALLOW_THIRD_PARTY_PYTHON_PLUGINS", "false").strip().lower() in (
+                "1",
+                "true",
+                "yes",
+            )
+            block_python_connectors = is_saas_deployment() and not is_first_party and not allow_third_party_py
+
             accepted_contributions: List[Contribution] = []
             for contrib in manifest.contributions:
+                if block_python_connectors and getattr(contrib, "kind", None) == "ai_skill" and getattr(contrib, "target", None):
+                    logger.warning(
+                        "Plug-in '%s' (%s) Python skill target '%s' blocked in Cloud SaaS mode",
+                        manifest.id,
+                        source,
+                        contrib.target,
+                    )
+                    continue
                 if isinstance(contrib, ConnectorContribution):
+                    if block_python_connectors:
+                        logger.warning(
+                            "Plug-in '%s' (%s) Python connector '%s' blocked in Cloud SaaS mode; "
+                            "only declarative contributions (visuals/skills/MCP) or first-party plug-ins may run Python connectors",
+                            manifest.id,
+                            source,
+                            contrib.db_type,
+                        )
+                        continue
                     db_t = contrib.db_type.lower()
                     if db_t in CORE_DB_TYPES:
                         logger.warning(

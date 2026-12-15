@@ -84,12 +84,28 @@ def _summarize_contributions(manifest: PluginManifest) -> List[ContributionSumma
     return summaries
 
 
+def is_plugin_visible_to_org(
+    manifest: PluginManifest,
+    organization_id: Optional[str],
+) -> bool:
+    """Return True if `manifest` is public or explicitly scoped to `organization_id`."""
+    allowed = [o.strip().lower() for o in (manifest.allowed_org_ids or []) if o and o.strip()]
+    if not allowed:
+        return True
+    org = (organization_id or "").strip().lower()
+    if not org or org == INSTANCE_SCOPE_KEY or org == "ce":
+        return False
+    return org in allowed
+
+
 async def is_plugin_entitled(
     manifest: PluginManifest,
     organization_id: Optional[str],
     db: Optional[AsyncSession],
 ) -> bool:
     """Evaluate whether the org's subscription plan entitles it to `manifest`."""
+    if not is_plugin_visible_to_org(manifest, organization_id):
+        return False
     if not manifest.requires_feature:
         return True
     if db is None:
@@ -126,8 +142,11 @@ async def get_plugin_states(
         logger.warning("Could not query plugin_enablements (using manifest defaults): %s", err)
 
     states: List[PluginStateResponse] = []
+    effective_org = organization_id or scope_key
     for manifest in manifests:
-        entitled = await is_plugin_entitled(manifest, organization_id or scope_key, db)
+        if not is_plugin_visible_to_org(manifest, effective_org):
+            continue
+        entitled = await is_plugin_entitled(manifest, effective_org, db)
         row = rows_by_id.get(manifest.id)
         enabled = row.enabled if row is not None else manifest.default_enabled
         active = True and entitled and enabled
@@ -361,7 +380,7 @@ async def set_plugin_enablement(
 ) -> PluginEnablement:
     """Create or update the enablement row for `(scope_key, plugin_id)`."""
     manifest = registry.get_manifest(plugin_id)
-    if manifest is None:
+    if manifest is None or not is_plugin_visible_to_org(manifest, scope_key):
         raise LookupError(f"Plug-in '{plugin_id}' is not installed")
 
     encrypted_str: Optional[str] = None

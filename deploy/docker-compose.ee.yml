@@ -29,6 +29,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    mem_limit: ${POSTGRES_MEMORY:-1g}
     restart: unless-stopped
 
   redis:
@@ -45,6 +46,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    mem_limit: ${REDIS_MEMORY:-512m}
     restart: unless-stopped
 
   keycloak:
@@ -205,6 +207,12 @@ services:
       dockerfile: Dockerfile.prod
       args:
         AISER_VERSION: ${AISER_VERSION:-1.1.1}
+        FLAVOR: ${SERVER_FLAVOR:-full}
+        WITH_MSSQL: ${SERVER_WITH_MSSQL:-true}
+        WITH_PLAYWRIGHT: ${SERVER_WITH_PLAYWRIGHT:-true}
+        WITH_FFMPEG: ${SERVER_WITH_FFMPEG:-true}
+        WITH_OCR: ${SERVER_WITH_OCR:-true}
+    image: aiser-ee-server
     container_name: aiser-server-ee
     # Optional EE settings documented in .env.ee.example (decision layer, router fallbacks,
     # hedging, residency, SCIM, forecasting, audit/SIEM…) go in deploy/.env.ee (git-ignored).
@@ -223,6 +231,11 @@ services:
       # Scheduled notebook runs (the notebook-runner service); off while the key is empty.
       NOTEBOOK_RUNNER_URL: ${NOTEBOOK_RUNNER_URL:-http://notebook-runner:8200}
       NOTEBOOK_RUNNER_KEY: ${NOTEBOOK_RUNNER_KEY:-}
+      TELEGRAM_WEBHOOK_URL: ${TELEGRAM_WEBHOOK_URL:-}
+      TELEGRAM_MARKET_BOT_TOKEN: ${TELEGRAM_MARKET_BOT_TOKEN:-}
+      TELEGRAM_MARKET_BOT_USERNAME: ${TELEGRAM_MARKET_BOT_USERNAME:-}
+      TELEGRAM_MARKET_WEBHOOK_SECRET: ${TELEGRAM_MARKET_WEBHOOK_SECRET:-}
+      TELEGRAM_MARKET_MINI_APP_SHORT_NAME: ${TELEGRAM_MARKET_MINI_APP_SHORT_NAME:-}
       # Voice input on this server (the whisper service, profile "voice"). Empty: the AI provider's
       # audio model hears it instead.
       AISER_STT_URL: ${AISER_STT_URL:-}
@@ -491,11 +504,11 @@ services:
       # A cold start loads the local models first (up to ~3 min). Shorter, and `up` gave up on the
       # client and worker that wait for the server, leaving the app down after a deploy.
       start_period: 600s
+    mem_limit: ${SERVER_MEMORY:-3g}
     restart: unless-stopped
     networks: [default, runner]
 
   worker:
-    build: *server-build
     image: aiser-ee-server
     container_name: aiser-worker-ee
     env_file: *server-env-file
@@ -517,13 +530,15 @@ services:
       - /bin/sh
       - -c
       - db_env="$$(python scripts/db_roles.py env)" && eval "$$db_env" && exec python -m arq src.shared.jobs.worker.WorkerSettings
+    mem_limit: ${WORKER_MEMORY:-2g}
     restart: unless-stopped
     networks: [default, runner]
 
-  # Scheduled notebook runs: Python in WebAssembly (Pyodide) on Deno, the same engine as the
-  # browser notebook. Sandboxed — no secrets but its own key, read-only, unprivileged, and on an
-  # internal network that reaches only the Aicser server (every data call goes back through it,
-  # as the notebook's owner). Set NOTEBOOK_RUNNER_KEY in deploy/.env.ee to turn it on.
+  # Code Mode (`run_python` in Aicser Agent) and scheduled notebook runs: Python in WebAssembly
+  # (Pyodide) on Deno, the same engine as the browser notebook. Sandboxed — no secrets but its own
+  # key, read-only, unprivileged, and on an internal network that reaches only the Aicser server
+  # (every data call goes back through it, as the person). Default-on because Code Mode depends on it;
+  # set NOTEBOOK_RUNNER_KEY in deploy/.env.ee to activate.
   notebook-runner:
     build:
       context: ./notebook-runner
@@ -655,6 +670,7 @@ services:
     depends_on:
       server:
         condition: service_healthy
+    mem_limit: ${CLIENT_MEMORY:-1g}
     restart: unless-stopped
 
 volumes:

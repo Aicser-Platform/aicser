@@ -2,6 +2,7 @@
 
 services:
   keycloak:
+    profiles: [keycloak]
     image: quay.io/keycloak/keycloak:24.0.5
     command: start-dev --import-realm
     environment:
@@ -94,6 +95,10 @@ services:
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
       TELEGRAM_WEBHOOK_URL: ${TELEGRAM_WEBHOOK_URL:-}
+      TELEGRAM_MARKET_BOT_TOKEN: ${TELEGRAM_MARKET_BOT_TOKEN:-}
+      TELEGRAM_MARKET_BOT_USERNAME: ${TELEGRAM_MARKET_BOT_USERNAME:-}
+      TELEGRAM_MARKET_WEBHOOK_SECRET: ${TELEGRAM_MARKET_WEBHOOK_SECRET:-}
+      TELEGRAM_MARKET_MINI_APP_SHORT_NAME: ${TELEGRAM_MARKET_MINI_APP_SHORT_NAME:-}
       STRIPE_ENABLED: ${STRIPE_ENABLED:-true}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
@@ -160,9 +165,6 @@ services:
       S3_REGION: ${DEV_S3_REGION:-us-east-1}
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    depends_on:
-      keycloak:
-        condition: service_started
 
   # Local S3 for the lakehouse (pipelines' Bronze/Silver/Gold Iceberg tables): MinIO, started by `make dev-ee`.
   # Production keeps its real S3 bucket config (docker-compose.ee.yml / ee.prod.yml read S3_* from .env);

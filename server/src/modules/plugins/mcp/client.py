@@ -35,8 +35,27 @@ def _is_disallowed_ip(ip_str: str) -> bool:
     )
 
 
-def validate_mcp_url(url: str, allow_private: Optional[bool] = None) -> str:
-    """Validate that an MCP endpoint URL uses HTTP(S) and does not point to private/loopback/metadata hosts."""
+def _host_in_allowlist(hostname: str, raw_allowlist: str) -> bool:
+    """Match hostname against a comma-separated list of exact hosts or '.suffix' domains."""
+    entries = [e.strip().lower() for e in raw_allowlist.split(",") if e.strip()]
+    if not entries:
+        return True
+    for entry in entries:
+        if entry.startswith("."):
+            if hostname == entry[1:] or hostname.endswith(entry):
+                return True
+        elif hostname == entry:
+            return True
+    return False
+
+
+def validate_mcp_url(
+    url: str,
+    allow_private: Optional[bool] = None,
+    require_https: Optional[bool] = None,
+) -> str:
+    """Validate that an MCP endpoint URL uses HTTP(S), honors optional HTTPS/host allowlists,
+    and does not point to private/loopback/metadata hosts."""
     if not url or not isinstance(url, str):
         raise McpSSRFError("MCP endpoint URL cannot be empty")
 
@@ -54,6 +73,18 @@ def validate_mcp_url(url: str, allow_private: Optional[bool] = None) -> str:
             "true",
             "yes",
         )
+
+    if require_https is None:
+        from src.core.deployment_mode import is_saas_deployment
+
+        require_https = is_saas_deployment() and not allow_private
+
+    if require_https and parsed.scheme != "https":
+        raise McpSSRFError("Cloud SaaS MCP endpoints must use https://")
+
+    raw_allowlist = os.getenv("AISER_MCP_ALLOWED_HOSTS", "").strip()
+    if raw_allowlist and not _host_in_allowlist(hostname, raw_allowlist):
+        raise McpSSRFError(f"MCP host '{hostname}' is not in AISER_MCP_ALLOWED_HOSTS")
 
     if allow_private:
         return url.strip()

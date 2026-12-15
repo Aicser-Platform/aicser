@@ -666,7 +666,7 @@ const DataSourcesPage: React.FC = () => {
             />
 
             <Sheet open={!!profileDataSource} onOpenChange={(open) => { if (!open) { setProfileDataSource(null); setProfileResult(null); } }}>
-                <SheetContent className="w-[700px] sm:max-w-[700px] data-[side=right]:sm:max-w-[700px]">
+                <SheetContent className="w-full sm:max-w-[700px] data-[side=right]:sm:max-w-[700px]">
                     <SheetHeader>
                         <SheetTitle className="inline-flex items-center gap-2">
                             <ScanSearch className="size-4 text-primary" />

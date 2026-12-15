@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aicser-plugin-sculta"
+version = "1.0.0"
+description = "Headless 3D modeling, studio PNG rendering, SVG technical blueprints, and CAD export (GLB/STL/STEP) powered by Sculta"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["aicser_plugin_sculta*"]
+
+[project.entry-points."aicser.plugins"]
+sculta = "aicser_plugin_sculta:manifest"

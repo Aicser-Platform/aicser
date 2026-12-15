@@ -29,16 +29,26 @@ async def _post(url: str, payload: Dict[str, Any]) -> bool:
     return True
 
 
-def _bot_token() -> Optional[str]:
+def _bot_token(*, market: bool = False) -> Optional[str]:
     from src.core.config import settings
 
+    if market:
+        m = getattr(settings, "TELEGRAM_MARKET_BOT_TOKEN", None) or None
+        if m:
+            return m
     return getattr(settings, "TELEGRAM_BOT_TOKEN", None) or None
 
 
-async def telegram_to_chat(chat_id: Any, text: str, reply_markup: Optional[Dict[str, Any]] = None) -> Optional[int]:
-    """A message to a Telegram chat through the Aicser bot (a person's, or a shop customer's). Returns the sent
-    message's id, or None when the bot isn't set up or Telegram refused."""
-    token = _bot_token()
+async def telegram_to_chat(
+    chat_id: Any,
+    text: str,
+    reply_markup: Optional[Dict[str, Any]] = None,
+    *,
+    market: bool = False,
+) -> Optional[int]:
+    """A message to a Telegram chat through the Aicser bot (or dedicated Market bot when ``market=True``). Returns the
+    sent message's id, or None when the bot isn't set up or Telegram refused."""
+    token = _bot_token(market=market)
     if not token or not chat_id:
         return None
     async with aiohttp.ClientSession() as session:
@@ -53,9 +63,16 @@ async def telegram_to_chat(chat_id: Any, text: str, reply_markup: Optional[Dict[
             return ((body or {}).get("result") or {}).get("message_id")
 
 
-async def telegram_photo_to_chat(chat_id: Any, photo: bytes, caption: str = "", filename: str = "photo.jpg") -> bool:
-    """A photo (a shop's payment QR) to a Telegram chat through the Aicser bot."""
-    token = _bot_token()
+async def telegram_photo_to_chat(
+    chat_id: Any,
+    photo: bytes,
+    caption: str = "",
+    filename: str = "photo.jpg",
+    *,
+    market: bool = False,
+) -> bool:
+    """A photo (a shop's payment QR) to a Telegram chat through the Aicser bot (or Market bot when ``market=True``)."""
+    token = _bot_token(market=market)
     if not token or not chat_id or not photo:
         return False
     form = aiohttp.FormData()

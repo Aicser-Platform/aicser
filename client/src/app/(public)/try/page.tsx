@@ -3,7 +3,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Alert } from '@/components/aicser-ui/alert';
+import { Badge } from '@/components/aicser-ui/badge';
 import { Button } from '@/components/aicser-ui/button';
+import { Input } from '@/components/aicser-ui/input';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { clearIntentionalLogout } from '@/auth/logoutBarrier';
@@ -37,12 +39,29 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
 }
 
 const BUSINESS_KEY = 'aicser.try.business';
+const REF_KEY = 'aicser.try.ref';
 
 function rememberedBusiness(): string {
   try {
     return localStorage.getItem(BUSINESS_KEY) || 'ecommerce';
   } catch {
     return 'ecommerce';
+  }
+}
+
+function visitRefCode(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const raw = (params.get('ref') || params.get('invite') || params.get('perk') || '').trim();
+    if (/^[A-Za-z0-9_-]{4,32}$/.test(raw)) {
+      localStorage.setItem(REF_KEY, raw.toUpperCase());
+      return raw.toUpperCase();
+    }
+    const saved = (localStorage.getItem(REF_KEY) || '').trim();
+    return /^[A-Za-z0-9_-]{4,32}$/.test(saved) ? saved : '';
+  } catch {
+    return '';
   }
 }
 
@@ -62,10 +81,13 @@ export default function TryPage() {
   const [config, setConfig] = useState<SandboxConfig | null | undefined>(undefined);
   const [error, setError] = useState('');
   const [humanToken, setHumanToken] = useState('');
+  const [refCode, setRefCode] = useState('');
+  const [showCodeInput, setShowCodeInput] = useState(false);
   const humanBox = useRef<HTMLDivElement>(null);
   const started = useRef(false);
 
   useEffect(() => {
+    setRefCode(visitRefCode());
     call<SandboxConfig>('config').then(setConfig).catch(() => setConfig(null));
   }, []);
 
@@ -96,9 +118,11 @@ export default function TryPage() {
     if (started.current || !config?.enabled || !humanReady) return;
     started.current = true;
     const business = rememberedBusiness();
+    const activeRef = (refCode || visitRefCode()).trim() || undefined;
     void call<{ next: string }>('start', {
       business,
       source: visitSource(),
+      ref_code: activeRef,
       accepted_terms: true,
       human_token: humanToken || undefined,
     }).then((next) => {
@@ -111,7 +135,7 @@ export default function TryPage() {
       started.current = false;
       setError(err.message || t('failed'));
     });
-  }, [config, humanReady, humanToken, t]);
+  }, [config, humanReady, humanToken, refCode, t]);
 
   if (config === undefined) {
     return (
@@ -137,6 +161,39 @@ export default function TryPage() {
             <Spinner className="size-7" />
             <h1 className="m-0 text-xl font-semibold">{t('opening_trial')}</h1>
             <p className="m-0 text-sm text-muted-foreground">{t('opening_trial_body')}</p>
+            {refCode ? (
+              <Badge variant="secondary" className="text-xs">
+                Perk code applied: {refCode}
+              </Badge>
+            ) : config?.human_check_site_key && !humanToken ? (
+              showCodeInput ? (
+                <div className="flex w-full max-w-xs items-center gap-2">
+                  <Input
+                    value={refCode}
+                    onChange={(e) => {
+                      const val = e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32);
+                      setRefCode(val);
+                      try {
+                        if (val) localStorage.setItem(REF_KEY, val);
+                        else localStorage.removeItem(REF_KEY);
+                      } catch {
+                        // ignore storage errors
+                      }
+                    }}
+                    placeholder="Optional perk or referral code"
+                    className="h-8 text-xs"
+                  />
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowCodeInput(true)}
+                  className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                >
+                  Have a referral or perk code? (Optional)
+                </button>
+              )
+            ) : null}
             <div ref={humanBox} />
           </>
         )}

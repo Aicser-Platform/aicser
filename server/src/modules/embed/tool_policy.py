@@ -27,7 +27,7 @@ ROUTES = {
                          sku=_SKU),
     "embed.publish": tool(T.INTERNAL, "Publish an assistant's draft so people can use it (an approver may review it).",
                           sku=_SKU),
-    "embed.versions": tool(T.READ, "An assistant's versions.", sku=_SKU),
+    "embed.versions": tool(T.READ, "List saved versions and history of an AI assistant.", sku=_SKU),
     "embed.rollback": tool(T.INTERNAL, "Put an assistant back to an earlier version.", sku=_SKU),
     "embed.memory": tool(T.READ, "Facts an assistant remembers for everyone who uses it.", sku=_SKU),
     "embed.add_fact": tool(T.INTERNAL, "Teach an assistant a fact it should use with everyone.", sku=_SKU),

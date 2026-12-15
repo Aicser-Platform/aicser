@@ -208,3 +208,26 @@ def test_order_receipt_json_and_html():
     assert rct["tax_amount"] == 1.82
     html_out = receipts.render_receipt_html(rct)
     assert "RCT-261213-7" in html_out and "K001-123" in html_out and "PAID" in html_out
+
+
+@pytest.mark.asyncio
+async def test_agent_kill_switch_and_guardrails():
+    from src.modules.agent import policy as agent_policy
+
+    g = agent_policy.clean_guardrails({"paused": True, "max_daily_spend_usd": 50, "max_external_msgs_per_hour": 25})
+    assert g == {"paused": True, "max_daily_spend_usd": 50.0, "max_external_msgs_per_hour": 25}
+
+    with patch.object(agent_policy, "get_policy", AsyncMock(return_value={"trust": {"guardrails": {"paused": True}}})):
+        ok, reason = await agent_policy.check_agent_guardrails("org-1")
+        assert ok is False and "paused" in (reason or "").lower()
+
+    with patch.object(agent_policy, "get_policy", AsyncMock(return_value={"trust": {"guardrails": {"paused": False, "max_external_msgs_per_hour": 50}}})):
+        ok2, reason2 = await agent_policy.check_agent_guardrails("org-1")
+        assert ok2 is True and reason2 is None
+
+
+def test_shop_capture_routes_in_tool_policy():
+    from src.modules.apps.tool_policy import ROUTES
+
+    assert "apps.shop_barcode_lookup" in ROUTES
+    assert "apps.shop_quick_product" in ROUTES

@@ -51,7 +51,7 @@ import { applyPresetWithScaffolds } from './utils/layoutScaffolds';
 import { buildStoryStarterLayout, type StoryStarterId } from './utils/storyStarters';
 import { inferPrimaryDataSourceId } from './utils/filterFieldUsage';
 import type { DashboardFilter } from '@/types/dashboard';
-import shortid from 'shortid';
+import { newId } from '@/utils/id';
 import { type LayoutPreset } from './components/LayoutPresetsMenu';
 import type { DashboardPageItem } from './components/DashboardPageTabs';
 import { chartService, type DashboardTemplate } from './services/chartService';
@@ -1063,7 +1063,7 @@ export default function NewDashboardStudio() {
     async (partial: Partial<DashboardFilter>) => {
       const primaryDs = inferPrimaryDataSourceId(widgets);
       const filter: DashboardFilter = {
-        id: shortid.generate(),
+        id: newId(),
         name: partial.name || td('new_filter_default'),
         type: partial.type || 'dropdown',
         field: partial.field || '',
