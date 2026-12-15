@@ -152,7 +152,8 @@ services:
       AICSER_LLM_KV_TYPE: ${AICSER_LLM_KV_TYPE:-q8_0}
       # Optional drafter (Gemma 4's "mtp-….gguf", about 60 MB, in the same folder): it proposes the next words and
       # the model checks each one. Measured 2026-12-15 on an Intel Arc laptop GPU: E4B writes about 23 tokens/s
-      # with it and 13–16 without, Khmer like English. Off by default: not measured on a CPU yet.
+      # with it and 13–16 without, E2B 41 against 28, Khmer like English. Leave it off on a CPU: there it made E2B
+      # slower (12 tokens/s against 18).
       AICSER_LLM_DRAFT: ${AICSER_LLM_DRAFT-}
       AICSER_LLM_DRAFT_TOKENS: ${AICSER_LLM_DRAFT_TOKENS:-2}
       # Finished prompts kept in RAM for the next question, in MiB. llama.cpp's own default (8192) is as large as
