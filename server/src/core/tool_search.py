@@ -102,8 +102,10 @@ async def _tool_vectors(specs: Sequence[ToolSpec]) -> Dict[str, List[float]]:
     return {s.name: _vectors[keys[s.name]] for s in specs if keys[s.name] in _vectors}
 
 
-async def search_tools(query: str, specs: Iterable[ToolSpec], limit: int = 8) -> List[Tuple[ToolSpec, float]]:
-    """The best matches for ``query`` (best first) with their score in 0..1."""
+async def search_tools(query: str, specs: Iterable[ToolSpec], limit: int = 8, *,
+                       by_meaning: bool = True) -> List[Tuple[ToolSpec, float]]:
+    """The best matches for ``query`` (best first) with their score in 0..1. ``by_meaning`` off: by words alone, at once,
+    for when the embedding service doesn't answer."""
     pool = list(specs)
     query = (query or "").strip()
     if not pool or not query:
@@ -112,7 +114,7 @@ async def search_tools(query: str, specs: Iterable[ToolSpec], limit: int = 8) ->
     idf = _idf(pool)
     lexical = {s.name: _lexical(words, s, idf) for s in pool}
     semantic: Dict[str, float] = {}
-    tool_vecs = await _tool_vectors(pool)
+    tool_vecs = await _tool_vectors(pool) if by_meaning else {}
     if tool_vecs:
         qvec = (await _embed([query]))[0]
         if qvec:

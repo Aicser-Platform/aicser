@@ -145,7 +145,15 @@ class ToolRefused(Exception):
 # counts as untrusted, so anything reaching outside the company still has to be asked for directly, where the person
 # approves it. Results are capped so one call can't flood the script.
 CODE_CLIENT = "code"
-NOT_FROM_CODE = {"run_python", "run_notebook", "deep_research"}  # the sandbox itself; research runs for minutes
+NOT_FROM_CODE = {"run_python", "run_notebook", "deep_research",  # the sandbox itself; research runs for minutes
+                 "try_new_tool", "save_new_tool"}  # a script never writes the next script
+MADE_TOOL_PREFIX = "my__"  # a saved script doesn't call saved scripts: no loops, no reach beyond what it declared
+
+
+def not_from_code(name: str) -> bool:
+    return name in NOT_FROM_CODE or name.startswith(MADE_TOOL_PREFIX)
+
+
 MAX_CODE_RESULT = 400_000
 
 
@@ -153,7 +161,7 @@ async def call_as(caller: ToolCaller, name: str, args: Dict[str, Any], *, client
                   confirm: bool = False) -> Dict[str, Any]:
     """One tool call as the person, with every approval rule (tools API, CLI and Code Mode alike)."""
     from_code = client == CODE_CLIENT
-    if from_code and name in NOT_FROM_CODE:
+    if from_code and not_from_code(name):
         raise ToolRefused(400, f"{name} can't be called from code.")
     specs, policy = await _permitted(caller)
     spec = specs.get(name)
@@ -206,7 +214,7 @@ async def call_as(caller: ToolCaller, name: str, args: Dict[str, Any], *, client
 async def info_as(caller: ToolCaller, name: str) -> Dict[str, Any]:
     specs, _policy = await _permitted(caller)
     spec = specs.get(name)
-    if spec is None or name in NOT_FROM_CODE:
+    if spec is None or not_from_code(name):
         raise ToolRefused(404, f"There is no tool named {name} that you can use.")
     return _public(spec, schema=True)
 
@@ -214,7 +222,7 @@ async def info_as(caller: ToolCaller, name: str) -> Dict[str, Any]:
 async def find_as(caller: ToolCaller, q: str, limit: int = 10) -> Dict[str, Any]:
     specs, _policy = await _permitted(caller)
     hits = await search_tools(q, specs.values(), limit=limit)
-    return {"tools": [{**_public(s, schema=True), "score": score} for s, score in hits if s.name not in NOT_FROM_CODE]}
+    return {"tools": [{**_public(s, schema=True), "score": score} for s, score in hits if not not_from_code(s.name)]}
 
 
 @router.post("/{name}/call")
