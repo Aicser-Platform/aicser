@@ -30,6 +30,10 @@ _TOOL = {"type": "function", "function": {
 
 SPEED_PROMPT = "Count from 1 to 40, numbers separated by commas, nothing else."
 SPEED_TOKENS = 120
+# Long enough that reading it takes measurable time, short enough for a CPU (about 15 s at 36 tokens a second).
+READING_LINE = "The branch counted its stock, checked the totals and sent the report to the main office. "
+READING_LINES = 30
+READING_TIMEOUT_S = 90.0
 NO_THINKING = {"enable_thinking": False}
 # Room for a model that thinks anyway (a template that ignores the switch) to still reach the tool call.
 TOOL_CHECK_TOKENS = 1024
@@ -194,6 +198,26 @@ def _writing_speed(resp: Dict[str, Any], took: float) -> Optional[float]:
     return round(produced / max(took, 0.05), 1)
 
 
+async def reading_speed(conn: Connection, model: str) -> Optional[float]:
+    """Tokens a second the model reads a request at: what decides how long a long request keeps a person waiting.
+    The server's own measure when it gives one (llama.cpp timings), else request tokens over the time to the first
+    word. The opening differs every time, so nothing is answered from the server's prompt cache."""
+    prompt = f"Note {time.time_ns()}. " + READING_LINE * READING_LINES + "Reply with the single word OK."
+    t0 = time.monotonic()
+    try:
+        resp = await _chat(conn, model, {"messages": [{"role": "user", "content": prompt}], "max_tokens": 1,
+                                         "temperature": 0}, READING_TIMEOUT_S)
+    except httpx.TimeoutException:
+        return round(len(prompt) / 5 / READING_TIMEOUT_S, 1)  # slower than this
+    except Exception:  # noqa: BLE001 - unreachable or refused: not known
+        return None
+    reported = (resp.get("timings") or {}).get("prompt_per_second")
+    if isinstance(reported, (int, float)) and reported > 0:
+        return round(float(reported), 1)
+    read = _int((resp.get("usage") or {}).get("prompt_tokens"))
+    return round(read / max(time.monotonic() - t0, 0.05), 1) if read else None
+
+
 def timeout_scale(profile: Optional[Dict[str, Any]]) -> float:
     """How much longer than a cloud model this one may take (1 = cloud speed, at most 10)."""
     tps = (profile or {}).get("tokens_per_s")
@@ -225,6 +249,7 @@ async def run_checks(conn: Connection, kind: str, model: str) -> Dict[str, Any]:
     except Exception:  # noqa: BLE001 - the model answered once; its speed is simply unknown
         out["tokens_per_s"] = None
     out["speed"] = speed_label(out["tokens_per_s"])
+    out["read_tokens_per_s"] = await _safe(reading_speed(conn, model))
     try:
         tool = await _chat(conn, model, {"messages": [{"role": "user", "content": "What is the weather in Paris? Use the tool."}],
                                          "tools": [_TOOL], "tool_choice": "auto", "max_tokens": TOOL_CHECK_TOKENS,
