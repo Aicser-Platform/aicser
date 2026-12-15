@@ -17,6 +17,7 @@ import { Field, FieldError, FieldLabel } from '@/components/aicser-ui/field';
 import { Input } from '@/components/aicser-ui/input';
 import { Segmented } from '@/components/aicser-ui/segmented';
 import { Spinner } from '@/components/aicser-ui/spinner';
+import { UiText } from '@/lib/i18n/uiText';
 
 export const dynamic = 'force-dynamic';
 
@@ -143,7 +144,7 @@ export default function ResetPasswordPage() {
                 aria-label={t('logo_home_aria')}
               >
                 <Image src="/aiser-logo.png" alt={t('logo_alt')} width={40} height={40} priority />
-                <span className="logo-name">Aicser</span>
+                <span className="logo-name"><UiText s="Aicser" /></span>
               </a>
 
               <h1 className="login-reset-title">{t('reset_password')}</h1>

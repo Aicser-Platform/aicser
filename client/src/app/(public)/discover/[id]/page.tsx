@@ -26,6 +26,7 @@ import { socialFeedService, formatTimeAgo, type FeedItem, type ReactionType } fr
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useFeedItemInteractions } from '@/hooks/feed/useFeedInteractions';
 import { useDiscoverReferral, getStoredDiscoverReferral } from '@/hooks/discover/useDiscoverReferral';
+import { UiText } from '@/lib/i18n/uiText';
 
 function DiscoverDetailAuthorRow({ item }: { item: FeedItem }) {
   const t = useTranslations('discover');
@@ -59,7 +60,7 @@ function DiscoverDetailAuthorRow({ item }: { item: FeedItem }) {
             )}
             {isAuthor ? (
               <span className="shrink-0 rounded-full bg-[var(--ant-color-primary-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--ant-color-primary)]">
-                Author
+                <UiText s="Author" />
               </span>
             ) : null}
           </div>

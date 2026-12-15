@@ -23,6 +23,7 @@ import './TableWidget.css';
 import { useTranslations } from 'next-intl';
 import type { ConditionalFormattingRule } from '../Properties/ConditionalFormattingEditor';
 import { getCellStyle, getRowStyle } from './utils/conditionalFormatting';
+import { useUiText } from '@/lib/i18n/uiText';
 
 // Below this, a plain scroll is already fine — a measured height
 
@@ -148,6 +149,7 @@ export const TableWidget: React.FC<TableWidgetProps> = ({
   activeCrossFilterValues = [],
   onCrossFilter,
 }) => {
+  const uiText = useUiText();
   const t = useTranslations('table_widget');
   const tCommon = useTranslations('common');
   const {
@@ -481,11 +483,11 @@ export const TableWidget: React.FC<TableWidgetProps> = ({
             <span className="mr-auto font-medium">
               {sorted.length > 0 ? t('showing_range', { start: rangeStart, end: rangeEnd, total: sorted.length }) : t('no_records')}
             </span>
-            <Button type="button" variant="outline" size="icon-sm" aria-label="Previous page" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>
+            <Button type="button" variant="outline" size="icon-sm" aria-label={uiText("Previous page")} disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>
               <ChevronLeft />
             </Button>
             <span>{safePage} / {pageCount}</span>
-            <Button type="button" variant="outline" size="icon-sm" aria-label="Next page" disabled={safePage >= pageCount} onClick={() => setPage(safePage + 1)}>
+            <Button type="button" variant="outline" size="icon-sm" aria-label={uiText("Next page")} disabled={safePage >= pageCount} onClick={() => setPage(safePage + 1)}>
               <ChevronRight />
             </Button>
           </div>

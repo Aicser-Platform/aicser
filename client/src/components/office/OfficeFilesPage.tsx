@@ -16,6 +16,7 @@ import type { OfficeFileSummary, OfficeStore } from '@/lib/office/store';
 import { useProjectStore } from '@/stores/useProjectStore';
 import { ApprovalsPanel } from './ApprovalsPanel';
 import { FileTypeIcon } from './FileTypeIcon';
+import { UiText } from '@/lib/i18n/uiText';
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -146,7 +147,7 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
             </Button>
             {(noun === 'presentation' || noun === 'document') && <DesignPicker inHeader />}
             <Button onClick={() => create.mutate(undefined)} disabled={create.isPending}>
-              <Plus /> New {noun}
+              <Plus /> <UiText s="New" /> {noun}
             </Button>
           </div>
         </header>
@@ -175,7 +176,7 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
             role="status"
             className="m-0 rounded-lg border-2 border-dashed border-ring p-6 text-center text-sm text-muted-foreground"
           >
-            Drop a {extension} file to open it as a new {noun}.
+            <UiText s="Drop a" /> {extension} file to open it as a new {noun}.
           </p>
         )}
 
@@ -189,7 +190,7 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
           <div role="alert" className="flex flex-col items-start gap-2 text-sm">
             {title} could not be loaded: {message(list.error)}
             <Button size="sm" variant="outline" onClick={() => void list.refetch()}>
-              Retry
+              <UiText s="Retry" />
             </Button>
           </div>
         ) : items.length ? (

@@ -20,6 +20,7 @@ import { columnRef, errorText, usesColumn } from '@/lib/semantic/refs';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DefinitionDialog, type DefinitionValues } from './DefinitionDialog';
 import { SchemaPanel } from './SchemaPanel';
+import { UiText } from '@/lib/i18n/uiText';
 
 const STATUS: Record<MetricStatus, { label: string; tone: Tone }> = {
   official: { label: 'Official', tone: 'good' },
@@ -75,9 +76,9 @@ export function MetricsSection({ model, projectId }: { model: SemanticModel; pro
       />
       <section aria-label="Metrics" className="flex min-w-0 flex-1 flex-col gap-3 rounded-xl border bg-card p-4">
         <header className="flex items-center justify-between gap-2">
-          <h3 className="font-semibold">Metrics</h3>
+          <h3 className="font-semibold"><UiText s="Metrics" /></h3>
           <Button size="sm" variant="outline" onClick={() => setEditing({})}>
-            <Plus /> Add
+            <Plus /> <UiText s="Add" />
           </Button>
         </header>
         {column && (
@@ -98,7 +99,7 @@ export function MetricsSection({ model, projectId }: { model: SemanticModel; pro
                   setDimensionStart({ name: slug(column.column), expression: columnRef(column.table, column.column) })
                 }
               >
-                <Plus /> Dimension
+                <Plus /> <UiText s="Dimension" />
               </Button>
               <Button
                 size="xs"
@@ -127,11 +128,11 @@ export function MetricsSection({ model, projectId }: { model: SemanticModel; pro
             <table aria-label="Metrics" className="w-full text-sm">
               <thead className="text-left text-muted-foreground">
                 <tr className="border-b">
-                  <th className="py-2 pr-3 font-medium">Name</th>
-                  <th className="py-2 pr-3 font-medium">Calculation</th>
-                  <th className="py-2 pr-3 font-medium">Status</th>
+                  <th className="py-2 pr-3 font-medium"><UiText s="Name" /></th>
+                  <th className="py-2 pr-3 font-medium"><UiText s="Calculation" /></th>
+                  <th className="py-2 pr-3 font-medium"><UiText s="Status" /></th>
                   <th className="py-2 font-medium">
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only"><UiText s="Actions" /></span>
                   </th>
                 </tr>
               </thead>
@@ -232,7 +233,7 @@ export function MetricsSection({ model, projectId }: { model: SemanticModel; pro
                 {!metrics.length && (
                   <tr>
                     <td colSpan={4} className="py-8 text-center text-muted-foreground">
-                      No metrics yet. Add one, or pick a column in the schema to start from it.
+                      <UiText s="No metrics yet. Add one, or pick a column in the schema to start from it." />
                     </td>
                   </tr>
                 )}

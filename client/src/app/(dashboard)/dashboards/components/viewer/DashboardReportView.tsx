@@ -9,7 +9,7 @@ import { displayTitle } from '../../utils/widgetAutoTitle';
 import type { LayoutItem, RuntimeFilter, WidgetInstance } from '../../stores/useDashboardStore';
 import type { DashboardViewerMeta } from './DashboardViewerShell';
 import './DashboardReportView.css';
-
+import { appLocale } from '@/lib/i18n/appLocale';
 /**
  * A dashboard as a paginated document (PDF export → "Report"): a cover with the title, date and
  * filters, the KPIs together, then one chart per page with its title, description and source —
@@ -88,7 +88,7 @@ export function DashboardReportView({
   }, [dataReady, widgets]);
 
   const filters = runtimeFilters.filter((f) => f && f.field && f.value !== undefined && f.value !== null && f.value !== '');
-  const today = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+  const today = new Date().toLocaleDateString(appLocale(), { year: 'numeric', month: 'long', day: 'numeric' });
 
   const card = (w: WidgetInstance, tall: boolean) => (
     <figure className={`report-figure${tall ? ' report-figure-tall' : ''}`} key={w.id}>

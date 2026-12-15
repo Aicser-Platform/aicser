@@ -30,7 +30,7 @@ import { Button } from '@/components/aicser-ui/button';
 import { Card, CardContent } from '@/components/aicser-ui/card';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/aicser-ui/dropdown-menu';
 import { Empty } from '@/components/aicser-ui/empty';
-
+import { appLocale } from '@/lib/i18n/appLocale';
 const FeedDetailPage: React.FC = () => {
   const t = useTranslations('feed');
   const params = useParams<{ id: string }>();
@@ -222,7 +222,7 @@ const FeedDetailPage: React.FC = () => {
     }
   })();
   const snapshotDate = item.snapshot?.capturedAt
-    ? new Date(item.snapshot.capturedAt).toLocaleDateString(undefined, {
+    ? new Date(item.snapshot.capturedAt).toLocaleDateString(appLocale(), {
         month: 'short',
         day: 'numeric',
         year: 'numeric',

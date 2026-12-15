@@ -52,6 +52,7 @@ import {
   useTelegramMainButton,
 } from '@/hooks/useTelegramWebApp';
 import { applyStorefrontBrandColor } from '@/lib/storefrontBrand';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 export type VariantOption = {
   sku: string;
@@ -221,6 +222,7 @@ async function shopFetch<T>(path: string, init?: RequestInit, sessionToken?: str
 const ORDER_STEPS = ['New', 'Accepted', 'Ready', 'Delivered'] as const;
 
 export function StorefrontMiniApp({ code }: { code: string }) {
+  const uiText = useUiText();
   const t = useTranslations('storefront');
   const [info, setInfo] = useState<StorefrontInfo | null>(null);
   const [products, setProducts] = useState<StorefrontProduct[]>([]);
@@ -694,7 +696,7 @@ export function StorefrontMiniApp({ code }: { code: string }) {
                 <h1 className="m-0 flex items-center gap-1.5 truncate text-base font-semibold">
                   <span className="truncate">{info.name}</span>
                   {info.verified ? (
-                    <BadgeCheck className="size-4 shrink-0 text-primary" aria-label="Verified merchant" />
+                    <BadgeCheck className="size-4 shrink-0 text-primary" aria-label={uiText("Verified merchant")} />
                   ) : null}
                 </h1>
                 {info.brand?.tagline ? (
@@ -708,7 +710,7 @@ export function StorefrontMiniApp({ code }: { code: string }) {
             </div>
             <div className="flex items-center gap-1.5">
               {info.currencies && info.currencies.length > 1 ? (
-                <div className="flex items-center rounded-full border bg-muted/40 p-0.5 text-[11px]" role="group" aria-label="Display currency">
+                <div className="flex items-center rounded-full border bg-muted/40 p-0.5 text-[11px]" role="group" aria-label={uiText("Display currency")}>
                   {info.currencies.map((ccy) => (
                     <button
                       key={ccy}
@@ -904,7 +906,7 @@ export function StorefrontMiniApp({ code }: { code: string }) {
                           {product.video_url ? (
                             <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-background/85 px-2 py-0.5 text-[10px] font-medium text-foreground backdrop-blur">
                               <PlayCircle className="size-3 text-primary" />
-                              Video
+                              <UiText s="Video" />
                             </span>
                           ) : null}
                           {inCartQty > 0 ? (
@@ -932,11 +934,11 @@ export function StorefrontMiniApp({ code }: { code: string }) {
                             </div>
                             {!hasVariants && inCartQty > 0 ? (
                               <div className="flex items-center gap-1 rounded-lg border bg-background p-0.5">
-                                <Button size="icon-xs" variant="ghost" onClick={() => updateQty(cartKey(product.id), -1)} aria-label="Decrease quantity">
+                                <Button size="icon-xs" variant="ghost" onClick={() => updateQty(cartKey(product.id), -1)} aria-label={uiText("Decrease quantity")}>
                                   {inCartQty <= 1 ? <Trash2 className="size-3" /> : <Minus className="size-3" />}
                                 </Button>
                                 <span className="w-5 text-center text-xs font-medium tabular-nums">{inCartQty}</span>
-                                <Button size="icon-xs" variant="ghost" onClick={() => updateQty(cartKey(product.id), 1)} aria-label="Increase quantity">
+                                <Button size="icon-xs" variant="ghost" onClick={() => updateQty(cartKey(product.id), 1)} aria-label={uiText("Increase quantity")}>
                                   <Plus className="size-3" />
                                 </Button>
                               </div>
@@ -1025,7 +1027,7 @@ export function StorefrontMiniApp({ code }: { code: string }) {
                   {/* Fulfilment + Structured Address + GPS Pin */}
                   {info.delivers ? (
                     <div className="space-y-3 rounded-xl border bg-card p-4">
-                      <p className="m-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Fulfilment</p>
+                      <p className="m-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground"><UiText s="Fulfilment" /></p>
                       <div className="grid grid-cols-2 gap-2">
                         <Button type="button" variant={fulfilment === 'Pickup' ? 'default' : 'outline'} onClick={() => setFulfilment('Pickup')}>
                           {t('pickup')}
@@ -1070,7 +1072,7 @@ export function StorefrontMiniApp({ code }: { code: string }) {
                             required
                             value={addrPhone}
                             onChange={(e) => setAddrPhone(e.target.value)}
-                            placeholder="Phone number (for rider to call) *"
+                            placeholder={uiText("Phone number (for rider to call) *")}
                             className="w-full"
                           />
                           <div className="flex flex-wrap gap-1.5">
@@ -1136,7 +1138,7 @@ export function StorefrontMiniApp({ code }: { code: string }) {
 
                   <div className="rounded-xl border bg-card p-4">
                     <label htmlFor="storefront-order-note" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      Order note
+                      <UiText s="Order note" />
                     </label>
                     <Input id="storefront-order-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('note_placeholder')} className="w-full" />
                   </div>
@@ -1144,7 +1146,7 @@ export function StorefrontMiniApp({ code }: { code: string }) {
 
                 {/* Right column: Sticky Order Summary + Promo Code + Trust */}
                 <aside className="flex flex-col gap-3.5 rounded-xl border bg-card p-4 lg:sticky lg:top-20">
-                  <h3 className="m-0 text-sm font-semibold">Order summary</h3>
+                  <h3 className="m-0 text-sm font-semibold"><UiText s="Order summary" /></h3>
 
                   {/* Promo code */}
                   <div className="space-y-1">
@@ -1191,7 +1193,7 @@ export function StorefrontMiniApp({ code }: { code: string }) {
                     </div>
                     {activeCurrency !== info.currency ? (
                       <p className="m-0 text-right text-[11px] text-muted-foreground tabular-nums">
-                        Billed in {formatMoney(grandTotal, info.currency)}
+                        <UiText s="Billed in" /> {formatMoney(grandTotal, info.currency)}
                       </p>
                     ) : null}
                   </div>
@@ -1209,7 +1211,7 @@ export function StorefrontMiniApp({ code }: { code: string }) {
 
                   <div className="flex items-center justify-center gap-1.5 pt-0.5 text-[11px] text-muted-foreground">
                     <ShieldCheck className="size-3.5 shrink-0 text-primary" />
-                    <span>Direct to {info.name} · Instant receipt</span>
+                    <span><UiText s="Direct to" /> {info.name} · Instant receipt</span>
                   </div>
                 </aside>
               </form>
@@ -1412,7 +1414,7 @@ export function StorefrontMiniApp({ code }: { code: string }) {
                     {detailProduct.description ? (
                       <p className="m-0 text-sm leading-relaxed text-muted-foreground">{detailProduct.description}</p>
                     ) : (
-                      <p className="m-0 text-xs italic text-muted-foreground/80">Sold directly by {info.name}.</p>
+                      <p className="m-0 text-xs italic text-muted-foreground/80"><UiText s="Sold directly by" /> {info.name}.</p>
                     )}
 
                     {detailProduct.video_url ? (
@@ -1423,7 +1425,7 @@ export function StorefrontMiniApp({ code }: { code: string }) {
                         className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-primary hover:underline"
                       >
                         <PlayCircle className="size-4" />
-                        Watch product video
+                        <UiText s="Watch product video" />
                       </a>
                     ) : null}
                   </div>
@@ -1431,7 +1433,7 @@ export function StorefrontMiniApp({ code }: { code: string }) {
 
                 <div className="flex items-center gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
                   <ShieldCheck className="size-4 shrink-0 text-primary" />
-                  <span>Direct order to {info.name} · Transparent pricing · Instant receipt</span>
+                  <span><UiText s="Direct order to" /> {info.name} · Transparent pricing · Instant receipt</span>
                 </div>
 
                 <Button
@@ -1446,7 +1448,7 @@ export function StorefrontMiniApp({ code }: { code: string }) {
                   }}
                 >
                   <Plus className="mr-1.5 size-4" />
-                  Add to cart
+                  <UiText s="Add to cart" />
                 </Button>
               </div>
             ) : null}

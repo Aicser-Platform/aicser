@@ -22,6 +22,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/
 import { formatApiValidationError } from '@/utils/validationErrorMessage';
 import { dialog } from '@/lib/ui/dialog';
 import { notify as message } from '@/lib/ui/notify';
+import { UiText } from '@/lib/i18n/uiText';
 
 export type LibraryCollectionOption = {
   id: string;
@@ -98,7 +99,7 @@ function NameDialog({
         />
         <p className="m-0 text-right text-xs text-muted-foreground">{draftName.length}/80</p>
         <DialogFooter>
-          <Button variant="outline" onClick={onCancel}>Cancel</Button>
+          <Button variant="outline" onClick={onCancel}><UiText s="Cancel" /></Button>
           <Button disabled={busy} onClick={onOk}>
             {busy ? <Spinner /> : null}
             {okText}

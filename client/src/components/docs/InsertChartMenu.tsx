@@ -9,6 +9,7 @@ import { Input } from '@/components/aicser-ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
 import { useProjectStore } from '@/stores/useProjectStore';
 import { fetchApi } from '@/utils/api';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 export type ChartRow = { id: string; title?: string; chartType?: string };
 
@@ -19,6 +20,7 @@ export function InsertChartMenu({ editor }: Readonly<{ editor: Editor }>) {
 
 /** Finds one of the project's saved charts. */
 export function ChartMenu({ onPick }: Readonly<{ onPick: (chart: ChartRow) => void }>) {
+  const uiText = useUiText();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const needle = useDeferredValue(q.trim());
@@ -40,18 +42,18 @@ export function ChartMenu({ onPick }: Readonly<{ onPick: (chart: ChartRow) => vo
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button size="icon-sm" variant="ghost" aria-label="Chart" title="Insert a live chart">
+        <Button size="icon-sm" variant="ghost" aria-label={uiText("Chart")} title={uiText("Insert a live chart")}>
           <BarChart3 />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 p-2">
         <div className="relative mb-2">
           <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input autoFocus aria-label="Find a chart" placeholder="Find a chart" className="pl-8" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Input autoFocus aria-label={uiText("Find a chart")} placeholder={uiText("Find a chart")} className="pl-8" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         {charts.isLoading ? (
           <p className="m-0 flex items-center gap-2 p-2 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Loading charts…
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" /> <UiText s="Loading charts…" />
           </p>
         ) : charts.data?.length ? (
           <ul className="m-0 max-h-72 list-none overflow-y-auto p-0">

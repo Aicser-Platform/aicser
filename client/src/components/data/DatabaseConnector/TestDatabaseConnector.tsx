@@ -2,6 +2,7 @@
 
 import React from 'react';
 import DatabaseConnector from './DatabaseConnector';
+import { UiText } from '@/lib/i18n/uiText';
 
 const TestDatabaseConnector: React.FC = () => {
     const handleConnect = (connection: any) => {
@@ -15,7 +16,7 @@ const TestDatabaseConnector: React.FC = () => {
 
     return (
         <div>
-            <h3>Database Connector Test</h3>
+            <h3><UiText s="Database Connector Test" /></h3>
             <DatabaseConnector
                 onConnect={handleConnect}
                 onTest={handleTest}

@@ -8,6 +8,7 @@ import { AicserUi } from '@/components/aicser-ui/scope';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import type { SidebarSection } from './StudioSidebarRail';
 import './StudioSidebar.css';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 interface StudioSidebarPanelProps {
   activeSection: SidebarSection | null;
@@ -29,6 +30,7 @@ export function StudioSidebarPanel({
   isFullPage,
   onCollapse,
 }: StudioSidebarPanelProps) {
+  const uiText = useUiText();
   const t = useTranslations('dashboards_page');
   const isOpen = activeSection !== null;
   const cls = [
@@ -53,13 +55,13 @@ export function StudioSidebarPanel({
                       variant="ghost"
                       size="icon-sm"
                       className="studio-panel-collapse-btn"
-                      aria-label="Collapse panel"
+                      aria-label={uiText("Collapse panel")}
                       onClick={onCollapse}
                     >
                       <PanelLeftClose />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent side="bottom">Collapse panel</TooltipContent>
+                  <TooltipContent side="bottom"><UiText s="Collapse panel" /></TooltipContent>
                 </Tooltip>
               ) : null}
             </div>

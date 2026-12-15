@@ -17,6 +17,7 @@ import { type FileType } from '@/lib/office/fileTypes';
 import { cn } from '@/lib/ui/utils';
 import { FileSwitcher } from './FileSwitcher';
 import { ShareDialog } from './ShareDialog';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 /**
  * The top bar of the Docs and Slides editors: back to the list, the title (renamed in place), the save status, Share
@@ -63,6 +64,7 @@ export function EditorHeader({
   menu?: ReactNode;
   children?: ReactNode;
 }>) {
+  const uiText = useUiText();
   const [sharing, setSharing] = useState(false);
   const readOnly = saveState === 'readonly' || role === 'view';
   const owner = role === 'owner';
@@ -90,18 +92,18 @@ export function EditorHeader({
       </span>
       {presence}
       {!owner && (
-        <Badge variant="outline" title="Shared with you">
+        <Badge variant="outline" title={uiText("Shared with you")}>
           {role === 'edit' ? 'Shared with you · can edit' : 'Shared with you · view only'}
         </Badge>
       )}
       {saveState === 'conflict' && (
         <Button size="sm" variant="outline" onClick={onReload}>
-          <RefreshCw /> Reload
+          <RefreshCw /> <UiText s="Reload" />
         </Button>
       )}
       {readOnly && (
         <Button size="sm" variant="outline" onClick={onCopy}>
-          <Copy /> Make a copy to edit
+          <Copy /> <UiText s="Make a copy to edit" />
         </Button>
       )}
       <div className="ml-auto flex min-w-0 max-w-full items-center gap-2">
@@ -109,7 +111,7 @@ export function EditorHeader({
         <div className="flex min-w-0 items-center gap-2 overflow-x-auto">
           {children}
           {owner && (
-            <Button size="icon-sm" variant="outline" aria-label="Share" title="Share" onClick={() => setSharing(true)}>
+            <Button size="icon-sm" variant="outline" aria-label={uiText("Share")} title={uiText("Share")} onClick={() => setSharing(true)}>
               <Share2 />
             </Button>
           )}
@@ -123,13 +125,13 @@ export function EditorHeader({
           <DropdownMenuContent align="end">
             {menu}
             <DropdownMenuItem onSelect={onCopy}>
-              <Copy /> Make a copy
+              <Copy /> <UiText s="Make a copy" />
             </DropdownMenuItem>
             {owner && (
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onSelect={onDelete}>
-                  <Trash2 /> Delete {noun}
+                  <Trash2 /> <UiText s="Delete" /> {noun}
                 </DropdownMenuItem>
               </>
             )}

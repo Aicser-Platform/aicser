@@ -14,6 +14,7 @@ import { useDashboardStore } from '../../../stores/useDashboardStore';
 import { buildDashboardStudioSurfaceContext } from '@/agent/dashboardSurfaceContext';
 import { SurfaceCopilotPanel } from '@/ee';
 import type { PendingSurfaceQuestion } from '@/agent/inlineAsk';
+import { useUiText } from '@/lib/i18n/uiText';
 
 interface AiChatSectionProps {
   activeDashboardId?: string | null;
@@ -23,6 +24,7 @@ interface AiChatSectionProps {
 }
 
 export function AiChatSection({ activeDashboardId, activeDashboardName, pendingQuestion }: AiChatSectionProps) {
+  const uiText = useUiText();
   const t = useTranslations('dashboards');
   const [mode, setMode] = useState<'agent' | 'quick'>('agent');
   const layout = useDashboardStore((s) => s.layout);
@@ -62,7 +64,7 @@ export function AiChatSection({ activeDashboardId, activeDashboardName, pendingQ
           <div className="flex items-center justify-between border-b px-2.5 py-1.5">
             <Segmented
               size="sm"
-              label="Dashboard AI mode"
+              label={uiText("Dashboard AI mode")}
               value={mode}
               onChange={(v) => setMode(v)}
               options={[

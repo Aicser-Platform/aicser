@@ -18,6 +18,7 @@ import { notify } from '@/lib/ui/notify';
 import { GuidedForm, GuidedStep, GuidedSummary } from '@/components/guided/GuidedForm';
 import { ScheduleWhen } from '@/components/guided/ScheduleWhen';
 import { EMAIL_REGEX, normalizeScheduleType } from '../hooks/useAutomationManager';
+import { useUiText } from '@/lib/i18n/uiText';
 
 export type DashboardEmailForm = {
   scheduleAt: Dayjs | null;
@@ -49,6 +50,7 @@ export function DashboardEmailFields({
   onPreview: () => void;
   onCopyLink: () => void;
 }) {
+  const uiText = useUiText();
   const t = useTranslations('dashboard_tabs');
   const format = useFormatter();
   const message = notify;
@@ -143,7 +145,7 @@ export function DashboardEmailFields({
                 onChange={(v) => patch({ dataSourceId: v || null })}
               />
               {form.dataSourceId ? (
-                <Button variant="ghost" size="icon-sm" aria-label="Clear" onClick={() => patch({ dataSourceId: null })}>
+                <Button variant="ghost" size="icon-sm" aria-label={uiText("Clear")} onClick={() => patch({ dataSourceId: null })}>
                   <X />
                 </Button>
               ) : null}
@@ -191,6 +193,7 @@ function RecipientTags({
   placeholder: string;
   onChange: (values: string[]) => void;
 }) {
+  const uiText = useUiText();
   const [draft, setDraft] = useState('');
   const [open, setOpen] = useState(false);
   const commit = (raw: string) => {
@@ -214,7 +217,7 @@ function RecipientTags({
             {options.find((o) => o.value.toLowerCase() === email.toLowerCase())?.label || email}
             <button
               type="button"
-              aria-label="Remove"
+              aria-label={uiText("Remove")}
               onClick={() => onChange(value.filter((v) => v !== email))}
             >
               <X className="size-3" />

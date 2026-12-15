@@ -23,6 +23,7 @@ import { fetchApi } from '@/utils/api';
 import { ExtractionReview } from './FilePanel';
 import { useProjectId } from './useDrive';
 import * as queue from '@/lib/drive/offlineQueue';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 type CaptureMode = 'document' | 'scan' | 'shop';
 
@@ -49,6 +50,7 @@ type BarcodeDetectorCtor = new (opts?: { formats?: string[] }) => {
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function CapturePage() {
+  const uiText = useUiText();
   const t = useTranslations('capture');
   const searchParams = useSearchParams();
   const initialMode = (searchParams?.get('mode') as CaptureMode) || 'document';
@@ -169,7 +171,7 @@ export function CapturePage() {
   const startScanner = async () => {
     const Detector = (window as unknown as { BarcodeDetector?: BarcodeDetectorCtor }).BarcodeDetector;
     if (!Detector || !navigator.mediaDevices?.getUserMedia) {
-      toast.info('Live camera barcode scanning is not supported in this browser — enter the code below.');
+      toast.info(uiText("Live camera barcode scanning is not supported in this browser — enter the code below."));
       return;
     }
     try {
@@ -261,7 +263,7 @@ export function CapturePage() {
       form.append('file', file);
       if (shopNote.trim()) form.append('note', shopNote.trim());
       await fetchApi('/shop/attach', { method: 'POST', body: form });
-      toast.success('Captured and recorded in My shop.');
+      toast.success(uiText("Captured and recorded in My shop."));
       setShopNote('');
     } catch (err) {
       toast.error(message(err));
@@ -278,12 +280,12 @@ export function CapturePage() {
           <p className="m-0 text-sm text-muted-foreground">{t('subtitle')}</p>
         </div>
         <Button asChild size="sm" variant="outline" className="shrink-0 gap-1.5">
-          <Link href="/shop"><Store className="size-3.5" />Shop</Link>
+          <Link href="/shop"><Store className="size-3.5" /><UiText s="Shop" /></Link>
         </Button>
       </header>
 
       <Segmented
-        label="Capture mode"
+        label={uiText("Capture mode")}
         value={mode}
         onChange={(v) => setMode(v as CaptureMode)}
         options={[
@@ -326,14 +328,14 @@ export function CapturePage() {
           {scanning ? (
             <div className="relative overflow-hidden rounded-xl border bg-black">
               <video ref={videoRef} playsInline muted className="aspect-[4/3] w-full object-cover" />
-              <Button size="icon-sm" variant="secondary" className="absolute right-2 top-2" onClick={stopCamera} aria-label="Stop scanner">
+              <Button size="icon-sm" variant="secondary" className="absolute right-2 top-2" onClick={stopCamera} aria-label={uiText("Stop scanner")}>
                 <X className="size-4" />
               </Button>
             </div>
           ) : (
             <Button size="lg" className="h-24 flex-col gap-2 text-base" onClick={() => void startScanner()}>
               <ScanBarcode className="size-7" />
-              Open Barcode / QR Scanner
+              <UiText s="Open Barcode / QR Scanner" />
             </Button>
           )}
 
@@ -347,18 +349,18 @@ export function CapturePage() {
             <Input
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value)}
-              placeholder="Or type / paste barcode or QR…"
+              placeholder={uiText("Or type / paste barcode or QR…")}
             />
-            <Button type="submit" variant="outline" disabled={!manualCode.trim() || lookupBusy}>Lookup</Button>
+            <Button type="submit" variant="outline" disabled={!manualCode.trim() || lookupBusy}><UiText s="Lookup" /></Button>
           </form>
 
           {scannedRaw && (scannedRaw.startsWith('http://') || scannedRaw.startsWith('https://')) ? (
             <div className="rounded-xl border bg-card p-4 text-sm">
-              <div className="flex items-center gap-2 font-medium"><QrCode className="size-4 text-primary" />QR link detected</div>
+              <div className="flex items-center gap-2 font-medium"><QrCode className="size-4 text-primary" /><UiText s="QR link detected" /></div>
               <p className="mt-1 break-all text-xs text-muted-foreground">{scannedRaw}</p>
               <div className="mt-3 flex gap-2">
-                <Button asChild size="sm"><a href={scannedRaw} target="_blank" rel="noreferrer">Open link</a></Button>
-                <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard?.writeText(scannedRaw); toast.success('Copied'); }}>Copy</Button>
+                <Button asChild size="sm"><a href={scannedRaw} target="_blank" rel="noreferrer"><UiText s="Open link" /></a></Button>
+                <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard?.writeText(scannedRaw); toast.success(uiText("Copied")); }}><UiText s="Copy" /></Button>
               </div>
             </div>
           ) : null}
@@ -374,10 +376,10 @@ export function CapturePage() {
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <Button size="sm" disabled={actionBusy} onClick={() => void quickShopSay(`sold 1 ${lookup.product!.name}`)}>
-                  <ShoppingBag className="mr-1.5 size-3.5" />Sold 1
+                  <ShoppingBag className="mr-1.5 size-3.5" /><UiText s="Sold 1" />
                 </Button>
                 <Button size="sm" variant="outline" disabled={actionBusy} onClick={() => void quickShopSay(`got 1 ${lookup.product!.name}`)}>
-                  <Plus className="mr-1.5 size-3.5" />Stock in +1
+                  <Plus className="mr-1.5 size-3.5" /><UiText s="Stock in +1" />
                 </Button>
               </div>
             </div>
@@ -385,16 +387,16 @@ export function CapturePage() {
             <form onSubmit={quickCreateProduct} className="space-y-2.5 rounded-xl border bg-card p-4">
               <div className="flex items-center gap-2 text-sm font-medium">
                 <PackagePlus className="size-4 text-primary" />
-                New product for barcode {lookup.barcode}
+                <UiText s="New product for barcode" /> {lookup.barcode}
               </div>
-              <Input required value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Product name" />
+              <Input required value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={uiText("Product name")} />
               <div className="grid grid-cols-2 gap-2">
-                <Input required type="number" step="any" min="0" value={newPrice} onChange={(e) => setNewPrice(e.target.value)} placeholder="Sell price" />
-                <Input type="number" step="any" min="0" value={newCost} onChange={(e) => setNewCost(e.target.value)} placeholder="Unit cost (opt.)" />
+                <Input required type="number" step="any" min="0" value={newPrice} onChange={(e) => setNewPrice(e.target.value)} placeholder={uiText("Sell price")} />
+                <Input type="number" step="any" min="0" value={newCost} onChange={(e) => setNewCost(e.target.value)} placeholder={uiText("Unit cost (opt.)")} />
               </div>
-              <Input value={newCat} onChange={(e) => setNewCat(e.target.value)} placeholder="Category (optional)" />
+              <Input value={newCat} onChange={(e) => setNewCat(e.target.value)} placeholder={uiText("Category (optional)")} />
               <Button type="submit" size="sm" className="w-full gap-1.5" disabled={actionBusy}>
-                <Check className="size-4" />Save to Shop
+                <Check className="size-4" /><UiText s="Save to Shop" />
               </Button>
             </form>
           ) : null}
@@ -402,9 +404,9 @@ export function CapturePage() {
       ) : (
         <div className="flex flex-col gap-3">
           <p className="m-0 text-xs text-muted-foreground">
-            Snap a payment slip, supplier bill, or shelf price list—AI reads it straight into your Shop books.
+            <UiText s="Snap a payment slip, supplier bill, or shelf price list—AI reads it straight into your Shop books." />
           </p>
-          <Input value={shopNote} onChange={(e) => setShopNote(e.target.value)} placeholder="Optional note (e.g. paid Sok for 24 Coke)" />
+          <Input value={shopNote} onChange={(e) => setShopNote(e.target.value)} placeholder={uiText("Optional note (e.g. paid Sok for 24 Coke)")} />
           <input ref={shopCam} type="file" accept="image/*" capture="environment" className="hidden"
             onChange={(e) => { void sendShopPhoto(e.target.files); e.target.value = ''; }} />
           <Button size="lg" className="h-28 flex-col gap-2 text-base" disabled={shopBusy} onClick={() => shopCam.current?.click()}>

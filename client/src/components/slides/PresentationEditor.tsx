@@ -142,6 +142,7 @@ import type { LivePeer, LiveRoom } from '@/lib/live/room';
 import { LiveValue } from '@/lib/live/value';
 import { rebase } from '@/lib/live/json';
 import { LivePeers } from '@/components/live/LivePeers';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 const SLIDE_SYNC = { textKeys: new Set(['text', 'notes']), listKeys: new Set(['slides', 'elements']) };
 
@@ -160,20 +161,20 @@ export function PresentationEditor({ presentationId }: Readonly<{ presentationId
   if (item.state.status === 'loading' || (item.state.status === 'ready' && live.status === 'connecting')) {
     return (
       <p className="flex items-center gap-2 p-6 text-sm text-muted-foreground" role="status">
-        <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Opening presentation…
+        <Loader2 className="size-4 animate-spin" aria-hidden="true" /> <UiText s="Opening presentation…" />
       </p>
     );
   }
   if (item.state.status === 'error') {
     return (
       <div role="alert" className="flex flex-col items-start gap-2 p-6 text-sm">
-        The presentation could not be opened: {item.state.error.message}
+        <UiText s="The presentation could not be opened:" /> {item.state.error.message}
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={item.reload}>
-            Retry
+            <UiText s="Retry" />
           </Button>
           <Button variant="ghost" size="sm" onClick={() => router.push('/slides')}>
-            Back to Slides
+            <UiText s="Back to Slides" />
           </Button>
         </div>
       </div>
@@ -230,6 +231,7 @@ function LoadedEditor({
   /** The file as saved now (after Aicser changed it), without a loading screen. */
   onRefresh: () => Promise<{ title: string; body: PresentationBody } | null>;
 }>) {
+  const uiText = useUiText();
   const router = useRouter();
   const [askOpen, setAskOpen] = useState(false);
   const [aicserWorking, setAicserWorking] = useState(false);
@@ -440,7 +442,7 @@ function LoadedEditor({
 
   const deleteSlide = () => {
     if (body.slides.length <= 1) {
-      toast.error('A presentation needs at least one slide.');
+      toast.error(uiText("A presentation needs at least one slide."));
       return;
     }
     const next = body.slides[index + 1] ?? body.slides[index - 1];
@@ -715,23 +717,23 @@ function LoadedEditor({
         presence={<LivePeers room={room} where={(p) => { const n = slideOf(p); return n == null ? null : tLive('on_slide', { n: n + 1 }); }} onFollow={(p) => { const n = slideOf(p); if (n != null) setCurrentId(body.slides[n]!.id); }} />}
         menu={
           <DropdownMenuGroup>
-            <DropdownMenuLabel>Present</DropdownMenuLabel>
+            <DropdownMenuLabel><UiText s="Present" /></DropdownMenuLabel>
             <DropdownMenuItem onSelect={() => setPresenting(index)}>
-              <Play /> Present from this slide
+              <Play /> <UiText s="Present from this slide" />
             </DropdownMenuItem>
             <DropdownMenuSeparator />
           </DropdownMenuGroup>
         }
       >
         {canAsk && (
-          <Button size="icon-sm" variant={askOpen ? 'secondary' : 'outline'} aria-pressed={askOpen} aria-label="Ask Aicser" title="Ask Aicser (⌘J)" onClick={() => setAskOpen((v) => !v)}>
+          <Button size="icon-sm" variant={askOpen ? 'secondary' : 'outline'} aria-pressed={askOpen} aria-label={uiText("Ask Aicser")} title={uiText("Ask Aicser (⌘J)")} onClick={() => setAskOpen((v) => !v)}>
             <AicserAvatar size={16} />
           </Button>
         )}
-        <Button size="icon-sm" variant="outline" aria-label="Export PowerPoint" title="Export .pptx" onClick={() => void exportPptx()} disabled={exporting}>
+        <Button size="icon-sm" variant="outline" aria-label={uiText("Export PowerPoint")} title={uiText("Export .pptx")} onClick={() => void exportPptx()} disabled={exporting}>
           {exporting ? <Loader2 className="animate-spin" /> : <Download />}
         </Button>
-        <Button size="icon-sm" aria-label="Present" title="Present" onClick={() => setPresenting(0)}>
+        <Button size="icon-sm" aria-label={uiText("Present")} title={uiText("Present")} onClick={() => setPresenting(0)}>
           <Play />
         </Button>
       </EditorHeader>
@@ -745,20 +747,19 @@ function LoadedEditor({
               label: tTabs('home'),
               content: (
                 <>
-        <ToolGroup label="History">
-          <DesignPicker onPick={(id) => update(b => designSlides(b, id))} />
-          <ToolButton label="Undo" onClick={() => apply(undo(historyRef.current))} disabled={!history.past.length}>
+        <ToolGroup label={uiText("History")}>
+          <ToolButton label={uiText("Undo")} onClick={() => apply(undo(historyRef.current))} disabled={!history.past.length}>
             <Undo2 />
           </ToolButton>
-          <ToolButton label="Redo" onClick={() => apply(redo(historyRef.current))} disabled={!history.future.length}>
+          <ToolButton label={uiText("Redo")} onClick={() => apply(redo(historyRef.current))} disabled={!history.future.length}>
             <Redo2 />
           </ToolButton>
         </ToolGroup>
-                  <ToolGroup label="Slides">
+                  <ToolGroup label={uiText("Slides")}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="sm" variant="ghost">
-                <Plus /> New slide
+                <Plus /> <UiText s="New slide" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
@@ -785,13 +786,13 @@ function LoadedEditor({
           </DropdownMenu>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="sm" variant="ghost" aria-label="Change layout">
-                <LayoutTemplate /> Layout
+              <Button size="sm" variant="ghost" aria-label={uiText("Change layout")}>
+                <LayoutTemplate /> <UiText s="Layout" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
               <DropdownMenuGroup>
-                <DropdownMenuLabel>This slide</DropdownMenuLabel>
+                <DropdownMenuLabel><UiText s="This slide" /></DropdownMenuLabel>
                 {LAYOUTS.map((layout) => (
                   <DropdownMenuItem key={layout} onSelect={() => updateSlide(slide.id, (s) => applyLayout(s, layout))}>
                     {LAYOUT_LABELS[layout]}
@@ -812,7 +813,7 @@ function LoadedEditor({
             </DropdownMenuContent>
           </DropdownMenu>
                   </ToolGroup>
-        <ToolGroup label="Text">
+        <ToolGroup label={uiText("Text")}>
           <FontPicker
             value={selected?.style.fontFamily}
             defaultLabel="Theme font"
@@ -829,7 +830,7 @@ function LoadedEditor({
             onChange={(fontSize) => updateStyle({ fontSize })}
           />
           <ToolButton
-            label="Bold"
+            label={uiText("Bold")}
             disabled={!hasText}
             pressed={selected?.style.bold}
             onClick={() => updateStyle({ bold: !selected?.style.bold })}
@@ -837,7 +838,7 @@ function LoadedEditor({
             <Bold />
           </ToolButton>
           <ToolButton
-            label="Italic"
+            label={uiText("Italic")}
             disabled={!hasText}
             pressed={selected?.style.italic}
             onClick={() => updateStyle({ italic: !selected?.style.italic })}
@@ -845,7 +846,7 @@ function LoadedEditor({
             <Italic />
           </ToolButton>
           <ToolButton
-            label="Underline"
+            label={uiText("Underline")}
             disabled={!hasText}
             pressed={selected?.style.underline}
             onClick={() => updateStyle({ underline: !selected?.style.underline })}
@@ -853,14 +854,14 @@ function LoadedEditor({
             <Underline />
           </ToolButton>
           <ColorPicker
-            label="Text color"
+            label={uiText("Text color")}
             icon={<Pen />}
             disabled={!hasText}
             value={selected?.style.color ?? null}
             onPick={(c) => updateStyle({ color: c ?? undefined })}
           />
           <ToolButton
-            label="Bullets"
+            label={uiText("Bullets")}
             disabled={!hasText}
             pressed={selected?.style.bullets && !selected?.style.numbered}
             onClick={() => updateStyle({ bullets: !selected?.style.bullets, numbered: false })}
@@ -868,7 +869,7 @@ function LoadedEditor({
             <List />
           </ToolButton>
           <ToolButton
-            label="Numbered list"
+            label={uiText("Numbered list")}
             disabled={!hasText}
             pressed={selected?.style.numbered}
             onClick={() => updateStyle({ numbered: !selected?.style.numbered, bullets: false })}
@@ -876,7 +877,7 @@ function LoadedEditor({
             <ListOrdered />
           </ToolButton>
           <ToolButton
-            label="Strikethrough"
+            label={uiText("Strikethrough")}
             disabled={!hasText}
             pressed={selected?.style.strike}
             onClick={() => updateStyle({ strike: !selected?.style.strike })}
@@ -884,17 +885,17 @@ function LoadedEditor({
             <Strikethrough />
           </ToolButton>
           <ColorPicker
-            label="Highlight"
+            label={uiText("Highlight")}
             icon={<Highlighter />}
             disabled={!hasText}
             value={selected?.style.highlight ?? null}
             onPick={(c) => updateStyle({ highlight: c })}
           />
         </ToolGroup>
-        <ToolGroup label="Align" last>
+        <ToolGroup label={uiText("Align")} last>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="icon-sm" variant="ghost" aria-label="Alignment" title="Alignment" disabled={!hasText}>
+              <Button size="icon-sm" variant="ghost" aria-label={uiText("Alignment")} title={uiText("Alignment")} disabled={!hasText}>
                 {hasText && selected.style.align === 'center' ? <AlignCenter /> : hasText && selected.style.align === 'right' ? <AlignRight /> : <AlignLeft />}
               </Button>
             </DropdownMenuTrigger>
@@ -935,13 +936,13 @@ function LoadedEditor({
               label: tTabs('insert'),
               content: (
                 <>
-                  <ToolGroup label="Insert" last>
-          <ToolButton label="Text box" onClick={insertText}>
+                  <ToolGroup label={uiText("Insert")} last>
+          <ToolButton label={uiText("Text box")} onClick={insertText}>
             <Type />
           </ToolButton>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="icon-sm" variant="ghost" aria-label="Shape">
+              <Button size="icon-sm" variant="ghost" aria-label={uiText("Shape")}>
                 <Shapes />
               </Button>
             </DropdownMenuTrigger>
@@ -962,10 +963,10 @@ function LoadedEditor({
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          <ToolButton label="Picture" onClick={() => void insertImage()}>
+          <ToolButton label={uiText("Picture")} onClick={() => void insertImage()}>
             <ImagePlus />
           </ToolButton>
-          <ToolButton label="Equation" onClick={insertEquation}>
+          <ToolButton label={uiText("Equation")} onClick={insertEquation}>
             <Sigma />
           </ToolButton>
           <ToolButton label={tTabs('table')} onClick={insertTable}>
@@ -979,14 +980,14 @@ function LoadedEditor({
           </ToolButton>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="icon-sm" variant="ghost" aria-label="Link" disabled={!selected || selected.kind === 'connector'} title="Link">
+              <Button size="icon-sm" variant="ghost" aria-label={uiText("Link")} disabled={!selected || selected.kind === 'connector'} title={uiText("Link")}>
                 <Link2 />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-64 p-2">
               <Input
                 key={selected?.id ?? 'link'}
-                aria-label="Link address"
+                aria-label={uiText("Link address")}
                 placeholder="https:// or /docs/…"
                 defaultValue={selected?.href ?? ''}
                 onKeyDown={(e) => e.stopPropagation()}
@@ -1008,7 +1009,7 @@ function LoadedEditor({
               label: tTabs('design'),
               content: (
                 <>
-        <ToolGroup label="Design" last>
+        <ToolGroup label={uiText("Design")} last>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="icon-sm" variant="ghost" aria-label="AutoFormat" title="AutoFormat">
@@ -1017,7 +1018,7 @@ function LoadedEditor({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-72">
               <DropdownMenuGroup>
-                <DropdownMenuLabel>Story</DropdownMenuLabel>
+                <DropdownMenuLabel><UiText s="Story" /></DropdownMenuLabel>
                 {SLIDE_TEMPLATES.map((tpl) => (
                   <DropdownMenuItem
                     key={tpl.key}
@@ -1042,7 +1043,7 @@ function LoadedEditor({
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
-                <DropdownMenuLabel>Look</DropdownMenuLabel>
+                <DropdownMenuLabel><UiText s="Look" /></DropdownMenuLabel>
                 <DropdownMenuRadioGroup
                   value={body.themeId}
                   onValueChange={(themeId) => {
@@ -1063,7 +1064,7 @@ function LoadedEditor({
                         className="mr-1 inline-block size-4 rounded-sm border"
                         style={body.brand ? { background: body.brand.background, boxShadow: `inset -6px 0 0 ${body.brand.accent}` } : undefined}
                       />
-                      Your brand
+                      <UiText s="Your brand" />
                     </DropdownMenuRadioItem>
                   ) : null}
                   {THEMES.map((t) => (
@@ -1081,12 +1082,12 @@ function LoadedEditor({
             </DropdownMenuContent>
           </DropdownMenu>
           <ColorPicker
-            label="Slide background"
+            label={uiText("Slide background")}
             icon={<PaintBucket />}
             value={slide.background}
             onPick={(c) => updateSlide(slide.id, (s) => ({ ...s, background: c }))}
           />
-          <ToolButton label="Header and footer" onClick={() => setFooterOpen(true)}>
+          <ToolButton label={uiText("Header and footer")} onClick={() => setFooterOpen(true)}>
             <PanelTop />
           </ToolButton>
           <SlideTools
@@ -1122,7 +1123,7 @@ function LoadedEditor({
                     context: true,
                     content: (
                       <>
-        <ToolGroup label="Selection" last>
+        <ToolGroup label={uiText("Selection")} last>
           {selected?.kind === 'table' ? (
             <>
               <ToolButton label={tTabs('edit_cells')} onClick={() => setTableId(selected.id)}>
@@ -1139,7 +1140,7 @@ function LoadedEditor({
             </ToolButton>
           ) : null}
           <ColorPicker
-            label="Fill"
+            label={uiText("Fill")}
             icon={<PaintBucket />}
             disabled={!selected || selected.kind === 'image' || selected.shape === 'line'}
             value={selected?.fill ?? null}
@@ -1150,8 +1151,8 @@ function LoadedEditor({
               <Button
                 size="icon-sm"
                 variant="ghost"
-                aria-label="Picture style"
-                title="Picture style"
+                aria-label={uiText("Picture style")}
+                title={uiText("Picture style")}
                 disabled={!selected || selected.kind === 'connector' || selected.shape === 'line'}
               >
                 <ImagePlus />
@@ -1159,16 +1160,16 @@ function LoadedEditor({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
               <DropdownMenuGroup>
-                <DropdownMenuLabel>Picture</DropdownMenuLabel>
+                <DropdownMenuLabel><UiText s="Picture" /></DropdownMenuLabel>
                 {selected && (selected.kind === 'image' || selected.src) && (
                   <>
-                    <DropdownMenuItem onSelect={() => updateElement(selected.id, { pictureFit: 'contain' })}>Fit</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => updateElement(selected.id, { pictureFit: 'cover' })}>Cover</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => updateElement(selected.id, { pictureFit: 'fill' })}>Stretch</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => updateElement(selected.id, { pictureFit: 'contain' })}><UiText s="Fit" /></DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => updateElement(selected.id, { pictureFit: 'cover' })}><UiText s="Cover" /></DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => updateElement(selected.id, { pictureFit: 'fill' })}><UiText s="Stretch" /></DropdownMenuItem>
                   </>
                 )}
                 {selected && selected.kind === 'shape' && selected.shape !== 'line' && (
-                  <DropdownMenuItem onSelect={() => void fillShape(selected.id)}>Picture fill</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void fillShape(selected.id)}><UiText s="Picture fill" /></DropdownMenuItem>
                 )}
                 {selected?.kind === 'shape' && selected.src && (
                   <DropdownMenuItem
@@ -1180,14 +1181,14 @@ function LoadedEditor({
                       }, [selected.id])
                     }
                   >
-                    Remove picture
+                    <UiText s="Remove picture" />
                   </DropdownMenuItem>
                 )}
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
           <ColorPicker
-            label="Outline"
+            label={uiText("Outline")}
             icon={<Shapes />}
             disabled={!selected}
             value={selected?.stroke ?? null}
@@ -1196,10 +1197,10 @@ function LoadedEditor({
               updateElement(selected.id, { stroke: c, strokeWidth: c ? Math.max(1, selected.strokeWidth) : 0 })
             }
           />
-          <ToolButton label="Bring to front" disabled={!selectedEls.length} onClick={() => reorder(selectedIds, 'front')}>
+          <ToolButton label={uiText("Bring to front")} disabled={!selectedEls.length} onClick={() => reorder(selectedIds, 'front')}>
             <BringToFront />
           </ToolButton>
-          <ToolButton label="Send to back" disabled={!selectedEls.length} onClick={() => reorder(selectedIds, 'back')}>
+          <ToolButton label={uiText("Send to back")} disabled={!selectedEls.length} onClick={() => reorder(selectedIds, 'back')}>
             <SendToBack />
           </ToolButton>
           <SlideTools
@@ -1212,7 +1213,7 @@ function LoadedEditor({
             onAdd={addElements}
           />
           <Input
-            aria-label="Rotation (degrees)"
+            aria-label={uiText("Rotation (degrees)")}
             type="number"
             className="h-7 w-16 px-1.5 text-xs"
             disabled={!selected}
@@ -1222,7 +1223,7 @@ function LoadedEditor({
               updateElement(selected.id, { rotation: Number(e.target.value) % 360 || 0 }, `rotate:${selected.id}`)
             }
           />
-          <ToolButton label="Delete" disabled={!selectedEls.length} onClick={() => removeElements(selectedIds)}>
+          <ToolButton label={uiText("Delete")} disabled={!selectedEls.length} onClick={() => removeElements(selectedIds)}>
             <Trash2 />
           </ToolButton>
         </ToolGroup>
@@ -1324,13 +1325,12 @@ function LoadedEditor({
           <div className="border-t p-2">
             <p id="notes-hint" className="mb-1 flex items-center gap-1 px-1 text-xs text-muted-foreground">
               <NotebookText className="size-3.5" aria-hidden="true" />
-              Speaker notes: what to say on this slide. Not shown on the slide; press S while presenting to see them, or
-              R for the phone remote. Saved in .pptx (PowerPoint's Notes).
+              <UiText s="Speaker notes: what to say on this slide. Not shown on the slide; press S while presenting to see them, or R for the phone remote. Saved in .pptx (PowerPoint's Notes)." />
             </p>
             <Textarea
-              aria-label="Speaker notes"
+              aria-label={uiText("Speaker notes")}
               aria-describedby="notes-hint"
-              placeholder="Click to add speaker notes"
+              placeholder={uiText("Click to add speaker notes")}
               className="h-20 resize-none text-sm"
               value={slide.notes}
               readOnly={readOnly}
@@ -1362,7 +1362,7 @@ function LoadedEditor({
               onChanged={room ? () => undefined : showSavedVersion}
               onPresence={setAicserWorking}
               onClose={() => setAskOpen(false)}
-              placeholder="Ask about this deck, or ask for a change: new slides from your data, a tighter story, speaker notes, a consistent look. Aicser makes the change; Undo takes it back."
+              placeholder={uiText("Ask about this deck, or ask for a change: new slides from your data, a tighter story, speaker notes, a consistent look. Aicser makes the change; Undo takes it back.")}
             />
           </div>
         )}
@@ -1470,13 +1470,14 @@ function SlideList({
   onDelete: () => void;
   onAdd: () => void;
 }>) {
+  const uiText = useUiText();
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const current = slides.findIndex((s) => s.id === currentId);
   return (
-    <aside className="flex w-52 shrink-0 flex-col border-r" aria-label="Slides">
+    <aside className="flex w-52 shrink-0 flex-col border-r" aria-label={uiText("Slides")}>
       <ol
         className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3"
-        aria-label="Slide thumbnails"
+        aria-label={uiText("Slide thumbnails")}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             e.preventDefault();
@@ -1525,23 +1526,23 @@ function SlideList({
         ))}
       </ol>
       <div className="flex items-center justify-center gap-0.5 border-t p-1">
-        <ToolButton label="New slide" onClick={onAdd}>
+        <ToolButton label={uiText("New slide")} onClick={onAdd}>
           <Plus />
         </ToolButton>
-        <ToolButton label="Duplicate slide" onClick={onDuplicate}>
+        <ToolButton label={uiText("Duplicate slide")} onClick={onDuplicate}>
           <Copy />
         </ToolButton>
-        <ToolButton label="Move slide up" disabled={current <= 0} onClick={() => onMove(current, current - 1)}>
+        <ToolButton label={uiText("Move slide up")} disabled={current <= 0} onClick={() => onMove(current, current - 1)}>
           <ArrowUp />
         </ToolButton>
         <ToolButton
-          label="Move slide down"
+          label={uiText("Move slide down")}
           disabled={current >= slides.length - 1}
           onClick={() => onMove(current, current + 1)}
         >
           <ArrowDown />
         </ToolButton>
-        <ToolButton label="Delete slide" disabled={slides.length <= 1} onClick={onDelete}>
+        <ToolButton label={uiText("Delete slide")} disabled={slides.length <= 1} onClick={onDelete}>
           <Trash2 />
         </ToolButton>
       </div>

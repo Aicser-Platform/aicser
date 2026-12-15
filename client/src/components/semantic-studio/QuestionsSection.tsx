@@ -21,6 +21,7 @@ import type { SemanticModel } from '@/hooks/useSemanticStudioModel';
 import { errorText } from '@/lib/semantic/refs';
 import { z } from 'zod';
 import { ConfirmDialog } from './ConfirmDialog';
+import { UiText } from '@/lib/i18n/uiText';
 
 const schema = z.object({
   question: z.string().trim().min(3, 'Write the question in 3 to 500 characters.').max(500),
@@ -57,7 +58,7 @@ function QuestionDialog({
         <DialogHeader>
           <DialogTitle>{initial ? 'Edit verified question' : 'New verified question'}</DialogTitle>
           <DialogDescription>
-            When someone asks this (or something close), Ask answers with this checked SQL.
+            <UiText s="When someone asks this (or something close), Ask answers with this checked SQL." />
           </DialogDescription>
         </DialogHeader>
         <form id="verified-question" className="flex flex-col gap-4" onSubmit={(e) => void submit(e)}>
@@ -66,7 +67,7 @@ function QuestionDialog({
             name="question"
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="question-text">Question</FieldLabel>
+                <FieldLabel htmlFor="question-text"><UiText s="Question" /></FieldLabel>
                 <Input
                   id="question-text"
                   placeholder="Revenue by month this year"
@@ -103,11 +104,11 @@ function QuestionDialog({
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            <UiText s="Cancel" />
           </Button>
           <Button type="submit" form="verified-question" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting && <Loader2 className="animate-spin" />}
-            Save
+            <UiText s="Save" />
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -124,11 +125,11 @@ export function QuestionsSection({ model }: { model: SemanticModel }) {
     <section aria-label="Verified questions" className="flex flex-col gap-3 rounded-xl border bg-card p-4">
       <header className="flex items-center justify-between">
         <div>
-          <h3 className="font-semibold">Verified questions</h3>
-          <p className="text-sm text-muted-foreground">Questions with a checked answer. Ask reuses their SQL.</p>
+          <h3 className="font-semibold"><UiText s="Verified questions" /></h3>
+          <p className="text-sm text-muted-foreground"><UiText s="Questions with a checked answer. Ask reuses their SQL." /></p>
         </div>
         <Button size="sm" variant="outline" onClick={() => setEditing({})}>
-          <Plus /> Add
+          <Plus /> <UiText s="Add" />
         </Button>
       </header>
       <QueryState query={model.questions} feature="Semantic models">
@@ -141,7 +142,7 @@ export function QuestionsSection({ model }: { model: SemanticModel }) {
                   {q.sql}
                 </pre>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Used {q.used} {q.used === 1 ? 'time' : 'times'}
+                  <UiText s="Used" /> {q.used} {q.used === 1 ? 'time' : 'times'}
                   {q.verified_at ? ` · verified ${new Date(q.verified_at).toLocaleDateString()}` : ''}
                 </p>
               </div>
@@ -167,7 +168,7 @@ export function QuestionsSection({ model }: { model: SemanticModel }) {
           ))}
           {!questions.length && (
             <li className="py-8 text-center text-sm text-muted-foreground">
-              No verified questions yet. Add the questions people ask most, with the SQL that answers them.
+              <UiText s="No verified questions yet. Add the questions people ask most, with the SQL that answers them." />
             </li>
           )}
         </ul>

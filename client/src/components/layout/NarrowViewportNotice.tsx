@@ -10,6 +10,7 @@
 import React, { useEffect, useState } from 'react';
 import { Monitor, X } from 'lucide-react';
 import { AicserUi } from '@/components/aicser-ui/scope';
+import { useUiText } from '@/lib/i18n/uiText';
 
 const STORAGE_PREFIX = 'aicser:narrow-viewport-notice-dismissed:';
 
@@ -25,6 +26,7 @@ export const NarrowViewportNotice: React.FC<NarrowViewportNoticeProps> = ({
   storageKey,
   breakpoint = 768,
 }) => {
+  const uiText = useUiText();
   const [isNarrow, setIsNarrow] = useState(false);
   const [dismissed, setDismissed] = useState(true);
 
@@ -50,7 +52,7 @@ export const NarrowViewportNotice: React.FC<NarrowViewportNoticeProps> = ({
         <div role="status" className="flex items-center gap-2 rounded-lg bg-amber-500/15 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
           <Monitor className="size-4 shrink-0" aria-hidden />
           <span className="flex-1">{message}</span>
-          <button type="button" aria-label="Dismiss" className="inline-flex border-0 bg-transparent p-1 text-current"
+          <button type="button" aria-label={uiText("Dismiss")} className="inline-flex border-0 bg-transparent p-1 text-current"
             onClick={() => {
               setDismissed(true);
               try {

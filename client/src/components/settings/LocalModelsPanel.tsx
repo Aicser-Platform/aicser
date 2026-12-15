@@ -29,6 +29,7 @@ import {
   type ConnectionValue,
   type ModelProfile,
 } from '@/components/settings/ModelConnectionFields';
+import { UiText } from '@/lib/i18n/uiText';
 
 export interface LocalServer {
   kind: 'ollama' | 'lmstudio' | 'llamacpp' | 'mlx' | 'vllm' | 'sglang' | 'openai';
@@ -530,7 +531,7 @@ export function LocalModelsPanel({ saved, onSave, onClear, onCancel, saving }: {
                     <span className="block truncate text-xs text-muted-foreground">{t(m.why)}</span>
                   </span>
                   <span className="text-xs tabular-nums text-muted-foreground">{gigabytes(m.size)}</span>
-                  <a className="text-xs" href={`https://huggingface.co/models?search=${encodeURIComponent(m.label)}`} target="_blank" rel="noreferrer">Hugging Face</a>
+                  <a className="text-xs" href={`https://huggingface.co/models?search=${encodeURIComponent(m.label)}`} target="_blank" rel="noreferrer"><UiText s="Hugging Face" /></a>
                 </li>
               ))}
             </ul>

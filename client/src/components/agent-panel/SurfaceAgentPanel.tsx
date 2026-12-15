@@ -13,6 +13,7 @@ import MarkdownRenderer from '@/components/ui/markdown/MarkdownRenderer';
 import { followTaskEvents, TASK_DONE_STATUSES } from '@/lib/agent/taskStream';
 import { cn } from '@/lib/ui/utils';
 import { fetchApi } from '@/utils/api';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 /** What the panel needs of an Agent task (server: ee/modules/agent). */
 type Output = { title: string; summary?: string | null; undo?: unknown; undone?: boolean; href?: string | null };
@@ -77,6 +78,7 @@ const toolWords = (name: string) => {
  * the editor reloads the file when it changed, and every change has an Undo.
  */
 export function SurfaceAgentPanel({ surface, getContext, onBeforeRun, onChanged, onClose, placeholder, autoAsk, pendingQuestion, onPresence }: SurfaceAgentPanelProps) {
+  const uiText = useUiText();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState('');
   const [starting, setStarting] = useState(false);
@@ -163,7 +165,7 @@ export function SurfaceAgentPanel({ surface, getContext, onBeforeRun, onChanged,
       const next = await fetchApi<Task>(`api/agent/tasks/${encodeURIComponent(turn.task.id)}/outputs/${index}/undo`, json({}));
       setTurns((all) => all.map((t) => (t === turn ? { ...t, task: { ...(t.task ?? next), ...next } } : t)));
       await onChanged();
-      toast.success('Change undone.');
+      toast.success(uiText("Change undone."));
     } catch (e) {
       toast.error(message(e));
     }
@@ -190,13 +192,13 @@ export function SurfaceAgentPanel({ surface, getContext, onBeforeRun, onChanged,
   }, [pendingQuestion]);
 
   return (
-    <aside className="flex h-full w-full flex-col border-l bg-background" aria-label="Ask Aicser">
+    <aside className="flex h-full w-full flex-col border-l bg-background" aria-label={uiText("Ask Aicser")}>
       <header className="flex items-center justify-between gap-2 border-b px-3 py-2">
         <h2 className="m-0 flex items-center gap-2 text-sm font-semibold">
-          <AicserAvatar size={22} active={running} /> Ask Aicser
+          <AicserAvatar size={22} active={running} /> <UiText s="Ask Aicser" />
         </h2>
         {onClose ? (
-          <Button size="icon-sm" variant="ghost" aria-label="Close" onClick={onClose}>
+          <Button size="icon-sm" variant="ghost" aria-label={uiText("Close")} onClick={onClose}>
             <X />
           </Button>
         ) : null}
@@ -233,12 +235,12 @@ export function SurfaceAgentPanel({ surface, getContext, onBeforeRun, onChanged,
       >
         {selection ? (
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            <TextSelect className="size-3.5" aria-hidden="true" /> About your selection
+            <TextSelect className="size-3.5" aria-hidden="true" /> <UiText s="About your selection" />
           </span>
         ) : null}
         <div className="relative">
           <Textarea
-            aria-label="Your request"
+            aria-label={uiText("Your request")}
             placeholder={running ? 'Working…' : 'Ask or describe a change'}
             className="min-h-16 resize-none pr-11"
             value={text}
@@ -257,13 +259,13 @@ export function SurfaceAgentPanel({ surface, getContext, onBeforeRun, onChanged,
               size="icon-sm"
               variant="outline"
               className="absolute right-2 bottom-2"
-              aria-label="Stop"
+              aria-label={uiText("Stop")}
               onClick={() => void act('cancel')}
             >
               <Square />
             </Button>
           ) : (
-            <Button type="submit" size="icon-sm" className="absolute right-2 bottom-2" aria-label="Send" disabled={!text.trim() || starting}>
+            <Button type="submit" size="icon-sm" className="absolute right-2 bottom-2" aria-label={uiText("Send")} disabled={!text.trim() || starting}>
               {starting ? <Loader2 className="animate-spin" /> : <ArrowUp />}
             </Button>
           )}
@@ -319,10 +321,10 @@ function TurnView({
               <span className="min-w-0 flex-1 truncate">{o.summary || o.title}</span>
               {o.undo && !o.undone ? (
                 <Button size="xs" variant="ghost" onClick={() => onUndo(i)}>
-                  <RotateCcw /> Undo
+                  <RotateCcw /> <UiText s="Undo" />
                 </Button>
               ) : o.undone ? (
-                <span className="text-muted-foreground">Undone</span>
+                <span className="text-muted-foreground"><UiText s="Undone" /></span>
               ) : null}
             </li>
           ))}
@@ -350,6 +352,7 @@ function Pending({
   onApprove: (allow: boolean) => void;
   onAnswer: (text: string) => void;
 }) {
+  const uiText = useUiText();
   const [reply, setReply] = useState('');
   const tApproval = useTranslations('approval_card');
   if (pending.type === 'question') {
@@ -372,9 +375,9 @@ function Pending({
               if (reply.trim()) onAnswer(reply.trim());
             }}
           >
-            <Textarea aria-label="Your answer" className="min-h-9" value={reply} onChange={(e) => setReply(e.target.value)} />
+            <Textarea aria-label={uiText("Your answer")} className="min-h-9" value={reply} onChange={(e) => setReply(e.target.value)} />
             <Button type="submit" size="sm" disabled={!reply.trim()}>
-              Send
+              <UiText s="Send" />
             </Button>
           </form>
         )}

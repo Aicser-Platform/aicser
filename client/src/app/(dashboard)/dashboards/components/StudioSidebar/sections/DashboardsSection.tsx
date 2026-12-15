@@ -61,12 +61,14 @@ import {
 import { formatApiValidationError } from '@/utils/validationErrorMessage';
 import { LibraryCollectionControls } from '@/components/library/LibraryCollectionControls';
 import { useImpactConfirm } from '@/components/impact/impact';
+import { useUiText } from '@/lib/i18n/uiText';
 
 const isEnterpriseEdition = ['enterprise', 'ee'].includes(
   (process.env.NEXT_PUBLIC_EDITION || '').toLowerCase(),
 );
 
 export function DashboardsSection() {
+  const uiText = useUiText();
   const t = useTranslations('dashboard_tabs');
   const confirmWithImpact = useImpactConfirm();
   const activeDashboardId = useDashboardStore((s) => s.activeDashboardId);
@@ -549,7 +551,7 @@ export function DashboardsSection() {
             aria-label={t('search_dashboards')}
           />
           {search ? (
-            <button type="button" className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground" aria-label="Clear" onClick={() => setSearch('')}>
+            <button type="button" className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground" aria-label={uiText("Clear")} onClick={() => setSearch('')}>
               <X className="size-3.5" />
             </button>
           ) : null}

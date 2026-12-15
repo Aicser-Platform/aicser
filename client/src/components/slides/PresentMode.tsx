@@ -12,6 +12,7 @@ import { slideFooter } from '@/lib/slides/footer';
 import { SLIDE_HEIGHT, SLIDE_WIDTH, buildSteps, slideTitle, type Slide, type SlideElement, type SlideFooter, type Theme } from '@/lib/slides/model';
 import { QrCode } from './QrCode';
 import { SlideView } from './SlideView';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 /** How often the presenting browser asks for the phone's presses. */
 const REMOTE_POLL_MS = 700;
@@ -51,6 +52,7 @@ export function PresentMode({
   fileId?: string;
   footer?: SlideFooter;
 }>) {
+  const uiText = useUiText();
   // Hidden slides are skipped; `index` counts the slides shown, `onExit` gets the deck's own index.
   const shownSlides = slides.filter((s) => !s.hidden);
   const deckIndex = (i: number) => Math.max(0, slides.indexOf(shownSlides[i] ?? slides[0]!));
@@ -239,7 +241,7 @@ export function PresentMode({
       ref={rootRef}
       role="dialog"
       aria-modal="true"
-      aria-label="Presenting"
+      aria-label={uiText("Presenting")}
       tabIndex={-1}
       className="group fixed inset-0 z-[2000] flex flex-col items-center justify-center bg-black outline-none"
       // A click advances, except in the notes (reading or scrolling them) or the phone remote panel.
@@ -277,25 +279,25 @@ export function PresentMode({
       }}
     >
       {presenter ? (
-        <div className="grid h-full w-full grid-cols-[62%_1fr] gap-6 p-6 text-white" aria-label="Presenter view">
+        <div className="grid h-full w-full grid-cols-[62%_1fr] gap-6 p-6 text-white" aria-label={uiText("Presenter view")}>
           <div className="flex flex-col gap-3">
             {stage}
             <div className="flex items-center gap-6 text-lg" role="status">
-              <span>Slide {index + 1} of {shownSlides.length}{steps.length ? ` · step ${step} of ${steps.length}` : ''}</span>
-              <span aria-label="Elapsed time">⏱ {clock(elapsed)}</span>
-              <span aria-label="Time">{new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+              <span><UiText s="Slide" /> {index + 1} of {shownSlides.length}{steps.length ? ` · step ${step} of ${steps.length}` : ''}</span>
+              <span aria-label={uiText("Elapsed time")}>⏱ {clock(elapsed)}</span>
+              <span aria-label={uiText("Time")}>{new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
             </div>
           </div>
           <div className="flex min-h-0 flex-col gap-3">
-            <p className="m-0 text-sm text-white/60">Next</p>
+            <p className="m-0 text-sm text-white/60"><UiText s="Next" /></p>
             {shownSlides[index + 1] ? (
               <SlideView slide={shownSlides[index + 1]!} theme={theme} scale={Math.min((size.width * 0.3) / SLIDE_WIDTH, 0.4)} />
             ) : (
-              <p className="m-0 text-white/60">End of the slide show</p>
+              <p className="m-0 text-white/60"><UiText s="End of the slide show" /></p>
             )}
-            <p className="m-0 text-sm text-white/60">Notes</p>
-            <section ref={notesRef} aria-label="Speaker notes" className="min-h-0 flex-1 overflow-y-auto rounded bg-neutral-900 p-4 text-xl whitespace-pre-wrap">
-              {slide?.notes.trim() ? slide.notes : <span className="text-white/60">No notes for this slide.</span>}
+            <p className="m-0 text-sm text-white/60"><UiText s="Notes" /></p>
+            <section ref={notesRef} aria-label={uiText("Speaker notes")} className="min-h-0 flex-1 overflow-y-auto rounded bg-neutral-900 p-4 text-xl whitespace-pre-wrap">
+              {slide?.notes.trim() ? slide.notes : <span className="text-white/60"><UiText s="No notes for this slide." /></span>}
             </section>
           </div>
         </div>
@@ -305,23 +307,23 @@ export function PresentMode({
       {showNotes && !presenter && (
         <section
           ref={notesRef}
-          aria-label="Speaker notes"
+          aria-label={uiText("Speaker notes")}
           className="w-full shrink-0 overflow-y-auto border-t border-white/20 bg-neutral-900 px-8 py-4 text-lg whitespace-pre-wrap text-white"
           style={{ height: notesHeight }}
         >
-          {slide?.notes.trim() ? slide.notes : <span className="text-white/60">No notes for this slide.</span>}
+          {slide?.notes.trim() ? slide.notes : <span className="text-white/60"><UiText s="No notes for this slide." /></span>}
         </section>
       )}
       {remote && (remote.status !== 'ready' || remote.showQr) && (
         <div
           ref={remoteRef}
           role="region"
-          aria-label="Phone remote"
+          aria-label={uiText("Phone remote")}
           className="absolute top-6 right-6 flex w-72 flex-col items-center gap-3 rounded-xl bg-neutral-900/95 p-5 text-center text-sm text-white shadow-lg"
         >
           {remote.status === 'starting' && (
             <p className="m-0 flex items-center gap-2" role="status">
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Starting the phone remote…
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" /> <UiText s="Starting the phone remote…" />
             </p>
           )}
           {remote.status === 'failed' && (
@@ -331,16 +333,15 @@ export function PresentMode({
           )}
           {remote.status === 'ready' && (
             <>
-              <p className="m-0 font-medium">Scan with your phone</p>
+              <p className="m-0 font-medium"><UiText s="Scan with your phone" /></p>
               <QrCode
                 size={remote.qr.size}
                 modules={remote.qr.modules}
-                label="QR code for the phone remote"
+                label={uiText("QR code for the phone remote")}
                 className="size-52 rounded-md"
               />
               <p className="m-0 text-xs text-white/70">
-                Works on any network. Use Previous / Next and read your notes on the phone. It stops when the slide show
-                ends.
+                <UiText s="Works on any network. Use Previous / Next and read your notes on the phone. It stops when the slide show ends." />
               </p>
             </>
           )}
@@ -349,7 +350,7 @@ export function PresentMode({
             variant="secondary"
             onClick={() => setRemote(remote.status === 'ready' ? { ...remote, showQr: false } : null)}
           >
-            Close
+            <UiText s="Close" />
           </Button>
         </div>
       )}
@@ -359,13 +360,13 @@ export function PresentMode({
         onKeyDown={(e) => e.stopPropagation()}
         style={{ bottom: notesHeight + 16 }}
         role="toolbar"
-        aria-label="Slide show"
+        aria-label={uiText("Slide show")}
       >
         <Button
           size="icon-xs"
           variant="ghost"
           className="text-white"
-          aria-label="Previous slide"
+          aria-label={uiText("Previous slide")}
           onClick={() => go(index - 1)}
         >
           <ChevronLeft />
@@ -377,7 +378,7 @@ export function PresentMode({
           size="icon-xs"
           variant="ghost"
           className="text-white"
-          aria-label="Next slide"
+          aria-label={uiText("Next slide")}
           onClick={() => go(index + 1)}
         >
           <ChevronRight />
@@ -420,7 +421,7 @@ export function PresentMode({
           size="icon-xs"
           variant="ghost"
           className="text-white"
-          aria-label="End slide show"
+          aria-label={uiText("End slide show")}
           onClick={() => exit(index)}
         >
           <X />

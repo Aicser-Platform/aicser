@@ -38,6 +38,7 @@ import { getDashboardChartTypeIcon } from '../../dashboards/Properties/dashboard
 import './ChartDesignerSidebar.css';
 import { useTranslations } from 'next-intl';
 import { useImpactConfirm } from '@/components/impact/impact';
+import { UiText } from '@/lib/i18n/uiText';
 
 const getChartIcon = (type: string) => getDashboardChartTypeIcon(type);
 
@@ -745,7 +746,7 @@ export const ChartDesignerSidebar: React.FC<ChartDesignerSidebarProps> = ({ onAd
           {pinMode === 'link' ? t('pin_mode_link_hint') : t('pin_mode_copy_hint')}
         </p>
           <DialogFooter>
-            <Button variant="outline" onClick={() => { setAddToDashboardOpen(false); setCreatingDashboard(false); setNewDashboardName(''); }}>Cancel</Button>
+            <Button variant="outline" onClick={() => { setAddToDashboardOpen(false); setCreatingDashboard(false); setNewDashboardName(''); }}><UiText s="Cancel" /></Button>
             <Button disabled={addingToDashboard} onClick={() => void handleAddToDashboard()}>
               {addingToDashboard ? <Spinner /> : null}
               {creatingDashboard || targetDashboardId === CREATE_NEW_DASHBOARD_ID

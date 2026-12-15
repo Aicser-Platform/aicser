@@ -31,6 +31,7 @@ import { RelationshipEdge, type RelationshipEdgeData } from './RelationshipEdge'
 import type { DataModelRelationship } from '@/api/dataModel';
 import { useThemeMode } from '@/components/Providers/ThemeModeContext';
 import './ERDCanvas.css';
+import { useUiText } from '@/lib/i18n/uiText';
 
 // Must be defined at module level — not inside render — to avoid React Flow re-registration
 const NODE_TYPES = { tableNode: TableNode };
@@ -171,6 +172,7 @@ export function ERDCanvas({
   compactToolbar = false,
   onRelationshipsChanged,
 }: ERDCanvasProps) {
+  const uiText = useUiText();
   const t = useTranslations('dashboards_page');
   const { isDarkMode } = useThemeMode();
   const [canvasView, setCanvasView] = useState<'relationships' | 'details'>('relationships');
@@ -476,7 +478,7 @@ export function ERDCanvas({
             aria-label={t('erd_search_schema')}
           />
           {search ? (
-            <button type="button" className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground" aria-label="Clear" onClick={() => setSearch('')}>
+            <button type="button" className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground" aria-label={uiText("Clear")} onClick={() => setSearch('')}>
               <X className="size-3.5" />
             </button>
           ) : null}

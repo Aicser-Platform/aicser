@@ -75,6 +75,7 @@ import { inlineAskShortcutLabel, isInlineAskShortcut, type PendingSurfaceQuestio
 import '@/components/work-surface/work-surface.css';
 import '../notebooks.css';
 import '../../dashboards/styles/comments.css';
+import { useUiText } from '@/lib/i18n/uiText';
 
 const OUTPUT_ROWS = 200;
 const SIDEBAR_KEY = 'aicser.notebook.sidebar';
@@ -123,6 +124,7 @@ function toRows(data: unknown[], columns: string[]): unknown[][] {
 }
 
 export function NotebookEditor({ notebookId }: { notebookId: string }) {
+  const uiText = useUiText();
   const t = useTranslations('notebooks');
   const tAsk = useTranslations('surface_copilot');
   const message = notify;
@@ -1433,7 +1435,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
                   }}
                   onChanged={() => load()}
                   onPresence={setAicserWorking}
-                  placeholder="Ask about this notebook, or ask for work: new analysis cells from your data, fixes for failing cells, a summary of the results. Aicser runs what it writes and checks the results."
+                  placeholder={uiText("Ask about this notebook, or ask for work: new analysis cells from your data, fixes for failing cells, a summary of the results. Aicser runs what it writes and checks the results.")}
                 />
               </AicserUi>
             ) : null}

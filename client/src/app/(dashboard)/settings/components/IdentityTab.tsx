@@ -27,6 +27,7 @@ import { fetchApi } from '@/utils/api';
 import { getBackendUrl } from '@/utils/backendUrl';
 import type { TabComponentProps } from '../page';
 import { dialog } from '@/lib/ui/dialog';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 interface ScimTokenRow {
   id: string;
@@ -55,10 +56,11 @@ const ROLES = ['org_admin', 'org_member', 'org_viewer'];
 const GROUP_PAGE = 20;
 
 function Copyable({ value }: { value: string }) {
+  const uiText = useUiText();
   return (
     <span className="inline-flex max-w-full items-center gap-1">
       <code className="break-all rounded bg-muted px-1 py-0.5 font-mono text-xs">{value}</code>
-      <Button variant="ghost" size="icon" aria-label="Copy" onClick={() => void navigator.clipboard.writeText(value)}>
+      <Button variant="ghost" size="icon" aria-label={uiText("Copy")} onClick={() => void navigator.clipboard.writeText(value)}>
         <Copy />
       </Button>
     </span>
@@ -73,8 +75,8 @@ function Pager({ page, pageSize, total, onPage }: { page: number; pageSize: numb
   return (
     <div className="flex items-center justify-end gap-2 pt-2">
       <span className="text-sm text-muted-foreground">{from}–{to} of {total}</span>
-      <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</Button>
-      <Button variant="outline" size="sm" disabled={page >= last} onClick={() => onPage(page + 1)}>Next</Button>
+      <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}><UiText s="Previous" /></Button>
+      <Button variant="outline" size="sm" disabled={page >= last} onClick={() => onPage(page + 1)}><UiText s="Next" /></Button>
     </div>
   );
 }

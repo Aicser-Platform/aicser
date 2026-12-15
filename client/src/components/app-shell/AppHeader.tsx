@@ -28,6 +28,7 @@ import {
 } from '@/components/aicser-ui/dropdown-menu';
 import { KINDS } from '@/lib/drive/kinds';
 import { openRecorder } from '@/recorder/open';
+import { useUiText } from '@/lib/i18n/uiText';
 
 const ThemeCustomizer = dynamic(
   () =>
@@ -145,6 +146,7 @@ export function AppHeader({
   highlightConnectData = false,
   failedDataSourcesCount = 0,
 }: Props) {
+  const uiText = useUiText();
   const t = useTranslations('header');
   const router = useRouter();
   const { open } = useSidebar();
@@ -179,7 +181,7 @@ export function AppHeader({
         </>
       )}
 
-      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1">
+      <nav aria-label={uiText("Breadcrumb")} className="flex min-w-0 items-center gap-1">
         {isEnterpriseEdition ? <WorkspaceSwitcher compact={isMobile} /> : null}
         {!isMobile ? <PageCrumb withSeparator={isEnterpriseEdition} /> : null}
       </nav>

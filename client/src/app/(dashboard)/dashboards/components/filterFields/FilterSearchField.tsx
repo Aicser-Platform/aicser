@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { Input } from '@/components/aicser-ui/input';
 import { FilterControlShell } from '../FilterControlShell';
+import { useUiText } from '@/lib/i18n/uiText';
 
 type Props = {
   label: string;
@@ -26,6 +27,7 @@ export function FilterSearchField({
   debounceMs = 350,
   minLength = 2,
 }: Props) {
+  const uiText = useUiText();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -64,7 +66,7 @@ export function FilterSearchField({
           <button
             type="button"
             className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-            aria-label="Clear"
+            aria-label={uiText("Clear")}
             disabled={disabled}
             onClick={() => {
               onChange('');

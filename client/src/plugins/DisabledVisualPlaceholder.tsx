@@ -3,6 +3,7 @@
 import React from 'react';
 import { Ban } from 'lucide-react';
 import { AicserUi } from '@/components/aicser-ui/scope';
+import { UiText } from '@/lib/i18n/uiText';
 
 interface DisabledVisualPlaceholderProps {
   chartType: string;
@@ -29,8 +30,7 @@ export const DisabledVisualPlaceholder: React.FC<DisabledVisualPlaceholderProps>
           {displayLabel} visual is not active
         </div>
         <div className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
-          This chart is currently disabled or not included in your organization&apos;s subscription.
-          Contact an administrator to enable it in <strong>Settings &gt; Plug-ins</strong>. Your saved
+          <UiText s="This chart is currently disabled or not included in your organization's subscription. Contact an administrator to enable it in" /> <strong>Settings &gt; Plug-ins</strong>. Your saved
           chart configuration and data remain intact.
         </div>
       </div>

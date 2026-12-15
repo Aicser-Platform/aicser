@@ -5,6 +5,7 @@ import { RotateCw } from 'lucide-react';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Button } from '@/components/aicser-ui/button';
 import { Empty } from '@/components/aicser-ui/empty';
+import { UiText } from '@/lib/i18n/uiText';
 
 interface FeedPreviewEmptyProps {
   /** Primary message (already translated by the caller). */
@@ -33,7 +34,7 @@ export const FeedPreviewEmpty: React.FC<FeedPreviewEmptyProps> = ({ label, hint,
           onRetry ? (
             <Button size="sm" variant="outline" onClick={onRetry}>
               <RotateCw />
-              Retry
+              <UiText s="Retry" />
             </Button>
           ) : undefined
         }

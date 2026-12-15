@@ -20,6 +20,7 @@ import { textBoxStyle } from '@/lib/slides/textStyle';
 import type { TextStyle } from '@/lib/slides/model';
 import { filterSlash, SlideSlashMenu, type SlashItem } from './SlideMenus';
 import { ElementView } from './SlideView';
+import { useUiText } from '@/lib/i18n/uiText';
 
 type Box = Pick<SlideElement, 'x' | 'y' | 'w' | 'h'>;
 
@@ -103,6 +104,7 @@ export function SlideCanvas({
   onElementMenu?: (id: string, x: number, y: number) => void;
   onKeyDown: (e: React.KeyboardEvent) => void;
 }>) {
+  const uiText = useUiText();
   const outerRef = useRef<HTMLDivElement>(null);
   const slideRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
@@ -227,7 +229,7 @@ export function SlideCanvas({
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
       role="application"
-      aria-label="Slide canvas"
+      aria-label={uiText("Slide canvas")}
       data-slide-canvas
       className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-muted/60 outline-none"
       onPointerDown={(e) => {
@@ -404,6 +406,7 @@ function TextEditor({
   onDone,
   onStyle,
 }: Readonly<{ el: SlideElement; theme: Theme; onDone: (text: string) => void; onStyle: (patch: Partial<TextStyle>) => void }>) {
+  const uiText = useUiText();
   const ref = useRef<HTMLDivElement>(null);
   const doneRef = useRef(false);
   const [slash, setSlash] = useState<{ query: string; top: number; left: number; index: number } | null>(null);
@@ -468,7 +471,7 @@ function TextEditor({
         ref={ref}
         role="textbox"
         aria-multiline="true"
-        aria-label="Slide text"
+        aria-label={uiText("Slide text")}
         tabIndex={0}
         contentEditable="plaintext-only"
         suppressContentEditableWarning

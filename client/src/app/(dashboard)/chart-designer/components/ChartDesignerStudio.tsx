@@ -35,6 +35,7 @@ import {
 import { chartBuilderService } from '../services/chartBuilderService';
 import { mapApiChartToDesignerWidget } from '@/components/charts/chartDesignerBridge';
 import type { WidgetTemplate } from '../../dashboards/widgetTemplates';
+import { useUiText } from '@/lib/i18n/uiText';
 
 const generateWidgetId = () => `w_designer_${Date.now()}`;
 const DESIGNER_DEFAULT_CHART_HEIGHT = 24;
@@ -107,6 +108,7 @@ function ChartPreview({ widget, onClose }: { widget: ChartDesignerWidget; onClos
 }
 
 export default function ChartDesignerStudio() {
+  const uiText = useUiText();
   const t = useTranslations('chart_designer');
   const widgets = useChartDesignerStore((state) => state.widgets);
   const layout = useChartDesignerStore((state) => state.layout);
@@ -171,7 +173,7 @@ export default function ChartDesignerStudio() {
         })
         .catch((err) => {
           console.error(err);
-          message.warning('Could not open library chart');
+          message.warning(uiText("Could not open library chart"));
         });
       return;
     }
@@ -201,7 +203,7 @@ export default function ChartDesignerStudio() {
       message.success(`Created “${widget.title}” from query`);
     }).catch((err) => {
       console.error(err);
-      message.warning('Chart created locally — data may need Apply Changes');
+      message.warning(uiText("Chart created locally — data may need Apply Changes"));
     });
   }, [
     searchParams,

@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from '@/components/aicser-ui/dialog';
 import type { PluginStateItem } from '@/services/pluginService';
+import { UiText } from '@/lib/i18n/uiText';
 
 interface PluginConfirmModalProps {
   plugin: PluginStateItem | null;
@@ -35,17 +36,15 @@ export const PluginConfirmModal: React.FC<PluginConfirmModalProps> = ({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <AlertTriangle className="size-4 text-amber-500" />
-            <span>Disable {plugin.name}?</span>
+            <span><UiText s="Disable" /> {plugin.name}?</span>
           </DialogTitle>
         </DialogHeader>
         <p className="m-0 text-sm leading-relaxed text-muted-foreground">
-          Disabling this plug-in will temporarily hide its charts and pause connector queries for your
-          organization. Saved dashboards and database configurations will remain completely safe and
-          intact.
+          <UiText s="Disabling this plug-in will temporarily hide its charts and pause connector queries for your organization. Saved dashboards and database configurations will remain completely safe and intact." />
         </p>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onCancel} disabled={loading}>
-            Cancel
+            <UiText s="Cancel" />
           </Button>
           <Button
             type="button"

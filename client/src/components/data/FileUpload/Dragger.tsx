@@ -6,6 +6,7 @@ import { notify as message } from '@/lib/ui/notify';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { IFileUpload } from './types';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 export interface UploadDraggerProps {
     onUpload: (fileData?: IFileUpload) => void;
@@ -42,13 +43,14 @@ const UploadDragger: React.FC<UploadDraggerProps> = ({
     validFileTypes = ['csv', 'xlsx', 'xls', 'json', 'tsv'], // Enhanced file support
     projectId,
 }) => {
+  const uiText = useUiText();
     const inputRef = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(false);
     const [dragOver, setDragOver] = useState(false);
 
     const handleFileSizeValidation = (file: File): boolean => {
         if (file.size > MAX_FILE_SIZE) {
-            message.error('File must be smaller than 50MB!');
+            message.error(uiText("File must be smaller than 50MB!"));
             return false;
         }
         return true;
@@ -116,7 +118,7 @@ const UploadDragger: React.FC<UploadDraggerProps> = ({
     const acceptFiles = (files: FileList | null) => {
         if (!files || files.length === 0) return;
         if (files.length > 1) {
-            message.error('You can only upload one file at a time!');
+            message.error(uiText("You can only upload one file at a time!"));
             return;
         }
         void uploadFile(files[0]);
@@ -141,7 +143,7 @@ const UploadDragger: React.FC<UploadDraggerProps> = ({
                 className={`flex w-full flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-8 text-center ${dragOver ? 'border-primary bg-primary/5' : 'border-input bg-muted/30'}`}
             >
                 {uploading ? <Spinner className="size-8" /> : <Inbox className="size-8 text-muted-foreground" aria-hidden />}
-                <p className="m-0 text-sm font-medium">Click or drag file to this area to upload</p>
+                <p className="m-0 text-sm font-medium"><UiText s="Click or drag file to this area to upload" /></p>
                 <p className="m-0 text-sm text-muted-foreground">
                     {validFileTypes.length > 0
                         ? `Support for ${validFileTypes.join(', ')} files only.`

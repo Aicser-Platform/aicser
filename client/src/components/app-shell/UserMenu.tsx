@@ -54,6 +54,7 @@ import { isSelfHostDeploymentFromEnv } from '@/utils/deploymentMode';
 import { getPlanRemaining } from '@/utils/planRemaining';
 import { clearLocalStorageOnLogout } from '@/utils/resetWorkspaceScope';
 import { isEnterpriseEdition } from './useNavItems';
+import { UiText } from '@/lib/i18n/uiText';
 
 type License = {
   customer_id?: string | null;
@@ -459,7 +460,7 @@ export function UserMenu() {
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <p className="m-0 px-2 py-1 text-center text-xs text-muted-foreground">
-            {t('powered_by')} <b>Aicser •</b> {versionLabel}
+            {t('powered_by')} <b><UiText s="Aicser •" /></b> {versionLabel}
           </p>
         </DropdownMenuContent>
       </DropdownMenu>

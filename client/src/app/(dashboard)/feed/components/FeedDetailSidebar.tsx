@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import type { FeedItem } from '@/services/socialFeedService';
 import { useFeedAuthorDisplay } from '@/components/Feed/useFeedAuthorDisplay';
 import { AicserUi } from '@/components/aicser-ui/scope';
-
+import { appLocale } from '@/lib/i18n/appLocale';
 type FeedDetailBylineProps = {
   item: FeedItem;
   visibilityLabel: string;
@@ -16,7 +16,7 @@ type FeedDetailBylineProps = {
 function formatDate(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(appLocale(), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
