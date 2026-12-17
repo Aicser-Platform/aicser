@@ -1,8 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Button } from 'antd';
-import { WarningOutlined } from '@ant-design/icons';
+import { TriangleAlert } from 'lucide-react';
+import { Button } from '@/components/aicser-ui/button';
+import { AicserUi } from '@/components/aicser-ui/scope';
 
 interface VisualErrorBoundaryProps {
   chartType: string;
@@ -41,7 +42,7 @@ export class VisualErrorBoundary extends React.Component<
           data-testid="visual-error-boundary"
           className="flex h-full w-full flex-col items-center justify-center rounded-lg border border-[var(--ant-color-error-border)] bg-[var(--ant-color-error-bg)] px-4 py-6 text-center"
         >
-          <WarningOutlined className="mb-2 text-xl text-[var(--ant-color-error)]" />
+          <TriangleAlert aria-hidden className="mb-2 size-5 text-[var(--ant-color-error)]" />
           <div className="text-xs font-semibold text-[var(--ant-color-text)]">
             Failed to render {this.props.chartType} visual
           </div>
@@ -50,9 +51,11 @@ export class VisualErrorBoundary extends React.Component<
               {this.state.errorMessage}
             </div>
           )}
-          <Button size="small" className="mt-3" onClick={this.handleRetry}>
-            Retry
-          </Button>
+          <AicserUi>
+            <Button variant="outline" size="sm" className="mt-3" onClick={this.handleRetry}>
+              Retry
+            </Button>
+          </AicserUi>
         </div>
       );
     }

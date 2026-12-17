@@ -1,3 +1,4 @@
+import { designSlides } from '@/lib/office/design';
 import { shownSections, type Report, type ReportKpi, type ReportSection } from './report';
 import {
   ElementSchema,
@@ -226,7 +227,8 @@ function bulletSlide(title: string, items: string[], notes = ''): Slide {
  */
 export function reportToPresentation(
   report: Report,
-  date = new Date()
+  date = new Date(),
+  template = report.template ?? 'auto'
 ): { title: string; body: PresentationBody; meta: Record<string, unknown> } {
   const title = report.title || 'Analysis report';
   const cover = newSlide('title');
@@ -279,5 +281,5 @@ export function reportToPresentation(
       )
     );
   }
-  return { title, body: { themeId: 'office', slides }, meta: { slides: slides.length } };
+  return { title, body: designSlides({ themeId: 'office', slides }, template), meta: { slides: slides.length } };
 }

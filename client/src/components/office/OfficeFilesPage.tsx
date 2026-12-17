@@ -1,5 +1,7 @@
 'use client';
 
+import { DesignPicker, useOfficeDesign } from '@/components/office/DesignPicker';
+import { designFile } from '@/lib/office/design';
 import { TemplateGallery } from './TemplateGallery';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, Plus, Search, Trash2, Upload, UserRound } from 'lucide-react';
@@ -68,8 +70,12 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
   });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['office-files', store.kind] });
 
+  const { value: design } = useOfficeDesign();
   const create = useMutation({
-    mutationFn: async (make?: () => NewFile<Body>) => store.create((make ?? props.blank)(), projectId),
+    mutationFn: async (make?: () => NewFile<Body>) => {
+      const made = (make ?? props.blank)();
+      return store.create({ ...made, body: designFile(made.body, design, made.title) }, projectId);
+    },
     onSuccess: (item) => open(item.id),
     onError: (error) => toast.error(`Couldn't create the ${noun}: ${message(error)}`),
   });
@@ -136,11 +142,12 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
             <Icon className={`size-6 ${iconColor}`} aria-hidden="true" />
             <h1 className="m-0 text-xl font-semibold text-foreground">{title}</h1>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {props.headerActions}
             <Button variant="outline" onClick={() => importing.mutate(undefined)} disabled={importing.isPending}>
               <Upload /> {props.importFile.label}
             </Button>
+            {(noun === 'presentation' || noun === 'document') && <DesignPicker inHeader />}
             <Button onClick={() => create.mutate(undefined)} disabled={create.isPending}>
               <Plus /> New {noun}
             </Button>

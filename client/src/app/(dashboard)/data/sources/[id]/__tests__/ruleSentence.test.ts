@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeRule, ruleSentence } from '../_components/accessSentence';
+import { describeRule, ruleSentence } from '../_components/ruleSentence';
 
 const rule = (over: Record<string, unknown> = {}) =>
   ({

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { layoutPages } from './pagination';
+import { Schema } from '@tiptap/pm/model';
+import { layoutPages, tableUnits } from './pagination';
 
 // Pages 100 px of text, 20 px between text areas (stride 120).
 const g = { stride: 120, contentHeight: 100 };
@@ -16,6 +17,21 @@ describe('layoutPages', () => {
     // The second block (70–110) crosses 100: a 50 px gap puts it at 120; the third follows at 165.
     expect(gaps).toEqual([{ pos: 10, height: 50 }]);
     expect(pages).toBe(2);
+  });
+
+  it('moves a heading along with the block it heads', () => {
+    const heading = { ...block(10, 70, 10), keepNext: true };
+    const { gaps } = layoutPages([block(0, 0, 60), heading, block(20, 85, 40)], g);
+    expect(gaps).toEqual([{ pos: 10, height: 50 }]);
+    // What follows is taller than a page: nothing to gain.
+    expect(layoutPages([block(0, 0, 60), heading, block(20, 85, 140)], g).gaps).toEqual([]);
+  });
+
+  it('moves a heading, the header row and the first row of its table together', () => {
+    const heading = { ...block(10, 60, 10), keepNext: true };
+    const header = { ...block(20, 72, 10), keepNext: true };
+    const { gaps } = layoutPages([block(0, 0, 50), heading, header, block(30, 82, 20), block(40, 102, 20)], g);
+    expect(gaps).toEqual([{ pos: 10, height: 60 }]);
   });
 
   it('starts what follows a page break on a new page', () => {
@@ -52,5 +68,40 @@ describe('layoutPages', () => {
       expect(Math.abs(again.gaps[0]!.height - 228)).toBeLessThanOrEqual(1);
       expect(Number.isInteger(again.gaps[0]!.height)).toBe(true);
     }
+  });
+});
+
+describe('tableUnits', () => {
+  const cell = { content: 'text*', attrs: { colspan: { default: 1 }, rowspan: { default: 1 } } };
+  const schema = new Schema({
+    nodes: {
+      doc: { content: 'table' },
+      table: { content: 'tableRow+' },
+      tableRow: { content: '(tableCell | tableHeader)*' },
+      tableCell: cell,
+      tableHeader: cell,
+      text: {},
+    },
+  });
+  const row = (type: string, rowspan = 1) =>
+    schema.node('tableRow', null, [schema.node(type, { rowspan }), schema.node(type)]);
+
+  it('splits a table between rows, its header row kept with the next one', () => {
+    // Each row is 6 positions long; the first row stands for the table itself.
+    const units = tableUnits(schema.node('table', null, [row('tableHeader'), row('tableCell'), row('tableCell')]), 10);
+    expect(units.map((u) => [u.pos, u.rows?.first, u.keepNext])).toEqual([
+      [10, 11, true],
+      [17, 17, false],
+      [23, 23, false],
+    ]);
+  });
+
+  it('keeps rows joined by a merged cell together', () => {
+    const rows = [row('tableCell', 2), row('tableCell'), row('tableCell')];
+    const units = tableUnits(schema.node('table', null, rows), 0);
+    expect(units.map((u) => u.rows)).toEqual([
+      { first: 1, last: 7 },
+      { first: 13, last: 13 },
+    ]);
   });
 });

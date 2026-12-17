@@ -97,6 +97,14 @@ def _sample_sql(source: Dict[str, Any], table: str, rows: int, mode: str) -> str
     return f"{base} LIMIT {int(rows)}"
 
 
+def _whole(rows: int) -> Dict[str, int]:
+    """A read of more rows than one query normally returns has to say so (governed_sql.run_sql); previews
+    stay under it and keep the result cache."""
+    from src.modules.data.services.multi_engine_query_service import HARD_ROW_LIMIT_CAP
+
+    return {"max_rows": int(rows)} if int(rows) > HARD_ROW_LIMIT_CAP else {}
+
+
 async def _lake_sample(caller: Caller, data_source_id: str, lake_object_id: str, rows: int) -> tuple[str, pa.Table]:
     from src.core.edition import is_ee_enabled
 
@@ -118,15 +126,16 @@ async def load_sample(caller: Caller, data_source_id: str, table: Optional[str],
     if lake_object_id:
         return source, *(await _lake_sample(caller, data_source_id, lake_object_id, FULL_CAP if mode == "full" else rows))
     name = resolve_table(source, table)
+    whole = _whole(FULL_CAP if mode == "full" else rows)
     try:
-        result = await run_sql(caller, source, _sample_sql(source, name, rows, mode))
+        result = await run_sql(caller, source, _sample_sql(source, name, rows, mode), **whole)
     except HTTPException:
         # A file served from the lakehouse exposes its real table names instead of "data".
         fallback = [t for t in _schema_tables(source) if t != name]
         if table or name != FILE_TABLE or not fallback:
             raise
         name = fallback[0]
-        result = await run_sql(caller, source, _sample_sql(source, name, rows, mode))
+        result = await run_sql(caller, source, _sample_sql(source, name, rows, mode), **whole)
     return source, name, _to_arrow(result)
 
 
@@ -175,7 +184,7 @@ async def _load_assets(caller: Caller, source: Dict[str, Any], steps: List[Dict[
                 if other not in sources:
                     sources[other] = await load_source_for(caller, other)  # 403/404 when not theirs to query
                 target = sources[other]
-            result = await run_sql(caller, target, f"SELECT * FROM {quote_table(name)} LIMIT {int(rows)}")
+            result = await run_sql(caller, target, f"SELECT * FROM {quote_table(name)} LIMIT {int(rows)}", **_whole(rows))
             assets[alias] = _to_arrow(result)
             by_name[key] = alias
         out.append({kind: {**payload, "asset": by_name[key], "source": None}})

@@ -34,6 +34,7 @@ async function ensure(indexURL) {
 }
 
 let indexURLSaved = '';
+let packageIndex;
 const dataWaits = new Map();
 let dataSeq = 0;
 
@@ -79,7 +80,18 @@ self.onmessage = async (event) => {
     }
     const py = await ensure(indexURLSaved);
     if (op === 'run') {
-      const { code, frames, sources } = event.data;
+      const { frames, sources } = event.data;
+      py.globals.set('_aicser_src', event.data.code);
+      const { code, packages } = JSON.parse(py.runPython('_aicser_pip(_aicser_src)'));
+      if (packages.length) {
+        if (!packageIndex) {
+          const response = await fetch(new URL('pyodide-lock.json', new URL(indexURLSaved, self.location.href)));
+          if (!response.ok) throw new Error('Could not load the Pyodide package list.');
+          packageIndex = (await response.json()).packages;
+        }
+        const bundled = packages.filter((name) => typeof name === 'string' && Object.hasOwn(packageIndex, name));
+        if (bundled.length) await py.loadPackage(bundled);
+      }
       if (Array.isArray(sources)) {
         py.globals.set('_aicser_in', py.toPy(sources.map((x) => [x.name, x.type || '', x.id])));
         py.runPython('_aicser_sources = [tuple(x) for x in _aicser_in]; del _aicser_in');
@@ -89,14 +101,15 @@ self.onmessage = async (event) => {
         py.globals.set('_aicser_in', py.toPy({ columns: frame.columns, rows: frame.rows }));
         py.runPython(`${name} = pd.DataFrame(_aicser_in["rows"], columns=_aicser_in["columns"]); del _aicser_in`);
       }
+      const quiet = { messageCallback: () => {}, errorCallback: () => {} };
       let stdout = '';
       py.setStdout({ batched: (s) => { stdout += `${s}\n`; } });
       py.setStderr({ batched: (s) => { stdout += `${s}\n`; } });
       if (/\bmatplotlib\b|\bplt\b/.test(code)) {
-        await py.loadPackage('matplotlib');
+        await py.loadPackage('matplotlib', quiet);
         py.runPython("import matplotlib\nmatplotlib.use('AGG')");
       }
-      await py.loadPackagesFromImports(code);
+      await py.loadPackagesFromImports(code, quiet);
       const started = performance.now();
       py.globals.set('_aicser_src', code);
       const prepared = py.runPython('_aicser_prepare(_aicser_src)');

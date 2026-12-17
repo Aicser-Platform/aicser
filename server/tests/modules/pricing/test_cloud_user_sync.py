@@ -129,3 +129,28 @@ async def test_a_person_with_two_rows_is_sent_once_and_not_deleted_while_one_liv
         async with _http(handler) as http:
             await sync.push_users(_Db(live=[elsewhere.user_id]), [old, live, elsewhere], result, http)
     assert seen == ["PUT"] and (result.synced, result.deleted) == (1, 0)
+
+
+@pytest.mark.parametrize("email", ["admin@localhost", "a b@example.com", "x@example.c"])
+def test_an_email_the_license_server_would_refuse_is_left_out(email):
+    """The license server answers 422 for these, which would drop the whole user from the sync."""
+    assert "email" not in sync.build_payload(_user(email=email), [])
+
+
+def test_a_normal_email_is_sent_lowercased():
+    assert sync.build_payload(_user(email="Ann.Lee+x@Example.co.uk"), [])["email"] == "ann.lee+x@example.co.uk"
+
+
+@pytest.mark.asyncio
+async def test_worker_start_queues_one_full_sync(monkeypatch):
+    from src.shared.jobs import worker
+
+    redis = MagicMock(enqueue_job=AsyncMock())
+    monkeypatch.setattr(sync, "enabled", lambda: True)
+    await worker._queue_startup_cloud_sync({"redis": redis})
+    redis.enqueue_job.assert_awaited_once_with("sync_cloud_users_all", _job_id="cloud_user_sync_startup")
+
+    redis.enqueue_job.reset_mock()
+    monkeypatch.setattr(sync, "enabled", lambda: False)
+    await worker._queue_startup_cloud_sync({"redis": redis})
+    redis.enqueue_job.assert_not_awaited()

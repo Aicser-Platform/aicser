@@ -1,8 +1,14 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Alert, Empty, Input, Segmented, Spin, message } from 'antd';
-import { AppstoreAddOutlined, SearchOutlined } from '@ant-design/icons';
+import { Blocks, Search } from 'lucide-react';
+import { Alert } from '@/components/aicser-ui/alert';
+import { Empty } from '@/components/aicser-ui/empty';
+import { Input } from '@/components/aicser-ui/input';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { Segmented } from '@/components/aicser-ui/segmented';
+import { Spinner } from '@/components/aicser-ui/spinner';
+import { message } from '@/lib/ui/toast';
 import { useAdminPlugins, useTogglePlugin } from '@/plugins/usePlugins';
 import type { PluginStateItem } from '@/services/pluginService';
 import { PluginCard } from './PluginCard';
@@ -66,38 +72,45 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12" data-testid="plugins-loading">
-        <Spin description="Loading installed plug-ins..." />
-      </div>
+      <AicserUi>
+        <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground" data-testid="plugins-loading">
+          <Spinner label="Loading installed plug-ins..." />
+          Loading installed plug-ins...
+        </div>
+      </AicserUi>
     );
   }
 
   if (error) {
     return (
-      <Alert
-        type="error"
-        showIcon
-        title="Could not load plug-ins"
-        description={error instanceof Error ? error.message : 'Unexpected error'}
-      />
+      <AicserUi>
+        <Alert variant="destructive" title="Could not load plug-ins">
+          {error instanceof Error ? error.message : 'Unexpected error'}
+        </Alert>
+      </AicserUi>
     );
   }
 
   return (
-    <div className="space-y-4" data-testid="plugins-settings-tab">
+    <AicserUi>
+    <div className="flex flex-col gap-4" data-testid="plugins-settings-tab">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <Input
-          allowClear
-          prefix={<SearchOutlined className="text-[var(--ant-color-text-quaternary)]" />}
-          placeholder="Search installed plug-ins..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="max-w-xs"
-          data-testid="plugins-search-input"
-        />
+        <div className="relative w-full max-w-xs">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            type="search"
+            className="pl-8"
+            placeholder="Search installed plug-ins..."
+            aria-label="Search installed plug-ins"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            data-testid="plugins-search-input"
+          />
+        </div>
         <Segmented
+          label="Kind of plug-in"
           value={kindFilter}
-          onChange={(val) => setKindFilter(String(val))}
+          onChange={setKindFilter}
           options={[
             { label: 'All', value: 'all' },
             { label: 'Visuals', value: 'visual' },
@@ -108,12 +121,9 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
       </div>
 
       {filteredPlugins.length === 0 ? (
-        <Empty
-          image={<AppstoreAddOutlined className="text-4xl text-[var(--ant-color-text-quaternary)]" />}
-          description="No matching plug-ins found"
-        />
+        <Empty icon={<Blocks />} description="No matching plug-ins found" />
       ) : (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-3">
           {filteredPlugins.map((plugin) => (
             <PluginCard
               key={plugin.id}
@@ -137,6 +147,7 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
         onCancel={() => setPendingDisable(null)}
       />
     </div>
+    </AicserUi>
   );
 };
 

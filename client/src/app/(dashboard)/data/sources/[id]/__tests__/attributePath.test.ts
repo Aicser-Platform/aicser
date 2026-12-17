@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attributePathFor, unresolvedForRule } from '../_components/accessSentence';
+import { attributePathFor, unresolvedForRule } from '../_components/ruleSentence';
 
 const rule = (over: Record<string, unknown> = {}) =>
   ({

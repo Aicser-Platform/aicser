@@ -266,6 +266,7 @@ async def startup(ctx: dict) -> None:
         install_commit_hook()
     except ImportError:
         pass
+    await _queue_startup_cloud_sync(ctx)
     # Sensor connections read here (no separate service); AISER_PLANT_READERS=false turns it off.
     if os.getenv("AISER_PLANT_READERS", "true").strip().lower() not in ("0", "false", "no"):
         from src.core.edition import is_ee_enabled
@@ -276,6 +277,29 @@ async def startup(ctx: dict) -> None:
             ctx["plant_readers"] = asyncio.create_task(run_forever())
     # Route tools load on the first agent run that needs them (route_tools.ensure_route_tools),
     # so the worker doesn't carry every API router unless some route is actually exposed.
+
+
+async def _queue_startup_cloud_sync(ctx: dict) -> None:
+    """Push every user to the license server once when the worker starts (EE SaaS, opt-in). The
+    5-minute cron only sends recent changes, so without this a new or reset license server would
+    show no users until the nightly run. The fixed job id keeps several workers starting together
+    (or restarts within the hour) from running it twice."""
+    try:
+        from src.modules.pricing import cloud_user_sync
+    except ImportError:
+        return
+    if not cloud_user_sync.enabled():
+        if getattr(cloud_user_sync.settings, "CLOUD_USER_SYNC_ENABLED", False):
+            logger.warning("Cloud user sync is on but LICENSE_ADMIN_TOKEN is empty: no users reach the license server")
+        return
+    redis = ctx.get("redis")
+    if redis is None:
+        return
+    try:
+        await redis.enqueue_job("sync_cloud_users_all", _job_id="cloud_user_sync_startup")
+        logger.info("Queued a full cloud user sync to %s", cloud_user_sync.settings.LICENSE_SERVER_URL)
+    except Exception as exc:  # noqa: BLE001 - the nightly run still catches up
+        logger.warning("Could not queue the startup cloud user sync: %s", exc)
 
 
 async def shutdown(ctx: dict) -> None:

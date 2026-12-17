@@ -1,8 +1,17 @@
 'use client';
 
 import React from 'react';
-import { Modal } from 'antd';
-import { ExclamationCircleOutlined } from '@ant-design/icons';
+import { TriangleAlert } from 'lucide-react';
+import { Button } from '@/components/aicser-ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/aicser-ui/dialog';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import type { PluginStateItem } from '@/services/pluginService';
 
 interface PluginConfirmModalProps {
@@ -23,27 +32,34 @@ export const PluginConfirmModal: React.FC<PluginConfirmModalProps> = ({
   if (!plugin) return null;
 
   return (
-    <Modal
-      open={open}
-      title={
-        <span className="flex items-center gap-2">
-          <ExclamationCircleOutlined className="text-[var(--ant-color-warning)]" />
-          <span>Disable {plugin.name}?</span>
-        </span>
-      }
-      okText="Disable Plug-in"
-      okButtonProps={{ danger: true, loading, 'data-testid': 'confirm-disable-plugin-btn' }}
-      cancelText="Cancel"
-      onOk={onConfirm}
-      onCancel={onCancel}
-      destroyOnClose
-    >
-      <p className="mt-2 text-sm leading-relaxed text-[var(--ant-color-text-secondary)]">
-        Disabling this plug-in will temporarily hide its charts and pause connector queries for your
-        organization. Saved dashboards and database configurations will remain completely safe and
-        intact.
-      </p>
-    </Modal>
+    <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <TriangleAlert className="size-4 text-amber-600 dark:text-amber-400" aria-hidden />
+            <span>Disable {plugin.name}?</span>
+          </DialogTitle>
+          <DialogDescription className="mt-2 leading-relaxed">
+            Disabling this plug-in will temporarily hide its charts and pause connector queries for your
+            organization. Saved dashboards and database configurations will remain completely safe and
+            intact.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button
+            variant="destructive"
+            disabled={loading}
+            onClick={onConfirm}
+            data-testid="confirm-disable-plugin-btn"
+          >
+            {loading ? <Spinner /> : null}
+            Disable Plug-in
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };
-

@@ -6,6 +6,8 @@ the rest of this repo's DB-backed tests work (no DB mocking)."""
 import datetime as dt
 from unittest.mock import AsyncMock, patch
 
+import httpx
+
 import pytest
 from sqlalchemy import select
 
@@ -262,3 +264,66 @@ async def test_refresh_once_unreachable_past_grace_period_flips_invalid(monkeypa
         await service.refresh_once()
 
     assert state_module.state.is_valid is False
+
+
+async def _row_with_license(license_id="lic-old"):
+    async with async_session() as db:
+        db.add(LicenseStateRecord(instance_id="inst-switch", license_id=license_id, is_valid=True,
+                                  last_validated_at=dt.datetime.now(dt.timezone.utc)))
+        await db.commit()
+
+
+def _refusal(detail):
+    return client.LicenseServerError(
+        f"License server returned HTTP 403 for /api/v1/public/validate: {detail}", status_code=403
+    )
+
+
+@pytest.mark.asyncio
+async def test_bootstrap_switches_to_the_configured_key_when_the_old_license_ended(monkeypatch):
+    """A renewal with a new key: the operator sets it and restarts; the ended license must not
+    keep the instance read-only."""
+    monkeypatch.setattr(state_module.state, "requires_validation", lambda: True)
+    monkeypatch.setenv("AISER_EDITION_LICENSE_KEY", "AICSER-ENT-NEWK-EYAA-BBBB-CCCC")
+    await _row_with_license()
+    activated = client.ActivationResult(
+        entitlement_token="eyJ-new", expires_at=dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=1)
+    )
+    with (
+        patch.object(client, "validate", new=AsyncMock(side_effect=_refusal("license expired"))),
+        patch.object(client, "activate", new=AsyncMock(return_value=activated)) as mock_activate,
+        patch.object(verify, "verify_entitlement_token", new=AsyncMock(return_value=_claims(license_id="lic-new"))),
+    ):
+        await service.bootstrap()
+
+    assert mock_activate.await_args.kwargs["instance_id"] == "inst-switch"
+    assert state_module.state.is_valid is True
+    async with async_session() as db:
+        row = (await db.execute(select(LicenseStateRecord))).scalars().one()
+    assert row.license_id == "lic-new"
+
+
+@pytest.mark.asyncio
+async def test_refresh_does_not_reactivate_an_instance_an_admin_deactivated(monkeypatch):
+    monkeypatch.setattr(state_module.state, "requires_validation", lambda: True)
+    monkeypatch.setenv("AISER_EDITION_LICENSE_KEY", "AICSER-ENT-SAME-KEYA-BBBB-CCCC")
+    await _row_with_license()
+    with (
+        patch.object(client, "validate",
+                     new=AsyncMock(side_effect=_refusal("instance is not an active activation for this license"))),
+        patch.object(client, "activate", new=AsyncMock()) as mock_activate,
+    ):
+        await service.refresh_once()
+
+    mock_activate.assert_not_called()
+    assert state_module.state.is_valid is False
+
+
+@pytest.mark.asyncio
+async def test_activate_tells_the_license_server_it_is_a_server():
+    body = {"entitlement_token": "t", "expires_at": "2026-08-28T00:00:00+00:00"}
+    response = httpx.Response(200, json=body, request=httpx.Request("POST", "https://license.test/x"))
+    with patch("httpx.AsyncClient.post", new=AsyncMock(return_value=response)) as post:
+        await client.activate(license_key="AICSER-ENT-AAAA-BBBB-CCCC-DDDD", instance_id="i",
+                              fingerprint="f", product_version="1")
+    assert post.await_args.kwargs["json"]["product"] == "aicser"

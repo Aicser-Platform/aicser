@@ -1,324 +1,153 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { mockApi, mockSession, type Answers, type Calls } from './mock-api';
 
-// Step 3 -> 4 lands Bronze for real (an ingest_only sync job); stub that job.
-async function mockBronzeLanding(page: Page) {
-  await page.route('**/sync/trigger**', (route) =>
-    route.fulfill({
-      status: 202,
-      json: {
-        job_id: 'job-bronze',
-        pipeline_id: 'pipe-e2e',
-        status: 'queued',
-        message: 'ok',
-        mode: 'ingest_only',
-        source_asset_id: 'ds-e2e',
-      },
-    })
-  );
-  await page.route('**/sync/job-bronze/status**', (route) =>
-    route.fulfill({
-      status: 200,
-      json: {
-        job_id: 'job-bronze',
-        pipeline_id: 'pipe-e2e',
-        status: 'succeeded',
-        progress_pct: 100,
-        rows_read: 0,
-        rows_written: 0,
-        mode: 'ingest_only',
-        streams: [],
-      },
-    })
-  );
-}
+test.use({ storageState: async ({ baseURL }, provide) => provide(mockSession(baseURL!)) });
 
-async function landBronzeAndContinue(page: Page) {
-  await page.getByRole('button', { name: 'Land Bronze & Continue' }).click();
-  await expect(page.getByText('Bronze landed')).toBeVisible();
-  await page.getByRole('dialog').getByRole('button', { name: 'Continue to Transformation' }).click();
-}
+const SOURCE = { id: 'ds-e2e', name: 'Shop database', type: 'database', db_type: 'postgresql', project_id: 'prj-e2e' };
 
-test.describe('Data pipeline wizard', () => {
-  test('navigates to /pipelines, verifies scrollable container, and opens new wizard', async ({ page }) => {
+const STREAMS = [
+  {
+    name: 'deals', namespace: 'public', supported_sync_modes: ['full_refresh', 'incremental'], default_cursor_field: 'created_at', primary_key: ['id'],
+    columns: [
+      { name: 'id', type: 'VARCHAR', is_primary_key: true, is_cursor: false },
+      { name: 'amount', type: 'NUMERIC', is_primary_key: false, is_cursor: false },
+      { name: 'created_at', type: 'TIMESTAMP', is_primary_key: false, is_cursor: true },
+    ],
+  },
+  {
+    name: 'departments', namespace: 'public', supported_sync_modes: ['full_refresh'], primary_key: ['id'],
+    columns: [
+      { name: 'id', type: 'INTEGER', is_primary_key: true, is_cursor: false },
+      { name: 'name', type: 'VARCHAR', is_primary_key: false, is_cursor: false },
+    ],
+  },
+];
+
+const SELECTED = {
+  deals: { stream_name: 'deals', sync_mode: 'incremental', cursor_field: 'created_at', primary_key: 'id' },
+};
+
+const PIPELINE = {
+  id: 'pipe-e2e', name: 'Deals to Gold', slug: 'deals-to-gold', source_asset_type: 'data_source', source_asset_id: SOURCE.id,
+  target_layer: 'gold', ingest_mode: 'incremental', schedule_cron: '0 * * * *', enabled: true, lifecycle_status: 'healthy', recipe_revision: 3,
+  wizard_state: {
+    v: 1, sourceMode: 'existing', selectedDataSourceId: SOURCE.id, selectedType: 'postgresql',
+    destinationConfig: { destination_type: 's3_iceberg', destination_mode: 'existing', destination_asset_id: null, s3_target: 'platform', bronze_landing: 'platform' },
+    catalog: STREAMS, selectedStreams: SELECTED, pipelineName: 'Deals to Gold', scheduleCron: '0 * * * *',
+    transformationConfig: {
+      enable_pii_masking: true, quarantine_bad_rows: true, cast_timestamps: true, cast_numerics: true,
+      materialization: 'incremental', test_unique: true, test_not_null: true, custom_sqls: {}, workbook_steps: {},
+    },
+    semanticConfig: { time_grain: 'day', metrics: [], metricsByTable: {}, relationshipsByTable: {} },
+  },
+};
+
+const ANSWERS: Answers = {
+  'GET /data/sources': { data_sources: [SOURCE, { ...SOURCE, id: 'ds-other', name: 'Old database' }] },
+  'GET /data/sources/ds-e2e': { data_source: SOURCE },
+  'GET /catalog/lake-objects': [],
+  'GET /pipelines': [],
+  'GET /connectors/spec': { connectors: [] },
+  'POST /connectors/discover': { streams: STREAMS, total_streams: STREAMS.length },
+  'GET /pipelines/storage': {
+    platform: { source: 'platform', destination_id: null, name: null, provider: 's3', bucket: 'lake', prefix: '', region: 'us-east-1', endpoint: '', path_template: '' },
+    destinations: [],
+  },
+  'POST /pipelines/storage/check': { ok: true, code: null, message: 'ok' },
+  'POST /sync/trigger': { job_id: 'job-e2e', pipeline_id: 'pipe-e2e', status: 'queued', message: 'ok', source_asset_id: SOURCE.id },
+  'GET /pipelines/pipe-e2e': PIPELINE,
+  'GET /pipelines/pipe-e2e/overview': {
+    source: { db_type: 'postgresql', type: 'database' },
+    tables: [{ name: 'deals', bronze: { lake_object_id: 'lake-deals', row_count: 1200 } }],
+  },
+};
+
+const sent = (calls: Calls, key: string) => calls.filter((c) => c.key === key).map((c) => c.body as { streams: { stream_name: string }[] });
+
+test.describe('Data pipelines', () => {
+  test('an empty list offers a new pipeline', async ({ page }) => {
+    await mockApi(page, ANSWERS);
     await page.goto('/pipelines', { waitUntil: 'domcontentloaded' });
 
-    // Verify page title and header
-    await expect(page.getByRole('heading', { level: 4 })).toBeVisible();
-
-    // Verify scrollable layout shell
-    const scrollContainer = page.locator('.pipelines-list-page, .page-wrapper').first();
-    await expect(scrollContainer).toBeVisible();
-
-    // Click "New Pipeline" button
-    const newPipelineBtn = page.locator('.pipelines-list-page, .page-wrapper').getByRole('button', { name: /new pipeline/i });
-    await expect(newPipelineBtn).toBeVisible();
-    await newPipelineBtn.click();
-
-    // Expect navigation to /pipelines/new
-    await page.waitForURL('**/pipelines/new', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { level: 1, name: 'Pipelines' })).toBeVisible();
+    await expect(page.getByText('No pipelines yet')).toBeVisible();
+    await page.getByRole('button', { name: 'New pipeline' }).first().click();
+    await page.waitForURL(/\/pipelines\/new/);
+    await expect(page.getByRole('heading', { level: 1, name: 'New data pipeline' })).toBeVisible();
   });
 
-  test('walks through the 5-step wizard with destination, clean, and official names', async ({
-    page,
-  }) => {
-    // Intercept catalog discovery to provide streams for the 5-step wizard flow
-    await mockBronzeLanding(page);
-    await page.route('**/connectors/discover**', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          streams: [
-            {
-              name: 'customers',
-              namespace: 'bronze',
-              supported_sync_modes: ['full_refresh', 'incremental'],
-              default_cursor_field: 'updated_at',
-              primary_key: ['id'],
-              columns: [
-                { name: 'id', type: 'VARCHAR', is_primary_key: true, is_cursor: false },
-                { name: 'email', type: 'VARCHAR', is_primary_key: false, is_cursor: false },
-                { name: 'amount', type: 'NUMERIC', is_primary_key: false, is_cursor: false },
-                { name: 'updated_at', type: 'TIMESTAMP', is_primary_key: false, is_cursor: true },
-              ],
-            },
-          ],
-          total_streams: 1,
-        }),
-      });
-    });
+  test('lists pipelines with their schedule in words', async ({ page }) => {
+    await mockApi(page, { ...ANSWERS, 'GET /pipelines': [PIPELINE] });
+    await page.goto('/pipelines', { waitUntil: 'domcontentloaded' });
 
-    await page.goto('/pipelines/new', { waitUntil: 'domcontentloaded' });
-
-    // 1. Verify Wizard Header and Steps
-    await expect(page.getByRole('heading', { name: 'New Data Pipeline' })).toBeVisible();
-
-    const stepsContainer = page.locator('.ant-steps');
-    await expect(stepsContainer).toBeVisible();
-    await expect(stepsContainer.getByText('Source')).toBeVisible();
-    await expect(stepsContainer.getByText('Destination')).toBeVisible();
-    await expect(stepsContainer.getByText('Sync & Schedule')).toBeVisible();
-    await expect(stepsContainer.getByText('Clean')).toBeVisible();
-    await expect(stepsContainer.getByText('Official names')).toBeVisible();
-
-    // Verify page shell is scrollable
-    const pageShell = page.locator('.pipelines-new-page');
-    await expect(pageShell).toBeVisible();
-
-    // 2. Step 1: Source
-    await expect(page.getByRole('heading', { name: 'Choose Source' })).toBeVisible();
-
-    // Click "Continue to Destination"
-    const toDestinationBtn = page.getByRole('button', { name: 'Continue to Destination' });
-    await expect(toDestinationBtn).toBeVisible();
-    await toDestinationBtn.click();
-
-    // 3. Step 2: Destination
-    await expect(page.getByRole('heading', { name: 'Select Storage Destination' })).toBeVisible();
-    await expect(page.getByText('S3 Lakehouse', { exact: true })).toBeVisible();
-    await expect(page.getByText('Storage & Security Configuration')).toBeVisible();
-    await expect(page.getByText('Encrypted at rest (AES-256)')).toBeVisible();
-
-    // Click "Discover Catalog & Next"
-    const toScheduleBtn = page.getByRole('button', { name: 'Discover Catalog & Next' });
-    await expect(toScheduleBtn).toBeVisible();
-    await toScheduleBtn.click();
-
-    // 4. Step 3: Sync & Schedule
-    await expect(page.getByText('Select Streams & Sync Cadence')).toBeVisible();
-    await expect(page.getByText('Pipeline Identifier')).toBeVisible();
-    await expect(page.getByPlaceholder('e.g. Postgres to Gold Semantic Layer')).toBeVisible();
-
-    // Land Bronze for real, then continue to Transformation
-    await landBronzeAndContinue(page);
-
-    // 5. Step 4: Clean
-    await expect(page.getByRole('heading', { name: 'Clean this table' })).toBeVisible();
-    await expect(page.getByText('Auto-Mask Sensitive Data (PII)')).toBeVisible();
-    await expect(page.getByText('Quarantine Corrupted Rows')).toBeVisible();
-
-    // Test Dry-run preview simulation
-    const dryRunBtn = page.getByRole('button', { name: 'Simulate 5-Row Dry Run' });
-    await expect(dryRunBtn).toBeVisible();
-    await dryRunBtn.click();
-
-    // Expect Bronze vs Silver split preview
-    await expect(page.getByText('Raw values')).toBeVisible({ timeout: 5000 });
-    await expect(page.getByText('After cleaning')).toBeVisible();
-
-    // Click "Continue to Semantic Layer"
-    const toSemanticBtn = page.getByRole('button', { name: 'Review official names' });
-    await expect(toSemanticBtn).toBeVisible();
-    await toSemanticBtn.click();
-
-    // 6. Step 5: Semantic Layer (MetricFlow)
-    await expect(page.getByRole('heading', { name: 'Review official names' })).toBeVisible();
-    await expect(page.getByText('Same definitions everywhere')).toBeVisible();
-
-    // Test AI Prompt Context Preview toggle
-    const promptPreviewBtn = page.getByRole('button', { name: /Preview Prompt Context/i });
-    await expect(promptPreviewBtn).toBeVisible();
-    await promptPreviewBtn.click();
-
-    await expect(page.getByText('### Available Semantic Metrics:').first()).toBeVisible();
-
-    // Verify Final Summary and Deploy CTA
-    await expect(page.getByText('Pipeline Summary & Ingestion Blueprint')).toBeVisible();
-    const deployBtn = page.getByRole('button', { name: 'Deploy & Trigger Pipeline' });
-    await expect(deployBtn).toBeVisible();
+    const row = page.getByRole('row').filter({ hasText: 'Deals to Gold' });
+    await expect(row.getByRole('link', { name: 'Deals to Gold' })).toHaveAttribute('href', '/pipelines/pipe-e2e');
+    await expect(row.getByTitle('0 * * * *')).toHaveText(/hour/i);
   });
 
-  test('verifies dynamic measures update on table switch and interactive workbook in transformation', async ({
-    page,
-  }) => {
-    // Intercept catalog discovery with multi-table schema (deals, departments, customers)
-    await mockBronzeLanding(page);
-    await page.route('**/connectors/discover**', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          streams: [
-            {
-              name: 'deals',
-              namespace: 'bronze',
-              supported_sync_modes: ['full_refresh', 'incremental'],
-              default_cursor_field: 'created_at',
-              primary_key: ['id'],
-              columns: [
-                { name: 'id', type: 'VARCHAR', is_primary_key: true, is_cursor: false },
-                { name: 'amount', type: 'NUMERIC', is_primary_key: false, is_cursor: false },
-                { name: 'department_id', type: 'INTEGER', is_primary_key: false, is_cursor: false },
-                { name: 'customer_id', type: 'VARCHAR', is_primary_key: false, is_cursor: false },
-                { name: 'created_at', type: 'TIMESTAMP', is_primary_key: false, is_cursor: true },
-              ],
-            },
-            {
-              name: 'departments',
-              namespace: 'bronze',
-              supported_sync_modes: ['full_refresh'],
-              primary_key: ['id'],
-              columns: [
-                { name: 'id', type: 'INTEGER', is_primary_key: true, is_cursor: false },
-                { name: 'name', type: 'VARCHAR', is_primary_key: false, is_cursor: false },
-              ],
-            },
-            {
-              name: 'customers',
-              namespace: 'bronze',
-              supported_sync_modes: ['full_refresh'],
-              primary_key: ['id'],
-              columns: [
-                { name: 'id', type: 'VARCHAR', is_primary_key: true, is_cursor: false },
-                { name: 'name', type: 'VARCHAR', is_primary_key: false, is_cursor: false },
-                { name: 'email', type: 'VARCHAR', is_primary_key: false, is_cursor: false },
-              ],
-            },
-          ],
-          total_streams: 3,
-        }),
-      });
-    });
-
+  test('creates a pipeline: source and tables, destination, schedule', async ({ page }) => {
+    const calls = await mockApi(page, ANSWERS);
     await page.goto('/pipelines/new', { waitUntil: 'domcontentloaded' });
 
-    // Step 1 -> Step 2
-    await page.getByRole('button', { name: 'Continue to Destination' }).click();
+    // 1. Source: picking a connection lists its tables, all picked; leave one out.
+    await expect(page.getByRole('heading', { name: 'Choose source' })).toBeVisible();
+    await page.getByRole('combobox', { name: 'Data source' }).click();
+    await page.getByRole('option', { name: /Shop database/ }).click();
+    await expect(page.getByRole('heading', { name: 'Tables to copy' })).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'deals', exact: true })).toBeChecked();
+    await page.getByRole('checkbox', { name: 'departments', exact: true }).click();
+    await page.getByRole('button', { name: 'Continue to destination' }).click();
 
-    // Step 2 -> Step 3
-    await page.getByRole('button', { name: 'Discover Catalog & Next' }).click();
+    // 2. Destination: the workspace lakehouse, with nothing to set up.
+    await expect(page.getByText('In your workspace lakehouse. Nothing to set up.')).toBeVisible();
+    await page.getByRole('button', { name: 'Continue to schedule' }).click();
 
-    // Step 3 -> Step 4
-    await expect(page.getByText('Select Streams & Sync Cadence')).toBeVisible();
-    await landBronzeAndContinue(page);
+    // 3. Schedule & create: named after the source; nothing has run yet.
+    const name = page.getByLabel('Pipeline name');
+    await expect(name).toHaveValue('Shop database');
+    await name.fill('Deals to Gold');
+    await page.getByLabel('When to refresh').selectOption({ label: 'Hourly' });
+    await expect(page.getByText('Reads 1 table from Shop database')).toBeVisible();
+    expect(sent(calls, 'POST /sync/trigger')).toHaveLength(0);
 
-    // Step 4: Verify Visual Data Cleaning Workbook
-    await expect(page.getByText('Clean in the grid')).toBeVisible();
-    await expect(page.getByText('Cleaned preview')).toBeVisible();
-
-    // Verify stream tabs exist
-    await expect(page.getByRole('tab', { name: /deals/i })).toBeVisible();
-    await expect(page.getByRole('tab', { name: /departments/i })).toBeVisible();
-    await expect(page.getByRole('tab', { name: /customers/i })).toBeVisible();
-
-    // Step 4 -> Step 5: Semantic Layer
-    await page.getByRole('button', { name: 'Review official names' }).click();
-    await expect(page.getByRole('heading', { name: 'Review official names' })).toBeVisible();
-
-    // Check fact table is initially deals (candidate fact table)
-    await expect(page.getByRole('strong').filter({ hasText: 'fact_deals' })).toBeVisible();
-    // Verify deals has SUM(amount) measure
-    await expect(page.getByText('SUM(amount)').first()).toBeVisible();
-
-    // Switch Universal Fact Table to departments
-    const factSelect = page.locator('.ant-select').filter({ hasText: /fact_/ }).first();
-    await factSelect.click();
-    await page.locator('.ant-select-item-option-content').filter({ hasText: 'fact_departments' }).click();
-
-    // Verify that departments does NOT show SUM(amount) and shows Total Departments Records
-    await expect(page.getByRole('strong').filter({ hasText: 'fact_departments' })).toBeVisible();
-    await expect(page.getByText('Total Departments Records')).toBeVisible();
-    await expect(page.getByText('SUM(amount)')).not.toBeVisible();
+    await page.getByRole('button', { name: 'Create and start syncing' }).click();
+    await page.waitForURL(/\/pipelines\/pipe-e2e/);
+    const [created] = sent(calls, 'POST /sync/trigger');
+    expect(created).toMatchObject({ pipeline_name: 'Deals to Gold', source_asset_id: 'ds-e2e', schedule_cron: '0 * * * *', mode: 'full', pipeline_id: null });
+    expect(created.streams.map((s) => s.stream_name)).toEqual(['deals']);
   });
 
-  test('verifies workbook pagination controls, page navigation, and row limit change', async ({ page }) => {
-    // Intercept catalog discovery
-    await mockBronzeLanding(page);
-    await page.route('**/connectors/discover**', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          streams: [
-            {
-              name: 'deals',
-              namespace: 'bronze',
-              supported_sync_modes: ['full_refresh'],
-              primary_key: ['id'],
-              columns: [
-                { name: 'id', type: 'VARCHAR', is_primary_key: true, is_cursor: false },
-                { name: 'price', type: 'NUMERIC', is_primary_key: false, is_cursor: false },
-                { name: 'stock_quantity', type: 'INTEGER', is_primary_key: false, is_cursor: false },
-              ],
-            },
-          ],
-          total_streams: 1,
-        }),
-      });
+  test('storage the lake cannot write to stops the wizard before anything is created', async ({ page }) => {
+    const calls = await mockApi(page, { ...ANSWERS, 'POST /pipelines/storage/check': { ok: false, code: 'denied', message: 'This key can only read.' } });
+    await page.goto('/pipelines/new?source=ds-e2e', { waitUntil: 'domcontentloaded' });
+
+    await page.getByRole('button', { name: 'Continue to destination' }).click();
+    await expect(page.getByText('In your workspace lakehouse. Nothing to set up.')).toBeVisible(); // storage loaded
+    await page.getByRole('button', { name: 'Continue to schedule' }).click();
+    await expect(page.getByRole('dialog').getByText('This key can only read.')).toBeVisible();
+    expect(sent(calls, 'POST /sync/trigger')).toHaveLength(0);
+  });
+
+  test('edits a pipeline: says what changes, then redeploys from the data already landed', async ({ page }) => {
+    const calls = await mockApi(page, ANSWERS);
+    await page.goto('/pipelines/new?edit=pipe-e2e&step=sync', { waitUntil: 'domcontentloaded' });
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Editing Deals to Gold' })).toBeVisible();
+    await expect(page.getByText('1,200 rows landed.')).toBeVisible();
+    await page.getByLabel('When to refresh').selectOption({ label: 'Daily at midnight' });
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await page.getByRole('button', { name: 'Review', exact: true }).click();
+
+    await page.getByRole('button', { name: 'Save & redeploy' }).click();
+    const confirm = page.getByRole('dialog');
+    await expect(confirm.getByRole('heading', { name: 'Redeploy Deals to Gold?' })).toBeVisible();
+    await expect(confirm.getByRole('listitem')).toHaveCount(1);
+    expect(sent(calls, 'POST /sync/trigger')).toHaveLength(0);
+
+    await confirm.getByRole('button', { name: 'Save & redeploy' }).click();
+    await expect.poll(() => sent(calls, 'POST /sync/trigger').length).toBe(1);
+    expect(sent(calls, 'POST /sync/trigger')[0]).toMatchObject({
+      pipeline_id: 'pipe-e2e', mode: 'from_bronze', schedule_cron: '0 0 * * *', expected_revision: 3,
     });
-
-    await page.goto('/pipelines/new', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'Continue to Destination' }).click();
-    await page.getByRole('button', { name: 'Discover Catalog & Next' }).click();
-    await landBronzeAndContinue(page);
-
-    // Verify initial pagination state
-    await expect(page.getByText('Clean in the grid')).toBeVisible();
-    await expect(page.getByText(/Page 1 of/i)).toBeVisible();
-
-    // Verify Next Page button and click it
-    const nextBtn = page.getByRole('button', { name: 'Next Page' });
-    await expect(nextBtn).toBeVisible();
-    await nextBtn.click();
-    await expect(page.getByText(/Page 2 of/i)).toBeVisible();
-
-    // Click Previous Page button
-    const prevBtn = page.getByRole('button', { name: 'Previous Page' });
-    await expect(prevBtn).toBeVisible();
-    await prevBtn.click();
-    await expect(page.getByText(/Page 1 of/i)).toBeVisible();
-
-    // Continue to Semantic Layer and verify the Metrics Workbook + YAML model editor
-    await page.getByRole('button', { name: 'Review official names' }).click();
-    await expect(page.getByRole('heading', { name: 'Review official names' })).toBeVisible();
-
-    await expect(page.getByRole('tab', { name: /Cube Data Slice/i })).toHaveCount(0);
-    const workbookTab = page.getByRole('tab', { name: /Metrics Workbook/i });
-    await workbookTab.click();
-    await expect(page.getByRole('grid')).toBeVisible();
-
-    await page.getByText('Model YAML').click();
-    await expect(page.getByText(/models\/semantic\/.+\.yml/)).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Apply to workbook' })).toBeDisabled();
   });
 });

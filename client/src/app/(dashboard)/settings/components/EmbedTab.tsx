@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { StatusTag, humanizeStatus } from '@/components/ui/StatusTag';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Palette, Plus, Trash2 } from 'lucide-react';
@@ -557,9 +558,9 @@ export const EmbedTab: React.FC<TabComponentProps> = () => {
             </CardContent>
           </Card>
 
-          <a href="/agents?view=mine" className="text-sm text-primary underline-offset-4 hover:underline">
+          <Link href="/agents?view=mine" className="text-sm text-primary underline-offset-4 hover:underline">
             {t('embed_agents_moved')}
-          </a>
+          </Link>
         </div>
 
         <Dialog open={showCreateModal} onOpenChange={(open) => { if (!open) closeCreateModal(); }}>

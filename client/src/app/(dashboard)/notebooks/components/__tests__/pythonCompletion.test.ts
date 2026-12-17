@@ -30,6 +30,11 @@ setNotebookFrames([{ name: 'q5', columns: ['supplier_name', 'order count', 'tota
 setNotebookSources(['Retail', 'Finance warehouse']);
 
 describe('notebook Python suggestions', () => {
+  it('suggests pip commands at the beginning of a line', () => {
+    expect(suggest('%')).toEqual(['%pip install', '%pip list']);
+    expect(suggest('total %')).not.toContain('%pip install');
+  });
+
   it('offers the notebook DataFrames and the libraries for a bare word', () => {
     expect(suggest('q')).toEqual(expect.arrayContaining(['q5', 'pd', 'np']));
   });

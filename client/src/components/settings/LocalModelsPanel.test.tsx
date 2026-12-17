@@ -14,6 +14,7 @@ function answer(path: string) {
   if (path === 'local-models') return { this_machine: here, search: true };
   if (path === 'local-models/detect') return { servers: here ? [ollama] : [] };
   if (path === 'local-models/look') return ollama;
+  if (path.startsWith('local-models/catalog')) return { models: [], machine: {}, restricted: false, can_download_file: false };
   if (path.startsWith('local-models/search/files')) return { options: [{ quant: 'Q4_K_M', size: 4e9 }, { quant: 'Q8_0', size: 8e9 }], parameters: 4e9, context: 1000, abilities: ['tools'], licence: 'apache-2.0' };
   if (path.startsWith('local-models/search')) return { models: [{ repo: 'a/B-GGUF', name: 'B', author: 'a', downloads: 5, licence: 'mit', abilities: [] }] };
   return { progress: null };

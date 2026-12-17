@@ -1,0 +1,87 @@
+[
+  {
+    "id": "auto",
+    "name": "Let AI choose",
+    "description": "Match the design to the topic.",
+    "ink": "#172554",
+    "accent": "#2563eb",
+    "tint": "#edf3ff",
+    "paper": "#ffffff",
+    "colors": []
+  },
+  {
+    "id": "classic",
+    "name": "Classic",
+    "description": "Use the original layout for everyday work.",
+    "ink": "#172554",
+    "accent": "#2563eb",
+    "tint": "#edf3ff",
+    "paper": "#ffffff",
+    "colors": []
+  },
+  {
+    "id": "brand",
+    "name": "Company",
+    "description": "Use the organization’s presentation style.",
+    "ink": "#243650",
+    "accent": "#16665c",
+    "tint": "#e2f5ef",
+    "paper": "#ffffff",
+    "colors": []
+  },
+  {
+    "id": "brief",
+    "name": "Board Brief",
+    "description": "Numbered cards for decisions and proposals.",
+    "ink": "#112e52",
+    "accent": "#1855bc",
+    "tint": "#e0ebff",
+    "paper": "#f0f3f7",
+    "colors": [
+      "#112e52",
+      "#1855bc"
+    ]
+  },
+  {
+    "id": "pulse",
+    "name": "Blue Pulse",
+    "description": "Blue panels for metrics and dashboards.",
+    "ink": "#102743",
+    "accent": "#095abc",
+    "tint": "#e4f1ff",
+    "paper": "#ffffff",
+    "colors": [
+      "#095abc",
+      "#00738a"
+    ]
+  },
+  {
+    "id": "iris",
+    "name": "Indigo Rise",
+    "description": "Soft rows for research and storytelling.",
+    "ink": "#211b50",
+    "accent": "#5033bf",
+    "tint": "#e8e6fa",
+    "paper": "#f9f8ff",
+    "colors": [
+      "#5033bf",
+      "#7752d7"
+    ]
+  },
+  {
+    "id": "orbit",
+    "name": "Color Path",
+    "description": "Colorful steps for plans and milestones.",
+    "ink": "#173562",
+    "accent": "#174ca6",
+    "tint": "#e6eaff",
+    "paper": "#f5f5fc",
+    "colors": [
+      "#ffbd39",
+      "#ff8454",
+      "#df5486",
+      "#8355cc",
+      "#3676df"
+    ]
+  }
+]

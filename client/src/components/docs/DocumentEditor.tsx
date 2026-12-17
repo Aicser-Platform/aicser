@@ -1,5 +1,7 @@
 'use client';
 
+import { DesignPicker } from '@/components/office/DesignPicker';
+import { designDocument } from '@/lib/office/design';
 import { AicserAvatar } from '@/components/ui/AicserAvatar';
 
 import { EditorContent, ReactNodeViewRenderer, useEditor, useEditorState, type Editor, type JSONContent } from '@tiptap/react';
@@ -1206,6 +1208,7 @@ function DocToolbar({
   const home = (
     <>
       <ToolGroup label="History">
+          <DesignPicker onPick={(id) => editor.chain().focus().setContent(designDocument(editor.getJSON(), id)).run()} />
         <ToolButton label="Undo" onClick={() => chain().undo().run()} disabled={!s.canUndo}>
           <Undo2 />
         </ToolButton>

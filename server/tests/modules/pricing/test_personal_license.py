@@ -117,8 +117,9 @@ async def test_license_server_issue_stores_encrypted_key():
         await pl._issue_on_license_server(lic)
     body = client.post.await_args.kwargs["json"]
     assert body["tier"] == "personal" and body["max_devices"] == 3
-    # A 2-year license: it ends when its updates do.
-    assert body["license_expires_at"] == body["updates_until"] == int(lic.updates_until.timestamp())
+    # Lifetime use: no end date; only the 2 years of updates are dated.
+    assert body["license_expires_at"] is None
+    assert body["updates_until"] == int(lic.updates_until.timestamp())
     assert lic.status == "issued" and lic.license_id == "LIC-9" and lic.activation_key == "enc"
 
 
@@ -170,7 +171,7 @@ async def test_a_renewal_emails_the_new_end_date_not_the_key():
          patch("src.modules.data.utils.credentials.decrypt_text", return_value="AICSER-PER-ABCD-EFGH-JKMN-PQRS"):
         assert await pl._email_issued_license(_issued(kind="renewal")) is True
     (_, subject, text), _ = send.await_args
-    assert subject == "Aicser Personal renewed until 20 November 2028"
+    assert subject == "Aicser Personal updates renewed until 20 November 2028"
     assert "AICSER-PER" not in text
 
 

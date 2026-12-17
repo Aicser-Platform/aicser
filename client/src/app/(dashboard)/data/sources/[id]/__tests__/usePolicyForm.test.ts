@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { DataSourceRLSPolicy } from '@/api/dataSources';
-import { EMPTY_RULE } from '../_components/policy/policyForm';
+import { EMPTY_RULE } from '../_components/policy/policyFormRules';
 import { usePolicyForm } from '../_components/policy/usePolicyForm';
 
 vi.mock('@/hooks/useDataSources', () => ({

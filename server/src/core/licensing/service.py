@@ -101,6 +101,39 @@ def _refused(exc: Exception) -> bool:
     return getattr(exc, "status_code", None) == 403
 
 
+# Refusals about the license itself, not about this instance. Only these let a newly configured key
+# take over: an instance an admin deactivated must not quietly activate itself again.
+_LICENSE_ENDED = ("license expired", "license status is", "license not found")
+
+
+def _license_ended(exc: Exception) -> bool:
+    return _refused(exc) and any(reason in str(exc) for reason in _LICENSE_ENDED)
+
+
+async def _activate_configured_key(row: LicenseStateRecord) -> client.ActivationResult:
+    settings = get_settings()
+    return await client.activate(
+        license_key=settings.AISER_EDITION_LICENSE_KEY,
+        instance_id=row.instance_id,
+        fingerprint=_fingerprint(row.instance_id),
+        product_version=settings.APP_VERSION,
+    )
+
+
+async def _validate_or_switch_key(row: LicenseStateRecord, usage: dict | None = None) -> client.ActivationResult:
+    """Re-validate the license this instance holds. When that license has ended (expired, revoked,
+    deleted) and AISER_EDITION_LICENSE_KEY is set, activate with that key instead: it is how a
+    renewal with a new key, or a move to another license, takes effect. If the key is still the
+    old one, the server refuses it too and the instance stays unlicensed."""
+    try:
+        return await client.validate(license_id=row.license_id, instance_id=row.instance_id, usage=usage)
+    except client.LicenseServerError as exc:
+        if not (_license_ended(exc) and get_settings().AISER_EDITION_LICENSE_KEY.strip()):
+            raise
+        logger.info("License %s has ended (%s); activating with AISER_EDITION_LICENSE_KEY", row.license_id, exc)
+        return await _activate_configured_key(row)
+
+
 def _mark_invalid(row: LicenseStateRecord, error: str) -> None:
     """Keeps who the license was for: an ended license leaves the instance read-only, and that
     needs to know there was one."""
@@ -205,14 +238,9 @@ async def bootstrap(db_session_factory=async_session) -> None:
             return
         try:
             if row.license_id is None:
-                result = await client.activate(
-                    license_key=settings.AISER_EDITION_LICENSE_KEY,
-                    instance_id=row.instance_id,
-                    fingerprint=_fingerprint(row.instance_id),
-                    product_version=settings.APP_VERSION,
-                )
+                result = await _activate_configured_key(row)
             else:
-                result = await client.validate(license_id=row.license_id, instance_id=row.instance_id)
+                result = await _validate_or_switch_key(row)
             await _apply_result(db, row, result)
             logger.info("License activation/validation succeeded for instance %s", row.instance_id)
         except (client.LicenseServerError, verify.EntitlementTokenError) as exc:
@@ -231,8 +259,7 @@ async def refresh_once(db_session_factory=async_session) -> None:
             return
 
         try:
-            activation = await client.validate(license_id=row.license_id, instance_id=row.instance_id,
-                                               usage=await _usage_counts(db))
+            activation = await _validate_or_switch_key(row, usage=await _usage_counts(db))
             await _apply_result(db, row, activation)
         except (client.LicenseServerError, verify.EntitlementTokenError) as exc:
             if _refused(exc):

@@ -1,5 +1,7 @@
 'use client';
 
+import { DesignPicker } from '@/components/office/DesignPicker';
+import { designSlides } from '@/lib/office/design';
 import { AicserAvatar } from '@/components/ui/AicserAvatar';
 
 import { useRouter } from 'next/navigation';
@@ -744,6 +746,7 @@ function LoadedEditor({
               content: (
                 <>
         <ToolGroup label="History">
+          <DesignPicker onPick={(id) => update(b => designSlides(b, id))} />
           <ToolButton label="Undo" onClick={() => apply(undo(historyRef.current))} disabled={!history.past.length}>
             <Undo2 />
           </ToolButton>

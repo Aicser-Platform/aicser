@@ -89,6 +89,8 @@ const eslintConfig = [
       '.next-dev/**',
       'node_modules/**',
       'public/sw.js',
+      // MediaPipe's built file, copied from node_modules (scripts/copy-vision.mjs): not our code.
+      'public/vision/**',
       'ee/**/node_modules/**',
       'scripts/patch-antd-ellipsis.js',
       'tmp/**',

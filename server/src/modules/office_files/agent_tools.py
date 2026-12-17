@@ -24,6 +24,7 @@ from src.core.tool_registry import ToolCaller, ToolError, ToolSpec, ToolTier, ge
 from src.db.session import async_session
 from src.modules.data.services.governed_sql import Caller
 from src.modules.office_files import markdown_doc as M
+from src.modules.office_files import office_designs as designs
 from src.modules.office_files import slides_build as SB
 from src.modules.office_files import slide_designs as _D
 from src.modules.office_files.models import OfficeFile, OfficeFileVersion
@@ -155,11 +156,20 @@ def _split_page_ops(operations: List[Dict[str, Any]]) -> Tuple[List[Dict[str, An
 async def docs_create(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, Any]:
     markdown = str(args.get("markdown") or "")
     doc = M.markdown_to_doc(markdown)
-    body = {"content": doc, "page": page_setup(args.get("page"))}
+    template = designs.choice(caller.office_goal, args.get("template"))
+    if selected := designs.design(template):
+        designs.document(doc, selected)
+    page = page_setup(args.get("page"))
+    if selected:
+        page = {"header": str(args.get("title") or "")[:300], "pageNumbers": "footer",
+                "headerAlign": "center" if template == "iris" else "left",
+                "pageNumberAlign": "right" if template == "brief" else "center",
+                "pageNumberStyle": "pageOf" if template == "pulse" else "number", "differentFirstPage": True, **page}
+    body = {"content": doc, "page": page}
     f = await _create(caller, "document", str(args.get("title") or "Untitled document"), body,
                       {"words": M.count_words(doc)}, args.get("project_id"))
     return {"file_id": str(f.id), "title": f.title, "url": _url(f), "words": M.count_words(doc),
-            "outline": M.outline(doc), "version": f.version}
+            "outline": M.outline(doc), "version": f.version, **designs.result(template, args.get("template"))}
 
 
 async def docs_read(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -339,7 +349,10 @@ async def _resolve_pictures(caller: ToolCaller, specs: List[Dict[str, Any]], bod
 async def slides_create(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, Any]:
     brand = look = None
     theme = args.get("theme") if args.get("theme") in SB.THEMES else None
-    if args.get("theme") == SB.BRAND_THEME:
+    template = designs.choice(caller.office_goal, args.get("template"))
+    if template == "classic" or designs.design(template):
+        theme = "office"
+    if template == "brand" or (template == "auto" and args.get("theme") == SB.BRAND_THEME):
         from src.modules.office_files.brand import brand_theme
         from src.modules.office_files.slide_template import look_brand, org_template
 
@@ -349,11 +362,11 @@ async def slides_create(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, A
         theme, brand = chosen["theme_id"], chosen["brand"]
     specs = [dict(x) for x in (args.get("slides") or []) if isinstance(x, dict)]
     missing = await _resolve_pictures(caller, specs, {"themeId": SB.BRAND_THEME, "brand": brand} if brand else {"themeId": theme})
-    body = SB.new_presentation(specs, theme, brand, look)
+    body = SB.new_presentation(specs, theme, brand, look, template)
     f = await _create(caller, "presentation", str(args.get("title") or "Untitled presentation"), body,
                       {"slides": len(body["slides"])}, args.get("project_id"))
     out = {"file_id": str(f.id), "title": f.title, "url": _url(f), "slides": len(body["slides"]),
-           "theme": body["themeId"], "version": f.version}
+           "theme": body["themeId"], "version": f.version, **designs.result(template, args.get("template"))}
     if missing:
         out["pictures_not_found"] = missing
     return out
@@ -426,6 +439,13 @@ def apply_slide_operations(body: Dict[str, Any], title: str, operations: List[Di
             slides[i] = {**slides[i], "notes": str(op.get("notes") or "")[:10000]}
             changes.append(f"Wrote speaker notes for slide {i + 1}")
         elif kind == "set_theme":
+            template = designs.choice("", op.get("template"))
+            if selected := designs.design(template):
+                body["slides"] = slides
+                designs.restyle(body, selected)
+                body["template"] = template
+                changes.append(f"Design: {selected['name']}")
+                continue
             theme = str(op.get("theme") or "")
             if theme == SB.BRAND_THEME:
                 if not brand:
@@ -518,6 +538,15 @@ _PREVIEW_PICTURE = ("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAA
                     "YAAAAAYAAjCB0C8AAAAASUVORK5CYII=")
 
 
+def _design_ops(caller, operations):
+    for op in operations:
+        if isinstance(op, dict) and op.get("op") == "set_theme":
+            key = designs.choice(caller.office_goal, op.get("template"))
+            if key != "auto":
+                op.update(template=key, theme="brand" if key == "brand" else "office")
+    return operations
+
+
 def _preview_ops(ops: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Operations as previewed: pictures still to be found stand in as a blank, so the preview never searches."""
     out = []
@@ -533,7 +562,7 @@ def _preview_ops(ops: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 async def preview_slides_edit(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, Any]:
     async with async_session() as db:
         f, _ = await _load(db, caller, args.get("file_id"), kind="presentation", write=True)
-        ops = _preview_ops(list(args.get("operations") or []))
+        ops = _design_ops(caller, _preview_ops(list(args.get("operations") or [])))
         after, _title, changes = apply_slide_operations(f.body or {}, f.title, ops, await _brand_if_asked(caller, ops))
         return {"title": f'Edit "{f.title}"', "changes": [{"field": c, "before": "", "after": ""} for c in changes] + [
             {"field": "slides", "before": len((f.body or {}).get("slides") or []), "after": len(after["slides"])}]}
@@ -559,7 +588,7 @@ async def _resolve_element_pictures(caller: ToolCaller, ops: List[Dict[str, Any]
 
 
 async def slides_edit(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, Any]:
-    ops = [dict(o) for o in (args.get("operations") or []) if isinstance(o, dict)]
+    ops = _design_ops(caller, [dict(o) for o in (args.get("operations") or []) if isinstance(o, dict)])
     brand = await _brand_if_asked(caller, ops)
     async with async_session() as db:
         f, _ = await _load(db, caller, args.get("file_id"), kind="presentation", write=False)
@@ -707,6 +736,7 @@ TOOLS = [
                     "[their title](/docs/<file_id>) so the docs read like a wiki. `page` sets size, margins, "
                     "orientation, header, footer and page numbers. Returns its id and link.",
         input_schema={"type": "object", "properties": {
+            "template": designs.TEMPLATE,
             "title": {"type": "string"}, "markdown": {"type": "string", "description": "The whole document."},
             "page": _PAGE, **_PROJECT}, "required": ["title", "markdown"]},
     ),
@@ -743,6 +773,7 @@ TOOLS = [
         description="Make a new presentation in Aicser Slides, slide by slide: each with a layout, title, bullets or "
                     "two columns, and speaker notes. Returns its id and link.",
         input_schema={"type": "object", "properties": {
+            "template": designs.TEMPLATE,
             "title": {"type": "string"},
             "slides": {"type": "array", "minItems": 1, "items": _SLIDE},
             "theme": {"type": "string", "enum": [*SB.THEMES, SB.BRAND_THEME],
@@ -767,6 +798,7 @@ TOOLS = [
         input_schema={"type": "object", "properties": {
             **_FILE,
             "operations": {"type": "array", "minItems": 1, "items": {"type": "object", "properties": {
+                "template": designs.TEMPLATE,
                 "op": {"type": "string", "enum": ["add_slide", "update_slide", "delete_slide", "move_slide",
                                                   "set_notes", "set_theme", "set_title", "add_element",
                                                   "update_element", "delete_element", "set_background",

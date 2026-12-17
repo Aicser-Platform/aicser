@@ -354,6 +354,9 @@ DB_TYPE_TO_SQLGLOT_DIALECT: Dict[str, str] = {
 # hand-typed `SELECT *` in the SQL editor) and for anyone whose own LIMIT is larger
 # than is reasonable to materialize in one response.
 HARD_ROW_LIMIT_CAP = 10_000
+# The ceiling for jobs that must read whole tables (model training, batch scoring, segments). They ask
+# for it by name with ``max_rows``; every other caller keeps the cap above.
+BULK_ROW_LIMIT_CAP = 1_000_000
 
 
 def cap_query_row_limit(query: str, db_type: str, cap: int = HARD_ROW_LIMIT_CAP) -> str:
@@ -1231,8 +1234,12 @@ class MultiEngineQueryService:
         cache_context: Optional[Dict[str, Any]] = None,
         identity: QueryAccess = None,
         execution_mode: str = "read",
+        max_rows: Optional[int] = None,
     ) -> Dict[str, Any]:
         """Execute a query on behalf of ``identity``, with row security applied.
+
+        ``max_rows`` is for server jobs that read whole tables: it replaces the default row cap (up to
+        BULK_ROW_LIMIT_CAP) and skips the result caches, which aren't meant for results that size.
 
         This is the only entry point to the engines. The filter is applied here
         rather than by callers, so chat, dashboards, charts and the HTTP handlers
@@ -1334,7 +1341,10 @@ class MultiEngineQueryService:
             if str(data_source.get("type") or "").lower() in ("file", "google_sheets", "sample_duckdb", "warehouse", "lakehouse_iceberg")
             else self._data_source_db_type(data_source)
         )
-        query = cap_query_row_limit(query, cap_dialect_key)
+        if max_rows:
+            optimization = False
+        query = cap_query_row_limit(query, cap_dialect_key,
+                                    cap=min(int(max_rows), BULK_ROW_LIMIT_CAP) if max_rows else HARD_ROW_LIMIT_CAP)
 
         if str(data_source.get("type") or "").lower() == "warehouse":
             # Enterprise warehouse over the lakehouse's Gold tables (its own queue, limits,

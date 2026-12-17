@@ -19,6 +19,9 @@ export type ComboboxOption = {
   keywords?: string;
 };
 
+/** The row that keeps the typed words (no option has this value). */
+const TYPED = '\u0000typed';
+
 /**
  * A searchable select (replaces AntD Select showSearch): a button showing the choice, a popover with a search box and
  * the options, grouped when they have `group`. ↑/↓ move, Enter picks, Escape closes.
@@ -37,6 +40,8 @@ function Combobox({
   id,
   onOpenChange,
   renderValue,
+  onTyped,
+  typedLabel,
 }: {
   value?: string | null;
   onChange: (value: string) => void;
@@ -53,6 +58,9 @@ function Combobox({
   onOpenChange?: (open: boolean) => void;
   /** What the closed button shows for the choice, when shorter than its label (a flag and +855 for Cambodia). */
   renderValue?: (option: ComboboxOption) => React.ReactNode;
+  /** Allows an answer that isn't an option: the typed words, offered after the matches as ``typedLabel`` says. */
+  onTyped?: (text: string) => void;
+  typedLabel?: (text: string) => string;
 }) {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
@@ -71,8 +79,11 @@ function Combobox({
   const shown = React.useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return options;
-    return options.filter((o) => `${o.label} ${o.description ?? ''} ${o.group ?? ''} ${o.keywords ?? ''}`.toLowerCase().includes(q));
-  }, [options, query]);
+    const found = options.filter((o) => `${o.label} ${o.description ?? ''} ${o.group ?? ''} ${o.keywords ?? ''}`.toLowerCase().includes(q));
+    if (!onTyped || options.some((o) => o.label.trim().toLowerCase() === q)) return found;
+    return [...found, { value: TYPED, label: typedLabel ? typedLabel(query.trim()) : query.trim() }];
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the callbacks only decide whether typing is allowed
+  }, [options, query, Boolean(onTyped)]);
   const enabled = shown.filter((o) => !o.disabled);
 
   React.useEffect(() => {
@@ -85,7 +96,8 @@ function Combobox({
 
   const pick = (option: ComboboxOption) => {
     if (option.disabled) return;
-    onChange(option.value);
+    if (option.value === TYPED) onTyped?.(query.trim());
+    else onChange(option.value);
     setOpenAndNotify(false);
   };
 

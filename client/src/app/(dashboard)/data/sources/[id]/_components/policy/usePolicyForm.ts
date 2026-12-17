@@ -5,7 +5,7 @@ import {
   useCreateDataSourceRLSPolicy,
   useUpdateDataSourceRLSPolicy,
 } from '@/hooks/useDataSources';
-import { EMPTY_RULE, buildRulePayload, type RuleFormValue } from './policyForm';
+import { EMPTY_RULE, buildRulePayload, type RuleFormValue } from './policyFormRules';
 
 export type PolicyFormState = {
   name: string;

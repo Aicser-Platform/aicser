@@ -126,7 +126,7 @@ function useAiChoices(kind: FormKind): AiChoice[] | null {
     if (kind !== 'predict' && kind !== 'ai_answer' && kind !== 'segment') return;
     const qs = projectId ? `?project_id=${encodeURIComponent(String(projectId))}` : '';
     const load = kind === 'segment'
-      ? fetchApi<{ segmentations?: { id: string; name: string; status: string }[] }>('/api/segments').then((r) =>
+      ? fetchApi<{ segmentations?: { id: string; name: string; status: string }[] }>(`/api/segments${qs}`).then((r) =>
           (r.segmentations ?? []).map((s) => ({ value: s.id, label: s.name, ready: s.status === 'ready' })))
       : kind === 'predict'
         ? fetchApi<{ items?: { id: string; name: string; task: string; production?: unknown }[] }>(`/api/models${qs}`).then(

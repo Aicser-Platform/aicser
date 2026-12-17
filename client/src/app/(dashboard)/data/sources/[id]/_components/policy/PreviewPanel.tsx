@@ -4,8 +4,8 @@ import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
-import { attributePathFor } from '../accessSentence';
-import { buildRulePayload, type RuleFormValue } from './policyForm';
+import { attributePathFor } from '../ruleSentence';
+import { buildRulePayload, type RuleFormValue } from './policyFormRules';
 import {
   useDataSourceRLSProjectAttributes,
   usePreviewDataSourceRLSPolicy,
