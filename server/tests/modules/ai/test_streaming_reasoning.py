@@ -46,3 +46,25 @@ async def test_reasoning_streams_apart_from_the_answer(monkeypatch):
 
     plain = [p async for p in svc.generate_streaming_completion(prompt="q")]
     assert not any(isinstance(p, LS.ReasoningChunk) for p in plain)
+
+
+@pytest.mark.asyncio
+async def test_a_model_on_its_own_server_streams_from_that_server(monkeypatch):
+    """The installation's runtime (or a person's Ollama) has its own address; the stream used to drop it and
+    reach OpenAI with the placeholder key ("Incorrect API key provided: local")."""
+    svc = LS.LiteLLMService.__new__(LS.LiteLLMService)
+    svc.default_model = "m"
+    seen = {}
+
+    async def config(model_id=None):
+        return {"provider": "openai", "model": "openai/aicser-llm-v1.0-e4b", "api_key": "local",
+                "api_base": "http://aicser-llm:8080/v1", "max_tokens": 8192}
+
+    async def fake_acompletion(**kw):
+        seen.update(kw)
+        return _Stream([{"content": "Hi"}])
+
+    monkeypatch.setattr(svc, "_get_model_config", config, raising=False)
+    monkeypatch.setattr(LS, "acompletion", fake_acompletion)
+    assert "".join([p async for p in svc.generate_streaming_completion(prompt="hi")]) == "Hi"
+    assert seen["api_base"] == "http://aicser-llm:8080/v1"

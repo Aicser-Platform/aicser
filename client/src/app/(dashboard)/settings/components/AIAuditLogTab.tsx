@@ -19,6 +19,7 @@ import { useOrganizationStore } from '@/stores/useOrganizationStore';
 import { PermissionGuard } from '@/components/PermissionGuard';
 import { Permission } from '@/hooks/usePermissions';
 import { fetchApi, fetchApiBlob } from '@/utils/api';
+import { UiText } from '@/lib/i18n/uiText';
 
 // Read side of llm_audit_log (server/ee/modules/ai/services/audit_log_service.py) —
 // every LLM call the platform makes is already recorded there (model, node,
@@ -260,8 +261,8 @@ export const AIAuditLogTab: React.FC<{ days: number }> = ({ days }) => {
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   <span className="text-sm text-muted-foreground">{from}–{to} of {total}</span>
                   <span className="text-sm text-muted-foreground">{t('pagination_total', { count: total })}</span>
-                  <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
-                  <Button variant="outline" size="sm" disabled={page >= last} onClick={() => setPage(page + 1)}>Next</Button>
+                  <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}><UiText s="Previous" /></Button>
+                  <Button variant="outline" size="sm" disabled={page >= last} onClick={() => setPage(page + 1)}><UiText s="Next" /></Button>
                 </div>
               </>
             )}

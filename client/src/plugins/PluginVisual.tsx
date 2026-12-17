@@ -9,7 +9,7 @@ import {
 import { resolveChartPaletteId } from '@/app/(dashboard)/dashboards/utils/chartPaletteCatalog';
 import { VisualErrorBoundary } from './VisualErrorBoundary';
 import type { VisualContext, VisualInstance, VisualPlugin } from './types';
-
+import { appLocale } from '@/lib/i18n/appLocale';
 const moduleCache = new Map<string, Promise<VisualPlugin>>();
 
 export function clearVisualModuleCache(): void {
@@ -163,7 +163,7 @@ const PluginVisualInner: React.FC<PluginVisualProps> = ({
         number: (val: number, opts?: Intl.NumberFormatOptions) =>
           Number(val ?? 0).toLocaleString(undefined, opts),
         date: (val: Date | string | number, opts?: Intl.DateTimeFormatOptions) =>
-          new Date(val).toLocaleDateString(undefined, opts),
+          new Date(val).toLocaleDateString(appLocale(), opts),
       },
       echarts,
     };

@@ -143,3 +143,17 @@ tmp/
 temp/
 .cache/
 sbom.cdx.json
+
+# Local datasets, scraped leads, outreach/scraping scripts, and generated media renders
+/data/
+/media/
+scrape_*.py
+inspect_*.mjs
+build_outreach*.py
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.wav
+*.mp3
+*.m4a

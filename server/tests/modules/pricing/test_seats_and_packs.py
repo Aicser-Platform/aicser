@@ -111,7 +111,7 @@ def test_credit_pack_offer():
 
 
 def test_overage_pools_quotas_across_paid_seats():
-    used = {"storage_gb": 130.0, "pipeline_run_minutes": 100.0, "warehouse_scan_gb": 700.0}
+    used = {"storage_gb": 130.0, "run_minutes": 100.0, "warehouse_scan_gb": 700.0}
     bill = PU.overage(used, paid_seats=5)
     assert bill["lines"]["storage_gb"]["included"] == 5 * PLATFORM_QUOTAS_PER_SEAT["storage_gb"]
     assert bill["total"] == round(30 * 0.15 + 200 * 0.05, 2)

@@ -5,7 +5,11 @@ Content may ask for a picture instead of carrying one:
 - ``{"search": "warehouse team at work"}`` — a photo from a free-licence library (registered by Enterprise:
   Openverse, and Pexels when a key is set); the credit goes in the slide's speaker notes.
 - ``{"generate": "flat illustration of a delivery van"}`` — an image made by the organization's image model
-  (Enterprise, only when one is configured).
+  (Enterprise, when one is configured); without one, it is drawn instead (below).
+- ``{"draw": "isometric warehouse with three loading bays"}`` — drawn by the organization's own AI model as SVG
+  (drawn_pictures.py): illustrations, icons, simple scenes, infographics. Needs no image provider.
+- ``{"diagram": "flowchart LR\\n  A[Order] --> B[Pack] --> C[Ship]"}`` — a Mermaid diagram (flowchart, sequence,
+  timeline, mind map, org or state diagram), drawn as written.
 - ``chart_id`` on a chart slide — the saved chart, drawn now in the deck's colours, kept linked so the editor's
   "Refresh chart" redraws it with today's data.
 
@@ -81,18 +85,36 @@ async def chart_picture(caller: ToolCaller, chart_id: str, palette: Any) -> Opti
     return ("data:image/png;base64," + base64.b64encode(png).decode()) if png else None
 
 
+def kind_of(want: Dict[str, Any]) -> Optional[str]:
+    return next((k for k in ("search", "generate", "draw", "diagram") if want.get(k)), None)
+
+
 async def resolve_one(caller: ToolCaller, want: Dict[str, Any], orientation: str = "landscape") -> Optional[Dict[str, str]]:
-    """One picture request ({"search": …} or {"generate": …}) → {"src", "credit"}, or None."""
+    """One picture request ({"search": …}, {"generate": …} or {"draw": …}) → {"src", "credit"}, or None. A picture
+    to generate is drawn when no image model is configured."""
     _load_enterprise()
-    kind = "search" if want.get("search") else "generate" if want.get("generate") else None
-    fn = _RESOLVERS.get(kind or "")
-    if not fn:
+    kind = kind_of(want)
+    if not kind:
         return None
-    try:
-        got = await fn(caller, str(want[kind])[:300], orientation)
-    except Exception as exc:  # noqa: BLE001
-        logger.info("Picture not found: %s", exc)
-        return None
+    if kind == "diagram":  # Mermaid source, drawn as it is written
+        from src.modules.office_files.drawn_pictures import diagram_picture
+
+        return await diagram_picture(caller, str(want[kind]), orientation)
+    text = str(want[kind])[:600]
+    got = None
+    fn = _RESOLVERS.get(kind)
+    if fn:
+        try:
+            got = await fn(caller, text, orientation)
+        except Exception as exc:  # noqa: BLE001
+            logger.info("Picture not found: %s", exc)
+    if not (got and got.get("src")) and kind in ("generate", "draw"):
+        from src.modules.office_files.drawn_pictures import drawn_picture
+
+        try:
+            got = await drawn_picture(caller, text, orientation)
+        except Exception as exc:  # noqa: BLE001
+            logger.info("Picture not drawn: %s", exc)
     return got if got and got.get("src") else None
 
 
@@ -125,7 +147,7 @@ async def resolve(specs: List[Dict[str, Any]], caller: ToolCaller, palette: Any)
                 if isinstance(want, str) and not want.startswith("data:image/"):
                     holder.pop(key, None)  # never a remote address: pictures are inline
                 continue
-            kind = "search" if want.get("search") else "generate" if want.get("generate") else None
+            kind = kind_of(want)
             got = await resolve_one(caller, want, _orientation(holder, key, design))
             if got:
                 holder[key] = got["src"]

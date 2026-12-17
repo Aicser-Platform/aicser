@@ -5,6 +5,7 @@ import { Input } from '@/components/aicser-ui/input';
 import { usesColumn } from '@/lib/semantic/refs';
 import { cn } from '@/lib/ui/utils';
 import { Segmented } from '@/components/prep/controls';
+import { UiText } from '@/lib/i18n/uiText';
 
 /**
  * The connection's tables and columns beside the metrics: which columns a definition uses, and one click to start a
@@ -34,7 +35,7 @@ export function SchemaPanel({
     <aside aria-label="Schema" className="flex w-64 shrink-0 flex-col gap-2 rounded-xl border bg-card p-3">
       <div className="flex items-baseline justify-between">
         <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-          <Table2 className="size-4 text-primary" aria-hidden="true" /> Schema
+          <Table2 className="size-4 text-primary" aria-hidden="true" /> <UiText s="Schema" />
         </h3>
         <span className="text-xs text-muted-foreground">
           {inUse} of {total} columns used
@@ -114,7 +115,7 @@ export function SchemaPanel({
             </li>
           );
         })}
-        {!tables.length && <li className="text-xs text-muted-foreground">No tables found.</li>}
+        {!tables.length && <li className="text-xs text-muted-foreground"><UiText s="No tables found." /></li>}
       </ul>
     </aside>
   );

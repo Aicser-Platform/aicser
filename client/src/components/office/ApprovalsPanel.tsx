@@ -9,6 +9,7 @@ import { Card, CardContent } from '@/components/aicser-ui/card';
 import { Input } from '@/components/aicser-ui/input';
 import { sharingApi, type Approval } from '@/lib/office/sharing';
 import type { OfficeKind } from '@/lib/office/store';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -24,6 +25,7 @@ function describe(item: Approval): string {
  * approval notice opens it with `?review=1`). Shows nothing to everyone else.
  */
 export function ApprovalsPanel({ kind, focus }: Readonly<{ kind: OfficeKind; focus?: boolean }>) {
+  const uiText = useUiText();
   const queryClient = useQueryClient();
   const approvals = useQuery({ queryKey: ['office-approvals'], queryFn: sharingApi.approvals, staleTime: 0 });
   const [declining, setDeclining] = useState<string | null>(null);
@@ -51,13 +53,13 @@ export function ApprovalsPanel({ kind, focus }: Readonly<{ kind: OfficeKind; foc
   return (
     <section ref={ref} aria-labelledby="office-approvals" className="flex flex-col gap-2">
       <h2 id="office-approvals" className="m-0 flex items-center gap-1.5 text-sm font-semibold text-foreground">
-        <ShieldCheck className="size-4 text-primary-active" aria-hidden="true" /> Waiting for your approval
+        <ShieldCheck className="size-4 text-primary-active" aria-hidden="true" /> <UiText s="Waiting for your approval" />
         {items.length > 0 && <span className="text-muted-foreground">({items.length})</span>}
       </h2>
       {items.length === 0 ? (
-        <p className="m-0 text-sm text-muted-foreground">Nothing is waiting. Every share has been decided.</p>
+        <p className="m-0 text-sm text-muted-foreground"><UiText s="Nothing is waiting. Every share has been decided." /></p>
       ) : (
-        <ul className="m-0 grid list-none gap-2 p-0 lg:grid-cols-2" aria-label="Shares waiting for approval">
+        <ul className="m-0 grid list-none gap-2 p-0 lg:grid-cols-2" aria-label={uiText("Shares waiting for approval")}>
           {items.map((item) => {
             const Icon = item.target === 'link' ? (item.link_access === 'public' ? Globe : Link2) : UserRound;
             return (
@@ -82,17 +84,17 @@ export function ApprovalsPanel({ kind, focus }: Readonly<{ kind: OfficeKind; foc
                         }}
                       >
                         <Input
-                          aria-label="Why (optional, sent to whoever asked)"
-                          placeholder="Why (optional)"
+                          aria-label={uiText("Why (optional, sent to whoever asked)")}
+                          placeholder={uiText("Why (optional)")}
                           maxLength={300}
                           value={note}
                           onChange={(e) => setNote(e.target.value)}
                         />
                         <Button type="submit" size="sm" variant="destructive" disabled={decide.isPending}>
-                          Decline
+                          <UiText s="Decline" />
                         </Button>
                         <Button size="sm" variant="ghost" onClick={() => setDeclining(null)}>
-                          Cancel
+                          <UiText s="Cancel" />
                         </Button>
                       </form>
                     ) : item.review.can_approve ? (
@@ -102,7 +104,7 @@ export function ApprovalsPanel({ kind, focus }: Readonly<{ kind: OfficeKind; foc
                           disabled={decide.isPending}
                           onClick={() => decide.mutate({ id: item.id, approve: true })}
                         >
-                          <Check /> Approve
+                          <Check /> <UiText s="Approve" />
                         </Button>
                         <Button
                           size="sm"
@@ -110,12 +112,12 @@ export function ApprovalsPanel({ kind, focus }: Readonly<{ kind: OfficeKind; foc
                           disabled={decide.isPending}
                           onClick={() => setDeclining(item.id)}
                         >
-                          <X /> Decline
+                          <X /> <UiText s="Decline" />
                         </Button>
                       </div>
                     ) : (
                       <p className="m-0 text-xs text-muted-foreground">
-                        Your organization asks another owner or admin to approve your own shares.
+                        <UiText s="Your organization asks another owner or admin to approve your own shares." />
                       </p>
                     )}
                   </CardContent>

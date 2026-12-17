@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { SchedulePicker } from '@/components/schedule/SchedulePicker';
+import { browserZone, ruleFromLegacy, type ScheduleRule } from '@/lib/schedule/rule';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Play, RefreshCw } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { fetchApi } from '@/utils/api';
@@ -8,12 +10,9 @@ import { notify } from '@/lib/ui/notify';
 import { Alert } from '@/components/aicser-ui/alert';
 import { Badge } from '@/components/aicser-ui/badge';
 import { Button } from '@/components/aicser-ui/button';
-import { Combobox } from '@/components/aicser-ui/combobox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
 import { Empty } from '@/components/aicser-ui/empty';
-import { Input } from '@/components/aicser-ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
-import { NumberInput } from '@/components/aicser-ui/number-input';
 import { Separator } from '@/components/aicser-ui/separator';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Switch } from '@/components/aicser-ui/switch';
@@ -23,6 +22,7 @@ export type Schedule = {
   enabled: boolean; frequency: Frequency; hour: number; minute: number; weekday: number; timezone: string;
   notify: 'failure' | 'always' | 'never'; timeout_s: number;
   run_parameters?: Record<string, unknown>;
+  rule?: ScheduleRule | null;
   next_run_at?: string | null; last_run_at?: string | null; last_status?: string | null;
 };
 export type RunSummary = {
@@ -53,26 +53,6 @@ function createRunsApi(apiPrefix: 'notebook-runs' | 'workbook-runs'): DocumentRu
 
 export const notebookRuns = createRunsApi('notebook-runs');
 export const workbookRuns = createRunsApi('workbook-runs');
-
-function browserZone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-  } catch {
-    return 'UTC';
-  }
-}
-
-function zones(): string[] {
-  try {
-    return (Intl as unknown as { supportedValuesOf: (k: string) => string[] }).supportedValuesOf('timeZone');
-  } catch {
-    return ['UTC'];
-  }
-}
-
-function pad2(n: number): string {
-  return String(n).padStart(2, '0');
-}
 
 const STATUS_BADGE = { ok: 'default', failed: 'destructive', running: 'outline', queued: 'secondary' } as const;
 
@@ -107,7 +87,6 @@ export function ScheduleDialog({
   const [saved, setSaved] = useState<Schedule | null>(null);
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
-  const zoneOptions = useMemo(() => zones().map((z) => ({ value: z, label: z.replace(/_/g, ' ') })), []);
 
   const load = useCallback(async () => {
     try {
@@ -144,7 +123,7 @@ export function ScheduleDialog({
     if (!draft) return;
     setBusy('save');
     try {
-      const res = await runsApi.save(docId, { ...draft, run_parameters: defaultRunParameters ?? draft.run_parameters ?? {} });
+      const res = await runsApi.save(docId, { ...draft, rule: draft.rule ?? ruleFromLegacy(draft), run_parameters: defaultRunParameters ?? draft.run_parameters ?? {} });
       setSaved(res.schedule);
       setDraft(res.schedule);
       message.success(res.schedule.enabled ? t('schedule_saved') : t('schedule_paused'));
@@ -169,9 +148,6 @@ export function ScheduleDialog({
   };
 
   const when = (iso?: string | null) => (iso ? format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short' }) : '');
-  const weekdays = [0, 1, 2, 3, 4, 5, 6].map((d) => ({
-    value: String(d), label: format.dateTime(new Date(Date.UTC(2024, 0, 1 + d)), { weekday: 'long', timeZone: 'UTC' }),
-  }));
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
@@ -189,53 +165,12 @@ export function ScheduleDialog({
                   <Switch checked={draft.enabled} onCheckedChange={(v) => patch({ enabled: v })} disabled={!enabledOnServer} aria-label={t('schedule_on')} />
                   <span>{t('schedule_on')}</span>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <NativeSelect
-                    className="w-40"
-                    aria-label={t('schedule_title')}
-                    value={draft.frequency}
-                    onChange={(e) => patch({ frequency: e.target.value as Frequency })}
-                  >
-                    {(['hourly', 'daily', 'weekdays', 'weekly'] as Frequency[]).map((f) => (
-                      <NativeSelectOption key={f} value={f}>{t(`schedule_${f}`)}</NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                  {draft.frequency === 'weekly' ? (
-                    <NativeSelect
-                      className="w-[150px]"
-                      aria-label={t('schedule_weekly')}
-                      value={String(draft.weekday)}
-                      onChange={(e) => patch({ weekday: Number(e.target.value) })}
-                    >
-                      {weekdays.map((d) => <NativeSelectOption key={d.value} value={d.value}>{d.label}</NativeSelectOption>)}
-                    </NativeSelect>
-                  ) : null}
-                  {draft.frequency === 'hourly' ? (
-                    <div className="flex items-center gap-2">
-                      <span>{t('schedule_at_minute')}</span>
-                      <NumberInput className="w-20" min={0} max={59} value={draft.minute} onChange={(v) => patch({ minute: Number(v ?? 0) })} aria-label={t('schedule_at_minute')} />
-                    </div>
-                  ) : (
-                    <Input
-                      type="time"
-                      step={300}
-                      className="w-[120px]"
-                      aria-label={t('schedule_title')}
-                      value={`${pad2(draft.hour)}:${pad2(draft.minute)}`}
-                      onChange={(e) => {
-                        const [h, m] = e.target.value.split(':').map(Number);
-                        if (Number.isFinite(h) && Number.isFinite(m)) patch({ hour: h, minute: m });
-                      }}
-                    />
-                  )}
-                  <Combobox
-                    className="w-[220px]"
-                    value={draft.timezone}
-                    options={zoneOptions}
-                    aria-label={t('schedule_title')}
-                    onChange={(v) => patch({ timezone: v })}
-                  />
-                </div>
+                <SchedulePicker
+                  kind={runsApi === workbookRuns ? 'workbook' : 'notebook'}
+                  subjectId={docId}
+                  value={draft.rule ?? ruleFromLegacy(draft)}
+                  onChange={(rule) => patch({ rule })}
+                />
                 <div className="flex flex-wrap items-center gap-2">
                   <span>{t('schedule_notify')}</span>
                   <NativeSelect

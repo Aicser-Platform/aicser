@@ -11,6 +11,7 @@ import { PresentationViewer } from '@/components/slides/PresentationViewer';
 import { DocumentBodySchema, type DocumentBody } from '@/lib/docs/model';
 import { openLink, type OpenResult } from '@/lib/office/sharing';
 import { PresentationBodySchema, type PresentationBody } from '@/lib/slides/model';
+import { UiText } from '@/lib/i18n/uiText';
 
 type Shown =
   | { kind: 'document'; title: string; body: DocumentBody }
@@ -71,7 +72,7 @@ export function OfficeLinkPage() {
                   <Presentation className="size-5 text-file-slides" aria-hidden="true" />
                 )}
                 <h1 className="m-0 truncate text-lg font-semibold">{state.shown.title}</h1>
-                <span className="ml-auto text-xs text-muted-foreground">View only</span>
+                <span className="ml-auto text-xs text-muted-foreground"><UiText s="View only" /></span>
               </header>
               {state.shown.kind === 'document' ? (
                 <DocumentReader body={state.shown.body} />
@@ -83,15 +84,15 @@ export function OfficeLinkPage() {
             <main className="m-auto flex max-w-sm flex-col items-center gap-3 p-6 text-center">
               {state.status === 'opening' && (
                 <p role="status" className="m-0 flex items-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Opening…
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" /> <UiText s="Opening…" />
                 </p>
               )}
               {state.status === 'sign_in' && (
                 <>
                   <Lock className="size-6 text-muted-foreground" aria-hidden="true" />
-                  <p className="m-0 text-sm">This link is for people in the organization. Sign in to open it.</p>
+                  <p className="m-0 text-sm"><UiText s="This link is for people in the organization. Sign in to open it." /></p>
                   <Button asChild>
-                    <a href={`/login?next=${encodeURIComponent(`/o/${slug}`)}`}>Sign in</a>
+                    <a href={`/login?next=${encodeURIComponent(`/o/${slug}`)}`}><UiText s="Sign in" /></a>
                   </Button>
                 </>
               )}

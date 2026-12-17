@@ -67,6 +67,20 @@ class FrictionlessOptimizer:
             org_info = await OnboardingService(self.db).get_organization(user_id=str(user_id))
             if org_info.get("project_id"):
                 skip_steps.append("workspace")
+            # A member of someone else's named organization: it already answers "Where do you work?" (and the
+            # answer never renames it). Owners are still asked, since their answer names the organization.
+            if org_info.get("organization_id") and org_info.get("organization_name"):
+                owner = await self.db.execute(
+                    text("""
+                        SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+                        WHERE ur.user_id = :uid AND ur.organization_id = CAST(:oid AS uuid) AND r.name = 'org_owner'
+                        LIMIT 1
+                    """),
+                    {"uid": u_id, "oid": org_info["organization_id"]},
+                )
+                if owner.first() is None:
+                    skip_steps.append("company")
+                    prefill["company"] = org_info["organization_name"]
         except Exception:
             pass
 

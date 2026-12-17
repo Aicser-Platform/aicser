@@ -39,7 +39,10 @@
   /* Header tone: the page canvas, so chrome recedes and content cards stand out */
   --color-bg-navigation-header-glow: #dfe4ec;
   /* Header gradient accent */
-  --color-border: #7a7f85;
+  /* Retired: the design system's lines (aicser-ui.source.css). Dividers stay light; field edges use the
+     3:1 control colour below (WCAG 1.4.11), the same split as the aicser-ui kit. */
+  --color-border: rgb(var(--ui-border));
+  --color-border-control: rgb(var(--ui-input));
   /* 5. Borders, dividers - WCAG 1.4.11 (>=3:1 non-text); prior #e1e4e8 measured
      ~1.2:1 against the container bg, well under the minimum */
   --color-fill-quaternary: var(--ant-color-fill-quaternary);
@@ -89,7 +92,10 @@ html[data-theme="dark"],
   /* Header tone */
   --color-bg-navigation-header-glow: #1c2432;
   /* Header gradient accent */
-  --color-border: #67717d;
+  /* Retired: the design system's lines (aicser-ui.source.css). Dividers stay light; field edges use the
+     3:1 control colour below (WCAG 1.4.11), the same split as the aicser-ui kit. */
+  --color-border: rgb(var(--ui-border));
+  --color-border-control: rgb(var(--ui-input));
   /* 5. Borders, dividers - WCAG 1.4.11 (>=3:1 non-text); prior #30363d measured
      ~1.4:1 against the container bg, well under the minimum */
   --color-fill-quaternary: var(--ant-color-fill-quaternary);
@@ -112,7 +118,6 @@ html[data-theme="dark"],
 html,
 body,
 #__next,
-.ant-layout,
 .ant-layout-content,
 .page-wrapper,
 .page-content {
@@ -125,7 +130,6 @@ body,
    ThemeProvider.tsx (components.Layout / components.Menu) — no CSS here. */
 
 /* Cards & Panels - Container Color */
-.ant-card,
 .content-card,
 .stat-card,
 .summary-card,
@@ -134,7 +138,6 @@ body,
 .chart-preview-panel,
 .chart-config-panel,
 .dashboard-canvas,
-.ant-panel,
 .panel-container,
 .dashboard-widget,
 .chart-widget {
@@ -143,81 +146,18 @@ body,
 }
 
 /* variant="borderless" cards stay borderless; the rule above used to force a border on them. */
-.ant-card:not(.ant-card-bordered) {
-  border-color: transparent !important;
-}
 
 /* Surfaces nest: a card or table inside a modal, drawer or popover takes the raised surface it
    sits on instead of painting a second, darker box inside it. */
-.ant-modal .ant-card,
-.ant-drawer .ant-card,
-.ant-popover .ant-card,
-.ant-modal .ant-table,
-.ant-modal .ant-table-container,
-.ant-modal .ant-table-wrapper,
-.ant-drawer .ant-table,
-.ant-drawer .ant-table-container,
-.ant-drawer .ant-table-wrapper,
-.ant-modal .ant-table-thead > tr > th,
-.ant-drawer .ant-table-thead > tr > th {
-  background: transparent !important;
-}
 
 /* Tables - single canonical global default; page-specific tables (query editor,
    chat results, dashboard widgets) layer higher-specificity overrides on top. */
-.ant-table,
-.ant-table-container,
-.ant-table-wrapper {
-  background: var(--color-bg-container) !important;
-  border-radius: var(--radius-lg, 12px) !important;
-  overflow: hidden !important;
-}
-
-.ant-table-thead>tr>th {
-  /* Same surface as body — avoid navy/gray header band (Linear/Notion pattern) */
-  background: var(--ant-color-bg-container, var(--color-bg-container)) !important;
-  border-bottom: 1px solid var(--color-border) !important;
-  font-weight: 600 !important;
-  color: var(--color-text-secondary) !important;
-  padding: 10px 14px !important;
-  font-size: 12px !important;
-  /* Title Case from columnHeaderFromKey — not ALL CAPS (BI industry standard) */
-  text-transform: none !important;
-  letter-spacing: 0.01em !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-}
-
-.ant-table-thead>tr>th::before {
-  display: none !important;
-}
 
 /* Not the measure row: antd renders an invisible, zero-height row (tr.ant-table-measure-row)
    to size columns; padding it here turned it into a visible blank row under every header. */
-.ant-table-tbody>tr:not(.ant-table-measure-row)>td {
-  border-bottom: 1px solid var(--color-border) !important;
-  padding: 10px 14px !important;
-  color: var(--color-text-primary) !important;
-  font-size: 13px !important;
-}
-
-.ant-table-wrapper .ant-table .ant-table-tbody>tr.ant-table-measure-row>td {
-  padding: 0 !important;
-  border: 0 !important;
-}
-
-.ant-table-tbody>tr:hover>td {
-  background: var(--ant-color-fill-quaternary) !important;
-}
-
-.ant-table-tbody>tr:last-child>td {
-  border-bottom: none !important;
-}
 
 /* Form fields - Container Color. .ant-form / .ant-form-item are layout wrappers, not surfaces,
    so they are not painted (painting them left container-coloured strips inside modals). */
-.ant-input-affix-wrapper,
 .ant-select-selector,
 .ant-picker,
 textarea.ant-input {
@@ -228,17 +168,10 @@ textarea.ant-input {
 }
 
 /* Hover shows on every control (the shared edge colour above would otherwise hide it). */
-.ant-input-affix-wrapper:not(.ant-input-affix-wrapper-disabled):hover,
-.ant-input-outlined:not([disabled]):hover,
 .ant-select:not(.ant-select-disabled):hover .ant-select-selector,
 .ant-picker:not(.ant-picker-disabled):hover,
 textarea.ant-input:not([disabled]):hover {
   border-color: var(--ant-color-primary-hover, var(--color-primary)) !important;
-}
-
-.ant-input-affix-wrapper-focused,
-.ant-select-focused .ant-select-selector {
-  border-color: var(--color-primary) !important;
 }
 
 /* Button colors — base layout in unified-design-system; hover in interaction-system */
@@ -258,17 +191,10 @@ textarea.ant-input:not([disabled]):hover {
   color: var(--color-primary) !important;
 }
 
-.ant-tabs-ink-bar {
-  background: var(--color-primary) !important;
-}
-
 /* Dividers - Border Color */
 
 /* Text Colors - Consistent Hierarchy */
 .ant-typography,
-.ant-typography-title,
-.ant-typography-text,
-.ant-typography-paragraph,
 h1,
 h2,
 h3,
@@ -280,7 +206,6 @@ h6,
   color: var(--color-text-primary) !important;
 }
 
-.ant-typography-secondary,
 .text-secondary,
 .page-description {
   color: var(--color-text-secondary) !important;
@@ -291,7 +216,6 @@ h6,
 .studio-stat-executive .studio-stat-value,
 .studio-stat-executive .studio-stat-label,
 .studio-stat-executive .ant-typography,
-.studio-stat-executive .ant-typography-title,
 .studio-stat-executive h1,
 .studio-stat-executive h2,
 .studio-stat-executive h3,

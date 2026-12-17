@@ -1,13 +1,13 @@
 'use client';
 
+import { FeedAuthorAvatar } from '@/components/Feed/FeedAuthorAvatar';
 import React from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { FeedItem } from '@/services/socialFeedService';
 import { useFeedAuthorDisplay } from '@/components/Feed/useFeedAuthorDisplay';
 import { AicserUi } from '@/components/aicser-ui/scope';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/aicser-ui/avatar';
-
+import { appLocale } from '@/lib/i18n/appLocale';
 type FeedDetailBylineProps = {
   item: FeedItem;
   visibilityLabel: string;
@@ -16,7 +16,7 @@ type FeedDetailBylineProps = {
 function formatDate(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(appLocale(), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -37,10 +37,7 @@ const FeedDetailByline: React.FC<FeedDetailBylineProps> = ({ item, visibilityLab
 
   const nameBlock = (
     <span className="inline-flex min-w-0 items-center gap-2">
-      <Avatar size="sm" className="shrink-0 bg-primary/10 text-xs font-semibold text-primary">
-        {authorAvatarUrl ? <AvatarImage src={authorAvatarUrl} alt="" /> : null}
-        <AvatarFallback>{authorName.charAt(0).toUpperCase()}</AvatarFallback>
-      </Avatar>
+      <FeedAuthorAvatar author={item.author} size={24} />
       <span className="min-w-0 truncate">
         <span className="text-sm font-medium">{authorName}</span>
         {handle ? <span className="ml-1.5 text-xs text-muted-foreground">{handle}</span> : null}

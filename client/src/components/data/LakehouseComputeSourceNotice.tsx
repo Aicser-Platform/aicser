@@ -58,7 +58,7 @@ export function LakehouseComputeSourceNotice({
         <div className="flex flex-col gap-2">
           <span>{empty ? t('empty_desc') : t('info_desc')}</span>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" onClick={() => router.push('/pipelines')}>{t('open_pipelines')}</Button>
+            <Button size="sm" variant="outline" onClick={() => router.push('/prepare?tab=pipelines')}>{t('open_pipelines')}</Button>
             <Button size="sm" variant="outline" onClick={() => router.push('/lakehouse?tab=tables')}>{t('view_gold_tables')}</Button>
             <Button size="sm" variant="outline" onClick={() => router.push('/lakehouse?tab=compute')}>{t('manage_compute')}</Button>
             {isEnterpriseEdition && warehouseId ? (

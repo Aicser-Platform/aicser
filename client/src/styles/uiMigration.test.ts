@@ -13,12 +13,9 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const BASELINE = { antdFiles: 2, antOverrides: 1074, important: 3642 };
-/** Theme shells still wrap Ant Design so leftover `.ant-*` CSS and `antd/dist/reset.css` stay themed. */
-const ANTD_REMAINING = [
-  'ee/src/ee/components/Providers/BrandThemeProvider.tsx',
-  'src/components/Providers/ThemeProvider.tsx',
-];
+const BASELINE = { antdFiles: 0, antOverrides: 465, important: 2814 };
+/** Ant Design is no longer a dependency (2026-12): nothing imports it. Its reset lives on in styles/base-reset.css. */
+const ANTD_REMAINING: string[] = [];
 // Finished: no AntD inside these, ever again.
 const ANTD_FREE = [
   'src/components/aicser-ui',
@@ -89,7 +86,7 @@ describe('UI migration ratchet', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('imports Ant Design only from the theme providers', () => {
+  it('imports Ant Design nowhere', () => {
     const rel = source().filter(usesAntd).map((f) => path.relative(ROOT, f)).sort();
     expect(rel).toEqual([...ANTD_REMAINING].sort());
     expect(rel.length).toBeLessThanOrEqual(BASELINE.antdFiles);

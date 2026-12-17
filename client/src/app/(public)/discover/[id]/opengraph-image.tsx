@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { fetchPublicFeedItemMeta } from '@/lib/publicFeedApi';
+import { UiText } from '@/lib/i18n/uiText';
 
 export const runtime = 'edge';
 export const alt = 'Aicser Discover insight';
@@ -48,7 +49,7 @@ export default async function DiscoverOpenGraphImage({ params }: Props) {
           >
             A
           </div>
-          <span style={{ fontSize: 28, fontWeight: 700, opacity: 0.95 }}>Aicser Discover</span>
+          <span style={{ fontSize: 28, fontWeight: 700, opacity: 0.95 }}><UiText s="Aicser Discover" /></span>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 960 }}>
@@ -66,7 +67,7 @@ export default async function DiscoverOpenGraphImage({ params }: Props) {
               fontWeight: 600,
             }}
           >
-            Snapshot · Trusted public insight
+            <UiText s="Snapshot · Trusted public insight" />
           </span>
         </div>
       </div>

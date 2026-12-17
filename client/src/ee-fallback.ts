@@ -57,6 +57,8 @@ export const BrandingSettingsTab = (): null => null;
 export const TeamSettingsTab         = (): null => null;
 export const IntegrationSettingsTab  = (): null => null;
 export const OutboundEmailSettingsTab = (): null => null;
+export const ModelServersSettings = (): null => null;
+export const ModelAccessSettings = (): null => null;
 export const SubscriptionSettingsTab = (): null => null;
 export const PersonalLicenseTab = (): null => null;
 export const UsageAnalyticsSettingsTab = (): null => null;
@@ -75,6 +77,7 @@ export const SemanticStudio          = (_props: AnyComponentProps): null => null
 export const ConnectModelVisualizeWizard = (_props: AnyComponentProps): null => null;
 export const CitationSourcesStrip    = (_props: AnyComponentProps): null => null;
 export const ThoughtProcessDisplay   = (_props: AnyComponentProps): null => null;
+export const AppRegistrationPanel    = (_props: AnyComponentProps): null => null;
 export const DashboardPlanCard       = (_props: AnyComponentProps): null => null;
 export const ThemeCustomizer         = (_props: ThemeCustomizerProps): null => null;
 export const OnboardingBootstrap     = (): null => null;

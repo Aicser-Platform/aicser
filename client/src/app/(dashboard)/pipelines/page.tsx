@@ -1,6 +1,7 @@
 'use client';
 
-import dynamic from 'next/dynamic';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Route as RouteIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/aicser-ui/button';
@@ -10,10 +11,6 @@ import { isEnterpriseEdition } from '@/utils/appPaths';
 
 const isEE = isEnterpriseEdition();
 
-const EEPipelinesPage = dynamic(() => import('@/ee-lazy/PipelinesPage').then((m) => ({ default: m.PipelinesPage })), {
-  ssr: false,
-  loading: PageLoading,
-});
 
 /** Community edition: pipelines are part of the Enterprise data platform. */
 function PipelinesCEFallback() {
@@ -30,7 +27,12 @@ function PipelinesCEFallback() {
   );
 }
 
+/** Pipelines are Prepare's second tab: getting data ready is one page (clean once, or copy on a schedule). */
 export default function PipelinesPage() {
+  const router = useRouter();
+  useEffect(() => {
+    if (isEE) router.replace('/prepare?tab=pipelines');
+  }, [router]);
   if (!isEE) return <PipelinesCEFallback />;
-  return <EEPipelinesPage />;
+  return <PageLoading />;
 }

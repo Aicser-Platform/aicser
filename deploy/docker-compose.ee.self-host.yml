@@ -24,6 +24,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    mem_limit: ${POSTGRES_MEMORY:-1g}
     restart: unless-stopped
 
   redis:
@@ -40,6 +41,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    mem_limit: ${REDIS_MEMORY:-512m}
     restart: unless-stopped
 
   # Voice input fallback: Whisper speech-to-text on this server's CPU. Used when the browser's speech
@@ -47,11 +49,18 @@ services:
   # AISER_WHISPER_IMAGE, or builds it from ./whisper when that folder sits next to this file.
   # The model (WHISPER_MODEL: tiny, base, small, medium) downloads into the volume once, at first
   # start (small: ~500 MB, a few minutes); voice reports "unavailable" until it's loaded.
+  # Opt-in: enable with COMPOSE_PROFILES=voice and AISER_STT_URL=http://whisper:8000/v1.
   whisper:
+    profiles: [voice]
     image: ${AISER_WHISPER_IMAGE:-aiser-ee-whisper:self-host}
-    build: ./whisper
+    build:
+      context: ./whisper
+      args:
+        KHMER_KRAMA: ${KHMER_KRAMA:-1}
     container_name: aiser-whisper-ee
     environment:
+      KHMER_ENGINE: ${KHMER_ENGINE:-krama}
+      KH_ASR_BEAM: ${KH_ASR_BEAM:-}
       WHISPER_MODEL: ${WHISPER_MODEL:-small}
       WHISPER_API_KEY: ${WHISPER_API_KEY:-}
     volumes:
@@ -66,9 +75,12 @@ services:
       AISER_EDITION: enterprise
       AISER_DEPLOYMENT_MODE: ${AISER_DEPLOYMENT_MODE:-self_host}
       AISER_EDITION_LICENSE_KEY: ${AISER_EDITION_LICENSE_KEY:?AISER_EDITION_LICENSE_KEY is required}
-      # Voice input fallback (the whisper service). Set AISER_STT_URL= (empty) in .env to use the
-      # AI provider's audio model instead.
-      AISER_STT_URL: ${AISER_STT_URL-http://whisper:8000/v1}
+      # Code Mode (`run_python`) + scheduled notebooks (the sandboxed notebook-runner service).
+      NOTEBOOK_RUNNER_URL: ${NOTEBOOK_RUNNER_URL:-http://notebook-runner:8200}
+      NOTEBOOK_RUNNER_KEY: ${NOTEBOOK_RUNNER_KEY:-}
+      # Voice input fallback (the whisper service, profile "voice"). Set AISER_STT_URL=http://whisper:8000/v1
+      # alongside COMPOSE_PROFILES=voice; empty uses the AI provider's audio model instead.
+      AISER_STT_URL: ${AISER_STT_URL:-}
       AISER_STT_API_KEY: ${WHISPER_API_KEY:-}
       LICENSE_SERVER_URL: ${LICENSE_SERVER_URL:-https://license.aicser.com}
       AISER_LICENSE_FILE: ${AISER_LICENSE_FILE:-}
@@ -150,7 +162,7 @@ services:
       REASONING_MODEL_ENDPOINT: ${REASONING_MODEL_ENDPOINT:-}
       REASONING_MODEL_API_VERSION: ${REASONING_MODEL_API_VERSION:-}
       AISER_SQL_TIMEOUT_STANDARD: ${AISER_SQL_TIMEOUT_STANDARD:-35}
-      AISER_SQL_TI MEOUT_MODERATE: ${AISER_SQL_TIMEOUT_MODERATE:-50}
+      AISER_SQL_TIMEOUT_MODERATE: ${AISER_SQL_TIMEOUT_MODERATE:-50}
       AISER_SQL_TIMEOUT_ENTERPRISE: ${AISER_SQL_TIMEOUT_ENTERPRISE:-60}
       AISER_INSIGHT_TIMEOUT: ${AISER_INSIGHT_TIMEOUT:-35}
       AISER_INSIGHT_FAST_TIMEOUT: ${AISER_INSIGHT_FAST_TIMEOUT:-30}
@@ -205,7 +217,9 @@ services:
       timeout: 5s
       retries: 10
       start_period: 60s
+    mem_limit: ${SERVER_MEMORY:-3g}
     restart: unless-stopped
+    networks: [default, runner]
 
   worker:
     image: ${AISER_SERVER_IMAGE:-aiser-ee-server:self-host}
@@ -215,7 +229,9 @@ services:
       - lake_ee_data:/app/lake
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    mem_limit: ${WORKER_MEMORY:-2g}
     restart: unless-stopped
+    networks: [default, runner]
     working_dir: /app
     environment:
       AISER_EDITION: enterprise
@@ -239,6 +255,25 @@ services:
     entrypoint: ["python", "-m", "arq", "src.shared.jobs.worker.WorkerSettings"]
     command: ["python", "-m", "arq", "src.shared.jobs.worker.WorkerSettings"]
 
+  # Code Mode (`run_python` in Aicser Agent) and scheduled notebook runs: Pyodide WASM on Deno.
+  # Zero direct internet egress (internal `runner` network), read-only, unprivileged, no secrets except RUNNER_KEY.
+  notebook-runner:
+    image: ${AISER_NOTEBOOK_RUNNER_IMAGE:-aiser-ee-notebook-runner:self-host}
+    container_name: aiser-notebook-runner-ee
+    environment:
+      RUNNER_KEY: ${NOTEBOOK_RUNNER_KEY:-}
+      RUNNER_CALLBACK_HOST: server:8000
+      DENO_DIR: /tmp/deno
+    networks: [runner]
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: ${NOTEBOOK_RUNNER_MEMORY:-2g}
+    pids_limit: 128
+    restart: unless-stopped
+
   client:
     image: ${AISER_CLIENT_IMAGE:-aiser-ee-client:self-host}
     container_name: aiser-client-ee
@@ -261,6 +296,7 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+    mem_limit: ${CLIENT_MEMORY:-1g}
     restart: unless-stopped
 
 volumes:
@@ -274,3 +310,7 @@ networks:
   default:
     name: aiser-ee-self-host-network
     driver: bridge
+  # No route out: only the notebook runner and the server/worker that talk to it.
+  runner:
+    name: aiser-ee-self-host-runner-network
+    internal: true

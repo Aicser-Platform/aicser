@@ -71,26 +71,68 @@ def _cosine_similarity(a: List[float], b: List[float]) -> float:
     return max(0.0, min(1.0, dot / (na * nb)))
 
 
+_STOP_WORDS = {
+    "what", "show", "give", "tell", "list", "find", "from", "with",
+    "that", "this", "which", "where", "when", "many", "much", "does",
+    "have", "been", "will", "would", "could", "should", "about", "into",
+    "than", "then", "them", "they", "their", "there", "these", "those",
+    "the", "and", "for", "are", "but", "not", "you", "all", "can",
+}
+# Scripts written without spaces between words (Khmer, Thai, Lao, Burmese, Chinese, Japanese): words can't be split
+# on spaces, so their text is compared by overlapping 3-character pieces instead.
+_UNSPACED = re.compile(r"[\u1780-\u17FF\u19E0-\u19FF\u0E00-\u0E7F\u0E80-\u0EFF\u1000-\u109F\uAA60-\uAA7F"
+                       r"\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF]+")
+_CODE = re.compile(r"[a-z]+[-_/]?\d+[a-z0-9-]*|\d{3,}")  # INV-41, PO2025-07, 855012345678
+
+
+def _terms(text: str) -> Set[str]:
+    """What a text is matched on: words (any spaced script, accents kept), codes and numbers, and 3-character pieces
+    of unspaced scripts."""
+    t = (text or "").lower()
+    terms: Set[str] = set(_CODE.findall(t))
+    for run in _UNSPACED.findall(t):
+        terms |= {run[i:i + 3] for i in range(len(run) - 2)} if len(run) >= 3 else {run}
+    spaced = _UNSPACED.sub(" ", t)
+    terms |= {w for w in re.findall(r"[^\W\d_]{3,}", spaced) if w not in _STOP_WORDS}
+    return terms
+
+
 def _keyword_score(query: str, content: str) -> float:
-    """Simple keyword overlap score between query and chunk content."""
-    stop_words = {
-        "what", "show", "give", "tell", "list", "find", "from", "with",
-        "that", "this", "which", "where", "when", "many", "much", "does",
-        "have", "been", "will", "would", "could", "should", "about", "into",
-        "than", "then", "them", "they", "their", "there", "these", "those",
-        "the", "and", "for", "are", "but", "not", "you", "all", "can",
-    }
-
-    def _extract(t: str) -> Set[str]:
-        words = set(re.findall(r"[a-z]+", t.lower()))
-        return {w for w in words if len(w) > 2 and w not in stop_words}
-
-    q_words = _extract(query)
-    c_words = _extract(content)
-    if not q_words or not c_words:
+    """Share of the query's terms found in the passage (0..1), in every language (see _terms)."""
+    q_terms = _terms(query)
+    if not q_terms:
         return 0.0
-    overlap = q_words & c_words
-    return len(overlap) / len(q_words)
+    c_terms = _terms(content)
+    if not c_terms:
+        return 0.0
+    return len(q_terms & c_terms) / len(q_terms)
+
+
+RAG_LEXICAL_CANDIDATES = int(os.environ.get("RAG_LEXICAL_CANDIDATES", "20") or "20")
+
+
+def _lexical_patterns(query: str, most: int = 6) -> List[str]:
+    """ILIKE patterns for the query's most specific parts: codes and numbers, long words, and 6-character pieces of
+    unspaced scripts (whole Khmer/Thai phrases rarely appear verbatim). Empty when nothing is specific enough."""
+    t = (query or "").lower()
+    picks: List[str] = list(dict.fromkeys(_CODE.findall(t)))
+    for run in _UNSPACED.findall(t):
+        if len(run) >= 6:
+            picks += [run[i:i + 6] for i in range(0, len(run) - 5, 4)]
+    spaced = _UNSPACED.sub(" ", t)
+    picks += sorted({w for w in re.findall(r"[^\W\d_]{6,}", spaced) if w not in _STOP_WORDS}, key=len, reverse=True)
+    out = []
+    for p in dict.fromkeys(picks):
+        out.append("%" + p.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%")
+        if len(out) == most:
+            break
+    return out
+
+
+def _is_english_only(*texts: str) -> bool:
+    """True when the letters are Latin without Vietnamese/other accents: the English reranker reads it well."""
+    letters = "".join(re.findall(r"[^\W\d_]", " ".join(texts)))
+    return bool(letters) and all(c.isascii() for c in letters)
 
 
 RERANK_KEYWORD_WEIGHT = 0.4  # blended with the existing hybrid score, not a replacement for it
@@ -109,6 +151,19 @@ RERANK_CE_WEIGHT = 0.6
 RAG_RERANK_CROSS_ENCODER_MODEL = os.environ.get(
     "RAG_RERANK_CROSS_ENCODER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2"
 ).strip()
+# The English model above can't read Khmer, Thai, Vietnamese…: on those it reorders passages almost at random. A
+# query or passages in any other language go to this multilingual one (Apache-2.0, ~100 languages, 471 MB ONNX).
+# Empty: every query uses the English model, as before.
+RAG_RERANK_MULTILINGUAL_MODEL = os.environ.get(
+    "RAG_RERANK_MULTILINGUAL_MODEL", "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+).strip()
+
+
+def _rerank_model_for(query: str, chunks: List["RetrievedChunk"]) -> str:
+    if not RAG_RERANK_MULTILINGUAL_MODEL:
+        return RAG_RERANK_CROSS_ENCODER_MODEL
+    sample = [query] + [str(c.content or "")[:300] for c in chunks[:RAG_RERANK_TOP_N]]
+    return RAG_RERANK_CROSS_ENCODER_MODEL if _is_english_only(*sample) else RAG_RERANK_MULTILINGUAL_MODEL
 _cross_encoder_cache: dict = {}  # model_name -> loaded CrossEncoder, one per process
 _cross_encoder_unavailable = False  # sticky after first load failure -- don't retry every call
 
@@ -141,14 +196,15 @@ async def warm_reranker() -> None:
         return
     import time
 
-    started = time.monotonic()
-    try:
-        loop = asyncio.get_event_loop()
-        model = await loop.run_in_executor(None, _load_cross_encoder, RAG_RERANK_CROSS_ENCODER_MODEL)
-        await loop.run_in_executor(None, lambda: model.predict([("warm up", "warm up")]))
-        logger.info("Search rerank model ready in %.1fs", time.monotonic() - started)
-    except Exception as exc:
-        logger.warning("Rerank warm-up skipped: %s", exc)
+    loop = asyncio.get_event_loop()
+    for name in filter(None, dict.fromkeys((RAG_RERANK_CROSS_ENCODER_MODEL, RAG_RERANK_MULTILINGUAL_MODEL))):
+        started = time.monotonic()
+        try:
+            model = await loop.run_in_executor(None, _load_cross_encoder, name)
+            await loop.run_in_executor(None, lambda: model.predict([("warm up", "warm up")]))
+            logger.info("Search rerank model %s ready in %.1fs", name, time.monotonic() - started)
+        except Exception as exc:
+            logger.warning("Rerank warm-up skipped for %s: %s", name, exc)
 
 
 async def _cross_encoder_rerank(chunks: List[RetrievedChunk], query: str) -> Optional[List[RetrievedChunk]]:
@@ -162,7 +218,8 @@ async def _cross_encoder_rerank(chunks: List[RetrievedChunk], query: str) -> Opt
         import asyncio
 
         loop = asyncio.get_event_loop()
-        model = await loop.run_in_executor(None, _load_cross_encoder, RAG_RERANK_CROSS_ENCODER_MODEL)
+        model_name = _rerank_model_for(query, chunks)
+        model = await loop.run_in_executor(None, _load_cross_encoder, model_name)
         pairs = [(query, ch.content) for ch in chunks]
         # predict() is sync/CPU-bound (or GPU if available) -- executor keeps
         # the event loop free, same pattern as embedding.py's model.encode().
@@ -184,7 +241,7 @@ async def _cross_encoder_rerank(chunks: List[RetrievedChunk], query: str) -> Opt
         _cross_encoder_unavailable = True
         return None
     except Exception as e:
-        logger.warning("RAG cross-encoder rerank failed (%s): %s", RAG_RERANK_CROSS_ENCODER_MODEL, e)
+        logger.warning("RAG cross-encoder rerank failed: %s", e)
         return None
 
 
@@ -287,6 +344,32 @@ class RAGRetrievalService:
                 {"qvec": vec_literal, "ds_id": data_source_id, "limit": max(top_k, RAG_RERANK_TOP_N), **acl_params(viewer)},
             )
             rows = ann.fetchall()
+            # Exact words the embeddings can miss (an invoice number, a name, a Khmer term): passages containing
+            # them join the candidates; the scoring and rerank below decide their place. Uses the trigram index.
+            patterns = _lexical_patterns(query)
+            if patterns:
+                have = {r[0] for r in rows}
+                lex = await self._session.execute(
+                    text(
+                        """
+                        SELECT dc.id, dc.document_id, dc.content, dc.token_count, dc.metadata,
+                               kd.filename,
+                               (dc.embedding_vector <=> CAST(:qvec AS vector)) AS dist
+                        FROM document_chunks dc
+                        JOIN knowledge_documents kd ON kd.id = dc.document_id
+                        WHERE dc.data_source_id = :ds_id
+                          AND kd.status = 'ready'
+                          AND dc.embedding_vector IS NOT NULL
+                          AND dc.content ILIKE ANY(CAST(:pats AS text[]))
+                          AND """ + acl_sql("kd") + """
+                        ORDER BY dist
+                        LIMIT :lex_limit
+                        """
+                    ),
+                    {"qvec": vec_literal, "ds_id": data_source_id, "pats": patterns,
+                     "lex_limit": RAG_LEXICAL_CANDIDATES, **acl_params(viewer)},
+                )
+                rows += [r for r in lex.fetchall() if r[0] not in have]
             if not rows:
                 return None
         except Exception as exc:

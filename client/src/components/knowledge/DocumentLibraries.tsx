@@ -57,6 +57,7 @@ import { formatApiValidationError } from '@/utils/validationErrorMessage';
 import { Permission, usePermissions } from '@/hooks/usePermissions';
 import type { KnowledgeDocument, KnowledgeLibrary } from '@/api/knowledge';
 import { dialog } from '@/lib/ui/dialog';
+import { UiText } from '@/lib/i18n/uiText';
 
 // External connector sync (SharePoint/Confluence) — lives here, not in the chat
 // data-source panel, since it's a per-library management action like upload/
@@ -860,7 +861,7 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
               </NativeSelect>
             </Field>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}><UiText s="Cancel" /></Button>
               <Button type="submit" disabled={createLibrary.isPending}>
                 {createLibrary.isPending ? <Spinner /> : null}
                 {t('create_library')}

@@ -103,6 +103,9 @@ class ToolSpec:
     # Only makes something new of the person's own, which Undo takes back: in a task the person started it runs
     # without asking, unless the organization says it asks (agent policy, "ask_first").
     makes_new: bool = False
+    # The person decides each call, whatever the organization pre-approved, its autonomy levels or an earlier yes in
+    # the task: for what keeps its effect after the task, such as saving code that will run again.
+    always_ask: bool = False
     # For changes to existing work: what the call would change, as {"title", "changes": [{"field",
     # "before", "after"}]}, shown to the person before they approve it.
     preview: Optional[Callable[["ToolCaller", Dict[str, Any]], Awaitable[Dict[str, Any]]]] = None
@@ -173,7 +176,9 @@ TOOL_MODULES = (
     "src.modules.plant.agent_tools",
     "src.modules.activation.agent_tools",
     "src.modules.office_files.agent_tools",
+    "src.modules.office_files.media_tools",
     "src.modules.agent.research",
+    "src.modules.drives.agent_tools",
 )
 
 
@@ -202,8 +207,10 @@ ToolProvider = Callable[[ToolCaller], Awaitable[List[ToolSpec]]]
 _PROVIDERS: Dict[str, ToolProvider] = {}
 PROVIDER_MODULES = (
     "src.modules.agent.mcp_client",
+    "src.modules.agent.made_tools",
     "src.modules.connections.service",
     "src.modules.plugins.mcp.tools",
+    "src.modules.plugins.skills_provider",
 )
 
 
@@ -285,6 +292,8 @@ def approval_for(
     base = _DEFAULT_APPROVAL[spec.tier]
     if base == HAND_BACK:
         return HAND_BACK
+    if spec.always_ask:
+        return ASK_EVERY_TIME
     # Secrets, card numbers or bulk personal data in a change or a message: the person decides, every
     # time, whatever the tool's usual approval (src/core/content_guard.py). Reads are never stopped.
     if spec.tier >= ToolTier.WORKSPACE and args:

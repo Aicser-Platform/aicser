@@ -26,12 +26,8 @@ async def tables():
     from src.db import session as db_session
     from src.modules.connections.models import WatchedFolder
 
-    from sqlalchemy import text
-
     async with db_session.async_engine.begin() as conn:
         await conn.run_sync(lambda c: WatchedFolder.__table__.create(c, checkfirst=True))
-        # as migration 2026_12_05 does, for a test database copied before it
-        await conn.execute(text("ALTER TABLE knowledge_documents ADD COLUMN IF NOT EXISTS source_acl jsonb"))
     yield
     await db_session.async_engine.dispose()
 

@@ -8,6 +8,7 @@ import { Button } from '@/components/aicser-ui/button';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { feedPostUrl } from '@/app/(dashboard)/feed/utils/dashboardFeedBridge';
+import { useUiText } from '@/lib/i18n/uiText';
 
 type Props = {
   feedPostId: string;
@@ -26,6 +27,7 @@ export function DashboardFeedStudioBanner({
   onUpdateSnapshot,
   updatingSnapshot = false,
 }: Props) {
+  const uiText = useUiText();
   const t = useTranslations('feed');
   const [collapsed, setCollapsed] = useState(false);
 
@@ -79,7 +81,7 @@ export function DashboardFeedStudioBanner({
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label="Dismiss"
+            aria-label={uiText("Dismiss")}
             onClick={() => setCollapsed(true)}
           >
             <X />

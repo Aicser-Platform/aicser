@@ -17,6 +17,7 @@ import { Badge } from '@/components/aicser-ui/badge';
 import { Button } from '@/components/aicser-ui/button';
 import { Empty } from '@/components/aicser-ui/empty';
 import { Input } from '@/components/aicser-ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
 import { Textarea } from '@/components/aicser-ui/textarea';
 import { notify } from '@/lib/ui/notify';
 import { Segmented } from '@/components/aicser-ui/segmented';
@@ -107,6 +108,70 @@ function Pager({ page, pageSize, total, onPage }: { page: number; pageSize: numb
   );
 }
 
+type Why = { found: boolean; reason?: string; name?: string; project?: string | null; can?: boolean;
+  reasons?: { kind: string; text: string; change: string | null }[]; notes?: string[] };
+
+/** Read a pasted Aicser address as what it points to: a dashboard, chart, data source or app, and its id. */
+export function itemFromLink(link: string): { kind: string; id: string } | null {
+  const s = link.trim();
+  const id = '([0-9a-fA-F-]{36})';
+  const rules: [RegExp, string][] = [
+    [new RegExp(`/dashboards[^?#]*\\?(?:[^#]*&)?id=${id}`), 'dashboard'],
+    [new RegExp(`/dashboards?/${id}`), 'dashboard'], [new RegExp(`[?&]dashboard=${id}`), 'dashboard'],
+    [new RegExp(`[?&]chart=${id}`), 'chart'], [new RegExp(`/charts?/${id}`), 'chart'],
+    [new RegExp(`/data/sources/${id}`), 'data_source'], [new RegExp(`[?&](?:source|data_source)=${id}`), 'data_source'],
+    [new RegExp(`[?&]app=${id}`), 'app'], [new RegExp(`/apps/${id}`), 'app'],
+  ];
+  for (const [re, kind] of rules) {
+    const m = s.match(re);
+    if (m) return { kind, id: m[1] };
+  }
+  return null;
+}
+
+/** Why can this person open it? Pick someone, paste a link to a dashboard, chart, data source or app. */
+function WhyAccess({ people }: { people: Person[] }) {
+  const t = useTranslations('governance');
+  const [person, setPerson] = useState('');
+  const [link, setLink] = useState('');
+  const [out, setOut] = useState<Why | null>(null);
+  const [busy, setBusy] = useState(false);
+  const item = itemFromLink(link);
+  const ask = async () => {
+    if (!item || !person) return;
+    setBusy(true);
+    try {
+      setOut(await fetchApi<Why>(`/api/governance/why?kind=${item.kind}&resource_id=${item.id}&person_id=${encodeURIComponent(person)}`));
+    } catch (e) { notify.error(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+  };
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="m-0 text-sm font-medium">{t('why_title')}</h3>
+      <div className="flex flex-wrap items-center gap-2">
+        <NativeSelect className="w-56" aria-label={t('why_person')} value={person} onChange={(e) => { setPerson(e.target.value); setOut(null); }}>
+          <NativeSelectOption value="">{t('why_person')}</NativeSelectOption>
+          {people.map((p) => <NativeSelectOption key={p.user_id} value={p.user_id}>{p.name || p.email}</NativeSelectOption>)}
+        </NativeSelect>
+        <Input className="min-w-64 flex-1" placeholder={t('why_link')} aria-label={t('why_link')} value={link}
+          onChange={(e) => { setLink(e.target.value); setOut(null); }} />
+        <Button size="sm" disabled={busy || !item || !person} onClick={() => void ask()}>{t('why_ask')}</Button>
+      </div>
+      {link && !item ? <p className="m-0 text-xs text-muted-foreground">{t('why_link_unknown')}</p> : null}
+      {out ? (out.found ? (
+        <div className="flex flex-col gap-1 rounded-lg border p-3 text-sm">
+          <span className="font-medium">{out.can ? t('why_can', { name: out.name ?? '' }) : t('why_cannot', { name: out.name ?? '' })}</span>
+          <ul className="m-0 flex list-disc flex-col gap-0.5 ps-5">
+            {(out.reasons ?? []).map((r, i) => (
+              <li key={i}>{r.text}{r.change ? <span className="text-muted-foreground"> {r.change}</span> : null}</li>
+            ))}
+          </ul>
+          {(out.notes ?? []).map((n, i) => <p key={i} className="m-0 text-xs text-muted-foreground">{n}</p>)}
+        </div>
+      ) : <p className="m-0 text-sm text-muted-foreground">{out.reason}</p>) : null}
+    </section>
+  );
+}
+
 export function AccessReviewTab() {
   const t = useTranslations('governance');
   const locale = useLocale();
@@ -160,6 +225,7 @@ export function AccessReviewTab() {
           <Stat label={t('review_partner_shares')} value={dataShares.length} />
         </div>
 
+        <WhyAccess people={q.data.people ?? []} />
         <section className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="m-0 text-sm font-medium">{t('review_people')}</h3>

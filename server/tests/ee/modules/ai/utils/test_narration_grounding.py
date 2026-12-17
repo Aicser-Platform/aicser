@@ -98,3 +98,17 @@ def test_apply_query_budgets_trims_optional_first():
     ids = [q["id"] for q in out["queries"]]
     assert "r1" in ids and "r2" in ids
     assert sum(1 for i in ids if i.startswith("o")) == 1
+
+
+def test_complement_share_and_policy_durations_not_flagged_and_unit_kept():
+    valid = {"5.8", "5.80"}
+    blob = ground_text_blob(
+        "Performing share is 94.2% vs 5.8% NPL. Use 30 days, 30–90 days, and 90+ days buckets; target 11% rate.",
+        valid,
+        soft_correct=False,
+    )
+    assert "94.2 (estimate)" not in blob["text"]
+    assert "30 (estimate)" not in blob["text"]
+    assert "90 (estimate)" not in blob["text"]
+    assert "11% (estimate)" in blob["text"]
+    assert "11 (estimate)%" not in blob["text"]

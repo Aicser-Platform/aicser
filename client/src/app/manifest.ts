@@ -2,9 +2,9 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Aicser - AI Data Scientist',
+    name: 'Aicser - Human and AI Agent Workspace',
     short_name: 'Aicser',
-    description: 'AI-powered data analytics and visualization platform',
+    description: 'AI-powered workspace for business and agents',
     start_url: '/chat',
     scope: '/',
     id: '/',

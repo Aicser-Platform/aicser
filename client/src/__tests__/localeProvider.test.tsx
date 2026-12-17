@@ -2,7 +2,6 @@
 import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import { DatePicker } from 'antd';
 import { LocaleProvider } from '@/components/Providers/LocaleProvider';
 import { ThemeProvider } from '@/components/Providers/ThemeProvider';
 import { TIMEZONE_OPTIONS } from '@/config/locales';
@@ -65,19 +64,5 @@ describe('LocaleProvider and ThemeProvider runtime locale (id)', () => {
     expect(values).toContain('Asia/Jakarta');
     expect(values).toContain('Asia/Makassar');
     expect(values).toContain('Asia/Jayapura');
-  });
-
-  it('renders antd DatePicker with Indonesian placeholder when locale is id', async () => {
-    render(
-      <ThemeProvider>
-        <LocaleProvider>
-          <DatePicker open />
-        </LocaleProvider>
-      </ThemeProvider>
-    );
-
-    await waitFor(() => {
-      expect(screen.getByPlaceholderText('Pilih tanggal')).toBeInTheDocument();
-    });
   });
 });

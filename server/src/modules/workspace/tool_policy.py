@@ -27,5 +27,19 @@ ROUTES = {
         sku="kernel",
     ),
     "workspace.switch_automation": tool(T.INTERNAL, "Switch one automation on or off.", sku="kernel"),
+    "workspace.preview_schedule": tool(
+        T.READ,
+        "Before setting a schedule: its next run times, runs per month, the compute that takes and whether the plan "
+        "allows it. Rule: every minutes|hours|day|month|cron|once, with interval, between, days (Monday=0), times, "
+        "month_days (-1 = last day), cron and tz.",
+        sku="kernel",
+    ),
+    "workspace.run_usage": tool(
+        T.READ,
+        "This month's run minutes by kind (pipelines, notebooks, sheets, quality tests), active schedules, runs going "
+        "now, the plan's run limits and budget, and the month-end projection.",
+        sku="kernel",
+    ),
+    "workspace.set_run_budget": hidden("An admin sets the organization's run budget; it changes what runs and what's billed."),
     "workspace.export_workspace": hidden("A person exports their workspace from Drive; it can be large."),
 }

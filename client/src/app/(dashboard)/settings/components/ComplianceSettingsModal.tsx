@@ -14,6 +14,7 @@ import { Spinner } from '@/components/aicser-ui/spinner';
 import { Switch } from '@/components/aicser-ui/switch';
 import { notify } from '@/lib/ui/notify';
 import { fetchApi, fetchApiBlob } from '@/utils/api';
+import { UiText } from '@/lib/i18n/uiText';
 
 type Compliance = {
   audit_retention_days: number | null;
@@ -236,7 +237,7 @@ function ComplianceSettingsModalInner({ open, organizationId, onClose }: { open:
                 onChange={(e) => setForm((f) => ({ ...f, siem_format: e.target.value === 'splunk_hec' ? 'splunk_hec' : 'json' }))}
               >
                 <NativeSelectOption value="json">JSON</NativeSelectOption>
-                <NativeSelectOption value="splunk_hec">Splunk HEC</NativeSelectOption>
+                <NativeSelectOption value="splunk_hec"><UiText s="Splunk HEC" /></NativeSelectOption>
               </NativeSelect>
             </Field>
             <Field>

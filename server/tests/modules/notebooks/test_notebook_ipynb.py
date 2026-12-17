@@ -40,8 +40,10 @@ def test_not_a_notebook_is_refused():
 def test_outputs_are_kept_small_and_safe():
     out = CellOutput(kind="table", rows=[[i] for i in range(1000)], text="x" * 50_000, image="data:image/svg+xml;base64,AAA")
     assert len(out.rows) == 200 and len(out.text) == 20_000 and out.image is None
+    assert Cell(id="a", type="sql", name="1bad").name == "r_1bad"
+    assert Cell(id="a", type="sql", name="Trend Plot Python").name == "trend_plot_python"
     with pytest.raises(ValueError):
-        Cell(id="a", type="sql", name="1bad")
+        Cell(id="a", type="sql", name="&&&")
 
 
 def test_pivot_and_chart_cells_round_trip_their_settings():
@@ -54,3 +56,36 @@ def test_pivot_and_chart_cells_round_trip_their_settings():
     assert [c["type"] for c in back] == ["pivot", "chart"]
     assert back[0]["chart"] == pivot
     assert Cell(**back[0]).type == "pivot"
+
+
+def test_results_survive_a_round_trip_when_asked_for():
+    from src.modules.notebooks import ipynb
+
+    cells = [
+        {"id": "a", "type": "sql", "source": "select 1", "name": "q1",
+         "output": {"kind": "table", "columns": ["n"], "rows": [[1]], "row_count": 1}},
+        {"id": "b", "type": "python", "source": "x", "output": {"kind": "error", "text": "Traceback\nNameError: no x"}},
+        {"id": "c", "type": "python", "source": "p", "output": {"kind": "image", "text": "hi", "image": "data:image/png;base64,AAAA"}},
+    ]
+    back = ipynb.from_ipynb(ipynb.to_ipynb("T", cells, outputs=True))
+    assert back[0]["output"]["rows"] == [[1]] and back[0]["output"]["kind"] == "table"
+    assert back[1]["output"] == {"kind": "error", "text": "Traceback\nNameError: no x"}
+    assert back[2]["output"] == {"kind": "image", "text": "hi", "image": "data:image/png;base64,AAAA"}
+    assert "output" not in ipynb.from_ipynb(ipynb.to_ipynb("T", cells))[0]
+
+
+def test_coloured_jupyter_errors_read_as_plain_text():
+    from src.modules.notebooks import ipynb
+
+    nb = {"cells": [{"cell_type": "code", "source": "x", "outputs": [
+        {"output_type": "error", "ename": "E", "evalue": "v", "traceback": ["\x1b[0;31mE\x1b[0m: v"]}]}]}
+    assert ipynb.from_ipynb(nb)[0]["output"]["text"] == "E: v"
+
+
+def test_a_file_name_never_leaves_the_notebooks_folder():
+    from src.modules.notebooks.files import clean_name
+
+    assert clean_name("../../etc/passwd") == "passwd"
+    assert clean_name("C:\\data\\sales.csv") == "sales.csv"
+    assert clean_name(".env") == "env"
+    assert clean_name("x" * 300 + ".csv").endswith(".csv") and len(clean_name("x" * 300 + ".csv")) <= 120

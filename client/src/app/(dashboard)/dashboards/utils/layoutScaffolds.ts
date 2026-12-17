@@ -1,4 +1,4 @@
-import shortid from 'shortid';
+import { newId } from '@/utils/id';
 import type { LayoutItem } from '../stores/useDashboardStore';
 import { LAYOUT_PRESETS, type LayoutPreset } from '../components/LayoutPresetsMenu';
 import type { WidgetInstance } from '../stores/dashboardStoreTypes';
@@ -68,7 +68,7 @@ export function createLayoutSlotWidget(
   slot: { x: number; y: number; w: number; h: number },
   kind: LayoutSlotKind,
 ): { widget: WidgetInstance; layout: LayoutItem } {
-  const id = shortid.generate();
+  const id = newId();
   const label = SLOT_LABELS[kind];
   return {
     widget: {

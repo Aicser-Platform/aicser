@@ -189,17 +189,6 @@
   cursor: default;
 }
 
-.gfb-active-chip .ant-tag-close-icon {
-  color: var(--ant-color-text-tertiary);
-  margin-left: 4px;
-  font-size: 10px;
-  cursor: pointer;
-}
-
-.gfb-active-chip .ant-tag-close-icon:hover {
-  color: var(--ant-color-error);
-}
-
 .gfb-active-chip-label {
   font-weight: 600;
   color: var(--ant-color-primary);
@@ -418,7 +407,6 @@ html[data-theme='dark'] .studio-canvas-area {
   .studio-context-row,
   .dashboard-page-tabs,
   .dashboard-page-chrome,
-  .ant-layout-sider,
   .ant-layout-header,
   .layout-app-header,
   .layout-header,
@@ -431,7 +419,6 @@ html[data-theme='dark'] .studio-canvas-area {
   .dashboard-collab-comments-drawer,
   .dashboard-collab-overlay,
   .mobile-bottom-nav,
-  .widget-card-header .ant-dropdown-trigger,
   .drag-handle-icon,
   .widget-focus-btn,
   .widget-text-floating-actions,
@@ -463,7 +450,6 @@ html[data-theme='dark'] .studio-canvas-area {
   .dashboard-container,
   .dashboard-viewer-canvas,
   .react-grid-layout,
-  .ant-layout,
   .ant-layout-content {
     overflow: visible !important;
     height: auto !important;
@@ -994,10 +980,6 @@ body.dashboard-print-mode .sidebar-toggle-btn {
   margin: 0 0 8px;
   font-size: 12px;
   color: var(--ant-color-text-secondary);
-}
-
-.cross-filter-chips .ant-tag {
-  margin: 0;
 }
 
 .dashboard-executive-banner {

@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Bot } from 'lucide-react';
+import { Wand2 } from 'lucide-react';
 import { Button } from '@/components/aicser-ui/button';
 import { AicserUiInline } from '@/components/aicser-ui/scope';
 import { getChatHref, isEnterpriseEdition } from '@/utils/appPaths';
@@ -16,7 +16,7 @@ export function AgentSetupButton({ prompt }: { prompt: string }) {
     <AicserUiInline>
       <Button asChild>
         <Link href={getChatHref({ mode: 'agent', prompt })}>
-          <Bot />
+          <Wand2 />
           {t('agent_set_up')}
         </Link>
       </Button>

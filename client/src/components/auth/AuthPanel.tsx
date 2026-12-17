@@ -25,6 +25,7 @@ import { Segmented } from '@/components/aicser-ui/segmented';
 import { Separator } from '@/components/aicser-ui/separator';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { heldClaimTicket, resumeTrialWorkspace } from '@/lib/sandboxClaim';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 const IS_EE = process.env.NEXT_PUBLIC_EDITION === 'enterprise';
 const AUTH_PROVIDER = (process.env.NEXT_PUBLIC_AUTH_PROVIDER ?? '').trim().toLowerCase();
@@ -146,6 +147,7 @@ export interface AuthPanelProps {
  * workspaces open, so there is one sign-in to keep secure.
  */
 export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: AuthPanelProps) {
+  const uiText = useUiText();
   const inModal = variant === 'modal';
   const t = useTranslations('auth');
   const ts = useTranslations('sandbox');
@@ -159,13 +161,6 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
   const [claimTicket, setClaimTicket] = useState<string | null>(null);
   const [resuming, setResuming] = useState(false);
   useEffect(() => setClaimTicket(heldClaimTicket()), []);
-  const [sandboxOn, setSandboxOn] = useState(false);
-  useEffect(() => {
-    fetch('/api/sandbox/config')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((c) => setSandboxOn(Boolean(c?.enabled)))
-      .catch(() => undefined);
-  }, []);
   const initialSignUp = inModal
     ? initialMode === 'signup'
     : searchParams?.get('signup') === '1' ||
@@ -459,7 +454,7 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
           aria-label={t('logo_home_aria')}
         >
           <Image src="/aiser-logo.png" alt={t('logo_alt')} width={40} height={40} priority />
-          <span className="logo-name">Aicser</span>
+          <span className="logo-name"><UiText s="Aicser" /></span>
         </a>
       )}
 
@@ -484,19 +479,19 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
           title={signupMessage}
           className="login-error-alert"
           action={
-            <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={() => setSignupMessage(null)}>
+            <Button variant="ghost" size="icon-sm" aria-label={uiText("Close")} onClick={() => setSignupMessage(null)}>
               <X />
             </Button>
           }
         >
-          Once confirmed, you&apos;ll be signed in automatically.
+          <UiText s="Once confirmed, you'll be signed in automatically." />
         </Alert>
       ) : loginError ? (
         <Alert
           variant="destructive"
           className="login-error-alert"
           action={
-            <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={clearLoginError}>
+            <Button variant="ghost" size="icon-sm" aria-label={uiText("Close")} onClick={clearLoginError}>
               <X />
             </Button>
           }
@@ -686,10 +681,6 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
         >
           {ts('back_to_trial')}
         </Button>
-      ) : sandboxOn ? (
-        <Link href="/try" className="auth-try-link">
-          {t('try_without_account')}
-        </Link>
       ) : null}
 
       <p className="terms-privacy-text">

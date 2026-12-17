@@ -20,6 +20,8 @@ import {
 } from '@/layouts/Navigation/mobileNavConfig';
 import { NAV_ICONS } from './navIcons';
 import { isEnterpriseEdition, useHasFeature, useSelectedNavKey } from './useNavItems';
+import { pinnedAppHref } from '@/lib/appPins';
+import { usePinnedApps } from './usePinnedApps';
 
 const tabClass =
   'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-md border-0 bg-transparent px-1 text-[11px] font-medium text-muted-foreground no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring/50 data-[active=true]:text-primary-hover dark:data-[active=true]:text-primary [&_svg]:size-5';
@@ -61,6 +63,7 @@ export function MobileNav() {
     return askTab ? shown.filter((i) => !(i.kind === 'link' && i.key === 'channels')) : shown;
   }, [hasFeature, hasPermission, permissionsLoading, menu, isAdmin, audience.userId, audience.roleIds, askTab]);
   const moreActive = isMoreNavActive(askTab && selected === 'channels' ? 'chat' : selected, isEnterpriseEdition, showAiNav);
+  const pins = usePinnedApps();
 
   return (
     <>
@@ -112,10 +115,10 @@ export function MobileNav() {
               if (item.kind === 'divider')
                 return <li key={`divider-${index}`} role="separator" className="mx-2 my-1 h-px bg-border/50" />;
               const links = item.kind === 'link' ? [item] : item.children;
-              return links.map((link) => {
+              return links.flatMap((link) => {
                 const Icon = NAV_ICONS[link.key];
                 const active = selected === link.key;
-                return (
+                const row = (
                   <li key={link.key}>
                     <Link
                       href={link.href}
@@ -131,6 +134,18 @@ export function MobileNav() {
                     </Link>
                   </li>
                 );
+                if (link.key !== 'apps' || !pins.length) return [row];
+                return [row, ...pins.map((app) => (
+                  <li key={app.id}>
+                    <Link
+                      href={pinnedAppHref(app)}
+                      onClick={() => setMoreOpen(false)}
+                      className="flex h-10 items-center rounded-md pl-10 pr-3 text-sm text-foreground no-underline hover:bg-accent"
+                    >
+                      <span className="truncate">{app.name}</span>
+                    </Link>
+                  </li>
+                ))];
               });
             })}
           </ul>

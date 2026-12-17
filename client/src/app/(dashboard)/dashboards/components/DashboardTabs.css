@@ -18,8 +18,7 @@
   border-color: var(--studio-border);
 }
 
-.studio-wrapper.view-mode .widget-card-header .ant-btn,
-.studio-wrapper.view-mode .widget-card-header .ant-dropdown-trigger {
+.studio-wrapper.view-mode .widget-card-header .ant-btn {
   display: none !important;
 }
 
@@ -98,18 +97,6 @@
   overflow: hidden;
 }
 
-.auto-send-modal .ant-modal-header {
-  margin-bottom: 8px;
-  border-bottom: 1px solid var(--ant-color-border-secondary);
-  padding-bottom: 12px;
-}
-
-.auto-send-modal .ant-modal-title {
-  text-align: left;
-  font-weight: 600;
-  font-size: 18px;
-}
-
 .auto-send-link-row .ant-btn {
   height: var(--automation-control-height);
   border-radius: 8px;
@@ -129,11 +116,6 @@
 .auto-send-schedule-field .ant-picker,
 .auto-send-schedule-field .ant-select-selector {
   min-height: var(--automation-control-height);
-}
-
-.auto-send-recipient-select .ant-select-selection-overflow {
-  flex-wrap: nowrap;
-  overflow: hidden;
 }
 
 .auto-send-add-email-btn.ant-btn {
@@ -168,15 +150,6 @@
 .auto-send-modal {
   --automation-font-size: 13px;
   --automation-control-height: 36px;
-}
-
-.edit-automation-modal .ant-modal-header {
-  border-bottom: 1px solid var(--ant-color-border-secondary);
-  padding-bottom: 12px;
-}
-
-.edit-automation-modal .ant-modal-body {
-  padding-top: 14px;
 }
 
 .edit-automation-layout {
@@ -236,14 +209,8 @@
 
 .edit-automation-modal .ant-picker,
 .edit-automation-modal .ant-input,
-.edit-automation-modal .ant-select-selection-item,
-.edit-automation-modal .ant-select-selection-placeholder,
-.edit-automation-modal .ant-select-item,
 .auto-send-modal .ant-picker,
-.auto-send-modal .ant-input,
-.auto-send-modal .ant-select-selection-item,
-.auto-send-modal .ant-select-selection-placeholder,
-.auto-send-modal .ant-select-item {
+.auto-send-modal .ant-input {
   font-size: var(--automation-font-size);
 }
 
@@ -264,13 +231,6 @@
   min-height: var(--automation-control-height) !important;
   border-radius: 8px !important;
   align-items: center;
-}
-
-.edit-automation-modal .ant-modal-footer .ant-btn,
-.auto-send-modal .ant-modal-footer .ant-btn {
-  height: 38px;
-  font-size: 14px;
-  border-radius: 8px;
 }
 
 .edit-automation-message-input .ant-input {
@@ -295,30 +255,6 @@
   padding-bottom: 4px !important;
   border-radius: 8px !important;
   align-items: flex-start !important;
-}
-
-.edit-automation-recipient-select .ant-select-selection-item,
-.auto-send-recipient-select .ant-select-selection-item {
-  border-radius: 999px !important;
-  background: rgba(22, 119, 255, 0.1) !important;
-  border: 1px solid rgba(22, 119, 255, 0.22) !important;
-  color: var(--ant-color-text) !important;
-  font-size: 12px;
-  max-width: 100%;
-}
-
-.edit-automation-recipient-select .ant-select-selection-overflow,
-.auto-send-recipient-select .ant-select-selection-overflow {
-  gap: 6px 4px;
-  max-width: 100%;
-}
-
-.edit-automation-recipient-select .ant-select-selection-item-content,
-.auto-send-recipient-select .ant-select-selection-item-content {
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 @media (max-width: 768px) {

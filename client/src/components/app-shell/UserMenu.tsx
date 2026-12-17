@@ -15,10 +15,9 @@ import {
   Palette,
   Rocket,
   Sun,
-  User,
   Users,
 } from 'lucide-react';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/aicser-ui/avatar';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { Badge } from '@/components/aicser-ui/badge';
 import { Button } from '@/components/aicser-ui/button';
 import {
@@ -55,6 +54,7 @@ import { isSelfHostDeploymentFromEnv } from '@/utils/deploymentMode';
 import { getPlanRemaining } from '@/utils/planRemaining';
 import { clearLocalStorageOnLogout } from '@/utils/resetWorkspaceScope';
 import { isEnterpriseEdition } from './useNavItems';
+import { UiText } from '@/lib/i18n/uiText';
 
 type License = {
   customer_id?: string | null;
@@ -372,12 +372,7 @@ export function UserMenu() {
       >
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon-sm" className="rounded-full" aria-label={displayName}>
-            <Avatar size="sm">
-              {profile?.avatar_url ? <AvatarImage src={profile.avatar_url} alt="" /> : null}
-              <AvatarFallback className="bg-primary text-primary-foreground">
-                {displayName.trim().charAt(0).toUpperCase() || <User className="size-3" />}
-              </AvatarFallback>
-            </Avatar>
+            <UserAvatar id={profile?.user_id || user?.id} name={displayName} src={profile?.avatar_url} size={24} />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-80 max-w-[calc(100vw-1rem)]">
@@ -465,7 +460,7 @@ export function UserMenu() {
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <p className="m-0 px-2 py-1 text-center text-xs text-muted-foreground">
-            {t('powered_by')} <b>Aicser •</b> {versionLabel}
+            {t('powered_by')} <b><UiText s="Aicser •" /></b> {versionLabel}
           </p>
         </DropdownMenuContent>
       </DropdownMenu>

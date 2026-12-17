@@ -33,13 +33,26 @@ EVENT_TYPES: Dict[str, Dict[str, Any]] = {
     "shop.payment.received": {"label": "An order was paid", "fields": ["app_id", "order_id", "number", "amount", "reference"]},
     "shop.stock.low": {"label": "A product is running low", "fields": ["app_id", "product", "on_hand", "reorder_level"]},
     "shop.sale.recorded": {"label": "A sale was recorded", "fields": ["app_id", "amount", "product", "paid_by", "customer"]},
+    "message.received": {"label": "Someone wrote on WhatsApp, Telegram, Messenger or Instagram",
+                         "fields": ["thread_id", "contact_id", "contact", "phone", "provider", "account_id", "text", "kind"]},
     "app.record.created": {"label": "A record was added to an app", "fields": ["app_id", "app", "entity", "record_id", "values"]},
     "app.record.updated": {"label": "A record changed in an app", "fields": ["app_id", "app", "entity", "record_id", "values", "changed"]},
     "app.record.deleted": {"label": "A record was removed from an app", "fields": ["app_id", "app", "entity", "record_id"]},
     "alert.fired": {"label": "An alert fired", "fields": ["rule_id", "name", "value", "message"]},
     "agent.run.finished": {"label": "An Aicser Agent task finished", "fields": ["run_id", "goal", "status", "answer"]},
     "workflow.run.finished": {"label": "A workflow run finished", "fields": ["workflow_id", "run_id", "status", "error"]},
+    "incident.opened": {"label": "A new incident opened", "fields": ["incident_id", "cause", "title", "severity", "href"]},
 }
+
+
+def _with_failures() -> None:
+    """Failures and recoveries anywhere on the platform (src/core/ops_signals.py)."""
+    from src.core.ops_signals import failure_event_types
+
+    EVENT_TYPES.update(failure_event_types())
+
+
+_with_failures()
 
 Subscriber = Callable[[Dict[str, Any]], Awaitable[None]]
 _SUBSCRIBERS: List[Subscriber] = []
@@ -47,7 +60,8 @@ BATCH = 100
 
 
 # Modules that act on events; loaded by the dispatcher so the server and the worker both have them.
-SUBSCRIBER_MODULES = ("src.modules.events.triggers", "src.modules.agent.waits", "src.modules.agent.workflows")
+SUBSCRIBER_MODULES = ("src.modules.events.triggers", "src.modules.agent.waits", "src.modules.agent.workflows",
+                      "src.modules.catalog.ops_incidents")
 _loaded = False
 
 

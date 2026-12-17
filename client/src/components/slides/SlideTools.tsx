@@ -1,6 +1,6 @@
 'use client';
 
-import { AlignHorizontalSpaceAround, Group, Link2, Sparkles, SlidersHorizontal, Wand2 } from 'lucide-react';
+import { AlignHorizontalSpaceAround, Group, Link2, SlidersHorizontal, Wand2, Clapperboard } from 'lucide-react';
 import { Button } from '@/components/aicser-ui/button';
 import {
   DropdownMenu,
@@ -30,6 +30,7 @@ import {
   type SlideElement,
   type Theme,
 } from '@/lib/slides/model';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 type Patch = (e: SlideElement) => SlideElement | null;
 
@@ -56,6 +57,7 @@ export function SlideTools({
   onSlide: (fn: (s: Slide) => Slide, merge?: string) => void;
   onAdd: (els: SlideElement[]) => void;
 }>) {
+  const uiText = useUiText();
   const boxes = selected.filter((e) => e.kind !== 'connector');
   const connectors = selected.filter((e) => e.kind === 'connector');
   const one = selected[0];
@@ -69,8 +71,8 @@ export function SlideTools({
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="sm" variant="ghost" aria-label="Transition" data-find="Section|Hide slide">
-            Transition
+          <Button size="sm" variant="ghost" aria-label={uiText("Transition")} data-find="Section|Hide slide">
+            <UiText s="Transition" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
@@ -104,23 +106,23 @@ export function SlideTools({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="sm" variant="ghost" disabled={!selected.length} aria-label="Arrange" data-find="Align objects|Distribute|Group|Ungroup|Connect with an arrow">
-            <AlignHorizontalSpaceAround /> Arrange
+          <Button size="sm" variant="ghost" disabled={!selected.length} aria-label={uiText("Arrange")} data-find="Align objects|Distribute|Group|Ungroup|Connect with an arrow">
+            <AlignHorizontalSpaceAround /> <UiText s="Arrange" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
-          <DropdownMenuLabel>Align</DropdownMenuLabel>
+          <DropdownMenuLabel><UiText s="Align" /></DropdownMenuLabel>
           {(['left', 'center', 'right', 'top', 'middle', 'bottom'] as const).map((how) => (
             <DropdownMenuItem key={how} disabled={boxes.length < 2} onSelect={() => placed((b) => alignBoxes(b, how))}>
-              Align {how}
+              <UiText s="Align" /> {how}
             </DropdownMenuItem>
           ))}
           <DropdownMenuSeparator />
           <DropdownMenuItem disabled={boxes.length < 3} onSelect={() => placed((b) => distributeBoxes(b, 'x'))}>
-            Distribute horizontally
+            <UiText s="Distribute horizontally" />
           </DropdownMenuItem>
           <DropdownMenuItem disabled={boxes.length < 3} onSelect={() => placed((b) => distributeBoxes(b, 'y'))}>
-            Distribute vertically
+            <UiText s="Distribute vertically" />
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -130,25 +132,25 @@ export function SlideTools({
               onUpdate((e) => ({ ...e, group }));
             }}
           >
-            <Group /> Group <span className="ml-auto text-xs text-muted-foreground">⌘G</span>
+            <Group /> <UiText s="Group" /> <span className="ml-auto text-xs text-muted-foreground">⌘G</span>
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!selected.some((e) => e.group)} onSelect={() => onUpdate((e) => ({ ...e, group: null }))}>
-            Ungroup <span className="ml-auto text-xs text-muted-foreground">⇧⌘G</span>
+            <UiText s="Ungroup" /> <span className="ml-auto text-xs text-muted-foreground">⇧⌘G</span>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             disabled={boxes.length !== 2}
             onSelect={() => onAdd([connectElements(boxes[0]!, boxes[1]!, { stroke: theme.text })])}
           >
-            <Link2 /> Connect with an arrow
+            <Link2 /> <UiText s="Connect with an arrow" />
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
       <Popover>
         <PopoverTrigger asChild>
-          <Button size="sm" variant="ghost" disabled={!selected.length} aria-label="Effects" data-find="Gradient|Line width|Line style|Shadow|Transparency">
-            <SlidersHorizontal /> Effects
+          <Button size="sm" variant="ghost" disabled={!selected.length} aria-label={uiText("Effects")} data-find="Gradient|Line width|Line style|Shadow|Transparency">
+            <SlidersHorizontal /> <UiText s="Effects" />
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-72">
@@ -156,9 +158,9 @@ export function SlideTools({
             <div className="flex flex-col gap-3 text-sm">
               {boxes.length ? (
                 <div className="flex items-center justify-between gap-2">
-                  <span>Gradient to</span>
+                  <span><UiText s="Gradient to" /></span>
                   <ColorPicker
-                    label="Gradient end colour"
+                    label={uiText("Gradient end colour")}
                     icon={<Wand2 />}
                     value={one.gradient}
                     onPick={(c) => onUpdate((e) => (e.kind === 'connector' ? null : { ...e, gradient: c, fill: e.fill ?? theme.accent }))}
@@ -167,12 +169,12 @@ export function SlideTools({
               ) : null}
               {one.gradient ? (
                 <label className="flex flex-col gap-1">
-                  <span>Gradient direction · {one.gradientAngle}°</span>
+                  <span><UiText s="Gradient direction ·" /> {one.gradientAngle}°</span>
                   <Slider min={0} max={359} step={15} value={[one.gradientAngle]} onValueChange={([v]) => onUpdate((e) => ({ ...e, gradientAngle: v ?? 90 }), 'gradient-angle')} />
                 </label>
               ) : null}
               <label className="flex flex-col gap-1">
-                <span>Line width · {one.strokeWidth}px</span>
+                <span><UiText s="Line width ·" /> {one.strokeWidth}px</span>
                 <Slider
                   min={0}
                   max={12}
@@ -182,41 +184,41 @@ export function SlideTools({
                 />
               </label>
               <label className="flex items-center justify-between gap-2">
-                <span>Line style</span>
+                <span><UiText s="Line style" /></span>
                 <NativeSelect size="sm" value={one.dash} onChange={(ev) => onUpdate((e) => ({ ...e, dash: ev.target.value as SlideElement['dash'] }))}>
-                  <NativeSelectOption value="solid">Solid</NativeSelectOption>
-                  <NativeSelectOption value="dash">Dashed</NativeSelectOption>
-                  <NativeSelectOption value="dot">Dotted</NativeSelectOption>
+                  <NativeSelectOption value="solid"><UiText s="Solid" /></NativeSelectOption>
+                  <NativeSelectOption value="dash"><UiText s="Dashed" /></NativeSelectOption>
+                  <NativeSelectOption value="dot"><UiText s="Dotted" /></NativeSelectOption>
                 </NativeSelect>
               </label>
               <label className="flex items-center justify-between gap-2">
-                <span>Shadow</span>
-                <Switch checked={one.shadow} onCheckedChange={(v) => onUpdate((e) => ({ ...e, shadow: v }))} aria-label="Shadow" />
+                <span><UiText s="Shadow" /></span>
+                <Switch checked={one.shadow} onCheckedChange={(v) => onUpdate((e) => ({ ...e, shadow: v }))} aria-label={uiText("Shadow")} />
               </label>
               <label className="flex flex-col gap-1">
-                <span>Transparency · {Math.round((1 - one.opacity) * 100)}%</span>
+                <span><UiText s="Transparency ·" /> {Math.round((1 - one.opacity) * 100)}%</span>
                 <Slider min={0} max={90} step={5} value={[Math.round((1 - one.opacity) * 100)]} onValueChange={([v]) => onUpdate((e) => ({ ...e, opacity: 1 - (v ?? 0) / 100 }), 'opacity')} />
               </label>
               {connectors.length ? (
                 <>
                   <label className="flex items-center justify-between gap-2">
-                    <span>Connector</span>
+                    <span><UiText s="Connector" /></span>
                     <NativeSelect
                       size="sm"
                       value={connectors[0]!.routing}
                       onChange={(ev) => onUpdate((e) => (e.kind === 'connector' ? { ...e, routing: ev.target.value as SlideElement['routing'] } : null))}
                     >
-                      <NativeSelectOption value="elbow">Elbow</NativeSelectOption>
-                      <NativeSelectOption value="straight">Straight</NativeSelectOption>
+                      <NativeSelectOption value="elbow"><UiText s="Elbow" /></NativeSelectOption>
+                      <NativeSelectOption value="straight"><UiText s="Straight" /></NativeSelectOption>
                     </NativeSelect>
                   </label>
                   <label className="flex items-center justify-between gap-2">
-                    <span>Arrow at the start</span>
-                    <Switch checked={connectors[0]!.arrowStart} onCheckedChange={(v) => onUpdate((e) => (e.kind === 'connector' ? { ...e, arrowStart: v } : null))} aria-label="Arrow at the start" />
+                    <span><UiText s="Arrow at the start" /></span>
+                    <Switch checked={connectors[0]!.arrowStart} onCheckedChange={(v) => onUpdate((e) => (e.kind === 'connector' ? { ...e, arrowStart: v } : null))} aria-label={uiText("Arrow at the start")} />
                   </label>
                   <label className="flex items-center justify-between gap-2">
-                    <span>Arrow at the end</span>
-                    <Switch checked={connectors[0]!.arrowEnd} onCheckedChange={(v) => onUpdate((e) => (e.kind === 'connector' ? { ...e, arrowEnd: v } : null))} aria-label="Arrow at the end" />
+                    <span><UiText s="Arrow at the end" /></span>
+                    <Switch checked={connectors[0]!.arrowEnd} onCheckedChange={(v) => onUpdate((e) => (e.kind === 'connector' ? { ...e, arrowEnd: v } : null))} aria-label={uiText("Arrow at the end")} />
                   </label>
                 </>
               ) : null}
@@ -227,12 +229,12 @@ export function SlideTools({
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="sm" variant="ghost" disabled={!selected.length} aria-label="Animate">
-            <Sparkles /> Animate
+          <Button size="sm" variant="ghost" disabled={!selected.length} aria-label={uiText("Animate")}>
+            <Clapperboard /> <UiText s="Animate" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
-          <DropdownMenuLabel>Entrance</DropdownMenuLabel>
+          <DropdownMenuLabel><UiText s="Entrance" /></DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={one?.animation?.effect ?? 'none'}
             onValueChange={(v) =>
@@ -252,7 +254,7 @@ export function SlideTools({
               )
             }
           >
-            <DropdownMenuRadioItem value="none">None</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="none"><UiText s="None" /></DropdownMenuRadioItem>
             {ANIMATIONS.map((a) => (
               <DropdownMenuRadioItem key={a} value={a}>
                 {ANIMATION_LABELS[a]}
@@ -262,21 +264,21 @@ export function SlideTools({
           {one?.animation ? (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuLabel>Start</DropdownMenuLabel>
+              <DropdownMenuLabel><UiText s="Start" /></DropdownMenuLabel>
               <DropdownMenuRadioGroup
                 value={one.animation.start}
                 onValueChange={(v) => onUpdate((e) => (e.animation ? { ...e, animation: { ...e.animation, start: v as 'click' | 'after' | 'with' } } : null))}
               >
-                <DropdownMenuRadioItem value="click">On click</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="after">After the previous</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="with">With the previous</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="click"><UiText s="On click" /></DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="after"><UiText s="After the previous" /></DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="with"><UiText s="With the previous" /></DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => onUpdate((e) => (e.animation ? { ...e, animation: { ...e.animation, order: Math.max(0, e.animation.order - 1.5) } } : null))}>
-                Play earlier
+                <UiText s="Play earlier" />
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => onUpdate((e) => (e.animation ? { ...e, animation: { ...e.animation, order: e.animation.order + 1.5 } } : null))}>
-                Play later
+                <UiText s="Play later" />
               </DropdownMenuItem>
             </>
           ) : null}

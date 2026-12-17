@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic';
 
 import React from 'react';
 import { captureClientException } from '@/lib/observability/capture';
+import { UiText } from '@/lib/i18n/uiText';
 
 export default function AppError({ error }: { error: Error }) {
   React.useEffect(() => {
@@ -44,7 +45,7 @@ export default function AppError({ error }: { error: Error }) {
         zIndex: 10000,
       }}
     >
-      <h1 style={{ marginBottom: '16px', color: 'var(--ant-color-text)' }}>Application error</h1>
+      <h1 style={{ marginBottom: '16px', color: 'var(--ant-color-text)' }}><UiText s="Application error" /></h1>
       <p style={{ color: 'var(--ant-color-text-secondary)' }}>
         {error?.message || 'An unexpected error occurred.'}
       </p>

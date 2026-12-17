@@ -9,6 +9,7 @@ import { normalizeToRows } from '../../dashboards/services/exportChartDataServic
 import { makeCategoryLabelFormatter } from '../../dashboards/utils/numberFormatter';
 import { formatByValueFormat } from '../../dashboards/widgets/WidgetRendererConfig';
 import { columnHeaderFromKey } from '@/utils/columnLabels';
+import { UiText } from '@/lib/i18n/uiText';
 
 /**
  * The numbers behind the chart, as a plain table (Power BI "show as table", Datawrapper's data
@@ -112,9 +113,9 @@ export function ChartDataTable({ widget }: { widget: any }) {
         </div>
         {sorted.length > PAGE_SIZE ? (
           <div className="mt-2 flex items-center justify-end gap-2 text-sm">
-            <Button size="sm" variant="outline" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>Previous</Button>
+            <Button size="sm" variant="outline" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}><UiText s="Previous" /></Button>
             <span>{safePage} / {pageCount}</span>
-            <Button size="sm" variant="outline" disabled={safePage >= pageCount} onClick={() => setPage(safePage + 1)}>Next</Button>
+            <Button size="sm" variant="outline" disabled={safePage >= pageCount} onClick={() => setPage(safePage + 1)}><UiText s="Next" /></Button>
           </div>
         ) : null}
       </div>

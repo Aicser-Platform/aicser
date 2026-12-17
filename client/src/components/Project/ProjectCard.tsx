@@ -9,6 +9,7 @@ import { AicserUi } from '@/components/aicser-ui/scope';
 import { Skeleton } from '@/components/aicser-ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import type { Project } from '@/types/project';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 export interface ProjectCardStats {
   members: number | 'error';
@@ -46,7 +47,7 @@ const StatChip: React.FC<{
           <TooltipTrigger asChild>
             <span>—</span>
           </TooltipTrigger>
-          <TooltipContent>Not available — you may not have access to this project&apos;s data</TooltipContent>
+          <TooltipContent><UiText s="Not available — you may not have access to this project's data" /></TooltipContent>
         </Tooltip>
       ) : (
         <span>{value}</span>
@@ -83,6 +84,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
   onSettings,
   onInvite,
 }) => {
+  const uiText = useUiText();
   const isGrid = layout === 'grid';
   const ownerName = project.owner_name || 'Unknown';
 
@@ -92,7 +94,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
         icon={<Users className="size-3" />}
         value={stats.members}
         loading={loadingStats}
-        label="Invite members"
+        label={uiText("Invite members")}
         onClick={onInvite ? () => onInvite(project) : undefined}
       />
       <StatChip icon={<Database className="size-3" />} value={stats.dataSources} loading={loadingStats} />
@@ -105,7 +107,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
         <Button
           variant="outline"
           size="icon-sm"
-          aria-label="Project settings"
+          aria-label={uiText("Project settings")}
           onClick={(e) => {
             e.stopPropagation();
             onSettings(project);
@@ -114,7 +116,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
           <Settings />
         </Button>
       </TooltipTrigger>
-      <TooltipContent>Project settings</TooltipContent>
+      <TooltipContent><UiText s="Project settings" /></TooltipContent>
     </Tooltip>
   ) : null;
 
@@ -135,12 +137,12 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
       }}
     >
       <ArrowLeftRight />
-      Switch project
+      <UiText s="Switch project" />
     </Button>
   ) : (
     <Button variant="outline" size="sm" disabled>
       <CircleCheck />
-      Current project
+      <UiText s="Current project" />
     </Button>
   );
 
@@ -152,13 +154,13 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
           <TooltipTrigger asChild>
             <Badge variant="outline" className="max-w-[180px] truncate">
               <User className="size-3" />
-              Owner: {ownerName}
+              <UiText s="Owner:" /> {ownerName}
             </Badge>
           </TooltipTrigger>
-          <TooltipContent>{`Owned by ${ownerName}`}</TooltipContent>
+          <TooltipContent><UiText s="Owner:" /> {ownerName}</TooltipContent>
         </Tooltip>
         {isActive && (
-          <Badge>Active</Badge>
+          <Badge><UiText s="Active" /></Badge>
         )}
       </div>
       {project.description ? (
@@ -166,7 +168,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
           {project.description}
         </p>
       ) : (
-        <p className="mb-0 mt-1 text-sm text-muted-foreground">No description</p>
+        <p className="mb-0 mt-1 text-sm text-muted-foreground"><UiText s="No description" /></p>
       )}
     </div>
   );

@@ -27,6 +27,7 @@ import { FeatureGate } from '@/ee';
 import { Permission } from '@/hooks/usePermissions';
 import { fetchApi, fetchApiBlob, handleUpgradeRequiredError } from '@/utils/api';
 import type { TabComponentProps } from '../page';
+import { UiText } from '@/lib/i18n/uiText';
 
 /** True when an entry has anything worth expanding a row for — resource
  * reference or metadata beyond an empty object. Avoids showing an expand
@@ -456,8 +457,8 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
                     <span className="text-sm text-muted-foreground">
                       {(safePage - 1) * TABLE_PAGE + 1}–{Math.min(safePage * TABLE_PAGE, entries.length)} of {entries.length}
                     </span>
-                    <Button variant="outline" size="sm" disabled={safePage <= 1} onClick={() => setTablePage(safePage - 1)}>Previous</Button>
-                    <Button variant="outline" size="sm" disabled={safePage >= pageCount} onClick={() => setTablePage(safePage + 1)}>Next</Button>
+                    <Button variant="outline" size="sm" disabled={safePage <= 1} onClick={() => setTablePage(safePage - 1)}><UiText s="Previous" /></Button>
+                    <Button variant="outline" size="sm" disabled={safePage >= pageCount} onClick={() => setTablePage(safePage + 1)}><UiText s="Next" /></Button>
                   </div>
                 ) : null}
               </>

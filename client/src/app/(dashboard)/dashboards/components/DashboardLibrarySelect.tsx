@@ -21,6 +21,7 @@ import {
   type DashboardLibraryItem,
 } from '../services/dashboardLibraryService';
 import { useProjectStore } from '@/stores/useProjectStore';
+import { useUiText } from '@/lib/i18n/uiText';
 
 export type DashboardPickerOption = {
   id: string;
@@ -52,6 +53,7 @@ export function DashboardLibrarySelect({
   disabled,
   defaultFacet = 'recent',
 }: Props) {
+  const uiText = useUiText();
   const currentProjectId = useProjectStore((s) => s.currentProjectId);
   const [facet, setFacet] = useState<DashboardLibraryFacet>(defaultFacet);
   const [q, setQ] = useState('');
@@ -184,7 +186,7 @@ export function DashboardLibrarySelect({
             </PopoverContent>
           </Popover>
           {allowClear && value ? (
-            <Button variant="ghost" size="icon-sm" aria-label="Clear" disabled={disabled} onClick={() => onChange(null)}>
+            <Button variant="ghost" size="icon-sm" aria-label={uiText("Clear")} disabled={disabled} onClick={() => onChange(null)}>
               <X />
             </Button>
           ) : null}

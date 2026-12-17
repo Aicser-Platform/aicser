@@ -35,6 +35,7 @@ import {
 import { chartBuilderService } from '../services/chartBuilderService';
 import { mapApiChartToDesignerWidget } from '@/components/charts/chartDesignerBridge';
 import type { WidgetTemplate } from '../../dashboards/widgetTemplates';
+import { useUiText } from '@/lib/i18n/uiText';
 
 const generateWidgetId = () => `w_designer_${Date.now()}`;
 const DESIGNER_DEFAULT_CHART_HEIGHT = 24;
@@ -107,6 +108,7 @@ function ChartPreview({ widget, onClose }: { widget: ChartDesignerWidget; onClos
 }
 
 export default function ChartDesignerStudio() {
+  const uiText = useUiText();
   const t = useTranslations('chart_designer');
   const widgets = useChartDesignerStore((state) => state.widgets);
   const layout = useChartDesignerStore((state) => state.layout);
@@ -171,7 +173,7 @@ export default function ChartDesignerStudio() {
         })
         .catch((err) => {
           console.error(err);
-          message.warning('Could not open library chart');
+          message.warning(uiText("Could not open library chart"));
         });
       return;
     }
@@ -201,7 +203,7 @@ export default function ChartDesignerStudio() {
       message.success(`Created “${widget.title}” from query`);
     }).catch((err) => {
       console.error(err);
-      message.warning('Chart created locally — data may need Apply Changes');
+      message.warning(uiText("Chart created locally — data may need Apply Changes"));
     });
   }, [
     searchParams,
@@ -264,8 +266,8 @@ export default function ChartDesignerStudio() {
     [widgets, selectedWidgetId]
   );
 
-  // Chart or the table of its data; each newly opened chart starts on the chart.
-  const [canvasView, setCanvasView] = React.useState<'chart' | 'data'>('chart');
+  // Chart, the data behind it, or both split; each newly opened chart starts on the chart.
+  const [canvasView, setCanvasView] = React.useState<'chart' | 'data' | 'both'>('chart');
   useEffect(() => setCanvasView('chart'), [selectedWidgetId]);
   const [previewing, setPreviewing] = React.useState(false);
 
@@ -315,6 +317,23 @@ export default function ChartDesignerStudio() {
               <div className="designer-canvas-container">
                 {selectedWidget && canvasView === 'data' ? (
                   <ChartDataTable widget={selectedWidget} />
+                ) : selectedWidget && canvasView === 'both' ? (
+                  <div className="flex h-full min-h-0 flex-col gap-3 p-3">
+                    <div className="min-h-0 flex-[3] overflow-hidden rounded-lg border bg-card p-3">
+                      <SharedChartRenderer
+                        chartType={selectedWidget.chartType}
+                        chartData={selectedWidget.chartData}
+                        chartOptions={selectedWidget.chartOptions}
+                        chartQuery={selectedWidget.chartQuery}
+                        isLoading={selectedWidget.isLoading}
+                        error={selectedWidget.error}
+                        minHeight={220}
+                      />
+                    </div>
+                    <div className="min-h-0 flex-[2] overflow-auto rounded-lg border bg-card">
+                      <ChartDataTable widget={selectedWidget} />
+                    </div>
+                  </div>
                 ) : selectedWidget ? (
                   <DashboardCanvas
                     widgets={[selectedWidget]}
@@ -322,9 +341,6 @@ export default function ChartDesignerStudio() {
                     selectedWidgetId={selectedWidgetId}
                     setSelectedWidgetId={setSelectedWidgetId}
                     setLayout={(newLayout) => {
-                      // We only want to accept width/height changes (resizes) from the Designer.
-                      // We map newLayout back over the original store layout to restore original X/Y
-                      // so we don't accidentally send x:0, y:0 to the dashboard DB layout!
                       const mergedLayout = layout.map((orig) => {
                         const updated = newLayout.find((l) => l.i === orig.i);
                         return updated ? { ...orig, w: updated.w, h: updated.h } : orig;
@@ -339,8 +355,6 @@ export default function ChartDesignerStudio() {
                     onLayoutSync={(newLayout) => {
                       newLayout.forEach((l) => {
                         const widget = widgets.find((w) => w.id === l.i);
-                        // Only sizes are kept here (x/y stay put), so only a resize is worth saving —
-                        // the canvas's overlap heal on open moved x/y and saved every chart.
                         const before = layout.find((o) => o.i === l.i);
                         if (before && before.w === l.w && before.h === l.h) return;
                         if (widget?.chartId) {

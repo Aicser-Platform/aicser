@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aicser-model-connector"
+version = "0.1.0"
+description = "Let hosted Aicser use a model server on your own network, with no inbound port"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = ["httpx>=0.27", "websockets>=13"]
+
+[project.scripts]
+aicser-model-connector = "aicser_model_connector:main"
+
+[tool.setuptools]
+packages = ["aicser_model_connector"]

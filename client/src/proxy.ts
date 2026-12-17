@@ -17,10 +17,16 @@ const PUBLIC_PATHS = [
   '/embed/',
   // Short share links: the page itself decides who may open one.
   '/s/',
+  // Owned shop storefront (/store/{code}): the unguessable link code is the key. Buyers are not signed in.
+  '/store',
   // Docs / Slides view links (the page asks the server, which checks approval and who may open it).
   '/o/',
   // App forms (the server checks the form's link: organization members only, or public).
   '/f/',
+  // Payment links a business sends its customers (the token in the address is the key).
+  '/pay/',
+  // A customer's own page (bookings, what they owe): the signed token in the address is the key.
+  '/c/',
   // Pages published from apps (a blog, directory, catalog, jobs, events): the server checks each page's link.
   '/p/',
   // Phone remote for a slide show: the token in the address is the key, the phone isn't signed in.
@@ -37,6 +43,12 @@ const PUBLIC_PATHS = [
   '/office/excel',
   // Collaboration sockets authenticate themselves (token in the handshake).
   '/socket.io',
+  // MCP and its sign-in endpoints: clients send an API key or OAuth token, not a browser session.
+  '/mcp',
+  '/.well-known/oauth-',
+  '/oauth/register',
+  '/oauth/token',
+  '/oauth/revoke',
 ];
 
 /** Where Office hosts an add-in's taskpane. */
@@ -47,16 +59,16 @@ const TELEGRAM_HOSTS = ['https://web.telegram.org'];
 const TELEGRAM_PAGES = ['/tg', '/shop'];
 
 /** Static asset prefixes — always allowed. */
-const STATIC_PREFIXES = ['/_next/', '/public/', '/icons/', '/images/', '/favicon', '/sw.js'];
+const STATIC_PREFIXES = ['/_next/', '/public/', '/icons/', '/images/', '/favicon', '/sw.js', '/notebook/'];
 
 /** Root public files (e.g. `/aiser-logo.png`) must not be auth-gated — Next/Image fetches them. */
 const STATIC_FILE_RE =
   /\.(?:avif|png|jpe?g|gif|webp|svg|ico|js|mjs|css|woff2?|ttf|eot|mp4|webm|map|txt|json|webmanifest)$/i;
 
 /**
- * Hosted, with trial workspaces on: a signed-out visit to the app's front door (/chat, or / with no
- * query) opens a trial instead of the sign-in page, so people see the product first. /try starts it
- * behind the human check and the server's per-browser and per-IP limits.
+ * Hosted, with trial workspaces on: a signed-out visit to / or /chat opens Ask on sample data.
+ * It does not ask for an account first. A browser that has signed in to a real account is remembered
+ * and sent to sign-in. Deep links still sign in.
  */
 const GUEST_FIRST =
   ['1', 'true', 'yes'].includes((process.env.AISER_SANDBOX_ENABLED || '').trim().toLowerCase()) &&
@@ -68,7 +80,7 @@ const RETURNING_COOKIE = 'aicser_returning';
  * still keep the trial. */
 const KEEP_COOKIE = 'aicser_keep';
 
-function opensTrial(request: NextRequest, pathname: string, search: string): boolean {
+function opensAsk(request: NextRequest, pathname: string, search: string): boolean {
   if (!GUEST_FIRST || request.method !== 'GET' || request.cookies.get(RETURNING_COOKIE)) return false;
   return pathname === '/chat' || (pathname === '/' && !search);
 }
@@ -248,7 +260,7 @@ export function proxy(request: NextRequest) {
   }
 
   const token = request.cookies.get('auth_token');
-  if (!token && opensTrial(request, pathname, search)) {
+  if (!token && opensAsk(request, pathname, search)) {
     return NextResponse.redirect(new URL('/try?auto=1', request.url));
   }
   if (!token) {
@@ -267,6 +279,11 @@ export function proxy(request: NextRequest) {
     const keep = NextResponse.redirect(new URL('/keep-workspace', request.url));
     keep.cookies.set(KEEP_COOKIE, '', { maxAge: 0, path: '/' });
     return keep;
+  }
+  if (pathname === '/') {
+    // Straight to the app: the page at "/" would load all of it only to send them on.
+    const ee = ['enterprise', 'ee'].includes((process.env.NEXT_PUBLIC_EDITION || '').toLowerCase());
+    return NextResponse.redirect(new URL(ee ? '/chat' : '/dashboards', request.url));
   }
   const response = page(request);
   if (GUEST_FIRST && !request.cookies.get(RETURNING_COOKIE)) {

@@ -2,12 +2,15 @@
  * Voice to text. The browser's own speech service goes first: live words, no cost. Where it is missing
  * (Firefox) or fails (network, VPN), the same button records and our server transcribes
  * (/ai/transcribe: a self-hosted Whisper when configured, so the audio stays on the server), with
- * live words from the clip so far every couple of seconds and an exact pass when recording stops.
+ * live words phrase by phrase (segmenter.ts cuts at pauses) and one exact pass over it all when recording stops.
  *
  * In Chrome that service sends the audio to Google. Installs that must not use it build with
  * NEXT_PUBLIC_VOICE_BROWSER_SPEECH=false, and every recording then goes to our server.
  */
 import { fetchApi } from '@/utils/api';
+import { capturePcm, type PcmCapture } from './pcmCapture';
+import { screenWords } from './screenWords';
+import { PhraseText, Segmenter } from './segmenter';
 
 const SAMPLE_RATE = 16_000;
 const MAX_SECONDS = 60;
@@ -66,7 +69,7 @@ function wavFrom(samples: Float32Array): Blob {
   return new Blob([data], { type: 'audio/wav' });
 }
 
-async function toWav(recording: Blob): Promise<Blob> {
+export async function toWav(recording: Blob): Promise<Blob> {
   const context = new AudioContext();
   try {
     const decoded = await context.decodeAudioData(await recording.arrayBuffer());
@@ -81,12 +84,12 @@ async function toWav(recording: Blob): Promise<Blob> {
   }
 }
 
-/** How often the recording so far is sent for live words, and how often the recorder hands over audio. */
+/** How often the phrase being spoken is sent for live words, and how often the recorder hands over audio. */
 export const PREVIEW_EVERY_MS = 2000;
 const RECORD_SLICE_MS = 500;
 
 type PreviewDeps = {
-  /** The recording so far as WAV, or null when there's nothing new to send. */
+  /** The next audio to show words for (WAV), or null when there's nothing new to send. */
   clip: () => Promise<Blob | null>;
   send: (wav: Blob) => Promise<{ text?: string; live?: boolean }>;
   onText: (text: string) => void;
@@ -94,7 +97,7 @@ type PreviewDeps = {
 };
 
 /**
- * Live words while recording: every couple of seconds, transcribe the clip so far with the server's
+ * Live words while recording: every couple of seconds, transcribe the newest audio with the server's
  * fast model and show it. One request at a time; stops when the server says it has no live mode
  * (paid cloud model) or after repeated failures. The final pass on stop replaces whatever it showed.
  */
@@ -146,29 +149,42 @@ async function recordAndTranscribe(handlers: Handlers): Promise<VoiceSession | n
   const mimeType = pickRecordingType((type) => MediaRecorder.isTypeSupported(type));
   const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
   const chunks: Blob[] = [];
+  // The words on screen as they start speaking: names and field names come out spelled the way the page writes them.
+  const vocabulary = JSON.stringify(screenWords());
   const limit = window.setTimeout(() => recorder.state === 'recording' && recorder.stop(), MAX_SECONDS * 1000);
   recorder.ondataavailable = (event) => chunks.push(event.data);
-  let previewedChunks = 0;
+  // Live words phrase by phrase: each phrase is sent while it is spoken and once more when it ends, never the whole
+  // recording again (that grew with every second) and never silence.
+  const segmenter = new Segmenter();
+  const phrases = new PhraseText();
+  let sending: { index: number } | null = null;
+  let capture: PcmCapture | null = null;
+  void capturePcm(stream, (samples) => segmenter.push(samples)).then((c) => {
+    if (recorder.state === 'recording') capture = c;
+    else c?.stop();
+  });
   const preview = livePreview({
     clip: async () => {
-      if (chunks.length === previewedChunks || !chunks.some((chunk) => chunk.size > 0)) return null;
-      previewedChunks = chunks.length;
-      try {
-        return await toWav(new Blob(chunks, { type: recorder.mimeType || mimeType }));
-      } catch {
-        return null; // a clip cut mid-stream may not decode yet (MP4 on Safari): skip this preview
-      }
+      const phrase = segmenter.next();
+      if (!phrase) return null;
+      sending = { index: phrase.index };
+      return wavFrom(phrase.samples);
     },
     send: (wav) => {
       const body = new FormData();
       body.append('file', wav, 'voice.wav');
       body.append('preview', 'true');
+      if (handlers.lang) body.append('language', handlers.lang);
+      body.append('vocabulary', vocabulary);
       return fetchApi<{ text?: string; live?: boolean }>('/ai/transcribe', { method: 'POST', body });
     },
-    onText: handlers.onText,
+    onText: (text) => {
+      if (sending) handlers.onText(phrases.set(sending.index, text));
+    },
   });
   recorder.onstop = async () => {
     preview.stop();
+    (capture as PcmCapture | null)?.stop();
     window.clearTimeout(limit);
     stream.getTracks().forEach((track) => track.stop());
     if (!chunks.some((chunk) => chunk.size > 0)) {
@@ -181,6 +197,8 @@ async function recordAndTranscribe(handlers: Handlers): Promise<VoiceSession | n
     try {
       const body = new FormData();
       body.append('file', await toWav(new Blob(chunks, { type: recorder.mimeType || mimeType })), 'voice.wav');
+      if (handlers.lang) body.append('language', handlers.lang);
+      body.append('vocabulary', vocabulary);
       const { text } = await fetchApi<{ text: string }>('/ai/transcribe', { method: 'POST', body });
       if (text?.trim()) handlers.onText(text.trim());
       else handlers.onError('empty');
@@ -223,26 +241,16 @@ export async function startVoice(
 
   let active: VoiceSession | null = null;
   let switched = false;
+  let userStopped = false;
+  let heardAnything = false;
   const rec = new Service();
   rec.continuous = true;
   rec.interimResults = true;
   rec.lang = handlers.lang;
   let final = '';
-  rec.onresult = (event) => {
-    let interim = '';
-    for (let i = event.resultIndex; i < event.results.length; i += 1) {
-      if (event.results[i].isFinal) final += event.results[i][0].transcript;
-      else interim += event.results[i][0].transcript;
-    }
-    handlers.onText(final + interim);
-  };
-  rec.onerror = (event) => {
-    if (event.error === 'no-speech' || event.error === 'aborted') return;
-    if (event.error === 'not-allowed') {
-      handlers.onError('denied');
-      return;
-    }
-    switched = true; // network, service-not-allowed and the like: the service is out of reach
+  const fallbackToServer = () => {
+    if (switched) return;
+    switched = true;
     if (!server) {
       handlers.onError('unavailable');
       handlers.onEnd();
@@ -253,9 +261,39 @@ export async function startVoice(
       if (!session) handlers.onEnd();
     });
   };
+  rec.onresult = (event) => {
+    let interim = '';
+    for (let i = event.resultIndex; i < event.results.length; i += 1) {
+      if (event.results[i].isFinal) final += event.results[i][0].transcript;
+      else interim += event.results[i][0].transcript;
+    }
+    const combined = (final + interim).trim();
+    if (combined) heardAnything = true;
+    handlers.onText(final + interim);
+  };
+  rec.onerror = (event) => {
+    if (event.error === 'no-speech' || event.error === 'aborted') return;
+    if (event.error === 'not-allowed') {
+      handlers.onError('denied');
+      return;
+    }
+    fallbackToServer(); // network, service-not-allowed, language-not-supported: use server STT
+  };
   rec.onend = () => {
+    // Some Chromium/Linux builds end SpeechRecognition immediately without firing onerror;
+    // if the user didn't stop and nothing was heard, fall back to server recording.
+    if (!switched && !userStopped && !heardAnything && server) {
+      fallbackToServer();
+      return;
+    }
     if (!switched) handlers.onEnd();
   };
   rec.start();
-  return { stop: () => (active ? active.stop() : rec.stop()) };
+  return {
+    stop: () => {
+      userStopped = true;
+      if (active) active.stop();
+      else rec.stop();
+    },
+  };
 }

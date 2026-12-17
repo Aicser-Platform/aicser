@@ -408,10 +408,15 @@ function buildFromQueryResult(
       : measureFields;
 
   const x = rows.map((r) => String(r[xKey] ?? ''));
-  const series = fieldsForType.map((field) => ({
+  const all = fieldsForType.map((field) => ({
     name: labelOf(field),
     data: rows.map((r) => Number(r[field]) || 0),
   }));
+  // Measures of very different size (a count beside an average amount): the small one gets its own axis on the
+  // right, or its bars are too short to see.
+  const { primary: series, secondary } = GROUPABLE_CHART_TYPES.has(chartType) && chartType !== 'pie' && chartType !== 'donut'
+    ? splitByScale(all)
+    : { primary: all, secondary: [] as typeof all };
 
   return {
     chartType,
@@ -419,13 +424,33 @@ function buildFromQueryResult(
       x,
       y: series[0]?.data || [],
       series,
+      ...(secondary.length ? { secondarySeries: secondary } : {}),
     },
-    chartOptions: { yAxisLabel: labelOf(yKey) },
+    chartOptions: {
+      yAxisLabel: series.length === 1 ? series[0].name : labelOf(yKey),
+      ...(secondary.length ? { yAxisSecondaryLabel: secondary.map((s) => s.name).join(', ') } : {}),
+    },
     chartQuery: {
       ...chartQuery,
       yMetrics: fieldsForType.map((field) => ({ field, aggregation: 'none' })),
     },
   };
+}
+
+/** At this ratio between the largest values of two measures, the smaller one can't be read on the same axis. */
+export const SCALE_RATIO = 10;
+
+/** Two or three measures whose sizes differ by SCALE_RATIO or more: the small ones go to a second (right) axis.
+ * Anything else stays on one axis. */
+export function splitByScale<T extends { name: string; data: number[] }>(all: T[]): { primary: T[]; secondary: T[] } {
+  if (all.length < 2 || all.length > 3) return { primary: all, secondary: [] };
+  const peak = (s: T) => Math.max(0, ...s.data.map((v) => Math.abs(Number(v) || 0)));
+  const peaks = all.map(peak);
+  const top = Math.max(...peaks);
+  if (!top) return { primary: all, secondary: [] };
+  const small = all.filter((_, i) => peaks[i] > 0 && top / peaks[i] >= SCALE_RATIO);
+  if (!small.length || small.length === all.length) return { primary: all, secondary: [] };
+  return { primary: all.filter((s) => !small.includes(s)), secondary: small };
 }
 
 function isAggModeToken(value: string): boolean {

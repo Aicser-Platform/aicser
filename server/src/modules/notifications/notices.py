@@ -29,6 +29,19 @@ async def org_admin_ids(organization_id: str) -> List[str]:
     return [str(r) for r in rows]
 
 
+async def org_member_ids(organization_id: str, candidates: Iterable[str]) -> List[str]:
+    """Which of these people are active members of the organization (any org-level role)."""
+    ids = [str(c) for c in candidates if c]
+    if not ids:
+        return []
+    async with async_session() as db:
+        rows = (await db.execute(text("""
+            SELECT DISTINCT ur.user_id::text FROM user_roles ur
+            WHERE ur.organization_id = CAST(:o AS uuid) AND ur.is_active AND NOT ur.is_deleted
+              AND ur.user_id::text = ANY(:ids)"""), {"o": organization_id, "ids": ids})).scalars().all()
+    return [str(r) for r in rows]
+
+
 async def send(recipients: Iterable[str], *, title: str, message: str, href: Optional[str], key: str) -> int:
     """One notice per person for this key (already sent: skipped). Returns how many were sent."""
     sent = 0

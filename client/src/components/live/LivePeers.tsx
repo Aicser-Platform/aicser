@@ -1,5 +1,6 @@
 'use client';
 
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useTranslations } from 'next-intl';
 import { useLivePeers } from '@/hooks/useLiveRoom';
 import type { LivePeer, LiveRoom } from '@/lib/live/room';
@@ -7,11 +8,6 @@ import { AicserUi } from '@/components/aicser-ui/scope';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 
 const SHOWN = 4;
-
-const initials = (name: string): string => {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  return ((words[0]?.[0] ?? '?') + (words.length > 1 ? words[words.length - 1]![0] : '')).toUpperCase();
-};
 
 /** One face per person, however many tabs they have it open in. */
 export function people(peers: LivePeer[], me: string): LivePeer[] {
@@ -37,11 +33,8 @@ export function LivePeers({ room, where, onFollow }: {
           const at = where?.(p);
           const label = [p.name, p.role === 'view' ? t('viewing') : at].filter(Boolean).join(' · ');
           const face = (
-            <span
-              className="flex size-7 items-center justify-center rounded-full border-2 border-background text-[11px] font-semibold text-white"
-              style={{ background: p.color, opacity: p.role === 'view' ? 0.75 : 1 }}
-            >
-              {initials(p.name)}
+            <span className="flex rounded-full border-2" style={{ borderColor: p.color, opacity: p.role === 'view' ? 0.75 : 1 }}>
+              <UserAvatar id={p.user_id} name={p.name} size={26} />
             </span>
           );
           return (

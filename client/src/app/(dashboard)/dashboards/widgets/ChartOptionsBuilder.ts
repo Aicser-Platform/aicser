@@ -28,6 +28,7 @@ import { columnHeaderFromKey } from '@/utils/columnLabels';
 import { applyColorOverrides, type ColorOverrides } from './colorOverrides';
 import { makeCategoryLabelFormatter } from '../utils/numberFormatter';
 import { applyDataLabelPosition, applyValueAxisRange } from './dataLabelPosition';
+import { applyAnalyticsOverlays } from './chartAnalyticsOverlays';
 import { applyTextStyles, type TextStyleConfig } from './textStyles';
 import { applyAnnotations, makeAxisTitlesClickable, type ChartAnnotation } from './chartNotes';
 import {
@@ -687,7 +688,13 @@ export const buildChartOptions = (type: string, data: ChartData, config: Partial
     delete baseOptions.xAxis;
     delete baseOptions.yAxis;
     delete baseOptions.grid;
-    return finalizeChartOptions(baseOptions, finalConfig, type);
+    if (['line', 'area', 'bar'].includes(type) && Array.isArray(baseOptions.series) && baseOptions.series.length > 0) {
+    const rawY = (data.y || data.series?.[0]?.data || []).map(Number).filter((v: number) => !isNaN(v));
+    const rawX = (data.x || data.categories || []).map(String);
+    applyAnalyticsOverlays(baseOptions, rawY, rawX, finalConfig as Record<string, any>);
+  }
+
+  return finalizeChartOptions(baseOptions, finalConfig, type);
   }
 
   // ─── Histogram ────────────────────────────────────────────────────────────
@@ -706,7 +713,13 @@ export const buildChartOptions = (type: string, data: ChartData, config: Partial
     if (finalConfig.showDataLabel) {
       (baseOptions.series as Array<Record<string, unknown>>)[0].label = { show: true, position: 'top', fontSize: 11, color: CHART_COLORS.text.secondary };
     }
-    return finalizeChartOptions(baseOptions, finalConfig, type);
+    if (['line', 'area', 'bar'].includes(type) && Array.isArray(baseOptions.series) && baseOptions.series.length > 0) {
+    const rawY = (data.y || data.series?.[0]?.data || []).map(Number).filter((v: number) => !isNaN(v));
+    const rawX = (data.x || data.categories || []).map(String);
+    applyAnalyticsOverlays(baseOptions, rawY, rawX, finalConfig as Record<string, any>);
+  }
+
+  return finalizeChartOptions(baseOptions, finalConfig, type);
   }
 
   // ─── Funnel: each stage's share of the top one ────────────────────────────
@@ -770,7 +783,13 @@ export const buildChartOptions = (type: string, data: ChartData, config: Partial
     delete baseOptions.xAxis;
     delete baseOptions.yAxis;
     delete baseOptions.grid;
-    return finalizeChartOptions(baseOptions, finalConfig, type);
+    if (['line', 'area', 'bar'].includes(type) && Array.isArray(baseOptions.series) && baseOptions.series.length > 0) {
+    const rawY = (data.y || data.series?.[0]?.data || []).map(Number).filter((v: number) => !isNaN(v));
+    const rawX = (data.x || data.categories || []).map(String);
+    applyAnalyticsOverlays(baseOptions, rawY, rawX, finalConfig as Record<string, any>);
+  }
+
+  return finalizeChartOptions(baseOptions, finalConfig, type);
   }
 
   // ─── Treemap ──────────────────────────────────────────────────────────────
@@ -803,7 +822,13 @@ export const buildChartOptions = (type: string, data: ChartData, config: Partial
     delete baseOptions.xAxis;
     delete baseOptions.yAxis;
     delete baseOptions.grid;
-    return finalizeChartOptions(baseOptions, finalConfig, type);
+    if (['line', 'area', 'bar'].includes(type) && Array.isArray(baseOptions.series) && baseOptions.series.length > 0) {
+    const rawY = (data.y || data.series?.[0]?.data || []).map(Number).filter((v: number) => !isNaN(v));
+    const rawX = (data.x || data.categories || []).map(String);
+    applyAnalyticsOverlays(baseOptions, rawY, rawX, finalConfig as Record<string, any>);
+  }
+
+  return finalizeChartOptions(baseOptions, finalConfig, type);
   }
 
   // ─── Waterfall chart ──────────────────────────────────────────────────────
@@ -831,7 +856,13 @@ export const buildChartOptions = (type: string, data: ChartData, config: Partial
       show: finalConfig.showLegend ?? true,
       data: (parts.series as Array<{ name: string }>).map((x) => x.name),
     };
-    return finalizeChartOptions(baseOptions, finalConfig, type);
+    if (['line', 'area', 'bar'].includes(type) && Array.isArray(baseOptions.series) && baseOptions.series.length > 0) {
+    const rawY = (data.y || data.series?.[0]?.data || []).map(Number).filter((v: number) => !isNaN(v));
+    const rawX = (data.x || data.categories || []).map(String);
+    applyAnalyticsOverlays(baseOptions, rawY, rawX, finalConfig as Record<string, any>);
+  }
+
+  return finalizeChartOptions(baseOptions, finalConfig, type);
   }
 
   // ─── Bullet chart ─────────────────────────────────────────────────────────
@@ -867,7 +898,19 @@ export const buildChartOptions = (type: string, data: ChartData, config: Partial
     }];
     Object.assign(baseOptions, parts, { tooltip: { ...(baseOptions.tooltip as object), ...(parts.tooltip as object) } });
     baseOptions.grid = { ...(baseOptions.grid as object || {}), left: 8, right: 56, top: 12, bottom: 24, containLabel: true };
-    return finalizeChartOptions(baseOptions, finalConfig, type);
+    if (['line', 'area', 'bar'].includes(type) && Array.isArray(baseOptions.series) && baseOptions.series.length > 0) {
+    const rawY = (data.y || data.series?.[0]?.data || []).map(Number).filter((v: number) => !isNaN(v));
+    const rawX = (data.x || data.categories || []).map(String);
+    applyAnalyticsOverlays(baseOptions, rawY, rawX, finalConfig as Record<string, any>);
+  }
+
+  return finalizeChartOptions(baseOptions, finalConfig, type);
+  }
+
+  if (['line', 'area', 'bar'].includes(type) && Array.isArray(baseOptions.series) && baseOptions.series.length > 0) {
+    const rawY = (data.y || data.series?.[0]?.data || []).map(Number).filter((v: number) => !isNaN(v));
+    const rawX = (data.x || data.categories || []).map(String);
+    applyAnalyticsOverlays(baseOptions, rawY, rawX, finalConfig as Record<string, any>);
   }
 
   return finalizeChartOptions(baseOptions, finalConfig, type);

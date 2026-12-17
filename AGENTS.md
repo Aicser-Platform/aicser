@@ -41,8 +41,8 @@ The public monorepo ships CE. EE lives in private git submodules and loads at ru
 
 ### Frontend (`client/`)
 
-- **Next.js 14** (App Router), **React 18**, **TypeScript**
-- **Ant Design 5**, **Zustand**, **TanStack React Query**
+- **Next.js 16** (App Router), **React 19**, **TypeScript**
+- **aicser-ui** (Radix UI + Tailwind CSS; Ant Design 6 retained only in `ThemeProvider` / `BrandThemeProvider` while legacy `.ant-*` CSS winds down), **Zustand**, **TanStack React Query**
 - **ECharts** / **Recharts**, **DuckDB WASM**, **Socket.IO** (EE collaboration)
 - **Tailwind CSS**, **next-intl**, **Ace/Monaco** editors
 - Path alias: `@/*` → `./src/*`

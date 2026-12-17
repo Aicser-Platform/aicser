@@ -26,6 +26,7 @@ PACKAGES: Dict[str, Dict[str, Any]] = {
                     "total": "total"},
             "lookups": {"supplier": {"entity": "suppliers", "match": "name", "from": "supplier_name",
                                      "also": {"tax_id": "supplier_tax_id"}}},
+            "same": ["supplier", "bill_number"],
             "source_field": "source_file",
             "lines_entity": "bill_lines",
             "lines_parent": "bill",
@@ -49,13 +50,29 @@ PACKAGES: Dict[str, Dict[str, Any]] = {
 }
 
 
+def _books_bills(**over: Any) -> Dict[str, Any]:
+    """Into an Accounting app's bills. Postings go by bill number, so another supplier's same number gets the name too."""
+    return {**PACKAGES["accounts_payable"]["destination"], "distinct": "bill_number", **over}
+
+
+# The same documents read into an Accounting app, which keeps bills and the bank in one place. A receipt has no number:
+# the shop, day and amount name it, so the same receipt photographed twice is one bill.
+IN_ACCOUNTING: Dict[str, Dict[str, Any]] = {
+    "accounts_payable": _books_bills(),
+    "expenses": _books_bills(
+        map={"bill_date": "date", "currency": "currency", "tax": "tax", "total": "total"},
+        compose={"bill_number": ["merchant", "date", "total"]},
+        lookups={"supplier": {"entity": "suppliers", "match": "name", "from": "merchant"}}),
+}
+
+
 def catalog():
     return [{"key": k, "name": v["name"], "description": v["description"], "starter": v["starter"]}
             for k, v in PACKAGES.items()]
 
 
 async def wire_reading(db, *, package_key: str, app_id: str, user_id: str, organization_id: Optional[str],
-                       project_id: Optional[str]):
+                       project_id: Optional[str], accounting: bool = False):
     """Point the package's reading template at an app (made once per project): approved readings of that
     kind of document become rows in the app. Used by Drive's assistants and by Apps' packages alike."""
     import uuid
@@ -78,7 +95,7 @@ async def wire_reading(db, *, package_key: str, app_id: str, user_id: str, organ
                                                       "line_items", "checks", "review_below", "sensitive", "starter")},
                                user_id=as_uuid(user_id), organization_id=as_uuid(organization_id), project_id=as_uuid(project_id))
         db.add(t)
-    t.destination = {**pkg["destination"], "app_id": str(app_id), "package": package_key}
+    t.destination = {**(IN_ACCOUNTING[package_key] if accounting else pkg["destination"]), "app_id": str(app_id), "package": package_key}
     await db.commit()
     await db.refresh(t)
     return t

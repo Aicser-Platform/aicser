@@ -178,6 +178,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         if (typeof value === 'string') headers[name] = value;
       }
     }
+    // Payment providers sign each notice; the server checks it against the untouched body (apps/pay_providers).
+    if (pathSegment.startsWith('apps/payment-webhooks/')) {
+      for (const name of ['stripe-signature', 'x-cutluy-signature', 'paypal-auth-algo', 'paypal-cert-url',
+        'paypal-transmission-id', 'paypal-transmission-sig', 'paypal-transmission-time']) {
+        const value = req.headers[name];
+        if (typeof value === 'string') headers[name] = value;
+      }
+    }
     // Which live room saved (collaboration): the room hears the save came from inside it.
     const liveSession = req.headers['x-live-session'];
     if (typeof liveSession === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(liveSession)) headers['X-Live-Session'] = liveSession;

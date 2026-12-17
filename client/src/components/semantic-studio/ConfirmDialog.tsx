@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/aicser-ui/dialog';
 import { errorText } from '@/lib/semantic/refs';
+import { UiText } from '@/lib/i18n/uiText';
 
 /** "Delete X?" with one destructive button; the action's error stays in the dialog. */
 export function ConfirmDialog({
@@ -55,7 +56,7 @@ export function ConfirmDialog({
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            <UiText s="Cancel" />
           </Button>
           <Button variant="destructive" disabled={busy} onClick={() => void confirm()}>
             {busy && <Loader2 className="animate-spin" />}

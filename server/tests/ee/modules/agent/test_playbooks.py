@@ -10,10 +10,17 @@ from src.modules.agent import playbooks as P
 ROLES = {"data-scientist", "feature-preparation", "forecasting", "ai-decisions", "data-engineer",
          "data-preparation", "semantic-modeller", "analyst", "reports-and-decks", "bi-developer",
          "governance-steward", "operations-alerts", "master-data", "sheets-and-notebooks", "business-apps",
-         "documents-and-forms", "mail-and-calendar", "workflow-outcomes", "shop-adviser"}
+         "documents-and-forms", "mail-and-calendar", "workflow-outcomes", "shop-adviser", "shop-reach",
+         "analytics-setup", "incident-response", "video-production", "design-and-architecture",
+         "graphic-design-and-marketing", "finance-and-accounting", "finance-valuation-modeling",
+         "finance-portfolio-and-risk", "sales-and-crm", "ai-sdr", "project-management",
+         "operations-and-supply-chain", "company-strategy", "digital-products",
+         "software-and-code", "math-and-physics", "biology-and-health", "mentality-and-wellbeing",
+         "spirituality-and-ethics", "audio-and-voice", "multimodal-and-senses"}
 # Words in backticks that are arguments or values, not tools.
 NOT_TOOLS = {"allow_destructive", "expected_updated_at", "expected_version", "time_col", "value_col", "resample_to", "out_of_time", "retrain_after_update", "series_cols",
-             "reason_groups", "automl.reason_groups"}
+             "reason_groups", "automl.reason_groups", "expected_close", "next_step", "said_once",
+             "add_footage", "file_id"}  # an edit_slides action and its field, not tools
 # Tools the agent loop provides itself (agent/tools.py), outside the shared registry.
 LOOP_TOOLS = {"find_tools", "update_plan", "read_result", "run_parallel", "ask_user", "recall", "remember"}
 

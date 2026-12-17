@@ -117,6 +117,13 @@ class PluginManifest(BaseModel):
     requires_feature: Optional[str] = Field(
         None, description="Optional plan feature entitlement requirement"
     )
+    allowed_org_ids: Optional[List[str]] = Field(
+        None,
+        description=(
+            "Optional list of organization IDs this plug-in is private to. "
+            "When set, the plug-in is hidden and unavailable to all other organizations."
+        ),
+    )
     default_enabled: bool = Field(
         False, description="Default enabled state for new installations"
     )

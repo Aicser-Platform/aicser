@@ -1,18 +1,43 @@
-.git
-.gitignore
-.venv
-__pycache__
-*.pyc
-*.pyo
-*.pyd
-.env
-node_modules
-notebooks
-data
-tests
-.cache
-dist
-build
+# Python caches & virtualenvs
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+.Python
 
-# Built inside the image so it matches the code and the pinned duckdb; a local copy would win and go stale.
-src/shared/sample_data/duckdb/
+# Test, lint & typecheck caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+.tox/
+.nox/
+
+# Tests & docs (not needed in production container images)
+tests/
+ee/tests/
+docs/
+ee/docs/
+*.md
+
+# Git & editor files
+.git/
+.gitignore
+.vscode/
+.idea/
+.DS_Store
+
+# Local secrets, logs, runtime uploads & scratch
+.env
+.env.*
+.dev_encryption_key
+*.log
+*.sqlite
+*.sqlite3
+uploads/
+tmp/

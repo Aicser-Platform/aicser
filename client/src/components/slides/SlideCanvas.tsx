@@ -20,6 +20,7 @@ import { textBoxStyle } from '@/lib/slides/textStyle';
 import type { TextStyle } from '@/lib/slides/model';
 import { filterSlash, SlideSlashMenu, type SlashItem } from './SlideMenus';
 import { ElementView } from './SlideView';
+import { useUiText } from '@/lib/i18n/uiText';
 
 type Box = Pick<SlideElement, 'x' | 'y' | 'w' | 'h'>;
 
@@ -103,6 +104,7 @@ export function SlideCanvas({
   onElementMenu?: (id: string, x: number, y: number) => void;
   onKeyDown: (e: React.KeyboardEvent) => void;
 }>) {
+  const uiText = useUiText();
   const outerRef = useRef<HTMLDivElement>(null);
   const slideRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
@@ -182,7 +184,7 @@ export function SlideCanvas({
       g.boxes.forEach((b, id) => next.set(id, clampBox({ ...b, x: b.x + sx, y: b.y + sy })));
       setLive(next);
     } else {
-      const keepRatio = e.shiftKey || el.kind === 'image';
+      const keepRatio = e.shiftKey || el.kind === 'image' || el.kind === 'video';
       setLive(new Map([[g.id, resizeBox(g.box, g.mode, dx, el.h === 0 ? 0 : dy, keepRatio)]]));
     }
   };
@@ -227,7 +229,7 @@ export function SlideCanvas({
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
       role="application"
-      aria-label="Slide canvas"
+      aria-label={uiText("Slide canvas")}
       data-slide-canvas
       className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-muted/60 outline-none"
       onPointerDown={(e) => {
@@ -294,11 +296,11 @@ export function SlideCanvas({
             const single = isSelected && selectedIds.length === 1;
             return (
               <div key={el.id}>
-                <ElementView el={shown} theme={theme} hints hideText={editingId === el.id} elements={liveElements} />
+                <ElementView el={shown} theme={theme} hints hideText={editingId === el.id} elements={liveElements} live />
                 {/* The hit area (and editing box) sits over the drawing. */}
                 <div
                   data-element={el.id}
-                  aria-label={`${el.kind === 'image' ? 'Picture' : el.kind === 'shape' ? 'Shape' : el.kind === 'connector' ? 'Connector' : 'Text box'}${el.text ? `: ${el.text.slice(0, 40)}` : ''}`}
+                  aria-label={`${el.kind === 'image' ? 'Picture' : el.kind === 'video' ? 'Video' : el.kind === 'shape' ? 'Shape' : el.kind === 'connector' ? 'Connector' : 'Text box'}${el.text ? `: ${el.text.slice(0, 40)}` : ''}`}
                   aria-selected={isSelected}
                   className={cn(
                     'absolute',
@@ -318,7 +320,7 @@ export function SlideCanvas({
                   onPointerDown={(e) => begin(e, el, 'move')}
                   onDoubleClick={(e) => {
                     e.stopPropagation();
-                    if (el.kind !== 'image' && el.h > 0) onStartEdit(el.id);
+                    if (el.kind !== 'image' && el.kind !== 'video' && el.h > 0) onStartEdit(el.id);
                   }}
                   onContextMenu={(e) => {
                     if (!onElementMenu) return;
@@ -404,6 +406,7 @@ function TextEditor({
   onDone,
   onStyle,
 }: Readonly<{ el: SlideElement; theme: Theme; onDone: (text: string) => void; onStyle: (patch: Partial<TextStyle>) => void }>) {
+  const uiText = useUiText();
   const ref = useRef<HTMLDivElement>(null);
   const doneRef = useRef(false);
   const [slash, setSlash] = useState<{ query: string; top: number; left: number; index: number } | null>(null);
@@ -468,7 +471,7 @@ function TextEditor({
         ref={ref}
         role="textbox"
         aria-multiline="true"
-        aria-label="Slide text"
+        aria-label={uiText("Slide text")}
         tabIndex={0}
         contentEditable="plaintext-only"
         suppressContentEditableWarning

@@ -13,6 +13,8 @@ apps open — for Aicser Agent, MCP clients and the CLI.
 from __future__ import annotations
 
 import copy
+import json
+import re
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
@@ -125,6 +127,54 @@ _PAGE_DEFAULT = {"size": "a4", "margins": "normal", "orientation": "portrait"}
 _ALIGNS = ("left", "center", "right")
 
 
+def formal_page(markdown: str, title: str, given: Any = None) -> Dict[str, Any]:
+    """Page setup for a document. A given setup is used as stated. A longer piece with no setup gets a header,
+    page numbers in the footer, and no number on a title page."""
+    if isinstance(given, dict):
+        return page_setup(given)
+    text = markdown or ""
+    headings = len(re.findall(r"(?m)^#{1,3} ", text))
+    titled = "[[title:" in text
+    if not titled and headings < 3 and len(text.split()) < 400:
+        return page_setup(None)
+    return page_setup({
+        "header": (title or "Document")[:80],
+        "pageNumbers": "footer",
+        "pageNumberStyle": "pageOf",
+        "differentFirstPage": titled,
+    })
+
+
+_PICTURE_LINE = re.compile(r"^\[\[picture:(\{.*\})(?:\|([^\]\n]{0,200}))?\]\]\s*$")
+
+
+async def fill_doc_pictures(caller: ToolCaller, markdown: str) -> Tuple[str, List[str]]:
+    """`[[picture:{"draw"|"search"|"generate"|"diagram": …}|caption]]` becomes an inline picture."""
+    from src.modules.office_files.picture_sources import resolve_one
+
+    lines: List[str] = []
+    missing: List[str] = []
+    for line in (markdown or "").split("\n"):
+        match = _PICTURE_LINE.match(line.strip())
+        if not match:
+            lines.append(line)
+            continue
+        try:
+            want = json.loads(match.group(1))
+        except json.JSONDecodeError:
+            lines.append(line)
+            continue
+        got = await resolve_one(caller, want if isinstance(want, dict) else {}, "landscape")
+        if got and got.get("src"):
+            caption = (match.group(2) or "Picture").replace("]", "").replace("[", "")
+            lines.append(f"![{caption}]({got['src']})")
+            if got.get("credit"):
+                lines.append(f"*{got['credit']}*")
+        else:
+            missing.append(str(want)[:80])
+    return "\n".join(lines), missing
+
+
 def page_setup(spec: Any, base: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Page setup from the agent's description, limited to what the editor offers (docs/model.ts)."""
     out = dict(base or _PAGE_DEFAULT)
@@ -153,13 +203,17 @@ def _split_page_ops(operations: List[Dict[str, Any]]) -> Tuple[List[Dict[str, An
 
 
 async def docs_create(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, Any]:
-    markdown = str(args.get("markdown") or "")
+    title = str(args.get("title") or "Untitled document")
+    markdown, missing = await fill_doc_pictures(caller, str(args.get("markdown") or ""))
     doc = M.markdown_to_doc(markdown)
-    body = {"content": doc, "page": page_setup(args.get("page"))}
-    f = await _create(caller, "document", str(args.get("title") or "Untitled document"), body,
+    body = {"content": doc, "page": formal_page(markdown, title, args.get("page") if "page" in args else None)}
+    f = await _create(caller, "document", title, body,
                       {"words": M.count_words(doc)}, args.get("project_id"))
-    return {"file_id": str(f.id), "title": f.title, "url": _url(f), "words": M.count_words(doc),
-            "outline": M.outline(doc), "version": f.version}
+    out = {"file_id": str(f.id), "title": f.title, "url": _url(f), "words": M.count_words(doc),
+           "outline": M.outline(doc), "page": body["page"], "version": f.version}
+    if missing:
+        out["pictures_not_found"] = missing
+    return out
 
 
 async def docs_read(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -167,7 +221,8 @@ async def docs_read(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, Any]:
         f, role = await _load(db, caller, args.get("file_id"), kind="document", write=False)
         doc = (f.body or {}).get("content") or {}
         return {"file_id": str(f.id), "title": f.title, "role": role, "version": f.version, "url": _url(f),
-                "outline": M.outline(doc), "words": M.count_words(doc), "markdown": M.doc_to_markdown(doc)}
+                "outline": M.outline(doc), "words": M.count_words(doc), "page": (f.body or {}).get("page") or {},
+                "markdown": M.doc_to_markdown(doc)}
 
 
 def _section(blocks: List[Dict[str, Any]], heading: str) -> Tuple[int, int]:
@@ -349,7 +404,7 @@ async def slides_create(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, A
         theme, brand = chosen["theme_id"], chosen["brand"]
     specs = [dict(x) for x in (args.get("slides") or []) if isinstance(x, dict)]
     missing = await _resolve_pictures(caller, specs, {"themeId": SB.BRAND_THEME, "brand": brand} if brand else {"themeId": theme})
-    body = SB.new_presentation(specs, theme, brand, look)
+    body = SB.new_presentation(specs, theme, brand, look, footer=args.get("footer", None) if "footer" in args else None)
     f = await _create(caller, "presentation", str(args.get("title") or "Untitled presentation"), body,
                       {"slides": len(body["slides"])}, args.get("project_id"))
     out = {"file_id": str(f.id), "title": f.title, "url": _url(f), "slides": len(body["slides"]),
@@ -364,7 +419,7 @@ async def slides_read(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, Any
         f, role = await _load(db, caller, args.get("file_id"), kind="presentation", write=False)
         body = f.body or {}
         return {"file_id": str(f.id), "title": f.title, "role": role, "version": f.version, "url": _url(f),
-                "theme": body.get("themeId"), "slides": SB.outline(body)}
+                "theme": body.get("themeId"), "footer": body.get("footer"), "slides": SB.outline(body)}
 
 
 def apply_slide_operations(body: Dict[str, Any], title: str, operations: List[Dict[str, Any]],
@@ -470,13 +525,26 @@ def apply_slide_operations(body: Dict[str, Any], title: str, operations: List[Di
             effect = op.get("effect") if op.get("effect") in SB.TRANSITIONS else "fade"
             slides[i] = {**slides[i], "transition": {"effect": effect, "durationMs": int(SB._num(op.get("durationMs"), 100, 5000, 600))}}
             changes.append(f"Transition on slide {i + 1}: {effect}")
+        elif kind == "set_footer":
+            spec = op.get("footer") if isinstance(op.get("footer"), dict) else op
+            body["footer"] = SB.footer_of(spec, slides=max(len(slides), 2))
+            changes.append("Header and footer")
+        elif kind == "add_footage":
+            i = index(op)
+            box = {"x": op.get("x", 48), "y": op.get("y", 150), "w": op.get("w", 864), "h": op.get("h", 340)}
+            try:
+                made = SB.clean_element({"kind": "video", "fileId": op.get("file_id") or op.get("fileId"), **box})
+            except ValueError as exc:
+                raise ToolError(str(exc))
+            slides[i].setdefault("elements", []).append(made)
+            changes.append(f"Footage on slide {i + 1}")
         elif kind == "set_title":
             title = str(op.get("title") or "").strip()[:200] or title
             changes.append(f'Renamed to "{title}"')
         else:
             raise ToolError(f"Unknown operation {kind!r}. Use add_slide, update_slide, delete_slide, move_slide, "
                             "set_notes, set_theme, set_title, add_element, update_element, delete_element, "
-                            "set_background or set_transition.")
+                            "set_background, set_transition, set_footer or add_footage.")
     if not slides:
         raise ToolError("A presentation needs at least one slide.")
     body["slides"] = slides
@@ -540,7 +608,7 @@ async def preview_slides_edit(caller: ToolCaller, args: Dict[str, Any]) -> Dict[
 
 
 async def _resolve_element_pictures(caller: ToolCaller, ops: List[Dict[str, Any]]) -> List[str]:
-    """add_element / update_element pictures given as {"search": …} or {"generate": …}."""
+    """add_element / update_element pictures given as {"search": …}, {"generate": …} or {"draw": …}."""
     from src.modules.office_files import picture_sources as P
 
     missing = []
@@ -629,7 +697,11 @@ async def office_versions(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str,
 _FILE = {"file_id": {"type": "string", "description": "The document's or presentation's id (from a list or a create)."}}
 _PROJECT = {"project_id": {"type": "string", "description": "Optional: the project to create it in (default: current)."}}
 _PICTURE = ('a picture: {"search": "what the photo shows"} (a free-licence stock photo, credited in the notes), '
-            '{"generate": "what to draw"} (when the organization has an image model), or a data:image')
+            '{"draw": "what to draw"} (an illustration, icon, scene or infographic drawn by Aicser as vector art; '
+            'always available), {"generate": "what to draw"} (a photo-like image from the organization\'s image '
+            'model; drawn instead when there is none), {"diagram": "<Mermaid source>"} (a flowchart, sequence, timeline, '
+            'mind map or state diagram, drawn as written: use it for any free-form diagram the slide designs don\'t '
+            'cover), or a data:image')
 _SLIDE = {
     "type": "object",
     "description": ("A slide. Prefer a design: name it and give its content, and the layout, sizes and colours are done "
@@ -700,8 +772,10 @@ TOOLS = [
         description="Write a new document in Aicser Docs — the place for any document the person will keep, share, "
                     "sign or export (policies, reports, plans, proposals, SOPs) — from Markdown (headings, lists, task lists, tables, quotes, "
                     "code, links) plus one-line structure: `[[title: …]]` and `[[subtitle: …]]` (the Title and Subtitle "
-                    "styles), `[[toc]]` (a table of contents), `[[pagebreak]]`, and `[[chart:<chart_id>|caption]]` (a "
+                    "styles), `[[toc]]` (a table of contents), `[[pagebreak]]`, `[[picture:{\"draw\"|\"search\"|\"generate\"|\"diagram\": …}|caption]]` "
+                    "(a picture, the same requests as a slide), and `[[chart:<chart_id>|caption]]` (a "
                     "live Aicser chart made with save_chart; it shows today's data whenever the document opens). "
+                    "A longer piece with no page setup gets a header and page numbers. "
                     "Write publication-quality work: a clear title, a lead that states the point, sections with "
                     "headings, tables for comparisons, charts where a picture helps; link related documents with "
                     "[their title](/docs/<file_id>) so the docs read like a wiki. `page` sets size, margins, "
@@ -740,13 +814,19 @@ TOOLS = [
     ),
     ToolSpec(
         name="slides_create", handler=slides_create, tier=ToolTier.WORKSPACE, sku="analyze",
-        description="Make a new presentation in Aicser Slides, slide by slide: each with a layout, title, bullets or "
-                    "two columns, and speaker notes. Returns its id and link.",
+        description="Make a new presentation in Aicser Slides, slide by slide: each with a design (or a layout, title, "
+                    "bullets) and speaker notes. A deck of two or more slides gets slide numbers and, when the theme is "
+                    "brand, the organization's name in the footer (not on the title slide) and its logo. Pass footer to "
+                    "change that. Returns its id and link.",
         input_schema={"type": "object", "properties": {
             "title": {"type": "string"},
             "slides": {"type": "array", "minItems": 1, "items": _SLIDE},
             "theme": {"type": "string", "enum": [*SB.THEMES, SB.BRAND_THEME],
                       "description": "brand = the organization's colours, fonts and logo (Settings › Branding)."},
+            "footer": {"type": "object", "description": "Date, footer text and slide numbers. slideNumbers false turns them off.",
+                       "properties": {
+                           "text": {"type": "string"}, "slideNumbers": {"type": "boolean"},
+                           "date": {"type": "boolean"}, "skipTitle": {"type": "boolean"}}},
             **_PROJECT}, "required": ["title", "slides"]},
     ),
     ToolSpec(
@@ -758,8 +838,9 @@ TOOLS = [
     ToolSpec(
         name="slides_edit", handler=slides_edit, preview=preview_slides_edit, tier=ToolTier.INTERNAL, sku="analyze",
         description="Edit an Aicser Slides presentation in place, as a designer would: add, change, move or remove "
-                    "slides; place, restyle or remove text boxes, shapes and pictures anywhere on a slide (add_element, "
-                    "update_element by element id, delete_element); set a slide's background and transition; write "
+                    "slides; place, restyle or remove text boxes, shapes, pictures and footage anywhere on a slide "
+                    "(add_element, add_footage with a Drive video's file_id, update_element by element id, delete_element); "
+                    "set a slide's background and transition; set the footer (text, date, slide numbers); write "
                     "speaker notes; apply a theme (brand = the organization's own); rename. Slides are numbered from 1 "
                     "and elements addressed by id (read the outline first). Keep text inside the 960 × 540 frame with "
                     "40+ margins, one idea per slide, and consistent sizes. The previous state is kept as a version and "
@@ -770,7 +851,9 @@ TOOLS = [
                 "op": {"type": "string", "enum": ["add_slide", "update_slide", "delete_slide", "move_slide",
                                                   "set_notes", "set_theme", "set_title", "add_element",
                                                   "update_element", "delete_element", "set_background",
-                                                  "set_transition"]},
+                                                  "set_transition", "set_footer", "add_footage"]},
+                "file_id": {"type": "string", "description": "add_footage: the video's id in Drive."},
+                "footer": {"type": "object", "description": "set_footer: text, slideNumbers, date, skipTitle."},
                 "element": _ELEMENT,
                 "element_id": {"type": "string", "description": "update_element / delete_element: which element."},
                 "color": {"type": "string", "description": "set_background: #rrggbb, or omit for the theme's."},

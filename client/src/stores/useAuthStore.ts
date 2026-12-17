@@ -126,6 +126,7 @@ async function fetchMeWithRetry(maxAttempts = 4): Promise<AppUser | null> {
       if (!canAcceptAuthSession()) return null;
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 12_000);
+      const sent = getCeBearerToken();
       const res = await fetch('/api/auth/me', {
         credentials: 'include',
         headers: meHeaders(),
@@ -134,7 +135,11 @@ async function fetchMeWithRetry(maxAttempts = 4): Promise<AppUser | null> {
       clearTimeout(timer);
       if (!canAcceptAuthSession()) return null;
       if (!res.ok) {
-        if (res.status === 401) return null;
+        if (res.status === 401) {
+          // Signed out on the server: the token that was just refused isn't kept.
+          if (sent && getCeBearerToken() === sent) clearCeBearerToken();
+          return null;
+        }
         throw new Error(`auth/me ${res.status}`);
       }
       const j = (await res.json()) as { access_token?: string; id?: unknown };
@@ -152,6 +157,22 @@ async function fetchMeWithRetry(maxAttempts = 4): Promise<AppUser | null> {
   }
   if (lastError) console.warn('[auth] /api/auth/me failed after retries:', lastError);
   return null;
+}
+
+/** Who was signed in, kept beside the tab's token: a reload opens the page at once while /auth/me confirms it. */
+const USER_KEY = 'aicser_signed_in_user';
+
+function rememberedUser(): AppUser | null {
+  try {
+    const token = getCeBearerToken();
+    const user = JSON.parse(sessionStorage.getItem(USER_KEY) || 'null') as AppUser | null;
+    if (!token || !user?.id) return null;
+    const claims = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: number; sub?: unknown; id?: unknown };
+    const same = [claims.sub, claims.id].some((v) => v != null && String(v) === user.id);
+    return same && typeof claims.exp === 'number' && claims.exp * 1000 > Date.now() + 10_000 ? user : null;
+  } catch {
+    return null;
+  }
 }
 
 function sessionFromBearer(): AuthSession | null {
@@ -175,6 +196,8 @@ export const useAuthStore = create<AuthState>()((set) => ({
     cancelActiveInit = () => {
       cancelled = true;
     };
+    const known = canAcceptAuthSession() ? rememberedUser() : null;
+    if (known) set({ user: known, isAuthenticated: true, authLoading: false, session: sessionFromBearer() });
     fetchMeWithRetry()
       .then((user) => {
         if (cancelled || !canAcceptAuthSession()) return;
@@ -282,5 +305,17 @@ export const useAuthStore = create<AuthState>()((set) => ({
   clearLoginError: () => set({ loginError: null }),
   setSession: (session) => set({ session }),
 }));
+
+if (typeof window !== 'undefined') {
+  useAuthStore.subscribe((s) => {
+    if (s.authLoading) return;
+    try {
+      if (s.isAuthenticated && s.user) sessionStorage.setItem(USER_KEY, JSON.stringify(s.user));
+      else sessionStorage.removeItem(USER_KEY);
+    } catch {
+      // only a convenience
+    }
+  });
+}
 
 export const useAuth = useAuthStore;

@@ -120,6 +120,9 @@ def encrypt_credentials(config: Dict[str, Any]) -> Dict[str, Any]:
         # Object-storage keys as the S3/Azure/GCS connection form sends them (/data/delta-iceberg/connect).
         "access_key", "secret_key", "account_key", "sas_token", "service_account_key",
         "service_account_json", "credentials_json",
+        # A model server behind a company network: a gateway's header values, a proxy address (may hold a
+        # password) and the company's certificate authority.
+        "headers_json", "proxy", "ca_cert",
     }
     out = dict(config)
     for k in list(out.keys()):

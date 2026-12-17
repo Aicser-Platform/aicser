@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
@@ -19,10 +20,12 @@ import {
 } from '@/components/aicser-ui/sidebar';
 import { useQuery } from '@tanstack/react-query';
 import { fetchApi } from '@/utils/api';
-import { NAV_HINT_KEYS, NAV_ROUTES, NAV_LABEL_KEYS, type NavLinkDef } from '@/layouts/Navigation/navConfig';
+import { NAV_HINT_KEYS, NAV_ROUTES, NAV_LABEL_KEYS, hostedSelectedKey, type NavLinkDef } from '@/layouts/Navigation/navConfig';
 import { preloadRoute } from '@/layouts/Navigation/routePreload';
 import { NAV_ICONS } from './navIcons';
 import { isEnterpriseEdition, useSelectedNavKey, useSidebarItems } from './useNavItems';
+import { pinnedAppHref } from '@/lib/appPins';
+import { usePinnedApps } from './usePinnedApps';
 
 const FOLD_STORAGE_KEY = 'aicser.nav.folded';
 const CHAT_PRELOAD_DELAY_MS = 3000;
@@ -104,13 +107,40 @@ function NavMenuItem({ link, active }: { link: NavLinkDef; active: boolean }) {
   );
 }
 
+/** Pins sit under Apps and open that app's own screen. Hidden on the icon rail, where there is no room for a name. */
+function PinnedAppLinks() {
+  const pins = usePinnedApps();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  if (!pins.length) return null;
+  return pins.map((app) => {
+    const href = pinnedAppHref(app);
+    const active = app.template === 'shop'
+      ? pathname === '/shop'
+      : href.startsWith('/m/')
+        ? pathname === `/m/${app.id}`
+        : pathname === '/apps' && params?.get('app') === app.id;
+    return (
+      <SidebarMenuItem key={app.id} className="group-data-[collapsible=icon]:hidden">
+        <SidebarMenuButton asChild isActive={active} tooltip={app.name}>
+          <Link href={href} className="pl-8" title={app.name}>
+            <span className="truncate">{app.name}</span>
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    );
+  });
+}
+
 /** Web sidebar in the desktop's style: top links, then foldable sections; a 48px icon rail when collapsed. */
 export function AppSidebar() {
   const t = useTranslations('nav');
   const tCommon = useTranslations('common');
   const tHeader = useTranslations('header');
-  const selected = useSelectedNavKey();
+  const selectedKey = useSelectedNavKey();
   const { items, defaultFolded, viewsOnly, essentialsOnly, toggleAllTools } = useSidebarItems();
+  // A page that opens as a tab of another (alerts in the AI team, pipelines in Prepare…) highlights its host.
+  const selected = hostedSelectedKey(selectedKey, items);
   const brand = isEnterpriseEdition ? tCommon('brand_name') : `${tCommon('brand_name')} Community`;
 
   // The person's own folding (remembered) over the role default; the section holding the current page stays open.
@@ -194,7 +224,10 @@ export function AppSidebar() {
               <SidebarGroupContent>
                 <SidebarMenu className={sectionFolded ? 'hidden group-data-[collapsible=icon]:flex' : undefined}>
                   {item.children.map((link) => (
-                    <NavMenuItem key={link.key} link={link} active={selected === link.key || (link.key === 'chat' && selected === 'channels')} />
+                    <React.Fragment key={link.key}>
+                      <NavMenuItem link={link} active={selected === link.key || (link.key === 'chat' && selected === 'channels')} />
+                      {link.key === 'apps' ? <PinnedAppLinks /> : null}
+                    </React.Fragment>
                   ))}
                 </SidebarMenu>
               </SidebarGroupContent>

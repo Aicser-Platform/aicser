@@ -48,6 +48,12 @@ async_engine = create_async_engine(
     connect_args=connect_args,
 )
 
+# Row-level security on tenant tables: tell Postgres whose rows each transaction may touch (core/tenant_scope.py).
+from src.core import tenant_scope as _tenant_scope
+
+if _tenant_scope.enabled():
+    _tenant_scope.install(async_engine)
+
 # The original async_sessionmaker (without custom error suppression logic)
 async_session = async_sessionmaker(
     bind=async_engine,
@@ -77,6 +83,8 @@ def get_sync_engine():
             max_overflow=int(os.getenv("DB_POOL_MAX_OVERFLOW", "10")),
             pool_pre_ping=True,
         )
+        if _tenant_scope.enabled():
+            _tenant_scope.install(_sync_engine)
     return _sync_engine
 
 def get_sync_session():

@@ -41,6 +41,7 @@ import { CARDINALITY_WORDS, cardinalityLabel } from '@/lib/semantic/diagram';
 import { errorText } from '@/lib/semantic/refs';
 import { ConfirmDialog } from './ConfirmDialog';
 import { type ExternalTable, RelationshipDiagram } from './RelationshipDiagram';
+import { UiText } from '@/lib/i18n/uiText';
 
 type Link = Pick<RelationshipInput, 'from_table' | 'from_column' | 'to_table' | 'to_column' | 'to_data_source_id'>;
 type Source = { id: string; name: string };
@@ -77,7 +78,7 @@ function Select({
     <label className="flex flex-col gap-1 text-sm">
       <span className="font-medium">{label}</span>
       <NativeSelect aria-label={label} className="w-full" value={value} onChange={(e) => onChange(e.target.value)}>
-        <NativeSelectOption value="">Choose…</NativeSelectOption>
+        <NativeSelectOption value=""><UiText s="Choose…" /></NativeSelectOption>
         {options.map((o) => (
           <NativeSelectOption key={o.value} value={o.value}>
             {o.label}
@@ -150,7 +151,7 @@ function RelationshipDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>New relationship</DialogTitle>
+          <DialogTitle><UiText s="New relationship" /></DialogTitle>
           <DialogDescription>
             {initial
               ? `${initial.from_table}.${initial.from_column} → ${initial.to_table}.${initial.to_column}: how many rows match on each side?`
@@ -172,14 +173,14 @@ function RelationshipDialog({
           />
           {sources.length ? (
             <label className="col-span-2 flex flex-col gap-1 text-sm">
-              <span className="font-medium">To connection</span>
+              <span className="font-medium"><UiText s="To connection" /></span>
               <NativeSelect
                 aria-label="To connection"
                 className="w-full"
                 value={v.to_data_source_id ?? ''}
                 onChange={(e) => set({ to_data_source_id: e.target.value, to_table: '', to_column: '' })}
               >
-                <NativeSelectOption value="">This connection</NativeSelectOption>
+                <NativeSelectOption value=""><UiText s="This connection" /></NativeSelectOption>
                 {sources.map((s) => (
                   <NativeSelectOption key={s.id} value={s.id}>
                     {s.name}
@@ -223,10 +224,10 @@ function RelationshipDialog({
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            <UiText s="Cancel" />
           </Button>
           <Button disabled={!ready || busy} onClick={() => void save()}>
-            Add relationship
+            <UiText s="Add relationship" />
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -254,7 +255,7 @@ function JoinList({
       className="absolute inset-y-0 right-0 z-10 flex w-[min(560px,100%)] flex-col border-l bg-card shadow-lg"
     >
       <header className="flex items-center justify-between border-b px-3 py-2">
-        <h4 className="text-sm font-semibold">Join list ({relationships.length})</h4>
+        <h4 className="text-sm font-semibold"><UiText s="Join list (" />{relationships.length})</h4>
         <Button size="icon-sm" variant="ghost" aria-label="Close join list" onClick={onClose}>
           <X />
         </Button>
@@ -263,11 +264,11 @@ function JoinList({
         <table aria-label="Join list" className="w-full text-sm">
           <thead className="sticky top-0 bg-card text-left text-muted-foreground">
             <tr className="border-b">
-              <th className="px-3 py-2 font-medium">From → To</th>
-              <th className="px-3 py-2 font-medium">Cardinality</th>
-              <th className="px-3 py-2 font-medium">Join</th>
+              <th className="px-3 py-2 font-medium"><UiText s="From → To" /></th>
+              <th className="px-3 py-2 font-medium"><UiText s="Cardinality" /></th>
+              <th className="px-3 py-2 font-medium"><UiText s="Join" /></th>
               <th className="px-3 py-2 font-medium">
-                <span className="sr-only">Actions</span>
+                <span className="sr-only"><UiText s="Actions" /></span>
               </th>
             </tr>
           </thead>
@@ -325,7 +326,7 @@ function JoinList({
             {!relationships.length && (
               <tr>
                 <td colSpan={4} className="px-3 py-6 text-center text-muted-foreground">
-                  No relationships yet. Drag from a column to a column of another table, or find them.
+                  <UiText s="No relationships yet. Drag from a column to a column of another table, or find them." />
                 </td>
               </tr>
             )}
@@ -350,11 +351,11 @@ function ConnectionsMenu({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button size="sm" variant="outline">
-          <Cable /> Connections{attached.length ? ` (${attached.length + 1})` : ''} <ChevronDown className="opacity-60" />
+          <Cable /> <UiText s="Connections" />{attached.length ? ` (${attached.length + 1})` : ''} <ChevronDown className="opacity-60" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuLabel className="text-xs text-muted-foreground">Join this connection's tables to</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-xs text-muted-foreground"><UiText s="Join this connection's tables to" /></DropdownMenuLabel>
         <DropdownMenuSeparator />
         {sources.map((s) => {
           const on = attached.includes(s.id);
@@ -474,17 +475,17 @@ export function RelationshipsSection({ model }: { model: SemanticModel }) {
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-semibold">Relationships</h3>
+          <h3 className="font-semibold"><UiText s="Relationships" /></h3>
           <p className="text-sm text-muted-foreground">
-            Drag from a column to a column of another table to join them, also across connections.
+            <UiText s="Drag from a column to a column of another table to join them, also across connections." />
           </p>
         </div>
         <span className="flex gap-2">
           <Button size="sm" variant="outline" disabled={detecting} onClick={() => void detect()}>
-            <Sparkles /> Find relationships
+            <Sparkles /> <UiText s="Find relationships" />
           </Button>
           <Button size="sm" variant="outline" onClick={() => setAdding({})}>
-            <Plus /> Add
+            <Plus /> <UiText s="Add" />
           </Button>
           {sources.length ? <ConnectionsMenu sources={sources} attached={attached} onToggle={toggleAttached} /> : null}
           <Button
@@ -493,7 +494,7 @@ export function RelationshipsSection({ model }: { model: SemanticModel }) {
             aria-pressed={listOpen}
             onClick={() => setListOpen((o) => !o)}
           >
-            <List /> Join list ({relationships.length})
+            <List /> <UiText s="Join list (" />{relationships.length})
           </Button>
         </span>
       </header>

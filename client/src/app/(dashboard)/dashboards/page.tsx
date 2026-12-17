@@ -51,7 +51,7 @@ import { applyPresetWithScaffolds } from './utils/layoutScaffolds';
 import { buildStoryStarterLayout, type StoryStarterId } from './utils/storyStarters';
 import { inferPrimaryDataSourceId } from './utils/filterFieldUsage';
 import type { DashboardFilter } from '@/types/dashboard';
-import shortid from 'shortid';
+import { newId } from '@/utils/id';
 import { type LayoutPreset } from './components/LayoutPresetsMenu';
 import type { DashboardPageItem } from './components/DashboardPageTabs';
 import { chartService, type DashboardTemplate } from './services/chartService';
@@ -88,6 +88,7 @@ import { useOrganizationStore } from '@/stores/useOrganizationStore';
 import { maxLayoutY, findFreeLayoutPosition } from './utils/layoutSanitize';
 import { formatApiValidationError, isValidUuid } from '@/utils/validationErrorMessage';
 import { DashboardPageShell } from '@/components/layout/DashboardPageShell';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 const isEnterpriseEdition = ['enterprise', 'ee'].includes(
   (process.env.NEXT_PUBLIC_EDITION || '').toLowerCase()
@@ -114,6 +115,7 @@ const generateWidgetId = () =>`w_${Date.now()}_${Math.floor(Math.random() * 1000
 // Redundant WidgetPreview removed - uses widgets/WidgetPreview.tsx via DashboardCanvas
 
 export default function NewDashboardStudio() {
+  const uiText = useUiText();
   const t = useTranslations('dashboards_page');
   const searchParams = useSearchParams();
   const requestedDashboardId = searchParams?.get('id');
@@ -182,13 +184,13 @@ export default function NewDashboardStudio() {
           await loadDashboardById(requestedId);
         } catch (err) {
           console.error('Failed to load dashboard for bind:', err);
-          message.error('Could not open the selected dashboard');
+          message.error(uiText("Could not open the selected dashboard"));
           return;
         }
         return; // wait for next render with activeDashboardId
       }
       if (!activeDashboardId) {
-        message.info('Open or create a dashboard, then visualize again from Query Editor');
+        message.info(uiText("Open or create a dashboard, then visualize again from Query Editor"));
         return;
       }
 
@@ -246,7 +248,7 @@ export default function NewDashboardStudio() {
         message.success(`Added “${widget.title}” to this dashboard`);
       } catch (err) {
         console.error('createChartAndFetchData after bind failed:', err);
-        message.warning('Widget added locally — click Apply Changes if data does not load');
+        message.warning(uiText("Widget added locally — click Apply Changes if data does not load"));
       }
     })();
 
@@ -713,7 +715,7 @@ export default function NewDashboardStudio() {
       } catch (error) {
         if (!cancelled) {
           setSampleTemplates([]);
-          message.error('Unable to load sample dashboards right now. Please refresh and try again.');
+          message.error(uiText("Unable to load sample dashboards right now. Please refresh and try again."));
         }
         console.error('Failed to load dashboard templates:', error);
       } finally {
@@ -1063,7 +1065,7 @@ export default function NewDashboardStudio() {
     async (partial: Partial<DashboardFilter>) => {
       const primaryDs = inferPrimaryDataSourceId(widgets);
       const filter: DashboardFilter = {
-        id: shortid.generate(),
+        id: newId(),
         name: partial.name || td('new_filter_default'),
         type: partial.type || 'dropdown',
         field: partial.field || '',
@@ -1369,7 +1371,7 @@ export default function NewDashboardStudio() {
                     onClick={() => createFromTemplate(template)}
                   >
                     {creatingTemplateId === template.id ? <Spinner className="size-3" /> : null}
-                    Use Template
+                    <UiText s="Use Template" />
                   </Button>
                 </div>
               ))}
@@ -1758,7 +1760,7 @@ export default function NewDashboardStudio() {
             defaultFacet="recent"
           />
           <DialogFooter>
-            <Button variant="outline" onClick={chartImport.handleImportCancel}>Cancel</Button>
+            <Button variant="outline" onClick={chartImport.handleImportCancel}><UiText s="Cancel" /></Button>
             <Button disabled={chartImport.importing} onClick={() => void chartImport.handleImportConfirm()}>
               {chartImport.importing ? <Spinner className="size-3" /> : null}
               {t('chart_import_confirm')}

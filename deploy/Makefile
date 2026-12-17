@@ -4,6 +4,9 @@ CONTAINER  ?= $(if $(shell command -v docker 2>/dev/null),docker,podman)
 COMPOSE    := $(CONTAINER) compose --project-directory $(DEPLOY_DIR)
 # Hide podman's "Executing external compose provider" banner.
 export PODMAN_COMPOSE_WARNING_LOGS ?= false
+# Enable BuildKit by default so npm, Next.js, pip, and apt cache mounts work across builds.
+export DOCKER_BUILDKIT ?= 1
+export COMPOSE_DOCKER_CLI_BUILD ?= 1
 DEV_BASE   := -f $(DEPLOY_DIR)/docker-compose.dev.yml
 DEV_CE     := $(COMPOSE) -p aiser-dev-ce -f $(DEPLOY_DIR)/docker-compose.dev.ce.yml
 DEV_LITE   := $(COMPOSE) -p aiser-dev-lite -f $(DEPLOY_DIR)/docker-compose.dev.lite.yml
@@ -160,6 +163,13 @@ dev-logs: dev-ce-logs
 # ── CE build (rebuild image on code change, run migrations, start) ────────────
 ce:
 	$(CE) up --build
+# Slim CE build for constrained machines (skips ML extras, Playwright, FFmpeg, MSSQL ODBC).
+ce-slim:
+	COMPOSE_PARALLEL_LIMIT=1 SERVER_FLAVOR=slim SERVER_WITH_PLAYWRIGHT=false SERVER_WITH_FFMPEG=false SERVER_WITH_MSSQL=false $(CE) build
+	$(CE) up -d
+# Optional Valhalla routing container for drive-time / location analysis.
+ce-routing:
+	$(CE) --profile routing up -d routing
 ce-up:
 	$(CE) up -d
 
@@ -193,12 +203,24 @@ ce-fresh:
 # -- EE build
 ee:
 	$(EE) up -d --build
-# Same as `ee` but never builds server+client+worker in parallel (WSL OOM / swap thrash).
+# Same as `ee` but never builds server+client+worker in parallel (WSL OOM / swap thrash / vsock cred helper timeouts).
 ee-serial:
-	# Build one image at a time, then start from the new images. A single `up -d --build` built the
-	# images but sometimes left the containers on the old ones (2026-10-26).
-	COMPOSE_PARALLEL_LIMIT=1 $(EE) build
+	# Build one service image at a time (COMPOSE_BAKE=false prevents BuildKit bake from parallelizing metadata/cred lookups),
+	# then start from the new images. A single `up -d --build` sometimes left containers on old images (2026-10-26).
+	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 $(EE) build server
+	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 $(EE) build worker
+	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 $(EE) build notebook-runner
+	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 $(EE) build client
 	$(EE) up -d
+# Lean EE build for low-RAM hosts / VPS: slim Python flavor (no Prophet/Presidio/FFmpeg), serial build.
+ee-slim:
+	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 SERVER_FLAVOR=slim SERVER_WITH_FFMPEG=false NEXT_BUILD_CPUS=1 NEXT_BUILD_MAX_OLD_SPACE_SIZE=3072 $(EE) build server
+	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 SERVER_FLAVOR=slim SERVER_WITH_FFMPEG=false NEXT_BUILD_CPUS=1 NEXT_BUILD_MAX_OLD_SPACE_SIZE=3072 $(EE) build worker
+	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 SERVER_FLAVOR=slim SERVER_WITH_FFMPEG=false NEXT_BUILD_CPUS=1 NEXT_BUILD_MAX_OLD_SPACE_SIZE=3072 $(EE) build client
+	$(EE) up -d
+# Rebuild/restart the Code Mode + scheduled notebook runner (Pyodide/Deno).
+ee-notebooks:
+	COMPOSE_PARALLEL_LIMIT=1 $(EE) up -d --build notebook-runner
 ee-up:
 	$(EE) up -d
 ee-build-server:
@@ -235,9 +257,9 @@ ee-connect-down:
 # asked for -- see docker-compose.ee.yml / .env.ee.example for wiring.
 ee-ollama:
 	$(EE) --profile ollama up -d ollama
-# Rebuild/restart only the voice transcription service (Whisper on CPU; part of `make ee`).
+# Rebuild/restart only the voice transcription service (Whisper on CPU; opt-in profile "voice").
 ee-voice:
-	$(EE) up -d --build whisper
+	$(EE) --profile voice up -d --build whisper
 ee-restart:
 	$(EE) restart server
 ee-restart-client:
@@ -316,9 +338,9 @@ seed-rbac-dev:
         dev-ee dev-ee-build \
         dev-ee-logs dev-ee-down dev-ee-turbo dev-ce-warehouse dev-ee-warehouse dev-ee-ollama \
         dev-ce-worker dev-ee-worker dev-ce-observability dev-ee-observability \
-        ee-serial ee-build-server ee-build-client \
+        ee-serial ee-slim ee-notebooks ee-build-server ee-build-client \
         eval eval-answers eval-modes eval-router eval-agent eval-agent-candidates eval-decisions migrate-ee \
-        dev-down dev-logs ce ce-down ce-logs ce-restart ce-recreate ce-reset ce-fresh \
+        dev-down dev-logs ce ce-slim ce-routing ce-down ce-logs ce-restart ce-recreate ce-reset ce-fresh \
         ee ee-down ee-logs ee-ollama ee-voice ee-client-light ee-restart ee-restart-client \
         ee-recreate ee-reset ee-self-host-build ee-self-host-up \
         ee-self-host-pull ee-self-host-logs ee-self-host-down \

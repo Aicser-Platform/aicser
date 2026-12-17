@@ -56,7 +56,9 @@ def test_the_agreed_allowances():
     verified, guest = PLAN_CONFIGS["sandbox"], PLAN_CONFIGS["sandbox_guest"]
     assert (verified["ai_credits_limit"], verified["ai_credits_per_user_limit"], verified["max_users"]) == (300, 100, 3)
     assert (guest["ai_credits_limit"], guest["max_users"]) == (30, 1)
-    assert limits.lifetime_days(limits.GUEST) == 1 and limits.lifetime_days(limits.VERIFIED) == 3
+    assert limits.lifetime_days(limits.GUEST) == 7 and limits.lifetime_days(limits.VERIFIED) == 7
+    assert limits.daily_ceiling_usd() == 5
+    assert limits.hard_limit_usd(limits.GUEST) == 5 and limits.hard_limit_usd(limits.VERIFIED) == 5
 
 
 def test_sandbox_plans_are_hidden_and_keep_nothing_outbound():
@@ -72,7 +74,23 @@ def test_sandbox_plans_are_hidden_and_keep_nothing_outbound():
 def test_runs_on_the_cheap_models_only():
     prefs = limits.ai_preferences(limits.GUEST, "2026-11-05T00:00:00+00:00")
     assert prefs["forced_models"] == ["openrouter_deepseek_flash", "openrouter_gpt6_luna"]
-    assert prefs["sandbox"] is True and prefs["hard_limit_usd"] == 0.25
+    assert prefs["sandbox"] is True and prefs["hard_limit_usd"] == 5
+
+
+def test_a_new_workspace_needs_an_invitation_code(monkeypatch):
+    monkeypatch.delenv("AISER_TRY_INVITE_CODES", raising=False)
+    assert limits.invite_matches("anything") is False
+    monkeypatch.setenv("AISER_TRY_INVITE_CODES", "bank-week, school-week")
+    assert limits.invite_matches("bank-week") is True
+    assert limits.invite_matches("school-week") is True
+    assert limits.invite_matches("bank-week ") is True
+    assert limits.invite_matches("nope") is False
+    assert limits.invite_matches("") is False
+    from src.modules.sandbox import template
+
+    keys = [item["key"] for item in template.businesses()]
+    assert {"banking", "telecom", "education", "insurance", "energy", "govt_public_services", "accounting"} <= set(keys)
+    assert {item["group"] for item in template.businesses()} == {"commerce", "finance", "services", "organizations"}
 
 
 def test_off_by_default_and_never_self_hosted(monkeypatch):

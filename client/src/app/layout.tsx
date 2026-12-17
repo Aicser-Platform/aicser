@@ -9,6 +9,7 @@ import { headers } from 'next/headers';
 // only @font-face rules here; a font file downloads when text in it is drawn.
 import '@/styles/office-fonts.css';
 import '@/styles/ui-fonts.css';
+import '@/styles/aicser-ui.css';
 
 const APP_NAME = 'Aicser';
 const APP_DESCRIPTION = 'AI-powered data analytics and visualization platform';
@@ -16,7 +17,7 @@ const APP_DESCRIPTION = 'AI-powered data analytics and visualization platform';
 export const metadata: Metadata = {
   applicationName: APP_NAME,
   title: {
-    default: 'Aicser - AI Data Scientist',
+    default: 'Aicser - Human and AI Agent Workspace',
     template: 'Aicser | %s',
   },
   description: APP_DESCRIPTION,
@@ -96,6 +97,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   document.documentElement.classList.add('dark');
                   document.documentElement.setAttribute('data-theme', 'dark');
                 }
+              } catch (e) {}
+              try {
+                // The language file the app waits for, asked for now rather than after all its code has loaded.
+                var loc = localStorage.getItem('aiser_locale') || 'en';
+                window.__aicserLocales = {};
+                (loc === 'en' ? ['en'] : [loc, 'en']).forEach(function (c) {
+                  if (/^[a-z]{2}$/.test(c)) window.__aicserLocales[c] = fetch('/api/locales/' + c).catch(function () { return null; });
+                });
               } catch (e) {}
             `,
           }}

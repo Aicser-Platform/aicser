@@ -8,6 +8,8 @@ const monaco = {
   languages: {
     CompletionItemKind: { Method: 0, Property: 1, Field: 2, Variable: 3, Module: 4, Function: 5, Value: 6 },
     CompletionItemInsertTextRule: { InsertAsSnippet: 4 },
+    registerHoverProvider: () => undefined,
+    registerSignatureHelpProvider: () => undefined,
     registerCompletionItemProvider: (_lang: string, p: Provider) => {
       provider = p;
     },

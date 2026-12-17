@@ -1,6 +1,37 @@
+# Dependencies & build output
 node_modules
 .next
-.next-dev
+.next*
+out
+dist
+storybook-static
+
+# Git & editor files
+.git
+.gitignore
+.vscode
+.idea
+.DS_Store
+
+# Env files (never bake local secrets into the image)
 .env
-.env.local
-.env.*.local
+.env.*
+
+# Tests, coverage & reports
+coverage
+playwright-report
+test-results
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/*.spec.tsx
+**/__tests__/**
+vitest.config.*
+playwright.config.*
+
+# Docs & logs
+*.md
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*

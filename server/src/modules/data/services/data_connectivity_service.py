@@ -839,6 +839,8 @@ class DataConnectivityService:
                             "tables": live_schema.get("tables", []),
                             "schemas": live_schema.get("schemas", []),
                             "last_updated": datetime.now().isoformat(),
+                            # A very large database: the stored tables are a preview; the index holds them all.
+                            **({k: live_schema[k] for k in ("table_count", "index_only") if k in live_schema}),
                         }
                         logger.info(
                             "✅ Initial database schema persisted for %s: %d tables",
@@ -4546,10 +4548,11 @@ class DataConnectivityService:
 
                             # Update the stored schema with live data
                             updated_schema = {
-                                **schema_info,
+                                **{k: v for k, v in schema_info.items() if k not in ("table_count", "index_only")},
                                 "tables": tables,
                                 "schemas": schemas,
                                 "last_updated": datetime.now().isoformat(),
+                                **({k: live_schema[k] for k in ("table_count", "index_only") if k in live_schema}),
                             }
                             try:
                                 from src.modules.data.services.pii_policy import ensure_schema_pii_policy
@@ -4595,26 +4598,32 @@ class DataConnectivityService:
                                     rel_err,
                                 )
                             await db.commit()
-                            # Build schema index for Schema RAG (NL2SQL table ranking) on schema refresh.
-                            try:
-                                from src.modules.ai.services.schema_index_service import (
-                                    build_schema_index_for_data_source,
-                                )
+                            # Build schema index for Schema RAG (NL2SQL table ranking) on schema refresh. A very large
+                            # database is indexed by a background job, page by page, from the database itself.
+                            if updated_schema.get("index_only"):
+                                from src.shared.jobs.client import enqueue_job
 
-                                build_result = await build_schema_index_for_data_source(
-                                    db, str(data_source.id), updated_schema
-                                )
-                                await db.commit()
-                                logger.info(
-                                    "Schema index built on refresh: data_source_id=%s, tables_indexed=%s",
-                                    data_source.id,
-                                    build_result.get("tables_indexed", 0),
-                                )
-                            except Exception as idx_err:
-                                logger.warning(
-                                    "Schema index build after schema refresh failed: %s",
-                                    idx_err,
-                                )
+                                await enqueue_job("index_large_schema", data_source_id=str(data_source.id))
+                            else:
+                                try:
+                                    from src.modules.ai.services.schema_index_service import (
+                                        build_schema_index_for_data_source,
+                                    )
+
+                                    build_result = await build_schema_index_for_data_source(
+                                        db, str(data_source.id), updated_schema
+                                    )
+                                    await db.commit()
+                                    logger.info(
+                                        "Schema index built on refresh: data_source_id=%s, tables_indexed=%s",
+                                        data_source.id,
+                                        build_result.get("tables_indexed", 0),
+                                    )
+                                except Exception as idx_err:
+                                    logger.warning(
+                                        "Schema index build after schema refresh failed: %s",
+                                        idx_err,
+                                    )
 
                             return {
                                 "success": True,

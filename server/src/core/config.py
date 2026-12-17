@@ -7,7 +7,9 @@ from dotenv import load_dotenv
 
 from src.core.runtime_env import environment, shared_jwt_secret, signing_secret
 
-load_dotenv()
+# AISER_NO_DOTENV=1: only the real environment (tests that check what a missing variable does).
+if os.getenv("AISER_NO_DOTENV") != "1":
+    load_dotenv()
 
 
 def strip_env_value(value: str) -> str:
@@ -91,11 +93,10 @@ class Settings(BaseSettings):
     REASONING_MODEL_ENDPOINT: str = os.getenv("REASONING_MODEL_ENDPOINT", "")
     REASONING_MODEL_API_VERSION: str = os.getenv("REASONING_MODEL_API_VERSION", "")
 
-    # Cube.js Settings
+    # External Cube.js (optional, gated by AICSER_EXTERNAL_CUBE_ENABLED)
     CUBE_API_URL: str = os.getenv("CUBE_API_URL", "http://localhost:4000/cubejs-api/v1")
-    # CRITICAL SECURITY FIX: No hardcoded secrets in defaults
-    CUBE_API_SECRET: Optional[str] = os.getenv("CUBE_API_SECRET")  # MUST be set for production
-    CUBEJS_TOKEN: Optional[str] = os.getenv("CUBEJS_TOKEN")  # MUST be set for production
+    CUBE_API_SECRET: Optional[str] = os.getenv("CUBE_API_SECRET")
+    CUBEJS_TOKEN: Optional[str] = os.getenv("CUBEJS_TOKEN")
 
     # Feature Flags
     ENABLE_AI_ANALYSIS: bool = os.getenv("ENABLE_AI_ANALYSIS", "true").lower() == "true"
@@ -196,24 +197,6 @@ class Settings(BaseSettings):
     LICENSE_GRACE_PERIOD_DAYS: int = int(os.getenv("LICENSE_GRACE_PERIOD_DAYS", "30"))
     LICENSE_REFRESH_INTERVAL_MINUTES: int = int(os.getenv("LICENSE_REFRESH_INTERVAL_MINUTES", "15"))
 
-    # Cube.js Environment Variables (with defaults)
-    CUBE_DB_TYPE: str = os.getenv("CUBE_DB_TYPE", "postgres")
-    CUBE_DB_HOST: str = os.getenv("CUBE_DB_HOST", "postgres")
-    CUBE_DB_PORT: int = int(os.getenv("CUBE_DB_PORT", "5432"))
-    CUBE_DB_NAME: str = os.getenv("CUBE_DB_NAME", "aiser_world")
-    CUBE_DB_USER: str = os.getenv("CUBE_DB_USER", "aiser")
-    CUBE_DB_PASS: str = os.getenv("CUBE_DB_PASS", "")
-    CUBE_DB_SCHEMA: str = os.getenv("CUBE_DB_SCHEMA", "public")
-    CUBE_DB_SSL: bool = os.getenv("CUBE_DB_SSL", "false").lower() == "true"
-    CUBE_DB_POOL_MIN: int = int(os.getenv("CUBE_DB_POOL_MIN", "2"))
-    CUBE_DB_POOL_MAX: int = int(os.getenv("CUBE_DB_POOL_MAX", "10"))
-    CUBE_REDIS_URL: str = os.getenv("CUBE_REDIS_URL", "redis://redis:6379")
-    CUBE_DEV_MODE: bool = os.getenv("CUBE_DEV_MODE", "true").lower() == "true"
-    CUBE_LOG_LEVEL: str = os.getenv("CUBE_LOG_LEVEL", "info")
-    CUBEJS_EXTERNAL_DEFAULT: bool = os.getenv("CUBEJS_EXTERNAL_DEFAULT", "true").lower() == "true"
-    CUBEJS_SCHEDULED_REFRESH_DEFAULT: bool = os.getenv("CUBEJS_SCHEDULED_REFRESH_DEFAULT", "true").lower() == "true"
-    CUBEJS_SKIP_NATIVE_EXTENSIONS: bool = os.getenv("CUBEJS_SKIP_NATIVE_EXTENSIONS", "true").lower() == "true"
-
     # Node Environment
     NODE_ENV: str = os.getenv("NODE_ENV", "development")
 
@@ -282,6 +265,10 @@ class Settings(BaseSettings):
     TELEGRAM_BOT_TOKEN: str = os.getenv("TELEGRAM_BOT_TOKEN", "")
     TELEGRAM_WEBHOOK_URL: str = os.getenv("TELEGRAM_WEBHOOK_URL", "")
     TELEGRAM_BOT_USERNAME: str = os.getenv("TELEGRAM_BOT_USERNAME", "")
+    TELEGRAM_MARKET_BOT_TOKEN: str = os.getenv("TELEGRAM_MARKET_BOT_TOKEN", "")
+    TELEGRAM_MARKET_BOT_USERNAME: str = os.getenv("TELEGRAM_MARKET_BOT_USERNAME", "")
+    TELEGRAM_MARKET_WEBHOOK_SECRET: str = os.getenv("TELEGRAM_MARKET_WEBHOOK_SECRET", "")
+    TELEGRAM_MARKET_MINI_APP_SHORT_NAME: str = os.getenv("TELEGRAM_MARKET_MINI_APP_SHORT_NAME", "")
     # Verifies the X-Telegram-Bot-Api-Secret-Token header on inbound webhook
     # POSTs so /telegram/webhook can't be forged by anyone who learns the
     # (fairly guessable: {base_url}/api/v1/telegram/webhook) URL. If unset,

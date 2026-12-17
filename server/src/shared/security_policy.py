@@ -154,6 +154,9 @@ async def enforce(request: Request, payload: Dict[str, Any]) -> None:
     user_id = str(payload.get("id") or payload.get("user_id") or payload.get("sub") or "")
     if not user_id or user_id == "1":
         return
+    from src.core import tenant_scope
+
+    tenant_scope.set_person(user_id)  # row-level security: this request sees its person's organizations
     info = await _policies_for(user_id)
     wanted = request.headers.get("x-organization-id") or request.query_params.get("organization_id")
     suspended = info.get("suspended") or []

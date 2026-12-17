@@ -21,7 +21,7 @@ def test_gallery_says_what_comes_with_it():
     assert P.includes("hr") == ["form", "approvals", "calendar_invites"] and P.includes("inventory") == ["form"] and P.includes("helpdesk") == ["form", "reminders", "goals"]
     assert P.includes("accounts_payable") == ["approvals", "reminders", "reads_accounts_payable", "goals"]
     assert P.includes("invoicing") == ["reminders", "status_updates", "goals"]
-    assert P.includes("crm") == ["form", "reminders", "goals", "views"]
+    assert P.includes("crm") == ["form", "reminders", "status_updates", "goals", "views"]
     assert P.includes("nope") == []
 
 

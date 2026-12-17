@@ -3,6 +3,7 @@
  */
 
 import React from 'react';
+import { UiText } from '@/lib/i18n/uiText';
 
 const LOGO_SIZE = 64;
 const CORNER_LOGO_SIZE = 28;
@@ -64,7 +65,7 @@ export function WatermarkOverlay({
             letterSpacing: '0.02em',
           }}
         >
-          Aicser
+          <UiText s="Aicser" />
         </span>
       </div>
     );
@@ -115,7 +116,7 @@ export function WatermarkOverlay({
             pointerEvents: 'none',
           }}
         >
-          Aicser
+          <UiText s="Aicser" />
         </span>
       </div>
     </div>

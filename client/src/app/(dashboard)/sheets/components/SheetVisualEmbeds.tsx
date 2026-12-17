@@ -7,6 +7,7 @@ import { SharedChartRenderer } from '@/components/charts/SharedChartRenderer';
 import type { SheetVisualEmbed } from './sheetVisualEmbed';
 import { AicserUiInline } from '@/components/aicser-ui/scope';
 import { Button } from '@/components/aicser-ui/button';
+import { useUiText } from '@/lib/i18n/uiText';
 
 type Props = {
   embeds: SheetVisualEmbed[];
@@ -28,6 +29,7 @@ export function SheetVisualEmbeds({
   onRemove,
   onOpenChart,
 }: Props) {
+  const uiText = useUiText();
   const t = useTranslations('sheets');
   const visible = useMemo(
     () => embeds.filter((e) => e.sheet_index === activeSheetIndex),
@@ -58,7 +60,7 @@ export function SheetVisualEmbeds({
                 variant="ghost"
                 size="icon-xs"
                 className="wb-visual-embed__close"
-                aria-label="Remove"
+                aria-label={uiText("Remove")}
                 onClick={() => onRemove(embed.id)}
               >
                 <X />

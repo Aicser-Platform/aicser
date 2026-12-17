@@ -156,6 +156,101 @@ async def run_history(
     return await runs.history(caller.user_id, caller.organization_id, days=days, kinds=kind, status=status)
 
 
+class SchedulePreviewIn(BaseModel):
+    rule: Dict[str, Any]
+    kind: str = "agent"
+    subject_id: Optional[str] = None
+
+
+@router.post("/schedules/preview")
+async def preview_schedule(
+    request: Request,
+    body: SchedulePreviewIn,
+    project_id: Optional[str] = Query(None, max_length=64),
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+) -> Dict[str, Any]:
+    """Before saving a schedule: its next runs, how many runs a month, the compute that takes (from this item's recent
+    runs) and whether the plan allows it. Saves nothing."""
+    from src.core.run_limits import RunLimitError, check_schedule, limits_for
+    from src.db.session import async_session
+    from src.shared.schedule_math import RuleError, clean_rule, upcoming
+
+    caller = await _org_caller(request, current_token, project_id)
+    try:
+        rule = clean_rule(body.rule)
+    except RuleError as exc:
+        return {"ok": False, "problem": str(exc), "upcoming": [], "runs_per_month": 0}
+    async with async_session() as db:
+        problem = None
+        try:
+            est = await check_schedule(db, caller.organization_id, rule, kind=body.kind[:24],
+                                       subject_id=(body.subject_id or None))
+        except RunLimitError as exc:
+            problem, est = exc.message, {"limits": await limits_for(db, caller.organization_id)}
+    from src.shared.schedule_math import runs_in
+
+    limits = est.pop("limits", {}) or {}
+    return {"ok": problem is None, "problem": problem, "rule": rule,
+            "upcoming": [d.isoformat() for d in upcoming(rule, 5)],
+            "runs_per_month": est.get("runs_per_month", runs_in(rule, 30)), "typical_minutes": est.get("typical_minutes"),
+            "minutes_per_month": est.get("minutes_per_month"),
+            "min_interval_minutes": limits.get("min_interval_minutes"), "plan": limits.get("plan")}
+
+
+@router.get("/runs/usage")
+async def run_usage(
+    request: Request,
+    project_id: Optional[str] = Query(None, max_length=64),
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+) -> Dict[str, Any]:
+    """This month's run minutes by kind, schedules by kind, runs going now, the plan's run limits, the budget and the
+    month-end projection."""
+    from src.core.run_limits import usage
+    from src.db.session import async_session
+
+    caller = await _org_caller(request, current_token, project_id)
+    if not caller.organization_id:
+        raise HTTPException(status_code=404, detail="No organization")
+    async with async_session() as db:
+        return await usage(db, caller.organization_id)
+
+
+class RunBudgetIn(BaseModel):
+    cap_minutes: Optional[int] = None
+    at_cap: str = "notify"
+
+
+@router.put("/runs/budget")
+async def set_run_budget(
+    request: Request,
+    body: RunBudgetIn,
+    project_id: Optional[str] = Query(None, max_length=64),
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+) -> Dict[str, Any]:
+    """An admin sets the monthly run budget and what happens at it: notify admins and keep running, or pause scheduled
+    runs until next month. Runs a person starts are never paused."""
+    import json
+
+    from sqlalchemy import text
+
+    from src.core.run_limits import BUDGET_ACTIONS, budget_of
+    from src.db.session import async_session
+
+    caller = await _org_caller(request, current_token, project_id)
+    await require_permission(caller.user_id, "org:edit", organization_id=caller.organization_id)
+    if body.at_cap not in BUDGET_ACTIONS:
+        raise HTTPException(status_code=400, detail="At the budget: notify or pause.")
+    if body.cap_minutes is not None and not 1 <= body.cap_minutes <= 10_000_000:
+        raise HTTPException(status_code=400, detail="The budget is 1 or more run minutes, or empty for the plan's own.")
+    value = budget_of({"run_budget": body.model_dump()})
+    async with async_session() as db:
+        await db.execute(text(
+            "UPDATE organizations SET settings = COALESCE(settings, '{}'::jsonb) || jsonb_build_object('run_budget', CAST(:b AS jsonb)) "
+            "WHERE id::text = :o"), {"o": str(caller.organization_id), "b": json.dumps(value)})
+        await db.commit()
+    return value
+
+
 @router.post("/automations/{kind}/{automation_id}/switch")
 async def switch_automation(
     request: Request,

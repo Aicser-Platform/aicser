@@ -21,6 +21,7 @@ import { fetchApi } from '@/utils/api';
 import {
   approveShareLink,
   daysLeft,
+  getMyReferral,
   getShareLink,
   saveShareLink,
   shareEmbedCode,
@@ -39,11 +40,17 @@ type Who = 'me' | ShareAccess;
 
 const whoOf = (link: ShareLink | null): Who => (!link || link.status === 'off' ? 'me' : link.access);
 
-const currentSettings = (link: ShareLink | null, access: ShareAccess): ShareLinkSettings => ({
+const currentSettings = (
+  link: ShareLink | null,
+  access: ShareAccess,
+  snapshot?: Record<string, unknown>,
+): ShareLinkSettings => ({
   access,
   live_data: link?.live_data ?? false,
+  discoverable: link?.discoverable ?? false,
   expires_in_days: daysLeft(link?.expires_at),
   allowed_domains: link?.allowed_domains ?? [],
+  ...(snapshot ? { snapshot } : {}),
 });
 
 function DomainTags({
@@ -110,6 +117,7 @@ export function ShareDialog({
   kind,
   resourceId,
   title,
+  snapshot,
   onAdvancedEmbed,
 }: {
   open: boolean;
@@ -117,6 +125,7 @@ export function ShareDialog({
   kind: ShareKind;
   resourceId: string | null;
   title: string;
+  snapshot?: Record<string, unknown>;
   onAdvancedEmbed?: () => void;
 }) {
   const t = useTranslations('share_links');
@@ -129,7 +138,13 @@ export function ShareDialog({
     queryFn: () => fetchApi<{ public?: string }>('/api/feed/publishing/policy'),
     enabled: open,
   });
+  const referral = useQuery({
+    queryKey: ['my-referral'],
+    queryFn: getMyReferral,
+    enabled: open,
+  });
   const publicOff = policy.data?.public === 'off';
+  const supportsLive = kind === 'chart' || kind === 'dashboard';
 
   useEffect(() => {
     if (!open || !resourceId) return;
@@ -152,14 +167,14 @@ export function ShareDialog({
   };
 
   const change = (patch: Partial<ShareLinkSettings>) =>
-    run(() => saveShareLink(kind, resourceId as string, title, { ...currentSettings(link, link?.access ?? 'organization'), ...patch }));
+    run(() => saveShareLink(kind, resourceId as string, title, { ...currentSettings(link, link?.access ?? 'organization', snapshot), ...patch }));
 
   const setWho = (who: Who) => {
     if (who === 'me') {
       if (link) void run(() => turnShareLinkOff(link.id));
       return;
     }
-    void run(() => saveShareLink(kind, resourceId as string, title, currentSettings(link, who)));
+    void run(() => saveShareLink(kind, resourceId as string, title, currentSettings(link, who, snapshot)));
   };
 
   const approveHere = (id: string) => run(async () => {
@@ -201,7 +216,11 @@ export function ShareDialog({
   const who = whoOf(link);
   const ready = link && who !== 'me';
   const pending = link?.status === 'pending';
-  const url = ready ? shareUrl(link.slug) : '';
+  const activeRef = link?.access === 'public' ? (link.referral_code ?? referral.data?.referral_code ?? null) : null;
+  const url = ready ? shareUrl(link.slug, activeRef) : '';
+  const inviteUrl = referral.data?.referral_code && typeof window !== 'undefined'
+    ? `${window.location.origin}/login?mode=signup&ref=${encodeURIComponent(referral.data.referral_code)}`
+    : '';
   const expiryValue = link?.expires_at ? 'keep' : 'never';
 
   return (
@@ -270,18 +289,35 @@ export function ShareDialog({
                     <AccordionTrigger>{t('options')}</AccordionTrigger>
                     <AccordionContent>
                       <div className="flex flex-col gap-4">
-                        <div>
-                          <span className="font-medium">{t('data')}</span>
-                          <RadioGroup
-                            className="mt-1"
-                            value={link.live_data ? 'live' : 'saved'}
-                            disabled={saving}
-                            onValueChange={(value) => void change({ live_data: value === 'live' })}
-                          >
-                            <RadioGroupItem value="saved">{t('data_saved')}</RadioGroupItem>
-                            <RadioGroupItem value="live">{t('data_live')}</RadioGroupItem>
-                          </RadioGroup>
-                        </div>
+                        {supportsLive ? (
+                          <div>
+                            <span className="font-medium">{t('data')}</span>
+                            <RadioGroup
+                              className="mt-1"
+                              value={link.live_data ? 'live' : 'saved'}
+                              disabled={saving}
+                              onValueChange={(value) => void change({ live_data: value === 'live' })}
+                            >
+                              <RadioGroupItem value="saved">{t('data_saved')}</RadioGroupItem>
+                              <RadioGroupItem value="live">{t('data_live')}</RadioGroupItem>
+                            </RadioGroup>
+                          </div>
+                        ) : null}
+                        {link.access === 'public' && !link.has_password ? (
+                          <label className="flex cursor-pointer items-start gap-2.5 text-sm">
+                            <input
+                              type="checkbox"
+                              className="mt-1"
+                              checked={Boolean(link.discoverable)}
+                              disabled={saving}
+                              onChange={(e) => void change({ discoverable: e.target.checked })}
+                            />
+                            <span>
+                              <span className="block font-medium">{t('discover_label')}</span>
+                              <span className="block text-xs text-muted-foreground">{t('discover_hint')}</span>
+                            </span>
+                          </label>
+                        ) : null}
                         <div>
                           <span className="font-medium">{t('expires')}</span>
                           <NativeSelect
@@ -366,6 +402,20 @@ export function ShareDialog({
                   </AccordionItem>
                 </Accordion>
               </>
+            ) : null}
+            {inviteUrl ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <p className="m-0 text-xs font-medium">{t('invite_friend_title')}</p>
+                  <p className="m-0 text-xs text-muted-foreground">
+                    {t('invite_friend_desc', { credits: referral.data?.reward_per_activation ?? 25 })}
+                  </p>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => void copy(inviteUrl)}>
+                  <Copy />
+                  {t('copy_invite')}
+                </Button>
+              </div>
             ) : null}
           </div>
         )) : null}

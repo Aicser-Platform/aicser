@@ -14,6 +14,7 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { useThemeMode } from '@/components/Providers/ThemeModeContext';
 import { getDefaultAppPath } from '@/utils/appPaths';
 import './PublicShell.css';
+import { UiText } from '@/lib/i18n/uiText';
 
 type Props = {
   children: React.ReactNode;
@@ -22,7 +23,9 @@ type Props = {
 /** Minimal chrome for anonymous /discover — no dashboard sidebar or header. */
 export function PublicShell({ children }: Props) {
   const t = useTranslations('discover');
+  const trial = useTranslations('sandbox');
   const pathname = usePathname();
+  const onTry = pathname === '/try' || Boolean(pathname?.startsWith('/try/'));
   const { isAuthenticated } = useAuthStore();
   const { isDarkMode, setIsDarkMode } = useThemeMode();
 
@@ -39,7 +42,7 @@ export function PublicShell({ children }: Props) {
     <AicserUi>
       <div className="public-shell">
         <header className="public-shell-header">
-          <Link href="/discover" className="public-shell-brand" aria-label="Aicser Discover">
+          <Link href="/discover" className="public-shell-brand" aria-label={onTry ? 'Aicser' : 'Aicser Discover'}>
             <Image
               src="/aiser-logo.png"
               alt="Aicser Logo"
@@ -48,8 +51,8 @@ export function PublicShell({ children }: Props) {
               className="public-shell-brand-logo"
               priority
             />
-            <span className="public-shell-brand-title">Aicser</span>
-            <span className="public-shell-brand-badge">{t('discover_badge')}</span>
+            <span className="public-shell-brand-title"><UiText s="Aicser" /></span>
+            {onTry ? null : <span className="public-shell-brand-badge">{t('discover_badge')}</span>}
           </Link>
           <nav className="public-shell-nav">
             <Tooltip>
@@ -96,7 +99,7 @@ export function PublicShell({ children }: Props) {
           {children}
         </main>
         <footer className="public-shell-footer">
-          <span>{t('footer_tagline')}</span>
+          <span>{onTry ? trial('try_footer') : t('footer_tagline')}</span>
         </footer>
       </div>
     </AicserUi>

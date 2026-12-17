@@ -12,8 +12,23 @@ from src.db.session import async_session
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 
+@pytest.fixture(autouse=True)
+async def _fresh_pool():
+    # Connections an earlier module opened belong to its event loop: start each test on new ones.
+    from src.db.session import async_engine
+
+    await async_engine.dispose()
+    yield
+
+
 async def _role(db, name: str) -> str:
-    return str((await db.execute(text("SELECT id FROM roles WHERE name = :n"), {"n": name})).scalar_one())
+    found = (await db.execute(text("SELECT id FROM roles WHERE name = :n"), {"n": name})).scalar()
+    if found is None:  # an unseeded test database: make the role this check reads
+        scope = (await db.execute(text("SELECT udt_name FROM information_schema.columns "
+                                       "WHERE table_name = 'roles' AND column_name = 'scope'"))).scalar()
+        found = (await db.execute(text(f"INSERT INTO roles (name, display_name, scope) VALUES (:n, :n, CAST(:s AS {scope})) "
+                                       "RETURNING id"), {"n": name, "s": "project" if name.startswith("project") else "organization"})).scalar()
+    return str(found)
 
 
 async def test_a_project_guest_is_not_one_of_the_organizations_people():

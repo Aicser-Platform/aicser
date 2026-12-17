@@ -168,6 +168,11 @@ async def can_use_knowledge_source(
     """May this user view, contribute to, or manage the knowledge base behind ``data_source_id``?"""
     if not data_source_id:
         return False
+    from src.core import run_envelope
+
+    envelope = run_envelope.current()
+    if envelope is not None and not envelope.allows_library(data_source_id):
+        return False  # an AI task limited to other documents
     decision = await _library_decision(session, str(user_id), data_source_id, action)
     if decision is not None:
         return decision

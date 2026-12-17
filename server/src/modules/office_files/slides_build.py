@@ -236,8 +236,40 @@ def outline(body: Dict[str, Any]) -> List[Dict[str, Any]]:
     return out
 
 
+_UUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+
+
+def footer_of(spec: Any, *, slides: int, brand: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
+    """The deck's footer row (date, text, slide number), or None to leave it unset.
+
+    Omitted on a deck of two or more slides means slide numbers, not on the title slide, and the
+    brand name as the footer text when there is one. ``False`` or ``{"slideNumbers": false}`` turns it off.
+    """
+    if spec is False or spec == "off":
+        return {"text": "", "slideNumbers": False, "date": False, "skipTitle": True}
+    if spec is None:
+        if slides < 2:
+            return None
+        name = str((brand or {}).get("name") or "").strip()
+        text = "" if not name or name.lower() == "your brand" else name[:200]
+        return {"text": text, "slideNumbers": True, "date": False, "skipTitle": True}
+    if not isinstance(spec, dict):
+        return None
+    out: Dict[str, Any] = {
+        "text": str(spec.get("text") or "")[:200],
+        "slideNumbers": bool(spec.get("slideNumbers", True)),
+        "date": bool(spec.get("date", False)),
+        "skipTitle": spec.get("skipTitle", True) is not False,
+    }
+    image = spec.get("image")
+    if isinstance(image, str) and _DATA_IMAGE.match(image) and len(image) <= 500_000:
+        out["image"] = image
+    return out
+
+
 def new_presentation(slides: List[Dict[str, Any]], theme_id: Optional[str] = None,
-                     brand: Optional[Dict[str, Any]] = None, look: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                     brand: Optional[Dict[str, Any]] = None, look: Optional[Dict[str, Any]] = None,
+                     footer: Any = None) -> Dict[str, Any]:
     """A presentation from slide descriptions; ``look`` is the organization's slide template (slide_template)."""
     from src.modules.office_files import slide_designs as D
     from src.modules.office_files.slide_template import dress
@@ -249,6 +281,9 @@ def new_presentation(slides: List[Dict[str, Any]], theme_id: Optional[str] = Non
     specs = [part for s in (slides or []) if isinstance(s, dict) for part in split_long(s)]
     built = [dress(build_slide(s, pal), look) for s in specs[:MAX_SLIDES]]
     body["slides"] = built or [build_slide({"layout": "title"})]
+    foot = footer_of(footer, slides=len(body["slides"]), brand=brand if isinstance(brand, dict) else None)
+    if foot:
+        body["footer"] = foot
     return body
 
 
@@ -321,9 +356,17 @@ def clean_element(spec: Dict[str, Any], base: Optional[Element] = None) -> Eleme
             if made is None:
                 raise ValueError(f"No icon called {spec.get('icon')!r}. Try a plain word: users, rocket, shield, chart-pie.")
             return made
-        if kind not in ("text", "shape", "image", "table"):
-            raise ValueError("kind is text, shape, image, icon or table.")
-        el["kind"] = kind
+        if kind == "video":
+            fid = str(spec.get("fileId") or spec.get("file_id") or "").strip()
+            if not _UUID.match(fid):
+                raise ValueError("A video needs fileId, the id of a video saved in Drive.")
+            el["kind"] = "video"
+            el["fileId"] = fid
+            el["text"] = ""
+        elif kind not in ("text", "shape", "image", "table"):
+            raise ValueError("kind is text, shape, image, icon, table or video.")
+        else:
+            el["kind"] = kind
         if kind == "table":
             el["header"] = spec.get("header", True) is not False
     for key, lo, hi in (("x", -SLIDE_W, 2 * SLIDE_W), ("y", -SLIDE_H, 2 * SLIDE_H), ("w", 1, 2 * SLIDE_W),
@@ -353,6 +396,11 @@ def clean_element(spec: Dict[str, Any], base: Optional[Element] = None) -> Eleme
         el["text"] = _lines(spec["text"])[:5000]
     if "style" in spec or not base:
         el["style"] = _clean_style(spec.get("style"), el.get("style"))
+    if el["kind"] == "video" and ("fileId" in spec or "file_id" in spec):
+        fid = str(spec.get("fileId") or spec.get("file_id") or "").strip()
+        if not _UUID.match(fid):
+            raise ValueError("A video needs fileId, the id of a video saved in Drive.")
+        el["fileId"] = fid
     if el["kind"] == "image" and ("src" in spec or not base):
         src = str(spec.get("src") or "")
         if not _DATA_IMAGE.match(src) or len(src) > MAX_IMAGE_CHARS:
@@ -378,6 +426,8 @@ def element_outline(slide: Dict[str, Any]) -> List[Dict[str, Any]]:
         item = {"id": el.get("id"), "kind": el.get("kind"), "box": [el.get("x"), el.get("y"), el.get("w"), el.get("h")]}
         if el.get("placeholder"):
             item["placeholder"] = el["placeholder"]
+        if el.get("fileId"):
+            item["fileId"] = el["fileId"]
         if el.get("shape"):
             item["shape"] = el["shape"]
         if el.get("fill"):

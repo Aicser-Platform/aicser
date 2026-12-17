@@ -33,8 +33,14 @@ async def env(monkeypatch, tmp_path):
     async with engine.begin() as conn:
         await conn.execute(sa.text("INSERT INTO organizations (id, name) VALUES (:o, 'apps platform test')"), {"o": org})
     yield S, org, engine
+    # Automations a write kicked off may still be running: dropping their schema under them deadlocks.
+    import asyncio
+    pending = [t for t in asyncio.all_tasks() if t is not asyncio.current_task()
+               and getattr(t.get_coro(), "__name__", "") == "_safe_dispatch"]
+    if pending:
+        await asyncio.wait(pending, timeout=30)
     async with engine.begin() as conn:
-        apps = (await conn.execute(sa.select(AppDefinition.id, AppDefinition.schema_name)
+        apps =(await conn.execute(sa.select(AppDefinition.id, AppDefinition.schema_name)
                                    .where(AppDefinition.organization_id == uuid.UUID(org)))).all()
         for app_id, schema in apps:
             for stmt in access.drop_role_statements(schema, engine.url.database):

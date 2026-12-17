@@ -181,6 +181,7 @@ import {
   QUERY_EDITOR_IMPORT_EVENT,
   type QueryEditorImportPayload,
 } from '@/utils/queryEditorBridge';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 const DEFAULT_SQL_SNIPPET = `SELECT * FROM data LIMIT ${DEFAULT_QUERY_LIMIT};`;
 const MIN_EDITOR_HEIGHT = 100;
@@ -235,6 +236,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
   onDataSourceChange,
   defaultSidebarOpen = false,
 }) => {
+  const uiText = useUiText();
   const t = useTranslations('monaco_sql_editor');
   const sendTo = useSendTo();
   const router = useRouter();
@@ -1376,7 +1378,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
       const content = latestEditorContentRef.current?.trim() || sqlQuery?.trim() || '';
       if (!content || !selectedDataSourceId) return;
       if (values.target === 'dashboard' && !values.dashboardId) {
-        message.warning('Select a dashboard first');
+        message.warning(uiText("Select a dashboard first"));
         return;
       }
 
@@ -1399,7 +1401,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
           syncTabTitle: false,
         });
         if (savedId == null) {
-          message.error('Could not save query for visualization');
+          message.error(uiText("Could not save query for visualization"));
           return;
         }
 
@@ -1436,7 +1438,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
 
         if (values.dataMode === 'snapshot') {
           if (!Array.isArray(results) || results.length === 0) {
-            message.warning('Run the query first to create a snapshot');
+            message.warning(uiText("Run the query first to create a snapshot"));
             return;
           }
           const snapCols = columns.map((c) => c.name);
@@ -2258,7 +2260,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
 
   const handleAIExplainSQL = async () => {
     if (!aiAvailable) {
-      message.warning('AI is unavailable. Add or update an AI provider key in Settings.');
+      message.warning(uiText("AI is unavailable. Add or update an AI provider key in Settings."));
       return;
     }
     const sql = getCurrentSQL();
@@ -2305,7 +2307,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
 
   const handleAIOptimizeSQL = async () => {
     if (!aiAvailable) {
-      message.warning('AI is unavailable. Add or update an AI provider key in Settings.');
+      message.warning(uiText("AI is unavailable. Add or update an AI provider key in Settings."));
       return;
     }
     const sql = getCurrentSQL();
@@ -2363,7 +2365,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
 
   const handleAIGenerate = async () => {
     if (!aiAvailable) {
-      message.warning('AI is unavailable. Add or update an AI provider key in Settings.');
+      message.warning(uiText("AI is unavailable. Add or update an AI provider key in Settings."));
       return;
     }
     if (!aiAssistantInput.trim()) {
@@ -2589,7 +2591,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
       } else {
         // If no SQL found, show info message
         message.info(
-          'Python execution: The script should contain SQL queries that will be executed. For now, please use SQL queries directly.'
+          uiText("Python execution: The script should contain SQL queries that will be executed. For now, please use SQL queries directly.")
         );
       }
     } catch (err: any) {
@@ -3538,7 +3540,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
                       {editingTabKey === tab.key ? (
                         <input
                           className="qe-query-tab-rename-input"
-                          aria-label="Rename query tab"
+                          aria-label={uiText("Rename query tab")}
                           value={titleDraft}
                           autoFocus
                           onClick={(e) => e.stopPropagation()}
@@ -3722,7 +3724,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
             {/* Error Display - tight to control bar */}
             {error && (
               <Alert
-                title="Query Error"
+                title={uiText("Query Error")}
                 description={error}
                 type="error"
                 showIcon
@@ -3733,7 +3735,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
             )}
             {!isQueryValid && validationMessage && (
               <Alert
-                title="Query Validation"
+                title={uiText("Query Validation")}
                 description={validationMessage}
                 type="warning"
                 showIcon
@@ -3947,7 +3949,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                   <div className="qe-run-control-group">
-                    <span>Engine:</span>
+                    <span><UiText s="Engine:" /></span>
                     <Select
                       className="qe-engine-select"
                       value={selectedEngine}
@@ -3967,7 +3969,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
                     />
                   </div>
                   <div className="qe-run-control-group">
-                    <span>Limit:</span>
+                    <span><UiText s="Limit:" /></span>
                     <Select
                       className="qe-row-limit-select"
                       value={rowLimit}
@@ -4406,7 +4408,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
                       }
                     }}
                   >
-                    Restore
+                    <UiText s="Restore" />
                   </Button>
                 )
               }
@@ -4425,11 +4427,10 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
       >
         <div style={{ marginBottom: 12 }}>
           <Text>
-            You're missing permissions to perform this action. Request access from your organization admin by entering
-            their email below.
+            <UiText s="You're missing permissions to perform this action. Request access from your organization admin by entering their email below." />
           </Text>
         </div>
-        <Input placeholder="Admin email" value={permEmail} onChange={(e) => setPermEmail(e.target.value)} />
+        <Input placeholder={uiText("Admin email")} value={permEmail} onChange={(e) => setPermEmail(e.target.value)} />
         <div style={{ marginTop: 12, display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <Button onClick={() => setPermissionModalVisible(false)}>{t('cancel')}</Button>
           <Button

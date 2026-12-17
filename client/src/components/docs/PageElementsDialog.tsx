@@ -17,6 +17,7 @@ import { Label } from '@/components/aicser-ui/label';
 import { Segmented } from '@/components/aicser-ui/segmented';
 import type { PageSetup } from '@/lib/docs/model';
 import type { PageElementField, SlotAlign } from '@/lib/docs/pageElements';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 export type { PageElementField };
 
@@ -43,6 +44,7 @@ export function PageElementsDialog({
   onOpenChange: (open: boolean) => void;
   onChange: (page: PageSetup) => void;
 }>) {
+  const uiText = useUiText();
   const id = useId();
   const numbers = page.pageNumbers ?? 'none';
   const set = (patch: Partial<PageSetup>) => onChange({ ...page, ...patch });
@@ -50,13 +52,13 @@ export function PageElementsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Page elements</DialogTitle>
-          <DialogDescription>Shown at the top and bottom of every page, and in the .docx export.</DialogDescription>
+          <DialogTitle><UiText s="Page elements" /></DialogTitle>
+          <DialogDescription><UiText s="Shown at the top and bottom of every page, and in the .docx export." /></DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-5">
           <div className="grid gap-2">
-            <Label htmlFor={`${id}-header`}>Header</Label>
+            <Label htmlFor={`${id}-header`}><UiText s="Header" /></Label>
             <div className="flex gap-2">
               <Input
                 id={`${id}-header`}
@@ -67,7 +69,7 @@ export function PageElementsDialog({
                 onChange={(e) => set({ header: e.target.value })}
               />
               <Segmented
-                label="Header alignment"
+                label={uiText("Header alignment")}
                 size="sm"
                 value={page.headerAlign ?? 'left'}
                 options={ALIGN_OPTIONS}
@@ -77,7 +79,7 @@ export function PageElementsDialog({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor={`${id}-footer`}>Footer</Label>
+            <Label htmlFor={`${id}-footer`}><UiText s="Footer" /></Label>
             <div className="flex gap-2">
               <Input
                 id={`${id}-footer`}
@@ -88,7 +90,7 @@ export function PageElementsDialog({
                 onChange={(e) => set({ footer: e.target.value })}
               />
               <Segmented
-                label="Footer alignment"
+                label={uiText("Footer alignment")}
                 size="sm"
                 value={page.footerAlign ?? 'left'}
                 options={ALIGN_OPTIONS}
@@ -98,9 +100,9 @@ export function PageElementsDialog({
           </div>
 
           <div className="grid gap-2">
-            <span className="text-sm font-medium">Page numbers</span>
+            <span className="text-sm font-medium"><UiText s="Page numbers" /></span>
             <Segmented
-              label="Page numbers"
+              label={uiText("Page numbers")}
               value={numbers}
               options={[
                 { value: 'none', label: 'None' },
@@ -112,14 +114,14 @@ export function PageElementsDialog({
             {numbers !== 'none' && (
               <div className="flex flex-wrap items-center gap-2">
                 <Segmented
-                  label="Page number alignment"
+                  label={uiText("Page number alignment")}
                   size="sm"
                   value={page.pageNumberAlign ?? 'right'}
                   options={ALIGN_OPTIONS}
                   onChange={(v: SlotAlign) => set({ pageNumberAlign: v })}
                 />
                 <Segmented
-                  label="Page number format"
+                  label={uiText("Page number format")}
                   size="sm"
                   value={page.pageNumberStyle ?? 'number'}
                   options={[
@@ -139,13 +141,13 @@ export function PageElementsDialog({
               onCheckedChange={(checked) => set({ differentFirstPage: checked === true })}
             />
             <Label htmlFor={`${id}-first`} className="font-normal">
-              Different first page (no header, footer or number on page 1)
+              <UiText s="Different first page (no header, footer or number on page 1)" />
             </Label>
           </div>
         </div>
 
         <DialogFooter>
-          <Button onClick={() => onOpenChange(false)}>Done</Button>
+          <Button onClick={() => onOpenChange(false)}><UiText s="Done" /></Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

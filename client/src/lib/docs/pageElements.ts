@@ -1,5 +1,5 @@
 import type { PageSetup } from './model';
-
+import { appLocale } from '@/lib/i18n/appLocale';
 // Header, footer and page numbers of a Docs document: one line at the top and bottom of every page, each with
 // up to three slots (left, centre, right) like Word's header tab stops. Shared by the editor's pages and .docx.
 
@@ -18,7 +18,7 @@ const emptyBand = (): Band => ({ left: [], center: [], right: [] });
 
 /** Today, as a header or footer shows it. */
 export function pageDate(now = new Date()): string {
-  return now.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return now.toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 /** The date sits opposite the text, so a left header keeps the date on the right. */
