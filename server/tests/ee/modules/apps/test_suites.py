@@ -73,7 +73,7 @@ def test_operations_and_projects_open_as_their_own_app():
     spec = parse(dict(TEMPLATES["operations"]))
     app = SimpleNamespace(id="ops-1", template="operations", spec=spec.model_dump(), access={}, settings={})
     layout = experience.layout_for(app, Actor(user_id="u1", org_admin=True))
-    assert layout is not None and layout["needs_upgrade"] == [] and not layout["home"]
+    assert layout is not None and layout["needs_upgrade"] == [] and layout["home"] == "operations"
     have = {e.name: {f.name for f in e.fields} for e in spec.entities}
     for name, how in layout["entities"].items():
         fields = have[name]

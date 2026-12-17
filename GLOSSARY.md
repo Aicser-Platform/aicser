@@ -24,9 +24,9 @@ _Avoid_: Custom visual, chart plug-in, widget (a widget is the dashboard slot a 
 A Contribution that lets Aicser connect to and query one kind of external data system.
 _Avoid_: Driver, adapter, integration
 
-**AI Skill**:
-A named action the AI analyst can invoke, subject to permission, entitlement and action policy.
-_Avoid_: Tool, function, agent
+**AI Skill** (Plug-in Contribution):
+A named action a Plug-in registers for the AI analyst to invoke, subject to permission, entitlement and action policy. Distinct from a **Saved Skill** (a user- or team-saved parameterized task template).
+_Avoid_: Tool (as a Plug-in manifest contribution type), function, agent
 
 **MCP Connection**:
 A link from an org to a remote MCP server whose tools become AI Skills for that org.
@@ -49,3 +49,29 @@ _Avoid_: Activated, turned on
 **Active**:
 A Plug-in that is Installed, Entitled and Enabled for an org; only Active Plug-ins load.
 _Avoid_: Live, running
+
+## Agent & Orchestration
+
+**Aicser Ask**:
+The governed, low-latency analytical graph (`POST /ai/analyze`) for natural-language data questions: SQL generation under `QueryIdentity` + RLS, chart creation, and numeric narration grounding.
+_Avoid_: Generic chatbot
+
+**Aicser Agent**:
+The durable, multi-turn tool loop (`server/ee/modules/agent/`) for open-ended, multi-tool, long-horizon work. Calls Aicser Ask and certified metrics as tools when it needs governed data.
+_Avoid_: Workflow engine (workflows are fixed graphs)
+
+**Workspace**:
+The durable run state for an Agent run, storing large tool outputs once as artifact handles (`result://n`) with previews and pagination so prompts stay compact and auditable.
+_Avoid_: Scratchpad, context dump
+
+**Playbook**:
+A thin, on-demand Markdown guide (`server/ee/modules/agent/playbooks/`) encoding domain craft, hard invariants, and tool choreography for a role (15–30 lines). Loaded by the agent via `playbooks(name)`. Never a textbook.
+_Avoid_: Prompt template, SOP manual
+
+**Saved Skill**:
+A user-, project-, or org-saved repeatable task template (`AgentSkill`) with `{input}` placeholders, optional bound Playbook and tool allowlist, and versioned run snapshots. Distinct from a Plug-in **AI Skill** contribution.
+_Avoid_: Playbook, plug-in
+
+**Company Brain**:
+The closed-loop institutional memory layer (`server/ee/modules/company/brain.py`) linking Objectives, cross-functional Missions, Assignments, authority rules, and outcome-verified Company Learnings (`validated` / `invalidated` / `inconclusive`).
+_Avoid_: Vector memory, chat history

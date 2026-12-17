@@ -32,6 +32,41 @@ SCENE_MIN, SCENE_MAX = 3.0, 25.0
 PAUSE = 0.7
 DEFAULT_COLORS = ["#0F172A", "#2563EB", "#F59E0B", "#F8FAFC"]
 
+# Six distinct code-driven visual grammars inspired by Vox explainers, Bang Motion kinetic typography,
+# procedural hand-drawn whiteboard sketching, 3Blue1Brown mathematical visuals, and editorial print art.
+VISUAL_GRAMMARS: Dict[str, str] = {
+    "corporate_clean": (
+        "Executive Keynote / BI style: sleek dark or light layered glass cards, crisp sans-serif typography, "
+        "animated bar/line/ring charts, clean geometric badges, and calm authoritative easing (cubic-bezier(0.22, 1, 0.36, 1))."
+    ),
+    "editorial_vox": (
+        "Vox Editorial Explainer style: warm off-white or muted slate paper/dot-grid backdrop (use subtle SVG <pattern> "
+        "or feTurbulence paper texture), bold editorial serif headlines paired with crisp sans-serif kickers/labels, "
+        "yellow/amber highlighter underline sweeps (animated rect scaleX), stacked cutout stat cards with soft drop shadows, "
+        "and small uppercase source/topic tags."
+    ),
+    "kinetic_bang": (
+        "Bang Motion Kinetic Typography style: high-energy full-bleed bold contrast, oversized display typography slamming or "
+        "wiping in with spring overshoot (cubic-bezier(0.34, 1.56, 0.64, 1)), dynamic clip-path split-screen reveals, "
+        "geometric accent shapes snapping on beat, and zero static slide-deck layouts."
+    ),
+    "whiteboard_sketch": (
+        "Hand-Drawn Whiteboard / Sketchbook style: warm paper background with subtle grain, organic hand-drawn ink outlines "
+        "using SVG <filter> (feTurbulence + feDisplacementMap scale='2.5'), progressive stroke-dashoffset drawing animations "
+        "that sketch shapes and arrows live, diagonal <pattern> cross-hatching fills, and bold marker highlight strokes."
+    ),
+    "math_3b1b": (
+        "3Blue1Brown Mathematical Visual style: deep slate/blackboard canvas (#0B1020), subtle faint coordinate grid lines, "
+        "luminous cyan/gold/emerald vector curves, geometric transformations, and formulas revealed progressively via "
+        "stroke-dashoffset draw-on and smooth scaling."
+    ),
+    "artistic_print": (
+        "Editorial Poster / Risograph Art Motion style: expressive layered SVG gradients, halftone or paper grain via "
+        "feTurbulence, bold foreground/background depth parallax, painterly organic silhouettes, and gallery-grade typography."
+    ),
+}
+DEFAULT_GRAMMAR = "corporate_clean"
+
 _SCRIPT = (
     "You write short explainer, KPI briefing, tutorial, and promotional films for businesses. From the brief, write the script as JSON only:\n"
     '{"title": str, "colors": [4 hex colours: background, main, accent, light], "music": "calm|upbeat|corporate|inspiring|'
@@ -45,14 +80,19 @@ _SCRIPT = (
     "At most two sound effects per scene."
 )
 _SCENE = (
-    "You animate studio-grade flat vector illustrations for business films. Draw ONE scene as one self-contained SVG, animated with CSS "
+    "You animate studio-grade vector motion graphics for films. Draw ONE scene as one self-contained SVG, animated with CSS "
     "@keyframes in a <style> element.\n"
-    "- Every moving part gets a class with: animation: name Ns ease-out Ds both; transform-box: fill-box; transform-origin: center.\n"
-    "- Stagger entrances over the first two thirds of the scene, then hold cleanly; 1-2 subtle ambient motions may loop "
-    "(animation-iteration-count: infinite). Use varied motion: slide-in, scale-pop, bar/progress growth, or SVG path draw-on (stroke-dashoffset).\n"
-    "- Full-bleed background with subtle linearGradient/radialGradient depth, generous margins, clean card/badge containers, soft shadows, "
-    "and the given 4-colour palette. Large legible type (at least 40 units for headlines, 28+ for labels) in font-family sans-serif; "
-    "check that no words overlap or clip outside the canvas.\n"
+    "- ANTI-PPT RULE: Never make a static PowerPoint slide or plain centered bullet list, and never rely on a simple fade-in alone. "
+    "Every scene must have at least TWO distinct kinetic moves: e.g. spring-overshoot scale-pop (cubic-bezier(0.34, 1.56, 0.64, 1)), "
+    "masked clip-path wipe, SVG stroke-dashoffset draw-on, animated bar/ring chart growth, highlighter sweep, or subtle camera drift "
+    "(scale 1.0 -> 1.03 on an outer layer).\n"
+    "- Every moving part gets a class with: animation: name Ns cubic-bezier(0.22, 1, 0.36, 1) Ds both; transform-box: fill-box; "
+    "transform-origin: center.\n"
+    "- Beat-sync entrances across the exact scene duration given in the prompt (stagger key reveals over the first 70% of the scene, "
+    "then hold cleanly with 1-2 subtle ambient loops via animation-iteration-count: infinite).\n"
+    "- Full-bleed background with depth (gradients, subtle <pattern> grid/hatching, or feTurbulence paper grain when matching the grammar), "
+    "generous margins, soft shadows, and the given 4-colour palette. Large legible type (44+ units for headlines, 28+ for labels); "
+    "verify no words overlap or clip outside the canvas.\n"
     "- Keep the bottom 18% of the canvas free of text and key visuals: subtitles render there.\n"
     "- Never position a moving group with a transform attribute AND animate its transform: put the position on an outer <g> "
     "and the animation on an inner <g>.\n"
@@ -94,8 +134,10 @@ def clean_film(raw: Dict[str, Any]) -> Dict[str, Any]:
     if not scenes:
         raise VideoError("The film has no scenes.")
     music = raw.get("music")
+    grammar = raw.get("grammar")
     return {"title": str(raw.get("title") or "Video").strip()[:120], "colors": _colors(raw.get("colors")),
             "orientation": raw.get("orientation") if raw.get("orientation") in SIZES else "landscape",
+            "grammar": grammar if grammar in VISUAL_GRAMMARS else DEFAULT_GRAMMAR,
             "music": music if music in FS.MOODS else "none", "score": FS.clean_score(raw.get("score")),
             "voice": bool(raw.get("voice", True)), "subtitles": bool(raw.get("subtitles", True)),
             "srt": str(raw["srt"])[:40_000] if raw.get("srt") else None, "scenes": scenes}
@@ -128,16 +170,19 @@ async def _ask(system: str, user: str, *, max_tokens: int, temperature: float, n
                         else "the AI model gave no answer")
 
 
-async def write_script(brief: str, *, seconds: float, orientation: str, colors: Optional[List[str]] = None) -> Dict[str, Any]:
+async def write_script(brief: str, *, seconds: float, orientation: str, colors: Optional[List[str]] = None,
+                       grammar: str = DEFAULT_GRAMMAR) -> Dict[str, Any]:
     scenes = max(2, min(MAX_SCENES, round(seconds / 7)))
+    style_desc = VISUAL_GRAMMARS.get(grammar, VISUAL_GRAMMARS[DEFAULT_GRAMMAR])
     user = (f"Brief:\n{brief.strip()[:6000]}\n\nLength: about {int(seconds)} seconds, {scenes} scenes. "
-            f"About 2.3 words a second. Screen: {orientation}.")
+            f"About 2.3 words a second. Screen: {orientation}.\nVisual grammar: {grammar} — {style_desc}")
     if colors:
-        user += f" Use these colours: {', '.join(colors)}."
+        user += f"\nUse these colours: {', '.join(colors)}."
     for _ in range(2):
         got = _json(await _ask(_SCRIPT, user, max_tokens=3000, temperature=0.5, node="film_script"))
         if got and isinstance(got.get("scenes"), list) and got["scenes"]:
-            return clean_film({**got, "orientation": orientation, **({"colors": colors} if colors else {}), "svg": None})
+            return clean_film({**got, "orientation": orientation, "grammar": grammar,
+                               **({"colors": colors} if colors else {}), "svg": None})
     raise VideoError("The script couldn't be written. Try again, or say more about what the video should tell.")
 
 
@@ -170,10 +215,13 @@ async def draw_scene(film: Dict[str, Any], index: int) -> str:
     scene = film["scenes"][index]
     w, h = SIZES[film["orientation"]]
     bg, main, accent, light = film["colors"]
-    user = (f'Film: "{film["title"]}", scene {index + 1} of {len(film["scenes"])}, {scene["seconds"]:.0f} seconds.\n'
+    grammar = film.get("grammar") or DEFAULT_GRAMMAR
+    style_desc = VISUAL_GRAMMARS.get(grammar, VISUAL_GRAMMARS[DEFAULT_GRAMMAR])
+    user = (f'Film: "{film["title"]}", scene {index + 1} of {len(film["scenes"])}, exact duration {scene["seconds"]:.1f} seconds.\n'
+            f'Visual grammar ({grammar}): {style_desc}\n'
             f'The voice says: "{scene["narration"]}"\nShow: {scene["visual"] or scene["narration"]}\n'
             f'Canvas: viewBox="0 0 {w} {h}". Colours: background {bg}, main {main}, accent {accent}, light {light}. '
-            "All scenes of the film share this look.")
+            "All scenes of the film share this art direction.")
     for attempt in range(2):
         try:
             svg = clean_svg(await _ask(_SCENE, user, max_tokens=7000, temperature=0.4, node="film_scene"))
@@ -342,9 +390,10 @@ async def render(film: Dict[str, Any]) -> Tuple[bytes, str, Dict[str, Any]]:
     ffmpeg = ffmpeg_path()
     if not ffmpeg:
         raise VideoError("Video export needs ffmpeg on the server, and it isn't installed here.")
-    await draw_missing(film)
     work = tempfile.mkdtemp(prefix="film-")
     try:
+        # Audio-first master clock: synthesize and measure voiceovers BEFORE drawing scenes so every
+        # scene's SVG keyframes choreograph to its exact spoken duration.
         voices = [await _voice(ffmpeg, s["narration"], work, i) if film["voice"] and s["narration"] else None
                   for i, s in enumerate(film["scenes"])]
         unread = [v is not None and unreadable(s["narration"], len(v) / FS.RATE) for s, v in zip(film["scenes"], voices)]
@@ -353,11 +402,14 @@ async def render(film: Dict[str, Any]) -> Tuple[bytes, str, Dict[str, Any]]:
         lengths = []
         for scene, spoken in zip(film["scenes"], said):
             reading = len(scene["narration"]) / 15 if scene["narration"] else 0  # silent: time to read it
-            lengths.append(round(min(SCENE_MAX, max(scene["seconds"] if not spoken else SCENE_MIN, (spoken or reading) + PAUSE)) * FPS) / FPS)
+            exact = round(min(SCENE_MAX, max(scene["seconds"] if not spoken else SCENE_MIN, (spoken or reading) + PAUSE)) * FPS) / FPS
+            lengths.append(exact)
+            scene["seconds"] = exact
         starts = [sum(lengths[:i]) for i in range(len(lengths))]
         total = sum(lengths)
         if total > MAX_SECONDS:
             raise VideoError(f"The video would be {total:.0f} seconds; keep it under {MAX_SECONDS:.0f}. Use fewer or shorter scenes.")
+        await draw_missing(film)
         srt = film["srt"] or make_srt(film, [s + 0.25 for s in starts], [v or (n - PAUSE) for v, n in zip(said, lengths)])
         score = film["score"] or FS.mood_score(film["music"])
         music = await asyncio.to_thread(FS.play, score, total) if score else None
@@ -400,9 +452,12 @@ async def render(film: Dict[str, Any]) -> Tuple[bytes, str, Dict[str, Any]]:
 def change(film: Dict[str, Any], edits: Dict[str, Any]) -> Dict[str, Any]:
     """The film with ``edits`` made: whole-film settings, and scenes by number (1 is the first)."""
     out = {**film, "scenes": [dict(s) for s in film["scenes"]]}
-    for k in ("title", "music", "score", "voice", "subtitles", "srt"):
+    for k in ("title", "grammar", "music", "score", "voice", "subtitles", "srt"):
         if k in edits:
             out[k] = edits[k]
+    if edits.get("grammar") and edits["grammar"] != film.get("grammar"):
+        for scene in out["scenes"]:
+            scene["svg"] = None  # visual grammar changed: redraw all scenes in the new aesthetic
     if edits.get("music") and "score" not in edits:
         out["score"] = None  # a chosen mood replaces written-out music
     gone = set()

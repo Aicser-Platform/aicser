@@ -1,6 +1,15 @@
 import { fetchApi } from '@/utils/api';
 
-export type ShareKind = 'chart' | 'dashboard';
+export type ShareKind =
+  | 'chart'
+  | 'dashboard'
+  | 'session'
+  | 'doc'
+  | 'slides'
+  | 'video'
+  | 'picture'
+  | 'app'
+  | 'skill';
 export type ShareAccess = 'organization' | 'public';
 
 export type ShareLink = {
@@ -12,6 +21,11 @@ export type ShareLink = {
   access: ShareAccess;
   status: 'active' | 'pending' | 'off';
   live_data: boolean;
+  discoverable?: boolean;
+  referral_code?: string | null;
+  share_path?: string;
+  embed_html?: string;
+  cta?: { label: string; action: string } | null;
   expires_at?: string | null;
   has_password: boolean;
   allowed_domains: string[];
@@ -25,10 +39,32 @@ export type ShareLink = {
 export type ShareLinkSettings = {
   access: ShareAccess;
   live_data: boolean;
+  discoverable?: boolean;
   expires_in_days: number | null;
   password?: string;
   clear_password?: boolean;
   allowed_domains: string[];
+  snapshot?: Record<string, unknown>;
+};
+
+export type DiscoverItem = {
+  slug: string;
+  kind: ShareKind;
+  title?: string | null;
+  view_count: number;
+  referral_code?: string | null;
+  share_path: string;
+  cta?: { label: string; action: string } | null;
+  updated_at?: string | null;
+};
+
+export type ReferralSummary = {
+  referral_code: string;
+  invite_path: string;
+  signed_up: number;
+  activated: number;
+  reward_credits_earned: number;
+  reward_per_activation: number;
 };
 
 const ROOT = '/api/share-links';
@@ -57,7 +93,23 @@ export const declineShareLink = (id: string, note = '') => fetchApi(`${ROOT}/${i
 export const organizationShareLinks = () =>
   fetchApi<{ links: ShareLink[] }>(`${ROOT}/organization`).then((r) => r.links);
 
-export const shareUrl = (slug: string) => `${window.location.origin}/s/${slug}`;
+export const discoverShareLinks = (kind?: ShareKind, limit = 24) => {
+  const qs = new URLSearchParams({ limit: String(limit), ...(kind ? { kind } : {}) }).toString();
+  return fetchApi<{ items: DiscoverItem[] }>(`${ROOT}/discover?${qs}`).then((r) => r.items);
+};
+
+export const getMyReferral = () => fetchApi<ReferralSummary>(`${ROOT}/referral/me`);
+
+export const claimReferral = (referralCode: string, sourceSlug?: string | null) =>
+  fetchApi<{ attributed: boolean; already_recorded?: boolean; reason?: string }>(
+    `${ROOT}/referral/claim`,
+    json('POST', { referral_code: referralCode, ...(sourceSlug ? { source_slug: sourceSlug } : {}) }),
+  );
+
+export const shareUrl = (slug: string, referralCode?: string | null) => {
+  const base = `${window.location.origin}/s/${slug}`;
+  return referralCode ? `${base}?ref=${encodeURIComponent(referralCode)}` : base;
+};
 
 /** The iframe for a website: the same link, without the page's own header. */
 export const shareEmbedCode = (slug: string, title: string) =>

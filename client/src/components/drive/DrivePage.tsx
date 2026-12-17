@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Camera,
   Clock,
+  Eye,
   Folder as FolderIcon,
   FolderPlus,
   Gem,
@@ -16,8 +17,10 @@ import {
   PenTool,
   ScanText,
   Search,
+  Sparkles,
   Upload,
   Users,
+  X,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -51,6 +54,7 @@ import { workbookService } from '@/services/workbookService';
 import { isEnterpriseEdition } from '@/utils/appPaths';
 import { MoveDialog, NameDialog } from './DriveDialogs';
 import { FilePanel } from './FilePanel';
+import { buildAskSelectedPrompt, QuickLookModal } from './QuickLookModal';
 import { TemplatesSheet } from './TemplatesSheet';
 import { filesService, opensInEditor } from '@/services/filesService';
 import {
@@ -123,6 +127,8 @@ export function DrivePage() {
   const [dropping, setDropping] = useState(false);
   const uploadRef = useRef<HTMLInputElement>(null);
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set());
+  const [quickLookIndex, setQuickLookIndex] = useState<number | null>(null);
 
   const all = files.data?.files ?? [];
   // Readings of forms that wait for a person (low confidence, a failed check, a required field missing).
@@ -220,8 +226,73 @@ export function DrivePage() {
     for (let n = 2; taken.has(name.toLowerCase()); n += 1) name = `${base} ${n}`;
     createFolder.mutate({ name, parentId }, { onSuccess: (f) => setNaming({ folder: f }) });
   };
+  const keyOf = (f: DriveFile) => `${f.type}:${f.id}`;
+  const selectedFiles = useMemo(() => shown.filter((f) => selectedKeys.has(keyOf(f))), [shown, selectedKeys]);
+  const toggleSelect = useCallback((f: DriveFile) => {
+    const k = `${f.type}:${f.id}`;
+    setSelectedKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(k)) next.delete(k);
+      else next.add(k);
+      return next;
+    });
+  }, []);
+  const clearSelection = useCallback(() => setSelectedKeys(new Set()), []);
+  const openQuickLook = useCallback(
+    (f: DriveFile) => {
+      const idx = shown.findIndex((item) => item.id === f.id && item.type === f.type);
+      if (idx >= 0) setQuickLookIndex(idx);
+    },
+    [shown]
+  );
+  const askAiAbout = useCallback(
+    (targets: DriveFile[]) => {
+      if (!targets.length) return;
+      router.push(`/chat?prompt=${encodeURIComponent(buildAskSelectedPrompt(targets))}`);
+    },
+    [router]
+  );
+
+  // RustyFiles-style keyboard shortcuts: Space opens Quick Look, Escape clears selection.
+  useEffect(() => {
+    if (quickLookIndex !== null || naming || moving || openFileId || templatesOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target as HTMLElement | null)?.isContentEditable) return;
+      if (e.key === ' ' && shown.length > 0) {
+        e.preventDefault();
+        const target = selectedFiles[0] ?? shown[0];
+        openQuickLook(target);
+      } else if (e.key === 'Escape' && selectedKeys.size > 0) {
+        clearSelection();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [quickLookIndex, naming, moving, openFileId, templatesOpen, shown, selectedFiles, selectedKeys.size, openQuickLook, clearSelection]);
+
+  const moveWithUndo = (file: DriveFile, target: string | null) => {
+    const prevFolder = known(file.folder_id) ? file.folder_id : null;
+    if (prevFolder === target) return;
+    move.mutate(
+      { items: [file], folderId: target },
+      {
+        onSuccess: () =>
+          toast.success(t('moved', { name: file.name, folder: target ? folderById.get(target)?.name ?? '' : t('my_files') }), {
+            action: {
+              label: t('undo'),
+              onClick: () => move.mutate({ items: [file], folderId: prevFolder }),
+            },
+          }),
+      }
+    );
+  };
+
   const fileActions: FileActions = {
     open,
+    quickLook: openQuickLook,
+    isSelected: (f) => selectedKeys.has(keyOf(f)),
+    toggleSelect,
     copyLink: (f) =>
       void navigator.clipboard.writeText(`${window.location.origin}${f.open_url}`).then(
         () => toast.success(t('link_copied')),
@@ -260,10 +331,7 @@ export function DrivePage() {
     }
     const file = all.find((f) => f.id === data.id && f.type === data.type);
     if (!file || file.folder_id === target) return;
-    move.mutate(
-      { items: [file], folderId: target },
-      { onSuccess: () => toast.success(t('moved', { name: file.name, folder: target ? folderById.get(target)?.name ?? '' : t('my_files') })) }
-    );
+    moveWithUndo(file, target);
   };
   const folderActions: FolderActions = {
     open: (f) => go({ folder: f.id }),
@@ -730,6 +798,28 @@ export function DrivePage() {
             </p>
           ) : null}
 
+          {selectedFiles.length > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+              <span className="font-medium">{t('selected_count', { count: selectedFiles.length })}</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" onClick={() => askAiAbout(selectedFiles)}>
+                  <Sparkles className="size-3.5" />
+                  {t('ask_ai_selected')}
+                </Button>
+                {selectedFiles.length === 1 ? (
+                  <Button size="sm" variant="outline" onClick={() => openQuickLook(selectedFiles[0])}>
+                    <Eye className="size-3.5" />
+                    {t('quick_look')}
+                  </Button>
+                ) : null}
+                <Button size="sm" variant="ghost" onClick={clearSelection}>
+                  <X className="size-3.5" />
+                  {t('clear_selection')}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
           {body()}
         </div>
       </section>
@@ -754,12 +844,22 @@ export function DrivePage() {
         exclude={moving?.folder?.id ?? null}
         onClose={() => setMoving(null)}
         onMove={(target) => {
-          if (moving?.file) move.mutate({ items: [moving.file], folderId: target });
+          if (moving?.file) moveWithUndo(moving.file, target);
           else if (moving?.folder) moveFolder.mutate({ id: moving.folder.id, parentId: target });
         }}
       />
       <FilePanel fileId={openFileId} projectId={projectId} onClose={() => showFile(null)} />
       <TemplatesSheet open={templatesOpen} projectId={projectId} onClose={() => setTemplatesOpen(false)} />
+      <QuickLookModal
+        files={shown}
+        index={quickLookIndex}
+        locationOf={locationOf}
+        onIndexChange={setQuickLookIndex}
+        onClose={() => setQuickLookIndex(null)}
+        onOpen={open}
+        onDownload={fileActions.download}
+        onAskAi={askAiAbout}
+      />
     </div>
   );
 }

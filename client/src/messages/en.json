@@ -17437,7 +17437,15 @@
     "decline": "Decline",
     "own_link_tip": "Your organization asks someone else to approve your own links. Ask {names}.",
     "drive_download": "Drive download link",
-    "expired": "Expired"
+    "expired": "Expired",
+    "made_with_aicser": "Made with Aicser",
+    "try_aicser": "Try Aicser free",
+    "try_aicser_desc": "Create, analyze, and share interactive work with AI",
+    "discover_label": "List in public Discover gallery",
+    "discover_hint": "Let others browse and learn from this public snapshot once approved",
+    "invite_friend_title": "Invite a friend or colleague",
+    "invite_friend_desc": "Share your personal link — earn {credits} bonus AI credits when they join",
+    "copy_invite": "Copy invite link"
   },
   "guide": {
     "community": "Join the Aicser community",
@@ -18903,8 +18911,8 @@
       "mark_done": "Mark “{subject}” done",
       "overdue": "Overdue",
       "no_tasks_today": "Nothing due today.",
-      "upgrade_title": "Upgrade this CRM",
-      "upgrade_body": "This CRM was made from an earlier version. Upgrading adds what the mini app needs ({missing}); nothing is removed.",
+      "upgrade_title": "Upgrade this app",
+      "upgrade_body": "This app was made from an earlier version. Upgrading adds what the mini app needs ({missing}); nothing is removed.",
       "upgrade_ask_admin": "Ask an admin of this app to upgrade it.",
       "upgrade_renames": "Choices renamed in your records",
       "upgrade_rename": "{from} → {to} ({count, plural, one {# record} other {# records}})",
@@ -19433,7 +19441,19 @@
     "reading_templates": "Reading templates",
     "export_all": "Export everything",
     "export_started": "Exporting your workspace. “{name}” appears in Uploads when it's ready.",
-    "export_failed": "Couldn't start the export: {reason}"
+    "export_failed": "Couldn't start the export: {reason}",
+    "quick_look": "Quick Look",
+    "quick_look_hint": "Press Enter to open in the full editor, or use the actions below to analyze or share.",
+    "quick_look_shortcuts": "Shortcuts: ← / → switch files · Enter open · Space or Esc close",
+    "select_item": "Select {name}",
+    "selected_count": "{count, plural, one {# file selected} other {# files selected}}",
+    "ask_ai": "Ask AI",
+    "ask_ai_selected": "Ask AI about selected",
+    "clear_selection": "Clear",
+    "share": "Share",
+    "prev": "Previous file",
+    "next": "Next file",
+    "undo": "Undo"
   },
   "files": {
     "not_found": "This file isn't here any more.",

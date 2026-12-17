@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Literal, Optional, Union
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,20 +21,27 @@ router = APIRouter()
 
 
 class LinkBody(BaseModel):
-    kind: Literal["chart", "dashboard"]
+    kind: Literal["chart", "dashboard", "session", "doc", "slides", "video", "picture", "app", "skill"]
     resource_id: UUID
     title: str = Field(default="", max_length=300)
     access: Literal["organization", "public"]
     live_data: bool = False
+    discoverable: bool = False
     expires_in_days: Optional[int] = Field(default=None, ge=1, le=3650)
     password: Optional[str] = Field(default=None, min_length=4, max_length=72)
     clear_password: bool = False
     allowed_domains: List[str] = Field(default_factory=list, max_length=50)
+    snapshot: Optional[Dict[str, Any]] = None
 
 
 class OpenBody(BaseModel):
     password: Optional[str] = Field(default=None, max_length=72)
     parent_origin: str = ""
+
+
+class ClaimReferralBody(BaseModel):
+    referral_code: str = Field(..., min_length=3, max_length=24)
+    source_slug: Optional[str] = Field(default=None, max_length=16)
 
 
 def _user_id(token: Union[str, dict]) -> str:
@@ -46,13 +53,51 @@ def _user_id(token: Union[str, dict]) -> str:
 
 
 async def _may_share(db: AsyncSession, kind: str, resource_id: str, user_id: str, token: Any) -> None:
-    from src.modules.embed.router import _require_resource_access
+    if kind not in S.KINDS:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Unsupported share kind: {kind}")
+    if kind in ("chart", "dashboard"):
+        from src.modules.embed.router import _require_resource_access
 
-    await _require_resource_access(db, resource_id, [kind], user_id)
-    if kind == "dashboard":
-        from src.modules.dashboards.permissions import enforce_publish_owner_edit
+        await _require_resource_access(db, resource_id, [kind], user_id)
+        if kind == "dashboard":
+            from src.modules.dashboards.permissions import enforce_publish_owner_edit
 
-        await enforce_publish_owner_edit(db, UUID(resource_id), token)
+            await enforce_publish_owner_edit(db, UUID(resource_id), token)
+        return
+    org_id = await get_user_organization_id(user_id, db)
+    if kind in ("doc", "slides", "video", "picture"):
+        from src.modules.office_files.models import OfficeFile
+
+        item = await db.get(OfficeFile, UUID(resource_id))
+        if item is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
+        owner_id = str(getattr(item, "owner_id", None) or getattr(item, "user_id", None) or "")
+        item_org = str(getattr(item, "organization_id", None) or "")
+        if owner_id != user_id and (not org_id or item_org != str(org_id)):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You cannot share this file.")
+        return
+    if kind == "session":
+        from src.core.edition import is_ee_enabled
+
+        if is_ee_enabled():
+            from src.modules.agent.models import AgentRun
+
+            run = await db.get(AgentRun, UUID(resource_id))
+            if run is not None and str(getattr(run, "user_id", "")) != user_id:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can only share your own sessions.")
+        return
+    if kind == "skill":
+        from src.core.edition import is_ee_enabled
+
+        if is_ee_enabled():
+            from src.modules.agent.models import AgentSkill
+
+            skill = await db.get(AgentSkill, UUID(resource_id))
+            if skill is None:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Skill not found")
+            if str(skill.owner_id) != user_id and (not org_id or str(getattr(skill, "organization_id", "") or "") != str(org_id)):
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You cannot share this skill.")
+        return
 
 
 async def _link_for_owner(db: AsyncSession, link_id: str, user_id: str, org_id: Optional[str]) -> ShareLink:
@@ -81,7 +126,8 @@ async def save_link(body: LinkBody, token: Union[str, dict] = Depends(JWTCookieB
     link = await S.save(db, kind=body.kind, resource_id=str(body.resource_id), org_id=str(org_id) if org_id else None,
                         user_id=user_id, title=body.title, access=body.access, live_data=body.live_data,
                         expires_in_days=body.expires_in_days, password=body.password,
-                        clear_password=body.clear_password, allowed_domains=body.allowed_domains)
+                        clear_password=body.clear_password, allowed_domains=body.allowed_domains,
+                        discoverable=body.discoverable, snapshot=body.snapshot)
     return {"link": await _with_review(db, link, user_id)}
 
 
@@ -159,7 +205,8 @@ async def decline(link_id: str, body: Decision, token: Union[str, dict] = Depend
 
 
 @router.post("/open/{slug}")
-async def open_link(slug: str, body: OpenBody, request: Request, db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+async def open_link(slug: str, body: OpenBody, request: Request, response: Response,
+                    db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
     """No sign-in needed for public links; organization links check who is asking."""
     try:
         viewer: Optional[Dict[str, Any]] = await get_current_user(request)
@@ -170,4 +217,39 @@ async def open_link(slug: str, body: OpenBody, request: Request, db: AsyncSessio
     # The link decides who may open it (public, or the organization's own people: checked in open_link), not the
     # viewer's organizations: a signed-in person from elsewhere opening a public link must see what it shares.
     tenant_scope.elevate("share link")
-    return await S.open_link(db, slug, password=body.password, parent_origin=body.parent_origin.strip(), viewer=viewer)
+    client_ip = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip() or (request.client.host if request.client else "")
+    result = await S.open_link(
+        db, slug, password=body.password, parent_origin=body.parent_origin.strip(), viewer=viewer, client_ip=client_ip)
+    csp = S.frame_ancestors_header(result.get("allowed_domains") or [])
+    if csp:
+        response.headers["Content-Security-Policy"] = csp
+    return result
+
+
+@router.get("/discover")
+async def discover(kind: Optional[str] = None, limit: int = 24,
+                   db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    """Opt-in public gallery of approved, discoverable shared artifacts (dashboards, sessions, skills, media)."""
+    from src.core import tenant_scope
+
+    tenant_scope.elevate("discover share links")
+    return {"items": await S.discover_links(db, kind=kind, limit=limit)}
+
+
+@router.get("/referral/me")
+async def my_referral(token: Union[str, dict] = Depends(JWTCookieBearer()),
+                      db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    """Current user's personal referral code, shareable invite path, and referral stats."""
+    return await S.referral_summary(db, _user_id(token))
+
+
+@router.post("/referral/claim")
+async def claim_referral(body: ClaimReferralBody, token: Union[str, dict] = Depends(JWTCookieBearer()),
+                         db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    """Attribute the signed-in user's signup to a personal referral code (idempotent; blocks self-referral)."""
+    from src.core import tenant_scope
+
+    tenant_scope.elevate("claim referral")
+    result = await S.record_referral_signup(
+        db, referral_code=body.referral_code, referred_user_id=_user_id(token), source_slug=body.source_slug)
+    return result or {"attributed": False}

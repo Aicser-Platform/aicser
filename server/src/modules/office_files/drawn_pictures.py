@@ -25,16 +25,17 @@ ELEMENTS = frozenset({
     "svg", "g", "defs", "title", "desc", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text",
     "tspan", "textPath", "linearGradient", "radialGradient", "stop", "clipPath", "mask", "pattern", "use", "symbol",
     "marker", "style", "filter", "feGaussianBlur", "feOffset", "feBlend", "feMerge", "feMergeNode", "feColorMatrix",
-    "feFlood", "feComposite", "feDropShadow", "feMorphology",
+    "feFlood", "feComposite", "feDropShadow", "feMorphology", "feTurbulence", "feDisplacementMap",
 })
 _URL = re.compile(r"url\(\s*(?!['\"]?#)[^)]*\)", re.I)
 _SYSTEM = (
     "You are an illustrator who draws in SVG. Draw what is asked as one self-contained SVG: flat, clean, modern "
-    "business illustration style unless another style is asked; a coherent colour palette (use the brand colours "
-    "when given); clear shapes; no photographs. Use only SVG drawing elements (paths, shapes, gradients, text). No "
-    "scripts, no <foreignObject>, no <image>, no links or fonts from outside. Keep words out of the picture unless "
-    "the request needs a label; when it does, use short labels in a sans-serif font. Answer with the SVG only, from "
-    "<svg to </svg>."
+    "business illustration style unless another style is asked (for hand-drawn, sketch, editorial paper-grain, or "
+    "artistic print styles, use SVG <filter> with feTurbulence/feDisplacementMap and diagonal <pattern> hatching); "
+    "a coherent colour palette (use the brand colours when given); clear shapes; no photographs. Use only SVG drawing "
+    "elements (paths, shapes, gradients, filters, patterns, text). No scripts, no <foreignObject>, no <image>, no "
+    "links or fonts from outside. Keep words out of the picture unless the request needs a label; when it does, use "
+    "short labels in a sans-serif or editorial serif font. Answer with the SVG only, from <svg to </svg>."
 )
 
 

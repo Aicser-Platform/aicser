@@ -10,11 +10,17 @@ import { AicserUi } from '@/components/aicser-ui/scope';
 import { Skeleton } from '@/components/aicser-ui/skeleton';
 import { EmbedBrandingFooter } from '@/components/embed/EmbedBrandingFooter';
 import { FeedSnapshotViewer } from '@/app/(dashboard)/feed/components/FeedSnapshotViewer';
+import { captureReferralFromSearch } from '@/services/referrals';
 import type { FeedItem } from '@/services/socialFeedService';
 
+type ShareKind = 'chart' | 'dashboard' | 'session' | 'doc' | 'slides' | 'video' | 'picture' | 'app' | 'skill';
+
 type Opened = {
-  kind: 'chart' | 'dashboard';
+  kind: ShareKind;
   title?: string | null;
+  access?: 'organization' | 'public';
+  referral_code?: string | null;
+  cta?: { label: string; action: string } | null;
   snapshot?: Record<string, unknown> | null;
   updated_at?: string | null;
   live_url?: string | null;
@@ -64,7 +70,8 @@ function ago(iso: string | null | undefined, t: ReturnType<typeof useTranslation
 export function ShareLinkPage() {
   const t = useTranslations('share_links');
   const slug = String(useParams()?.slug ?? '');
-  const embedded = useSearchParams()?.get('embed') === '1';
+  const searchParams = useSearchParams();
+  const embedded = searchParams?.get('embed') === '1';
   const [state, setState] = useState<State>({ status: 'opening' });
   const [password, setPassword] = useState('');
 
@@ -80,8 +87,18 @@ export function ShareLinkPage() {
 
   useEffect(() => load(), [load]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.location.search.includes('ref=')) {
+      captureReferralFromSearch(window.location.search, slug);
+    } else if (state.status === 'open' && state.link.referral_code) {
+      captureReferralFromSearch(`?ref=${encodeURIComponent(state.link.referral_code)}`, slug);
+    }
+  }, [slug, state]);
+
   const item = useMemo(() => {
     if (state.status !== 'open' || !state.link.snapshot) return null;
+    if (state.link.kind !== 'chart' && state.link.kind !== 'dashboard') return null;
     const { kind, title, snapshot } = state.link;
     return { id: slug, assetType: kind, title: title ?? '', renderMode: 'snapshot', asset: { snapshotPayload: snapshot } } as unknown as FeedItem;
   }, [state, slug]);
@@ -144,6 +161,21 @@ export function ShareLinkPage() {
     return <iframe src={state.link.live_url} title={state.link.title ?? ''} style={{ border: 0, width: '100%', height: '100vh' }} />;
   }
   const updated = ago(state.link.updated_at, t);
+  const refParam = searchParams?.get('ref') || state.link.referral_code || '';
+  const ctaHref = `/login?${new URLSearchParams({
+    mode: 'signup',
+    ...(refParam ? { ref: refParam } : {}),
+    from: slug,
+    kind: state.link.kind,
+  }).toString()}`;
+  const snap = (state.link.snapshot ?? {}) as Record<string, unknown>;
+  const sessionMessages = Array.isArray(snap.messages)
+    ? (snap.messages as Array<{ role?: string; content?: string }>)
+    : [];
+  const skillInputs = Array.isArray(snap.inputs)
+    ? (snap.inputs as Array<{ name?: string; label?: string }>)
+    : [];
+
   return (
     <AicserUi>
       <div className="aicser-embed-root min-h-screen bg-background">
@@ -153,7 +185,72 @@ export function ShareLinkPage() {
             {updated ? <p className="m-0 text-sm text-muted-foreground">{updated}</p> : null}
           </header>
         )}
-        <main style={{ padding: embedded ? 0 : 24 }}>{item ? <FeedSnapshotViewer item={item} /> : null}</main>
+        <main style={{ padding: embedded ? 0 : 24 }}>
+          {item ? <FeedSnapshotViewer item={item} /> : null}
+          {state.link.kind === 'session' ? (
+            <div className="mx-auto flex max-w-3xl flex-col gap-4">
+              {typeof snap.summary === 'string' && snap.summary && sessionMessages.length === 0 ? (
+                <div className="rounded-lg border bg-card p-5 text-sm leading-relaxed whitespace-pre-wrap">
+                  {snap.summary}
+                </div>
+              ) : null}
+              {sessionMessages.map((msg, idx) => (
+                <div
+                  key={idx}
+                  className={
+                    msg.role === 'user'
+                      ? 'ml-auto max-w-[85%] rounded-lg bg-primary/10 px-4 py-3 text-sm whitespace-pre-wrap'
+                      : 'rounded-lg border bg-card px-5 py-4 text-sm leading-relaxed whitespace-pre-wrap'
+                  }
+                >
+                  {msg.content}
+                </div>
+              ))}
+            </div>
+          ) : null}
+          {state.link.kind === 'skill' ? (
+            <div className="mx-auto max-w-2xl rounded-lg border bg-card p-6">
+              {typeof snap.description === 'string' ? (
+                <p className="mb-4 text-sm text-muted-foreground">{snap.description}</p>
+              ) : null}
+              {skillInputs.length > 0 ? (
+                <div className="mb-4 flex flex-wrap gap-2">
+                  {skillInputs.map((inp, idx) => (
+                    <span key={idx} className="rounded-md bg-muted px-2.5 py-1 text-xs font-medium">
+                      {inp.label || inp.name}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+              {typeof snap.instructions === 'string' ? (
+                <pre className="overflow-x-auto rounded-md bg-muted/50 p-4 text-xs leading-relaxed whitespace-pre-wrap">
+                  {snap.instructions}
+                </pre>
+              ) : null}
+            </div>
+          ) : null}
+          {['doc', 'slides', 'video', 'picture', 'app'].includes(state.link.kind) ? (
+            <div className="mx-auto max-w-3xl rounded-lg border bg-card p-6">
+              {typeof snap.summary === 'string' ? (
+                <p className="text-sm leading-relaxed whitespace-pre-wrap">{snap.summary}</p>
+              ) : null}
+              {typeof snap.preview_url === 'string' && state.link.kind === 'picture' ? (
+                <img src={snap.preview_url} alt={state.link.title ?? ''} className="mt-4 max-h-[70vh] w-full rounded-md object-contain" />
+              ) : null}
+            </div>
+          ) : null}
+        </main>
+        {!embedded && state.link.access === 'public' ? (
+          <div className="mx-auto my-6 flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 px-5 py-4">
+            <div>
+              <p className="m-0 text-sm font-medium">{t('made_with_aicser')}</p>
+              <p className="m-0 text-xs text-muted-foreground">{state.link.cta?.label || t('try_aicser_desc')}</p>
+            </div>
+            <Button asChild size="sm">
+              <a href={ctaHref}>{state.link.cta?.label || t('try_aicser')}</a>
+            </Button>
+          </div>
+        ) : null}
         <EmbedBrandingFooter />
       </div>
     </AicserUi>
