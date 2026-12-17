@@ -139,13 +139,17 @@ async def make_animated_video(caller: ToolCaller, args: Dict[str, Any]) -> Dict[
     if not brief and not args.get("scenes"):
         raise ToolError("Say what the video is about.")
     orientation = args.get("orientation") if args.get("orientation") in ORIENTATIONS else "landscape"
+    grammar = str(args.get("grammar") or F.DEFAULT_GRAMMAR)
+    if grammar not in F.VISUAL_GRAMMARS:
+        grammar = F.DEFAULT_GRAMMAR
     seconds = max(10.0, min(float(args.get("seconds") or 40), 120.0))
     try:
         if args.get("scenes"):
             film = F.clean_film({**args, "title": args.get("title") or brief[:80], "orientation": orientation,
-                                 "music": args.get("music") or "corporate"})
+                                 "grammar": grammar, "music": args.get("music") or "corporate"})
         else:
-            film = await F.write_script(brief, seconds=seconds, orientation=orientation)
+            film = await F.write_script(brief, seconds=seconds, orientation=orientation,
+                                        colors=args.get("colors"), grammar=grammar)
             for k in ("music", "score", "voice", "subtitles"):
                 if k in args:
                     film[k] = args[k]
@@ -189,6 +193,11 @@ _SCENE_FIELDS = {
         "kind": {"type": "string", "enum": ["whoosh", "pop", "chime", "click", "impact", "rise"]}}}},
 }
 _FILM_FIELDS = {
+    "grammar": {"type": "string",
+                "enum": ["corporate_clean", "editorial_vox", "kinetic_bang", "whiteboard_sketch", "math_3b1b", "artistic_print"],
+                "description": "Visual motion grammar: corporate_clean (executive KPI/keynote), editorial_vox (Vox-style paper/cutout explainer), "
+                               "kinetic_bang (high-energy kinetic typography), whiteboard_sketch (hand-drawn ink & hatching), "
+                               "math_3b1b (3Blue1Brown blackboard math/curves), artistic_print (risograph/poster art motion)."},
     "music": {"type": "string", "enum": ["calm", "upbeat", "corporate", "inspiring", "serious", "none"]},
     "score": {"type": "object", "description": "Music written as notes instead of a mood: {tempo, loop_beats, tracks: "
               "[{instrument: piano|pad|bass|pluck|drum, notes: [[beat, length, midi, loudness 0-1], …]}]}."},
@@ -265,9 +274,12 @@ TOOLS = [
 
 
 def register() -> None:
+    from src.modules.office_files import universal_output_tools
+
     registry = get_tool_registry()
     for spec in TOOLS:
         registry.register(ToolSpec(**{**spec.__dict__, "source": "office_files.media_tools"}))
+    universal_output_tools.register()
 
 
 register()

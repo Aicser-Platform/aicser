@@ -13,6 +13,7 @@ import { TrialGate, signedOutReason } from '@/components/sandbox/TrialGate';
 import GlobalPricingModal from '@/components/GlobalPricingModal';
 import { GuideHost } from '@/components/guide/GuideHost';
 import { UploadReadinessWatcher } from '@/components/prep/UploadReadinessWatcher';
+import { claimPendingReferralIfAuthenticated } from '@/services/referrals';
 import '@/app/globals.css';
 
 /** The screen recorder: above every page, so a recording goes on while moving around. */
@@ -42,6 +43,11 @@ function SubscriptionInitializer() {
   const { isAuthenticated } = useAuthStore();
 
   useEffect(() => {
+    if (!isAuthenticated) return;
+    void claimPendingReferralIfAuthenticated();
+  }, [isAuthenticated]);
+
+  useEffect(() => {
     if (!isAuthenticated || !isEE) return;
     // Trigger EE subscription store init whenever the user becomes authenticated.
     // Always init — don't skip on planType='team' since it may be stale from a
@@ -62,6 +68,11 @@ function SubscriptionInitializer() {
   // something explicitly refetches. Bringing the tab back into focus is a
   // reasonable, low-noise moment to check — refreshIfStale no-ops if the last
   // fetch was under a minute ago, so this doesn't hammer the API.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    void claimPendingReferralIfAuthenticated();
+  }, [isAuthenticated]);
+
   useEffect(() => {
     if (!isAuthenticated || !isEE) return;
     const onFocus = () => {

@@ -203,15 +203,20 @@ ce-fresh:
 # -- EE build
 ee:
 	$(EE) up -d --build
-# Same as `ee` but never builds server+client+worker in parallel (WSL OOM / swap thrash).
+# Same as `ee` but never builds server+client+worker in parallel (WSL OOM / swap thrash / vsock cred helper timeouts).
 ee-serial:
-	# Build one image at a time, then start from the new images. A single `up -d --build` built the
-	# images but sometimes left the containers on the old ones (2026-10-26).
-	COMPOSE_PARALLEL_LIMIT=1 $(EE) build
+	# Build one service image at a time (COMPOSE_BAKE=false prevents BuildKit bake from parallelizing metadata/cred lookups),
+	# then start from the new images. A single `up -d --build` sometimes left containers on old images (2026-10-26).
+	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 $(EE) build server
+	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 $(EE) build worker
+	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 $(EE) build notebook-runner
+	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 $(EE) build client
 	$(EE) up -d
 # Lean EE build for low-RAM hosts / VPS: slim Python flavor (no Prophet/Presidio/FFmpeg), serial build.
 ee-slim:
-	COMPOSE_PARALLEL_LIMIT=1 SERVER_FLAVOR=slim SERVER_WITH_FFMPEG=false NEXT_BUILD_CPUS=1 NEXT_BUILD_MAX_OLD_SPACE_SIZE=3072 $(EE) build
+	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 SERVER_FLAVOR=slim SERVER_WITH_FFMPEG=false NEXT_BUILD_CPUS=1 NEXT_BUILD_MAX_OLD_SPACE_SIZE=3072 $(EE) build server
+	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 SERVER_FLAVOR=slim SERVER_WITH_FFMPEG=false NEXT_BUILD_CPUS=1 NEXT_BUILD_MAX_OLD_SPACE_SIZE=3072 $(EE) build worker
+	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 SERVER_FLAVOR=slim SERVER_WITH_FFMPEG=false NEXT_BUILD_CPUS=1 NEXT_BUILD_MAX_OLD_SPACE_SIZE=3072 $(EE) build client
 	$(EE) up -d
 # Rebuild/restart the Code Mode + scheduled notebook runner (Pyodide/Deno).
 ee-notebooks:
