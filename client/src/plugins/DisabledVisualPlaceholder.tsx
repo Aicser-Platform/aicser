@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { StopOutlined } from '@ant-design/icons';
+import { Ban } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 interface DisabledVisualPlaceholderProps {
@@ -25,7 +25,7 @@ export const DisabledVisualPlaceholder: React.FC<DisabledVisualPlaceholderProps>
       className="flex h-full w-full flex-col items-center justify-center rounded-lg border border-dashed border-[var(--ant-color-border)] bg-[var(--ant-color-fill-quaternary)] px-6 py-8 text-center"
       style={{ minHeight }}
     >
-      <StopOutlined className="mb-2.5 text-2xl text-[var(--ant-color-text-tertiary)]" />
+      <Ban aria-hidden className="mb-2.5 size-6 text-[var(--ant-color-text-tertiary)]" />
       <div className="text-sm font-semibold text-[var(--ant-color-text)]">
         {t('disabled_title', { label: displayLabel })}
       </div>

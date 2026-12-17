@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { AicserUi } from '@/components/aicser-ui/scope';
-import { describeRule, type DescribableRule } from './accessSentence';
+import { describeRule, type DescribableRule } from './ruleSentence';
 
 /**
  * Renders a rule as the sentence an admin would say, with the parts they can

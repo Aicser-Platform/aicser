@@ -291,3 +291,48 @@ def _aicser_figures():
         images.append("data:image/png;base64," + base64.b64encode(buf.getvalue()).decode())
         plt.close(fig)
     return images
+
+# Both runtimes resolve these names against their own Pyodide lock. Approved
+# wheels are already installed during startup. Never execute shell commands.
+def _aicser_pip(source):
+    import json, re, shlex
+    lines = source.split("\n")
+    names = []
+    for i, line in enumerate(lines):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        match = re.fullmatch(r"(?:[%!]\s*)?pip3?\s+(install|list|freeze)\b(.*)", line.rstrip("\r"))
+        if not match:
+            break  # Everything after the first Python statement is Python, including strings.
+        action, args = match.groups()
+        words = shlex.split(args, comments=True)
+        if action != "install":
+            if words:
+                raise ValueError("Use %pip list or %pip freeze without options.")
+            lines[i] = "_aicser_list_packages()"
+            continue
+        specs = [w for w in words if w not in ("-q", "--quiet")]
+        if not specs:
+            raise ValueError("Give a package name, for example %pip install scikit-learn")
+        for spec in specs:
+            if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*(?:==[a-zA-Z0-9][a-zA-Z0-9.+!_-]*)?", spec):
+                raise ValueError("Use a package name or name==version. URLs, extras and other options aren't supported.")
+            names.append(re.sub(r"[-_.]+", "-", spec.split("==")[0]).lower())
+        lines[i] = f"_aicser_check_packages({specs!r})"
+    return json.dumps({"code": "\n".join(lines), "packages": list(dict.fromkeys(names))})
+
+def _aicser_check_packages(specs):
+    from importlib.metadata import version, PackageNotFoundError
+    for spec in specs:
+        name, _, pin = spec.partition("==")
+        try:
+            actual = version(name)
+        except PackageNotFoundError:
+            raise ValueError(f"{name} is unavailable. For extra pure-Python packages, ask an admin to approve name==version in Notebooks → Packages, then restart Python.") from None
+        if pin and pin != actual:
+            raise ValueError(f"Requested {spec}, but this notebook provides {name}=={actual}.")
+        print(f"Available: {name}=={actual}")
+
+def _aicser_list_packages():
+    from importlib.metadata import distributions
+    print("\n".join(sorted((f"{d.name}=={d.version}" for d in distributions()), key=str.lower)))

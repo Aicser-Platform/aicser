@@ -1,9 +1,18 @@
 'use client';
 
 import React from 'react';
-import { Modal } from 'antd';
-import { ExclamationCircleOutlined } from '@ant-design/icons';
+import { TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/aicser-ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/aicser-ui/dialog';
+import { Spinner } from '@/components/aicser-ui/spinner';
 import type { PluginStateItem } from '@/services/pluginService';
 
 interface PluginConfirmModalProps {
@@ -25,25 +34,30 @@ export const PluginConfirmModal: React.FC<PluginConfirmModalProps> = ({
   if (!plugin) return null;
 
   return (
-    <Modal
-      open={open}
-      title={
-        <span className="flex items-center gap-2">
-          <ExclamationCircleOutlined className="text-[var(--ant-color-warning)]" />
-          <span>{t('confirm_disable_title', { name: plugin.name })}</span>
-        </span>
-      }
-      okText={t('confirm_disable_ok')}
-      okButtonProps={{ danger: true, loading, 'data-testid': 'confirm-disable-plugin-btn' }}
-      cancelText={t('confirm_disable_cancel')}
-      onOk={onConfirm}
-      onCancel={onCancel}
-      destroyOnClose
-    >
-      <p className="mt-2 text-sm leading-relaxed text-[var(--ant-color-text-secondary)]">
-        {t('confirm_disable_body')}
-      </p>
-    </Modal>
+    <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <TriangleAlert className="size-4 text-amber-600 dark:text-amber-400" aria-hidden />
+            <span>{t('confirm_disable_title', { name: plugin.name })}</span>
+          </DialogTitle>
+          <DialogDescription className="mt-2 leading-relaxed">{t('confirm_disable_body')}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={onCancel}>
+            {t('confirm_disable_cancel')}
+          </Button>
+          <Button
+            variant="destructive"
+            disabled={loading}
+            onClick={onConfirm}
+            data-testid="confirm-disable-plugin-btn"
+          >
+            {loading ? <Spinner /> : null}
+            {t('confirm_disable_ok')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };
-

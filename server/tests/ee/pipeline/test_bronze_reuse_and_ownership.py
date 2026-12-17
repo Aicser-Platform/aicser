@@ -30,9 +30,14 @@ def _file_pipeline():
     )
 
 
+def _landing_in(bucket):
+    return AsyncMock(return_value=(SimpleNamespace(uri_for=lambda key: f"s3://{bucket}/{key}"), "", None))
+
+
 async def test_an_unchanged_upload_reuses_its_bronze(monkeypatch):
     from src.modules.pipeline.ingest import stage as ingest
 
+    monkeypatch.setattr(ingest, "_bronze_write_target", _landing_in("b"))
     landed = SimpleNamespace(id=uuid.uuid4(), row_count=40, storage_uri="s3://b/bronze/products/load_id=1/part-0.parquet",
                              partition_values={"load_id": "1", "source_file": "s3://b/staging/ecommerce.xlsx"})
     monkeypatch.setattr(ingest, "resolve_sheet_file", AsyncMock(return_value="s3://b/staging/ecommerce.xlsx"))
@@ -50,6 +55,30 @@ async def test_an_unchanged_upload_reuses_its_bronze(monkeypatch):
     assert out.outputs["bronze_object_id"] == str(landed.id)
     assert out.outputs["storage_uri"] == landed.storage_uri and out.outputs["reused"] is True
     assert out.rows == 40
+
+
+async def test_bronze_left_in_an_old_bucket_is_landed_again(monkeypatch):
+    """The workspace storage moved: the upload is unchanged, but its Bronze is not in today's bucket."""
+    from src.modules.pipeline.ingest import stage as ingest
+
+    landed = SimpleNamespace(id=uuid.uuid4(), row_count=40, storage_uri="s3://old/bronze/products/load_id=1/part-0.parquet",
+                             partition_values={"load_id": "1", "source_file": "staging/ecommerce.xlsx"})
+    monkeypatch.setattr(ingest, "_bronze_write_target", _landing_in("new"))
+    monkeypatch.setattr(ingest, "resolve_sheet_file", AsyncMock(return_value="staging/ecommerce.xlsx"))
+    monkeypatch.setattr(ingest, "_latest_bronze", AsyncMock(return_value=landed))
+
+    async def fake_write(batches, **kw):
+        return SimpleNamespace(object_key="k", storage_uri="s3://new/k", schema_snapshot={}, checksum="c", row_count=40, byte_size=10)
+
+    monkeypatch.setattr(ingest, "write_bronze", fake_write)
+    monkeypatch.setattr("src.modules.pipeline.ingest.file_source.FileSource.snapshot", lambda self, load_id: None)
+    session = AsyncMock()
+    session.execute.return_value = _result(scalar=SimpleNamespace(type="file", connection_config=None))
+    session.add = MagicMock()
+
+    out = await ingest.IngestStage().execute(_ctx(session, _file_pipeline()))
+
+    assert out.outputs["storage_uri"] == "s3://new/k" and not out.outputs.get("reused")
 
 
 async def test_a_new_upload_lands_and_retires_the_old_snapshot(monkeypatch):

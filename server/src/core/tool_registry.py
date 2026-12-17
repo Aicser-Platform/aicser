@@ -38,6 +38,7 @@ class ToolCaller:
     organization_id: Optional[str]
     project_id: Optional[str] = None
     run_id: Optional[str] = None
+    office_goal: str = ""
 
 
 def verify_by_preview(preview: Callable[["ToolCaller", Dict[str, Any]], Awaitable[Dict[str, Any]]]):

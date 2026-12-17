@@ -13,7 +13,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const BASELINE = { antdFiles: 2, antOverrides: 1074, important: 3642 };
+const BASELINE = { antdFiles: 2, antOverrides: 1028, important: 3641 };
 /** Theme shells still wrap Ant Design so leftover `.ant-*` CSS and `antd/dist/reset.css` stay themed. */
 const ANTD_REMAINING = [
   'ee/src/ee/components/Providers/BrandThemeProvider.tsx',

@@ -1,3 +1,4 @@
+import { designDocument, designPage } from '@/lib/office/design';
 import type { JSONContent } from '@tiptap/react';
 import { shownSections, type Report, type ReportKpi } from './report';
 import { countWords, documentText, type DocumentBody } from '@/lib/docs/model';
@@ -64,7 +65,8 @@ function kpiTable(kpis: ReportKpi[]): JSONContent {
  */
 export function reportToDocument(
   report: Report,
-  date = new Date()
+  date = new Date(),
+  template = report.template ?? 'auto'
 ): { title: string; body: DocumentBody; meta: Record<string, unknown> } {
   const title = report.title || 'Analysis report';
   const blocks: JSONContent[] = [heading(1, title), paragraph(text(reportByline(report, date), colored(MUTED)))];
@@ -110,7 +112,7 @@ export function reportToDocument(
   const content: JSONContent = { type: 'doc', content: blocks };
   return {
     title,
-    body: { content, page: { size: 'a4', margins: 'normal', orientation: 'portrait' } },
+    body: { content: designDocument(content, template), page: designPage(template, title, { size: 'a4', margins: 'normal', orientation: 'portrait' }) },
     meta: { words: countWords(documentText(content)) },
   };
 }

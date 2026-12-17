@@ -131,7 +131,7 @@ async function run(input: {
   };
   // Pyodide packages this runner doesn't carry: fetched through Aicser (checked against the lock
   // file there and here), dependencies first, so notebooks run the same as in the browser.
-  const ensurePyodide = async (source: string) => {
+  const ensurePyodide = async (source: string, packages: string[]) => {
     const imports = py.pyodide_py.code.find_imports(source).toJs() as string[];
     const order: string[] = [];
     const visit = (key: string) => {
@@ -139,6 +139,9 @@ async function run(input: {
       for (const dep of lock.packages[key].depends ?? []) visit(dep);
       order.push(key);
     };
+    for (const name of packages) {
+      if (typeof name === "string" && Object.hasOwn(lock.packages, name)) visit(name);
+    }
     for (const name of imports) {
       const key = byImport.get(name);
       if (key) visit(key);
@@ -210,8 +213,10 @@ async function run(input: {
           await py.loadPackage("matplotlib", quiet);
           py.runPython("import matplotlib\nmatplotlib.use('AGG')");
         }
-        await ensurePyodide(cell.source);
         py.globals.set("_aicser_src", cell.source);
+        const { code, packages } = JSON.parse(py.runPython("_aicser_pip(_aicser_src)"));
+        await ensurePyodide(code, packages);
+        py.globals.set("_aicser_src", code);
         const prepared = py.runPython("_aicser_prepare(_aicser_src)");
         py.runPython("del _aicser_src");
         const value = await py.runPythonAsync(prepared);

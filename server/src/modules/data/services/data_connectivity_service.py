@@ -2546,9 +2546,11 @@ class DataConnectivityService:
                                 {"name": col[0], "type": col[1]}
                                 for col in schema_result
                             ],
+                            # fetchall, not fetchone: DuckDB 2 refuses to register the next
+                            # sheet while a result is still open, which dropped every later sheet.
                             "row_count": conn.execute(
                                 f"SELECT COUNT(*) FROM {table_name}"
-                            ).fetchone()[0],
+                            ).fetchall()[0][0],
                         }
 
                         all_schemas[sheet] = {

@@ -8,7 +8,8 @@ import { selectionPending } from './selectionSync';
 // its blocks (list items one by one) and puts a blank gap (a widget decoration, never saved) in front of the first
 // block that would cross the bottom of a page, so that block starts on the next page. A page break node always
 // moves what follows to the next page. The editor draws the page sheets behind the text (DocumentEditor).
-// A single block taller than a page (a long table or code block) is not split: it runs on over the gap.
+// A table splits between its rows (rows joined by a merged cell stay together). Any other single block taller than a
+// page (a long code block, one very tall row) is not split: it runs on over the gap.
 
 /** Page layout in CSS px of the editor's own coordinates (zoom does not change them). */
 export interface PageGeometry {
@@ -24,6 +25,8 @@ export interface PageUnit {
   top: number;
   height: number;
   pageBreak?: boolean;
+  /** A heading, or a table's header row: never the last thing on a page, away from what it heads. */
+  keepNext?: boolean;
 }
 
 export interface PageGap {
@@ -38,13 +41,19 @@ export function layoutPages(units: readonly PageUnit[], g: PageGeometry): { gaps
   let page = 0;
   let forceNext = false;
   let bottom = 0;
-  for (const unit of units) {
+  units.forEach((unit, i) => {
     const top = unit.top + shift;
     const k = Math.max(page, Math.floor(top / g.stride));
     const pageTop = k * g.stride;
     const pageEnd = pageTop + g.contentHeight;
-    const fits = unit.height <= g.contentHeight;
-    const crosses = top + unit.height > pageEnd + 0.5 && fits && top > pageTop + 2;
+    // A heading, then a table's header row, then its first row: all of them move together.
+    let last = i;
+    while (units[last]?.keepNext) last += 1;
+    const next = last > i ? units[last] : undefined;
+    const withNext = next && !next.pageBreak ? next.top + next.height - unit.top : 0;
+    const need = withNext > 0 && withNext <= g.contentHeight ? withNext : unit.height;
+    const fits = need <= g.contentHeight;
+    const crosses = top + need > pageEnd + 0.5 && fits && top > pageTop + 2;
     if (forceNext || top >= pageEnd || crosses) {
       // Whole pixels: the browser measures blocks in whole pixels, so a fractional gap came back ±0.5 px off on the
       // next measure and the gaps were redrawn forever (each redraw scrolled the page back to the cursor).
@@ -57,7 +66,7 @@ export function layoutPages(units: readonly PageUnit[], g: PageGeometry): { gaps
     }
     forceNext = !!unit.pageBreak;
     bottom = unit.top + shift + unit.height;
-  }
+  });
   let pages = Math.max(1, Math.floor(Math.max(0, bottom - 1) / g.stride) + 1);
   if (forceNext) pages += 1;
   return { gaps, pages };
@@ -66,13 +75,42 @@ export function layoutPages(units: readonly PageUnit[], g: PageGeometry): { gaps
 /** Blocks laid out one by one: list items and quoted blocks rather than the whole list or quote. */
 const CONTAINERS = new Set(['bulletList', 'orderedList', 'taskList', 'blockquote']);
 
-function unitPositions(doc: PMNode): Array<{ pos: number; pageBreak: boolean }> {
-  const out: Array<{ pos: number; pageBreak: boolean }> = [];
+type UnitAt = Pick<PageUnit, 'pos' | 'pageBreak' | 'keepNext'> & {
+  /** First and last table row of the unit (it is measured from one to the other). */
+  rows?: { first: number; last: number };
+};
+
+/** A table's rows as units: rows joined by a merged cell are one. The first takes the table's own position, so a gap
+ * before it goes above the table, not inside it. */
+export function tableUnits(table: PMNode, tablePos: number): UnitAt[] {
+  const out: UnitAt[] = [];
+  let joinedTo = 0; // rows before this index hang on a merged cell above
+  table.forEach((row, offset, index) => {
+    const pos = tablePos + 1 + offset;
+    let header = row.childCount > 0;
+    let end = index + 1;
+    row.forEach((cell) => {
+      if (cell.type.name !== 'tableHeader') header = false;
+      end = Math.max(end, index + (Number(cell.attrs.rowspan) || 1));
+    });
+    const open = out[out.length - 1];
+    if (open?.rows && index < joinedTo) open.rows.last = pos;
+    else out.push({ pos: index ? pos : tablePos, rows: { first: pos, last: pos }, keepNext: index === 0 && header });
+    joinedTo = Math.max(joinedTo, end);
+  });
+  // A table of only a header row heads nothing.
+  if (out.length === 1) out[0]!.keepNext = false;
+  return out;
+}
+
+function unitPositions(doc: PMNode): UnitAt[] {
+  const out: UnitAt[] = [];
   const walk = (node: PMNode, start: number) =>
     node.forEach((child, offset) => {
       const pos = start + offset;
       if (CONTAINERS.has(child.type.name)) walk(child, pos + 1);
-      else out.push({ pos, pageBreak: child.type.name === 'pageBreak' });
+      else if (child.type.name === 'table' && child.childCount) out.push(...tableUnits(child, pos));
+      else out.push({ pos, pageBreak: child.type.name === 'pageBreak', keepNext: child.type.name === 'heading' });
     });
   walk(doc, 0);
   return out;
@@ -95,19 +133,31 @@ interface GapSpec {
 
 /** A blank gap of `height` px in front of the block at `pos`: the rest of the page, the space between pages and
  * the next page's top margin. Never part of the document. */
-const gapDecoration = ({ pos, height }: PageGap) =>
-  Decoration.widget(
+function gapDecoration(doc: PMNode, { pos, height }: PageGap) {
+  // Between two rows of a table only a row is allowed.
+  const { parent } = doc.resolve(pos);
+  const inTable = parent.type.name === 'table';
+  return Decoration.widget(
     pos,
     () => {
-      const el = document.createElement('div');
+      const el = document.createElement(inTable ? 'tr' : 'div');
+      if (inTable) {
+        const cell = document.createElement('td');
+        let columns = 0;
+        parent.firstChild?.forEach((c) => (columns += Number(c.attrs.colspan) || 1));
+        cell.colSpan = columns;
+        cell.style.height = `${height}px`;
+        el.append(cell);
+      }
       el.className = 'doc-page-gap';
       el.contentEditable = 'false';
       el.setAttribute('aria-hidden', 'true');
       el.style.height = `${height}px`;
       return el;
     },
-    { side: -1, ignoreSelection: true, key: `gap-${height.toFixed(1)}`, gapHeight: height }
+    { side: -1, ignoreSelection: true, key: `gap-${inTable ? 'row-' : ''}${height.toFixed(1)}`, gapHeight: height }
   );
+}
 
 export const paginationKey = new PluginKey<DecorationSet>('pagination');
 
@@ -157,13 +207,15 @@ function measure(view: EditorView, storage: PaginationStorage): boolean {
   const units: PageUnit[] = [];
   let gi = 0;
   let before = 0;
-  for (const { pos, pageBreak } of unitPositions(view.state.doc)) {
+  for (const { pos, rows, ...kind } of unitPositions(view.state.doc)) {
     while (gi < current.length && current[gi]!.pos <= pos) before += current[gi++]!.height;
-    const dom = view.nodeDOM(pos);
+    const dom = view.nodeDOM(rows?.first ?? pos);
     if (!(dom instanceof HTMLElement)) continue;
     const top = topIn(dom, view.dom);
     if (top === null) continue;
-    units.push({ pos, top: top - before, height: dom.offsetHeight, pageBreak });
+    const end = rows && rows.last !== rows.first ? view.nodeDOM(rows.last) : dom;
+    const height = end instanceof HTMLElement ? end.offsetTop + end.offsetHeight - dom.offsetTop : dom.offsetHeight;
+    units.push({ pos, top: top - before, height, ...kind });
   }
 
   const { gaps, pages } = layoutPages(units, g);
@@ -173,7 +225,12 @@ function measure(view: EditorView, storage: PaginationStorage): boolean {
     // Within a pixel is the same layout: redrawing for less only flickers (and moves the view in WebKit).
     gaps.every((gap, i) => gap.pos === current[i]!.pos && Math.abs(gap.height - current[i]!.height) <= 1);
   if (same) return true;
-  const tr = view.state.tr.setMeta(paginationKey, gaps.map(gapDecoration)).setMeta('addToHistory', false);
+  const tr = view.state.tr
+    .setMeta(
+      paginationKey,
+      gaps.map((gap) => gapDecoration(view.state.doc, gap))
+    )
+    .setMeta('addToHistory', false);
   keepDomSelection(view, tr);
   view.dispatch(tr);
   return true;

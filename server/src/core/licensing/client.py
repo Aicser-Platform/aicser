@@ -110,6 +110,8 @@ async def activate(
             "instance_id": instance_id,
             "fingerprint": fingerprint,
             "product_version": product_version,
+            # Lets the license server refuse an Aicser Desktop key before it uses a seat here.
+            "product": "aicser",
         },
     )
     return ActivationResult(

@@ -31,6 +31,7 @@ export interface ReportRecommendation {
 }
 
 export interface Report {
+  template?: string;
   title: string;
   /** brief / standard / comprehensive. */
   tier: string;

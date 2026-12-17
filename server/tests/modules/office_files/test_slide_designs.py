@@ -238,3 +238,72 @@ def test_any_slide_can_be_redesigned_from_its_own_words(design):
     if design not in ("quote",):
         assert "How we improve" in str(slide["elements"])
     assert D._split("Plan: agree the goal") == ("Plan", "agree the goal") and D._split("Just words") == ("Just words", "")
+
+
+def test_office_catalogue_and_precedence():
+    import json
+    from pathlib import Path
+
+    from src.modules.office_files.office_designs import CATALOG, choice
+
+    web = Path(__file__).resolve().parents[4] / "client/src/lib/office/officeDesigns.json"
+    assert list(CATALOG.values()) == json.loads(web.read_text())
+    assert choice("Blue Pulse [Office design: iris]", "brief") == "iris"
+    assert choice("Use Board Brief", "iris") == "brief"
+    assert choice("", "missing") == "classic"
+
+
+@pytest.mark.parametrize("template", ["brief", "pulse", "iris", "orbit"])
+@pytest.mark.parametrize("layout", sorted(D.DESIGNS))
+def test_office_templates(layout, template):
+    from src.modules.office_files.office_designs import CATALOG, restyle
+
+    p = CATALOG[template]
+    assert D.contrast(p["ink"], p["paper"]) >= 4.5
+    assert D.contrast(p["accent"], "#ffffff") >= 4.5
+    body = SB.new_presentation([{"design": layout, **SAMPLES[layout], "notes": "Keep me"}], template=template)
+    slide = body["slides"][0]
+    for e in slide["elements"]:
+        x, y, w, h = e["x"], e["y"], e["w"], e["h"]
+        if e.get("rotation") in (90, -90, 270):
+            x, y, w, h = x + (w - h) / 2, y + (h - w) / 2, h, w
+        assert min(x, y) >= -0.5
+        assert x + w <= 960.5
+        assert y + h <= 540.5
+        if e["kind"] == "text" and e.get("text"):
+            st = e["style"]
+            assert SB.fits(e["text"], e["w"], e["h"], st["fontSize"], st["bold"], st["bullets"])
+    words = [e["text"] for e in slide["elements"] if e.get("text")]
+    restyle(body, CATALOG["iris"])
+    assert slide["notes"] == "Keep me"
+    assert words == [e["text"] for e in slide["elements"] if e.get("text")]
+
+
+@pytest.mark.parametrize("template", ["brief", "pulse", "iris", "orbit"])
+@pytest.mark.parametrize("count", range(1, 7))
+def test_office_long_and_khmer(template, count):
+    specs = [
+        {"design": "process", "title": "How to plan and measure the customer experience " * 3,
+         "steps": [{"label": f"Phase {i}", "detail": DETAIL} for i in range(count)]},
+        {"design": "big_number", "title": "លទ្ធផលប្រចាំខែ",
+         "stats": [{"label": "ការលក់", "value": str(i)} for i in range(count)]},
+    ]
+    first, second = SB.new_presentation(specs, template=template)["slides"]
+    assert any(e["style"].get("fontFamily") == "Kantumruy Pro" for e in second["elements"])
+    for slide in (first, second):
+        for e in slide["elements"]:
+            assert 0 <= e["x"] <= 960.1 - e["w"]
+            assert 0 <= e["y"] <= 540.1 - e["h"]
+            if e.get("text"):
+                assert SB.fits(e["text"], e["w"], e["h"], e["style"]["fontSize"], e["style"]["bold"])
+
+
+def test_explicit_design_applies_to_theme_operations():
+    from src.modules.office_files.agent_tools import _design_ops
+
+    caller = ToolCaller(user_id="demo", organization_id=None, office_goal="Use Blue Pulse")
+    ops = _design_ops(caller, [{"op": "set_theme", "template": "iris", "theme": "brand"}])
+    body = SB.new_presentation([{"title": "Report", "notes": "Keep"}])
+    result, _, _ = apply_slide_operations(body, "Report", ops)
+    assert result["template"] == "pulse"
+    assert result["slides"][0]["notes"] == "Keep"

@@ -237,7 +237,8 @@ def outline(body: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 
 def new_presentation(slides: List[Dict[str, Any]], theme_id: Optional[str] = None,
-                     brand: Optional[Dict[str, Any]] = None, look: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                     brand: Optional[Dict[str, Any]] = None, look: Optional[Dict[str, Any]] = None,
+                     template: Optional[str] = None) -> Dict[str, Any]:
     """A presentation from slide descriptions; ``look`` is the organization's slide template (slide_template)."""
     from src.modules.office_files import slide_designs as D
     from src.modules.office_files.slide_template import dress
@@ -247,7 +248,12 @@ def new_presentation(slides: List[Dict[str, Any]], theme_id: Optional[str] = Non
         body["themeId"], body["brand"] = BRAND_THEME, brand
     pal = D.palette_for(body)
     specs = [part for s in (slides or []) if isinstance(s, dict) for part in split_long(s)]
-    built = [dress(build_slide(s, pal), look) for s in specs[:MAX_SLIDES]]
+    from .office_designs import design, draw
+
+    selected = design(template)
+    built = [draw(s, selected) if selected else dress(build_slide(s, pal), look) for s in specs[:MAX_SLIDES]]
+    if selected:
+        body["template"] = template
     body["slides"] = built or [build_slide({"layout": "title"})]
     return body
 

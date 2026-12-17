@@ -1,5 +1,7 @@
 'use client';
 
+import { DesignPicker, useOfficeDesign } from '@/components/office/DesignPicker';
+import { designFile } from '@/lib/office/design';
 import { TemplateGallery } from './TemplateGallery';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, Trash2, UserRound } from 'lucide-react';
@@ -70,8 +72,12 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
   });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['office-files', store.kind] });
 
+  const { value: design } = useOfficeDesign();
   const create = useMutation({
-    mutationFn: async (make?: () => NewFile<Body>) => store.create((make ?? props.blank)(), projectId),
+    mutationFn: async (make?: () => NewFile<Body>) => {
+      const made = (make ?? props.blank)();
+      return store.create({ ...made, body: designFile(made.body, design, made.title) }, projectId);
+    },
     onSuccess: (item) => open(item.id),
     onError: (error) => toast.error(t('create_failed', { noun, error: message(error) })),
   });
@@ -119,7 +125,12 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
       title={title}
       subtitle={subtitle}
       noun={noun}
-      headerActions={props.headerActions}
+      headerActions={
+        <>
+          {props.headerActions}
+          {(noun === 'presentation' || noun === 'document') && <DesignPicker inHeader />}
+        </>
+      }
       importLabel={props.importFile.label}
       newLabel={newLabel}
       onImport={(file) => importing.mutate(file)}

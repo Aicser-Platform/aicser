@@ -20,7 +20,7 @@ import {
   isNullOperator,
   tableOptionsFor,
   type RuleFormValue,
-} from './policyForm';
+} from './policyFormRules';
 
 /**
  * One row filter rule: table / column / operator / value type / value, plus

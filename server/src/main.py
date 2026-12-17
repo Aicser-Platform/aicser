@@ -320,8 +320,14 @@ async def exception_handler(request: Request, exc: Exception):
     tb = "\n".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
     logger.error("Unhandled exception for path=%s: %s", request.url.path, tb)
     expose = os.getenv("EXPOSE_TRACES", "false").lower() in ("1", "true")
+    # This answer is written outside CORSMiddleware. Without these headers a browser or the desktop app hides it
+    # and the person is told they have no connection.
+    origin = request.headers.get("origin")
+    headers = {"Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true", "Vary": "Origin"} \
+        if origin in allowed_origins else None
     return JSONResponse(
         status_code=500,
+        headers=headers,
         content=error_body(
             "internal_server_error",
             "An unexpected error occurred. Please try again.",

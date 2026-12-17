@@ -1,15 +1,12 @@
 'use client';
 
 import React from 'react';
-import { Badge, Switch, Tag, Tooltip } from 'antd';
-import {
-  ApiOutlined,
-  BarChartOutlined,
-  DatabaseOutlined,
-  LockOutlined,
-  ThunderboltOutlined,
-} from '@ant-design/icons';
+import { ChartColumn, Database, Lock, Plug, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/aicser-ui/badge';
+import { StatusBadge } from '@/components/aicser-ui/page';
+import { Switch } from '@/components/aicser-ui/switch';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import type { PluginContributionItem, PluginStateItem } from '@/services/pluginService';
 
 interface PluginCardProps {
@@ -25,30 +22,34 @@ function renderContributionTag(
 ) {
   if (contrib.kind === 'visual') {
     return (
-      <Tag key={`v-${idx}`} color="blue" icon={<BarChartOutlined />}>
+      <Badge key={`v-${idx}`} className="bg-blue-500/15 text-blue-700 dark:text-blue-300">
+        <ChartColumn aria-hidden />
         {t('contrib_visual', { name: contrib.label || contrib.chart_type || '' })}
-      </Tag>
+      </Badge>
     );
   }
   if (contrib.kind === 'connector') {
     return (
-      <Tag key={`c-${idx}`} color="purple" icon={<DatabaseOutlined />}>
+      <Badge key={`c-${idx}`} className="bg-purple-500/15 text-purple-700 dark:text-purple-300">
+        <Database aria-hidden />
         {t('contrib_connector', { name: contrib.label || contrib.db_type || '' })}
-      </Tag>
+      </Badge>
     );
   }
   if (contrib.kind === 'ai_skill') {
     return (
-      <Tag key={`s-${idx}`} color="green" icon={<ThunderboltOutlined />}>
+      <Badge key={`s-${idx}`} className="bg-green-500/15 text-green-700 dark:text-green-300">
+        <Zap aria-hidden />
         {t('contrib_ai_skill', { name: contrib.skill_name || '' })}
-      </Tag>
+      </Badge>
     );
   }
   if (contrib.kind === 'mcp_server') {
     return (
-      <Tag key={`m-${idx}`} color="cyan" icon={<ApiOutlined />}>
+      <Badge key={`m-${idx}`} className="bg-cyan-500/15 text-cyan-700 dark:text-cyan-300">
+        <Plug aria-hidden />
         {t('contrib_mcp', { name: contrib.server_name || '' })}
-      </Tag>
+      </Badge>
     );
   }
   return null;
@@ -65,38 +66,33 @@ export const PluginCard: React.FC<PluginCardProps> = ({
   return (
     <div
       data-testid={`plugin-card-${plugin.id}`}
-      className="flex flex-col justify-between gap-4 rounded-lg border border-[var(--ant-color-border)] bg-[var(--ant-color-bg-container)] p-4 transition-shadow hover:shadow-sm sm:flex-row sm:items-center"
+      className="flex flex-col justify-between gap-4 rounded-lg border bg-card p-4 transition-shadow hover:shadow-sm sm:flex-row sm:items-center"
     >
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold text-[var(--ant-color-text)]">
+          <span className="text-sm font-semibold text-foreground">
             {plugin.name}
           </span>
-          <Tag className="m-0 text-[11px]">v{plugin.version}</Tag>
+          <Badge variant="secondary">v{plugin.version}</Badge>
           {plugin.active ? (
-            <Badge
-              status="success"
-              text={<span className="text-xs text-[var(--ant-color-success)]">{t('status_active')}</span>}
-            />
+            <StatusBadge tone="good" label={t('status_active')} />
           ) : !plugin.entitled ? (
-            <Tag color="gold" icon={<LockOutlined />} className="m-0 text-xs">
+            <Badge variant="warning">
+              <Lock aria-hidden />
               {t('status_upgrade_required')}
-            </Tag>
+            </Badge>
           ) : (
-            <Badge
-              status="default"
-              text={<span className="text-xs text-[var(--ant-color-text-tertiary)]">{t('status_disabled')}</span>}
-            />
+            <StatusBadge tone="neutral" label={t('status_disabled')} />
           )}
           {plugin.author && (
-            <span className="text-xs text-[var(--ant-color-text-quaternary)]">
+            <span className="text-xs text-muted-foreground">
               {t('by_author', { author: plugin.author })}
             </span>
           )}
         </div>
 
         {plugin.description && (
-          <p className="mt-1 mb-2.5 text-xs leading-relaxed text-[var(--ant-color-text-secondary)]">
+          <p className="mt-1 mb-2.5 text-xs leading-relaxed text-muted-foreground">
             {plugin.description}
           </p>
         )}
@@ -108,25 +104,28 @@ export const PluginCard: React.FC<PluginCardProps> = ({
 
       <div className="flex shrink-0 items-center gap-3 self-end sm:self-center">
         {!plugin.entitled ? (
-          <Tooltip
-            title={t('requires_feature', { feature: plugin.requires_feature || 'enterprise' })}
-          >
-            <span>
-              <Switch
-                aria-label={toggleAriaLabel}
-                data-testid={`plugin-toggle-${plugin.id}`}
-                checked={false}
-                disabled
-              />
-            </span>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span>
+                <Switch
+                  data-testid={`plugin-toggle-${plugin.id}`}
+                  aria-label={toggleAriaLabel}
+                  checked={false}
+                  disabled
+                />
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>
+              {t('requires_feature', { feature: plugin.requires_feature || 'enterprise' })}
+            </TooltipContent>
           </Tooltip>
         ) : (
           <Switch
             aria-label={toggleAriaLabel}
             data-testid={`plugin-toggle-${plugin.id}`}
             checked={plugin.enabled}
-            loading={loading}
-            onChange={(checked) => onToggle(plugin, checked)}
+            disabled={loading}
+            onCheckedChange={(checked) => onToggle(plugin, checked)}
           />
         )}
       </div>

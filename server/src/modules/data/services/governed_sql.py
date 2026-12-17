@@ -133,9 +133,10 @@ async def load_source_for(caller: Caller, data_source_id: str) -> Dict[str, Any]
     return source
 
 
-async def run_sql(caller: Caller, source: Dict[str, Any], sql: str) -> Dict[str, Any]:
+async def run_sql(caller: Caller, source: Dict[str, Any], sql: str, max_rows: Optional[int] = None) -> Dict[str, Any]:
     """Run ``sql`` as ``caller`` (row security applied). Returns {columns, rows}; raises 400 with
-    the engine's message when the query fails."""
+    the engine's message when the query fails. A query returns at most 10,000 rows, whatever its own
+    LIMIT says; a job that needs whole tables passes ``max_rows``."""
     from src.modules.data.services.multi_engine_query_service import get_multi_engine_query_service
 
     identity = QueryIdentity(
@@ -153,6 +154,7 @@ async def run_sql(caller: Caller, source: Dict[str, Any], sql: str) -> Dict[str,
             "user_id": caller.user_id,
         },
         identity=identity,
+        **({"max_rows": int(max_rows)} if max_rows else {}),
     )
     if not result.get("success"):
         raise HTTPException(status_code=400, detail=str(result.get("error") or "The query failed."))

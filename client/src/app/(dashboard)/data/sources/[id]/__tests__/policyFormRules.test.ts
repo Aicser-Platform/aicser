@@ -6,7 +6,7 @@ import {
   buildRulePayload,
   columnOptionsFor,
   tableOptionsFor,
-} from '../_components/policy/policyForm';
+} from '../_components/policy/policyFormRules';
 
 const schema = {
   tables: [

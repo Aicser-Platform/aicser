@@ -168,6 +168,7 @@ async def test_an_earlier_crm_is_upgraded_without_losing_anything(env):
         await conn.execute(sa.text("UPDATE app_definitions SET template = 'crm' WHERE id = :i"), {"i": made["id"]})
     app = await S.load(made["id"], org)
     acc = await S.write_record(app, "accounts", {"name": "ABA"}, USER)
+    old_lead = await S.write_record(app, "leads", {"name": "Rep", "company": "aba"}, USER)
     won = await S.write_record(app, "deals", {"title": "POS", "account": acc["id"], "amount": 500, "stage": "Won"}, USER)
     prop = await S.write_record(app, "deals", {"title": "Loans", "account": acc["id"], "amount": 900, "stage": "Proposal"}, USER)
     act = await S.write_record(app, "activities", {"subject": "Call", "due": "2026-11-30"}, USER)
@@ -183,6 +184,7 @@ async def test_an_earlier_crm_is_upgraded_without_losing_anything(env):
 
     out = await upgrade.apply(made["id"], org, USER, app.version)
     app = await S.load(made["id"], org)
+    assert (await S.get_record(app, "leads", old_lead["id"]))["account"] == acc["id"]
     assert not experience.missing(app) and not upgrade.available(app)
     assert (await S.get_record(app, "deals", won["id"]))["stage"] == "Closed Won"
     assert (await S.get_record(app, "deals", prop["id"]))["stage"] == "Proposal Sent"
@@ -376,8 +378,7 @@ async def test_a_contact_joins_the_company_of_their_work_email(env):
     known = await S.write_record(app, "accounts", {"name": "DataCon Co., Ltd.", "website": "www.datacon.com"}, USER)
     assert known["website"] == "https://www.datacon.com"
     makara = await S.write_record(app, "contacts", {"full_name": "Makara Sok", "email": "makara.sok@datacon.com"}, USER)
-    out = await crm.company_for_contact(app, makara["id"], USER, me)
-    assert (out["created"], out["account"]["id"], out["contact"]["account"]) == (False, known["id"], known["id"])
+    assert makara["account"] == known["id"]
     with pytest.raises(S.AppError, match="already has a company"):
         await crm.company_for_contact(app, makara["id"], USER, me)
     # An unknown domain makes the company, named from it, with its website (so its logo shows).

@@ -81,7 +81,7 @@ export function registerPythonCompletion(monaco: Monaco): void {
   registered = true;
   const Kind = monaco.languages.CompletionItemKind;
   monaco.languages.registerCompletionItemProvider('python', {
-    triggerCharacters: ['.', '[', '"', "'"],
+    triggerCharacters: ['%', '.', '[', '"', "'"],
     provideCompletionItems(model, position) {
       const before = model.getValueInRange({
         startLineNumber: position.lineNumber, startColumn: 1,
@@ -92,6 +92,13 @@ export function registerPythonCompletion(monaco: Monaco): void {
         startLineNumber: position.lineNumber, endLineNumber: position.lineNumber,
         startColumn: word.startColumn, endColumn: word.endColumn,
       };
+      if (/^%(?:[a-z]*|pip [a-z]*)$/.test(before)) {
+        return { suggestions: ['%pip install', '%pip list'].map((label) => ({
+          label, kind: Kind.Function, range: { ...range, startColumn: 1 },
+          insertText: label === '%pip install' ? '%pip install ${1:scikit-learn}' : label,
+          insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+        })) };
+      }
       const byName = new Map(frames.map((f) => [f.name, f]));
       const out: MonacoApi.languages.CompletionItem[] = [];
       const methods = (list: Array<[string, string]>, detail: string) => {

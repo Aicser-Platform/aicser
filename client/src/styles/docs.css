@@ -250,6 +250,11 @@
   margin: 0 !important;
   pointer-events: none;
 }
+/* The same between two rows of a table: no lines of its own, the rows around it keep theirs. */
+.doc-content .doc-page-gap > td {
+  border: 0;
+  padding: 0;
+}
 
 /* A page break: a marker line in the editor (not in the .docx). */
 .doc-content .doc-page-break {

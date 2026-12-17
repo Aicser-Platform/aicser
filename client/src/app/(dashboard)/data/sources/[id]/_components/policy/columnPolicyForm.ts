@@ -4,7 +4,7 @@ import type {
   DataSourceCLSRuleRequest,
 } from '@/api/dataSources';
 import type { SchemaInfo } from '@/stores/useDataSourceStore';
-import { columnOptionsFor, tableOptionsFor } from './policyForm';
+import { columnOptionsFor, tableOptionsFor } from './policyFormRules';
 
 export const CLS_ACTIONS: DataSourceCLSAction[] = ['mask', 'deny'];
 export const CLS_MASK_STRATEGIES: DataSourceCLSMaskStrategy[] = ['fixed', 'partial', 'hash', 'null'];
