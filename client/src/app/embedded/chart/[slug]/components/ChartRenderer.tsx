@@ -2,9 +2,11 @@ import { echarts } from '@/components/charts/echartsHost';
 import React from 'react';
 import { useDocumentDark } from '@/hooks/useDocumentDark';
 
-function ChartRenderer({ value }: { value: string }) {
+/** `theme` is the one set on the embed link; without it the chart follows the page. */
+function ChartRenderer({ value, theme }: { value: string; theme?: 'light' | 'dark' }) {
     const chartRef = React.useRef<HTMLDivElement>(null);
-    const dark = useDocumentDark();
+    const pageDark = useDocumentDark();
+    const dark = theme ? theme === 'dark' : pageDark;
 
     React.useEffect(() => {
         const chart = echarts.init(chartRef.current, dark ? 'dark' : undefined);

@@ -152,7 +152,7 @@ function EmbedChartView({ slug, session }: { slug: string; session: EmbedSession
         {chart?.title ? (
           <h3 className="m-0 px-4 py-3 text-lg font-medium">{chart.title}</h3>
         ) : null}
-        <ChartRenderer value={optionJson} />
+        <ChartRenderer value={optionJson} theme={dataTheme} />
         <EmbedBrandingFooter hidden={theme?.hide_aicser_branding} />
       </div>
     </AicserUi>
