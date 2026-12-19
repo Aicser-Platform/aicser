@@ -15,6 +15,8 @@ interface DataSourcesEmptyStateProps {
   uploadLabel: string;
   onConnect: () => void;
   onUpload: () => void;
+  onClearFilters: () => void;
+  clearLabel: string;
 }
 
 export function DataSourcesEmptyState({
@@ -27,9 +29,14 @@ export function DataSourcesEmptyState({
   uploadLabel,
   onConnect,
   onUpload,
+  onClearFilters,
+  clearLabel,
 }: DataSourcesEmptyStateProps) {
   return (
     <DashboardPageEmpty
+      variant={isFiltered ? 'search' : 'empty'}
+      onClearSearch={onClearFilters}
+      clearSearchLabel={clearLabel}
       description={isFiltered ? filteredMessage : emptyDescription}
       action={
         !isFiltered && canManage ? (

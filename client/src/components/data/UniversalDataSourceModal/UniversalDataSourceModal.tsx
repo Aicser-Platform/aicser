@@ -51,6 +51,7 @@ import {
 } from './WarehouseConnectionFields';
 import { s3ProviderPreset, s3ProviderSelectOptions } from '@/constants/s3CompatibleProviders';
 import { notify } from '@/lib/ui/notify';
+import { useThemeMode } from '@/components/Providers/ThemeModeContext';
 const { Option } = Select;
 const { Panel } = Collapse;
 const { Title, Text } = Typography;
@@ -416,34 +417,8 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
       : []),
   ];
 
-  // Detect dark mode for theme-aware logos
-  const [isDarkMode, setIsDarkMode] = useState(false);
-
-  useEffect(() => {
-    const checkDarkMode = () => {
-      const html = document.documentElement;
-      const isDark =
-        html.classList.contains('dark') ||
-        html.getAttribute('data-theme') === 'dark' ||
-        window.matchMedia('(prefers-color-scheme: dark)').matches;
-      setIsDarkMode(isDark);
-    };
-
-    checkDarkMode();
-    const observer = new MutationObserver(checkDarkMode);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class', 'data-theme'],
-    });
-
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    mediaQuery.addEventListener('change', checkDarkMode);
-
-    return () => {
-      observer.disconnect();
-      mediaQuery.removeEventListener('change', checkDarkMode);
-    };
-  }, []);
+  // The app's own choice: an OS in dark mode must not darken a Light app.
+  const { isDarkMode } = useThemeMode();
 
   // Same brand marks as Pipelines (inline SVG → CDN via connectorMark).
   const DatabaseLogo: React.FC<{ dbType: string; size?: number }> = ({ dbType, size = 20 }) => (

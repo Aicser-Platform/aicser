@@ -326,7 +326,6 @@ export const PrivacyRequestsTab      = (): null => null;
 export const DataSharesTab           = (): null => null;
 export const AppsPage                = (): null => null;
 export const DrivesPage              = (): null => null;
-export const EnhancedDataPanel       = (): null => null;
 export const McpApprovalPage         = (): null => null;
 export const MyWorkPage              = (): null => null;
 export const PublicFormPage          = (): null => null;

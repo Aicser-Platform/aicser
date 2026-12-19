@@ -17,6 +17,7 @@ import {
 import { Input } from '@/components/aicser-ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
 import { fetchApi } from '@/utils/api';
+import { useFriendlyMessage } from '@/utils/friendlyError';
 
 type Action = 'rewrite' | 'shorter' | 'longer' | 'fix' | 'professional' | 'friendly' | 'concise' | 'summarize' | 'continue' | 'translate' | 'custom';
 type Result = { text: string; note?: string; mode: 'replace' | 'insert_after' };
@@ -54,6 +55,7 @@ export function textToContent(text: string): JSONContent[] {
 
 /** Docs › AI: work on the selection, preview, then replace it or insert below — nothing changes until you choose. */
 export function AiWriteMenu({ editor, title }: Readonly<{ editor: Editor; title: string }>) {
+  const friendlyMessage = useFriendlyMessage();
   const [busy, setBusy] = useState<Action | null>(null);
   const [result, setResult] = useState<(Result & { from: number; to: number }) | null>(null);
   const [instruction, setInstruction] = useState('');
@@ -85,7 +87,7 @@ export function AiWriteMenu({ editor, title }: Readonly<{ editor: Editor; title:
       });
       setResult({ ...out, from: start, to: end });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error));
+      toast.error(friendlyMessage(error));
     } finally {
       setBusy(null);
     }

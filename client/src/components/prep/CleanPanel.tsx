@@ -25,6 +25,7 @@ import { tClean as t, tPrep as tp } from '@/lib/prep/i18n';
 import { friendlyType } from '@/lib/prep/recipeSteps';
 import { cn } from '@/lib/ui/utils';
 import { Tag } from './controls';
+import { useFriendlyMessage } from '@/utils/friendlyError';
 
 type CleanStage = 'c' | 'l' | 'e' | 'a' | 'n';
 const STAGES: CleanStage[] = ['c', 'l', 'e', 'a', 'n'];
@@ -444,6 +445,7 @@ function Notes({
   canEdit: boolean;
   onNote: (note: string) => void;
 }) {
+  const friendlyMessage = useFriendlyMessage();
   const [draft, setDraft] = useState(note);
 
   const decided = review.filter((f) => decisions[decisionKey(f)]);
@@ -482,7 +484,7 @@ function Notes({
     try {
       await saveFile(`${name.replace(/[^\w.-]+/g, '_') || 'cleaning'}-report.md`, new TextEncoder().encode(report));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
+      toast.error(friendlyMessage(err));
     }
   };
 

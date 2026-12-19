@@ -17,6 +17,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Skeleton } from '@/components/aicser-ui/skeleton';
 import { Textarea } from '@/components/aicser-ui/textarea';
 import { type ExtractionTemplate, type FieldType, filesService, type TemplateField } from '@/services/filesService';
+import { useFriendlyMessage } from '@/utils/friendlyError';
 
 const TYPES: FieldType[] = [
   'text',
@@ -39,13 +40,13 @@ const slug = (label: string) =>
     .replace(/^_+|_+$/g, '')
     .replace(/^(\d)/, 'f_$1')
     .slice(0, 48) || 'field';
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function TemplatesSheet({
   open,
   projectId,
   onClose,
 }: Readonly<{ open: boolean; projectId: string | null; onClose: () => void }>) {
+  const message = useFriendlyMessage();
   const t = useTranslations('files');
   const [picked, setPicked] = useState<string | null>(null);
   const list = useQuery({
@@ -198,6 +199,7 @@ function TemplateEditor({
   projectId,
   onBack,
 }: Readonly<{ id: string; projectId: string | null; onBack: () => void }>) {
+  const message = useFriendlyMessage();
   const t = useTranslations('files');
   const qc = useQueryClient();
   const one = useQuery({

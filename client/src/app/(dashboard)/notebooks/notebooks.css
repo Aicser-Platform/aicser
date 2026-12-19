@@ -798,11 +798,6 @@
   min-width: 0;
 }
 
-.nb-side__body > .ant-select,
-.nb-side__body > .ant-input-affix-wrapper {
-  width: 100%;
-}
-
 /* Editing text sits on the cell itself, not a second filled box. */
 .nb-cell__text-edit textarea.ant-input {
   background: transparent !important;
@@ -896,7 +891,8 @@
 /* Wide outputs (pivots, tables) scroll inside their own cell instead of spilling under the
    Data panel: every level between the grid column and the table may shrink to the column. */
 .nb-main,
-.nb-main > *,
+.nb-main > :not(.aicser-ui),
+.nb-main > .aicser-ui > *,
 .nb-cell,
 .nb-output,
 .nb-pivot,

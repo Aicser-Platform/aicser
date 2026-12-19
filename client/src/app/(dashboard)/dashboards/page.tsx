@@ -88,6 +88,7 @@ import { useOrganizationStore } from '@/stores/useOrganizationStore';
 import { maxLayoutY, findFreeLayoutPosition } from './utils/layoutSanitize';
 import { formatApiValidationError, isValidUuid } from '@/utils/validationErrorMessage';
 import { DashboardPageShell } from '@/components/layout/DashboardPageShell';
+import { friendlyError } from '@/utils/friendlyError';
 
 const isEnterpriseEdition = ['enterprise', 'ee'].includes(
   (process.env.NEXT_PUBLIC_EDITION || '').toLowerCase()
@@ -903,7 +904,7 @@ export default function NewDashboardStudio() {
         await deleteChart(id);
         message.success(t('chart_deleted_success'));
       } catch (error) {
-        const errorMsg = error instanceof Error ? error.message : t('failed_delete_chart');
+        const errorMsg = friendlyError(error, t('failed_delete_chart'));
         console.error('Failed to delete chart:', error);
         message.error(errorMsg);
         // Still remove from UI to prevent orphaned widgets
@@ -919,7 +920,7 @@ export default function NewDashboardStudio() {
       duplicateWidgetFromStore(id);
       message.success(t('widget_duplicated_success'));
     } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : t('failed_duplicate_widget');
+      const errorMsg = friendlyError(error, t('failed_duplicate_widget'));
       console.error('Failed to duplicate widget:', error);
       message.error(errorMsg);
     }
@@ -1122,7 +1123,7 @@ export default function NewDashboardStudio() {
           String(activeDashboardId),
         );
       } catch (err) {
-        message.error(err instanceof Error ? err.message : t('add_chart_failed'));
+        message.error(friendlyError(err, t('add_chart_failed')));
       }
     },
     [activeDashboardId, linkWidgetToDashboard, filterCtx.activePageId, t],

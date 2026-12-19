@@ -5,8 +5,8 @@ import { toast } from 'sonner';
 import { type DriveFile, type DriveListing, listDriveFiles } from '@/lib/drive/api';
 import { type Folder, type FolderAsset, folderService } from '@/services/folderService';
 import { useProjectStore } from '@/stores/useProjectStore';
+import { useFriendlyMessage } from '@/utils/friendlyError';
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** The last listing per project, for an instant first paint while the fresh one loads (this tab only). */
 const snapshotKey = (projectId: string | null) => `aicser:drive:${projectId ?? 'none'}`;
@@ -32,6 +32,7 @@ export function useProjectId(): string | null {
 }
 
 export function useDrive() {
+  const message = useFriendlyMessage();
   const projectId = useProjectId();
   const qc = useQueryClient();
   const filesKey = ['drive-files', projectId];

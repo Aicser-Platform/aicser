@@ -66,6 +66,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const [themeMode, setThemeModeState] = useState<ThemeMode>(() => readThemeMode());
     const [systemDark, setSystemDark] = useState<boolean>(() => readSystemDark());
     const isDarkMode = themeMode === 'dark' ? true : themeMode === 'light' ? false : systemDark;
+    // Bumped when a brand or navigation token changes, so values read from storage and CSS are read again.
+    const [tokenRevision, setTokenRevision] = useState(0);
     const [antdLocale, setAntdLocale] = useState<AntdLocale | undefined>(undefined);
 
     useEffect(() => {
@@ -136,7 +138,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     };
 
     // Brand color overrides from the (EE) ThemeCustomizer — falls back to the Aiser teal.
-    const brandTokens = useMemo(() => readBrandTokens(isDarkMode), [isDarkMode]);
+    const brandTokens = useMemo(() => readBrandTokens(isDarkMode), [isDarkMode, tokenRevision]);
     // The brand colour as the UI uses it: darkened in light mode until labels on it and links in
     // it pass WCAG AA (the default teal is ~2.2:1 on white); unchanged in dark mode.
     const primaryShades = useMemo(
@@ -191,29 +193,24 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
     const navigationSiderBg = useMemo(
         () => resolveCSSVar('--color-bg-navigation-sider', isDarkMode ? '#030712' : LIGHT.canvas),
-        [isDarkMode]
+        [isDarkMode, tokenRevision]
     );
 
     const navigationHeaderBg = useMemo(
         () => resolveCSSVar('--color-bg-navigation-header', isDarkMode ? '#10131c' : LIGHT.canvas),
-        [isDarkMode]
+        [isDarkMode, tokenRevision]
     );
 
     const navigationHeaderGlow = useMemo(
         () => resolveCSSVar('--color-bg-navigation-header-glow', isDarkMode ? '#1c2432' : '#dfe4ec'),
-        [isDarkMode]
+        [isDarkMode, tokenRevision]
     );
     
     // Listen for navigation background changes from BrandThemeProvider
     useEffect(() => {
-        const handleThemeTokenUpdate = (e: CustomEvent) => {
-            if (e.detail?.token === '--color-bg-navigation') {
-                // Force re-render to pick up new navigation color
-                setSystemDark(prev => prev);
-            }
-        };
-        window.addEventListener('theme-token-updated', handleThemeTokenUpdate as EventListener);
-        return () => window.removeEventListener('theme-token-updated', handleThemeTokenUpdate as EventListener);
+        const handleThemeTokenUpdate = () => setTokenRevision((n) => n + 1);
+        window.addEventListener('theme-token-updated', handleThemeTokenUpdate);
+        return () => window.removeEventListener('theme-token-updated', handleThemeTokenUpdate);
     }, []);
     
     // Apply theme changes to DOM immediately without overwriting user's themeMode preference

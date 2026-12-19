@@ -24,6 +24,7 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { MentionInput, MentionText, fromBody, toBody } from '@/components/mentions/MentionInput';
 import { useDashboardComments } from '../hooks/useDashboardComments';
 import type { DashboardComment, DashboardCommentThread } from '../utils/collaborationTypes';
+import { friendlyError } from '@/utils/friendlyError';
 
 const MAX_BODY = 4000;
 const UNDO_MS = 6000;
@@ -112,7 +113,7 @@ export function DashboardCollabCommentsPanel({
     return () => pending.forEach((timer) => clearTimeout(timer));
   }, []);
 
-  const fail = (e: unknown) => message.error(e instanceof Error && e.message ? e.message : t('collab_comments_error'));
+  const fail = (e: unknown) => message.error(friendlyError(e, t('collab_comments_error')));
 
   const visible = useMemo(() => {
     const scoped = selectedWidgetId && onlyWidget ? threads.filter((c) => c.widget_id === selectedWidgetId) : threads;

@@ -20,6 +20,7 @@ import {
   CURRENCY_OPTIONS,
 } from '@/config/locales';
 import { notify } from '@/lib/ui/notify';
+import { isEnterpriseEdition } from '@/utils/appPaths';
 import { fetchApi } from '@/utils/api';
 import {
   THEME_MODE_KEY,
@@ -30,13 +31,29 @@ import {
 } from '@/components/Providers/themeStorage';
 import type { TabComponentProps } from '../page';
 
+/** Fields the server validates, with the message shown under each when it refuses one. */
+const FIELD_ERROR_KEYS = {
+  language: 'field_error_language',
+  timezone: 'field_error_timezone',
+  dateFormat: 'field_error_date_format',
+  currency: 'field_error_currency',
+} as const;
+type FieldErrors = Partial<Record<keyof typeof FIELD_ERROR_KEYS, string>>;
+
+function rejectedFields(err: unknown): (keyof typeof FIELD_ERROR_KEYS)[] {
+  const details = (err as { detail?: { details?: unknown } } | null)?.detail?.details;
+  if (!Array.isArray(details)) return [];
+  return details
+    .map((d: { loc?: unknown[] }) => String(d?.loc?.[d.loc.length - 1] ?? ''))
+    .filter((f): f is keyof typeof FIELD_ERROR_KEYS => f in FIELD_ERROR_KEYS);
+}
+
 type GeneralValues = {
   language: string;
   timezone: string;
   dateFormat: string;
   currency: string;
   theme: string;
-  autoSave: boolean;
   notifications: boolean;
   dataSharing: boolean;
 };
@@ -47,7 +64,6 @@ const DEFAULTS: GeneralValues = {
   dateFormat: 'MM/DD/YYYY',
   currency: 'USD',
   theme: 'auto',
-  autoSave: true,
   notifications: true,
   dataSharing: false,
 };
@@ -69,7 +85,7 @@ function withCurrent(options: ComboboxOption[], current: string): ComboboxOption
 export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
   const t = useTranslations('settings');
   const [values, setValues] = useState<GeneralValues>(DEFAULTS);
-  const [errors, setErrors] = useState<{ language?: string; timezone?: string }>({});
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(false);
   const [loadingSettings, setLoadingSettings] = useState(true);
 
@@ -83,7 +99,7 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
       <AicserUi>
         <Button disabled={loading} onClick={() => submitRef.current()}>
           {loading ? <Spinner /> : null}
-          {t('save')}
+          {t('save_changes')}
         </Button>
       </AicserUi>,
     );
@@ -111,7 +127,6 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
             dateFormat: (s.dateFormat as string) ?? DEFAULTS.dateFormat,
             currency: (s.currency as string) ?? DEFAULTS.currency,
             theme,
-            autoSave: (s.autoSave as boolean) ?? DEFAULTS.autoSave,
             notifications: (s.notifications as boolean) ?? DEFAULTS.notifications,
             dataSharing: (s.dataSharing as boolean) ?? DEFAULTS.dataSharing,
           });
@@ -198,15 +213,17 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
       ...current,
       ...(next.language !== undefined ? { language: undefined } : null),
       ...(next.timezone !== undefined ? { timezone: undefined } : null),
+      ...(next.dateFormat !== undefined ? { dateFormat: undefined } : null),
+      ...(next.currency !== undefined ? { currency: undefined } : null),
     }));
   };
 
   const onFinish = async (current: GeneralValues) => {
     // The form isn't on screen yet; submitting the defaults would overwrite stored settings.
     if (loadingSettings) return;
-    const nextErrors: { language?: string; timezone?: string } = {};
-    if (!current.language) nextErrors.language = `'${t('language')}' is required`;
-    if (!current.timezone) nextErrors.timezone = `'${t('timezone')}' is required`;
+    const nextErrors: FieldErrors = {};
+    if (!current.language) nextErrors.language = t('field_required', { field: t('language') });
+    if (!current.timezone) nextErrors.timezone = t('field_required', { field: t('timezone') });
     setErrors(nextErrors);
     if (nextErrors.language || nextErrors.timezone) return;
 
@@ -228,8 +245,13 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
         window.dispatchEvent(new CustomEvent('aicser-locale-change', { detail: current.language }));
       }
       notify.success(t('saved'));
-    } catch {
-      notify.error(t('save_failed'));
+    } catch (err) {
+      const fields = rejectedFields(err);
+      if (fields.length) {
+        setErrors(Object.fromEntries(fields.map((f) => [f, t(FIELD_ERROR_KEYS[f])])));
+      } else {
+        notify.error(t('save_failed'));
+      }
     } finally {
       setLoading(false);
     }
@@ -292,6 +314,7 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
                   searchPlaceholder={t('select_date_format')}
                   aria-label={t('date_format')}
                 />
+                {errors.dateFormat ? <FieldError>{errors.dateFormat}</FieldError> : null}
               </Field>
               <Field>
                 <FieldLabel htmlFor="general-currency">{t('currency')}</FieldLabel>
@@ -304,6 +327,7 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
                   searchPlaceholder={t('select_currency')}
                   aria-label={t('currency')}
                 />
+                {errors.currency ? <FieldError>{errors.currency}</FieldError> : null}
               </Field>
             </div>
           </CardContent>
@@ -342,18 +366,8 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
                 </NativeSelect>
               </Field>
             </div>
-            <Field orientation="horizontal">
-              <FieldContent>
-                <FieldLabel htmlFor="general-autosave">{t('auto_save')}</FieldLabel>
-              </FieldContent>
-              <Switch
-                id="general-autosave"
-                checked={values.autoSave}
-                onCheckedChange={(autoSave) => patch({ autoSave })}
-              />
-            </Field>
             <p className="m-0 text-sm text-muted-foreground">
-              {t('notifications_moved')}{' '}
+              {t(isEnterpriseEdition() ? 'notifications_moved' : 'notifications_moved_ce')}{' '}
               <a className="text-primary-hover" href="/settings?tab=notifications">{t('notifications')}</a>
             </p>
             <Field orientation="horizontal">

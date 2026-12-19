@@ -15,6 +15,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { fetchApi } from '@/utils/api';
 import { setCeBearerToken } from '@/auth/ce/bearerToken';
+import { useFriendlyMessage } from '@/utils/friendlyError';
 
 /** BotFather names: 5–32 chars, [A-Za-z0-9_], must end with "bot". Accept a leading @. */
 function normalizeBotUsername(raw: string): string | null {
@@ -39,6 +40,7 @@ function isTelegramWidgetOrigin(hostname: string): boolean {
 const BOT = normalizeBotUsername(process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || '');
 
 export function TelegramLoginButton({ next = '/' }: { next?: string }) {
+  const friendlyMessage = useFriendlyMessage();
   const host = useRef<HTMLDivElement>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [originOk, setOriginOk] = useState(false);
@@ -55,7 +57,7 @@ export function TelegramLoginButton({ next = '/' }: { next?: string }) {
         if (r.access_token) setCeBearerToken(r.access_token);
         window.location.replace(next);
       } catch (e) {
-        setProblem(e instanceof Error ? e.message : String(e));
+        setProblem(friendlyMessage(e));
       }
     };
     const script = document.createElement('script');

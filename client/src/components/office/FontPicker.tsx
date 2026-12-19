@@ -14,6 +14,7 @@ import {
 import { FONT_GROUPS, OFFICE_FONTS, fontStack } from '@/lib/office/fonts';
 import { useOrgFonts } from '@/hooks/useOrgFonts';
 import { ToolButton } from './Toolbar';
+import { useTranslations } from 'next-intl';
 
 // Font name + size controls shared by Sheets, Docs and Slides: one look (menu with English / Khmer groups, each
 // font drawn in itself) and one behaviour everywhere.
@@ -26,7 +27,7 @@ const sameName = (a: string | null | undefined, b: string) => !!a && a.toLowerCa
 export function FontPicker({
   value,
   onChange,
-  defaultLabel = 'Default',
+  defaultLabel: defaultLabelProp,
   defaultFont,
   disabled,
   restoreFocus = true,
@@ -43,6 +44,8 @@ export function FontPicker({
   /** Give focus back to the button on close; false when a text editor takes it back itself. */
   restoreFocus?: boolean;
 }>) {
+  const te = useTranslations('office_editor');
+  const defaultLabel = defaultLabelProp ?? te('default_font');
   const shown = value || defaultLabel;
   // The organization's own fonts first (Settings › Organization › Brand fonts), one entry per family.
   const orgFamilies = Array.from(new Set(useOrgFonts().map((f) => f.family)));
@@ -53,7 +56,7 @@ export function FontPicker({
           variant="outline"
           size="sm"
           className="h-7 w-32 justify-between gap-1 px-2 text-xs"
-          aria-label={`Font: ${shown}`}
+          aria-label={te('font_is', { name: shown })}
           disabled={disabled}
           style={{ fontFamily: fontStack(value || defaultFont) }}
         >
@@ -68,19 +71,19 @@ export function FontPicker({
       >
         <DropdownMenuItem onSelect={() => onChange(null)}>
           {defaultLabel}
-          {!value && <Check className="ml-auto" aria-label="Current" />}
+          {!value && <Check className="ml-auto" aria-label={te('current')} />}
         </DropdownMenuItem>
         {orgFamilies.length > 0 && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-xs text-muted-foreground">Organization</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-xs text-muted-foreground">{te('organization')}</DropdownMenuLabel>
             {orgFamilies.map((name) => (
               <DropdownMenuItem key={`org-${name}`} onSelect={() => onChange(name)}>
                 <span style={{ fontFamily: fontStack(name) }}>{name}</span>
                 <span className="ml-auto pl-4 text-muted-foreground" style={{ fontFamily: fontStack(name) }} aria-hidden="true">
                   Aa
                 </span>
-                {sameName(value, name) && <Check aria-label="Current" />}
+                {sameName(value, name) && <Check aria-label={te('current')} />}
               </DropdownMenuItem>
             ))}
           </>
@@ -95,7 +98,7 @@ export function FontPicker({
                 <span className="ml-auto pl-4 text-muted-foreground" style={{ fontFamily: f.stack }} aria-hidden="true">
                   {SAMPLE[f.name] ?? (group === 'Khmer' ? 'សួស្តី' : 'Aa')}
                 </span>
-                {sameName(value, f.name) && <Check aria-label="Current" />}
+                {sameName(value, f.name) && <Check aria-label={te('current')} />}
               </DropdownMenuItem>
             ))}
           </Fragment>
@@ -123,10 +126,11 @@ export function FontSizePicker({
   disabled?: boolean;
   restoreFocus?: boolean;
 }>) {
+  const te = useTranslations('office_editor');
   return (
     <>
       <ToolButton
-        label="Smaller text"
+        label={te('smaller_text')}
         disabled={disabled || value === null || value <= min}
         onClick={() => value !== null && onChange(Math.max(min, value - 1))}
       >
@@ -138,7 +142,7 @@ export function FontSizePicker({
             variant="outline"
             size="sm"
             className="h-7 w-11 px-1 text-xs"
-            aria-label="Font size"
+            aria-label={te('font_size')}
             disabled={disabled}
           >
             {value ?? '—'}
@@ -151,13 +155,13 @@ export function FontSizePicker({
           {sizes.map((size) => (
             <DropdownMenuItem key={size} onSelect={() => onChange(size)}>
               {size}
-              {value === size && <Check className="ml-auto" aria-label="Current" />}
+              {value === size && <Check className="ml-auto" aria-label={te('current')} />}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
       <ToolButton
-        label="Larger text"
+        label={te('larger_text')}
         disabled={disabled || value === null || value >= max}
         onClick={() => value !== null && onChange(Math.min(max, value + 1))}
       >

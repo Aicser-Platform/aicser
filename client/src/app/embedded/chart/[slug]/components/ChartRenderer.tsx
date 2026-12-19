@@ -1,11 +1,13 @@
 import { echarts } from '@/components/charts/echartsHost';
 import React from 'react';
+import { useDocumentDark } from '@/hooks/useDocumentDark';
 
 function ChartRenderer({ value }: { value: string }) {
     const chartRef = React.useRef<HTMLDivElement>(null);
+    const dark = useDocumentDark();
 
     React.useEffect(() => {
-        const chart = echarts.init(chartRef.current);
+        const chart = echarts.init(chartRef.current, dark ? 'dark' : undefined);
 
         const rawOption = JSON.parse(value);
         const option = JSON.parse(
@@ -59,7 +61,7 @@ function ChartRenderer({ value }: { value: string }) {
             chart.dispose();
             window.removeEventListener('resize', handleResize);
         };
-    }, [value]);
+    }, [value, dark]);
 
     return <div ref={chartRef} className="h-screen w-screen" />;
 }

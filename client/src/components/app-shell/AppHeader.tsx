@@ -118,7 +118,7 @@ export function AppHeader({
         </>
       )}
 
-      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1">
+      <nav aria-label={t('breadcrumb')} className="flex min-w-0 items-center gap-1">
         {isEnterpriseEdition ? <WorkspaceSwitcher compact={isMobile} /> : null}
         {!isMobile ? <PageCrumb withSeparator={isEnterpriseEdition} /> : null}
       </nav>
@@ -133,7 +133,7 @@ export function AppHeader({
               size="icon-sm"
               className="text-destructive"
               aria-label={failingLabel}
-              onClick={() => router.push('/settings?tab=data-sources')}
+              onClick={() => router.push('/data')}
             >
               <TriangleAlert />
             </Button>

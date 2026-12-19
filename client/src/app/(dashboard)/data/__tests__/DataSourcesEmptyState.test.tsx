@@ -3,6 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { DataSourcesEmptyState } from '../_components/DataSourcesEmptyState';
 
+const onClearFilters = vi.fn();
+
 describe('DataSourcesEmptyState', () => {
   it('renders both connect and upload actions when empty and triggers callbacks', () => {
     const onConnect = vi.fn();
@@ -19,6 +21,8 @@ describe('DataSourcesEmptyState', () => {
         uploadLabel="Upload file"
         onConnect={onConnect}
         onUpload={onUpload}
+        onClearFilters={onClearFilters}
+        clearLabel="Clear search"
       />,
     );
 
@@ -45,11 +49,15 @@ describe('DataSourcesEmptyState', () => {
         uploadLabel="Upload file"
         onConnect={vi.fn()}
         onUpload={vi.fn()}
+        onClearFilters={onClearFilters}
+        clearLabel="Clear search"
       />,
     );
 
     expect(screen.getByText('No matches')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Connect data' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Upload file' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(onClearFilters).toHaveBeenCalledTimes(1);
   });
 });

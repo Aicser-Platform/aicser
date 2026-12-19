@@ -27,8 +27,8 @@
   padding-right: 16px !important;
 }
 
-.query-editor-page.page-wrapper > .page-header + .page-body,
-.query-editor-page.page-wrapper > .page-header + div {
+.query-editor-page.page-wrapper .page-header + .page-body,
+.query-editor-page.page-wrapper .page-header + div {
   margin-top: 0 !important;
   padding-top: 0 !important;
 }
@@ -90,8 +90,8 @@
   align-items: center;
 }
 
-.query-editor-page .page-header-actions .ant-btn,
-.query-editor-page .qe-page-actions .ant-btn {
+.query-editor-page .page-header-actions :is(.ant-btn, [data-slot='button']:not([data-size^='icon'])),
+.query-editor-page .qe-page-actions :is(.ant-btn, [data-slot='button']:not([data-size^='icon'])) {
   height: 32px !important;
   min-height: 32px !important;
   padding-inline: 15px !important;

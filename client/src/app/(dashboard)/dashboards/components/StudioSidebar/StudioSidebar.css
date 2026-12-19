@@ -57,7 +57,9 @@
   position: relative;
 }
 
-.studio-sidebar-panel:not(.collapsed) > * {
+.studio-sidebar-panel:not(.collapsed) > :not(.aicser-ui),
+.studio-sidebar-panel:not(.collapsed) > .aicser-ui > *,
+.studio-sidebar-panel:not(.collapsed) .studio-panel-body > .aicser-ui > * {
   animation: studio-panel-in 0.16s ease-out;
 }
 
@@ -71,7 +73,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .studio-sidebar-panel:not(.collapsed) > * {
+  .studio-sidebar-panel:not(.collapsed) > :not(.aicser-ui),
+  .studio-sidebar-panel:not(.collapsed) > .aicser-ui > *,
+  .studio-sidebar-panel:not(.collapsed) .studio-panel-body > .aicser-ui > * {
     animation: none;
   }
 }

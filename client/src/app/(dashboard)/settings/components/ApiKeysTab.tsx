@@ -7,6 +7,7 @@ import { fetchApi } from '@/utils/api';
 import { getMcpUrl } from '@/utils/backendUrl';
 import type { ApiKey } from '../types';
 import { useTranslations } from 'next-intl';
+import { DashboardPageEmpty } from '@/components/layout/DashboardPageShell';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { asDynamicComponent } from '@/utils/asDynamicModule';
 import { isEnterpriseEdition } from '@/utils/appPaths';
@@ -29,6 +30,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-
 import { Separator } from '@/components/aicser-ui/separator';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
+import { friendlyError } from '@/utils/friendlyError';
 
 const ModelSelectorFallback = () => null;
 const ModelSelector = dynamic(
@@ -299,7 +301,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
         message.success(t('api_key_created'));
       }
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : t('api_key_create_failed');
+      const msg = friendlyError(error, t('api_key_create_failed'));
       message.error(msg);
     }
   };
@@ -309,7 +311,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
       await deleteApiKey(keyId);
       message.success(t('api_key_deleted'));
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : t('api_key_delete_failed');
+      const msg = friendlyError(error, t('api_key_delete_failed'));
       message.error(msg);
     }
   };
@@ -357,7 +359,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
       closeProviderModal();
       message.success(t('provider_config_cleared'));
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : t('provider_config_clear_failed');
+      const msg = friendlyError(error, t('provider_config_clear_failed'));
       message.error(msg);
     } finally {
       setClearingProvider(false);
@@ -425,7 +427,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
         message.success(t('api_key_provider_saved'));
       }
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : t('api_keys_provider_save_failed');
+      const msg = friendlyError(error, t('api_keys_provider_save_failed'));
       message.error(msg);
     }
   };
@@ -437,7 +439,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
       closeProviderModal();
       message.success(t('api_key_provider_saved'));
     } catch (error: unknown) {
-      message.error(error instanceof Error ? error.message : t('api_keys_provider_save_failed'));
+      message.error(friendlyError(error, t('api_keys_provider_save_failed')));
     }
   };
 
@@ -560,7 +562,18 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
           <Spinner />
         </div>
       ) : null}
-      {!loading && apiKeys.length === 0 ? <Empty /> : null}
+      {!loading && apiKeys.length === 0 ? (
+        <DashboardPageEmpty
+          title={t('api_keys_empty_title')}
+          description={t('api_keys_empty_desc')}
+          primaryAction={
+            <Button type="button" onClick={() => setShowCreateModal(true)}>
+              <Plus />
+              {t('create_api_key')}
+            </Button>
+          }
+        />
+      ) : null}
       {apiKeys.length > 0 ? (
         <>
           <Table>

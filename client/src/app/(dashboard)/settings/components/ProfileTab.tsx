@@ -14,6 +14,7 @@ import { useAuthStore as useAuth } from '@/stores/useAuthStore';
 import { useOrganizationStore } from '@/stores/useOrganizationStore';
 import { usePermissions, Permission } from '@/hooks/usePermissions';
 import type { TabComponentProps } from '../page';
+import { friendlyError } from '@/utils/friendlyError';
 
 const EMPTY_PROFILE: ProfileFields = {
   first_name: '',
@@ -124,7 +125,7 @@ export const ProfileTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
         notify.error(t('profile_update_failed'));
       }
     } catch (error: unknown) {
-      notify.error(error instanceof Error ? error.message : t('profile_update_failed'));
+      notify.error(friendlyError(error, t('profile_update_failed')));
     }
   };
 

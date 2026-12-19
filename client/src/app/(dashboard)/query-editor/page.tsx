@@ -209,7 +209,6 @@ export default function QueryEditorPage() {
     <DashboardPageShell fillHeight className="query-editor-page page-wrapper--full-bleed">
         <DashboardPageHeader
           sticky
-          icon={<Code />}
           title={t('title')}
           extra={
             <AicserUi>

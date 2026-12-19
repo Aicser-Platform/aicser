@@ -208,7 +208,7 @@
     "@next/eslint-plugin-next": {
       "glob": "^10.5.0"
     },
-    "ws": "^8.21.1",
+    "ws": "^8.22.3",
     "rollup": "^4.62.3",
     "form-data": "^4.0.6",
     "linkify-it": "^6.1.0",

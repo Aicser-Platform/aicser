@@ -522,6 +522,7 @@ div.page-container,
 }
 
 .page-wrapper.page-wrapper--fill-height > .page-shell-inner,
+.page-wrapper.page-wrapper--fill-height > .aicser-ui > .page-shell-inner,
 .page-wrapper.page-wrapper--fill-height > .page-body,
 .page-wrapper.page-wrapper--fill-height .page-body {
   flex: 1 1 auto !important;

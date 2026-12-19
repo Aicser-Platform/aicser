@@ -21,6 +21,7 @@ import { Textarea } from '@/components/aicser-ui/textarea';
 import { guessRole } from '@/lib/prep/columnRoles';
 import { tPrep as t, tRoles as tr } from '@/lib/prep/i18n';
 import { z } from 'zod';
+import { useFriendlyMessage } from '@/utils/friendlyError';
 
 const schema = z.object({
   description: z.string().max(500),
@@ -46,6 +47,7 @@ export function ColumnMeaningDialog({
   onClose: () => void;
   onSave: (meaning: ColumnMeaning) => Promise<void>;
 }) {
+  const friendlyMessage = useFriendlyMessage();
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -60,7 +62,7 @@ export function ColumnMeaningDialog({
       await onSave({ description: v.description.trim() || null, role: v.role, personal: v.personal });
       onClose();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
+      toast.error(friendlyMessage(err));
     }
   });
 

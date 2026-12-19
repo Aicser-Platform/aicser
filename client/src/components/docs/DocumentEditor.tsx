@@ -149,6 +149,7 @@ import { SmartFieldView } from '@/components/docs/SmartFieldView';
 import { addSignaturePlace, fieldsOf, insertField, newFieldId, today, withFieldText } from '@/lib/docs/smartField';
 import { LivePeers } from '@/components/live/LivePeers';
 import { liveCaret, liveUser } from '@/components/live/carets';
+import { useFriendlyMessage } from '@/utils/friendlyError';
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -181,6 +182,7 @@ const BLOCK_STYLES: [BlockStyle, string][] = [
 
 /** The Docs editor: Word-like toolbar over a page, autosaved to the server, .docx export. */
 export function DocumentEditor({ documentId }: Readonly<{ documentId: string }>) {
+  const te = useTranslations('office_editor');
   const item = useOfficeFile(documentStore, documentId);
   const router = useRouter();
   const live = useLiveRoom('document', documentId, item.state.status === 'ready');
@@ -192,20 +194,20 @@ export function DocumentEditor({ documentId }: Readonly<{ documentId: string }>)
   if (item.state.status === 'loading' || (item.state.status === 'ready' && live.status === 'connecting')) {
     return (
       <p className="flex items-center gap-2 p-6 text-sm text-muted-foreground" role="status">
-        <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Opening document…
+        <Loader2 className="size-4 animate-spin" aria-hidden="true" />{te('opening_document')}
       </p>
     );
   }
   if (item.state.status === 'error') {
     return (
       <div role="alert" className="flex flex-col items-start gap-2 p-6 text-sm">
-        The document could not be opened: {item.state.error.message}
+        {te('open_document_failed')}
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={item.reload}>
-            Retry
+            {te('retry')}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => router.push('/docs')}>
-            Back to Docs
+            {te('back_to_docs')}
           </Button>
         </div>
       </div>
@@ -262,6 +264,8 @@ function LoadedEditor({
   /** The file as saved now (after Aicser changed it), without a loading screen. */
   onRefresh: () => Promise<{ title: string; body: DocumentBody } | null>;
 }>) {
+  const friendlyMessage = useFriendlyMessage();
+  const te = useTranslations('office_editor');
   const router = useRouter();
   const tSign = useTranslations('docs_sign');
   const readOnly = saveState === 'readonly';
@@ -305,11 +309,11 @@ function LoadedEditor({
           notify: 'always',
         }),
       });
-      toast.success(frequency === 'daily' ? 'Aicser will refresh it every day at 8:00.' : 'Aicser will refresh it every Monday at 8:00.', {
-        action: { label: 'Schedules', onClick: () => router.push('/agent?tab=schedules') },
+      toast.success(te(frequency === 'daily' ? 'schedule_daily' : 'schedule_weekly'), {
+        action: { label: te('schedules'), onClick: () => router.push('/agent?tab=schedules') },
       });
     } catch (error) {
-      toast.error(`Couldn't schedule the refresh: ${message(error)}`);
+      toast.error(te('schedule_failed'));
     }
   };
   const [askOpen, setAskOpen] = useState(() => !!autoAsk);
@@ -410,7 +414,7 @@ function LoadedEditor({
     immediatelyRender: false,
     shouldRerenderOnTransaction: false,
     editorProps: {
-      attributes: { class: 'doc-content', 'aria-label': 'Document', spellcheck: 'true' },
+      attributes: { class: 'doc-content', 'aria-label': te('document_body'), spellcheck: 'true' },
       // ⌘/Ctrl-click follows a link, as in Word (a plain click places the cursor); pages of Aicser open here.
       handleClick: (_view, _pos, event) => {
         const a = (event.target as HTMLElement | null)?.closest('a');
@@ -511,7 +515,7 @@ function LoadedEditor({
       const bytes = await documentToDocx(title, content, page);
       downloadFile(`${title.trim() || 'Document'}.docx`, bytes, 'docx');
     } catch (error) {
-      toast.error(`Couldn't export the document: ${message(error)}`);
+      toast.error(te('export_document_failed'));
     } finally {
       setExporting(false);
     }
@@ -523,7 +527,7 @@ function LoadedEditor({
       await documentStore.remove(documentId);
       router.push(`/docs?deleted=${encodeURIComponent(documentId)}`);
     } catch (error) {
-      toast.error(message(error));
+      toast.error(friendlyMessage(error));
     }
   };
 
@@ -533,7 +537,7 @@ function LoadedEditor({
       const made = await documentStore.duplicate(documentId);
       router.push(`/docs/${encodeURIComponent(made.id)}`);
     } catch (error) {
-      toast.error(`Couldn't copy the document: ${message(error)}`);
+      toast.error(te('copy_document_failed'));
     }
   };
 
@@ -605,8 +609,8 @@ function LoadedEditor({
         size="icon-sm"
         variant={toolVariant(navOpen)}
         aria-pressed={navOpen}
-        aria-label="Navigation"
-        title="Navigation"
+        aria-label={te('navigation')}
+        title={te('navigation')}
         onClick={() => setNavOpen((v) => !v)}
       >
         <PanelLeft />
@@ -615,8 +619,8 @@ function LoadedEditor({
         size="icon-sm"
         variant={toolVariant(commentsOpen)}
         aria-pressed={commentsOpen}
-        aria-label="Comments"
-        title="Comments (⌘⌥M comments on the selection)"
+        aria-label={te('comments')}
+        title={te('comments_m_comments_on_the_selection')}
         onClick={() => (commentsOpen ? setCommentsOpen(false) : startComment())}
       >
         <MessageSquare />
@@ -692,20 +696,20 @@ function LoadedEditor({
         menu={
           canAsk ? (
             <DropdownMenuGroup>
-              <DropdownMenuLabel>Keep current</DropdownMenuLabel>
+              <DropdownMenuLabel>{te('keep_current')}</DropdownMenuLabel>
               <DropdownMenuItem
                 onSelect={() => {
                   setAskOpen(true);
                   setAutoAsk(`${refreshRequest()} (${new Date().toLocaleString()})`);
                 }}
               >
-                <RefreshCw /> Refresh with Aicser
+                <RefreshCw />{te('refresh_with_aicser')}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void scheduleRefresh('weekly')}>
-                <CalendarClock /> Refresh every Monday
+                <CalendarClock />{te('refresh_every_monday')}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void scheduleRefresh('daily')}>
-                <CalendarClock /> Refresh every day
+                <CalendarClock />{te('refresh_every_day')}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
             </DropdownMenuGroup>
@@ -718,8 +722,8 @@ function LoadedEditor({
             size="icon-sm"
             variant={askOpen ? 'secondary' : 'outline'}
             aria-pressed={askOpen}
-            aria-label="Ask Aicser"
-            title="Ask Aicser (⌘J)"
+            aria-label={te('ask_aicser')}
+            title={te('ask_aicser_j')}
             onClick={() => {
               setCommentsOpen(false);
               setAskOpen((v) => !v);
@@ -730,15 +734,15 @@ function LoadedEditor({
         )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="icon-sm" variant="outline" aria-label="Export" title="Export" disabled={exporting}>
+            <Button size="icon-sm" variant="outline" aria-label={te('export')} title={te('export')} disabled={exporting}>
               {exporting ? <Loader2 className="animate-spin" /> : <Download />}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuGroup>
-              <DropdownMenuLabel>Export</DropdownMenuLabel>
+              <DropdownMenuLabel>{te('export')}</DropdownMenuLabel>
               <DropdownMenuItem onSelect={() => void exportDocx()}>Word (.docx)</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => printDocument(page)}>PDF / Print</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => printDocument(page)}>{te('pdf_print')}</DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -758,10 +762,10 @@ function LoadedEditor({
                 setSigning(next);
                 setSeal(await loadSeals(documentId));
               })
-              .catch((error: unknown) => toast.error(message(error)));
+              .catch((error: unknown) => toast.error(friendlyMessage(error)));
           }}
           onRevise={() => {
-            void reviseDocument(documentId).then(() => onReload()).catch((error: unknown) => toast.error(message(error)));
+            void reviseDocument(documentId).then(() => onReload()).catch((error: unknown) => toast.error(friendlyMessage(error)));
           }}
         />
       ) : null}
@@ -771,7 +775,7 @@ function LoadedEditor({
           frozen={seal.frozen}
           canRevise={role !== 'view' && !signing}
           onRevise={() => {
-            void reviseDocument(documentId).then(() => onReload()).catch((error: unknown) => toast.error(message(error)));
+            void reviseDocument(documentId).then(() => onReload()).catch((error: unknown) => toast.error(friendlyMessage(error)));
           }}
         />
       ) : null}
@@ -954,7 +958,7 @@ function LoadedEditor({
             }}
             onClose={() => setAskOpen(false)}
             autoAsk={autoAsk}
-            placeholder="Ask about this document, or ask for a change: a new section from your data, a tighter summary, a table, a different tone. Aicser makes the change and you can undo it."
+            placeholder={te('ask_about_this_document_or_ask_for_a_change_a_ne')}
           />
         </div>
       )}
@@ -992,6 +996,7 @@ function marginBandAt(
 }
 
 function Counts({ editor }: Readonly<{ editor: Editor }>) {
+  const te = useTranslations('office_editor');
   const counts = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -1000,7 +1005,7 @@ function Counts({ editor }: Readonly<{ editor: Editor }>) {
     }),
   });
   return (
-    <span role="status" aria-label="Word count">
+    <span role="status" aria-label={te('word_count')}>
       {counts.words} {counts.words === 1 ? 'word' : 'words'} · {counts.characters} characters
     </span>
   );
@@ -1011,6 +1016,7 @@ function PageSetupMenu({
   onChange,
   onEditBand,
 }: Readonly<{ page: PageSetup; onChange: (page: PageSetup) => void; onEditBand: () => void }>) {
+  const te = useTranslations('office_editor');
   const sides = pageMarginsMm(page);
   const custom = page.marginTop != null || page.marginRight != null || page.marginBottom != null || page.marginLeft != null;
   const setSide = (key: 'marginTop' | 'marginRight' | 'marginBottom' | 'marginLeft' | 'gutter' | 'headerFromEdge' | 'footerFromEdge', raw: string) => {
@@ -1031,7 +1037,7 @@ function PageSetupMenu({
     <label key={key} className="grid gap-1 text-xs">
       {label}
       <Input
-        aria-label={`${label} margin (cm)`}
+        aria-label={te('margin_cm', { side: label })}
         type="number"
         min={0}
         max={10}
@@ -1045,14 +1051,14 @@ function PageSetupMenu({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button size="icon-sm" variant="ghost" aria-label="Page" title="Page">
+        <Button size="icon-sm" variant="ghost" aria-label={te('page')} title={te('page')}>
           <PanelTop />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 gap-3 p-3">
         <div className="grid gap-1">
-          <span className="text-xs font-medium">Paper</span>
-          <NativeSelect className="w-full" aria-label="Paper size" value={page.size} onChange={(e) => onChange({ ...page, size: e.target.value as PageSetup['size'] })}>
+          <span className="text-xs font-medium">{te('paper')}</span>
+          <NativeSelect className="w-full" aria-label={te('paper_size')} value={page.size} onChange={(e) => onChange({ ...page, size: e.target.value as PageSetup['size'] })}>
             {Object.entries(PAGE_SIZES).map(([key, size]) => (
               <NativeSelectOption key={key} value={key}>
                 {size.label}
@@ -1061,14 +1067,14 @@ function PageSetupMenu({
           </NativeSelect>
         </div>
         <div className="grid gap-1">
-          <span className="text-xs font-medium">Orientation</span>
-          <NativeSelect className="w-full" aria-label="Orientation" value={page.orientation} onChange={(e) => onChange({ ...page, orientation: e.target.value as PageSetup['orientation'] })}>
-            <NativeSelectOption value="portrait">Portrait</NativeSelectOption>
-            <NativeSelectOption value="landscape">Landscape</NativeSelectOption>
+          <span className="text-xs font-medium">{te('orientation')}</span>
+          <NativeSelect className="w-full" aria-label={te('orientation')} value={page.orientation} onChange={(e) => onChange({ ...page, orientation: e.target.value as PageSetup['orientation'] })}>
+            <NativeSelectOption value="portrait">{te('portrait')}</NativeSelectOption>
+            <NativeSelectOption value="landscape">{te('landscape')}</NativeSelectOption>
           </NativeSelect>
         </div>
         <div className="grid gap-1">
-          <span className="text-xs font-medium">Margins</span>
+          <span className="text-xs font-medium">{te('margins')}</span>
           <div className="grid grid-cols-4 gap-1">
             {Object.entries(PAGE_MARGINS).map(([key, preset]) => (
               <Button
@@ -1084,23 +1090,23 @@ function PageSetupMenu({
           </div>
         </div>
         <div className="grid grid-cols-4 gap-2">
-          {field('marginTop', 'Top', sides.top)}
-          {field('marginRight', 'Right', sides.right)}
-          {field('marginBottom', 'Bottom', sides.bottom)}
-          {field('marginLeft', 'Left', sides.left)}
+          {field('marginTop', te('side_top'), sides.top)}
+          {field('marginRight', te('side_right'), sides.right)}
+          {field('marginBottom', te('side_bottom'), sides.bottom)}
+          {field('marginLeft', te('side_left'), sides.left)}
         </div>
         <div className="grid grid-cols-3 gap-2">
-          {field('gutter', 'Gutter', page.gutter ?? 0)}
-          {field('headerFromEdge', 'Header', page.headerFromEdge ?? sides.top / 2)}
-          {field('footerFromEdge', 'Footer', page.footerFromEdge ?? sides.bottom / 2)}
+          {field('gutter', te('side_gutter'), page.gutter ?? 0)}
+          {field('headerFromEdge', te('side_header'), page.headerFromEdge ?? sides.top / 2)}
+          {field('footerFromEdge', te('side_footer'), page.footerFromEdge ?? sides.bottom / 2)}
         </div>
         <label className="flex items-center gap-2 text-xs">
           <Checkbox checked={page.mirrorMargins === true} onCheckedChange={(checked) => onChange({ ...page, mirrorMargins: checked === true })} />
-          Mirror margins
+          {te('mirror_margins')}
         </label>
-        <p className="text-xs text-muted-foreground">Centimetres. A side you type is kept; the preset fills the rest. The gutter stays on the inside when margins mirror.</p>
+        <p className="text-xs text-muted-foreground">{te('margin_hint')}</p>
         <Button variant="outline" onClick={onEditBand}>
-          Edit header and footer
+          {te('edit_header_and_footer')}
         </Button>
       </PopoverContent>
     </Popover>
@@ -1141,6 +1147,7 @@ function DocToolbar({
   onPage: (page: PageSetup) => void;
   onTitle: (title: string) => void;
 }>) {
+  const te = useTranslations('office_editor');
   const tFields = useTranslations('docs_fields');
   const tTabs = useTranslations('office_tabs');
   const [naming, setNaming] = useState(false);
@@ -1201,32 +1208,32 @@ function DocToolbar({
       const [image] = await pickImages(1);
       if (image) chain().setImage({ src: image.dataUrl, alt: image.name }).run();
     } catch (error) {
-      toast.error(`Couldn't add the image: ${message(error)}`);
+      toast.error(te('add_image_failed'));
     }
   };
 
   const home = (
     <>
-      <ToolGroup label="History">
+      <ToolGroup label={te('history')}>
           <DesignPicker onPick={(id) => editor.chain().focus().setContent(designDocument(editor.getJSON(), id)).run()} />
-        <ToolButton label="Undo" onClick={() => chain().undo().run()} disabled={!s.canUndo}>
+        <ToolButton label={te('undo')} onClick={() => chain().undo().run()} disabled={!s.canUndo}>
           <Undo2 />
         </ToolButton>
-        <ToolButton label="Redo" onClick={() => chain().redo().run()} disabled={!s.canRedo}>
+        <ToolButton label={te('redo')} onClick={() => chain().redo().run()} disabled={!s.canRedo}>
           <Redo2 />
         </ToolButton>
       </ToolGroup>
-      <ToolGroup label="Style">
+      <ToolGroup label={te('style')}>
         <NativeSelect
           size="sm"
-          aria-label="Text style"
+          aria-label={te('text_style')}
           className="w-32"
           value={s.block}
           onChange={(e) => setBlock(e.target.value as BlockStyle)}
         >
-          {BLOCK_STYLES.map(([value, label]) => (
+          {BLOCK_STYLES.map(([value]) => (
             <NativeSelectOption key={value} value={value}>
-              {label}
+              {te(`block_${value}`)}
             </NativeSelectOption>
           ))}
         </NativeSelect>
@@ -1248,42 +1255,42 @@ function DocToolbar({
           onChange={(size) => chain().setFontSize(`${size}pt`).run()}
         />
       </ToolGroup>
-      <ToolGroup label="Format">
-        <ToolButton label="Bold" pressed={s.bold} onClick={() => chain().toggleBold().run()}>
+      <ToolGroup label={te('format')}>
+        <ToolButton label={te('bold')} pressed={s.bold} onClick={() => chain().toggleBold().run()}>
           <Bold />
         </ToolButton>
-        <ToolButton label="Italic" pressed={s.italic} onClick={() => chain().toggleItalic().run()}>
+        <ToolButton label={te('italic')} pressed={s.italic} onClick={() => chain().toggleItalic().run()}>
           <Italic />
         </ToolButton>
-        <ToolButton label="Underline" pressed={s.underline} onClick={() => chain().toggleUnderline().run()}>
+        <ToolButton label={te('underline')} pressed={s.underline} onClick={() => chain().toggleUnderline().run()}>
           <UnderlineIcon />
         </ToolButton>
-        <ToolButton label="Strikethrough" pressed={s.strike} onClick={() => chain().toggleStrike().run()}>
+        <ToolButton label={te('strikethrough')} pressed={s.strike} onClick={() => chain().toggleStrike().run()}>
           <Strikethrough />
         </ToolButton>
-        <ToolButton label="Subscript" pressed={s.subscript} onClick={() => chain().toggleSubscript().run()}>
+        <ToolButton label={te('subscript')} pressed={s.subscript} onClick={() => chain().toggleSubscript().run()}>
           <SubscriptIcon />
         </ToolButton>
-        <ToolButton label="Superscript" pressed={s.superscript} onClick={() => chain().toggleSuperscript().run()}>
+        <ToolButton label={te('superscript')} pressed={s.superscript} onClick={() => chain().toggleSuperscript().run()}>
           <SuperscriptIcon />
         </ToolButton>
         <ColorPicker
-          label="Text color"
+          label={te('text_color')}
           icon={<Type />}
           value={s.color}
           onPick={(c) => (c ? chain().setColor(c).run() : chain().unsetColor().run())}
         />
         <ColorPicker
-          label="Highlight"
+          label={te('highlight')}
           icon={<Highlighter />}
           value={s.highlight}
           onPick={(c) => (c ? chain().setHighlight({ color: c }).run() : chain().unsetHighlight().run())}
         />
-        <ToolButton label="Clear formatting" onClick={() => chain().unsetAllMarks().clearNodes().run()}>
+        <ToolButton label={te('clear_formatting')} onClick={() => chain().unsetAllMarks().clearNodes().run()}>
           <Eraser />
         </ToolButton>
       </ToolGroup>
-      <ToolGroup label="Align">
+      <ToolGroup label={te('align')}>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button size="icon-sm" variant="ghost" aria-label={tTabs('line_spacing')} title={tTabs('line_spacing')} onMouseDown={(e) => e.preventDefault()}>
@@ -1300,7 +1307,7 @@ function DocToolbar({
         </DropdownMenu>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="icon-sm" variant="ghost" aria-label="Alignment" title="Alignment" onMouseDown={(e) => e.preventDefault()}>
+            <Button size="icon-sm" variant="ghost" aria-label={te('alignment')} title={te('alignment')} onMouseDown={(e) => e.preventDefault()}>
               {(() => {
                 const Icon = ALIGNS.find(([align]) => align === s.align)?.[2] ?? AlignLeft;
                 return <Icon />;
@@ -1308,26 +1315,26 @@ function DocToolbar({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" onCloseAutoFocus={(e) => e.preventDefault()}>
-            {ALIGNS.map(([align, label, Icon]) => (
+            {ALIGNS.map(([align, , Icon]) => (
               <DropdownMenuItem key={align} onSelect={() => chain().setTextAlign(align).run()}>
-                <Icon /> {label}
+                <Icon /> {te(`align_${align}`)}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
       </ToolGroup>
-      <ToolGroup label="Lists" last>
-        <ToolButton label="Bulleted list" pressed={s.bullet} onClick={() => chain().toggleBulletList().run()}>
+      <ToolGroup label={te('lists')} last>
+        <ToolButton label={te('bulleted_list')} pressed={s.bullet} onClick={() => chain().toggleBulletList().run()}>
           <List />
         </ToolButton>
-        <ToolButton label="Numbered list" pressed={s.ordered} onClick={() => chain().toggleOrderedList().run()}>
+        <ToolButton label={te('numbered_list')} pressed={s.ordered} onClick={() => chain().toggleOrderedList().run()}>
           <ListOrdered />
         </ToolButton>
-        <ToolButton label="Checklist" pressed={s.task} onClick={() => chain().toggleTaskList().run()}>
+        <ToolButton label={te('checklist')} pressed={s.task} onClick={() => chain().toggleTaskList().run()}>
           <ListChecks />
         </ToolButton>
         <ToolButton
-          label="Decrease indent"
+          label={te('decrease_indent')}
           disabled={!s.canLift}
           onClick={() =>
             editor.isActive('taskItem') ? chain().liftListItem('taskItem').run() : chain().liftListItem('listItem').run()
@@ -1336,7 +1343,7 @@ function DocToolbar({
           <IndentDecrease />
         </ToolButton>
         <ToolButton
-          label="Increase indent"
+          label={te('increase_indent')}
           disabled={!s.canSink}
           onClick={() =>
             editor.isActive('taskItem') ? chain().sinkListItem('taskItem').run() : chain().sinkListItem('listItem').run()
@@ -1350,12 +1357,12 @@ function DocToolbar({
   const insert = (
     <>
       <ToolGroup label={tFields('media')}>
-        <ToolButton label="Image" onClick={() => void insertImage()}>
+        <ToolButton label={te('image')} onClick={() => void insertImage()}>
           <ImagePlus />
         </ToolButton>
         <TableMenu editor={editor} />
         <InsertChartMenu editor={editor} />
-        <ToolButton label="Equation" onClick={() => chain().insertMath('E = mc^2').run()}>
+        <ToolButton label={te('equation')} onClick={() => chain().insertMath('E = mc^2').run()}>
           <Sigma />
         </ToolButton>
         <SymbolMenu onPick={(c) => chain().insertContent(c).run()} />
@@ -1363,28 +1370,28 @@ function DocToolbar({
         <LinkButton editor={editor} active={s.link} href={s.href} documentId={documentId} />
       </ToolGroup>
       <ToolGroup label={tFields('blocks')}>
-        <ToolButton label="Quote" pressed={s.quote} onClick={() => chain().toggleBlockquote().run()}>
+        <ToolButton label={te('quote')} pressed={s.quote} onClick={() => chain().toggleBlockquote().run()}>
           <Quote />
         </ToolButton>
-        <ToolButton label="Callout" onClick={() => chain().insertCallout().run()}>
+        <ToolButton label={te('callout')} onClick={() => chain().insertCallout().run()}>
           <Lightbulb />
         </ToolButton>
-        <ToolButton label="Toggle" onClick={() => chain().insertToggle().run()}>
+        <ToolButton label={te('toggle')} onClick={() => chain().insertToggle().run()}>
           <SquareChevronDown />
         </ToolButton>
-        <ToolButton label="Two columns" onClick={() => chain().insertColumns().run()}>
+        <ToolButton label={te('two_columns')} onClick={() => chain().insertColumns().run()}>
           <Columns2 />
         </ToolButton>
-        <ToolButton label="Code block" pressed={s.code} onClick={() => chain().toggleCodeBlock().run()}>
+        <ToolButton label={te('code_block')} pressed={s.code} onClick={() => chain().toggleCodeBlock().run()}>
           <Code2 />
         </ToolButton>
-        <ToolButton label="Horizontal line" onClick={() => chain().setHorizontalRule().run()}>
+        <ToolButton label={te('horizontal_line')} onClick={() => chain().setHorizontalRule().run()}>
           <Minus />
         </ToolButton>
-        <ToolButton label="Page break" onClick={() => chain().setPageBreak().run()}>
+        <ToolButton label={te('page_break')} onClick={() => chain().setPageBreak().run()}>
           <FilePlus2 />
         </ToolButton>
-        <ToolButton label="Table of contents" onClick={() => chain().insertTableOfContents().run()}>
+        <ToolButton label={te('table_of_contents')} onClick={() => chain().insertTableOfContents().run()}>
           <ListTree />
         </ToolButton>
       </ToolGroup>
@@ -1455,12 +1462,12 @@ function DocToolbar({
       content: (
         <>
       {isEnterpriseEdition() && (
-        <ToolGroup label="AI">
+        <ToolGroup label={te('ai')}>
           <AiWriteMenu editor={editor} title={title} />
         </ToolGroup>
       )}
           <ToolGroup label={tTabs('review')} last>
-            <ToolButton label="Find and replace" onClick={onFind}>
+            <ToolButton label={te('find_and_replace')} onClick={onFind}>
               <SearchIcon />
             </ToolButton>
             {tools}
@@ -1475,6 +1482,7 @@ function DocToolbar({
 }
 
 function LinkButton({ editor, active, href, documentId }: Readonly<{ editor: Editor; active: boolean; href: string; documentId?: string }>) {
+  const te = useTranslations('office_editor');
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState('');
   const apply = () => {
@@ -1484,7 +1492,7 @@ function LinkButton({ editor, active, href, documentId }: Readonly<{ editor: Edi
     } else {
       const full = /^[a-z]+:/i.test(url) || url.startsWith('/') ? url : `https://${url}`;
       if (!isSafeLink(full)) {
-        toast.error('Links must start with https://, http://, mailto: or be a page of Aicser.');
+        toast.error(te('link_invalid'));
         return;
       }
       editor.chain().focus().extendMarkRange('link').setLink({ href: full }).run();
@@ -1503,7 +1511,7 @@ function LinkButton({ editor, active, href, documentId }: Readonly<{ editor: Edi
         <Button
           variant={active ? 'secondary' : 'ghost'}
           size="icon-sm"
-          aria-label="Link"
+          aria-label={te('link')}
           aria-pressed={active}
           onMouseDown={(e) => e.preventDefault()}
         >
@@ -1519,13 +1527,13 @@ function LinkButton({ editor, active, href, documentId }: Readonly<{ editor: Edi
           }}
         >
           <Input
-            aria-label="Link address"
+            aria-label={te('link_address')}
             placeholder="https://example.com"
             value={value}
             onChange={(e) => setValue(e.target.value)}
           />
           <Button type="submit" size="sm">
-            {value.trim() || !active ? 'Apply' : 'Remove'}
+            {te(value.trim() || !active ? 'apply' : 'remove')}
           </Button>
         </form>
         <PageLinkSearch
@@ -1558,17 +1566,18 @@ function focusedChain(editor: Editor) {
 }
 
 function TableMenu({ editor }: Readonly<{ editor: Editor }>) {
+  const te = useTranslations('office_editor');
   const [open, setOpen] = useState(false);
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label="Table" title="Table" onMouseDown={(e) => e.preventDefault()}>
+        <Button variant="ghost" size="icon-sm" aria-label={te('table')} title={te('table')} onMouseDown={(e) => e.preventDefault()}>
           <Table2 />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" onCloseAutoFocus={(e) => e.preventDefault()}>
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Insert table</DropdownMenuLabel>
+          <DropdownMenuLabel>{te('insert_table')}</DropdownMenuLabel>
           <TableSizeGrid
             onPick={(rows, cols) => {
               setOpen(false);

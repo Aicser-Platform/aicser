@@ -9,13 +9,12 @@ import FeedCardSkeleton from '../components/FeedCardSkeleton';
 import { socialFeedService } from '@/services/socialFeedService';
 import type { FeedItem } from '@/services/socialFeedService';
 import { useTranslations } from 'next-intl';
-import { DashboardPageHeader, DashboardPageShell } from '@/components/layout/DashboardPageShell';
+import { DashboardPageEmpty, DashboardPageHeader, DashboardPageShell } from '@/components/layout/DashboardPageShell';
 import { useFeedInteractions } from '@/hooks/feed/useFeedInteractions';
 import { errorMessage } from '@/hooks/feed/feedInteractionUtils';
 import { notify as message } from '@/lib/ui/notify';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Button } from '@/components/aicser-ui/button';
-import { Empty } from '@/components/aicser-ui/empty';
 
 const COMMENTED_FETCH_PAGE_SIZE = 100;
 const COMMENTED_FETCH_MAX_ITEMS = 200;
@@ -76,7 +75,6 @@ const CommentedFeedPage: React.FC = () => {
   return (
     <DashboardPageShell maxWidth={900}>
       <DashboardPageHeader
-        icon={<MessageSquare className="size-4" />}
         title={t('commented_items_title')}
         description={t('commented_page_desc')}
         extra={
@@ -100,9 +98,10 @@ const CommentedFeedPage: React.FC = () => {
           )}
 
           {!loading && items.length === 0 && (
-            <AicserUi>
-              <Empty description={t('commented_empty')} className="my-12 rounded-xl py-12 shadow-sm ring-1 ring-foreground/10" />
-            </AicserUi>
+            <DashboardPageEmpty
+              description={t('commented_empty')}
+              primaryAction={<Button onClick={() => router.push('/feed')}>{t('saved_empty_action')}</Button>}
+            />
           )}
 
           {!loading && items.length > 0 && (

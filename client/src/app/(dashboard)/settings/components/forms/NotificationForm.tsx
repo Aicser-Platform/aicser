@@ -4,6 +4,7 @@ import { AicserUi } from '@/components/aicser-ui/scope';
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/aicser-ui/field';
 import { Switch } from '@/components/aicser-ui/switch';
 import { NotificationFormValues } from '../../types';
+import { isEnterpriseEdition } from '@/utils/appPaths';
 
 interface NotificationFormProps {
   values: NotificationFormValues;
@@ -20,11 +21,13 @@ export const NotificationForm: React.FC<NotificationFormProps> = ({ values, onCh
     ['email_notifications', 'notif_email_title', 'notif_email_desc_short'],
     ['daily_digest', 'notif_digest_title', 'notif_digest_desc_short'],
   ] as const;
+  // The header bell only exists in Enterprise.
+  const visible = rows.filter(([name]) => isEnterpriseEdition() || name !== 'push_notifications');
 
   return (
     <AicserUi>
     <div className="flex flex-col">
-      {rows.map(([name, title, desc]) => (
+      {visible.map(([name, title, desc]) => (
         <Field key={name} orientation="horizontal" className="border-b border-border py-3">
           <FieldContent>
             <FieldLabel htmlFor={`notif-${name}`}>{t(title)}</FieldLabel>

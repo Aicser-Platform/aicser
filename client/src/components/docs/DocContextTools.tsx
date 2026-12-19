@@ -16,6 +16,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-
 import { ColorPicker, ToolButton, ToolGroup } from '@/components/office/Toolbar';
 import { pickImages } from '@/lib/office/files';
 import { canSort, evenColumns, setCellColor, sortRows, tableToText } from '@/lib/docs/tableTools';
+import { useFriendlyMessage } from '@/utils/friendlyError';
 
 /** What can be done with the table the cursor is in. */
 export function TableTools({ editor }: Readonly<{ editor: Editor }>) {
@@ -68,6 +69,7 @@ const WIDTHS = [25, 50, 75, 100];
 
 /** What can be done with the selected picture. `contentWidth`: the page's text width in pixels. */
 export function PictureTools({ editor, contentWidth }: Readonly<{ editor: Editor; contentWidth: number }>) {
+  const friendlyMessage = useFriendlyMessage();
   const t = useTranslations('office_tabs');
   const s = useEditorState({
     editor,
@@ -107,7 +109,7 @@ export function PictureTools({ editor, contentWidth }: Readonly<{ editor: Editor
           onClick={() => {
             pickImages(1)
               .then(([image]) => image && set({ src: image.dataUrl, width: null, height: null }))
-              .catch((e: unknown) => toast.error(e instanceof Error ? e.message : String(e)));
+              .catch((e: unknown) => toast.error(friendlyMessage(e)));
           }}
         >
           <Replace />

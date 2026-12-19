@@ -12,6 +12,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-
 import { Progress } from '@/components/aicser-ui/progress';
 import { Textarea } from '@/components/aicser-ui/textarea';
 import { matchColumns, MAX_ROWS, nameFor, readTable, valuesOf } from '@/lib/office/mergeFields';
+import { useFriendlyMessage } from '@/utils/friendlyError';
 
 /** One copy per row of a list: paste it from a sheet, or choose a CSV file. */
 export function FillFromList({ open, onOpenChange, title, variables, make, onDone }: Readonly<{
@@ -23,6 +24,7 @@ export function FillFromList({ open, onOpenChange, title, variables, make, onDon
   make: (name: string, values: Record<string, string>) => Promise<void>;
   onDone: () => void;
 }>) {
+  const friendlyMessage = useFriendlyMessage();
   const t = useTranslations('office_fill');
   const file = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
@@ -50,7 +52,7 @@ export function FillFromList({ open, onOpenChange, title, variables, make, onDon
       onOpenChange(false);
       onDone();
     } catch (e) {
-      toast.error(`${t('made', { count: made })} ${e instanceof Error ? e.message : String(e)}`);
+      toast.error(`${t('made', { count: made })} ${friendlyMessage(e)}`);
     } finally {
       setDone(null);
     }

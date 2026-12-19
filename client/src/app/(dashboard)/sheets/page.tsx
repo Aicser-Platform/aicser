@@ -22,6 +22,7 @@ import { useProjectStore } from '@/stores/useProjectStore';
 import { filterAssets, type AssetScope } from '@/components/assets/AssetFilterBar';
 import { FolderFilter, MoveToFolderModal, inFolderView, useProjectFolders, type FolderView } from '@/components/assets/Folders';
 import { workbookService, type WorkbookSummary } from '@/services/workbookService';
+import { friendlyError } from '@/utils/friendlyError';
 import './sheets.css';
 
 function browserZone(): string {
@@ -33,6 +34,7 @@ function browserZone(): string {
 }
 
 function WorkbooksList() {
+  const tErr = useTranslations('friendly_error');
   const t = useTranslations('sheets');
   const tOffice = useTranslations('office_files');
   const tf = useTranslations('folders');
@@ -61,7 +63,7 @@ function WorkbooksList() {
       setItems((await workbookService.list(projectId ? String(projectId) : null)).items);
     } catch (err) {
       setItems([]);
-      message.error(err instanceof Error ? err.message : t('load_failed'));
+      message.error(friendlyError(err, t('load_failed')));
     }
   }, [projectId, message, t, setItems]);
 
@@ -83,9 +85,13 @@ function WorkbooksList() {
                 variant="link"
                 size="sm"
                 onClick={async () => {
-                  await workbookService.restore(id);
-                  message.destroy('wb-deleted');
-                  void load();
+                  try {
+                    await workbookService.restore(id);
+                    message.destroy('wb-deleted');
+                    void load();
+                  } catch (err) {
+                    message.error(friendlyError(err, tErr('restore_failed')));
+                  }
                 }}
               >
                 {t('undo')}
@@ -95,7 +101,7 @@ function WorkbooksList() {
         ),
       });
     },
-    [message, t, load],
+    [message, t, tErr, load],
   );
 
   useEffect(() => {
@@ -122,7 +128,7 @@ function WorkbooksList() {
       });
       router.push(`/sheets/${wb.id}`);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('create_failed'));
+      message.error(friendlyError(err, t('create_failed')));
       setBusy(false);
     }
   };
@@ -144,15 +150,19 @@ function WorkbooksList() {
       if (wb.macros?.length) message.info(t('import_macros', { n: wb.macros.length }), 8);
       router.push(`/sheets/${wb.id}`);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('import_failed'));
+      message.error(friendlyError(err, t('import_failed')));
       setBusy(false);
     }
   };
 
   const remove = async (id: string) => {
-    await workbookService.remove(id);
-    setItems((prev) => (prev ?? []).filter((w) => w.id !== id));
-    undoDelete(id);
+    try {
+      await workbookService.remove(id);
+      setItems((prev) => (prev ?? []).filter((w) => w.id !== id));
+      undoDelete(id);
+    } catch (err) {
+      message.error(friendlyError(err, tErr('delete_failed')));
+    }
   };
 
   const hasItems = (items?.length ?? 0) > 0;
@@ -270,8 +280,12 @@ function WorkbooksList() {
                             variant="ghost"
                             aria-label={t('duplicate')}
                             onClick={async () => {
-                              const c = await workbookService.duplicate(wb.id);
-                              router.push(`/sheets/${c.id}`);
+                              try {
+                                const c = await workbookService.duplicate(wb.id);
+                                router.push(`/sheets/${c.id}`);
+                              } catch (err) {
+                                message.error(friendlyError(err, tErr('duplicate_failed')));
+                              }
                             }}
                           >
                             <Copy />

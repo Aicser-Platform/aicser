@@ -55,7 +55,6 @@ import { fetchApi } from '@/utils/api';
 import { getBuildTimeAiserVersionLabel } from '@/utils/appVersion';
 import { isSelfHostDeploymentFromEnv } from '@/utils/deploymentMode';
 import { getPlanRemaining } from '@/utils/planRemaining';
-import { clearLocalStorageOnLogout } from '@/utils/resetWorkspaceScope';
 import { isEnterpriseEdition } from './useNavItems';
 
 type License = {
@@ -98,7 +97,7 @@ export function UserMenu() {
   const router = useRouter();
   const locale = useLocale();
   const { openHelp } = useFeaturebaseStore();
-  const { user, logout } = useAuthStore();
+  const { user } = useAuthStore();
   const { planType, usage, subscription, loading: subLoading, refresh, init } = useSubscriptionStore();
   const onboardingStore = useOnboardingStore();
   const { startOnboarding } = useOnboarding();
@@ -186,15 +185,9 @@ export function UserMenu() {
     }
   };
 
-  const signOut = async () => {
-    try {
-      await logout();
-      clearLocalStorageOnLogout();
-      router.replace('/login');
-    } catch {
-      clearLocalStorageOnLogout();
-      window.location.replace('/login');
-    }
+  // /logout also resets the service-worker caches, which a bare logout() call skips.
+  const signOut = () => {
+    router.push('/logout');
   };
 
   const displayName = profile?.first_name

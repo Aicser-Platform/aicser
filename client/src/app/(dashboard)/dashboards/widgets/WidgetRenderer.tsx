@@ -68,9 +68,9 @@ const StaleDataBadge: React.FC<{ tooltip: string }> = ({ tooltip }) => (
             width: 20,
             height: 20,
             borderRadius: '50%',
-            background: '#fffbe6',
-            color: '#d48806',
-            border: '1px solid #ffe58f',
+            background: 'var(--ant-color-warning-bg, rgba(250, 173, 20, 0.15))',
+            color: 'var(--ant-color-warning, #d48806)',
+            border: '1px solid var(--ant-color-warning-border, rgba(250, 173, 20, 0.4))',
             cursor: 'help',
           }}
         >

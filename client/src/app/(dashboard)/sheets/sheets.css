@@ -110,7 +110,7 @@
 }
 /* IronCalc's inputs and tab names inherit the text colour instead of using its palette; each
  * part resolves it from its own palette (in dark mode the grid's differs from the chrome's). */
-.wb-fill > * {
+.wb-fill > :first-child {
   color: var(--palette-common-black);
 }
 /* IronCalc's root is the sheet's own element (never the page body). */
@@ -122,10 +122,15 @@
 }
 /* IronCalc's tooltips live in the sheet's root (so they inherit the colour rule above); they look
  * like every other tooltip in the app instead, in both themes. */
+.wb-grid .ic-tooltip,
+.wb-preview .ic-tooltip {
+  background: var(--ant-color-bg-spotlight, rgba(0, 0, 0, 0.85)) !important;
+  color: #fff !important;
+}
 /* Only the grid fills the box. IronCalc also puts its tooltips and menus in this element (its
  * root container); stretching every child made a tooltip a full-height bar and pushed menus off. */
 .wb-fill,
-.wb-fill > * {
+.wb-fill > :first-child {
   height: 100%;
 }
 .wb-panel {

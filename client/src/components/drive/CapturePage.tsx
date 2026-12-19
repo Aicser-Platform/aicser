@@ -14,10 +14,11 @@ import { filesService } from '@/services/filesService';
 import { ExtractionReview } from './FilePanel';
 import { useProjectId } from './useDrive';
 import * as queue from '@/lib/drive/offlineQueue';
+import { useFriendlyMessage } from '@/utils/friendlyError';
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function CapturePage() {
+  const message = useFriendlyMessage();
   const t = useTranslations('capture');
   const projectId = useProjectId();
   const camera = useRef<HTMLInputElement>(null);

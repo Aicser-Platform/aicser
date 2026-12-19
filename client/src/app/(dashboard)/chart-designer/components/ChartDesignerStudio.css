@@ -312,7 +312,8 @@
 }
 
 /* Keep chart renderer strictly inside widget bounds */
-.designer-simplified .widget-card-body > * {
+.designer-simplified .widget-card-body > :not(.aicser-ui),
+.designer-simplified .widget-card-body > .aicser-ui > * {
   width: 100% !important;
   height: 100% !important;
   min-width: 0;

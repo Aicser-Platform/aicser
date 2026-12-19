@@ -5,13 +5,12 @@ import { ArrowLeft, Trash2 } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { socialFeedService } from '@/services/socialFeedService';
-import { DashboardPageShell } from '@/components/layout/DashboardPageShell';
+import { DashboardPageEmpty, DashboardPageShell } from '@/components/layout/DashboardPageShell';
 import { formatApiValidationError } from '@/utils/validationErrorMessage';
 import { notify as message } from '@/lib/ui/notify';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Button } from '@/components/aicser-ui/button';
 import { Card, CardContent } from '@/components/aicser-ui/card';
-import { Empty } from '@/components/aicser-ui/empty';
 import { Spinner } from '@/components/aicser-ui/spinner';
 
 type CollectionDetail = {
@@ -78,17 +77,20 @@ export default function FeedCollectionPage() {
               <Spinner className="size-5" />
             </div>
           ) : !detail ? (
-            <Empty description={t('collection_not_found')} />
+            <DashboardPageEmpty description={t('collection_not_found')} />
           ) : (
             <Card>
               <CardContent className="flex flex-col gap-2">
                 <h2 className="m-0 text-lg font-medium">{detail.name}</h2>
                 {detail.description ? <p className="m-0 text-sm text-muted-foreground">{detail.description}</p> : null}
-                <ul className="m-0 mt-2 list-none p-0">
-                  {(detail.items || []).length === 0 ? (
-                    <Empty description={t('collection_empty')} />
-                  ) : (
-                    (detail.items || []).map((item) => (
+                {(detail.items || []).length === 0 ? (
+                  <DashboardPageEmpty
+                    description={t('collection_empty')}
+                    primaryAction={<Button onClick={() => router.push('/feed')}>{t('saved_empty_action')}</Button>}
+                  />
+                ) : (
+                  <ul className="m-0 mt-2 list-none p-0">
+                    {(detail.items || []).map((item) => (
                       <li key={item.id} className="flex items-start justify-between gap-3 border-b border-border py-3 last:border-0">
                         <div className="min-w-0">
                           <p className="m-0 text-sm font-medium">{item.post?.title || item.postId}</p>
@@ -105,9 +107,9 @@ export default function FeedCollectionPage() {
                           </Button>
                         </div>
                       </li>
-                    ))
-                  )}
-                </ul>
+                    ))}
+                  </ul>
+                )}
               </CardContent>
             </Card>
           )}

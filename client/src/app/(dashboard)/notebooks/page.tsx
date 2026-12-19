@@ -13,6 +13,7 @@ import { Button } from '@/components/aicser-ui/button';
 import { Card, CardContent } from '@/components/aicser-ui/card';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/aicser-ui/dropdown-menu';
 import { Empty } from '@/components/aicser-ui/empty';
+import { DashboardPageEmpty, DashboardPageLoading } from '@/components/layout/DashboardPageShell';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { DashboardPageHeader, DashboardPageShell } from '@/components/layout/DashboardPageShell';
@@ -22,10 +23,12 @@ import { FolderFilter, MoveToFolderModal, inFolderView, useProjectFolders, type 
 import { notebookService, type NotebookSummary } from '@/services/notebookService';
 import { templateCells } from './templates';
 import { PackagesButton } from './components/PackagesDialog';
+import { friendlyError } from '@/utils/friendlyError';
 import './notebooks.css';
 
 function NotebooksList() {
   const t = useTranslations('notebooks');
+  const tErr = useTranslations('friendly_error');
   const tf = useTranslations('folders');
   const message = notify;
   const router = useRouter();
@@ -51,7 +54,7 @@ function NotebooksList() {
       setItems(res.items);
     } catch (err) {
       setItems([]);
-      message.error(err instanceof Error ? err.message : t('load_failed'));
+      message.error(friendlyError(err, t('load_failed')));
     }
   }, [projectId, message, t]);
 
@@ -69,7 +72,7 @@ function NotebooksList() {
           <span>
             {t('notebook_deleted')}{' '}
             <AicserUiInline>
-              <Button variant="link" size="sm" onClick={async () => { await notebookService.restore(id); message.destroy('nb-deleted'); void load(); }}>
+              <Button variant="link" size="sm" onClick={async () => { try { await notebookService.restore(id); message.destroy('nb-deleted'); void load(); } catch (err) { message.error(friendlyError(err, tErr('restore_failed'))); } }}>
                 {t('undo')}
               </Button>
             </AicserUiInline>
@@ -99,7 +102,7 @@ function NotebooksList() {
       });
       router.push(`/notebooks/${nb.id}`);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('create_failed'));
+      message.error(friendlyError(err, t('create_failed')));
       setBusy(false);
     }
   };
@@ -115,13 +118,18 @@ function NotebooksList() {
       const nb = await notebookService.importIpynb(doc, file.name.replace(/\.ipynb$/i, ''), projectId ? String(projectId) : null);
       router.push(`/notebooks/${nb.id}`);
     } catch (err) {
-      message.error(err instanceof SyntaxError ? t('import_not_json') : err instanceof Error ? err.message : t('import_failed'));
+      message.error(err instanceof SyntaxError ? t('import_not_json') : friendlyError(err, t('import_failed')));
       setBusy(false);
     }
   };
 
   const remove = async (id: string) => {
-    await notebookService.remove(id);
+    try {
+      await notebookService.remove(id);
+    } catch (err) {
+      message.error(friendlyError(err, tErr('delete_failed')));
+      return;
+    }
     setItems((prev) => (prev ?? []).filter((n) => n.id !== id));
     undoDelete(id);
   };
@@ -129,7 +137,6 @@ function NotebooksList() {
   return (
     <DashboardPageShell className="notebooks-page">
       <DashboardPageHeader
-        icon={<BookOpen className="size-4" />}
         title={t('title')}
         description={t('subtitle')}
         extra={
@@ -167,24 +174,18 @@ function NotebooksList() {
         }
       />
       {items === null ? (
-        <AicserUi><div className="nb-loading"><Spinner className="size-5" /></div></AicserUi>
+        <DashboardPageLoading />
       ) : items.length === 0 ? (
-        <AicserUi>
-          <Card>
-            <CardContent>
-              <Empty
-                description={t('empty')}
-                action={
-                  <div className="flex flex-wrap justify-center gap-2">
-                    {(['explore', 'python', 'blank'] as const).map((k) => (
-                      <Button key={k} variant={k === 'explore' ? 'default' : 'outline'} onClick={() => void create(k)} disabled={busy}>{t(`tpl_${k}_title`)}</Button>
-                    ))}
-                  </div>
-                }
-              />
-            </CardContent>
-          </Card>
-        </AicserUi>
+        <DashboardPageEmpty
+          description={t('empty')}
+          primaryAction={
+            <div className="flex flex-wrap justify-center gap-2">
+              {(['explore', 'python', 'blank'] as const).map((k) => (
+                <Button key={k} variant={k === 'explore' ? 'default' : 'outline'} onClick={() => void create(k)} disabled={busy}>{t(`tpl_${k}_title`)}</Button>
+              ))}
+            </div>
+          }
+        />
       ) : (
         <>
         <AssetFilterBar
@@ -206,7 +207,7 @@ function NotebooksList() {
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button size="icon-sm" variant="ghost" aria-label={t('duplicate')}
-                            onClick={async () => { const c = await notebookService.duplicate(nb.id); router.push(`/notebooks/${c.id}`); }}><Copy /></Button>
+                            onClick={async () => { try { const c = await notebookService.duplicate(nb.id); router.push(`/notebooks/${c.id}`); } catch (err) { message.error(friendlyError(err, tErr('duplicate_failed'))); } }}><Copy /></Button>
                         </TooltipTrigger>
                         <TooltipContent>{t('duplicate')}</TooltipContent>
                       </Tooltip>
@@ -258,7 +259,7 @@ function NotebooksList() {
 
 export default function NotebooksPage() {
   return (
-    <Suspense fallback={<AicserUi><div className="nb-loading"><Spinner className="size-5" /></div></AicserUi>}>
+    <Suspense fallback={<DashboardPageLoading />}>
       <NotebooksList />
     </Suspense>
   );

@@ -71,6 +71,7 @@ import * as Y from 'yjs';
 import { useLiveRoom } from '@/hooks/useLiveRoom';
 import type { LiveRoom } from '@/lib/live/room';
 import { LivePeers } from '@/components/live/LivePeers';
+import { friendlyError } from '@/utils/friendlyError';
 
 const LIVE_LOCAL = Symbol('this tab');
 
@@ -425,7 +426,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       await workbookService.restore(wb.id);
       setSaveState('dirty');
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('save_error'));
+      message.error(friendlyError(err, t('save_error')));
     }
   }, [wb, message, t]);
 
@@ -440,7 +441,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       setSaveState('saved');
       router.replace(`/sheets/${copy.id}`);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('save_error'));
+      message.error(friendlyError(err, t('save_error')));
     }
   }, [wb, message, projectId, router, t]);
 
@@ -632,7 +633,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('export_failed'));
+      message.error(friendlyError(err, t('export_failed')));
     }
   };
 
@@ -660,7 +661,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       const res = await workbookService.putSettings(wb.id, { analyze_bindings: next });
       setWbSettings(res.settings);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('save_error'));
+      message.error(friendlyError(err, t('save_error')));
     }
   }, [wb, message, t]);
 
@@ -679,7 +680,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       const res = await workbookService.putSettings(wb.id, { visual_embeds: next });
       setWbSettings(res.settings);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('save_error'));
+      message.error(friendlyError(err, t('save_error')));
     }
   }, [wb, message, t]);
 
@@ -705,7 +706,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       await ensureWorkbookDataSource();
       message.success(t('ai_sync_success'));
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('ai_sync_failed'));
+      message.error(friendlyError(err, t('ai_sync_failed')));
     } finally {
       setSyncingAi(false);
     }
@@ -717,7 +718,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       const id = await ensureWorkbookDataSource();
       router.push(`/pipelines/new?sourceId=${encodeURIComponent(id)}&fresh=1`);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('pipeline_automate_failed'));
+      message.error(friendlyError(err, t('pipeline_automate_failed')));
     } finally {
       setSyncingAi(false);
     }
@@ -731,7 +732,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       setWb({ ...wb, visibility });
       message.success(visibility === 'private' ? t('shared_private') : visibility === 'project_edit' ? t('shared_project_edit') : t('shared_project'));
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('save_error'));
+      message.error(friendlyError(err, t('save_error')));
     }
   };
 

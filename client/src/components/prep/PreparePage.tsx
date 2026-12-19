@@ -30,6 +30,8 @@ import { tPrep as t } from '@/lib/prep/i18n';
 import { z } from 'zod';
 import { Tag } from './controls';
 import { RecipeActions } from './RecipeActions';
+import { useFriendlyMessage } from '@/utils/friendlyError';
+import { DashboardPageEmpty } from '@/components/layout/DashboardPageShell';
 
 export function RecipeStatus({ recipe }: { recipe: Pick<Recipe, 'status' | 'version'> }) {
   return recipe.status === 'published' ? (
@@ -46,6 +48,7 @@ type NewRecipe = {
 };
 
 function NewRecipeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const friendlyMessage = useFriendlyMessage();
   const tMsg = useTranslations('prepare');
   const { project } = useWorkspace();
   const projectId = project?.id ?? null;
@@ -88,7 +91,7 @@ function NewRecipeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
       onOpenChange(false);
       void navigate({ to: '/prepare/$recipeId', params: { recipeId: recipe.id } });
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => toast.error(friendlyMessage(error)),
   });
 
   const submit = form.handleSubmit((values) => {
@@ -167,7 +170,7 @@ function NewRecipeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
                       </NativeSelectOption>
                     ))}
                   </NativeSelect>
-                  {tables.error && <p className="text-sm text-destructive">{tables.error.message}</p>}
+                  {tables.error && <p className="text-sm text-destructive">{friendlyMessage(tables.error)}</p>}
                   {fieldState.error && <FieldError errors={[fieldState.error]} />}
                 </Field>
               )}
@@ -391,13 +394,15 @@ export function PreparePage() {
               <DataTable columns={columns} data={recipes.data} />
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-10 text-center">
-              <Wrench className="size-8 text-primary" aria-hidden="true" />
-              <p className="max-w-md text-sm text-muted-foreground">{t('empty')}</p>
-              <Button onClick={() => setOpen(true)}>
-                <Plus /> {t('new_recipe')}
-              </Button>
-            </div>
+            <DashboardPageEmpty
+              icon={<Wrench aria-hidden="true" />}
+              description={t('empty')}
+              primaryAction={
+                <Button onClick={() => setOpen(true)}>
+                  <Plus /> {t('new_recipe')}
+                </Button>
+              }
+            />
           )}
         </QueryState>
       )}

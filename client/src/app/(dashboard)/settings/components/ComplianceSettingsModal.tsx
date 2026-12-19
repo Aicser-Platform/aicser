@@ -14,6 +14,7 @@ import { Spinner } from '@/components/aicser-ui/spinner';
 import { Switch } from '@/components/aicser-ui/switch';
 import { notify } from '@/lib/ui/notify';
 import { fetchApi, fetchApiBlob } from '@/utils/api';
+import { friendlyError } from '@/utils/friendlyError';
 
 type Compliance = {
   audit_retention_days: number | null;
@@ -76,7 +77,7 @@ function ComplianceSettingsModalInner({ open, organizationId, onClose }: { open:
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : String(err));
+      message.error(friendlyError(err, t('load_error')));
     }
     setExporting(false);
   };
@@ -91,7 +92,7 @@ function ComplianceSettingsModalInner({ open, organizationId, onClose }: { open:
       else if (!out.days) message.info(t('integrity_none'));
       else message.success(t('integrity_ok', { first: out.first ?? '', last: out.last ?? '' }));
     } catch (error) {
-      message.error(error instanceof Error ? error.message : t('load_error'));
+      message.error(friendlyError(error, t('load_error')));
     } finally {
       setChecking(false);
     }
@@ -113,7 +114,7 @@ function ComplianceSettingsModalInner({ open, organizationId, onClose }: { open:
           siem_token: '',
         });
       })
-      .catch((e) => message.error(e instanceof Error ? e.message : t('load_error')));
+      .catch((e) => message.error(friendlyError(e, t('load_error'))));
   }, [open, organizationId, message, t]);
 
   const save = async () => {
@@ -131,7 +132,7 @@ function ComplianceSettingsModalInner({ open, organizationId, onClose }: { open:
       message.success(t('compliance_saved'));
       onClose();
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('load_error'));
+      message.error(friendlyError(e, t('load_error')));
     } finally {
       setSaving(false);
     }

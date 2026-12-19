@@ -20,7 +20,7 @@ function AIDecisionsCEFallback() {
   const t = useTranslations('ai_decisions');
   return (
     <DashboardPageShell>
-      <DashboardPageHeader icon={<Zap aria-hidden />} title={t('title')} />
+      <DashboardPageHeader title={t('title')} />
       <div className="page-body" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 320 }}>
         <UpgradePrompt icon={<Zap aria-hidden />} title={t('ce_title')} description={t('ce_desc')} cta={t('ce_cta')} />
       </div>

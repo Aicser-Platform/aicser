@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
+import { useDocumentDark } from '@/hooks/useDocumentDark';
 
 type EmbedEChartsFallbackProps = {
   config: Record<string, unknown>;
@@ -10,6 +11,7 @@ type EmbedEChartsFallbackProps = {
 /** Lightweight ECharts fallback for embed chat when SharedChartRenderer cannot render. */
 export function EmbedEChartsFallback({ config, minHeight = 240 }: EmbedEChartsFallbackProps) {
   const chartRef = useRef<HTMLDivElement>(null);
+  const dark = useDocumentDark();
 
   useEffect(() => {
     let disposed = false;
@@ -17,7 +19,7 @@ export function EmbedEChartsFallback({ config, minHeight = 240 }: EmbedEChartsFa
 
     void import('@/components/charts/echartsHost').then(({ echarts }) => {
       if (disposed || !chartRef.current) return;
-      instance = echarts.init(chartRef.current);
+      instance = echarts.init(chartRef.current, dark ? 'dark' : undefined);
       instance.setOption(config);
       instance.resize();
     });
@@ -29,7 +31,7 @@ export function EmbedEChartsFallback({ config, minHeight = 240 }: EmbedEChartsFa
       window.removeEventListener('resize', onResize);
       instance?.dispose();
     };
-  }, [config]);
+  }, [config, dark]);
 
   return (
     <div

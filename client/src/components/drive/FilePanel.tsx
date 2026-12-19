@@ -16,6 +16,7 @@ import { Segmented } from '@/components/aicser-ui/segmented';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/aicser-ui/sheet';
 import { Skeleton } from '@/components/aicser-ui/skeleton';
 import { cn } from '@/lib/ui/utils';
+import { useFriendlyMessage } from '@/utils/friendlyError';
 import {
   type Extraction,
   type FileLane,
@@ -25,7 +26,6 @@ import {
 } from '@/services/filesService';
 
 const BUSY = new Set(['queued', 'processing', 'running']);
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function FilePanel({ fileId, projectId, onClose }: Readonly<{ fileId: string | null; projectId: string | null; onClose: () => void }>) {
   return (
@@ -38,6 +38,7 @@ export function FilePanel({ fileId, projectId, onClose }: Readonly<{ fileId: str
 }
 
 function PanelBody({ fileId, projectId }: Readonly<{ fileId: string; projectId: string | null }>) {
+  const message = useFriendlyMessage();
   const t = useTranslations('files');
   const router = useRouter();
   const qc = useQueryClient();
@@ -202,6 +203,7 @@ function Preview({ file, projectId }: Readonly<{ file: WorkspaceFile; projectId:
 }
 
 function ReadFields({ file, projectId, onStarted }: Readonly<{ file: WorkspaceFile; projectId: string | null; onStarted: () => void }>) {
+  const message = useFriendlyMessage();
   const t = useTranslations('files');
   const starters = useQuery({ queryKey: ['file-starters'], queryFn: () => filesService.starters(), staleTime: Infinity });
   const templates = useQuery({ queryKey: ['file-templates', projectId], queryFn: () => filesService.templates(projectId) });
@@ -255,6 +257,7 @@ function TemplateChoice({ title, fields, onPick, busy, suggested }: Readonly<{ t
 type Draft = Record<string, unknown>;
 
 export function ExtractionReview({ extractionId, projectId, onChange }: Readonly<{ extractionId: string; projectId: string | null; onChange?: () => void }>) {
+  const message = useFriendlyMessage();
   const t = useTranslations('files');
   const qc = useQueryClient();
   const ex = useQuery({
@@ -304,7 +307,7 @@ export function ExtractionReview({ extractionId, projectId, onChange }: Readonly
       {failed.length > 0 && (
         <div className="space-y-1 rounded-lg bg-amber-500/10 p-3 text-sm">
           {failed.map((c) => (
-            <p key={c.expr} className="flex gap-2"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+            <p key={c.expr} className="flex gap-2"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
               <span>{c.message}{c.detail ? ` (${c.detail})` : ''}</span></p>
           ))}
         </div>
@@ -360,7 +363,7 @@ function FieldRow({ field, value, evidence, disabled, onChange }: Readonly<{
         )}
         {(evidence?.quote || low) && (
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            {evidence?.grounded === false ? <CircleSlash className="size-3 text-amber-600" /> : <CircleCheck className="size-3" />}
+            {evidence?.grounded === false ? <CircleSlash className="size-3 text-amber-600 dark:text-amber-400" /> : <CircleCheck className="size-3" />}
             <span className="truncate">
               {evidence?.grounded === false ? t('not_found_in_file') : evidence?.quote ? `“${evidence.quote}”` : ''}
               {evidence?.page ? ` · ${t('page', { n: evidence.page })}` : ''}

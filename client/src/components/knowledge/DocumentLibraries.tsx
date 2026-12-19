@@ -806,7 +806,7 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
         layout
       ) : (
         <>
-          <DashboardPageHeader icon={<BookOpen />} title={t('title_libraries')} description={t('subtitle')} extra={createButton} />
+          <DashboardPageHeader title={t('title_libraries')} description={t('subtitle')} extra={createButton} />
           <div className="page-body">
             <Card className="page-section-card content-card"><CardContent>{layout}</CardContent></Card>
           </div>

@@ -17,8 +17,8 @@ import { ApprovalsPanel } from './ApprovalsPanel';
 import { FileTypeIcon } from './FileTypeIcon';
 import { OfficeEmptyState } from './OfficeEmptyState';
 import { OfficeListPage } from './OfficeListPage';
+import { useFriendlyMessage } from '@/utils/friendlyError';
 
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 type NewFile<Body> = { title: string; body: Body; meta?: Record<string, unknown> };
 
@@ -55,6 +55,7 @@ export interface OfficeFilesPageProps<Body> {
 
 /** Docs / Slides list: search, new, open a Word or PowerPoint file, copy, delete (with Undo). Per project. */
 export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>>) {
+  const message = useFriendlyMessage();
   const { store, noun, title, subtitle, open } = props;
   const t = useTranslations('office_files');
   const format = useFormatter();

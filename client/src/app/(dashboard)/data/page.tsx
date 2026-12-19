@@ -111,6 +111,7 @@ const SOURCE_TYPE_KEYS = ['file', 'database', 'warehouse', 'api', 'cube', 'knowl
 const DataSourcesPage: React.FC = () => {
     const canManageAccess = useCanManageDataAccess();
     const t = useTranslations('data_page');
+    const tErr = useTranslations('friendly_error');
     const tLake = useTranslations('lakehouse_compute_source');
     const formatError = useFormatUserError();
     const { usage, refresh } = useSubscription();
@@ -403,7 +404,6 @@ const DataSourcesPage: React.FC = () => {
         <DashboardPageShell>
             <AicserUi>
             <DashboardPageHeader
-                icon={<Database />}
                 title={t('title')}
                 description={t('description')}
                 extra={
@@ -502,6 +502,8 @@ const DataSourcesPage: React.FC = () => {
                             uploadLabel={t('upload_file')}
                             onConnect={handleAddDataSource}
                             onUpload={handleUploadFile}
+                            onClearFilters={() => { setSearchTerm(''); setTypeFilter('all'); }}
+                            clearLabel={tErr('clear_search')}
                         />
                     ) : (
                         <div className="page-data-table overflow-x-auto">

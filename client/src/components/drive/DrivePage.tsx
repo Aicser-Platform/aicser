@@ -65,11 +65,12 @@ import {
 } from './FileViews';
 import { useDrive } from './useDrive';
 import { openRecorder } from '@/recorder/open';
+import { useFriendlyMessage } from '@/utils/friendlyError';
+import { DashboardPageEmpty } from '@/components/layout/DashboardPageShell';
 
 type View = 'home' | 'files' | 'shared' | DriveCategory;
 type Layout = 'grid' | 'list';
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const LAYOUT_KEY = 'aicser:drive:layout';
 const readLayout = (): Layout => {
   try {
@@ -92,6 +93,8 @@ const UPLOADS = [
 ].join(',');
 
 export function DrivePage() {
+  const tErr = useTranslations('friendly_error');
+  const message = useFriendlyMessage();
   const t = useTranslations('drive');
   const router = useRouter();
   const params = useSearchParams();
@@ -484,11 +487,8 @@ export function DrivePage() {
     if (view === 'home' && !searching) {
       if (!all.length && !tree.length)
         return (
-          <div className="flex flex-col gap-4 rounded-lg border border-dashed p-6">
-            <div>
-              <h2 className="m-0 text-base font-semibold">{t('empty_title')}</h2>
-              <p className="m-0 text-sm text-muted-foreground">{t('empty_body')}</p>
-            </div>
+          <div className="flex flex-col gap-4">
+            <DashboardPageEmpty title={t('empty_title')} description={t('empty_body')} />
             {quickStart}
           </div>
         );
@@ -501,7 +501,7 @@ export function DrivePage() {
                   <li key={x.id}>
                     <button type="button" onClick={() => x.file && showFile(x.file.id)}
                       className="flex w-full items-center gap-3 rounded-lg border p-3 text-left hover:bg-muted/60">
-                      <ScanText className="size-4 shrink-0 text-amber-600" aria-hidden="true" />
+                      <ScanText className="size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">{x.file?.name}</span>
                         <span className="block truncate text-xs text-muted-foreground">
@@ -537,15 +537,20 @@ export function DrivePage() {
     }
     if (!shown.length && !subfolders.length)
       return (
-        <p className="m-0 rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-          {searching
-            ? t('no_match', { q: search.trim() })
-            : view === 'files'
-              ? t('empty_folder')
-              : view === 'shared'
-                ? t('empty_shared')
-                : t('empty_category')}
-        </p>
+        <DashboardPageEmpty
+          variant={searching ? 'search' : 'empty'}
+          onClearSearch={() => setSearch('')}
+          clearSearchLabel={tErr('clear_search')}
+          description={
+            searching
+              ? t('no_match', { q: search.trim() })
+              : view === 'files'
+                ? t('empty_folder')
+                : view === 'shared'
+                  ? t('empty_shared')
+                  : t('empty_category')
+          }
+        />
       );
     if (layout === 'list')
       return (

@@ -13,7 +13,8 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Literal, Optional, Union
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile, File, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -388,18 +389,63 @@ class BulkProfileItem(BaseModel):
     avatar_url: Optional[str] = None
 
 
+_SUPPORTED_LANGUAGES = frozenset({
+    "en", "id", "zh", "ja", "ko", "es", "fr", "de", "pt", "th", "vi", "ms", "km", "ar",
+})
+_DATE_FORMATS = frozenset({"MM/DD/YYYY", "DD/MM/YYYY", "YYYY-MM-DD", "DD.MM.YYYY"})
+_TIME_FORMATS = frozenset({"12h", "24h", "12", "24"})
+
+
 class UserSettingsUpdate(BaseModel):
-    language: Optional[str] = None
-    timezone: Optional[str] = None
-    dateFormat: Optional[str] = None
-    timeFormat: Optional[str] = None
-    currency: Optional[str] = None
+    language: Optional[str] = Field(default=None, max_length=16)
+    timezone: Optional[str] = Field(default=None, max_length=64)
+    dateFormat: Optional[str] = Field(default=None, max_length=24)
+    timeFormat: Optional[str] = Field(default=None, max_length=8)
+    currency: Optional[str] = Field(default=None, min_length=3, max_length=3, pattern=r"^[A-Z]{3}$")
     theme: Optional[Literal["light", "dark", "auto"]] = None
     autoSave: Optional[bool] = None
     notifications: Optional[bool] = None
     emailUpdates: Optional[bool] = None
     marketingEmails: Optional[bool] = None
     dataSharing: Optional[bool] = None
+
+    @field_validator("language")
+    @classmethod
+    def _validate_language(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return v
+        if v not in _SUPPORTED_LANGUAGES:
+            raise ValueError("Unsupported language")
+        return v
+
+    @field_validator("timezone")
+    @classmethod
+    def _validate_timezone(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return v
+        try:
+            ZoneInfo(v)
+        except (ZoneInfoNotFoundError, KeyError, ValueError) as exc:
+            raise ValueError("Unknown timezone") from exc
+        return v
+
+    @field_validator("dateFormat")
+    @classmethod
+    def _validate_date_format(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return v
+        if v not in _DATE_FORMATS:
+            raise ValueError("Unsupported date format")
+        return v
+
+    @field_validator("timeFormat")
+    @classmethod
+    def _validate_time_format(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return v
+        if v not in _TIME_FORMATS:
+            raise ValueError("Unsupported time format")
+        return v
 
 
 class ApiKeyCreateRequest(BaseModel):
@@ -481,8 +527,12 @@ async def get_user_settings(
             else:
                 out[k] = v
         return {"success": True, "settings": out}
-    except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+    except Exception:
+        logger.exception("Failed to load user settings for user_id=%s", user_id)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail={"code": "settings_load_failed", "message": "Failed to load settings"},
+        )
 
 
 @router.patch("/settings")

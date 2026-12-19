@@ -12,6 +12,7 @@ import { SecurityForm } from './forms/SecurityForm';
 import { TwoFactorSetting } from './TwoFactorSetting';
 import type { TabComponentProps } from '../page';
 import type { SecurityFormValues } from '../types';
+import { friendlyError } from '@/utils/friendlyError';
 
 type SecurityFields = Pick<SecurityFormValues, 'session_timeout' | 'login_notifications' | 'suspicious_activity_alerts'>;
 
@@ -63,7 +64,7 @@ export const SecurityTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
       await updateSecuritySettings(current as SecurityFormValues);
       notify.success(t('security_update_success'));
     } catch (error: unknown) {
-      notify.error(error instanceof Error ? error.message : t('security_update_failed'));
+      notify.error(friendlyError(error, t('security_update_failed')));
     }
   };
 

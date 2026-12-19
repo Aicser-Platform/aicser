@@ -36,6 +36,7 @@ import type { RuntimeFilter } from '../stores/useDashboardStore';
 import { EmbedDialog } from '@/components/embed/EmbedDialog';
 import { ShareDialog } from '@/components/share/ShareDialog';
 import { menuItemWithDescription } from '@/components/Feed/MenuItemWithDescription';
+import { friendlyError } from '@/utils/friendlyError';
 
 type Props = {
   dashboardId: string | null;
@@ -116,7 +117,7 @@ export function DashboardShareMenu({
         onPublicAccessChange?.(next);
         message.success(next ? t('made_public') : t('made_private'));
       } catch (err) {
-        message.error(err instanceof Error && err.message ? err.message : t('public_access_failed'));
+        message.error(friendlyError(err, t('public_access_failed')));
       }
     })();
   };

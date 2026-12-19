@@ -113,12 +113,12 @@ export function OfficeListPage({
                 </Tooltip>
               ) : null}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
               {headerActions}
-              <Button variant="outline" onClick={() => onImport(undefined)} disabled={importDisabled}>
+              <Button className="flex-1 sm:flex-none" variant="outline" onClick={() => onImport(undefined)} disabled={importDisabled}>
                 <Upload /> {importLabel}
               </Button>
-              <Button onClick={onNew} disabled={newDisabled}>
+              <Button className="flex-1 sm:flex-none" onClick={onNew} disabled={newDisabled}>
                 <Plus /> {newLabel}
               </Button>
             </div>
