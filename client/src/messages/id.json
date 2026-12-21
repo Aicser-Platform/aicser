@@ -4593,7 +4593,14 @@
     "add_panel_ai": "Deskripsikan grafik ke AI",
     "add_chart_failed": "Grafik tidak dapat ditambahkan ke papan ini.",
     "modeling_all_sources": "Semua sumber",
-    "rail_pages": "Halaman"
+    "rail_pages": "Halaman",
+    "open_selected_dashboard_failed": "Tidak dapat membuka dasbor yang dipilih",
+    "open_dashboard_then_visualize": "Buka atau buat dasbor terlebih dahulu, lalu visualisasikan lagi dari Editor SQL",
+    "added_widget_to_dashboard": "“{name}” ditambahkan ke dasbor ini",
+    "default_query_chart_title": "Grafik kueri",
+    "widget_added_locally_warning": "Widget ditambahkan secara lokal — klik Terapkan Perubahan jika data tidak termuat",
+    "sample_dashboards_load_failed": "Tidak dapat memuat contoh dasbor saat ini. Muat ulang dan coba lagi.",
+    "created_item": "{name} berhasil dibuat"
   },
   "data": {
     "title": "Sumber Data",
@@ -4872,7 +4879,8 @@
     "source_type_prepared": "Disiapkan",
     "source_type_prepared_from": "Disiapkan dari {name}",
     "empty_none_description": "Hubungkan database atau unggah file untuk mulai menjelajahi data Anda.",
-    "upload_file": "Unggah file"
+    "upload_file": "Unggah file",
+    "clear_search": "Hapus pencarian"
   },
   "data_panel_legacy": {
     "data_panel": "Panel Data",
@@ -6318,7 +6326,8 @@
     "edited_label_short": "Diedit",
     "more_options": "Opsi lainnya",
     "author_badge": "Penulis",
-    "more_actions": "Tindakan lainnya"
+    "more_actions": "Tindakan lainnya",
+    "remove_from_collection": "Hapus dari koleksi"
   },
   "feed_card_actions": {
     "like": "Suka",
@@ -7341,7 +7350,9 @@
     "view_mode": "Mode tampilan",
     "sources_toggle": "Sumber",
     "export_parquet": "Ekspor Parquet",
-    "export_parquet_failed": "Tidak dapat mengekspor Parquet."
+    "export_parquet_failed": "Tidak dapat mengekspor Parquet.",
+    "query_error_title": "Kesalahan Kueri",
+    "query_validation_title": "Validasi Kueri"
   },
   "nav": {
     "ai_engine": "Tanya",
@@ -11191,7 +11202,9 @@
     "execute_shortcut": "Jalankan (Ctrl+Enter)",
     "connected_to": "Terhubung ke: {database} / {schema}",
     "tab_history": "Riwayat",
-    "tab_suggestions": "Saran"
+    "tab_suggestions": "Saran",
+    "query_error_title": "Kesalahan Kueri",
+    "query_validation_title": "Validasi Kueri"
   },
   "sql_editor_legacy": {
     "title": "Editor SQL & Generator Query AI",
@@ -21340,7 +21353,19 @@
     "generic": "Terjadi kesalahan. Coba lagi.",
     "delete_failed": "Gagal menghapus. Coba lagi.",
     "duplicate_failed": "Gagal menduplikasi. Coba lagi.",
-    "restore_failed": "Gagal memulihkan. Coba lagi."
+    "restore_failed": "Gagal memulihkan. Coba lagi.",
+    "code_plugin_admin_required": "Anda tidak punya izin mengelola Plug-in.",
+    "code_plugin_org_membership_required": "Anda bukan anggota organisasi ini.",
+    "code_plugin_not_installed": "Plug-in \"{plugin_id}\" belum terpasang.",
+    "code_plugin_state_not_found": "Status Plug-in tidak ditemukan.",
+    "code_plugin_not_found": "Plug-in \"{plugin_id}\" tidak ditemukan.",
+    "code_plugin_version_mismatch": "Versi Plug-in \"{version}\" tidak cocok dengan versi terpasang \"{installed_version}\".",
+    "code_plugin_invalid_asset_path": "Akses ke jalur aset Plug-in ini ditolak.",
+    "code_plugin_assets_not_found": "Plug-in ini tidak menyediakan aset.",
+    "code_plugin_asset_not_found": "Aset Plug-in tidak ditemukan.",
+    "code_data_retention_cleanup_failed": "Gagal menjalankan pembersihan retensi data. Coba lagi nanti.",
+    "code_data_connection_test_failed": "Tidak dapat terhubung ke database. Periksa host, port, dan kredensial Anda.",
+    "code_data_connection_store_failed": "Koneksi berhasil, tetapi gagal menyimpan sumber data."
   },
   "office_editor": {
     "speaker_notes_hint": "Catatan pembicara: apa yang disampaikan di slide ini. Tidak tampil di slide; tekan S saat presentasi untuk melihatnya, atau R untuk remote ponsel. Tersimpan di .pptx (Notes PowerPoint).",
@@ -21575,6 +21600,53 @@
     "export_presentation_failed": "Gagal mengekspor presentasi. Coba lagi.",
     "copy_presentation_failed": "Gagal menyalin presentasi. Coba lagi.",
     "look_applied": "Tampilan {name} diterapkan. Slide yang sudah Anda tulis tidak berubah.",
-    "slide_n": "Slide {n}"
+    "slide_n": "Slide {n}",
+    "zoom_fit": "Sesuaikan layar",
+    "zoom_label": "Zoom"
+  },
+  "query_visualize": {
+    "title": "Visualisasikan kueri",
+    "default_title": "Grafik kueri",
+    "destination": "Tujuan",
+    "destination_studio": "Studio",
+    "destination_library": "Pustaka grafik",
+    "dashboard": "Dasbor",
+    "select_dashboard": "Pilih dasbor",
+    "create_new_dashboard": "Buat dasbor baru…",
+    "widget_title": "Judul widget",
+    "chart_type": "Jenis grafik",
+    "category_x": "Kategori (sumbu X)",
+    "select_column": "Pilih kolom",
+    "x_measure": "Ukuran X",
+    "select_numeric_column": "Pilih kolom numerik",
+    "date_grain": "Granularitas tanggal",
+    "date_grain_none": "Tidak ada (nilai mentah)",
+    "metric": "Metrik",
+    "value": "Nilai",
+    "values_y": "Nilai (sumbu Y)",
+    "select_measure_columns": "Pilih kolom ukuran",
+    "legend_break_by": "Legenda (pisahkan berdasarkan)",
+    "optional_second_dimension": "Dimensi kedua opsional",
+    "additional_dimensions": "Dimensi tambahan (drill)",
+    "optional_drill_hierarchy": "Hierarki drill opsional",
+    "data_mode": "Mode data",
+    "data_mode_live": "Langsung — segarkan menjalankan ulang SQL",
+    "data_mode_snapshot": "Snapshot — bekukan baris saat ini",
+    "run_query_hint": "Jalankan kueri untuk pratinjau dan mode Snapshot.",
+    "preview": "Pratinjau",
+    "preview_empty": "Jalankan kueri untuk melihat pratinjau langsung di sini.",
+    "cancel": "Batal",
+    "loading": "Memuat…",
+    "add_to_dashboard": "Tambahkan ke dasbor",
+    "open_in_chart_library": "Buka di Pustaka grafik"
+  },
+  "embed_widget": {
+    "frame_title": "Konten tersemat",
+    "no_url_title": "URL sematan belum diatur",
+    "no_url_description": "Atur URL di panel properti →",
+    "invalid_url_title": "URL tidak valid",
+    "invalid_url_description": "Hanya URL http:// dan https:// yang didukung.",
+    "blocked_title": "Sematan diblokir",
+    "blocked_description": "Situs ini mungkin tidak mengizinkan penyematan melalui iframe. Coba buka langsung."
   }
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Camera, ChevronDown, LayoutDashboard, LineChart, X, Zap } from 'lucide-react';
 import { DashboardLibrarySelect } from '@/app/(dashboard)/dashboards/components/DashboardLibrarySelect';
 import { CREATE_NEW_DASHBOARD_ID } from '@/hooks/useAddChartToDashboard';
@@ -138,7 +139,7 @@ function MultiCombobox({
           ))}
         </div>
         {value.length > 0 && (
-          <Button type="button" variant="ghost" size="sm" onClick={() => onChange([])}>
+          <Button type="button" variant="ghost" size="sm" aria-label={placeholder} title={placeholder} onClick={() => onChange([])}>
             <X />
           </Button>
         )}
@@ -161,11 +162,12 @@ export function QueryVisualizeModal({
   resultRows = [],
   columns = [],
 }: Props) {
+  const t = useTranslations('query_visualize');
   const [target, setTarget] = useState<BindTarget>('dashboard');
   const [dashboardId, setDashboardId] = useState<string | undefined>();
   const [chartType, setChartType] = useState('bar');
   const [dataMode, setDataMode] = useState<BindDataMode>('live');
-  const [title, setTitle] = useState(defaultTitle || 'Query chart');
+  const [title, setTitle] = useState(defaultTitle || t('default_title'));
   const [xField, setXField] = useState<string | undefined>();
   const [yFields, setYFields] = useState<string[]>([]);
   const [groupField, setGroupField] = useState<string | undefined>();
@@ -315,45 +317,45 @@ export function QueryVisualizeModal({
     <Dialog open={open} onOpenChange={(next) => { if (!next) onCancel(); }}>
       <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-[920px]">
         <DialogHeader>
-          <DialogTitle>Visualize query</DialogTitle>
+          <DialogTitle>{t('title')}</DialogTitle>
         </DialogHeader>
         <AicserUi>
           <div className="grid max-h-[75vh] items-start gap-5 overflow-y-auto md:grid-cols-[minmax(280px,340px)_1fr]">
             <div className="flex flex-col gap-3.5">
               <div>
-                <span className="mb-1.5 block text-xs text-muted-foreground">Destination</span>
+                <span className="mb-1.5 block text-xs text-muted-foreground">{t('destination')}</span>
                 <Segmented
-                  label="Destination"
+                  label={t('destination')}
                   className="w-full"
                   value={target}
                   onChange={setTarget}
                   options={[
-                    { value: 'dashboard', label: <span className="inline-flex items-center gap-1"><LayoutDashboard className="size-3.5" /> Studio</span> },
-                    { value: 'chart-designer', label: <span className="inline-flex items-center gap-1"><LineChart className="size-3.5" /> Chart library</span> },
+                    { value: 'dashboard', label: <span className="inline-flex items-center gap-1"><LayoutDashboard className="size-3.5" /> {t('destination_studio')}</span> },
+                    { value: 'chart-designer', label: <span className="inline-flex items-center gap-1"><LineChart className="size-3.5" /> {t('destination_library')}</span> },
                   ]}
                 />
               </div>
 
               {target === 'dashboard' && (
                 <div>
-                  <span className="mb-1.5 block text-xs text-muted-foreground">Dashboard</span>
+                  <span className="mb-1.5 block text-xs text-muted-foreground">{t('dashboard')}</span>
                   <DashboardLibrarySelect
                     value={dashboardId ?? null}
                     onChange={(id) => setDashboardId(id || undefined)}
-                    placeholder="Select dashboard"
+                    placeholder={t('select_dashboard')}
                     defaultFacet="recent"
-                    extraOptions={[{ value: CREATE_NEW_DASHBOARD_ID, label: 'Create new dashboard…' }]}
+                    extraOptions={[{ value: CREATE_NEW_DASHBOARD_ID, label: t('create_new_dashboard') }]}
                   />
                 </div>
               )}
 
               <div>
-                <span className="mb-1.5 block text-xs text-muted-foreground">Widget title</span>
+                <span className="mb-1.5 block text-xs text-muted-foreground">{t('widget_title')}</span>
                 <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
               </div>
 
               <div>
-                <span className="mb-1.5 block text-xs text-muted-foreground">Chart type</span>
+                <span className="mb-1.5 block text-xs text-muted-foreground">{t('chart_type')}</span>
                 <Combobox value={chartType} options={chartTypeOptions} onChange={setChartType} />
               </div>
 
@@ -361,23 +363,23 @@ export function QueryVisualizeModal({
 
               {showCategory && (
                 <div>
-                  <span className="mb-1.5 block text-xs text-muted-foreground">Category (X-axis)</span>
-                  <ClearableCombobox value={xField} onChange={setXField} options={columnOptions} placeholder="Select column" />
+                  <span className="mb-1.5 block text-xs text-muted-foreground">{t('category_x')}</span>
+                  <ClearableCombobox value={xField} onChange={setXField} options={columnOptions} placeholder={t('select_column')} />
                 </div>
               )}
 
               {chartType === 'scatter' && (
                 <div>
-                  <span className="mb-1.5 block text-xs text-muted-foreground">X measure</span>
-                  <ClearableCombobox value={xField} onChange={setXField} options={columnOptions} placeholder="Select numeric column" />
+                  <span className="mb-1.5 block text-xs text-muted-foreground">{t('x_measure')}</span>
+                  <ClearableCombobox value={xField} onChange={setXField} options={columnOptions} placeholder={t('select_numeric_column')} />
                 </div>
               )}
 
               {showDateGrain && (
                 <div>
-                  <span className="mb-1.5 block text-xs text-muted-foreground">Date grain</span>
+                  <span className="mb-1.5 block text-xs text-muted-foreground">{t('date_grain')}</span>
                   <NativeSelect className="w-full" value={xGrain || ''} onChange={(e) => setXGrain(e.target.value || undefined)}>
-                    <NativeSelectOption value="">None (raw values)</NativeSelectOption>
+                    <NativeSelectOption value="">{t('date_grain_none')}</NativeSelectOption>
                     {X_GRAIN_OPTIONS.filter((o) => o.value !== '').map((o) => (
                       <NativeSelectOption key={String(o.value)} value={String(o.value)}>{o.label}</NativeSelectOption>
                     ))}
@@ -387,19 +389,19 @@ export function QueryVisualizeModal({
 
               <div>
                 <span className="mb-1.5 block text-xs text-muted-foreground">
-                  {isMetricOnly ? 'Metric' : singleY ? 'Value' : 'Values (Y-axis)'}
+                  {isMetricOnly ? t('metric') : singleY ? t('value') : t('values_y')}
                 </span>
                 {singleY ? (
                   <ClearableCombobox
                     value={yFields[0]}
-                    placeholder="Select measure column(s)"
+                    placeholder={t('select_measure_columns')}
                     options={columnOptions}
                     onChange={(value) => setYFields(value ? [value] : [])}
                   />
                 ) : (
                   <MultiCombobox
                     value={yFields}
-                    placeholder="Select measure column(s)"
+                    placeholder={t('select_measure_columns')}
                     options={columnOptions}
                     onChange={setYFields}
                   />
@@ -408,10 +410,10 @@ export function QueryVisualizeModal({
 
               {showLegendBreak && (
                 <div>
-                  <span className="mb-1.5 block text-xs text-muted-foreground">Legend (break by)</span>
+                  <span className="mb-1.5 block text-xs text-muted-foreground">{t('legend_break_by')}</span>
                   <ClearableCombobox
                     value={groupField}
-                    placeholder="Optional second dimension"
+                    placeholder={t('optional_second_dimension')}
                     options={columnOptions.filter((o) => o.value !== xField && !yFields.includes(o.value))}
                     onChange={setGroupField}
                   />
@@ -420,10 +422,10 @@ export function QueryVisualizeModal({
 
               {showDrill && (
                 <div>
-                  <span className="mb-1.5 block text-xs text-muted-foreground">Additional dimensions (drill)</span>
+                  <span className="mb-1.5 block text-xs text-muted-foreground">{t('additional_dimensions')}</span>
                   <MultiCombobox
                     value={drillPath}
-                    placeholder="Optional drill hierarchy"
+                    placeholder={t('optional_drill_hierarchy')}
                     options={columnOptions.filter((o) => o.value !== xField && o.value !== groupField && !yFields.includes(o.value))}
                     onChange={setDrillPath}
                   />
@@ -431,22 +433,22 @@ export function QueryVisualizeModal({
               )}
 
               <div>
-                <span className="mb-1.5 block text-xs text-muted-foreground">Data mode</span>
+                <span className="mb-1.5 block text-xs text-muted-foreground">{t('data_mode')}</span>
                 <RadioGroup value={dataMode} onValueChange={(value) => setDataMode(value as BindDataMode)}>
-                  <RadioGroupItem value="live"><Zap className="size-3.5" /> Live — refresh re-runs SQL</RadioGroupItem>
-                  <RadioGroupItem value="snapshot" disabled={!hasResultRows}><Camera className="size-3.5" /> Snapshot — freeze current rows</RadioGroupItem>
+                  <RadioGroupItem value="live"><Zap className="size-3.5" /> {t('data_mode_live')}</RadioGroupItem>
+                  <RadioGroupItem value="snapshot" disabled={!hasResultRows}><Camera className="size-3.5" /> {t('data_mode_snapshot')}</RadioGroupItem>
                 </RadioGroup>
                 {!hasResultRows && (
-                  <Alert className="mt-2" title="Run the query for preview and Snapshot mode." />
+                  <Alert className="mt-2" title={t('run_query_hint')} />
                 )}
               </div>
             </div>
 
             <div className="min-h-[320px] rounded-lg border bg-card p-3">
-              <h3 className="mb-2 text-[13px] font-semibold">Preview</h3>
+              <h3 className="mb-2 text-[13px] font-semibold">{t('preview')}</h3>
               {!resultRows.length ? (
                 <div className="p-6 text-center text-[13px] text-muted-foreground">
-                  Run your query to see a live preview here.
+                  {t('preview_empty')}
                 </div>
               ) : previewWidget ? (
                 <div className="h-[300px]">
@@ -457,10 +459,10 @@ export function QueryVisualizeModal({
           </div>
         </AicserUi>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={onCancel}>{t('cancel')}</Button>
           <Button type="button" disabled={!canSubmit || confirming} onClick={submit}>
-            {confirming ? <Spinner /> : null}
-            {target === 'dashboard' ? 'Add to dashboard' : 'Open in Chart library'}
+            {confirming ? <Spinner label={t('loading')} /> : null}
+            {target === 'dashboard' ? t('add_to_dashboard') : t('open_in_chart_library')}
           </Button>
         </DialogFooter>
       </DialogContent>

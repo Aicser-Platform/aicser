@@ -29,6 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.modules.authentication.deps.auth_bearer import JWTCookieBearer
 from src.modules.authentication.helpers import extract_user_payload
 from src.db.session import get_async_session
+from src.core.api_errors import api_error
 from src.core.edition import is_ee_enabled
 from src.core.deployment_mode import is_self_host_deployment
 from .services.data_connectivity_service import DataConnectivityService
@@ -928,7 +929,11 @@ async def cleanup_file_data_retention(
         raise
     except Exception as e:
         logger.error(f"❌ Data retention cleanup failed: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e))
+        raise api_error(
+            "data_retention_cleanup_failed",
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            "Failed to run data retention cleanup",
+        )
 
 
 # Request/Response Models
@@ -1051,17 +1056,19 @@ async def test_database_connection(request: DatabaseConnectionRequest):
             )
         # Connection test failed: return 400 so HTTP status reflects failure
         error_msg = result.get("error") or "Unknown error"
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=error_msg,
+        raise api_error(
+            "data_connection_test_failed",
+            status.HTTP_400_BAD_REQUEST,
+            error_msg,
         )
     except HTTPException:
         raise
     except Exception as e:
         logger.error("Database connection test failed: %s", str(e))
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
+        raise api_error(
+            "data_connection_test_failed",
+            status.HTTP_400_BAD_REQUEST,
+            "Could not connect to the database. Check your host, port, and credentials.",
         )
 
 
@@ -1159,8 +1166,10 @@ async def connect_database(
         # Test connection first
         test_result = await data_service.test_database_connection(connection_config)
         if not test_result["success"]:
-            raise HTTPException(
-                status_code=400, detail=f"Connection failed: {test_result.get('error')}"
+            raise api_error(
+                "data_connection_test_failed",
+                status.HTTP_400_BAD_REQUEST,
+                f"Connection failed: {test_result.get('error')}",
             )
 
         # CE has no project system — store by user_id only; EE requires an explicit project_id
@@ -1179,14 +1188,19 @@ async def connect_database(
                 if isinstance(connection_result, dict)
                 else "Unknown error"
             )
-            raise HTTPException(
-                status_code=500, detail=f"Failed to store connection: {err}"
+            logger.error("Failed to store database connection: %s", err)
+            raise api_error(
+                "data_connection_store_failed",
+                status.HTTP_500_INTERNAL_SERVER_ERROR,
+                "Failed to store database connection",
             )
 
         data_source_id = connection_result.get("data_source_id")
         if not data_source_id:
-            raise HTTPException(
-                status_code=500, detail="Missing data_source_id in connection result"
+            raise api_error(
+                "data_connection_store_failed",
+                status.HTTP_500_INTERNAL_SERVER_ERROR,
+                "Missing data_source_id in connection result",
             )
 
         return {

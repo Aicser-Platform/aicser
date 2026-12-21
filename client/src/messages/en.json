@@ -4599,7 +4599,14 @@
     "modeling_attach_sources": "Show with other sources…",
     "rail_pages": "Pages",
     "waiting_project_cta": "Choose a project",
-    "waiting_project_timeout": "No project yet. Choose or create one to see dashboards."
+    "waiting_project_timeout": "No project yet. Choose or create one to see dashboards.",
+    "open_selected_dashboard_failed": "Could not open the selected dashboard",
+    "open_dashboard_then_visualize": "Open or create a dashboard, then visualize again from Query Editor",
+    "added_widget_to_dashboard": "Added “{name}” to this dashboard",
+    "default_query_chart_title": "Query chart",
+    "widget_added_locally_warning": "Widget added locally — click Apply Changes if data does not load",
+    "sample_dashboards_load_failed": "Unable to load sample dashboards right now. Please refresh and try again.",
+    "created_item": "Created {name}"
   },
   "data": {
     "title": "Data sources",
@@ -4878,7 +4885,8 @@
     "source_type_prepared": "Prepared",
     "source_type_prepared_from": "Prepared from {name}",
     "empty_none_description": "Connect a database or upload a file to start exploring your data.",
-    "upload_file": "Upload file"
+    "upload_file": "Upload file",
+    "clear_search": "Clear search"
   },
   "data_panel_legacy": {
     "data_panel": "Data panel",
@@ -6324,7 +6332,8 @@
     "collection_name_placeholder": "Collection name",
     "open": "Open",
     "author_badge": "Author",
-    "more_actions": "More actions"
+    "more_actions": "More actions",
+    "remove_from_collection": "Remove from collection"
   },
   "feed_card_actions": {
     "like": "Like",
@@ -7347,7 +7356,9 @@
     "ai_help_tooltip": "AI help: explain or speed up this query",
     "sql_write_mode": "Allow changes",
     "sql_write_mode_tooltip": "Lets this query insert, update or delete rows. Off: read only.",
-    "sql_write_ok": "Changes applied"
+    "sql_write_ok": "Changes applied",
+    "query_error_title": "Query Error",
+    "query_validation_title": "Query Validation"
   },
   "nav": {
     "ai_engine": "Ask",
@@ -11291,7 +11302,9 @@
     "execute_shortcut": "Execute (Ctrl+Enter)",
     "connected_to": "Connected to: {database} / {schema}",
     "tab_history": "History",
-    "tab_suggestions": "Suggestions"
+    "tab_suggestions": "Suggestions",
+    "query_error_title": "Query Error",
+    "query_validation_title": "Query Validation"
   },
   "sql_editor_legacy": {
     "title": "SQL Editor & AI Query Generator",
@@ -21313,7 +21326,19 @@
     "generic": "Something went wrong. Try again.",
     "delete_failed": "Couldn’t delete it. Try again.",
     "duplicate_failed": "Couldn’t duplicate it. Try again.",
-    "restore_failed": "Couldn’t restore it. Try again."
+    "restore_failed": "Couldn’t restore it. Try again.",
+    "code_plugin_admin_required": "You do not have permission to manage plug-ins.",
+    "code_plugin_org_membership_required": "You are not a member of this organization.",
+    "code_plugin_not_installed": "Plug-in \"{plugin_id}\" is not installed.",
+    "code_plugin_state_not_found": "Plug-in state was not found.",
+    "code_plugin_not_found": "Plug-in \"{plugin_id}\" was not found.",
+    "code_plugin_version_mismatch": "Plug-in version \"{version}\" does not match installed version \"{installed_version}\".",
+    "code_plugin_invalid_asset_path": "Access to this plug-in asset path is denied.",
+    "code_plugin_assets_not_found": "This plug-in does not expose any assets.",
+    "code_plugin_asset_not_found": "Plug-in asset was not found.",
+    "code_data_retention_cleanup_failed": "Could not run data retention cleanup. Try again later.",
+    "code_data_connection_test_failed": "Could not connect to the database. Check the host, port, and credentials.",
+    "code_data_connection_store_failed": "Connection succeeded, but saving the data source failed."
   },
   "office_editor": {
     "speaker_notes_hint": "Speaker notes: what to say on this slide. Not shown on the slide; press S while presenting to see them, or R for the phone remote. Saved in .pptx (PowerPoint’s Notes).",
@@ -21548,6 +21573,53 @@
     "export_presentation_failed": "Couldn’t export the presentation. Try again.",
     "copy_presentation_failed": "Couldn’t copy the presentation. Try again.",
     "look_applied": "{name} look applied. The slides you already wrote stay as they are.",
-    "slide_n": "Slide {n}"
+    "slide_n": "Slide {n}",
+    "zoom_fit": "Fit to screen",
+    "zoom_label": "Zoom"
+  },
+  "query_visualize": {
+    "title": "Visualize query",
+    "default_title": "Query chart",
+    "destination": "Destination",
+    "destination_studio": "Studio",
+    "destination_library": "Chart library",
+    "dashboard": "Dashboard",
+    "select_dashboard": "Select dashboard",
+    "create_new_dashboard": "Create new dashboard…",
+    "widget_title": "Widget title",
+    "chart_type": "Chart type",
+    "category_x": "Category (X-axis)",
+    "select_column": "Select column",
+    "x_measure": "X measure",
+    "select_numeric_column": "Select numeric column",
+    "date_grain": "Date grain",
+    "date_grain_none": "None (raw values)",
+    "metric": "Metric",
+    "value": "Value",
+    "values_y": "Values (Y-axis)",
+    "select_measure_columns": "Select measure column(s)",
+    "legend_break_by": "Legend (break by)",
+    "optional_second_dimension": "Optional second dimension",
+    "additional_dimensions": "Additional dimensions (drill)",
+    "optional_drill_hierarchy": "Optional drill hierarchy",
+    "data_mode": "Data mode",
+    "data_mode_live": "Live — refresh re-runs SQL",
+    "data_mode_snapshot": "Snapshot — freeze current rows",
+    "run_query_hint": "Run the query for preview and Snapshot mode.",
+    "preview": "Preview",
+    "preview_empty": "Run your query to see a live preview here.",
+    "cancel": "Cancel",
+    "loading": "Loading…",
+    "add_to_dashboard": "Add to dashboard",
+    "open_in_chart_library": "Open in Chart library"
+  },
+  "embed_widget": {
+    "frame_title": "Embedded content",
+    "no_url_title": "No embed URL set",
+    "no_url_description": "Set URL in properties →",
+    "invalid_url_title": "Invalid URL",
+    "invalid_url_description": "Only http:// and https:// URLs are supported.",
+    "blocked_title": "Embed blocked",
+    "blocked_description": "This site may not allow embedding via iframe. Try opening it directly."
   }
 }

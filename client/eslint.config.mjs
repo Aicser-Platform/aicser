@@ -102,6 +102,21 @@ const eslintConfig = [
     },
   },
   {
+    // Issue 18: warn on newly introduced hard-coded user-facing JSX text in CE (src/**).
+    files: ['src/**/*.{ts,tsx,js,jsx}'],
+    ignores: ['src/**/*.test.*', 'src/**/*.spec.*', 'ee/**'],
+    rules: {
+      'react/jsx-no-literals': [
+        'warn',
+        {
+          noStrings: true,
+          ignoreProps: true,
+          allowedStrings: ['—', '–', '·', '/', ':', '-', '+', '%', '×', '...', '…', 'OK', 'SQL', 'CSV', 'PDF', 'JSON', 'URL', 'API', 'ID', 'UUID', '(', ')', '[', ']', ',', '.'],
+        },
+      ],
+    },
+  },
+  {
     ignores: [
       '.next/**',
       '.next-local/**',

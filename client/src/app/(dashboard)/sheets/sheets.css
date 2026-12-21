@@ -101,7 +101,7 @@
 .wb-preview {
   position: relative;
   flex: 1;
-  min-height: 420px;
+  min-height: min(420px, 55dvh);
   height: auto;
   border: 1px solid var(--ant-color-border-secondary);
   border-radius: var(--ant-border-radius-lg);
@@ -118,7 +118,7 @@
   background: var(--ant-color-bg-container);
 }
 .wb-preview {
-  height: 64vh;
+  height: min(64dvh, 720px);
 }
 /* IronCalc's tooltips live in the sheet's root (so they inherit the colour rule above); they look
  * like every other tooltip in the app instead, in both themes. */
@@ -196,11 +196,17 @@ textarea.wb-sql {
   font-weight: 600;
 }
 @media (max-width: 900px) {
-  .wb-body--panel {
+  .wb-body--panel,
+  .wb-body--analyze {
     grid-template-columns: minmax(0, 1fr);
   }
-  .wb-panel {
+  .wb-panel,
+  .wb-panel--analyze {
     max-height: none;
+  }
+  .wb-grid,
+  .wb-preview {
+    min-height: min(360px, 50dvh);
   }
 }
 .wb-analyze-cluster {

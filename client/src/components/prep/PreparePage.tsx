@@ -5,7 +5,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@/lib/desktop/router';
 import { ChevronRight, Database, Loader2, Plus, Wrench } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { createRecipe, listCleanCopies, listRecipes, listSourceTables, type Recipe } from '@/api/prep';
@@ -210,6 +210,7 @@ function NewRecipeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
 
 /** Prepare: recipes of the selected project, each cleaning one table step by step. */
 export function PreparePage() {
+  const format = useFormatter();
   const { project } = useWorkspace();
   const projectId = project?.id ?? null;
   const [open, setOpen] = useState(false);
@@ -351,7 +352,7 @@ export function PreparePage() {
         header: t('col_updated'),
         cell: ({ row }) =>
           row.original.updated_at
-            ? new Date(row.original.updated_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+            ? format.dateTime(new Date(row.original.updated_at), { dateStyle: 'medium', timeStyle: 'short' })
             : '—',
       },
       {

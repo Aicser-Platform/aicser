@@ -267,7 +267,7 @@ export function GeoMapWidget({ data, config = {}, onChartReady, minHeight }: Geo
       <div ref={chartRef} className="widget-chart-canvas" style={minHeight != null ? { minHeight: `${minHeight}px` } : undefined} />
       {loadError ? (
         <div className="widget-center geo-map-overlay">
-          <AicserUi><Empty icon={<Globe className="size-8" />} title={t('map_unavailable')} className="py-2" /></AicserUi>
+          <AicserUi><Empty icon={<Globe className="size-8" />} iconClassName="size-12" title={t('map_unavailable')} className="py-2" /></AicserUi>
         </div>
       ) : !view ? (
         <div className="widget-center geo-map-overlay">

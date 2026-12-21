@@ -57,6 +57,8 @@ const StaleDataBadge: React.FC<{ tooltip: string }> = ({ tooltip }) => (
       <TooltipTrigger asChild>
         <div
           className="widget-stale-badge"
+          role="img"
+          aria-label={tooltip}
           style={{
             position: 'absolute',
             top: 6,

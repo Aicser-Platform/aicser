@@ -123,7 +123,6 @@ import {
 import type { PageElementField } from '@/lib/docs/pageElements';
 import { Pagination, setPageGeometry } from '@/lib/docs/pagination';
 import { SelectionSync } from '@/lib/docs/selectionSync';
-import { documentToDocx } from '@/lib/docs/toDocx';
 import { OFFICE_FONTS } from '@/lib/office/fonts';
 import { useFitZoom } from '@/lib/office/useFitZoom';
 import Collaboration from '@tiptap/extension-collaboration';
@@ -511,6 +510,7 @@ function LoadedEditor({
     setExporting(true);
     try {
       // Word can't run a live chart: each one goes in as a picture of how it looks now.
+      const { documentToDocx } = await import('@/lib/docs/toDocx');
       const content = withFieldText(await withChartPictures(editor.getJSON() as JSONContent, editor.view.dom), seal?.seals.filter((x) => x.matches_current) ?? []);
       const bytes = await documentToDocx(title, content, page);
       downloadFile(`${title.trim() || 'Document'}.docx`, bytes, 'docx');

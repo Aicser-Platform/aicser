@@ -4,7 +4,7 @@ import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } fr
 import { useCachedState } from '@/hooks/useCachedState';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { BookOpen, Copy, Folder, Plus, Trash2, Upload, Users } from 'lucide-react';
 import { notify } from '@/lib/ui/notify';
 import { AicserUi, AicserUiInline } from '@/components/aicser-ui/scope';
@@ -28,6 +28,7 @@ import './notebooks.css';
 
 function NotebooksList() {
   const t = useTranslations('notebooks');
+  const format = useFormatter();
   const tErr = useTranslations('friendly_error');
   const tf = useTranslations('folders');
   const message = notify;
@@ -231,7 +232,7 @@ function NotebooksList() {
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
                     <span>{t('cells_count', { count: nb.cell_count })}</span>
-                    {nb.updated_at ? <span>· {new Date(nb.updated_at).toLocaleDateString()}</span> : null}
+                    {nb.updated_at ? <span>· {format.dateTime(new Date(nb.updated_at), { dateStyle: 'medium' })}</span> : null}
                     {nb.visibility === 'project' ? <Badge variant="secondary"><Users />{t('shared')}</Badge> : null}
                     {!nb.is_owner ? <Badge variant="outline">{t('view_only')}</Badge> : null}
                   </div>

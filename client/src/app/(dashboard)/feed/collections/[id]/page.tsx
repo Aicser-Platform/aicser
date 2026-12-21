@@ -102,7 +102,7 @@ export default function FeedCollectionPage() {
                           <Button variant="link" onClick={() => router.push(`/feed/${item.postId}`)}>
                             {t('open')}
                           </Button>
-                          <Button variant="ghost" size="icon-sm" aria-label={t('collection_item_removed')} onClick={() => void removeItem(item.id)}>
+                          <Button variant="ghost" size="icon-sm" aria-label={t('remove_from_collection')} title={t('remove_from_collection')} onClick={() => void removeItem(item.id)}>
                             <Trash2 />
                           </Button>
                         </div>

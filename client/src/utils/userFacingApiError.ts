@@ -29,6 +29,21 @@ function detailMessage(detail: unknown): string {
   return '';
 }
 
+const KNOWN_ERROR_CODES = new Set([
+  'plugin_admin_required',
+  'plugin_org_membership_required',
+  'plugin_not_installed',
+  'plugin_state_not_found',
+  'plugin_not_found',
+  'plugin_version_mismatch',
+  'plugin_invalid_asset_path',
+  'plugin_assets_not_found',
+  'plugin_asset_not_found',
+  'data_retention_cleanup_failed',
+  'data_connection_test_failed',
+  'data_connection_store_failed',
+]);
+
 /**
  * Safe, user-facing error text for dashboard surfaces (e.g. Data Platform).
  * Never surfaces raw 5xx bodies, SQL, or stack traces.
@@ -45,6 +60,13 @@ export function formatUserFacingApiError(err: unknown, labelMsg: string, t: Tran
           label: labelMsg,
           detail: dm || t('api_err_requires_full_image_default'),
         });
+      }
+      if (typeof o.code === 'string' && KNOWN_ERROR_CODES.has(o.code)) {
+        const params =
+          o.params && typeof o.params === 'object'
+            ? (o.params as Record<string, string | number | Date>)
+            : undefined;
+        return t(`code_${o.code}`, params);
       }
     }
 

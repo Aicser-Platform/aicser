@@ -183,13 +183,13 @@ export default function NewDashboardStudio() {
           await loadDashboardById(requestedId);
         } catch (err) {
           console.error('Failed to load dashboard for bind:', err);
-          message.error('Could not open the selected dashboard');
+          message.error(t('open_selected_dashboard_failed'));
           return;
         }
         return; // wait for next render with activeDashboardId
       }
       if (!activeDashboardId) {
-        message.info('Open or create a dashboard, then visualize again from Query Editor');
+        message.info(t('open_dashboard_then_visualize'));
         return;
       }
 
@@ -211,7 +211,7 @@ export default function NewDashboardStudio() {
           `widget-${staged.preCreatedChartId}`;
         setSelectedWidgetId(widgetId);
         setPropertiesCollapsed(false);
-        message.success(`Added “${staged.name || 'Query chart'}” to this dashboard`);
+        message.success(t('added_widget_to_dashboard', { name: staged.name || t('default_query_chart_title') }));
         return;
       }
 
@@ -244,10 +244,10 @@ export default function NewDashboardStudio() {
           ...widget,
           lastFetchedQueryHash: undefined,
         });
-        message.success(`Added “${widget.title}” to this dashboard`);
+        message.success(t('added_widget_to_dashboard', { name: widget.title }));
       } catch (err) {
         console.error('createChartAndFetchData after bind failed:', err);
-        message.warning('Widget added locally — click Apply Changes if data does not load');
+        message.warning(t('widget_added_locally_warning'));
       }
     })();
 
@@ -714,7 +714,7 @@ export default function NewDashboardStudio() {
       } catch (error) {
         if (!cancelled) {
           setSampleTemplates([]);
-          message.error('Unable to load sample dashboards right now. Please refresh and try again.');
+          message.error(t('sample_dashboards_load_failed'));
         }
         console.error('Failed to load dashboard templates:', error);
       } finally {
@@ -1103,7 +1103,7 @@ export default function NewDashboardStudio() {
       }
 
       const title = response?.dashboard?.title || template.default_dashboard_name || template.name;
-      message.success(`Created ${title}`);
+      message.success(t('created_item', { name: title }));
     } catch (error) {
       message.error(formatApiValidationError(error));
       throw error;

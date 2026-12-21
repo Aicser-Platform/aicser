@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Link } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Alert } from '@/components/aicser-ui/alert';
 import { Empty } from '@/components/aicser-ui/empty';
 import { AicserUi } from '@/components/aicser-ui/scope';
@@ -29,15 +30,22 @@ function isAllowedUrl(url: string): boolean {
 }
 
 export function EmbedWidget({ config = {} }: EmbedWidgetProps) {
-  const { url, allowScrolling = true, borderRadius = 0, sandboxExtra = '', frameTitle = 'Embedded content' } = config;
+  const t = useTranslations('embed_widget');
+  const { url, allowScrolling = true, borderRadius = 0, sandboxExtra = '', frameTitle } = config;
+  const resolvedFrameTitle = frameTitle || t('frame_title');
   const [loadError, setLoadError] = useState(false);
 
   if (!url) {
     return (
       <AicserUi>
-        <div className="widget-center" style={{ flexDirection: 'column', gap: 8 }}>
-          <Link className="size-7 text-muted-foreground" />
-          <Empty title="No embed URL set" description="Set URL in properties →" className="py-2" />
+        <div className="widget-center">
+          <Empty
+            icon={<Link className="size-7" />}
+            iconClassName="size-12"
+            title={t('no_url_title')}
+            description={t('no_url_description')}
+            className="py-2"
+          />
         </div>
       </AicserUi>
     );
@@ -47,8 +55,8 @@ export function EmbedWidget({ config = {} }: EmbedWidgetProps) {
     return (
       <AicserUi>
         <div className="widget-center" style={{ padding: 16 }}>
-          <Alert variant="destructive" title="Invalid URL">
-            Only http:// and https:// URLs are supported.
+          <Alert variant="destructive" title={t('invalid_url_title')}>
+            {t('invalid_url_description')}
           </Alert>
         </div>
       </AicserUi>
@@ -70,15 +78,15 @@ export function EmbedWidget({ config = {} }: EmbedWidgetProps) {
       {loadError && (
         <AicserUi>
           <div className="widget-center" style={{ position: 'absolute', inset: 0 }}>
-            <Alert variant="warning" title="Embed blocked">
-              This site may not allow embedding via iframe. Try opening it directly.
+            <Alert variant="warning" title={t('blocked_title')}>
+              {t('blocked_description')}
             </Alert>
           </div>
         </AicserUi>
       )}
       <iframe
         src={url}
-        title={frameTitle}
+        title={resolvedFrameTitle}
         style={{
           width: '100%',
           height: '100%',

@@ -653,7 +653,13 @@ export const ChartDesignerSidebar: React.FC<ChartDesignerSidebarProps> = ({ onAd
                   </button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button type="button" className="item-actions" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        className="item-actions"
+                        aria-label={t('more_actions')}
+                        title={t('more_actions')}
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <MoreHorizontal />
                       </button>
                     </DropdownMenuTrigger>

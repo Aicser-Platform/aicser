@@ -47,6 +47,8 @@ import {
   Rows4,
   Table2,
   TableProperties,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -131,7 +133,6 @@ import { SurfaceAgentPanel } from '@/components/agent-panel/SurfaceAgentPanel';
 import { loadBrandTheme } from '@/lib/slides/brand';
 import { firstChange, flashChanged } from '@/lib/office/followChange';
 import { isEnterpriseEdition } from '@/utils/appPaths';
-import { presentationToPptx } from '@/lib/slides/toPptx';
 import { cn } from '@/lib/ui/utils';
 import { PresentMode } from './PresentMode';
 import { SlideFooterDialog } from './SlideFooterDialog';
@@ -268,6 +269,7 @@ function LoadedEditor({
   };
   const [presenting, setPresenting] = useState<number | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [zoom, setZoom] = useState(1);
   const [footerOpen, setFooterOpen] = useState(false);
   const [footerEditing, setFooterEditing] = useState(false);
   const [elementMenu, setElementMenu] = useState<{ id: string; x: number; y: number } | null>(null);
@@ -545,6 +547,7 @@ function LoadedEditor({
   const exportPptx = async () => {
     setExporting(true);
     try {
+      const { presentationToPptx } = await import('@/lib/slides/toPptx');
       const bytes = await presentationToPptx(title, body);
       downloadFile(`${title.trim() || 'Presentation'}.pptx`, bytes, 'pptx');
     } catch (error) {
@@ -732,6 +735,15 @@ function LoadedEditor({
             <AicserAvatar size={16} />
           </Button>
         )}
+        <Button size="icon-sm" variant="outline" aria-label={te('zoom_out')} title={te('zoom_out')} onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.1).toFixed(1))))}>
+          <ZoomOut />
+        </Button>
+        <Button size="sm" variant="ghost" aria-label={te('zoom_fit')} title={te('zoom_fit')} onClick={() => setZoom(1)} className="min-w-[50px] px-1.5 tabular-nums text-xs">
+          {Math.round(zoom * 100)}%
+        </Button>
+        <Button size="icon-sm" variant="outline" aria-label={te('zoom_in')} title={te('zoom_in')} onClick={() => setZoom((z) => Math.min(2, Number((z + 0.1).toFixed(1))))}>
+          <ZoomIn />
+        </Button>
         <Button size="icon-sm" variant="outline" aria-label={te('export_powerpoint')} title={te('export_pptx')} onClick={() => void exportPptx()} disabled={exporting}>
           {exporting ? <Loader2 className="animate-spin" /> : <Download />}
         </Button>
@@ -1255,7 +1267,8 @@ function LoadedEditor({
           onDelete={deleteSlide}
           onAdd={() => addSlide('title-content')}
         />
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col overflow-auto">
+          <div className="flex flex-1 flex-col origin-top" style={zoom !== 1 ? { transform: `scale(${zoom})`, transformOrigin: 'top center' } : undefined}>
           <SlideCanvas
             slide={slide}
             theme={theme}
@@ -1325,6 +1338,7 @@ function LoadedEditor({
             }}
             onKeyDown={onCanvasKey}
           />
+          </div>
           <div className="border-t p-2">
             <p id="notes-hint" className="mb-1 flex items-center gap-1 px-1 text-xs text-muted-foreground">
               <NotebookText className="size-3.5" aria-hidden="true" />

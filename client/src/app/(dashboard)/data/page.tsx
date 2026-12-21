@@ -74,7 +74,7 @@ import { useCanManageDataAccess } from '@/hooks/access/useCanManageDataAccess';
 import { DataSourceIcon } from '@/utils/dataSourceIcons';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useImpactConfirm } from '@/components/impact/impact';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { BypassIndicator } from './_components/BypassIndicator';
 import { semanticLayerStudioHref } from './sources/[id]/_components/tabParam';
 
@@ -111,6 +111,7 @@ const SOURCE_TYPE_KEYS = ['file', 'database', 'warehouse', 'api', 'cube', 'knowl
 const DataSourcesPage: React.FC = () => {
     const canManageAccess = useCanManageDataAccess();
     const t = useTranslations('data_page');
+    const format = useFormatter();
     const tErr = useTranslations('friendly_error');
     const tLake = useTranslations('lakehouse_compute_source');
     const formatError = useFormatUserError();
@@ -478,7 +479,7 @@ const DataSourcesPage: React.FC = () => {
                                     aria-label={t('search_sources')}
                                 />
                                 {searchTerm ? (
-                                    <button type="button" className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground" aria-label={t('search_sources')} onClick={() => setSearchTerm('')}>
+                                    <button type="button" className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground" aria-label={t('clear_search')} title={t('clear_search')} onClick={() => setSearchTerm('')}>
                                         <X className="size-4" />
                                     </button>
                                 ) : null}
@@ -562,7 +563,7 @@ const DataSourcesPage: React.FC = () => {
                                                 </TableCell>
                                                 <TableCell>{record.row_count ? record.row_count.toLocaleString() : '-'}</TableCell>
                                                 <TableCell>{record.size ? `${(record.size / 1024).toFixed(2)} KB` : '-'}</TableCell>
-                                                <TableCell>{record.last_accessed ? new Date(record.last_accessed).toLocaleDateString() : '-'}</TableCell>
+                                                <TableCell>{record.last_accessed ? format.dateTime(new Date(record.last_accessed), { dateStyle: 'medium' }) : '-'}</TableCell>
                                                 {isEEEdition && canManageAccess ? (
                                                     <TableCell><BypassIndicator dataSourceId={record.id} /></TableCell>
                                                 ) : null}
