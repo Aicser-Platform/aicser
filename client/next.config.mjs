@@ -131,13 +131,6 @@ const sentryEnabled = Boolean(
   process.env.NEXT_PUBLIC_SENTRY_DSN || process.env.SENTRY_DSN,
 );
 
-const antdEllipsisAlias = {
-  'antd/es/typography/Base/Ellipsis': './src/patches/antd-safe-ellipsis.tsx',
-  'antd/es/typography/Base/Ellipsis.js': './src/patches/antd-safe-ellipsis.tsx',
-  'antd/lib/typography/Base/Ellipsis': './src/patches/antd-safe-ellipsis.tsx',
-  'antd/lib/typography/Base/Ellipsis.js': './src/patches/antd-safe-ellipsis.tsx',
-};
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // The client type-checks clean (0 errors); a type error now fails the build instead of shipping.
@@ -161,7 +154,17 @@ const nextConfig = {
   // back to long-polling if a proxy in front doesn't.
   async rewrites() {
     const target = (process.env.API_TARGET || 'http://server:8000').replace(/\/$/, '');
-    return [{ source: '/socket.io/:path*', destination: `${target}/socket.io/:path*` }];
+    return [
+      { source: '/socket.io/:path*', destination: `${target}/socket.io/:path*` },
+      // MCP on the app's own address (Settings › API keys shows it): AI assistants connect to the address people
+      // know, never the server's internal one. The sign-in page (/oauth/authorize) is the app's own page.
+      { source: '/mcp', destination: `${target}/mcp` },
+      { source: '/mcp/:path*', destination: `${target}/mcp/:path*` },
+      { source: '/.well-known/oauth-protected-resource', destination: `${target}/.well-known/oauth-protected-resource` },
+      { source: '/.well-known/oauth-protected-resource/:path*', destination: `${target}/.well-known/oauth-protected-resource/:path*` },
+      { source: '/.well-known/oauth-authorization-server', destination: `${target}/.well-known/oauth-authorization-server` },
+      { source: '/oauth/:step(register|token|revoke)', destination: `${target}/oauth/:step` },
+    ];
   },
 
   async redirects() {
@@ -170,6 +173,9 @@ const nextConfig = {
       { source: '/ai-analytics', destination: '/chat', permanent: false },
       // The chart library lives in the Chart Designer; /charts is where people expect it.
       { source: '/charts', destination: '/chart-designer', permanent: false },
+      { source: '/warehouse', destination: '/lakehouse', permanent: false },
+      { source: '/warehouse/:path*', destination: '/lakehouse/:path*', permanent: false },
+      { source: '/model', destination: '/semantic-layer', permanent: false },
     ];
   },
 
@@ -195,12 +201,14 @@ const nextConfig = {
     // types. Rewriting it into per-symbol submodule imports drops that
     // registration, causing "Renderer 'undefined' is not imported" at runtime.
     optimizePackageImports: [
-      'antd',
-      '@ant-design/icons',
-      'recharts',
+      'lucide-react',
+      'radix-ui',
       'lodash-es',
       'react-syntax-highlighter',
       '@tanstack/react-query',
+      '@xyflow/react',
+      '@tiptap/react',
+      '@tiptap/starter-kit',
     ],
   },
 
@@ -219,7 +227,6 @@ const nextConfig = {
       '@/ee/api/pricingProxy': eePricingProxyTurbo,
       '@/ee/components/Providers/BrandThemeProvider': eeBrandThemeProviderTurbo,
       '@/ee/components/FeaturebaseMessenger/FeaturebaseMessenger': eeFeaturebaseMessengerTurbo,
-      ...antdEllipsisAlias,
     },
   },
 
@@ -243,10 +250,6 @@ const nextConfig = {
       ...(!isEnterprise
         ? { '@/ee/components/PricingModal': pricingModalNoop }
         : {}),
-      'antd/es/typography/Base/Ellipsis': path.resolve(process.cwd(), 'src/patches/antd-safe-ellipsis.tsx'),
-      'antd/es/typography/Base/Ellipsis.js': path.resolve(process.cwd(), 'src/patches/antd-safe-ellipsis.tsx'),
-      'antd/lib/typography/Base/Ellipsis': path.resolve(process.cwd(), 'src/patches/antd-safe-ellipsis.tsx'),
-      'antd/lib/typography/Base/Ellipsis.js': path.resolve(process.cwd(), 'src/patches/antd-safe-ellipsis.tsx'),
     };
 
     // The @/ee barrel re-exports every Enterprise page. Its modules run nothing on import, so saying

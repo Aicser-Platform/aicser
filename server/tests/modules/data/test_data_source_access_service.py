@@ -288,8 +288,14 @@ async def test_ee_effective_roles_include_ids_and_names(monkeypatch):
         @staticmethod
         async def get_user_roles(_user_id, _organization_id, project_id, **_kwargs):
             if project_id:
-                return [SimpleNamespace(id=project_role_id, name="project_editor")]
-            return [SimpleNamespace(id=org_role_id, name="org_admin")]
+                return [
+                    SimpleNamespace(id=project_role_id, name="project_editor", is_active=True, is_deleted=False),
+                    SimpleNamespace(id=uuid4(), name="retired_role", is_active=False, is_deleted=False),
+                ]
+            return [
+                SimpleNamespace(id=org_role_id, name="org_admin", is_active=True, is_deleted=False),
+                SimpleNamespace(id=uuid4(), name="deleted_role", is_active=True, is_deleted=True),
+            ]
 
     monkeypatch.setattr(access_mod, "is_ee_enabled", lambda: True)
     monkeypatch.setitem(
@@ -307,6 +313,98 @@ async def test_ee_effective_roles_include_ids_and_names(monkeypatch):
     assert org_roles == {"org_admin", str(org_role_id)}
     assert project_roles == {"project_editor", str(project_role_id)}
 
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "role_state, expect_access",
+    [("active", True), ("deactivated", False), ("deleted", False)],
+)
+async def test_ee_inactive_role_grants_nothing_batched_or_single(monkeypatch, role_state, expect_access):
+    """A role grant reaches the user only while the role is live, the same in list views
+    (batched) as for one source (can_access / list_accessible_source_ids)."""
+    pytest.importorskip("aiosqlite")
+    from src.core.edition import is_ee_enabled
+
+    if not is_ee_enabled():
+        pytest.skip("RBAC models are enterprise-only (set AISER_EDITION=enterprise)")
+    from sqlalchemy import JSON, Column, MetaData, Table, Uuid
+    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+    from src.modules.authentication.rbac.models import Permission, Role, RolePermission, UserRole
+    from src.modules.data.models import DataSource, DataSourceAccessGrant
+
+    monkeypatch.setattr(access_mod, "is_ee_enabled", lambda: True)
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    # A private copy of just these tables, with bare stand-ins for the ones their foreign keys name.
+    schema = MetaData()
+    models = (Role, Permission, RolePermission, UserRole, DataSource, DataSourceAccessGrant)
+    named = {fk.target_fullname.split(".")[0] for m in models for fk in m.__table__.foreign_keys}
+    for name in named - {m.__tablename__ for m in models}:
+        Table(name, schema, Column("id", Uuid, primary_key=True))
+    for model in models:
+        for column in model.__table__.to_metadata(schema).columns:
+            column.server_default = None  # PostgreSQL spellings; every row below sets what it needs
+            if isinstance(column.type, JSON):
+                column.type = JSON()  # JSONB has no SQLite spelling
+    try:
+        async with engine.begin() as conn:
+            await conn.run_sync(schema.create_all)
+        user_id, org_id, owner_id, role_id = uuid4(), uuid4(), uuid4(), uuid4()
+        project_role_id, project_id = uuid4(), uuid4()
+        org_source, project_source = str(uuid4()), str(uuid4())
+        make = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+        async with make() as session:
+            live = dict(is_active=role_state != "deactivated", is_deleted=role_state == "deleted")
+            assigned = dict(user_id=user_id, organization_id=org_id, is_active=True, is_deleted=False)
+            granted = dict(organization_id=org_id, permissions=[DATA_SOURCE_PERMISSION_VIEW],
+                           is_active=True, is_deleted=False)
+            rows = {
+                "roles": [
+                    dict(id=role_id, name="analyst", display_name="Analyst", scope="organization", **live),
+                    dict(id=project_role_id, name="reviewer", display_name="Reviewer", scope="project", **live),
+                ],
+                "user_roles": [
+                    dict(id=uuid4(), role_id=role_id, project_id=None, **assigned),
+                    dict(id=uuid4(), role_id=project_role_id, project_id=project_id, **assigned),
+                ],
+                "data_sources": [
+                    dict(id=org_source, name="org", type="database", user_id=owner_id,
+                         organization_id=org_id, project_id=None),
+                    dict(id=project_source, name="proj", type="database", user_id=owner_id,
+                         organization_id=org_id, project_id=project_id),
+                ],
+                "data_source_access_grants": [
+                    dict(id=uuid4(), data_source_id=org_source, grantee_type="org_role",
+                         grantee_id="analyst", **granted),
+                    dict(id=uuid4(), data_source_id=project_source, grantee_type="project_role",
+                         grantee_id=str(project_role_id), **granted),
+                ],
+            }
+            for table, values in rows.items():
+                await session.execute(schema.tables[table].insert(), values)
+            await session.commit()
+
+            contexts = [(str(org_id), None), (str(org_id), str(project_id))]
+            batched = await DataSourceAccessService.list_accessible_source_ids_many(
+                str(user_id), contexts, session=session)
+            single: set[str] = set()
+            for org, proj in contexts:
+                single.update(await DataSourceAccessService.list_accessible_source_ids(
+                    str(user_id), org, project_id=proj, session=session))
+            can_org = await DataSourceAccessService.can_access(
+                str(user_id), org_source, DATA_SOURCE_PERMISSION_VIEW, session=session)
+            can_project = await DataSourceAccessService.can_access(
+                str(user_id), project_source, DATA_SOURCE_PERMISSION_VIEW, project_id=str(project_id),
+                session=session)
+    finally:
+        await engine.dispose()
+
+    expected = {org_source, project_source} if expect_access else set()
+    assert batched == expected
+    assert single == expected
+    assert can_org is expect_access
+    assert can_project is expect_access
 
 @pytest.mark.asyncio
 async def test_ee_data_admin_still_needs_query_grant(monkeypatch):

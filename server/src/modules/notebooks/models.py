@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Index, Integer, String, Text, func, text
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from src.db.base import Base, BaseModel
@@ -48,6 +48,23 @@ class NotebookVersion(Base):
     updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
     __table_args__ = (Index("ix_notebook_versions_nb", "notebook_id", "updated_at"),)
+
+
+class NotebookFile(Base):
+    """A file kept with a notebook (files.py); its bytes are in the upload storage."""
+
+    __tablename__ = "notebook_files"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    notebook_id = Column(UUID(as_uuid=True), ForeignKey("notebooks.id", ondelete="CASCADE"), nullable=False)
+    name = Column(String(160), nullable=False)
+    size = Column(Integer, nullable=False)
+    object_key = Column(Text, nullable=False)
+    project_id = Column(UUID(as_uuid=True), nullable=True)
+    added_by = Column(UUID(as_uuid=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+    __table_args__ = (UniqueConstraint("notebook_id", "name", name="uq_notebook_files_name"),)
 
 
 class NotebookComment(Base):

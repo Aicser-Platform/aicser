@@ -30,6 +30,7 @@ import type { DashboardFilter } from '@/types/dashboard';
 import type { LayoutPreset } from './LayoutPresetsMenu';
 import type { WidgetInstance } from '../stores/dashboardStoreTypes';
 import './AddPopover.css';
+import { useUiText } from '@/lib/i18n/uiText';
 
 export type LibraryChart = { chartId: string; title: string; chartType: string };
 
@@ -48,6 +49,7 @@ type Props = {
 };
 
 function SearchField({ value, onChange, placeholder }: { value: string; onChange: (value: string) => void; placeholder: string }) {
+  const uiText = useUiText();
   return (
     <div className="relative">
       <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -59,7 +61,7 @@ function SearchField({ value, onChange, placeholder }: { value: string; onChange
         aria-label={placeholder}
       />
       {value ? (
-        <button type="button" className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground" aria-label="Clear" onClick={() => onChange('')}>
+        <button type="button" className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground" aria-label={uiText("Clear")} onClick={() => onChange('')}>
           <X className="size-3.5" />
         </button>
       ) : null}

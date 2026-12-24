@@ -2,6 +2,7 @@
 import re
 import time
 import uuid
+import hashlib
 import logging
 import os
 from datetime import datetime
@@ -228,6 +229,8 @@ class ApiRouteRateLimitMiddleware(BaseHTTPMiddleware):
         # a 6-digit code (PASSWORD_RESET_CODE_ATTEMPT_LIMIT caps attempts per
         # token server-side, but with no per-IP limit an attacker can just
         # request fresh tokens/codes for other targets indefinitely).
+        # Both send email to an address someone typed.
+        ("/feed/public/digest/subscribe", 5, 60),
         ("/auth/forgot-password", 5, 60),
         ("/auth/reset-password", 10, 60),
         ("/auth/change-password", 10, 60),
@@ -330,10 +333,13 @@ class ApiRouteRateLimitMiddleware(BaseHTTPMiddleware):
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
-    """Per-IP rate limiting for /ai/* endpoints: 60 requests per 60-second window."""
+    """Rate limiting for /ai/* endpoints: 60 requests a minute for each signed-in person, or for each address when nobody
+    is signed in. An office or a phone network shares one address, so people in it are counted apart; an address as a
+    whole still has a ceiling, whatever sign-ins it claims."""
 
     WINDOW = 60
     LIMIT = 60
+    ADDRESS_LIMIT = 900
 
     async def dispatch(self, request: Request, call_next):
         try:
@@ -345,8 +351,15 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             if path.rstrip("/") == "/ai/chat/discover":
                 return await call_next(request)
 
-            identifier = request.client.host if request.client else "unknown"
-            allowed, remaining, reset_epoch, retry_after = self._check(identifier)
+            address = client_ip(request)
+            signed_in = request.cookies.get("auth_token") or request.headers.get("authorization")
+            if signed_in:
+                who = "s:" + hashlib.sha256(signed_in.encode()).hexdigest()[:24]
+                allowed, remaining, reset_epoch, retry_after = self._check(f"all:{address}", self.ADDRESS_LIMIT)
+                if allowed:
+                    allowed, remaining, reset_epoch, retry_after = self._check(who)
+            else:
+                allowed, remaining, reset_epoch, retry_after = self._check(address)
 
             if not allowed:
                 resp = JSONResponse(
@@ -375,7 +388,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if retry_after:
             resp.headers["Retry-After"] = str(retry_after)
 
-    def _check(self, identifier: str) -> tuple:
+    def _check(self, identifier: str, limit: Optional[int] = None) -> tuple:
+        limit = limit or self.LIMIT
         try:
             rc = cache.redis_client if cache else None
             if rc is None:
@@ -385,8 +399,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             if current == 1:
                 rc.expire(key, self.WINDOW)
             ttl = rc.ttl(key)
-            allowed = current <= self.LIMIT
-            remaining = max(0, self.LIMIT - int(current))
+            allowed = current <= limit
+            remaining = max(0, limit - int(current))
             reset_epoch = int(time.time()) + (ttl if ttl and ttl > 0 else self.WINDOW)
             retry_after = max(1, ttl) if not allowed and ttl else None
             return allowed, remaining, reset_epoch, retry_after
@@ -396,12 +410,13 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             key = f"{identifier}:{bucket}"
             entry = _ai_rl_fallback_store.get(key)
             if not entry:
-                _ai_rl_fallback_store.clear()
+                for old in [k for k in _ai_rl_fallback_store if not k.endswith(f":{bucket}")]:
+                    _ai_rl_fallback_store.pop(old, None)  # past minutes
                 entry = {"count": 0, "reset": (bucket + 1) * self.WINDOW}
                 _ai_rl_fallback_store[key] = entry
             entry["count"] += 1
-            allowed = entry["count"] <= self.LIMIT
-            remaining = max(0, self.LIMIT - int(entry["count"]))
+            allowed = entry["count"] <= limit
+            remaining = max(0, limit - int(entry["count"]))
             reset_epoch = entry["reset"]
             retry_after = max(1, reset_epoch - now) if not allowed else None
             return allowed, remaining, reset_epoch, retry_after
@@ -594,22 +609,6 @@ class EmbedTokenMiddleware(BaseHTTPMiddleware):
             request.state.embed = embed
 
         return await call_next(request)
-
-
-class LegacyDashboardDeprecationMiddleware(BaseHTTPMiddleware):
-    """Add Deprecation/Link headers to legacy /charts/dashboards/* responses."""
-
-    async def dispatch(self, request: Request, call_next):
-        response = await call_next(request)
-        path = request.url.path or ""
-        if path.startswith("/charts/dashboards"):
-            try:
-                from src.modules.charts.deprecation import apply_dashboard_deprecation
-
-                apply_dashboard_deprecation(response)
-            except Exception as exc:
-                logger.debug("Failed to apply dashboard deprecation headers: %s", exc)
-        return response
 
 
 # ---------------------------------------------------------------------------

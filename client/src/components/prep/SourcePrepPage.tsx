@@ -4,7 +4,7 @@
 // Built for sources with many tables: search, filters, health per table, and one "Save all" that fills a single
 // clean connection (cleaned tables through their published recipe, the rest as they are) that Ask can join.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Database, ExternalLink, Loader2, MessageSquare, Search, Sparkles, Wrench } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Loader2, MessageSquare, Search, Wrench } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -79,7 +79,8 @@ function SavedCell({ row }: { row: SourceTable }) {
   );
 }
 
-export function SourcePrepPage({ sourceId }: { sourceId: string }) {
+/** `embedded`: shown as the Prepare tab of the connection's own page, which already names the source. */
+export function SourcePrepPage({ sourceId, embedded = false }: { sourceId: string; embedded?: boolean }) {
   const { project } = useWorkspace();
   const projectId = project?.id ?? null;
   const client = useQueryClient();
@@ -204,7 +205,7 @@ export function SourcePrepPage({ sourceId }: { sourceId: string }) {
               {start.isPending && start.variables === row.original.name ? (
                 <Loader2 className="animate-spin" />
               ) : (
-                <Sparkles />
+                <Wrench />
               )}
               {t('source_clean')}
             </Button>
@@ -245,18 +246,21 @@ export function SourcePrepPage({ sourceId }: { sourceId: string }) {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-start gap-3">
-        <Button asChild size="icon-sm" variant="ghost" aria-label={t('back')} title={t('back')}>
-          <Link to="/prepare">
-            <ArrowLeft />
-          </Link>
-        </Button>
-        <div className="min-w-0 flex-1">
-          <h1 className="flex items-center gap-2 text-xl font-semibold">
-            <Database className="size-5 text-primary" aria-hidden="true" />
-            <span className="truncate">{t('source_title', { name: data?.source.name ?? '…' })}</span>
-          </h1>
-          <p className="text-sm text-muted-foreground">{t('source_description')}</p>
-        </div>
+        {embedded ? (
+          <p className="m-0 min-w-0 flex-1 text-sm text-muted-foreground">{t('source_description')}</p>
+        ) : (
+          <>
+            <Button asChild size="icon-sm" variant="ghost" aria-label={t('back')} title={t('back')}>
+              <Link to="/prepare">
+                <ArrowLeft />
+              </Link>
+            </Button>
+            <div className="min-w-0 flex-1">
+              <h1 className="page-title m-0 truncate">{t('source_title', { name: data?.source.name ?? '…' })}</h1>
+              <p className="text-sm text-muted-foreground">{t('source_description')}</p>
+            </div>
+          </>
+        )}
         <Button onClick={() => setSaveOpen(true)} disabled={!tables.length}>
           <Wrench />
           {selected.size ? t('source_save_selected', { count: selected.size }) : t('source_save_all')}

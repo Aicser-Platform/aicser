@@ -54,7 +54,7 @@ export function handlePlanLimitError(error: unknown): boolean {
   if (!(error instanceof ApiError) || error.status !== 403) return false;
   if ((error as ApiError & { prompted?: boolean }).prompted) return true; // fetchApi already opened plans
   const detail = error.detail;
-  const limitErrors = ['project_limit_reached', 'data_source_limit_reached', 'ai_credit_limit_reached'];
+  const limitErrors = ['project_limit_reached', 'data_source_limit_reached', 'ai_credit_limit_reached', 'app_limit_reached'];
   if (!detail || !limitErrors.includes(detail.error)) return false;
 
   // Lazy-import antd Modal so this utility works without a direct antd dependency at import time
@@ -106,19 +106,8 @@ export const API_URL = ((): string => {
   return getBackendUrl();
 })();
 
-// Default AUTH_URL to the auth service port when not explicitly set in the environment.
-// This makes dev workflows simpler (upgrade-demo and other dev helpers live on the chat2chart service).
-// Default AUTH_URL: prefer explicit NEXT_PUBLIC_AUTH_URL, otherwise default to the auth service dev port
-export const AUTH_URL = (() => {
-  if (typeof window !== 'undefined') {
-    // derive auth host from current hostname to ensure cookies match
-    const host = window.location.hostname === '127.0.0.1' ? 'localhost' : window.location.hostname;
-    const protocol = window.location.protocol;
-    const authPort = process.env.NEXT_PUBLIC_AUTH_PORT || '5000';
-    return `${protocol}//${host}:${authPort}`;
-  }
-  return process.env.NEXT_PUBLIC_AUTH_URL || 'http://auth-service:5000';
-})();
+// Server-side fallback when calling backend auth endpoints directly (SSR / Route Handlers).
+export const AUTH_URL = process.env.NEXT_PUBLIC_AUTH_URL || getBackendUrl();
 
 const getSelectedOrganizationId = (): string | null => {
   if (typeof window === 'undefined') return null;
@@ -306,7 +295,7 @@ export function promptForGate(error: ApiError, endpoint = ''): void {
           : /(?:^|\/)data\//.test(endpoint) ? 'connect' : 'blocked';
     window.dispatchEvent(new CustomEvent('aicser:sandbox-save', { detail: { reason } }));
     opened = true;
-  } else if (error.status === 403 && ['project_limit_reached', 'data_source_limit_reached', 'ai_credit_limit_reached'].includes(detail.error)) {
+  } else if (error.status === 403 && ['project_limit_reached', 'data_source_limit_reached', 'ai_credit_limit_reached', 'app_limit_reached'].includes(detail.error)) {
     window.dispatchEvent(new CustomEvent('open-pricing-modal', {
       detail: { reason: typeof detail.message === 'string' ? detail.message : undefined, feature: detail.feature },
     }));

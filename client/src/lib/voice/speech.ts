@@ -109,6 +109,7 @@ async function viaServer(text: string, mine: number): Promise<boolean> {
       blob = await next!;
     } catch (e) {
       const status = (e as { status?: number })?.status;
+      // 422: no voice for this text's language there (Khmer on an English-only voice); later texts still try it.
       if (status === 503 || status === 404 || status === 401 || status === 403) serverOff = true;
       return i > 0; // part-way through: stop there rather than start over in another voice
     }
@@ -123,6 +124,20 @@ async function viaServer(text: string, mine: number): Promise<boolean> {
     }
   }
   return true;
+}
+
+/** The language a text is written in, from its script where that says it (Khmer, Thai…); null for Latin text. */
+const SCRIPTS: [RegExp, string][] = [
+  [/[\u1780-\u17FF]/g, 'km-KH'], [/[\u0E00-\u0E7F]/g, 'th-TH'], [/[\u0E80-\u0EFF]/g, 'lo-LA'], [/[\u1000-\u109F]/g, 'my-MM'],
+  [/[\u3040-\u30FF]/g, 'ja-JP'], [/[\uAC00-\uD7AF]/g, 'ko-KR'], [/[\u4E00-\u9FFF]/g, 'zh-CN'],
+];
+export function textLanguage(text: string): string | null {
+  const letters = (text.match(/\p{L}/gu) ?? []).length;
+  if (!letters) return null;
+  for (const [re, lang] of SCRIPTS) {
+    if ((text.match(re) ?? []).length / letters >= 0.3) return lang;
+  }
+  return null;
 }
 
 /** A voice in the language, preferring the browser's default for it and the more natural (remote) ones. */
@@ -169,7 +184,7 @@ export async function speak(id: string, text: string, opts: { lang: string; serv
   set({ id, loading: true });
   let ok = false;
   if (opts.server !== false && !serverOff) ok = await viaServer(words, mine);
-  if (!ok && mine === run) ok = await viaBrowser(words, opts.lang, mine);
+  if (!ok && mine === run) ok = await viaBrowser(words, textLanguage(words) ?? opts.lang, mine);
   if (mine !== run) return 'stopped';
   set({ id: null, loading: false });
   return ok ? 'done' : 'unavailable';

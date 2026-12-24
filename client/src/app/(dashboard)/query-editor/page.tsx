@@ -5,7 +5,7 @@ import nextDynamic from 'next/dynamic';
 import { DEFAULT_QUERY_LIMIT } from '@/config/queryLimits';
 import { useAuthStore as useAuth } from '@/stores/useAuthStore';
 import { useRouter, useSearchParams } from 'next/navigation';
-import LoadingScreen from '@/components/LoadingScreen/LoadingScreen';
+import { PageLoading } from '@/components/ui/AppLoadingIndicator';
 import { AppLoadingIndicator } from '@/components/ui/AppLoadingIndicator';
 import { useThemeMode } from '@/components/Providers/ThemeModeContext';
 import {
@@ -187,11 +187,11 @@ export default function QueryEditorPage() {
 
 
   if (authLoading) {
-    return <LoadingScreen />;
+    return <PageLoading />;
   }
 
   if (!isAuthenticated) {
-    return <LoadingScreen />;
+    return <PageLoading />;
   }
 
   return (

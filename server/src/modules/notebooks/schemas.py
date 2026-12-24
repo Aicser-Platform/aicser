@@ -10,6 +10,7 @@ MAX_SOURCE = 100_000
 MAX_OUTPUT_ROWS = 200
 MAX_OUTPUT_TEXT = 20_000
 MAX_IMAGE_CHARS = 2_000_000
+MAX_HTML_CHARS = 1_000_000
 MAX_NOTEBOOK_BYTES = 8 * 1024 * 1024
 _NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,39}$")
 
@@ -25,6 +26,7 @@ class CellOutput(BaseModel):
     row_count: Optional[int] = None
     text: Optional[str] = None
     image: Optional[str] = None
+    html: Optional[str] = None  # display() and rich objects; the page draws it in a sandboxed frame
     ran_at: Optional[str] = Field(None, max_length=40)
     duration_ms: Optional[int] = None
 
@@ -37,6 +39,11 @@ class CellOutput(BaseModel):
     @classmethod
     def _text(cls, v):
         return v[:MAX_OUTPUT_TEXT] if isinstance(v, str) else v
+
+    @field_validator("html")
+    @classmethod
+    def _html(cls, v):
+        return v if isinstance(v, str) and len(v) <= MAX_HTML_CHARS else None  # cut HTML would be broken HTML
 
     @field_validator("image")
     @classmethod
@@ -55,15 +62,25 @@ class Cell(BaseModel):
     name: Optional[str] = Field(None, max_length=40)
     data_source_id: Optional[str] = Field(None, max_length=64)
     chart: Optional[Dict[str, Any]] = None  # chart or pivot settings
-    collapsed: bool = False
+    collapsed: bool = False  # the code is hidden
+    output_hidden: bool = False
     output: Optional[CellOutput] = None
 
-    @field_validator("name")
+    @field_validator("name", mode="before")
     @classmethod
     def _name(cls, v):
+        """A result name is a variable later cells use. Plain words ("Trend plot") become one (trend_plot) instead of
+        failing the whole save."""
         if v in (None, ""):
             return None
+        if not isinstance(v, str):
+            raise ValueError("A result name is text.")
         if not _NAME.match(v):
+            v = re.sub(r"[^0-9A-Za-z]+", "_", v.strip()).strip("_").lower()
+            if v and not (v[0].isalpha() or v[0] == "_"):
+                v = f"r_{v}"
+            v = v[:40].rstrip("_")
+        if not v or not _NAME.match(v):
             raise ValueError("A result name uses letters, digits and underscores, and starts with a letter.")
         return v
 

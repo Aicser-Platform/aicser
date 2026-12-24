@@ -8,7 +8,7 @@ import React from 'react';
 import { Crown, Eye, User, Users } from 'lucide-react';
 import { Badge } from '@/components/aicser-ui/badge';
 import { AicserUiInline } from '@/components/aicser-ui/scope';
-
+import { useUiText } from '@/lib/i18n/uiText';
 export type RoleType = 'owner' | 'admin' | 'member' | 'viewer' | 'project_owner' | 'project_editor' | 'project_viewer';
 
 interface RoleBadgeProps {
@@ -60,6 +60,7 @@ export const RoleBadge: React.FC<RoleBadgeProps> = ({
   size = 'middle',
   showIcon = true,
 }) => {
+  const uiText = useUiText();
   const normalizedRole = role.toLowerCase();
   const config = roleConfig[normalizedRole] || {
     className: '',
@@ -72,7 +73,7 @@ export const RoleBadge: React.FC<RoleBadgeProps> = ({
     <AicserUiInline>
       <Badge variant={variant} className={`${config.className} ${size === 'small' ? 'h-4 text-[10px]' : size === 'large' ? 'h-6 text-sm' : ''}`}>
         {showIcon ? config.icon : null}
-        {config.label}
+        {uiText(config.label)}
       </Badge>
     </AicserUiInline>
   );

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { allowedCorsOrigin, proxy } from '../proxy';
 
@@ -40,5 +40,32 @@ describe('WebDAV and trailing slashes', () => {
     expect(page.status).toBe(308);
     expect(page.headers.get('location')).toBe('http://a.test/dashboards?x=1');
     expect(run('http://a.test/api/dav/Inbox/').status).not.toBe(308);
+  });
+});
+
+describe('Share link pages', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("only lets the link's allowed sites frame /s/{slug}", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ allowed_domains: ['portal.acme.com'] })));
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await proxy(new NextRequest('http://a.test/s/abc1234567'));
+    expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toContain('/api/share-links/frame/abc1234567');
+    expect(res.headers.get('content-security-policy')).toContain(
+      "frame-ancestors 'self' https://portal.acme.com https://*.portal.acme.com",
+    );
+  });
+
+  it('keeps the default when the link names no sites, or the server does not answer', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ allowed_domains: [] }))));
+    expect((await proxy(new NextRequest('http://a.test/s/abc1234567'))).headers.get('content-security-policy')).not.toContain(
+      'frame-ancestors',
+    );
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('down'); }));
+    expect((await proxy(new NextRequest('http://a.test/s/abc1234567'))).headers.get('content-security-policy')).not.toContain(
+      'frame-ancestors',
+    );
   });
 });

@@ -72,7 +72,7 @@ export function SeeAsMemberDrawer({ dataSourceId, organizationId }: { dataSource
         {t('see_as_button')}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent className="w-[640px] sm:max-w-[640px] data-[side=right]:sm:max-w-[640px]">
+        <SheetContent className="w-full sm:max-w-[640px] data-[side=right]:sm:max-w-[640px]">
           <SheetHeader>
             <SheetTitle>{t('see_as_title')}</SheetTitle>
           </SheetHeader>

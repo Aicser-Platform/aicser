@@ -34,6 +34,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/aicser-ui/radio-group';
 import { Segmented } from '@/components/aicser-ui/segmented';
 import { Separator } from '@/components/aicser-ui/separator';
 import { Spinner } from '@/components/aicser-ui/spinner';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 export type QueryVisualizeModalValues = {
   target: BindTarget;
@@ -160,6 +161,7 @@ export function QueryVisualizeModal({
   resultRows = [],
   columns = [],
 }: Props) {
+  const uiText = useUiText();
   const [target, setTarget] = useState<BindTarget>('dashboard');
   const [dashboardId, setDashboardId] = useState<string | undefined>();
   const [chartType, setChartType] = useState('bar');
@@ -313,32 +315,32 @@ export function QueryVisualizeModal({
     <Dialog open={open} onOpenChange={(next) => { if (!next) onCancel(); }}>
       <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-[920px]">
         <DialogHeader>
-          <DialogTitle>Visualize query</DialogTitle>
+          <DialogTitle><UiText s="Visualize query" /></DialogTitle>
         </DialogHeader>
         <AicserUi>
           <div className="grid max-h-[75vh] items-start gap-5 overflow-y-auto md:grid-cols-[minmax(280px,340px)_1fr]">
             <div className="flex flex-col gap-3.5">
               <div>
-                <span className="mb-1.5 block text-xs text-muted-foreground">Destination</span>
+                <span className="mb-1.5 block text-xs text-muted-foreground"><UiText s="Destination" /></span>
                 <Segmented
-                  label="Destination"
+                  label={uiText("Destination")}
                   className="w-full"
                   value={target}
                   onChange={setTarget}
                   options={[
-                    { value: 'dashboard', label: <span className="inline-flex items-center gap-1"><LayoutDashboard className="size-3.5" /> Studio</span> },
-                    { value: 'chart-designer', label: <span className="inline-flex items-center gap-1"><LineChart className="size-3.5" /> Chart library</span> },
+                    { value: 'dashboard', label: <span className="inline-flex items-center gap-1"><LayoutDashboard className="size-3.5" /> <UiText s="Studio" /></span> },
+                    { value: 'chart-designer', label: <span className="inline-flex items-center gap-1"><LineChart className="size-3.5" /> <UiText s="Chart library" /></span> },
                   ]}
                 />
               </div>
 
               {target === 'dashboard' && (
                 <div>
-                  <span className="mb-1.5 block text-xs text-muted-foreground">Dashboard</span>
+                  <span className="mb-1.5 block text-xs text-muted-foreground"><UiText s="Dashboard" /></span>
                   <DashboardLibrarySelect
                     value={dashboardId ?? null}
                     onChange={(id) => setDashboardId(id || undefined)}
-                    placeholder="Select dashboard"
+                    placeholder={uiText("Select dashboard")}
                     defaultFacet="recent"
                     extraOptions={[{ value: CREATE_NEW_DASHBOARD_ID, label: 'Create new dashboard…' }]}
                   />
@@ -346,12 +348,12 @@ export function QueryVisualizeModal({
               )}
 
               <div>
-                <span className="mb-1.5 block text-xs text-muted-foreground">Widget title</span>
+                <span className="mb-1.5 block text-xs text-muted-foreground"><UiText s="Widget title" /></span>
                 <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
               </div>
 
               <div>
-                <span className="mb-1.5 block text-xs text-muted-foreground">Chart type</span>
+                <span className="mb-1.5 block text-xs text-muted-foreground"><UiText s="Chart type" /></span>
                 <Combobox value={chartType} options={chartTypeOptions} onChange={setChartType} />
               </div>
 
@@ -359,23 +361,23 @@ export function QueryVisualizeModal({
 
               {showCategory && (
                 <div>
-                  <span className="mb-1.5 block text-xs text-muted-foreground">Category (X-axis)</span>
-                  <ClearableCombobox value={xField} onChange={setXField} options={columnOptions} placeholder="Select column" />
+                  <span className="mb-1.5 block text-xs text-muted-foreground"><UiText s="Category (X-axis)" /></span>
+                  <ClearableCombobox value={xField} onChange={setXField} options={columnOptions} placeholder={uiText("Select column")} />
                 </div>
               )}
 
               {chartType === 'scatter' && (
                 <div>
-                  <span className="mb-1.5 block text-xs text-muted-foreground">X measure</span>
-                  <ClearableCombobox value={xField} onChange={setXField} options={columnOptions} placeholder="Select numeric column" />
+                  <span className="mb-1.5 block text-xs text-muted-foreground"><UiText s="X measure" /></span>
+                  <ClearableCombobox value={xField} onChange={setXField} options={columnOptions} placeholder={uiText("Select numeric column")} />
                 </div>
               )}
 
               {showDateGrain && (
                 <div>
-                  <span className="mb-1.5 block text-xs text-muted-foreground">Date grain</span>
+                  <span className="mb-1.5 block text-xs text-muted-foreground"><UiText s="Date grain" /></span>
                   <NativeSelect className="w-full" value={xGrain || ''} onChange={(e) => setXGrain(e.target.value || undefined)}>
-                    <NativeSelectOption value="">None (raw values)</NativeSelectOption>
+                    <NativeSelectOption value=""><UiText s="None (raw values)" /></NativeSelectOption>
                     {X_GRAIN_OPTIONS.filter((o) => o.value !== '').map((o) => (
                       <NativeSelectOption key={String(o.value)} value={String(o.value)}>{o.label}</NativeSelectOption>
                     ))}
@@ -390,14 +392,14 @@ export function QueryVisualizeModal({
                 {singleY ? (
                   <ClearableCombobox
                     value={yFields[0]}
-                    placeholder="Select measure column(s)"
+                    placeholder={uiText("Select measure column(s)")}
                     options={columnOptions}
                     onChange={(value) => setYFields(value ? [value] : [])}
                   />
                 ) : (
                   <MultiCombobox
                     value={yFields}
-                    placeholder="Select measure column(s)"
+                    placeholder={uiText("Select measure column(s)")}
                     options={columnOptions}
                     onChange={setYFields}
                   />
@@ -406,10 +408,10 @@ export function QueryVisualizeModal({
 
               {showLegendBreak && (
                 <div>
-                  <span className="mb-1.5 block text-xs text-muted-foreground">Legend (break by)</span>
+                  <span className="mb-1.5 block text-xs text-muted-foreground"><UiText s="Legend (break by)" /></span>
                   <ClearableCombobox
                     value={groupField}
-                    placeholder="Optional second dimension"
+                    placeholder={uiText("Optional second dimension")}
                     options={columnOptions.filter((o) => o.value !== xField && !yFields.includes(o.value))}
                     onChange={setGroupField}
                   />
@@ -418,10 +420,10 @@ export function QueryVisualizeModal({
 
               {showDrill && (
                 <div>
-                  <span className="mb-1.5 block text-xs text-muted-foreground">Additional dimensions (drill)</span>
+                  <span className="mb-1.5 block text-xs text-muted-foreground"><UiText s="Additional dimensions (drill)" /></span>
                   <MultiCombobox
                     value={drillPath}
-                    placeholder="Optional drill hierarchy"
+                    placeholder={uiText("Optional drill hierarchy")}
                     options={columnOptions.filter((o) => o.value !== xField && o.value !== groupField && !yFields.includes(o.value))}
                     onChange={setDrillPath}
                   />
@@ -429,22 +431,22 @@ export function QueryVisualizeModal({
               )}
 
               <div>
-                <span className="mb-1.5 block text-xs text-muted-foreground">Data mode</span>
+                <span className="mb-1.5 block text-xs text-muted-foreground"><UiText s="Data mode" /></span>
                 <RadioGroup value={dataMode} onValueChange={(value) => setDataMode(value as BindDataMode)}>
-                  <RadioGroupItem value="live"><Zap className="size-3.5" /> Live — refresh re-runs SQL</RadioGroupItem>
-                  <RadioGroupItem value="snapshot" disabled={!hasResultRows}><Camera className="size-3.5" /> Snapshot — freeze current rows</RadioGroupItem>
+                  <RadioGroupItem value="live"><Zap className="size-3.5" /> <UiText s="Live — refresh re-runs SQL" /></RadioGroupItem>
+                  <RadioGroupItem value="snapshot" disabled={!hasResultRows}><Camera className="size-3.5" /> <UiText s="Snapshot — freeze current rows" /></RadioGroupItem>
                 </RadioGroup>
                 {!hasResultRows && (
-                  <Alert className="mt-2" title="Run the query for preview and Snapshot mode." />
+                  <Alert className="mt-2" title={uiText("Run the query for preview and Snapshot mode.")} />
                 )}
               </div>
             </div>
 
             <div className="min-h-[320px] rounded-lg border bg-card p-3">
-              <h3 className="mb-2 text-[13px] font-semibold">Preview</h3>
+              <h3 className="mb-2 text-[13px] font-semibold"><UiText s="Preview" /></h3>
               {!resultRows.length ? (
                 <div className="p-6 text-center text-[13px] text-muted-foreground">
-                  Run your query to see a live preview here.
+                  <UiText s="Run your query to see a live preview here." />
                 </div>
               ) : previewWidget ? (
                 <div className="h-[300px]">
@@ -455,7 +457,7 @@ export function QueryVisualizeModal({
           </div>
         </AicserUi>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={onCancel}><UiText s="Cancel" /></Button>
           <Button type="button" disabled={!canSubmit || confirming} onClick={submit}>
             {confirming ? <Spinner /> : null}
             {target === 'dashboard' ? 'Add to dashboard' : 'Open in Chart library'}

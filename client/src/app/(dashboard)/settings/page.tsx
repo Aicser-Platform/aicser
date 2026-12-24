@@ -79,28 +79,29 @@ import { ProjectTab } from './components/ProjectTab';
 import { NotificationsTab } from './components/NotificationsTab';
 import { CommunityUsageTab } from './components/CommunityUsageTab';
 
+
 const OrganizationTab = nextDynamic(
   (() => import('@/ee-lazy/OrganizationSettingsTab').then((m) => ({ default: m.OrganizationSettingsTab }))) as any,
-  { ssr: false }
+  { ssr: false, loading: () => <SettingsTabLoading /> }
 ) as React.ComponentType<TabComponentProps>;
 const BrandingTab = nextDynamic(
   (() => import('@/ee-lazy/BrandingSettingsTab').then((m) => ({ default: m.BrandingSettingsTab }))) as any,
-  { ssr: false }
+  { ssr: false, loading: () => <SettingsTabLoading /> }
 ) as React.ComponentType<TabComponentProps>;
 const TeamTab = nextDynamic((() => import('@/ee-lazy/TeamSettingsTab').then((m) => ({ default: m.TeamSettingsTab }))) as any, {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const IntegrationTab = nextDynamic((() => import('@/ee-lazy/IntegrationSettingsTab').then((m) => ({ default: m.IntegrationSettingsTab }))) as any, {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const AccessOverviewTab = nextDynamic(() => import('./components/AccessOverviewTab').then((m) => m.AccessOverviewTab), {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const SignInPolicyTab = nextDynamic(() => import('./components/SignInPolicyTab').then((m) => m.SignInPolicyTab), {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const AccessReviewTab = nextDynamic(() => import('./components/AccessReviewTab').then((m) => m.AccessReviewTab), {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 // Storage, compute and cost are admin settings; people browse lake tables in the Catalog.
 const LakehouseSettingsTab = nextDynamic(
@@ -111,37 +112,37 @@ const LakehouseSettingsTab = nextDynamic(
         return <Page embedded />;
       },
     }))) as any,
-  { ssr: false },
+  { ssr: false, loading: () => <SettingsTabLoading /> },
 ) as React.ComponentType<TabComponentProps>;
 const UsageAnalyticsTab = nextDynamic(
   (() => import('@/ee-lazy/UsageAnalyticsSettingsTab').then((m) => ({ default: m.UsageAnalyticsSettingsTab }))) as any,
-  { ssr: false }
+  { ssr: false, loading: () => <SettingsTabLoading /> }
 ) as React.ComponentType<TabComponentProps>;
 const LicenseTab = nextDynamic((() => import('@/ee-lazy/LicenseSettingsTab').then((m) => ({ default: m.LicenseSettingsTab }))) as any, {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const AdoptionSettingsTab = nextDynamic((() => import('@/ee-lazy/AdoptionTab').then((m) => ({ default: m.AdoptionTab }))) as any, {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const SubscriptionTab = nextDynamic(
   (() => import('@/ee-lazy/SubscriptionSettingsTab').then((m) => ({ default: m.SubscriptionSettingsTab }))) as any,
-  { ssr: false }
+  { ssr: false, loading: () => <SettingsTabLoading /> }
 ) as React.ComponentType<TabComponentProps>;
 const AgentBudgetTab = nextDynamic((() => import('@/ee-lazy/AgentBudgetTab').then((m) => ({ default: m.AgentBudgetTab }))) as any, {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
-const MenuTab = nextDynamic(() => import('./components/MenuTab'), { ssr: false });
+const MenuTab = nextDynamic(() => import('./components/MenuTab'), { ssr: false, loading: () => <SettingsTabLoading /> });
 const PersonalLicenseTab = nextDynamic((() => import('@/ee-lazy/PersonalLicenseTab').then((m) => ({ default: m.PersonalLicenseTab }))) as any, {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const RolesTab = nextDynamic((() => import('@/ee-lazy/RolesTab').then((m) => ({ default: m.RolesTab }))) as any, {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const AgentSkillsTab = nextDynamic((() => import('@/ee-lazy/AgentSkillsTab').then((m) => ({ default: m.AgentSkillsTab }))) as any, {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const ReleasesTab = nextDynamic((() => import('@/ee-lazy/ReleasesPanel').then((m) => ({ default: m.ReleasesPanel }))) as any, {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const AnswerStyleTab = nextDynamic((() => import('@/ee-lazy/AnswerStyleTab').then((m) => ({ default: m.AnswerStyleTab }))) as any, {
   ssr: false,
@@ -153,47 +154,47 @@ const AgentMcpTab = nextDynamic((() => import('@/ee-lazy/AgentMcpTab').then((m) 
   loading: () => <SettingsTabLoading />,
 });
 const AgentWorkflowsTab = nextDynamic((() => import('@/ee-lazy/AgentWorkflowsTab').then((m) => ({ default: m.AgentWorkflowsTab }))) as any, {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const AgentCapabilitiesTab = nextDynamic((() => import('@/ee-lazy/AgentCapabilitiesTab').then((m) => ({ default: m.AgentCapabilitiesTab }))) as any, {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const PrivacyRequestsTab = nextDynamic((() => import('@/ee-lazy/PrivacyRequestsTab').then((m) => ({ default: m.PrivacyRequestsTab }))) as any, {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const DataSharesTab = nextDynamic((() => import('@/ee-lazy/DataSharesTab').then((m) => ({ default: m.DataSharesTab }))) as any, {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const AgentMemoryTab = nextDynamic((() => import('@/ee-lazy/AgentMemoryTab').then((m) => ({ default: m.AgentMemoryTab }))) as any, {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const AgentRulesTab = nextDynamic((() => import('@/ee-lazy/AgentRulesTab').then((m) => ({ default: m.AgentRulesTab }))) as any, {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const EmbedTab = nextDynamic(() => import('./components/EmbedTab').then((m) => ({ default: m.EmbedTab })), {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const PluginsSettingsTab = nextDynamic(
   () => import('@/components/settings/plugins/PluginsSettingsTab').then((m) => ({ default: m.PluginsSettingsTab })),
-  { ssr: false },
+  { ssr: false, loading: () => <SettingsTabLoading /> },
 ) as React.ComponentType<TabComponentProps>;
 const AuditLogTab = nextDynamic(() => import('./components/AuditLogTab').then((m) => ({ default: m.default })), {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const AIQualityTab = nextDynamic(() => import('./components/AIQualityTab').then((m) => ({ default: m.default })), {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const AIDecisionLayerTab = nextDynamic(() => import('./components/AIDecisionLayerTab').then((m) => ({ default: m.default })), {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const IdentityTab = nextDynamic(() => import('./components/IdentityTab').then((m) => ({ default: m.default })), {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const AIResidencyTab = nextDynamic(() => import('./components/AIResidencyTab').then((m) => ({ default: m.default })), {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const FeatureGate = nextDynamic((() => import('@/ee-lazy/FeatureGate').then((m) => ({ default: m.FeatureGate }))) as any, {
-  ssr: false,
+  ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<{ feature: string; children: React.ReactNode }>;
 
 /** Props passed to every tab so it can register an action button with the page header. */
@@ -730,7 +731,7 @@ const SettingsPage: React.FC = () => {
     }
     // Metric definitions live in Semantic models now.
     if (requestedTab === 'kpi-definitions') {
-      router.replace('/semantic-layer', { scroll: false });
+      router.replace('/catalog?view=metrics', { scroll: false });
       return;
     }
     // Connections live on one page; the old Settings copy points there.

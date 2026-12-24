@@ -17,13 +17,13 @@ const visit = (proxy: (r: NextRequest) => Response, url: string, cookie = '') =>
   proxy(new NextRequest(url, { headers: cookie ? { cookie } : {} }));
 const location = (response: Response) => response.headers.get('location') || '';
 
-describe('signed-out visits to the front door open a trial (hosted, trials on)', () => {
+describe('a signed-out visit to the front door opens Ask on sample data', () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it('sends /chat and a bare / to a trial; deep links, callbacks and returning people still sign in', async () => {
+  it('sends / and /chat into the trial; deep links, callbacks and returning people still sign in', async () => {
     const proxy = await load(true);
-    expect(location(visit(proxy, 'https://app.example/chat'))).toBe('https://app.example/try?auto=1');
     expect(location(visit(proxy, 'https://app.example/'))).toBe('https://app.example/try?auto=1');
+    expect(location(visit(proxy, 'https://app.example/chat'))).toBe('https://app.example/try?auto=1');
     expect(location(visit(proxy, 'https://app.example/?code=abc'))).toContain('/login');
     expect(location(visit(proxy, 'https://app.example/dashboards/42'))).toContain('/login?next=%2Fdashboards%2F42');
     expect(location(visit(proxy, 'https://app.example/chat', 'aicser_returning=1'))).toContain('/login?next=%2Fchat');

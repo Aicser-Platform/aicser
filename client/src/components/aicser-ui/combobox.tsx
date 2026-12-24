@@ -10,6 +10,8 @@ export type ComboboxOption = {
   label: string;
   /** A second line (a category, a type). */
   description?: string;
+  /** A few words about it, after the label (a price, a speed). The search matches them. */
+  tags?: string[];
   /** Shown before the label (a logo, an icon). */
   icon?: React.ReactNode;
   /** Groups the list under this heading. */
@@ -40,6 +42,7 @@ function Combobox({
   id,
   onOpenChange,
   renderValue,
+  footer,
   onTyped,
   typedLabel,
 }: {
@@ -58,6 +61,8 @@ function Combobox({
   onOpenChange?: (open: boolean) => void;
   /** What the closed button shows for the choice, when shorter than its label (a flag and +855 for Cambodia). */
   renderValue?: (option: ComboboxOption) => React.ReactNode;
+  /** One row under the list (a link to where the options are set up). */
+  footer?: React.ReactNode;
   /** Allows an answer that isn't an option: the typed words, offered after the matches as ``typedLabel`` says. */
   onTyped?: (text: string) => void;
   typedLabel?: (text: string) => string;
@@ -79,7 +84,7 @@ function Combobox({
   const shown = React.useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return options;
-    const found = options.filter((o) => `${o.label} ${o.description ?? ''} ${o.group ?? ''} ${o.keywords ?? ''}`.toLowerCase().includes(q));
+    const found = options.filter((o) => `${o.label} ${o.description ?? ''} ${o.group ?? ''} ${o.keywords ?? ''} ${o.tags?.join(' ') ?? ''}`.toLowerCase().includes(q));
     if (!onTyped || options.some((o) => o.label.trim().toLowerCase() === q)) return found;
     return [...found, { value: TYPED, label: typedLabel ? typedLabel(query.trim()) : query.trim() }];
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the callbacks only decide whether typing is allowed
@@ -196,14 +201,25 @@ function Combobox({
                   >
                     {row.option.icon ? <span className="flex w-5 shrink-0 justify-center [&_svg]:size-4">{row.option.icon}</span> : null}
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate font-medium">{row.option.label}</span>
+                      <span className="truncate font-medium" title={row.option.label}>{row.option.label}</span>
                       {row.option.description ? <span className="truncate text-xs text-muted-foreground">{row.option.description}</span> : null}
                     </span>
+                    {/* Tags as small chips on the right, on the name's line; the name truncates first. */}
+                    {row.option.tags?.length ? (
+                      <span className="flex shrink-0 items-center gap-1">
+                        {row.option.tags.map((tag) => (
+                          <span key={tag} className="rounded bg-muted px-1 py-px text-[10px] leading-tight text-muted-foreground">
+                            {tag}
+                          </span>
+                        ))}
+                      </span>
+                    ) : null}
                     {row.option.value === value ? <Check className="size-4 shrink-0" aria-hidden /> : null}
                   </li>
                 )
               )}
             </ul>
+            {footer ? <div className="border-t p-1">{footer}</div> : null}
           </PopoverPrimitive.Content>
         </div>
       </PopoverPrimitive.Portal>

@@ -31,6 +31,19 @@ describe('slide footer', () => {
     expect(content?.date).toContain('2026');
   });
 
+  it('keeps a video clip and exports it as a labelled frame', async () => {
+    const body = PresentationBodySchema.parse({
+      slides: [{
+        id: 's1',
+        elements: [{ id: 'v', kind: 'video', x: 48, y: 150, w: 864, h: 340, fileId: '11111111-1111-1111-1111-111111111111' }],
+      }],
+    });
+    expect(body.slides[0]?.elements[0]).toMatchObject({ kind: 'video', fileId: '11111111-1111-1111-1111-111111111111' });
+    const zip = await JSZip.loadAsync(await presentationToPptx('Deck', body));
+    const slide = await zip.file('ppt/slides/slide1.xml')?.async('string');
+    expect(slide).toContain('Video');
+  });
+
   it('writes the footer and a slide number field to the .pptx', async () => {
     const body: PresentationBody = {
       themeId: 'office',

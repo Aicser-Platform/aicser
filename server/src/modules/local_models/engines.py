@@ -44,10 +44,12 @@ async def _json(client: httpx.AsyncClient, url: str, key: Optional[str] = None) 
         return None
 
 
-async def identify(endpoint: str, key: Optional[str] = None, *, timeout: float = 4.0) -> Optional[Dict[str, Any]]:
-    """What runs at this address and the models it has: {kind, name, endpoint, models: [{id, size}]}; None if nothing."""
+async def identify(endpoint: str, key: Optional[str] = None, *, timeout: float = 4.0,
+                   client: Optional[httpx.AsyncClient] = None) -> Optional[Dict[str, Any]]:
+    """What runs at this address and the models it has: {kind, name, endpoint, models: [{id, size}]}; None if nothing.
+    ``client``: one already set up for a company network (headers, certificate, proxy: checks.Connection.client)."""
     base = root(endpoint)
-    async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as client:
+    async with (client or httpx.AsyncClient(timeout=timeout, follow_redirects=False)) as client:
         try:
             tags = await _json(client, f"{base}/api/tags", key)
             if isinstance(tags, dict) and isinstance(tags.get("models"), list):

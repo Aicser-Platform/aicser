@@ -159,10 +159,6 @@
   border-radius: 0;
 }
 
-.report-filter-toolbar .gfb-date-range-picker .ant-picker-input > input {
-  font-size: 12px;
-}
-
 @media (max-width: 900px) {
   .report-filter-toolbar {
     align-items: flex-start;

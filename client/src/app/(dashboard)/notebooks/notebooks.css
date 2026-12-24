@@ -13,6 +13,17 @@
   gap: 12px;
 }
 
+/* Title and commands stay in reach while the notebook scrolls under them. */
+.nb-head {
+  position: sticky;
+  /* The page's padding counts as the sticking line, so go up by it. */
+  top: calc(-1 * var(--app-shell-gutter, 24px));
+  z-index: 20;
+  padding-top: var(--app-shell-gutter, 24px);
+  margin-top: calc(-1 * var(--app-shell-gutter, 24px));
+  background: var(--ant-color-bg-layout);
+}
+
 /* Second row: insert + run (left), session + Data panel (right) — like Kaggle / Jupyter toolbars. */
 .nb-command-bar {
   display: flex;
@@ -84,7 +95,7 @@
 }
 
 .nb-body--side {
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) 300px;
 }
 
 @media (max-width: 1100px) {
@@ -103,11 +114,12 @@
   min-width: 0;
 }
 
-/* Notion-like reading column: title stays full width; blocks sit in a centered doc. */
+/* Notion-like reading column: title stays full width; blocks sit in a centered doc. The left
+   gutter holds each block's + handle, so it never touches the app sidebar's edge. */
 .nb-doc {
-  max-width: 820px;
+  max-width: 868px;
   margin: 0 auto;
-  padding: 0 4px 48px;
+  padding: 0 4px 48px 48px;
 }
 
 .nb-meta-strip {
@@ -125,7 +137,7 @@
 
 .nb-block-handle {
   position: absolute;
-  left: -36px;
+  left: -38px;
   top: 8px;
   display: inline-flex;
   align-items: center;
@@ -159,6 +171,10 @@
 }
 
 @media (max-width: 960px) {
+  .nb-doc {
+    padding-left: 4px;
+  }
+
   .nb-block-handle {
     left: -4px;
     top: -4px;
@@ -248,72 +264,15 @@
   font-size: 15px;
 }
 
-.nb-runbook__actions {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.nb-runbook__btn {
-  display: flex !important;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  height: auto !important;
-  padding: 6px 8px !important;
-  text-align: left;
-}
-
-.nb-runbook__meta {
-  margin-left: auto;
-  font-size: 11px;
-}
-
-.nb-runbook__spin {
-  margin-left: 8px;
-}
-
-.nb-runbook__section {
-  display: grid;
-  gap: 6px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--ant-color-border-secondary);
-}
-
-.nb-runbook__section-title {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--ant-color-text-tertiary);
-}
-
-.nb-runbook__link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--ant-color-primary);
-}
-
-.nb-runbook__link:hover {
-  text-decoration: underline;
-}
-
 .nb-side {
   position: sticky;
-  top: 64px;
-  max-height: calc(100vh - 140px);
+  top: 84px;
+  max-height: calc(100vh - 200px);
   overflow: auto;
   padding: 4px 12px 12px;
   border: 1px solid var(--ant-color-border-secondary);
   border-radius: var(--ant-border-radius-lg, 8px);
   background: var(--ant-color-bg-container);
-}
-
-.nb-side__body {
-  display: grid;
-  gap: 8px;
 }
 
 .nb-side__hint {
@@ -376,28 +335,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-.nb-side .ant-tree .ant-tree-treenode {
-  width: 100%;
-}
-
-.nb-side .ant-tree .ant-tree-node-content-wrapper {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  flex: 1;
-}
-
-.nb-side .ant-tree .ant-tree-title {
-  flex: 1;
-  min-width: 0;
-}
-
 .nb-side__results {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 6px;
+  gap: 2px;
 }
 
 .nb-side__result {
@@ -406,26 +349,75 @@
   align-items: baseline;
   gap: 8px;
   width: 100%;
-  padding: 4px 6px;
+  min-width: 0;
+  padding: 3px 6px;
   border: 0;
   border-radius: 6px;
   background: transparent;
   color: inherit;
   font: inherit;
+  font-size: 13px;
   text-align: left;
   cursor: pointer;
 }
 
 .nb-side__result:hover,
-.nb-side__result:focus-visible {
-  background: var(--ant-color-fill-tertiary);
+.nb-side__result:focus-visible,
+.nb-side__item:hover,
+.nb-side__item:focus-visible {
+  background: rgb(var(--ui-accent));
 }
 
-.nb-side__cols {
-  display: block;
-  padding: 0 6px;
-  font-size: 11px;
+/* One column that never grows past the panel: long table names end in "…", types stay visible. */
+.nb-side__body,
+.nb-side__section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
 }
+
+.nb-side__section + .nb-side__section {
+  padding-top: 10px;
+  border-top: 1px solid rgb(var(--ui-border));
+}
+
+.nb-side__section-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgb(var(--ui-muted-foreground));
+}
+
+.nb-side__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nb-side__item--table {
+  margin-top: 4px;
+  font-weight: 500;
+}
+
+.nb-side__item--column {
+  padding-left: 26px;
+}
+
+.nb-side__item .nb-side__node {
+  flex: 1 1 auto;
+}
+
 
 .nb-cell__count {
   font-family: var(--font-mono, ui-monospace, monospace);
@@ -434,13 +426,31 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A cell that has run shows its number, and Run under the pointer. */
+.nb-cell__again,
+.nb-cell__gutter-run:hover:not(:disabled) .nb-cell__count,
+.nb-cell__gutter-run:focus-visible .nb-cell__count {
+  display: none;
+}
+
+.nb-cell__gutter-run:hover:not(:disabled) .nb-cell__again,
+.nb-cell__gutter-run:focus-visible .nb-cell__again {
+  display: inline;
+}
+
 .nb-cell--stale .nb-output {
   opacity: 0.6;
 }
 
+/* A document's rhythm: text follows text closely, cards (code, charts) get a little air. */
 .nb-cells {
   display: grid;
-  gap: 10px;
+  gap: 2px;
+}
+
+.nb-block-wrap:has(> * .nb-cell:not(.nb-cell--markdown)),
+.nb-block-wrap:has(> .nb-cell:not(.nb-cell--markdown)) {
+  margin-block: 4px;
 }
 
 .nb-cell {
@@ -462,8 +472,8 @@
 
 .nb-cell--sql .nb-cell__bar,
 .nb-cell--python .nb-cell__bar {
-  padding: 8px 10px 6px;
-  border-bottom: 1px solid var(--ant-color-border-secondary);
+  min-height: 32px;
+  padding: 2px 6px 0;
 }
 
 .nb-cell--sql:hover,
@@ -480,18 +490,7 @@
 
 .nb-cell--sql .nb-cell__editor,
 .nb-cell--python .nb-cell__editor {
-  margin: 0 8px 8px;
-  border-radius: 8px;
-  border: 1px solid var(--ant-color-border-secondary);
-  background: var(--ant-color-fill-quaternary);
-}
-
-.nb-cell--sql:focus-within .nb-cell__editor,
-.nb-cell--python:focus-within .nb-cell__editor,
-.nb-cell--sql.nb-cell--running .nb-cell__editor,
-.nb-cell--python.nb-cell--running .nb-cell__editor {
-  border-color: var(--ant-color-border);
-  background: var(--ant-color-bg-container);
+  margin: 0 4px 4px 0;
 }
 
 .nb-cell:focus-within {
@@ -629,7 +628,7 @@
 }
 
 .nb-cell__markdown {
-  padding: 6px 4px 10px;
+  padding: 3px 4px;
   cursor: text;
   min-height: 28px;
 }
@@ -649,8 +648,27 @@
   margin-top: 0;
 }
 
+/* Same size and place as the finished text, so nothing jumps when editing starts. */
 .nb-cell__text-edit {
-  padding: 6px 8px 8px;
+  padding: 3px 4px;
+}
+
+.nb-cell__text-edit textarea.nb-cell__text-input {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 16px;
+  line-height: 1.65;
+  field-sizing: content;
+  resize: none;
+}
+
+.nb-prose .markdown-content > :last-child {
+  margin-bottom: 0;
 }
 
 .nb-cell__chart {
@@ -693,10 +711,6 @@
 }
 
 /* Errors: tinted, no second frame inside the cell. */
-.nb-output .ant-alert {
-  border: 0;
-  padding: 8px 12px;
-}
 
 .nb-output-text,
 .nb-output-error {
@@ -726,9 +740,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 6px 0;
-  opacity: 0;
-  transition: opacity 0.15s;
+  padding: 12px 0 0;
 }
 
 .nb-add__pill.ant-btn {
@@ -746,24 +758,6 @@
 .nb-add__more.ant-btn {
   font-size: 12px;
   color: var(--ant-color-text-tertiary);
-}
-
-/* Between cells the bar appears where the pointer or keyboard focus is; the one after the last
-   cell always shows, so there's always a visible way to add a cell. */
-.nb-add:hover,
-.nb-add:focus-within,
-.nb-add--end {
-  opacity: 1;
-}
-
-.nb-add--end {
-  padding-top: 8px;
-}
-
-@media (hover: none) {
-  .nb-add {
-    opacity: 1;
-  }
 }
 
 
@@ -798,15 +792,8 @@
   min-width: 0;
 }
 
-.nb-side__body > .ant-select,
-.nb-side__body > .ant-input-affix-wrapper {
+.nb-side__body > .ant-select {
   width: 100%;
-}
-
-/* Editing text sits on the cell itself, not a second filled box. */
-.nb-cell__text-edit textarea.ant-input {
-  background: transparent !important;
-  padding-inline: 8px;
 }
 
 .nb-field {
@@ -821,26 +808,12 @@
   letter-spacing: 0.02em;
 }
 
-.nb-chart-controls .ant-checkbox-wrapper {
-  align-self: flex-end;
-  font-size: 12px;
-}
-
-.nb-pivot .ant-table {
-  font-variant-numeric: tabular-nums;
-}
-
 /* Tint over a solid base: the fill token is translucent, and pinned cells (row labels,
    Total) must hide the columns scrolling underneath them. */
 .nb-pivot__totals td {
   background:
     linear-gradient(var(--ant-color-fill-quaternary), var(--ant-color-fill-quaternary)),
     var(--ant-color-bg-container) !important;
-}
-
-.nb-pivot .ant-table-tbody > tr > td.ant-table-cell-fix-left,
-.nb-pivot .ant-table-tbody > tr > td.ant-table-cell-fix-right {
-  background-color: var(--ant-color-bg-container);
 }
 
 /* Command mode: the selected cell is marked by a neutral border, not an accent stripe. */
@@ -919,26 +892,12 @@
 
 .nb-side .ant-tabs-nav,
 .nb-side .ant-tabs-content,
-.nb-side .ant-tabs-tabpane,
-.nb-side .ant-tree,
-.nb-side .ant-tree-list,
-.nb-side .ant-tree-list-holder,
-.nb-side .ant-tree-list-holder-inner {
+.nb-side .ant-tabs-tabpane {
   min-width: 0;
   max-width: 100%;
 }
 
-.nb-side .ant-tree-list-holder-inner {
-  overflow: hidden;
-}
-
-.nb-side .ant-tree .ant-tree-treenode {
-  max-width: 100%;
-  overflow: hidden;
-}
-
-.nb-side__body .ant-select,
-.nb-side__body .ant-input-affix-wrapper {
+.nb-side__body .ant-select {
   width: 100%;
   max-width: 100%;
 }
@@ -990,4 +949,20 @@
   word-break: break-word;
   max-height: 240px;
   overflow: auto;
+}
+
+.nb-cell__folded {
+  display: block;
+  width: 100%;
+  padding: 6px 12px;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--ant-color-text-tertiary);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12.5px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
 }

@@ -19,6 +19,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    mem_limit: ${POSTGRES_MEMORY:-1g}
     restart: unless-stopped
 
   redis:
@@ -35,9 +36,11 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    mem_limit: ${REDIS_MEMORY:-512m}
     restart: unless-stopped
 
   keycloak:
+    profiles: [keycloak]
     image: quay.io/keycloak/keycloak:24.0.5
     container_name: aiser-keycloak-ee-prod
     # Deliberately does NOT import deploy/keycloak/aiser-realm.json here: that
@@ -49,24 +52,34 @@ services:
     command: start-dev
     environment:
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
-      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD is required}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-}
       KC_HEALTH_ENABLED: "true"
       KC_HTTP_PORT: "8080"
     ports:
       - "8080:8080"
+    mem_limit: ${KEYCLOAK_MEMORY:-1g}
     restart: unless-stopped
 
   # Voice input fallback: Whisper speech-to-text on this server's CPU (deploy/whisper). Used when the
   # browser's speech service is missing or turned off; audio stays here and costs no AI credits.
   # The model (WHISPER_MODEL: tiny, base, small, medium) downloads into the volume once, at first
   # start (small: ~500 MB, a few minutes); voice reports "unavailable" until it's loaded.
+  # Off by default: turn on with COMPOSE_PROFILES=voice and AISER_STT_URL=http://whisper:8000/v1.
   whisper:
-    build: ./whisper
+    profiles: [voice]
+    build:
+      context: ./whisper
+      args:
+        # Krama Khmer ASR (aicser-llm-kh): Khmer speech at CER 6.9% instead of Whisper's ~90%. 0 for a smaller image.
+        KHMER_KRAMA: ${KHMER_KRAMA:-1}
     image: aiser-ee-whisper
     container_name: aiser-whisper-ee-prod
     environment:
       WHISPER_MODEL: ${WHISPER_MODEL:-small}
       WHISPER_API_KEY: ${WHISPER_API_KEY:-}
+      KHMER_ENGINE: ${KHMER_ENGINE:-krama}
+      KH_ASR_BEAM: ${KH_ASR_BEAM:-}
+      KH_ASR_KH_WEIGHTS: ${KH_ASR_KH_WEIGHTS:-}
     volumes:
       - whisper_ee_prod_models:/models
     mem_limit: ${WHISPER_MEMORY:-2g}
@@ -76,13 +89,24 @@ services:
     build: &server-build
       context: ../server
       dockerfile: Dockerfile.prod
+      args:
+        FLAVOR: ${SERVER_FLAVOR:-full}
+        WITH_MSSQL: ${SERVER_WITH_MSSQL:-true}
+        WITH_PLAYWRIGHT: ${SERVER_WITH_PLAYWRIGHT:-true}
+        WITH_FFMPEG: ${SERVER_WITH_FFMPEG:-true}
+        WITH_OCR: ${SERVER_WITH_OCR:-true}
+    image: aiser-ee-server-prod
     container_name: aiser-server-ee-prod
     environment: &server-env
       AISER_EDITION: enterprise
+      AISER_DEPLOYMENT_MODE: ${AISER_DEPLOYMENT_MODE:-saas}
       AISER_EDITION_LICENSE_KEY: ${LICENSE_KEY:-}
-      # Voice input fallback (the whisper service). Set AISER_STT_URL= (empty) in deploy/.env to
-      # use the AI provider's audio model instead.
-      AISER_STT_URL: ${AISER_STT_URL-http://whisper:8000/v1}
+      # Code Mode (`run_python`) + scheduled notebooks (the sandboxed notebook-runner service).
+      NOTEBOOK_RUNNER_URL: ${NOTEBOOK_RUNNER_URL:-http://notebook-runner:8200}
+      NOTEBOOK_RUNNER_KEY: ${NOTEBOOK_RUNNER_KEY:-}
+      # Voice input on this server (the whisper service, profile "voice"). Empty: the AI provider's
+      # audio model hears it instead.
+      AISER_STT_URL: ${AISER_STT_URL:-}
       AISER_STT_API_KEY: ${WHISPER_API_KEY:-}
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-aiser}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-aiser}
       DB_POOL_SIZE: ${DB_POOL_SIZE:-15}
@@ -131,7 +155,7 @@ services:
       KEYCLOAK_URL: ${KEYCLOAK_URL:-http://keycloak:8080}
       KEYCLOAK_REALM: ${KEYCLOAK_REALM:-aiser}
       KEYCLOAK_CLIENT_ID: ${KEYCLOAK_BACKEND_CLIENT_ID:-aiser-backend}
-      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?KEYCLOAK_CLIENT_SECRET is required}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-}
       AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:-}
       AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
       AZURE_OPENAI_API_VERSION: ${AZURE_OPENAI_API_VERSION:-2024-10-21}
@@ -170,8 +194,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      keycloak:
-        condition: service_started
     entrypoint:
       # Fix volume ownership as root, then run everything below as the unprivileged app user.
       - /app/scripts/docker-entrypoint.sh
@@ -182,21 +204,23 @@ services:
         echo "Running EE migrations..."
         alembic -c alembic.ini upgrade heads
         echo "Starting server..."
-        exec uvicorn src.main:app --host 0.0.0.0 --port 8000 --workers 2
+        exec uvicorn src.main:app --host 0.0.0.0 --port 8000 --workers ${SERVER_WORKERS:-2}
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 15s
       timeout: 5s
       retries: 10
       start_period: 60s
+    mem_limit: ${SERVER_MEMORY:-3g}
     restart: unless-stopped
+    networks: [default, runner]
 
   worker:
-    build:
-      context: ../server
-      dockerfile: Dockerfile.prod
+    image: aiser-ee-server-prod
     container_name: aiser-worker-ee-prod
+    mem_limit: ${WORKER_MEMORY:-2g}
     restart: unless-stopped
+    networks: [default, runner]
     working_dir: /app
     volumes:
       - server_ee_prod_uploads:/app/uploads
@@ -215,6 +239,30 @@ services:
         condition: service_healthy
     entrypoint: ["/app/scripts/docker-entrypoint.sh", "python", "-m", "arq", "src.shared.jobs.worker.WorkerSettings"]
 
+  # Code Mode (`run_python` in Aicser Agent) and scheduled notebook runs: Pyodide WASM on Deno.
+  # Zero direct internet egress (internal `runner` network), read-only, unprivileged, no secrets except RUNNER_KEY.
+  notebook-runner:
+    build:
+      context: ./notebook-runner
+      additional_contexts:
+        notebook: ../client/public/notebook
+        bridge: ../client/src/app/(dashboard)/notebooks/components
+    image: aiser-ee-notebook-runner-prod
+    container_name: aiser-notebook-runner-ee-prod
+    environment:
+      RUNNER_KEY: ${NOTEBOOK_RUNNER_KEY:-}
+      RUNNER_CALLBACK_HOST: server:8000
+      DENO_DIR: /tmp/deno
+    networks: [runner]
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: ${NOTEBOOK_RUNNER_MEMORY:-2g}
+    pids_limit: 128
+    restart: unless-stopped
+
   client:
     build:
       context: ../client
@@ -222,6 +270,7 @@ services:
       args:
         EDITION: enterprise
         NEXT_PUBLIC_EDITION: enterprise
+        NEXT_PUBLIC_AISER_DEPLOYMENT_MODE: ${AISER_DEPLOYMENT_MODE:-saas}
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?NEXT_PUBLIC_API_URL is required (browser-accessible server URL e.g. http://YOUR_HOST:8000)}
         NEXT_PUBLIC_MCP_URL: ${NEXT_PUBLIC_MCP_URL:-}
         NEXT_PUBLIC_AI_ENABLED: ${NEXT_PUBLIC_AI_ENABLED:-true}
@@ -241,6 +290,7 @@ services:
     environment:
       API_TARGET: http://server:8000
       NODE_ENV: production
+      NEXT_PUBLIC_AISER_DEPLOYMENT_MODE: ${AISER_DEPLOYMENT_MODE:-saas}
       NEXT_PUBLIC_AUTH_PROVIDER: ${NEXT_PUBLIC_AUTH_PROVIDER:-${AUTH_PROVIDER:-local}}
       NEXT_PUBLIC_SUPABASE_OAUTH_PROVIDERS: ${NEXT_PUBLIC_SUPABASE_OAUTH_PROVIDERS:-google}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
@@ -256,6 +306,7 @@ services:
     depends_on:
       server:
         condition: service_healthy
+    mem_limit: ${CLIENT_MEMORY:-1g}
     restart: unless-stopped
 
 volumes:
@@ -269,3 +320,7 @@ networks:
   default:
     name: aiser-ee-prod-network
     driver: bridge
+  # No route out: only the notebook runner and the server/worker that talk to it.
+  runner:
+    name: aiser-ee-prod-runner-network
+    internal: true

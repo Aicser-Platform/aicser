@@ -49,6 +49,7 @@ import {
 } from '@/lib/semantic/diagram';
 import { useThemePreference } from '@/lib/desktop/theme';
 import { cn } from '@/lib/ui/utils';
+import { UiText } from '@/lib/i18n/uiText';
 
 /** A table from another connection: drawn dashed, with that connection's name. */
 export interface ExternalTable {
@@ -168,7 +169,7 @@ function LinkEdgeView({
                 {r.from_table}.{r.from_column} → {r.to_table}.{r.to_column}
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-xs">Cardinality</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-xs"><UiText s="Cardinality" /></DropdownMenuLabel>
               <DropdownMenuRadioGroup value={r.cardinality} onValueChange={(v) => data.onChange(r, { cardinality: v })}>
                 {CARDINALITIES.map((c) => (
                   <DropdownMenuRadioItem key={c} value={c}>
@@ -177,7 +178,7 @@ function LinkEdgeView({
                 ))}
               </DropdownMenuRadioGroup>
               <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-xs">Join</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-xs"><UiText s="Join" /></DropdownMenuLabel>
               <DropdownMenuRadioGroup
                 value={r.join_type.toUpperCase()}
                 onValueChange={(v) => data.onChange(r, { join_type: v })}
@@ -190,7 +191,7 @@ function LinkEdgeView({
               </DropdownMenuRadioGroup>
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={() => data.onDelete(r)}>
-                Delete relationship
+                <UiText s="Delete relationship" />
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

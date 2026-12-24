@@ -5,11 +5,13 @@ import { FileText, Loader2 } from 'lucide-react';
 import { useDeferredValue } from 'react';
 import { useProjectStore } from '@/stores/useProjectStore';
 import { fetchApi } from '@/utils/api';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 type Row = { id: string; title: string };
 
 /** Documents to link to, found by title or by the words inside (the wiki's "link to a page"). */
 export function PageLinkSearch({ query, exclude, onPick }: Readonly<{ query: string; exclude?: string; onPick: (row: Row) => void }>) {
+  const uiText = useUiText();
   const q = useDeferredValue(query.trim());
   const project = useProjectStore((s) => s.currentProjectId);
   const pages = useQuery({
@@ -25,9 +27,9 @@ export function PageLinkSearch({ query, exclude, onPick }: Readonly<{ query: str
   if (/^[a-z]+:|^\//i.test(q)) return null;
   return (
     <div className="mt-2 border-t pt-2">
-      <p className="m-0 mb-1 text-xs text-muted-foreground">Or link to a page</p>
+      <p className="m-0 mb-1 text-xs text-muted-foreground"><UiText s="Or link to a page" /></p>
       {pages.isLoading ? (
-        <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label="Loading pages" />
+        <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label={uiText("Loading pages")} />
       ) : pages.data?.length ? (
         <ul className="m-0 max-h-56 list-none overflow-y-auto p-0">
           {pages.data.map((d) => (
@@ -44,7 +46,7 @@ export function PageLinkSearch({ query, exclude, onPick }: Readonly<{ query: str
           ))}
         </ul>
       ) : (
-        <p className="m-0 text-xs text-muted-foreground">No page matches.</p>
+        <p className="m-0 text-xs text-muted-foreground"><UiText s="No page matches." /></p>
       )}
     </div>
   );

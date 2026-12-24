@@ -13,9 +13,13 @@ export const getBackendUrl = (): string => {
  * Set NEXT_PUBLIC_MCP_URL where MCP has its own public host (production:
  * https://mcp.aicser.com/mcp); otherwise it is the API URL's /mcp path.
  */
+/** The MCP address people give their AI assistant: this app's own address (it passes /mcp through to the server),
+ * never the server's internal one. NEXT_PUBLIC_MCP_URL overrides it. */
 export const getMcpUrl = (): string => {
   const explicit = (process.env.NEXT_PUBLIC_MCP_URL || '').trim();
-  return explicit ? explicit.replace(/\/$/, '') : `${getBackendUrl()}/mcp`;
+  if (explicit) return explicit.replace(/\/$/, '');
+  if (typeof window !== 'undefined' && window.location?.origin) return `${window.location.origin}/mcp`;
+  return `${getBackendUrl()}/mcp`;
 };
 
 /** Used by API route proxy (server-side). Prefer API_TARGET for Docker (chat2chart-server). */

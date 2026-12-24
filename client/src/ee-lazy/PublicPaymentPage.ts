@@ -1,0 +1,1 @@
+export { PublicPaymentPage } from '@/ee';

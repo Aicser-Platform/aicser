@@ -151,7 +151,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=[
         "Authorization", "Content-Type", "X-Requested-With",
-        "Accept", "X-Embed-Token", "X-Request-ID", "X-Organization-Id", "Idempotency-Key", "X-Live-Session",
+        "Accept", "X-Embed-Token", "X-Request-ID", "X-Organization-Id", "Idempotency-Key", "X-Live-Session", "X-Shop-Session",
     ],
     expose_headers=["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset"],
 )
@@ -213,6 +213,7 @@ if is_ee_enabled():
         ("src.modules.ai.semantic_router", "router", "/api", "Semantic layer"),
         ("src.modules.lakehouse.router", "router", "/api", "Lakehouse"),
         ("src.modules.catalog.router", "router", "/api", "Catalog bridge"),
+        ("src.modules.catalog.incidents_router", "router", "/api", "Incidents"),
         ("src.modules.bi_sync.router", "router", "/api", "BI Sync"),
         ("src.modules.warehouse.router", "router", "/api", "Warehouse"),
         ("src.modules.master_data.router", "router", "/api", "Master data"),

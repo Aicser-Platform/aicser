@@ -6,8 +6,10 @@ import { OfficeFilesPage } from '@/components/office/OfficeFilesPage';
 import { importPptx } from '@/lib/office/imports';
 import { blankPresentation, presentationStore } from '@/lib/slides/model';
 import { SLIDE_TEMPLATES } from '@/lib/slides/templates';
+import { useUiText } from '@/lib/i18n/uiText';
 
 function SlidesList() {
+  const uiText = useUiText();
   const router = useRouter();
   // `?deleted=<id>`: a presentation was just deleted from inside it, so the list offers Undo.
   const params = useSearchParams();
@@ -19,7 +21,7 @@ function SlidesList() {
     <OfficeFilesPage
       store={presentationStore}
       noun="presentation"
-      title="Slides"
+      title={uiText("Slides")}
       fileType="slides"
       blank={blankPresentation}
       templates={SLIDE_TEMPLATES}

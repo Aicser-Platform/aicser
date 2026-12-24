@@ -8,6 +8,7 @@ import {
 import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
 import { WorkflowNavigation, WorkflowStep } from '../WorkflowNavigation';
+import { useUiText } from '@/lib/i18n/uiText';
 
 const { Title, Text, Paragraph } = Typography;
 // const { TabPane } = Tabs; // Deprecated - using items prop instead
@@ -33,6 +34,7 @@ const DataModelingWorkflow: React.FC<DataModelingWorkflowProps> = ({
     onComplete,
     onCancel
 }) => {
+  const uiText = useUiText();
     const t = useTranslations('data_modeling');
     const [loading, setLoading] = useState(false);
     const [currentStep, setCurrentStep] = useState(0);
@@ -123,7 +125,7 @@ const DataModelingWorkflow: React.FC<DataModelingWorkflowProps> = ({
                 setCurrentStep(currentStep + 1);
             }
         } catch (error) {
-            message.error('Failed to save progress');
+            message.error(uiText("Failed to save progress"));
         }
     };
 

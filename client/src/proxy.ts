@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { contentSecurityPolicy, cspMode, newNonce } from '@/lib/security/contentSecurityPolicy';
+import { getBackendUrlForProxy } from '@/utils/backendUrl';
 
 /** Routes that don't require authentication. */
 const PUBLIC_PATHS = [
@@ -17,10 +18,16 @@ const PUBLIC_PATHS = [
   '/embed/',
   // Short share links: the page itself decides who may open one.
   '/s/',
+  // Owned shop storefront (/store/{code}): the unguessable link code is the key. Buyers are not signed in.
+  '/store',
   // Docs / Slides view links (the page asks the server, which checks approval and who may open it).
   '/o/',
   // App forms (the server checks the form's link: organization members only, or public).
   '/f/',
+  // Payment links a business sends its customers (the token in the address is the key).
+  '/pay/',
+  // A customer's own page (bookings, what they owe): the signed token in the address is the key.
+  '/c/',
   // Pages published from apps (a blog, directory, catalog, jobs, events): the server checks each page's link.
   '/p/',
   // Phone remote for a slide show: the token in the address is the key, the phone isn't signed in.
@@ -37,6 +44,12 @@ const PUBLIC_PATHS = [
   '/office/excel',
   // Collaboration sockets authenticate themselves (token in the handshake).
   '/socket.io',
+  // MCP and its sign-in endpoints: clients send an API key or OAuth token, not a browser session.
+  '/mcp',
+  '/.well-known/oauth-',
+  '/oauth/register',
+  '/oauth/token',
+  '/oauth/revoke',
 ];
 
 /** Where Office hosts an add-in's taskpane. */
@@ -47,16 +60,16 @@ const TELEGRAM_HOSTS = ['https://web.telegram.org'];
 const TELEGRAM_PAGES = ['/tg', '/shop'];
 
 /** Static asset prefixes — always allowed. */
-const STATIC_PREFIXES = ['/_next/', '/public/', '/icons/', '/images/', '/favicon', '/sw.js'];
+const STATIC_PREFIXES = ['/_next/', '/public/', '/icons/', '/images/', '/favicon', '/sw.js', '/notebook/'];
 
 /** Root public files (e.g. `/aiser-logo.png`) must not be auth-gated — Next/Image fetches them. */
 const STATIC_FILE_RE =
   /\.(?:avif|png|jpe?g|gif|webp|svg|ico|js|mjs|css|woff2?|ttf|eot|mp4|webm|map|txt|json|webmanifest)$/i;
 
 /**
- * Hosted, with trial workspaces on: a signed-out visit to the app's front door (/chat, or / with no
- * query) opens a trial instead of the sign-in page, so people see the product first. /try starts it
- * behind the human check and the server's per-browser and per-IP limits.
+ * Hosted, with trial workspaces on: a signed-out visit to / or /chat opens Ask on sample data.
+ * It does not ask for an account first. A browser that has signed in to a real account is remembered
+ * and sent to sign-in. Deep links still sign in.
  */
 const GUEST_FIRST =
   ['1', 'true', 'yes'].includes((process.env.AISER_SANDBOX_ENABLED || '').trim().toLowerCase()) &&
@@ -68,7 +81,7 @@ const RETURNING_COOKIE = 'aicser_returning';
  * still keep the trial. */
 const KEEP_COOKIE = 'aicser_keep';
 
-function opensTrial(request: NextRequest, pathname: string, search: string): boolean {
+function opensAsk(request: NextRequest, pathname: string, search: string): boolean {
   if (!GUEST_FIRST || request.method !== 'GET' || request.cookies.get(RETURNING_COOKIE)) return false;
   return pathname === '/chat' || (pathname === '/' && !search);
 }
@@ -134,23 +147,47 @@ function embedFrameAncestors(token: string | null): string[] {
   if (!part) return [];
   try {
     const json = atob(part.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((part.length + 3) % 4));
-    const domains = (JSON.parse(json) as { allowed_domains?: unknown }).allowed_domains;
-    if (!Array.isArray(domains)) return [];
-    const hosts = new Set<string>();
-    for (const d of domains) {
-      const raw = String(d || '').trim().toLowerCase();
-      if (!raw) continue;
-      let host = '';
-      try {
-        host = new URL(raw.includes('://') ? raw : `https://${raw}`).hostname;
-      } catch {
-        continue;
-      }
-      if (/^[a-z0-9.-]+$/.test(host)) hosts.add(host);
+    return frameAncestorsFor((JSON.parse(json) as { allowed_domains?: unknown }).allowed_domains);
+  } catch {
+    return [];
+  }
+}
+
+/** frame-ancestors sources for a list of allowed domains (each site and its subdomains). */
+function frameAncestorsFor(domains: unknown): string[] {
+  if (!Array.isArray(domains)) return [];
+  const hosts = new Set<string>();
+  for (const d of domains) {
+    const raw = String(d || '').trim().toLowerCase();
+    if (!raw) continue;
+    let host = '';
+    try {
+      host = new URL(raw.includes('://') ? raw : `https://${raw}`).hostname;
+    } catch {
+      continue;
     }
-    return Array.from(hosts).flatMap((h) =>
-      h === 'localhost' || h === '127.0.0.1' ? [`http://${h}:*`, `https://${h}:*`] : [`https://${h}`, `https://*.${h}`],
-    );
+    if (/^[a-z0-9.-]+$/.test(host)) hosts.add(host);
+  }
+  return Array.from(hosts).flatMap((h) =>
+    h === 'localhost' || h === '127.0.0.1' ? [`http://${h}:*`, `https://${h}:*`] : [`https://${h}`, `https://*.${h}`],
+  );
+}
+
+const SHARE_LINK_PAGE = /^\/s\/([A-Za-z0-9]{1,16})$/;
+
+/**
+ * Sites allowed to frame a share link page (/s/{slug}), from the link's allowed_domains on the server. Browsers
+ * enforce frame-ancestors on the page itself, not on the JSON it loads. None set (or no answer): no restriction,
+ * as before; the page's own request still checks where it is shown.
+ */
+async function shareLinkFrameAncestors(slug: string): Promise<string[]> {
+  try {
+    const res = await fetch(`${getBackendUrlForProxy()}/api/share-links/frame/${encodeURIComponent(slug)}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(2000),
+    });
+    if (!res.ok) return [];
+    return frameAncestorsFor(((await res.json()) as { allowed_domains?: unknown }).allowed_domains);
   } catch {
     return [];
   }
@@ -193,7 +230,7 @@ function page(request: NextRequest, ancestors: string[] = []): NextResponse {
  * Next.js 16 proxy (formerly middleware).
  * Handles API CORS + auth cookie guard. Keep a single file under src/proxy.ts.
  */
-export function proxy(request: NextRequest) {
+export function proxy(request: NextRequest): NextResponse | Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
   const origin = allowedCorsOrigin(request.headers.get('origin'), request.nextUrl.origin);
 
@@ -239,6 +276,11 @@ export function proxy(request: NextRequest) {
     return page(request, TELEGRAM_HOSTS);
   }
 
+  const shareSlug = request.method === 'GET' ? SHARE_LINK_PAGE.exec(pathname)?.[1] : undefined;
+  if (shareSlug) {
+    return shareLinkFrameAncestors(shareSlug).then((ancestors) => page(request, ancestors));
+  }
+
   if (isPublic(pathname)) return page(request);
 
   if (pathname.startsWith('/office/')) {
@@ -248,7 +290,7 @@ export function proxy(request: NextRequest) {
   }
 
   const token = request.cookies.get('auth_token');
-  if (!token && opensTrial(request, pathname, search)) {
+  if (!token && opensAsk(request, pathname, search)) {
     return NextResponse.redirect(new URL('/try?auto=1', request.url));
   }
   if (!token) {
@@ -267,6 +309,11 @@ export function proxy(request: NextRequest) {
     const keep = NextResponse.redirect(new URL('/keep-workspace', request.url));
     keep.cookies.set(KEEP_COOKIE, '', { maxAge: 0, path: '/' });
     return keep;
+  }
+  if (pathname === '/') {
+    // Straight to the app: the page at "/" would load all of it only to send them on.
+    const ee = ['enterprise', 'ee'].includes((process.env.NEXT_PUBLIC_EDITION || '').toLowerCase());
+    return NextResponse.redirect(new URL(ee ? '/chat' : '/dashboards', request.url));
   }
   const response = page(request);
   if (GUEST_FIRST && !request.cookies.get(RETURNING_COOKIE)) {

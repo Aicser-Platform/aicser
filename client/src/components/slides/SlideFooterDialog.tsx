@@ -15,6 +15,7 @@ import { Input } from '@/components/aicser-ui/input';
 import { Label } from '@/components/aicser-ui/label';
 import { pickImages } from '@/lib/office/files';
 import { SlideFooterSchema, type SlideFooter } from '@/lib/slides/model';
+import { UiText } from '@/lib/i18n/uiText';
 
 /**
  * PowerPoint's "Header & Footer" for slides: date, footer text and slide number on every slide. Changes apply as
@@ -53,16 +54,16 @@ export function SlideFooterDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Header &amp; footer</DialogTitle>
+          <DialogTitle><UiText s="Header & footer" /></DialogTitle>
           <DialogDescription>
-            Shown along the bottom of every slide, when presenting and in the .pptx.
+            <UiText s="Shown along the bottom of every slide, when presenting and in the .pptx." />
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
           {check('date', 'Date (today’s, updated each time)')}
           {check('slideNumbers', 'Slide number')}
           <div className="grid gap-2">
-            <Label htmlFor={`${id}-text`}>Footer</Label>
+            <Label htmlFor={`${id}-text`}><UiText s="Footer" /></Label>
             <Input
               id={`${id}-text`}
               autoFocus
@@ -83,18 +84,18 @@ export function SlideFooterDialog({
                 });
               }}
             >
-              Picture
+              <UiText s="Picture" />
             </Button>
             {value.image ? (
               <Button variant="ghost" disabled={readOnly} onClick={() => set({ image: undefined })}>
-                Remove picture
+                <UiText s="Remove picture" />
               </Button>
             ) : null}
           </div>
           {check('skipTitle', 'Don’t show on title slides')}
         </div>
         <DialogFooter>
-          <Button onClick={() => onOpenChange(false)}>Done</Button>
+          <Button onClick={() => onOpenChange(false)}><UiText s="Done" /></Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

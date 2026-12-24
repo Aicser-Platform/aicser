@@ -9,6 +9,7 @@ import { toCsv } from './CellOutputView';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Button } from '@/components/aicser-ui/button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
+import { UiText } from '@/lib/i18n/uiText';
 
 const num = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const fmt = (v: number | null) => (v == null ? '' : num.format(v));
@@ -97,9 +98,9 @@ export function PivotView({ spec, columns, rows, fileName }: { spec: ChartSpec; 
         </Table>
         {data.length > pageSize ? (
           <div className="flex items-center justify-end gap-2 px-2 py-1 text-xs text-muted-foreground">
-            <Button size="sm" variant="outline" disabled={safePage <= 0} onClick={() => setPage(safePage - 1)}>Prev</Button>
+            <Button size="sm" variant="outline" disabled={safePage <= 0} onClick={() => setPage(safePage - 1)}><UiText s="Prev" /></Button>
             <span>{safePage + 1} / {pages}</span>
-            <Button size="sm" variant="outline" disabled={safePage >= pages - 1} onClick={() => setPage(safePage + 1)}>Next</Button>
+            <Button size="sm" variant="outline" disabled={safePage >= pages - 1} onClick={() => setPage(safePage + 1)}><UiText s="Next" /></Button>
           </div>
         ) : null}
         <div className="nb-output-footer">

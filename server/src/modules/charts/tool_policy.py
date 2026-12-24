@@ -22,7 +22,7 @@ ROUTES = {
     "charts.standalone_create_chart": hidden("Covered by the save_chart tool."),
     "charts.standalone_update_chart": hidden("Covered by the update_chart tool."),
     "charts.standalone_delete_chart": hidden(_DELETE),
-    "charts.standalone_restore_chart": tool(T.INTERNAL, "Undo a chart's deletion.", sku=_SKU),
+    "charts.standalone_restore_chart": tool(T.INTERNAL, "Restore a deleted chart from trash back to the chart library.", sku=_SKU),
     "charts.standalone_execute_chart": tool(T.READ, "Run a saved chart's query and return its data.", sku=_SKU),
     "charts.standalone_execute_adhoc_chart": tool(T.READ, "Run a chart definition (query, type, encodings) without "
                                                   "saving it, to check what it would show.", sku=_SKU),

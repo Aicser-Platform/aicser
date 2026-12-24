@@ -24,6 +24,7 @@ ROUTES = {
     "user.list_api_keys": hidden(_KEYS), "user.create_api_key": hidden(_KEYS), "user.delete_api_key": hidden(_KEYS),
     "user.get_ai_provider_keys": hidden(_KEYS), "user.save_ai_provider_key": hidden(_KEYS),
     "user.delete_ai_provider_key": hidden(_KEYS), "user.list_ollama_tags": hidden(_KEYS),
+    "user.check_local_models": hidden(_KEYS),
     "user.set_ai_model_preference": hidden("Covered by the ai save_model_preference tool."),
     "user.get_ai_model_preference": hidden("Covered by the ai get_model_preference tool."),
 }

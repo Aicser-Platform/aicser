@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Dict, Optional, Union
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from src.core.edition import is_ee_enabled
@@ -78,13 +78,49 @@ async def detect(token: Token = Depends(JWTCookieBearer())) -> Dict[str, Any]:
 class AddressBody(BaseModel):
     endpoint: str = Field(min_length=1, max_length=300)
     api_key: Optional[str] = Field(None, max_length=2000)
+    # For a server behind a gateway or a company certificate; a blank value uses what is saved for the local server.
+    headers: Optional[Dict[str, str]] = None
+    ca_cert: Optional[str] = Field(None, max_length=20000)
+    proxy: Optional[str] = Field(None, max_length=300)
+    use_saved: bool = False
 
 
 @router.post("/look")
-async def look(body: AddressBody, token: Token = Depends(JWTCookieBearer())) -> Dict[str, Any]:
+async def look(body: AddressBody, request: Request, token: Token = Depends(JWTCookieBearer())) -> Dict[str, Any]:
     """What answers at an address, and its models."""
-    await _who(token)
-    found = await E.identify(await _address(body.endpoint), body.api_key or None, timeout=8.0)
+    from src.modules.local_models.checks import Connection, clean_headers, valid_ca_cert
+
+    user_id = await _who(token)
+    endpoint = await _address(body.endpoint)
+    saved: Dict[str, Any] = {}
+    if body.use_saved:
+        from src.modules.user.router import saved_local_store
+
+        saved = await saved_local_store(request, user_id)
+    try:
+        given = clean_headers(body.headers) if body.headers is not None else {}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    from src.modules.ai.provider_key_store import stored_headers
+
+    old_headers = stored_headers(saved) if saved else {}
+    headers = {k: v or old_headers.get(k, "") for k, v in given.items()} if body.headers is not None else old_headers
+    ca = (body.ca_cert or "").strip() or str(saved.get("ca_cert") or "")
+    if not valid_ca_cert(ca):
+        raise HTTPException(status_code=400, detail="The certificate couldn't be read. Paste the authority's certificate in PEM form.")
+    # Not sent, or shown with its password hidden: the saved one; an empty value: none.
+    proxy = str(saved.get("proxy") or "") if body.proxy is None or "••••" in body.proxy else body.proxy.strip()
+    if proxy and not proxy.startswith(("http://", "https://", "socks5://")):
+        raise HTTPException(status_code=400, detail="The proxy address must start with http://, https:// or socks5://")
+    key = (body.api_key or "").strip()
+    if not key or key.startswith("••"):
+        key = str(saved.get("api_key") or "")
+    conn = Connection(endpoint=endpoint, api_key=key, headers={k: v for k, v in headers.items() if v},
+                      ca_cert=ca, proxy=proxy)
+    try:
+        found = await E.identify(endpoint, key or None, timeout=8.0, client=conn.client(8.0))
+    except Exception as exc:  # noqa: BLE001 - a certificate or proxy problem, in words
+        raise HTTPException(status_code=502, detail=f"Couldn't reach it: {str(exc)[:160]}")
     if not found:
         raise HTTPException(status_code=502, detail="No model server answered there. Check the address, and that the server is running.")
     return found

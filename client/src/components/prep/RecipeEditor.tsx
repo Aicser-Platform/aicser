@@ -541,31 +541,35 @@ export function RecipeEditor({
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button size="sm">
-                    <Plus /> {t('add_column')}
+                    <Plus /> {t('add_step')}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
                   <MenuItems items={addMenu} />
                 </DropdownMenuContent>
               </DropdownMenu>
-              <Button size="sm" variant="outline" onClick={() => open('filter_rows', selCols)}>
-                <Filter /> {t('action_filter')}
+              {/* The rest of the toolbar is icons named on hover, so it stays one row beside the data. */}
+              <Button size="icon-sm" variant="outline" aria-label={t('action_filter')} title={t('action_filter')}
+                onClick={() => open('filter_rows', selCols)}>
+                <Filter />
               </Button>
               <Button
-                size="sm"
+                size="icon-sm"
                 variant="outline"
+                aria-label={t('detect_types')}
+                title={t('detect_types')}
                 onClick={() => {
                   setDetectPick([]);
                   setDetectPicked(false);
                   setDetectOpen(true);
                 }}
               >
-                <Zap /> {t('detect_types')}
+                <Zap />
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="sm" variant="outline">
-                    <Rows3 /> {t('table_actions')}
+                  <Button size="icon-sm" variant="outline" aria-label={t('table_actions')} title={t('table_actions')}>
+                    <Rows3 />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
@@ -577,7 +581,7 @@ export function RecipeEditor({
           <div className="relative ml-auto">
             <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
-              className="h-7 w-44 pl-7 text-xs"
+              className="h-7 w-36 pl-7 text-xs"
               placeholder={t('search_rows')}
               aria-label={t('search_rows')}
               value={search}
@@ -587,6 +591,17 @@ export function RecipeEditor({
               }}
             />
           </div>
+          <Segmented
+              size="xs"
+              label={t('view_data')}
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'steps', label: t('view_data') },
+                { value: 'yaml', label: t('view_yaml') },
+                { value: 'sql', label: t('view_sql') },
+              ]}
+            />
           <Button
             size="icon-sm"
             variant="ghost"
@@ -683,17 +698,7 @@ export function RecipeEditor({
               <NativeSelectOption value="random">{t('sample_random')}</NativeSelectOption>
               <NativeSelectOption value="full">{t('sample_full')}</NativeSelectOption>
             </NativeSelect>
-            <Segmented
-              size="xs"
-              label={t('view_data')}
-              value={view}
-              onChange={setView}
-              options={[
-                { value: 'steps', label: t('view_data') },
-                { value: 'yaml', label: t('view_yaml') },
-                { value: 'sql', label: t('view_sql') },
-              ]}
-            />
+
           </span>
         </div>
 

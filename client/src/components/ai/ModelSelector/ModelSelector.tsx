@@ -1,7 +1,9 @@
 'use client';
 
+import { useProjectStore } from '@/stores/useProjectStore';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Bot, CircleAlert, CircleCheck, Cloud, Crown, FlaskConical, Home, Settings, Zap } from 'lucide-react';
+import Link from 'next/link';
+import { Bot, CircleAlert, CircleCheck, Cloud, Crown, FlaskConical, Home, RotateCw, Settings, Zap } from 'lucide-react';
 import { Alert } from '@/components/aicser-ui/alert';
 import { Badge } from '@/components/aicser-ui/badge';
 import { Button } from '@/components/aicser-ui/button';
@@ -19,7 +21,8 @@ export interface ModelInfo {
   id: string;
   name: string;
   provider: string;
-  description?: string;
+  /** What's known about it: fast | reasoning | low_cost | high_cost | private (server: model_tags.py). */
+  tags?: string[];
   category?: string;
   tier?: string;
   is_local?: boolean;
@@ -103,33 +106,10 @@ function ProviderLogo({ provider, size = 18 }: { provider: string; size?: number
   return <>{PROVIDER_ICONS[provider] || <Bot style={{ width: size, height: size }} />}</>;
 }
 
-// Grouping keeps the dropdown scannable as more providers/BYOK models are added —
-// a single flat list of 15-20 models is hard to scan without a cost/capability anchor.
-type TierKey = 'fast' | 'standard' | 'reasoning' | 'local';
-const TIER_ORDER: TierKey[] = ['fast', 'standard', 'reasoning', 'local'];
-
-function tierKeyForModel(model: ModelInfo): TierKey {
-  if (model.is_local) return 'local';
-  if (model.tier === 'reasoning' || model.category === 'Premium') return 'reasoning';
-  if (model.tier === 'fast' || model.category === 'Fast') return 'fast';
-  return 'standard';
-}
-
-function groupModelsByTier(models: ModelInfo[]): Record<TierKey, ModelInfo[]> {
-  const groups: Record<TierKey, ModelInfo[]> = { fast: [], standard: [], reasoning: [], local: [] };
-  for (const model of models) {
-    groups[tierKeyForModel(model)].push(model);
-  }
-  return groups;
-}
-
-const FALLBACK_DESC: Record<string, string> = {
-  auto: 'Uses the best configured LLM for this workspace',
-  azure_gpt41_mini:
-    'Fast, cost-effective model for everyday analysis — great for SQL generation, summaries, and quick insights.',
-  openai_gpt4o_mini: 'Reliable general-purpose model with good quality and low latency — ideal for daily use.',
-  azure_reasoning: 'Premium reasoning model for complex multi-step analysis, deep synthesis, and nuanced insights.',
-};
+const TAG_KEYS = ['new', 'fast', 'reasoning', 'audio', 'low_cost', 'high_cost', 'private', 'slow', 'vision', 'chat_only'] as const;
+/** A person's own model (BYOK) or one on the installation's own model server (AicserAI runtime). */
+const isOwnModel = (id: string) => id.startsWith('byok_') || id.startsWith('runtime_');
+const SETUP_HREF = '/settings?tab=ai-providers';
 
 // Distinct from the mode selector's "Auto" pill (InlineModeSelector) which sits right next
 // to this one in the composer — same bare "Auto" text on both was indistinguishable at a
@@ -141,7 +121,6 @@ const AUTO_MODEL: ModelInfo = {
   cost_per_1k_tokens: 0,
   available: true,
   category: 'auto',
-  description: 'Uses the best configured LLM for this workspace',
 };
 
 /** Composer toolbar: show friendly label; full id stays in tooltip (e.g. "Gemini (gemini-…)" → "Gemini"). */
@@ -167,8 +146,7 @@ function CompactModelPicker({
   comboboxClassName,
   tooltip,
   onSelect,
-  settingsHref,
-  settingsLabel,
+  footer,
 }: {
   className?: string;
   style?: React.CSSProperties;
@@ -180,8 +158,7 @@ function CompactModelPicker({
   comboboxClassName?: string;
   tooltip: string;
   onSelect: (id: string) => void;
-  settingsHref?: string;
-  settingsLabel: string;
+  footer: React.ReactNode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [tipOpen, setTipOpen] = useState(false);
@@ -209,6 +186,7 @@ function CompactModelPicker({
               placeholder={placeholder}
               aria-label={ariaLabel}
               className={comboboxClassName}
+              footer={footer}
               onOpenChange={(open) => {
                 setMenuOpen(open);
                 if (open) setTipOpen(false);
@@ -220,18 +198,6 @@ function CompactModelPicker({
           {tooltip}
         </TooltipContent>
       </Tooltip>
-      {settingsHref ? (
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={settingsLabel}
-          onClick={() => {
-            window.location.href = settingsHref;
-          }}
-        >
-          <Settings />
-        </Button>
-      ) : null}
     </div>
   );
 }
@@ -289,7 +255,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
         provider: m?.provider || 'openai',
         cost_per_1k_tokens: m?.cost_per_1k_tokens ?? 0,
         available: m?.available !== false,
-        description: m?.description || FALLBACK_DESC[m?.id] || '',
+        tags: Array.isArray(m?.tags) ? m.tags : [],
         category: m?.category || 'standard',
         tier: m?.tier || 'fast',
         is_local: m?.is_local ?? false,
@@ -303,7 +269,9 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
         const hideLoadingUi = compact && composerEmbed;
         if (!hideLoadingUi) setLoading(true);
         try {
-            const data = await fetchApi('ai/models');
+            // The project matters: some models are open only in some projects (Settings › AI models › Who can use).
+            const projectId = useProjectStore.getState().currentProjectId;
+            const data = await fetchApi(projectId ? `ai/models?project_id=${encodeURIComponent(projectId)}` : 'ai/models');
             const { list, def } = normalizeModels(data);
             setModels(list);
             setServerDefault(def);
@@ -412,32 +380,35 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
   // server-side, it's just not offered as an explicit pick here. BYOK model ids
   // always start with 'byok_' (see user_byok_models.py's BYOK_INTERNAL_ID /
   // byok_internal_id()).
-  const visibleModels = useMemo(() => models.filter((m) => m.id.startsWith('byok_')), [models]);
+  // Also the installation's own model server (runtime_*: AicserAI, e.g. Aicser's own model): chosen by its admins.
+  const visibleModels = useMemo(() => models.filter((m) => isOwnModel(m.id)), [models]);
   const allModels = useMemo(() => [AUTO_MODEL, ...visibleModels], [visibleModels]);
   const selectedData = allModels.find((m) => m.id === selectedModel);
 
-    const modelOptions = useMemo<ComboboxOption[]>(() => {
-        const groups = groupModelsByTier(visibleModels);
-        const tierLabelKey: Record<TierKey, string> = {
-            fast: 'tier_group_fast',
-            standard: 'tier_group_standard',
-            reasoning: 'tier_group_premium',
-            local: 'tier_group_local',
-        };
-        const toOption = (model: ModelInfo, group?: string): ComboboxOption => ({
-            value: model.id,
-            label: model.name,
-            description: model.description || (model.is_local ? t('local') : undefined),
-            disabled: !model.available,
-            icon: <ProviderLogo provider={model.provider} size={16} />,
-            group,
-            keywords: [model.provider, model.category, model.tier, model.id].filter(Boolean).join(' '),
-        });
-        return [
-            toOption(AUTO_MODEL),
-            ...TIER_ORDER.flatMap((tierKey) => groups[tierKey].map((model) => toOption(model, t(tierLabelKey[tierKey])))),
-        ];
-    }, [visibleModels, t]);
+    const modelOptions = useMemo<ComboboxOption[]>(
+        () =>
+            [AUTO_MODEL, ...visibleModels].map((model) => ({
+                value: model.id,
+                label: model.id === 'auto' ? t('model_best_available') : shortComposerModelDisplayName(model.name),
+                tags: TAG_KEYS.filter((tag) => model.tags?.includes(tag)).map((tag) => t(`model_tag_${tag}`)),
+                disabled: !model.available,
+                // The installation's own models speak the OpenAI protocol; their maker isn't OpenAI.
+                icon: <ProviderLogo provider={model.id.startsWith('runtime_') ? (/aicser/i.test(model.name) ? 'aicser' : 'ollama') : model.provider} size={16} />,
+                keywords: [model.provider, model.id, model.name].join(' '),
+            })),
+        [visibleModels, t],
+    );
+
+    // Where models are added, at the end of the list itself.
+    const setupRow = (
+        <Link
+            href={SETUP_HREF}
+            className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-foreground no-underline outline-none hover:bg-accent focus-visible:bg-accent"
+        >
+            <span className="flex w-5 shrink-0 justify-center [&_svg]:size-4"><Settings aria-hidden /></span>
+            {t('ai_model_settings')}
+        </Link>
+    );
 
     // ── Compact mode (chat toolbar) ───────────────────────────────────────────
     if (compact) {
@@ -445,7 +416,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
         // Nothing to choose: Aicser picks ("Best available"), and only a person's own models are ever listed.
         if (allModels.length <= 1 && (selectedModel === 'auto' || !selectedModel)) return null;
         const sd = selectedData ?? AUTO_MODEL;
-        const toolbarName = composerEmbed ? shortComposerModelDisplayName(sd.name) : sd.name;
+        const toolbarName = sd.id === 'auto' ? t('model_best_available') : shortComposerModelDisplayName(sd.name);
         return (
             <AicserUi>
             <CompactModelPicker
@@ -465,17 +436,16 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
                       : `${sd.name} (${sd.provider})`
                 }
                 onSelect={(id) => void onSelect(id)}
-                settingsHref={sd.id === 'auto' ? '/settings?tab=api-keys&subtab=providers' : undefined}
-                settingsLabel={t('ai_model_settings')}
+                footer={setupRow}
             />
             </AicserUi>
         );
     }
 
     // ── Full (settings) mode ──────────────────────────────────────────────────
-    if (!loading && allModels.filter((m) => m.id === 'auto' || m.id.startsWith('byok_')).length <= 1) {
+    if (!loading && allModels.filter((m) => m.id === 'auto' || isOwnModel(m.id)).length <= 1) {
         // Nothing to choose: not shown in settings; as a form field it says what is used.
-        return shouldPersist ? null : <AicserUi><span className="text-sm text-muted-foreground">{AUTO_MODEL.name}</span></AicserUi>;
+        return shouldPersist ? null : <AicserUi><span className="text-sm text-muted-foreground">{t('model_best_available')}</span></AicserUi>;
     }
     // Deliberately no self-titled Card here: every real caller (Settings → API
     // Keys → Providers, EmbedAssistantModal's "Preferred Model" Form.Item)
@@ -491,7 +461,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
             <div className="flex flex-col gap-3" style={{ width: '100%' }}>
                 <div className="flex justify-end">
                     <Button variant="link" size="sm" disabled={loading} onClick={loadModels}>
-                        {loading ? <Spinner /> : <Zap />}
+                        {loading ? <Spinner /> : <RotateCw />}
                         {t('refresh')}
                     </Button>
                 </div>
@@ -527,7 +497,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
                 {selectedModel?.startsWith('byok_') && modelStatus[selectedModel]?.available === false && (
                     <Alert variant="warning" title={t('api_key_model_invalid')}>
                         {t('update_key_model_under')}{' '}
-                        <a href="/settings?tab=api-keys">Settings → API Keys → AI Provider Keys</a>.
+                        <Link href={SETUP_HREF}>{t('ai_model_settings')}</Link>.
                     </Alert>
                 )}
 

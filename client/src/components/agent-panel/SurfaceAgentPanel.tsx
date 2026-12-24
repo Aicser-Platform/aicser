@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import { ApprovalCard } from '@/components/approvals/ApprovalCard';
 import { AicserAvatar } from '@/components/ui/AicserAvatar';
 
 import { ArrowUp, Check, Loader2, RotateCcw, Square, TextSelect, X } from 'lucide-react';
@@ -11,6 +13,7 @@ import MarkdownRenderer from '@/components/ui/markdown/MarkdownRenderer';
 import { followTaskEvents, TASK_DONE_STATUSES } from '@/lib/agent/taskStream';
 import { cn } from '@/lib/ui/utils';
 import { fetchApi } from '@/utils/api';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 /** What the panel needs of an Agent task (server: ee/modules/agent). */
 type Output = { title: string; summary?: string | null; undo?: unknown; undone?: boolean; href?: string | null };
@@ -47,11 +50,13 @@ export interface SurfaceAgentPanelProps {
   onChanged: () => void | Promise<void>;
   /** True while Aicser is working on the file, so the editor can show its cursor. */
   onPresence?: (active: boolean) => void;
-  onClose: () => void;
+  onClose?: () => void;
   /** Words for the empty panel ("Ask about this document or have it rewritten…"). */
   placeholder?: string;
   /** A request to start with, sent once when the panel opens (e.g. "write the report" from the Docs list). */
   autoAsk?: string;
+  /** An inline question (⌘J) queued from the editor; keyed by id so repeat questions fire cleanly. */
+  pendingQuestion?: { id: number; text: string } | null;
 }
 
 const json = (body: unknown) => ({
@@ -72,7 +77,8 @@ const toolWords = (name: string) => {
  * file and the data, changes the file through its tools (saved as versions), and reports back here;
  * the editor reloads the file when it changed, and every change has an Undo.
  */
-export function SurfaceAgentPanel({ surface, getContext, onBeforeRun, onChanged, onClose, placeholder, autoAsk, onPresence }: SurfaceAgentPanelProps) {
+export function SurfaceAgentPanel({ surface, getContext, onBeforeRun, onChanged, onClose, placeholder, autoAsk, pendingQuestion, onPresence }: SurfaceAgentPanelProps) {
+  const uiText = useUiText();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState('');
   const [starting, setStarting] = useState(false);
@@ -159,7 +165,7 @@ export function SurfaceAgentPanel({ surface, getContext, onBeforeRun, onChanged,
       const next = await fetchApi<Task>(`api/agent/tasks/${encodeURIComponent(turn.task.id)}/outputs/${index}/undo`, json({}));
       setTurns((all) => all.map((t) => (t === turn ? { ...t, task: { ...(t.task ?? next), ...next } } : t)));
       await onChanged();
-      toast.success('Change undone.');
+      toast.success(uiText("Change undone."));
     } catch (e) {
       toast.error(message(e));
     }
@@ -175,15 +181,27 @@ export function SurfaceAgentPanel({ surface, getContext, onBeforeRun, onChanged,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoAsk]);
 
+  // Inline ⌘J question from the editor: sent once per unique id.
+  const askedQuestionId = useRef<number | null>(null);
+  useEffect(() => {
+    if (!pendingQuestion || askedQuestionId.current === pendingQuestion.id) return;
+    askedQuestionId.current = pendingQuestion.id;
+    void ask(pendingQuestion.text);
+    // ask reads the latest state when it runs; this fires once per question id
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingQuestion]);
+
   return (
-    <aside className="flex h-full w-full flex-col border-l bg-background" aria-label="Ask Aicser">
+    <aside className="flex h-full w-full flex-col border-l bg-background" aria-label={uiText("Ask Aicser")}>
       <header className="flex items-center justify-between gap-2 border-b px-3 py-2">
         <h2 className="m-0 flex items-center gap-2 text-sm font-semibold">
-          <AicserAvatar size={22} active={running} /> Ask Aicser
+          <AicserAvatar size={22} active={running} /> <UiText s="Ask Aicser" />
         </h2>
-        <Button size="icon-sm" variant="ghost" aria-label="Close" onClick={onClose}>
-          <X />
-        </Button>
+        {onClose ? (
+          <Button size="icon-sm" variant="ghost" aria-label={uiText("Close")} onClick={onClose}>
+            <X />
+          </Button>
+        ) : null}
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3" aria-live="polite">
@@ -217,12 +235,12 @@ export function SurfaceAgentPanel({ surface, getContext, onBeforeRun, onChanged,
       >
         {selection ? (
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            <TextSelect className="size-3.5" aria-hidden="true" /> About your selection
+            <TextSelect className="size-3.5" aria-hidden="true" /> <UiText s="About your selection" />
           </span>
         ) : null}
         <div className="relative">
           <Textarea
-            aria-label="Your request"
+            aria-label={uiText("Your request")}
             placeholder={running ? 'Working…' : 'Ask or describe a change'}
             className="min-h-16 resize-none pr-11"
             value={text}
@@ -241,13 +259,13 @@ export function SurfaceAgentPanel({ surface, getContext, onBeforeRun, onChanged,
               size="icon-sm"
               variant="outline"
               className="absolute right-2 bottom-2"
-              aria-label="Stop"
+              aria-label={uiText("Stop")}
               onClick={() => void act('cancel')}
             >
               <Square />
             </Button>
           ) : (
-            <Button type="submit" size="icon-sm" className="absolute right-2 bottom-2" aria-label="Send" disabled={!text.trim() || starting}>
+            <Button type="submit" size="icon-sm" className="absolute right-2 bottom-2" aria-label={uiText("Send")} disabled={!text.trim() || starting}>
               {starting ? <Loader2 className="animate-spin" /> : <ArrowUp />}
             </Button>
           )}
@@ -303,10 +321,10 @@ function TurnView({
               <span className="min-w-0 flex-1 truncate">{o.summary || o.title}</span>
               {o.undo && !o.undone ? (
                 <Button size="xs" variant="ghost" onClick={() => onUndo(i)}>
-                  <RotateCcw /> Undo
+                  <RotateCcw /> <UiText s="Undo" />
                 </Button>
               ) : o.undone ? (
-                <span className="text-muted-foreground">Undone</span>
+                <span className="text-muted-foreground"><UiText s="Undone" /></span>
               ) : null}
             </li>
           ))}
@@ -334,7 +352,9 @@ function Pending({
   onApprove: (allow: boolean) => void;
   onAnswer: (text: string) => void;
 }) {
+  const uiText = useUiText();
   const [reply, setReply] = useState('');
+  const tApproval = useTranslations('approval_card');
   if (pending.type === 'question') {
     return (
       <div className="flex flex-col gap-2 rounded-md border p-2 text-sm">
@@ -355,9 +375,9 @@ function Pending({
               if (reply.trim()) onAnswer(reply.trim());
             }}
           >
-            <Textarea aria-label="Your answer" className="min-h-9" value={reply} onChange={(e) => setReply(e.target.value)} />
+            <Textarea aria-label={uiText("Your answer")} className="min-h-9" value={reply} onChange={(e) => setReply(e.target.value)} />
             <Button type="submit" size="sm" disabled={!reply.trim()}>
-              Send
+              <UiText s="Send" />
             </Button>
           </form>
         )}
@@ -368,8 +388,14 @@ function Pending({
   const changes = (pending.preview?.changes ?? []).map((c) => c.field).filter((f) => f && !/^(words|slides)$/.test(f)).slice(0, 6);
   const reason = pending.sensitive?.length ? pending.description : null;
   return (
-    <div className="flex flex-col gap-2 rounded-md border p-2 text-sm">
-      <p className="m-0 font-medium">{pending.preview?.title || 'Aicser wants to make a change'}</p>
+    <ApprovalCard
+      title={pending.preview?.title || tApproval('default_title')}
+      who="Aicser"
+      risky={Boolean(reason)}
+      riskReason={reason}
+      onAllow={() => onApprove(true)}
+      onDecline={() => onApprove(false)}
+    >
       {changes.length ? (
         <ul className="m-0 list-disc pl-5 text-muted-foreground">
           {changes.map((c) => (
@@ -377,15 +403,6 @@ function Pending({
           ))}
         </ul>
       ) : null}
-      {reason ? <p className="m-0 text-destructive">{reason}</p> : null}
-      <div className="flex gap-2">
-        <Button size="sm" onClick={() => onApprove(true)}>
-          Allow
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => onApprove(false)}>
-          Don&apos;t allow
-        </Button>
-      </div>
-    </div>
+    </ApprovalCard>
   );
 }

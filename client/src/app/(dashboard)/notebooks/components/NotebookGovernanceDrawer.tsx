@@ -21,6 +21,7 @@ import { Spinner } from '@/components/aicser-ui/spinner';
 import { Switch } from '@/components/aicser-ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/aicser-ui/tabs';
+import { UiText } from '@/lib/i18n/uiText';
 
 const emptySettings: NotebookSettings = {
   parameters: [],
@@ -301,9 +302,9 @@ export function NotebookGovernanceDrawer({
               </Table>
               {audit.length > 8 ? (
                 <div className="flex items-center justify-end gap-2 text-xs text-muted-foreground">
-                  <Button size="sm" variant="outline" disabled={auditPage <= 0} onClick={() => setAuditPage((p) => p - 1)}>Prev</Button>
+                  <Button size="sm" variant="outline" disabled={auditPage <= 0} onClick={() => setAuditPage((p) => p - 1)}><UiText s="Prev" /></Button>
                   <span>{Math.min(auditPage, auditPages - 1) + 1} / {auditPages}</span>
-                  <Button size="sm" variant="outline" disabled={auditPage >= auditPages - 1} onClick={() => setAuditPage((p) => p + 1)}>Next</Button>
+                  <Button size="sm" variant="outline" disabled={auditPage >= auditPages - 1} onClick={() => setAuditPage((p) => p + 1)}><UiText s="Next" /></Button>
                 </div>
               ) : null}
             </TabsContent>

@@ -14,6 +14,7 @@ import { Button } from '@/components/aicser-ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
 import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
 import { Spinner } from '@/components/aicser-ui/spinner';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 export interface SheetChartModalProps {
   open: boolean;
@@ -42,6 +43,7 @@ export function SheetChartModal({
   workbookId,
   workbookTitle,
 }: SheetChartModalProps) {
+  const uiText = useUiText();
   const datasets = useMemo(() => {
     return extractSheetTableDatasets(model, ranges, sheetName).map((d) => ({
       id: d.id,
@@ -146,33 +148,33 @@ export function SheetChartModal({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <BarChart3 className="size-4" />
-              <span>Sheet Visualizer & Charting</span>
+              <span><UiText s="Sheet Visualizer & Charting" /></span>
             </DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-4">
             <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
               <label className="flex flex-col gap-1">
-                <span className="text-xs text-muted-foreground">Data Source Range</span>
-                <NativeSelect className="w-full" value={activeDataset?.id ?? ''} onChange={(e) => setSelectedDatasetId(e.target.value)} aria-label="Data Source Range">
-                  {!datasets.length ? <NativeSelectOption value="">Select dataset</NativeSelectOption> : null}
+                <span className="text-xs text-muted-foreground"><UiText s="Data Source Range" /></span>
+                <NativeSelect className="w-full" value={activeDataset?.id ?? ''} onChange={(e) => setSelectedDatasetId(e.target.value)} aria-label={uiText("Data Source Range")}>
+                  {!datasets.length ? <NativeSelectOption value=""><UiText s="Select dataset" /></NativeSelectOption> : null}
                   {datasets.map((d) => <NativeSelectOption key={d.id} value={d.id}>{d.name}</NativeSelectOption>)}
                 </NativeSelect>
               </label>
               <label className="flex flex-col gap-1">
-                <span className="text-xs text-muted-foreground">Chart Type</span>
-                <NativeSelect className="w-full" value={chartType} onChange={(e) => setChartType(e.target.value)} aria-label="Chart Type">
+                <span className="text-xs text-muted-foreground"><UiText s="Chart Type" /></span>
+                <NativeSelect className="w-full" value={chartType} onChange={(e) => setChartType(e.target.value)} aria-label={uiText("Chart Type")}>
                   {CHART_TYPES.map((opt) => <NativeSelectOption key={opt.value} value={opt.value}>{opt.label}</NativeSelectOption>)}
                 </NativeSelect>
               </label>
               <label className="flex flex-col gap-1">
-                <span className="text-xs text-muted-foreground">X Axis (Category)</span>
-                <NativeSelect className="w-full" value={xAxisField} onChange={(e) => setXAxisField(e.target.value)} aria-label="X Axis (Category)">
+                <span className="text-xs text-muted-foreground"><UiText s="X Axis (Category)" /></span>
+                <NativeSelect className="w-full" value={xAxisField} onChange={(e) => setXAxisField(e.target.value)} aria-label={uiText("X Axis (Category)")}>
                   {(activeDataset?.columns ?? []).map((c) => <NativeSelectOption key={c} value={c}>{c}</NativeSelectOption>)}
                 </NativeSelect>
               </label>
               <label className="flex flex-col gap-1">
-                <span className="text-xs text-muted-foreground">Y Axis (Metric)</span>
-                <NativeSelect className="w-full" value={yAxisField} onChange={(e) => setYAxisField(e.target.value)} aria-label="Y Axis (Metric)">
+                <span className="text-xs text-muted-foreground"><UiText s="Y Axis (Metric)" /></span>
+                <NativeSelect className="w-full" value={yAxisField} onChange={(e) => setYAxisField(e.target.value)} aria-label={uiText("Y Axis (Metric)")}>
                   {(activeDataset?.columns ?? []).map((c) => <NativeSelectOption key={c} value={c}>{c}</NativeSelectOption>)}
                 </NativeSelect>
               </label>
@@ -189,20 +191,20 @@ export function SheetChartModal({
               </div>
             ) : (
               <div className="px-6 py-12 text-center text-muted-foreground">
-                Select columns above to render a chart from this sheet.
+                <UiText s="Select columns above to render a chart from this sheet." />
               </div>
             )}
           </div>
           <DialogFooter className="sm:justify-between">
             <Button variant="outline" onClick={() => void handleOpenDesigner()} disabled={openingDesigner || !chartData}>
               {openingDesigner ? <Spinner /> : <SlidersHorizontal />}
-              Open in Chart Designer
+              <UiText s="Open in Chart Designer" />
             </Button>
             <div className="flex gap-2">
-              <Button variant="outline" onClick={onClose}>Close</Button>
+              <Button variant="outline" onClick={onClose}><UiText s="Close" /></Button>
               <Button onClick={() => void handlePin()} disabled={!chartData}>
                 <Pin />
-                Pin to Dashboard
+                <UiText s="Pin to Dashboard" />
               </Button>
             </div>
           </DialogFooter>

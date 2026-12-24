@@ -77,6 +77,7 @@ import { useImpactConfirm } from '@/components/impact/impact';
 import { useTranslations } from 'next-intl';
 import { BypassIndicator } from './_components/BypassIndicator';
 import { semanticLayerStudioHref } from './sources/[id]/_components/tabParam';
+import { UiText } from '@/lib/i18n/uiText';
 
 const isEEEdition = ['enterprise', 'ee'].includes((process.env.NEXT_PUBLIC_EDITION || '').toLowerCase());
 
@@ -666,7 +667,7 @@ const DataSourcesPage: React.FC = () => {
             />
 
             <Sheet open={!!profileDataSource} onOpenChange={(open) => { if (!open) { setProfileDataSource(null); setProfileResult(null); } }}>
-                <SheetContent className="w-[700px] sm:max-w-[700px] data-[side=right]:sm:max-w-[700px]">
+                <SheetContent className="w-full sm:max-w-[700px] data-[side=right]:sm:max-w-[700px]">
                     <SheetHeader>
                         <SheetTitle className="inline-flex items-center gap-2">
                             <ScanSearch className="size-4 text-primary" />
@@ -760,7 +761,7 @@ const DataSourcesPage: React.FC = () => {
                                                                                     <Badge key={p} variant="warning" className="text-[10px]"><CircleAlert className="size-3" />{p}</Badge>
                                                                                 ))}
                                                                             </span>
-                                                                        ) : <Badge variant="outline" className="text-[10px]">Clean</Badge>}
+                                                                        ) : <Badge variant="outline" className="text-[10px]"><UiText s="Clean" /></Badge>}
                                                                     </td>
                                                                 </tr>
                                                             );

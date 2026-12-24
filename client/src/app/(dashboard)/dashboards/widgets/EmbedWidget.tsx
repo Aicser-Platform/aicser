@@ -5,6 +5,7 @@ import { Link } from 'lucide-react';
 import { Alert } from '@/components/aicser-ui/alert';
 import { Empty } from '@/components/aicser-ui/empty';
 import { AicserUi } from '@/components/aicser-ui/scope';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 export interface EmbedWidgetProps {
   config?: {
@@ -29,6 +30,7 @@ function isAllowedUrl(url: string): boolean {
 }
 
 export function EmbedWidget({ config = {} }: EmbedWidgetProps) {
+  const uiText = useUiText();
   const { url, allowScrolling = true, borderRadius = 0, sandboxExtra = '', frameTitle = 'Embedded content' } = config;
   const [loadError, setLoadError] = useState(false);
 
@@ -37,7 +39,7 @@ export function EmbedWidget({ config = {} }: EmbedWidgetProps) {
       <AicserUi>
         <div className="widget-center" style={{ flexDirection: 'column', gap: 8 }}>
           <Link className="size-7 text-muted-foreground" />
-          <Empty title="No embed URL set" description="Set URL in properties →" className="py-2" />
+          <Empty title={uiText("No embed URL set")} description={uiText("Set URL in properties →")} className="py-2" />
         </div>
       </AicserUi>
     );
@@ -47,7 +49,7 @@ export function EmbedWidget({ config = {} }: EmbedWidgetProps) {
     return (
       <AicserUi>
         <div className="widget-center" style={{ padding: 16 }}>
-          <Alert variant="destructive" title="Invalid URL">
+          <Alert variant="destructive" title={uiText("Invalid URL")}>
             Only http:// and https:// URLs are supported.
           </Alert>
         </div>
@@ -70,8 +72,8 @@ export function EmbedWidget({ config = {} }: EmbedWidgetProps) {
       {loadError && (
         <AicserUi>
           <div className="widget-center" style={{ position: 'absolute', inset: 0 }}>
-            <Alert variant="warning" title="Embed blocked">
-              This site may not allow embedding via iframe. Try opening it directly.
+            <Alert variant="warning" title={uiText("Embed blocked")}>
+              <UiText s="This site may not allow embedding via iframe. Try opening it directly." />
             </Alert>
           </div>
         </AicserUi>

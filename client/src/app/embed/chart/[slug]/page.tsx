@@ -13,6 +13,7 @@ import { EmbedSessionGate } from '@/components/embed/EmbedSessionGate';
 import { resolveEmbedToken } from '@/utils/embedSession';
 import { EmbedBrandingFooter } from '@/components/embed/EmbedBrandingFooter';
 import { buildChartOptions } from '@/app/(dashboard)/dashboards/widgets/ChartOptionsBuilder';
+import { useUiText } from '@/lib/i18n/uiText';
 
 const ChartRenderer = nextDynamic(
   () => import('@/app/embedded/chart/[slug]/components/ChartRenderer'),
@@ -45,6 +46,7 @@ function EmbedChartContent({ slug }: { slug: string }) {
 }
 
 function EmbedChartView({ slug, session }: { slug: string; session: EmbedSessionState }) {
+  const uiText = useUiText();
   const token = session.token;
   const { theme, themeStyle, dataTheme } = useEmbedTheme(session.theme);
   const [reloadKey, setReloadKey] = useState(0);
@@ -101,7 +103,7 @@ function EmbedChartView({ slug, session }: { slug: string; session: EmbedSession
       <AicserUi>
         <div style={themeStyle} data-theme={dataTheme}>
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 360 }}>
-            <Spinner className="size-8" label="Loading chart..." />
+            <Spinner className="size-8" label={uiText("Loading chart...")} />
           </div>
         </div>
       </AicserUi>
@@ -113,7 +115,7 @@ function EmbedChartView({ slug, session }: { slug: string; session: EmbedSession
       <AicserUi>
         <div style={themeStyle} data-theme={dataTheme}>
           <div style={{ margin: 24 }}>
-            <Alert variant="destructive" title="Unable to load chart">{error}</Alert>
+            <Alert variant="destructive" title={uiText("Unable to load chart")}>{error}</Alert>
           </div>
         </div>
       </AicserUi>
@@ -139,7 +141,7 @@ function EmbedChartView({ slug, session }: { slug: string; session: EmbedSession
       <AicserUi>
         <div style={themeStyle} data-theme={dataTheme}>
           <div style={{ margin: 24 }}>
-            <Alert variant="warning" title="Chart has no renderable options" />
+            <Alert variant="warning" title={uiText("Chart has no renderable options")} />
           </div>
         </div>
       </AicserUi>

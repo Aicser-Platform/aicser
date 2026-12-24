@@ -23,7 +23,7 @@ jobs:
           python-version: "3.11"
       - run: python -m pip install pip-audit
       - name: Audit server requirements
-        run: pip-audit -r server/requirements.txt --progress-spinner off --desc on
+        run: pip-audit -r server/requirements-full.txt --progress-spinner off --desc on
 
   node-dependencies:
     name: Node dependencies (npm audit)
@@ -46,9 +46,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # The gitleaks program itself (free); the GitHub Action needs a paid licence for organizations. Pull requests scan
+      # only their own commits; pushes scan the history.
+      - name: Scan for secrets
+        run: |
+          range=""
+          if [ "${{ github.event_name }}" = pull_request ]; then range="--log-opts=${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"; fi
+          docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/gitleaks/gitleaks:v8.21.2 git --redact --no-banner $range .
 
   codeql:
     name: Code analysis (CodeQL)

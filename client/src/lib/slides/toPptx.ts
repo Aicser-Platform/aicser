@@ -167,6 +167,20 @@ async function addElement(pres: PptxGenJS, slide: Slide, el: SlideElement, theme
     ? { line: { color: hex(el.stroke), width: Math.max(el.strokeWidth, 1) * 0.75, dashType: PPTX_DASH[el.dash] } }
     : {};
   const shadow = el.shadow ? { shadow: { type: 'outer' as const, blur: 4, offset: 3, angle: 45, opacity: 0.35, color: '000000' } } : {};
+  if (el.kind === 'video') {
+    // PowerPoint here has no embedded clip: a labelled frame keeps the export valid.
+    slide.addText('Video', {
+      ...box,
+      shape: pres.ShapeType.rect,
+      fill: { color: '111827' },
+      color: 'FFFFFF',
+      align: 'center',
+      valign: 'middle',
+      fontSize: 14,
+      fontFace: theme.bodyFont,
+    });
+    return;
+  }
   if (el.kind === 'image') {
     // PowerPoint, Keynote and Google Slides don't all read SVG: icons go in as PNG drawn at twice their size.
     const src = el.src?.startsWith('data:image/svg+xml') ? await svgToPng(el.src, el.w, el.h) : el.src;

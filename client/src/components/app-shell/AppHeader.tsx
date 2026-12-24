@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ChevronRight, CircleDot, Plus, Search, TriangleAlert } from 'lucide-react';
+import { ChevronRight, CircleDot, Database, Plus, Search, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/aicser-ui/button';
 import { Separator } from '@/components/aicser-ui/separator';
 import { SidebarTrigger, useSidebar } from '@/components/aicser-ui/sidebar';
@@ -18,8 +18,17 @@ import { useHeaderStore } from '@/stores/useHeaderStore';
 import { asDynamicModule } from '@/utils/asDynamicModule';
 import { UserMenu } from './UserMenu';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
-import { isEnterpriseEdition, useSelectedNavKey } from './useNavItems';
+import { isEnterpriseEdition, useNavLinkAllowed, useSelectedNavKey } from './useNavItems';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
+import { KINDS } from '@/lib/drive/kinds';
 import { openRecorder } from '@/recorder/open';
+import { useUiText } from '@/lib/i18n/uiText';
 
 const ThemeCustomizer = dynamic(
   () =>
@@ -68,6 +77,59 @@ function IconAction({ label, children }: { label: string; children: React.ReactE
   );
 }
 
+/**
+ * One way to make anything, from every page: connect data, an Office file, or an analysis. Office files and
+ * notebooks are created by Drive (?new=<kind>), so there is one create path.
+ */
+function NewMenu({ onConnect, connectLabel, highlightConnect }: { onConnect?: () => void; connectLabel: string; highlightConnect: boolean }) {
+  const t = useTranslations('header');
+  const router = useRouter();
+  const drive = useNavLinkAllowed('drive');
+  const dashboards = useNavLinkAllowed('dashboards');
+  const charts = useNavLinkAllowed('chart-designer');
+  const sql = useNavLinkAllowed('query-editor');
+  const notebooks = useNavLinkAllowed('notebooks');
+  const item = (kind: keyof typeof KINDS, label: string, href: string) => {
+    const Icon = KINDS[kind].icon;
+    return (
+      <DropdownMenuItem key={kind} onSelect={() => router.push(href)}>
+        <Icon /> {label}
+      </DropdownMenuItem>
+    );
+  };
+  const office = drive ? [item('doc', t('new_doc'), '/drive?new=doc'), item('sheet', t('new_sheet'), '/drive?new=sheet'), item('slides', t('new_slides'), '/drive?new=slides')] : [];
+  const analysis = [
+    ...(dashboards ? [item('dashboard', t('new_dashboard'), '/dashboards')] : []),
+    ...(charts ? [item('chart', t('new_chart'), '/chart-designer')] : []),
+    ...(sql ? [item('query', t('new_query'), '/query-editor')] : []),
+    ...(notebooks && drive ? [item('notebook', t('new_notebook'), '/drive?new=notebook')] : []),
+  ];
+  return (
+    <DropdownMenu>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon-sm" className="relative text-primary-hover dark:text-primary" aria-label={t('new')} data-guide="connect-data">
+              <Plus />
+              {highlightConnect ? <span aria-hidden className="absolute right-1 top-1 size-1.5 rounded-full bg-destructive" /> : null}
+            </Button>
+          </DropdownMenuTrigger>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">{t('new')}</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="end" className="w-56">
+        {onConnect ? (
+          <DropdownMenuItem onSelect={onConnect}>
+            <Database /> {connectLabel}
+          </DropdownMenuItem>
+        ) : null}
+        {office.length ? <>{onConnect ? <DropdownMenuSeparator /> : null}{office}</> : null}
+        {analysis.length ? <><DropdownMenuSeparator />{analysis}</> : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 type Props = {
   isMobile: boolean;
   onOpenDataSourceModal?: () => void;
@@ -84,6 +146,7 @@ export function AppHeader({
   highlightConnectData = false,
   failedDataSourcesCount = 0,
 }: Props) {
+  const uiText = useUiText();
   const t = useTranslations('header');
   const router = useRouter();
   const { open } = useSidebar();
@@ -118,7 +181,7 @@ export function AppHeader({
         </>
       )}
 
-      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1">
+      <nav aria-label={uiText("Breadcrumb")} className="flex min-w-0 items-center gap-1">
         {isEnterpriseEdition ? <WorkspaceSwitcher compact={isMobile} /> : null}
         {!isMobile ? <PageCrumb withSeparator={isEnterpriseEdition} /> : null}
       </nav>
@@ -156,23 +219,11 @@ export function AppHeader({
             </>
           ) : null}
         </Button>
-        {onOpenDataSourceModal ? (
-          <IconAction label={connectLabel}>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="relative text-primary-hover dark:text-primary"
-              aria-label={connectLabel}
-              data-guide="connect-data"
-              onClick={onOpenDataSourceModal}
-            >
-              <Plus />
-              {highlightConnectData ? (
-                <span aria-hidden className="absolute right-1 top-1 size-1.5 rounded-full bg-destructive" />
-              ) : null}
-            </Button>
-          </IconAction>
-        ) : null}
+        <NewMenu
+          onConnect={onOpenDataSourceModal}
+          connectLabel={connectLabel}
+          highlightConnect={highlightConnectData}
+        />
         {canRecord ? (
           <IconAction label={t('record')}>
             <Button

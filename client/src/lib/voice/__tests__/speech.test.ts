@@ -104,3 +104,13 @@ describe('speak', () => {
     expect(await second).toBe('done');
   });
 });
+
+describe('textLanguage', () => {
+  it('reads the language from the script, so the browser picks a voice that can say it', async () => {
+    const { textLanguage } = await import('../speech');
+    expect(textLanguage('ការលក់សរុបខែនេះគឺ ១២,៤០០ ដុល្លារ')).toBe('km-KH');
+    expect(textLanguage('ยอดขายเดือนนี้')).toBe('th-TH');
+    expect(textLanguage('Total sales were 12,400 dollars.')).toBeNull();
+    expect(textLanguage('Sales at Angkor Mart reached $12,400 this month, សួស្តី')).toBeNull(); // mostly English
+  });
+});

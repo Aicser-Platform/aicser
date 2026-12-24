@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { getBackendUrl } from '@/utils/backendUrl';
+import { UiText } from '@/lib/i18n/uiText';
 
 let shownOnce = false;
 
@@ -53,7 +54,7 @@ export default function ConnectivityBanner() {
 
   return (
     <div style={{ background: '#fff1f0', borderBottom: '1px solid #ffa39e', padding: '8px 12px', color: '#cf1322' }}>
-      Backend not reachable at {target}. Please ensure chat2chart server is running (port 8000).
+      <UiText s="Backend not reachable at" /> {target}. Please ensure chat2chart server is running (port 8000).
     </div>
   );
 }

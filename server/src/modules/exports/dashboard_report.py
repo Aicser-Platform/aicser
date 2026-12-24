@@ -59,3 +59,36 @@ async def render_dashboard_report(
         except Exception:
             logger.warning("Failed to revoke short-lived report token %s", token_record.get("id"))
     return data, mime, name
+
+
+async def render_dashboard_picture(dashboard_id: str, *, user_id: str, org_id: Optional[str] = None) -> Optional[bytes]:
+    """The dashboard as the person sees it, as one PNG (for an AI to look at its own work). None when they can't see
+    it or the browser isn't available; never raises."""
+    from src.db.session import async_session
+    from src.modules.dashboards.operations import verify_dashboard_read_access
+    from src.modules.embed import service as embed_service
+    from src.modules.exports.playwright_export_service import render_page_export
+
+    try:
+        async with async_session() as db:
+            await verify_dashboard_read_access(db, UUID(str(dashboard_id)),
+                                               current_user={"id": user_id, "organization_id": org_id})
+        token = await embed_service.create_embed_token(
+            user_id=user_id, org_id=str(org_id) if org_id else None, name=f"[review] dashboard {dashboard_id}",
+            scopes=["dashboard"], resource_id=str(dashboard_id), expires_in_hours=1, kind="export")
+    except Exception as exc:  # noqa: BLE001 - no access, no picture
+        logger.info("Dashboard %s not drawn for review: %s", dashboard_id, exc)
+        return None
+    try:
+        data, _ = await render_page_export(embed_path=f"/embed/dashboard/{dashboard_id}", token=token["token"],
+                                           export_format="png", viewport={"width": 1440, "height": 900},
+                                           device_scale_factor=1.0)
+        return data
+    except Exception as exc:  # noqa: BLE001
+        logger.info("Dashboard %s not drawn for review: %s", dashboard_id, exc)
+        return None
+    finally:
+        try:
+            await embed_service.revoke_embed_token(user_id, token["id"])
+        except Exception:  # noqa: BLE001
+            logger.warning("Failed to revoke review token %s", token.get("id"))

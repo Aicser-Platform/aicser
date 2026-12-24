@@ -62,6 +62,19 @@ def test_deck_shape_problems():
     assert not any(p.startswith(("Slide 1", "Slide 3")) for p in problems)  # a title slide needs no notes
 
 
+def test_a_long_deck_without_numbers_and_a_long_document_without_a_header():
+    slides = [{"layout": "title", "elements": [{"text": "Q3", "style": {"fontSize": 40}, "x": 40, "y": 40, "w": 800, "h": 80}]}]
+    slides += [{"layout": "blank", "notes": "Say this", "elements": []} for _ in range(2)]
+    problems = WR.deck_problems({"slides": slides})
+    assert any("no slide numbers" in p for p in problems)
+    numbered = WR.deck_problems({"slides": slides, "footer": {"slideNumbers": True}})
+    assert not any("no slide numbers" in p for p in numbered)
+    prose = "# One\n\n# Two\n\n# Three\n\n# Four\n\n" + ("word " * 20)
+    assert any("page numbers" in p for p in WR.document_problems(prose, {}))
+    assert WR.document_problems(prose, {"pageNumbers": "footer", "header": "Q3"}) == []
+    assert WR.document_problems("A short note.", {}) == []
+
+
 def test_sheet_problems():
     sheet = {"sheets": [{"sheet": "Model", "rows": 80, "first_row": ["", ""], "frozen": {"rows": 0},
                          "error_cells": [{"cell": "C9", "shows": "#DIV/0!", "formula": "=B9/A9"}]},
@@ -203,3 +216,38 @@ def test_eval_judges_the_deliverable(monkeypatch):
     none = asyncio.run(E.judge_deliverable({"goal": "x", "expect_deliverable": {"kind": "sheet"}}, Run(),
                                            {"user_id": "u", "org": "o"}))
     assert none["problems"] == ["made no sheet"]
+
+
+@pytest.mark.asyncio
+async def test_a_dashboard_is_looked_at_as_drawn(monkeypatch):
+    import io
+    import types
+
+    from PIL import Image
+
+    from src.modules.agent import work_review as WR
+    import src.modules.exports.dashboard_report as DR
+
+    buf = io.BytesIO()
+    Image.new("RGB", (2880, 1800), "white").save(buf, "PNG")
+
+    async def picture(dashboard_id, user_id, org_id=None):
+        assert (dashboard_id, user_id) == ("d1", "u1")
+        return buf.getvalue()
+
+    sent = {}
+
+    class LLM:
+        available_models = {"vision": {"model": "gpt-4o", "supports_vision": True}}
+        default_model = "vision"
+
+        async def generate_completion(self, **kw):
+            sent.update(kw)
+            return {"content": '{"issues": [{"where": "Revenue chart", "problem": "Labels overlap", "fix": "Rotate them"}]}'}
+
+    monkeypatch.setattr(DR, "render_dashboard_picture", picture)
+    caller = types.SimpleNamespace(user_id="u1", organization_id="o1")
+    out = await WR.dashboard_visual_review(LLM(), caller, {"id": "d1", "title": "Sales"})
+    assert out == ["Revenue chart (as drawn): Labels overlap Fix: Rotate them"]
+    url = sent["messages"][1]["content"][1]["image_url"]["url"]
+    assert url.startswith("data:image/jpeg;base64,")  # shrunk to a readable JPEG

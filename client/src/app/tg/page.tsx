@@ -11,33 +11,32 @@ import { AicserUi } from '@/components/aicser-ui/scope';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { fetchApi } from '@/utils/api';
 import { setCeBearerToken } from '@/auth/ce/bearerToken';
-
-function initData(): string | null {
-  try {
-    const fromHash = new URLSearchParams(window.location.hash.slice(1)).get('tgWebAppData');
-    const fromSdk = (window as unknown as { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData;
-    return fromHash || fromSdk || null;
-  } catch {
-    return null;
-  }
-}
+import { getInitData, waitForTelegramSdk } from '@/components/storefront/storefrontLib';
 
 export default function TelegramEntry() {
   const t = useTranslations('shop');
   const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
-    const data = initData();
-    if (!data) {
-      setProblem(t('tg_outside'));
-      return;
-    }
-    fetchApi<{ access_token: string }>('/v1/telegram/login', { method: 'POST', body: JSON.stringify({ init_data: data }) })
-      .then((r) => {
-        if (r.access_token) setCeBearerToken(r.access_token);
-        window.location.replace('/shop');
-      })
-      .catch((e) => setProblem(e instanceof Error ? e.message : t('tg_failed')));
+    let active = true;
+    void (async () => {
+      // The SDK (app/tg/layout.tsx) loads after the page: wait briefly for it when the address has no #tgWebAppData.
+      const data = getInitData() || ((await waitForTelegramSdk()) && getInitData());
+      if (!active) return;
+      if (!data) {
+        setProblem(t('tg_outside'));
+        return;
+      }
+      await fetchApi<{ access_token: string }>('/v1/telegram/login', { method: 'POST', body: JSON.stringify({ init_data: data }) })
+        .then((r) => {
+          if (r.access_token) setCeBearerToken(r.access_token);
+          window.location.replace('/shop');
+        })
+        .catch((e) => setProblem(e instanceof Error ? e.message : t('tg_failed')));
+    })();
+    return () => {
+      active = false;
+    };
   }, [t]);
 
   return (

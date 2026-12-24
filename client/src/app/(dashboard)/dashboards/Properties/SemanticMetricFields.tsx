@@ -11,6 +11,7 @@ import { Spinner } from '@/components/aicser-ui/spinner';
 import { Switch } from '@/components/aicser-ui/switch';
 import { fetchApi } from '@/utils/api';
 import { useSubscriptionStore } from '@/stores/useSubscriptionStore';
+import { useUiText } from '@/lib/i18n/uiText';
 
 type Metric = { id: string; name: string; expression?: string; description?: string; certified?: boolean };
 type Dimension = { id: string; name: string; expression?: string };
@@ -28,6 +29,7 @@ export function SemanticMetricFields({
   onChange,
   recommendWhenAvailable = false,
 }: Props) {
+  const uiText = useUiText();
   const t = useTranslations('dashboards');
   const [useSemantic, setUseSemantic] = useState(Boolean(chartQuery?.semantic_metric_id));
   const [metrics, setMetrics] = useState<Metric[]>([]);
@@ -161,7 +163,7 @@ export function SemanticMetricFields({
                 />
               </div>
               {dimensionIds.length ? (
-                <Button type="button" variant="ghost" size="icon-xs" aria-label="Clear" onClick={() => setDimensions([])}>
+                <Button type="button" variant="ghost" size="icon-xs" aria-label={uiText("Clear")} onClick={() => setDimensions([])}>
                   <X />
                 </Button>
               ) : null}

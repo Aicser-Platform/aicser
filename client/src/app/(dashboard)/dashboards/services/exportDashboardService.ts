@@ -341,10 +341,23 @@ function measureDashboardContentBox(root: HTMLElement): { width: number; height:
 function readCssZoom(el: HTMLElement): number {
   let node: HTMLElement | null = el;
   while (node) {
+    const dataZoom = node.getAttribute('data-canvas-zoom');
+    if (dataZoom) {
+      const n = parseFloat(dataZoom);
+      if (!Number.isNaN(n) && n > 0) return n / 100;
+    }
     const z = (node.style as CSSStyleDeclaration & { zoom?: string }).zoom;
     if (z && z !== 'normal') {
       const n = parseFloat(z);
       if (!Number.isNaN(n) && n > 0) return n > 2 ? n / 100 : n;
+    }
+    const t = node.style.transform;
+    if (t) {
+      const m = t.match(/scale\(([\d.]+)\)/);
+      if (m) {
+        const n = parseFloat(m[1]);
+        if (!Number.isNaN(n) && n > 0) return n;
+      }
     }
     node = node.parentElement;
   }

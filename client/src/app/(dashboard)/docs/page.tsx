@@ -7,8 +7,10 @@ import { blankDocument, documentStore } from '@/lib/docs/model';
 import { DOC_TEMPLATES } from '@/lib/docs/templates';
 import { importDocx } from '@/lib/office/imports';
 import { ReportWithAicser } from '@/components/docs/ReportWithAicser';
+import { useUiText } from '@/lib/i18n/uiText';
 
 function DocsList() {
+  const uiText = useUiText();
   const router = useRouter();
   // `?deleted=<id>`: a document was just deleted from inside it, so the list offers Undo.
   const params = useSearchParams();
@@ -20,7 +22,7 @@ function DocsList() {
     <OfficeFilesPage
       store={documentStore}
       noun="document"
-      title="Docs"
+      title={uiText("Docs")}
       fileType="doc"
       blank={blankDocument}
       templates={DOC_TEMPLATES}

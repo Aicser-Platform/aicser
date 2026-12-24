@@ -9,7 +9,7 @@ const EEDecisionDetailPage = dynamic(() => import('@/ee-lazy/DecisionDetailPage'
 export default function DecisionDetailRoute() {
   // Community has no AI Decisions; the list page explains the upgrade.
   if (!isEnterpriseEdition()) {
-    if (typeof window !== 'undefined') window.location.replace('/ai-decisions');
+    if (typeof window !== 'undefined') window.location.replace('/models?tab=decisions');
     return null;
   }
   return <EEDecisionDetailPage />;

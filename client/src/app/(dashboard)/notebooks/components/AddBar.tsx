@@ -12,11 +12,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 export function AddBar({
   onAdd,
   label,
-  end = false,
 }: {
   onAdd: (type: CellType) => void;
   label: string;
-  end?: boolean;
 }) {
   const t = useTranslations('notebooks');
   const moreItems: Array<{ key: CellType; label: string }> = [
@@ -27,7 +25,7 @@ export function AddBar({
 
   return (
     <AicserUi>
-      <div className={`nb-add${end ? ' nb-add--end' : ''}`} role="group" aria-label={label}>
+      <div className="nb-add" role="group" aria-label={label}>
         <Button className="nb-add__pill" size="sm" variant="outline" onClick={() => onAdd('python')}>
           {TYPE_ICON.python}
           + {t('add_code')}

@@ -20,6 +20,7 @@ import { FeedPreviewEmpty } from './FeedPreviewEmpty';
 import { MiniEChart } from './MiniEChart';
 import { FEED_DASHBOARD_PREVIEW_MAX } from '../utils/feedDashboardPreviewLayout';
 import { feedItemDisplayTitle } from '@/utils/sanitizeDisplayTitle';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 interface FeedPreviewVisualProps {
   item: FeedItem;
@@ -189,7 +190,7 @@ const renderPreview = (preview: FeedAssetPreview, compact: boolean) => {
   if (series.length === 0) {
     return (
       <div className={`${chartClass} flex items-center justify-center text-xs text-[var(--ant-color-text-tertiary)]`}>
-        No preview data yet
+        <UiText s="No preview data yet" />
       </div>
     );
   }
@@ -213,7 +214,7 @@ const renderPreview = (preview: FeedAssetPreview, compact: boolean) => {
         <div className="flex justify-between items-start mb-2 z-10 w-full">
           <div>
             <div className="text-xs font-semibold text-[var(--ant-color-text-secondary)] tracking-wider mb-1">
-              Weekly Performance
+              <UiText s="Weekly Performance" />
             </div>
             <div className="text-2xl font-bold text-[var(--ant-color-text)] leading-tight">{latest}</div>
           </div>
@@ -263,6 +264,7 @@ const renderPreview = (preview: FeedAssetPreview, compact: boolean) => {
  * Falls back to FeedPreviewEmpty if the live data cannot be fetched.
  */
 const ChartLivePreview: React.FC<{ item: FeedItem }> = ({ item }) => {
+  const uiText = useUiText();
   const [widget, setWidget] = useState<WidgetInstance | null>(null);
   const [loading, setLoading] = useState(true);
   // Distinct from "no widget yet" (still loading, or nothing configured to preview) —
@@ -330,8 +332,8 @@ const ChartLivePreview: React.FC<{ item: FeedItem }> = ({ item }) => {
   if (!widget) {
     return fetchFailed ? (
       <FeedPreviewEmpty
-        label="Couldn't load this chart"
-        hint="Check your connection and try again."
+        label={uiText("Couldn't load this chart")}
+        hint={uiText("Check your connection and try again.")}
         onRetry={() => setRetryNonce((n) => n + 1)}
       />
     ) : (

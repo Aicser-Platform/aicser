@@ -3,6 +3,7 @@
 import React from 'react';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { describeRule, type DescribableRule } from './ruleSentence';
+import { UiText } from '@/lib/i18n/uiText';
 
 /**
  * Renders a rule as the sentence an admin would say, with the parts they can
@@ -19,7 +20,7 @@ export const AccessSentence: React.FC<{
   return (
     <AicserUi>
       <p className={`m-0 text-[13px] leading-relaxed ${tone === 'muted' ? 'text-muted-foreground' : ''}`}>
-        Show rows where <span className="font-mono text-[0.92em] font-semibold">{target}</span> {verb}
+        <UiText s="Show rows where" /> <span className="font-mono text-[0.92em] font-semibold">{target}</span> {verb}
         {scope ? (
           <>
             {' '}

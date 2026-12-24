@@ -57,7 +57,7 @@ const ASSET_LABEL: Record<string, string> = {
   recipe: NAV_LABEL_KEYS.prepare,
 };
 
-type PaletteGroup = 'assets' | 'nav' | 'settings' | 'projects';
+type PaletteGroup = 'ask' | 'assets' | 'nav' | 'settings' | 'projects';
 type AssetHit = { type: string; id: string; name: string; context?: string | null; href: string };
 
 interface PaletteItem {
@@ -125,6 +125,9 @@ export const CommandPalette: React.FC = () => {
 
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  // Opened with ⌘J: the bar is for a question to Ask (pages and files still match as you type).
+  const [askMode, setAskMode] = useState(false);
+  const canAskRef = useRef(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const listRef = useRef<HTMLDivElement | null>(null);
 
@@ -134,7 +137,10 @@ export const CommandPalette: React.FC = () => {
 
   const showAiNav = isEnterpriseEdition && isAiFrontendEnabled();
 
-  const close = useCallback(() => setOpen(false), []);
+  const close = useCallback(() => {
+    setOpen(false);
+    setAskMode(false);
+  }, []);
 
   // Global ⌘K / Ctrl+K toggle — works from anywhere in the authenticated app.
   useEffect(() => {
@@ -143,8 +149,18 @@ export const CommandPalette: React.FC = () => {
       if ((e.metaKey || e.ctrlKey) && key === 'k') {
         if (isTypingTarget(document.activeElement)) return;
         e.preventDefault();
+        setAskMode(false);
         setOpen((v) => !v);
         return;
+      }
+      // ⌘J asks Aicser everywhere. A page with its own assistant (Docs, Sheets, Notebooks, Prepare…) takes it
+      // first; it handles the key on window, after this, so look once the event has gone round.
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && key === 'j') {
+        window.setTimeout(() => {
+          if (e.defaultPrevented || !canAskRef.current) return;
+          setAskMode(true);
+          setOpen(true);
+        }, 0);
       }
     };
     const onOpenRequest = () => setOpen(true); // the header's Search control
@@ -253,9 +269,24 @@ export const CommandPalette: React.FC = () => {
     return [...navItems, ...settingsItems, ...projectItems];
   }, [showAiNav, tNav, tSettings, router, projects, currentProject?.id, t, handleSelectProject, menu, hasPermission, audience.userId, audience.roleIds]);
 
+  const canAsk = showAiNav && linkAllowed('chat', { menu, isAdmin: hasPermission(Permission.ORG_EDIT), userId: audience.userId, roleIds: audience.roleIds });
+  useEffect(() => {
+    canAskRef.current = canAsk;
+  }, [canAsk]);
   const filteredItems = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const raw = query.trim();
+    const q = raw.toLowerCase();
     if (!q) return items;
+    // Typing a question turns the palette into a command bar: the first row hands it to Ask.
+    const ask: PaletteItem[] = canAsk && raw.length >= 3
+      ? [{
+          id: 'ask-aicser',
+          group: 'ask' as const,
+          label: t('ask_query', { query: raw.length > 80 ? `${raw.slice(0, 80)}…` : raw }),
+          icon: <Wand2 />,
+          onSelect: () => router.push(`/chat?prompt=${encodeURIComponent(raw)}`),
+        }]
+      : [];
     const found: PaletteItem[] = assets.map((a) => ({
       id: `asset-${a.type}-${a.id}`,
       group: 'assets' as const,
@@ -264,11 +295,15 @@ export const CommandPalette: React.FC = () => {
       icon: ASSET_ICONS[a.type] ?? <FileText />,
       onSelect: () => router.push(a.href),
     }));
-    return [...found, ...items.filter((item) => {
+    const matches = items.filter((item) => {
       const hay = [item.label, item.description, item.keywords].filter(Boolean).join(' ').toLowerCase();
       return hay.includes(q);
-    })];
-  }, [items, query, assets, router, tNav]);
+    });
+    // An exact page/asset match stays first; otherwise Ask leads.
+    // Opened with ⌘J the question leads; otherwise an exact page/asset match does.
+    const exact = !askMode && (found.length > 0 || matches.some((m) => m.label.toLowerCase() === q));
+    return exact ? [...found, ...matches, ...ask] : [...ask, ...found, ...matches];
+  }, [items, query, assets, router, tNav, t, canAsk, askMode]);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -303,7 +338,7 @@ export const CommandPalette: React.FC = () => {
   };
 
   const groupLabel = (group: PaletteGroup) =>
-    group === 'assets' ? t('group_assets') : group === 'nav' ? t('group_navigate') : group === 'settings' ? t('group_settings') : t('group_projects');
+    group === 'ask' ? t('group_ask') : group === 'assets' ? t('group_assets') : group === 'nav' ? t('group_navigate') : group === 'settings' ? t('group_settings') : t('group_projects');
 
   let renderedGroup: PaletteGroup | null = null;
 
@@ -315,7 +350,7 @@ export const CommandPalette: React.FC = () => {
         <Input
           autoFocus
           className="border-0"
-          placeholder={t('placeholder')}
+          placeholder={askMode ? t('ask_placeholder') : t('placeholder')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onInputKeyDown}

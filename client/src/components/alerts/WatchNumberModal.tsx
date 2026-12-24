@@ -14,6 +14,7 @@ import { Segmented } from '@/components/aicser-ui/segmented';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { notify } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
+import { UiText } from '@/lib/i18n/uiText';
 
 /**
  * "Watch this number": an alert on a saved chart's number, or on one number column of an AI
@@ -30,6 +31,8 @@ export type WatchTarget =
       title?: string;
       numberColumns: string[];
       currentValues?: Record<string, number>;
+      /** The Ask conversation the answer is in: the alert reports there when it fires, reminds or recovers. */
+      conversationId?: string | null;
     };
 
 const EVERY = [15, 60, 240, 1440];
@@ -90,6 +93,7 @@ export function WatchNumberModal({ open, target, onClose }: { open: boolean; tar
             data_source_id: target.dataSourceId,
             value_column: column,
             project_id: target.projectId ?? undefined,
+            conversation_id: target.conversationId ?? undefined,
             name: `${target.title || column} ${direction === 'above' ? '>' : '<'} ${threshold}`,
           };
     setSaving(true);
@@ -186,7 +190,7 @@ export function WatchNumberModal({ open, target, onClose }: { open: boolean; tar
           </AicserUi>
         ) : null}
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="outline" onClick={onClose}><UiText s="Cancel" /></Button>
           <Button disabled={cannotSave} onClick={() => void save()}>
             {saving ? <Spinner /> : null}
             {t('save')}

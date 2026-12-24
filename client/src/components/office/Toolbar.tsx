@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/
 import { Separator } from '@/components/aicser-ui/separator';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { DOCUMENT_COLORS, documentColorShades, normalizeDocumentHex } from '@/lib/office/palette';
+import { UiText } from '@/lib/i18n/uiText';
 
 // Toolbar pieces shared by the Docs and Slides editors (same look as the Sheets toolbar).
 
@@ -195,7 +196,7 @@ export function ColorPicker({
         </div>
         {allowNone && (
           <Button variant="ghost" size="sm" className="w-full" onClick={() => onPick(null)}>
-            <Ban /> None
+            <Ban /> <UiText s="None" />
           </Button>
         )}
       </PopoverContent>

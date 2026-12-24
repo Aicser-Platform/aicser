@@ -17,6 +17,8 @@ export interface Project {
     settings?: Record<string, any>;
     icon_emoji?: string | null;
     color?: string | null;
+    /** Connections in the project (from the project list). */
+    data_source_count?: number;
 }
 
 export interface CreateProjectPayload {

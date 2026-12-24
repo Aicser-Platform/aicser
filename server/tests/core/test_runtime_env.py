@@ -40,7 +40,8 @@ def test_missing_published_or_short_secrets_stop_the_start(monkeypatch, value):
 def _settings(**env):
     code = "from src.core.config import settings; print(repr(settings.JWT_SECRET), settings.DEBUG, settings.ENVIRONMENT)"
     base = {k: v for k, v in os.environ.items() if k not in ("ENVIRONMENT", "DEBUG", "SECRET_KEY", "JWT_SECRET", "JWT_SECRET_KEY")}
-    return subprocess.run([sys.executable, "-c", code], env={**base, **env}, capture_output=True, text=True,
+    # A developer's own .env would fill in what the test leaves out on purpose.
+    return subprocess.run([sys.executable, "-c", code], env={**base, "AISER_NO_DOTENV": "1", **env}, capture_output=True, text=True,
                           cwd=os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
 
 

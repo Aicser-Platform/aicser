@@ -237,26 +237,6 @@
 }
 
 /* Table widgets — theme-aware header */
-.shared-dashboard-container .ant-table-thead > tr > th {
-  background: var(--ant-color-bg-elevated, var(--color-bg-elevated)) !important;
-  color: var(--studio-text-main, var(--color-text-primary)) !important;
-  border-bottom-color: var(--studio-border, var(--color-border)) !important;
-}
-
-.shared-dashboard-container .ant-table-column-sorters,
-.shared-dashboard-container .ant-table-filter-column,
-.shared-dashboard-container .ant-table-cell-content {
-  background: transparent !important;
-}
-
-.shared-dashboard-container .ant-table-tbody > tr > td {
-  border-bottom-color: var(--studio-border, var(--color-border)) !important;
-}
-
-.shared-dashboard-container .ant-table {
-  background: var(--studio-card-bg, var(--color-bg-container)) !important;
-  color: var(--studio-text-main, var(--color-text-primary)) !important;
-}
 
 /* Loading & error states */
 .shared-dashboard-loading,

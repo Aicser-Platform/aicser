@@ -4,6 +4,7 @@ import {
   defaultFoldedSections,
   filterSidebarItems,
   flattenNavLinks,
+  hostedSelectedKey,
   NAV_HINT_KEYS,
   NAV_LABEL_KEYS,
   NAV_ROUTES,
@@ -15,21 +16,20 @@ import { EE_MOBILE_TABS, enterpriseMoreNavItems } from '@/layouts/Navigation/mob
 import en from '@/messages/en.json';
 
 describe('job-first navigation', () => {
-  it('puts everyday pages first, then Office, Analyze, Work and automate, Predict and Data', () => {
+  it('puts everyday pages first, then three sections: Work, Build and Data', () => {
     const items = buildEnterpriseSidebarItems(true);
     const top = items.filter((i) => i.kind === 'link').map((i) => i.kind === 'link' && i.key);
     expect(top).toEqual(['chat', 'work', 'drive', 'dashboards', 'feed', 'channels']);
     const sections = items.filter((i) => i.kind === 'section').map((i) => i.kind === 'section' && [i.key, i.children.map((c) => c.key)]);
     expect(sections).toEqual([
-      ['sec-office', ['docs', 'sheets', 'slides']],
       ['sec-work', ['company', 'apps', 'agent', 'alerts', 'agents']],
-      ['sec-analyze', ['chart-designer', 'query-editor', 'notebooks']], // Maps is off by default (NEXT_PUBLIC_FEATURE_MAPS)
-      ['sec-predict', ['models', 'ai-decisions']],
+      // Maps is off by default (NEXT_PUBLIC_FEATURE_MAPS).
+      ['sec-analyze', ['chart-designer', 'query-editor', 'notebooks', 'models', 'ai-decisions']],
       ['sec-data', ['data', 'prepare', 'pipelines', 'semantic-layer', 'catalog']],
     ]);
     // One level of nesting at most: no groups inside sections.
     expect(items.some((i) => i.kind === 'group')).toBe(false);
-    expect(openKeysForPathname('/models/123')).toEqual(['sec-predict']);
+    expect(openKeysForPathname('/models/123')).toEqual(['sec-analyze']);
   });
 
   it('every page in the sidebar has a label, a route, a hint and is highlighted on its page', () => {
@@ -46,11 +46,12 @@ describe('job-first navigation', () => {
     expect(nav[NAV_LABEL_KEYS.data]).toBe('Connections');
     expect(nav[NAV_LABEL_KEYS['chart-designer']]).toBe('Charts');
     expect(nav[NAV_LABEL_KEYS.prepare]).toBe('Prepare');
-    expect(nav[NAV_HINT_KEYS.chat]).toMatch(/AI analytics engine/);
+    // Hints are plain words: no internal names.
+    for (const key of Object.values(NAV_HINT_KEYS)) expect(nav[key]).not.toMatch(/engine|formerly|Gold tables|snowflake|lakehouse/i);
   });
 
   it('folds builder sections for viewers and data plumbing for non-admins', () => {
-    expect(defaultFoldedSections({ canBuild: false, canManageData: false })).toEqual(['sec-office', 'sec-analyze', 'sec-predict', 'sec-data']);
+    expect(defaultFoldedSections({ canBuild: false, canManageData: false })).toEqual(['sec-analyze', 'sec-data']);
     expect(defaultFoldedSections({ canBuild: true, canManageData: false })).toEqual(['sec-data']);
     expect(defaultFoldedSections({ canBuild: true, canManageData: true })).toEqual([]);
   });
@@ -76,7 +77,6 @@ describe('job-first navigation', () => {
     expect(data && data.kind === 'section' ? data.children.map((c) => c.key) : []).toEqual([
       'data',
       'prepare',
-      'pipelines',
       'semantic-layer',
     ]);
     expect(selectedKeyForPathname('/drives')).toBe('drive');
@@ -92,7 +92,7 @@ describe('job-first navigation', () => {
     const access = { menu: {}, hasPermission: () => true, isAdmin: false, userId: 'u', roleIds: [] };
     const everyday = flattenNavLinks(filterSidebarItems(buildEnterpriseSidebarItems(true), { ...access, isBuilder: false })).map((l) => l.key);
     expect(everyday).toContain('chat');
-    expect(everyday).toContain('docs');
+    expect(everyday).toContain('drive');
     expect(everyday).not.toContain('query-editor');
     expect(everyday).not.toContain('data');
     const all = flattenNavLinks(filterSidebarItems(buildEnterpriseSidebarItems(true), { ...access, isBuilder: false, showAllTools: true })).map((l) => l.key);
@@ -105,7 +105,12 @@ describe('job-first navigation', () => {
     const menu = MENU_PRESETS.essentials;
     const access = { menu, hasPermission: () => true, isAdmin: false, isBuilder: true, showAllTools: true, userId: 'u', roleIds: [] };
     expect(flattenNavLinks(filterSidebarItems(buildEnterpriseSidebarItems(true), access)).map((l) => l.key)).not.toContain('pipelines');
-    expect(flattenNavLinks(filterSidebarItems(buildEnterpriseSidebarItems(true), { ...access, isAdmin: true })).map((l) => l.key)).toContain('pipelines');
+    // Admins reach pipelines as a tab of Prepare; their own entry shows only when Prepare is off.
+    const admin = flattenNavLinks(filterSidebarItems(buildEnterpriseSidebarItems(true), { ...access, isAdmin: true })).map((l) => l.key);
+    expect(admin).toContain('prepare');
+    expect(admin).not.toContain('pipelines');
+    const noPrepare = { ...access, isAdmin: true, menu: { ...menu, prepare: 'off' as const } };
+    expect(flattenNavLinks(filterSidebarItems(buildEnterpriseSidebarItems(true), noPrepare)).map((l) => l.key)).toContain('pipelines');
   });
 
   it('every menu page has a level in every preset', () => {
@@ -125,14 +130,13 @@ describe('job-first navigation', () => {
       'docs',
       'sheets',
       'slides',
+      'board',
       'chart-designer',
       'query-editor',
       'notebooks',
       'models',
-      'ai-decisions',
       'apps',
       'prepare',
-      'pipelines',
       'semantic-layer',
       'settings',
     ]);
@@ -149,13 +153,38 @@ describe('organization menu', () => {
   });
 
   it('shows admin-only items to admins alone', () => {
-    const menu = { alerts: 'admins' } as const;
-    expect(keys(filterSidebarItems(buildEnterpriseSidebarItems(true), { menu, isAdmin: true }))).toContain('alerts');
-    expect(keys(filterSidebarItems(buildEnterpriseSidebarItems(true), { menu, isAdmin: false }))).not.toContain('alerts');
+    const menu = { apps: 'admins' } as const;
+    expect(keys(filterSidebarItems(buildEnterpriseSidebarItems(true), { menu, isAdmin: true }))).toContain('apps');
+    expect(keys(filterSidebarItems(buildEnterpriseSidebarItems(true), { menu, isAdmin: false }))).not.toContain('apps');
   });
 
   it('drops a section once all its items are off', () => {
-    const out = filterSidebarItems(buildEnterpriseSidebarItems(true), { menu: { models: 'off', 'ai-decisions': 'off' } });
-    expect(out.some((i) => i.kind === 'section' && i.key === 'sec-predict')).toBe(false);
+    const off = Object.fromEntries(['chart-designer', 'query-editor', 'notebooks', 'models', 'ai-decisions'].map((k) => [k, 'off']));
+    const out = filterSidebarItems(buildEnterpriseSidebarItems(true), { menu: off });
+    expect(out.some((i) => i.kind === 'section' && i.key === 'sec-analyze')).toBe(false);
+  });
+
+  it('lists alerts inside Automations, and on their own only without it', () => {
+    expect(keys(items())).not.toContain('alerts');
+    expect(keys(items())).toContain('agent');
+    const noAutomations = filterSidebarItems(buildEnterpriseSidebarItems(true), { hasPermission: (p) => p !== 'agent:use' });
+    expect(keys(noAutomations)).toContain('alerts');
+  });
+
+  it('lists a page hosted as a tab only once, and highlights its host', () => {
+    const listed = keys(items());
+    for (const hosted of ['agents', 'pipelines', 'semantic-layer', 'ai-decisions']) expect(listed).not.toContain(hosted);
+    for (const host of ['agent', 'prepare', 'catalog', 'models']) expect(listed).toContain(host);
+    expect(hostedSelectedKey(selectedKeyForPathname('/prepare', '?tab=pipelines'), items())).toBe('prepare');
+    expect(hostedSelectedKey(selectedKeyForPathname('/catalog', '?view=metrics'), items())).toBe('catalog');
+    expect(hostedSelectedKey(selectedKeyForPathname('/agents/abc'), items())).toBe('agent');
+    expect(hostedSelectedKey(selectedKeyForPathname('/ai-decisions/abc'), items())).toBe('models');
+    const noCatalog = filterSidebarItems(buildEnterpriseSidebarItems(true), { hasFeature: (f) => f !== 'catalog' });
+    expect(keys(noCatalog)).toContain('semantic-layer');
+  });
+
+  it('opens Docs, Sheets, Slides, Board and Capture from Drive', () => {
+    for (const path of ['/docs', '/sheets/abc', '/slides', '/board', '/capture']) expect(selectedKeyForPathname(path)).toBe('drive');
+    expect(keys(items())).not.toContain('docs');
   });
 });

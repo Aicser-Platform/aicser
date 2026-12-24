@@ -6,6 +6,7 @@ import { Checkbox } from '@/components/aicser-ui/checkbox';
 import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
 import { cn } from '@/lib/ui/utils';
+import { UiText } from '@/lib/i18n/uiText';
 
 /** One choice from a few, as a row of buttons (AntD Segmented / Radio.Button). */
 export function Segmented<T extends string>({
@@ -148,7 +149,7 @@ export function ColumnMulti({
                 </span>
               ))
             ) : (
-              <span className="text-muted-foreground">Choose columns…</span>
+              <span className="text-muted-foreground"><UiText s="Choose columns…" /></span>
             )}
           </span>
           <ChevronDown className="shrink-0 opacity-60" />
@@ -170,7 +171,7 @@ export function ColumnMulti({
               </li>
             );
           })}
-          {!options.length && <li className="px-2 py-1 text-sm text-muted-foreground">No columns.</li>}
+          {!options.length && <li className="px-2 py-1 text-sm text-muted-foreground"><UiText s="No columns." /></li>}
         </ul>
       </PopoverContent>
     </Popover>

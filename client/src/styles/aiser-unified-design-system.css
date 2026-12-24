@@ -132,7 +132,6 @@
    CARDS - UNIFIED STYLING
    ======================================== */
 
-.ant-card,
 .content-card,
 .stat-card,
 .summary-card {
@@ -149,63 +148,14 @@
 }
 
 /* Only cards that are clickable answer the pointer. */
-.ant-card-hoverable:hover {
-  box-shadow: var(--shadow-sm) !important;
-  border-color: var(--ant-color-border) !important;
-}
 
 /* A card inside a card is a sub-group, not a second box: a quiet fill instead of another frame. */
-.ant-card .ant-card:not(.ant-card-hoverable) {
-  background: var(--ant-color-fill-quaternary) !important;
-  border-color: transparent !important;
-}
 
 /* Statistic cards - enhanced styling */
-.stat-card .ant-statistic {
-  padding: var(--spacing-md) !important;
-}
-
-.stat-card .ant-statistic-title {
-  color: var(--ant-color-text-secondary) !important;
-  font-size: var(--font-size-sm) !important;
-  font-weight: var(--font-weight-medium) !important;
-  margin-bottom: var(--spacing-xs) !important;
-}
-
-.stat-card .ant-statistic-content {
-  color: var(--ant-color-text) !important;
-  font-size: var(--font-size-2xl) !important;
-  font-weight: var(--font-weight-semibold) !important;
-  line-height: 1.2 !important;
-  position: relative;
-  z-index: 1;
-}
-
-.stat-card .ant-statistic-content-prefix {
-  margin-right: var(--spacing-sm) !important;
-  font-size: var(--font-size-xl) !important;
-}
 
 /* Card spacing lives in ThemeProvider tokens (Card.headerPadding/bodyPadding and the SM
    variants). A blanket !important padding here forced size="small" cards to the large inset
    and made nested cards inconsistent. */
-.ant-card-head {
-  background: transparent !important;
-  border-bottom: var(--border-thin) solid var(--ant-color-border) !important;
-  font-weight: var(--font-weight-semibold) !important;
-  font-size: var(--font-size-base) !important;
-  border-radius: 0 !important;
-}
-
-.ant-card-body {
-  color: var(--ant-color-text) !important;
-}
-
-.ant-card-head-title {
-  color: var(--ant-color-text) !important;
-  font-weight: var(--font-weight-semibold) !important;
-  font-size: var(--font-size-base) !important;
-}
 
 /* ========================================
    PANELS - CLEAR SEPARATION
@@ -216,7 +166,6 @@
 .chart-preview-panel,
 .chart-config-panel,
 .dashboard-canvas,
-.ant-panel,
 .panel-container,
 .ChatHistoryPanel,
 .collapsible-history-panel {
@@ -232,7 +181,6 @@
 }
 
 .panel-header,
-.ant-panel-header,
 .DataHeader,
 .history-panel-header {
   background: var(--ant-color-bg-elevated) !important;
@@ -248,7 +196,6 @@
 }
 
 .panel-content,
-.ant-panel-content,
 .DataContent,
 .ChatHistoryContainer,
 .history-panel-content {
@@ -274,8 +221,6 @@
 /* 28px is the smallest comfortable pointer target (Apple/WCAG 2.5.8 ask for ≥24, 28-32 on
    desktop); 24px icon buttons were the most common miss in the audit. */
 /* A search box's button and large buttons keep their control height so they line up with the field. */
-.ant-btn.ant-btn-icon-only:not(.ant-input-search-button):not(.ant-btn-lg),
-.ant-btn-text.ant-btn-icon-only:not(.ant-input-search-button):not(.ant-btn-lg),
 .step-rail-action-btn {
   padding: 0 !important;
   min-height: unset !important;
@@ -284,11 +229,6 @@
   min-width: 28px !important;
   box-shadow: none !important;
   border: none !important;
-}
-
-.ant-btn.ant-btn-icon-only:not(.ant-btn-primary):not(.ant-btn-dangerous):hover:not(:disabled),
-.ant-btn-text.ant-btn-icon-only:hover:not(:disabled) {
-  background: var(--ant-color-fill-tertiary) !important;
 }
 
 .ant-btn:hover,
@@ -317,19 +257,8 @@
   border-color: var(--ant-color-primary-active) !important;
 }
 
-.ant-btn-default {
-  background: var(--ant-color-bg-container) !important;
-  border-color: var(--ant-color-border) !important;
-  color: var(--ant-color-text) !important;
-}
-
 /* Hover shows on the edge; the label keeps the text colour (teal text on the hover fill measured
    4.0:1 in light and 4.2:1 in dark). */
-.ant-btn-default:hover {
-  background: var(--ant-color-fill-secondary) !important;
-  border-color: var(--ant-color-primary) !important;
-  color: var(--ant-color-text) !important;
-}
 
 .ant-btn-text {
   color: var(--ant-color-text-secondary) !important;
@@ -342,8 +271,7 @@
 
 /* Icon-only controls — no border/background chrome (toolbars, headers, panels) */
 .icon-only-btn.ant-btn,
-.icon-only-btn.ant-btn.ant-btn-text,
-.icon-only-btn.ant-btn.ant-btn-default {
+.icon-only-btn.ant-btn.ant-btn-text {
   width: 28px !important;
   height: 28px !important;
   min-width: 28px !important;
@@ -363,8 +291,7 @@
   transform: none !important;
 }
 
-.icon-only-btn.ant-btn .anticon,
-.icon-only-btn.ant-btn.ant-btn-icon-only .anticon {
+.icon-only-btn.ant-btn .anticon {
   font-size: 16px !important;
   line-height: 1 !important;
 }
@@ -403,8 +330,7 @@
 }
 
 /* Toolbars: icon-only children inherit spec without per-button classes */
-.icon-toolbar .ant-btn.ant-btn-text,
-.icon-toolbar .ant-btn.ant-btn-default {
+.icon-toolbar .ant-btn.ant-btn-text {
   width: 28px !important;
   height: 28px !important;
   min-width: 28px !important;
@@ -415,8 +341,7 @@
   color: var(--ant-color-text-secondary) !important;
 }
 
-.icon-toolbar .ant-btn.ant-btn-text:hover:not(:disabled),
-.icon-toolbar .ant-btn.ant-btn-default:hover:not(:disabled) {
+.icon-toolbar .ant-btn.ant-btn-text:hover:not(:disabled) {
   background: var(--ant-color-fill-tertiary) !important;
   border: none !important;
   color: var(--ant-color-text) !important;
@@ -458,18 +383,6 @@
   margin-bottom: var(--spacing-lg);
 }
 
-.ant-form-item-label > label {
-  font-weight: var(--font-weight-medium) !important;
-  color: var(--ant-color-text) !important;
-  font-size: var(--font-size-sm) !important;
-}
-
-.ant-form-item-explain-error {
-  color: var(--ant-color-error) !important;
-  font-size: var(--font-size-xs) !important;
-  margin-top: var(--spacing-xs) !important;
-}
-
 /* ========================================
    TABLES - canonical global default lives in aiser-color-system.css
    ======================================== */
@@ -484,13 +397,11 @@
    box inside the box. Tables that need an outline use antd's `bordered` prop. */
 
 /* Number cells — tabular nums, same sans as body (widget overrides beat this) */
-.table-cell-number,
-.ant-table-cell-align-right {
+.table-cell-number {
   font-variant-numeric: tabular-nums !important;
 }
 
-.table-widget-container .table-cell-number,
-.table-widget-container .ant-table-cell-align-right {
+.table-widget-container .table-cell-number {
   font-family: var(--font-sans, inherit) !important;
 }
 
@@ -633,10 +544,6 @@
   padding: 8px 12px !important;
 }
 
-.workspace-inline-tabs.query-editor-results-tabs .ant-tabs-ink-bar {
-  height: 2px !important;
-}
-
 
 .page-tabs.ant-tabs .ant-tabs-content:not(.ant-tabs-content-hidden),
 .settings-tabs.ant-tabs .ant-tabs-content:not(.ant-tabs-content-hidden) {
@@ -656,18 +563,6 @@
 
 /* No margins on options: the select list is virtualised and measures item height; extra
    margins made long lists jump and cut off. */
-.ant-select-item,
-.ant-dropdown-menu-item {
-  border-radius: var(--radius-sm) !important;
-  transition: all var(--transition-fast) !important;
-  font-size: var(--font-size-sm) !important;
-}
-
-.ant-select-item-option-selected {
-  background: var(--ant-color-primary-bg) !important;
-  color: var(--ant-color-primary) !important;
-  font-weight: var(--font-weight-medium) !important;
-}
 
 /* ========================================
    MODALS & DRAWERS - ELEVATED
@@ -703,10 +598,6 @@
   max-width: min(100%, calc(100vw - 32px));
 }
 
-.ant-modal-mask {
-  z-index: 1050 !important;
-}
-
 /* ========================================
    DIVIDERS - CLEAR SEPARATION
    ======================================== */
@@ -717,10 +608,6 @@
 
 /* Horizontal only: the old rule also gave vertical dividers (toolbars, "a | b") a 24px
    top/bottom margin, pushing items apart. */
-.ant-divider-horizontal {
-  border-top-width: var(--border-thin) !important;
-  margin: var(--spacing-lg) 0 !important;
-}
 
 .section-divider {
   height: var(--border-medium) !important;
@@ -735,13 +622,6 @@
 
 /* Tags keep antd's own inset and line height (they sit inline with text and in table rows);
    .ant-badge is a wrapper around icons, so it never gets padding. */
-.ant-tag {
-  border-radius: var(--radius-sm) !important;
-  font-weight: var(--font-weight-medium) !important;
-  border-color: transparent !important;
-  font-size: var(--type-footnote) !important;
-  transition: none !important;
-}
 
 /* Every tag colour uses antd's own preset tint; four colours used to add a frame back and pick
    their own hues, so a green and an orange tag in the same row looked like different components. */
@@ -752,15 +632,6 @@
 
 /* No forced margin: spacing between components belongs to the layout (Space gap, card
    body). A global margin-bottom doubled gaps inside Space and left space at card ends. */
-.ant-alert {
-  border-radius: var(--radius-md) !important;
-  border-width: var(--border-thin) !important;
-}
-
-.ant-message-notice-content {
-  border-radius: var(--radius-md) !important;
-  box-shadow: var(--shadow-lg) !important;
-}
 
 /* ========================================
    LIST ITEMS - CLEAR SEPARATION
@@ -769,81 +640,22 @@
 /* Row spacing comes from the List token (ThemeProvider). This rule used to force
    `padding: 16px 0 !important` on every list, so bordered lists lost their inset and text
    touched the border; and every row got a hover highlight even when it wasn't clickable. */
-.ant-list-item {
-  border-bottom: var(--border-thin) solid var(--ant-color-border) !important;
-}
-
-.ant-list-item:last-child {
-  border-bottom: none !important;
-}
 
 /* ========================================
    TREE COMPONENTS - MODERN
    ======================================== */
 
-.ant-tree {
-  background: transparent !important;
-}
-
-.ant-tree-node-selected {
-  background: var(--ant-color-primary-bg) !important;
-  border-radius: var(--radius-sm) !important;
-}
-
-.ant-tree-node-selected .ant-tree-title {
-  color: var(--ant-color-primary) !important;
-  font-weight: var(--font-weight-medium) !important;
-}
-
 /* ========================================
    STATISTIC CARDS - ELEVATED
    ======================================== */
-
-.ant-statistic {
-  padding: var(--spacing-md) !important;
-}
-
-.ant-statistic-title {
-  color: var(--ant-color-text-secondary) !important;
-  font-size: var(--font-size-sm) !important;
-  margin-bottom: var(--spacing-xs) !important;
-}
-
-.ant-statistic-content {
-  color: var(--ant-color-text) !important;
-  font-size: var(--font-size-2xl) !important;
-  font-weight: var(--font-weight-semibold) !important;
-}
 
 /* ========================================
    EMPTY STATES - CLEAR
    ======================================== */
 
-.ant-empty {
-  padding: var(--spacing-xl) !important;
-}
-
-.ant-empty-description {
-  color: var(--ant-color-text-secondary) !important;
-  font-size: var(--font-size-sm) !important;
-}
-
 /* ========================================
    LOADING STATES - SMOOTH
    ======================================== */
-
-.ant-spin-container {
-  transition: opacity var(--transition-base) !important;
-}
-
-.ant-spin-blur {
-  opacity: 0.5 !important;
-  pointer-events: none !important;
-}
-
-.ant-spin-dot-item {
-  background-color: var(--ant-color-primary) !important;
-}
 
 /* ========================================
    TYPOGRAPHY - CLEAR HIERARCHY
@@ -1091,15 +903,6 @@
   display: none;
 }
 
-.ant-layout-sider {
-  box-shadow: none !important;
-  border-right: none !important;
-}
-
-[data-theme="dark"] .ant-layout-sider {
-  box-shadow: none !important;
-}
-
 /* Menu item colors (background, selected state, hover) are owned by
    Ant Design ConfigProvider component tokens in ThemeProvider.tsx
    (components.Menu) — no CSS override here. */
@@ -1114,7 +917,6 @@
     padding-left: 16px !important;
   }
 
-  .ant-card,
   .content-card,
   .panel-container {
     margin: var(--spacing-sm) !important;
@@ -1133,17 +935,12 @@
     padding: var(--spacing-xs) var(--spacing-md) !important;
     min-height: 32px !important;
   }
-
-  .stat-card .ant-statistic-content {
-    font-size: var(--font-size-xl) !important;
-  }
 }
 
 /* ========================================
    PERFORMANCE
    ======================================== */
 
-.ant-card,
 .ant-btn,
 .ant-input,
 .ant-select,
@@ -1187,10 +984,6 @@
    FINAL OVERRIDES - ENSURE CONSISTENCY
    ======================================== */
 
-.ant-card-body .ant-statistic {
-  padding: 0 !important;
-}
-
 /* Ensure all cards have consistent styling.
    Skip antd card parts (.ant-card-head, -body, -extra...): the .ant-card rule above already
    styles the card itself, and rounding the head's bottom corners bends its border-bottom
@@ -1202,10 +995,6 @@ div[class*="Card"]:not([class*="ant-card-"]):not(.ant-card-head) {
 }
 
 /* Ensure Ant Design tables have consistent styling */
-.ant-table-wrapper,
-.ant-table {
-  background: var(--ant-color-bg-container) !important;
-}
 
 /* FortuneSheet spreadsheet overlay must remain transparent */
 .luckysheet-cell-sheettable,
@@ -1232,16 +1021,6 @@ textarea[class*="ant-input"] {
 
 /* Profile Card */
 
-
-.profile-card .ant-card-head {
-  border-bottom: var(--border-thin) solid var(--ant-color-border) !important;
-  padding: var(--spacing-md) var(--spacing-lg) !important;
-}
-
-.profile-card .ant-card-body {
-  padding: var(--spacing-lg) !important;
-}
-
 /* Usage Card */
 
 
@@ -1254,8 +1033,3 @@ textarea[class*="ant-input"] {
 }
 
 /* StatusTag (components/ui/StatusTag.tsx): as wide as its words, wherever it sits. */
-.status-tag.ant-tag {
-  align-self: flex-start;
-  width: fit-content;
-  margin-inline-end: 0;
-}

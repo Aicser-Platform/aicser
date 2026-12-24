@@ -14,6 +14,7 @@ import { Button } from '@/components/aicser-ui/button';
 import { Combobox, type ComboboxOption } from '@/components/aicser-ui/combobox';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { useProjectStore } from '@/stores/useProjectStore';
+import { useUiText } from '@/lib/i18n/uiText';
 
 export type EmbedResource = { id: string; name: string; kind: 'dashboard' | 'chart'; detail?: string };
 
@@ -61,6 +62,7 @@ export function EmbedResourcePicker({ value, onChange, scopes }: {
   /** Which kinds to offer (the token's scopes). */
   scopes: string[];
 }) {
+  const uiText = useUiText();
   const t = useTranslations('settings');
   const { dashboards, charts, loading } = useEmbedResources();
 
@@ -108,7 +110,7 @@ export function EmbedResourcePicker({ value, onChange, scopes }: {
           emptyText={loading ? '…' : t('embed_resource_none')}
         />
         {value ? (
-          <Button type="button" variant="ghost" size="icon" aria-label="Clear" onClick={() => onChange?.(undefined)}>
+          <Button type="button" variant="ghost" size="icon" aria-label={uiText("Clear")} onClick={() => onChange?.(undefined)}>
             <X />
           </Button>
         ) : null}

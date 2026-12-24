@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useUiText } from '@/lib/i18n/uiText';
 
 /** The table size grid's columns and rows (Google Docs offers up to 20 × 20; more rows can be added later). */
 const GRID_COLS = 10;
@@ -8,13 +9,14 @@ const GRID_ROWS = 8;
 
 /** Pick a table's size by pointing at a grid: the cells up to the pointer light up and the label reads "columns × rows". */
 export function TableSizeGrid({ onPick }: Readonly<{ onPick: (rows: number, cols: number) => void }>) {
+  const uiText = useUiText();
   const [size, setSize] = useState({ rows: 1, cols: 1 });
   const clamp = (n: number, max: number) => Math.min(max, Math.max(1, n));
   return (
     <div className="px-2 pb-2">
       <div
         role="group"
-        aria-label="Table size"
+        aria-label={uiText("Table size")}
         tabIndex={0}
         className="grid w-fit gap-0.5 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
         style={{ gridTemplateColumns: `repeat(${GRID_COLS}, 1rem)` }}

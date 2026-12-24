@@ -3,6 +3,7 @@
 import {
   Copy,
   Download,
+  Eye,
   ExternalLink,
   Folder as FolderIcon,
   FolderInput,
@@ -34,6 +35,9 @@ export const DRAG_TYPE = 'application/x-aicser-drive';
 
 export interface FileActions {
   open: (f: DriveFile, newTab?: boolean) => void;
+  quickLook?: (f: DriveFile) => void;
+  isSelected?: (f: DriveFile) => boolean;
+  toggleSelect?: (f: DriveFile) => void;
   copyLink: (f: DriveFile) => void;
   moveTo: (f: DriveFile) => void;
   download: (f: DriveFile) => void;
@@ -76,6 +80,11 @@ function FileMenu({ file, actions }: Readonly<{ file: DriveFile; actions: FileAc
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+        {actions.quickLook ? (
+          <DropdownMenuItem onSelect={() => actions.quickLook?.(file)}>
+            <Eye /> {t('quick_look')}
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem onSelect={() => actions.open(file)}>
           <ExternalLink /> {t('open')}
         </DropdownMenuItem>
@@ -190,15 +199,42 @@ function Meta({ file, location }: Readonly<{ file: DriveFile; location?: string 
 }
 
 export function FileCard({ file, actions, location }: Readonly<{ file: DriveFile; actions: FileActions; location?: string | null }>) {
+  const t = useTranslations('drive');
+  const selected = actions.isSelected?.(file) ?? false;
   return (
     <li
-      className="group relative flex min-w-0 cursor-pointer flex-col gap-3 rounded-lg border bg-card p-3 transition-colors hover:border-primary/60 hover:bg-muted/40 focus-within:border-primary"
+      className={cn(
+        'group relative flex min-w-0 cursor-pointer flex-col gap-3 rounded-lg border bg-card p-3 transition-colors hover:border-primary/60 hover:bg-muted/40 focus-within:border-primary',
+        selected && 'border-primary bg-primary/5'
+      )}
       draggable={!!file.folder_type}
       onDragStart={(e) => dragFile(e, file)}
-      onClick={(e) => actions.open(file, e.metaKey || e.ctrlKey)}
+      onClick={(e) => {
+        if (e.shiftKey && actions.toggleSelect) {
+          e.preventDefault();
+          actions.toggleSelect(file);
+          return;
+        }
+        actions.open(file, e.metaKey || e.ctrlKey);
+      }}
     >
       <div className="flex items-start justify-between gap-2">
-        <KindTile type={file.type} size="lg" />
+        <div className="flex items-center gap-2">
+          {actions.toggleSelect ? (
+            <input
+              type="checkbox"
+              checked={selected}
+              aria-label={t('select_item', { name: file.name })}
+              className={cn(
+                'size-4 cursor-pointer accent-primary transition-opacity',
+                selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'
+              )}
+              onClick={(e) => e.stopPropagation()}
+              onChange={() => actions.toggleSelect?.(file)}
+            />
+          ) : null}
+          <KindTile type={file.type} size="lg" />
+        </div>
         <div className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
           <FileMenu file={file} actions={actions} />
         </div>
@@ -297,16 +333,38 @@ export function FileTable({
           {folders.map((folder) => (
             <FolderRow key={folder.id} folder={folder} count={counts[folder.id] ?? 0} actions={folderActions} wide={!!locationOf} />
           ))}
-          {files.map((file) => (
+          {files.map((file) => {
+            const selected = fileActions.isSelected?.(file) ?? false;
+            return (
             <tr
               key={`${file.type}:${file.id}`}
-              className="group cursor-pointer border-t hover:bg-muted/40"
+              className={cn('group cursor-pointer border-t hover:bg-muted/40', selected && 'bg-primary/5')}
               draggable={!!file.folder_type}
               onDragStart={(e) => dragFile(e, file)}
-              onClick={(e) => fileActions.open(file, e.metaKey || e.ctrlKey)}
+              onClick={(e) => {
+                if (e.shiftKey && fileActions.toggleSelect) {
+                  e.preventDefault();
+                  fileActions.toggleSelect(file);
+                  return;
+                }
+                fileActions.open(file, e.metaKey || e.ctrlKey);
+              }}
             >
               <td className="max-w-0 px-3 py-2">
                 <span className="flex min-w-0 items-center gap-3">
+                  {fileActions.toggleSelect ? (
+                    <input
+                      type="checkbox"
+                      checked={selected}
+                      aria-label={t('select_item', { name: file.name })}
+                      className={cn(
+                        'size-4 shrink-0 cursor-pointer accent-primary transition-opacity',
+                        selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'
+                      )}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={() => fileActions.toggleSelect?.(file)}
+                    />
+                  ) : null}
                   <KindTile type={file.type} />
                   <a
                     href={file.open_url}
@@ -332,7 +390,8 @@ export function FileTable({
                 <FileMenu file={file} actions={fileActions} />
               </td>
             </tr>
-          ))}
+            );
+          })}
         </tbody>
       </table>
     </div>

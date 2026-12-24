@@ -1,3 +1,4 @@
+import { FeedAuthorAvatar } from '@/components/Feed/FeedAuthorAvatar';
 import React from 'react';
 import Link from 'next/link';
 import { Check, MoreHorizontal, UserPlus } from 'lucide-react';
@@ -8,7 +9,6 @@ import { approvalColors, visibilityColors } from './constants';
 import { useTranslations } from 'next-intl';
 import { dialog } from '@/lib/ui/dialog';
 import { AicserUi } from '@/components/aicser-ui/scope';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/aicser-ui/avatar';
 import { Badge } from '@/components/aicser-ui/badge';
 import { Button } from '@/components/aicser-ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/aicser-ui/dropdown-menu';
@@ -79,10 +79,7 @@ const FeedCardHeader: React.FC<FeedCardHeaderProps> = ({
   const followLabel = isFollowingAuthor ? t('unfollow_author') : t('follow_author');
 
   const avatar = (
-    <Avatar className={`bg-primary/10 font-medium text-primary ${compact ? 'size-8' : 'size-9'}`}>
-      {authorAvatarUrl ? <AvatarImage src={authorAvatarUrl} alt="" /> : null}
-      <AvatarFallback>{authorName.charAt(0).toUpperCase()}</AvatarFallback>
-    </Avatar>
+    <FeedAuthorAvatar author={item.author} size={compact ? 32 : 36} />
   );
 
   const confirmDelete = () => {

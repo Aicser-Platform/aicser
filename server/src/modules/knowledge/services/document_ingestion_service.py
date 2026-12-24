@@ -377,6 +377,15 @@ class DocumentIngestionService:
                 "ocr_pages": int(parse_meta.get("ocr_pages") or 0),
                 "pages_without_text": int(parse_meta.get("pages_without_text") or 0),
             }
+            # A long document gets its table of contents, so the agent can open whole sections and cite pages.
+            from src.modules.knowledge.outline import build_outline, needs_outline
+
+            if needs_outline(int(total_pages or 0), len(sections)):
+                try:
+                    doc_metadata["outline"] = build_outline(sections, int(total_pages or 0))
+                except Exception as exc:  # noqa: BLE001 - search works without it
+                    logger.warning("Outline not built for %s: %s", resolved_filename, exc)
+            doc_metadata.setdefault("outline", None)  # a re-read that became short drops an earlier outline
 
             # Merged, not replaced: whatever set metadata at upload (a mirrored note's path, [[links]] and #tags)
             # stays; ingestion adds what it measured.

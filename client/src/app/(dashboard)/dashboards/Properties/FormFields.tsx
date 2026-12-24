@@ -177,6 +177,7 @@ export function ShelfSelect({
   mode?: 'multiple' | 'tags';
   className?: string;
 }) {
+  const uiText = useUiText();
   const combo = options.map((o) => ({
     value: String(o.value),
     label: nodeText(o.label) || String(o.value),
@@ -199,7 +200,7 @@ export function ShelfSelect({
               {combo.find((o) => o.value === item)?.label || item}
               <button
                 type="button"
-                aria-label="Remove"
+                aria-label={uiText("Remove")}
                 onClick={() => onChange(selected.filter((x) => x !== item).map((x) => (mode === 'tags' ? x : original(x))))}
               >
                 <X className="size-3" />
@@ -208,7 +209,7 @@ export function ShelfSelect({
           ))}
           {mode === 'tags' ? (
             <Input
-              className="h-7 min-w-[6rem] flex-1 border-0 shadow-none focus-visible:ring-0"
+              className="h-7 min-w-[6rem] flex-1 border-0 shadow-none focus-visible:ring-0 dark:bg-transparent"
               placeholder={placeholder}
               disabled={disabled || loading}
               onKeyDown={(e) => {
@@ -243,7 +244,7 @@ export function ShelfSelect({
             </div>
           ) : null}
           {allowClear && selected.length > 0 ? (
-            <button type="button" aria-label="Clear" className="text-muted-foreground" onClick={() => onChange([])}>
+            <button type="button" aria-label={uiText("Clear")} className="text-muted-foreground" onClick={() => onChange([])}>
               <X className="size-3.5" />
             </button>
           ) : null}
@@ -273,7 +274,7 @@ export function ShelfSelect({
             ))}
           </NativeSelect>
           {allowClear && current ? (
-            <button type="button" aria-label="Clear" className="text-muted-foreground" onClick={() => onChange(undefined)}>
+            <button type="button" aria-label={uiText("Clear")} className="text-muted-foreground" onClick={() => onChange(undefined)}>
               <X className="size-3.5" />
             </button>
           ) : null}
@@ -297,7 +298,7 @@ export function ShelfSelect({
           />
         </div>
         {allowClear && current ? (
-          <button type="button" aria-label="Clear" className="text-muted-foreground" onClick={() => onChange(undefined)}>
+          <button type="button" aria-label={uiText("Clear")} className="text-muted-foreground" onClick={() => onChange(undefined)}>
             <X className="size-3.5" />
           </button>
         ) : null}
@@ -508,6 +509,7 @@ export const MetricListField: React.FC<MetricListFieldProps> = ({
   dataSourceId,
   onFieldDrop,
 }) => {
+  const uiText = useUiText();
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [isFieldDragOver, setIsFieldDragOver] = useState(false);
   const tFormula = useTranslations('formula_editor');
@@ -739,11 +741,11 @@ export const MetricListField: React.FC<MetricListFieldProps> = ({
                             {tFormula('edit_menu')}
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem variant="destructive" onClick={() => handleRemoveField(index)}>Remove field</DropdownMenuItem>
+                          <DropdownMenuItem variant="destructive" onClick={() => handleRemoveField(index)}><UiText s="Remove field" /></DropdownMenuItem>
                         </>
                       ) : (
                         <>
-                          <DropdownMenuItem variant="destructive" onClick={() => handleRemoveField(index)}>Remove field</DropdownMenuItem>
+                          <DropdownMenuItem variant="destructive" onClick={() => handleRemoveField(index)}><UiText s="Remove field" /></DropdownMenuItem>
                           <DropdownMenuSeparator />
                           {allowedAggregations.map((opt) => (
                             <DropdownMenuItem key={String(opt.value)} onClick={() => handleUpdateAggregation(index, opt.value as string)}>
@@ -754,7 +756,7 @@ export const MetricListField: React.FC<MetricListFieldProps> = ({
                             </DropdownMenuItem>
                           ))}
                           <DropdownMenuSeparator />
-                          <DropdownMenuLabel className="text-[11px] opacity-65">Display format</DropdownMenuLabel>
+                          <DropdownMenuLabel className="text-[11px] opacity-65"><UiText s="Display format" /></DropdownMenuLabel>
                           {(['auto', 'compact', 'currency', 'percent', 'full'] as const).map((fmt) => (
                             <DropdownMenuItem key={`fmt-${fmt}`} onClick={() => handleUpdateValueFormat(index, fmt)}>
                               <span className="flex w-full items-center justify-between gap-3">
@@ -771,7 +773,7 @@ export const MetricListField: React.FC<MetricListFieldProps> = ({
                     {item.computed && (
                       <span
                         className="cursor-pointer text-[9px] font-bold leading-none text-violet-600"
-                        title="Computed metric — click to edit"
+                        title={uiText("Computed metric — click to edit")}
                         onClick={(e) => {
                           e.stopPropagation();
                           setEditingComputedIndex(index);
@@ -791,7 +793,7 @@ export const MetricListField: React.FC<MetricListFieldProps> = ({
                     )}
                     <button
                       type="button"
-                      aria-label="Remove field"
+                      aria-label={uiText("Remove field")}
                       onPointerDown={(e) => e.stopPropagation()}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -894,6 +896,7 @@ export const FilterListField: React.FC<FilterListFieldProps> = ({
   onFieldDrop,
   fetchDistinctValues,
 }) => {
+  const uiText = useUiText();
   const tFilters = useTranslations('dashboards');
   placeholder = placeholder ?? tFilters('filter_add_condition');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -1057,7 +1060,7 @@ export const FilterListField: React.FC<FilterListFieldProps> = ({
                   onChange={(e) => setTempFilter({ ...tempFilter, value: e.target.value })}
                 />
                 {dateValue ? (
-                  <button type="button" aria-label="Clear" className="text-muted-foreground" onClick={() => setTempFilter({ ...tempFilter, value: '' })}>
+                  <button type="button" aria-label={uiText("Clear")} className="text-muted-foreground" onClick={() => setTempFilter({ ...tempFilter, value: '' })}>
                     <X className="size-3.5" />
                   </button>
                 ) : null}
@@ -1168,7 +1171,7 @@ export const FilterListField: React.FC<FilterListFieldProps> = ({
                 <div className="metric-item-actions">
                   <button
                     type="button"
-                    aria-label="Remove"
+                    aria-label={uiText("Remove")}
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -1234,6 +1237,7 @@ export const MetricFilterListField: React.FC<MetricFilterListFieldProps> = ({
   isLoading = false,
   placeholder = 'Add filters here',
 }) => {
+  const uiText = useUiText();
   void isLoading;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
@@ -1282,7 +1286,7 @@ export const MetricFilterListField: React.FC<MetricFilterListFieldProps> = ({
     <div style={{ width: 280, padding: '4px 8px' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 12 }}>
         <div>
-          <div className="mb-1 text-[11px] text-muted-foreground">Metric</div>
+          <div className="mb-1 text-[11px] text-muted-foreground"><UiText s="Metric" /></div>
           <ShelfSelect
             showSearch
             options={metricOptions.map(opt => ({
@@ -1294,11 +1298,11 @@ export const MetricFilterListField: React.FC<MetricFilterListFieldProps> = ({
               const [field, aggregation] = String(val || '').split('|');
               setTempFilter({ ...tempFilter, field, aggregation });
             }}
-            placeholder="Select metric"
+            placeholder={uiText("Select metric")}
           />
         </div>
         <div>
-          <div className="mb-1 text-[11px] text-muted-foreground">Operator</div>
+          <div className="mb-1 text-[11px] text-muted-foreground"><UiText s="Operator" /></div>
           <ShelfSelect
             options={[
               { label: 'Equal (=)', value: '=' },
@@ -1310,23 +1314,23 @@ export const MetricFilterListField: React.FC<MetricFilterListFieldProps> = ({
             ]}
             value={tempFilter.operator}
             onChange={(val) => setTempFilter({ ...tempFilter, operator: val })}
-            placeholder="Select operator"
+            placeholder={uiText("Select operator")}
           />
         </div>
         <div>
-          <div className="mb-1 text-[11px] text-muted-foreground">Value</div>
+          <div className="mb-1 text-[11px] text-muted-foreground"><UiText s="Value" /></div>
           <Input
             className="premium-input h-7"
             type="number"
-            placeholder="Metric value"
+            placeholder={uiText("Metric value")}
             value={tempFilter.value}
             onChange={(e) => setTempFilter({ ...tempFilter, value: e.target.value })}
           />
         </div>
       </div>
       <div className="mt-3 flex justify-end gap-2 border-t border-border pt-3">
-        <Button size="sm" variant="outline" onClick={() => setIsModalOpen(false)}>Close</Button>
-        <Button size="sm" onClick={handleSaveFilter}>Save</Button>
+        <Button size="sm" variant="outline" onClick={() => setIsModalOpen(false)}><UiText s="Close" /></Button>
+        <Button size="sm" onClick={handleSaveFilter}><UiText s="Save" /></Button>
       </div>
     </div>
   );
@@ -1362,7 +1366,7 @@ export const MetricFilterListField: React.FC<MetricFilterListFieldProps> = ({
                   <div className="metric-item-actions">
                     <button
                       type="button"
-                      aria-label="Remove"
+                      aria-label={uiText("Remove")}
                       onPointerDown={(e) => e.stopPropagation()}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -1375,7 +1379,7 @@ export const MetricFilterListField: React.FC<MetricFilterListFieldProps> = ({
                 </div>
               </PopoverTrigger>
               <PopoverContent side="left" align="start" className="filter-popover w-auto">
-                <div className="mb-1 text-[13px] font-semibold">Edit Metric Filter</div>
+                <div className="mb-1 text-[13px] font-semibold"><UiText s="Edit Metric Filter" /></div>
                 {filterConfigContent}
               </PopoverContent>
             </Popover>
@@ -1396,7 +1400,7 @@ export const MetricFilterListField: React.FC<MetricFilterListFieldProps> = ({
             </button>
           </PopoverTrigger>
           <PopoverContent side="left" align="start" className="filter-popover w-auto">
-            <div className="text-[13px] font-semibold">Add Metric Filter</div>
+            <div className="text-[13px] font-semibold"><UiText s="Add Metric Filter" /></div>
             {filterConfigContent}
           </PopoverContent>
         </Popover>
@@ -1568,6 +1572,7 @@ import {
   WIDGET_PALETTE_INHERIT,
   isWidgetPaletteInherited,
 } from '../utils/chartPaletteCatalog';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 interface ColorPaletteFieldProps extends FieldProps {
   value: string;
@@ -1703,13 +1708,13 @@ export const ColorPickerField: React.FC<ColorPickerFieldProps> = ({
   const renderPaletteRow = (paletteColors: string[], invertedChoice: boolean) => (
     <div className="rounded-lg border border-border px-2.5 py-2 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/10">
       <RadioGroupItem value={invertedChoice ? 'reversed' : 'normal'}>
-        <span className="w-8 text-[11px] font-medium text-muted-foreground">Less</span>
+        <span className="w-8 text-[11px] font-medium text-muted-foreground"><UiText s="Less" /></span>
         <span style={{ display: 'flex', gap: 3, flex: 1 }}>
           {paletteColors.map((c, i) => (
             <span key={i} style={{ flex: 1, height: 18, borderRadius: 3, backgroundColor: c, border: '1px solid rgba(0,0,0,0.05)' }} />
           ))}
         </span>
-        <span className="w-8 text-[11px] font-medium text-muted-foreground">More</span>
+        <span className="w-8 text-[11px] font-medium text-muted-foreground"><UiText s="More" /></span>
       </RadioGroupItem>
     </div>
   );
@@ -1730,10 +1735,10 @@ export const ColorPickerField: React.FC<ColorPickerFieldProps> = ({
             <span className="font-mono text-xs">{pickerHex(value)}</span>
           </span>
           <Button variant="link" size="sm" className="px-0 text-[11px] text-muted-foreground" onClick={() => handleBaseColorChange('#00c2cb')}>
-            Reset
+            <UiText s="Reset" />
           </Button>
         </div>
-        <div className="text-xs font-semibold">Palette Generation</div>
+        <div className="text-xs font-semibold"><UiText s="Palette Generation" /></div>
         <RadioGroup value={inverted ? 'reversed' : 'normal'} onValueChange={(next) => handleInversionChange(next === 'reversed')}>
           {renderPaletteRow(palettes.normal, false)}
           {renderPaletteRow(palettes.reversed, true)}

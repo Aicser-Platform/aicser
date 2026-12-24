@@ -8,6 +8,7 @@ import { Button } from '@/components/aicser-ui/button';
 import type { SemanticModel } from '@/hooks/useSemanticStudioModel';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DefinitionDialog, type DefinitionValues } from './DefinitionDialog';
+import { UiText } from '@/lib/i18n/uiText';
 
 /** Dimensions of one connection: categories to group by and dates to show trends by. */
 export function DimensionsSection({ model, projectId }: { model: SemanticModel; projectId: string | null }) {
@@ -32,20 +33,20 @@ export function DimensionsSection({ model, projectId }: { model: SemanticModel; 
   return (
     <section aria-label="Dimensions" className="flex flex-col gap-3 rounded-xl border bg-card p-4">
       <header className="flex items-center justify-between">
-        <h3 className="font-semibold">Dimensions</h3>
+        <h3 className="font-semibold"><UiText s="Dimensions" /></h3>
         <Button size="sm" variant="outline" onClick={() => setEditing({})}>
-          <Plus /> Add
+          <Plus /> <UiText s="Add" />
         </Button>
       </header>
       <QueryState query={model.dimensions} feature="Semantic models">
         <table aria-label="Dimensions" className="w-full text-sm">
           <thead className="text-left text-muted-foreground">
             <tr className="border-b">
-              <th className="py-2 pr-3 font-medium">Name</th>
-              <th className="py-2 pr-3 font-medium">Column or expression</th>
-              <th className="py-2 pr-3 font-medium">Kind</th>
+              <th className="py-2 pr-3 font-medium"><UiText s="Name" /></th>
+              <th className="py-2 pr-3 font-medium"><UiText s="Column or expression" /></th>
+              <th className="py-2 pr-3 font-medium"><UiText s="Kind" /></th>
               <th className="py-2 font-medium">
-                <span className="sr-only">Actions</span>
+                <span className="sr-only"><UiText s="Actions" /></span>
               </th>
             </tr>
           </thead>
@@ -59,9 +60,9 @@ export function DimensionsSection({ model, projectId }: { model: SemanticModel; 
                 <td className="py-2 pr-3 font-mono text-xs">{d.expression}</td>
                 <td className="py-2 pr-3">
                   {d.dimension_type === 'time' ? (
-                    <Tag tone="info">Time · by {d.default_grain || 'day'}</Tag>
+                    <Tag tone="info"><UiText s="Time · by" /> {d.default_grain || 'day'}</Tag>
                   ) : (
-                    <Tag>Category</Tag>
+                    <Tag><UiText s="Category" /></Tag>
                   )}
                 </td>
                 <td className="py-2">
@@ -91,7 +92,7 @@ export function DimensionsSection({ model, projectId }: { model: SemanticModel; 
             {!dimensions.length && (
               <tr>
                 <td colSpan={4} className="py-8 text-center text-muted-foreground">
-                  No dimensions yet. Add how people group and filter, such as country, product or order date.
+                  <UiText s="No dimensions yet. Add how people group and filter, such as country, product or order date." />
                 </td>
               </tr>
             )}

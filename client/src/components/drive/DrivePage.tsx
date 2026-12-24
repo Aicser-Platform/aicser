@@ -3,7 +3,9 @@
 import {
   ChevronDown,
   ChevronRight,
+  Camera,
   Clock,
+  Eye,
   Folder as FolderIcon,
   FolderPlus,
   Gem,
@@ -12,15 +14,18 @@ import {
   List,
   Plus,
   RefreshCw,
+  PenTool,
   ScanText,
   Search,
+  Sparkles,
   Upload,
   Users,
+  X,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { type DragEvent, type ReactNode, useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
+import { type DragEvent, type ReactNode, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/aicser-ui/button';
 import {
@@ -49,6 +54,7 @@ import { workbookService } from '@/services/workbookService';
 import { isEnterpriseEdition } from '@/utils/appPaths';
 import { MoveDialog, NameDialog } from './DriveDialogs';
 import { FilePanel } from './FilePanel';
+import { buildAskSelectedPrompt, QuickLookModal } from './QuickLookModal';
 import { TemplatesSheet } from './TemplatesSheet';
 import { filesService, opensInEditor } from '@/services/filesService';
 import {
@@ -121,6 +127,8 @@ export function DrivePage() {
   const [dropping, setDropping] = useState(false);
   const uploadRef = useRef<HTMLInputElement>(null);
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set());
+  const [quickLookIndex, setQuickLookIndex] = useState<number | null>(null);
 
   const all = files.data?.files ?? [];
   // Readings of forms that wait for a person (low confidence, a failed check, a required field missing).
@@ -218,8 +226,73 @@ export function DrivePage() {
     for (let n = 2; taken.has(name.toLowerCase()); n += 1) name = `${base} ${n}`;
     createFolder.mutate({ name, parentId }, { onSuccess: (f) => setNaming({ folder: f }) });
   };
+  const keyOf = (f: DriveFile) => `${f.type}:${f.id}`;
+  const selectedFiles = useMemo(() => shown.filter((f) => selectedKeys.has(keyOf(f))), [shown, selectedKeys]);
+  const toggleSelect = useCallback((f: DriveFile) => {
+    const k = `${f.type}:${f.id}`;
+    setSelectedKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(k)) next.delete(k);
+      else next.add(k);
+      return next;
+    });
+  }, []);
+  const clearSelection = useCallback(() => setSelectedKeys(new Set()), []);
+  const openQuickLook = useCallback(
+    (f: DriveFile) => {
+      const idx = shown.findIndex((item) => item.id === f.id && item.type === f.type);
+      if (idx >= 0) setQuickLookIndex(idx);
+    },
+    [shown]
+  );
+  const askAiAbout = useCallback(
+    (targets: DriveFile[]) => {
+      if (!targets.length) return;
+      router.push(`/chat?prompt=${encodeURIComponent(buildAskSelectedPrompt(targets))}`);
+    },
+    [router]
+  );
+
+  // RustyFiles-style keyboard shortcuts: Space opens Quick Look, Escape clears selection.
+  useEffect(() => {
+    if (quickLookIndex !== null || naming || moving || openFileId || templatesOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target as HTMLElement | null)?.isContentEditable) return;
+      if (e.key === ' ' && shown.length > 0) {
+        e.preventDefault();
+        const target = selectedFiles[0] ?? shown[0];
+        openQuickLook(target);
+      } else if (e.key === 'Escape' && selectedKeys.size > 0) {
+        clearSelection();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [quickLookIndex, naming, moving, openFileId, templatesOpen, shown, selectedFiles, selectedKeys.size, openQuickLook, clearSelection]);
+
+  const moveWithUndo = (file: DriveFile, target: string | null) => {
+    const prevFolder = known(file.folder_id) ? file.folder_id : null;
+    if (prevFolder === target) return;
+    move.mutate(
+      { items: [file], folderId: target },
+      {
+        onSuccess: () =>
+          toast.success(t('moved', { name: file.name, folder: target ? folderById.get(target)?.name ?? '' : t('my_files') }), {
+            action: {
+              label: t('undo'),
+              onClick: () => move.mutate({ items: [file], folderId: prevFolder }),
+            },
+          }),
+      }
+    );
+  };
+
   const fileActions: FileActions = {
     open,
+    quickLook: openQuickLook,
+    isSelected: (f) => selectedKeys.has(keyOf(f)),
+    toggleSelect,
     copyLink: (f) =>
       void navigator.clipboard.writeText(`${window.location.origin}${f.open_url}`).then(
         () => toast.success(t('link_copied')),
@@ -258,10 +331,7 @@ export function DrivePage() {
     }
     const file = all.find((f) => f.id === data.id && f.type === data.type);
     if (!file || file.folder_id === target) return;
-    move.mutate(
-      { items: [file], folderId: target },
-      { onSuccess: () => toast.success(t('moved', { name: file.name, folder: target ? folderById.get(target)?.name ?? '' : t('my_files') })) }
-    );
+    moveWithUndo(file, target);
   };
   const folderActions: FolderActions = {
     open: (f) => go({ folder: f.id }),
@@ -308,7 +378,7 @@ export function DrivePage() {
           pipeline: '/pipelines/new',
           alert: '/alerts?new=1',
           model: '/models',
-          decision: '/ai-decisions?new=1',
+          decision: '/models?tab=decisions&new=1',
         };
         router.push(where[what] ?? '/drive');
       }
@@ -316,6 +386,17 @@ export function DrivePage() {
       toast.error(t('create_failed', { reason: message(e) }));
     }
   };
+
+  // "+ New" in the header opens Drive with ?new=<kind>: the same create, then the editor.
+  const asked = params?.get('new') as DriveKind | null;
+  const handledNew = useRef<string | null>(null);
+  useEffect(() => {
+    if (!asked || !(asked in KINDS) || handledNew.current === asked) return;
+    handledNew.current = asked;
+    router.replace('/drive');
+    void create(asked);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per ?new= request
+  }, [asked]);
 
   const upload = async (list: FileList | File[]) => {
     const all = Array.from(list);
@@ -414,6 +495,15 @@ export function DrivePage() {
             </div>
           );
         })}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => router.push('/board')}>
+          <PenTool /> {t('new_board')}
+        </DropdownMenuItem>
+        {isEnterpriseEdition() ? (
+          <DropdownMenuItem onSelect={() => router.push('/capture')}>
+            <Camera /> {t('scan_receipt')}
+          </DropdownMenuItem>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -708,6 +798,28 @@ export function DrivePage() {
             </p>
           ) : null}
 
+          {selectedFiles.length > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+              <span className="font-medium">{t('selected_count', { count: selectedFiles.length })}</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" onClick={() => askAiAbout(selectedFiles)}>
+                  <Sparkles className="size-3.5" />
+                  {t('ask_ai_selected')}
+                </Button>
+                {selectedFiles.length === 1 ? (
+                  <Button size="sm" variant="outline" onClick={() => openQuickLook(selectedFiles[0])}>
+                    <Eye className="size-3.5" />
+                    {t('quick_look')}
+                  </Button>
+                ) : null}
+                <Button size="sm" variant="ghost" onClick={clearSelection}>
+                  <X className="size-3.5" />
+                  {t('clear_selection')}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
           {body()}
         </div>
       </section>
@@ -732,12 +844,22 @@ export function DrivePage() {
         exclude={moving?.folder?.id ?? null}
         onClose={() => setMoving(null)}
         onMove={(target) => {
-          if (moving?.file) move.mutate({ items: [moving.file], folderId: target });
+          if (moving?.file) moveWithUndo(moving.file, target);
           else if (moving?.folder) moveFolder.mutate({ id: moving.folder.id, parentId: target });
         }}
       />
       <FilePanel fileId={openFileId} projectId={projectId} onClose={() => showFile(null)} />
       <TemplatesSheet open={templatesOpen} projectId={projectId} onClose={() => setTemplatesOpen(false)} />
+      <QuickLookModal
+        files={shown}
+        index={quickLookIndex}
+        locationOf={locationOf}
+        onIndexChange={setQuickLookIndex}
+        onClose={() => setQuickLookIndex(null)}
+        onOpen={open}
+        onDownload={fileActions.download}
+        onAskAi={askAiAbout}
+      />
     </div>
   );
 }
@@ -821,6 +943,7 @@ function DriveRail({
   onSync: () => void;
 }>) {
   const t = useTranslations('drive');
+  const router = useRouter();
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const known = new Set(folders.map((f) => f.id));
   const childrenOf = (parent: string | null) =>
@@ -888,6 +1011,15 @@ function DriveRail({
         {tree(null, 1)}
         <RailItem active={view === 'shared'} icon={<Users />} label={t('shared')} onClick={() => onGo({ view: 'shared' })} />
       </ul>
+      {/* The Office apps live here, not in the sidebar: one click from Drive, each opening on its own files. */}
+      <div className="flex flex-col gap-0.5">
+        <h2 className="m-0 px-2 pb-1 text-xs font-medium text-muted-foreground">{t('apps_heading')}</h2>
+        <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+          {OFFICE_APPS.map((a) => (
+            <RailItem key={a.href} active={false} icon={<a.icon />} label={t(a.label)} onClick={() => router.push(a.href)} />
+          ))}
+        </ul>
+      </div>
       <div className="flex flex-col gap-0.5">
         <h2 className="m-0 px-2 pb-1 text-xs font-medium text-muted-foreground">{t('by_kind')}</h2>
         <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
@@ -909,6 +1041,14 @@ function DriveRail({
     </aside>
   );
 }
+
+/** Docs, Sheets, Slides and Board: opened from Drive's rail. */
+const OFFICE_APPS = [
+  { href: '/docs', label: 'app_docs', icon: KINDS.doc.icon },
+  { href: '/sheets', label: 'app_sheets', icon: KINDS.sheet.icon },
+  { href: '/slides', label: 'app_slides', icon: KINDS.slides.icon },
+  { href: '/board', label: 'app_board', icon: PenTool },
+] as const;
 
 /** Phones: the rail's places as one row of choices. */
 function MobileViews({ view, available, onGo }: Readonly<{ view: View; available: Set<DriveKind>; onGo: (next: { view?: View }) => void }>) {

@@ -21,6 +21,15 @@ import { Skeleton } from '@/components/aicser-ui/skeleton';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { dialog } from '@/lib/ui/dialog';
 import { fetchApi } from '@/utils/api';
+import {
+  ModelCheckLine,
+  ModelConnectionFields,
+  emptyConnection,
+  headersObject,
+  type ConnectionValue,
+  type ModelProfile,
+} from '@/components/settings/ModelConnectionFields';
+import { UiText } from '@/lib/i18n/uiText';
 
 export interface LocalServer {
   kind: 'ollama' | 'lmstudio' | 'llamacpp' | 'mlx' | 'vllm' | 'sglang' | 'openai';
@@ -41,7 +50,18 @@ export interface LocalSetup {
   models: string[];
   model: string;
   options: LocalOptions;
+  /** A server on a company network: extra headers, the company's certificate authority ("" removes the saved one,
+   * null keeps it) and a proxy. */
+  headers?: Record<string, string>;
+  ca_cert?: string | null;
+  proxy?: string;
 }
+/** What the server sends back about a saved local server: never the secrets themselves. */
+type SavedLocal = Partial<Omit<LocalSetup, 'headers'>> & {
+  headers?: Record<string, string>;
+  has_ca_cert?: boolean;
+  profiles?: Record<string, ModelProfile>;
+};
 interface Found {
   repo: string;
   name: string;
@@ -107,6 +127,38 @@ function Downloading({ endpoint, name, onEnd }: { endpoint: string; name: string
   );
 }
 
+/** Models this installation already serves (its own model server, AicserAI runtime: e.g. Aicser's own model). They are
+ * in the chat model menu already; nothing to connect here. */
+function RunningHere() {
+  const t = useTranslations('local_models');
+  const [models, setModels] = useState<{ id: string; name?: string; description?: string }[]>([]);
+  useEffect(() => {
+    let on = true;
+    fetchApi<{ models?: { id: string; name?: string; description?: string }[] }>('ai/models')
+      .then((r) => on && setModels((r?.models ?? []).filter((m) => String(m.id).startsWith('runtime_'))))
+      .catch(() => undefined);
+    return () => { on = false; };
+  }, []);
+  if (!models.length) return null;
+  return (
+    <section className="flex flex-col gap-2" aria-label={t('running_here')}>
+      <span className="text-sm font-medium">{t('running_here')}</span>
+      <ul className="m-0 flex list-none flex-col divide-y rounded-lg border p-0">
+        {models.map((m) => (
+          <li key={m.id} className="flex items-center gap-3 px-3 py-2">
+            <Server className="size-4 text-muted-foreground" aria-hidden />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">{m.name ?? m.id}</span>
+              <span className="block truncate text-xs text-muted-foreground">{t('running_here_hint')}</span>
+            </span>
+            <Badge variant="secondary">{t('ready')}</Badge>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Find a model on Hugging Face and pick its size; what is downloaded is named exactly. */
 /** Measured by Aicser on ordinary computers, licensed for any use (Apache-2.0). */
 const SUGGESTED = [
@@ -142,7 +194,7 @@ function VettedModels({ onOllama, busy, installed, toFolder, fallback = null }: 
   useEffect(() => {
     let on = true;
     fetchApi<VettedList>('local-models/catalog?licence=all')
-      .then((r) => on && setList(r))
+      .then((r) => on && (Array.isArray(r?.models) ? setList(r) : setFailed(true)))
       .catch(() => on && setFailed(true));
     return () => {
       on = false;
@@ -338,7 +390,7 @@ function FindModel({ onDownload, busy, installed }: { onDownload: (name: string)
 }
 
 export function LocalModelsPanel({ saved, onSave, onClear, onCancel, saving }: {
-  saved: Partial<LocalSetup> | undefined;
+  saved: SavedLocal | undefined;
   onSave: (setup: LocalSetup) => void;
   onClear?: () => void;
   onCancel?: () => void;
@@ -359,12 +411,23 @@ export function LocalModelsPanel({ saved, onSave, onClear, onCancel, saving }: {
   const [pulling, setPulling] = useState<string | null>(null);
   const [looking, setLooking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const savedHeaders = Object.keys(saved?.headers ?? {});
+  const [network, setNetwork] = useState<ConnectionValue>(() => emptyConnection(savedHeaders, saved?.proxy ?? ''));
+  const [profiles, setProfiles] = useState<Record<string, ModelProfile>>(saved?.profiles ?? {});
+  const [rechecking, setRechecking] = useState<string[]>([]);
+  const networkBody = () => ({
+    headers: headersObject(network.headers),
+    ca_cert: network.clear_ca_cert ? '' : network.ca_cert.trim() || null,
+    proxy: network.proxy,
+  });
 
   const look = useCallback(async (endpoint: string, apiKey: string) => {
     setLooking(true);
     setError(null);
     try {
-      const found = await fetchApi<LocalServer>('local-models/look', json({ endpoint, api_key: apiKey.startsWith('••') ? null : apiKey || null }));
+      const found = await fetchApi<LocalServer>('local-models/look', json({
+        endpoint, api_key: apiKey.startsWith('••') ? null : apiKey || null, ...networkBody(), use_saved: Boolean(saved?.endpoint),
+      }));
       setServer(found);
       setAddress(found.endpoint);
     } catch (e) {
@@ -373,7 +436,28 @@ export function LocalModelsPanel({ saved, onSave, onClear, onCancel, saving }: {
     } finally {
       setLooking(false);
     }
-  }, [t]);
+  }, [t, network, saved?.endpoint]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Checking again: the results are saved with the server's setting when each model is done (minutes on a CPU).
+  useEffect(() => {
+    if (!rechecking.length) return;
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      fetchApi<Record<string, SavedLocal | undefined>>('users/ai-provider-keys').then((all) => {
+        const now = all?.ollama?.profiles ?? {};
+        setProfiles(now);
+        const left = rechecking.filter((m) => !now[m]?.checked_at || now[m]?.checked_at === profiles[m]?.checked_at);
+        if (!left.length || Date.now() - started > 10 * 60_000) setRechecking([]);
+      }).catch(() => undefined);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [rechecking]); // eslint-disable-line react-hooks/exhaustive-deps
+  const checkAgain = () => {
+    const chosen = (saved?.models ?? []).filter((m) => models.includes(m));
+    fetchApi('users/ai-provider-keys/ollama/check', json({ models: chosen }))
+      .then(() => setRechecking(chosen))
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : t('search_failed')));
+  };
 
   const detect = useCallback(async () => {
     setServers(null);
@@ -430,6 +514,7 @@ export function LocalModelsPanel({ saved, onSave, onClear, onCancel, saving }: {
 
   return (
     <div className="flex flex-col gap-5">
+      <RunningHere />
       {!can.this_machine ? (
         <>
           <Alert title={t('hosted_title')} action={<Button asChild size="sm" variant="outline"><a href={DESKTOP} target="_blank" rel="noreferrer"><Monitor />{t('get_desktop')}</a></Button>}>
@@ -446,7 +531,7 @@ export function LocalModelsPanel({ saved, onSave, onClear, onCancel, saving }: {
                     <span className="block truncate text-xs text-muted-foreground">{t(m.why)}</span>
                   </span>
                   <span className="text-xs tabular-nums text-muted-foreground">{gigabytes(m.size)}</span>
-                  <a className="text-xs" href={`https://huggingface.co/models?search=${encodeURIComponent(m.label)}`} target="_blank" rel="noreferrer">Hugging Face</a>
+                  <a className="text-xs" href={`https://huggingface.co/models?search=${encodeURIComponent(m.label)}`} target="_blank" rel="noreferrer"><UiText s="Hugging Face" /></a>
                 </li>
               ))}
             </ul>
@@ -485,18 +570,35 @@ export function LocalModelsPanel({ saved, onSave, onClear, onCancel, saving }: {
           </div>
         </Field>
         {error ? <p className="m-0 text-sm text-destructive" role="alert">{error}</p> : null}
+        <details className="rounded-lg border px-3 py-2" open={Boolean(savedHeaders.length || saved?.has_ca_cert || saved?.proxy)}>
+          <summary className="cursor-pointer text-sm font-medium">{t('company_network')}</summary>
+          <div className="pb-2 pt-3">
+            <ModelConnectionFields value={network} onChange={setNetwork} savedHeaderNames={savedHeaders} hasCaCert={saved?.has_ca_cert} />
+          </div>
+        </details>
       </form>
 
       {server ? (
         <section className="flex flex-col gap-2" aria-label={t('use_these')}>
-          <span className="text-sm font-medium">{ts('enabled_models_label')}</span>
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium">{ts('enabled_models_label')}</span>
+            {saved?.endpoint && saved.endpoint === server.endpoint && (saved.models ?? []).some((m) => models.includes(m)) ? (
+              <Button type="button" variant="ghost" size="sm" disabled={rechecking.length > 0} onClick={checkAgain}><RefreshCw />{t('check_again')}</Button>
+            ) : null}
+          </div>
           <ul className="m-0 flex max-h-64 list-none flex-col divide-y overflow-y-auto rounded-lg border p-0">
             {server.models.map((m) => {
               const on = models.includes(m.id);
               return (
                 <li key={m.id} className="flex items-center gap-3 px-3 py-2">
                   <Checkbox id={`${id}-${m.id}`} checked={on} onCheckedChange={(v) => toggle(m.id, v === true)} />
-                  <label htmlFor={`${id}-${m.id}`} className="min-w-0 flex-1 cursor-pointer truncate text-sm" title={m.id}>{m.id}</label>
+                  <label htmlFor={`${id}-${m.id}`} className="min-w-0 flex-1 cursor-pointer text-sm" title={m.id}>
+                    <span className="block truncate">{m.id}</span>
+                    {/* What the automatic check found, once saved: it decides history size, time limits and Agent use. */}
+                    {on && saved?.endpoint === server.endpoint && (saved?.models ?? []).includes(m.id) ? (
+                      <ModelCheckLine profile={profiles[m.id]} checking={rechecking.includes(m.id)} />
+                    ) : null}
+                  </label>
                   {m.size ? <span className="text-xs tabular-nums text-muted-foreground">{gigabytes(m.size)}</span> : null}
                   {on ? null : server.kind === 'ollama' ? (
                     <Button type="button" size="icon-sm" variant="ghost" aria-label={t('delete_model', { model: m.id })} onClick={() => dialog.confirm({
@@ -576,7 +678,7 @@ export function LocalModelsPanel({ saved, onSave, onClear, onCancel, saving }: {
         <span className="flex gap-2">
         {onCancel ? <Button type="button" variant="outline" onClick={onCancel}>{ts('cancel')}</Button> : null}
         <Button type="button" disabled={!server || models.length === 0 || saving}
-          onClick={() => server && onSave({ endpoint: server.endpoint, kind: server.kind, api_key: key, models: [first, ...models.filter((m) => m !== first)].filter(Boolean), model: first, options })}>
+          onClick={() => server && onSave({ endpoint: server.endpoint, kind: server.kind, api_key: key, models: [first, ...models.filter((m) => m !== first)].filter(Boolean), model: first, options, ...networkBody() })}>
           {saving ? <Spinner /> : null}{t('save')}
         </Button>
         </span>

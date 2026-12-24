@@ -22,7 +22,7 @@ MAX_SLIDES = 30
 
 
 @asynccontextmanager
-async def _slide_page():
+async def _slide_page(scale: float = 1):
     """The slide-render page, open and ready, in the shared headless browser."""
     from playwright.async_api import async_playwright  # type: ignore
 
@@ -33,7 +33,7 @@ async def _slide_page():
     async with browser_slot(), async_playwright() as pw:
         browser = await launch_chromium(pw)
         try:
-            page = await browser.new_page(viewport={"width": 960, "height": 540}, device_scale_factor=1)
+            page = await browser.new_page(viewport={"width": 960, "height": 540}, device_scale_factor=scale)
             await guard(page)
             await page.goto(f"{base}/embed/slide-render", wait_until="load", timeout=30000)
             await page.wait_for_function("() => typeof window.__renderSlides === 'function'", timeout=20000)
@@ -43,7 +43,7 @@ async def _slide_page():
 
 
 async def render_slide_images(body: Dict[str, Any], *, max_slides: int = MAX_SLIDES,
-                              quality: int = 70) -> List[Optional[bytes]]:
+                              quality: int = 70, scale: float = 1) -> List[Optional[bytes]]:
     """A JPEG per slide (None where one couldn't be drawn; [] when the browser isn't available). Never raises."""
     slides = list((body or {}).get("slides") or [])[:max_slides]
     if not slides:
@@ -51,7 +51,7 @@ async def render_slide_images(body: Dict[str, Any], *, max_slides: int = MAX_SLI
     payload = {**body, "slides": slides}
     out: List[Optional[bytes]] = [None] * len(slides)
     try:
-        async with _slide_page() as page:
+        async with _slide_page(scale) as page:
             drawn = await page.evaluate("(b) => window.__renderSlides(b)", payload)
             for i in range(min(int(drawn or 0), len(slides))):
                 try:

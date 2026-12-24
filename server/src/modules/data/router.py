@@ -93,10 +93,6 @@ else:
     DeltaIcebergConnector = None  # type: ignore
 import sqlalchemy as sa
 
-try:
-    from src.modules.data.services.cube_modeling_service import cube_modeling_service
-except ImportError:
-    cube_modeling_service = None  # Optional: Cube.js modeling not installed
 from src.modules.authentication.deps.auth_bearer import current_user_payload
 from src.modules.data.schemas import (
     BusinessMetadataUpdate,
@@ -252,15 +248,11 @@ def _strip_schema_sample_data(schema: Any) -> Any:
         return schema
     if not isinstance(schema, dict):
         return schema
-    safe_schema = copy.deepcopy(schema)
-    tables = safe_schema.get("tables")
-    if isinstance(tables, list):
-        for table in tables:
-            if isinstance(table, dict):
-                table.pop("sample_data", None)
-                table.pop("sample_rows", None)
-                table.pop("samples", None)
-    return safe_schema
+    tables = schema.get("tables")
+    if not isinstance(tables, list):
+        return schema
+    samples = ("sample_data", "sample_rows", "samples")
+    return {**schema, "tables": [{k: v for k, v in t.items() if k not in samples} if isinstance(t, dict) else t for t in tables]}
 
 
 def _sanitize_data_source_payload(payload: Any) -> Any:
@@ -1360,31 +1352,16 @@ async def get_data_sources(
                     )
                 )
             else:
-                if token_org_id:
-                    accessible_source_ids.update(
-                        await DataSourceAccessService.list_accessible_source_ids(
-                            user_id,
-                            str(token_org_id),
-                            permission=list_permission,
-                            session=db,
-                        )
+                contexts = [(str(token_org_id), None)] if token_org_id else []
+                contexts += [
+                    (str(p.organization_id) if p.organization_id else None, str(p.id))
+                    for p in user_projects
+                ]
+                accessible_source_ids.update(
+                    await DataSourceAccessService.list_accessible_source_ids_many(
+                        user_id, contexts, permission=list_permission, session=db
                     )
-                for project in user_projects:
-                    pid = str(project.id)
-                    org_id = (
-                        str(project.organization_id)
-                        if project.organization_id
-                        else None
-                    )
-                    accessible_source_ids.update(
-                        await DataSourceAccessService.list_accessible_source_ids(
-                            user_id,
-                            org_id,
-                            project_id=pid,
-                            permission=list_permission,
-                            session=db,
-                        )
-                    )
+                )
 
             from src.modules.data.services.data_sources_crud import DataSourceResponse
 
@@ -4115,112 +4092,83 @@ async def analyze_data_source_for_cube(request: Dict[str, Any]):
             f"/cube-modeling/analyze: data_source_id={data_source_id} collected {len(data) if data else 0} rows; connection_info_present={bool(connection_info)}"
         )
 
-        # Legacy Cube.js analyzer (optional). When absent, use the native semantic layer
-        # (metrics/dimensions in Postgres) — Cube.js is not required for EE deployments.
-        if not cube_modeling_service:
-            from src.core.edition import is_ee_enabled
+        # Native semantic layer (metrics/dimensions in Postgres) — Cube.js is not required.
+        from src.core.edition import is_ee_enabled
 
-            if not is_ee_enabled():
-                raise HTTPException(
-                    status_code=503, detail="Cube.js modeling service is not available"
-                )
-            from src.modules.data.services.data_connectivity_service import (
-                DataConnectivityService,
+        if not is_ee_enabled():
+            raise HTTPException(
+                status_code=503, detail="Semantic modeling requires Enterprise Edition"
             )
-
-            try:
-                from src.modules.ai.services.semantic_layer_db import semantic_layer_db
-            except ImportError:
-                raise HTTPException(
-                    status_code=503,
-                    detail="Semantic modeling is not available in this edition",
-                )
-
-            schema_result = await DataConnectivityService().get_source_schema(
-                data_source_id
-            )
-            if not schema_result.get("success"):
-                raise HTTPException(
-                    status_code=404,
-                    detail=schema_result.get("error") or "Data source schema not found",
-                )
-            gen = await semantic_layer_db.auto_generate_from_schema(
-                data_source_id=data_source_id,
-                schema=schema_result.get("schema") or {},
-                project_id=None,
-            )
-            if not gen.get("success"):
-                raise HTTPException(
-                    status_code=500,
-                    detail=gen.get("error") or "Semantic auto-generate failed",
-                )
-            metrics_n = int(gen.get("metrics_imported") or 0)
-            dims_n = int(gen.get("dimensions_imported") or 0)
-            return {
-                "success": True,
-                "engine": "aicser_semantic",
-                "fallback_model": {"engine": "aicser_semantic"},
-                "message": (
-                    "Draft metrics and dimensions were generated from your physical "
-                    "schema (native semantic layer; Cube.js not required)."
-                ),
-                "analysis": {
-                    "row_count": len(data) if data else None,
-                    "column_count": None,
-                    "measures": [{"name": f"metric_{i}"} for i in range(metrics_n)],
-                    "dimensions": [{"name": f"dimension_{i}"} for i in range(dims_n)],
-                    "metrics_imported": metrics_n,
-                    "dimensions_imported": dims_n,
-                    "join_paths_available": gen.get("join_paths_available"),
-                },
-            }
-        mid_ts = time.time()
-        logger.info(f"/cube-modeling/analyze calling analyzer: ts={mid_ts}")
-        result = await cube_modeling_service.analyze_data_source(
-            data_source_id=data_source_id, data=data, connection_info=connection_info
-        )
-        end_ts = time.time()
-        print(
-            f"EXIT /cube-modeling/analyze ts={end_ts} duration={end_ts-start_ts:.3f} analyzer_duration={end_ts-mid_ts:.3f} success={bool(result and result.get('success'))}"
-        )
-        logger.info(
-            f"/cube-modeling/analyze exit: ts={end_ts} duration={end_ts-start_ts:.3f}s analyzer_duration={end_ts-mid_ts:.3f}s result_success={bool(result and result.get('success'))}"
+        from src.modules.data.services.data_connectivity_service import (
+            DataConnectivityService,
         )
 
-        return result
+        try:
+            from src.modules.ai.services.semantic_layer_db import semantic_layer_db
+        except ImportError:
+            raise HTTPException(
+                status_code=503,
+                detail="Semantic modeling is not available in this edition",
+            )
 
+        schema_result = await DataConnectivityService().get_source_schema(
+            data_source_id
+        )
+        if not schema_result.get("success"):
+            raise HTTPException(
+                status_code=404,
+                detail=schema_result.get("error") or "Data source schema not found",
+            )
+        gen = await semantic_layer_db.auto_generate_from_schema(
+            data_source_id=data_source_id,
+            schema=schema_result.get("schema") or {},
+            project_id=None,
+        )
+        if not gen.get("success"):
+            raise HTTPException(
+                status_code=500,
+                detail=gen.get("error") or "Semantic auto-generate failed",
+            )
+        metrics_n = int(gen.get("metrics_imported") or 0)
+        dims_n = int(gen.get("dimensions_imported") or 0)
+        return {
+            "success": True,
+            "engine": "aicser_semantic",
+            "fallback_model": {"engine": "aicser_semantic"},
+            "message": (
+                "Draft metrics and dimensions were generated from your physical "
+                "schema (native semantic layer; Cube.js not required)."
+            ),
+            "analysis": {
+                "row_count": len(data) if data else None,
+                "column_count": None,
+                "measures": [{"name": f"metric_{i}"} for i in range(metrics_n)],
+                "dimensions": [{"name": f"dimension_{i}"} for i in range(dims_n)],
+                "metrics_imported": metrics_n,
+                "dimensions_imported": dims_n,
+                "join_paths_available": gen.get("join_paths_available"),
+            },
+        }
+
+    except HTTPException:
+        raise
     except Exception as e:
-        import traceback
-
-        traceback.print_exc()
-        logger.exception(f"❌ Cube modeling analysis failed: {str(e)}")
+        logger.exception(f"❌ Semantic modeling analysis failed: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.post("/cube-modeling/deploy")
 async def deploy_cube_schema(request: Dict[str, Any]):
-    """Deploy generated Cube.js schema to server"""
-    try:
-        data_source_id = request.get("data_source_id")
-        yaml_schema = request.get("yaml_schema")
-
-        if not data_source_id or not yaml_schema:
-            raise HTTPException(
-                status_code=400, detail="data_source_id and yaml_schema are required"
-            )
-        if not cube_modeling_service:
-            raise HTTPException(
-                status_code=503, detail="Cube.js modeling service is not available"
-            )
-        result = await cube_modeling_service.deploy_schema_to_cube(
-            data_source_id=data_source_id, yaml_schema=yaml_schema
+    """Legacy Cube.js deploy endpoint (removed; use native semantic layer)."""
+    data_source_id = request.get("data_source_id")
+    yaml_schema = request.get("yaml_schema")
+    if not data_source_id or not yaml_schema:
+        raise HTTPException(
+            status_code=400, detail="data_source_id and yaml_schema are required"
         )
-
-        return result
-
-    except Exception as e:
-        logger.error(f"❌ Cube schema deployment failed: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+    raise HTTPException(
+        status_code=503, detail="Cube.js modeling service is not available"
+    )
 
 
 # Warehouse connection endpoint - PRIMARY endpoint
@@ -4401,18 +4349,6 @@ async def connect_enterprise_warehouse_legacy(
 
         asyncio.create_task(_build_schema_index_after_connect())
 
-        # Also try Cube.js modeling (optional, don't fail if this fails)
-        cube_result = None
-        if cube_modeling_service:
-            try:
-                cube_result = await cube_modeling_service.connect_enterprise_warehouse(
-                    connection_config
-                )
-            except Exception as cube_error:
-                logger.warning(
-                    f"⚠️ Cube.js modeling integration failed (non-critical): {str(cube_error)}"
-                )
-
         return {
             "success": True,
             "message": "Warehouse connected successfully",
@@ -4433,7 +4369,7 @@ async def connect_enterprise_warehouse_legacy(
                 connection_result.get("connection_info")
             )
             or connection_result.get("connection_info"),
-            "cube_modeling": cube_result if cube_result else None,
+            "cube_modeling": None,
         }
     except HTTPException:
         raise
@@ -6768,292 +6704,9 @@ async def connect_delta_iceberg(
 # ---------------------------------------------------------------------------
 
 
-class StreamCreateRequest(BaseModel):
-    data_source_id: str
-    kafka_brokers: str
-    topic: str
-    consumer_group: str = "aiser"
-    format: str = "JSONEachRow"
-    target_table: str
-    columns: list[dict]  # [{"name": str, "ch_type": str}]
-    streaming_mode: str = "realtime"  # realtime | microbatch
+from src.modules.data.streaming_router import router as streaming_router
 
-
-class KafkaBrokersTestRequest(BaseModel):
-    kafka_brokers: str
-    topic: Optional[str] = None
-
-
-async def _streams_user_org(
-    current_token: Union[str, dict],
-    db: AsyncSession,
-) -> tuple[str, str]:
-    """Return (user_id, org_id) for stream APIs."""
-    user_payload = (
-        current_token
-        if isinstance(current_token, dict)
-        else extract_user_payload(current_token)
-    )
-    user_id = str(
-        (user_payload or {}).get("id")
-        or (user_payload or {}).get("user_id")
-        or (user_payload or {}).get("sub")
-        or ""
-    ).strip()
-    if not user_id:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"message": "Authentication required"},
-        )
-    org_id = await get_user_organization_id(user_id, db)
-    if not org_id and user_payload:
-        org_id = (
-            str(
-                user_payload.get("organization_id") or user_payload.get("org_id") or ""
-            ).strip()
-            or None
-        )
-    if not org_id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={
-                "message": "Join or select an organization to manage stream ingestion."
-            },
-        )
-    return user_id, org_id
-
-
-@router.post(
-    "/streams/test-kafka", dependencies=[Depends(require_plan_feature("streaming"))]
-)
-async def test_kafka_brokers(
-    request: KafkaBrokersTestRequest,
-    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
-):
-    """Verify Kafka broker connectivity (and optional topic) before creating a stream."""
-    import asyncio
-
-    _ = current_token
-    brokers = (request.kafka_brokers or "").strip()
-    if not brokers:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"message": "kafka_brokers is required"},
-        )
-    from src.shared.datasource_target import brokers_refusal
-
-    refusal = await brokers_refusal(brokers)
-    if refusal:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"message": refusal})
-    try:
-        from kafka import KafkaAdminClient  # type: ignore
-    except ImportError:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={"message": "kafka-python not installed on server"},
-        ) from None
-
-    def _probe():
-        admin = KafkaAdminClient(
-            bootstrap_servers=[b.strip() for b in brokers.split(",") if b.strip()],
-            request_timeout_ms=10000,
-        )
-        try:
-            return set(admin.list_topics())
-        finally:
-            admin.close()
-
-    try:
-        topics = await asyncio.to_thread(_probe)
-    except Exception as e:
-        return {"success": False, "error": str(e)}
-
-    topic = (request.topic or "").strip()
-    out: dict = {"success": True, "topic_count": len(topics)}
-    if topic:
-        out["topic_found"] = topic in topics
-        if topic not in topics:
-            out["message"] = f"Broker OK but topic '{topic}' was not found"
-    else:
-        out["message"] = "Kafka brokers reachable"
-    return out
-
-
-@router.post("/streams", dependencies=[Depends(require_plan_feature("streaming"))])
-async def create_stream(
-    request: StreamCreateRequest,
-    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
-    db: AsyncSession = Depends(get_async_session),
-):
-    """Create a ClickHouse Kafka engine stream into a MergeTree landing table (org-scoped)."""
-    from src.enterprise.modules.data.services.streaming_ingestion_service import (
-        StreamDefinition,
-        ColumnDef,
-        StreamingIngestionService,
-    )
-
-    mode = (request.streaming_mode or "realtime").strip().lower()
-    if mode not in ("realtime", "microbatch"):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail={"message": "streaming_mode must be 'realtime' or 'microbatch'."},
-        )
-
-    try:
-        _uid, org_id = await _streams_user_org(current_token, db)
-
-        defn = StreamDefinition(
-            data_source_id=request.data_source_id,
-            kafka_brokers=request.kafka_brokers.strip(),
-            topic=request.topic.strip(),
-            consumer_group=(request.consumer_group or "aiser").strip(),
-            format=request.format.strip(),
-            target_table=request.target_table.strip(),
-            columns=[ColumnDef(**c) for c in request.columns],
-            streaming_mode=mode,
-        )
-        svc = StreamingIngestionService(db)
-        result = await svc.create_stream(defn, org_id)
-        if not result.get("success"):
-            err = result.get("error", "Stream creation failed")
-            logger.warning("create_stream rejected: %s", err)
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail={"message": err}
-            )
-        return result
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"❌ create_stream failed: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail={
-                "message": "Could not create the stream. Try again or contact support."
-            },
-        ) from e
-
-
-@router.get("/streams", dependencies=[Depends(require_plan_feature("streaming"))])
-async def list_streams(
-    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
-    db: AsyncSession = Depends(get_async_session),
-):
-    """List stream definitions for the organisation."""
-    from src.enterprise.modules.data.services.streaming_ingestion_service import (
-        StreamingIngestionService,
-    )
-
-    try:
-        _uid, org_id = await _streams_user_org(current_token, db)
-        svc = StreamingIngestionService(db)
-        return {"streams": await svc.list_streams(org_id)}
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"❌ list_streams failed: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail={"message": "Could not load streams."},
-        ) from e
-
-
-@router.get(
-    "/streams/{stream_id}/status",
-    dependencies=[Depends(require_plan_feature("streaming"))],
-)
-async def get_stream_status(
-    stream_id: str,
-    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
-    db: AsyncSession = Depends(get_async_session),
-):
-    """Get consumer lag and throughput for a stream."""
-    from src.enterprise.modules.data.services.streaming_ingestion_service import (
-        StreamingIngestionService,
-    )
-
-    try:
-        _uid, org_id = await _streams_user_org(current_token, db)
-        svc = StreamingIngestionService(db)
-        out = await svc.get_stream_status(stream_id, org_id)
-        if out.get("error"):
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail={"message": out["error"]}
-            )
-        return out
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"get_stream_status failed: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail={"message": "Could not load stream status."},
-        ) from e
-
-
-@router.post(
-    "/streams/{stream_id}/test",
-    dependencies=[Depends(require_plan_feature("streaming"))],
-)
-async def test_stream(
-    stream_id: str,
-    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
-    db: AsyncSession = Depends(get_async_session),
-):
-    """Peek at rows from the Kafka engine table (debug)."""
-    from src.enterprise.modules.data.services.streaming_ingestion_service import (
-        StreamingIngestionService,
-    )
-
-    try:
-        _uid, org_id = await _streams_user_org(current_token, db)
-        svc = StreamingIngestionService(db)
-        out = await svc.test_stream(stream_id, org_id)
-        if isinstance(out, dict) and out.get("error"):
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail={"message": out["error"]}
-            )
-        return out
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"test_stream failed: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail={"message": "Could not sample stream data."},
-        ) from e
-
-
-@router.delete(
-    "/streams/{stream_id}", dependencies=[Depends(require_plan_feature("streaming"))]
-)
-async def delete_stream(
-    stream_id: str,
-    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
-    db: AsyncSession = Depends(get_async_session),
-):
-    """Drop Kafka engine table + MV and remove the stream record (landing MergeTree kept)."""
-    from src.enterprise.modules.data.services.streaming_ingestion_service import (
-        StreamingIngestionService,
-    )
-
-    try:
-        _uid, org_id = await _streams_user_org(current_token, db)
-        svc = StreamingIngestionService(db)
-        result = await svc.delete_stream(stream_id, org_id)
-        if result.get("error"):
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail={"message": result["error"]},
-            )
-        return result
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"delete_stream failed: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail={"message": "Could not remove the stream."},
-        ) from e
+router.include_router(streaming_router)
 
 
 @router.get("/schema/{data_source_id}/export")

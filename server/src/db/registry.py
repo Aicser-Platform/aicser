@@ -177,7 +177,7 @@ if is_ee_enabled():
 
     try:
         from src.modules.agent.models import (AgentArtifact, AgentDevice, AgentMemory, AgentOrgPolicy, AgentRun, AgentSchedule,
-                                              AgentSkill, AgentStep, OrgAgent, Workflow, WorkflowApproval,
+                                              AgentSkill, AgentStep, Workflow, WorkflowApproval,
                                               WorkflowRun, WorkflowVersion)
     except ImportError:
         pass

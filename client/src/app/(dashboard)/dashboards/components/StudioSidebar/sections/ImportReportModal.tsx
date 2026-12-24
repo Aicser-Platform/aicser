@@ -16,6 +16,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/
 import { notify } from '@/lib/ui/notify';
 import { useDataSources } from '@/hooks/useDataSources';
 import { fetchApi } from '@/utils/api';
+import { useUiText } from '@/lib/i18n/uiText';
 
 const ACCEPT = '.pbix,.pbit,.twb,.twbx';
 
@@ -32,6 +33,7 @@ type ReportRow = {
 /** Power BI or Tableau files, rebuilt here by the Agent on a connection the person picks. Several
  *  files show an inventory first (what each holds, what they share) so a move can be planned. */
 export function ImportReportModal({ open, projectId, onClose }: { open: boolean; projectId?: string | null; onClose: () => void }) {
+  const uiText = useUiText();
   const t = useTranslations('dashboard_tabs');
   const router = useRouter();
   const message = notify;
@@ -144,7 +146,7 @@ export function ImportReportModal({ open, projectId, onClose }: { open: boolean;
                 {files.map((f) => (
                   <li key={f.name} className="flex items-center justify-between gap-2">
                     <span className="truncate">{f.name}</span>
-                    <Button variant="ghost" size="icon-xs" aria-label="Remove" onClick={() => onFiles(files.filter((file) => file.name !== f.name))}>
+                    <Button variant="ghost" size="icon-xs" aria-label={uiText("Remove")} onClick={() => onFiles(files.filter((file) => file.name !== f.name))}>
                       <X />
                     </Button>
                   </li>

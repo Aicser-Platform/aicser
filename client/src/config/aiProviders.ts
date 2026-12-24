@@ -13,7 +13,15 @@ const LOGOS: Record<string, string> = {
   // Gemini – Lobe Icons (reliable CDN)
   google: 'https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/gemini-color.png',
   gemini: 'https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/gemini-color.png',
+  // AWS Bedrock and Google Vertex AI – Lobe Icons (same source as Gemini); without these the cards fell back to a
+  // generic robot icon.
+  bedrock: 'https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/bedrock-color.png',
+  aws_bedrock: 'https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/bedrock-color.png',
+  vertex: 'https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/vertexai-color.png',
+  vertex_ai: 'https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/vertexai-color.png',
+  google_vertex_ai: 'https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/vertexai-color.png',
   ollama: 'https://cdn.simpleicons.org/ollama/000000',
+  aicser: '/aicser_logo.png',  // Aicser's own model (AicserAI runtime)
   groq: 'https://cdn.simpleicons.org/groq/F4A261',
   cohere: 'https://cdn.simpleicons.org/cohere/FF6B35',
   deepseek: 'https://cdn.simpleicons.org/deepseek/4D6BFE',

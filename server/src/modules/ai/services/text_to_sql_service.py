@@ -91,9 +91,45 @@ def is_read_only_sql(sql: str) -> bool:
     return first_token.value.lower() in _READ_ONLY_STARTS
 
 
-def render_schema(schema: dict[str, Any], max_tables: int = 40, max_cols: int = 60) -> str:
+_WORD = re.compile(r"[a-z0-9]+")
+_STOP = frozenset({"the", "and", "for", "with", "from", "what", "which", "show", "list", "how", "many", "much", "per",
+                   "by", "of", "in", "on", "to", "a", "an", "is", "are", "was", "were", "me", "all", "each", "top",
+                   "total", "count", "number", "average", "sum", "last", "this", "that", "give", "find", "get"})
+
+
+def _words(text: str) -> set[str]:
+    """Words of a name or a question: snake_case and camelCase split, a trailing s dropped (orders → order)."""
+    spaced = re.sub(r"([a-z])([A-Z])", r"\1 \2", text or "").replace("_", " ").lower()
+    out = set()
+    for w in _WORD.findall(spaced):
+        if len(w) > 2 and w not in _STOP:
+            out.add(w[:-1] if w.endswith("s") and len(w) > 3 else w)
+    return out
+
+
+def rank_tables(tables: list[dict[str, Any]], question: str) -> list[dict[str, Any]]:
+    """The tables a question is most likely about first: words of the question in a table's name count three times
+    as much as in its columns. Ties keep their stored order, so a question with no match sees the usual list."""
+    asked = _words(question)
+    if not asked:
+        return list(tables)
+
+    def score(item: tuple[int, dict[str, Any]]) -> tuple[int, int]:
+        i, t = item
+        name = _words(str(t.get("name") or t.get("table") or ""))
+        cols = set().union(*[_words(str(c.get("name") or "")) for c in (t.get("columns") or []) if isinstance(c, dict)]) \
+            if t.get("columns") else set()
+        return (-(3 * len(asked & name) + len(asked & cols)), i)
+
+    return [t for _, t in sorted(enumerate(tables), key=score)]
+
+
+def render_schema(schema: dict[str, Any], max_tables: int = 40, max_cols: int = 60, question: str = "") -> str:
     schema = schema or {}
     tables = schema.get("tables") or []
+    if question and len(tables) > max_tables:
+        # Only max_tables fit in the prompt: the ones the question is about, not the first ones stored.
+        tables = rank_tables(tables, question)
     # Multi-sheet file sources load into DuckDB under prefixed physical names
     # (e.g. "sheet_6_fact_marketing_campaign"). The stored schema lists friendly
     # names but execution needs the physical ones, so present those to the LLM.
@@ -132,7 +168,7 @@ def build_messages(question: str, schema: dict[str, Any], dialect: str) -> list[
         "- Use only the given tables and columns; do not invent names.\n"
         "- JOIN only when both tables list the same key column. Never invent a column to force a JOIN.\n"
         "- Add a reasonable LIMIT when the question implies a preview.\n\n"
-        f"Schema:\n{render_schema(schema)}"
+        f"Schema:\n{render_schema(schema, question=question)}"
     )
     return [
         {"role": "system", "content": system},

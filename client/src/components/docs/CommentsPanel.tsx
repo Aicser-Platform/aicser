@@ -10,6 +10,7 @@ import { Textarea } from '@/components/aicser-ui/textarea';
 import { commentRanges } from '@/lib/docs/commentMark';
 import { cn } from '@/lib/ui/utils';
 import { fetchApi } from '@/utils/api';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 export type DocComment = {
   id: string;
@@ -56,6 +57,7 @@ export function CommentsPanel({
   onAskAicser?: (request: string, quote: string | null) => void;
   onClose: () => void;
 }>) {
+  const uiText = useUiText();
   const qc = useQueryClient();
   const key = ['doc-comments', documentId];
   const comments = useQuery({
@@ -129,12 +131,12 @@ export function CommentsPanel({
   const resolved = threads.filter((t) => t.root.resolved);
 
   return (
-    <aside className="flex h-full w-full flex-col border-l bg-background" aria-label="Comments">
+    <aside className="flex h-full w-full flex-col border-l bg-background" aria-label={uiText("Comments")}>
       <header className="flex items-center justify-between gap-2 border-b px-3 py-2">
         <h2 className="m-0 flex items-center gap-2 text-sm font-semibold">
-          <MessageSquare className="size-4" aria-hidden="true" /> Comments
+          <MessageSquare className="size-4" aria-hidden="true" /> <UiText s="Comments" />
         </h2>
-        <Button size="icon-sm" variant="ghost" aria-label="Close comments" onClick={onClose}>
+        <Button size="icon-sm" variant="ghost" aria-label={uiText("Close comments")} onClick={onClose}>
           <X />
         </Button>
       </header>
@@ -142,7 +144,7 @@ export function CommentsPanel({
         {draft ? (
           <Composer
             quote={draft.quote}
-            placeholder="Comment, or @Aicser to ask for a change"
+            placeholder={uiText("Comment, or @Aicser to ask for a change")}
             busy={add.isPending}
             onCancel={onDraftDone}
             onSubmit={(t) => void startThread(t)}
@@ -150,7 +152,7 @@ export function CommentsPanel({
         ) : null}
         {!open.length && !draft ? (
           <p className="m-0 text-sm text-muted-foreground">
-            Select words and press Comment to start a thread. Write @Aicser in a comment to have Aicser act on it.
+            <UiText s="Select words and press Comment to start a thread. Write @Aicser in a comment to have Aicser act on it." />
           </p>
         ) : null}
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
@@ -193,7 +195,7 @@ export function CommentsPanel({
                       <strong>{t.root.author}</strong>: {t.root.body}
                     </p>
                     <Button size="xs" variant="link" className="px-0" onClick={() => patch.mutate({ id: t.root.id, resolved: false })}>
-                      Reopen
+                      <UiText s="Reopen" />
                     </Button>
                   </li>
                 ))}
@@ -213,6 +215,7 @@ function Composer({
   onCancel,
   onSubmit,
 }: Readonly<{ quote?: string | null; placeholder: string; busy?: boolean; onCancel?: () => void; onSubmit: (text: string) => void }>) {
+  const uiText = useUiText();
   const [text, setText] = useState('');
   const send = () => {
     if (!text.trim()) return;
@@ -224,7 +227,7 @@ function Composer({
       {quote ? <p className="m-0 truncate text-xs italic text-muted-foreground">“{quote}”</p> : null}
       <Textarea
         autoFocus={!!onCancel}
-        aria-label="Comment"
+        aria-label={uiText("Comment")}
         placeholder={placeholder}
         className="min-h-16 text-sm"
         value={text}
@@ -236,11 +239,11 @@ function Composer({
       <div className="flex justify-end gap-2">
         {onCancel ? (
           <Button size="xs" variant="ghost" onClick={onCancel}>
-            Cancel
+            <UiText s="Cancel" />
           </Button>
         ) : null}
         <Button size="xs" onClick={send} disabled={!text.trim() || busy}>
-          Comment
+          <UiText s="Comment" />
         </Button>
       </div>
     </div>
@@ -268,6 +271,7 @@ function Thread({
   onResolve: () => void;
   onDelete: (id: string) => void;
 }>) {
+  const uiText = useUiText();
   const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
   return (
     <li
@@ -286,7 +290,7 @@ function Thread({
             {c.mine ? (
               <button
                 type="button"
-                aria-label="Delete comment"
+                aria-label={uiText("Delete comment")}
                 className="ml-auto cursor-pointer border-0 bg-transparent p-0 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-destructive"
                 onClick={(e) => {
                   e.stopPropagation();
@@ -302,10 +306,10 @@ function Thread({
       ))}
       {active ? (
         <div onClick={(e) => e.stopPropagation()}>
-          <Composer placeholder="Reply" onSubmit={onReply} />
+          <Composer placeholder={uiText("Reply")} onSubmit={onReply} />
           {canResolve ? (
             <Button size="xs" variant="outline" onClick={onResolve}>
-              <Check /> Resolve
+              <Check /> <UiText s="Resolve" />
             </Button>
           ) : null}
         </div>

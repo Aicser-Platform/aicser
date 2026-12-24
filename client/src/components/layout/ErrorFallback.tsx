@@ -4,6 +4,7 @@ import React from 'react';
 import { Button } from '@/components/aicser-ui/button';
 import { Empty } from '@/components/aicser-ui/empty';
 import { AicserUi } from '@/components/aicser-ui/scope';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 interface ErrorFallbackProps {
   onRetry: () => void;
@@ -15,17 +16,18 @@ interface ErrorFallbackProps {
 // depends on the provider tree it's meant to survive would itself crash
 // the moment it's actually needed.
 export function ErrorFallback({ onRetry }: ErrorFallbackProps) {
+  const uiText = useUiText();
   return (
     <AicserUi>
       <div className="flex min-h-[40vh] items-center justify-center p-6">
         <Empty
-          title="Something went wrong"
-          description="The app hit an unexpected error. You can try again or return to your dashboards."
+          title={uiText("Something went wrong")}
+          description={uiText("The app hit an unexpected error. You can try again or return to your dashboards.")}
           action={(
             <div className="flex justify-center gap-2">
-              <Button onClick={onRetry}>Try again</Button>
+              <Button onClick={onRetry}><UiText s="Try again" /></Button>
               <Button variant="outline" asChild>
-                <a href="/dashboards">Go to dashboards</a>
+                <a href="/dashboards"><UiText s="Go to dashboards" /></a>
               </Button>
             </div>
           )}

@@ -10,6 +10,7 @@ import { Spinner } from '@/components/aicser-ui/spinner';
 import { useFilterOptionsLoader } from '../hooks/useFilterOptionsLoader';
 import type { RuntimeFilter } from '../utils/filterOperators';
 import type { DashboardFilter } from '@/types/dashboard';
+import { useUiText } from '@/lib/i18n/uiText';
 
 type FetchOptionsFn = (
   field: string,
@@ -38,6 +39,7 @@ export function PageFilterValueSelect({
   fallbackDataSourceId,
   fallbackTableName,
 }: Props) {
+  const uiText = useUiText();
   const dataSourceId = filter.dataSourceId || fallbackDataSourceId;
   const tableName = filter.tableName || fallbackTableName;
   const { options, loading } = useFilterOptionsLoader(
@@ -90,7 +92,7 @@ export function PageFilterValueSelect({
             className="h-6 min-w-[6rem] flex-1 border-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
             placeholder={valueAsArray.length ? '' : 'All'}
             value={draft}
-            aria-label="All"
+            aria-label={uiText("All")}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={() => {
               if (draft.trim()) {
@@ -115,7 +117,7 @@ export function PageFilterValueSelect({
               className="border-0"
               value=""
               disabled={loading}
-              placeholder="All"
+              placeholder={uiText("All")}
               searchPlaceholder="All"
               emptyText={loading ? '…' : emptyText}
               options={options.filter((o) => !valueAsArray.includes(o.value))}
@@ -125,7 +127,7 @@ export function PageFilterValueSelect({
         )}
         {loading ? <Spinner /> : null}
         {valueAsArray.length ? (
-          <Button type="button" variant="ghost" size="icon-xs" aria-label="Clear" onClick={() => onChange([])}>
+          <Button type="button" variant="ghost" size="icon-xs" aria-label={uiText("Clear")} onClick={() => onChange([])}>
             <X />
           </Button>
         ) : null}

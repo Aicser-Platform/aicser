@@ -282,3 +282,36 @@ def test_best_available_passes_over_an_own_key_that_has_no_credit():
         key = service._model_availability_cache_key("byok_google", service.available_models["byok_google"])
         if key:
             cache.delete(key)
+
+
+@pytest.mark.asyncio
+async def test_streaming_fallback_reports_the_switch_when_asked(monkeypatch):
+    """The person's chosen model didn't answer: a page that asks is told once, before the other model's words."""
+    import types
+
+    class _FakeStream:
+        def __init__(self, chunks):
+            self._chunks = chunks
+
+        def __aiter__(self):
+            return self._gen()
+
+        async def _gen(self):
+            for c in self._chunks:
+                yield c
+
+    def _chunk(text):
+        return types.SimpleNamespace(choices=[types.SimpleNamespace(delta=types.SimpleNamespace(content=text))])
+
+    async def fake_acompletion(**params):
+        if "deepseek" in params.get("model", ""):
+            raise RateLimitError()
+        return _FakeStream([_chunk("real "), _chunk("answer")])
+
+    monkeypatch.setattr(svc_mod, "acompletion", fake_acompletion)
+    service = _make_service()
+    chunks = [c async for c in service.generate_streaming_completion(
+        prompt="hello", model_id="fake_primary", report_model_switch=True)]
+    switches = [c for c in chunks if isinstance(c, svc_mod.ModelSwitch)]
+    assert len(switches) == 1 and chunks[0] is switches[0]
+    assert "".join(c for c in chunks if not isinstance(c, svc_mod.ModelSwitch)) == "real answer"

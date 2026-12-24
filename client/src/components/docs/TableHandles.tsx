@@ -4,6 +4,7 @@ import type { Editor } from '@tiptap/react';
 import { Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useUiText } from '@/lib/i18n/uiText';
 
 interface Edge {
   top: number;
@@ -16,6 +17,7 @@ interface Edge {
 
 /** A small plus on the table's right or bottom edge when the cursor is in the last column or row. */
 export function TableHandles({ editor }: Readonly<{ editor: Editor }>) {
+  const uiText = useUiText();
   const [edge, setEdge] = useState<Edge | null>(null);
 
   useEffect(() => {
@@ -79,8 +81,8 @@ export function TableHandles({ editor }: Readonly<{ editor: Editor }>) {
           type="button"
           className="doc-table-handle"
           style={{ top: (edge.top + edge.bottom) / 2, left: edge.right + 4 }}
-          aria-label="Add column"
-          title="Add column"
+          aria-label={uiText("Add column")}
+          title={uiText("Add column")}
           onMouseDown={(event) => {
             event.preventDefault();
             add('column');
@@ -94,8 +96,8 @@ export function TableHandles({ editor }: Readonly<{ editor: Editor }>) {
           type="button"
           className="doc-table-handle"
           style={{ top: edge.bottom + 4, left: (edge.left + edge.right) / 2 }}
-          aria-label="Add row"
-          title="Add row"
+          aria-label={uiText("Add row")}
+          title={uiText("Add row")}
           onMouseDown={(event) => {
             event.preventDefault();
             add('row');

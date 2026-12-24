@@ -1,5 +1,5 @@
-import { AppLoadingIndicator } from '@/components/ui/AppLoadingIndicator';
+import { BootSkeleton } from '@/components/ui/BootSkeleton';
 
 export default function RootLoading() {
-  return <AppLoadingIndicator variant="full" />;
+  return <BootSkeleton />;
 }

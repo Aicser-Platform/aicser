@@ -1,7 +1,7 @@
 import type { JSONContent } from '@tiptap/react';
 import type { FieldAttrs } from '@/lib/docs/smartField';
 import type { PresentationBody } from '@/lib/slides/model';
-
+import { appLocale } from '@/lib/i18n/appLocale';
 /** Filling one document or deck from a list: each row of a table becomes its own copy. */
 export interface Table {
   columns: string[];
@@ -91,7 +91,7 @@ export function showText(text: string, values: Record<string, string> | undefine
   if (!text.includes('{{')) return text;
   return text.replace(TOKEN, (all, name: string) => {
     const key = name.toLowerCase();
-    if (key === 'date') return new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+    if (key === 'date') return new Date().toLocaleDateString(appLocale(), { year: 'numeric', month: 'long', day: 'numeric' });
     if (key === 'slide' && at) return String(at.slide);
     if (key === 'slides' && at) return String(at.slides);
     return values?.[name] || all;

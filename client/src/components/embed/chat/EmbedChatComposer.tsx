@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { Mic, Send, Sparkles, Square } from 'lucide-react';
+import { Mic, Send, Square, Wand2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 const MAX_TEXTAREA_PX = 160;
@@ -60,7 +60,7 @@ export function EmbedChatComposer({
       <div className="mt-2 flex items-center gap-2">
         {modeLabel ? (
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-xs text-text-secondary">
-            <Sparkles className="h-3.5 w-3.5" />
+            <Wand2 className="h-3.5 w-3.5" />
             {modeLabel}
           </span>
         ) : null}
