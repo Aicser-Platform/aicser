@@ -179,7 +179,7 @@ async def test_schedule_verifies_and_pins_without_disclosing_sql(monkeypatch):
     response = await R.set_output("id", R.OutputIn(schedule="daily"), None)
     d.source = {"sql": "different"}
     assert d.output["source"]["sql"] == "select note" and d.output["owner"] == who["user_id"]
-    assert response["output"] == {"dataset_id": "saved", "schedule": "daily"}
+    assert response["output"] == {"dataset_id": "saved", "schedule": "daily", "rule": None}
 
 
 async def test_denied_preview_does_not_write_source(monkeypatch):
@@ -256,7 +256,7 @@ async def test_changing_a_schedule_keeps_whose_it_is_and_what_it_reads(monkeypat
     load = AsyncMock(return_value=[])
     monkeypatch.setattr(T, "load_rows", load)
     await R.set_output("id", R.OutputIn(schedule="weekly"), None)
-    assert d.output == {"dataset_id": "x", "schedule": "weekly", "owner": me, "source": saved}
+    assert d.output == {"dataset_id": "x", "schedule": "weekly", "rule": None, "owner": me, "source": saved}
     who["user_id"] = me
     await R.set_output("id", R.OutputIn(schedule="daily"), None)
     assert d.output["owner"] == me and d.output["source"] == saved and load.await_args.args[3] == "select note"

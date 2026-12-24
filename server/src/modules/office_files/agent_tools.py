@@ -207,11 +207,22 @@ async def docs_create(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, Any
     title = str(args.get("title") or "Untitled document")
     markdown, missing = await fill_doc_pictures(caller, str(args.get("markdown") or ""))
     doc = M.markdown_to_doc(markdown)
-    body = {"content": doc, "page": formal_page(markdown, title, args.get("page") if "page" in args else None)}
+    template = designs.choice(caller.office_goal, args.get("template"))
+    if selected := designs.design(template):
+        designs.document(doc, selected)
+        page = {"header": title[:300], "pageNumbers": "footer",
+                "headerAlign": "center" if template == "iris" else "left",
+                "pageNumberAlign": "right" if template == "brief" else "center",
+                "pageNumberStyle": "pageOf" if template == "pulse" else "number", "differentFirstPage": True,
+                **page_setup(args.get("page"))}
+    else:
+        page = formal_page(markdown, title, args.get("page") if "page" in args else None)
+    body = {"content": doc, "page": page}
     f = await _create(caller, "document", title, body,
                       {"words": M.count_words(doc)}, args.get("project_id"))
     out = {"file_id": str(f.id), "title": f.title, "url": _url(f), "words": M.count_words(doc),
-           "outline": M.outline(doc), "page": body["page"], "version": f.version}
+           "outline": M.outline(doc), "page": body["page"], "version": f.version,
+           **designs.result(template, args.get("template"))}
     if missing:
         out["pictures_not_found"] = missing
     return out
@@ -408,7 +419,8 @@ async def slides_create(caller: ToolCaller, args: Dict[str, Any]) -> Dict[str, A
         theme, brand = chosen["theme_id"], chosen["brand"]
     specs = [dict(x) for x in (args.get("slides") or []) if isinstance(x, dict)]
     missing = await _resolve_pictures(caller, specs, {"themeId": SB.BRAND_THEME, "brand": brand} if brand else {"themeId": theme})
-    body = SB.new_presentation(specs, theme, brand, look, footer=args.get("footer", None) if "footer" in args else None)
+    body = SB.new_presentation(specs, theme, brand, look, template=template,
+                               footer=args.get("footer", None) if "footer" in args else None)
     f = await _create(caller, "presentation", str(args.get("title") or "Untitled presentation"), body,
                       {"slides": len(body["slides"])}, args.get("project_id"))
     out = {"file_id": str(f.id), "title": f.title, "url": _url(f), "slides": len(body["slides"]),

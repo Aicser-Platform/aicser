@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { AicserUi } from '@/components/aicser-ui/scope';
-import { describeRule, type DescribableRule } from './accessSentence';
+import { describeRule, type DescribableRule } from './ruleSentence';
 import { UiText } from '@/lib/i18n/uiText';
 
 /**

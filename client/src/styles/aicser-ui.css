@@ -570,6 +570,10 @@
   margin-bottom: 0.75rem;
 }
 
+.aicser-ui .mb-3\.5 {
+  margin-bottom: 0.875rem;
+}
+
 .aicser-ui .mb-4 {
   margin-bottom: 1rem;
 }
@@ -3230,6 +3234,10 @@
   border-left-width: 4px;
 }
 
+.aicser-ui .border-l-\[3px\] {
+  border-left-width: 3px;
+}
+
 .aicser-ui .border-r {
   border-right-width: 1px;
 }
@@ -3421,6 +3429,11 @@
   border-color: rgb(239 68 68 / var(--tw-border-opacity, 1));
 }
 
+.aicser-ui .border-red-600 {
+  --tw-border-opacity: 1;
+  border-color: rgb(220 38 38 / var(--tw-border-opacity, 1));
+}
+
 .aicser-ui .border-ring {
   --tw-border-opacity: 1;
   border-color: rgb(var(--ui-ring) / var(--tw-border-opacity, 1));
@@ -3432,6 +3445,11 @@
 
 .aicser-ui .border-slate-500\/40 {
   border-color: rgb(100 116 139 / 0.4);
+}
+
+.aicser-ui .border-teal-600 {
+  --tw-border-opacity: 1;
+  border-color: rgb(13 148 136 / var(--tw-border-opacity, 1));
 }
 
 .aicser-ui .border-transparent {
@@ -3610,6 +3628,10 @@
 .aicser-ui .bg-blue-100 {
   --tw-bg-opacity: 1;
   background-color: rgb(219 234 254 / var(--tw-bg-opacity, 1));
+}
+
+.aicser-ui .bg-blue-500\/10 {
+  background-color: rgb(59 130 246 / 0.1);
 }
 
 .aicser-ui .bg-blue-500\/15 {
@@ -5265,6 +5287,11 @@
 .aicser-ui .text-violet-600 {
   --tw-text-opacity: 1;
   color: rgb(124 58 237 / var(--tw-text-opacity, 1));
+}
+
+.aicser-ui .text-violet-700 {
+  --tw-text-opacity: 1;
+  color: rgb(109 40 217 / var(--tw-text-opacity, 1));
 }
 
 .aicser-ui .text-violet-800 {

@@ -43,6 +43,8 @@ function Combobox({
   onOpenChange,
   renderValue,
   footer,
+  onTyped,
+  typedLabel,
 }: {
   value?: string | null;
   onChange: (value: string) => void;
@@ -61,6 +63,9 @@ function Combobox({
   renderValue?: (option: ComboboxOption) => React.ReactNode;
   /** One row under the list (a link to where the options are set up). */
   footer?: React.ReactNode;
+  /** Allows an answer that isn't an option: the typed words, offered after the matches as ``typedLabel`` says. */
+  onTyped?: (text: string) => void;
+  typedLabel?: (text: string) => string;
 }) {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
@@ -79,8 +84,11 @@ function Combobox({
   const shown = React.useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return options;
-    return options.filter((o) => `${o.label} ${o.description ?? ''} ${o.group ?? ''} ${o.keywords ?? ''} ${o.tags?.join(' ') ?? ''}`.toLowerCase().includes(q));
-  }, [options, query]);
+    const found = options.filter((o) => `${o.label} ${o.description ?? ''} ${o.group ?? ''} ${o.keywords ?? ''} ${o.tags?.join(' ') ?? ''}`.toLowerCase().includes(q));
+    if (!onTyped || options.some((o) => o.label.trim().toLowerCase() === q)) return found;
+    return [...found, { value: TYPED, label: typedLabel ? typedLabel(query.trim()) : query.trim() }];
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the callbacks only decide whether typing is allowed
+  }, [options, query, Boolean(onTyped)]);
   const enabled = shown.filter((o) => !o.disabled);
 
   React.useEffect(() => {

@@ -66,7 +66,6 @@ const STOP = {
 };
 
 let indexURLSaved = '';
-let packageIndex;
 const dataWaits = new Map();
 let dataSeq = 0;
 

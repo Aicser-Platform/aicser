@@ -269,7 +269,7 @@ def footer_of(spec: Any, *, slides: int, brand: Optional[Dict[str, Any]] = None)
 
 def new_presentation(slides: List[Dict[str, Any]], theme_id: Optional[str] = None,
                      brand: Optional[Dict[str, Any]] = None, look: Optional[Dict[str, Any]] = None,
-                     footer: Any = None) -> Dict[str, Any]:
+                     footer: Any = None, template: Optional[str] = None) -> Dict[str, Any]:
     """A presentation from slide descriptions; ``look`` is the organization's slide template (slide_template)."""
     from src.modules.office_files import slide_designs as D
     from src.modules.office_files.slide_template import dress

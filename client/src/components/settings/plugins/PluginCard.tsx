@@ -106,7 +106,7 @@ export const PluginCard: React.FC<PluginCardProps> = ({
                   data-testid={`plugin-toggle-${plugin.id}`}
                   checked={false}
                   disabled
-                  aria-label={`Enable ${plugin.name}`}
+                  aria-label={plugin.name}
                 />
               </span>
             </TooltipTrigger>
@@ -117,11 +117,10 @@ export const PluginCard: React.FC<PluginCardProps> = ({
         ) : (
           <Switch
             data-testid={`plugin-toggle-${plugin.id}`}
-            aria-label={plugin.name}
             checked={plugin.enabled}
             disabled={loading}
             onCheckedChange={(checked) => onToggle(plugin, checked)}
-            aria-label={`Toggle ${plugin.name}`}
+            aria-label={plugin.name}
           />
         )}
       </div>

@@ -223,7 +223,7 @@ async function run(input: {
           await py.loadPackage("matplotlib", quiet);
           py.runPython("import matplotlib\nmatplotlib.use('AGG')");
         }
-        await ensurePyodide([...wanted.map((w) => `import ${w.split(/[=<>~!]/)[0].replace(/[-.]/g, "_")}`), code].join("\n"));
+        await ensurePyodide(code, wanted.map((w) => w.split(/[=<>~!]/)[0].trim().replace(/[-_.]+/g, "-").toLowerCase()));
         py.globals.set("_aicser_src", code);
         const prepared = py.runPython("_aicser_prepare(_aicser_src)");
         py.runPython("del _aicser_src");

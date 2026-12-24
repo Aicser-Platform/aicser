@@ -140,7 +140,7 @@ export function OfficeFilesPage<Body>(props: Readonly<OfficeFilesPageProps<Body>
         <header className="flex flex-wrap items-center justify-between gap-3">
           {/* Title only, as on every page: an icon beside it appeared on this page and no other. */}
           <h1 className="page-title m-0">{title}</h1>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {props.headerActions}
             <Button variant="outline" onClick={() => importing.mutate(undefined)} disabled={importing.isPending}>
               <Upload /> {props.importFile.label}

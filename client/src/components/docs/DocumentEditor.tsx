@@ -1212,6 +1212,7 @@ function DocToolbar({
   const home = (
     <>
       <ToolGroup label={uiText("History")}>
+        <DesignPicker onPick={(id) => editor.chain().focus().setContent(designDocument(editor.getJSON(), id)).run()} />
         <ToolButton label={uiText("Undo")} onClick={() => chain().undo().run()} disabled={!s.canUndo}>
           <Undo2 />
         </ToolButton>

@@ -558,7 +558,7 @@ export const EmbedTab: React.FC<TabComponentProps> = () => {
             </CardContent>
           </Card>
 
-          <a href="/agent?view=mine" className="text-sm text-primary underline-offset-4 hover:underline">
+          <Link href="/agent?view=mine" className="text-sm text-primary underline-offset-4 hover:underline">
             {t('embed_agents_moved')}
           </Link>
         </div>
