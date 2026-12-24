@@ -160,7 +160,7 @@
     "react-dom": "^19.0.0",
     "react-grid-layout": "^1.5.2",
     "react-hook-form": "^7.92.0",
-    "react-markdown": "^9.1.0",
+    "react-markdown": "^10.1.0",
     "react-syntax-highlighter": "^16.1.0",
     "rehype-highlight": "^7.0.2",
     "rehype-katex": "^7.0.0",
