@@ -68,7 +68,7 @@ jobs:
             type=raw,value=latest,enable=${{ github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/') }}
 
       - name: Build and push CE server (full)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./server
           file: ./server/Dockerfile.prod
@@ -82,7 +82,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=server-ce-full
 
       - name: Build and smoke-test CE server (slim)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./server
           file: ./server/Dockerfile.prod
@@ -105,7 +105,7 @@ jobs:
           "
 
       - name: Push CE server (slim)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./server
           file: ./server/Dockerfile.prod
@@ -119,7 +119,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=server-ce-slim
 
       - name: Build and push CE client
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./client
           file: ./client/Dockerfile.prod
