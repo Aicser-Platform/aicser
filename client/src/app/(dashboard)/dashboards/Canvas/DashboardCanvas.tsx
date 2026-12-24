@@ -68,12 +68,13 @@ import '../components/AddDashboardDrawer.css';
 import { WidgetBlockPicker } from '../components/WidgetBlockPicker';
 import { currentCanvasDrag, droppedCanvasItem, endCanvasDrag, type CanvasDragItem } from '../utils/canvasDrag';
 import type { RuntimeFilter } from '../stores/useDashboardStore';
-import { exportChartByWidget } from '../services/exportChartImageService';
 import { copyChartData, exportCSV, exportExcel, normalizeToRows } from '../services/exportChartDataService';
 import { useDashboardStore, useUndo, useRedo } from '../stores/useDashboardStore';
 import { useTranslations } from 'next-intl';
 import { displayTitle } from '../utils/widgetAutoTitle';
 import { columnHeaderFromKey } from '@/utils/columnLabels';
+import { useActivePlugins } from '@/plugins/usePlugins';
+import { prefetchVisualModule } from '@/plugins/PluginVisual';
 import { formatNumber } from '../utils/numberFormatter';
 import { resolveLayoutCollisions, hasLayoutOverlaps } from '../utils/layoutSanitize';
 import { isSafeChartTypeSwitchTarget } from '@/components/charts/chartTypeCatalog';
@@ -295,6 +296,17 @@ export default function DashboardCanvas({
   const widgetById = useMemo(() => {
     return new Map(widgets.map((widget) => [widget.id, widget]));
   }, [widgets]);
+
+  const { data: activePluginsData } = useActivePlugins();
+  useEffect(() => {
+    const visuals = activePluginsData?.visuals;
+    if (!visuals?.length || !widgets.length) return;
+    const byType = new Map(visuals.map((v) => [v.chart_type.toLowerCase(), v.bundle_url]));
+    for (const w of widgets) {
+      const url = byType.get(String(w.type || '').trim().toLowerCase());
+      if (url) prefetchVisualModule(url);
+    }
+  }, [activePluginsData?.visuals, widgets]);
 
   const cleanLayout = useCallback((nextLayout: any[]) => {
     return nextLayout.map(({ static: _static, moved: _moved, ...item }) => ({ ...item }));
@@ -812,25 +824,17 @@ export default function DashboardCanvas({
         break;
 
       case 'export-png':
-        exportChartByWidget(widgetId, widget ? displayTitle(widget, tPage as never) : undefined, 'png', {
-          description: chartDescription(widget?.chartOptions),
-          source: chartSource(widget?.chartOptions),
-        });
-        break;
-
       case 'export-png-print':
-        exportChartByWidget(widgetId, widget ? displayTitle(widget, tPage as never) : undefined, 'png-print', {
-          description: chartDescription(widget?.chartOptions),
-          source: chartSource(widget?.chartOptions),
-        });
+      case 'export-svg': {
+        const exportKind = key.replace('export-', '') as 'png' | 'png-print' | 'svg';
+        void import('../services/exportChartImageService').then(({ exportChartByWidget }) =>
+          exportChartByWidget(widgetId, widget ? displayTitle(widget, tPage as never) : undefined, exportKind, {
+            description: chartDescription(widget?.chartOptions),
+            source: chartSource(widget?.chartOptions),
+          }),
+        );
         break;
-
-      case 'export-svg':
-        exportChartByWidget(widgetId, widget ? displayTitle(widget, tPage as never) : undefined, 'svg', {
-          description: chartDescription(widget?.chartOptions),
-          source: chartSource(widget?.chartOptions),
-        });
-        break;
+      }
 
       case 'focus':
         handleFocusWidget(widgetId);

@@ -12,7 +12,7 @@ function LakehouseCEFallback() {
   const t = useTranslations('warehouse');
   return (
     <DashboardPageShell className="lakehouse-page">
-      <DashboardPageHeader icon={<Database aria-hidden />} title={t('title')} />
+      <DashboardPageHeader title={t('title')} />
       <UpgradePrompt icon={<Database aria-hidden />} title={t('ce_title')} description={t('ce_desc')} cta={t('ce_cta')} />
     </DashboardPageShell>
   );

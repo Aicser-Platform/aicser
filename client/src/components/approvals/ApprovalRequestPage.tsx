@@ -55,7 +55,7 @@ export function ApprovalRequestPage({ request: initial }: { request: ApprovalReq
   const args = Object.entries(p.arguments || {}).filter(([, v]) => show(v) !== '');
   return (
     <DashboardPageShell>
-      <DashboardPageHeader icon={<ShieldCheck />} title={request.title} description={request.summary ?? undefined} />
+      <DashboardPageHeader title={request.title} description={request.summary ?? undefined} />
       <AicserUi>
         <div className="page-body max-w-[720px]">
           <div className="flex w-full flex-col gap-4">

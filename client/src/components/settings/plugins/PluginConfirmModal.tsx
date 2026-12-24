@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { TriangleAlert } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/aicser-ui/button';
 import {
   Dialog,
@@ -29,6 +30,7 @@ export const PluginConfirmModal: React.FC<PluginConfirmModalProps> = ({
   onConfirm,
   onCancel,
 }) => {
+  const t = useTranslations('plugins');
   if (!plugin) return null;
 
   return (
@@ -37,17 +39,13 @@ export const PluginConfirmModal: React.FC<PluginConfirmModalProps> = ({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <TriangleAlert className="size-4 text-amber-600 dark:text-amber-400" aria-hidden />
-            <span>Disable {plugin.name}?</span>
+            <span>{t('confirm_disable_title', { name: plugin.name })}</span>
           </DialogTitle>
-          <DialogDescription className="mt-2 leading-relaxed">
-            Disabling this plug-in will temporarily hide its charts and pause connector queries for your
-            organization. Saved dashboards and database configurations will remain completely safe and
-            intact.
-          </DialogDescription>
+          <DialogDescription className="mt-2 leading-relaxed">{t('confirm_disable_body')}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={onCancel}>
-            Cancel
+            {t('confirm_disable_cancel')}
           </Button>
           <Button
             variant="destructive"
@@ -56,7 +54,7 @@ export const PluginConfirmModal: React.FC<PluginConfirmModalProps> = ({
             data-testid="confirm-disable-plugin-btn"
           >
             {loading ? <Spinner /> : null}
-            Disable Plug-in
+            {t('confirm_disable_ok')}
           </Button>
         </DialogFooter>
       </DialogContent>

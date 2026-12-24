@@ -5,6 +5,7 @@ import { AppLoadingIndicator } from '@/components/ui/AppLoadingIndicator';
 import { InfoHint } from '@/components/ui/InfoHint';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Empty } from '@/components/aicser-ui/empty';
+import { Button } from '@/components/aicser-ui/button';
 
 export type DashboardPageShellProps = {
   children: React.ReactNode;
@@ -56,8 +57,6 @@ export function DashboardPageShell({
 export type DashboardPageHeaderProps = {
   title: React.ReactNode;
   description?: React.ReactNode;
-  /** Not drawn: a coloured icon tile beside the title appeared on some pages and not others. */
-  icon?: React.ReactNode;
   extra?: React.ReactNode;
   sticky?: boolean;
 };
@@ -96,15 +95,47 @@ export function DashboardPageLoading({ tip }: { tip?: string }) {
 }
 
 export type DashboardPageEmptyProps = {
-  description: React.ReactNode;
+  description?: React.ReactNode;
+  title?: React.ReactNode;
+  icon?: React.ReactNode;
+  /** Main call to action (e.g. "New chart"). */
+  primaryAction?: React.ReactNode;
+  secondaryAction?: React.ReactNode;
+  /** @deprecated use primaryAction */
   action?: React.ReactNode;
+  /** `search`: the list is empty only because of the search text; shows a clear-search button. */
+  variant?: 'empty' | 'search';
+  onClearSearch?: () => void;
+  clearSearchLabel?: string;
 };
 
-export function DashboardPageEmpty({ description, action }: DashboardPageEmptyProps) {
+export function DashboardPageEmpty({
+  description,
+  title,
+  icon,
+  primaryAction,
+  secondaryAction,
+  action,
+  variant = 'empty',
+  onClearSearch,
+  clearSearchLabel,
+}: DashboardPageEmptyProps) {
+  const main = primaryAction ?? action;
+  const buttons =
+    variant === 'search' && onClearSearch ? (
+      <Button variant="outline" onClick={onClearSearch}>
+        {clearSearchLabel}
+      </Button>
+    ) : main || secondaryAction ? (
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        {main}
+        {secondaryAction}
+      </div>
+    ) : undefined;
   return (
     <AicserUi>
-      <div className="page-state-empty rounded-xl bg-card">
-        <Empty description={description} action={action} />
+      <div className="page-state-empty rounded-xl border border-dashed border-border bg-card">
+        <Empty icon={icon} title={title} description={description} action={buttons} />
       </div>
     </AicserUi>
   );

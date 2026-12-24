@@ -19,6 +19,7 @@ import { useOrganizationStore } from '@/stores/useOrganizationStore';
 import { useRoleStore } from '@/stores/useRoleStore';
 import { ORG_MENU_KEY, useMenuBuilders, useOrgMenu, type MenuLevel, type OrgMenu, type OrgMenuData } from '@/hooks/useOrgMenu';
 import { fetchApi } from '@/utils/api';
+import { friendlyError } from '@/utils/friendlyError';
 
 /** Same set the server accepts. Settings stays out: it cannot be turned off. */
 const MENU_KEYS = new Set([
@@ -79,7 +80,7 @@ export default function MenuTab() {
       else message.success({ content: t('saved'), key: 'org-menu-save', duration: 1.5 });
     } catch (error) {
       client.setQueryData(ORG_MENU_KEY, before);
-      message.error(error instanceof Error && error.message ? error.message : t('failed'));
+      message.error(friendlyError(error, t('failed')));
     }
   };
   const save = async (key: string, level: MenuLevel) => {

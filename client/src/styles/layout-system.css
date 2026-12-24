@@ -234,9 +234,9 @@ div.page-container,
 }
 
 /* Inside page-wrapper, horizontal inset comes from the shell — avoid double padding */
-.page-wrapper > .page-header,
-.page-content > .page-wrapper > .page-header,
-.dashboard-content-override .page-content > .page-wrapper > .page-header {
+.page-wrapper .page-header,
+.page-content > .page-wrapper .page-header,
+.dashboard-content-override .page-content > .page-wrapper .page-header {
   padding-left: 0 !important;
   padding-right: 0 !important;
 }
@@ -330,7 +330,7 @@ div.page-container,
 }
 
 /* Direct children - Respect left padding, extend to right/bottom edges */
-.page-wrapper > *:not(.page-header):not(.ant-row):not(.content-card):not(.page-divider):not(.page-toolbar) {
+:is(.page-wrapper, .page-wrapper > .aicser-ui) > *:not(.aicser-ui):not(.page-header):not(.ant-row):not(.content-card):not(.page-divider):not(.page-toolbar) {
   padding-right: 0 !important; /* No right padding - extend to scrollbar */
   padding-bottom: 0 !important; /* No bottom padding - extend to bottom edge */
   padding-left: 0 !important; /* No left padding - use page-wrapper padding */
@@ -342,7 +342,7 @@ div.page-container,
 }
 
 /* CRITICAL: Remove all margins/padding from last child to extend to bottom edge */
-.page-wrapper > *:last-child {
+:is(.page-wrapper, .page-wrapper > .aicser-ui) > *:not(.aicser-ui):last-child {
   margin-bottom: 0 !important;
   margin-right: 0 !important;
   padding-bottom: 0 !important;
@@ -479,7 +479,7 @@ div.page-container,
     margin-bottom: 0 !important;
   }
 
-  .page-wrapper > *:not(.page-header):not(.ant-row):not(.content-card):not(.page-divider):not(.page-toolbar) {
+  :is(.page-wrapper, .page-wrapper > .aicser-ui) > *:not(.aicser-ui):not(.page-header):not(.ant-row):not(.content-card):not(.page-divider):not(.page-toolbar) {
     padding-right: 0 !important;
     padding-bottom: 0 !important;
   }
@@ -505,7 +505,7 @@ div.page-container,
     margin-bottom: 0 !important; /* Extend to bottom edge */
   }
 
-  .page-wrapper > *:not(.page-header):not(.ant-row):not(.content-card):not(.page-divider):not(.page-toolbar) {
+  :is(.page-wrapper, .page-wrapper > .aicser-ui) > *:not(.aicser-ui):not(.page-header):not(.ant-row):not(.content-card):not(.page-divider):not(.page-toolbar) {
     padding-right: 0 !important; /* Extend to scrollbar on small mobile too */
     padding-bottom: 0 !important; /* Extend to bottom edge */
   }

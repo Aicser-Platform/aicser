@@ -3,40 +3,24 @@ import { ChatAppsReach } from '@/components/notifications/ChatAppsReach';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AicserUi } from '@/components/aicser-ui/scope';
-import { Button } from '@/components/aicser-ui/button';
+import { friendlyError } from '@/utils/friendlyError';
+import { isEnterpriseEdition } from '@/utils/appPaths';
 import { Card, CardContent } from '@/components/aicser-ui/card';
-import { Spinner } from '@/components/aicser-ui/spinner';
 import { notify } from '@/lib/ui/notify';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { NotificationForm } from './forms/NotificationForm';
 import type { TabComponentProps } from '../page';
 import type { NotificationFormValues } from '../types';
 
-export const NotificationsTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
+export const NotificationsTab: React.FC<TabComponentProps> = () => {
   const t = useTranslations('settings');
-  const { notificationSettings, loading, updateNotificationSettings } = useSettingsStore();
+  const { notificationSettings, updateNotificationSettings } = useSettingsStore();
   const [values, setValues] = useState<NotificationFormValues>({
     email_notifications: true,
     push_notifications: true,
     daily_digest: false,
   });
   const ready = useRef(false);
-
-  const submitRef = useRef<() => void>(() => {});
-  submitRef.current = () => {
-    void handleSubmit(values);
-  };
-
-  useEffect(() => {
-    onSetAction?.(
-      <AicserUi>
-        <Button disabled={loading} onClick={() => submitRef.current()}>
-          {loading ? <Spinner /> : null}
-          {t('save_changes')}
-        </Button>
-      </AicserUi>,
-    );
-  }, [loading, onSetAction, t]);
 
   useEffect(() => {
     if (notificationSettings) {
@@ -49,28 +33,32 @@ export const NotificationsTab: React.FC<TabComponentProps> = ({ onSetAction }) =
     }
   }, [notificationSettings]);
 
-  const handleSubmit = async (current: NotificationFormValues) => {
+  const save = async (patch: Partial<NotificationFormValues>) => {
     if (!ready.current) return;
+    const previous = values;
+    const current = { ...values, ...patch };
+    setValues(current);
     try {
       await updateNotificationSettings(current);
       window.dispatchEvent(new CustomEvent('aicser-notifications-change', { detail: current.push_notifications }));
       notify.success(t('notifications_update_success'));
     } catch (error: unknown) {
-      notify.error(error instanceof Error ? error.message : t('notifications_update_failed'));
+      setValues(previous);
+      notify.error(friendlyError(error, t('notifications_update_failed')));
     }
   };
 
   return (
     <AicserUi>
       <div className="flex max-w-xl flex-col gap-4">
-        <p className="m-0 text-sm text-muted-foreground">{t('notifications_home_intro')}</p>
+        <p className="m-0 text-sm text-muted-foreground">{t(isEnterpriseEdition() ? 'notifications_home_intro' : 'notifications_home_intro_ce')}</p>
         <Card>
           <CardContent className="flex flex-col gap-1">
             <span className="pt-1 text-sm font-medium">{t('notif_section_channels')}</span>
-            <p className="m-0 mb-1 text-xs text-muted-foreground">{t('notif_section_channels_desc')}</p>
+            <p className="m-0 mb-1 text-xs text-muted-foreground">{t(isEnterpriseEdition() ? 'notif_section_channels_desc' : 'notif_section_channels_desc_ce')}</p>
             <NotificationForm
               values={values}
-              onChange={(patch) => setValues((current) => ({ ...current, ...patch }))}
+              onChange={(patch) => void save(patch)}
             />
             <PushToggle />
             <ChatAppsReach />

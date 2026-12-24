@@ -12,6 +12,7 @@
 8. [Component Patterns](#component-patterns)
 9. [TypeScript Conventions](#typescript-conventions)
 10. [Adding New Features](#adding-new-features)
+11. [Running on a Low-Memory Machine](#running-on-a-low-memory-machine)
 
 ---
 
@@ -484,3 +485,63 @@ See also `NEXT16_REACT19_UPGRADE.md` for the Next 16 / React 19 upgrade notes.
 - [ ] No auth checks inside pages — the layout handles it
 - [ ] EE components loaded with `dynamic(..., { ssr: false })` in CE layouts
 - [ ] New stores use `devtools` middleware
+
+---
+
+## Running on a Low-Memory Machine
+
+`npm run dev` asks for a 4 GB Node heap and uses webpack. On a 16 GB laptop that
+competes with the container VM, the IDE and the browser, and the machine starts
+swapping. Use the Turbopack low-memory script instead:
+
+```bash
+cd client && npm run dev:turbo:lite   # 1 GB heap, NEXT_LOW_MEM=1, Turbopack, watchdog
+```
+
+Turbopack keeps the compile state of every route it has served and never drops it, and
+`turbopackMemoryLimit` does not cap this. `dev:turbo:lite` turns source maps off
+(`NEXT_LOW_MEM=1`), which brings the cost of a new route from about 280 MB to about
+190 MB: 40 routes opened from a cold cache take 8.3 GB instead of 12 GB. Error stack
+traces and the browser debugger then show compiled code; run with `NEXT_DEV_SOURCEMAPS=1`
+when you need the original `.tsx` lines.
+
+The persistent Turbopack cache (`.next/dev/cache`) is off in this mode as well. It grew by
+about 2 GB within minutes and was read back into memory on every start, which left a fresh
+server at 11 to 13 GB. Without it a restart is back at about 1.5 GB; pages opened earlier
+compile again on their first visit. `NEXT_DEV_FS_CACHE=1` turns it back on.
+
+`dev:turbo:lite` runs `next dev` under `scripts/dev-watchdog.mjs`, which checks the dev
+server every 5 seconds and restarts it once it passes `DEV_WATCHDOG_MAX_MB` (default 5120)
+on two checks in a row, or at once above 1.15 times that (about 5.9 GB). That is roughly
+every 18 to 20 new pages. The browser reconnects by itself; a
+request that lands exactly during the restart fails once and works on reload.
+
+These numbers are for the dev compiler only. A production build (`npm run build` then
+`npm start`) serving the same 40 pages twice stays between 171 and 236 MB.
+
+```bash
+cd client && npm run dev:turbo:lite                          # daily use, restarts at 5 GB
+NEXT_DEV_SOURCEMAPS=1 npm run dev:turbo:lite                  # debugging with .tsx stack traces
+DEV_WATCHDOG_MAX_MB=3072 npm run dev:turbo:lite               # tighter: under 4 GB, more restarts
+DEV_WATCHDOG_MAX_MB=0 npm run dev:turbo:lite                  # watchdog off
+```
+
+After pulling or merging, run `npm install` before `dev:turbo:lite`. A missing
+package shows up as a `Module not found` 500 on that page, not as an install error.
+
+Two habits matter more than any flag:
+
+- Stop the containers when the work is frontend-only: `make -C deploy dx-vm-stop`.
+  Kiri then puts its VM to sleep after 60 seconds idle.
+- Close unrelated heavy applications (another IDE, a Gradle or Xcode build) during
+  an Aicser session.
+
+`make -C deploy dx-measure` prints swap, compressed pages, the largest processes, the
+Next.js dev server's footprint and RSS, the Kiri VM and container disk usage in one block, so a slow
+session can be measured instead of guessed at. Footprint is the number Activity
+Monitor's Memory column shows; RSS leaves out compressed and swapped pages.
+
+Builds leave dangling images behind. `make -C deploy dx-prune` removes stopped `dev-lite`
+containers, dangling images and the two `dev-lite` images, and nothing else. Never run
+`docker system prune -a`, `docker volume prune` or an unfiltered `docker container prune`
+here: the Kiri VM also holds containers, images and volumes from other projects.

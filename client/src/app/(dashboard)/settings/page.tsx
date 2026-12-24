@@ -679,6 +679,7 @@ const SettingsPage: React.FC = () => {
   const planSlug = (subscription as { plan?: { slug?: string } } | null)?.plan?.slug ?? planType;
   const [pricingModalVisible, setPricingModalVisible] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const mobileMenuButtonRef = React.useRef<HTMLButtonElement>(null);
   const [pageAction, setPageAction] = useState<React.ReactNode>(null);
   const [navQuery, setNavQuery] = useState('');
 
@@ -895,6 +896,7 @@ const SettingsPage: React.FC = () => {
           <div className="sticky top-0 z-10 flex w-full items-center justify-between gap-2 border-b border-border bg-background px-4 py-3 md:hidden">
             <button
               type="button"
+              ref={mobileMenuButtonRef}
               onClick={() => setMobileSidebarOpen(true)}
               aria-label={tNav('open_menu')}
               className="flex min-w-0 items-center gap-2 bg-transparent text-sm font-medium text-foreground"
@@ -907,7 +909,15 @@ const SettingsPage: React.FC = () => {
         </AicserUi>
 
         <Sheet open={mobileSidebarOpen} onOpenChange={setMobileSidebarOpen}>
-          <SheetContent side="left" className="gap-0 p-0">
+          <SheetContent
+            side="left"
+            className="gap-0 p-0"
+            // Opened from a plain button, so Radix has no trigger to give focus back to.
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              mobileMenuButtonRef.current?.focus();
+            }}
+          >
             <SheetHeader className="border-b">
               <SheetTitle>{tNav('title')}</SheetTitle>
               <SheetDescription className="sr-only">{tNav('search_placeholder')}</SheetDescription>

@@ -27,8 +27,8 @@
   padding-right: 16px !important;
 }
 
-.query-editor-page.page-wrapper > .page-header + .page-body,
-.query-editor-page.page-wrapper > .page-header + div {
+.query-editor-page.page-wrapper .page-header + .page-body,
+.query-editor-page.page-wrapper .page-header + div {
   margin-top: 0 !important;
   padding-top: 0 !important;
 }
@@ -90,8 +90,8 @@
   align-items: center;
 }
 
-.query-editor-page .page-header-actions .ant-btn,
-.query-editor-page .qe-page-actions .ant-btn {
+.query-editor-page .page-header-actions :is(.ant-btn, [data-slot='button']:not([data-size^='icon'])),
+.query-editor-page .qe-page-actions :is(.ant-btn, [data-slot='button']:not([data-size^='icon'])) {
   height: 32px !important;
   min-height: 32px !important;
   padding-inline: 15px !important;
@@ -1671,3 +1671,62 @@
   }
 }
 
+
+/* Accessible SQL query template buttons (Issue 16) */
+.qe-template-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 12px;
+  margin: 6px 0;
+  border-radius: 6px;
+  cursor: pointer;
+  background: var(--ant-color-fill-quaternary);
+  border: 1px solid var(--ant-color-border-secondary);
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  font: inherit;
+  color: inherit;
+}
+
+.qe-template-item:hover,
+.qe-template-item:focus-visible {
+  background: var(--ant-color-primary-bg);
+  border-color: var(--ant-color-primary);
+  transform: translateX(2px);
+}
+
+.qe-template-item:focus-visible {
+  outline: 2px solid var(--ant-color-primary);
+  outline-offset: 2px;
+}
+
+.qe-template-item__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.qe-template-item__icon {
+  font-size: 18px;
+  line-height: 1;
+  color: var(--ant-color-primary);
+  flex-shrink: 0;
+}
+
+.qe-template-item__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.qe-template-item__name {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ant-color-text);
+  margin-bottom: 4px;
+}
+
+.qe-template-item__desc {
+  font-size: 12px;
+  color: var(--ant-color-text-secondary);
+  line-height: 1.5;
+}

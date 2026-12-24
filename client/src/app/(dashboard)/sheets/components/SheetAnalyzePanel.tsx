@@ -32,6 +32,7 @@ import { buildChatMessagePinSource } from '@/components/charts/buildChatChartPin
 import { useOpenChartDesignerFromChat } from '@/hooks/useOpenChartDesignerFromChat';
 import { writeTable } from './cellEncoding';
 import { extractSheetTableDatasets, type SheetGridSelection } from './sheetTableExtract';
+import { friendlyError } from '@/utils/friendlyError';
 import {
   type SheetInsertPlacement,
   resolveSheetWriteAnchor,
@@ -191,7 +192,7 @@ export function SheetAnalyzePanel({
       await onRefreshRange(boundRange);
       message.success(t('refresh_all'));
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('analyze_refresh_failed'));
+      message.error(friendlyError(err, t('analyze_refresh_failed')));
     } finally {
       setRefreshing(false);
     }
@@ -339,7 +340,7 @@ export function SheetAnalyzePanel({
       });
       message.success(t('pivot_inserted'));
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('pivot_insert_failed'));
+      message.error(friendlyError(err, t('pivot_insert_failed')));
     }
   };
 
@@ -392,7 +393,7 @@ export function SheetAnalyzePanel({
       });
       message.success(t('chart_inserted'));
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('chart_insert_failed'));
+      message.error(friendlyError(err, t('chart_insert_failed')));
     }
   };
 

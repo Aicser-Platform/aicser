@@ -96,7 +96,7 @@ export function DataRangesPanel({
                     {[r.source_name, r.row_count != null ? t('range_rows', { n: r.row_count }) : null, when ? t('range_as_of', { when }) : null]
                       .filter(Boolean).join(' · ')}
                   </p>
-                  {r.truncated ? <p className="wb-range__meta m-0 text-sm text-amber-700">{t('range_truncated_short')}</p> : null}
+                  {r.truncated ? <p className="wb-range__meta m-0 text-sm text-amber-700 dark:text-amber-300">{t('range_truncated_short')}</p> : null}
                   {r.pending ? <p className="wb-range__meta m-0 text-sm text-muted-foreground">{t('range_pending')}</p> : null}
                 </div>
               );

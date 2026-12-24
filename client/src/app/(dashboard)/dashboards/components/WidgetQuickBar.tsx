@@ -17,6 +17,7 @@ import type { WidgetInstance } from '../stores/useDashboardStore';
 import { buildDashboardChartTypeSwitcherOptions } from '../Properties/dashboardChartTypeSwitcher';
 import { CHART_PALETTE_CATALOG, WIDGET_PALETTE_INHERIT, effectiveWidgetPalette } from '../utils/chartPaletteCatalog';
 import { chartTypeChangePatch } from '../utils/chartTypeChange';
+import { useActivePlugins } from '@/plugins/usePlugins';
 
 const NO_VISUAL_TYPES = new Set(['text', 'image', 'embed', 'divider', 'slicer', 'filter']);
 /** Nearest ancestor that clips or scrolls vertically (the canvas), else null for the viewport. */
@@ -71,9 +72,15 @@ export function WidgetQuickBar({
   });
   const isVisual = !NO_VISUAL_TYPES.has(String(widget.chartType));
 
+  const { data: activePlugins } = useActivePlugins();
   const typeOptions = useMemo(
-    () => buildDashboardChartTypeSwitcherOptions(widget.chartType, widget.chartQuery as never).filter((o) => !o.disabled),
-    [widget.chartType, widget.chartQuery],
+    () =>
+      buildDashboardChartTypeSwitcherOptions(
+        widget.chartType,
+        widget.chartQuery as never,
+        activePlugins,
+      ).filter((o) => !o.disabled),
+    [widget.chartType, widget.chartQuery, activePlugins],
   );
   const current = typeOptions.find((o) => o.type === widget.chartType);
 

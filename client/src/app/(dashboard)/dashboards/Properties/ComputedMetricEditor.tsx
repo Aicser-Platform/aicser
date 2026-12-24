@@ -20,6 +20,7 @@ import { isEnterpriseEdition } from '@/utils/appPaths';
 import { useProjectStore } from '@/stores/useProjectStore';
 import type { ComputedMetricSide, ComputedMetric, ComputedOperation, MetricValueFormat } from './PropertiesPanelConfig';
 import type { MetricItem } from './FormFields';
+import { friendlyError } from '@/utils/friendlyError';
 
 /**
  * Formula builder without SQL (Tableau / Power BI style): pick two numbers and how to combine
@@ -151,7 +152,7 @@ export function ComputedMetricEditor({ open, initial, columnOptions, dataSourceI
       if (!label.trim() && f.label) setLabel(f.label);
       message.success(t('suggest_ok'));
     } catch (e) {
-      message.error(e instanceof Error && e.message ? e.message : t('suggest_failed'));
+      message.error(friendlyError(e, t('suggest_failed')));
     } finally {
       setSuggesting(false);
     }
@@ -195,7 +196,7 @@ export function ComputedMetricEditor({ open, initial, columnOptions, dataSourceI
       });
       message.success(t('promote_calc_ok'));
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('promote_calc_failed'));
+      message.error(friendlyError(e, t('promote_calc_failed')));
     } finally {
       setPromoting(null);
     }
@@ -222,7 +223,7 @@ export function ComputedMetricEditor({ open, initial, columnOptions, dataSourceI
       });
       message.success(t('promote_semantic_ok'));
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('promote_semantic_failed'));
+      message.error(friendlyError(e, t('promote_semantic_failed')));
     } finally {
       setPromoting(null);
     }

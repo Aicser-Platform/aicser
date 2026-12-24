@@ -17,6 +17,7 @@ import {
   GraphChart,
   HeatmapChart,
   LineChart,
+  MapChart,
   PieChart,
   RadarChart,
   SankeyChart,
@@ -28,6 +29,7 @@ import {
   CalendarComponent,
   DatasetComponent,
   DataZoomComponent,
+  GeoComponent,
   GraphicComponent,
   GridComponent,
   LegendComponent,
@@ -44,6 +46,119 @@ import {
   VisualMapComponent,
 } from 'echarts/components';
 import { CanvasRenderer, SVGRenderer } from 'echarts/renderers';
+import { toEChartsLocale } from '@/utils/localeFormat';
+
+const langID = {
+  time: {
+    month: [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+    ],
+    monthAbbr: [
+      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+    ],
+    dayOfWeek: ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'],
+    dayOfWeekAbbr: ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'],
+  },
+  legend: {
+    selector: {
+      all: 'Semua',
+      inverse: 'Balik',
+    },
+  },
+  toolbox: {
+    brush: {
+      title: {
+        rect: 'Pilih Kotak',
+        polygon: 'Pilih Laso',
+        lineX: 'Pilih Horizontal',
+        lineY: 'Pilih Vertikal',
+        keep: 'Pertahankan Pilihan',
+        clear: 'Hapus Pilihan',
+      },
+    },
+    dataView: {
+      title: 'Tampilan Data',
+      lang: ['Tampilan Data', 'Tutup', 'Segarkan'],
+    },
+    dataZoom: {
+      title: {
+        zoom: 'Perbesar',
+        back: 'Reset Perbesaran',
+      },
+    },
+    magicType: {
+      title: {
+        line: 'Ubah ke Grafik Garis',
+        bar: 'Ubah ke Grafik Batang',
+        stack: 'Tumpuk',
+        tiled: 'Ubin',
+      },
+    },
+    restore: {
+      title: 'Pulihkan',
+    },
+    saveAsImage: {
+      title: 'Simpan sebagai Gambar',
+      lang: ['Klik Kanan untuk Menyimpan Gambar'],
+    },
+  },
+  series: {
+    typeNames: {
+      pie: 'Grafik pai',
+      bar: 'Grafik batang',
+      line: 'Grafik garis',
+      scatter: 'Plot sebar',
+      effectScatter: 'Plot sebar riak',
+      radar: 'Grafik radar',
+      tree: 'Pohon',
+      treemap: 'Treemap',
+      boxplot: 'Boxplot',
+      candlestick: 'Candlestick',
+      k: 'Grafik garis K',
+      heatmap: 'Peta panas',
+      map: 'Peta',
+      parallel: 'Peta koordinat paralel',
+      lines: 'Grafik garis',
+      graph: 'Grafik relasi',
+      sankey: 'Diagram Sankey',
+      funnel: 'Grafik corong',
+      gauge: 'Pengukur',
+      pictorialBar: 'Batang piktorial',
+      themeRiver: 'Peta Theme River',
+      sunburst: 'Sunburst',
+      custom: 'Grafik kustom',
+      chart: 'Grafik',
+    },
+  },
+  aria: {
+    general: {
+      withTitle: 'Ini adalah grafik tentang "{title}"',
+      withoutTitle: 'Ini adalah grafik',
+    },
+    series: {
+      single: {
+        prefix: '',
+        withName: ' dengan tipe {seriesType} bernama {seriesName}.',
+        withoutName: ' dengan tipe {seriesType}.',
+      },
+      multiple: {
+        prefix: '. Terdiri dari {seriesCount} seri.',
+        withName: ' Seri {seriesId} adalah {seriesType} yang mewakili {seriesName}.',
+        withoutName: ' Seri {seriesId} adalah {seriesType}.',
+        separator: { middle: '', end: '' },
+      },
+    },
+    data: {
+      allData: 'Datanya adalah sebagai berikut: ',
+      partialData: '{displayCnt} item pertama adalah: ',
+      withName: 'data untuk {name} adalah {value}',
+      withoutName: '{value}',
+      separator: { middle: ', ', end: '. ' },
+    },
+  },
+};
 
 echarts.use([
   CanvasRenderer,
@@ -81,7 +196,22 @@ echarts.use([
   PolarComponent,
   SingleAxisComponent,
   CalendarComponent,
+  MapChart,
+  GeoComponent,
 ]);
+
+echarts.registerLocale('ID', langID);
+
+export function initEChart(
+  dom: HTMLElement,
+  theme?: string | object | null,
+  opts?: Parameters<typeof echarts.init>[2],
+) {
+  return echarts.init(dom, theme, {
+    locale: toEChartsLocale(),
+    ...opts,
+  });
+}
 
 export { echarts };
 export default echarts;

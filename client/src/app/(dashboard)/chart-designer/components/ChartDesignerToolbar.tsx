@@ -33,7 +33,6 @@ import { chartDescription, chartSource } from '../../dashboards/utils/chartAnnot
 import { InlineText } from '../../dashboards/components/InlineText';
 import { emitWidgetOptionsPatch } from '../../dashboards/widgets/inlineEditEvents';
 import { copyChartData, exportCSV, exportExcel } from '../../dashboards/services/exportChartDataService';
-import { exportChartByWidget } from '../../dashboards/services/exportChartImageService';
 
 interface ChartDesignerToolbarProps {
   selectedWidget: ChartDesignerWidget | null;
@@ -211,6 +210,7 @@ export function ChartDesignerToolbar({ selectedWidget, view = 'chart', onViewCha
       } else if (key === 'csv') exportCSV(w.chartData, title, w);
       else if (key === 'excel') exportExcel(w.chartData, title, w);
       else if (key === 'png' || key === 'png-print' || key === 'svg') {
+        const { exportChartByWidget } = await import('../../dashboards/services/exportChartImageService');
         await exportChartByWidget(w.id, title, key as 'png' | 'png-print' | 'svg', {
           description: chartDescription(w.chartOptions),
           source: chartSource(w.chartOptions),

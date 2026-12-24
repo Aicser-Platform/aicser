@@ -33,6 +33,7 @@ import { useWorkspace } from '@/lib/desktop/workspace';
 import { tPrep as t } from '@/lib/prep/i18n';
 import { Tag, type Tone } from './controls';
 import { RecipeStatus } from './PreparePage';
+import { useFriendlyMessage } from '@/utils/friendlyError';
 
 const PAGE = 25;
 type Filter = 'all' | 'todo' | 'draft' | 'unsaved' | 'outdated';
@@ -80,6 +81,7 @@ function SavedCell({ row }: { row: SourceTable }) {
 }
 
 export function SourcePrepPage({ sourceId }: { sourceId: string }) {
+  const friendlyMessage = useFriendlyMessage();
   const { project } = useWorkspace();
   const projectId = project?.id ?? null;
   const client = useQueryClient();
@@ -125,7 +127,7 @@ export function SourcePrepPage({ sourceId }: { sourceId: string }) {
     mutationFn: (table: string) =>
       createRecipe({ name: `${table} (clean)`, data_source_id: sourceId, table, project_id: projectId }),
     onSuccess: (recipe) => void navigate({ to: '/prepare/$recipeId', params: { recipeId: recipe.id } }),
-    onError: (error) => toast.error(error.message),
+    onError: (error) => toast.error(friendlyMessage(error)),
   });
 
   const saveAll = useMutation({
@@ -141,7 +143,7 @@ export function SourcePrepPage({ sourceId }: { sourceId: string }) {
       void client.invalidateQueries({ queryKey: ['prep', 'source', sourceId] });
       void client.invalidateQueries({ queryKey: ['data-sources'] });
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => toast.error(friendlyMessage(error)),
   });
 
   const toggle = (name: string, on: boolean) =>

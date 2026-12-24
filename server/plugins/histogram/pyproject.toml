@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aicser-plugin-histogram"
+version = "1.0.0"
+description = "Histogram visual plug-in for Aicser"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["aicser_plugin_histogram*"]
+
+[tool.setuptools.package-data]
+aicser_plugin_histogram = ["static/*"]
+
+[project.entry-points."aicser.plugins"]
+histogram = "aicser_plugin_histogram:manifest"

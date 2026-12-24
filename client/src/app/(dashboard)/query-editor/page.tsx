@@ -209,7 +209,6 @@ export default function QueryEditorPage() {
     <DashboardPageShell fillHeight className="query-editor-page page-wrapper--full-bleed">
         <DashboardPageHeader
           sticky
-          icon={<Code />}
           title={t('title')}
           extra={
             <AicserUi>
@@ -285,8 +284,10 @@ export default function QueryEditorPage() {
                           padding: '4px 0'
                         }}>
                           {generateQueryTemplates(t, selectedTableName, selectedSchemaName).map((template, index) => (
-                            <div
+                            <button
                               key={index}
+                              type="button"
+                              className="qe-template-item"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 const event = new CustomEvent('load-query-template', { 
@@ -295,47 +296,19 @@ export default function QueryEditorPage() {
                                 window.dispatchEvent(event);
                                 message.success(t('template_loaded', { name: template.name }));
                               }}
-                              style={{
-                                padding: '12px',
-                                margin: '6px 0',
-                                borderRadius: '6px',
-                                cursor: 'pointer',
-                                background: 'var(--ant-color-fill-quaternary)',
-                                border: '1px solid var(--ant-color-border-secondary)',
-                                transition: 'all 0.2s ease'
-                              }}
-                              onMouseEnter={(e) => {
-                                e.currentTarget.style.background = 'var(--ant-color-primary-bg)';
-                                e.currentTarget.style.borderColor = 'var(--ant-color-primary)';
-                                e.currentTarget.style.transform = 'translateX(2px)';
-                              }}
-                              onMouseLeave={(e) => {
-                                e.currentTarget.style.background = 'var(--ant-color-fill-quaternary)';
-                                e.currentTarget.style.borderColor = 'var(--ant-color-border-secondary)';
-                                e.currentTarget.style.transform = 'translateX(0)';
-                              }}
                             >
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                <span style={{ fontSize: '18px', lineHeight: 1, color: 'var(--ant-color-primary)', flexShrink: 0 }}>{template.icon}</span>
-                                <div style={{ flex: 1 }}>
-                                  <div style={{ 
-                                    fontWeight: 600, 
-                                    fontSize: '14px',
-                                    color: 'var(--ant-color-text)',
-                                    marginBottom: '4px'
-                                  }}>
+                              <div className="qe-template-item__row">
+                                <span className="qe-template-item__icon" aria-hidden="true">{template.icon}</span>
+                                <div className="qe-template-item__body">
+                                  <div className="qe-template-item__name">
                                     {template.name}
                                   </div>
-                                  <div style={{ 
-                                    fontSize: '12px', 
-                                    color: 'var(--ant-color-text-secondary)',
-                                    lineHeight: '1.5'
-                                  }}>
+                                  <div className="qe-template-item__desc">
                                     {template.description}
                                   </div>
                                 </div>
                               </div>
-                            </div>
+                            </button>
                           ))}
                         </div>
                       </div>

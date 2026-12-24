@@ -25,6 +25,7 @@ import { Stat } from '@/components/aicser-ui/description-list';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
 import { fetchApi } from '@/utils/api';
 import { useProjectStore } from '@/stores/useProjectStore';
+import { useFriendlyMessage } from '@/utils/friendlyError';
 
 type Person = {
   user_id: string; name: string | null; email: string; org_role: string | null; projects: number; source_grants: number;
@@ -42,6 +43,7 @@ type Review = {
 /** Sign off this review: who reviewed, when, what they changed. It is kept in the audit log as the evidence an auditor
  * asks for each quarter (SOC 2 CC6.2). */
 function ReviewSignOff({ last, onDone }: { last: NonNullable<Review['last_review']>; onDone: () => void }) {
+  const friendlyMessage = useFriendlyMessage();
   const t = useTranslations('governance');
   const locale = useLocale();
   const [open, setOpen] = useState(false);
@@ -56,7 +58,7 @@ function ReviewSignOff({ last, onDone }: { last: NonNullable<Review['last_review
       setOpen(false);
       onDone();
     } catch (err) {
-      notify.error(err instanceof Error ? err.message : String(err));
+      notify.error(friendlyMessage(err));
     }
     setSaving(false);
   };

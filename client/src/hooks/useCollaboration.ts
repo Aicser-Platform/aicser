@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { io, Socket } from 'socket.io-client';
+import type { Socket } from 'socket.io-client';
 import { debounce, throttle } from 'lodash-es';
 import { useDashboardStore } from '@/app/(dashboard)/dashboards/stores/useDashboardStore';
 import type { LayoutItem, WidgetInstance } from '@/app/(dashboard)/dashboards/stores/dashboardStoreTypes';
@@ -89,21 +89,29 @@ export function useCollaboration(dashboardId: string) {
       return;
     }
 
-    // Same origin as the page: the app proxies /socket.io to the server (next.config rewrites),
-    // so this works wherever the app is served, whatever the server's internal address.
-    const socket = io(typeof window !== 'undefined' ? window.location.origin : '', {
-      path: '/socket.io',
-      // No trailing slash: the app would redirect '/socket.io/' (308), and a WebSocket upgrade
-      // can't follow a redirect.
-      addTrailingSlash: false,
-      transports: ['websocket', 'polling'],
-      // The token travels in the handshake, not the URL (where proxies and access logs keep it).
-      auth: { token: accessToken },
-      autoConnect: true,
-      reconnection: true,
-    });
+    let cancelled = false;
+    let socket: Socket | null = null;
+    let teardown: (() => void) | null = null;
 
-    socketRef.current = socket;
+    void import('socket.io-client').then(({ io }) => {
+      if (cancelled) return;
+
+      // Same origin as the page: the app proxies /socket.io to the server (next.config rewrites),
+      // so this works wherever the app is served, whatever the server's internal address.
+      const activeSocket = io(typeof window !== 'undefined' ? window.location.origin : '', {
+        path: '/socket.io',
+        // No trailing slash: the app would redirect '/socket.io/' (308), and a WebSocket upgrade
+        // can't follow a redirect.
+        addTrailingSlash: false,
+        transports: ['websocket', 'polling'],
+        // The token travels in the handshake, not the URL (where proxies and access logs keep it).
+        auth: { token: accessToken },
+        autoConnect: true,
+        reconnection: true,
+      });
+
+      socket = activeSocket;
+      socketRef.current = activeSocket;
 
     const syncPeers = (users?: CollabUser[]) => {
       setActiveUsers(users ?? []);
@@ -181,7 +189,7 @@ export function useCollaboration(dashboardId: string) {
     // Saved comment changes (from anyone, via the API) — handed to useDashboardComments, which
     // owns the comment list whether or not this socket is connected.
     (['comment:created', 'comment:updated', 'comment:deleted'] as const).forEach((event) => {
-      socket.on(event, (comment: DashboardCommentEvent['comment']) => {
+      activeSocket.on(event, (comment: DashboardCommentEvent['comment']) => {
         if (!comment?.id || typeof window === 'undefined') return;
         window.dispatchEvent(
           new CustomEvent<DashboardCommentEvent>(DASHBOARD_COMMENT_EVENT, {
@@ -192,7 +200,7 @@ export function useCollaboration(dashboardId: string) {
     });
 
     emitWidgetEditingRef.current = (widgetId: string | null) => {
-      socket.emit('widget:editing', {
+      activeSocket.emit('widget:editing', {
         dashboard_id: dashboardId,
         widget_id: widgetId,
         user: {
@@ -204,7 +212,7 @@ export function useCollaboration(dashboardId: string) {
     };
 
     emitCursorMoveRef.current = throttle((x: number, y: number, widgetId?: string | null) => {
-      socket.emit('cursor:move', {
+      activeSocket.emit('cursor:move', {
         dashboard_id: dashboardId,
         x,
         y,
@@ -239,7 +247,7 @@ export function useCollaboration(dashboardId: string) {
           case 'update': {
             const payload = { ...change.changes, collabTs: change.collabTs };
             bumpLocalWidgetTs(change.id, change.collabTs, payload);
-            socket.emit('widget:update', {
+            activeSocket.emit('widget:update', {
               dashboard_id: dashboardId,
               widget_id: change.id,
               changes: payload,
@@ -248,14 +256,14 @@ export function useCollaboration(dashboardId: string) {
             break;
           }
           case 'add':
-            socket.emit('widget:add', {
+            activeSocket.emit('widget:add', {
               dashboard_id: dashboardId,
               widget: change.widget,
               layout: change.layout,
             });
             break;
           case 'remove':
-            socket.emit('widget:remove', {
+            activeSocket.emit('widget:remove', {
               dashboard_id: dashboardId,
               widget_id: change.id,
               widget: change.widget,
@@ -275,7 +283,7 @@ export function useCollaboration(dashboardId: string) {
         queueMicrotask(() => {
           applyingRemoteRef.current = false;
         });
-        socket.emit('layout:update', {
+        activeSocket.emit('layout:update', {
           dashboard_id: dashboardId,
           layout,
           layout_ts: layoutTs,
@@ -301,12 +309,21 @@ export function useCollaboration(dashboardId: string) {
       setPeerCursors((prev) => prev.filter((c) => c.updatedAt >= cutoff));
     }, 2000);
 
+      teardown = () => {
+        window.clearInterval(cursorPrune);
+        socket?.emit('leave_dashboard', { dashboard_id: dashboardId });
+        socket?.disconnect();
+        unsubscribe();
+        emitWidgetChanges.cancel();
+      };
+    });
+
     return () => {
-      window.clearInterval(cursorPrune);
-      socket.emit('leave_dashboard', { dashboard_id: dashboardId });
-      socket.disconnect();
-      unsubscribe();
-      emitWidgetChanges.cancel();
+      cancelled = true;
+      teardown?.();
+      if (!teardown && socket) {
+        socket.disconnect();
+      }
       emitCursorMoveRef.current = () => {};
       emitWidgetEditingRef.current = () => {};
       socketRef.current = null;

@@ -249,7 +249,7 @@ export default function SpatialPage() {
 
   return (
     <DashboardPageShell maxWidth={1440}>
-      <DashboardPageHeader icon={<MapPin />} title={t('title')} description={t('subtitle')} />
+      <DashboardPageHeader title={t('title')} description={t('subtitle')} />
       <AicserUi>
       <div className="spatial-page" style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
         <div style={{ flex: '1 1 320px', maxWidth: 420 }}>

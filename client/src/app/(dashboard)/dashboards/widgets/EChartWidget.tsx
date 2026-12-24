@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef } from 'react';
-import { echarts } from '@/components/charts/echartsHost';
+import { initEChart } from '@/components/charts/echartsHost';
 import type { ECharts } from 'echarts';
 import { buildChartOptions } from './ChartOptionsBuilder';
 import { ChartData, ChartConfig, isDark, setDarkModeOverride } from './WidgetRendererConfig';
@@ -132,7 +132,7 @@ function EChartWidgetCore({
     if (!el) return;
 
     if (!echartsInstance.current) {
-      echartsInstance.current = echarts.init(el, null, { renderer: 'canvas' });
+      echartsInstance.current = initEChart(el, null, { renderer: 'canvas' });
       reportChartClicks(echartsInstance.current, el);
     }
 
@@ -178,7 +178,7 @@ function EChartWidgetCore({
     if (!hasData) return;
 
     if (!echartsInstance.current) {
-      echartsInstance.current = echarts.init(chartRef.current, null, { renderer: 'canvas' });
+      echartsInstance.current = initEChart(chartRef.current, null, { renderer: 'canvas' });
       reportChartClicks(echartsInstance.current, chartRef.current);
     }
 

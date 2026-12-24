@@ -29,8 +29,11 @@ async def dashboard_scope(db: Any, dashboard_id: Any) -> Dict[str, Optional[str]
     try:  # projects/organizations are Enterprise modules; Community dashboards have neither
         from src.modules.project.models import Project
 
-        query = (select(Dashboard.project_id, Project.organization_id)
-                 .outerjoin(Project, Project.id == Dashboard.project_id))
+        if hasattr(Project, "organization_id"):
+            query = (select(Dashboard.project_id, Project.organization_id)
+                     .outerjoin(Project, Project.id == Dashboard.project_id))
+        else:
+            query = select(Dashboard.project_id, literal(None))
     except ImportError:
         query = select(Dashboard.project_id, literal(None))
     row = (await db.execute(query.where(Dashboard.id == UUID(str(dashboard_id))))).first()

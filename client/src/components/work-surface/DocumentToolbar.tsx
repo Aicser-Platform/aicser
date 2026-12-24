@@ -88,7 +88,7 @@ export function DocumentToolbar({
             {fileType && fileId ? <FileSwitcher fileType={fileType} currentId={fileId} />
               : kind ? <kind.icon className={cn('size-5 shrink-0', kind.text)} aria-hidden="true" /> : null}
             <Input
-              className="ws-doc__title-input border-0 bg-transparent shadow-none focus-visible:ring-0"
+              className="ws-doc__title-input h-8 max-w-md border-transparent bg-transparent px-1 text-base font-semibold shadow-none hover:border-input focus-visible:border-input focus-visible:ring-0 dark:bg-transparent"
               value={title}
               readOnly={titleReadOnly}
               placeholder={titlePlaceholder}

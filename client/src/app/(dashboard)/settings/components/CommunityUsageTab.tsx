@@ -52,8 +52,8 @@ export const CommunityUsageTab: React.FC<TabComponentProps> = () => {
   }, []);
 
   const dsUsed = usage?.data_sources_count?.used ?? dataSources?.length ?? 0;
-  const dsLimit = usage?.data_sources_count?.limit ?? 2;
-  const dsUnlimited = usage?.data_sources_count?.unlimited ?? false;
+  const dsLimit = usage?.data_sources_count?.limit ?? -1;
+  const dsUnlimited = (usage?.data_sources_count?.unlimited ?? false) || dsLimit < 0;
   const percent = dsUnlimited || dsLimit < 0 ? 0 : Math.min(100, Math.round((dsUsed / dsLimit) * 100));
 
   return (
@@ -73,12 +73,12 @@ export const CommunityUsageTab: React.FC<TabComponentProps> = () => {
               </div>
               <div className="flex flex-col gap-2">
                 <span className="text-sm text-muted-foreground">{t('metric_data_sources')}</span>
-                <Progress value={Number.isFinite(percent) ? percent : 0} />
+                {dsUnlimited ? null : <Progress value={Number.isFinite(percent) ? percent : 0} />}
                 <span className="text-sm tabular-nums">{dsUnlimited ? `${dsUsed} / ∞` : `${dsUsed} / ${dsLimit}`}</span>
               </div>
               <p className="m-0 text-xs text-muted-foreground">
                 {t('ce_llm_hint')}{' '}
-                <Link href="/settings?tab=security" className="underline">{t('ce_api_keys_link')}</Link>
+                <Link href="/settings?tab=ai-providers" className="underline">{t('ce_api_keys_link')}</Link>
               </p>
             </div>
           )}

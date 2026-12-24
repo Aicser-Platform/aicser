@@ -49,7 +49,7 @@ export function NotebookChart({
     if (!ref.current || !spec.x || (!spec.y?.length && defaultAgg(spec) !== 'count')) return;
     let disposed = false;
     let chart: import('echarts').ECharts | null = null;
-    void import('echarts').then((echarts) => {
+    void import('@/components/charts/echartsHost').then(({ echarts }) => {
       if (disposed || !ref.current) return;
       chart = echarts.init(ref.current, dark ? 'dark' : undefined, { renderer: 'canvas' });
       const type = spec.type || 'bar';
@@ -200,7 +200,7 @@ export const REPORT_CHART_THEME = {
  * whatever theme the app is in (the page shows the one matching the reader's setting). */
 export async function chartImage(el: Element | null, theme: 'light' | 'dark' = 'light'): Promise<string | null> {
   if (!el) return null;
-  const echarts = await import('echarts');
+  const { echarts } = await import('@/components/charts/echartsHost');
   const live = echarts.getInstanceByDom(el as HTMLElement);
   if (!live) return null;
   const option = live.getOption() as Record<string, unknown>;

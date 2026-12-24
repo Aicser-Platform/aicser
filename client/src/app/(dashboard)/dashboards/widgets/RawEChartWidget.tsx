@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef } from 'react';
-import * as echarts from 'echarts';
 import type { ECharts } from 'echarts';
+import { initEChart } from '@/components/charts/echartsHost';
 import { isDark } from './WidgetRendererConfig';
 import { enhanceEchartsInteractivity } from './utils/enhanceEchartsInteractivity';
 
@@ -40,7 +40,7 @@ export function RawEChartWidget({ option, onChartReady, minHeight }: Props) {
     if (!chartRef.current || !enhancedOption) return;
 
     if (!instanceRef.current) {
-      instanceRef.current = echarts.init(chartRef.current, null, { renderer: 'canvas' });
+      instanceRef.current = initEChart(chartRef.current, null, { renderer: 'canvas' });
     }
 
     instanceRef.current.setOption(enhancedOption, { notMerge: true, lazyUpdate: false });

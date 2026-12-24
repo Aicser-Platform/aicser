@@ -20,7 +20,7 @@ function AlertsCEFallback() {
   const t = useTranslations('alerts');
   return (
     <DashboardPageShell maxWidth={900}>
-      <DashboardPageHeader icon={<Bell aria-hidden />} title={t('title')} />
+      <DashboardPageHeader title={t('title')} />
       <div className="page-body" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 320 }}>
         <UpgradePrompt icon={<Bell aria-hidden />} title={t('ce_title')} description={t('ce_desc')} cta={t('ce_cta')} />
       </div>

@@ -12,6 +12,7 @@ export default defineConfig({
       // @/ee must come before @ so the more-specific alias wins
       { find: /^@\/ee$/, replacement: path.resolve(__dirname, './src/ee-fallback.ts') },
       { find: /^@\/ee\/(.*)$/, replacement: path.resolve(__dirname, './ee/src/ee/$1') },
+      { find: '@aicser/plugin-sdk', replacement: path.resolve(__dirname, '../packages/plugin-sdk/src/index.ts') },
       { find: '@', replacement: path.resolve(__dirname, './src') },
     ],
   },

@@ -18,7 +18,7 @@ export interface VisualContext {
     number: (val: number, options?: Intl.NumberFormatOptions) => string;
     date: (val: Date | string | number, options?: Intl.DateTimeFormatOptions) => string;
   };
-  echarts: any;
+  echarts: typeof import('echarts/core');
 }
 
 export interface VisualInstance {

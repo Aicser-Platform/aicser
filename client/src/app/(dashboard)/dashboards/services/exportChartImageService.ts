@@ -1,4 +1,5 @@
-import * as echarts from 'echarts';
+import type { ECharts, EChartsOption } from 'echarts';
+import { echarts } from '@/components/charts/echartsHost';
 
 /** png: screen (2×) · png-print: print quality (4×, ~300 dpi at typical print sizes) · svg: vector. */
 export type ExportType = 'png' | 'png-print' | 'svg';
@@ -71,7 +72,7 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number):
  * No widget card chrome (no borders, shadows, or ⋮ button).
  */
 const exportPNG = async (
-  chart: echarts.ECharts,
+  chart: ECharts,
   title: string,
   filename: string,
   raw: ChartExportAnnotations = {},
@@ -191,7 +192,7 @@ export function composeChartSvg(
 }
 
 const exportSVG = (
-  chart: echarts.ECharts,
+  chart: ECharts,
   title: string,
   filename: string,
   annotations: ChartExportAnnotations = {},
@@ -211,7 +212,7 @@ const exportSVG = (
  * text. Instead the chart's current option is drawn once more by an off-screen SVG-renderer
  * instance of the same size, then disposed.
  */
-export function chartToSvgString(chart: echarts.ECharts, backgroundColor = '#ffffff'): string {
+export function chartToSvgString(chart: ECharts, backgroundColor = '#ffffff'): string {
   const width = chart.getWidth() || 800;
   const height = chart.getHeight() || 500;
   const host = document.createElement('div');
@@ -219,7 +220,7 @@ export function chartToSvgString(chart: echarts.ECharts, backgroundColor = '#fff
   document.body.appendChild(host);
   const svgChart = echarts.init(host, null, { renderer: 'svg', width, height });
   try {
-    const option = chart.getOption() as echarts.EChartsOption;
+    const option = chart.getOption() as EChartsOption;
     svgChart.setOption({ ...option, animation: false, backgroundColor: option.backgroundColor ?? backgroundColor });
     return svgChart.renderToSVGString();
   } finally {
@@ -230,7 +231,7 @@ export function chartToSvgString(chart: echarts.ECharts, backgroundColor = '#fff
 
 /** Save an ECharts instance as png / print-quality png / svg (used outside dashboards too). */
 export async function exportChartInstance(
-  chart: echarts.ECharts,
+  chart: ECharts,
   title: string,
   type: ExportType,
   annotations: ChartExportAnnotations = {},

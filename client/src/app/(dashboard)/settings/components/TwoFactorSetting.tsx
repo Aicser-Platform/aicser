@@ -20,6 +20,7 @@ import { Input } from '@/components/aicser-ui/input';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { notify } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
+import { friendlyError } from '@/utils/friendlyError';
 
 type Status = { enabled: boolean; has_password: boolean; backup_codes_left: number };
 type Enrollment = { secret: string; otpauth_uri: string };
@@ -107,7 +108,7 @@ export function TwoFactorSetting() {
     try {
       setEnrollment((await fetchApi('/api/auth/2fa/enroll/start', { method: 'POST', body: '{}' })) as Enrollment);
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : t('two_factor_failed'));
+      notify.error(friendlyError(e, t('two_factor_failed')));
     } finally {
       setBusy(false);
     }

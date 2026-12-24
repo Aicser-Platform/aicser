@@ -35,9 +35,9 @@ import { Tag } from './controls';
 import { RecipeStatus } from './PreparePage';
 import { RecipeActions } from './RecipeActions';
 import { RecipeEditor } from './RecipeEditor';
+import { useFriendlyMessage } from '@/utils/friendlyError';
 
 const AUTOSAVE_MS = 700;
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 function Title({ recipe, onRename }: { recipe: Recipe; onRename: (name: string) => void }) {
   const [editing, setEditing] = useState(false);
@@ -92,6 +92,8 @@ function Title({ recipe, onRename }: { recipe: Recipe; onRename: (name: string) 
 
 /** One recipe: name, state and actions on one bar, the editor below. Steps autosave as you edit. */
 export function RecipePage({ recipeId }: { recipeId: string }) {
+  const friendlyMessage = useFriendlyMessage();
+  const message = useFriendlyMessage();
   const client = useQueryClient();
   const navigate = useNavigate();
   const recipe = useQuery({ queryKey: ['prep', 'recipe', recipeId], queryFn: () => getRecipe(recipeId) });
@@ -178,7 +180,7 @@ export function RecipePage({ recipeId }: { recipeId: string }) {
       setJustPublished(true);
       setTableOpen(true);
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => toast.error(friendlyMessage(error)),
   });
 
   const restore = useMutation({
@@ -189,7 +191,7 @@ export function RecipePage({ recipeId }: { recipeId: string }) {
       setHistoryOpen(false);
       toast.success(t('restored_toast'));
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => toast.error(friendlyMessage(error)),
   });
 
   const saveTable = useMutation({
@@ -210,7 +212,7 @@ export function RecipePage({ recipeId }: { recipeId: string }) {
           : t('saved_copy_body', { rows: res.rows, columns: res.columns, tables: res.tables }),
       });
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => toast.error(friendlyMessage(error)),
   });
 
   if (recipe.isLoading || !recipe.data || steps === null) {

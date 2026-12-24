@@ -10,6 +10,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/aicser-ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
 import { Separator } from '@/components/aicser-ui/separator';
+import { useFriendlyMessage } from '@/utils/friendlyError';
+import { useTranslations } from 'next-intl';
 import {
   linkUrl,
   sharingApi,
@@ -19,25 +21,25 @@ import {
   type ShareRole,
 } from '@/lib/office/sharing';
 
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /** Where a share stands: every share waits for an organization owner or admin before it opens anything. */
 export function ShareStatus({ share }: Readonly<{ share: Pick<Share, 'status' | 'note'> }>) {
+  const te = useTranslations('office_editor');
   if (share.status === 'active')
     return (
       <Badge variant="secondary">
-        <Check aria-hidden="true" /> Approved
+        <Check aria-hidden="true" />{te('approved')}
       </Badge>
     );
   if (share.status === 'pending')
     return (
       <Badge variant="warning">
-        <Clock aria-hidden="true" /> Waiting for approval
+        <Clock aria-hidden="true" />{te('waiting_for_approval')}
       </Badge>
     );
   return (
     <Badge variant="destructive" title={share.note ?? undefined}>
-      <X aria-hidden="true" /> Declined
+      <X aria-hidden="true" />{te('declined')}
     </Badge>
   );
 }
@@ -54,6 +56,8 @@ export function ShareDialog({
   open,
   onOpenChange,
 }: Readonly<{ fileId: string; title: string; noun: string; open: boolean; onOpenChange: (open: boolean) => void }>) {
+  const te = useTranslations('office_editor');
+  const message = useFriendlyMessage();
   const queryClient = useQueryClient();
   const key = ['office-shares', fileId];
   const shares = useQuery({ queryKey: key, queryFn: () => sharingApi.shares(fileId), enabled: open });
@@ -87,20 +91,20 @@ export function ShareDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Share “{title}”</DialogTitle>
+          <DialogTitle>{te('share_title', { title })}</DialogTitle>
           <DialogDescription className="flex items-start gap-1.5">
             <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            Every share waits for an owner or admin of your organization to approve it before it opens the {noun}.
+            {te('share_intro', { noun })}
           </DialogDescription>
         </DialogHeader>
 
         <section aria-labelledby="share-people" className="flex flex-col gap-2">
           <h3 id="share-people" className="m-0 flex items-center gap-1.5 text-sm font-medium text-foreground">
-            <Users className="size-4" aria-hidden="true" /> People
+            <Users className="size-4" aria-hidden="true" />{te('people')}
           </h3>
           {noOrganization ? (
             <p className="m-0 text-sm text-muted-foreground">
-              Sharing with people needs an organization (Enterprise). You can still turn on a view link.
+              {te('share_needs_org')}
             </p>
           ) : (
             <>
@@ -111,26 +115,26 @@ export function ShareDialog({
                     aria-hidden="true"
                   />
                   <Input
-                    aria-label="Find people in your organization"
-                    placeholder="Name or email"
+                    aria-label={te('find_people_in_your_organization')}
+                    placeholder={te('name_or_email')}
                     className="pl-8"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                   />
                 </div>
                 <NativeSelect
-                  aria-label="Access for new people"
+                  aria-label={te('access_for_new_people')}
                   value={role}
                   onChange={(e) => setRole(e.target.value as ShareRole)}
                 >
-                  <NativeSelectOption value="view">Can view</NativeSelectOption>
-                  <NativeSelectOption value="edit">Can edit</NativeSelectOption>
+                  <NativeSelectOption value="view">{te('can_view')}</NativeSelectOption>
+                  <NativeSelectOption value="edit">{te('can_edit')}</NativeSelectOption>
                 </NativeSelect>
               </div>
               {needle && (
                 <ul
                   className="m-0 flex max-h-40 list-none flex-col overflow-y-auto rounded-lg border p-1"
-                  aria-label="People found"
+                  aria-label={te('people_found')}
                 >
                   {candidates.length ? (
                     candidates.map((p) => (
@@ -152,25 +156,25 @@ export function ShareDialog({
                             )}
                           </span>
                           <span className="text-xs text-muted-foreground">
-                            {role === 'edit' ? 'Can edit' : 'Can view'}
+                            {te(role === 'edit' ? 'can_edit' : 'can_view')}
                           </span>
                         </button>
                       </li>
                     ))
                   ) : (
                     <li className="px-2 py-1.5 text-sm text-muted-foreground">
-                      {people.isLoading ? 'Searching…' : 'No one else in your organization matches.'}
+                      {te(people.isLoading ? 'searching' : 'no_match')}
                     </li>
                   )}
                 </ul>
               )}
               {shared.length > 0 && (
-                <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Shared with">
+                <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label={te('shared_with')}>
                   {shared.map((s) => (
                     <li key={s.id} className="flex items-center gap-2 py-1">
                       <div className="flex min-w-0 flex-1 flex-col">
                         <span className="truncate text-sm text-foreground">
-                          {s.person_name ?? s.person_email ?? 'Someone'}
+                          {s.person_name ?? s.person_email ?? te('someone')}
                         </span>
                         <span className="flex items-center gap-1.5">
                           <ShareStatus share={s} />
@@ -181,7 +185,7 @@ export function ShareDialog({
                       </div>
                       <NativeSelect
                         size="sm"
-                        aria-label={`Access for ${s.person_name ?? s.person_email ?? 'this person'}`}
+                        aria-label={te('access_for', { name: s.person_name ?? s.person_email ?? te('this_person') })}
                         value={s.role}
                         disabled={act.isPending}
                         onChange={(e) => {
@@ -189,14 +193,14 @@ export function ShareDialog({
                           if (s.person_id) act.mutate(() => sharingApi.sharePerson(fileId, s.person_id!, next));
                         }}
                       >
-                        <NativeSelectOption value="view">Can view</NativeSelectOption>
-                        <NativeSelectOption value="edit">Can edit</NativeSelectOption>
+                        <NativeSelectOption value="view">{te('can_view')}</NativeSelectOption>
+                        <NativeSelectOption value="edit">{te('can_edit')}</NativeSelectOption>
                       </NativeSelect>
                       <Button
                         variant="ghost"
                         size="icon-sm"
                         className="text-destructive"
-                        aria-label={`Stop sharing with ${s.person_name ?? s.person_email ?? 'this person'}`}
+                        aria-label={te('stop_sharing_with', { name: s.person_name ?? s.person_email ?? te('this_person') })}
                         disabled={act.isPending}
                         onClick={() => act.mutate(() => sharingApi.stop(fileId, s.id))}
                       >
@@ -214,15 +218,14 @@ export function ShareDialog({
 
         <section aria-labelledby="share-link" className="flex flex-col gap-2">
           <h3 id="share-link" className="m-0 flex items-center gap-1.5 text-sm font-medium text-foreground">
-            <Link2 className="size-4" aria-hidden="true" /> View link
+            <Link2 className="size-4" aria-hidden="true" />{te('view_link')}
           </h3>
           <p className="m-0 text-xs text-muted-foreground">
-            People with the link can read the {noun}
-            {noun === 'presentation' ? ' and present it' : ''}, never change it.
+            {te('link_hint', { noun })}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <NativeSelect
-              aria-label="Who can open the link"
+              aria-label={te('who_can_open_the_link')}
               value={link?.link_access ?? newLinkAccess}
               disabled={act.isPending}
               onChange={(e) => {
@@ -231,8 +234,8 @@ export function ShareDialog({
                 else setNewLinkAccess(access);
               }}
             >
-              <NativeSelectOption value="organization">People in the organization (signed in)</NativeSelectOption>
-              <NativeSelectOption value="public">Anyone with the link</NativeSelectOption>
+              <NativeSelectOption value="organization">{te('link_org')}</NativeSelectOption>
+              <NativeSelectOption value="public">{te('anyone_with_the_link')}</NativeSelectOption>
             </NativeSelect>
             {link ? (
               <>
@@ -244,12 +247,12 @@ export function ShareDialog({
                   onClick={() => {
                     if (!link.slug) return;
                     void navigator.clipboard.writeText(linkUrl(link.slug)).then(
-                      () => toast.success('Link copied.'),
-                      () => toast.error("Couldn't copy the link.")
+                      () => toast.success(te('link_copied')),
+                      () => toast.error(te('link_copy_failed'))
                     );
                   }}
                 >
-                  <Copy /> Copy link
+                  <Copy />{te('copy_link')}
                 </Button>
                 <Button
                   size="sm"
@@ -258,7 +261,7 @@ export function ShareDialog({
                   disabled={act.isPending}
                   onClick={() => act.mutate(() => sharingApi.stop(fileId, link.id))}
                 >
-                  Turn off
+                  {te('turn_off')}
                 </Button>
               </>
             ) : (
@@ -267,19 +270,19 @@ export function ShareDialog({
                 disabled={act.isPending}
                 onClick={() => act.mutate(() => sharingApi.setLink(fileId, newLinkAccess))}
               >
-                <Globe /> Create link
+                <Globe />{te('create_link')}
               </Button>
             )}
           </div>
           {link?.status === 'active' && link.slug && (
-            <p className="m-0 truncate text-xs text-muted-foreground" aria-label="Link address">
-              {linkUrl(link.slug)} · opened {link.view_count} {link.view_count === 1 ? 'time' : 'times'}
+            <p className="m-0 truncate text-xs text-muted-foreground" aria-label={te('link_address')}>
+              {linkUrl(link.slug)} · {te('link_views', { count: link.view_count })}
             </p>
           )}
         </section>
         {shares.isError && (
           <p role="alert" className="m-0 text-sm text-destructive">
-            Sharing couldn&apos;t be loaded: {message(shares.error)}
+            {te('shares_load_failed')}
           </p>
         )}
       </DialogContent>

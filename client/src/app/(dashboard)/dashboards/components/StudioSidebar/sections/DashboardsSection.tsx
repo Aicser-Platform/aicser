@@ -61,6 +61,7 @@ import {
 import { formatApiValidationError } from '@/utils/validationErrorMessage';
 import { LibraryCollectionControls } from '@/components/library/LibraryCollectionControls';
 import { useImpactConfirm } from '@/components/impact/impact';
+import { friendlyError } from '@/utils/friendlyError';
 
 const isEnterpriseEdition = ['enterprise', 'ee'].includes(
   (process.env.NEXT_PUBLIC_EDITION || '').toLowerCase(),
@@ -265,7 +266,7 @@ export function DashboardsSection() {
         }),
       );
     } catch (error) {
-      message.error(error instanceof Error ? error.message : t('template_create_failed'));
+      message.error(friendlyError(error, t('template_create_failed')));
     } finally {
       setCreatingTemplateId(null);
     }
@@ -624,6 +625,13 @@ export function DashboardsSection() {
           <Empty
             title={debouncedSearch ? t('no_dashboards_found') : t('no_dashboards_yet')}
             className="dashboard-drawer-empty"
+            action={
+              debouncedSearch ? (
+                <Button variant="outline" size="sm" onClick={() => setSearch('')}>{t('clear_search')}</Button>
+              ) : (
+                <Button size="sm" onClick={() => void handleCreate()}>{t('new_dashboard')}</Button>
+              )
+            }
           />
         ) : (
           <>

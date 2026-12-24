@@ -10,6 +10,8 @@ import { Input } from '@/components/aicser-ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import { formatNumber as formatLocaleNumber } from '@/utils/localeFormat';
+import { useFriendlyMessage } from '@/utils/friendlyError';
 
 export interface QueryHistoryPaneProps {
   queryHistory: any[];
@@ -53,6 +55,7 @@ export function QueryHistoryPane({
   onHistoryRerun,
   onHistoryRemove,
 }: QueryHistoryPaneProps) {
+  const friendlyMessage = useFriendlyMessage();
   const t = useTranslations('monaco_sql_editor');
   const tableHostRef = useRef<HTMLDivElement>(null);
   const [tableScrollY, setTableScrollY] = useState(200);
@@ -145,7 +148,7 @@ export function QueryHistoryPane({
                       </TableCell>
                       <TableCell><span className="qe-history-cell qe-history-mono">{record.started}</span></TableCell>
                       <TableCell><span className="qe-history-cell qe-history-mono">{record.duration}</span></TableCell>
-                      <TableCell className="text-right"><span className="qe-history-cell qe-history-mono">{record.rows?.toLocaleString() ?? '—'}</span></TableCell>
+                      <TableCell className="text-right"><span className="qe-history-cell qe-history-mono">{record.rows != null ? formatLocaleNumber(record.rows) : '—'}</span></TableCell>
                       <TableCell><span className="qe-history-cell">{getEngineIcon(record.engine)} {record.engine}</span></TableCell>
                       <TableCell>
                         <Tooltip>
@@ -196,7 +199,7 @@ export function QueryHistoryPane({
                                     await onHistoryRemove(id);
                                     message.success(t('removed_from_history'));
                                   } catch (err: unknown) {
-                                    message.error(String(err));
+                                    message.error(friendlyMessage(err));
                                   }
                                 }}
                               >

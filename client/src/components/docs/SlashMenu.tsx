@@ -34,13 +34,14 @@ import type { LucideIcon } from 'lucide-react';
 import { pickImages } from '@/lib/office/files';
 import { toast } from 'sonner';
 import { TableSizeGrid } from '@/components/docs/TableSizeGrid';
+import { useFriendlyMessage } from '@/utils/friendlyError';
 
 interface Item {
   id: string;
   label: string;
   hint: string;
   icon: LucideIcon;
-  run: (editor: Editor) => void;
+  run: (editor: Editor, fail: (error: unknown) => void) => void;
 }
 
 const ITEMS: Item[] = [
@@ -72,12 +73,12 @@ const ITEMS: Item[] = [
     label: 'Image',
     hint: 'A picture from your computer',
     icon: ImagePlus,
-    run: (e) => {
+    run: (e, fail) => {
       void pickImages(1)
         .then(([image]) => {
           if (image) e.chain().focus().setImage({ src: image.dataUrl, alt: image.name }).run();
         })
-        .catch((error: unknown) => toast.error(error instanceof Error ? error.message : String(error)));
+        .catch(fail);
     },
   },
 ];
@@ -93,6 +94,7 @@ interface SlashState {
 /** The `/` menu: type a slash at the start of a line (or after a space) and pick a block. */
 export function SlashMenu({ editor, canSign = false }: Readonly<{ editor: Editor; canSign?: boolean }>) {
   const t = useTranslations('docs_fields');
+  const friendlyMessage = useFriendlyMessage();
   const [slash, setSlash] = useState<SlashState | null>(null);
   const [index, setIndex] = useState(0);
   const [sizing, setSizing] = useState(false);
@@ -212,7 +214,7 @@ export function SlashMenu({ editor, canSign = false }: Readonly<{ editor: Editor
         return true;
       })
       .run();
-    if (!content) item.run(editor);
+    if (!content) item.run(editor, (error) => toast.error(friendlyMessage(error)));
     setSlash(null);
   };
 

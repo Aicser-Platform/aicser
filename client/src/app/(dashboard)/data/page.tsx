@@ -13,7 +13,7 @@ import { Alert } from '@/components/aicser-ui/alert';
 import { Badge } from '@/components/aicser-ui/badge';
 import { Button } from '@/components/aicser-ui/button';
 import { Card, CardContent } from '@/components/aicser-ui/card';
-import { Empty } from '@/components/aicser-ui/empty';
+import { DataSourcesEmptyState } from './_components/DataSourcesEmptyState';
 import { Input } from '@/components/aicser-ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
 import { Segmented } from '@/components/aicser-ui/segmented';
@@ -74,7 +74,7 @@ import { useCanManageDataAccess } from '@/hooks/access/useCanManageDataAccess';
 import { DataSourceIcon } from '@/utils/dataSourceIcons';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useImpactConfirm } from '@/components/impact/impact';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { BypassIndicator } from './_components/BypassIndicator';
 import { semanticLayerStudioHref } from './sources/[id]/_components/tabParam';
 
@@ -111,6 +111,8 @@ const SOURCE_TYPE_KEYS = ['file', 'database', 'warehouse', 'api', 'cube', 'knowl
 const DataSourcesPage: React.FC = () => {
     const canManageAccess = useCanManageDataAccess();
     const t = useTranslations('data_page');
+    const format = useFormatter();
+    const tErr = useTranslations('friendly_error');
     const tLake = useTranslations('lakehouse_compute_source');
     const formatError = useFormatUserError();
     const { usage, refresh } = useSubscription();
@@ -231,6 +233,22 @@ const DataSourcesPage: React.FC = () => {
             return;
         }
         setSelectedDataSource(null);
+        setConnectModalPreset(null);
+        setModalVisible(true);
+    };
+
+    const handleUploadFile = () => {
+        if (!canAddDataSource) {
+            dialog.warning({
+                title: t('limit_reached_title'),
+                content: t('limit_reached_content', { used: dataSourcesUsedCount, limit: dataSourcesLimit }),
+                okText: t('upgrade_plan'),
+                onOk: () => { window.dispatchEvent(new CustomEvent('open-pricing-modal')); },
+            });
+            return;
+        }
+        setSelectedDataSource(null);
+        setConnectModalPreset({ type: 'file' });
         setModalVisible(true);
     };
 
@@ -387,7 +405,6 @@ const DataSourcesPage: React.FC = () => {
         <DashboardPageShell>
             <AicserUi>
             <DashboardPageHeader
-                icon={<Database />}
                 title={t('title')}
                 description={t('description')}
                 extra={
@@ -462,7 +479,7 @@ const DataSourcesPage: React.FC = () => {
                                     aria-label={t('search_sources')}
                                 />
                                 {searchTerm ? (
-                                    <button type="button" className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground" aria-label={t('search_sources')} onClick={() => setSearchTerm('')}>
+                                    <button type="button" className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground" aria-label={t('clear_search')} title={t('clear_search')} onClick={() => setSearchTerm('')}>
                                         <X className="size-4" />
                                     </button>
                                 ) : null}
@@ -476,14 +493,18 @@ const DataSourcesPage: React.FC = () => {
                     {isLoading ? (
                         <Skeleton className="h-40 w-full" />
                     ) : pageRows.length === 0 ? (
-                        <Empty
-                            title={searchTerm || typeFilter !== 'all' ? t('empty_filtered') : t('empty_none')}
-                            action={!searchTerm && typeFilter === 'all' && canManageDataSettings ? (
-                                <Button onClick={handleAddDataSource} disabled={!canAddDataSource}>
-                                    <Plus />
-                                    {t('connect_data_source')}
-                                </Button>
-                            ) : undefined}
+                        <DataSourcesEmptyState
+                            isFiltered={Boolean(searchTerm || typeFilter !== 'all')}
+                            canManage={canManageDataSettings}
+                            canAddDataSource={canAddDataSource}
+                            filteredMessage={t('empty_filtered')}
+                            emptyDescription={t('empty_none_description')}
+                            connectLabel={t('connect_data_source')}
+                            uploadLabel={t('upload_file')}
+                            onConnect={handleAddDataSource}
+                            onUpload={handleUploadFile}
+                            onClearFilters={() => { setSearchTerm(''); setTypeFilter('all'); }}
+                            clearLabel={tErr('clear_search')}
                         />
                     ) : (
                         <div className="page-data-table overflow-x-auto">
@@ -508,7 +529,9 @@ const DataSourcesPage: React.FC = () => {
                                             <TableRow key={record.id}>
                                                 <TableCell>
                                                     <div className="flex min-w-0 items-center gap-1.5">
-                                                        <DataSourceIcon type={record.type} dbType={record.db_type} size={18} style={{ opacity: 0.9, flexShrink: 0 }} />
+                                                        <span className="shrink-0 opacity-90">
+                                                            <DataSourceIcon type={record.type} dbType={record.db_type} size={18} />
+                                                        </span>
                                                         <button type="button" className="min-w-0 truncate font-semibold" title={record.name} onClick={() => router.push(`/data/sources/${record.id}`)}>
                                                             {record.name}
                                                         </button>
@@ -540,7 +563,7 @@ const DataSourcesPage: React.FC = () => {
                                                 </TableCell>
                                                 <TableCell>{record.row_count ? record.row_count.toLocaleString() : '-'}</TableCell>
                                                 <TableCell>{record.size ? `${(record.size / 1024).toFixed(2)} KB` : '-'}</TableCell>
-                                                <TableCell>{record.last_accessed ? new Date(record.last_accessed).toLocaleDateString() : '-'}</TableCell>
+                                                <TableCell>{record.last_accessed ? format.dateTime(new Date(record.last_accessed), { dateStyle: 'medium' }) : '-'}</TableCell>
                                                 {isEEEdition && canManageAccess ? (
                                                     <TableCell><BypassIndicator dataSourceId={record.id} /></TableCell>
                                                 ) : null}

@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.api_errors import api_error
 from src.core.edition import is_ee_enabled
 from src.db.session import get_async_session
 from src.modules.authentication.deps.auth_bearer import JWTCookieBearer
@@ -154,9 +155,11 @@ async def _resolve_caller_org(
             return token_org
         is_member = await _check_user_org_membership(user_id, header_org, db)
         if not is_member:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"User is not a member of organization '{header_org}'",
+            raise api_error(
+                "plugin_org_membership_required",
+                status.HTTP_403_FORBIDDEN,
+                f"User is not a member of organization '{header_org}'",
+                params={"organization_id": header_org},
             )
         return header_org
 
@@ -179,9 +182,10 @@ async def _require_plugin_admin(
 
     # In EE an admin is whoever the organization's RBAC says may manage it (org owners and admins),
     # not the global ``users.role`` column, which stays "user" for org owners.
-    denied = HTTPException(
-        status_code=status.HTTP_403_FORBIDDEN,
-        detail="Administrator permission required to manage plug-ins",
+    denied = api_error(
+        "plugin_admin_required",
+        status.HTTP_403_FORBIDDEN,
+        "Administrator permission required to manage plug-ins",
     )
     try:
         await require_permission(
@@ -250,9 +254,11 @@ async def update_plugin_enablement(
 
     manifest = registry.get_manifest(plugin_id)
     if manifest is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Plug-in '{plugin_id}' is not installed",
+        raise api_error(
+            "plugin_not_installed",
+            status.HTTP_404_NOT_FOUND,
+            f"Plug-in '{plugin_id}' is not installed",
+            params={"plugin_id": plugin_id},
         )
 
     scope_key = service.resolve_scope_key(org_id)
@@ -270,7 +276,11 @@ async def update_plugin_enablement(
         if st.id == manifest.id:
             return st
 
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plug-in state not found")
+    raise api_error(
+        "plugin_state_not_found",
+        status.HTTP_404_NOT_FOUND,
+        "Plug-in state not found",
+    )
 
 
 @router.api_route("/{plugin_id}/assets/{version}/{file_path:path}", methods=["GET", "HEAD"])
@@ -282,15 +292,19 @@ async def get_plugin_asset(
     """Serve prebuilt ESM visual bundles and static assets (public, immutable cache by version)."""
     manifest = registry.get_manifest(plugin_id)
     if manifest is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Plugin '{plugin_id}' not found",
+        raise api_error(
+            "plugin_not_found",
+            status.HTTP_404_NOT_FOUND,
+            f"Plugin '{plugin_id}' not found",
+            params={"plugin_id": plugin_id},
         )
 
     if manifest.version != version:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Plugin version '{version}' does not match installed version '{manifest.version}'",
+        raise api_error(
+            "plugin_version_mismatch",
+            status.HTTP_404_NOT_FOUND,
+            f"Plugin version '{version}' does not match installed version '{manifest.version}'",
+            params={"version": version, "installed_version": manifest.version},
         )
 
     decoded_path = unquote(file_path or "")
@@ -301,33 +315,36 @@ async def get_plugin_asset(
         or decoded_path.startswith("/")
         or ".." in decoded_path.split("/")
     ):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied: invalid or traversal path",
+        raise api_error(
+            "plugin_invalid_asset_path",
+            status.HTTP_403_FORBIDDEN,
+            "Access denied: invalid or traversal path",
         )
 
     assets_root = registry.get_assets_dir(manifest.id)
     if not assets_root or not assets_root.is_dir():
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Plugin does not expose an assets directory",
+        raise api_error(
+            "plugin_assets_not_found",
+            status.HTTP_404_NOT_FOUND,
+            "Plugin does not expose an assets directory",
         )
 
     try:
         resolved_root = assets_root.resolve()
         target_file = (resolved_root / decoded_path).resolve()
         if not target_file.is_relative_to(resolved_root):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied: path traversal detected",
+            raise api_error(
+                "plugin_invalid_asset_path",
+                status.HTTP_403_FORBIDDEN,
+                "Access denied: path traversal detected",
             )
     except HTTPException:
         raise
     except Exception:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Asset not found")
+        raise api_error("plugin_asset_not_found", status.HTTP_404_NOT_FOUND, "Asset not found")
 
     if not target_file.exists() or not target_file.is_file():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Asset not found")
+        raise api_error("plugin_asset_not_found", status.HTTP_404_NOT_FOUND, "Asset not found")
 
     suffix = target_file.suffix.lower()
     if suffix in (".js", ".mjs"):

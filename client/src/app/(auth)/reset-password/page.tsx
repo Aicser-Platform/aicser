@@ -17,6 +17,7 @@ import { Field, FieldError, FieldLabel } from '@/components/aicser-ui/field';
 import { Input } from '@/components/aicser-ui/input';
 import { Segmented } from '@/components/aicser-ui/segmented';
 import { Spinner } from '@/components/aicser-ui/spinner';
+import { friendlyError } from '@/utils/friendlyError';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,6 +38,7 @@ function PasswordInput({
   placeholder: string;
   invalid?: boolean;
 }) {
+  const t = useTranslations('auth');
   const [visible, setVisible] = useState(false);
   return (
     <div className="login-password">
@@ -52,7 +54,7 @@ function PasswordInput({
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
-        aria-label={visible ? 'Hide password' : 'Show password'}
+        aria-label={t(visible ? 'hide_password' : 'show_password')}
       >
         {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
       </button>
@@ -123,7 +125,7 @@ export default function ResetPasswordPage() {
         setMessage(data.message || t('reset_password_success'));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('reset_password_failed'));
+      setError(friendlyError(err, t('reset_password_failed')));
     } finally {
       setLoading(false);
     }

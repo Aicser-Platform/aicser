@@ -1,11 +1,15 @@
-import * as echarts from 'echarts';
+import { echarts } from '@/components/charts/echartsHost';
 import React from 'react';
+import { useDocumentDark } from '@/hooks/useDocumentDark';
 
-function ChartRenderer({ value }: { value: string }) {
+/** `theme` is the one set on the embed link; without it the chart follows the page. */
+function ChartRenderer({ value, theme }: { value: string; theme?: 'light' | 'dark' }) {
     const chartRef = React.useRef<HTMLDivElement>(null);
+    const pageDark = useDocumentDark();
+    const dark = theme ? theme === 'dark' : pageDark;
 
     React.useEffect(() => {
-        const chart = echarts.init(chartRef.current);
+        const chart = echarts.init(chartRef.current, dark ? 'dark' : undefined);
 
         const rawOption = JSON.parse(value);
         const option = JSON.parse(
@@ -59,7 +63,7 @@ function ChartRenderer({ value }: { value: string }) {
             chart.dispose();
             window.removeEventListener('resize', handleResize);
         };
-    }, [value]);
+    }, [value, dark]);
 
     return <div ref={chartRef} className="h-screen w-screen" />;
 }

@@ -4,7 +4,7 @@
  * ECharts under a stable key; filtered views (a continent, a province's districts) register
  * their own key built from the same features.
  */
-import * as echarts from 'echarts';
+import { echarts } from '@/components/charts/echartsHost';
 import { fetchApi } from '@/utils/api';
 import type { GeoFeatureProps } from '../utils/geoMatch';
 

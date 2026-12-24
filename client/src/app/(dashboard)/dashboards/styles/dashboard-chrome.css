@@ -926,8 +926,8 @@ body.dashboard-print-mode .sidebar-toggle-btn {
 }
 
 /* Quick bar above the selected card (Canva-style): chart type, colours, duplicate, delete. */
-.react-grid-item > .widget-quickbar,
-[data-widget-id] > .widget-quickbar {
+.react-grid-item .widget-quickbar,
+[data-widget-id] .widget-quickbar {
   /* The card wrapper is the grid item, whose generic child rule stretches divs to 100%. */
   width: auto;
   height: auto;
@@ -948,8 +948,8 @@ body.dashboard-print-mode .sidebar-toggle-btn {
   white-space: nowrap;
 }
 
-.react-grid-item > .widget-quickbar.widget-quickbar--below,
-[data-widget-id] > .widget-quickbar.widget-quickbar--below {
+.react-grid-item .widget-quickbar.widget-quickbar--below,
+[data-widget-id] .widget-quickbar.widget-quickbar--below {
   top: auto;
   bottom: -18px;
   transform: translate(-50%, 50%);

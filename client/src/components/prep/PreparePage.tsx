@@ -5,6 +5,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@/lib/desktop/router';
 import { ChevronRight, Database, Loader2, Plus, Wrench } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useFormatter, useTranslations } from 'next-intl';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { createRecipe, listCleanCopies, listRecipes, listSourceTables, type Recipe } from '@/api/prep';
@@ -29,6 +30,8 @@ import { tPrep as t } from '@/lib/prep/i18n';
 import { z } from 'zod';
 import { Tag } from './controls';
 import { RecipeActions } from './RecipeActions';
+import { useFriendlyMessage } from '@/utils/friendlyError';
+import { DashboardPageEmpty } from '@/components/layout/DashboardPageShell';
 
 export function RecipeStatus({ recipe }: { recipe: Pick<Recipe, 'status' | 'version'> }) {
   return recipe.status === 'published' ? (
@@ -38,21 +41,31 @@ export function RecipeStatus({ recipe }: { recipe: Pick<Recipe, 'status' | 'vers
   );
 }
 
-const newRecipeSchema = z.object({
-  data_source_id: z.string().min(1, t('field_source_placeholder')),
-  table: z.string(),
-  name: z.string().trim().min(1, t('field_name_placeholder')).max(200),
-});
-type NewRecipe = z.infer<typeof newRecipeSchema>;
+type NewRecipe = {
+  data_source_id: string;
+  table: string;
+  name: string;
+};
 
 function NewRecipeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const friendlyMessage = useFriendlyMessage();
+  const tMsg = useTranslations('prepare');
   const { project } = useWorkspace();
   const projectId = project?.id ?? null;
   const navigate = useNavigate();
   const sources = useDataSources(projectId);
   const list = useMemo(() => (sources.data ?? []).filter((s) => s.type !== 'warehouse'), [sources.data]);
+  const schema = useMemo(
+    () =>
+      z.object({
+        data_source_id: z.string().min(1, tMsg('field_source_placeholder')),
+        table: z.string(),
+        name: z.string().trim().min(1, tMsg('field_name_placeholder')).max(200),
+      }),
+    [tMsg],
+  );
   const form = useForm<NewRecipe>({
-    resolver: zodResolver(newRecipeSchema),
+    resolver: zodResolver(schema),
     defaultValues: { data_source_id: '', table: '', name: '' },
   });
   const sourceId = useWatch({ control: form.control, name: 'data_source_id' });
@@ -78,7 +91,7 @@ function NewRecipeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
       onOpenChange(false);
       void navigate({ to: '/prepare/$recipeId', params: { recipeId: recipe.id } });
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => toast.error(friendlyMessage(error)),
   });
 
   const submit = form.handleSubmit((values) => {
@@ -157,7 +170,7 @@ function NewRecipeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
                       </NativeSelectOption>
                     ))}
                   </NativeSelect>
-                  {tables.error && <p className="text-sm text-destructive">{tables.error.message}</p>}
+                  {tables.error && <p className="text-sm text-destructive">{friendlyMessage(tables.error)}</p>}
                   {fieldState.error && <FieldError errors={[fieldState.error]} />}
                 </Field>
               )}
@@ -197,6 +210,7 @@ function NewRecipeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
 
 /** Prepare: recipes of the selected project, each cleaning one table step by step. */
 export function PreparePage() {
+  const format = useFormatter();
   const { project } = useWorkspace();
   const projectId = project?.id ?? null;
   const [open, setOpen] = useState(false);
@@ -338,7 +352,7 @@ export function PreparePage() {
         header: t('col_updated'),
         cell: ({ row }) =>
           row.original.updated_at
-            ? new Date(row.original.updated_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+            ? format.dateTime(new Date(row.original.updated_at), { dateStyle: 'medium', timeStyle: 'short' })
             : '—',
       },
       {
@@ -381,13 +395,15 @@ export function PreparePage() {
               <DataTable columns={columns} data={recipes.data} />
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-10 text-center">
-              <Wrench className="size-8 text-primary" aria-hidden="true" />
-              <p className="max-w-md text-sm text-muted-foreground">{t('empty')}</p>
-              <Button onClick={() => setOpen(true)}>
-                <Plus /> {t('new_recipe')}
-              </Button>
-            </div>
+            <DashboardPageEmpty
+              icon={<Wrench aria-hidden="true" />}
+              description={t('empty')}
+              primaryAction={
+                <Button onClick={() => setOpen(true)}>
+                  <Plus /> {t('new_recipe')}
+                </Button>
+              }
+            />
           )}
         </QueryState>
       )}

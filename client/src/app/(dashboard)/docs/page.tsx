@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useCallback } from 'react';
+import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { OfficeFilesPage } from '@/components/office/OfficeFilesPage';
 import { blankDocument, documentStore } from '@/lib/docs/model';
@@ -10,6 +11,7 @@ import { ReportWithAicser } from '@/components/docs/ReportWithAicser';
 
 function DocsList() {
   const router = useRouter();
+  const t = useTranslations('office_files');
   // `?deleted=<id>`: a document was just deleted from inside it, so the list offers Undo.
   const params = useSearchParams();
   const deleted = params?.get('deleted');
@@ -19,15 +21,16 @@ function DocsList() {
   return (
     <OfficeFilesPage
       store={documentStore}
-      noun="document"
-      title="Docs"
+      noun={t('noun_document')}
+      title={t('title_docs')}
+      subtitle={t('subtitle_docs')}
       fileType="doc"
       blank={blankDocument}
       templates={DOC_TEMPLATES}
       headerActions={<ReportWithAicser />}
-      importFile={{ label: 'Open .docx', extension: 'docx', run: importDocx }}
+      importFile={{ label: t('open_docx'), extension: 'docx', run: importDocx }}
       open={(id) => router.push(`/docs/${encodeURIComponent(id)}`)}
-      details={(item) => (typeof item.meta.words === 'number' ? `${item.meta.words} words` : null)}
+      details={(item) => (typeof item.meta.words === 'number' ? t('words_count', { count: item.meta.words }) : null)}
       deleted={deleted}
       clearDeleted={clearDeleted}
       review={review}

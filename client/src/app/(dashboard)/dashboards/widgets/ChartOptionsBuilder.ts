@@ -2,6 +2,7 @@
  * Builds complete ECharts options configuration
  * Combines all configuration pieces into a complete chart option
  */
+import { formatNumber as formatLocaleNumber } from '@/utils/localeFormat';
 import {
   ChartConfig,
   ChartData,
@@ -35,10 +36,7 @@ import {
   type ChartText,
   bulletParts,
   funnelLabels,
-  heatmapScale,
-  histogramParts,
   primaryValues,
-  sankeyParts,
   treemapLabels,
   waterfallParts,
 } from './extendedCharts';
@@ -56,13 +54,13 @@ function fmtVal(v: unknown, valueFormat?: string, style?: NumberStyle): string {
       if (abs >= 1_000_000_000) return `${(num / 1_000_000_000).toFixed(1)}B`;
       if (abs >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
       if (abs >= 1_000) return `${(num / 1_000).toFixed(1)}K`;
-      return num.toLocaleString();
+      return formatLocaleNumber(num);
     }
     case 'currency': {
       // Tooltips show the full amount in the chart's own currency symbol.
       const d = style?.valueDecimals;
-      const amount = Math.abs(num).toLocaleString(
-        undefined,
+      const amount = formatLocaleNumber(
+        Math.abs(num),
         d === undefined ? { maximumFractionDigits: 2 } : { minimumFractionDigits: d, maximumFractionDigits: d },
       );
       return `${num < 0 ? '-' : ''}${style?.currencySymbol || '$'}${amount}`;
@@ -74,8 +72,8 @@ function fmtVal(v: unknown, valueFormat?: string, style?: NumberStyle): string {
       // Tooltips read the exact value; fixed decimals when the author set them.
       const d = style?.valueDecimals;
       return d === undefined
-        ? num.toLocaleString()
-        : num.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+        ? formatLocaleNumber(num)
+        : formatLocaleNumber(num, { minimumFractionDigits: d, maximumFractionDigits: d });
     }
   }
 }
@@ -212,8 +210,8 @@ export const buildChartOptions = (type: string, data: ChartData, config: Partial
         const yVal = item.data[1];
         const xLabel = finalConfig.xAxisLabel || 'X';
         const yLabel = finalConfig.yAxisLabel || 'Y';
-        const xStr = typeof xVal === 'number' ? xVal.toLocaleString() : (xVal ?? '');
-        const yStr = typeof yVal === 'number' ? yVal.toLocaleString() : (yVal ?? '');
+        const xStr = typeof xVal === 'number' ? formatLocaleNumber(xVal) : (xVal ?? '');
+        const yStr = typeof yVal === 'number' ? formatLocaleNumber(yVal) : (yVal ?? '');
 
         return `<strong>${item.seriesName || ''}</strong><br/>
                 ${xLabel}: ${xStr}<br/>
@@ -246,7 +244,7 @@ export const buildChartOptions = (type: string, data: ChartData, config: Partial
           });
 
           // Add total line for better context
-          const formattedTotal = typeof rawTotal === 'number' ? rawTotal.toLocaleString() : rawTotal;
+          const formattedTotal = typeof rawTotal === 'number' ? formatLocaleNumber(rawTotal) : rawTotal;
           tooltip += `<br/><strong>Total: ${formattedTotal}</strong>`;
           return tooltip;
         } else if (params && !Array.isArray(params)) {
@@ -529,7 +527,7 @@ export const buildChartOptions = (type: string, data: ChartData, config: Partial
   const tipFmt = (v: number) => fmtVal(v, valueFormatForSeries(finalConfig), finalConfig);
   const chartText: ChartText = { ...DEFAULT_CHART_TEXT, ...((config as { __chartText?: Partial<ChartText> }).__chartText || {}) };
 
-  const nonCartesianTypes = ['pie', 'donut', 'funnel', 'heatmap', 'sankey', 'treemap'];
+  const nonCartesianTypes = ['pie', 'donut', 'funnel', 'treemap'];
   if (type === 'pie' || type === 'donut') {
     const legendPos = legendSide(finalConfig);
     const { center } = getPieLayout(legendPos, isDashboardWidget);
@@ -616,97 +614,6 @@ export const buildChartOptions = (type: string, data: ChartData, config: Partial
         },
       ];
     }
-  } else if (type === 'heatmap') {
-    // ... heatmap config ...
-    const xLabels = Array.from(new Set((data.x || []).map(String)));
-    const yLabels = Array.from(new Set((data.group_field || ['Value']).map(String)));
-
-    baseOptions.grid = getBaseGridConfig(finalConfig, data);
-    baseOptions.xAxis = [
-      {
-        type: 'category',
-        data: xLabels,
-        splitArea: { show: false },
-        axisLabel: { color: CHART_COLORS.text.secondary, fontSize: 11 },
-      },
-    ];
-    baseOptions.yAxis = [
-      {
-        type: 'category',
-        data: yLabels,
-        splitArea: { show: false },
-        axisLabel: { color: CHART_COLORS.text.secondary, fontSize: 11 },
-      },
-    ];
-    const scale = heatmapScale(primaryValues(data), labelFmt);
-    baseOptions.visualMap = {
-      min: scale.min,
-      max: scale.max,
-      // Plain end labels, no drag handles: handles collide with the labels on small cards.
-      calculable: false,
-      formatter: scale.formatter,
-      textStyle: { color: CHART_COLORS.text.secondary, fontSize: 11 },
-      itemHeight: 120,
-      orient: 'horizontal',
-      left: 'center',
-      bottom: 0,
-      inRange: {
-        color: [
-          (config as any).colorFrom || '#e0f3f8',
-          (config as any).colorMid || CHART_COLORS.primary,
-          (config as any).colorTo || '#004a4d',
-        ],
-      },
-    };
-    baseOptions.grid = { ...(baseOptions.grid as object), bottom: 44, containLabel: true };
-    baseOptions.legend = { show: false }; // the colour scale is the legend
-    baseOptions.series = (baseOptions.series as Array<Record<string, unknown>>).map((sr) => ({
-      ...sr,
-      label: {
-        ...(sr.label as object),
-        color: '#ffffff',
-        textBorderColor: 'rgba(0,0,0,0.45)',
-        textBorderWidth: 2,
-        formatter: (p: { value: number[] }) => labelFmt(Number(p.value?.[2])),
-      },
-    }));
-    baseOptions.tooltip = {
-      ...(baseOptions.tooltip as object),
-      trigger: 'item',
-      formatter: (p: { value: number[] }) => {
-        const [xi, yi, v] = p.value || [];
-        return `${xLabels[xi] ?? ''} · ${yLabels[yi] ?? ''}<br/><strong>${tipFmt(Number(v))}</strong>`;
-      },
-    };
-  }
-
-  // ─── Sankey ───────────────────────────────────────────────────────────────
-  if (type === 'sankey') {
-    const parts = sankeyParts(data, chartColors, tipFmt, chartText);
-    Object.assign(baseOptions, parts, { tooltip: { ...(baseOptions.tooltip as object), ...(parts.tooltip as object) } });
-    delete baseOptions.xAxis;
-    delete baseOptions.yAxis;
-    delete baseOptions.grid;
-    return finalizeChartOptions(baseOptions, finalConfig, type);
-  }
-
-  // ─── Histogram ────────────────────────────────────────────────────────────
-  if (type === 'histogram') {
-    const { categories, ...parts } = histogramParts(data, chartColors[0], labelFmt, chartText);
-    const labels = categories as string[];
-    baseOptions.xAxis = [{ ...getXAxisConfig({ ...data, x: labels }, finalConfig, 'bar'), data: labels }];
-    // Counts of rows: whole numbers, never the measured column's currency or percent format.
-    const yBase = getYAxisConfig(finalConfig, data) as { axisLabel?: object };
-    baseOptions.yAxis = [{
-      ...yBase,
-      minInterval: 1,
-      axisLabel: { ...(yBase.axisLabel || {}), formatter: (v: number) => formatByValueFormat(v, 'compact') },
-    }];
-    Object.assign(baseOptions, parts, { tooltip: { ...(baseOptions.tooltip as object), ...(parts.tooltip as object) } });
-    if (finalConfig.showDataLabel) {
-      (baseOptions.series as Array<Record<string, unknown>>)[0].label = { show: true, position: 'top', fontSize: 11, color: CHART_COLORS.text.secondary };
-    }
-    return finalizeChartOptions(baseOptions, finalConfig, type);
   }
 
   // ─── Funnel: each stage's share of the top one ────────────────────────────
@@ -758,7 +665,7 @@ export const buildChartOptions = (type: string, data: ChartData, config: Partial
         fontSize: 22,
         fontWeight: 700,
         color: chartColors[0],
-        formatter: (v: number) => `${v.toLocaleString()}${gaugeUnit}`,
+        formatter: (v: number) => `${formatLocaleNumber(v)}${gaugeUnit}`,
         offsetCenter: [0, '25%'],
       },
       title: { show: !!gaugeName, offsetCenter: [0, '45%'], fontSize: 12, color: CHART_COLORS.text.secondary },

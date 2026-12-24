@@ -3722,7 +3722,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
             {/* Error Display - tight to control bar */}
             {error && (
               <Alert
-                title="Query Error"
+                title={t('query_error_title')}
                 description={error}
                 type="error"
                 showIcon
@@ -3733,7 +3733,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
             )}
             {!isQueryValid && validationMessage && (
               <Alert
-                title="Query Validation"
+                title={t('query_validation_title')}
                 description={validationMessage}
                 type="warning"
                 showIcon

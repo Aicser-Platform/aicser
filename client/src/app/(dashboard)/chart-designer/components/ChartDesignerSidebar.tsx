@@ -6,6 +6,7 @@ import { BarChart3, Copy, Folder, LayoutDashboard, Link2, MoreHorizontal, Pencil
 import { Alert } from '@/components/aicser-ui/alert';
 import { Button } from '@/components/aicser-ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { Empty } from '@/components/aicser-ui/empty';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/components/aicser-ui/dropdown-menu';
 import { Input } from '@/components/aicser-ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
@@ -580,11 +581,17 @@ export const ChartDesignerSidebar: React.FC<ChartDesignerSidebarProps> = ({ onAd
             <Spinner className="size-4" />
           </div>
         ) : items.length === 0 ? (
-          <div className="empty-sidebar-state">
-            <span className="text-xs text-muted-foreground">
-              {debouncedSearch ? t('empty_no_charts_search') : t('empty_no_charts')}
-            </span>
-          </div>
+          <Empty
+            className="py-6"
+            description={debouncedSearch ? t('empty_no_charts_search') : t('empty_no_charts')}
+            action={
+              debouncedSearch ? (
+                <Button size="sm" variant="outline" onClick={() => setSearch('')}>{t('clear_search')}</Button>
+              ) : (
+                addChartButton
+              )
+            }
+          />
         ) : (
           <div
             className="nav-items-list virtual-list"
@@ -646,7 +653,13 @@ export const ChartDesignerSidebar: React.FC<ChartDesignerSidebarProps> = ({ onAd
                   </button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button type="button" className="item-actions" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        className="item-actions"
+                        aria-label={t('more_actions')}
+                        title={t('more_actions')}
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <MoreHorizontal />
                       </button>
                     </DropdownMenuTrigger>

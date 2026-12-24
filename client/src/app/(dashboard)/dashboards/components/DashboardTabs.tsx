@@ -84,6 +84,7 @@ import { buildDashboardSnapshotPayload } from '@/app/(dashboard)/feed/utils/buil
 import type { PublishAssetResponse } from '@/services/socialFeedService';
 import type { DashboardPageItem } from './DashboardPageTabs';
 import { dialog } from '@/lib/ui/dialog';
+import { friendlyError } from '@/utils/friendlyError';
 
 const PUBLIC_APP_ORIGIN = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '') ?? '';
 const isEnterpriseEdition = ['enterprise', 'ee'].includes(
@@ -501,7 +502,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
       const title = result?.dashboard?.title || template.default_dashboard_name || template.name;
       message.success(t('template_created', { title }));
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : t('template_create_failed');
+      const errorMessage = friendlyError(error, t('template_create_failed'));
       message.error(errorMessage);
     } finally {
       setCreatingTemplateId(null);
@@ -568,7 +569,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
         setTimeout(() => URL.revokeObjectURL(url), 5000);
         message.success(td('toast_export_pdf_ok'));
       } catch (error) {
-        message.error(error instanceof Error && error.message ? error.message : td('toast_export_failed'));
+        message.error(friendlyError(error, td('toast_export_failed')));
       } finally {
         hideReport();
         setExportBusy(false);
@@ -589,7 +590,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
       });
       message.success(isPdf ? td('toast_export_pdf_ok') : td('toast_export_png_ok'));
     } catch (error) {
-      const detail = error instanceof Error ? error.message : td('toast_export_failed');
+      const detail = friendlyError(error, td('toast_export_failed'));
       message.error(detail);
     } finally {
       hide();
@@ -611,7 +612,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
     })
       .then(() => message.success(td('toast_export_print_ok')))
       .catch((error) => {
-        const detail = error instanceof Error ? error.message : td('toast_export_failed');
+        const detail = friendlyError(error, td('toast_export_failed'));
         message.error(detail);
       })
       .finally(() => {
@@ -755,7 +756,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                         <DropdownMenuItem
                           onSelect={() => {
                             void assignDashboard(dash.id, null).catch((err) => {
-                              message.error(err instanceof Error ? err.message : t('failed_move_folder'));
+                              message.error(friendlyError(err, t('failed_move_folder')));
                             });
                             closeOverflow();
                           }}
@@ -768,7 +769,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                             key={f.id}
                             onSelect={() => {
                               void assignDashboard(dash.id, f.id).catch((err) => {
-                                message.error(err instanceof Error ? err.message : t('failed_move_folder'));
+                                message.error(friendlyError(err, t('failed_move_folder')));
                               });
                               closeOverflow();
                             }}
@@ -852,7 +853,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                     setEditingFolderId(id);
                     setNewFolderName('New Folder');
                   } catch (err) {
-                    message.error(err instanceof Error ? err.message : t('failed_create_folder'));
+                    message.error(friendlyError(err, t('failed_create_folder')));
                   }
                 })();
               }}
@@ -936,7 +937,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                         onBlur={() => {
                           if (newFolderName.trim()) {
                             void renameFolder(folder.id, newFolderName).catch((err) => {
-                              message.error(err instanceof Error ? err.message : t('failed_rename_folder'));
+                              message.error(friendlyError(err, t('failed_rename_folder')));
                             });
                           }
                           setEditingFolderId(null);
@@ -945,7 +946,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                           if (e.key !== 'Enter') return;
                           if (newFolderName.trim()) {
                             void renameFolder(folder.id, newFolderName).catch((err) => {
-                              message.error(err instanceof Error ? err.message : t('failed_rename_folder'));
+                              message.error(friendlyError(err, t('failed_rename_folder')));
                             });
                           }
                           setEditingFolderId(null);
@@ -983,7 +984,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
                                 okType: 'danger',
                                 onOk: () =>
                                   deleteFolder(folder.id).catch((err) => {
-                                    message.error(err instanceof Error ? err.message : t('failed_delete_folder'));
+                                    message.error(friendlyError(err, t('failed_delete_folder')));
                                   }),
                               });
                             }}

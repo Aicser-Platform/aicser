@@ -1,4 +1,4 @@
-import * as echarts from 'echarts';
+import { echarts } from '@/components/charts/echartsHost';
 import type { ReportSection } from './report';
 
 /** The section's chart (title left out: the section heading names it). */

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any, Dict, List, Optional
+import threading
+import time
+from typing import Any, Dict, List, Optional, Tuple
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,6 +34,48 @@ from src.modules.pricing.feature_gate import org_has_plan_feature
 logger = logging.getLogger(__name__)
 
 INSTANCE_SCOPE_KEY = "instance"
+ENABLEMENT_CACHE_TTL_SECONDS = 30.0
+
+_enablement_cache_lock = threading.RLock()
+_enablement_cache: Dict[Tuple[int, str, str], Tuple[float, bool]] = {}
+
+
+def clear_enablement_cache(
+    scope_key: Optional[str] = None,
+    plugin_id: Optional[str] = None,
+) -> None:
+    """Clear cached active state for a plug-in/scope, or the entire cache."""
+    with _enablement_cache_lock:
+        if scope_key is not None and plugin_id is not None:
+            pid = plugin_id.lower()
+            keys = [k for k in _enablement_cache if k[1] == scope_key and k[2] == pid]
+            for k in keys:
+                _enablement_cache.pop(k, None)
+        elif scope_key is not None:
+            keys = [k for k in _enablement_cache if k[1] == scope_key]
+            for k in keys:
+                _enablement_cache.pop(k, None)
+        else:
+            _enablement_cache.clear()
+
+
+def _get_cached_active(scope_key: str, plugin_id: str) -> Optional[bool]:
+    key = (registry.version, scope_key, plugin_id.lower())
+    with _enablement_cache_lock:
+        entry = _enablement_cache.get(key)
+        if entry is None:
+            return None
+        expires_at, value = entry
+        if time.monotonic() >= expires_at:
+            _enablement_cache.pop(key, None)
+            return None
+        return value
+
+
+def _set_cached_active(scope_key: str, plugin_id: str, value: bool) -> None:
+    key = (registry.version, scope_key, plugin_id.lower())
+    with _enablement_cache_lock:
+        _enablement_cache[key] = (time.monotonic() + ENABLEMENT_CACHE_TTL_SECONDS, value)
 
 
 def resolve_scope_key(organization_id: Optional[str] = None) -> str:
@@ -126,11 +170,22 @@ async def get_plugin_states(
         logger.warning("Could not query plugin_enablements (using manifest defaults): %s", err)
 
     states: List[PluginStateResponse] = []
+    entitlement_cache: Dict[Tuple[Optional[str], str], bool] = {}
+    effective_org = organization_id or scope_key
     for manifest in manifests:
-        entitled = await is_plugin_entitled(manifest, organization_id or scope_key, db)
+        if not manifest.requires_feature:
+            entitled = True
+        else:
+            ent_key = (effective_org, manifest.requires_feature)
+            if ent_key in entitlement_cache:
+                entitled = entitlement_cache[ent_key]
+            else:
+                entitled = await is_plugin_entitled(manifest, effective_org, db)
+                entitlement_cache[ent_key] = entitled
         row = rows_by_id.get(manifest.id)
         enabled = row.enabled if row is not None else manifest.default_enabled
         active = True and entitled and enabled
+        _set_cached_active(scope_key, manifest.id, active)
         states.append(
             PluginStateResponse(
                 id=manifest.id,
@@ -164,8 +219,13 @@ async def is_plugin_active(
     if manifest is None:
         return False
 
+    cached = _get_cached_active(scope_key, manifest.id)
+    if cached is not None:
+        return cached
+
     entitled = await is_plugin_entitled(manifest, organization_id or scope_key, db)
     if not entitled:
+        _set_cached_active(scope_key, manifest.id, False)
         return False
 
     if db is None:
@@ -179,10 +239,13 @@ async def is_plugin_active(
         result = await db.execute(stmt)
         row = result.scalar_one_or_none()
         if row is not None:
-            return bool(row.enabled)
+            active = bool(row.enabled)
+            _set_cached_active(scope_key, manifest.id, active)
+            return active
     except Exception as err:
         logger.warning("Error reading plugin_enablements for '%s': %s", plugin_id, err)
 
+    _set_cached_active(scope_key, manifest.id, manifest.default_enabled)
     return manifest.default_enabled
 
 
@@ -237,27 +300,31 @@ async def check_connector_active(
     )
     scope = resolve_scope_key(org_id)
 
-    try:
-        if db is not None:
-            is_active = await is_plugin_active(
-                db,
-                scope_key=scope,
-                plugin_id=plugin_id,
-                organization_id=org_id,
-            )
-        else:
-            from src.db.session import async_session
-
-            async with async_session() as session:
+    cached = _get_cached_active(scope, plugin_id)
+    if cached is not None:
+        is_active = cached
+    else:
+        try:
+            if db is not None:
                 is_active = await is_plugin_active(
-                    session,
+                    db,
                     scope_key=scope,
                     plugin_id=plugin_id,
                     organization_id=org_id,
                 )
-    except Exception as err:
-        logger.warning("Plug-in gate DB check failed for '%s': %s", plugin_id, err)
-        is_active = manifest.default_enabled if manifest else False
+            else:
+                from src.db.session import async_session
+
+                async with async_session() as session:
+                    is_active = await is_plugin_active(
+                        session,
+                        scope_key=scope,
+                        plugin_id=plugin_id,
+                        organization_id=org_id,
+                    )
+        except Exception as err:
+            logger.warning("Plug-in gate DB check failed for '%s': %s", plugin_id, err)
+            is_active = manifest.default_enabled if manifest else False
 
     if not is_active:
         plugin_name = manifest.name if manifest else plugin_id
@@ -393,6 +460,7 @@ async def set_plugin_enablement(
 
     await db.commit()
     await db.refresh(row)
+    clear_enablement_cache(scope_key=scope_key, plugin_id=manifest.id)
     return row
 
 

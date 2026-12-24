@@ -15,6 +15,7 @@ import { useSettingsStore } from '@/stores/useSettingsStore';
 import { useProjects } from '@/hooks/useProjects';
 import { validateShareTarget } from '../embedAssistantShareValidation';
 import { notify } from '@/lib/ui/notify';
+import { friendlyError } from '@/utils/friendlyError';
 
 interface EmbedAssistantSharePanelProps {
   assistantId: string;
@@ -82,7 +83,7 @@ export const EmbedAssistantSharePanel: React.FC<EmbedAssistantSharePanelProps> =
       setProjectId(undefined);
       message.success(t('embed_assistant_share_added'));
     } catch (error) {
-      message.error(error instanceof Error ? error.message : t('embed_assistant_share_add_failed'));
+      message.error(friendlyError(error, t('embed_assistant_share_add_failed')));
     }
   };
 
@@ -91,7 +92,7 @@ export const EmbedAssistantSharePanel: React.FC<EmbedAssistantSharePanelProps> =
       await revokeEmbedAssistantShare(assistantId, shareId);
       message.success(t('embed_assistant_share_revoked'));
     } catch (error) {
-      message.error(error instanceof Error ? error.message : t('embed_assistant_share_revoke_failed'));
+      message.error(friendlyError(error, t('embed_assistant_share_revoke_failed')));
     }
   };
 

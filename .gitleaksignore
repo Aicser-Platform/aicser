@@ -1,0 +1,40 @@
+# Findings reviewed on 2026-12-19: none is a real secret. Each line is one finding in one commit,
+# so a new secret anywhere, these files included, is still reported.
+
+# The label "lake_auth_s3_interop" in the translations, read as an API key.
+0d2d29a8bc8b9e9ba0eb902eb5ee0bae2d3ea28d:client/src/messages/ja.json:generic-api-key:5698
+1becf9a072aa08f00fccfb25ed42ddd2423e6415:client/src/messages/ja.json:generic-api-key:5698
+8f4ab63b3e640640774a92a80c1810156180b1b8:client/src/messages/ja.json:generic-api-key:5764
+0d2d29a8bc8b9e9ba0eb902eb5ee0bae2d3ea28d:client/src/messages/fr.json:generic-api-key:5698
+1becf9a072aa08f00fccfb25ed42ddd2423e6415:client/src/messages/fr.json:generic-api-key:5698
+8f4ab63b3e640640774a92a80c1810156180b1b8:client/src/messages/fr.json:generic-api-key:5764
+0d2d29a8bc8b9e9ba0eb902eb5ee0bae2d3ea28d:client/src/messages/es.json:generic-api-key:5698
+1becf9a072aa08f00fccfb25ed42ddd2423e6415:client/src/messages/es.json:generic-api-key:5698
+8f4ab63b3e640640774a92a80c1810156180b1b8:client/src/messages/es.json:generic-api-key:5764
+0d2d29a8bc8b9e9ba0eb902eb5ee0bae2d3ea28d:client/src/messages/km.json:generic-api-key:5698
+1becf9a072aa08f00fccfb25ed42ddd2423e6415:client/src/messages/km.json:generic-api-key:5698
+8f4ab63b3e640640774a92a80c1810156180b1b8:client/src/messages/km.json:generic-api-key:5764
+0d2d29a8bc8b9e9ba0eb902eb5ee0bae2d3ea28d:client/src/messages/de.json:generic-api-key:5698
+1becf9a072aa08f00fccfb25ed42ddd2423e6415:client/src/messages/de.json:generic-api-key:5698
+8f4ab63b3e640640774a92a80c1810156180b1b8:client/src/messages/de.json:generic-api-key:5764
+0d2d29a8bc8b9e9ba0eb902eb5ee0bae2d3ea28d:client/src/messages/th.json:generic-api-key:5698
+1becf9a072aa08f00fccfb25ed42ddd2423e6415:client/src/messages/th.json:generic-api-key:5698
+8f4ab63b3e640640774a92a80c1810156180b1b8:client/src/messages/th.json:generic-api-key:5764
+0d2d29a8bc8b9e9ba0eb902eb5ee0bae2d3ea28d:client/src/messages/zh.json:generic-api-key:5698
+1becf9a072aa08f00fccfb25ed42ddd2423e6415:client/src/messages/zh.json:generic-api-key:5698
+8f4ab63b3e640640774a92a80c1810156180b1b8:client/src/messages/zh.json:generic-api-key:5764
+0d2d29a8bc8b9e9ba0eb902eb5ee0bae2d3ea28d:client/src/messages/vi.json:generic-api-key:6386
+1becf9a072aa08f00fccfb25ed42ddd2423e6415:client/src/messages/vi.json:generic-api-key:6386
+8f4ab63b3e640640774a92a80c1810156180b1b8:client/src/messages/vi.json:generic-api-key:6452
+0d2d29a8bc8b9e9ba0eb902eb5ee0bae2d3ea28d:client/src/messages/id.json:generic-api-key:5698
+1becf9a072aa08f00fccfb25ed42ddd2423e6415:client/src/messages/id.json:generic-api-key:5698
+175b45269073dce8a4f3ad68265ddee66834162b:client/src/messages/id.json:generic-api-key:5698
+
+# Fake keys in tests: a made-up AWS key for the secret detector, and values the server must refuse.
+8f4ab63b3e640640774a92a80c1810156180b1b8:server/tests/core/test_content_guard.py:aws-access-token:11
+8f4ab63b3e640640774a92a80c1810156180b1b8:server/tests/core/test_content_guard.py:aws-access-token:33
+8f4ab63b3e640640774a92a80c1810156180b1b8:server/tests/core/test_content_guard.py:aws-access-token:45
+8f4ab63b3e640640774a92a80c1810156180b1b8:server/tests/core/test_runtime_env.py:generic-api-key:26
+
+# Development default of SECRET_KEY; outside development the server refuses to start with it.
+8f4ab63b3e640640774a92a80c1810156180b1b8:server/src/core/config.py:generic-api-key:45

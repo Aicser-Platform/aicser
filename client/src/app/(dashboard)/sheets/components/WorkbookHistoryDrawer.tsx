@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Empty } from '@/components/aicser-ui/empty';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/aicser-ui/sheet';
 import { Spinner } from '@/components/aicser-ui/spinner';
+import { friendlyError } from '@/utils/friendlyError';
 
 /** A workbook's saved points: preview any of them read-only, and (owner) put one back. */
 export function WorkbookHistoryDrawer({
@@ -45,7 +46,7 @@ export function WorkbookHistoryDrawer({
       const full = await workbookService.version(workbookId, v.id);
       setPreview({ id: v.id, title: full.title, model: Model.from_bytes(fromBase64(full.doc), 'en') });
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('load_failed'));
+      message.error(friendlyError(err, t('load_failed')));
     } finally {
       setBusy(null);
     }
@@ -60,7 +61,7 @@ export function WorkbookHistoryDrawer({
       onRestored();
       onClose();
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('version_restore_failed'));
+      message.error(friendlyError(err, t('version_restore_failed')));
     } finally {
       setBusy(null);
     }

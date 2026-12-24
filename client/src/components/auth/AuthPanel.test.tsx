@@ -35,7 +35,9 @@ vi.mock('@/stores/useAuthStore', () => {
   return { useAuthStore: hook };
 });
 
-import { AuthPanel } from './AuthPanel';
+vi.mock('@/utils/api', () => ({ fetchApi: vi.fn(), ApiError: class ApiError extends Error {} }));
+
+import { AuthPanel, loginErrorKey } from './AuthPanel';
 
 describe('AuthPanel as a modal', () => {
   const assign = vi.fn();
@@ -68,5 +70,17 @@ describe('AuthPanel as a modal', () => {
   it('the page still leaves for ?next= once signed in', () => {
     render(<AuthPanel variant="page" />);
     expect(replace).toHaveBeenCalledWith('/dashboards');
+  });
+
+  it('a wrong password is not reported as a malformed email address', async () => {
+    login.mockRejectedValueOnce(new Error('Invalid email or password'));
+    render(<AuthPanel variant="modal" next="/chat" />);
+    fireEvent.change(screen.getByLabelText('email'), { target: { value: 'ana@example.org' } });
+    fireEvent.change(screen.getByLabelText('password'), { target: { value: 'wrong-pass' } });
+    fireEvent.click(screen.getByRole('button', { name: 'sign_in' }));
+    await waitFor(() => expect(login).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByText('email_invalid')).toBeNull();
+    expect(loginErrorKey('Invalid email or password', false)).toBe('login_wrong_credentials');
   });
 });

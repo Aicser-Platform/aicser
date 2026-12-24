@@ -130,7 +130,8 @@
   overflow: visible !important;
 }
 
-.page-wrapper > .page-shell-inner {
+.page-wrapper > .page-shell-inner,
+.page-wrapper > .aicser-ui > .page-shell-inner {
   display: flex !important;
   flex-direction: column !important;
   gap: var(--page-section-gap) !important;
@@ -293,14 +294,15 @@
   padding: var(--page-space-xl) var(--page-space-lg);
 }
 
+.page-state-empty,
 .page-state-empty.ant-card {
   border-radius: 12px !important;
-  border-style: dashed !important;
-  border-color: var(--ant-color-border-secondary) !important;
+  border: 1px dashed var(--ant-color-border-secondary) !important;
   background: var(--ant-color-fill-quaternary, rgba(0, 0, 0, 0.02)) !important;
   box-shadow: none !important;
 }
 
+.page-state-empty:hover,
 .page-state-empty.ant-card:hover {
   transform: none !important;
   box-shadow: none !important;
@@ -545,8 +547,10 @@
     justify-content: stretch;
   }
 
-  .page-wrapper .page-header-actions > .ant-btn,
-  .page-wrapper .page-header-actions > .ant-space {
+  :is(.page-wrapper .page-header-actions, .page-wrapper .page-header-actions > .aicser-ui) > .ant-btn,
+  :is(.page-wrapper .page-header-actions, .page-wrapper .page-header-actions > .aicser-ui) > .ant-space,
+  :is(.page-wrapper .page-header-actions, .page-wrapper .page-header-actions > .aicser-ui) > [data-slot='button']:not([data-size^='icon']),
+  :is(.page-wrapper .page-header-actions, .page-wrapper .page-header-actions > .aicser-ui) > span:has(> [data-slot='button']:not([data-size^='icon'])) {
     width: 100%;
   }
 
@@ -558,7 +562,8 @@
     flex: 1 1 auto;
   }
 
-  .page-wrapper .page-header-actions .ant-btn {
+  .page-wrapper .page-header-actions .ant-btn,
+  .page-wrapper .page-header-actions [data-slot='button']:not([data-size^='icon']) {
     width: 100%;
   }
 

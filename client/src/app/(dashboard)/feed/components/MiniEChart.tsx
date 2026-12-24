@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import * as echarts from 'echarts';
-import type { EChartsOption } from 'echarts';
+import type { ECharts, EChartsOption } from 'echarts';
+import { initEChart } from '@/components/charts/echartsHost';
 import { isDark } from '../../dashboards/widgets/WidgetRendererConfig';
 
 interface MiniEChartProps {
@@ -22,7 +22,7 @@ interface MiniEChartProps {
  */
 export const MiniEChart: React.FC<MiniEChartProps> = ({ option, height = '100%', className }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const instanceRef = useRef<echarts.ECharts | null>(null);
+  const instanceRef = useRef<ECharts | null>(null);
   const optionRef = useRef(option);
   const hasPlayedRef = useRef(false);
   optionRef.current = option;
@@ -30,7 +30,7 @@ export const MiniEChart: React.FC<MiniEChartProps> = ({ option, height = '100%',
   useEffect(() => {
     if (!containerRef.current) return;
 
-    instanceRef.current = echarts.init(containerRef.current, isDark() ? 'dark' : undefined, {
+    instanceRef.current = initEChart(containerRef.current, isDark() ? 'dark' : undefined, {
       renderer: 'canvas',
     });
     hasPlayedRef.current = false;

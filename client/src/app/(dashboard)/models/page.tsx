@@ -14,7 +14,7 @@ function ModelsCEFallback() {
   const t = useTranslations('models');
   return (
     <DashboardPageShell className="models-page">
-      <DashboardPageHeader icon={<FlaskConical aria-hidden />} title={t('title')} />
+      <DashboardPageHeader title={t('title')} />
       <UpgradePrompt icon={<FlaskConical aria-hidden />} title={t('ce_title')} description={t('ce_desc')} cta={t('ce_cta')} />
     </DashboardPageShell>
   );

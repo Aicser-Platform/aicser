@@ -165,7 +165,7 @@ export function NotebookCell(props: Props) {
   // Same exports as the chart library and dashboards: screen PNG, print-quality PNG, vector SVG.
   const downloadChart = async (type: 'png' | 'png-print' | 'svg') => {
     const el = document.querySelector(`[data-cell-id="${cell.id}"] .nb-chart-canvas`) as HTMLElement | null;
-    const echarts = await import('echarts');
+    const { echarts } = await import('@/components/charts/echartsHost');
     const chart = el ? echarts.getInstanceByDom(el) : undefined;
     if (!chart) return;
     const { exportChartInstance } = await import('@/app/(dashboard)/dashboards/services/exportChartImageService');

@@ -4,6 +4,7 @@
  */
 
 import { formatAxisLabel, formatNumber, makeCategoryLabelFormatter } from '../utils/numberFormatter';
+import { formatNumber as formatLocaleNumber } from '@/utils/localeFormat';
 import type { ConditionalFormattingRule } from '../Properties/ConditionalFormattingEditor';
 
 /** Format a value for axis labels/tooltips based on the widget's valueFormat setting. */
@@ -30,8 +31,8 @@ export function formatByValueFormat(
     case 'percent': return formatNumber(num, { percent: true, decimals: fixed ?? 1, compact: false });
     case 'full':
       return fixed === undefined
-        ? num.toLocaleString()
-        : num.toLocaleString(undefined, { minimumFractionDigits: fixed, maximumFractionDigits: fixed });
+        ? formatLocaleNumber(num)
+        : formatLocaleNumber(num, { minimumFractionDigits: fixed, maximumFractionDigits: fixed });
     default:
       return fixed === undefined ? formatAxisLabel(num) : formatNumber(num, { compact: true, decimals: fixed });
   }

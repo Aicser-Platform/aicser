@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { Blocks, Search } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Alert } from '@/components/aicser-ui/alert';
 import { Empty } from '@/components/aicser-ui/empty';
 import { Input } from '@/components/aicser-ui/input';
@@ -19,6 +20,7 @@ export interface PluginsSettingsTabProps {
 }
 
 export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
+  const t = useTranslations('plugins');
   const { data: plugins = [], isLoading, error } = useAdminPlugins(true);
   const toggleMutation = useTogglePlugin();
 
@@ -49,12 +51,12 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
       await toggleMutation.mutateAsync({ id: plugin.id, enabled });
       void message.success(
         enabled
-          ? `${plugin.name} plug-in enabled.`
-          : `${plugin.name} plug-in disabled (saved charts and data sources remain intact).`,
+          ? t('enabled_toast', { name: plugin.name })
+          : t('disabled_toast', { name: plugin.name }),
       );
     } catch (err) {
       void message.error(
-        err instanceof Error ? err.message : `Failed to update ${plugin.name} plug-in`,
+        err instanceof Error ? err.message : t('update_failed', { name: plugin.name }),
       );
     } finally {
       setMutatingId(null);
@@ -74,8 +76,8 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
     return (
       <AicserUi>
         <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground" data-testid="plugins-loading">
-          <Spinner label="Loading installed plug-ins..." />
-          Loading installed plug-ins...
+          <Spinner label={t('loading_plugins')} />
+          {t('loading_plugins')}
         </div>
       </AicserUi>
     );
@@ -84,8 +86,8 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
   if (error) {
     return (
       <AicserUi>
-        <Alert variant="destructive" title="Could not load plug-ins">
-          {error instanceof Error ? error.message : 'Unexpected error'}
+        <Alert variant="destructive" title={t('load_error_title')}>
+          {error instanceof Error ? error.message : t('load_error_unexpected')}
         </Alert>
       </AicserUi>
     );
@@ -100,8 +102,8 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
           <Input
             type="search"
             className="pl-8"
-            placeholder="Search installed plug-ins..."
-            aria-label="Search installed plug-ins"
+            placeholder={t('search_placeholder')}
+            aria-label={t('search_placeholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             data-testid="plugins-search-input"
@@ -112,16 +114,16 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
           value={kindFilter}
           onChange={setKindFilter}
           options={[
-            { label: 'All', value: 'all' },
-            { label: 'Visuals', value: 'visual' },
-            { label: 'Connectors', value: 'connector' },
-            { label: 'AI & MCP', value: 'mcp_server' },
+            { label: t('filter_all'), value: 'all' },
+            { label: t('filter_visuals'), value: 'visual' },
+            { label: t('filter_connectors'), value: 'connector' },
+            { label: t('filter_ai_mcp'), value: 'mcp_server' },
           ]}
         />
       </div>
 
       {filteredPlugins.length === 0 ? (
-        <Empty icon={<Blocks />} description="No matching plug-ins found" />
+        <Empty icon={<Blocks />} description={t('empty_plugins')} />
       ) : (
         <div className="flex flex-col gap-3">
           {filteredPlugins.map((plugin) => (

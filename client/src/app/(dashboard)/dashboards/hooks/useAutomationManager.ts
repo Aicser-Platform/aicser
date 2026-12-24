@@ -3,6 +3,7 @@ import { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
 import { notify as message } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
+import { useFriendlyMessage } from '@/utils/friendlyError';
 
 export interface OrgMember {
   user_id: string;
@@ -92,6 +93,7 @@ export const useAutomationManager = ({
   resolvedOrganizationId,
   sharedDashboardUrl,
 }: UseAutomationManagerProps) => {
+  const friendlyMessage = useFriendlyMessage();
   // Auto-send modal state
   const [isAutoSendOpen, setIsAutoSendOpen] = useState(false);
   const [isSavingAutoSend, setIsSavingAutoSend] = useState(false);
@@ -303,8 +305,7 @@ export const useAutomationManager = ({
       setIsAutoSendOpen(false);
       await refreshScheduledEmails();
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to save auto send settings.';
-      message.error(errorMessage);
+      message.error(friendlyMessage(error));
     } finally {
       setIsSavingAutoSend(false);
     }
@@ -340,8 +341,7 @@ export const useAutomationManager = ({
       message.success('Automation deleted.');
       setScheduledEmails(scheduledEmails.filter((item) => item.id !== scheduleId));
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to delete automation.';
-      message.error(errorMessage);
+      message.error(friendlyMessage(error));
     } finally {
       setIsDeletingScheduleId(null);
     }
@@ -420,8 +420,7 @@ export const useAutomationManager = ({
       setEditingAutomationForm(null);
       await refreshScheduledEmails();
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to update automation.';
-      message.error(errorMessage);
+      message.error(friendlyMessage(error));
     } finally {
       setIsSavingEditAutomation(false);
     }
@@ -454,8 +453,7 @@ export const useAutomationManager = ({
       });
       await refreshScheduledEmails();
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to update automation status.';
-      message.error(errorMessage);
+      message.error(friendlyMessage(error));
     } finally {
       setIsTogglingScheduleId(null);
     }

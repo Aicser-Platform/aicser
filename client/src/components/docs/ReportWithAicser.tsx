@@ -12,6 +12,8 @@ import { Textarea } from '@/components/aicser-ui/textarea';
 import { blankDocument, documentStore } from '@/lib/docs/model';
 import { useProjectStore } from '@/stores/useProjectStore';
 import { isEnterpriseEdition } from '@/utils/appPaths';
+import { useTranslations } from 'next-intl';
+import { friendlyError } from '@/utils/friendlyError';
 
 /** What the agent is asked when a report starts: outline first, then each section from the data. */
 export function reportRequest(brief: string): string {
@@ -26,6 +28,7 @@ export function reportRequest(brief: string): string {
 
 /** Docs › Report with Aicser: a short brief, then a new document Aicser writes in front of you. */
 export function ReportWithAicser() {
+  const te = useTranslations('office_editor');
   const router = useRouter();
   const project = useProjectStore((s) => s.currentProjectId);
   const [open, setOpen] = useState(false);
@@ -42,7 +45,7 @@ export function ReportWithAicser() {
       const doc = await documentStore.create({ ...blankDocument(), title: first }, project == null ? null : String(project));
       router.push(`/docs/${encodeURIComponent(doc.id)}?ask=${encodeURIComponent(reportRequest(text))}`);
     } catch (e) {
-      toast.error(`Couldn't start the report: ${e instanceof Error ? e.message : String(e)}`);
+      toast.error(friendlyError(e, te('report_start_failed')));
       setBusy(false);
     }
   };

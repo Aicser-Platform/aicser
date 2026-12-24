@@ -28,6 +28,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
+import { friendlyError } from '@/utils/friendlyError';
 
 type EmbedScope = 'dashboard' | 'chart' | 'chat';
 
@@ -340,7 +341,7 @@ export const EmbedTab: React.FC<TabComponentProps> = () => {
       void loadTokens();
     } catch (err) {
       if (!handleUpgradeRequiredError(err)) {
-        message.error(err instanceof Error ? err.message : t('embed_create_failed'));
+        message.error(friendlyError(err, t('embed_create_failed')));
       }
     } finally {
       setCreating(false);
@@ -401,7 +402,7 @@ export const EmbedTab: React.FC<TabComponentProps> = () => {
       void loadTokens();
     } catch (err) {
       if (!handleUpgradeRequiredError(err)) {
-        message.error(err instanceof Error ? err.message : t('embed_theme_update_failed'));
+        message.error(friendlyError(err, t('embed_theme_update_failed')));
       }
     } finally {
       setSavingTheme(false);

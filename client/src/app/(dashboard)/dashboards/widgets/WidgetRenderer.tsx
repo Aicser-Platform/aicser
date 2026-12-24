@@ -30,6 +30,8 @@ import { useActivePlugins } from '@/plugins/usePlugins';
 import { DisabledVisualPlaceholder } from '@/plugins/DisabledVisualPlaceholder';
 import { PluginVisual } from '@/plugins/PluginVisual';
 
+const PLUGIN_OWNED_TYPES = new Set(['sankey', 'heatmap', 'histogram']);
+
 const widgetChunkLoading = () => (
   <div className="animate-pulse" style={{ minHeight: 200, height: '100%', borderRadius: 8, background: 'var(--ant-color-fill-quaternary)' }} />
 );
@@ -55,6 +57,8 @@ const StaleDataBadge: React.FC<{ tooltip: string }> = ({ tooltip }) => (
       <TooltipTrigger asChild>
         <div
           className="widget-stale-badge"
+          role="img"
+          aria-label={tooltip}
           style={{
             position: 'absolute',
             top: 6,
@@ -66,9 +70,9 @@ const StaleDataBadge: React.FC<{ tooltip: string }> = ({ tooltip }) => (
             width: 20,
             height: 20,
             borderRadius: '50%',
-            background: '#fffbe6',
-            color: '#d48806',
-            border: '1px solid #ffe58f',
+            background: 'var(--ant-color-warning-bg, rgba(250, 173, 20, 0.15))',
+            color: 'var(--ant-color-warning, #d48806)',
+            border: '1px solid var(--ant-color-warning-border, rgba(250, 173, 20, 0.4))',
             cursor: 'help',
           }}
         >
@@ -169,7 +173,7 @@ export const WidgetRenderer: React.FC<WidgetRendererProps> = ({
   colorMode,
 }) => {
   const t = useTranslations('dashboard_viewer');
-  const { data: activePluginsData } = useActivePlugins();
+  const { data: activePluginsData, isLoading: isPluginsLoading } = useActivePlugins();
   const normalizedType = String(type || '').trim().toLowerCase();
   const disabledLabel = activePluginsData?.disabled_chart_types?.[normalizedType];
   const activePluginVisual = React.useMemo(
@@ -186,6 +190,14 @@ export const WidgetRenderer: React.FC<WidgetRendererProps> = ({
       : config,
     [config, metricFormats]
   );
+
+  if (isPluginsLoading && !activePluginsData && PLUGIN_OWNED_TYPES.has(normalizedType)) {
+    return (
+      <div className="widget-content-root" data-testid="plugin-visual-loading-gate">
+        {widgetChunkLoading()}
+      </div>
+    );
+  }
 
   if (disabledLabel !== undefined) {
     return (

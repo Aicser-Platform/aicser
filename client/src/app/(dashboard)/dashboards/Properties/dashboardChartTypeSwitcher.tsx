@@ -24,6 +24,8 @@ import {
   dashboardChartTypeSwitchTargets,
   DASHBOARD_EXTENDED_CHART_TYPES,
 } from '@/components/charts/chartTypeCatalog';
+import type { ActivePluginsPayload } from '@/plugins/usePlugins';
+import { mergeActiveVisualChartTypes } from '@/plugins/visualTypesRegistry';
 
 const icon = (Icon: React.ComponentType<{ className?: string }>, className = 'size-4') => <Icon className={className} />;
 
@@ -106,6 +108,7 @@ export function extendedTypeFits(type: string, q: QueryShape): boolean {
 export function buildDashboardChartTypeSwitcherOptions(
   currentType?: string,
   chartQuery?: QueryShape,
+  activePlugins?: ActivePluginsPayload,
 ): DashboardChartTypeOption[] {
   const selectable = dashboardChartTypeSwitchTargets(currentType).map((type) => ({
     type,
@@ -113,12 +116,20 @@ export function buildDashboardChartTypeSwitcherOptions(
     label: chartTypeShortLabel(type),
   }));
   const shown = new Set(selectable.map((o) => o.type));
-  const extended = DASHBOARD_EXTENDED_CHART_TYPES.filter((type) => !shown.has(type)).map((type) => {
-    const fits = extendedTypeFits(type, chartQuery);
+  const pluginLabels = new Map(
+    (activePlugins?.visuals ?? []).map((v) => [v.chart_type.toLowerCase(), v.label]),
+  );
+  const extendedTypes = mergeActiveVisualChartTypes(
+    DASHBOARD_EXTENDED_CHART_TYPES,
+    activePlugins,
+  );
+  const extended = extendedTypes.filter((type) => !shown.has(type)).map((type) => {
+    const isPlugin = pluginLabels.has(type.toLowerCase());
+    const fits = isPlugin || extendedTypeFits(type, chartQuery);
     return {
       type,
       icon: getDashboardChartTypeIcon(type),
-      label: chartTypeShortLabel(type),
+      label: pluginLabels.get(type.toLowerCase()) || chartTypeShortLabel(type),
       ...(fits ? {} : { disabled: true as const, disabledReason: EXTENDED_CHART_TYPE_SWITCH_HINT }),
     };
   });

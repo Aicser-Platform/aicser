@@ -3,46 +3,12 @@ import {
   DEFAULT_CHART_TEXT,
   bulletParts,
   funnelLabels,
-  heatmapScale,
-  histogramParts,
-  sankeyParts,
   waterfallItems,
 } from '../extendedCharts';
 import { buildChartOptions } from '../ChartOptionsBuilder';
 
 const fmt = (v: number) => String(v);
 const T = DEFAULT_CHART_TEXT;
-
-describe('sankey', () => {
-  it('builds positive flows and keeps a name used on both sides as two nodes', () => {
-    const parts = sankeyParts(
-      { x: ['ABA', 'ABA', 'Cash'], group_field: ['Payroll', 'Cash', 'Rent'], y: [10, 5, -3] } as never,
-      ['#111', '#222'],
-      fmt,
-      T,
-    );
-    const series = (parts.series as Array<{ data: Array<{ name: string }>; links: Array<{ source: string; target: string }> }>)[0];
-    // The negative flow is dropped; "Cash" as a destination is a different node from "Cash" as a source.
-    expect(series.links).toHaveLength(2);
-    const cashTarget = series.links.find((l) => l.source === 'ABA' && l.target.startsWith('Cash'))!;
-    expect(cashTarget.target).not.toBe('Cash');
-    expect(new Set(series.data.map((n) => n.name)).size).toBe(series.data.length);
-  });
-});
-
-describe('histogram', () => {
-  it('labels each bar with its value range and draws touching bars', () => {
-    const parts = histogramParts({ x: [0, 500], y: [3, 1], bins: [[0, 500], [500, 1000]] } as never, '#0aa', fmt, T);
-    expect(parts.categories).toEqual(['0–500', '500–1000']);
-    expect((parts.series as Array<{ barCategoryGap: string }>)[0].barCategoryGap).toBe('2%');
-  });
-
-  it('renders through the chart builder with range labels on the axis', () => {
-    const option = buildChartOptions('histogram', { x: [0, 500], y: [3, 1], bins: [[0, 500], [500, 1000]] } as never, {});
-    expect(option.xAxis[0].data).toHaveLength(2);
-    expect(option.series[0].type).toBe('bar');
-  });
-});
 
 describe('waterfall', () => {
   it('floats each step from the running total, also below zero, and closes with a total', () => {
@@ -84,16 +50,11 @@ describe('bullet', () => {
   });
 });
 
-describe('funnel and heatmap', () => {
+describe('funnel', () => {
   it('reads values from series when y is empty and labels shares of the top stage', () => {
     const f = funnelLabels({ x: ['Visit', 'Buy'], y: [], series: [{ name: 'n', data: [200, 50] }] } as never, fmt, T);
     expect(f.data).toEqual([{ name: 'Visit', value: 200 }, { name: 'Buy', value: 50 }]);
     const label = (f.label as { formatter: (p: { name: string; value: number }) => string }).formatter({ name: 'Buy', value: 50 });
     expect(label).toContain('25%');
-  });
-
-  it('never produces an infinite colour scale on empty data', () => {
-    const s = heatmapScale([], fmt);
-    expect(Number.isFinite(s.min) && Number.isFinite(s.max)).toBe(true);
   });
 });

@@ -1,0 +1,10 @@
+{
+  "description": "Files and patterns temporarily allow-listed from hard-coded JSX literal warnings (Issue 18).",
+  "ignoredProps": ["className", "id", "data-testid", "key", "href", "src", "type", "name", "role", "variant", "size", "align"],
+  "ignoredStrings": ["—", "–", "·", "/", ":", "-", "+", "%", "×", "...", "…", "OK", "SQL", "CSV", "PDF", "JSON", "URL", "API", "ID", "UUID"],
+  "ignoreFiles": [
+    "src/**/*.test.*",
+    "src/**/*.spec.*",
+    "src/messages/**"
+  ]
+}

@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { createRecipe, type PrepStep } from '@/api/prep';
 import { useProjectStore } from '@/stores/useProjectStore';
 import { fetchApi } from '@/utils/api';
+import { useFriendlyMessage } from '@/utils/friendlyError';
 
 type Readiness = {
   needs_prep: boolean;
@@ -29,6 +30,7 @@ export function needsCheck(source: { id?: unknown; type?: unknown; db_type?: unk
 }
 
 export function UploadReadinessWatcher() {
+  const friendlyMessage = useFriendlyMessage();
   const t = useTranslations('prepare');
   const router = useRouter();
   const projectId = useProjectStore((s) => s.currentProjectId);
@@ -59,7 +61,7 @@ export function UploadReadinessWatcher() {
             });
             router.push(`/prepare/${recipe.id}`);
           } catch (e) {
-            toast.error(e instanceof Error ? e.message : String(e));
+            toast.error(friendlyMessage(e));
           }
         };
         toast(t('readiness_title', { name: source!.name || result.table }), {

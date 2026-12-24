@@ -25,6 +25,7 @@ import { notify } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
 import { useHasFeature } from '@/components/app-shell/useNavItems';
 import type { TabComponentProps } from '../page';
+import { useFriendlyMessage } from '@/utils/friendlyError';
 
 interface Policy {
   allowed_providers: string[];
@@ -129,6 +130,7 @@ function HostTags({ value, onChange, placeholder, disabled }: {
 }
 
 export default function AIResidencyTab(_: TabComponentProps) {
+  const friendlyMessage = useFriendlyMessage();
   const t = useTranslations('settings.residency');
   const message = notify;
   const [loading, setLoading] = useState(true);
@@ -186,7 +188,7 @@ export default function AIResidencyTab(_: TabComponentProps) {
       setConfigured(p.configured || []);
       setDataMap(p.map ?? null);
     } catch (e) {
-      message.error((e as Error).message);
+      message.error(friendlyMessage(e));
     } finally {
       setLoading(false);
     }
@@ -216,7 +218,7 @@ export default function AIResidencyTab(_: TabComponentProps) {
       setConfigured(res?.configured || []);
       message.success(t('saved'));
     } catch (e) {
-      message.error((e as Error).message);
+      message.error(friendlyMessage(e));
     } finally {
       setSaving(false);
     }

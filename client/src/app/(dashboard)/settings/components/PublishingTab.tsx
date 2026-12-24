@@ -17,6 +17,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/
 import { notify } from '@/lib/ui/notify';
 import { InfoHint } from '@/components/ui/InfoHint';
 import { fetchApi } from '@/utils/api';
+import { friendlyError } from '@/utils/friendlyError';
 
 type Policy = { public: 'off' | 'approval' | 'members'; expiry_days: number | null; second_approver: boolean };
 /** Download links of Drive exports (Enterprise): anyone with the address can download, so they follow these rules too. */
@@ -150,7 +151,7 @@ function ShareLinksList() {
       await action;
       void qc.invalidateQueries({ queryKey: ['share-links'] });
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('save_failed'));
+      message.error(friendlyError(e, t('save_failed')));
     }
   };
   const rows = links.data ?? [];

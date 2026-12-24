@@ -20,8 +20,33 @@ import {
   CURRENCY_OPTIONS,
 } from '@/config/locales';
 import { notify } from '@/lib/ui/notify';
+import { isEnterpriseEdition } from '@/utils/appPaths';
 import { fetchApi } from '@/utils/api';
+import {
+  THEME_MODE_KEY,
+  THEME_PREFERENCE_EVENT,
+  isThemeMode,
+  readThemeMode,
+  writeThemeMode,
+} from '@/components/Providers/themeStorage';
 import type { TabComponentProps } from '../page';
+
+/** Fields the server validates, with the message shown under each when it refuses one. */
+const FIELD_ERROR_KEYS = {
+  language: 'field_error_language',
+  timezone: 'field_error_timezone',
+  dateFormat: 'field_error_date_format',
+  currency: 'field_error_currency',
+} as const;
+type FieldErrors = Partial<Record<keyof typeof FIELD_ERROR_KEYS, string>>;
+
+function rejectedFields(err: unknown): (keyof typeof FIELD_ERROR_KEYS)[] {
+  const details = (err as { detail?: { details?: unknown } } | null)?.detail?.details;
+  if (!Array.isArray(details)) return [];
+  return details
+    .map((d: { loc?: unknown[] }) => String(d?.loc?.[d.loc.length - 1] ?? ''))
+    .filter((f): f is keyof typeof FIELD_ERROR_KEYS => f in FIELD_ERROR_KEYS);
+}
 
 type GeneralValues = {
   language: string;
@@ -29,7 +54,6 @@ type GeneralValues = {
   dateFormat: string;
   currency: string;
   theme: string;
-  autoSave: boolean;
   notifications: boolean;
   dataSharing: boolean;
 };
@@ -39,26 +63,15 @@ const DEFAULTS: GeneralValues = {
   timezone: 'UTC',
   dateFormat: 'MM/DD/YYYY',
   currency: 'USD',
-  theme: 'light',
-  autoSave: true,
+  theme: 'auto',
   notifications: true,
   dataSharing: false,
 };
 
 const THEMES = ['light', 'dark', 'auto'] as const;
 
-const AISER_THEME_MODE_KEY = 'aiser_theme_mode';
-
 function persistThemeModeAndNotify(theme: string) {
-  if (typeof window === 'undefined') return;
-  try {
-    if (theme === 'auto') window.localStorage.setItem(AISER_THEME_MODE_KEY, 'auto');
-    else if (theme === 'dark') window.localStorage.setItem(AISER_THEME_MODE_KEY, 'dark');
-    else window.localStorage.setItem(AISER_THEME_MODE_KEY, 'light');
-    window.dispatchEvent(new Event('aiser-theme-preference'));
-  } catch {
-    /* ignore */
-  }
+  if (isThemeMode(theme)) writeThemeMode(theme);
 }
 
 /** Keep a stored value visible when it is not one of the built-in choices. */
@@ -72,7 +85,7 @@ function withCurrent(options: ComboboxOption[], current: string): ComboboxOption
 export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
   const t = useTranslations('settings');
   const [values, setValues] = useState<GeneralValues>(DEFAULTS);
-  const [errors, setErrors] = useState<{ language?: string; timezone?: string }>({});
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(false);
   const [loadingSettings, setLoadingSettings] = useState(true);
 
@@ -86,7 +99,7 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
       <AicserUi>
         <Button disabled={loading} onClick={() => submitRef.current()}>
           {loading ? <Spinner /> : null}
-          {t('save')}
+          {t('save_changes')}
         </Button>
       </AicserUi>,
     );
@@ -99,12 +112,12 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
         const data = await fetchApi('users/settings');
         if (!cancelled && data?.settings && typeof data.settings === 'object') {
           const s = data.settings as Record<string, unknown>;
-          const serverTheme = (s.theme as string) || DEFAULTS.theme;
-          // Prefer explicit local theme (header toggle / last session) over stale server value
+          const serverTheme = isThemeMode(s.theme) ? s.theme : DEFAULTS.theme;
+          // Read order: localStorage aiser_theme_mode -> users/settings.theme -> 'auto'
           let theme = serverTheme;
           if (typeof window !== 'undefined') {
-            const ls = window.localStorage.getItem(AISER_THEME_MODE_KEY);
-            if (ls === 'dark' || ls === 'light' || ls === 'auto') {
+            const ls = window.localStorage.getItem(THEME_MODE_KEY);
+            if (isThemeMode(ls)) {
               theme = ls;
             }
           }
@@ -114,16 +127,13 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
             dateFormat: (s.dateFormat as string) ?? DEFAULTS.dateFormat,
             currency: (s.currency as string) ?? DEFAULTS.currency,
             theme,
-            autoSave: (s.autoSave as boolean) ?? DEFAULTS.autoSave,
             notifications: (s.notifications as boolean) ?? DEFAULTS.notifications,
             dataSharing: (s.dataSharing as boolean) ?? DEFAULTS.dataSharing,
           });
-          persistThemeModeAndNotify(theme);
         }
       } catch {
         if (!cancelled) {
-          setValues(DEFAULTS);
-          persistThemeModeAndNotify(DEFAULTS.theme);
+          setValues({ ...DEFAULTS, theme: readThemeMode() });
         }
       } finally {
         if (!cancelled) setLoadingSettings(false);
@@ -132,6 +142,15 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  useEffect(() => {
+    const syncTheme = () => {
+      const next = readThemeMode();
+      setValues((current) => (current.theme === next ? current : { ...current, theme: next }));
+    };
+    window.addEventListener(THEME_PREFERENCE_EVENT, syncTheme);
+    return () => window.removeEventListener(THEME_PREFERENCE_EVENT, syncTheme);
   }, []);
 
   const languageOptions = useMemo(
@@ -194,15 +213,17 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
       ...current,
       ...(next.language !== undefined ? { language: undefined } : null),
       ...(next.timezone !== undefined ? { timezone: undefined } : null),
+      ...(next.dateFormat !== undefined ? { dateFormat: undefined } : null),
+      ...(next.currency !== undefined ? { currency: undefined } : null),
     }));
   };
 
   const onFinish = async (current: GeneralValues) => {
     // The form isn't on screen yet; submitting the defaults would overwrite stored settings.
     if (loadingSettings) return;
-    const nextErrors: { language?: string; timezone?: string } = {};
-    if (!current.language) nextErrors.language = `'${t('language')}' is required`;
-    if (!current.timezone) nextErrors.timezone = `'${t('timezone')}' is required`;
+    const nextErrors: FieldErrors = {};
+    if (!current.language) nextErrors.language = t('field_required', { field: t('language') });
+    if (!current.timezone) nextErrors.timezone = t('field_required', { field: t('timezone') });
     setErrors(nextErrors);
     if (nextErrors.language || nextErrors.timezone) return;
 
@@ -214,6 +235,7 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
       // would put back an older value when General is saved later.
       const rest: Record<string, unknown> = { ...current };
       delete rest.notifications;
+      delete rest.theme;
       await fetchApi('users/settings', {
         method: 'PATCH',
         body: JSON.stringify(rest),
@@ -222,10 +244,14 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
       if (current.language) {
         window.dispatchEvent(new CustomEvent('aicser-locale-change', { detail: current.language }));
       }
-      persistThemeModeAndNotify(current.theme || DEFAULTS.theme);
       notify.success(t('saved'));
-    } catch {
-      notify.error(t('save_failed'));
+    } catch (err) {
+      const fields = rejectedFields(err);
+      if (fields.length) {
+        setErrors(Object.fromEntries(fields.map((f) => [f, t(FIELD_ERROR_KEYS[f])])));
+      } else {
+        notify.error(t('save_failed'));
+      }
     } finally {
       setLoading(false);
     }
@@ -288,6 +314,7 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
                   searchPlaceholder={t('select_date_format')}
                   aria-label={t('date_format')}
                 />
+                {errors.dateFormat ? <FieldError>{errors.dateFormat}</FieldError> : null}
               </Field>
               <Field>
                 <FieldLabel htmlFor="general-currency">{t('currency')}</FieldLabel>
@@ -300,6 +327,7 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
                   searchPlaceholder={t('select_currency')}
                   aria-label={t('currency')}
                 />
+                {errors.currency ? <FieldError>{errors.currency}</FieldError> : null}
               </Field>
             </div>
           </CardContent>
@@ -320,6 +348,13 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
                     const theme = e.target.value;
                     patch({ theme });
                     persistThemeModeAndNotify(theme);
+                    if (isThemeMode(theme)) {
+                      fetchApi('users/settings', {
+                        method: 'PATCH',
+                        body: JSON.stringify({ theme }),
+                        headers: { 'Content-Type': 'application/json' },
+                      }).catch(() => {});
+                    }
                   }}
                 >
                   {THEMES.includes(values.theme as (typeof THEMES)[number]) ? null : (
@@ -331,18 +366,8 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
                 </NativeSelect>
               </Field>
             </div>
-            <Field orientation="horizontal">
-              <FieldContent>
-                <FieldLabel htmlFor="general-autosave">{t('auto_save')}</FieldLabel>
-              </FieldContent>
-              <Switch
-                id="general-autosave"
-                checked={values.autoSave}
-                onCheckedChange={(autoSave) => patch({ autoSave })}
-              />
-            </Field>
             <p className="m-0 text-sm text-muted-foreground">
-              {t('notifications_moved')}{' '}
+              {t(isEnterpriseEdition() ? 'notifications_moved' : 'notifications_moved_ce')}{' '}
               <a className="text-primary-hover" href="/settings?tab=notifications">{t('notifications')}</a>
             </p>
             <Field orientation="horizontal">

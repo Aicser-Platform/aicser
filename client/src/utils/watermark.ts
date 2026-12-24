@@ -3,7 +3,7 @@
  * Adds Aicser logo + text watermark. Uses DOM overlay for reliable center alignment.
  */
 
-import { EChartsOption } from 'echarts';
+import type { EChartsOption } from 'echarts';
 
 export const shouldApplyWatermark = (planType: string | null | undefined): boolean => {
   return !planType || planType === 'free';

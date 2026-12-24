@@ -78,7 +78,42 @@ const eslintConfig = [
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
       'react/jsx-key': 'warn',
+      'no-restricted-imports': 'off',
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'echarts',
+              message: "Import from '@/components/charts/echartsHost' instead of full 'echarts' (type imports are allowed).",
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "ImportExpression[source.value='echarts']",
+          message: "Use `import('@/components/charts/echartsHost')` instead of `import('echarts')`.",
+        },
+      ],
       ...reactCompilerMigrationRules,
+    },
+  },
+  {
+    // Issue 18: warn on newly introduced hard-coded user-facing JSX text in CE (src/**).
+    files: ['src/**/*.{ts,tsx,js,jsx}'],
+    ignores: ['src/**/*.test.*', 'src/**/*.spec.*', 'ee/**'],
+    rules: {
+      'react/jsx-no-literals': [
+        'warn',
+        {
+          noStrings: true,
+          ignoreProps: true,
+          allowedStrings: ['—', '–', '·', '/', ':', '-', '+', '%', '×', '...', '…', 'OK', 'SQL', 'CSV', 'PDF', 'JSON', 'URL', 'API', 'ID', 'UUID', '(', ')', '[', ']', ',', '.'],
+        },
+      ],
     },
   },
   {

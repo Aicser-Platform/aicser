@@ -20,6 +20,7 @@ import { Textarea } from '@/components/aicser-ui/textarea';
 import { fetchApi } from '@/utils/api';
 import { useOrganizationStore } from '@/stores/useOrganizationStore';
 import { useHasFeature } from '@/components/app-shell/useNavItems';
+import { friendlyError } from '@/utils/friendlyError';
 
 type Policy = { require_two_step?: boolean; session_hours?: number | null; idle_minutes?: number | null; ip_allowlist?: string[] };
 
@@ -46,7 +47,7 @@ export function SignInPolicyTab() {
         setIdle(r.policy.idle_minutes ? String(r.policy.idle_minutes) : '');
         setNets((r.policy.ip_allowlist ?? []).join('\n'));
       })
-      .catch((e) => toast.error(e instanceof Error ? e.message : t('load_failed')))
+      .catch((e) => toast.error(friendlyError(e, t('load_failed'))))
       .finally(() => setLoading(false));
   }, [orgId, t]);
 
@@ -64,7 +65,7 @@ export function SignInPolicyTab() {
       });
       toast.success(t('saved'));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('save_failed'));
+      toast.error(friendlyError(e, t('save_failed')));
     } finally {
       setSaving(false);
     }

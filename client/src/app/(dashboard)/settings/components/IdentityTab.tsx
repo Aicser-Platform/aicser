@@ -27,6 +27,7 @@ import { fetchApi } from '@/utils/api';
 import { getBackendUrl } from '@/utils/backendUrl';
 import type { TabComponentProps } from '../page';
 import { dialog } from '@/lib/ui/dialog';
+import { useFriendlyMessage } from '@/utils/friendlyError';
 
 interface ScimTokenRow {
   id: string;
@@ -80,6 +81,7 @@ function Pager({ page, pageSize, total, onPage }: { page: number; pageSize: numb
 }
 
 export default function IdentityTab(_: TabComponentProps) {
+  const friendlyMessage = useFriendlyMessage();
   const t = useTranslations('settings.identity');
   const message = notify;
   const [tokens, setTokens] = useState<ScimTokenRow[]>([]);
@@ -101,7 +103,7 @@ export default function IdentityTab(_: TabComponentProps) {
       setGroups(gr.groups || []);
       fetchApi<SsoStatus>('api/scim/sso-status').then(setSso).catch(() => setSso(null));
     } catch (e) {
-      message.error((e as Error).message);
+      message.error(friendlyMessage(e));
     } finally {
       setLoading(false);
     }
@@ -122,7 +124,7 @@ export default function IdentityTab(_: TabComponentProps) {
       setName('');
       load();
     } catch (e) {
-      message.error((e as Error).message);
+      message.error(friendlyMessage(e));
     }
   };
 
@@ -137,7 +139,7 @@ export default function IdentityTab(_: TabComponentProps) {
           message.success(t('revoked'));
           load();
         } catch (e) {
-          message.error((e as Error).message);
+          message.error(friendlyMessage(e));
         }
       },
     });
@@ -152,7 +154,7 @@ export default function IdentityTab(_: TabComponentProps) {
       setGroups((gs) => gs.map((g) => (g.id === group.id ? { ...g, role } : g)));
       message.success(t('role_saved'));
     } catch (e) {
-      message.error((e as Error).message);
+      message.error(friendlyMessage(e));
     }
   };
 

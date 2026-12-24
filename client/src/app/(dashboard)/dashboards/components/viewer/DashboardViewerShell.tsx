@@ -60,6 +60,7 @@ import { isEmbedChromeHidden } from '../../utils/isEmbedChromeHidden';
 import { navigateToStudio } from '../../utils/studioNavigation';
 import { AUTO_REFRESH_INTERVAL_OPTIONS } from '../../hooks/useDashboardRefresh';
 import { menuItemWithDescription } from '@/components/Feed/MenuItemWithDescription';
+import { friendlyError } from '@/utils/friendlyError';
 
 export type DashboardViewerMeta = {
   id: string;
@@ -234,7 +235,7 @@ export function DashboardViewerShell({
           message.success(format === 'pdf' ? t('export_pdf_ok') : t('export_png_ok'));
         }
       } catch (err) {
-        message.error(err instanceof Error ? err.message : t('export_failed'));
+        message.error(friendlyError(err, t('export_failed')));
       } finally {
         hide();
         setExportBusy(false);
@@ -431,7 +432,7 @@ export function DashboardViewerShell({
                         try {
                           exportCSV(w.chartData, w.title || 'chart-data', w);
                         } catch (err) {
-                          message.error(err instanceof Error ? err.message : t('export_failed'));
+                          message.error(friendlyError(err, t('export_failed')));
                         }
                       }}
                     >

@@ -12,11 +12,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/aicser-ui/dropdown-menu';
 import { Input } from '@/components/aicser-ui/input';
-import { SAVE_LABELS, type OfficeSaveState } from '@/hooks/useOfficeFile';
+import { type OfficeSaveState } from '@/hooks/useOfficeFile';
 import { type FileType } from '@/lib/office/fileTypes';
 import { cn } from '@/lib/ui/utils';
 import { FileSwitcher } from './FileSwitcher';
 import { ShareDialog } from './ShareDialog';
+import { useTranslations } from 'next-intl';
 
 /**
  * The top bar of the Docs and Slides editors: back to the list, the title (renamed in place), the save status, Share
@@ -63,6 +64,7 @@ export function EditorHeader({
   menu?: ReactNode;
   children?: ReactNode;
 }>) {
+  const te = useTranslations('office_editor');
   const [sharing, setSharing] = useState(false);
   const readOnly = saveState === 'readonly' || role === 'view';
   const owner = role === 'owner';
@@ -70,12 +72,12 @@ export function EditorHeader({
   const StatusIcon = saveState === 'saving' ? Loader2 : failed ? CloudAlert : Cloud;
   return (
     <header className="flex flex-wrap items-center gap-2 border-b bg-background px-3 py-1">
-      <Button variant="ghost" size="icon-sm" aria-label={`Back to ${listLabel}`} onClick={onBack}>
+      <Button variant="ghost" size="icon-sm" aria-label={te('back_to', { list: listLabel })} onClick={onBack}>
         <ArrowLeft />
       </Button>
       <FileSwitcher fileType={fileType} currentId={fileId} />
       <Input
-        aria-label={`${noun[0]?.toUpperCase()}${noun.slice(1)} title`}
+        aria-label={te('title_of', { noun })}
         value={title}
         readOnly={readOnly || lockTitle}
         className="h-8 max-w-md border-transparent bg-transparent px-1 text-base font-semibold shadow-none hover:border-input focus-visible:border-input dark:bg-transparent"
@@ -86,22 +88,22 @@ export function EditorHeader({
         role="status"
       >
         <StatusIcon className={cn('size-3.5', saveState === 'saving' && 'animate-spin')} aria-hidden="true" />
-        {SAVE_LABELS[saveState]}
+        {te(`save_${saveState}`)}
       </span>
       {presence}
       {!owner && (
-        <Badge variant="outline" title="Shared with you">
-          {role === 'edit' ? 'Shared with you · can edit' : 'Shared with you · view only'}
+        <Badge variant="outline" title={te('shared_with_you')}>
+          {role === 'edit' ? te('shared_can_edit') : te('shared_view_only')}
         </Badge>
       )}
       {saveState === 'conflict' && (
         <Button size="sm" variant="outline" onClick={onReload}>
-          <RefreshCw /> Reload
+          <RefreshCw />{te('reload')}
         </Button>
       )}
       {readOnly && (
         <Button size="sm" variant="outline" onClick={onCopy}>
-          <Copy /> Make a copy to edit
+          <Copy />{te('make_a_copy_to_edit')}
         </Button>
       )}
       <div className="ml-auto flex min-w-0 max-w-full items-center gap-2">
@@ -109,27 +111,27 @@ export function EditorHeader({
         <div className="flex min-w-0 items-center gap-2 overflow-x-auto">
           {children}
           {owner && (
-            <Button size="icon-sm" variant="outline" aria-label="Share" title="Share" onClick={() => setSharing(true)}>
+            <Button size="icon-sm" variant="outline" aria-label={te('share')} title={te('share')} onClick={() => setSharing(true)}>
               <Share2 />
             </Button>
           )}
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="icon-sm" variant="ghost" aria-label={`More ${noun} actions`}>
+            <Button size="icon-sm" variant="ghost" aria-label={te('more_actions', { noun })}>
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             {menu}
             <DropdownMenuItem onSelect={onCopy}>
-              <Copy /> Make a copy
+              <Copy />{te('make_a_copy')}
             </DropdownMenuItem>
             {owner && (
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onSelect={onDelete}>
-                  <Trash2 /> Delete {noun}
+                  <Trash2 /> {te('delete_noun', { noun })}
                 </DropdownMenuItem>
               </>
             )}

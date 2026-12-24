@@ -25,6 +25,7 @@ import { Segmented } from '@/components/aicser-ui/segmented';
 import { Separator } from '@/components/aicser-ui/separator';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { heldClaimTicket, resumeTrialWorkspace } from '@/lib/sandboxClaim';
+import { friendlyError } from '@/utils/friendlyError';
 
 const IS_EE = process.env.NEXT_PUBLIC_EDITION === 'enterprise';
 const AUTH_PROVIDER = (process.env.NEXT_PUBLIC_AUTH_PROVIDER ?? '').trim().toLowerCase();
@@ -106,6 +107,7 @@ function PasswordInput({
   invalid?: boolean;
 }) {
   const [visible, setVisible] = useState(false);
+  const t = useTranslations('auth');
   return (
     <div className="login-password">
       <Input
@@ -120,7 +122,7 @@ function PasswordInput({
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
-        aria-label={visible ? 'Hide password' : 'Show password'}
+        aria-label={t(visible ? 'hide_password' : 'show_password')}
       >
         {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
       </button>
@@ -130,6 +132,14 @@ function PasswordInput({
 
 const isSafePath = (path: string | null | undefined): path is string =>
   Boolean(path && path.startsWith('/') && !path.startsWith('//'));
+
+/** The server's reason is English and sometimes internal: show the closest translated message. */
+export function loginErrorKey(raw: string, isSignUp: boolean): string {
+  if (/too many|rate limit/i.test(raw)) return 'login_too_many';
+  if (/verif|confirm/i.test(raw)) return 'login_unverified';
+  if (/incorrect|invalid|wrong|credential|unauthorized|not found/i.test(raw) && !isSignUp) return 'login_wrong_credentials';
+  return isSignUp ? 'signup_failed_generic' : 'login_failed_generic';
+}
 
 export interface AuthPanelProps {
   /** 'page': the /login page (reads ?next= and ?mode=, finishes SSO redirects). 'modal': inside AuthModal. */
@@ -371,7 +381,8 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
         setErrors({ identifier: t('email_taken') });
         clearLoginError();
         focusField('auth-email');
-      } else if (lower.includes('email') && (lower.includes('valid') || lower.includes('invalid'))) {
+      } else if (lower.includes('email') && lower.includes('valid') && !lower.includes('password')) {
+        // "Invalid email or password" is a refused sign-in, not a malformed address.
         setErrors({ identifier: t('email_invalid') });
         clearLoginError();
         focusField('auth-email');
@@ -403,7 +414,7 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
       const message = await forgotPassword(forgotEmail.trim());
       setForgotMessage(message || t('reset_email_sent'));
     } catch (err) {
-      setForgotError(err instanceof Error ? err.message : t('reset_send_failed'));
+      setForgotError(friendlyError(err, t('reset_send_failed')));
     } finally {
       setForgotLoading(false);
     }
@@ -501,7 +512,7 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
             </Button>
           }
         >
-          {loginError}
+          {t(loginErrorKey(loginError, isSignUp))}
         </Alert>
       ) : null}
 

@@ -10,7 +10,7 @@ import { AppSidebar } from '@/components/app-shell/AppSidebar';
 import { MobileNav } from '@/components/app-shell/MobileNav';
 import { SidebarProvider } from '@/components/aicser-ui/sidebar';
 import { TooltipProvider } from '@/components/aicser-ui/tooltip';
-import UniversalDataSourceModal from '@/components/data/UniversalDataSourceModal/UniversalDataSourceModal';
+import dynamic from 'next/dynamic';
 import { OnboardingBootstrap } from '@/components/onboarding/OnboardingBootstrap';
 import { CE_ONBOARDING_AWAITING_DATA, CE_ONBOARDING_DATA_CONNECTED } from '@/components/onboarding/CeOnboardingModal';
 import { useDataSources } from '@/hooks/useDataSources';
@@ -19,6 +19,13 @@ import { fetchApi } from '@/utils/api';
 import { isEnterpriseEdition } from '@/utils/appPaths';
 import '@/styles/aicser-ui.css';
 import '@/styles/app-shell.css';
+
+// The add-data-source modal pulls in a large antd form tree. Load it the first time it opens,
+// not with every page that uses this layout.
+const UniversalDataSourceModal = dynamic(
+  () => import('@/components/data/UniversalDataSourceModal/UniversalDataSourceModal'),
+  { ssr: false, loading: () => null }
+);
 
 const USER_PREFERENCES_KEY = 'userPreferences';
 /** Below this the sidebar gives way to the tab bar (was antd's `lg`). */
@@ -82,6 +89,11 @@ const CustomLayout: React.FC<CustomLayoutProps> = React.memo(({ children, banner
   );
 
   const [showDataSourceModal, setShowDataSourceModal] = React.useState(false);
+  // Mounted from the first open on, so later opens and the close animation behave as before.
+  const [dataSourceModalMounted, setDataSourceModalMounted] = React.useState(false);
+  React.useEffect(() => {
+    if (showDataSourceModal) setDataSourceModalMounted(true);
+  }, [showDataSourceModal]);
   const [initialType, setInitialType] = React.useState<'sample_duckdb' | undefined>(undefined);
   const { dataSources, isLoading: dataSourcesLoading } = useDataSources();
   const failedDataSourcesCount = React.useMemo(
@@ -159,33 +171,35 @@ const CustomLayout: React.FC<CustomLayoutProps> = React.memo(({ children, banner
         </div>
       </SidebarProvider>
 
-      <UniversalDataSourceModal
-        isOpen={showDataSourceModal}
-        initialDataSourceType={initialType}
-        onClose={() => {
-          setShowDataSourceModal(false);
-          setInitialType(undefined);
-        }}
-        onDataSourceCreated={async (dataSource: { id?: string; name?: string } | null) => {
-          setShowDataSourceModal(false);
-          setInitialType(undefined);
-          try {
-            await queryClient.invalidateQueries({ queryKey: ['data-sources'] });
-            if (dataSource?.id) selectDataSource(dataSource.id);
-            toast.success(t('toast_ds_connected', { name: dataSource?.name ?? t('unknown') }));
+      {dataSourceModalMounted ? (
+        <UniversalDataSourceModal
+          isOpen={showDataSourceModal}
+          initialDataSourceType={initialType}
+          onClose={() => {
+            setShowDataSourceModal(false);
+            setInitialType(undefined);
+          }}
+          onDataSourceCreated={async (dataSource: { id?: string; name?: string } | null) => {
+            setShowDataSourceModal(false);
+            setInitialType(undefined);
             try {
-              if (sessionStorage.getItem(CE_ONBOARDING_AWAITING_DATA) === '1') {
-                window.dispatchEvent(new CustomEvent(CE_ONBOARDING_DATA_CONNECTED));
+              await queryClient.invalidateQueries({ queryKey: ['data-sources'] });
+              if (dataSource?.id) selectDataSource(dataSource.id);
+              toast.success(t('toast_ds_connected', { name: dataSource?.name ?? t('unknown') }));
+              try {
+                if (sessionStorage.getItem(CE_ONBOARDING_AWAITING_DATA) === '1') {
+                  window.dispatchEvent(new CustomEvent(CE_ONBOARDING_DATA_CONNECTED));
+                }
+              } catch {
+                // storage unavailable
               }
             } catch {
-              // storage unavailable
+              toast.error(t('toast_refresh_datasources_failed'));
             }
-          } catch {
-            toast.error(t('toast_refresh_datasources_failed'));
-          }
-        }}
-        isChatIntegration={false}
-      />
+          }}
+          isChatIntegration={false}
+        />
+      ) : null}
       <OnboardingBootstrap
         onConnectData={(type) => {
           setInitialType(type);

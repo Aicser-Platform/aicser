@@ -18,7 +18,7 @@ function AgentCEFallback() {
   const t = useTranslations('agent');
   return (
     <DashboardPageShell>
-      <DashboardPageHeader icon={<AicserAvatar size={22} />} title={t('page_title')} />
+      <DashboardPageHeader title={t('page_title')} />
       <div className="page-body" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 320 }}>
         <UpgradePrompt icon={<AicserAvatar size={40} />} title={t('ce_title')} description={t('ce_desc')} cta={t('ce_cta')} />
       </div>

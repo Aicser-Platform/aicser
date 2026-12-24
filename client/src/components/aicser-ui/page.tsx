@@ -2,8 +2,10 @@
 
 import type { ReactNode } from 'react';
 import { Gem, Loader2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { InfoHint } from '@/components/ui/InfoHint';
 import { cn } from '@/lib/ui/utils';
+import { formatUserFacingApiError } from '@/utils/userFacingApiError';
 import { Button } from './button';
 
 /* Page building blocks shared by the desktop's data pages (aicser-desktop components/lakehouse/common.tsx). */
@@ -109,9 +111,9 @@ export function UpgradeRequired({ feature, onShowPlans }: { feature: string; onS
 export function QueryState({
   query,
   children,
-  loadingLabel = 'Loading…',
-  errorLabel = 'Could not load',
-  retryLabel = 'Retry',
+  loadingLabel,
+  errorLabel,
+  retryLabel,
 }: {
   query: { isLoading: boolean; error: Error | null; refetch: () => unknown };
   children: ReactNode;
@@ -121,19 +123,30 @@ export function QueryState({
   errorLabel?: string;
   retryLabel?: string;
 }) {
+  const tCommon = useTranslations('common');
+  const tPlatform = useTranslations('data_platform');
+  const resolvedLoading = loadingLabel ?? tCommon('loading');
+  const resolvedError = errorLabel ?? tCommon('load_failed');
+  const resolvedRetry = retryLabel ?? tCommon('retry');
+
   if (query.isLoading) {
     return (
       <p role="status" className="m-0 flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" aria-hidden="true" /> {loadingLabel}
+        <Loader2 className="size-4 animate-spin" aria-hidden="true" /> {resolvedLoading}
       </p>
     );
   }
   if (query.error) {
+    const safeMessage = formatUserFacingApiError(query.error, resolvedError, (key, values) =>
+      typeof tPlatform.has === 'function' && tPlatform.has(key)
+        ? tPlatform(key as never, values as never)
+        : resolvedError,
+    );
     return (
       <div role="alert" className="flex flex-col items-start gap-2 text-sm">
-        {errorLabel}: {query.error.message}
+        {safeMessage}
         <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
-          {retryLabel}
+          {resolvedRetry}
         </Button>
       </div>
     );

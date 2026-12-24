@@ -819,7 +819,7 @@ export async function prepareWidgetsForCapture(root: HTMLElement, timeoutMs = 12
     await new Promise((r) => setTimeout(r, 150));
   }
   try {
-    const echarts = await import('echarts');
+    const { echarts } = await import('@/components/charts/echartsHost');
     root.querySelectorAll<HTMLElement>('[_echarts_instance_]').forEach((el) => {
       const chart = echarts.getInstanceByDom(el);
       chart?.resize();
