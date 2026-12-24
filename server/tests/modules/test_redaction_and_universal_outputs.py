@@ -69,21 +69,23 @@ def test_session_snapshot_scrubs_literal_pii_and_keys_in_messages():
     assert "[REDACTED_EMAIL]" in snap["messages"][1]["content"]
 
 
-def test_frame_ancestors_csp_and_password_rate_limit():
+@pytest.mark.asyncio
+async def test_frame_ancestors_csp_and_password_rate_limit(monkeypatch):
     assert S.frame_ancestors_header([]) is None
     csp = S.frame_ancestors_header(["portal.acme.com", "https://docs.acme.com"])
     assert csp == "frame-ancestors 'self' https://portal.acme.com https://docs.acme.com"
 
+    monkeypatch.setattr(S, "_redis", lambda: None)
     slug = f"rate_{uuid.uuid4().hex[:6]}"
     ip = "203.0.113.42"
-    S._clear_password_failures(ip, slug)
+    await S._clear_password_failures(ip, slug)
     for _ in range(S.PASSWORD_MAX_ATTEMPTS):
-        S._check_password_rate_limit(ip, slug)
-        S._record_password_failure(ip, slug)
+        await S._check_password_rate_limit(ip, slug)
+        await S._record_password_failure(ip, slug)
     with pytest.raises(HTTPException) as err:
-        S._check_password_rate_limit(ip, slug)
+        await S._check_password_rate_limit(ip, slug)
     assert err.value.status_code == 429
-    S._clear_password_failures(ip, slug)
+    await S._clear_password_failures(ip, slug)
 
 
 # ── Phase 4: Referral activation ────────────────────────────────────────────────────────────

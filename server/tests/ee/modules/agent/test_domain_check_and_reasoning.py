@@ -90,6 +90,20 @@ def test_missing_period_flagged_only_when_finance_context_active():
     assert D.finance_problems(good, msgs) == []
 
 
+def test_skill_attached_playbook_activates_finance_checks():
+    # A saved skill's playbook is injected into the system prompt, not loaded via the playbooks tool.
+    bad = "Revenue was USD 4.2M and EBITDA was USD 1.1M."
+
+    assert D.domain_problems(bad, []) == []
+    assert D.domain_problems(bad, [], extra_playbooks=()) == []
+    problems = D.domain_problems(bad, [], extra_playbooks=["Finance_and Accounting"])
+    assert any("accounting period" in p for p in problems)
+    assert D.domain_problems(bad, [], extra_playbooks=["design-and-architecture"]) == []
+    # Unchanged when the playbook already came from a tool call.
+    msgs = [_playbook_msg("finance-and-accounting")]
+    assert D.domain_problems(bad, msgs) == D.domain_problems(bad, msgs, extra_playbooks=["finance-and-accounting"])
+
+
 def test_valuation_and_portfolio_playbooks_require_assumptions_and_sensitivity():
     msgs = [_playbook_msg("finance-valuation-modeling")]
     incomplete = "For FY2026–FY2030, our DCF valuation gives an Enterprise Value of USD 18.4M."

@@ -3,7 +3,7 @@
 export const APP_PINS_KEY = 'aicser:apps:pins';
 export const APP_PINS_EVENT = 'aicser:apps-pins';
 
-const MINI_APPS = new Set(['crm', 'accounting', 'operations', 'projects']);
+const MINI_APPS = new Set(['crm', 'accounting', 'operations', 'projects', 'shop']);
 
 export function readAppPins(): string[] {
   if (typeof window === 'undefined') return [];
@@ -26,7 +26,6 @@ export function writeAppPins(ids: string[]) {
 
 /** Where a pin opens: the app's own screen, not the table editor. */
 export function pinnedAppHref(app: { id: string; template?: string | null }): string {
-  if (app.template === 'shop') return '/shop';
   if (app.template && MINI_APPS.has(app.template)) return `/m/${encodeURIComponent(app.id)}`;
   return `/apps?app=${encodeURIComponent(app.id)}`;
 }

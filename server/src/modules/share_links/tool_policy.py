@@ -19,4 +19,5 @@ ROUTES = {
     "share_links.approve": hidden("An owner or admin approves links in Aicser."),
     "share_links.decline": hidden("An owner or admin declines links in Aicser."),
     "share_links.open_link": hidden("Opens a link for its viewer."),
+    "share_links.frame_sites": hidden("The /s/ page's frame-ancestors header reads a link's allowed domains."),
 }

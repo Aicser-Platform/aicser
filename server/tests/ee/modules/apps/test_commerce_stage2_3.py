@@ -171,7 +171,7 @@ def test_marketplace_split_math_and_tool_policies():
     from src.modules.apps.tool_policy import ROUTES
 
     all_routes = list(SR.storefront_router.routes) + list(MR.marketplace_router.routes)
-    assert len(all_routes) == 18  # public storefront logo, plus the market quote
+    assert len(all_routes) == 20  # public storefront logo and category picture, the market quote and the market Telegram sign-in
     for r in all_routes:
         rid = base_operation_id(r)
         assert rid in ROUTES, f"{rid} missing from apps/tool_policy.py"

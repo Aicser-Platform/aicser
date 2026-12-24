@@ -115,11 +115,9 @@ function PinnedAppLinks() {
   if (!pins.length) return null;
   return pins.map((app) => {
     const href = pinnedAppHref(app);
-    const active = app.template === 'shop'
-      ? pathname === '/shop'
-      : href.startsWith('/m/')
-        ? pathname === `/m/${app.id}`
-        : pathname === '/apps' && params?.get('app') === app.id;
+    const active = href.startsWith('/m/')
+      ? pathname === `/m/${app.id}` || (app.template === 'shop' && pathname === '/shop')
+      : pathname === '/apps' && params?.get('app') === app.id;
     return (
       <SidebarMenuItem key={app.id} className="group-data-[collapsible=icon]:hidden">
         <SidebarMenuButton asChild isActive={active} tooltip={app.name}>

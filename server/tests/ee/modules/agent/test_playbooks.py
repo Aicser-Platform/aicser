@@ -3,6 +3,9 @@ and never pointing at a tool that doesn't exist."""
 
 from __future__ import annotations
 
+import importlib.util
+from pathlib import Path
+
 import pytest
 
 from src.modules.agent import playbooks as P
@@ -23,6 +26,22 @@ NOT_TOOLS = {"allow_destructive", "expected_updated_at", "expected_version", "ti
              "add_footage", "file_id"}  # an edit_slides action and its field, not tools
 # Tools the agent loop provides itself (agent/tools.py), outside the shared registry.
 LOOP_TOOLS = {"find_tools", "update_plan", "read_result", "run_parallel", "ask_user", "recall", "remember"}
+PLUGINS_DIR = Path(__file__).resolve().parents[4] / "plugins"
+
+
+def _plugin_skill_names() -> set[str]:
+    """AI skills contributed by the optional plug-ins under server/plugins/*/ (e.g. Sculta's sculta_* tools).
+
+    They register only when a plug-in is installed, so read each manifest straight from its source file
+    (manifests import nothing heavy) instead of requiring the plug-in to be pip-installed."""
+    names: set[str] = set()
+    for init in sorted(PLUGINS_DIR.glob("*/aicser_plugin_*/__init__.py")):
+        spec = importlib.util.spec_from_file_location(f"_manifest_{init.parent.name}", init)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        names |= {c["skill_name"] for c in module.manifest.get("contributions", [])
+                  if c.get("kind") == "ai_skill" and c.get("skill_name")}
+    return names
 
 
 def test_every_role_has_a_playbook_with_a_title_and_when_to_use_it():
@@ -58,7 +77,9 @@ def test_playbooks_only_name_tools_that_exist():
     from src.main import app  # noqa: F401  (imports every module that registers tools)
 
     ensure_route_tools()
-    known = {s.name for s in get_tool_registry().list()} | LOOP_TOOLS
+    plugin_tools = _plugin_skill_names()
+    assert {"sculta_design_brief", "sculta_build_model", "sculta_render_preview"} <= plugin_tools
+    known = {s.name for s in get_tool_registry().list()} | LOOP_TOOLS | plugin_tools
     known |= {p.name or default_tool_name(k) for k, p in load_route_policies().items() if p.expose}
     unknown = {}
     for name in P.names():

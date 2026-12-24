@@ -131,7 +131,7 @@ def test_storefront_routes_are_all_decided_in_tool_policy():
     from src.modules.apps.tool_policy import ROUTES
 
     rids = [base_operation_id(r) for r in SR.storefront_router.routes]
-    assert len(rids) == 14
+    assert len(rids) == 15
     for rid in rids:
         assert rid in ROUTES, f"{rid} missing from apps/tool_policy.py"
 

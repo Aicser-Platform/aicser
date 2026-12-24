@@ -135,7 +135,10 @@ def clean_rule(rule: Any) -> Dict[str, Any]:
             raise RuleError(f"Every 1 to {top} {kind}.")
         out["interval"] = interval
         if kind == "hours":
-            minute = int(rule.get("minute") or 0)
+            try:
+                minute = int(rule.get("minute") or 0)
+            except (TypeError, ValueError):
+                raise RuleError("minute is 0 to 59.")
             if not 0 <= minute <= 59:
                 raise RuleError("minute is 0 to 59.")
             out["minute"] = minute

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { contentSecurityPolicy, cspMode, newNonce } from '@/lib/security/contentSecurityPolicy';
+import { getBackendUrlForProxy } from '@/utils/backendUrl';
 
 /** Routes that don't require authentication. */
 const PUBLIC_PATHS = [
@@ -146,23 +147,47 @@ function embedFrameAncestors(token: string | null): string[] {
   if (!part) return [];
   try {
     const json = atob(part.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((part.length + 3) % 4));
-    const domains = (JSON.parse(json) as { allowed_domains?: unknown }).allowed_domains;
-    if (!Array.isArray(domains)) return [];
-    const hosts = new Set<string>();
-    for (const d of domains) {
-      const raw = String(d || '').trim().toLowerCase();
-      if (!raw) continue;
-      let host = '';
-      try {
-        host = new URL(raw.includes('://') ? raw : `https://${raw}`).hostname;
-      } catch {
-        continue;
-      }
-      if (/^[a-z0-9.-]+$/.test(host)) hosts.add(host);
+    return frameAncestorsFor((JSON.parse(json) as { allowed_domains?: unknown }).allowed_domains);
+  } catch {
+    return [];
+  }
+}
+
+/** frame-ancestors sources for a list of allowed domains (each site and its subdomains). */
+function frameAncestorsFor(domains: unknown): string[] {
+  if (!Array.isArray(domains)) return [];
+  const hosts = new Set<string>();
+  for (const d of domains) {
+    const raw = String(d || '').trim().toLowerCase();
+    if (!raw) continue;
+    let host = '';
+    try {
+      host = new URL(raw.includes('://') ? raw : `https://${raw}`).hostname;
+    } catch {
+      continue;
     }
-    return Array.from(hosts).flatMap((h) =>
-      h === 'localhost' || h === '127.0.0.1' ? [`http://${h}:*`, `https://${h}:*`] : [`https://${h}`, `https://*.${h}`],
-    );
+    if (/^[a-z0-9.-]+$/.test(host)) hosts.add(host);
+  }
+  return Array.from(hosts).flatMap((h) =>
+    h === 'localhost' || h === '127.0.0.1' ? [`http://${h}:*`, `https://${h}:*`] : [`https://${h}`, `https://*.${h}`],
+  );
+}
+
+const SHARE_LINK_PAGE = /^\/s\/([A-Za-z0-9]{1,16})$/;
+
+/**
+ * Sites allowed to frame a share link page (/s/{slug}), from the link's allowed_domains on the server. Browsers
+ * enforce frame-ancestors on the page itself, not on the JSON it loads. None set (or no answer): no restriction,
+ * as before; the page's own request still checks where it is shown.
+ */
+async function shareLinkFrameAncestors(slug: string): Promise<string[]> {
+  try {
+    const res = await fetch(`${getBackendUrlForProxy()}/api/share-links/frame/${encodeURIComponent(slug)}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(2000),
+    });
+    if (!res.ok) return [];
+    return frameAncestorsFor(((await res.json()) as { allowed_domains?: unknown }).allowed_domains);
   } catch {
     return [];
   }
@@ -205,7 +230,7 @@ function page(request: NextRequest, ancestors: string[] = []): NextResponse {
  * Next.js 16 proxy (formerly middleware).
  * Handles API CORS + auth cookie guard. Keep a single file under src/proxy.ts.
  */
-export function proxy(request: NextRequest) {
+export function proxy(request: NextRequest): NextResponse | Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
   const origin = allowedCorsOrigin(request.headers.get('origin'), request.nextUrl.origin);
 
@@ -249,6 +274,11 @@ export function proxy(request: NextRequest) {
 
   if (pathname === '/tg') {
     return page(request, TELEGRAM_HOSTS);
+  }
+
+  const shareSlug = request.method === 'GET' ? SHARE_LINK_PAGE.exec(pathname)?.[1] : undefined;
+  if (shareSlug) {
+    return shareLinkFrameAncestors(shareSlug).then((ancestors) => page(request, ancestors));
   }
 
   if (isPublic(pathname)) return page(request);

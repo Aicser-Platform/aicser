@@ -172,3 +172,18 @@ def test_scheduled_models_are_listed_among_automations():
     rows = _models({"id": "m", "name": "Churn", "ops": {"retrain": "weekly", "score": {"schedule": "daily", "dataset_id": "d"}}})
     assert len(rows) == 2
     assert _models({"id": "m", "name": "x", "ops": {"retrain": "off"}}) == []
+
+
+@pytest.mark.parametrize("minute", ["abc", "1.5", [1], {"x": 1}])
+def test_hours_minute_that_isnt_a_number_is_a_rule_error(minute):
+    with pytest.raises(M.RuleError, match="minute is 0 to 59."):
+        M.clean_rule({"every": "hours", "interval": 1, "minute": minute, "tz": "UTC"})
+
+
+def test_run_budget_100_warning_still_sent_after_80():
+    assert L._already_warned("2026-12:80", "2026-12:100") is False
+    assert L._already_warned("2026-12:100", "2026-12:80") is True
+    assert L._already_warned("2026-12:80", "2026-12:80") is True
+    assert L._already_warned("2026-11:100", "2026-12:80") is False
+    for legacy in (None, "", "2026-12", "garbage", "2026-12:x"):
+        assert L._already_warned(legacy, "2026-12:80") is False

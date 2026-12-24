@@ -1075,23 +1075,43 @@ async def run_commerce_sweep(ctx: Dict[str, Any]) -> Dict[str, Any]:
 
 async def deliver_messages(ctx: Dict[str, Any]) -> Dict[str, Any]:
     """Cron (every minute): incoming webhooks not yet handled, and messages waiting to go out on WhatsApp, Telegram,
-    Messenger and Instagram, with retries; at
+    Messenger and Instagram, with retries; once a day from
     04:00 UTC, messages older than their account keeps them are deleted and template approvals refreshed (EE)."""
     try:
         from src.modules.messaging.send import deliver_due
     except Exception:
         return {"skipped": "Messaging is part of the Enterprise edition"}
-    out: Dict[str, Any] = {"sent": await deliver_due()}
-    from src.modules.messaging.inbox import sweep
+    from datetime import timezone
 
-    out["incoming"] = await sweep()
-    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc)  # read before the work, so a slow minute can't move us past 04:00
+    out: Dict[str, Any] = {}
+    try:
+        out["sent"] = await deliver_due()
+    except Exception as exc:  # noqa: BLE001 - one step failing must not stop the others
+        logger.exception("deliver_messages: sending failed: %s", exc)
+        out["sent_error"] = str(exc)
+    try:
+        from src.modules.messaging.inbox import sweep
 
-    now = datetime.now(timezone.utc)
-    if now.hour == 4 and now.minute == 0:
-        from src.modules.messaging.store import let_go
+        out["incoming"] = await sweep()
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("deliver_messages: incoming sweep failed: %s", exc)
+        out["incoming_error"] = str(exc)
+    # Once a day, on the first run at or after 04:00 UTC (a skipped or slow 04:00 tick no longer loses the day). The
+    # claim lives in Redis, shared by every worker; it is given back when the work fails, so the next minute retries.
+    if now.hour >= 4:
+        from src.shared import abuse
 
-        out["deleted"] = await let_go()
+        day_key = f"jobs:messaging_daily:{now.date().isoformat()}"
+        if abuse.first(day_key, 2 * 86400):
+            try:
+                from src.modules.messaging.store import let_go
+
+                out["deleted"] = await let_go()
+            except Exception as exc:  # noqa: BLE001
+                abuse.forget(day_key)
+                logger.exception("deliver_messages: daily retention step failed: %s", exc)
+                out["deleted_error"] = str(exc)
     return out
 
 

@@ -393,6 +393,20 @@ async def usage(db, org: str) -> Dict[str, Any]:
             "period_start": start.isoformat()}
 
 
+def _already_warned(stored: Any, key: str) -> bool:
+    """Whether the stored "YYYY-MM:NN" mark covers key: same month and threshold at least as high (compared as
+    numbers, so 80 doesn't hide 100). A mark from another month, or one that can't be read, covers nothing."""
+    def parse(value: Any) -> Optional[Tuple[str, int]]:
+        try:
+            month, pct = str(value).split(":", 1)
+            return month, int(pct)
+        except (TypeError, ValueError):
+            return None
+
+    seen, want = parse(stored) if stored else None, parse(key)
+    return bool(seen and want and seen[0] == want[0] and seen[1] >= want[1])
+
+
 async def warn_if_near_cap(org: str) -> Optional[float]:
     """Tell admins once per month at 80% and at 100% of the run budget. Returns the threshold crossed, if any."""
     from src.db.session import async_session
@@ -407,7 +421,7 @@ async def warn_if_near_cap(org: str) -> Optional[float]:
             return None
         settings = await _settings(db, org)
         key = f"{month_start():%Y-%m}:{int(crossed * 100)}"
-        if (settings.get("run_budget_warned") or "") >= key:
+        if _already_warned(settings.get("run_budget_warned"), key):
             return None
         await db.execute(text(
             "UPDATE organizations SET settings = COALESCE(settings, '{}'::jsonb) || jsonb_build_object('run_budget_warned', CAST(:k AS text)) "

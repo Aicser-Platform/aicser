@@ -129,14 +129,19 @@ class DataSourceAccessService:
 
         org_roles = set()
         project_roles = set()
+        # get_user_roles returns deactivated/deleted roles too; like check_permission, those grant nothing.
         if organization_id:
             roles = await RBACService.get_user_roles(user_id, organization_id, None, session=session)
             for role in roles:
+                if not role.is_active or role.is_deleted:
+                    continue
                 org_roles.add(str(role.name))
                 org_roles.add(str(role.id))
         if project_id:
             roles = await RBACService.get_user_roles(user_id, organization_id, project_id, session=session)
             for role in roles:
+                if not role.is_active or role.is_deleted:
+                    continue
                 project_roles.add(str(role.name))
                 project_roles.add(str(role.id))
         return org_roles, project_roles
@@ -625,7 +630,8 @@ class DataSourceAccessService:
         roles: dict[tuple[str, Optional[str]], set[str]] = {}
         for org, proj, name, rid in (await session.execute(
             select(UserRole.organization_id, UserRole.project_id, Role.name, Role.id)
-            .join(Role, Role.id == UserRole.role_id).where(assigned))).all():
+            .join(Role, Role.id == UserRole.role_id)
+            .where(assigned, Role.is_active == True, Role.is_deleted == False))).all():
             roles.setdefault((str(org), str(proj) if proj else None), set()).update((str(name), str(rid)))
         codes: dict[tuple[str, Optional[str]], set[str]] = {}
         for org, proj, code in (await session.execute(

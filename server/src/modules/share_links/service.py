@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 from fastapi import HTTPException, status
 from passlib.context import CryptContext
 from sqlalchemy import desc, func, or_, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.edition import is_ee_enabled
@@ -44,6 +45,8 @@ STATIC_WIDGETS = ("text", "image", "divider", "heading", "spacer")
 _SECRET_KEY_RE = re.compile(r"(pass(word)?|secret|token|api[_-]?key|authorization|cookie|credential|dsn)", re.I)
 _INTERNAL_NOTE_PREFIXES = ("[Note from Aicser]", "[Notes on the work so far]")
 REFERRAL_REWARD_CREDITS = 25.0
+# A referral is claimed by the sign-up flow: an account older than this wasn't brought in by the link.
+REFERRAL_CLAIM_WINDOW = timedelta(days=7)
 
 _KIND_CTA: Dict[str, Dict[str, str]] = {
     "session": {"label": "Run a similar analysis on your data", "action": "try_session"},
@@ -59,36 +62,95 @@ _KIND_CTA: Dict[str, Dict[str, str]] = {
 
 _passwords = CryptContext(schemes=["bcrypt"], deprecated="auto")
 _refreshing: set = set()
-# Sliding-window password brute-force limiter: (client_ip, slug) -> [epoch_seconds, ...]
-_PASSWORD_FAILS: Dict[tuple, List[float]] = {}
+# Password brute-force limiter. Per address and link, so one machine can't guess quickly; and per link from
+# everywhere, so many machines can't guess one link slowly. Counters live in Redis (shared by every server, expiring
+# by themselves); without Redis, in this process only: (key) -> [epoch_seconds, ...], pruned as it grows.
+_PASSWORD_FAILS: Dict[str, List[float]] = {}
+_PASSWORD_FAILS_MAX_KEYS = 10_000
 PASSWORD_MAX_ATTEMPTS = 8
+PASSWORD_MAX_ATTEMPTS_PER_LINK = 50
 PASSWORD_WINDOW_SECONDS = 900
 
 
-def _check_password_rate_limit(client_ip: str, slug: str) -> None:
-    if not client_ip:
-        return
-    now = _now().timestamp()
-    key = (client_ip, slug)
+def _password_keys(client_ip: str, slug: str) -> List[tuple]:
+    keys = [(f"share_link_pw:{slug}", PASSWORD_MAX_ATTEMPTS_PER_LINK)]
+    if client_ip:
+        keys.append((f"share_link_pw:{slug}|{client_ip}", PASSWORD_MAX_ATTEMPTS))
+    return keys
+
+
+def _redis():
+    from src.shared.middleware.rate_limiter import _get_redis
+
+    return _get_redis()
+
+
+def _local_recent(key: str, now: float) -> List[float]:
     recent = [t for t in _PASSWORD_FAILS.get(key, ()) if now - t < PASSWORD_WINDOW_SECONDS]
     if recent:
         _PASSWORD_FAILS[key] = recent
     else:
         _PASSWORD_FAILS.pop(key, None)
-    if len(recent) >= PASSWORD_MAX_ATTEMPTS:
-        raise _refuse("Too many password attempts. Please try again later.", status.HTTP_429_TOO_MANY_REQUESTS)
+    return recent
 
 
-def _record_password_failure(client_ip: str, slug: str) -> None:
+def _prune_local(now: float) -> None:
+    if len(_PASSWORD_FAILS) < _PASSWORD_FAILS_MAX_KEYS:
+        return
+    for key in list(_PASSWORD_FAILS):
+        _local_recent(key, now)
+    # Still full of recent failures: forget the ones that stopped longest ago.
+    overflow = len(_PASSWORD_FAILS) - _PASSWORD_FAILS_MAX_KEYS + 1
+    if overflow > 0:
+        for key in sorted(_PASSWORD_FAILS, key=lambda k: _PASSWORD_FAILS[k][-1])[:overflow]:
+            _PASSWORD_FAILS.pop(key, None)
+
+
+async def _failures(key: str) -> int:
+    r = _redis()
+    if r is not None:
+        try:
+            return int(await r.get(key) or 0)
+        except Exception:  # noqa: BLE001 - fall back to this process
+            pass
+    return len(_local_recent(key, _now().timestamp()))
+
+
+async def _check_password_rate_limit(client_ip: str, slug: str) -> None:
+    for key, limit in _password_keys(client_ip, slug):
+        if await _failures(key) >= limit:
+            raise _refuse("Too many password attempts. Please try again later.", status.HTTP_429_TOO_MANY_REQUESTS)
+
+
+async def _record_password_failure(client_ip: str, slug: str) -> None:
+    r = _redis()
+    for key, _ in _password_keys(client_ip, slug):
+        if r is not None:
+            try:
+                if await r.incr(key) == 1:
+                    await r.expire(key, PASSWORD_WINDOW_SECONDS)
+                continue
+            except Exception:  # noqa: BLE001
+                pass
+        now = _now().timestamp()
+        _prune_local(now)
+        _PASSWORD_FAILS.setdefault(key, []).append(now)
+
+
+async def _clear_password_failures(client_ip: str, slug: str) -> None:
+    """The right password clears this address's count. The link's own count stays: whoever knows the password
+    opening it must not reset the guesses everyone else has made."""
     if not client_ip:
         return
-    key = (client_ip, slug)
-    _PASSWORD_FAILS.setdefault(key, []).append(_now().timestamp())
-
-
-def _clear_password_failures(client_ip: str, slug: str) -> None:
-    if client_ip:
-        _PASSWORD_FAILS.pop((client_ip, slug), None)
+    key = f"share_link_pw:{slug}|{client_ip}"
+    r = _redis()
+    if r is not None:
+        try:
+            await r.delete(key)
+            return
+        except Exception:  # noqa: BLE001
+            pass
+    _PASSWORD_FAILS.pop(key, None)
 
 
 def frame_ancestors_header(allowed_domains: List[str]) -> Optional[str]:
@@ -262,6 +324,13 @@ async def save(db: AsyncSession, *, kind: str, resource_id: str, org_id: Optiona
                snapshot: Optional[Dict[str, Any]] = None) -> ShareLink:
     """Creates the link, or changes it: the address stays the same however it is set."""
     link = await find(db, kind, resource_id)
+    if link is not None and str(link.created_by) != str(user_id):
+        # Someone else's link: only an owner or admin of its organization may change it.
+        approver = bool(org_id) and str(link.organization_id or "") == str(org_id) and \
+            str(user_id) in {str(i) for i in await policy.approvers(db, org_id)}
+        if not approver:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                                detail="Someone else set up this link. Ask them, or an organization owner or admin, to change it.")
     if link is None:
         link = ShareLink(slug=new_slug(), kind=kind, resource_id=uuid.UUID(str(resource_id)),
                          organization_id=uuid.UUID(str(org_id)) if org_id else None,
@@ -461,13 +530,13 @@ async def open_link(db: AsyncSession, slug: str, *, password: Optional[str], par
     if link.allowed_domains and parent_origin and not embed_service.origin_allowed(parent_origin, link.allowed_domains):
         raise _refuse("This link can't be shown on this site.", status.HTTP_403_FORBIDDEN)
     if link.password_hash:
-        _check_password_rate_limit(client_ip, slug)
+        await _check_password_rate_limit(client_ip, slug)
         if not password:
             raise _refuse("password_required", status.HTTP_401_UNAUTHORIZED)
         if not await asyncio.to_thread(_passwords.verify, password, link.password_hash):
-            _record_password_failure(client_ip, slug)
+            await _record_password_failure(client_ip, slug)
             raise _refuse("wrong_password", status.HTTP_401_UNAUTHORIZED)
-        _clear_password_failures(client_ip, slug)
+        await _clear_password_failures(client_ip, slug)
 
     await db.execute(update(ShareLink).where(ShareLink.id == link.id).values(
         view_count=ShareLink.view_count + 1, last_viewed_at=_now()))
@@ -525,6 +594,23 @@ async def discover_links(db: AsyncSession, *, kind: Optional[str] = None, limit:
     ]
 
 
+async def _signed_up_at(db: AsyncSession, user_id: uuid.UUID) -> Optional[datetime]:
+    """When the person's account was made (the sign-in id is users.id or users.user_id)."""
+    from src.modules.user.models import User
+
+    return (await db.execute(select(User.created_at).where(
+        or_(User.id == user_id, User.user_id == user_id)).limit(1))).scalars().first()
+
+
+async def _existing_referral(db: AsyncSession, referred_uuid: uuid.UUID) -> Optional[Dict[str, Any]]:
+    existing = (await db.execute(
+        select(ReferralAttribution).where(ReferralAttribution.referred_user_id == referred_uuid)
+    )).scalars().first()
+    if existing is None:
+        return None
+    return {"attributed": True, "already_recorded": True, "referral_code": existing.referral_code, "status": existing.status}
+
+
 async def record_referral_signup(
     db: AsyncSession,
     *,
@@ -532,22 +618,32 @@ async def record_referral_signup(
     referred_user_id: str,
     source_slug: Optional[str] = None,
 ) -> Optional[Dict[str, Any]]:
-    """Attribute a new user signup to a personal referral code (idempotent; blocks self-referral)."""
+    """Attribute a new user signup to a personal referral code (idempotent; blocks self-referral). Only a new
+    account may claim, the code must be a real link's, and the link named by ``source_slug`` must carry it."""
     code = (referral_code or "").strip()[:24]
     if not code:
         return None
     referred_uuid = uuid.UUID(str(referred_user_id))
-    existing = (await db.execute(
-        select(ReferralAttribution).where(ReferralAttribution.referred_user_id == referred_uuid)
-    )).scalars().first()
+    existing = await _existing_referral(db, referred_uuid)
     if existing is not None:
-        return {"attributed": True, "already_recorded": True, "referral_code": existing.referral_code, "status": existing.status}
+        return existing
 
-    link = (await db.execute(
-        select(ShareLink).where(ShareLink.referral_code == code).order_by(desc(ShareLink.created_at)).limit(1)
-    )).scalars().first()
-    if link is None and source_slug:
+    signed_up = await _signed_up_at(db, referred_uuid)
+    if signed_up is None:
+        return {"attributed": False, "reason": "unknown_user"}
+    if signed_up.tzinfo is None:
+        signed_up = signed_up.replace(tzinfo=timezone.utc)
+    if _now() - signed_up > REFERRAL_CLAIM_WINDOW:
+        return {"attributed": False, "reason": "claim_window_closed"}
+
+    if source_slug:
         link = (await db.execute(select(ShareLink).where(ShareLink.slug == source_slug))).scalars().first()
+        if link is not None and (link.referral_code or referral_code_for_user(link.created_by)) != code:
+            link = None
+    else:
+        link = (await db.execute(
+            select(ShareLink).where(ShareLink.referral_code == code).order_by(desc(ShareLink.created_at)).limit(1)
+        )).scalars().first()
     if link is None:
         return {"attributed": False, "reason": "unknown_code"}
     if str(link.created_by) == str(referred_uuid):
@@ -563,7 +659,12 @@ async def record_referral_signup(
         reward_credits=REFERRAL_REWARD_CREDITS,
     )
     db.add(row)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        # A claim for the same person landed first (referred_user_id is unique): that one stands.
+        await db.rollback()
+        return await _existing_referral(db, referred_uuid) or {"attributed": False, "reason": "already_claimed"}
     return {"attributed": True, "already_recorded": False, "referral_code": code, "status": row.status,
             "reward_credits": float(REFERRAL_REWARD_CREDITS)}
 
