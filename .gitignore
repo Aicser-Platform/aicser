@@ -157,3 +157,28 @@ build_outreach*.py
 *.wav
 *.mp3
 *.m4a
+*.m4v
+*.webm
+*.ogg
+*.opus
+*.flac
+*.aac
+*.srt
+*.vtt
+*.psd
+*.heic
+# Model weights (downloaded or trained locally; never commit)
+*.onnx
+*.gguf
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+# Local data files and archives
+*.parquet
+*.duckdb
+*.duckdb.wal
+*.zip
+*.7z
+*.tar
+*.tar.gz

@@ -278,13 +278,12 @@ export default function ResetPasswordPage() {
               <Link href="/discover">{t('explore_discover')}</Link>
             </p>
             <Image
-              src="/Aiser Demo Gif.gif"
+              src="/images/login-preview.png"
               alt={t('demo_alt')}
-              width={360}
-              height={300}
+              width={420}
+              height={232}
               className="demo-image"
               priority
-              unoptimized
             />
           </div>
         </div>
