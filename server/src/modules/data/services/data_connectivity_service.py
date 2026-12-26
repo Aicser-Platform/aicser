@@ -994,20 +994,11 @@ class DataConnectivityService:
                             )
                     if schema_info.get("tables"):
                         try:
-                            from src.modules.data.model_service import DataModelService
+                            from src.modules.data.understanding.service import queue_understanding
 
-                            rels = await DataModelService(db).auto_detect(connection_id)
-                            logger.info(
-                                "✅ Auto-detected %d relationship(s) for database source %s",
-                                len(rels),
-                                connection_id,
-                            )
+                            await queue_understanding(connection_id, "connected")
                         except Exception as rel_error:
-                            logger.info(
-                                "Relationship auto-detect skipped for %s: %s",
-                                connection_id,
-                                rel_error,
-                            )
+                            logger.info("Understanding not queued for %s: %s", connection_id, rel_error)
                     await db.commit()
                     await db.refresh(new_source)
 
@@ -2225,9 +2216,17 @@ class DataConnectivityService:
             },
         }
 
-        return await self.process_uploaded_file(
+        result = await self.process_uploaded_file(
             tmp_file_path, filename, options_with_storage, object_key
         )
+        # Every uploaded table gets the same pass a connected database gets: roles, personal data, joins with the
+        # project's other files, the starter model and suggestions (data/understanding).
+        uploaded = result.get("data_source") if isinstance(result, dict) else None
+        if isinstance(uploaded, dict) and uploaded.get("id") and not options.get("preview_only"):
+            from src.modules.data.understanding.service import queue_understanding
+
+            await queue_understanding(uploaded["id"], options.get("understanding_reason") or "uploaded")
+        return result
 
     async def _process_csv_file(
         self,
@@ -4582,23 +4581,12 @@ class DataConnectivityService:
                             data_source.updated_at = datetime.now()
                             await db.flush()
                             try:
-                                from src.modules.data.model_service import (
-                                    DataModelService,
-                                )
+                                from src.modules.data.understanding.service import needs_pass, queue_understanding
 
-                                relationships = await DataModelService(db).auto_detect(
-                                    str(data_source.id)
-                                )
-                                logger.info(
-                                    "Relationship auto-detect after schema refresh: data_source_id=%s, relationships=%s",
-                                    data_source.id,
-                                    len(relationships),
-                                )
+                                if needs_pass(updated_schema, data_source.name):
+                                    await queue_understanding(str(data_source.id), "refreshed")
                             except Exception as rel_err:
-                                logger.warning(
-                                    "Relationship auto-detect after schema refresh failed: %s",
-                                    rel_err,
-                                )
+                                logger.info("Understanding not queued after schema refresh: %s", rel_err)
                             await db.commit()
                             # Build schema index for Schema RAG (NL2SQL table ranking) on schema refresh. A very large
                             # database is indexed by a background job, page by page, from the database itself.

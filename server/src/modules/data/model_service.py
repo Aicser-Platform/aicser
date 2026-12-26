@@ -834,12 +834,11 @@ class DataModelService:
 
 
 async def _queue_semantic_draft(data_source_id: str) -> None:
-    """Every new or refreshed connection runs relationship detection, so this is the one place a starter
-    semantic model is queued (tasks.draft_semantic_model: only when the connection has no measures yet).
-    One queued job per connection at a time (the job id dedupes)."""
+    """Joins found by hand also refresh the rest of what Aicser understood about the connection (the starter model,
+    suggestions), in the one background pass every connection gets (data/understanding)."""
     try:
-        from src.shared.jobs.client import enqueue_job
+        from src.modules.data.understanding.service import queue_understanding
 
-        await enqueue_job("draft_semantic_model", data_source_id=str(data_source_id), _job_id=f"semantic-draft:{data_source_id}")
-    except Exception:  # noqa: BLE001 - a missing draft never blocks connecting
-        logger.debug("semantic draft not queued for %s", data_source_id, exc_info=True)
+        await queue_understanding(data_source_id, "manual")
+    except Exception:  # noqa: BLE001 - a missing pass never blocks connecting
+        logger.debug("understanding not queued for %s", data_source_id, exc_info=True)

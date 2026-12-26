@@ -1371,8 +1371,18 @@ async def sync_cloud_users_all(ctx: Dict[str, Any]) -> Dict[str, Any]:
     return await sync_all()
 
 
+async def understand_data(ctx: dict, data_source_id: str, reason: str = "connected") -> dict:
+    """What Aicser understood about a connection, worked out when data arrives or changes
+    (src/modules/data/understanding): roles, personal data, joins checked against the data, what a derived
+    table inherits, the starter metrics model, suggested descriptions and checks, and what changed."""
+    from src.modules.data.understanding.service import run_understanding
+
+    return await run_understanding(str(data_source_id), reason)
+
+
 async def draft_semantic_model(ctx: dict, data_source_id: str, project_id: Optional[str] = None) -> dict:
-    """A new connection gets a starter semantic model by itself: measures, dimensions and joins from its keys,
+    """Kept for jobs queued before the understanding pass (understand_data), which now drafts the starter model.
+    A new connection gets a starter semantic model by itself: measures, dimensions and joins from its keys,
     so Ask understands it from the first question. Only adds (names people defined or certified stay as they
     are), only when the connection has no measures yet, and stays a draft until someone certifies it."""
     from src.shared.llm_principal import act_for_source

@@ -95,6 +95,7 @@ from src.shared.jobs.tasks import (
     run_file_extraction,
     fill_app_ai_fields,
     draft_semantic_model,
+    understand_data,
     export_workspace,
     send_work_digests,
     record_service_status,
@@ -190,6 +191,7 @@ _JOB_FUNCTIONS = [
     run_file_extraction,             # on-demand: read one file's fields with an extraction template
     fill_app_ai_fields,              # on-demand: fill an app's AI fields after saves or on request (EE Apps)
     draft_semantic_model,            # on-demand: a new connection's starter semantic model (EE)
+    understand_data,                 # on-demand: one pass over new or changed data (roles, personal data, joins, model, suggestions)
     export_workspace,                # on-demand: a person's whole workspace as one zip in their Drive
     send_work_digests,               # cron (daily 01:00 UTC): My work digest emails (opt-in)
     record_service_status,           # cron (every minute): the status page's probes and down/up emails

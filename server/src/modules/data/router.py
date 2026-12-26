@@ -6756,3 +6756,11 @@ router.include_router(
     prefix="/data-sources/{data_source_id}/model",
     tags=["data-model"],
 )
+
+from src.modules.data.understanding.router import router as data_understanding_router
+
+router.include_router(
+    data_understanding_router,
+    prefix="/data-sources/{data_source_id}/understanding",
+    tags=["data-understanding"],
+)

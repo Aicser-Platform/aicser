@@ -17,6 +17,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
+from sqlalchemy import event
 from sqlalchemy.dialects.postgresql import BYTEA, JSONB, UUID
 from sqlalchemy.sql import func, text
 
@@ -87,6 +88,25 @@ class DataSource(Base):
     # Status (nullable in DB)
     is_active = Column(Boolean, nullable=True, server_default=text("true"))
     last_accessed = Column(DateTime(timezone=True), nullable=True)
+
+
+# What people and the understanding pass said about a connection lives in its schema next to the tables. Code that
+# reads a fresh schema from the source and assigns it whole would drop it (descriptions, roles, personal data,
+# where a table came from); a new schema that doesn't mention these keys keeps the old values. Setting a key
+# explicitly (even to {}) still replaces it.
+KEPT_SCHEMA_KEYS = ("business_metadata", "understanding", "derived_from")
+
+
+def keep_schema_metadata(value, oldvalue):
+    if not isinstance(value, dict) or not isinstance(oldvalue, dict) or value is oldvalue:
+        return value
+    carried = {k: oldvalue[k] for k in KEPT_SCHEMA_KEYS if k in oldvalue and k not in value}
+    return {**value, **carried} if carried else value
+
+
+@event.listens_for(DataSource.schema, "set", retval=True, active_history=True)
+def _keep_schema_metadata(target, value, oldvalue, initiator):  # noqa: ARG001 - SQLAlchemy's signature
+    return keep_schema_metadata(value, oldvalue)
 
 
 class DataSourceRLSPolicy(BaseModel):
