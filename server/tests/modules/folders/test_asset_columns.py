@@ -22,7 +22,7 @@ async def _check(db_session):
         if not rows:
             continue  # an Enterprise table this edition's database doesn't have
         cols = set(rows)
-        needed = {"id", "project_id", spec["owner"], spec.get("column", "folder_id")}
+        needed = {"id", "project_id", spec["owner"], spec.get("column", "folder_id")} | ({spec["stamp"]} if spec.get("stamp") else set())
         assert needed <= cols, f"{kind}: {spec['table']} lacks {needed - cols}"
 
 

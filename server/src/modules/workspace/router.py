@@ -82,6 +82,19 @@ async def drive_policy(organization_id: Optional[str]) -> Dict[str, str]:
     return {"drive_sync": mode if mode in DRIVE_SYNC_MODES else "on"}
 
 
+def _parse_time(value: Optional[str]):
+    """An ISO time as an aware datetime, or None when missing or unreadable."""
+    from datetime import datetime, timezone
+
+    if not value:
+        return None
+    try:
+        t = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+
+
 def _after(value: Optional[str], since: Optional[str]) -> bool:
     """Changed after ``since`` (both ISO times). Anything that can't be compared is included: the desktop would
     rather list one item twice than miss a change."""
@@ -153,7 +166,10 @@ async def sync_tree(
     folders, uploads with their size and SHA-256 (real files), and everything else as something that opens in
     Aicser. Only what the person can open. Paged (``next_cursor``, no silent cut-off), optionally only what changed
     ``since`` the last ``listed_at``; each item says whether the person may change it (``can_edit``). Folders come
-    on the first page. Removals aren't in a ``since`` listing: a full listing now and then catches them."""
+    on the first page. A ``since`` listing also gives ``removed``: the uploads sent to the bin since then (``removals``
+    says the server sends them; losing access to something still needs a full listing now and then). Sensitive
+    uploads (payslips, IDs) of someone else, for a person without data:edit, are listed as links with
+    ``can_download`` false: they never download to a computer."""
     from datetime import datetime, timezone
 
     from sqlalchemy import select
@@ -161,6 +177,7 @@ async def sync_tree(
     from src.core.tool_access import has_permission
     from src.db.session import async_session
     from src.modules.files.models import WorkspaceFile
+    from src.modules.files.pipeline import SENSITIVE_TYPES
     from src.modules.folders.models import AssetFolder
 
     listed_at = datetime.now(timezone.utc).isoformat()
@@ -188,6 +205,16 @@ async def sync_tree(
             AssetFolder.organization_id.is_not_distinct_from(org), AssetFolder.project_id.is_not_distinct_from(proj),
             *( [AssetFolder.user_id == _as_uuid(c.user_id)] if proj is None else [] )))).scalars().all()
         uploads = {str(r.id): r for r in (await db.execute(select(WorkspaceFile).where(WorkspaceFile.id.in_(upload_ids)))).scalars().all()} if upload_ids else {}
+        removed: List[str] = []
+        since_at = _parse_time(since)
+        if since_at is not None and not offset and root != "shared":
+            removed = [f"upload:{i}" for i in (await db.execute(select(WorkspaceFile.id).where(
+                WorkspaceFile.is_deleted.is_(True), WorkspaceFile.updated_at > since_at,
+                WorkspaceFile.organization_id.is_not_distinct_from(org), WorkspaceFile.project_id.is_not_distinct_from(proj),
+                *([WorkspaceFile.user_id == _as_uuid(c.user_id)] if proj is None else []),
+            ))).scalars().all()]
+    sensitive = any(u.doc_type in SENSITIVE_TYPES and str(u.user_id) != str(c.user_id) for u in uploads.values())
+    may_edit_data = await has_permission(caller, "data:edit") if sensitive else True
     out = []
     for f in page:
         mine = f.get("mine") is not False
@@ -197,14 +224,17 @@ async def sync_tree(
                 "updated_at": f.get("updated_at"), "open_url": f.get("open_url"),
                 "can_edit": bool(project_edit) if c.project_id else mine}
         up = uploads.get(str(f["id"])) if f["type"] == "upload" else None
-        if up is not None:
-            item.update(content="file", size=up.size, sha256=up.sha256, ext=up.ext, mine=str(up.user_id) == str(c.user_id))
+        hidden = up is not None and up.doc_type in SENSITIVE_TYPES and str(up.user_id) != str(c.user_id) and not may_edit_data
+        if up is not None and not hidden:
+            item.update(content="file", can_download=True, size=up.size, sha256=up.sha256, ext=up.ext,
+                        mine=str(up.user_id) == str(c.user_id))
         else:
-            item["content"] = "link"
+            item.update(content="link", can_download=False)
         out.append(item)
     return {"folders": [{"id": str(x.id), "parent_id": str(x.parent_id) if x.parent_id else None, "name": x.name}
                         for x in folders],
             "files": out, "total": len(files), "next_cursor": next_cursor, "listed_at": listed_at,
+            "removed": removed, "removals": root != "shared",
             "can_edit": bool(project_edit) if c.project_id else root != "shared"}
 
 

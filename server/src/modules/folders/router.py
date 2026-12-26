@@ -176,7 +176,8 @@ _ASSETS: Dict[str, Dict[str, str]] = {
     "dashboard": {"table": "dashboards", "owner": "created_by", "rule": "project", "column": "collection_id"},
     "app": {"table": "app_definitions", "owner": "created_by", "rule": "project"},
     "alert": {"table": "alert_rules", "owner": "created_by", "rule": "project"},
-    "workspace_file": {"table": "workspace_files", "owner": "user_id", "rule": "project"},
+    # Uploads mark the move as a change: the desktop Drive lists only what changed since its last look.
+    "workspace_file": {"table": "workspace_files", "owner": "user_id", "rule": "project", "stamp": "updated_at"},
     "recording": {"table": "recordings", "owner": "user_id", "rule": "owner"},
 }
 
@@ -205,7 +206,8 @@ async def file_asset(body: FileIn, project_id: Optional[str] = Query(None, max_l
         await require_permission(caller.user_id, "query:save", organization_id=caller.organization_id,
                                  project_id=str(row["project_id"]) if row["project_id"] else None)
     await db.execute(
-        text(f"UPDATE {spec['table']} SET {spec.get('column', 'folder_id')} = CAST(:fid AS uuid) WHERE CAST(id AS TEXT) = :id"),
+        text(f"UPDATE {spec['table']} SET {spec.get('column', 'folder_id')} = CAST(:fid AS uuid)"
+             + (f", {spec['stamp']} = now()" if spec.get("stamp") else "") + " WHERE CAST(id AS TEXT) = :id"),
         {"fid": str(folder.id) if folder else None, "id": asset_id},
     )
     await db.commit()

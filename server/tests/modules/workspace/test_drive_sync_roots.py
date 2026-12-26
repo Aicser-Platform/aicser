@@ -144,3 +144,31 @@ async def test_the_organization_header_counts_only_when_the_token_has_none():
         assert (await W._sync_caller(_request("o7"), {}, None)).organization_id == "o1"
     with patch.object(W, "caller_from_token", _caller()):
         assert (await W._sync_caller(MagicMock(headers={}), {}, None)).organization_id is None
+
+
+@pytest.mark.asyncio
+async def test_sync_since_lists_removals_and_keeps_others_sensitive_uploads_off_the_computer():
+    from src.modules.files.pipeline import SENSITIVE_TYPES
+
+    payslip = sorted(SENSITIVE_TYPES)[0]
+    listed = {"files": [
+        {"type": "upload", "id": "11111111-1111-1111-1111-111111111111", "name": "a.pdf", "updated_at": "2026-12-26T09:00:00Z", "mine": True},
+        {"type": "upload", "id": "22222222-2222-2222-2222-222222222222", "name": "pay.pdf", "updated_at": "2026-12-26T09:00:00Z", "mine": True},
+    ]}
+    mine = SimpleNamespace(id="11111111-1111-1111-1111-111111111111", user_id="u1", doc_type=None, size=3, sha256="aa", ext="pdf")
+    theirs = SimpleNamespace(id="22222222-2222-2222-2222-222222222222", user_id="u2", doc_type=payslip, size=4, sha256="bb", ext="pdf")
+    with patch.object(W.service, "list_files", AsyncMock(return_value=listed)), \
+         patch.object(W, "caller_from_token", _caller()), \
+         patch("src.core.tool_access.has_permission", AsyncMock(return_value=False)) as perm, \
+         patch("src.db.session.async_session", lambda: _Session([], [mine, theirs], ["gone-1"])):
+        out = await _sync(since="2026-12-25T00:00:00Z")
+    assert perm.await_args.args[1] == "data:edit"
+    by_id = {f["id"]: f for f in out["files"]}
+    assert by_id[mine.id]["content"] == "file" and by_id[mine.id]["can_download"] is True
+    assert by_id[theirs.id]["content"] == "link" and by_id[theirs.id]["can_download"] is False
+    assert "sha256" not in by_id[theirs.id]
+    assert out["removed"] == ["upload:gone-1"] and out["removals"] is True
+    with patch.object(W.service, "list_files", AsyncMock(return_value={"files": []})), \
+         patch.object(W, "caller_from_token", _caller()), \
+         patch("src.db.session.async_session", lambda: _Session([], ["never-asked"])):
+        assert (await _sync())["removed"] == []  # no since: a full listing, nothing to remove

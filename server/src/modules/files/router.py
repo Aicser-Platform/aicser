@@ -640,9 +640,12 @@ async def download_file(file_id: str, request: Request, project_id: Optional[str
                         inline: bool = Query(False),
                         current_token: Union[str, dict] = Depends(JWTCookieBearer()),
                         db: AsyncSession = Depends(get_async_session)) -> Response:
-    """The original file as uploaded."""
+    """The original file as uploaded. Someone else's sensitive document (payslip, ID) only for a data editor, as
+    its readings."""
     caller = await _caller(current_token, project_id)
     f = await _load_file(db, file_id, caller)
+    if f.doc_type in pipeline.SENSITIVE_TYPES and str(f.user_id) != caller.user_id and not await _may(caller, "data:edit"):
+        raise HTTPException(status_code=403, detail="Only the uploader or a data editor can open this sensitive document.")
     from src.modules.data.services.upload_datasource_storage_service import UploadDatasourceStorageService
 
     content = await UploadDatasourceStorageService().get_file(f.storage_key, str(f.project_id) if f.project_id else None)
