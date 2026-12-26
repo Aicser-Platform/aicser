@@ -23896,5 +23896,25 @@
     "chats": "Customer chats",
     "no_chats": "No one is waiting",
     "no_chats_body": "Questions your assistant can't answer come here."
+  },
+  "drive_rules": {
+    "title": "Aicser Drive",
+    "hint": "How your organization's files reach computers and move between projects. Changes are in the audit log.",
+    "sync_label": "Drive on computers",
+    "sync_hint": "Aicser Drive in File Explorer, Finder and Files.",
+    "sync_on": "On",
+    "sync_managed": "Only registered devices",
+    "sync_off": "Off",
+    "move_out_label": "Moving files out of projects",
+    "move_out_hint": "To My files or another project. Copies are always possible.",
+    "move_out_editors": "Anyone who can edit both",
+    "move_out_admins": "Owners and admins",
+    "move_out_off": "Never (copy instead)",
+    "backup_label": "Backing up computer folders",
+    "backup_hint": "People back up folders of their computers into their My files.",
+    "backup_on": "Allowed",
+    "backup_off": "Not allowed",
+    "admins_only": "Only owners and admins can change these.",
+    "saved": "Drive rules saved."
   }
 }
