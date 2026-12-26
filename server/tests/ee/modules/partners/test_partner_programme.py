@@ -147,8 +147,10 @@ def _request(headers):
 async def test_the_license_console_signs_in_with_the_staff_token_only(monkeypatch):
     from fastapi import HTTPException
 
+    from src.core.config import settings
+
     token = "s" * 40
-    monkeypatch.setenv("AICSER_STAFF_API_TOKEN", token)
+    monkeypatch.setattr(settings, "LICENSE_ADMIN_TOKEN", token)
     with patch("src.core.deployment_mode.is_self_host_deployment", lambda: False):
         staff, name = await R._staff(_request({"X-Aicser-Staff-Token": token, "X-Aicser-Staff-Name": "dara@aicser"}), None)
         assert staff is None and name == "console: dara@aicser"
@@ -156,7 +158,7 @@ async def test_the_license_console_signs_in_with_the_staff_token_only(monkeypatc
             with pytest.raises(HTTPException) as e:
                 await R._staff(_request({"X-Aicser-Staff-Token": bad} if bad else {}), None)
             assert e.value.status_code == 404
-    monkeypatch.setenv("AICSER_STAFF_API_TOKEN", "short")
+    monkeypatch.setattr(settings, "LICENSE_ADMIN_TOKEN", "short")
     with patch("src.core.deployment_mode.is_self_host_deployment", lambda: False):
         with pytest.raises(HTTPException):
             await R._staff(_request({"X-Aicser-Staff-Token": "short"}), None)
