@@ -168,7 +168,9 @@ async def test_sync_since_lists_removals_and_keeps_others_sensitive_uploads_off_
     assert by_id[theirs.id]["content"] == "link" and by_id[theirs.id]["can_download"] is False
     assert "sha256" not in by_id[theirs.id]
     assert out["removed"] == ["upload:gone-1"] and out["removals"] is True
+    assert sorted(out["present"]) == sorted(f"upload:{u.id}" for u in (mine, theirs))
     with patch.object(W.service, "list_files", AsyncMock(return_value={"files": []})), \
          patch.object(W, "caller_from_token", _caller()), \
          patch("src.db.session.async_session", lambda: _Session([], ["never-asked"])):
-        assert (await _sync())["removed"] == []  # no since: a full listing, nothing to remove
+        full = await _sync()
+        assert full["removed"] == [] and full["present"] is None  # no since: a full listing, nothing to remove

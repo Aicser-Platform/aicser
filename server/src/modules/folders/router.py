@@ -18,7 +18,7 @@ from src.db.session import get_async_session
 from src.modules.authentication.deps.auth_bearer import JWTCookieBearer
 from src.modules.authentication.rbac.guard import require_permission
 from src.modules.data.services.governed_sql import Caller, caller_from_token
-from src.modules.folders.models import AssetFolder
+from src.modules.folders.models import AssetFolder, AssetFolderDeletion
 
 router = APIRouter()
 
@@ -155,10 +155,136 @@ async def update_folder(folder_id: str, body: FolderUpdate, project_id: Optional
 async def delete_folder(folder_id: str, project_id: Optional[str] = Query(None, max_length=64),
                         current_token: Union[str, dict] = Depends(JWTCookieBearer()),
                         db: AsyncSession = Depends(get_async_session)) -> None:
-    """Delete a folder: what was in it becomes unfiled and its subfolders move to the top."""
+    """Delete a folder: what was in it becomes unfiled and its subfolders move to the top. It goes to the folder bin
+    for 30 days, where restoring puts it back with what is still there (``POST /bin/{id}/restore``)."""
     caller = await _caller(current_token, project_id, "query:save")
     f = await _load(db, folder_id, caller)
+    children = (await db.execute(select(AssetFolder.id).where(AssetFolder.parent_id == f.id))).scalars().all()
+    db.add(AssetFolderDeletion(
+        folder_id=f.id, name=f.name, organization_id=f.organization_id, project_id=f.project_id, user_id=f.user_id,
+        deleted_by=_uuid(caller.user_id),
+        snapshot={"parent_id": str(f.parent_id) if f.parent_id else None, "sort_order": f.sort_order or 0,
+                  "assets": await _filed_in(db, f.id), "children": [str(c) for c in children]}))
     await db.delete(f)
+    await db.commit()
+
+
+# ── The folder bin ─────────────────────────────────────────────────────────────────────────
+
+BIN_DAYS = 30
+
+
+async def _filed_in(db: AsyncSession, folder_id: uuid.UUID) -> List[List[str]]:
+    """Every asset filed in this folder, as [kind, id] (tables this edition's database lacks are skipped)."""
+    out: List[List[str]] = []
+    for kind, spec in _ASSETS.items():
+        if not (await db.execute(text("SELECT to_regclass(:t)"), {"t": spec["table"]})).scalar():
+            continue
+        col = spec.get("column", "folder_id")
+        rows = (await db.execute(text(f"SELECT CAST(id AS TEXT) FROM {spec['table']} WHERE {col} = CAST(:f AS uuid)"),
+                                 {"f": str(folder_id)})).scalars().all()
+        out += [[kind, r] for r in rows]
+    return out
+
+
+def _bin_scope(caller: Caller):
+    """Deleted folders of this project; without a project, the caller's own."""
+    org, proj = _uuid(caller.organization_id), _uuid(caller.project_id)
+    D = AssetFolderDeletion
+    same_org = D.organization_id == org if org else D.organization_id.is_(None)
+    if proj:
+        return and_(same_org, D.project_id == proj)
+    return and_(same_org, D.project_id.is_(None), D.user_id == _uuid(caller.user_id))
+
+
+async def _deletion(db: AsyncSession, deletion_id: str, caller: Caller) -> AssetFolderDeletion:
+    d = (await db.execute(select(AssetFolderDeletion).where(
+        AssetFolderDeletion.id == _uuid(deletion_id), _bin_scope(caller)))).scalar_one_or_none()
+    if not d:
+        raise HTTPException(status_code=404, detail="That folder isn't in the bin any more.")
+    return d
+
+
+@router.get("/bin")
+async def folder_bin(project_id: Optional[str] = Query(None, max_length=64),
+                     current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+                     db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    """Folders deleted in the last 30 days, newest first, with how many things were filed in each."""
+    from datetime import datetime, timedelta, timezone
+
+    from sqlalchemy import delete
+
+    caller = await _caller(current_token, project_id, "query:execute")
+    cutoff = datetime.now(timezone.utc) - timedelta(days=BIN_DAYS)
+    await db.execute(delete(AssetFolderDeletion).where(_bin_scope(caller), AssetFolderDeletion.deleted_at < cutoff))
+    await db.commit()
+    rows = (await db.execute(select(AssetFolderDeletion).where(_bin_scope(caller))
+                             .order_by(AssetFolderDeletion.deleted_at.desc()).limit(200))).scalars().all()
+    return {"items": [{"id": str(d.id), "folder_id": str(d.folder_id), "name": d.name,
+                       "deleted_at": d.deleted_at.isoformat() if d.deleted_at else None,
+                       "items": len((d.snapshot or {}).get("assets") or []),
+                       "folders": len((d.snapshot or {}).get("children") or [])} for d in rows],
+            "days": BIN_DAYS}
+
+
+@router.post("/bin/{deletion_id}/restore")
+async def restore_folder(deletion_id: str, project_id: Optional[str] = Query(None, max_length=64),
+                         current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+                         db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    """Put a deleted folder back: in its old place when that folder still exists (else at the top), under its name
+    (or "name (restored)" when that is taken), with the assets and subfolders that are still there and still
+    unfiled; anything filed somewhere else since stays where it is."""
+    caller = await _caller(current_token, project_id, "query:save")
+    d = await _deletion(db, deletion_id, caller)
+    snap = d.snapshot or {}
+    if await db.get(AssetFolder, d.folder_id):
+        raise HTTPException(status_code=409, detail="That folder is already back.")
+    parent_id = _uuid(snap.get("parent_id")) if snap.get("parent_id") else None
+    if parent_id and not (await db.execute(select(AssetFolder.id).where(AssetFolder.id == parent_id, _scope(caller)))).first():
+        parent_id = None
+    name = d.name
+    for candidate in (d.name, f"{d.name} (restored)", f"{d.name} (restored {str(d.id)[:4]})"):
+        try:
+            name = await _unique_name(db, caller, candidate, parent_id)
+            break
+        except HTTPException:
+            continue
+    else:
+        raise HTTPException(status_code=409, detail=f'There is already a folder called "{d.name}" here.')
+    f = AssetFolder(id=d.folder_id, name=name, parent_id=parent_id, organization_id=d.organization_id,
+                    project_id=d.project_id, user_id=d.user_id, sort_order=int(snap.get("sort_order") or 0))
+    db.add(f)
+    await db.flush()
+    refiled = 0
+    for kind, asset_id in snap.get("assets") or []:
+        spec = _ASSETS.get(kind)
+        if not spec or not (await db.execute(text("SELECT to_regclass(:t)"), {"t": spec["table"]})).scalar():
+            continue
+        col = spec.get("column", "folder_id")
+        result = await db.execute(
+            text(f"UPDATE {spec['table']} SET {col} = CAST(:f AS uuid)"
+                 + (f", {spec['stamp']} = now()" if spec.get("stamp") else "")
+                 + f" WHERE CAST(id AS TEXT) = :id AND {col} IS NULL"),
+            {"f": str(f.id), "id": str(asset_id)})
+        refiled += result.rowcount or 0
+    for child in snap.get("children") or []:
+        child_id = _uuid(child)
+        c = await db.get(AssetFolder, child_id) if child_id else None
+        if c is not None and c.parent_id is None:
+            c.parent_id = f.id
+    await db.delete(d)
+    await db.commit()
+    await db.refresh(f)
+    return {**_json(f), "refiled": refiled}
+
+
+@router.delete("/bin/{deletion_id}", status_code=204)
+async def forget_folder(deletion_id: str, project_id: Optional[str] = Query(None, max_length=64),
+                        current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+                        db: AsyncSession = Depends(get_async_session)) -> None:
+    """Remove a deleted folder from the bin for good (what was in it stays, unfiled)."""
+    caller = await _caller(current_token, project_id, "query:save")
+    await db.delete(await _deletion(db, deletion_id, caller))
     await db.commit()
 
 

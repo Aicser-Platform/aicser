@@ -166,8 +166,8 @@ async def sync_tree(
     folders, uploads with their size and SHA-256 (real files), and everything else as something that opens in
     Aicser. Only what the person can open. Paged (``next_cursor``, no silent cut-off), optionally only what changed
     ``since`` the last ``listed_at``; each item says whether the person may change it (``can_edit``). Folders come
-    on the first page. A ``since`` listing also gives ``removed``: the uploads sent to the bin since then (``removals``
-    says the server sends them; losing access to something still needs a full listing now and then). Sensitive
+    on the first page. A ``since`` listing also gives ``removed`` (uploads sent to the bin since then; ``removals`` says the
+    server sends them) and ``present``: the key of every item still listed, so anything else is gone. Sensitive
     uploads (payslips, IDs) of someone else, for a person without data:edit, are listed as links with
     ``can_download`` false: they never download to a computer."""
     from datetime import datetime, timezone
@@ -190,6 +190,9 @@ async def sync_tree(
         files = [f for f in files if f.get("mine") is not False]
     elif root == "shared":
         files = [f for f in files if f.get("mine") is False]
+    # With since, the keys of everything still listed: the desktop drops what isn't (documents deleted on the web,
+    # things the person lost access to), whatever its kind. A short string each, on the first page only.
+    present = [f"{f['type']}:{f['id']}" for f in files] if since and not cursor else None
     files = [f for f in files if _after(f.get("updated_at"), since)]
     offset = int(cursor) if cursor else 0
     page = files[offset:offset + limit]
@@ -234,7 +237,7 @@ async def sync_tree(
     return {"folders": [{"id": str(x.id), "parent_id": str(x.parent_id) if x.parent_id else None, "name": x.name}
                         for x in folders],
             "files": out, "total": len(files), "next_cursor": next_cursor, "listed_at": listed_at,
-            "removed": removed, "removals": root != "shared",
+            "removed": removed, "removals": root != "shared", "present": present,
             "can_edit": bool(project_edit) if c.project_id else root != "shared"}
 
 
