@@ -29,6 +29,10 @@ export const MetricSchema = z.looseObject({
   pending_change: z.record(z.string(), z.unknown()).nullish(),
   source: text,
   updated_at: text,
+  /** Earlier published definitions, newest first. */
+  history: z
+    .array(z.looseObject({ expression: z.string().catch(''), version: z.number().nullish(), replaced_at: text }))
+    .catch([]),
 });
 export type Metric = z.infer<typeof MetricSchema>;
 
@@ -78,6 +82,112 @@ export type MetricAction = 'certify' | 'deprecate' | 'reinstate' | 'publish' | '
 /** Certify (official), retire, bring back, publish or discard a pending change. */
 export async function metricAction(metricId: string, action: MetricAction): Promise<void> {
   await fetchApi(`/api/semantic/metrics/${encodeURIComponent(metricId)}/${action}`, { method: 'POST', ...json({}) });
+}
+
+/** Propose an earlier published definition again (by its place in `history`); it goes live when published. */
+export async function restoreMetric(metricId: string, index: number): Promise<void> {
+  await fetchApi(`/api/semantic/metrics/${encodeURIComponent(metricId)}/restore`, { method: 'POST', ...json({ index }) });
+}
+
+// ---------------------------------------------------------------- suggestions
+
+/** A metric worth adding, ready to save as a draft. */
+export interface MetricSuggestion {
+  name: string;
+  title: string;
+  expression: string;
+  description?: string;
+}
+
+const SQL_AGG: Record<string, string> = { sum: 'SUM', average: 'AVG', count: 'COUNT', min: 'MIN', max: 'MAX' };
+
+const SuggestResponse = z.looseObject({
+  metrics: z
+    .array(
+      z.looseObject({
+        name: z.string(),
+        title: z.string().catch(''),
+        type: z.string().catch('sum'),
+        column: z.string().catch(''),
+        expression: text,
+        description: text,
+      })
+    )
+    .catch([]),
+});
+
+/** AI suggestions for one table, checked by the server against its columns. */
+export async function suggestMetrics(input: {
+  dataSourceId: string;
+  table: string;
+  columns: { name: string; type: string }[];
+  existing: string[];
+  ref: (column: string) => string;
+}): Promise<MetricSuggestion[]> {
+  const res = SuggestResponse.parse(
+    await fetchApi('/api/semantic/suggest-metrics', {
+      method: 'POST',
+      ...json({
+        data_source_id: input.dataSourceId,
+        table: input.table,
+        columns: input.columns,
+        existing: input.existing,
+      }),
+    })
+  );
+  return res.metrics.map((m) => ({
+    name: m.name,
+    title: m.title || m.name,
+    description: m.description ?? undefined,
+    expression:
+      m.type === 'custom'
+        ? (m.expression ?? '')
+        : m.type === 'count_distinct'
+          ? `COUNT(DISTINCT ${input.ref(m.column)})`
+          : `${SQL_AGG[m.type] ?? 'SUM'}(${input.ref(m.column)})`,
+  })).filter((m) => m.expression);
+}
+
+export const IndustryPackSchema = z.looseObject({
+  id: z.string(),
+  name: z.string(),
+  description: text,
+  measures: z.array(z.string()).catch([]),
+});
+export type IndustryPack = z.infer<typeof IndustryPackSchema>;
+
+/** Industry packs on this plan (none when the plan doesn't include them). */
+export async function listIndustryPacks(): Promise<IndustryPack[]> {
+  const res = z
+    .looseObject({ packs: z.array(IndustryPackSchema).catch([]) })
+    .parse(await fetchApi('/api/industry-packs'));
+  return res.packs;
+}
+
+/** Ties a connection to a pack's vocabulary (Ask reads it); metrics are added separately, as drafts. */
+export async function applyIndustryPack(packId: string, dataSourceId: string, projectId: string | null): Promise<void> {
+  await fetchApi(`/api/industry-packs/${encodeURIComponent(packId)}/apply`, {
+    method: 'POST',
+    ...json({ data_source_id: dataSourceId, project_id: projectId }),
+  });
+}
+
+// ---------------------------------------------------------------- dbt
+
+const dbtScope = (dataSourceId: string, projectId: string | null) =>
+  new URLSearchParams({ data_source_id: dataSourceId, ...(projectId ? { project_id: projectId } : {}) }).toString();
+
+/** The model as dbt semantic-model YAML. */
+export async function exportDbt(dataSourceId: string, projectId: string | null): Promise<string> {
+  const res = z.looseObject({ yaml: z.string() }).parse(await fetchApi(`/api/semantic/dbt/export?${dbtScope(dataSourceId, projectId)}`));
+  return res.yaml;
+}
+
+/** Metrics and dimensions from a dbt `manifest.json` and/or `semantic_manifest.json`. */
+export async function importDbt(dataSourceId: string, projectId: string | null, files: File[]): Promise<void> {
+  const form = new FormData();
+  for (const f of files) form.append(f.name.includes('semantic') ? 'semantic_manifest' : 'manifest', f);
+  await fetchApi(`/api/semantic/dbt/upload?${dbtScope(dataSourceId, projectId)}`, { method: 'POST', body: form });
 }
 
 // ---------------------------------------------------------------- dimensions
