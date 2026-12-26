@@ -23,6 +23,8 @@ ROUTES = {
                               "or doc_type=invoice|receipt|… to read it as that kind of document (reprocesses it).", sku=_SKU),
     "files.reprocess_file": tool(T.WORKSPACE, "Run triage and the file's lane again, e.g. after a failure.", sku=_SKU),
     "files.delete_file": hidden("Deleting uploads is done by a person in Drive."),
+    "files.files_bin": hidden("The Drive bin, for a person restoring or deleting for good."),
+    "files.transfer_file": hidden("Moving a file between My files and a project is done by a person in Drive."),
     "files.restore_file": tool(T.INTERNAL, "Undo deleting an uploaded file.", sku=_SKU),
     "files.extract_file": tool(T.WORKSPACE, "Read a file's fields with an extraction template (template_id) or a "
                                "built-in starter (starter=invoice, receipt, payslip, bank_statement, purchase_order, "

@@ -5,6 +5,10 @@ from src.core.tool_registry import ToolTier as T
 
 ROUTES = {
     "workspace.sync_tree": hidden("The Drive as a folder tree for Aicser Desktop's file-manager view."),
+    "workspace.sync_roots": hidden("The Drive's places, rules and storage for Aicser Desktop."),
+    "workspace.sync_policy": hidden("The organization's rule for the Drive on computers, for Aicser Desktop."),
+    "workspace.get_drive_rules": hidden("The organization's Drive rules, for its settings page."),
+    "workspace.put_drive_rules": hidden("Changing the Drive rules is an admin's decision."),
     "workspace.list_files": tool(
         T.READ,
         "Find the person's files of every kind (docs, slides, sheets, notebooks, saved queries, charts, dashboards, "
