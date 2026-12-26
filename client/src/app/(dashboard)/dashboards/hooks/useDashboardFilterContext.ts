@@ -54,6 +54,10 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
   const [filtersPanelOpen, setFiltersPanelOpenState] = useState(false);
   const [filtersEditorOpen, setFiltersEditorOpen] = useState(false);
   const [pageFiltersEditorOpen, setPageFiltersEditorOpen] = useState(false);
+  // The dashboard's filters could not be read: the page says so with a retry instead of showing none.
+  const [filtersFailed, setFiltersFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const retryFilters = useCallback(() => setLoadAttempt((n) => n + 1), []);
   const [pages, setPages] = useState<DashboardPageItem[]>([]);
   const [activePageId, setActivePageId] = useState<string | null>(null);
   const defaultPageIdRef = useRef<string | null>(null);
@@ -127,6 +131,7 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
     }
 
     let cancelled = false;
+    setFiltersFailed(false);
     const load = async () => {
       try {
         const [dash, charts] = await Promise.all([
@@ -163,38 +168,9 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
           tableName: filterSourceWidget?.chartQuery?.tableName as string | undefined,
           widgets: allWidgets,
         };
-        let cfgFilters = dashboardConfigFilters(dash?.config, filterDataContext);
+        // The AI's filters are saved with the dashboard when it is made (server), like any other.
+        const cfgFilters = dashboardConfigFilters(dash?.config, filterDataContext);
 
-        // ── AI-seeded global filters (from chat dashboard creation) ──────────────
-        // When a dashboard is opened immediately after AI generation, check sessionStorage
-        // for filter suggestions from the AI planner and bootstrap the filter bar.
-        if (typeof window !== 'undefined') {
-          try {
-            const aiFilterKey = `aiser_ai_filters_${activeDashboardId}`;
-            const aiFiltersRaw = sessionStorage.getItem(aiFilterKey);
-            if (aiFiltersRaw) {
-              sessionStorage.removeItem(aiFilterKey); // consume once
-              const aiFilters: Array<{ type: string; field: string; label: string; default?: string; multi?: boolean }> =
-                JSON.parse(aiFiltersRaw);
-              if (Array.isArray(aiFilters) && aiFilters.length > 0 && cfgFilters.length === 0) {
-                // Convert AI filter descriptors to DashboardFilter format
-                const mapped = normalizeDashboardFilters(aiFilters, filterDataContext);
-                cfgFilters = mapped;
-                // Persist to dashboard config so filters survive future opens
-                try {
-                  await chartService.updateDashboard(activeDashboardId, {
-                    config: { ...(dash.config || {}), global_filters: mapped },
-                  });
-                } catch {
-                  /* non-fatal — filters still apply for this session */
-                }
-              }
-            }
-          } catch {
-            /* sessionStorage or JSON parse error — ignore */
-          }
-        }
-        // ─────────────────────────────────────────────────────────────────────────
 
         setGlobalFiltersConfig(cfgFilters);
         let initialPanelOpen = false;
@@ -289,6 +265,7 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
         if (!cancelled) {
           setGlobalFiltersConfig([]);
           setPages([]);
+          setFiltersFailed(true);
         }
       }
     };
@@ -296,7 +273,7 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
     return () => {
       cancelled = true;
     };
-  }, [activeDashboardId, panelPrefKey, setRuntimeFilters, setGlobalFiltersConfig, setPageFiltersConfig, refreshVisibleCharts]);
+  }, [activeDashboardId, panelPrefKey, setRuntimeFilters, setGlobalFiltersConfig, setPageFiltersConfig, refreshVisibleCharts, loadAttempt]);
 
   // External URL page changes (browser back/forward) without reloading dashboard config.
   const urlPageParam = searchParams?.get('page') || searchParams?.get('page_id') || null;
@@ -470,13 +447,9 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
   const saveGlobalFilters = useCallback(
     async (filters: DashboardFilter[]) => {
       if (!activeDashboardId) return;
-      const dash = await chartService.getDashboard(activeDashboardId);
-      await chartService.updateDashboard(activeDashboardId, {
-        config: { ...(dash.config || {}), global_filters: filters },
-      });
+      await chartService.updateDashboardConfig(activeDashboardId, { global_filters: filters });
       setGlobalFiltersConfig(filters);
       setFiltersPanelOpen(filters.length > 0);
-      message.success(t('filters_saved'));
     },
     [activeDashboardId, setGlobalFiltersConfig, t]
   );
@@ -488,7 +461,6 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
       setPages((prev) => prev.map((p) => (p.id === activePageId ? { ...p, filters } : p)));
       setPageFiltersConfig(filters);
       if (filters.length > 0) setFiltersPanelOpen(true);
-      message.success(t('page_filters_saved'));
     },
     [activeDashboardId, activePageId, setPageFiltersConfig, t]
   );
@@ -564,8 +536,7 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
           runtimeFilters: ctx?.runtimeFilters ?? runtimeFilters,
           excludeField: ctx?.excludeField || field,
         })
-        .then((r) => (Array.isArray(r?.values) ? r.values : []))
-        .catch(() => [] as unknown[]);
+        .then((r) => (Array.isArray(r?.values) ? r.values : []));
     },
     [activeDashboardId, combinedFiltersConfig, runtimeFilters]
   );
@@ -637,6 +608,8 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
   );
 
   return {
+    filtersFailed,
+    retryFilters,
     runtimeFilters,
     handleRuntimeFiltersChange,
     handleCrossFilter,

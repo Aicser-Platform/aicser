@@ -3619,7 +3619,8 @@
     "import_col_calcs": "Cálculos",
     "import_col_shared_tip": "Cálculos que aparecen también en otros informes: recréalos una vez como métricas compartidas.",
     "import_shared": "{count} compartidos",
-    "filter_dashboards": "Mostrar paneles"
+    "filter_dashboards": "Mostrar paneles",
+    "tags_not_saved": "No se guardaron las etiquetas. Inténtalo de nuevo."
   },
   "dashboard_viewer": {
     "widget_needs_review_fanout": "Estos números se cuentan más de una vez: el gráfico combina tablas que no encajan una a una. Recréalo antes de confiar en él.",
@@ -3775,7 +3776,6 @@
     "global_filters_tab": "Todo el panel",
     "page_filters_tab": "Esta página",
     "manage_page_filters": "Gestionar filtros de página",
-    "page_filters_saved": "Filtros de página guardados",
     "hide_filters": "Ocultar filtros",
     "show_filters": "Mostrar filtros",
     "filter_tooltip_apply": "Aplica o ajusta los filtros del panel",
@@ -3867,7 +3867,6 @@
     "new_filter_default": "Nuevo filtro",
     "add_filter": "Añadir filtro",
     "remove": "Quitar",
-    "filters_saved": "Filtros guardados",
     "data_source": "Fuente de datos",
     "table": "Tabla",
     "slicer_pick_field": "Elige un campo en Propiedades para este filtro",
@@ -4467,7 +4466,9 @@
     "filter_scope_none_match": "Ningún gráfico coincide.",
     "filter_width_auto": "Automático",
     "filter_more_options": "Más opciones",
-    "filter_fewer_options": "Menos opciones"
+    "filter_fewer_options": "Menos opciones",
+    "filter_options_failed": "No se pudieron cargar las opciones.",
+    "filters_not_loaded": "No se pudieron cargar los filtros."
   },
   "dashboards_page": {
     "failed_load": "Error al Cargar Paneles",

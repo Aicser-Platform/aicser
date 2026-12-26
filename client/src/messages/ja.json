@@ -3619,7 +3619,8 @@
     "import_col_calcs": "計算",
     "import_col_shared_tip": "他のレポートにもある計算は、共有指標として一度だけ作り直します。",
     "import_shared": "共有 {count}",
-    "filter_dashboards": "ダッシュボードを表示"
+    "filter_dashboards": "ダッシュボードを表示",
+    "tags_not_saved": "タグを保存できませんでした。もう一度お試しください。"
   },
   "dashboard_viewer": {
     "widget_needs_review_fanout": "この数値は重複して数えられています。1 対 1 で対応しないテーブルを結合しているためです。利用する前に作り直してください。",
@@ -3775,7 +3776,6 @@
     "global_filters_tab": "ダッシュボード全体",
     "page_filters_tab": "このページ",
     "manage_page_filters": "ページのフィルターを管理",
-    "page_filters_saved": "ページのフィルターを保存しました",
     "hide_filters": "フィルターを隠す",
     "show_filters": "フィルターを表示",
     "filter_tooltip_apply": "ダッシュボードのフィルターを適用・調整",
@@ -3867,7 +3867,6 @@
     "new_filter_default": "新しいフィルター",
     "add_filter": "フィルターを追加",
     "remove": "削除",
-    "filters_saved": "フィルターを保存しました",
     "data_source": "データソース",
     "table": "表",
     "slicer_pick_field": "プロパティでこのフィルターの項目を選んでください",
@@ -4467,7 +4466,9 @@
     "filter_scope_none_match": "一致するグラフがありません。",
     "filter_width_auto": "自動",
     "filter_more_options": "その他のオプション",
-    "filter_fewer_options": "オプションを閉じる"
+    "filter_fewer_options": "オプションを閉じる",
+    "filter_options_failed": "選択肢を読み込めませんでした。",
+    "filters_not_loaded": "フィルターを読み込めませんでした。"
   },
   "dashboards_page": {
     "failed_load": "ダッシュボードの読み込みに失敗しました",

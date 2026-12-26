@@ -47,7 +47,7 @@ function ReportFilterRow({
   const datePresets = useMemo(() => resolveDatePresets(t), [t]);
   const label = filter.name?.trim() || filter.field;
   const needsOptions = filter.type === 'dropdown' || filter.type === 'checkbox';
-  const { options, loading } = useFilterOptionsLoader(
+  const { options, loading, failed, reload } = useFilterOptionsLoader(
     filter.field,
     filter.dataSourceId,
     needsOptions ? fetchOptions : undefined,
@@ -160,7 +160,10 @@ function ReportFilterRow({
         placeholder={layout === 'toolbar' ? t('filter_all_value') : t('filter_select_value')}
         options={options}
         loading={loading}
-        emptyLabel={t('filter_options_empty')}
+        emptyLabel={failed ? t('filter_options_failed') : t('filter_options_empty')}
+        failed={failed}
+        retryLabel={t('retry')}
+        onRetry={() => void reload()}
         showSearch={layout !== 'toolbar'}
         value={multiVal}
         onChange={(vals) => {
@@ -181,7 +184,10 @@ function ReportFilterRow({
         placeholder={layout === 'toolbar' ? t('filter_all_value') : t('filter_select_value')}
         options={options}
         loading={loading}
-        emptyLabel={t('filter_options_empty')}
+        emptyLabel={failed ? t('filter_options_failed') : t('filter_options_empty')}
+        failed={failed}
+        retryLabel={t('retry')}
+        onRetry={() => void reload()}
         showSearch={layout !== 'toolbar'}
         emptyOptionLabel={layout === 'toolbar' ? t('filter_all_value') : undefined}
         value={current?.value as string | undefined}

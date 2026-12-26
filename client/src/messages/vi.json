@@ -3619,7 +3619,8 @@
     "import_col_calcs": "Phép tính",
     "import_col_shared_tip": "Phép tính xuất hiện ở báo cáo khác: dựng một lần thành chỉ số dùng chung.",
     "import_shared": "{count} dùng chung",
-    "filter_dashboards": "Hiện bảng điều khiển"
+    "filter_dashboards": "Hiện bảng điều khiển",
+    "tags_not_saved": "Chưa lưu được thẻ. Hãy thử lại."
   },
   "dashboard_viewer": {
     "widget_needs_review_fanout": "Các số này bị đếm nhiều lần: biểu đồ kết hợp các bảng không khớp một-một. Hãy tạo lại trước khi dựa vào nó.",
@@ -3775,7 +3776,6 @@
     "global_filters_tab": "Toàn bảng điều khiển",
     "page_filters_tab": "Trang này",
     "manage_page_filters": "Quản lý bộ lọc trang",
-    "page_filters_saved": "Đã lưu bộ lọc trang",
     "hide_filters": "Ẩn bộ lọc",
     "show_filters": "Hiện bộ lọc",
     "filter_tooltip_apply": "Áp dụng hoặc chỉnh bộ lọc bảng điều khiển",
@@ -3867,7 +3867,6 @@
     "new_filter_default": "Bộ lọc mới",
     "add_filter": "Thêm bộ lọc",
     "remove": "Xóa",
-    "filters_saved": "Đã lưu bộ lọc",
     "data_source": "Nguồn dữ liệu",
     "table": "Bảng",
     "slicer_pick_field": "Chọn trường ở Thuộc tính cho bộ lọc này",
@@ -4467,7 +4466,9 @@
     "filter_scope_none_match": "Không có biểu đồ phù hợp.",
     "filter_width_auto": "Tự động",
     "filter_more_options": "Thêm tùy chọn",
-    "filter_fewer_options": "Ít tùy chọn hơn"
+    "filter_fewer_options": "Ít tùy chọn hơn",
+    "filter_options_failed": "Không tải được các lựa chọn.",
+    "filters_not_loaded": "Không tải được bộ lọc."
   },
   "dashboards_page": {
     "failed_load": "Tải bảng điều khiển không thành công",

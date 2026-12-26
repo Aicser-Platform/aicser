@@ -3619,7 +3619,8 @@
     "import_col_calcs": "Calculs",
     "import_col_shared_tip": "Calculs présents aussi dans d'autres rapports : recréez-les une fois comme mesures partagées.",
     "import_shared": "{count} partagés",
-    "filter_dashboards": "Afficher les tableaux de bord"
+    "filter_dashboards": "Afficher les tableaux de bord",
+    "tags_not_saved": "Étiquettes non enregistrées. Réessayez."
   },
   "dashboard_viewer": {
     "widget_needs_review_fanout": "Ces chiffres sont comptés plusieurs fois : ce graphique combine des tables qui ne correspondent pas une à une. Recréez-le avant de vous y fier.",
@@ -3775,7 +3776,6 @@
     "global_filters_tab": "Tout le tableau de bord",
     "page_filters_tab": "Cette page",
     "manage_page_filters": "Gérer les filtres de page",
-    "page_filters_saved": "Filtres de page enregistrés",
     "hide_filters": "Masquer les filtres",
     "show_filters": "Afficher les filtres",
     "filter_tooltip_apply": "Appliquer ou ajuster les filtres du tableau de bord",
@@ -3867,7 +3867,6 @@
     "new_filter_default": "Nouveau filtre",
     "add_filter": "Ajouter un filtre",
     "remove": "Retirer",
-    "filters_saved": "Filtres enregistrés",
     "data_source": "Source de données",
     "table": "Table",
     "slicer_pick_field": "Choisissez un champ dans Propriétés pour ce filtre",
@@ -4467,7 +4466,9 @@
     "filter_scope_none_match": "Aucun graphique ne correspond.",
     "filter_width_auto": "Automatique",
     "filter_more_options": "Plus d’options",
-    "filter_fewer_options": "Moins d’options"
+    "filter_fewer_options": "Moins d’options",
+    "filter_options_failed": "Impossible de charger les choix.",
+    "filters_not_loaded": "Impossible de charger les filtres."
   },
   "dashboards_page": {
     "failed_load": "Échec du chargement des tableaux de bord",

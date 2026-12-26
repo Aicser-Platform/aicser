@@ -3619,7 +3619,8 @@
     "import_col_calcs": "Kalkulasi",
     "import_col_shared_tip": "Kalkulasi yang juga ada di laporan lain: buat sekali sebagai metrik bersama.",
     "import_shared": "{count} bersama",
-    "filter_dashboards": "Tampilkan dasbor"
+    "filter_dashboards": "Tampilkan dasbor",
+    "tags_not_saved": "Tag tidak tersimpan. Coba lagi."
   },
   "dashboard_viewer": {
     "widget_needs_review_fanout": "Angka ini terhitung lebih dari sekali: grafik ini menggabungkan tabel yang tidak cocok satu-satu. Buat ulang sebelum mengandalkannya.",
@@ -3775,7 +3776,6 @@
     "global_filters_tab": "Seluruh dasbor",
     "page_filters_tab": "Halaman ini",
     "manage_page_filters": "Kelola filter halaman",
-    "page_filters_saved": "Filter halaman disimpan",
     "hide_filters": "Sembunyikan filter",
     "show_filters": "Tampilkan filter",
     "filter_tooltip_apply": "Terapkan atau atur filter dasbor",
@@ -3867,7 +3867,6 @@
     "new_filter_default": "Filter baru",
     "add_filter": "Tambah filter",
     "remove": "Hapus",
-    "filters_saved": "Filter disimpan",
     "data_source": "Sumber data",
     "table": "Tabel",
     "slicer_pick_field": "Pilih kolom di Properti untuk filter ini",
@@ -4467,7 +4466,9 @@
     "filter_scope_none_match": "Tidak ada bagan yang cocok.",
     "filter_width_auto": "Otomatis",
     "filter_more_options": "Opsi lainnya",
-    "filter_fewer_options": "Lebih sedikit opsi"
+    "filter_fewer_options": "Lebih sedikit opsi",
+    "filter_options_failed": "Pilihan tidak dapat dimuat.",
+    "filters_not_loaded": "Filter tidak dapat dimuat."
   },
   "dashboards_page": {
     "failed_load": "Gagal Memuat Dashboard",

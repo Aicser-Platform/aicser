@@ -3619,7 +3619,8 @@
     "import_col_calcs": "Calculations",
     "import_col_shared_tip": "Calculations that also appear in other reports here: rebuild them once as shared metrics.",
     "import_shared": "{count} shared",
-    "filter_dashboards": "Show dashboards"
+    "filter_dashboards": "Show dashboards",
+    "tags_not_saved": "Tags not saved. Try again."
   },
   "dashboard_viewer": {
     "widget_needs_review_fanout": "These numbers are counted more than once: this chart combines tables that don't line up one-to-one. Rebuild it before relying on it.",
@@ -3775,7 +3776,6 @@
     "global_filters_tab": "Dashboard-wide",
     "page_filters_tab": "This page",
     "manage_page_filters": "Manage page filters",
-    "page_filters_saved": "Page filters saved",
     "hide_filters": "Hide filters",
     "show_filters": "Show filters",
     "filter_tooltip_apply": "Apply or adjust dashboard filters",
@@ -3867,7 +3867,6 @@
     "new_filter_default": "New filter",
     "add_filter": "Add filter",
     "remove": "Remove",
-    "filters_saved": "Filters saved",
     "data_source": "Data source",
     "table": "Table",
     "slicer_pick_field": "Pick a field in Properties to drive this slicer",
@@ -4467,7 +4466,9 @@
     "filter_scope_none_match": "No chart matches.",
     "filter_width_auto": "Automatic",
     "filter_more_options": "More options",
-    "filter_fewer_options": "Fewer options"
+    "filter_fewer_options": "Fewer options",
+    "filter_options_failed": "Couldn’t load the choices.",
+    "filters_not_loaded": "Filters couldn’t load."
   },
   "dashboards_page": {
     "failed_load": "Failed to load dashboards",

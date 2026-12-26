@@ -3619,7 +3619,8 @@
     "import_col_calcs": "计算",
     "import_col_shared_tip": "其他报表中也出现的计算：只需重建一次作为共享指标。",
     "import_shared": "{count} 个共享",
-    "filter_dashboards": "显示仪表板"
+    "filter_dashboards": "显示仪表板",
+    "tags_not_saved": "标签未保存，请重试。"
   },
   "dashboard_viewer": {
     "widget_needs_review_fanout": "这些数字被重复计算：此图表合并了无法一一对应的表。请重建后再使用。",
@@ -3775,7 +3776,6 @@
     "global_filters_tab": "整个仪表板",
     "page_filters_tab": "此页面",
     "manage_page_filters": "管理页面筛选",
-    "page_filters_saved": "已保存页面筛选",
     "hide_filters": "隐藏筛选",
     "show_filters": "显示筛选",
     "filter_tooltip_apply": "应用或调整仪表板筛选",
@@ -3867,7 +3867,6 @@
     "new_filter_default": "新建筛选",
     "add_filter": "添加筛选",
     "remove": "移除",
-    "filters_saved": "已保存筛选",
     "data_source": "数据源",
     "table": "表",
     "slicer_pick_field": "在“属性”中为此筛选选择字段",
@@ -4467,7 +4466,9 @@
     "filter_scope_none_match": "没有匹配的图表。",
     "filter_width_auto": "自动",
     "filter_more_options": "更多选项",
-    "filter_fewer_options": "收起选项"
+    "filter_fewer_options": "收起选项",
+    "filter_options_failed": "无法加载选项。",
+    "filters_not_loaded": "无法加载筛选器。"
   },
   "dashboards_page": {
     "failed_load": "加载仪表板失败",

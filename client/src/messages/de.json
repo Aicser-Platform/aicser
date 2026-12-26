@@ -3619,7 +3619,8 @@
     "import_col_calcs": "Berechnungen",
     "import_col_shared_tip": "Berechnungen, die auch in anderen Berichten vorkommen: einmal als gemeinsame Kennzahlen nachbauen.",
     "import_shared": "{count} gemeinsam",
-    "filter_dashboards": "Dashboards anzeigen"
+    "filter_dashboards": "Dashboards anzeigen",
+    "tags_not_saved": "Tags nicht gespeichert. Bitte erneut versuchen."
   },
   "dashboard_viewer": {
     "widget_needs_review_fanout": "Diese Zahlen werden mehrfach gezählt: Das Diagramm verbindet Tabellen, die nicht eins zu eins zusammenpassen. Bitte neu erstellen, bevor du dich darauf verlässt.",
@@ -3775,7 +3776,6 @@
     "global_filters_tab": "Ganzes Dashboard",
     "page_filters_tab": "Diese Seite",
     "manage_page_filters": "Seitenfilter verwalten",
-    "page_filters_saved": "Seitenfilter gespeichert",
     "hide_filters": "Filter ausblenden",
     "show_filters": "Filter anzeigen",
     "filter_tooltip_apply": "Dashboard-Filter anwenden oder anpassen",
@@ -3867,7 +3867,6 @@
     "new_filter_default": "Neuer Filter",
     "add_filter": "Filter hinzufügen",
     "remove": "Entfernen",
-    "filters_saved": "Filter gespeichert",
     "data_source": "Datenquelle",
     "table": "Tabelle",
     "slicer_pick_field": "Unter Eigenschaften ein Feld für diesen Filter wählen",
@@ -4467,7 +4466,9 @@
     "filter_scope_none_match": "Kein Diagramm passt.",
     "filter_width_auto": "Automatisch",
     "filter_more_options": "Weitere Optionen",
-    "filter_fewer_options": "Weniger Optionen"
+    "filter_fewer_options": "Weniger Optionen",
+    "filter_options_failed": "Die Auswahl konnte nicht geladen werden.",
+    "filters_not_loaded": "Filter konnten nicht geladen werden."
   },
   "dashboards_page": {
     "failed_load": "Laden der Dashboards fehlgeschlagen",

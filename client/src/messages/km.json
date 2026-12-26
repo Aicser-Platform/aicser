@@ -3619,7 +3619,8 @@
     "import_col_calcs": "ការគណនា",
     "import_col_shared_tip": "ការគណនាដែលមានក្នុងរបាយការណ៍ផ្សេងទៀតនៅទីនេះដែរ៖ បង្កើតវាម្ដងជារង្វាស់រួម។",
     "import_shared": "រួម {count}",
-    "filter_dashboards": "បង្ហាញផ្ទាំងគ្រប់គ្រង"
+    "filter_dashboards": "បង្ហាញផ្ទាំងគ្រប់គ្រង",
+    "tags_not_saved": "មិនបានរក្សាទុកស្លាកទេ។ សូមព្យាយាមម្តងទៀត។"
   },
   "dashboard_viewer": {
     "widget_needs_review_fanout": "លេខទាំងនេះត្រូវបានរាប់ច្រើនដង៖ តារាងនេះបញ្ចូលតារាងដែលមិនត្រូវគ្នាមួយទល់មួយ។ សូមបង្កើតឡើងវិញមុនពេលប្រើ។",
@@ -3775,7 +3776,6 @@
     "global_filters_tab": "ទូទាំងផ្ទាំងគ្រប់គ្រង",
     "page_filters_tab": "ទំព័រនេះ",
     "manage_page_filters": "គ្រប់គ្រងទំព័រតម្រង",
-    "page_filters_saved": "ទំព័រតម្រងត្រូវបានរក្សាទុក",
     "hide_filters": "លាក់តម្រង",
     "show_filters": "បង្ហាញតម្រង",
     "filter_tooltip_apply": "អនុញ្ញាត ឫ ផ្លាស់ប្ដូរផ្ទាំងគ្រប់គ្រង",
@@ -3867,7 +3867,6 @@
     "new_filter_default": "តម្រងថ្មី",
     "add_filter": "បញ្ចូលតម្រង",
     "remove": "ដកចេញ",
-    "filters_saved": "តម្រងត្រូវបានរក្សាទុក",
     "data_source": "ប្រភពទិន្នន័យ",
     "table": "តារាង",
     "slicer_pick_field": "ដកយកចំនុចមួយចេញពី Properties មកដំណើរការ",
@@ -4467,7 +4466,9 @@
     "filter_scope_none_match": "គ្មានគំនូសតាងត្រូវគ្នា។",
     "filter_width_auto": "ស្វ័យប្រវត្តិ",
     "filter_more_options": "ជម្រើសបន្ថែម",
-    "filter_fewer_options": "ជម្រើសតិចជាងនេះ"
+    "filter_fewer_options": "ជម្រើសតិចជាងនេះ",
+    "filter_options_failed": "មិនអាចផ្ទុកជម្រើសបានទេ។",
+    "filters_not_loaded": "មិនអាចផ្ទុកតម្រងបានទេ។"
   },
   "dashboards_page": {
     "failed_load": "ផ្ទុកផ្ទាំងគ្រប់គ្រងបរាជ័យ",
