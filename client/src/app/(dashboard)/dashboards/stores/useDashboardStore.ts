@@ -144,7 +144,8 @@ interface DashboardState extends DashboardUiSlice, DashboardRuntimeSlice {
   dashboards: Dashboard[];
   isLoadingDashboards: boolean;
   hasLoadedDashboards: boolean;
-  dashboardError: string | null;
+  /** Why the list didn't load: 'timeout' (no answer in time) or 'failed'. */
+  dashboardError: 'timeout' | 'failed' | null;
   activeDashboardId: string | null;
   widgets: WidgetInstance[];
   layout: LayoutItem[];
@@ -234,6 +235,11 @@ interface DashboardState extends DashboardUiSlice, DashboardRuntimeSlice {
 }
 
 export type { WidgetDrillState };
+
+/** How long the dashboards list may take before the page offers Retry. */
+export const DASHBOARD_LIST_LIMIT_MS = 20_000;
+class DashboardListTimeout extends Error {}
+let dashboardListRun = 0;
 
 export const useDashboardStore = create<DashboardState>()((set, get, store) => ({
   ...createDashboardUiSlice(set, get, store),
@@ -494,18 +500,31 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
   fetchDashboards: async () => {
     const { currentProjectId } = useProjectStore.getState();
     const projectId = isEnterpriseEdition ? currentProjectId : undefined;
+    const run = ++dashboardListRun;
 
     set({ isLoadingDashboards: true, dashboardError: null });
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const { dashboardLibraryService } = await import('../services/dashboardLibraryService');
-      // Summary-only first page — never N+1 listCharts for every board
-      const page = await dashboardLibraryService.list({
-        projectId: projectId ?? undefined,
-        facet: 'all',
-        limit: 100,
-        offset: 0,
-        detail: 'summary',
-      });
+      // Summary-only first page — never N+1 listCharts for every board. A list that never answers
+      // must not leave the page on its loading screen: after the limit it offers Retry.
+      const page = await Promise.race([
+        dashboardLibraryService.list({
+          projectId: projectId ?? undefined,
+          facet: 'all',
+          limit: 100,
+          offset: 0,
+          detail: 'summary',
+        }),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            console.warn('Dashboards list still pending', { request: 'dashboards/library', projectId, ms: DASHBOARD_LIST_LIMIT_MS });
+            reject(new DashboardListTimeout());
+          }, DASHBOARD_LIST_LIMIT_MS);
+        }),
+      ]);
+      clearTimeout(timer);
+      if (run !== dashboardListRun) return; // a newer load (Retry, project switch) owns the page
 
       const dashboards: Dashboard[] = page.dashboards.map((d) => {
         const cfg = (d.config || {}) as Record<string, unknown>;
@@ -570,12 +589,14 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
         /* optional */
       }
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to fetch dashboards';
-      console.error('Failed to fetch dashboards:', error);
+      clearTimeout(timer);
+      if (run !== dashboardListRun) return;
+      if (!(error instanceof DashboardListTimeout)) console.error('Failed to fetch dashboards:', error);
       set({
         isLoadingDashboards: false,
         hasLoadedDashboards: true,
-        dashboardError: errorMessage,
+        // A kind, not the raw text: the page words it plainly.
+        dashboardError: error instanceof DashboardListTimeout ? 'timeout' : 'failed',
       });
     }
   },

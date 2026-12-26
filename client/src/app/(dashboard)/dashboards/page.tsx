@@ -1233,7 +1233,9 @@ export default function NewDashboardStudio() {
       <AicserUi>
         <div className="flex min-h-screen w-full flex-col items-center justify-center gap-6 p-12 text-center">
           <h2 className="text-xl font-semibold text-destructive">{t('failed_load')}</h2>
-          <p className="text-sm text-muted-foreground">{dashboardError}</p>
+          <p className="text-sm text-muted-foreground">
+            {dashboardError === 'timeout' ? t('load_slow') : t('load_failed_hint')}
+          </p>
           <Button onClick={() => fetchDashboards()}>{t('retry')}</Button>
         </div>
       </AicserUi>

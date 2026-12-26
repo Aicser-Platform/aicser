@@ -4480,6 +4480,8 @@
   },
   "dashboards_page": {
     "failed_load": "Error al Cargar Paneles",
+    "load_slow": "Esto está tardando más de lo habitual. Inténtalo de nuevo.",
+    "load_failed_hint": "Revisa tu conexión y vuelve a intentarlo.",
     "retry": "Reintentar",
     "waiting_project": "Esperando proyecto...",
     "loading_dashboards": "Cargando paneles...",

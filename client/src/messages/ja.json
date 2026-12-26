@@ -4480,6 +4480,8 @@
   },
   "dashboards_page": {
     "failed_load": "ダッシュボードの読み込みに失敗しました",
+    "load_slow": "通常より時間がかかっています。もう一度お試しください。",
+    "load_failed_hint": "接続を確認してから、もう一度お試しください。",
     "retry": "再試行",
     "waiting_project": "プロジェクトを待機中...",
     "loading_dashboards": "ダッシュボードを読み込み中...",

@@ -4480,6 +4480,8 @@
   },
   "dashboards_page": {
     "failed_load": "Tải bảng điều khiển không thành công",
+    "load_slow": "Việc này lâu hơn bình thường. Hãy thử lại.",
+    "load_failed_hint": "Kiểm tra kết nối rồi thử lại.",
     "retry": "Thử lại",
     "waiting_project": "Đang chờ dự án...",
     "loading_dashboards": "Đang tải bảng điều khiển...",

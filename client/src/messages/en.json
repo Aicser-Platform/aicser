@@ -4480,6 +4480,8 @@
   },
   "dashboards_page": {
     "failed_load": "Failed to load dashboards",
+    "load_slow": "This is taking longer than usual. Try again.",
+    "load_failed_hint": "Check your connection, then try again.",
     "retry": "Retry",
     "waiting_project": "Waiting for project...",
     "loading_dashboards": "Loading dashboards...",

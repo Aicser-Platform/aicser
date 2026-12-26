@@ -4480,6 +4480,8 @@
   },
   "dashboards_page": {
     "failed_load": "Gagal Memuat Dashboard",
+    "load_slow": "Ini memakan waktu lebih lama dari biasanya. Coba lagi.",
+    "load_failed_hint": "Periksa koneksi Anda, lalu coba lagi.",
     "retry": "Coba Lagi",
     "waiting_project": "Menunggu proyek...",
     "loading_dashboards": "Memuat dashboard...",

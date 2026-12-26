@@ -4480,6 +4480,8 @@
   },
   "dashboards_page": {
     "failed_load": "Échec du chargement des tableaux de bord",
+    "load_slow": "Cela prend plus de temps que d’habitude. Réessayez.",
+    "load_failed_hint": "Vérifiez votre connexion, puis réessayez.",
     "retry": "Réessayer",
     "waiting_project": "En attente de projet...",
     "loading_dashboards": "Chargement des tableaux de bord...",

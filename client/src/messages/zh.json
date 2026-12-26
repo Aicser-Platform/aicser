@@ -4480,6 +4480,8 @@
   },
   "dashboards_page": {
     "failed_load": "加载仪表板失败",
+    "load_slow": "加载时间比平常长。请重试。",
+    "load_failed_hint": "请检查网络连接，然后重试。",
     "retry": "重试",
     "waiting_project": "等待项目中...",
     "loading_dashboards": "正在加载仪表板...",

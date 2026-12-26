@@ -40,6 +40,10 @@ type StoreWithRuntime = DashboardRuntimeSlice & {
 
 const _batchInflightMap = new Map<string, Promise<RefreshResult>>();
 
+/** How long one batch of widget data may take before each widget offers Try again. */
+const WIDGET_BATCH_LIMIT_MS = 120_000;
+class WidgetBatchTimeout extends Error {}
+
 export const createDashboardRuntimeSlice: StateCreator<
   StoreWithRuntime,
   [],
@@ -185,18 +189,40 @@ export const createDashboardRuntimeSlice: StateCreator<
         });
       };
 
+      let timer: ReturnType<typeof setTimeout> | undefined;
       try {
         const filterConfigs = studioFilterConfigs(state.globalFiltersConfig, state.pageFiltersConfig);
-        const batch = await refreshWidgetsBatchData({
-          dashboardId: activeDashboardId,
-          widgets: toRefresh,
-          runtimeFilters: state.runtimeFilters,
-          filterConfigs,
-          drillStateByWidget: state.widgetDrillState,
-        });
+        // A batch that never answers must not leave every widget on its skeleton.
+        const batch = await Promise.race([
+          refreshWidgetsBatchData({
+            dashboardId: activeDashboardId,
+            widgets: toRefresh,
+            runtimeFilters: state.runtimeFilters,
+            filterConfigs,
+            drillStateByWidget: state.widgetDrillState,
+          }),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new WidgetBatchTimeout()), WIDGET_BATCH_LIMIT_MS);
+          }),
+        ]);
+        clearTimeout(timer);
         applyBatchResults(batch.results);
         return { ok: batch.ok, failed: batch.failed, total: batch.total };
-      } catch {
+      } catch (error) {
+        clearTimeout(timer);
+        if (error instanceof WidgetBatchTimeout) {
+          console.warn('Widget data still pending', {
+            request: 'dashboards/widgets/batch',
+            dashboardId: activeDashboardId,
+            widgets: toRefresh.length,
+            ms: WIDGET_BATCH_LIMIT_MS,
+          });
+          // Each widget offers its own Try again; asking every widget again one by one would only pile on.
+          applyBatchResults(
+            toRefresh.map((w) => ({ widget_id: w.id, chart_id: String(w.chartId), success: false, error: 'Query timed out' })),
+          );
+          return { ok: 0, failed: toRefresh.length, total: toRefresh.length };
+        }
         await runWithConcurrency(toRefresh, (w) => get().fetchChartData(w.id));
         const after = get().widgets;
         let ok = 0;

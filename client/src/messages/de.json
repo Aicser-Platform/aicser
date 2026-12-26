@@ -4480,6 +4480,8 @@
   },
   "dashboards_page": {
     "failed_load": "Laden der Dashboards fehlgeschlagen",
+    "load_slow": "Das dauert länger als üblich. Bitte erneut versuchen.",
+    "load_failed_hint": "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     "retry": "Wiederholen",
     "waiting_project": "Warten auf Projekt...",
     "loading_dashboards": "Dashboards werden geladen...",
