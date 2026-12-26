@@ -98,7 +98,14 @@ async def test_the_promote_route_needs_a_reason_to_override_a_block(monkeypatch)
     monkeypatch.setattr(R, "require_permission", allowed)
     monkeypatch.setattr(R, "_versions", versions)
     monkeypatch.setattr(R, "_model_json", lambda model, vs: {"production_version_id": str(model.production_version_id)})
-    monkeypatch.setattr(R.asyncio, "create_task", lambda coro: coro.close())
+    loads = {"ok": True}
+
+    async def load_version(v):
+        if not loads["ok"]:
+            raise R.training.TrainingError("This model's file is missing on the server; retrain the model.")
+        return {}
+
+    monkeypatch.setattr(R.service, "load_version", load_version)
     from src.modules.mlops import governance
 
     async def general(org):
@@ -112,6 +119,12 @@ async def test_the_promote_route_needs_a_reason_to_override_a_block(monkeypatch)
     with pytest.raises(HTTPException):  # accepting without a reason isn't enough
         await R.promote(str(m.id), str(candidate.id), R.PromoteIn(accept_risks=True, reason="  "),
                         current_token={}, db=DB())
+    loads["ok"] = False  # a version whose file won't load never goes live
+    with pytest.raises(HTTPException) as missing:
+        await R.promote(str(m.id), str(candidate.id), R.PromoteIn(accept_risks=True, reason="Pilot for one branch"),
+                        current_token={}, db=DB())
+    assert missing.value.status_code == 409 and candidate.stage != "production"
+    loads["ok"] = True
     await R.promote(str(m.id), str(candidate.id), R.PromoteIn(accept_risks=True, reason="Pilot for one branch"),
                     current_token={}, db=DB())
     assert candidate.stage == "production" and m.production_version_id == candidate.id
