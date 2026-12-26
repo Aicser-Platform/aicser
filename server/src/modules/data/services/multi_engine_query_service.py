@@ -359,6 +359,30 @@ HARD_ROW_LIMIT_CAP = 10_000
 BULK_ROW_LIMIT_CAP = 1_000_000
 
 
+def own_row_limit(query: str, db_type: str) -> Optional[int]:
+    """The LIMIT the query itself asks for (None when it has none or can't be read)."""
+    dialect = DB_TYPE_TO_SQLGLOT_DIALECT.get(str(db_type or "").strip().lower())
+    try:
+        import sqlglot
+
+        parsed = sqlglot.parse_one(query, read=dialect) if dialect else sqlglot.parse_one(query)
+        limit = parsed.args.get("limit") if hasattr(parsed, "args") else None
+        return int(limit.expression.this) if limit is not None else None
+    except Exception:
+        return None
+
+
+def mark_row_cap(result: Any, asked: Optional[int], cap: int) -> None:
+    """Say on the result when the row cap cut it, so every screen can show "first N rows" instead of a silent cut."""
+    if not isinstance(result, dict) or (asked is not None and asked <= cap):
+        return
+    rows = result.get("row_count")
+    if not isinstance(rows, int):
+        rows = len(result.get("data") or [])
+    if rows >= cap:
+        result["row_cap"] = cap
+
+
 def cap_query_row_limit(query: str, db_type: str, cap: int = HARD_ROW_LIMIT_CAP) -> str:
     """Clamp `query`'s result set to at most `cap` rows, dialect-aware.
 
@@ -1343,8 +1367,9 @@ class MultiEngineQueryService:
         )
         if max_rows:
             optimization = False
-        query = cap_query_row_limit(query, cap_dialect_key,
-                                    cap=min(int(max_rows), BULK_ROW_LIMIT_CAP) if max_rows else HARD_ROW_LIMIT_CAP)
+        row_cap = min(int(max_rows), BULK_ROW_LIMIT_CAP) if max_rows else HARD_ROW_LIMIT_CAP
+        asked_rows = own_row_limit(query, cap_dialect_key)
+        query = cap_query_row_limit(query, cap_dialect_key, cap=row_cap)
 
         if str(data_source.get("type") or "").lower() == "warehouse":
             # Enterprise warehouse over the lakehouse's Gold tables (its own queue, limits,
@@ -1373,6 +1398,7 @@ class MultiEngineQueryService:
             finally:
                 if token is not None:
                     DB_IDENTITY.reset(token)
+        mark_row_cap(result, asked_rows, row_cap)
         if rls_applied and isinstance(result, dict):
             result["rls_applied"] = True
         if columns_omitted and isinstance(result, dict):

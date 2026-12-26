@@ -546,7 +546,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
           results.current.set(cell.name, { columns: cols, rows, row_count: rowCount, version: Date.now() });
           setResultsTick((n) => n + 1);
         }
-        output = { kind: 'table', columns: cols, rows: rows.slice(0, OUTPUT_ROWS), row_count: rowCount, ran_at: ranAt, duration_ms: Math.round(performance.now() - started) };
+        output = { kind: 'table', columns: cols, rows: rows.slice(0, OUTPUT_ROWS), row_count: rowCount, ...(res.row_cap ? { row_cap: res.row_cap } : {}), ran_at: ranAt, duration_ms: Math.round(performance.now() - started) };
       } else {
         const inputs: Record<string, Result> = {};
         results.current.forEach((v, k) => { inputs[k] = v; });

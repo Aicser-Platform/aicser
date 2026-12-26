@@ -7437,7 +7437,9 @@
     "ai_help_tooltip": "Aide IA : expliquer ou accélérer cette requête",
     "sql_write_mode": "Autoriser les modifications",
     "sql_write_mode_tooltip": "Permet à cette requête d’insérer, modifier ou supprimer des lignes. Désactivé : lecture seule.",
-    "sql_write_ok": "Modifications appliquées"
+    "sql_write_ok": "Modifications appliquées",
+    "result_capped": "{limit} premières lignes : le résultat en contient plus",
+    "result_capped_hint": "Les lignes au-delà de cette limite ne sont pas chargées ici. Affinez la requête avec un filtre ou un résumé pour tout voir."
   },
   "nav": {
     "ai_engine": "Demander",
@@ -12868,7 +12870,8 @@
     "export_ipynb_outputs": "Télécharger .ipynb avec les résultats",
     "add_cell_below": "Ajouter une cellule en dessous",
     "add_cell_below_help": "Cliquez pour ajouter en dessous. Alt+clic pour ajouter au-dessus.",
-    "sc_docs": "Afficher l'aide sur le code au curseur"
+    "sc_docs": "Afficher l'aide sur le code au curseur",
+    "rows_capped": "{n} premières lues : la requête en contient plus"
   },
   "lakehouse_hub": {
     "tab_overview": "Overview",
@@ -21445,7 +21448,8 @@
     "related_what": "événements par {date}",
     "related_what_money": "événements par {date}, {money}",
     "related_add": "Ajouter",
-    "related_hint": "Nombres, montants et jours depuis le dernier, dans une recette Préparer modifiable."
+    "related_hint": "Nombres, montants et jours depuis le dernier, dans une recette Préparer modifiable.",
+    "left_out_no_date": "{n} exclus : date illisible"
   },
   "workflows": {
     "add_filter": "Ajouter un filtre",

@@ -7437,7 +7437,9 @@
     "ai_help_tooltip": "AI help: explain or speed up this query",
     "sql_write_mode": "Allow changes",
     "sql_write_mode_tooltip": "Lets this query insert, update or delete rows. Off: read only.",
-    "sql_write_ok": "Changes applied"
+    "sql_write_ok": "Changes applied",
+    "result_capped": "First {limit} rows: the result has more",
+    "result_capped_hint": "Rows past this limit aren't loaded here. Narrow the query with a filter or a summary to see all of it."
   },
   "nav": {
     "ai_engine": "Ask",
@@ -12909,7 +12911,8 @@
     "export_ipynb_outputs": "Download .ipynb with results",
     "add_cell_below": "Add a cell below",
     "add_cell_below_help": "Click to add below. Alt+click to add above.",
-    "sc_docs": "Show help for the code at the cursor"
+    "sc_docs": "Show help for the code at the cursor",
+    "rows_capped": "first {n} read: the query has more"
   },
   "lakehouse_hub": {
     "tab_overview": "Overview",
@@ -21727,7 +21730,8 @@
     "related_what": "events by {date}",
     "related_what_money": "events by {date}, {money}",
     "related_add": "Add",
-    "related_hint": "Counts, amounts and days since the last, as a Prepare recipe you can change."
+    "related_hint": "Counts, amounts and days since the last, as a Prepare recipe you can change.",
+    "left_out_no_date": "{n} left out: no date could be read"
   },
   "workflows": {
     "add_filter": "Add a filter",

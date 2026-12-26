@@ -7437,7 +7437,9 @@
     "ai_help_tooltip": "KI-Hilfe: diese Abfrage erklären oder beschleunigen",
     "sql_write_mode": "Änderungen erlauben",
     "sql_write_mode_tooltip": "Erlaubt dieser Abfrage, Zeilen einzufügen, zu ändern oder zu löschen. Aus: nur lesen.",
-    "sql_write_ok": "Änderungen übernommen"
+    "sql_write_ok": "Änderungen übernommen",
+    "result_capped": "Erste {limit} Zeilen: das Ergebnis hat mehr",
+    "result_capped_hint": "Zeilen über dieser Grenze werden hier nicht geladen. Grenzen Sie die Abfrage mit einem Filter oder einer Zusammenfassung ein, um alles zu sehen."
   },
   "nav": {
     "ai_engine": "Fragen",
@@ -12868,7 +12870,8 @@
     "export_ipynb_outputs": ".ipynb mit Ergebnissen herunterladen",
     "add_cell_below": "Zelle darunter einfügen",
     "add_cell_below_help": "Klicken fügt darunter ein, Alt+Klick darüber.",
-    "sc_docs": "Hilfe zum Code am Cursor anzeigen"
+    "sc_docs": "Hilfe zum Code am Cursor anzeigen",
+    "rows_capped": "erste {n} gelesen: die Abfrage hat mehr"
   },
   "lakehouse_hub": {
     "tab_overview": "Overview",
@@ -21445,7 +21448,8 @@
     "related_what": "Ereignisse nach {date}",
     "related_what_money": "Ereignisse nach {date}, {money}",
     "related_add": "Hinzufügen",
-    "related_hint": "Anzahl, Beträge und Tage seit dem letzten, als änderbares Vorbereiten-Rezept."
+    "related_hint": "Anzahl, Beträge und Tage seit dem letzten, als änderbares Vorbereiten-Rezept.",
+    "left_out_no_date": "{n} nicht berücksichtigt: Datum nicht lesbar"
   },
   "workflows": {
     "add_filter": "Filter hinzufügen",

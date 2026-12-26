@@ -7437,7 +7437,9 @@
     "ai_help_tooltip": "Trợ giúp AI: giải thích hoặc tăng tốc truy vấn này",
     "sql_write_mode": "Cho phép thay đổi",
     "sql_write_mode_tooltip": "Cho phép truy vấn này thêm, sửa hoặc xóa dòng. Tắt: chỉ đọc.",
-    "sql_write_ok": "Đã áp dụng thay đổi"
+    "sql_write_ok": "Đã áp dụng thay đổi",
+    "result_capped": "{limit} dòng đầu: kết quả còn nhiều hơn",
+    "result_capped_hint": "Các dòng vượt giới hạn này không được tải ở đây. Thu hẹp truy vấn bằng bộ lọc hoặc tổng hợp để xem toàn bộ."
   },
   "nav": {
     "ai_engine": "Hỏi",
@@ -12868,7 +12870,8 @@
     "export_ipynb_outputs": "Tải .ipynb kèm kết quả",
     "add_cell_below": "Thêm ô bên dưới",
     "add_cell_below_help": "Nhấp để thêm bên dưới. Alt+nhấp để thêm bên trên.",
-    "sc_docs": "Hiện trợ giúp cho mã tại con trỏ"
+    "sc_docs": "Hiện trợ giúp cho mã tại con trỏ",
+    "rows_capped": "đã đọc {n} dòng đầu: truy vấn còn nhiều hơn"
   },
   "lakehouse_hub": {
     "tab_overview": "Overview",
@@ -21445,7 +21448,8 @@
     "related_what": "sự kiện theo {date}",
     "related_what_money": "sự kiện theo {date}, {money}",
     "related_add": "Thêm",
-    "related_hint": "Số lượng, số tiền và số ngày từ lần cuối, dưới dạng công thức Chuẩn bị bạn có thể sửa."
+    "related_hint": "Số lượng, số tiền và số ngày từ lần cuối, dưới dạng công thức Chuẩn bị bạn có thể sửa.",
+    "left_out_no_date": "{n} bị bỏ qua: không đọc được ngày"
   },
   "workflows": {
     "add_filter": "Thêm bộ lọc",

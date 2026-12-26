@@ -7437,7 +7437,9 @@
     "ai_help_tooltip": "Ayuda de IA: explicar o acelerar esta consulta",
     "sql_write_mode": "Permitir cambios",
     "sql_write_mode_tooltip": "Permite que esta consulta inserte, actualice o elimine filas. Desactivado: solo lectura.",
-    "sql_write_ok": "Cambios aplicados"
+    "sql_write_ok": "Cambios aplicados",
+    "result_capped": "Primeras {limit} filas: el resultado tiene más",
+    "result_capped_hint": "Las filas por encima de este límite no se cargan aquí. Acota la consulta con un filtro o un resumen para verlo todo."
   },
   "nav": {
     "ai_engine": "Preguntar",
@@ -12868,7 +12870,8 @@
     "export_ipynb_outputs": "Descargar .ipynb con resultados",
     "add_cell_below": "Añadir una celda debajo",
     "add_cell_below_help": "Clic para añadir debajo. Alt+clic para añadir encima.",
-    "sc_docs": "Mostrar ayuda del código en el cursor"
+    "sc_docs": "Mostrar ayuda del código en el cursor",
+    "rows_capped": "leídas las primeras {n}: la consulta tiene más"
   },
   "lakehouse_hub": {
     "tab_overview": "Overview",
@@ -21445,7 +21448,8 @@
     "related_what": "eventos por {date}",
     "related_what_money": "eventos por {date}, {money}",
     "related_add": "Añadir",
-    "related_hint": "Recuentos, importes y días desde el último, como una receta de Preparar que puedes cambiar."
+    "related_hint": "Recuentos, importes y días desde el último, como una receta de Preparar que puedes cambiar.",
+    "left_out_no_date": "{n} sin incluir: la fecha no se pudo leer"
   },
   "workflows": {
     "add_filter": "Añadir un filtro",

@@ -7437,7 +7437,9 @@
     "ai_help_tooltip": "AI 帮助：解释或加速此查询",
     "sql_write_mode": "允许更改",
     "sql_write_mode_tooltip": "允许此查询插入、更新或删除行。关闭时：只读。",
-    "sql_write_ok": "更改已应用"
+    "sql_write_ok": "更改已应用",
+    "result_capped": "前 {limit} 行：结果还有更多",
+    "result_capped_hint": "超出此上限的行不会在此加载。请用筛选或汇总缩小查询范围以查看全部。"
   },
   "nav": {
     "ai_engine": "提问",
@@ -12868,7 +12870,8 @@
     "export_ipynb_outputs": "下载 .ipynb（含结果）",
     "add_cell_below": "在下方添加单元格",
     "add_cell_below_help": "点击在下方添加，Alt+点击在上方添加。",
-    "sc_docs": "显示光标处代码的帮助"
+    "sc_docs": "显示光标处代码的帮助",
+    "rows_capped": "已读取前 {n} 行：查询还有更多"
   },
   "lakehouse_hub": {
     "tab_overview": "Overview",
@@ -21445,7 +21448,8 @@
     "related_what": "按 {date} 的事件",
     "related_what_money": "按 {date} 的事件，{money}",
     "related_add": "添加",
-    "related_hint": "次数、金额和距上次的天数，生成可修改的准备配方。"
+    "related_hint": "次数、金额和距上次的天数，生成可修改的准备配方。",
+    "left_out_no_date": "{n} 个未计入：日期无法读取"
   },
   "workflows": {
     "add_filter": "添加筛选条件",

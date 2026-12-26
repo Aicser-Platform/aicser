@@ -7437,7 +7437,9 @@
     "ai_help_tooltip": "AI ヘルプ：このクエリを説明・高速化",
     "sql_write_mode": "変更を許可",
     "sql_write_mode_tooltip": "このクエリで行の追加・更新・削除を許可します。オフ：読み取り専用。",
-    "sql_write_ok": "変更を適用しました"
+    "sql_write_ok": "変更を適用しました",
+    "result_capped": "最初の {limit} 行：結果はさらにあります",
+    "result_capped_hint": "この上限を超える行はここには読み込まれません。すべてを見るには、フィルターや集計でクエリを絞り込んでください。"
   },
   "nav": {
     "ai_engine": "質問する",
@@ -12850,7 +12852,8 @@
     "export_ipynb_outputs": "結果付きで .ipynb をダウンロード",
     "add_cell_below": "下にセルを追加",
     "add_cell_below_help": "クリックで下に追加、Alt+クリックで上に追加。",
-    "sc_docs": "カーソル位置のコードのヘルプを表示"
+    "sc_docs": "カーソル位置のコードのヘルプを表示",
+    "rows_capped": "最初の {n} 行を読み込み：クエリにはさらにあります"
   },
   "lakehouse_hub": {
     "tab_overview": "Overview",
@@ -21407,7 +21410,8 @@
     "related_what": "{date} によるイベント",
     "related_what_money": "{date} によるイベント、{money}",
     "related_add": "追加",
-    "related_hint": "件数、金額、最終からの日数を、編集できる準備レシピとして作成します。"
+    "related_hint": "件数、金額、最終からの日数を、編集できる準備レシピとして作成します。",
+    "left_out_no_date": "{n} 件を除外：日付を読み取れません"
   },
   "workflows": {
     "add_filter": "条件を追加",

@@ -7437,7 +7437,9 @@
     "ai_help_tooltip": "Bantuan AI: jelaskan atau percepat kueri ini",
     "sql_write_mode": "Izinkan perubahan",
     "sql_write_mode_tooltip": "Mengizinkan kueri ini menambah, mengubah, atau menghapus baris. Mati: hanya baca.",
-    "sql_write_ok": "Perubahan diterapkan"
+    "sql_write_ok": "Perubahan diterapkan",
+    "result_capped": "{limit} baris pertama: hasilnya lebih banyak",
+    "result_capped_hint": "Baris di luar batas ini tidak dimuat di sini. Persempit kueri dengan filter atau ringkasan untuk melihat semuanya."
   },
   "nav": {
     "ai_engine": "Tanya",
@@ -12909,7 +12911,8 @@
     "export_ipynb_outputs": "Unduh .ipynb dengan hasil",
     "add_cell_below": "Tambah sel di bawah",
     "add_cell_below_help": "Klik untuk menambah di bawah. Alt+klik untuk menambah di atas.",
-    "sc_docs": "Tampilkan bantuan untuk kode di kursor"
+    "sc_docs": "Tampilkan bantuan untuk kode di kursor",
+    "rows_capped": "{n} baris pertama dibaca: kueri punya lebih banyak"
   },
   "lakehouse_hub": {
     "tab_overview": "Overview",
@@ -21727,7 +21730,8 @@
     "related_what": "kejadian menurut {date}",
     "related_what_money": "kejadian menurut {date}, {money}",
     "related_add": "Tambah",
-    "related_hint": "Jumlah, nilai dan hari sejak yang terakhir, sebagai resep Siapkan yang bisa Anda ubah."
+    "related_hint": "Jumlah, nilai dan hari sejak yang terakhir, sebagai resep Siapkan yang bisa Anda ubah.",
+    "left_out_no_date": "{n} tidak dihitung: tanggal tidak terbaca"
   },
   "workflows": {
     "add_filter": "Tambah filter",
