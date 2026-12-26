@@ -168,7 +168,17 @@ async def delete_folder(folder_id: str, project_id: Optional[str] = Query(None, 
     db.add(kept)
     await db.delete(f)
     await db.commit()
+    await _audit(caller, "folder_deleted", str(f.id), name=f.name, items=len(kept.snapshot["assets"]))
     return {"deleted": True, "bin_id": str(kept.id)}
+
+
+async def _audit(caller: Caller, event: str, resource_id: str, **meta: Any) -> None:
+    """One line in the organization's audit log for a folder action (non-blocking, never fails the action)."""
+    from src.shared.middleware.audit_logger import log_audit_event
+
+    await log_audit_event(event_type=event, category="files", user_id=caller.user_id, org_id=caller.organization_id,
+                          resource_type="folder", resource_id=resource_id, action=event.split("_", 1)[-1],
+                          metadata={"project_id": caller.project_id, **meta})
 
 
 # ── The folder bin ─────────────────────────────────────────────────────────────────────────
@@ -277,6 +287,7 @@ async def restore_folder(deletion_id: str, project_id: Optional[str] = Query(Non
     await db.delete(d)
     await db.commit()
     await db.refresh(f)
+    await _audit(caller, "folder_restored", str(f.id), name=f.name, refiled=refiled)
     return {**_json(f), "refiled": refiled}
 
 
@@ -286,8 +297,10 @@ async def forget_folder(deletion_id: str, project_id: Optional[str] = Query(None
                         db: AsyncSession = Depends(get_async_session)) -> None:
     """Remove a deleted folder from the bin for good (what was in it stays, unfiled)."""
     caller = await _caller(current_token, project_id, "query:save")
-    await db.delete(await _deletion(db, deletion_id, caller))
+    d = await _deletion(db, deletion_id, caller)
+    await db.delete(d)
     await db.commit()
+    await _audit(caller, "folder_purged", str(d.folder_id), name=d.name)
 
 
 # Where each asset keeps its folder, and who may file it.
@@ -339,4 +352,5 @@ async def file_asset(body: FileIn, project_id: Optional[str] = Query(None, max_l
         {"fid": str(folder.id) if folder else None, "id": asset_id},
     )
     await db.commit()
+    await _audit(caller, "asset_filed", asset_id, asset_type=body.asset_type, folder_id=str(folder.id) if folder else None)
     return {"asset_type": body.asset_type, "asset_id": body.asset_id, "folder_id": str(folder.id) if folder else None}

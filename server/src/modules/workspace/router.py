@@ -6,7 +6,7 @@ import logging
 from typing import Any, Dict, List, Optional, Union
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from src.core.tool_registry import ToolCaller
 from src.modules.authentication.deps.auth_bearer import JWTCookieBearer
@@ -69,17 +69,15 @@ async def _sync_caller(request: Request, current_token: Any, project_id: Optiona
 
 
 async def drive_policy(organization_id: Optional[str]) -> Dict[str, str]:
-    """Whether the Drive may appear on computers: the organization's device rules (``drive_sync``: on, managed =
-    only computers registered as devices, off). Community servers and organizations without rules: on."""
-    mode = "on"
-    if organization_id:
-        try:
-            from src.modules.agent.policy import get_policy
+    """The organization's Drive rules (``drive_rules.py``): ``drive_sync`` (on, managed = only computers registered as
+    devices, off), ``move_out`` (editors, admins, off) and ``backup`` (on, off). Community servers and organizations
+    without rules: the defaults."""
+    from src.db.session import async_session
+    from src.modules.workspace import drive_rules
 
-            mode = str(((await get_policy(str(organization_id))) or {}).get("device", {}).get("drive_sync") or "on")
-        except Exception as exc:  # noqa: BLE001 - no Agent add-on: the default stands
-            logger.debug("Drive policy unavailable: %s", exc)
-    return {"drive_sync": mode if mode in DRIVE_SYNC_MODES else "on"}
+    async with async_session() as db:
+        rules = await drive_rules.get_rules(db, organization_id)
+    return {"drive_sync": rules["sync"], "move_out": rules["move_out"], "backup": rules["backup"]}
 
 
 def _parse_time(value: Optional[str]):
@@ -141,7 +139,12 @@ async def sync_roots(request: Request, current_token: Union[str, dict] = Depends
         may_edit = await asyncio.gather(*(has_permission(x, "query:save") for x in callers))
         roots += [{"id": f"project:{p.id}", "kind": "project", "name": p.name or "Untitled project",
                    "project_id": str(p.id), "can_edit": bool(edit)} for p, edit in zip(projects, may_edit)]
-    return {"roots": roots, "policy": await drive_policy(c.organization_id)}
+    from src.db.session import async_session
+    from src.modules.files import quota
+
+    async with async_session() as db:
+        storage = await quota.storage(db, c.organization_id)
+    return {"roots": roots, "policy": await drive_policy(c.organization_id), "storage": storage}
 
 
 @router.get("/sync/policy")
@@ -150,6 +153,47 @@ async def sync_policy(request: Request, current_token: Union[str, dict] = Depend
     shows the Drive and while it is shown."""
     c = await _sync_caller(request, current_token, None)
     return await drive_policy(c.organization_id)
+
+
+class DriveRulesIn(BaseModel):
+    sync: Optional[str] = Field(None, max_length=12)
+    move_out: Optional[str] = Field(None, max_length=12)
+    backup: Optional[str] = Field(None, max_length=12)
+
+
+@router.get("/drive-rules")
+async def get_drive_rules(request: Request, current_token: Union[str, dict] = Depends(JWTCookieBearer())) -> Dict[str, Any]:
+    """The organization's Drive rules, and whether this person may change them (owners and admins)."""
+    from src.db.session import async_session
+    from src.modules.workspace import drive_rules
+
+    c = await _sync_caller(request, current_token, None)
+    async with async_session() as db:
+        return {"rules": await drive_rules.get_rules(db, c.organization_id), "choices": drive_rules.CHOICES,
+                "can_edit": await drive_rules.is_admin(db, c.user_id, c.organization_id)}
+
+
+@router.put("/drive-rules")
+async def put_drive_rules(body: DriveRulesIn, request: Request,
+                          current_token: Union[str, dict] = Depends(JWTCookieBearer())) -> Dict[str, Any]:
+    """Change the organization's Drive rules (owners and admins); recorded in the audit log."""
+    from src.db.session import async_session
+    from src.modules.workspace import drive_rules
+    from src.shared.middleware.audit_logger import log_audit_event
+
+    c = await _sync_caller(request, current_token, None)
+    if not c.organization_id:
+        raise HTTPException(status_code=400, detail="Drive rules belong to an organization.")
+    async with async_session() as db:
+        if not await drive_rules.is_admin(db, c.user_id, c.organization_id):
+            raise HTTPException(status_code=403, detail="Only the organization's owners and admins can change its Drive rules.")
+        before = await drive_rules.get_rules(db, c.organization_id)
+        after = await drive_rules.set_rules(db, c.organization_id, body.model_dump(exclude_none=True))
+        await db.commit()
+    await log_audit_event(event_type="drive_rules_changed", category="files", user_id=str(c.user_id),
+                          org_id=str(c.organization_id), resource_type="organization", resource_id=str(c.organization_id),
+                          action="update", metadata={"before": before, "after": after})
+    return {"rules": after, "choices": drive_rules.CHOICES, "can_edit": True}
 
 
 @router.get("/sync")

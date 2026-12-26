@@ -101,10 +101,14 @@ async def test_sync_in_a_project_follows_the_save_permission():
 
 @pytest.mark.asyncio
 async def test_roots_on_a_community_server_are_mine_and_shared():
+    storage = {"used_bytes": 10, "limit_bytes": None, "plan": "free"}
     with patch.object(W, "caller_from_token", _caller()), \
-         patch("src.core.edition.is_ee_enabled", return_value=False):
+         patch("src.core.edition.is_ee_enabled", return_value=False), \
+         patch("src.db.session.async_session", lambda: _Session()), \
+         patch("src.modules.files.quota.storage", AsyncMock(return_value=storage)):
         out = await W.sync_roots(_request(), current_token={})
-    assert [r["id"] for r in out["roots"]] == ["me", "shared"] and out["policy"] == {"drive_sync": "on"}
+    assert [r["id"] for r in out["roots"]] == ["me", "shared"]
+    assert out["policy"] == {"drive_sync": "on", "move_out": "editors", "backup": "on"} and out["storage"] == storage
 
 
 @pytest.mark.asyncio
@@ -115,7 +119,9 @@ async def test_roots_list_each_project_with_edit_rights_and_the_policy():
          patch("src.core.edition.is_ee_enabled", return_value=True), \
          patch("src.modules.project.service.ProjectService", service), \
          patch("src.core.tool_access.has_permission", AsyncMock(side_effect=[True, False])), \
-         patch.object(W, "drive_policy", AsyncMock(return_value={"drive_sync": "managed"})):
+         patch.object(W, "drive_policy", AsyncMock(return_value={"drive_sync": "managed"})), \
+         patch("src.db.session.async_session", lambda: _Session()), \
+         patch("src.modules.files.quota.storage", AsyncMock(return_value={})):
         out = await W.sync_roots(_request(), current_token={})
     assert [(r["id"], r["name"], r["can_edit"]) for r in out["roots"][2:]] == [
         ("project:p1", "Insurance", True), ("project:p2", "Untitled project", False)]
@@ -123,13 +129,48 @@ async def test_roots_list_each_project_with_edit_rights_and_the_policy():
     assert out["policy"] == {"drive_sync": "managed"}
 
 
+class _Settings(_Session):
+    """Answers the organization's settings with ``settings``; records updates."""
+
+    def __init__(self, settings):
+        super().__init__()
+        self.settings, self.updates = settings, []
+
+    async def execute(self, stmt, params=None):
+        sql = str(stmt)
+        if sql.startswith("UPDATE"):
+            self.updates.append(params)
+            return _Rows([])
+        return SimpleNamespace(first=lambda: (self.settings,))
+
+    async def rollback(self):
+        pass
+
+
 @pytest.mark.asyncio
-async def test_drive_policy_reads_the_device_rules_and_defaults_to_on():
-    assert await W.drive_policy(None) == {"drive_sync": "on"}
+async def test_drive_rules_read_the_organization_settings_then_the_old_device_rule():
+    from src.modules.workspace import drive_rules as R
+
+    assert await R.get_rules(_Settings({}), None) == R.DEFAULTS
+    saved = _Settings({"drive": {"sync": "managed", "move_out": "admins", "backup": "weird"}})
+    assert await R.get_rules(saved, "o1") == {"sync": "managed", "move_out": "admins", "backup": "on"}
     with patch("src.modules.agent.policy.get_policy", AsyncMock(return_value={"device": {"drive_sync": "off"}}), create=True):
-        assert await W.drive_policy("o1") == {"drive_sync": "off"}
-    with patch("src.modules.agent.policy.get_policy", AsyncMock(return_value={"device": {"drive_sync": "weird"}}), create=True):
-        assert await W.drive_policy("o1") == {"drive_sync": "on"}
+        assert (await R.get_rules(_Settings({}), "o1"))["sync"] == "off"
+    db = _Settings({"drive": {"sync": "on"}})
+    with patch("src.modules.agent.policy.get_policy", AsyncMock(return_value={}), create=True):
+        out = await R.set_rules(db, "o1", {"move_out": "off", "sync": "nonsense"})
+    assert out == {"sync": "on", "move_out": "off", "backup": "on"}
+    assert '"move_out": "off"' in db.updates[0]["r"]
+
+
+@pytest.mark.asyncio
+async def test_only_admins_change_the_drive_rules():
+    with patch.object(W, "caller_from_token", _caller(org="o1")), \
+         patch("src.db.session.async_session", lambda: _Session()), \
+         patch("src.modules.workspace.drive_rules.is_admin", AsyncMock(return_value=False)), \
+         pytest.raises(W.HTTPException) as e:
+        await W.put_drive_rules(W.DriveRulesIn(move_out="off"), _request(), current_token={})
+    assert e.value.status_code == 403
 
 
 @pytest.mark.asyncio
