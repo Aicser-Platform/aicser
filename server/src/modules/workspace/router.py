@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any, Dict, List, Optional, Union
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -15,6 +16,7 @@ from src.modules.workspace import service
 from src.modules.workspace.sources import CATEGORIES, TYPES
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 @router.get("/files")
@@ -38,46 +40,162 @@ async def list_files(
                                     folder_id=folder_id, q=(q or "").strip() or None, mine=mine, limit=limit)
 
 
+# Aicser Desktop's Drive in Explorer, Finder and Linux file managers (desktop docs/DRIVE_INTEGRATION.md).
+SYNC_PAGE = 1000
+DRIVE_SYNC_MODES = ("on", "managed", "off")
+
+
+def _as_uuid(v: Any):
+    import uuid as _u
+
+    try:
+        return _u.UUID(str(v)) if v else None
+    except ValueError:
+        return None
+
+
+async def _sync_caller(request: Request, current_token: Any, project_id: Optional[str]):
+    """The caller with the organization the desktop asks for (``X-Organization-Id``) when the sign-in token doesn't
+    carry one; membership is checked, so another organization's id gives no organization at all."""
+    c = caller_from_token(current_token, project_id)
+    header = request.headers.get("x-organization-id") if request is not None else None
+    if not c.organization_id and isinstance(header, str) and header.strip():
+        from src.db.session import async_session
+        from src.modules.data.services.governed_sql import resolve_organization
+
+        async with async_session() as db:
+            c = await resolve_organization(c, db, header)
+    return c
+
+
+async def drive_policy(organization_id: Optional[str]) -> Dict[str, str]:
+    """Whether the Drive may appear on computers: the organization's device rules (``drive_sync``: on, managed =
+    only computers registered as devices, off). Community servers and organizations without rules: on."""
+    mode = "on"
+    if organization_id:
+        try:
+            from src.modules.agent.policy import get_policy
+
+            mode = str(((await get_policy(str(organization_id))) or {}).get("device", {}).get("drive_sync") or "on")
+        except Exception as exc:  # noqa: BLE001 - no Agent add-on: the default stands
+            logger.debug("Drive policy unavailable: %s", exc)
+    return {"drive_sync": mode if mode in DRIVE_SYNC_MODES else "on"}
+
+
+def _after(value: Optional[str], since: Optional[str]) -> bool:
+    """Changed after ``since`` (both ISO times). Anything that can't be compared is included: the desktop would
+    rather list one item twice than miss a change."""
+    if not since:
+        return True
+    from datetime import datetime, timezone
+
+    def parse(v: str):
+        t = datetime.fromisoformat(v.replace("Z", "+00:00"))
+        return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+
+    try:
+        return parse(value) > parse(since) if value else True
+    except ValueError:
+        return True
+
+
+@router.get("/sync/roots")
+async def sync_roots(request: Request, current_token: Union[str, dict] = Depends(JWTCookieBearer())) -> Dict[str, Any]:
+    """The places the person can open, as the desktop's top-level folders: My files, Shared with me, and each
+    project they belong to (owners and admins: every project), with whether they may change files there, and the
+    organization's policy for showing the Drive on computers."""
+    import asyncio
+
+    from src.core.edition import is_ee_enabled
+    from src.core.tool_access import has_permission
+
+    c = await _sync_caller(request, current_token, None)
+    roots: List[Dict[str, Any]] = [
+        {"id": "me", "kind": "me", "name": "My files", "project_id": None, "can_edit": True},
+        {"id": "shared", "kind": "shared", "name": "Shared with me", "project_id": None, "can_edit": False},
+    ]
+    if c.organization_id and is_ee_enabled():
+        try:
+            from src.modules.project.service import ProjectService
+
+            projects, _ = await ProjectService.list_organization_projects(
+                organization_id=str(c.organization_id), user_id=str(c.user_id), page=1, page_size=500)
+        except Exception:  # noqa: BLE001 - the person's own places still show
+            logger.warning("Drive roots: listing projects failed", exc_info=True)
+            projects = []
+        callers = [ToolCaller(user_id=str(c.user_id), organization_id=str(c.organization_id), project_id=str(p.id))
+                   for p in projects]
+        may_edit = await asyncio.gather(*(has_permission(x, "query:save") for x in callers))
+        roots += [{"id": f"project:{p.id}", "kind": "project", "name": p.name or "Untitled project",
+                   "project_id": str(p.id), "can_edit": bool(edit)} for p, edit in zip(projects, may_edit)]
+    return {"roots": roots, "policy": await drive_policy(c.organization_id)}
+
+
+@router.get("/sync/policy")
+async def sync_policy(request: Request, current_token: Union[str, dict] = Depends(JWTCookieBearer())) -> Dict[str, str]:
+    """The organization's rule for the Drive on computers (see ``drive_policy``); checked by the desktop before it
+    shows the Drive and while it is shown."""
+    c = await _sync_caller(request, current_token, None)
+    return await drive_policy(c.organization_id)
+
+
 @router.get("/sync")
 async def sync_tree(
     request: Request,
     project_id: Optional[str] = Query(None, max_length=64),
+    root: Optional[str] = Query(None, pattern="^(me|shared)$", description="Without a project: only mine, or only shared with me"),
+    since: Optional[str] = Query(None, max_length=40, description="Only items changed after this time (ISO), for a change feed"),
+    cursor: Optional[str] = Query(None, max_length=12, pattern="^[0-9]+$", description="next_cursor of the page before"),
+    limit: int = Query(SYNC_PAGE, ge=1, le=5000),
     current_token: Union[str, dict] = Depends(JWTCookieBearer()),
 ) -> Dict[str, Any]:
     """The Drive as a folder tree, for Aicser Desktop to show it in Explorer, Finder and Linux file managers:
     folders, uploads with their size and SHA-256 (real files), and everything else as something that opens in
-    Aicser. Only what the person can open."""
+    Aicser. Only what the person can open. Paged (``next_cursor``, no silent cut-off), optionally only what changed
+    ``since`` the last ``listed_at``; each item says whether the person may change it (``can_edit``). Folders come
+    on the first page. Removals aren't in a ``since`` listing: a full listing now and then catches them."""
+    from datetime import datetime, timezone
+
     from sqlalchemy import select
 
+    from src.core.tool_access import has_permission
     from src.db.session import async_session
     from src.modules.files.models import WorkspaceFile
     from src.modules.folders.models import AssetFolder
 
-    c = caller_from_token(current_token, project_id)
+    listed_at = datetime.now(timezone.utc).isoformat()
+    c = await _sync_caller(request, current_token, project_id)
     caller = ToolCaller(user_id=str(c.user_id), organization_id=c.organization_id, project_id=c.project_id)
     listing = await service.list_files(request.app, caller, types=None, category=None, folder_id=None, q=None,
-                                       mine=False, limit=1000)
+                                       mine=False, limit=1_000_000)
     files = listing.get("files") or []
+    if root == "me":
+        files = [f for f in files if f.get("mine") is not False]
+    elif root == "shared":
+        files = [f for f in files if f.get("mine") is False]
+    files = [f for f in files if _after(f.get("updated_at"), since)]
+    offset = int(cursor) if cursor else 0
+    page = files[offset:offset + limit]
+    next_cursor = str(offset + limit) if offset + limit < len(files) else None
 
-    def u(v: Any):
-        import uuid as _u
-
-        try:
-            return _u.UUID(str(v)) if v else None
-        except ValueError:
-            return None
-
-    upload_ids = [u(f["id"]) for f in files if f.get("type") == "upload" and u(f.get("id"))]
-    org, proj = u(c.organization_id), u(c.project_id)
+    # In a project, changing files takes query:save (as the file routes); without one, the person's own items are
+    # theirs to change and what others shared is read-only here.
+    project_edit = await has_permission(caller, "query:save") if c.project_id else None
+    upload_ids = [_as_uuid(f["id"]) for f in page if f.get("type") == "upload" and _as_uuid(f.get("id"))]
+    org, proj = _as_uuid(c.organization_id), _as_uuid(c.project_id)
     async with async_session() as db:
-        folders = (await db.execute(select(AssetFolder).where(
+        folders = [] if offset or root == "shared" else (await db.execute(select(AssetFolder).where(
             AssetFolder.organization_id.is_not_distinct_from(org), AssetFolder.project_id.is_not_distinct_from(proj),
-            *( [AssetFolder.user_id == u(c.user_id)] if proj is None else [] )))).scalars().all()
+            *( [AssetFolder.user_id == _as_uuid(c.user_id)] if proj is None else [] )))).scalars().all()
         uploads = {str(r.id): r for r in (await db.execute(select(WorkspaceFile).where(WorkspaceFile.id.in_(upload_ids)))).scalars().all()} if upload_ids else {}
     out = []
-    for f in files:
+    for f in page:
+        mine = f.get("mine") is not False
         item = {"key": f"{f['type']}:{f['id']}", "type": f["type"], "id": f["id"], "name": f.get("name") or "Untitled",
-                "folder_id": f.get("folder_id"), "updated_at": f.get("updated_at"), "open_url": f.get("open_url")}
+                # Shared items are listed flat: their folders are the owner's.
+                "folder_id": None if root == "shared" else f.get("folder_id"),
+                "updated_at": f.get("updated_at"), "open_url": f.get("open_url"),
+                "can_edit": bool(project_edit) if c.project_id else mine}
         up = uploads.get(str(f["id"])) if f["type"] == "upload" else None
         if up is not None:
             item.update(content="file", size=up.size, sha256=up.sha256, ext=up.ext, mine=str(up.user_id) == str(c.user_id))
@@ -86,7 +204,8 @@ async def sync_tree(
         out.append(item)
     return {"folders": [{"id": str(x.id), "parent_id": str(x.parent_id) if x.parent_id else None, "name": x.name}
                         for x in folders],
-            "files": out}
+            "files": out, "total": len(files), "next_cursor": next_cursor, "listed_at": listed_at,
+            "can_edit": bool(project_edit) if c.project_id else root != "shared"}
 
 
 @router.post("/export")
