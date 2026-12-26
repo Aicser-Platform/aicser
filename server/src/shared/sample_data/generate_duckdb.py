@@ -307,8 +307,11 @@ def _create_ecommerce(conn: duckdb.DuckDBPyConnection) -> None:
         SELECT
             order_id,
             1 + floor(200 * pow(c, 2))::INT AS customer_id,
-            CAST('2025-01-01' AS DATE) + (floor(600 * sqrt(d))::INT * INTERVAL '1 day') AS order_date,
-            round(20 + (t * t * 800), 2) AS order_total,
+            -- Ends on 2026-07-31: whole months only, so the last month isn't read as a drop.
+            CAST('2025-01-01' AS DATE) + (floor(577 * sqrt(d))::INT * INTERVAL '1 day') AS order_date,
+            -- Set from the order's lines below; t is still drawn so the random stream (and the
+            -- domains built after this one) stays the same.
+            t * 0 AS order_total,
             CASE WHEN s < 0.62 THEN 'shipped' WHEN s < 0.77 THEN 'paid' WHEN s < 0.91 THEN 'pending' ELSE 'returned' END AS order_status
         FROM (
             SELECT row_number() OVER () AS order_id, random() AS c, random() AS d, random() AS t, random() AS s
@@ -329,6 +332,19 @@ def _create_ecommerce(conn: duckdb.DuckDBPyConnection) -> None:
         FROM range(1, 3001)
         """,
         [n],
+    )
+    # An order's total is the sum of its lines, so "revenue" reads the same from either table.
+    conn.execute(
+        """
+        UPDATE ecommerce.orders AS o
+        SET order_total = i.total
+        FROM (
+            SELECT order_id, round(sum(quantity * unit_price), 2) AS total
+            FROM ecommerce.order_items
+            GROUP BY order_id
+        ) AS i
+        WHERE i.order_id = o.order_id
+        """
     )
 
 
