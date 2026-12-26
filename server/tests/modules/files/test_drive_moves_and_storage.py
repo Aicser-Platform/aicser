@@ -31,17 +31,39 @@ class _QuotaDb:
 
 @pytest.mark.asyncio
 async def test_storage_counts_against_the_plan_and_unlimited_plans_never_refuse():
-    with patch("src.modules.pricing.feature_gate.get_organization_plan", AsyncMock(return_value="free"), create=True), \
+    with patch("src.core.deployment_mode.is_self_host_deployment", lambda: False), \
+         patch("src.modules.pricing.feature_gate.get_organization_plan", AsyncMock(return_value="free"), create=True), \
          patch("src.modules.pricing.plans.get_plan_config", lambda p: {"storage_limit_gb": 5}):
         s = await quota.storage(_QuotaDb(1024), ORG)
-        assert s == {"used_bytes": 1024, "limit_bytes": 5 * 1024 ** 3, "plan": "free"}
+        assert s == {"used_bytes": 1024, "limit_bytes": 5 * 1024 ** 3, "plan": "free", "hard": True}
         await quota.ensure_room(_QuotaDb(1024), ORG, 1024)
         with pytest.raises(HTTPException) as e:
             await quota.ensure_room(_QuotaDb(5 * 1024 ** 3 - 10), ORG, 100)
     assert e.value.status_code == 507 and "storage is full" in e.value.detail and "Free plan" in e.value.detail
-    with patch("src.modules.pricing.feature_gate.get_organization_plan", AsyncMock(return_value="enterprise"), create=True), \
+    with patch("src.core.deployment_mode.is_self_host_deployment", lambda: False), \
+         patch("src.modules.pricing.feature_gate.get_organization_plan", AsyncMock(return_value="enterprise"), create=True), \
          patch("src.modules.pricing.plans.get_plan_config", lambda p: {"storage_limit_gb": -1}):
         await quota.ensure_room(_QuotaDb(10 ** 15), ORG, 10 ** 12)
+
+
+@pytest.mark.asyncio
+async def test_paid_plans_include_the_larger_of_the_plan_and_their_members_and_are_billed_past_it():
+    with patch("src.core.deployment_mode.is_self_host_deployment", lambda: False), \
+         patch("src.modules.pricing.feature_gate.get_organization_plan", AsyncMock(return_value="team"), create=True), \
+         patch.object(quota, "_paid_seats", AsyncMock(return_value=30)):
+        s = await quota.storage(_QuotaDb(700 * 1024 ** 3), ORG)
+        assert s["hard"] is False and s["limit_bytes"] == 600 * 1024 ** 3  # 30 members x 20 GB > Team's 500 GB
+        await quota.ensure_room(_QuotaDb(700 * 1024 ** 3), ORG, 1024 ** 3)  # past it: billed, not refused
+    assert quota.included_gb("team", 5) == 500 and quota.included_gb("pro", 1) == 100
+    assert quota.included_gb("free", 9) == 5 and quota.included_gb("enterprise", 50) is None
+
+
+def test_billing_includes_the_same_storage_the_drive_shows():
+    from src.modules.pricing.platform_usage import overage
+
+    lines = overage({"storage_gb": 650.0, "run_minutes": 0, "warehouse_scan_gb": 0}, 30, "team")["lines"]
+    assert lines["storage_gb"]["included"] == 600 and lines["storage_gb"]["over"] == 50
+    assert "storage_gb" not in overage({"storage_gb": 10 ** 6}, 3, "enterprise")["lines"]
 
 
 class _Db:
