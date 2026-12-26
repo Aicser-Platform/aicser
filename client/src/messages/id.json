@@ -4481,7 +4481,7 @@
     "multi_select_delete_failed": "Beberapa widget tidak terhapus. Widget tersebut masih dipilih."
   },
   "dashboards_page": {
-    "failed_load": "Gagal Memuat Dashboard",
+    "failed_load": "Dashboard tidak dapat dimuat",
     "load_slow": "Ini memakan waktu lebih lama dari biasanya. Coba lagi.",
     "load_failed_hint": "Periksa koneksi Anda, lalu coba lagi.",
     "retry": "Coba Lagi",
@@ -9729,7 +9729,6 @@
     "api_keys_modal_create_title": "Buat Kunci API",
     "api_keys_modal_created_title": "Kunci API dibuat",
     "api_keys_model_placeholder": "Pilih model (atau masukkan khusus di bawah)",
-    "api_keys_model_saved": "Preferensi model disimpan",
     "api_keys_na": "Tidak tersedia",
     "api_keys_never": "Belum pernah",
     "api_keys_not_found_custom": "Masukkan model khusus di bawah",

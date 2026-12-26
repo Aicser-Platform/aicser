@@ -4481,7 +4481,7 @@
     "multi_select_delete_failed": "Certains widgets n’ont pas été supprimés. Ils restent sélectionnés."
   },
   "dashboards_page": {
-    "failed_load": "Échec du chargement des tableaux de bord",
+    "failed_load": "Impossible de charger les tableaux de bord",
     "load_slow": "Cela prend plus de temps que d’habitude. Réessayez.",
     "load_failed_hint": "Vérifiez votre connexion, puis réessayez.",
     "retry": "Réessayer",
@@ -9729,7 +9729,6 @@
     "api_keys_modal_create_title": "Créer une clé API",
     "api_keys_modal_created_title": "Clé API créée",
     "api_keys_model_placeholder": "Sélectionnez le modèle (ou entrez personnalisé ci-dessous)",
-    "api_keys_model_saved": "Réglage enregistré",
     "api_keys_na": "N / A",
     "api_keys_never": "Jamais",
     "api_keys_not_found_custom": "Entrez le modèle personnalisé ci-dessous",

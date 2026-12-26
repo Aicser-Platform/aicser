@@ -4481,7 +4481,7 @@
     "multi_select_delete_failed": "部分组件未删除，它们仍处于选中状态。"
   },
   "dashboards_page": {
-    "failed_load": "加载仪表板失败",
+    "failed_load": "无法加载仪表板",
     "load_slow": "加载时间比平常长。请重试。",
     "load_failed_hint": "请检查网络连接，然后重试。",
     "retry": "重试",
@@ -9729,7 +9729,6 @@
     "api_keys_modal_create_title": "创建 API 密钥",
     "api_keys_modal_created_title": "API 密钥已创建",
     "api_keys_model_placeholder": "选择模型（或在下方输入自定义）",
-    "api_keys_model_saved": "模型偏好已保存",
     "api_keys_na": "不适用",
     "api_keys_never": "从不",
     "api_keys_not_found_custom": "在下方输入自定义模型",

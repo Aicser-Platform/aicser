@@ -4481,7 +4481,7 @@
     "multi_select_delete_failed": "Một số tiện ích chưa được xóa. Chúng vẫn đang được chọn."
   },
   "dashboards_page": {
-    "failed_load": "Tải bảng điều khiển không thành công",
+    "failed_load": "Không tải được bảng điều khiển",
     "load_slow": "Việc này lâu hơn bình thường. Hãy thử lại.",
     "load_failed_hint": "Kiểm tra kết nối rồi thử lại.",
     "retry": "Thử lại",
@@ -9729,7 +9729,6 @@
     "api_keys_modal_create_title": "Tạo Khóa API",
     "api_keys_modal_created_title": "Khóa API đã được tạo",
     "api_keys_model_placeholder": "Chọn mẫu (hoặc nhập tùy chỉnh bên dưới)",
-    "api_keys_model_saved": "Đã lưu tùy chọn mô hình",
     "api_keys_na": "Không áp dụng",
     "api_keys_never": "Chưa từng",
     "api_keys_not_found_custom": "Nhập mẫu tùy chỉnh bên dưới",

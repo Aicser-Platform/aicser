@@ -4481,7 +4481,7 @@
     "multi_select_delete_failed": "Einige Widgets wurden nicht gelöscht. Sie bleiben ausgewählt."
   },
   "dashboards_page": {
-    "failed_load": "Laden der Dashboards fehlgeschlagen",
+    "failed_load": "Dashboards konnten nicht geladen werden",
     "load_slow": "Das dauert länger als üblich. Bitte erneut versuchen.",
     "load_failed_hint": "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     "retry": "Wiederholen",
@@ -9729,7 +9729,6 @@
     "api_keys_modal_create_title": "API-Schlüssel erstellen",
     "api_keys_modal_created_title": "API-Schlüssel erstellt",
     "api_keys_model_placeholder": "Modell auswählen (oder unten benutzerdefiniert eingeben)",
-    "api_keys_model_saved": "Modell-Präferenz gespeichert",
     "api_keys_na": "N/V",
     "api_keys_never": "Nie",
     "api_keys_not_found_custom": "Benutzerdefiniertes Modell unten eingeben",

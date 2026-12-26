@@ -4481,7 +4481,7 @@
     "multi_select_delete_failed": "一部のウィジェットを削除できませんでした。選択されたままです。"
   },
   "dashboards_page": {
-    "failed_load": "ダッシュボードの読み込みに失敗しました",
+    "failed_load": "ダッシュボードを読み込めませんでした",
     "load_slow": "通常より時間がかかっています。もう一度お試しください。",
     "load_failed_hint": "接続を確認してから、もう一度お試しください。",
     "retry": "再試行",
@@ -9729,7 +9729,6 @@
     "api_keys_modal_create_title": "APIキーを作成",
     "api_keys_modal_created_title": "APIキーが作成されました",
     "api_keys_model_placeholder": "モデルを選択（または下にカスタム入力）",
-    "api_keys_model_saved": "モデル設定を保存しました",
     "api_keys_na": "該当なし",
     "api_keys_never": "なし",
     "api_keys_not_found_custom": "下にカスタムモデルを入力してください",

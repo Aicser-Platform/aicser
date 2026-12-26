@@ -4481,7 +4481,7 @@
     "multi_select_delete_failed": "วิดเจ็ตบางรายการยังไม่ถูกลบ และยังคงถูกเลือกอยู่"
   },
   "dashboards_page": {
-    "failed_load": "โหลดแดชบอร์ดไม่สำเร็จ",
+    "failed_load": "โหลดแดชบอร์ดไม่ได้",
     "load_slow": "ใช้เวลานานกว่าปกติ ลองอีกครั้ง",
     "load_failed_hint": "ตรวจสอบการเชื่อมต่อ แล้วลองอีกครั้ง",
     "retry": "ลองใหม่",
@@ -9729,7 +9729,6 @@
     "api_keys_modal_create_title": "สร้าง API Key",
     "api_keys_modal_created_title": "สร้าง API key เรียบร้อยแล้ว",
     "api_keys_model_placeholder": "เลือกโมเดล (หรือกรอกแบบกำหนดเองด้านล่าง)",
-    "api_keys_model_saved": "บันทึกโมเดลที่ต้องการแล้ว",
     "api_keys_na": "ไม่มี",
     "api_keys_never": "ไม่เคย",
     "api_keys_not_found_custom": "กรอกโมเดลแบบกำหนดเองด้านล่าง",

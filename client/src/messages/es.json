@@ -4481,7 +4481,7 @@
     "multi_select_delete_failed": "Algunos widgets no se eliminaron. Siguen seleccionados."
   },
   "dashboards_page": {
-    "failed_load": "Error al Cargar Paneles",
+    "failed_load": "No se pudieron cargar los paneles",
     "load_slow": "Esto está tardando más de lo habitual. Inténtalo de nuevo.",
     "load_failed_hint": "Revisa tu conexión y vuelve a intentarlo.",
     "retry": "Reintentar",
@@ -9729,7 +9729,6 @@
     "api_keys_modal_create_title": "Crear Clave API",
     "api_keys_modal_created_title": "Clave API creada",
     "api_keys_model_placeholder": "Seleccionar modelo (o ingresar personalizado a continuación)",
-    "api_keys_model_saved": "Preferencia guardada",
     "api_keys_na": "N/D",
     "api_keys_never": "Nunca",
     "api_keys_not_found_custom": "Ingresar modelo personalizado a continuación",

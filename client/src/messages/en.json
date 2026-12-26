@@ -4481,7 +4481,7 @@
     "multi_select_delete_failed": "Some widgets weren’t deleted. They are still selected."
   },
   "dashboards_page": {
-    "failed_load": "Failed to load dashboards",
+    "failed_load": "Dashboards couldn’t load",
     "load_slow": "This is taking longer than usual. Try again.",
     "load_failed_hint": "Check your connection, then try again.",
     "retry": "Retry",
@@ -9729,7 +9729,6 @@
     "api_keys_modal_create_title": "Create API Key",
     "api_keys_modal_created_title": "API key created",
     "api_keys_model_placeholder": "Select model (or enter custom below)",
-    "api_keys_model_saved": "Model preference saved",
     "api_keys_na": "N/A",
     "api_keys_never": "Never",
     "api_keys_not_found_custom": "Enter custom model below",
