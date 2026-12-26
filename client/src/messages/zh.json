@@ -4468,7 +4468,15 @@
     "filter_more_options": "更多选项",
     "filter_fewer_options": "收起选项",
     "filter_options_failed": "无法加载选项。",
-    "filters_not_loaded": "无法加载筛选器。"
+    "filters_not_loaded": "无法加载筛选器。",
+    "multi_select_toolbar": "已选组件",
+    "multi_select_count": "已选 {count} 个",
+    "multi_select_clear": "取消选择",
+    "multi_select_delete": "删除",
+    "multi_select_delete_title": "删除 {count} 个组件？",
+    "multi_select_delete_body": "它们将从此仪表板中移除，且无法撤销。",
+    "multi_select_delete_ok": "删除组件",
+    "multi_select_delete_failed": "部分组件未删除，它们仍处于选中状态。"
   },
   "dashboards_page": {
     "failed_load": "加载仪表板失败",

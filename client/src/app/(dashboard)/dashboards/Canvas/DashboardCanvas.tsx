@@ -72,6 +72,7 @@ import { exportChartByWidget } from '../services/exportChartImageService';
 import { copyChartData, exportCSV, exportExcel, normalizeToRows } from '../services/exportChartDataService';
 import { useDashboardStore, useUndo, useRedo } from '../stores/useDashboardStore';
 import { useTranslations } from 'next-intl';
+import { widgetMinSize } from '../utils/widgetMinSize';
 import { displayTitle } from '../utils/widgetAutoTitle';
 import { columnHeaderFromKey } from '@/utils/columnLabels';
 import { formatNumber } from '../utils/numberFormatter';
@@ -350,8 +351,9 @@ export default function DashboardCanvas({
     const withStatic = layout.map((item) => ({
       ...item,
       static: !isEditing || !!widgetById.get(item.i)?.isLocked,
-      minW: Math.max(GRID_MIN_W, Number(item.minW) || GRID_MIN_W),
-      minH: Math.max(GRID_MIN_H, Number(item.minH) || GRID_MIN_H),
+      // Below its type's size a chart's axes, a table's rows or a map no longer fit the card.
+      minW: Math.max(GRID_MIN_W, Number(item.minW) || GRID_MIN_W, widgetMinSize(widgetById.get(item.i)?.chartType).w),
+      minH: Math.max(GRID_MIN_H, Number(item.minH) || GRID_MIN_H, widgetMinSize(widgetById.get(item.i)?.chartType).h),
     }));
     return {
       lg: withStatic,
@@ -477,6 +479,31 @@ export default function DashboardCanvas({
   const selectedWidgetIds = useDashboardStore((s) => s.selectedWidgetIds);
   const toggleWidgetInSelection = useDashboardStore((s) => s.toggleWidgetInSelection);
   const clearMultiSelection = useDashboardStore((s) => s.clearMultiSelection);
+  const selectWidgets = useDashboardStore((s) => s.selectWidgets);
+  // A box dragged on the empty canvas picks every widget it touches (start and current corner, page pixels).
+  const [selectBox, setSelectBox] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  const boxEndedRef = React.useRef(false);
+  const finishSelectBox = useCallback(() => {
+    if (!selectBox) return;
+    const rect = {
+      left: Math.min(selectBox.x0, selectBox.x1),
+      top: Math.min(selectBox.y0, selectBox.y1),
+      right: Math.max(selectBox.x0, selectBox.x1),
+      bottom: Math.max(selectBox.y0, selectBox.y1),
+    };
+    setSelectBox(null);
+    // A click is not a box.
+    if (rect.right - rect.left <= 4 && rect.bottom - rect.top <= 4) return;
+    boxEndedRef.current = true;
+    const picked = Array.from(gridWrapRef.current?.querySelectorAll<HTMLElement>('.widget-card[data-widget-id]') ?? [])
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        return rect.left < r.right && r.left < rect.right && rect.top < r.bottom && r.top < rect.bottom;
+      })
+      .map((el) => el.getAttribute('data-widget-id') || '')
+      .filter(Boolean);
+    selectWidgets(picked);
+  }, [selectBox, selectWidgets]);
   const bulkDeleteWidgets = useDashboardStore((s) => s.bulkDeleteWidgets);
 
   /** Align every selected widget's left (x) or top (y) edge to the leftmost/topmost of the group. */
@@ -1059,7 +1086,21 @@ export default function DashboardCanvas({
       className={`dashboard-container ${isDragOver && isEditing ? 'drag-over' : ''} ${readOnly ? 'read-only is-viewing' : 'is-editing'}`}
       data-canvas-zoom={canvasZoom}
       style={zoomStyle}
+      onMouseDown={(e) => {
+        if (!isEditing || readOnly || e.button !== 0) return;
+        const target = e.target as HTMLElement;
+        if (target.closest('.widget-card, button, input, textarea, select, [role="toolbar"], .react-resizable-handle')) return;
+        e.preventDefault();
+        setSelectBox({ x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY });
+      }}
+      onMouseUp={finishSelectBox}
+      onMouseLeave={() => setSelectBox(null)}
       onClick={(e) => {
+        if (boxEndedRef.current) {
+          // The click that ends a box keeps what the box picked.
+          boxEndedRef.current = false;
+          return;
+        }
         if (!isDesigner && !readOnly) {
           setSelectedWidgetId(null);
           if (!(e.target as HTMLElement).closest('.widget-card')) {
@@ -1086,6 +1127,7 @@ export default function DashboardCanvas({
         onDropItem(item, { x: 0, y: 0 });
       }}
       onMouseMove={(e) => {
+        if (selectBox) setSelectBox({ ...selectBox, x1: e.clientX, y1: e.clientY });
         if (!onCollabCursorMove || readOnly) return;
         const rect = e.currentTarget.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
@@ -1100,26 +1142,14 @@ export default function DashboardCanvas({
       {selectedWidgetIds.size > 0 && isEditing && (
         <AicserUi>
         <div
-          style={{
-            position: 'fixed',
-            bottom: 32,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            zIndex: 1000,
-            background: 'var(--color-popover, #fff)',
-            border: '1px solid var(--color-border, #d9d9d9)',
-            borderRadius: 8,
-            boxShadow: '0 4px 16px rgba(0,0,0,0.18)',
-            padding: '8px 16px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            pointerEvents: 'auto',
-          }}
+          role="toolbar"
+          aria-label={td('multi_select_toolbar')}
+          className="studio-multi-select-bar fixed bottom-8 left-1/2 z-[1000] flex -translate-x-1/2 items-center gap-2 rounded-lg border bg-popover px-3 py-2 shadow-lg"
           onClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
         >
           <span className="text-[13px] font-semibold">
-            {selectedWidgetIds.size} widget{selectedWidgetIds.size !== 1 ? 's' : ''} selected
+            {td('multi_select_count', { count: selectedWidgetIds.size })}
           </span>
           <span className="h-4 w-px bg-border" />
           <Tooltip>
@@ -1179,33 +1209,42 @@ export default function DashboardCanvas({
             <TooltipContent>{td('multi_select_distribute_vertical')}</TooltipContent>
           </Tooltip>
           <span className="h-4 w-px bg-border" />
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={clearMultiSelection}
-          >
-            <UiText s="Clear" />
+          <Button size="sm" variant="ghost" onClick={clearMultiSelection}>
+            {td('multi_select_clear')}
           </Button>
           <Button
             size="sm"
-            variant="destructive"
+            variant="outline"
             onClick={() => {
+              // Charts go from the server for good: asked once, and the button that does it is red.
               dialog.confirm({
-                title: `Delete ${selectedWidgetIds.size} widget${selectedWidgetIds.size !== 1 ? 's' : ''}?`,
-                content: 'This cannot be undone.',
-                okText: 'Delete all',
+                title: td('multi_select_delete_title', { count: selectedWidgetIds.size }),
+                content: td('multi_select_delete_body'),
+                okText: td('multi_select_delete_ok'),
                 okButtonProps: { danger: true },
-                onOk: () => bulkDeleteWidgets(),
+                onOk: () => bulkDeleteWidgets().catch(() => message.error(td('multi_select_delete_failed'))),
               });
             }}
           >
             <Trash2 />
-            <UiText s="Delete selected" />
+            {td('multi_select_delete')}
           </Button>
         </div>
         </AicserUi>
       )}
 
+      {selectBox ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed z-[999] rounded-sm border border-primary bg-primary/10"
+          style={{
+            left: Math.min(selectBox.x0, selectBox.x1),
+            top: Math.min(selectBox.y0, selectBox.y1),
+            width: Math.abs(selectBox.x1 - selectBox.x0),
+            height: Math.abs(selectBox.y1 - selectBox.y0),
+          }}
+        />
+      ) : null}
       <div ref={gridWrapRef}>
       {/* Free placement. Overlap allowed while gesturing so RGL does not cascade
           neighbors downward; on stop we swap or nudge just enough. Escape restores. */}
@@ -1289,8 +1328,11 @@ export default function DashboardCanvas({
                 onClick={(e) => {
                   e.stopPropagation();
                   if (readOnly) return;
-                  if (e.shiftKey && isEditing) {
-                    // Shift+click: add/remove from multi-selection
+                  if ((e.shiftKey || e.ctrlKey || e.metaKey) && isEditing) {
+                    // Shift / Ctrl / ⌘ click: add to the selection or take out (the one selected joins first).
+                    if (!selectedWidgetIds.size && selectedWidgetId && selectedWidgetId !== w.id) {
+                      toggleWidgetInSelection(selectedWidgetId);
+                    }
                     toggleWidgetInSelection(w.id);
                     return;
                   }

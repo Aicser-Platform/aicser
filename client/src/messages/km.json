@@ -4468,7 +4468,15 @@
     "filter_more_options": "ជម្រើសបន្ថែម",
     "filter_fewer_options": "ជម្រើសតិចជាងនេះ",
     "filter_options_failed": "មិនអាចផ្ទុកជម្រើសបានទេ។",
-    "filters_not_loaded": "មិនអាចផ្ទុកតម្រងបានទេ។"
+    "filters_not_loaded": "មិនអាចផ្ទុកតម្រងបានទេ។",
+    "multi_select_toolbar": "ធាតុក្រាហ្វិកដែលបានជ្រើស",
+    "multi_select_count": "បានជ្រើស {count}",
+    "multi_select_clear": "សម្អាតការជ្រើសរើស",
+    "multi_select_delete": "លុប",
+    "multi_select_delete_title": "លុបធាតុក្រាហ្វិក {count}?",
+    "multi_select_delete_body": "ពួកវានឹងត្រូវដកចេញពីផ្ទាំងគ្រប់គ្រងនេះ។ មិនអាចត្រឡប់វិញបានទេ។",
+    "multi_select_delete_ok": "លុបធាតុក្រាហ្វិក",
+    "multi_select_delete_failed": "ធាតុក្រាហ្វិកខ្លះមិនត្រូវបានលុបទេ។ ពួកវានៅតែត្រូវបានជ្រើស។"
   },
   "dashboards_page": {
     "failed_load": "ផ្ទុកផ្ទាំងគ្រប់គ្រងបរាជ័យ",

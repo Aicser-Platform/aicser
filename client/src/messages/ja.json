@@ -4468,7 +4468,15 @@
     "filter_more_options": "その他のオプション",
     "filter_fewer_options": "オプションを閉じる",
     "filter_options_failed": "選択肢を読み込めませんでした。",
-    "filters_not_loaded": "フィルターを読み込めませんでした。"
+    "filters_not_loaded": "フィルターを読み込めませんでした。",
+    "multi_select_toolbar": "選択したウィジェット",
+    "multi_select_count": "{count} 件選択",
+    "multi_select_clear": "選択を解除",
+    "multi_select_delete": "削除",
+    "multi_select_delete_title": "{count} 件のウィジェットを削除しますか？",
+    "multi_select_delete_body": "このダッシュボードから削除されます。元に戻せません。",
+    "multi_select_delete_ok": "ウィジェットを削除",
+    "multi_select_delete_failed": "一部のウィジェットを削除できませんでした。選択されたままです。"
   },
   "dashboards_page": {
     "failed_load": "ダッシュボードの読み込みに失敗しました",

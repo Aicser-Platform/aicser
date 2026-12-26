@@ -4468,7 +4468,15 @@
     "filter_more_options": "Plus d’options",
     "filter_fewer_options": "Moins d’options",
     "filter_options_failed": "Impossible de charger les choix.",
-    "filters_not_loaded": "Impossible de charger les filtres."
+    "filters_not_loaded": "Impossible de charger les filtres.",
+    "multi_select_toolbar": "Widgets sélectionnés",
+    "multi_select_count": "{count} sélectionnés",
+    "multi_select_clear": "Effacer la sélection",
+    "multi_select_delete": "Supprimer",
+    "multi_select_delete_title": "Supprimer {count} widgets ?",
+    "multi_select_delete_body": "Ils seront retirés de ce tableau de bord. Action irréversible.",
+    "multi_select_delete_ok": "Supprimer les widgets",
+    "multi_select_delete_failed": "Certains widgets n’ont pas été supprimés. Ils restent sélectionnés."
   },
   "dashboards_page": {
     "failed_load": "Échec du chargement des tableaux de bord",

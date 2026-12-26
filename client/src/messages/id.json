@@ -4468,7 +4468,15 @@
     "filter_more_options": "Opsi lainnya",
     "filter_fewer_options": "Lebih sedikit opsi",
     "filter_options_failed": "Pilihan tidak dapat dimuat.",
-    "filters_not_loaded": "Filter tidak dapat dimuat."
+    "filters_not_loaded": "Filter tidak dapat dimuat.",
+    "multi_select_toolbar": "Widget terpilih",
+    "multi_select_count": "{count} dipilih",
+    "multi_select_clear": "Hapus pilihan",
+    "multi_select_delete": "Hapus",
+    "multi_select_delete_title": "Hapus {count} widget?",
+    "multi_select_delete_body": "Widget akan dihapus dari dasbor ini. Tindakan ini tidak dapat dibatalkan.",
+    "multi_select_delete_ok": "Hapus widget",
+    "multi_select_delete_failed": "Beberapa widget tidak terhapus. Widget tersebut masih dipilih."
   },
   "dashboards_page": {
     "failed_load": "Gagal Memuat Dashboard",

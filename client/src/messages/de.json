@@ -4468,7 +4468,15 @@
     "filter_more_options": "Weitere Optionen",
     "filter_fewer_options": "Weniger Optionen",
     "filter_options_failed": "Die Auswahl konnte nicht geladen werden.",
-    "filters_not_loaded": "Filter konnten nicht geladen werden."
+    "filters_not_loaded": "Filter konnten nicht geladen werden.",
+    "multi_select_toolbar": "Ausgewählte Widgets",
+    "multi_select_count": "{count} ausgewählt",
+    "multi_select_clear": "Auswahl aufheben",
+    "multi_select_delete": "Löschen",
+    "multi_select_delete_title": "{count} Widgets löschen?",
+    "multi_select_delete_body": "Sie werden aus diesem Dashboard entfernt. Das kann nicht rückgängig gemacht werden.",
+    "multi_select_delete_ok": "Widgets löschen",
+    "multi_select_delete_failed": "Einige Widgets wurden nicht gelöscht. Sie bleiben ausgewählt."
   },
   "dashboards_page": {
     "failed_load": "Laden der Dashboards fehlgeschlagen",

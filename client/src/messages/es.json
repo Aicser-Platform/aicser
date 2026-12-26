@@ -4468,7 +4468,15 @@
     "filter_more_options": "Más opciones",
     "filter_fewer_options": "Menos opciones",
     "filter_options_failed": "No se pudieron cargar las opciones.",
-    "filters_not_loaded": "No se pudieron cargar los filtros."
+    "filters_not_loaded": "No se pudieron cargar los filtros.",
+    "multi_select_toolbar": "Widgets seleccionados",
+    "multi_select_count": "{count} seleccionados",
+    "multi_select_clear": "Quitar selección",
+    "multi_select_delete": "Eliminar",
+    "multi_select_delete_title": "¿Eliminar {count} widgets?",
+    "multi_select_delete_body": "Se quitarán de este panel. No se puede deshacer.",
+    "multi_select_delete_ok": "Eliminar widgets",
+    "multi_select_delete_failed": "Algunos widgets no se eliminaron. Siguen seleccionados."
   },
   "dashboards_page": {
     "failed_load": "Error al Cargar Paneles",

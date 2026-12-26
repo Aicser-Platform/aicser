@@ -4468,7 +4468,15 @@
     "filter_more_options": "More options",
     "filter_fewer_options": "Fewer options",
     "filter_options_failed": "Couldn’t load the choices.",
-    "filters_not_loaded": "Filters couldn’t load."
+    "filters_not_loaded": "Filters couldn’t load.",
+    "multi_select_toolbar": "Selected widgets",
+    "multi_select_count": "{count} selected",
+    "multi_select_clear": "Clear selection",
+    "multi_select_delete": "Delete",
+    "multi_select_delete_title": "Delete {count} widgets?",
+    "multi_select_delete_body": "They will be removed from this dashboard. This can’t be undone.",
+    "multi_select_delete_ok": "Delete widgets",
+    "multi_select_delete_failed": "Some widgets weren’t deleted. They are still selected."
   },
   "dashboards_page": {
     "failed_load": "Failed to load dashboards",

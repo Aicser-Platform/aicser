@@ -4468,7 +4468,15 @@
     "filter_more_options": "Thêm tùy chọn",
     "filter_fewer_options": "Ít tùy chọn hơn",
     "filter_options_failed": "Không tải được các lựa chọn.",
-    "filters_not_loaded": "Không tải được bộ lọc."
+    "filters_not_loaded": "Không tải được bộ lọc.",
+    "multi_select_toolbar": "Tiện ích đã chọn",
+    "multi_select_count": "Đã chọn {count}",
+    "multi_select_clear": "Bỏ chọn",
+    "multi_select_delete": "Xóa",
+    "multi_select_delete_title": "Xóa {count} tiện ích?",
+    "multi_select_delete_body": "Chúng sẽ bị xóa khỏi bảng điều khiển này. Không thể hoàn tác.",
+    "multi_select_delete_ok": "Xóa tiện ích",
+    "multi_select_delete_failed": "Một số tiện ích chưa được xóa. Chúng vẫn đang được chọn."
   },
   "dashboards_page": {
     "failed_load": "Tải bảng điều khiển không thành công",

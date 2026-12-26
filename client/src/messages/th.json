@@ -4468,7 +4468,15 @@
     "filter_more_options": "ตัวเลือกเพิ่มเติม",
     "filter_fewer_options": "ตัวเลือกน้อยลง",
     "filter_options_failed": "โหลดตัวเลือกไม่ได้",
-    "filters_not_loaded": "โหลดตัวกรองไม่ได้"
+    "filters_not_loaded": "โหลดตัวกรองไม่ได้",
+    "multi_select_toolbar": "วิดเจ็ตที่เลือก",
+    "multi_select_count": "เลือกแล้ว {count}",
+    "multi_select_clear": "ล้างการเลือก",
+    "multi_select_delete": "ลบ",
+    "multi_select_delete_title": "ลบวิดเจ็ต {count} รายการ?",
+    "multi_select_delete_body": "วิดเจ็ตจะถูกนำออกจากแดชบอร์ดนี้ และย้อนกลับไม่ได้",
+    "multi_select_delete_ok": "ลบวิดเจ็ต",
+    "multi_select_delete_failed": "วิดเจ็ตบางรายการยังไม่ถูกลบ และยังคงถูกเลือกอยู่"
   },
   "dashboards_page": {
     "failed_load": "โหลดแดชบอร์ดไม่สำเร็จ",

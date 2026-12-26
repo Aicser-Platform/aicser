@@ -1653,13 +1653,23 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
     if (!selectedWidgetIds.size) return;
     const ids = [...selectedWidgetIds];
     get().clearMultiSelection();
+    const failed: string[] = [];
     for (const id of ids) {
       const widget = widgets.find((w) => w.id === id);
       if (widget?.chartId) {
-        try { await get().deleteChart(id); } catch {}
+        try {
+          await get().deleteChart(id);
+        } catch {
+          failed.push(id);
+        }
       } else {
         get().removeWidget(id);
       }
+    }
+    // The ones not deleted stay selected, and the caller says so.
+    if (failed.length) {
+      set({ selectedWidgetIds: new Set(failed) });
+      throw new Error(`${failed.length} widgets were not deleted`);
     }
   },
 
