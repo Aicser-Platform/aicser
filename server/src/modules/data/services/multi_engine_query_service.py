@@ -1260,6 +1260,35 @@ class MultiEngineQueryService:
         execution_mode: str = "read",
         max_rows: Optional[int] = None,
     ) -> Dict[str, Any]:
+        """Execute a query on behalf of ``identity`` (see ``_execute_query``). A read that names a column or table
+        the source doesn't have gets the closest real names in its error, and the fix that follows is kept for the
+        next query on that source (query_notes)."""
+        result = await self._execute_query(query, data_source, engine, optimization, allow_spark, cache_context,
+                                           identity, execution_mode, max_rows)
+        if str(execution_mode or "read").lower() == "read":
+            from src.modules.data.services.query_notes import after_query, needs_hint
+
+            hints = True
+            if needs_hint(result) and isinstance(data_source, dict):
+                try:
+                    hints = not await self._source_has_column_security(str(data_source.get("id") or ""))
+                except Exception:  # noqa: BLE001 - unsure means no names offered
+                    hints = False
+            result = after_query(query, data_source, result, getattr(identity, "user_id", None), hints=hints)
+        return result
+
+    async def _execute_query(
+        self,
+        query: str,
+        data_source: Dict[str, Any],
+        engine: Optional[QueryEngine] = None,
+        optimization: bool = True,
+        allow_spark: bool = True,
+        cache_context: Optional[Dict[str, Any]] = None,
+        identity: QueryAccess = None,
+        execution_mode: str = "read",
+        max_rows: Optional[int] = None,
+    ) -> Dict[str, Any]:
         """Execute a query on behalf of ``identity``, with row security applied.
 
         ``max_rows`` is for server jobs that read whole tables: it replaces the default row cap (up to

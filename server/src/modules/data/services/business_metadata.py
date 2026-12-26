@@ -56,6 +56,11 @@ def business_context_lines(bm: Any, max_items: int = 30) -> list:
     personal = bm.get("personal_columns")
     if personal:
         lines.append("Personal data (don't list values unless asked): " + ", ".join(list(personal)[:20]))
+    from src.modules.data.services.query_notes import notes_line
+
+    checked = notes_line(bm)
+    if checked:
+        lines.append(checked)
     return lines
 
 

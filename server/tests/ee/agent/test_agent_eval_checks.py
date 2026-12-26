@@ -96,3 +96,34 @@ def test_an_answer_check_without_answers_gives_no_score():
 
     assert _no_answer({"error": "Connection error."}) == "Connection error."
     assert _no_answer({}) and not _no_answer({"query_result": [{"v": 1}]}) and not _no_answer({"message": "42"})
+
+
+def test_a_pass_far_over_its_budget_is_flagged():
+    from src.modules.agent.evals.run_agent_eval import costly_passes, summarize
+
+    rows = [{"id": f"t{i}", "pack": "facts", "passed": True, "credits": 2.0, "turns": 3} for i in range(4)]
+    rows.append({"id": "slow", "pack": "facts", "passed": True, "credits": 9.0, "turns": 12})
+    rows.append({"id": "capped", "pack": "build", "passed": True, "credits": 6.0, "max_credits": 5, "turns": 4})
+    rows.append({"id": "failed", "pack": "facts", "passed": False, "credits": 40.0, "turns": 20})
+    assert costly_passes(rows) == [{"id": "slow", "credits": 9.0, "budget": 6.0},
+                                   {"id": "capped", "credits": 6.0, "budget": 5.0}]
+    assert [c["id"] for c in summarize(rows, 0.5)["costly"]] == ["slow", "capped"]
+    # Too few passes in a pack to know what's typical: nothing flagged without an explicit budget.
+    assert costly_passes(rows[3:5]) == []
+
+
+def test_a_run_is_compared_with_an_earlier_one():
+    from src.modules.agent.evals.run_agent_eval import compare
+
+    before = [{"id": "a", "passed": True, "credits": 2.0}, {"id": "b", "passed": True, "credits": 4.0},
+              {"id": "c", "passed": False, "credits": 3.0}, {"id": "d", "passed": True, "credits": 0.4},
+              {"id": "gone", "passed": True, "credits": 1.0}]
+    now = [{"id": "a", "passed": False, "credits": 2.0}, {"id": "b", "passed": True, "credits": 7.0},
+           {"id": "c", "passed": True, "credits": 3.0}, {"id": "d", "passed": True, "credits": 0.9},
+           {"id": "new", "passed": True, "credits": 1.0}, {"id": "e", "passed": False, "inconclusive": True}]
+    vs = compare(now, before)
+    assert vs["compared"] == 4
+    assert vs["new_failures"] == ["a"] and vs["fixed"] == ["c"]
+    # d more than doubled but by half a credit: noise, not a regression.
+    assert vs["costlier"] == [{"id": "b", "before": 4.0, "after": 7.0}]
+    assert vs["success_before"] == 0.75 and vs["success_now"] == 0.75

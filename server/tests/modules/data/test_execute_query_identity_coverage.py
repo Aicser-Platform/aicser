@@ -184,14 +184,18 @@ def test_column_security_is_enforced_in_the_query_service():
     source = (SERVER_ROOT / "src/modules/data/services/multi_engine_query_service.py").read_text()
     assert "_enforce_column_security" in source
     tree = ast.parse(source)
-    execute_query = next(
-        node for node in ast.walk(tree)
-        if isinstance(node, ast.AsyncFunctionDef) and node.name == "execute_query"
-    )
-    called = {
-        n.func.attr for n in ast.walk(execute_query)
-        if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
-    }
+    funcs = {node.name: node for node in ast.walk(tree) if isinstance(node, ast.AsyncFunctionDef)}
+
+    def calls(fn):
+        return {
+            n.func.attr for n in ast.walk(fn)
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+        }
+
+    called = calls(funcs["execute_query"])
+    # execute_query adds repair hints around one inner body; security must stay on that single path.
+    if "_execute_query" in called:
+        called = calls(funcs["_execute_query"])
     assert "_enforce_column_security" in called
     assert "_enforce_row_security" in called
 
