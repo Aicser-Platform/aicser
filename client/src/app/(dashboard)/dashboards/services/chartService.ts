@@ -120,6 +120,9 @@ export interface DashboardPayload {
   title: string;
   description?: string;
   config?: Record<string, any>;
+  /** Only the config keys that change (null removes one); the server merges them into the config as stored. */
+  config_changes?: Record<string, unknown>;
+  tags?: string[];
 }
 
 export interface DashboardResponse {
@@ -624,12 +627,13 @@ class ChartService {
     return data.pages || pageIds.map((id, i) => ({ id, page_order: i }));
   }
 
+  /** Sets some config keys only, so a change made meanwhile elsewhere (another tab, person or app) stays. */
+  async updateDashboardConfig(dashboardId: string, changes: Record<string, unknown>): Promise<DashboardResponse> {
+    return await this.updateDashboard(dashboardId, { config_changes: changes });
+  }
+
   async setDefaultPage(dashboardId: string, pageId: string) {
-    this.invalidateDashboardCache(dashboardId);
-    const dash = await this.getDashboard(dashboardId);
-    return await this.updateDashboard(dashboardId, {
-      config: { ...(dash.config || {}), default_page_id: pageId },
-    });
+    return await this.updateDashboardConfig(dashboardId, { default_page_id: pageId });
   }
 
   async getFilterOptions(

@@ -479,7 +479,6 @@ export default function NewDashboardStudio() {
       });
       await useDashboardStore.getState().updateDashboardMeta(activeDashboardId, {
         config: {
-          ...((activeDashboard.config as Record<string, unknown>) || {}),
           feed_snapshot_version: result.snapshot_version ?? linkedFeedSnapshotVersion + 1,
           feed_snapshot_fingerprint: fingerprint,
         },
@@ -1574,6 +1573,14 @@ export default function NewDashboardStudio() {
                   ...pageHandlers,
                 }}
               />
+              {filterCtx.filtersFailed ? (
+                <p className="m-0 flex items-center gap-2 px-1 py-1 text-sm text-muted-foreground" role="status">
+                  {td('filters_not_loaded')}
+                  <Button variant="link" size="sm" className="h-auto px-0" onClick={filterCtx.retryFilters}>
+                    {td('retry')}
+                  </Button>
+                </p>
+              ) : null}
               {filterCtx.combinedFiltersConfig.length > 0 &&
               (!isEditMode || isFullscreen) ? (
                 <DashboardFilterPanel

@@ -785,10 +785,13 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
     const payload: { title?: string; description?: string; config?: Record<string, unknown> } = {};
     if (meta.name !== undefined) payload.title = meta.name;
     if (meta.description !== undefined) payload.description = meta.description;
-    if (meta.config !== undefined) payload.config = meta.config;
-    if (!Object.keys(payload).length) return;
+    if (!Object.keys(payload).length && meta.config === undefined) return;
 
-    await chartService.updateDashboard(id, payload);
+    // `meta.config` holds the keys that change; the rest of the stored config is left as it is.
+    await chartService.updateDashboard(id, {
+      ...payload,
+      ...(meta.config !== undefined ? { config_changes: meta.config } : {}),
+    });
     set((state) => ({
       dashboards: state.dashboards.map((d) =>
         d.id === id
@@ -872,40 +875,20 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
   },
 
   updateDashboardTags: async (id, tags) => {
-    // Optimistic update — merge live globalFiltersConfig so a tags write
-    // cannot wipe filters saved since the last dashboard config fetch.
-    const liveFilters = get().globalFiltersConfig;
+    const before = get().dashboards.find((d) => d.id === id);
     set((state) => ({
       dashboards: state.dashboards.map((d) =>
-        d.id === id
-          ? {
-              ...d,
-              tags,
-              config: {
-                ...(d.config || {}),
-                ...(liveFilters?.length || String(state.activeDashboardId) === String(id)
-                  ? { global_filters: liveFilters }
-                  : {}),
-                tags,
-              },
-            }
-          : d,
+        d.id === id ? { ...d, tags, config: { ...(d.config || {}), tags } } : d,
       ),
     }));
     try {
-      const dash = get().dashboards.find((d) => d.id === id);
-      await chartService.updateDashboard(id, {
-        tags,
-        config: {
-          ...(dash?.config || {}),
-          ...(String(get().activeDashboardId) === String(id)
-            ? { global_filters: get().globalFiltersConfig }
-            : {}),
-          tags,
-        },
-      } as any);
-    } catch {
-      console.error('[updateDashboardTags] failed to persist');
+      await chartService.updateDashboard(id, { tags, config_changes: { tags } });
+    } catch (error) {
+      // Put the tags back, so the screen never shows what wasn't saved.
+      set((state) => ({
+        dashboards: state.dashboards.map((d) => (d.id === id && before ? before : d)),
+      }));
+      throw error;
     }
   },
 
@@ -1566,11 +1549,11 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
   applyDashboardNavigation: async (navigation) => {
     const activeDashboardId = get().activeDashboardId;
     if (!activeDashboardId) return;
-    const dash = await chartService.getDashboard(activeDashboardId);
-    const nextConfig = { ...(dash.config || {}), navigation };
-    await chartService.updateDashboard(activeDashboardId, { config: nextConfig });
+    const saved = await chartService.updateDashboardConfig(activeDashboardId, { navigation });
     set((s) => ({
-      dashboards: s.dashboards.map((d) => (d.id === activeDashboardId ? { ...d, config: nextConfig } : d)),
+      dashboards: s.dashboards.map((d) =>
+        d.id === activeDashboardId ? { ...d, config: saved.config ?? { ...(d.config || {}), navigation } } : d,
+      ),
     }));
   },
 
@@ -1610,12 +1593,12 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
     };
 
     try {
-      const dash = await chartService.getDashboard(activeDashboardId);
-      const nextConfig = { ...(dash.config || {}), default_color_palette: paletteId };
-      await chartService.updateDashboard(activeDashboardId, { config: nextConfig });
+      const saved = await chartService.updateDashboardConfig(activeDashboardId, { default_color_palette: paletteId });
       set((s) => ({
         dashboards: s.dashboards.map((d) =>
-          d.id === activeDashboardId ? { ...d, config: nextConfig } : d,
+          d.id === activeDashboardId
+            ? { ...d, config: saved.config ?? { ...(d.config || {}), default_color_palette: paletteId } }
+            : d,
         ),
         widgets: s.widgets.map((w) => {
           const patch = followerPatch(w);

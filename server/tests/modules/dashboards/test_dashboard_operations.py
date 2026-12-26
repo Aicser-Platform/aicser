@@ -306,3 +306,22 @@ def test_sql_bound_chart_reports_filters_it_could_not_apply():
     )
     assert [f["field"] for f in kept] == ["week"]
     assert seen == ["disbursement_date"]
+
+
+def test_loaded_data_compares_dates_numbers_and_text():
+    import pandas as pd
+    from src.modules.charts.services.v2.chart_service import _compare_series
+
+    days = pd.Series(["2026-01-01 10:00", "2026-01-31 23:00", "2026-02-01"])
+    assert _compare_series(days, "<", "2026-02-01").tolist() == [True, True, False]
+    assert _compare_series(pd.Series([1, 5, 10]), ">=", 5).tolist() == [False, True, True]
+    assert _compare_series(pd.Series(["a", "b"]), ">", "a").tolist() == [False, True]
+
+
+def test_config_changes_set_and_remove_keys_only():
+    from src.modules.dashboards.router import merge_config_changes
+
+    stored = {"theme": "dark", "global_filters": [1], "default_page_id": "p1"}
+    merged = merge_config_changes(stored, {"global_filters": [2], "default_page_id": None})
+    assert merged == {"theme": "dark", "global_filters": [2]}
+    assert stored["global_filters"] == [1]

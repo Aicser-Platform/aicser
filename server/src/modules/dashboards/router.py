@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Body
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from typing import Any, Optional
+from typing import Any, Dict, Optional
 from uuid import UUID
 import json
 import logging
@@ -28,6 +28,18 @@ from src.modules.dashboards.versions_router import router as versions_router
 from src.modules.dashboards.comments_router import router as comments_router
 from src.modules.dashboards import operations as dash_ops
 from src.modules.data.services.query_identity import QueryIdentity
+
+
+
+def merge_config_changes(config: Any, changes: Dict[str, Any]) -> Dict[str, Any]:
+    """The stored config with these keys set (None removes a key)."""
+    merged = dict(config) if isinstance(config, dict) else {}
+    for key, value in changes.items():
+        if value is None:
+            merged.pop(key, None)
+        else:
+            merged[key] = value
+    return merged
 
 router = APIRouter()
 
@@ -425,6 +437,12 @@ async def update_dashboard(
     await enforce_publish_owner_edit(db, dashboard_id, current_user, permission="dashboard:edit")
 
     data = payload.dict(exclude_unset=True)
+    changes = data.pop("config_changes", None)
+    if isinstance(changes, dict):
+        # Merged into the config as stored now, with the row held until this edit is saved.
+        await db.refresh(dashboard, attribute_names=["config"], with_for_update=True)
+        # A whole `config` sent beside it is for servers without config_changes (older ones): not used here.
+        data["config"] = merge_config_changes(dashboard.config, changes)
     # Public access only changes through POST /publish (policy, approval, audit), never as a config edit.
     if isinstance(data.get("config"), dict):
         data["config"] = {**data["config"], "is_public": bool((dashboard.config or {}).get("is_public"))}
