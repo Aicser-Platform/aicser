@@ -9603,6 +9603,10 @@
     "ai_provider_keys": "คีย์ผู้ให้บริการ AI",
     "ai_provider_keys_desc": "กำหนดค่าคีย์ API ผู้ให้บริการ AI ของคุณเพื่อเปิดใช้งานฟีเจอร์ที่ขับเคลื่อนด้วย AI",
     "ai_providers_tab": "AI Providers",
+    "builtin_ai_name": "Aicser AI",
+    "builtin_ai_desc": "มีในตัวและรวมอยู่ในแพ็กเกจของคุณ คำตอบจะใช้สิ่งนี้ เว้นแต่คุณเลือกโมเดลด้วยคีย์ของคุณเอง",
+    "builtin_ai_in_use": "กำลังใช้",
+    "builtin_ai_included": "รวมอยู่แล้ว",
     "ai_quality": {
       "subtitle": "How grounded and reliable the AI engine's answers have been for your organization.",
       "load_error": "Failed to load AI quality metrics. Check platform permissions or try again.",

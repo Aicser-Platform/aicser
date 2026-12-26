@@ -9603,6 +9603,10 @@
     "ai_provider_keys": "Kunci Penyedia AI",
     "ai_provider_keys_desc": "Konfigurasikan kunci API penyedia AI Anda untuk mengaktifkan fitur bertenaga AI",
     "ai_providers_tab": "AI Providers",
+    "builtin_ai_name": "Aicser AI",
+    "builtin_ai_desc": "Bawaan dan termasuk dalam paket Anda. Jawaban memakainya kecuali Anda memilih model dengan kunci sendiri.",
+    "builtin_ai_in_use": "Dipakai",
+    "builtin_ai_included": "Termasuk",
     "ai_quality": {
       "subtitle": "Seberapa terverifikasi dan andal jawaban mesin AI untuk organisasi Anda.",
       "load_error": "Gagal memuat metrik kualitas AI. Periksa izin platform atau coba lagi.",

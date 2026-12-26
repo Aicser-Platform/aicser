@@ -9603,6 +9603,10 @@
     "ai_provider_keys": "Claves de Proveedor de IA",
     "ai_provider_keys_desc": "Configure sus claves API de proveedor de IA para habilitar funciones impulsadas por IA",
     "ai_providers_tab": "AI Providers",
+    "builtin_ai_name": "Aicser AI",
+    "builtin_ai_desc": "Integrado e incluido en tu plan. Las respuestas lo usan salvo que elijas un modelo con una clave propia.",
+    "builtin_ai_in_use": "En uso",
+    "builtin_ai_included": "Incluido",
     "ai_quality": {
       "subtitle": "How grounded and reliable the AI engine's answers have been for your organization.",
       "load_error": "Failed to load AI quality metrics. Check platform permissions or try again.",

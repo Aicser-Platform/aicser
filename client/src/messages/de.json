@@ -9603,6 +9603,10 @@
     "ai_provider_keys": "KI-Anbieter-Schlüssel",
     "ai_provider_keys_desc": "Konfigurieren Sie Ihre KI-Anbieter-API-Schlüssel, um KI-gestützte Funktionen zu aktivieren",
     "ai_providers_tab": "AI Providers",
+    "builtin_ai_name": "Aicser AI",
+    "builtin_ai_desc": "Eingebaut und in Ihrem Tarif enthalten. Antworten nutzen es, außer Sie wählen ein Modell mit eigenem Schlüssel.",
+    "builtin_ai_in_use": "In Verwendung",
+    "builtin_ai_included": "Enthalten",
     "ai_quality": {
       "subtitle": "How grounded and reliable the AI engine's answers have been for your organization.",
       "load_error": "Failed to load AI quality metrics. Check platform permissions or try again.",

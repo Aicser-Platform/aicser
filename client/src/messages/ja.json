@@ -9603,6 +9603,10 @@
     "ai_provider_keys": "AIプロバイダーキー",
     "ai_provider_keys_desc": "AI機能を有効にするためにAIプロバイダーのAPIキーを設定してください",
     "ai_providers_tab": "AI Providers",
+    "builtin_ai_name": "Aicser AI",
+    "builtin_ai_desc": "標準搭載で、プランに含まれています。ご自身のキーでモデルを選ばない限り、回答にはこれが使われます。",
+    "builtin_ai_in_use": "使用中",
+    "builtin_ai_included": "含まれています",
     "ai_quality": {
       "subtitle": "How grounded and reliable the AI engine's answers have been for your organization.",
       "load_error": "Failed to load AI quality metrics. Check platform permissions or try again.",

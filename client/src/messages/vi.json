@@ -9603,6 +9603,10 @@
     "ai_provider_keys": "Khóa nhà cung cấp AI",
     "ai_provider_keys_desc": "Cấu hình khóa API nhà cung cấp AI để kích hoạt các tính năng hỗ trợ AI",
     "ai_providers_tab": "AI Providers",
+    "builtin_ai_name": "Aicser AI",
+    "builtin_ai_desc": "Có sẵn và đã gồm trong gói của bạn. Câu trả lời dùng nó trừ khi bạn chọn mô hình trên khóa của riêng mình.",
+    "builtin_ai_in_use": "Đang dùng",
+    "builtin_ai_included": "Đã bao gồm",
     "ai_quality": {
       "subtitle": "How grounded and reliable the AI engine's answers have been for your organization.",
       "load_error": "Failed to load AI quality metrics. Check platform permissions or try again.",

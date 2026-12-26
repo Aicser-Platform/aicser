@@ -9603,6 +9603,10 @@
     "ai_provider_keys": "AI provider keys",
     "ai_provider_keys_desc": "Add your provider keys and choose which models appear in chat. Local models stay hidden until you enable them here.",
     "ai_providers_tab": "AI providers",
+    "builtin_ai_name": "Aicser AI",
+    "builtin_ai_desc": "Built in and included with your plan. Answers use it unless you pick a model on a key of your own.",
+    "builtin_ai_in_use": "In use",
+    "builtin_ai_included": "Included",
     "ai_quality": {
       "subtitle": "How grounded and reliable the AI engine's answers have been for your organization.",
       "load_error": "Failed to load AI quality metrics. Check platform permissions or try again.",

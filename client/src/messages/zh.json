@@ -9603,6 +9603,10 @@
     "ai_provider_keys": "AI 提供商密钥",
     "ai_provider_keys_desc": "配置您的 AI 提供商 API 密钥以启用 AI 功能",
     "ai_providers_tab": "AI Providers",
+    "builtin_ai_name": "Aicser AI",
+    "builtin_ai_desc": "内置并包含在您的套餐中。除非您用自己的密钥选择模型，回答都使用它。",
+    "builtin_ai_in_use": "使用中",
+    "builtin_ai_included": "已包含",
     "ai_quality": {
       "subtitle": "How grounded and reliable the AI engine's answers have been for your organization.",
       "load_error": "Failed to load AI quality metrics. Check platform permissions or try again.",
