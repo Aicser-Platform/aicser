@@ -9007,7 +9007,10 @@
       "col_project": "Projekt",
       "col_spent_month": "Diesen Monat",
       "col_limit": "Monatslimit",
-      "no_limit": "Kein Limit"
+      "no_limit": "Kein Limit",
+      "task_cap": "Limit pro Aufgabe (Credits)",
+      "task_cap_tip": "Die meisten KI-Credits, die eine Assistentenaufgabe verbraucht, bevor sie anhält und sagt, was erledigt ist; man kann sie weitermachen lassen. Leer nutzt {n}; 0 bedeutet kein Limit.",
+      "credits": "Credits"
     },
     "agent_capabilities": {
       "title": "AI Capabilities",

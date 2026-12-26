@@ -9007,7 +9007,10 @@
       "col_project": "Proyecto",
       "col_spent_month": "Este mes",
       "col_limit": "Límite mensual",
-      "no_limit": "Sin límite"
+      "no_limit": "Sin límite",
+      "task_cap": "Límite por tarea (créditos)",
+      "task_cap_tip": "El máximo de créditos de IA que usa una tarea del asistente antes de detenerse y contar lo que terminó; la persona puede pedirle que continúe. Vacío usa {n}; 0 significa sin límite.",
+      "credits": "créditos"
     },
     "agent_capabilities": {
       "title": "AI Capabilities",

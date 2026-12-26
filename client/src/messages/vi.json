@@ -9007,7 +9007,10 @@
       "col_project": "Dự án",
       "col_spent_month": "Tháng này",
       "col_limit": "Giới hạn tháng",
-      "no_limit": "Không giới hạn"
+      "no_limit": "Không giới hạn",
+      "task_cap": "Giới hạn mỗi tác vụ (tín dụng)",
+      "task_cap_tip": "Số tín dụng AI tối đa một tác vụ trợ lý được dùng trước khi dừng và báo những gì đã xong; người dùng có thể yêu cầu tiếp tục. Để trống dùng {n}; 0 là không giới hạn.",
+      "credits": "tín dụng"
     },
     "agent_capabilities": {
       "title": "AI Capabilities",

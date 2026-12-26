@@ -9007,7 +9007,10 @@
       "col_project": "プロジェクト",
       "col_spent_month": "今月",
       "col_limit": "月間上限",
-      "no_limit": "上限なし"
+      "no_limit": "上限なし",
+      "task_cap": "タスクごとの上限（クレジット）",
+      "task_cap_tip": "アシスタントの1つのタスクが停止して完了内容を伝えるまでに使うAIクレジットの上限です。続けるよう頼めます。空欄は{n}、0は上限なしです。",
+      "credits": "クレジット"
     },
     "agent_capabilities": {
       "title": "AI Capabilities",

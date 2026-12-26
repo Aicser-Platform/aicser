@@ -9007,7 +9007,10 @@
       "col_project": "项目",
       "col_spent_month": "本月",
       "col_limit": "每月限额",
-      "no_limit": "不限"
+      "no_limit": "不限",
+      "task_cap": "每项任务上限（积分）",
+      "task_cap_tip": "一项助手任务在停止并说明已完成内容之前最多使用的 AI 积分；用户可以让它继续。留空使用 {n}；0 表示不限。",
+      "credits": "积分"
     },
     "agent_capabilities": {
       "title": "AI Capabilities",

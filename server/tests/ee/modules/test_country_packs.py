@@ -42,3 +42,59 @@ def test_context_line_names_country_and_date():
     line = C.context_line(prof)
     assert "Cambodia" in line and P.AS_OF in line and "VAT 10%" in line
     assert C.context_line({"profile": {"country": None}, "pack": P.merged(None)}) == ""
+
+
+def test_country_for_timezone_only_when_one_pack_uses_it():
+    assert C.country_for_timezone("Asia/Phnom_Penh") == "KH"
+    assert C.country_for_timezone("Etc/UTC") is None
+    assert C.country_for_timezone(None) is None
+    shared = {}
+    for code in P.COUNTRIES:
+        shared.setdefault(P.merged(code)["timezone"], []).append(code)
+    zone = next((tz for tz, codes in shared.items() if len(codes) > 1), None)
+    if zone:
+        assert C.country_for_timezone(zone) is None
+
+
+class _Session:
+    def __init__(self, settings):
+        self.settings = settings
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        return False
+
+    async def execute(self, *_a, **_k):
+        settings = self.settings
+
+        class _R:
+            def scalar(self):
+                return settings
+
+        return _R()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "stored,tz,expected",
+    [
+        ({}, "Asia/Phnom_Penh", {"country": "KH"}),
+        ({}, "Etc/GMT-3", {"timezone": "Etc/GMT-3"}),
+        ({"profile": {"timezone": "Asia/Bangkok"}}, "Asia/Phnom_Penh", None),
+        ({"profile": {"country": "SG"}}, "Asia/Phnom_Penh", None),
+        ({}, "Not/AZone", None),
+        ({}, None, None),
+    ],
+)
+async def test_new_company_starts_in_its_creators_time_zone(monkeypatch, stored, tz, expected):
+    saved = []
+
+    async def fake_set_profile(org, user, fields):
+        saved.append(fields)
+
+    monkeypatch.setattr(C, "async_session", lambda: _Session(stored))
+    monkeypatch.setattr(C, "set_profile", fake_set_profile)
+    await C.seed_from_timezone("org-1", "user-1", tz)
+    assert saved == ([expected] if expected else [])

@@ -9007,7 +9007,10 @@
       "col_project": "Proyek",
       "col_spent_month": "Bulan ini",
       "col_limit": "Batas bulanan",
-      "no_limit": "Tanpa batas"
+      "no_limit": "Tanpa batas",
+      "task_cap": "Batas per tugas (kredit)",
+      "task_cap_tip": "Kredit AI terbanyak yang dipakai satu tugas asisten sebelum berhenti dan menyampaikan apa yang sudah selesai; pengguna bisa memintanya melanjutkan. Kosong memakai {n}; 0 berarti tanpa batas.",
+      "credits": "kredit"
     },
     "agent_capabilities": {
       "title": "AI Capabilities",
