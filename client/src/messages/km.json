@@ -19725,7 +19725,13 @@
     "reading_templates": "កំពុងអានគំរូ",
     "export_all": "នាំចេញទាំងអស់",
     "export_started": "កំពុងនាំចេញកន្លែងធ្វើការរបស់អ្នក។ “{name}” នឹងបង្ហាញក្នុង «ការបង្ហោះ» នៅពេលរួចរាល់។",
-    "export_failed": "មិនអាចចាប់ផ្តើមការនាំចេញបានទេ៖ {reason}"
+    "export_failed": "មិនអាចចាប់ផ្តើមការនាំចេញបានទេ៖ {reason}",
+    "bin": "ធុងសំរាម",
+    "bin_empty": "គ្មានអ្វីនៅក្នុងធុងសំរាមទេ។",
+    "bin_hint": "ឯកសារ និងថតដែលបានលុប ពីទីនេះ Aicser Desktop ឬកម្មវិធីគ្រប់គ្រងឯកសារ។ ថតនៅរយៈពេល {days} ថ្ងៃ ហើយត្រឡប់មកវិញជាមួយអ្វីដែលនៅក្នុងវា។",
+    "bin_items": "{count, plural, =0 {ទទេ} other {# ធាតុ}}",
+    "restore": "ស្ដារ",
+    "restored": "«{name}» បានត្រឡប់មកវិញ។"
   },
   "files": {
     "not_found": "ឯកសារនេះលែងមាននៅទីនេះហើយ។",
@@ -21261,7 +21267,10 @@
     "section_profile": "ព័ត៌មានក្រុមហ៊ុន",
     "section_stage": "ដំណាក់កាល និងកំណើន",
     "section_setup": "ការរៀបចំ",
-    "section_group": "ក្រុមហ៊ុនបុត្រ"
+    "section_group": "ក្រុមហ៊ុនបុត្រ",
+    "english_names_note": "{count, plural, other {# ធាតុដែលការរៀបចំបានបង្កើត}} មានឈ្មោះជាភាសាផ្សេង។",
+    "english_names_action": "ប្ដូរទៅជាភាសាអង់គ្លេស",
+    "english_names_done": "{count, plural, other {# ឈ្មោះ}} ជាភាសាអង់គ្លេសហើយ។"
   },
   "country": {
     "title": "ប្រទេស",

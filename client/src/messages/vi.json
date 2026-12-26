@@ -19462,7 +19462,13 @@
     "reading_templates": "Đang đọc mẫu",
     "export_all": "Xuất tất cả",
     "export_started": "Đang xuất không gian làm việc. “{name}” sẽ xuất hiện trong mục Tệp tải lên khi sẵn sàng.",
-    "export_failed": "Không thể bắt đầu xuất: {reason}"
+    "export_failed": "Không thể bắt đầu xuất: {reason}",
+    "bin": "Thùng rác",
+    "bin_empty": "Thùng rác trống.",
+    "bin_hint": "Tệp và thư mục đã xóa, từ đây, Aicser Desktop hoặc trình quản lý tệp. Thư mục được giữ {days} ngày và trở lại cùng nội dung bên trong.",
+    "bin_items": "{count, plural, =0 {trống} other {# mục}}",
+    "restore": "Khôi phục",
+    "restored": "“{name}” đã được khôi phục."
   },
   "files": {
     "not_found": "Không còn tìm thấy tệp này.",
@@ -20998,7 +21004,10 @@
     "section_profile": "Hồ sơ cá nhân",
     "section_stage": "Stage & Growth",
     "section_setup": "Thiết lập",
-    "section_group": "Nhóm"
+    "section_group": "Nhóm",
+    "english_names_note": "{count, plural, other {# mục do thiết lập tạo}} đang được đặt tên bằng ngôn ngữ khác.",
+    "english_names_action": "Đổi sang tiếng Anh",
+    "english_names_done": "{count, plural, other {# tên}} đã chuyển sang tiếng Anh."
   },
   "country": {
     "title": "Quốc gia",

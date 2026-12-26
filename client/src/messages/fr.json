@@ -19462,7 +19462,13 @@
     "reading_templates": "Lecture des modèles",
     "export_all": "Tout exporter",
     "export_started": "Export de votre espace de travail en cours. « {name} » apparaîtra dans les téléversements une fois prêt.",
-    "export_failed": "Échec du lancement de l’export : {reason}"
+    "export_failed": "Échec du lancement de l’export : {reason}",
+    "bin": "Corbeille",
+    "bin_empty": "La corbeille est vide.",
+    "bin_hint": "Fichiers et dossiers supprimés ici, dans Aicser Desktop ou depuis un gestionnaire de fichiers. Les dossiers sont gardés {days} jours et reviennent avec leur contenu.",
+    "bin_items": "{count, plural, =0 {vide} one {# élément} other {# éléments}}",
+    "restore": "Restaurer",
+    "restored": "« {name} » est restauré."
   },
   "files": {
     "not_found": "Ce fichier n’est plus disponible.",
@@ -20998,7 +21004,10 @@
     "section_profile": "Mon Profil",
     "section_stage": "Stage & Growth",
     "section_setup": "Configuration",
-    "section_group": "Groupe"
+    "section_group": "Groupe",
+    "english_names_note": "{count, plural, one {# élément créé par la configuration porte} other {# éléments créés par la configuration portent}} un nom dans une autre langue.",
+    "english_names_action": "Les mettre en anglais",
+    "english_names_done": "{count, plural, one {# nom est} other {# noms sont}} maintenant en anglais."
   },
   "country": {
     "title": "Pays",

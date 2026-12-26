@@ -19462,7 +19462,13 @@
     "reading_templates": "正在读取模板",
     "export_all": "导出全部内容",
     "export_started": "正在导出工作区。准备就绪后，“{name}”会显示在“上传”中。",
-    "export_failed": "无法开始导出：{reason}"
+    "export_failed": "无法开始导出：{reason}",
+    "bin": "回收站",
+    "bin_empty": "回收站是空的。",
+    "bin_hint": "在这里、Aicser Desktop 或文件管理器中删除的文件和文件夹。文件夹保留 {days} 天，恢复时连同其中内容一起恢复。",
+    "bin_items": "{count, plural, =0 {空} other {# 项}}",
+    "restore": "恢复",
+    "restored": "“{name}”已恢复。"
   },
   "files": {
     "not_found": "此文件已不存在。",
@@ -20998,7 +21004,10 @@
     "section_profile": "个人中心",
     "section_stage": "Stage & Growth",
     "section_setup": "设置",
-    "section_group": "分组"
+    "section_group": "分组",
+    "english_names_note": "{count, plural, other {设置创建的 # 项}}使用了其他语言的名称。",
+    "english_names_action": "改为英文",
+    "english_names_done": "{count, plural, other {# 个名称}}已改为英文。"
   },
   "country": {
     "title": "国家",

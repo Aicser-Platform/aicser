@@ -19744,7 +19744,13 @@
     "share": "Share",
     "prev": "Previous file",
     "next": "Next file",
-    "undo": "Undo"
+    "undo": "Undo",
+    "bin": "Bin",
+    "bin_empty": "Nothing in the bin.",
+    "bin_hint": "Deleted files and folders, from here, Aicser Desktop or a file manager. Folders stay {days} days and come back with what was in them.",
+    "bin_items": "{count, plural, =0 {empty} one {# item} other {# items}}",
+    "restore": "Restore",
+    "restored": "“{name}” is back."
   },
   "files": {
     "not_found": "This file isn't here any more.",
@@ -21280,7 +21286,10 @@
     "section_profile": "Profile",
     "section_stage": "Stage & Growth",
     "section_setup": "Setup",
-    "section_group": "Group"
+    "section_group": "Group",
+    "english_names_note": "{count, plural, one {# thing setup made is} other {# things setup made are}} named in another language.",
+    "english_names_action": "Put them in English",
+    "english_names_done": "{count, plural, one {# name is} other {# names are}} in English now."
   },
   "country": {
     "title": "Country",

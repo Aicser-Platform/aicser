@@ -151,22 +151,24 @@ async def update_folder(folder_id: str, body: FolderUpdate, project_id: Optional
     return _json(f)
 
 
-@router.delete("/{folder_id}", status_code=204)
+@router.delete("/{folder_id}")
 async def delete_folder(folder_id: str, project_id: Optional[str] = Query(None, max_length=64),
                         current_token: Union[str, dict] = Depends(JWTCookieBearer()),
-                        db: AsyncSession = Depends(get_async_session)) -> None:
+                        db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
     """Delete a folder: what was in it becomes unfiled and its subfolders move to the top. It goes to the folder bin
     for 30 days, where restoring puts it back with what is still there (``POST /bin/{id}/restore``)."""
     caller = await _caller(current_token, project_id, "query:save")
     f = await _load(db, folder_id, caller)
     children = (await db.execute(select(AssetFolder.id).where(AssetFolder.parent_id == f.id))).scalars().all()
-    db.add(AssetFolderDeletion(
-        folder_id=f.id, name=f.name, organization_id=f.organization_id, project_id=f.project_id, user_id=f.user_id,
+    kept = AssetFolderDeletion(
+        id=uuid.uuid4(), folder_id=f.id, name=f.name, organization_id=f.organization_id, project_id=f.project_id, user_id=f.user_id,
         deleted_by=_uuid(caller.user_id),
         snapshot={"parent_id": str(f.parent_id) if f.parent_id else None, "sort_order": f.sort_order or 0,
-                  "assets": await _filed_in(db, f.id), "children": [str(c) for c in children]}))
+                  "assets": await _filed_in(db, f.id), "children": [str(c) for c in children]})
+    db.add(kept)
     await db.delete(f)
     await db.commit()
+    return {"deleted": True, "bin_id": str(kept.id)}
 
 
 # ── The folder bin ─────────────────────────────────────────────────────────────────────────

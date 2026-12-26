@@ -19724,7 +19724,13 @@
     "reading_templates": "Membaca template",
     "export_all": "Ekspor semua",
     "export_started": "Mengekspor ruang kerja Anda. “{name}” akan muncul di Unggahan setelah siap.",
-    "export_failed": "Tidak dapat memulai ekspor: {reason}"
+    "export_failed": "Tidak dapat memulai ekspor: {reason}",
+    "bin": "Sampah",
+    "bin_empty": "Sampah kosong.",
+    "bin_hint": "File dan folder yang dihapus, dari sini, Aicser Desktop, atau pengelola file. Folder disimpan {days} hari dan kembali beserta isinya.",
+    "bin_items": "{count, plural, =0 {kosong} other {# item}}",
+    "restore": "Pulihkan",
+    "restored": "“{name}” sudah kembali."
   },
   "files": {
     "not_found": "File ini sudah tidak ada.",
@@ -21260,7 +21266,10 @@
     "section_profile": "Profil",
     "section_stage": "Stage & Growth",
     "section_setup": "Penyiapan",
-    "section_group": "Grup"
+    "section_group": "Grup",
+    "english_names_note": "{count, plural, other {# hal yang dibuat penyiapan}} dinamai dalam bahasa lain.",
+    "english_names_action": "Ubah ke bahasa Inggris",
+    "english_names_done": "{count, plural, other {# nama}} kini dalam bahasa Inggris."
   },
   "country": {
     "title": "Negara",

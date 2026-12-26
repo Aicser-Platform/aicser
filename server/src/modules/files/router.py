@@ -156,6 +156,24 @@ async def list_files(
     return {"items": [file_dict(f, caller) for f in rows]}
 
 
+@router.get("/bin")
+async def files_bin(project_id: Optional[str] = Query(None, max_length=64),
+                    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+                    db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    """Uploads moved to the bin (from the web, Aicser Desktop or a file manager), newest first: restore brings one
+    back where it was (``POST /{id}/restore``)."""
+    caller = await _caller(current_token, project_id)
+    org, proj = _uuid(caller.organization_id), _uuid(caller.project_id)
+    rows = (await db.execute(select(WorkspaceFile).where(
+        WorkspaceFile.is_deleted.is_(True), WorkspaceFile.organization_id.is_not_distinct_from(org),
+        WorkspaceFile.project_id.is_not_distinct_from(proj),
+    ).order_by(WorkspaceFile.updated_at.desc()).limit(500))).scalars().all()
+    return {"items": [{"id": str(f.id), "name": f.name, "ext": f.ext, "size": f.size,
+                       "folder_id": str(f.folder_id) if f.folder_id else None,
+                       "deleted_at": f.updated_at.isoformat() if f.updated_at else None,
+                       "mine": str(f.user_id) == caller.user_id} for f in rows]}
+
+
 # ── templates ─────────────────────────────────────────────────────────────
 
 class TemplateField(BaseModel):

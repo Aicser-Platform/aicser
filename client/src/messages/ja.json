@@ -19428,7 +19428,13 @@
     "reading_templates": "テンプレートを読み込み中",
     "export_all": "すべてエクスポート",
     "export_started": "ワークスペースをエクスポート中です。完了すると「アップロード」に「{name}」が表示されます。",
-    "export_failed": "エクスポートを開始できませんでした: {reason}"
+    "export_failed": "エクスポートを開始できませんでした: {reason}",
+    "bin": "ごみ箱",
+    "bin_empty": "ごみ箱は空です。",
+    "bin_hint": "ここ、Aicser Desktop、またはファイルマネージャーで削除したファイルとフォルダー。フォルダーは {days} 日間保存され、中身ごと元に戻せます。",
+    "bin_items": "{count, plural, =0 {空} other {# 件}}",
+    "restore": "復元",
+    "restored": "「{name}」を復元しました。"
   },
   "files": {
     "not_found": "このファイルはもうありません。",
@@ -20960,7 +20966,10 @@
     "who_decides": "決裁者",
     "who_decides_tip": "金額ごとの支払・購買・契約の承認者と、不在時の代理人。",
     "measures_in_goals": "指標：目標タブで指標と目標値のある目標を設定",
-    "goals_earlier": "以前のステージ指標（{count}）"
+    "goals_earlier": "以前のステージ指標（{count}）",
+    "english_names_note": "{count, plural, other {セットアップで作成した # 件}}の名前が別の言語です。",
+    "english_names_action": "英語に戻す",
+    "english_names_done": "{count, plural, other {# 件の名前}}を英語にしました。"
   },
   "country": {
     "title": "国",
