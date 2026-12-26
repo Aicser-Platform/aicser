@@ -71,3 +71,13 @@ def test_desktop_column_filters_are_exposed_too():
         }
     )
     assert exposed_filter_columns(dashboard) == {"region", "city"}
+
+
+def test_embed_viewers_get_the_kind_of_failure_only():
+    from src.modules.dashboards.operations import viewer_chart_error
+
+    raw = 'Binder Error: Referenced column "salary" not found in FROM clause of table hr.payroll'
+    assert viewer_chart_error(raw, anonymous=False) == raw
+    assert viewer_chart_error(raw, anonymous=True) == "Chart execution failed"
+    assert viewer_chart_error("statement timeout", anonymous=True) == "Query timed out"
+    assert viewer_chart_error("", anonymous=False) == "Chart execution failed"

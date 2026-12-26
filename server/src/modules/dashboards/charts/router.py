@@ -27,6 +27,7 @@ from src.modules.dashboards.operations import (
     detect_filter_overrides,
     embed_filter_columns,
     restrict_to_exposed,
+    viewer_chart_error,
 )
 from src.modules.data.services.query_identity import QueryIdentity
 
@@ -444,7 +445,7 @@ async def _execute_chart_data(
         message = str(exc).strip() or "Chart execution failed"
         if "data source not found" in message.lower():
             raise HTTPException(status_code=404, detail="Data source not found") from exc
-        raise HTTPException(status_code=400, detail=message) from exc
+        raise HTTPException(status_code=400, detail=viewer_chart_error(message, narrow_only)) from exc
     except Exception as exc:
         raise HTTPException(status_code=502, detail="Chart execution failed") from exc
 

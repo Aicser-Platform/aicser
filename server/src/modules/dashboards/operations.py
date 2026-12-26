@@ -37,6 +37,20 @@ _OPERATOR_ALIASES = {
 }
 
 
+def viewer_chart_error(raw: Any, anonymous: bool) -> str:
+    """What a chart's failure says. Editors get the engine's reason (the card shows it under "Show details");
+    an embed or anonymous viewer gets only its kind, never table or column names from the database."""
+    text_ = str(raw or "").strip()[:300] or "Chart execution failed"
+    if not anonymous:
+        return text_
+    lower = text_.lower()
+    if any(p in lower for p in ("timeout", "timed out", "deadline")):
+        return "Query timed out"
+    if any(p in lower for p in ("403", "forbidden", "permission", "access denied", "not authorized")):
+        return "No access"
+    return "Chart execution failed"
+
+
 _ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -518,7 +532,7 @@ async def build_embed_payload(
                 await chart_svc.chart_service.execute(exec_chart, identity=identity), row_cap
             )
         except Exception as exec_err:
-            exec_error = str(exec_err)[:300]
+            exec_error = viewer_chart_error(exec_err, anonymous)
             logger.warning("Embed chart execute failed for %s: %s", chart.id, exec_err)
 
         chart_type = chart.chart_type or "bar"
@@ -675,7 +689,7 @@ async def refresh_dashboard_charts(
                             "chart_id": chart_id,
                             "widget_id": widget_id,
                             "success": False,
-                            "error": validation.reason or "Chart returned invalid data",
+                            "error": viewer_chart_error(validation.reason or "Chart returned invalid data", narrow_only),
                         }
             except Exception as exc:
                 logger.warning("Batch refresh failed for chart %s: %s", chart_id, exc)
@@ -683,7 +697,7 @@ async def refresh_dashboard_charts(
                     "chart_id": chart_id,
                     "widget_id": widget_id,
                     "success": False,
-                    "error": str(exc),
+                    "error": viewer_chart_error(exc, narrow_only),
                 }
 
         dedupe_cache[dedupe_key] = result
