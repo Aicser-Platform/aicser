@@ -366,6 +366,9 @@ const DataSourcesPage: React.FC = () => {
     const currentPage = Math.min(tablePagination.current, pageCount);
     const startIdx = (currentPage - 1) * pageSize;
     const pageRows = filteredDataSources.slice(startIdx, startIdx + pageSize);
+    const showRowsCol = pageRows.some((r) => Boolean(r.row_count));
+    const showSizeCol = pageRows.some((r) => Boolean(r.size));
+    const showUsedCol = pageRows.some((r) => Boolean(r.last_accessed));
     const rangeStart = totalRows === 0 ? 0 : startIdx + 1;
     const rangeEnd = Math.min(startIdx + pageSize, totalRows);
 
@@ -494,9 +497,10 @@ const DataSourcesPage: React.FC = () => {
                                         <TableHead className="min-w-[220px]">{t('col_name')}</TableHead>
                                         <TableHead className="w-[120px]">{t('col_type')}</TableHead>
                                         <TableHead className="w-[130px]">{t('col_status')}</TableHead>
-                                        <TableHead className="w-[100px]">{t('col_rows')}</TableHead>
-                                        <TableHead className="w-[110px]">{t('col_size')}</TableHead>
-                                        <TableHead className="w-[120px]">{t('col_last_used')}</TableHead>
+                                        {/* A column with nothing in it on this page is left out, not a row of dashes. */}
+                                        {showRowsCol ? <TableHead className="w-[100px]">{t('col_rows')}</TableHead> : null}
+                                        {showSizeCol ? <TableHead className="w-[110px]">{t('col_size')}</TableHead> : null}
+                                        {showUsedCol ? <TableHead className="w-[120px]">{t('col_last_used')}</TableHead> : null}
                                         {isEEEdition && canManageAccess ? <TableHead className="w-[140px]">{t('col_row_access')}</TableHead> : null}
                                         {canManageDataSettings ? <TableHead className={canManageAccess ? 'w-[240px]' : 'w-[200px]'} /> : null}
                                     </TableRow>
@@ -539,9 +543,9 @@ const DataSourcesPage: React.FC = () => {
                                                         {status === 'connected' ? t('filter_connected') : status === 'failed' ? t('status_failed') : t('status_not_checked')}
                                                     </span>
                                                 </TableCell>
-                                                <TableCell>{record.row_count ? record.row_count.toLocaleString() : '-'}</TableCell>
-                                                <TableCell>{record.size ? `${(record.size / 1024).toFixed(2)} KB` : '-'}</TableCell>
-                                                <TableCell>{record.last_accessed ? new Date(record.last_accessed).toLocaleDateString() : '-'}</TableCell>
+                                                {showRowsCol ? <TableCell>{record.row_count ? record.row_count.toLocaleString() : <span className="text-muted-foreground">—</span>}</TableCell> : null}
+                                                {showSizeCol ? <TableCell>{record.size ? `${(record.size / 1024).toFixed(2)} KB` : <span className="text-muted-foreground">—</span>}</TableCell> : null}
+                                                {showUsedCol ? <TableCell>{record.last_accessed ? new Date(record.last_accessed).toLocaleDateString() : <span className="text-muted-foreground">—</span>}</TableCell> : null}
                                                 {isEEEdition && canManageAccess ? (
                                                     <TableCell><BypassIndicator dataSourceId={record.id} /></TableCell>
                                                 ) : null}
@@ -578,7 +582,7 @@ const DataSourcesPage: React.FC = () => {
                                                             </Tooltip>
                                                             <Tooltip>
                                                                 <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="icon-sm" className="icon-only-btn text-destructive" aria-label={t('delete')} onClick={() => handleDeleteDataSource(record)}>
+                                                                    <Button variant="ghost" size="icon-sm" className="icon-only-btn text-muted-foreground hover:text-destructive" aria-label={t('delete')} onClick={() => handleDeleteDataSource(record)}>
                                                                         <Trash2 />
                                                                     </Button>
                                                                 </TooltipTrigger>
