@@ -7867,7 +7867,9 @@
     "sheet_tab_profiling": "Profiling...",
     "sheet_tab_ingesting": "Ingesting...",
     "active_sheet": "Active sheet",
-    "dataset_source": "Source dataset"
+    "dataset_source": "Source dataset",
+    "add_sample_for_business": "Add sample data for this kind of business",
+    "add_sample_for_business_hint": "Questions written for it are ready in Ask. Remove it any time."
   },
   "onboarding_guide_ui": {
     "welcome_title": "Welcome to dashboards",
@@ -24038,5 +24040,42 @@
     "backup_off": "Not allowed",
     "admins_only": "Only owners and admins can change these.",
     "saved": "Drive rules saved."
+  },
+  "industry_templates": {
+    "shop_label": "Shop or online store",
+    "shop_q1": "What were total sales each month?",
+    "shop_q2": "Which product categories sell the most?",
+    "shop_q3": "Which countries do my best customers come from?",
+    "shop_dashboard": "Make a sales dashboard: monthly sales, top categories and orders by status",
+    "stores_label": "Stores and stock",
+    "stores_q1": "Which products are below their reorder point?",
+    "stores_q2": "Which carrier is late most often?",
+    "stores_q3": "What does freight cost each month?",
+    "stores_dashboard": "Make a stock dashboard: items to reorder, late shipments by carrier and freight cost by month",
+    "clinic_label": "Clinic",
+    "clinic_q1": "How many visits were there each month, by visit type?",
+    "clinic_q2": "Which department has the longest waits?",
+    "clinic_q3": "What is the average cost per visit in each department?",
+    "clinic_dashboard": "Make a clinic dashboard: monthly visits, waiting times by department and cost per visit",
+    "school_label": "School",
+    "school_q1": "What is the average score in each subject?",
+    "school_q2": "Which grade level has the lowest attendance?",
+    "school_q3": "How have scores changed from term to term?",
+    "school_dashboard": "Make a school dashboard: scores by subject, attendance by grade and scores by term",
+    "hotel_label": "Hotel or guesthouse",
+    "hotel_q1": "How many nights were booked each month?",
+    "hotel_q2": "Which booking channel brings the most revenue?",
+    "hotel_q3": "Which hotels have the most cancellations?",
+    "hotel_dashboard": "Make a bookings dashboard: nights by month, revenue by channel and cancellations by hotel",
+    "finance_label": "Finance and accounts",
+    "finance_q1": "How much was spent each month, by account type?",
+    "finance_q2": "Which cost center spends the most?",
+    "finance_q3": "What are the biggest kinds of spending?",
+    "finance_dashboard": "Make a finance dashboard: monthly amounts by account type, spending by cost center and top costs",
+    "ngo_label": "NGO or charity",
+    "ngo_q1": "How much was donated each month, by donor type?",
+    "ngo_q2": "Which programs improve the most lives?",
+    "ngo_q3": "How is the budget split across focus areas?",
+    "ngo_dashboard": "Make an impact dashboard: donations by month, outcomes by program and budget by focus area"
   }
 }

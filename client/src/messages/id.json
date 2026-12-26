@@ -7867,7 +7867,9 @@
     "sheet_tab_profiling": "Profiling...",
     "sheet_tab_ingesting": "Ingesting...",
     "active_sheet": "Active sheet",
-    "dataset_source": "Source dataset"
+    "dataset_source": "Source dataset",
+    "add_sample_for_business": "Tambahkan data contoh untuk jenis usaha ini",
+    "add_sample_for_business_hint": "Pertanyaan yang ditulis untuknya siap di Ask. Hapus kapan saja."
   },
   "onboarding_guide_ui": {
     "welcome_title": "Selamat Datang di Dashboard Studio",
@@ -24018,5 +24020,42 @@
     "backup_off": "Not allowed",
     "admins_only": "Only owners and admins can change these.",
     "saved": "Drive rules saved."
+  },
+  "industry_templates": {
+    "shop_label": "Toko atau toko online",
+    "shop_q1": "Berapa total penjualan setiap bulan?",
+    "shop_q2": "Kategori produk mana yang paling laris?",
+    "shop_q3": "Dari negara mana pelanggan terbaik saya berasal?",
+    "shop_dashboard": "Buat dasbor penjualan: penjualan bulanan, kategori teratas, dan pesanan per status",
+    "stores_label": "Toko dan stok",
+    "stores_q1": "Produk mana yang berada di bawah titik pemesanan ulang?",
+    "stores_q2": "Kurir mana yang paling sering terlambat?",
+    "stores_q3": "Berapa biaya pengiriman setiap bulan?",
+    "stores_dashboard": "Buat dasbor stok: barang yang perlu dipesan ulang, pengiriman terlambat per kurir, dan biaya pengiriman per bulan",
+    "clinic_label": "Klinik",
+    "clinic_q1": "Berapa kunjungan setiap bulan, per jenis kunjungan?",
+    "clinic_q2": "Departemen mana yang waktu tunggunya paling lama?",
+    "clinic_q3": "Berapa biaya rata-rata per kunjungan di setiap departemen?",
+    "clinic_dashboard": "Buat dasbor klinik: kunjungan bulanan, waktu tunggu per departemen, dan biaya per kunjungan",
+    "school_label": "Sekolah",
+    "school_q1": "Berapa nilai rata-rata setiap mata pelajaran?",
+    "school_q2": "Tingkat kelas mana yang kehadirannya paling rendah?",
+    "school_q3": "Bagaimana nilai berubah dari semester ke semester?",
+    "school_dashboard": "Buat dasbor sekolah: nilai per mata pelajaran, kehadiran per tingkat, dan nilai per semester",
+    "hotel_label": "Hotel atau penginapan",
+    "hotel_q1": "Berapa malam yang dipesan setiap bulan?",
+    "hotel_q2": "Saluran pemesanan mana yang menghasilkan pendapatan terbesar?",
+    "hotel_q3": "Hotel mana yang paling banyak pembatalan?",
+    "hotel_dashboard": "Buat dasbor pemesanan: malam per bulan, pendapatan per saluran, dan pembatalan per hotel",
+    "finance_label": "Keuangan dan akuntansi",
+    "finance_q1": "Berapa pengeluaran setiap bulan, per jenis akun?",
+    "finance_q2": "Pusat biaya mana yang paling banyak mengeluarkan?",
+    "finance_q3": "Apa jenis pengeluaran terbesar?",
+    "finance_dashboard": "Buat dasbor keuangan: jumlah bulanan per jenis akun, pengeluaran per pusat biaya, dan biaya terbesar",
+    "ngo_label": "LSM atau badan amal",
+    "ngo_q1": "Berapa donasi setiap bulan, per jenis donatur?",
+    "ngo_q2": "Program mana yang paling banyak memperbaiki kehidupan?",
+    "ngo_q3": "Bagaimana anggaran dibagi di antara bidang fokus?",
+    "ngo_dashboard": "Buat dasbor dampak: donasi per bulan, hasil per program, dan anggaran per bidang fokus"
   }
 }

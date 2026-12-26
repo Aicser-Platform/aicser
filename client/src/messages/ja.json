@@ -7867,7 +7867,9 @@
     "sheet_tab_profiling": "Profiling...",
     "sheet_tab_ingesting": "Ingesting...",
     "active_sheet": "Active sheet",
-    "dataset_source": "Source dataset"
+    "dataset_source": "Source dataset",
+    "add_sample_for_business": "この業種のサンプルデータを追加",
+    "add_sample_for_business_hint": "専用の質問が Ask に用意されます。いつでも削除できます。"
   },
   "onboarding_guide_ui": {
     "welcome_title": "Dashboard Studioへようこそ",
@@ -22825,5 +22827,42 @@
     "backup_off": "Not allowed",
     "admins_only": "Only owners and admins can change these.",
     "saved": "Drive rules saved."
+  },
+  "industry_templates": {
+    "shop_label": "店舗またはオンラインストア",
+    "shop_q1": "毎月の売上合計はいくらでしたか？",
+    "shop_q2": "どの商品カテゴリがよく売れていますか？",
+    "shop_q3": "優良顧客はどの国から来ていますか？",
+    "shop_dashboard": "売上ダッシュボードを作成：月別売上、上位カテゴリ、ステータス別注文",
+    "stores_label": "店舗と在庫",
+    "stores_q1": "発注点を下回っている商品はどれですか？",
+    "stores_q2": "最も遅延が多い配送業者はどこですか？",
+    "stores_q3": "毎月の運賃はいくらですか？",
+    "stores_dashboard": "在庫ダッシュボードを作成：要発注品、配送業者別の遅延出荷、月別運賃",
+    "clinic_label": "クリニック",
+    "clinic_q1": "受診種別ごとに毎月何件の受診がありましたか？",
+    "clinic_q2": "待ち時間が最も長い診療科はどこですか？",
+    "clinic_q3": "診療科ごとの1回あたりの平均費用はいくらですか？",
+    "clinic_dashboard": "クリニックのダッシュボードを作成：月別受診数、診療科別の待ち時間、1回あたりの費用",
+    "school_label": "学校",
+    "school_q1": "各科目の平均点はいくつですか？",
+    "school_q2": "出席率が最も低い学年はどこですか？",
+    "school_q3": "学期ごとに成績はどう変わりましたか？",
+    "school_dashboard": "学校のダッシュボードを作成：科目別の成績、学年別の出席率、学期別の成績",
+    "hotel_label": "ホテルまたはゲストハウス",
+    "hotel_q1": "毎月何泊の予約がありましたか？",
+    "hotel_q2": "最も収益の多い予約チャネルはどれですか？",
+    "hotel_q3": "キャンセルが最も多いホテルはどこですか？",
+    "hotel_dashboard": "予約ダッシュボードを作成：月別泊数、チャネル別収益、ホテル別キャンセル",
+    "finance_label": "財務・経理",
+    "finance_q1": "勘定タイプ別に毎月いくら支出しましたか？",
+    "finance_q2": "最も支出が多いコストセンターはどこですか？",
+    "finance_q3": "最も大きい支出の種類は何ですか？",
+    "finance_dashboard": "財務ダッシュボードを作成：勘定タイプ別の月次金額、コストセンター別の支出、主要コスト",
+    "ngo_label": "NGO・慈善団体",
+    "ngo_q1": "寄付者の種類別に毎月いくら寄付されましたか？",
+    "ngo_q2": "最も多くの人の生活を改善しているプログラムはどれですか？",
+    "ngo_q3": "予算は重点分野にどう配分されていますか？",
+    "ngo_dashboard": "インパクトダッシュボードを作成：月別寄付、プログラム別成果、重点分野別予算"
   }
 }

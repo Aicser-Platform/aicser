@@ -7867,7 +7867,9 @@
     "sheet_tab_profiling": "Profiling...",
     "sheet_tab_ingesting": "Ingesting...",
     "active_sheet": "Active sheet",
-    "dataset_source": "Source dataset"
+    "dataset_source": "Source dataset",
+    "add_sample_for_business": "Beispieldaten für diese Art von Unternehmen hinzufügen",
+    "add_sample_for_business_hint": "Passende Fragen warten in Ask. Jederzeit wieder entfernbar."
   },
   "onboarding_guide_ui": {
     "welcome_title": "Willkommen im Dashboard-Studio",
@@ -23736,5 +23738,42 @@
     "backup_off": "Not allowed",
     "admins_only": "Only owners and admins can change these.",
     "saved": "Drive rules saved."
+  },
+  "industry_templates": {
+    "shop_label": "Laden oder Onlineshop",
+    "shop_q1": "Wie hoch war der Gesamtumsatz pro Monat?",
+    "shop_q2": "Welche Produktkategorien verkaufen sich am besten?",
+    "shop_q3": "Aus welchen Ländern kommen meine besten Kunden?",
+    "shop_dashboard": "Erstelle ein Verkaufs-Dashboard: Monatsumsatz, Top-Kategorien und Bestellungen nach Status",
+    "stores_label": "Filialen und Lager",
+    "stores_q1": "Welche Produkte liegen unter ihrem Meldebestand?",
+    "stores_q2": "Welcher Spediteur ist am häufigsten verspätet?",
+    "stores_q3": "Wie hoch sind die Frachtkosten pro Monat?",
+    "stores_dashboard": "Erstelle ein Lager-Dashboard: nachzubestellende Artikel, verspätete Lieferungen nach Spediteur und Frachtkosten pro Monat",
+    "clinic_label": "Klinik",
+    "clinic_q1": "Wie viele Besuche gab es pro Monat, nach Besuchsart?",
+    "clinic_q2": "Welche Abteilung hat die längsten Wartezeiten?",
+    "clinic_q3": "Wie hoch sind die durchschnittlichen Kosten pro Besuch je Abteilung?",
+    "clinic_dashboard": "Erstelle ein Klinik-Dashboard: Besuche pro Monat, Wartezeiten nach Abteilung und Kosten pro Besuch",
+    "school_label": "Schule",
+    "school_q1": "Wie hoch ist die Durchschnittsnote in jedem Fach?",
+    "school_q2": "Welche Klassenstufe hat die geringste Anwesenheit?",
+    "school_q3": "Wie haben sich die Noten von Halbjahr zu Halbjahr verändert?",
+    "school_dashboard": "Erstelle ein Schul-Dashboard: Noten nach Fach, Anwesenheit nach Klassenstufe und Noten nach Halbjahr",
+    "hotel_label": "Hotel oder Pension",
+    "hotel_q1": "Wie viele Nächte wurden pro Monat gebucht?",
+    "hotel_q2": "Welcher Buchungskanal bringt den meisten Umsatz?",
+    "hotel_q3": "Welche Hotels haben die meisten Stornierungen?",
+    "hotel_dashboard": "Erstelle ein Buchungs-Dashboard: Nächte pro Monat, Umsatz nach Kanal und Stornierungen nach Hotel",
+    "finance_label": "Finanzen und Buchhaltung",
+    "finance_q1": "Wie viel wurde pro Monat ausgegeben, nach Kontoart?",
+    "finance_q2": "Welche Kostenstelle gibt am meisten aus?",
+    "finance_q3": "Was sind die größten Ausgabenarten?",
+    "finance_dashboard": "Erstelle ein Finanz-Dashboard: Monatsbeträge nach Kontoart, Ausgaben nach Kostenstelle und größte Kosten",
+    "ngo_label": "NGO oder gemeinnützige Organisation",
+    "ngo_q1": "Wie viel wurde pro Monat gespendet, nach Spenderart?",
+    "ngo_q2": "Welche Programme verbessern die meisten Leben?",
+    "ngo_q3": "Wie verteilt sich das Budget auf die Schwerpunktbereiche?",
+    "ngo_dashboard": "Erstelle ein Wirkungs-Dashboard: Spenden pro Monat, Ergebnisse nach Programm und Budget nach Schwerpunktbereich"
   }
 }

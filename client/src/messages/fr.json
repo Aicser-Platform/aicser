@@ -7867,7 +7867,9 @@
     "sheet_tab_profiling": "Profiling...",
     "sheet_tab_ingesting": "Ingesting...",
     "active_sheet": "Active sheet",
-    "dataset_source": "Source dataset"
+    "dataset_source": "Source dataset",
+    "add_sample_for_business": "Ajouter des données d’exemple pour ce type d’activité",
+    "add_sample_for_business_hint": "Des questions écrites pour lui vous attendent dans Ask. Retirez-le quand vous voulez."
   },
   "onboarding_guide_ui": {
     "welcome_title": "Bienvenue dans Dashboard Studio",
@@ -23736,5 +23738,42 @@
     "backup_off": "Not allowed",
     "admins_only": "Only owners and admins can change these.",
     "saved": "Drive rules saved."
+  },
+  "industry_templates": {
+    "shop_label": "Boutique ou boutique en ligne",
+    "shop_q1": "Quel a été le total des ventes chaque mois ?",
+    "shop_q2": "Quelles catégories de produits se vendent le mieux ?",
+    "shop_q3": "De quels pays viennent mes meilleurs clients ?",
+    "shop_dashboard": "Crée un tableau de bord des ventes : ventes mensuelles, meilleures catégories et commandes par statut",
+    "stores_label": "Magasins et stock",
+    "stores_q1": "Quels produits sont sous leur seuil de réapprovisionnement ?",
+    "stores_q2": "Quel transporteur est le plus souvent en retard ?",
+    "stores_q3": "Combien coûte le fret chaque mois ?",
+    "stores_dashboard": "Crée un tableau de bord du stock : articles à réapprovisionner, expéditions en retard par transporteur et coût du fret par mois",
+    "clinic_label": "Clinique",
+    "clinic_q1": "Combien de consultations chaque mois, par type de consultation ?",
+    "clinic_q2": "Quel service a les attentes les plus longues ?",
+    "clinic_q3": "Quel est le coût moyen par consultation dans chaque service ?",
+    "clinic_dashboard": "Crée un tableau de bord de la clinique : consultations mensuelles, temps d’attente par service et coût par consultation",
+    "school_label": "École",
+    "school_q1": "Quelle est la note moyenne dans chaque matière ?",
+    "school_q2": "Quel niveau a l’assiduité la plus faible ?",
+    "school_q3": "Comment les notes ont-elles évolué d’un trimestre à l’autre ?",
+    "school_dashboard": "Crée un tableau de bord scolaire : notes par matière, assiduité par niveau et notes par trimestre",
+    "hotel_label": "Hôtel ou maison d’hôtes",
+    "hotel_q1": "Combien de nuits ont été réservées chaque mois ?",
+    "hotel_q2": "Quel canal de réservation rapporte le plus ?",
+    "hotel_q3": "Quels hôtels ont le plus d’annulations ?",
+    "hotel_dashboard": "Crée un tableau de bord des réservations : nuits par mois, revenus par canal et annulations par hôtel",
+    "finance_label": "Finance et comptabilité",
+    "finance_q1": "Combien a été dépensé chaque mois, par type de compte ?",
+    "finance_q2": "Quel centre de coûts dépense le plus ?",
+    "finance_q3": "Quelles sont les plus grosses catégories de dépenses ?",
+    "finance_dashboard": "Crée un tableau de bord financier : montants mensuels par type de compte, dépenses par centre de coûts et principaux coûts",
+    "ngo_label": "ONG ou association caritative",
+    "ngo_q1": "Combien a été donné chaque mois, par type de donateur ?",
+    "ngo_q2": "Quels programmes améliorent le plus de vies ?",
+    "ngo_q3": "Comment le budget est-il réparti entre les domaines d’action ?",
+    "ngo_dashboard": "Crée un tableau de bord d’impact : dons par mois, résultats par programme et budget par domaine d’action"
   }
 }

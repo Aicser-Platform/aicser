@@ -7867,7 +7867,9 @@
     "sheet_tab_profiling": "Profiling...",
     "sheet_tab_ingesting": "Ingesting...",
     "active_sheet": "Active sheet",
-    "dataset_source": "Source dataset"
+    "dataset_source": "Source dataset",
+    "add_sample_for_business": "Thêm dữ liệu mẫu cho loại hình kinh doanh này",
+    "add_sample_for_business_hint": "Các câu hỏi dành riêng cho nó đã sẵn sàng trong Ask. Có thể xóa bất cứ lúc nào."
   },
   "onboarding_guide_ui": {
     "welcome_title": "Chào mừng đến với Dashboard Studio",
@@ -23736,5 +23738,42 @@
     "backup_off": "Not allowed",
     "admins_only": "Only owners and admins can change these.",
     "saved": "Drive rules saved."
+  },
+  "industry_templates": {
+    "shop_label": "Cửa hàng hoặc cửa hàng trực tuyến",
+    "shop_q1": "Tổng doanh số mỗi tháng là bao nhiêu?",
+    "shop_q2": "Danh mục sản phẩm nào bán chạy nhất?",
+    "shop_q3": "Khách hàng tốt nhất của tôi đến từ những quốc gia nào?",
+    "shop_dashboard": "Tạo bảng điều khiển bán hàng: doanh số theo tháng, danh mục hàng đầu và đơn hàng theo trạng thái",
+    "stores_label": "Cửa hàng và tồn kho",
+    "stores_q1": "Sản phẩm nào đang dưới mức đặt hàng lại?",
+    "stores_q2": "Đơn vị vận chuyển nào trễ nhiều nhất?",
+    "stores_q3": "Chi phí vận chuyển mỗi tháng là bao nhiêu?",
+    "stores_dashboard": "Tạo bảng điều khiển tồn kho: hàng cần đặt lại, giao hàng trễ theo đơn vị vận chuyển và chi phí vận chuyển theo tháng",
+    "clinic_label": "Phòng khám",
+    "clinic_q1": "Mỗi tháng có bao nhiêu lượt khám, theo loại khám?",
+    "clinic_q2": "Khoa nào phải chờ lâu nhất?",
+    "clinic_q3": "Chi phí trung bình mỗi lượt khám ở từng khoa là bao nhiêu?",
+    "clinic_dashboard": "Tạo bảng điều khiển phòng khám: lượt khám theo tháng, thời gian chờ theo khoa và chi phí mỗi lượt khám",
+    "school_label": "Trường học",
+    "school_q1": "Điểm trung bình của từng môn là bao nhiêu?",
+    "school_q2": "Khối lớp nào có tỷ lệ chuyên cần thấp nhất?",
+    "school_q3": "Điểm số thay đổi thế nào qua từng học kỳ?",
+    "school_dashboard": "Tạo bảng điều khiển trường học: điểm theo môn, chuyên cần theo khối và điểm theo học kỳ",
+    "hotel_label": "Khách sạn hoặc nhà nghỉ",
+    "hotel_q1": "Mỗi tháng có bao nhiêu đêm được đặt?",
+    "hotel_q2": "Kênh đặt phòng nào mang lại doanh thu cao nhất?",
+    "hotel_q3": "Khách sạn nào bị hủy nhiều nhất?",
+    "hotel_dashboard": "Tạo bảng điều khiển đặt phòng: số đêm theo tháng, doanh thu theo kênh và lượt hủy theo khách sạn",
+    "finance_label": "Tài chính và kế toán",
+    "finance_q1": "Mỗi tháng đã chi bao nhiêu, theo loại tài khoản?",
+    "finance_q2": "Trung tâm chi phí nào chi nhiều nhất?",
+    "finance_q3": "Những khoản chi lớn nhất là gì?",
+    "finance_dashboard": "Tạo bảng điều khiển tài chính: số tiền hàng tháng theo loại tài khoản, chi tiêu theo trung tâm chi phí và các chi phí lớn nhất",
+    "ngo_label": "Tổ chức phi lợi nhuận hoặc từ thiện",
+    "ngo_q1": "Mỗi tháng nhận được bao nhiêu tiền quyên góp, theo loại nhà tài trợ?",
+    "ngo_q2": "Chương trình nào cải thiện cuộc sống của nhiều người nhất?",
+    "ngo_q3": "Ngân sách được phân bổ thế nào giữa các lĩnh vực trọng tâm?",
+    "ngo_dashboard": "Tạo bảng điều khiển tác động: quyên góp theo tháng, kết quả theo chương trình và ngân sách theo lĩnh vực"
   }
 }

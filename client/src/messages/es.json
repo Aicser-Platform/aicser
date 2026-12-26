@@ -7867,7 +7867,9 @@
     "sheet_tab_profiling": "Profiling...",
     "sheet_tab_ingesting": "Ingesting...",
     "active_sheet": "Active sheet",
-    "dataset_source": "Source dataset"
+    "dataset_source": "Source dataset",
+    "add_sample_for_business": "Añadir datos de ejemplo para este tipo de negocio",
+    "add_sample_for_business_hint": "Las preguntas pensadas para él te esperan en Ask. Puedes quitarlo cuando quieras."
   },
   "onboarding_guide_ui": {
     "welcome_title": "Bienvenido a Dashboard Studio",
@@ -23736,5 +23738,42 @@
     "backup_off": "Not allowed",
     "admins_only": "Only owners and admins can change these.",
     "saved": "Drive rules saved."
+  },
+  "industry_templates": {
+    "shop_label": "Tienda o tienda en línea",
+    "shop_q1": "¿Cuánto se vendió en total cada mes?",
+    "shop_q2": "¿Qué categorías de productos se venden más?",
+    "shop_q3": "¿De qué países son mis mejores clientes?",
+    "shop_dashboard": "Crea un panel de ventas: ventas mensuales, categorías principales y pedidos por estado",
+    "stores_label": "Tiendas e inventario",
+    "stores_q1": "¿Qué productos están por debajo de su punto de reorden?",
+    "stores_q2": "¿Qué transportista llega tarde con más frecuencia?",
+    "stores_q3": "¿Cuánto cuesta el flete cada mes?",
+    "stores_dashboard": "Crea un panel de inventario: artículos por reponer, envíos retrasados por transportista y costo de flete por mes",
+    "clinic_label": "Clínica",
+    "clinic_q1": "¿Cuántas consultas hubo cada mes, por tipo de consulta?",
+    "clinic_q2": "¿Qué departamento tiene las esperas más largas?",
+    "clinic_q3": "¿Cuál es el costo promedio por consulta en cada departamento?",
+    "clinic_dashboard": "Crea un panel de la clínica: consultas mensuales, tiempos de espera por departamento y costo por consulta",
+    "school_label": "Escuela",
+    "school_q1": "¿Cuál es la calificación promedio en cada materia?",
+    "school_q2": "¿Qué grado tiene la asistencia más baja?",
+    "school_q3": "¿Cómo han cambiado las calificaciones de un periodo a otro?",
+    "school_dashboard": "Crea un panel escolar: calificaciones por materia, asistencia por grado y calificaciones por periodo",
+    "hotel_label": "Hotel o casa de huéspedes",
+    "hotel_q1": "¿Cuántas noches se reservaron cada mes?",
+    "hotel_q2": "¿Qué canal de reservas genera más ingresos?",
+    "hotel_q3": "¿Qué hoteles tienen más cancelaciones?",
+    "hotel_dashboard": "Crea un panel de reservas: noches por mes, ingresos por canal y cancelaciones por hotel",
+    "finance_label": "Finanzas y contabilidad",
+    "finance_q1": "¿Cuánto se gastó cada mes, por tipo de cuenta?",
+    "finance_q2": "¿Qué centro de costos gasta más?",
+    "finance_q3": "¿Cuáles son los mayores tipos de gasto?",
+    "finance_dashboard": "Crea un panel financiero: importes mensuales por tipo de cuenta, gasto por centro de costos y principales costos",
+    "ngo_label": "ONG u organización benéfica",
+    "ngo_q1": "¿Cuánto se donó cada mes, por tipo de donante?",
+    "ngo_q2": "¿Qué programas mejoran más vidas?",
+    "ngo_q3": "¿Cómo se reparte el presupuesto entre las áreas de enfoque?",
+    "ngo_dashboard": "Crea un panel de impacto: donaciones por mes, resultados por programa y presupuesto por área de enfoque"
   }
 }

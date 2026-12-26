@@ -98,7 +98,8 @@ export const INDUSTRY_TEMPLATES: IndustryTemplate[] = [
 export const industryTemplate = (id: string | null | undefined): IndustryTemplate | null =>
   INDUSTRY_TEMPLATES.find((t) => t.id === id) ?? null;
 
-const forDomain = (domain: string | null | undefined): IndustryTemplate | null =>
+/** The business whose sample is this domain (a cloud sample source names its domain). */
+export const industryForDomain = (domain: string | null | undefined): IndustryTemplate | null =>
   INDUSTRY_TEMPLATES.find((t) => t.domain === domain) ?? null;
 
 /** Sample tables on this computer are named `sample_<domain>_<table>` (Rust `local_data::sample`, built in DuckDB). */
@@ -120,13 +121,13 @@ export function questionsToOffer<T extends { name: string }>(
 ): string[] {
   const offer = (t: IndustryTemplate) => [...t.questions, t.dashboard];
   if (options.sampleDomain !== undefined && options.sampleDomain !== null) {
-    const t = forDomain(options.sampleDomain);
+    const t = industryForDomain(options.sampleDomain);
     return t ? offer(t) : fallback(tables);
   }
   const own = tables.filter((t) => !isSampleTable(t.name));
   if (own.length) return fallback(own);
   const present = new Set(tables.map((t) => domainOf(t.name)).filter((d): d is string => d !== null));
   const domain = options.chosen && present.has(options.chosen.domain) ? options.chosen.domain : [...present][0];
-  const t = present.size > 0 ? forDomain(domain) : null;
+  const t = present.size > 0 ? industryForDomain(domain) : null;
   return t ? offer(t) : fallback(tables);
 }

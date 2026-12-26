@@ -7867,7 +7867,9 @@
     "sheet_tab_profiling": "Profiling...",
     "sheet_tab_ingesting": "Ingesting...",
     "active_sheet": "Active sheet",
-    "dataset_source": "Source dataset"
+    "dataset_source": "Source dataset",
+    "add_sample_for_business": "为此类业务添加示例数据",
+    "add_sample_for_business_hint": "为其编写的问题已在 Ask 中准备好。可随时移除。"
   },
   "onboarding_guide_ui": {
     "welcome_title": "欢迎使用 Dashboard Studio",
@@ -23736,5 +23738,42 @@
     "backup_off": "Not allowed",
     "admins_only": "Only owners and admins can change these.",
     "saved": "Drive rules saved."
+  },
+  "industry_templates": {
+    "shop_label": "商店或网店",
+    "shop_q1": "每月总销售额是多少？",
+    "shop_q2": "哪些产品类别卖得最好？",
+    "shop_q3": "我最好的客户来自哪些国家？",
+    "shop_dashboard": "创建销售仪表板：月度销售额、热门类别和各状态订单",
+    "stores_label": "门店与库存",
+    "stores_q1": "哪些产品低于再订货点？",
+    "stores_q2": "哪家承运商最常延误？",
+    "stores_q3": "每月运费是多少？",
+    "stores_dashboard": "创建库存仪表板：待补货商品、各承运商延误发货和每月运费",
+    "clinic_label": "诊所",
+    "clinic_q1": "每月按就诊类型有多少次就诊？",
+    "clinic_q2": "哪个科室等待时间最长？",
+    "clinic_q3": "各科室每次就诊的平均费用是多少？",
+    "clinic_dashboard": "创建诊所仪表板：月度就诊、各科室等待时间和每次就诊费用",
+    "school_label": "学校",
+    "school_q1": "各科目的平均分是多少？",
+    "school_q2": "哪个年级的出勤率最低？",
+    "school_q3": "各学期的成绩有何变化？",
+    "school_dashboard": "创建学校仪表板：各科成绩、各年级出勤率和各学期成绩",
+    "hotel_label": "酒店或民宿",
+    "hotel_q1": "每月预订了多少间夜？",
+    "hotel_q2": "哪个预订渠道带来的收入最多？",
+    "hotel_q3": "哪些酒店取消最多？",
+    "hotel_dashboard": "创建预订仪表板：每月间夜数、各渠道收入和各酒店取消数",
+    "finance_label": "财务与会计",
+    "finance_q1": "每月按科目类型支出多少？",
+    "finance_q2": "哪个成本中心支出最多？",
+    "finance_q3": "最大的支出类别有哪些？",
+    "finance_dashboard": "创建财务仪表板：按科目类型的月度金额、各成本中心支出和最大成本",
+    "ngo_label": "非营利组织或慈善机构",
+    "ngo_q1": "每月按捐赠者类型收到多少捐款？",
+    "ngo_q2": "哪些项目改善了最多人的生活？",
+    "ngo_q3": "预算如何在各重点领域分配？",
+    "ngo_dashboard": "创建影响力仪表板：每月捐款、各项目成果和各重点领域预算"
   }
 }
