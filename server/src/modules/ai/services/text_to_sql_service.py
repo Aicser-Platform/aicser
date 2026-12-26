@@ -167,7 +167,9 @@ def build_messages(question: str, schema: dict[str, Any], dialect: str) -> list[
         "Never write INSERT/UPDATE/DELETE/DROP/ALTER/CREATE.\n"
         "- Use only the given tables and columns; do not invent names.\n"
         "- JOIN only when both tables list the same key column. Never invent a column to force a JOIN.\n"
-        "- Add a reasonable LIMIT when the question implies a preview.\n\n"
+        "- Add a reasonable LIMIT when the question implies a preview.\n"
+        "- For the most, least, highest or lowest, never cut the result to one row: order the groups by the "
+        "value (LIMIT 10 at most) so ties stay visible.\n\n"
         f"Schema:\n{render_schema(schema, question=question)}"
     )
     return [
