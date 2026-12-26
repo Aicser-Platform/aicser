@@ -97,6 +97,9 @@ const IntegrationTab = nextDynamic((() => import('@/ee-lazy/IntegrationSettingsT
 const AccessOverviewTab = nextDynamic(() => import('./components/AccessOverviewTab').then((m) => m.AccessOverviewTab), {
   ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
+const PrivateProjectsTab = nextDynamic((() => import('@/ee-lazy/PrivateProjectsTab').then((m) => ({ default: m.PrivateProjectsTab }))) as any, {
+  ssr: false, loading: () => <SettingsTabLoading />,
+}) as React.ComponentType<TabComponentProps>;
 const SignInPolicyTab = nextDynamic(() => import('./components/SignInPolicyTab').then((m) => m.SignInPolicyTab), {
   ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
@@ -376,9 +379,18 @@ const NAV_GROUPS: NavGroup[] = [
         label: 'Sign-in and sessions',
         icon: <ShieldCheck />,
         eeOnly: true,
-        requiredPermission: Permission.ORG_MANAGE_USERS,
+        requiredPermission: Permission.ORG_MANAGE_SECURITY,
         component: SignInPolicyTab,
         description: 'Require two-step sign-in, limit session length and idle time, allow only your networks',
+      },
+      {
+        key: 'private-projects',
+        label: 'Private projects',
+        icon: <Lock />,
+        eeOnly: true,
+        requiredPermission: [Permission.ORG_MANAGE_SECURITY, Permission.ORG_REVIEW_PRIVATE, Permission.ORG_MANAGE_USERS],
+        component: PrivateProjectsTab,
+        description: "Members' own spaces: who may open them, and who receives them when someone leaves",
       },
       {
         key: 'identity',

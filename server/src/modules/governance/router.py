@@ -30,6 +30,9 @@ from src.modules.data.services.governed_sql import caller_from_token
 
 router = APIRouter()
 
+# Roles reviewed as privileged access (SOC 2 CC6.2): every admin role, narrow ones included.
+PRIVILEGED_ROLES = ("org_owner", "org_admin", "org_security_admin", "org_people_admin", "org_billing_admin")
+
 
 def _counts(rows) -> Dict[str, int]:
     return {str(k): int(v) for k, v in rows}
@@ -127,14 +130,14 @@ async def access_review(
     links, embeds, partner data shares, API keys, organization agents. Admins only."""
     from sqlalchemy import text
 
-    from src.modules.authentication.rbac.guard import require_permission
+    from src.modules.authentication.rbac.guard import require_any_permission
 
     from src.modules.data.services.governed_sql import resolve_organization
 
     caller = await resolve_organization(caller_from_token(current_token, project_id), db)
     if not caller.organization_id:
         return {"people": [], "outside": {}, "totals": {}}
-    await require_permission(caller.user_id, "org:manage_users", organization_id=caller.organization_id)
+    await require_any_permission(caller.user_id, ("org:manage_users", "org:manage_security"), organization_id=caller.organization_id)
     return {**await access_snapshot(db, str(caller.organization_id)), "last_review": await last_review(db, str(caller.organization_id))}
 
 
@@ -153,7 +156,8 @@ async def access_snapshot(db: AsyncSession, organization_id: str) -> Dict[str, A
                (SELECT r.name FROM user_roles x JOIN roles r ON r.id = x.role_id
                  WHERE x.user_id = u.id AND x.organization_id = CAST(:o AS uuid) AND x.project_id IS NULL
                    AND x.is_active AND NOT x.is_deleted
-                 ORDER BY CASE r.name WHEN 'org_owner' THEN 0 WHEN 'org_admin' THEN 1 WHEN 'org_member' THEN 2 ELSE 3 END
+                 ORDER BY CASE r.name WHEN 'org_owner' THEN 0 WHEN 'org_admin' THEN 1 WHEN 'org_security_admin' THEN 2
+                   WHEN 'org_people_admin' THEN 3 WHEN 'org_billing_admin' THEN 4 WHEN 'org_member' THEN 5 ELSE 6 END
                  LIMIT 1) AS org_role,
                (SELECT count(DISTINCT x.project_id) FROM user_roles x JOIN projects pr ON pr.id = x.project_id
                  WHERE x.user_id = u.id AND pr.organization_id = CAST(:o AS uuid) AND x.is_active AND NOT x.is_deleted) AS projects,
@@ -182,7 +186,7 @@ async def access_snapshot(db: AsyncSession, organization_id: str) -> Dict[str, A
         uid = str(r["user_id"])
         last = r["last_active"]
         flags = []
-        if r["org_role"] in ("org_owner", "org_admin"):
+        if r["org_role"] in PRIVILEGED_ROLES:
             flags.append("admin")
         if not r["two_step"]:
             flags.append("no_two_step")
@@ -264,14 +268,14 @@ async def why_access(
 ) -> Dict[str, Any]:
     """Why a person can (or can't) open one dashboard, chart, data source or app: ownership, a public link, their
     organization and project roles and which of them carries the permission, each with where it is changed. Admins."""
-    from src.modules.authentication.rbac.guard import require_permission
+    from src.modules.authentication.rbac.guard import require_any_permission
     from src.modules.data.services.governed_sql import resolve_organization
     from src.modules.governance.why import explain
 
     caller = await resolve_organization(caller_from_token(current_token, None), db)
     if not caller.organization_id:
         return {"found": False, "reason": "Join or create an organization first."}
-    await require_permission(caller.user_id, "org:manage_users", organization_id=caller.organization_id)
+    await require_any_permission(caller.user_id, ("org:manage_users", "org:manage_security"), organization_id=caller.organization_id)
     return await explain(kind, resource_id, person_id, str(caller.organization_id))
 
 
@@ -283,14 +287,14 @@ async def complete_access_review(
 ) -> Dict[str, Any]:
     """Sign off an access review: what was reviewed (counts and flags at this moment), by whom, the changes made and
     notes. The record is an audit event, the evidence a SOC 2 or ISO 27001 auditor asks for each period."""
-    from src.modules.authentication.rbac.guard import require_permission
+    from src.modules.authentication.rbac.guard import require_any_permission
     from src.modules.data.services.governed_sql import resolve_organization
     from src.shared.middleware.audit_logger import log_audit_event
 
     caller = await resolve_organization(caller_from_token(current_token, None), db)
     if not caller.organization_id:
         return {"ok": False}
-    await require_permission(caller.user_id, "org:manage_users", organization_id=caller.organization_id)
+    await require_any_permission(caller.user_id, ("org:manage_users", "org:manage_security"), organization_id=caller.organization_id)
     snap = await access_snapshot(db, str(caller.organization_id))
     flagged = [{"email": x["email"], "flags": x["flags"]} for x in snap["people"] if set(x["flags"]) - {"admin"}]
     await log_audit_event("access_review_completed", category="security", user_id=str(caller.user_id),
