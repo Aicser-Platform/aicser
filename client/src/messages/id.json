@@ -10884,7 +10884,8 @@
       "location_hosted": "Di-host di {region}",
       "location_not_declared": "Negara hosting belum dinyatakan oleh operator (DATA_REGION)",
       "location_verify": "(konfirmasikan dengan penasihat Anda)",
-      "location_mismatch": "Instalasi ini di-host di {region}, tetapi aturan {country} mungkin mewajibkan sebagian data tetap di {country}. Gunakan hosting di sana atau simpan aplikasi terkait di basis data Anda sendiri di {country}."
+      "location_mismatch": "Instalasi ini di-host di {region}, tetapi aturan {country} mungkin mewajibkan sebagian data tetap di {country}. Gunakan hosting di sana atau simpan aplikasi terkait di basis data Anda sendiri di {country}.",
+      "own_key": "kunci Anda"
     },
     "embed_download": "Pengunjung dapat mengunduh",
     "embed_download_help": "Apa pun yang ditampilkan halaman dapat disalin, jadi bagikan hanya yang siap Anda publikasikan. Unduhan data berisi hasil setiap grafik, hingga 2.000 baris.",
