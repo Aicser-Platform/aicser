@@ -15,6 +15,7 @@ import { Button } from '@/components/aicser-ui/button';
 import { Card, CardContent } from '@/components/aicser-ui/card';
 import { DescriptionList } from '@/components/aicser-ui/description-list';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import { DataUnderstandingCard } from '@/components/data/understanding/DataUnderstandingCard';
 
 const formatBytes = (size?: number): string | null => {
   if (!size) return null;
@@ -174,6 +175,16 @@ export const DataSourceOverviewTab: React.FC<{
           <DescriptionList items={items} columns={2} />
         </CardContent>
       </Card>
+      {dataSource?.id && type !== 'knowledge_base' ? (
+        <div className="mt-3">
+          <DataUnderstandingCard
+            dataSourceId={dataSource.id}
+            onOpenMetrics={isEnterpriseEdition && isModelEligibleDataSource(dataSource.type)
+              ? () => router.push(semanticLayerStudioHref(dataSource.id))
+              : undefined}
+          />
+        </div>
+      ) : null}
     </AicserUi>
   );
 };

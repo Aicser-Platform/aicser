@@ -51,7 +51,7 @@ import {
 } from './WarehouseConnectionFields';
 import { s3ProviderPreset, s3ProviderSelectOptions } from '@/constants/s3CompatibleProviders';
 import { notify } from '@/lib/ui/notify';
-import { hasS3CompatibleCredentials, parseGoogleSheetUrl, s3InteropStorageUri, type ConnectionConfig } from './connectionHelpers';
+import { hasS3CompatibleCredentials, parseGoogleSheetUrl, recogniseConnectionString, s3InteropStorageUri, type ConnectionConfig } from './connectionHelpers';
 import { useUiText } from '@/lib/i18n/uiText';
 const { Option } = Select;
 const { Panel } = Collapse;
@@ -2206,8 +2206,52 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
     }
   };
 
+  /** One way in: a pasted connection string opens its database form already filled; a dropped file goes
+   * straight to the upload step. Picking a type below works as before. */
+  const quickConnect = (text: string): boolean => {
+    const found = recogniseConnectionString(text);
+    if (!found) return false;
+    handleDataSourceTypeSelect('database');
+    parseConnectionUrl(found.url);
+    const db = /\/([^/?]+)(\?|$)/.exec(found.url.split('@').pop() ?? '')?.[1];
+    if (db) setDataSourceConfig((prev) => ({ ...prev, name: prev.name || decodeURIComponent(db) }));
+    return true;
+  };
+
+  const renderQuickConnect = () => (
+    <div
+      className="mb-4 rounded-lg border border-dashed p-3"
+      onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); }}
+      onDrop={(e) => {
+        const file = e.dataTransfer.files?.[0];
+        if (!file) return;
+        e.preventDefault();
+        handleDataSourceTypeSelect('file');
+        void handleFileUpload(file);
+      }}
+    >
+      <label htmlFor="quick-connect" className="mb-1.5 block text-sm text-muted-foreground">{t('quick_connect_label')}</label>
+      <Input
+        id="quick-connect"
+        autoComplete="off"
+        spellCheck={false}
+        placeholder={t('quick_connect_placeholder')}
+        style={{ fontFamily: 'monospace', fontSize: 12 }}
+        onPaste={(e: React.ClipboardEvent<HTMLInputElement>) => {
+          if (quickConnect(e.clipboardData.getData('text'))) e.preventDefault();
+        }}
+        onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+          if (e.key !== 'Enter') return;
+          const value = (e.target as HTMLInputElement).value;
+          if (value.trim() && !quickConnect(value)) message.warning(t('quick_connect_unknown'));
+        }}
+      />
+    </div>
+  );
+
   const renderDataSourceTypeSelection = () => (
     <div style={{ padding: '8px 0' }}>
+      {existingDataSource?.id ? null : renderQuickConnect()}
       <Title level={4} style={{ textAlign: 'center', marginBottom: '16px' }}>
         {t('choose_type_title')}
       </Title>

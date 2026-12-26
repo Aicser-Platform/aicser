@@ -117,3 +117,30 @@ export function hasS3CompatibleCredentials(
   }
   return false;
 }
+
+/** Database schemes a pasted connection string may start with, and the form they open. */
+const SCHEME_TYPES: Record<string, string> = {
+  postgres: 'postgresql',
+  postgresql: 'postgresql',
+  mysql: 'mysql',
+  mariadb: 'mysql',
+  mssql: 'sqlserver',
+  sqlserver: 'sqlserver',
+  clickhouse: 'clickhouse',
+  snowflake: 'snowflake',
+  redshift: 'redshift',
+};
+
+/** A pasted connection string, recognised: the database type it opens and the URL in the form the
+ * connection form parses (`postgres://` becomes `postgresql://`, drivers like `+psycopg2` are kept).
+ * Null when it isn't one. */
+export function recogniseConnectionString(text: string): { dbType: string; url: string } | null {
+  const raw = text.trim();
+  const m = /^([a-z][a-z0-9]*)(\+[a-z0-9_]+)?:\/\/(.+)$/i.exec(raw);
+  if (!m) return null;
+  const scheme = m[1].toLowerCase();
+  const dbType = SCHEME_TYPES[scheme];
+  if (!dbType || (!m[3].includes('@') && !/^[^/?]+[:/]/.test(m[3]))) return null;
+  const dialect = dbType === 'sqlserver' ? 'mssql' : dbType;
+  return { dbType, url: `${dialect}${m[2] ?? ''}://${m[3]}` };
+}

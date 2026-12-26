@@ -74,7 +74,6 @@ export const AgentMemoryTab          = (): null => null;
 export const AgentRulesTab           = (): null => null;
 export const AgentBudgetTab          = (): null => null;
 export const SemanticStudio          = (_props: AnyComponentProps): null => null;
-export const ConnectModelVisualizeWizard = (_props: AnyComponentProps): null => null;
 export const CitationSourcesStrip    = (_props: AnyComponentProps): null => null;
 export const ThoughtProcessDisplay   = (_props: AnyComponentProps): null => null;
 export const AppRegistrationPanel    = (_props: AnyComponentProps): null => null;

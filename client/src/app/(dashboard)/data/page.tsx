@@ -12,7 +12,6 @@ import { AicserUi } from '@/components/aicser-ui/scope';
 import { Alert } from '@/components/aicser-ui/alert';
 import { Badge } from '@/components/aicser-ui/badge';
 import { Button } from '@/components/aicser-ui/button';
-import { Card, CardContent } from '@/components/aicser-ui/card';
 import { Empty } from '@/components/aicser-ui/empty';
 import { Input } from '@/components/aicser-ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
@@ -27,11 +26,9 @@ import {
     parsePipelineExportPreset,
 } from '@/utils/pipelineWizardReturn';
 import {
-    CircleAlert,
     Database,
     Pencil,
     Plus,
-    ScanSearch,
     Search,
     ShieldCheck,
     Trash2,
@@ -77,16 +74,10 @@ import { useImpactConfirm } from '@/components/impact/impact';
 import { useTranslations } from 'next-intl';
 import { BypassIndicator } from './_components/BypassIndicator';
 import { semanticLayerStudioHref } from './sources/[id]/_components/tabParam';
+import { DataUnderstandingCard } from '@/components/data/understanding/DataUnderstandingCard';
 import { UiText } from '@/lib/i18n/uiText';
 
 const isEEEdition = ['enterprise', 'ee'].includes((process.env.NEXT_PUBLIC_EDITION || '').toLowerCase());
-
-const ConnectModelVisualizeWizard = nextDynamic(
-  () => isEEEdition
-    ? import('@/ee-lazy/ConnectModelVisualizeWizard').then((m) => m.ConnectModelVisualizeWizard)
-    : Promise.resolve(() => null as React.ReactElement | null),
-  { ssr: false },
-);
 
 const isSampleDataSource = (ds: { type?: string | null }) =>
     (ds.type || '').toLowerCase() === 'sample_duckdb';
@@ -135,19 +126,7 @@ const DataSourcesPage: React.FC = () => {
         if (tab === 'apps' || tab === 'integrations') setTypeFilter('apps');
     }, [searchParams]);
     const [pricingModalVisible, setPricingModalVisible] = useState(false);
-    const [profileDataSource, setProfileDataSource] = useState<DataSource | null>(null);
-    const [profileResult, setProfileResult] = useState<Record<string, unknown> | null>(null);
-    const [profileLoading, setProfileLoading] = useState(false);
-    // NOTE: no backend data-profiling/PII-scan endpoint exists yet - this drawer's UI
-    // (quality score, per-column PII table below) was built ahead of that endpoint and
-    // nothing currently opens it. Wiring a real scan here is a separate feature, not a
-    // bug fix, so this reports the honest current state instead of fabricating results.
-    const handleProfileDataSource = async (ds: DataSource) => {
-        setProfileLoading(true);
-        setProfileResult(null);
-        message.info(t('profile_not_yet_available', { name: ds.name }));
-        setProfileLoading(false);
-    };
+    const [justAdded, setJustAdded] = useState<{ id: string; name?: string; type?: string } | null>(null);
     const [tablePagination, setTablePagination] = useState({ current: 1, pageSize: 10 });
     const { dataSources, isLoading } = useDataSources();
     const projectSourceIds = useMemo(
@@ -646,143 +625,27 @@ const DataSourcesPage: React.FC = () => {
                         router.push(returnTo);
                         return;
                     }
-                    if (created?.id) {
-                        const isModelEligible = isModelEligibleDataSource(created.type);
-                        message.success(
-                            <AicserUi>
-                                <span>
-                                    {t('connected_success', { name: created.name || t('unknown') })}{' '}
-                                    {isModelEligible && (
-                                        <Button variant="link" size="sm" className="px-0" onClick={() => router.push(semanticLayerStudioHref(created.id))}>
-                                            {t('open_model')}
-                                        </Button>
-                                    )}
-                                    {' · '}
-                                    <Button variant="link" size="sm" className="px-0" onClick={() => router.push(`/chat?data_source_id=${encodeURIComponent(created.id)}`)}>
-                                        {t('open_ai_engine')}
-                                    </Button>
-                                </span>
-                            </AicserUi>,
-                            8,
-                        );
-                    }
+                    if (created?.id) setJustAdded({ id: String(created.id), name: created.name, type: created.type });
                 }}
                 existingDataSource={selectedDataSource}
             />
 
-            <Sheet open={!!profileDataSource} onOpenChange={(open) => { if (!open) { setProfileDataSource(null); setProfileResult(null); } }}>
-                <SheetContent className="w-full sm:max-w-[700px] data-[side=right]:sm:max-w-[700px]">
+            {/* Right after connecting or uploading: what Aicser understood, filling in as the background pass lands. */}
+            <Sheet open={!!justAdded} onOpenChange={(open) => { if (!open) setJustAdded(null); }}>
+                <SheetContent className="w-full sm:max-w-[560px] data-[side=right]:sm:max-w-[560px]">
                     <SheetHeader>
-                        <SheetTitle className="inline-flex items-center gap-2">
-                            <ScanSearch className="size-4 text-primary" />
-                            {t('profile_drawer_title', { name: profileDataSource?.name ?? '' })}
-                        </SheetTitle>
+                        <SheetTitle>{t('connected_success', { name: justAdded?.name || t('unknown') })}</SheetTitle>
                     </SheetHeader>
                     <div className="overflow-y-auto px-4 pb-4">
-                        {profileDataSource ? (
-                            <div className="mb-3 flex justify-end">
-                                <Button size="sm" variant="outline" disabled={profileLoading} onClick={() => handleProfileDataSource(profileDataSource)}>
-                                    {profileLoading ? <Spinner /> : <ScanSearch />}
-                                    {t('re_scan')}
-                                </Button>
-                            </div>
+                        {justAdded ? (
+                            <DataUnderstandingCard
+                                dataSourceId={justAdded.id}
+                                justAdded
+                                onOpenMetrics={isEEEdition && isModelEligibleDataSource(justAdded.type)
+                                    ? () => { setJustAdded(null); router.push(semanticLayerStudioHref(justAdded.id)); }
+                                    : undefined}
+                            />
                         ) : null}
-                        {profileLoading && (
-                            <div className="p-6">
-                                <AppLoadingIndicator variant="inline" tip={t('profiling_in_progress')} />
-                            </div>
-                        )}
-                        {!profileLoading && !profileResult && (
-                            <div className="p-10 text-center text-muted-foreground">{t('profile_click_scan')}</div>
-                        )}
-                        {!profileLoading && profileResult && (() => {
-                            const cols = (profileResult.columns as Record<string, unknown>[] | null) ?? [];
-                            const overallScore = typeof profileResult.quality_score === 'number' ? profileResult.quality_score : null;
-                            const piiCols = cols.filter((c) => c.pii_detected || (c.pii_types && (c.pii_types as string[]).length > 0));
-                            const highNullCols = cols.filter((c) => ((c.null_pct as number | undefined) ?? 0) > 0.5);
-                            const scoreClass = overallScore !== null && overallScore >= 0.8 ? 'text-emerald-600' : overallScore !== null && overallScore >= 0.5 ? 'text-amber-600' : 'text-destructive';
-                            return (
-                                <div className="flex flex-col gap-4">
-                                    <Card>
-                                        <CardContent>
-                                            <p className="mb-2 font-medium">{t('profile_summary')}</p>
-                                            <div className="flex flex-wrap gap-6">
-                                                <div>
-                                                    <div className="text-[11px] text-muted-foreground">{t('profile_quality_score')}</div>
-                                                    <div className={`text-[22px] font-bold ${scoreClass}`}>{overallScore !== null ? `${Math.round(overallScore * 100)}%` : '—'}</div>
-                                                </div>
-                                                <div>
-                                                    <div className="text-[11px] text-muted-foreground">{t('profile_columns')}</div>
-                                                    <div className="text-[22px] font-bold">{cols.length}</div>
-                                                </div>
-                                                {piiCols.length > 0 && (
-                                                    <div>
-                                                        <div className="text-[11px] text-muted-foreground">{t('profile_pii_cols')}</div>
-                                                        <div className="text-[22px] font-bold text-amber-600">{piiCols.length}</div>
-                                                    </div>
-                                                )}
-                                            </div>
-                                            {piiCols.length > 0 && (
-                                                <Alert className="mt-3" variant="warning" title={t('profile_pii_warning', { n: piiCols.length })}>
-                                                    {t('profile_pii_desc')}
-                                                </Alert>
-                                            )}
-                                        </CardContent>
-                                    </Card>
-                                    <Card>
-                                        <CardContent>
-                                            <p className="mb-2 font-medium">{t('profile_columns_detail')}</p>
-                                            <div className="overflow-x-auto">
-                                                <table className="w-full border-collapse text-xs">
-                                                    <thead>
-                                                        <tr className="border-b">
-                                                            {[t('col_name'), t('profile_type'), t('profile_null_pct'), t('profile_unique'), t('profile_quality'), t('profile_pii')].map((h) => (
-                                                                <th key={h} className="px-2 py-1.5 text-left font-semibold text-muted-foreground">{h}</th>
-                                                            ))}
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        {cols.map((col, i) => {
-                                                            const nullPct = typeof col.null_pct === 'number' ? `${Math.round((col.null_pct as number) * 100)}%` : '—';
-                                                            const colScore = typeof col.quality_score === 'number' ? Math.round((col.quality_score as number) * 100) : null;
-                                                            const piiTypes = (col.pii_types as string[] | undefined) || [];
-                                                            const hasPii = Boolean(col.pii_detected) || piiTypes.length > 0;
-                                                            return (
-                                                                <tr key={i} className={`border-b ${hasPii ? 'bg-amber-500/10' : ''}`}>
-                                                                    <td className="px-2 py-1 font-medium">{String(col.column || col.name || '')}</td>
-                                                                    <td className="px-2 py-1 font-mono text-[11px]">{String(col.type_inferred || '—')}</td>
-                                                                    <td className={`px-2 py-1 ${((col.null_pct as number | undefined) ?? 0) > 0.5 ? 'text-destructive' : ''}`}>{nullPct}</td>
-                                                                    <td className="px-2 py-1">{col.unique_count == null ? '—' : String(col.unique_count)}</td>
-                                                                    <td className="px-2 py-1">
-                                                                        {colScore !== null ? (
-                                                                            <Badge variant={colScore >= 80 ? 'default' : colScore >= 50 ? 'warning' : 'destructive'} className="text-[10px]">{colScore}%</Badge>
-                                                                        ) : '—'}
-                                                                    </td>
-                                                                    <td className="px-2 py-1">
-                                                                        {hasPii ? (
-                                                                            <span className="flex flex-wrap gap-1">
-                                                                                {piiTypes.slice(0, 3).map((p) => (
-                                                                                    <Badge key={p} variant="warning" className="text-[10px]"><CircleAlert className="size-3" />{p}</Badge>
-                                                                                ))}
-                                                                            </span>
-                                                                        ) : <Badge variant="outline" className="text-[10px]"><UiText s="Clean" /></Badge>}
-                                                                    </td>
-                                                                </tr>
-                                                            );
-                                                        })}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        </CardContent>
-                                    </Card>
-                                    {highNullCols.length > 0 && (
-                                        <Alert variant="info" title={t('profile_high_null_warning', { n: highNullCols.length })}>
-                                            {highNullCols.map((c) => String(c.column || c.name)).join(', ')}
-                                        </Alert>
-                                    )}
-                                </div>
-                            );
-                        })()}
                     </div>
                 </SheetContent>
             </Sheet>
