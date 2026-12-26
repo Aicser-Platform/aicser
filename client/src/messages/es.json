@@ -8172,7 +8172,8 @@
     "trial_failed": "No se pudo iniciar la prueba. Inténtalo de nuevo.",
     "trial_started": "Tu prueba de {plan} ha comenzado.",
     "portal_failed": "No se pudo abrir la página de facturación. Inténtalo de nuevo.",
-    "regional_note": "Precios para tu país: {pct}% de descuento en planes y puestos."
+    "regional_note": "Precios para tu país: {pct}% de descuento en planes y puestos.",
+    "regional_set_country": "Indica el país de tu empresa en Ajustes › Organización para ver tu precio local."
   },
   "profile": {
     "title": "Mi Perfil",
@@ -11467,7 +11468,8 @@
       "col_reference": "Referencia",
       "col_amount": "Importe",
       "failed": "No se pudo guardar",
-      "load_failed": "No se pudo cargar el programa de socios"
+      "load_failed": "No se pudo cargar el programa de socios",
+      "terms_returns": "Los reembolsos y las disputas de tarjeta se descuentan de lo que ganas. Los pagos empiezan a partir de {min}."
     }
   },
   "settings_appearance": {

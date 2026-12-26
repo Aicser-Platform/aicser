@@ -8172,7 +8172,8 @@
     "trial_failed": "无法开始试用。请重试。",
     "trial_started": "您的 {plan} 试用已开始。",
     "portal_failed": "无法打开账单页面。请重试。",
-    "regional_note": "您所在国家/地区的价格：套餐和席位优惠 {pct}%。"
+    "regional_note": "您所在国家/地区的价格：套餐和席位优惠 {pct}%。",
+    "regional_set_country": "在 设置 › 组织 中设置公司所在国家/地区，即可查看本地价格。"
   },
   "profile": {
     "title": "个人中心",
@@ -11467,7 +11468,8 @@
       "col_reference": "参考号",
       "col_amount": "金额",
       "failed": "无法保存",
-      "load_failed": "无法加载合作伙伴计划"
+      "load_failed": "无法加载合作伙伴计划",
+      "terms_returns": "退款和银行卡争议将从您的收益中扣除。结算起付金额为 {min}。"
     }
   },
   "settings_appearance": {

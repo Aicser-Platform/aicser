@@ -27,6 +27,7 @@ def upgrade() -> None:
             paid_at TIMESTAMPTZ NOT NULL DEFAULT now(),
             reference TEXT,
             recorded_by UUID,
+            recorded_by_name TEXT,
             created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )
     """)

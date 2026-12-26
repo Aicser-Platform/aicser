@@ -8172,7 +8172,8 @@
     "trial_failed": "Không thể bắt đầu dùng thử. Hãy thử lại.",
     "trial_started": "Bản dùng thử {plan} đã bắt đầu.",
     "portal_failed": "Không thể mở trang thanh toán. Hãy thử lại.",
-    "regional_note": "Giá cho quốc gia của bạn: giảm {pct}% cho gói và chỗ ngồi."
+    "regional_note": "Giá cho quốc gia của bạn: giảm {pct}% cho gói và chỗ ngồi.",
+    "regional_set_country": "Đặt quốc gia của công ty trong Cài đặt › Tổ chức để xem giá tại nơi bạn."
   },
   "profile": {
     "title": "Hồ sơ cá nhân",
@@ -11467,7 +11468,8 @@
       "col_reference": "Tham chiếu",
       "col_amount": "Số tiền",
       "failed": "Không thể lưu",
-      "load_failed": "Không thể tải chương trình đối tác"
+      "load_failed": "Không thể tải chương trình đối tác",
+      "terms_returns": "Hoàn tiền và tranh chấp thẻ được trừ vào khoản bạn nhận. Chi trả bắt đầu từ {min}."
     }
   },
   "settings_appearance": {

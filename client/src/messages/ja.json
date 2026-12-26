@@ -8172,7 +8172,8 @@
     "trial_failed": "トライアルを開始できませんでした。もう一度お試しください。",
     "trial_started": "{plan} のトライアルを開始しました。",
     "portal_failed": "お支払いページを開けませんでした。もう一度お試しください。",
-    "regional_note": "お住まいの国の価格：プランとシートが {pct}% オフ。"
+    "regional_note": "お住まいの国の価格：プランとシートが {pct}% オフ。",
+    "regional_set_country": "設定 › 組織 で会社の国を設定すると、お住まいの地域の価格が表示されます。"
   },
   "profile": {
     "title": "プロフィール",
@@ -11467,7 +11468,8 @@
       "col_reference": "参照番号",
       "col_amount": "金額",
       "failed": "保存できませんでした",
-      "load_failed": "パートナープログラムを読み込めませんでした"
+      "load_failed": "パートナープログラムを読み込めませんでした",
+      "terms_returns": "返金とカードの異議申し立ては獲得額から差し引かれます。支払いは {min} から行われます。"
     }
   },
   "settings_appearance": {

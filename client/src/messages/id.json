@@ -8172,7 +8172,8 @@
     "trial_failed": "Uji coba tidak dapat dimulai. Coba lagi.",
     "trial_started": "Uji coba {plan} Anda sudah dimulai.",
     "portal_failed": "Halaman tagihan tidak dapat dibuka. Coba lagi.",
-    "regional_note": "Harga untuk negara Anda: diskon {pct}% untuk paket dan kursi."
+    "regional_note": "Harga untuk negara Anda: diskon {pct}% untuk paket dan kursi.",
+    "regional_set_country": "Atur negara perusahaan Anda di Pengaturan › Organisasi untuk melihat harga lokal Anda."
   },
   "profile": {
     "title": "Profil",
@@ -11467,7 +11468,8 @@
       "col_reference": "Referensi",
       "col_amount": "Jumlah",
       "failed": "Tidak dapat menyimpan",
-      "load_failed": "Tidak dapat memuat program mitra"
+      "load_failed": "Tidak dapat memuat program mitra",
+      "terms_returns": "Pengembalian dana dan sengketa kartu dikurangkan dari pendapatan Anda. Pencairan mulai dari {min}."
     }
   },
   "settings_appearance": {

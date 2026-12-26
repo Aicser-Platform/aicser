@@ -8172,7 +8172,8 @@
     "trial_failed": "The trial couldn't start. Please try again.",
     "trial_started": "Your {plan} trial has started.",
     "portal_failed": "The billing page couldn't open. Please try again.",
-    "regional_note": "Prices for your country: {pct}% off plans and seats."
+    "regional_note": "Prices for your country: {pct}% off plans and seats.",
+    "regional_set_country": "Set your company's country in Settings › Organization to see your local price."
   },
   "profile": {
     "title": "Profile",
@@ -11467,7 +11468,8 @@
       "col_reference": "Reference",
       "col_amount": "Amount",
       "failed": "Couldn't save",
-      "load_failed": "Couldn't load the partner programme"
+      "load_failed": "Couldn't load the partner programme",
+      "terms_returns": "Refunds and card disputes come off what you earn. Payouts start from {min}."
     }
   },
   "settings_appearance": {

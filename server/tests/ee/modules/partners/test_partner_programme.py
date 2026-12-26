@@ -19,8 +19,21 @@ def test_commission_counts_each_currency_and_holds_recent_payments():
         {"amount": 400000, "currency": "KHR", "paid_at": NOW - timedelta(days=60)},
     ]
     out = S.commission_of(pays, 20, now=NOW)
-    assert out["USD"] == {"paid": 150.0, "commission": 30.0, "payable": 20.0}
+    assert out["USD"] == {"paid": 150.0, "returned": 0.0, "commission": 30.0, "payable": 20.0}
     assert out["KHR"]["payable"] == 80000.0
+
+
+def test_money_returned_comes_off_at_once_and_can_leave_a_balance_to_carry():
+    pays = [
+        {"amount": 100, "currency": "USD", "paid_at": NOW - timedelta(days=45)},
+        {"amount": -100, "currency": "USD", "paid_at": NOW - timedelta(days=1)},  # refunded yesterday
+        {"amount": 50, "currency": "USD", "paid_at": NOW - timedelta(days=2)},  # still on hold
+    ]
+    out = S.commission_of(pays, 20, now=NOW)
+    assert out["USD"]["returned"] == 100.0 and out["USD"]["commission"] == 10.0
+    assert out["USD"]["payable"] == 0.0  # the refund came off before the new payment cleared the hold
+    paid_out_already = S.commission_of(pays[1:], 20, now=NOW)  # its first payment's commission went out last month
+    assert paid_out_already["USD"]["payable"] == -20.0
 
 
 def test_terms_come_from_settings_within_bounds(monkeypatch):
@@ -98,6 +111,7 @@ async def test_staff_changes_are_checked():
 @pytest.mark.asyncio
 async def test_a_payout_never_exceeds_what_is_payable():
     owed = {"totals": {"USD": {"balance": 40.0}}}
+    owed["partner"] = {"status": "approved"}
     with patch.object(S, "_statement", AsyncMock(return_value=owed)):
         with pytest.raises(S.PartnerError):
             await S.operator_payout("org-1", "staff", 40.01, "usd", "TX-1")
@@ -105,6 +119,44 @@ async def test_a_payout_never_exceeds_what_is_payable():
             await S.operator_payout("org-1", "staff", 10, "KHR", "TX-2")  # nothing payable in that currency
 
 
-def test_staff_routes_go_through_the_operator_gate():
+@pytest.mark.asyncio
+async def test_no_payout_below_the_minimum_or_to_a_paused_partner(monkeypatch):
+    monkeypatch.setenv("PARTNER_MIN_PAYOUT", "50")
+    small = {"partner": {"status": "approved"}, "totals": {"USD": {"balance": 30.0}}}
+    with patch.object(S, "_statement", AsyncMock(return_value=small)):
+        with pytest.raises(S.PartnerError, match="minimum"):
+            await S.operator_payout("org-1", None, 30, "USD", "TX-3", staff_name="console: A")
+    paused = {"partner": {"status": "suspended"}, "totals": {"USD": {"balance": 500.0}}}
+    with patch.object(S, "_statement", AsyncMock(return_value=paused)):
+        with pytest.raises(S.PartnerError, match="approved"):
+            await S.operator_payout("org-1", None, 100, "USD", "TX-4")
+
+
+def test_staff_routes_go_through_the_staff_gate():
     for fn in (R.operator_partners, R.operator_partner, R.operator_update_partner, R.operator_record_payout):
-        assert "await _staff(current_token)" in inspect.getsource(fn)
+        assert "await _staff(request, current_token)" in inspect.getsource(fn)
+
+
+def _request(headers):
+    from starlette.requests import Request
+
+    return Request({"type": "http", "headers": [(k.lower().encode(), v.encode()) for k, v in headers.items()]})
+
+
+@pytest.mark.asyncio
+async def test_the_license_console_signs_in_with_the_staff_token_only(monkeypatch):
+    from fastapi import HTTPException
+
+    token = "s" * 40
+    monkeypatch.setenv("AICSER_STAFF_API_TOKEN", token)
+    with patch("src.core.deployment_mode.is_self_host_deployment", lambda: False):
+        staff, name = await R._staff(_request({"X-Aicser-Staff-Token": token, "X-Aicser-Staff-Name": "dara@aicser"}), None)
+        assert staff is None and name == "console: dara@aicser"
+        for bad in ("wrong", ""):
+            with pytest.raises(HTTPException) as e:
+                await R._staff(_request({"X-Aicser-Staff-Token": bad} if bad else {}), None)
+            assert e.value.status_code == 404
+    monkeypatch.setenv("AICSER_STAFF_API_TOKEN", "short")
+    with patch("src.core.deployment_mode.is_self_host_deployment", lambda: False):
+        with pytest.raises(HTTPException):
+            await R._staff(_request({"X-Aicser-Staff-Token": "short"}), None)

@@ -8172,7 +8172,8 @@
     "trial_failed": "L'essai n'a pas pu démarrer. Réessayez.",
     "trial_started": "Votre essai {plan} a commencé.",
     "portal_failed": "La page de facturation n'a pas pu s'ouvrir. Réessayez.",
-    "regional_note": "Prix pour votre pays : {pct} % de réduction sur les offres et les sièges."
+    "regional_note": "Prix pour votre pays : {pct} % de réduction sur les offres et les sièges.",
+    "regional_set_country": "Indiquez le pays de votre entreprise dans Paramètres › Organisation pour voir votre prix local."
   },
   "profile": {
     "title": "Mon Profil",
@@ -11467,7 +11468,8 @@
       "col_reference": "Référence",
       "col_amount": "Montant",
       "failed": "Enregistrement impossible",
-      "load_failed": "Impossible de charger le programme partenaires"
+      "load_failed": "Impossible de charger le programme partenaires",
+      "terms_returns": "Les remboursements et les litiges carte sont déduits de vos gains. Les versements commencent à partir de {min}."
     }
   },
   "settings_appearance": {

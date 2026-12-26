@@ -8172,7 +8172,8 @@
     "trial_failed": "Der Test konnte nicht gestartet werden. Bitte erneut versuchen.",
     "trial_started": "Ihr {plan}-Test hat begonnen.",
     "portal_failed": "Die Abrechnungsseite konnte nicht geöffnet werden. Bitte erneut versuchen.",
-    "regional_note": "Preise für Ihr Land: {pct} % Rabatt auf Tarife und Plätze."
+    "regional_note": "Preise für Ihr Land: {pct} % Rabatt auf Tarife und Plätze.",
+    "regional_set_country": "Legen Sie unter Einstellungen › Organisation das Land Ihres Unternehmens fest, um Ihren lokalen Preis zu sehen."
   },
   "profile": {
     "title": "Profil",
@@ -11467,7 +11468,8 @@
       "col_reference": "Referenz",
       "col_amount": "Betrag",
       "failed": "Speichern nicht möglich",
-      "load_failed": "Partnerprogramm konnte nicht geladen werden"
+      "load_failed": "Partnerprogramm konnte nicht geladen werden",
+      "terms_returns": "Erstattungen und Kartenrückbuchungen werden von Ihren Einnahmen abgezogen. Auszahlungen ab {min}."
     }
   },
   "settings_appearance": {
