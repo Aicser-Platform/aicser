@@ -7031,6 +7031,7 @@
     "run_python": "រត់ Python",
     "enter_promql": "បញ្ចូលកន្សោម PromQL ដើម្បីដំណើរការ។",
     "no_results_to_display": "គ្មានលទ្ធផលសម្រាប់បង្ហាញ។ សូមរត់សំណួរ ដើម្បីមើលលទ្ធផលនៅទីនេះ។",
+    "query_did_not_run": "សំណួរមិនបានដំណើរការទេ។ កែកំហុសខាងលើ រួចដំណើរការម្ដងទៀត។",
     "new_query_tab": "ផ្ទាំងសំណួរថ្មី",
     "close_query_tab": "បិទផ្ទាំងសំណួរ",
     "rename_query_tab_hint": "ចុចពីរដងដើម្បីប្ដូរឈ្មោះផ្ទាំងសំណួរនេះ",
@@ -10743,7 +10744,7 @@
       "empty": "No decisions recorded in this window yet.",
       "backend_off": "ស្រទាប់សម្រេចកំពុងបិទ។",
       "backend_on": "កំពុងដំណើរការលើ {backend} {model}",
-      "enable_help": "អ្នកគ្រប់គ្រងអាចបើកវាលើម៉ាស៊ីនមេដោយ DECISION_LAYER_BACKEND=jev (បង្ហោះ ប្រើសោ OpenRouter) ឬ laya (ដំឡើងដោយខ្លួនឯង)។ ការសម្រេចថ្មីចាប់ផ្ដើមក្នុងរបៀបសាកស្ងាត់៖ កត់ត្រាក្បែរដំណើរការបច្ចុប្បន្ន ហើយមិនប្ដូរអ្វីទេ រហូតដល់ប្ដូរទៅចម្បង។",
+      "enable_help": "អ្នកគ្រប់គ្រងម៉ាស៊ីនមេរបស់អ្នកអាចបើកវាបាន។ ការត្រួតពិនិត្យថ្មីដំណើរការក្បែរការត្រួតពិនិត្យបច្ចុប្បន្នជាមុន ហើយមិនប្ដូរអ្វីទេ រហូតដល់អ្នកកំណត់វាជាចម្បង។",
       "ready_bar": "ការសម្រេចរួចរាល់ក្លាយជាចម្បង ក្រោយសំណាកសាកស្ងាត់ដែលជឿជាក់ {samples}+ ស្របនឹងដំណើរការបច្ចុប្បន្នយ៉ាងតិច {agreement}% ដោយរយៈពេលឆ្លើយ p95 ក្រោម {p95} ms។",
       "col_decision": "ការសម្រេច",
       "col_mode": "របៀប",
@@ -23678,7 +23679,11 @@
     "show_me_trends_and_patterns_over_time": "បង្ហាញនិន្នាការតាមពេលវេលា",
     "compare_all_segments_and_find_outliers": "ប្រៀបធៀបគ្រប់ផ្នែក និងរកតម្លៃខុសធម្មតា",
     "what_are_the_biggest_risks_and_opportunities": "តើហានិភ័យ និងឱកាសធំបំផុតមានអ្វីខ្លះ?",
-    "give_me_a_deep_analysis_with_actionable_recommendations": "វិភាគស៊ីជម្រៅ ជាមួយការណែនាំដែលអាចអនុវត្តបាន"
+    "give_me_a_deep_analysis_with_actionable_recommendations": "វិភាគស៊ីជម្រៅ ជាមួយការណែនាំដែលអាចអនុវត្តបាន",
+    "page_not_found": "រកមិនឃើញទំព័រ",
+    "this_page_doesn_t_exist_or_has_moved": "ទំព័រនេះមិនមាន ឬត្រូវបានផ្លាស់ទី។",
+    "go_to_home": "ទៅទំព័រដើម",
+    "reload_the_page_to_carry_on_your_saved_work_is_safe": "ផ្ទុកទំព័រឡើងវិញដើម្បីបន្ត។ ការងារដែលបានរក្សាទុករបស់អ្នកមានសុវត្ថិភាព។"
   },
   "server_text": {
     "test_not_null": "{column} ក្នុង {table} មានតម្លៃទទេ",

@@ -647,6 +647,18 @@ export default function NewDashboardStudio() {
     }
   }, [mounted, currentProjectId, fetchDashboards]);
 
+  // The address names the open dashboard (a new one included), so it can be shared, bookmarked and
+  // reopened. Waits while a link is still opening its own dashboard.
+  useEffect(() => {
+    if (!hasLoadedDashboards || !activeDashboardId) return;
+    if (requestedDashboardId && appliedDashboardIdRef.current !== requestedDashboardId) return;
+    if (String(requestedDashboardId ?? '') === String(activeDashboardId)) return;
+    const params = new URLSearchParams(searchParams?.toString() ?? '');
+    params.set('id', String(activeDashboardId));
+    appliedDashboardIdRef.current = String(activeDashboardId);
+    router.replace(`/dashboards?${params.toString()}`, { scroll: false });
+  }, [hasLoadedDashboards, activeDashboardId, requestedDashboardId, searchParams, router]);
+
   // Restore dashboard from URL after list loads (e.g. returning from preview,
   // or opening a chat-generated dashboard via deep link).
   // When ?chart= is present, force loadDashboardById so a just-pinned widget appears.

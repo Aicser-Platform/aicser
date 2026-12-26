@@ -3056,6 +3056,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
             selectedDataSourceId={selectedDataSourceId}
             currentPage={currentPage}
             pageSize={pageSize}
+            failed={Boolean(error)}
           />
         ),
       },
@@ -3094,6 +3095,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
       activeQueryKey,
       authenticatedFetch,
       columns,
+      error,
       executionStatus,
       executionTime,
       formatError,

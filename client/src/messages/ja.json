@@ -7031,6 +7031,7 @@
     "run_python": "Pythonを実行",
     "enter_promql": "Enter a PromQL expression to execute.",
     "no_results_to_display": "表示する結果がありません。クエリを実行して結果をここに表示してください。",
+    "query_did_not_run": "クエリは実行されませんでした。上のエラーを直してから、もう一度実行してください。",
     "new_query_tab": "New query tab",
     "close_query_tab": "Close query tab",
     "rename_query_tab_hint": "Double-click to rename this query tab",
@@ -10743,7 +10744,7 @@
       "empty": "No decisions recorded in this window yet.",
       "backend_off": "The decision layer is off.",
       "backend_on": "Running on {backend} {model}",
-      "enable_help": "An administrator can enable it on the server with DECISION_LAYER_BACKEND=jev (hosted, uses the OpenRouter key) or laya (self-hosted). New decisions start in shadow mode: they are recorded next to the current behaviour and change nothing until switched to primary.",
+      "enable_help": "サーバー管理者がオンにできます。新しいチェックはまず現在のものと並行して動き、メインに切り替えるまで何も変えません。",
       "ready_bar": "A decision is ready for primary after {samples}+ confident shadow samples agree with the current path at least {agreement}% of the time, with p95 latency under {p95} ms.",
       "col_decision": "Decision",
       "col_mode": "Mode",
@@ -22884,5 +22885,13 @@
     "ngo_q2": "最も多くの人の生活を改善しているプログラムはどれですか？",
     "ngo_q3": "予算は重点分野にどう配分されていますか？",
     "ngo_dashboard": "インパクトダッシュボードを作成：月別寄付、プログラム別成果、重点分野別予算"
+  },
+  "ui_text": {
+    "page_not_found": "ページが見つかりません",
+    "this_page_doesn_t_exist_or_has_moved": "このページは存在しないか、移動しました。",
+    "go_to_home": "ホームへ",
+    "something_went_wrong": "問題が発生しました",
+    "reload_the_page_to_carry_on_your_saved_work_is_safe": "ページを再読み込みして続けてください。保存済みの作業は失われません。",
+    "reload": "再読み込み"
   }
 }

@@ -7031,6 +7031,7 @@
     "run_python": "Exécuter Python",
     "enter_promql": "Enter a PromQL expression to execute.",
     "no_results_to_display": "Aucun résultat à afficher. Exécutez une requête pour voir les résultats ici.",
+    "query_did_not_run": "La requête n’a pas été exécutée. Corrigez l’erreur ci-dessus, puis relancez-la.",
     "new_query_tab": "New query tab",
     "close_query_tab": "Close query tab",
     "rename_query_tab_hint": "Double-click to rename this query tab",
@@ -10743,7 +10744,7 @@
       "empty": "No decisions recorded in this window yet.",
       "backend_off": "The decision layer is off.",
       "backend_on": "Running on {backend} {model}",
-      "enable_help": "An administrator can enable it on the server with DECISION_LAYER_BACKEND=jev (hosted, uses the OpenRouter key) or laya (self-hosted). New decisions start in shadow mode: they are recorded next to the current behaviour and change nothing until switched to primary.",
+      "enable_help": "L’administrateur de votre serveur peut l’activer. Les nouvelles vérifications tournent d’abord à côté des actuelles et ne changent rien tant que vous ne les rendez pas principales.",
       "ready_bar": "A decision is ready for primary after {samples}+ confident shadow samples agree with the current path at least {agreement}% of the time, with p95 latency under {p95} ms.",
       "col_decision": "Decision",
       "col_mode": "Mode",
@@ -23415,7 +23416,11 @@
     "show_me_trends_and_patterns_over_time": "Show me trends and patterns over time",
     "compare_all_segments_and_find_outliers": "Compare all segments and find outliers",
     "what_are_the_biggest_risks_and_opportunities": "What are the biggest risks and opportunities?",
-    "give_me_a_deep_analysis_with_actionable_recommendations": "Give me a deep analysis with actionable recommendations"
+    "give_me_a_deep_analysis_with_actionable_recommendations": "Give me a deep analysis with actionable recommendations",
+    "page_not_found": "Page introuvable",
+    "this_page_doesn_t_exist_or_has_moved": "Cette page n’existe pas ou a été déplacée.",
+    "go_to_home": "Aller à l’accueil",
+    "reload_the_page_to_carry_on_your_saved_work_is_safe": "Rechargez la page pour continuer. Votre travail enregistré est en sécurité."
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",
