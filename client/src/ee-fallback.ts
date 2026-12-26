@@ -328,3 +328,4 @@ export const MasterDataPage          = (): null => null;
 export const PrivacyRequestsTab      = (): null => null;
 export const DataSharesTab           = (): null => null;
 export const PrivateProjectsTab      = (): null => null;
+export const PartnersTab             = (): null => null;
