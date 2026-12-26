@@ -83,7 +83,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
   },
   {
     id: 'governance',
-    label: 'Governance',
+    label: 'Security and compliance',
     pages: [
       // One place for each question: what needs a person's sign-off; who and what can reach the data; what happened.
       { id: 'approvals', label: 'Approvals', description: 'What AI may do on its own, and what may be published outside. Requests wait in My work.', icon: <BadgeCheck />, keys: ['agent-capabilities', 'publishing'] },
