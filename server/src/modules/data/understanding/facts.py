@@ -25,10 +25,20 @@ _INTEGER = re.compile(r"int", re.I)
 _TEXT = re.compile(r"char|text|string|varchar|utf8|object", re.I)
 
 _DATE_NAMES = re.compile(r"(^|_)(date|day|month|week|quarter|created|updated|modified|timestamp)($|_)|_(at|on|dt|ts)$", re.I)
-_ID_NAMES = re.compile(r"^(id|uuid|guid)$|(_|^)(id|key|uuid|guid|sku)$", re.I)
+# Named like something that identifies a row (ACCT, AGR_ID, LOAN_NO, CARD_NUMBER). Codes (STATUS_CD) identify a
+# category: never added up either, but they are categories, not ids.
+_ID_NAMES = re.compile(
+    r"^(id|uuid|guid|key|pk|acct|acc|account|ref|sku)$|"
+    r"(_|^)(id|key|pk|no|nbr|num|number|acct|acc|account|ref|uuid|guid|sku|seq)$", re.I)
+_CODE_NAMES = re.compile(r"(_|^)(code|cd)$", re.I)
+# Ends like a measure: never an identifier, whatever else the name says (ACCT_BAL, ACCOUNT_AMOUNT).
+_MEASURE_ENDS = re.compile(
+    r"(^|_)(amt|amount|bal|balance|value|val|price|cost|fee|total|sum|qty|quantity|count|cnt|rate|pct|percent|"
+    r"income|revenue|sales|salary|limit|principal|interest|days|age|score)$", re.I)
 _AMOUNT_NAMES = re.compile(
     r"amount|revenue|sales|price|cost|total|value|balance|fee|tax|discount|profit|margin|salary|wage|spend|"
-    r"paid|payment|income|expense|budget|gmv|arr|mrr", re.I)
+    r"paid|payment|income|expense|budget|gmv|arr|mrr|outstanding|exposure|principal|disburse|"
+    r"(^|_)(amt|bal|prin|os|lmt)($|_)", re.I)
 _COUNT_NAMES = re.compile(r"(^|_)(qty|quantity|count|units|num|number_of|visits|clicks|views|sessions|orders_count)($|_)", re.I)
 _CATEGORY_NAMES = re.compile(
     r"(^|_)(status|type|category|kind|class|segment|tier|region|country|state|province|city|channel|source|"
@@ -68,6 +78,14 @@ def as_table_schema(schema: Any, default_name: str = "data") -> Dict[str, Any]:
     return base
 
 
+def is_identifier_name(name: str, codes: bool = True) -> bool:
+    """A column named like an identifier (or, with ``codes``, a code): adding it up never means anything."""
+    n = (name or "").strip()
+    if not n or _MEASURE_ENDS.search(n):
+        return False
+    return bool(_ID_NAMES.search(n) or (codes and _CODE_NAMES.search(n)))
+
+
 def guess_role(name: str, type_: str = "") -> Optional[str]:
     """amount, count, id, date, category or text, or None when the name and type don't say clearly."""
     n = name.strip()
@@ -76,7 +94,7 @@ def guess_role(name: str, type_: str = "") -> Optional[str]:
     t = type_ or ""
     if _TEMPORAL.search(t) or (not _NUMERIC.search(t) and _DATE_NAMES.search(n)):
         return "date"
-    if _ID_NAMES.search(n):
+    if is_identifier_name(n, codes=False):
         return "id"
     if _NUMERIC.search(t) or not t:
         if _COUNT_NAMES.search(n) and (not t or _INTEGER.search(t) or _NUMERIC.search(t)):

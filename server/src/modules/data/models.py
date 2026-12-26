@@ -305,14 +305,28 @@ class DataSourceAccessGrant(BaseModel):
     )
 
 
-def _forget_query_notes(connection, data_source_id) -> None:
-    """Names learned from failed queries were shown to everyone; once a source restricts columns they stop."""
+def _forget_learned(connection, data_source_id, notes: bool) -> None:
+    """What was learned for everyone stops once a source restricts what people see: names from failed queries
+    (column security) and the stored values of its columns (column or row security; the next understanding pass
+    lists them again, leaving out the secured columns)."""
     table = DataSource.__table__
     schema = connection.execute(select(table.c.schema).where(table.c.id == data_source_id)).scalar()
-    bm = (schema or {}).get("business_metadata") if isinstance(schema, dict) else None
-    if isinstance(bm, dict) and "query_notes" in bm:
-        rest = {k: v for k, v in bm.items() if k != "query_notes"}
-        connection.execute(update(table).where(table.c.id == data_source_id).values(schema={**schema, "business_metadata": rest}))
+    if not isinstance(schema, dict):
+        return
+    bm = schema.get("business_metadata") if isinstance(schema.get("business_metadata"), dict) else None
+    und = schema.get("understanding") if isinstance(schema.get("understanding"), dict) else None
+    changed = dict(schema)
+    if notes and bm is not None and "query_notes" in bm:
+        changed["business_metadata"] = {k: v for k, v in bm.items() if k != "query_notes"}
+    if und is not None and "values" in und:
+        changed["understanding"] = {k: v for k, v in und.items() if k != "values"}
+    if changed != schema:
+        connection.execute(update(table).where(table.c.id == data_source_id).values(schema=changed))
+
+
+def _switched_on(target) -> bool:
+    return (getattr(target, "is_active", True) is not False and getattr(target, "enabled", True) is not False
+            and not getattr(target, "is_deleted", False) and bool(getattr(target, "data_source_id", None)))
 
 
 @event.listens_for(DataSourceCLSPolicy, "after_insert")
@@ -320,8 +334,15 @@ def _forget_query_notes(connection, data_source_id) -> None:
 @event.listens_for(DataSourceAccessGrant, "after_insert")
 @event.listens_for(DataSourceAccessGrant, "after_update")
 def _column_security_on(mapper, connection, target):  # noqa: ARG001 - SQLAlchemy's signature
-    if getattr(target, "is_active", True) and not getattr(target, "is_deleted", False) and target.data_source_id:
-        _forget_query_notes(connection, target.data_source_id)
+    if _switched_on(target):
+        _forget_learned(connection, target.data_source_id, notes=True)
+
+
+@event.listens_for(DataSourceRLSPolicy, "after_insert")
+@event.listens_for(DataSourceRLSPolicy, "after_update")
+def _row_security_on(mapper, connection, target):  # noqa: ARG001 - SQLAlchemy's signature
+    if _switched_on(target):
+        _forget_learned(connection, target.data_source_id, notes=False)
 
 
 class DataLakeObject(BaseModel):

@@ -19,6 +19,7 @@ import asyncio
 import importlib
 import logging
 import os
+import time
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional, Sequence
@@ -41,6 +42,7 @@ MAX_DESCRIBED_TABLES = 12
 MAX_CHECKED_TABLES = 3
 STEP_TIMEOUT = float(os.getenv("UNDERSTANDING_STEP_TIMEOUT", "60"))
 MAX_PENDING_DESCRIPTIONS = 400
+VALUES_SECONDS = float(os.getenv("UNDERSTANDING_VALUES_SECONDS", "120"))
 
 _local_runs: set = set()
 _local_slots = asyncio.Semaphore(2)
@@ -196,6 +198,7 @@ async def run_understanding(data_source_id: str, reason: str = "connected") -> D
         result.update(meaning)
 
         result["joins"] = await _step("joins", _joins_step(ds), [])
+        result.update(await _values_step(ds, stored, tables, previous))
         if is_ee_enabled():
             new_tables = None if first_pass else set((result["changes"] or {}).get("tables_added") or [])
             result["model"] = await _step("model", _model_step(ds, schema, tables, new_tables, first_pass), None)
@@ -418,6 +421,30 @@ async def _joins_step(ds) -> List[Dict[str, Any]]:
                 rel.is_active = False
             await db.commit()
     return out
+
+
+async def _values_step(ds, stored: Dict[str, Any], tables, previous: Dict[str, Any]) -> Dict[str, Any]:
+    """The stored codes of each short column, what they mean, and which columns identify rows (value_dictionary).
+    Read as the owner, never personal or secured columns; a pass that can't read them keeps the last ones."""
+    keep = {k: previous[k] for k in ("values", "identifiers", "keys", "complete_tables", "code_tables") if k in previous}
+    if not ds.user_id:
+        return keep
+    from src.modules.data.services import value_dictionary as V
+    from src.modules.data.services.governed_sql import caller_for_user_id, load_source_for
+    from src.modules.data.services.pii_policy import columns_from_pii_policy
+
+    sid = str(ds.id)
+    try:
+        skip = {c.lower() for c in columns_from_pii_policy(stored)} | await V._restricted_columns(sid)
+        caller = await caller_for_user_id(str(ds.user_id), str(ds.project_id) if ds.project_id else None)
+        source = await load_source_for(caller, sid)
+        found = await asyncio.wait_for(
+            V.profile_values(caller, source, tables, skip, time.monotonic() + VALUES_SECONDS - 5),
+            timeout=VALUES_SECONDS + 15)
+    except Exception as exc:  # noqa: BLE001 - each step stands alone
+        logger.info("Understanding step values skipped: %s", exc)
+        return keep
+    return found if (found.get("values") or found.get("identifiers") or found.get("keys")) else keep
 
 
 async def _model_step(ds, schema: Dict[str, Any], tables, new_tables: Optional[set], first_pass: bool) -> Optional[Dict[str, Any]]:

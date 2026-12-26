@@ -62,23 +62,27 @@ def test_llm_signal_rescues_high_cardinality_numeric_dimension():
     alone can't."""
     df = pd.DataFrame(
         {
-            "postal_number": list(range(10001, 10026)),  # 25 unique -- above the code-column cutoff
+            "postal": list(range(10001, 10026)),  # 25 unique -- above the code-column cutoff
             "revenue": [10.5 * i for i in range(1, 26)],
         }
     )
     baseline = profile_dataframe(df)
-    assert "postal_number" in baseline.metric_columns  # heuristic alone gets this wrong
+    assert "postal" in baseline.metric_columns  # heuristic alone gets this wrong
 
     llm = {
-        "postal_number": {
+        "postal": {
             "classification": "dimension",
             "confidence": 0.85,
             "reasoning": "postal/zip code values, not a quantity to aggregate",
         }
     }
     profile = profile_dataframe(df, llm_classifications=llm)
-    assert "postal_number" in profile.dimension_columns
-    assert "postal_number" not in profile.metric_columns
+    assert "postal" in profile.dimension_columns
+    assert "postal" not in profile.metric_columns
+
+    # Named like an identifier (…_number, …_no, acct): never a measure, without the model.
+    named = profile_dataframe(df.rename(columns={"postal": "postal_number"}))
+    assert "postal_number" not in named.metric_columns
 
 
 def test_llm_identifier_verdict_excludes_unconventionally_named_surrogate_key():

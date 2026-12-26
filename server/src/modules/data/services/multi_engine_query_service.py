@@ -1262,10 +1262,20 @@ class MultiEngineQueryService:
     ) -> Dict[str, Any]:
         """Execute a query on behalf of ``identity`` (see ``_execute_query``). A read that names a column or table
         the source doesn't have gets the closest real names in its error, and the fix that follows is kept for the
-        next query on that source (query_notes)."""
+        next query on that source (query_notes). SQL a model wrote is checked against the stored values first, and
+        its result carries notes when the numbers deserve a second look (query_checks)."""
+        reading = str(execution_mode or "read").lower() == "read"
+        user_id = getattr(identity, "user_id", None)
+        if reading:
+            from src.modules.data.services.query_checks import before_query, stopped
+
+            issue = before_query(query, data_source, user_id)
+            if issue and not await self._names_hidden(data_source):
+                return stopped(issue)
         result = await self._execute_query(query, data_source, engine, optimization, allow_spark, cache_context,
                                            identity, execution_mode, max_rows)
-        if str(execution_mode or "read").lower() == "read":
+        if reading:
+            from src.modules.data.services.query_checks import after_checks
             from src.modules.data.services.query_notes import after_query, needs_hint
 
             hints = True
@@ -1274,8 +1284,18 @@ class MultiEngineQueryService:
                     hints = not await self._source_has_column_security(str(data_source.get("id") or ""))
                 except Exception:  # noqa: BLE001 - unsure means no names offered
                     hints = False
-            result = after_query(query, data_source, result, getattr(identity, "user_id", None), hints=hints)
+            result = after_query(query, data_source, result, user_id, hints=hints)
+            notes = after_checks(query, data_source, result)
+            if notes:
+                result = {**result, "checks": notes}
         return result
+
+    async def _names_hidden(self, data_source: Any) -> bool:
+        """Column security on this source: what a check would name may be hidden from this person, so it says nothing."""
+        try:
+            return await self._source_has_column_security(str((data_source or {}).get("id") or ""))
+        except Exception:  # noqa: BLE001 - unsure means hidden
+            return True
 
     async def _execute_query(
         self,
