@@ -10,7 +10,8 @@ import asyncio
 import copy
 import hashlib
 import json
-from datetime import datetime
+import re
+from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional, Set
 from uuid import UUID
 
@@ -36,6 +37,20 @@ _OPERATOR_ALIASES = {
 }
 
 
+_ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _upper_bound(field: Any, op: str, val: Any, ftype: Any) -> dict:
+    """"<= a day" keeps that whole day: on a column with a time, "<= 2026-03-31" would stop at midnight."""
+    if op == "<=" and isinstance(val, str) and _ISO_DAY.match(val):
+        try:
+            next_day = (date.fromisoformat(val) + timedelta(days=1)).isoformat()
+            return {"field": field, "operator": "<", "value": next_day, "type": ftype}
+        except ValueError:
+            pass
+    return {"field": field, "operator": op, "value": val, "type": ftype}
+
+
 def _normalize_filter_entry(rf: dict) -> List[dict]:
     """Normalize one runtime filter; may expand date ranges into two filters."""
     if not isinstance(rf, dict) or not rf.get("field"):
@@ -50,7 +65,7 @@ def _normalize_filter_entry(rf: dict) -> List[dict]:
         if val[0] not in (None, ""):
             out.append({"field": field, "operator": ">=", "value": val[0], "type": ftype or "date"})
         if val[1] not in (None, ""):
-            out.append({"field": field, "operator": "<=", "value": val[1], "type": ftype or "date"})
+            out.append(_upper_bound(field, "<=", val[1], ftype or "date"))
         return out
 
     op = _OPERATOR_ALIASES.get(raw_op, rf.get("operator") or "=")
@@ -58,7 +73,7 @@ def _normalize_filter_entry(rf: dict) -> List[dict]:
         s = str(val)
         if s and "%" not in s:
             val = f"%{s}%"
-    return [{"field": field, "operator": op, "value": val, "type": ftype}]
+    return [_upper_bound(field, op, val, ftype)]
 
 
 def _safe_sql_ident(name: str) -> str:
@@ -261,7 +276,13 @@ def exposed_filter_columns(dashboard: Any, pages: Optional[List[Any]] = None) ->
         page_filters = getattr(page, "filters", None)
         if isinstance(page_filters, list):
             filters.extend(page_filters)
-    return {_column_of(f.get("field")) for f in filters if isinstance(f, dict) and f.get("field")}
+    columns = {_column_of(f.get("field")) for f in filters if isinstance(f, dict) and f.get("field")}
+    # Filters the desktop app saved on a column (the web shows them too).
+    for f in config.get("sql_filters") or []:
+        column = f.get("column") if isinstance(f, dict) and not f.get("hidden") else None
+        if isinstance(column, dict) and column.get("name"):
+            columns.add(_column_of(column.get("name")))
+    return columns
 
 
 def restrict_to_exposed(runtime_filters: Optional[List[dict]], allowed: set) -> Optional[List[dict]]:

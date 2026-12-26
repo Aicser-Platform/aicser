@@ -244,9 +244,27 @@ def test_runtime_date_range_keeps_both_bounds():
         ],
     )
     bounds = {(f["operator"], f["value"]) for f in merged["filters"]}
-    assert (">=", "2026-08-27") in bounds and ("<=", "2026-09-25") in bounds
+    # The last day is kept whole, for columns with a time.
+    assert (">=", "2026-08-27") in bounds and ("<", "2026-09-26") in bounds
     # The widget's own saved filter on that field is replaced, not AND-ed.
     assert (">=", "2020-01-01") not in bounds
+
+
+def test_runtime_upper_bound_on_a_day_keeps_that_day():
+    from src.modules.dashboards.operations import merge_runtime_filters
+
+    merged = merge_runtime_filters(
+        {},
+        [
+            {"field": "d", "operator": "between", "value": ["2026-02-01", "2026-02-28"]},
+            {"field": "t", "operator": "<=", "value": "2026-12-31 10:00"},
+            {"field": "n", "operator": "<=", "value": 5},
+        ],
+    )
+    got = {(f["field"], f["operator"], f["value"]) for f in merged["filters"]}
+    assert ("d", "<", "2026-03-01") in got
+    # A time or a number is left as it is.
+    assert ("t", "<=", "2026-12-31 10:00") in got and ("n", "<=", 5) in got
 
 
 def test_runtime_repeat_of_same_operator_last_wins():

@@ -54,3 +54,20 @@ def test_an_embed_drill_uses_the_charts_own_drill_path():
     assert deeper["x"] == "brand"
     assert {"field": "region", "operator": "eq", "value": "US"} in deeper["filters"]
     assert any(f["field"] == "category" for f in deeper["filters"])
+
+
+def test_desktop_column_filters_are_exposed_too():
+    from types import SimpleNamespace
+    from src.modules.dashboards.operations import exposed_filter_columns
+
+    dashboard = SimpleNamespace(
+        config={
+            "global_filters": [{"field": "region"}],
+            "sql_filters": [
+                {"id": "col_city", "column": {"name": "City"}},
+                {"id": "col_gone", "hidden": True, "column": {"name": "gone"}},
+                {"id": "year", "type": "period"},
+            ],
+        }
+    )
+    assert exposed_filter_columns(dashboard) == {"region", "city"}
