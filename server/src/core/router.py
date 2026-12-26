@@ -268,6 +268,16 @@ if is_ee_enabled():
         logger.warning("Company router not loaded: %s", _err)
 
     try:
+        from src.modules.partners.router import router as partners_router
+
+        api_router.include_router(
+            partners_router, prefix="/api/partners", tags=["partners"],
+            dependencies=[Depends(require_valid_license)],
+        )
+    except Exception as _err:
+        logger.warning("Partners router not loaded: %s", _err)
+
+    try:
         from src.modules.channels.router import router as channels_router
 
         api_router.include_router(
