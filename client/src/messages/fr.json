@@ -23806,5 +23806,16 @@
     "ngo_q2": "Quels programmes améliorent le plus de vies ?",
     "ngo_q3": "Comment le budget est-il réparti entre les domaines d’action ?",
     "ngo_dashboard": "Crée un tableau de bord d’impact : dons par mois, résultats par programme et budget par domaine d’action"
+  },
+  "join_check": {
+    "title": "Vérifiez cette relation",
+    "checking": "Vérification des valeurs…",
+    "names_differ": "{from} et {to} désignent des choses différentes ; vérifiez la paire de colonnes.",
+    "none_match": "Aucune valeur de {from} ne figure dans {to} : la jointure ne renverrait rien.",
+    "some_match": "Seulement {pct} % des valeurs de {from} figurent dans {to}.",
+    "repeats": "{to} répète des valeurs : les lignes jointes seraient comptées plusieurs fois.",
+    "looks_right": "Chaque valeur de {from} figure dans {to}, une seule fois.",
+    "match_rate": "{pct} % des valeurs de {from} figurent dans {to}.",
+    "add_anyway": "Ajouter quand même"
   }
 }

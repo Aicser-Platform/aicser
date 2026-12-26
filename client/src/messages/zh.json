@@ -23806,5 +23806,16 @@
     "ngo_q2": "哪些项目改善了最多人的生活？",
     "ngo_q3": "预算如何在各重点领域分配？",
     "ngo_dashboard": "创建影响力仪表板：每月捐款、各项目成果和各重点领域预算"
+  },
+  "join_check": {
+    "title": "检查此关联",
+    "checking": "正在检查值…",
+    "names_differ": "{from} 和 {to} 指的是不同的东西，请确认列的配对正确。",
+    "none_match": "{to} 中找不到 {from} 的任何值，关联将不返回任何结果。",
+    "some_match": "只有 {pct}% 的 {from} 值能在 {to} 中找到。",
+    "repeats": "{to} 有重复值，关联后的行会被重复计数。",
+    "looks_right": "每个 {from} 值都能在 {to} 中找到，且只出现一次。",
+    "match_rate": "{pct}% 的 {from} 值能在 {to} 中找到。",
+    "add_anyway": "仍然添加"
   }
 }

@@ -23806,5 +23806,16 @@
     "ngo_q2": "Chương trình nào cải thiện cuộc sống của nhiều người nhất?",
     "ngo_q3": "Ngân sách được phân bổ thế nào giữa các lĩnh vực trọng tâm?",
     "ngo_dashboard": "Tạo bảng điều khiển tác động: quyên góp theo tháng, kết quả theo chương trình và ngân sách theo lĩnh vực"
+  },
+  "join_check": {
+    "title": "Kiểm tra liên kết này",
+    "checking": "Đang kiểm tra giá trị…",
+    "names_differ": "{from} và {to} chỉ hai thứ khác nhau; hãy kiểm tra đúng cặp cột chưa.",
+    "none_match": "Không giá trị nào của {from} có trong {to}, nên liên kết sẽ không trả về gì.",
+    "some_match": "Chỉ {pct}% giá trị {from} có trong {to}.",
+    "repeats": "{to} có giá trị lặp lại, nên các dòng liên kết sẽ bị đếm nhiều lần.",
+    "looks_right": "Mọi giá trị {from} đều có trong {to}, mỗi giá trị một lần.",
+    "match_rate": "{pct}% giá trị {from} có trong {to}.",
+    "add_anyway": "Vẫn thêm"
   }
 }

@@ -24108,5 +24108,16 @@
     "ngo_q2": "Program mana yang paling banyak memperbaiki kehidupan?",
     "ngo_q3": "Bagaimana anggaran dibagi di antara bidang fokus?",
     "ngo_dashboard": "Buat dasbor dampak: donasi per bulan, hasil per program, dan anggaran per bidang fokus"
+  },
+  "join_check": {
+    "title": "Periksa relasi ini",
+    "checking": "Memeriksa nilai…",
+    "names_differ": "{from} dan {to} merujuk hal berbeda; periksa apakah pasangan kolomnya benar.",
+    "none_match": "Tidak ada nilai {from} yang ada di {to}, jadi relasi tidak menghasilkan apa pun.",
+    "some_match": "Hanya {pct}% nilai {from} yang ada di {to}.",
+    "repeats": "{to} punya nilai berulang, jadi baris yang digabung akan terhitung lebih dari sekali.",
+    "looks_right": "Setiap nilai {from} ada di {to}, masing-masing sekali.",
+    "match_rate": "{pct}% nilai {from} ada di {to}.",
+    "add_anyway": "Tetap tambahkan"
   }
 }

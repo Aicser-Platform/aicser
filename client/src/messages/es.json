@@ -23806,5 +23806,16 @@
     "ngo_q2": "¿Qué programas mejoran más vidas?",
     "ngo_q3": "¿Cómo se reparte el presupuesto entre las áreas de enfoque?",
     "ngo_dashboard": "Crea un panel de impacto: donaciones por mes, resultados por programa y presupuesto por área de enfoque"
+  },
+  "join_check": {
+    "title": "Revisa esta relación",
+    "checking": "Comprobando los valores…",
+    "names_differ": "{from} y {to} nombran cosas distintas; comprueba que sea el par de columnas correcto.",
+    "none_match": "Ningún valor de {from} aparece en {to}, así que la unión no devolvería nada.",
+    "some_match": "Solo el {pct}% de los valores de {from} aparece en {to}.",
+    "repeats": "{to} repite valores, así que las filas unidas se contarían más de una vez.",
+    "looks_right": "Cada valor de {from} aparece en {to}, una sola vez.",
+    "match_rate": "El {pct}% de los valores de {from} aparece en {to}.",
+    "add_anyway": "Añadir igualmente"
   }
 }

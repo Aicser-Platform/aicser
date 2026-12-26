@@ -63,6 +63,27 @@ def _detection_schema(ds: Any) -> dict:
     return schema_info
 
 
+async def _schema_for_detection(ds: Any) -> dict:
+    """The schema detection reads; a sample connection keeps none of its own, so its tables come from the
+    shared sample file."""
+    schema_info = _detection_schema(ds)
+    if schema_info.get("tables") or str(getattr(ds, "type", "") or "") != "sample_duckdb":
+        return schema_info
+    try:
+        from src.modules.data.services.data_connectivity_service import DataConnectivityService
+
+        res = await DataConnectivityService().get_sample_duckdb_schema(ds)
+        return res.get("schema") or {} if res.get("success") else schema_info
+    except Exception:  # noqa: BLE001 - no schema means nothing to detect, not a failure
+        logger.debug("sample schema unavailable for %s", getattr(ds, "id", None), exc_info=True)
+        return schema_info
+
+
+def _first_column(table: Any) -> str:
+    cols = table.get("columns") or [] if isinstance(table, dict) else []
+    return (_column_name(cols[0]) or "") if cols else ""
+
+
 def _column_name(col: Any) -> Optional[str]:
     if not isinstance(col, dict):
         return None
@@ -339,7 +360,21 @@ def _detect_relationship_candidates(schema_info: Any) -> List[Dict[str, str]]:
                 if str(other.get("name")).lower() != from_lname
                 and col_name.lower() in columns_by_table.get(str(other.get("name")).lower(), {})
             ]
+            # A key another table owns (branch_id → branches) links each table to that owner, never two
+            # tables to each other: loans.branch_id = transactions.branch_id multiplies rows.
+            entity = _entity_from_key_column(col_name)
+            owners = {
+                str(o.get("name")).lower()
+                for o in tables
+                if col_name.lower() in columns_by_table.get(str(o.get("name")).lower(), {})
+                and (
+                    (entity and _entity_matches_table(entity, str(o.get("name"))))
+                    or _first_column(o).lower() == col_name.lower()
+                )
+            }
             for other in matches:
+                if owners and not ({from_lname, str(other.get("name")).lower()} & owners):
+                    continue
                 source_table, target_table = _relationship_direction(table, other)
                 source_name = str(source_table.get("name"))
                 target_name = str(target_table.get("name"))
@@ -771,7 +806,7 @@ class DataModelService:
             if not ds:
                 counts[sid] = 0
                 continue
-            within = _detect_relationship_candidates(_detection_schema(ds))
+            within = _detect_relationship_candidates(await _schema_for_detection(ds))
             added = await self._persist_detected(sid, within, existing_keys=set(before_keys))
             counts[sid] = added
 
@@ -779,8 +814,8 @@ class DataModelService:
         sources_for_cross: List[Tuple[str, Any]] = []
         for sid in ordered:
             ds = await self.get_data_source(sid)
-            if ds and isinstance(ds.schema, dict):
-                sources_for_cross.append((sid, _detection_schema(ds)))
+            if ds and (isinstance(ds.schema, dict) or str(getattr(ds, "type", "") or "") == "sample_duckdb"):
+                sources_for_cross.append((sid, await _schema_for_detection(ds)))
         cross_added = 0
         if len(sources_for_cross) > 1:
             cross = _detect_cross_source_candidates(sources_for_cross)

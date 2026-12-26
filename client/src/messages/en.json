@@ -24108,5 +24108,16 @@
     "ngo_q2": "Which programs improve the most lives?",
     "ngo_q3": "How is the budget split across focus areas?",
     "ngo_dashboard": "Make an impact dashboard: donations by month, outcomes by program and budget by focus area"
+  },
+  "join_check": {
+    "title": "Check this join",
+    "checking": "Checking the values…",
+    "names_differ": "{from} and {to} name different things; check this is the right pair of columns.",
+    "none_match": "No value of {from} is found in {to}, so the join would return nothing.",
+    "some_match": "Only {pct}% of {from} values are found in {to}.",
+    "repeats": "{to} repeats values, so joined rows would be counted more than once.",
+    "looks_right": "Every {from} value is found in {to}, once each.",
+    "match_rate": "{pct}% of {from} values are found in {to}.",
+    "add_anyway": "Add anyway"
   }
 }

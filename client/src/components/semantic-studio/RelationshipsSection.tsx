@@ -6,14 +6,17 @@ import {
   CARDINALITIES,
   JOIN_TYPES,
   autoDetectRelationships,
+  checkRelationship,
   createRelationship,
   deleteRelationship,
   updateRelationship,
+  type JoinCheck,
   type Relationship,
   type RelationshipInput,
 } from '@/api/semanticStudio';
 import { QueryState } from '@/components/aicser-ui/page';
 import { Tag } from '@/components/prep/controls';
+import { Alert } from '@/components/aicser-ui/alert';
 import { Button } from '@/components/aicser-ui/button';
 import {
   Dialog,
@@ -42,6 +45,7 @@ import { errorText } from '@/lib/semantic/refs';
 import { ConfirmDialog } from './ConfirmDialog';
 import { type ExternalTable, RelationshipDiagram } from './RelationshipDiagram';
 import { UiText } from '@/lib/i18n/uiText';
+import { useTranslations } from 'next-intl';
 
 type Link = Pick<RelationshipInput, 'from_table' | 'from_column' | 'to_table' | 'to_column' | 'to_data_source_id'>;
 type Source = { id: string; name: string };
@@ -131,6 +135,19 @@ function RelationshipDialog({
   const columnsOf = (table: string, list: SchemaTable[] = model.tables) =>
     (list.find((t) => t.name === table)?.columns ?? []).map((c) => ({ value: c.name, label: c.name }));
   const ready = v.from_table && v.from_column && v.to_table && v.to_column;
+  const check = useQuery({
+    queryKey: ['join-check', model.dataSourceId, v.from_table, v.from_column, v.to_table, v.to_column, v.to_data_source_id ?? ''],
+    queryFn: ({ signal }) =>
+      checkRelationship(
+        model.dataSourceId,
+        { from_table: v.from_table, from_column: v.from_column, to_table: v.to_table, to_column: v.to_column, to_data_source_id: v.to_data_source_id || null },
+        signal
+      ),
+    enabled: Boolean(ready),
+    staleTime: 60_000,
+    retry: false,
+  });
+  const doubts = ready && check.data ? joinDoubts(check.data) : [];
 
   const save = async () => {
     setBusy(true);
@@ -217,6 +234,7 @@ function RelationshipDialog({
             onChange={(j) => set({ join_type: j })}
           />
         </div>
+        {ready ? <JoinCheckNote check={check.data} loading={check.isFetching} /> : null}
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}
@@ -226,12 +244,55 @@ function RelationshipDialog({
           <Button variant="outline" onClick={onClose}>
             <UiText s="Cancel" />
           </Button>
-          <Button disabled={!ready || busy} onClick={() => void save()}>
-            <UiText s="Add relationship" />
+          <Button disabled={!ready || busy} variant={doubts.length ? 'outline' : 'default'} onClick={() => void save()}>
+            {doubts.length ? <JoinCheckWord k="add_anyway" /> : <UiText s="Add relationship" />}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+type JoinDoubt = 'names_differ' | 'none_match' | 'some_match' | 'repeats';
+
+function joinDoubts(c: JoinCheck): JoinDoubt[] {
+  const out: JoinDoubt[] = [];
+  if (!c.names_agree) out.push('names_differ');
+  if (typeof c.match_rate === 'number' && c.keys) {
+    if (c.match_rate === 0) out.push('none_match');
+    else if (c.match_rate < 0.9) out.push('some_match');
+  }
+  if (c.to_unique === false) out.push('repeats');
+  return out;
+}
+
+function JoinCheckWord({ k }: { k: string }) {
+  const t = useTranslations('join_check');
+  return <>{t(k)}</>;
+}
+
+/** Before saving: whether the names agree, how many keys find a match and whether the target repeats. */
+function JoinCheckNote({ check, loading }: { check?: JoinCheck; loading: boolean }) {
+  const t = useTranslations('join_check');
+  if (!check) return loading ? <p className="m-0 text-sm text-muted-foreground">{t('checking')}</p> : null;
+  const doubts = joinDoubts(check);
+  const vars = { from: check.from, to: check.to, pct: Math.round((check.match_rate ?? 0) * 100) };
+  if (!doubts.length) {
+    return typeof check.match_rate === 'number' ? (
+      <p className="m-0 flex items-center gap-1.5 text-sm text-muted-foreground">
+        <Check className="size-4" aria-hidden />
+        {t(check.to_unique ? 'looks_right' : 'match_rate', vars)}
+      </p>
+    ) : null;
+  }
+  return (
+    <Alert variant="warning" title={t('title')}>
+      <ul className="m-0 flex list-disc flex-col gap-1 pl-4">
+        {doubts.map((d) => (
+          <li key={d}>{t(d, vars)}</li>
+        ))}
+      </ul>
+    </Alert>
   );
 }
 

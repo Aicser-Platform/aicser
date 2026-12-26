@@ -251,6 +251,25 @@ export interface RelationshipInput {
   cardinality: string;
 }
 
+/** How a join holds on the data, before it is saved (rates are absent when the source can't be read). */
+export type JoinCheck = {
+  from: string;
+  to: string;
+  names_agree: boolean;
+  keys?: number;
+  matched?: number;
+  match_rate?: number | null;
+  to_unique?: boolean;
+};
+
+export async function checkRelationship(
+  dataSourceId: string,
+  input: Pick<RelationshipInput, 'from_table' | 'from_column' | 'to_table' | 'to_column' | 'to_data_source_id'>,
+  signal?: AbortSignal
+): Promise<JoinCheck> {
+  return fetchApi<JoinCheck>(`${modelPath(dataSourceId)}/relationships/check`, { method: 'POST', signal, ...json(input) });
+}
+
 export async function createRelationship(dataSourceId: string, input: RelationshipInput): Promise<void> {
   await fetchApi(`${modelPath(dataSourceId)}/relationships`, { method: 'POST', ...json(input) });
 }

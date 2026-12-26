@@ -22899,5 +22899,16 @@
     "something_went_wrong": "問題が発生しました",
     "reload_the_page_to_carry_on_your_saved_work_is_safe": "ページを再読み込みして続けてください。保存済みの作業は失われません。",
     "reload": "再読み込み"
+  },
+  "join_check": {
+    "title": "この結合を確認",
+    "checking": "値を確認中…",
+    "names_differ": "{from} と {to} は別のものを指しています。列の組み合わせが正しいか確認してください。",
+    "none_match": "{from} の値が {to} に一つもないため、結合しても結果は返りません。",
+    "some_match": "{from} の値のうち {to} にあるのは {pct}% だけです。",
+    "repeats": "{to} には重複した値があり、結合した行が複数回数えられます。",
+    "looks_right": "{from} のすべての値が {to} に1回ずつあります。",
+    "match_rate": "{from} の値の {pct}% が {to} にあります。",
+    "add_anyway": "このまま追加"
   }
 }

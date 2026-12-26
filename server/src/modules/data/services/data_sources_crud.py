@@ -251,6 +251,13 @@ class DataSourcesCRUD:
                         await seed_sample_metrics(str(data_source.id), domain, str(data_source.project_id) if data_source.project_id else None)
                 except Exception as seed_error:
                     logger.info("Sample metrics skipped for %s: %s", data_source.id, seed_error)
+                try:
+                    # The sample comes with its joins found from its keys, like any connected database.
+                    from src.modules.data.model_service import DataModelService
+
+                    await DataModelService(session).auto_detect(str(data_source.id))
+                except Exception as rel_error:
+                    logger.info("Sample relationships skipped for %s: %s", data_source.id, rel_error)
 
             return DataSourceResponse(
                 id=data_source.id,

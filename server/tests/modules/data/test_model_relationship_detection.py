@@ -166,3 +166,16 @@ def test_uploaded_files_with_flat_columns_link_across_sources():
     assert _detection_schema(loans)["tables"][0]["name"] == "loans"
     found = _detect_cross_source_candidates([("a", _detection_schema(loans)), ("b", _detection_schema(payments))])
     assert any(c["from_table"] == "loans" and c["to_table"] == "loan_payments" and c["from_column"] == "loan_id" for c in found)
+
+
+def test_two_tables_sharing_a_key_another_table_owns_are_not_joined_to_each_other():
+    from src.modules.data.model_service import _detect_relationship_candidates
+
+    schema = {"tables": [
+        {"name": "branches", "columns": [{"name": "branch_id"}, {"name": "name"}]},
+        {"name": "loans", "columns": [{"name": "loan_id"}, {"name": "branch_id"}]},
+        {"name": "transactions", "columns": [{"name": "transaction_id"}, {"name": "branch_id"}]},
+    ]}
+    pairs = {frozenset((r["from_table"], r["to_table"])) for r in _detect_relationship_candidates(schema)}
+    assert frozenset(("loans", "transactions")) not in pairs
+    assert frozenset(("branches", "loans")) in pairs and frozenset(("branches", "transactions")) in pairs

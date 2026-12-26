@@ -23806,5 +23806,16 @@
     "ngo_q2": "Welche Programme verbessern die meisten Leben?",
     "ngo_q3": "Wie verteilt sich das Budget auf die Schwerpunktbereiche?",
     "ngo_dashboard": "Erstelle ein Wirkungs-Dashboard: Spenden pro Monat, Ergebnisse nach Programm und Budget nach Schwerpunktbereich"
+  },
+  "join_check": {
+    "title": "Diese Beziehung prüfen",
+    "checking": "Werte werden geprüft…",
+    "names_differ": "{from} und {to} bezeichnen Verschiedenes; prüfen Sie, ob das Spaltenpaar stimmt.",
+    "none_match": "Kein Wert von {from} kommt in {to} vor, der Join liefert also nichts.",
+    "some_match": "Nur {pct} % der Werte von {from} kommen in {to} vor.",
+    "repeats": "{to} wiederholt Werte, verbundene Zeilen würden mehrfach gezählt.",
+    "looks_right": "Jeder Wert von {from} kommt in {to} genau einmal vor.",
+    "match_rate": "{pct} % der Werte von {from} kommen in {to} vor.",
+    "add_anyway": "Trotzdem hinzufügen"
   }
 }
