@@ -414,7 +414,8 @@ async def get_onboarding_status(
                         onboarding_progress,
                         onboarding_started_at,
                         first_name,
-                        last_name
+                        last_name,
+                        company
                     FROM users
                     WHERE user_id = :user_id OR id = :user_id
                 """),
@@ -459,6 +460,11 @@ async def get_onboarding_status(
         skip_steps: list[str] = []
         if org_info.get("project_id"):
             skip_steps.append("workspace")
+        # What the account already holds isn't asked again.
+        if (getattr(user_data, "first_name", None) or "").strip():
+            skip_steps.append("name")
+        if (getattr(user_data, "company", None) or "").strip():
+            skip_steps.append("company")
 
         if not completed and set(REQUIRED_STEP_IDS).issubset(normalized_done):
             # Legacy users who finished provisioning steps but never hit /complete
