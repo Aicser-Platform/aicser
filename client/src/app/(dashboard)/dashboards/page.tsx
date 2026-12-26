@@ -53,6 +53,7 @@ import { inferPrimaryDataSourceId } from './utils/filterFieldUsage';
 import type { DashboardFilter } from '@/types/dashboard';
 import { newId } from '@/utils/id';
 import { type LayoutPreset } from './components/LayoutPresetsMenu';
+import { prefillSlots } from './utils/slotPrefill';
 import type { DashboardPageItem } from './components/DashboardPageTabs';
 import { chartService, type DashboardTemplate } from './services/chartService';
 import { WIDGET_TEMPLATES } from './widgetTemplates';
@@ -1007,10 +1008,14 @@ export default function NewDashboardStudio() {
       const scopedItems = filterCtx.pageLayout.length ? filterCtx.pageLayout : layout;
       const ordered = [...scopedItems].sort((a, b) => a.y - b.y || a.x - b.x);
       pushUndoSnapshot();
-      const { nextLayout, newWidgets, newLayoutItems } = applyPresetWithScaffolds(
-        preset,
-        ordered,
-        widgets,
+      const scaffold = applyPresetWithScaffolds(preset, ordered, widgets);
+      const { nextLayout, newLayoutItems } = scaffold;
+      // Empty slots start filled from the selected source, not as blocks to connect one by one.
+      const sourceState = useDataSourceStore.getState();
+      const sourceId = sourceState.selectedId;
+      const newWidgets = prefillSlots(
+        scaffold.newWidgets,
+        sourceId ? { id: sourceId, schema: sourceState.schemaCache[sourceId] } : null,
       );
       const fullLayout = [...nextLayout, ...newLayoutItems];
       // Layout includes scaffolds in one merge — do not also addWidget() them
@@ -1019,6 +1024,9 @@ export default function NewDashboardStudio() {
       if (newWidgets.length > 0) {
         const prevWidgets = useDashboardStore.getState().widgets;
         useDashboardStore.getState().setWidgets([...prevWidgets, ...newWidgets]);
+        for (const w of newWidgets) {
+          if (w.dataSourceId) void useDashboardStore.getState().createChartAndFetchData(w);
+        }
       }
       fullLayout.forEach((l) => {
         const w = widgets.find((wi) => wi.id === l.i) || newWidgets.find((wi) => wi.id === l.i);
