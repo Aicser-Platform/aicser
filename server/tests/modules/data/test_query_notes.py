@@ -83,3 +83,33 @@ def test_no_names_on_a_column_secured_source():
     out = Q.after_query("SELECT amount FROM loans", {"id": "ds1", "schema": SCHEMA},
                         {"success": False, "error": 'column "amount" does not exist'}, "u1", hints=False)
     assert "Closest" not in out["error"] and not Q._pending
+
+
+class _Conn:
+    def __init__(self, schema):
+        self.schema, self.written = schema, None
+
+    def execute(self, stmt):
+        import types
+
+        if stmt.is_select:
+            return types.SimpleNamespace(scalar=lambda: self.schema)
+        self.written = stmt.compile().params["schema"]
+        return None
+
+
+def test_turning_on_column_security_forgets_learned_names():
+    import types
+
+    from src.modules.data.models import _column_security_on
+
+    conn = _Conn({"tables": [], "business_metadata": {"query_notes": {"amount": {"use": "principal_amount"}}, "x": 1}})
+    _column_security_on(None, conn, types.SimpleNamespace(is_active=True, is_deleted=False, data_source_id="ds1"))
+    assert conn.written == {"tables": [], "business_metadata": {"x": 1}}
+
+    off = _Conn(conn.schema)
+    _column_security_on(None, off, types.SimpleNamespace(is_active=False, is_deleted=False, data_source_id="ds1"))
+    assert off.written is None
+    clean = _Conn({"business_metadata": {"x": 1}})
+    _column_security_on(None, clean, types.SimpleNamespace(is_active=True, is_deleted=False, data_source_id="ds1"))
+    assert clean.written is None

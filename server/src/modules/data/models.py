@@ -17,7 +17,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from sqlalchemy import event
+from sqlalchemy import event, select, update
 from sqlalchemy.dialects.postgresql import BYTEA, JSONB, UUID
 from sqlalchemy.sql import func, text
 
@@ -303,6 +303,25 @@ class DataSourceAccessGrant(BaseModel):
             "grantee_id",
         ),
     )
+
+
+def _forget_query_notes(connection, data_source_id) -> None:
+    """Names learned from failed queries were shown to everyone; once a source restricts columns they stop."""
+    table = DataSource.__table__
+    schema = connection.execute(select(table.c.schema).where(table.c.id == data_source_id)).scalar()
+    bm = (schema or {}).get("business_metadata") if isinstance(schema, dict) else None
+    if isinstance(bm, dict) and "query_notes" in bm:
+        rest = {k: v for k, v in bm.items() if k != "query_notes"}
+        connection.execute(update(table).where(table.c.id == data_source_id).values(schema={**schema, "business_metadata": rest}))
+
+
+@event.listens_for(DataSourceCLSPolicy, "after_insert")
+@event.listens_for(DataSourceCLSPolicy, "after_update")
+@event.listens_for(DataSourceAccessGrant, "after_insert")
+@event.listens_for(DataSourceAccessGrant, "after_update")
+def _column_security_on(mapper, connection, target):  # noqa: ARG001 - SQLAlchemy's signature
+    if getattr(target, "is_active", True) and not getattr(target, "is_deleted", False) and target.data_source_id:
+        _forget_query_notes(connection, target.data_source_id)
 
 
 class DataLakeObject(BaseModel):

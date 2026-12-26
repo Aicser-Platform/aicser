@@ -145,6 +145,20 @@ def merge_note(bm: Dict[str, Any], wrong: str, right: str) -> Dict[str, Any]:
     return out
 
 
+async def _secured(db: Any, data_source_id: str) -> bool:
+    """Column security switched on since the failed query: the fix is not kept."""
+    from sqlalchemy import select
+
+    from src.modules.data.models import DataSourceAccessGrant, DataSourceCLSPolicy
+
+    for model in (DataSourceCLSPolicy, DataSourceAccessGrant):
+        hit = await db.execute(select(model.id).where(model.data_source_id == data_source_id, model.is_active == True,  # noqa: E712
+                                                      model.is_deleted == False).limit(1))  # noqa: E712
+        if hit.first() is not None:
+            return True
+    return False
+
+
 async def _record(data_source_id: str, wrong: str, right: str) -> None:
     from sqlalchemy import select
 
@@ -154,7 +168,7 @@ async def _record(data_source_id: str, wrong: str, right: str) -> None:
 
     async with async_session() as db:
         row = (await db.execute(select(DataSource).where(DataSource.id == data_source_id).with_for_update())).scalar_one_or_none()
-        if row is None:
+        if row is None or await _secured(db, data_source_id):
             return
         schema = dict(row.schema or {})
         schema["business_metadata"] = merge_note(schema.get("business_metadata") or {}, wrong, right)
