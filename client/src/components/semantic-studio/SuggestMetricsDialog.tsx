@@ -68,7 +68,7 @@ export function SuggestMetricsDialog({
   const [tableName, setTableName] = useState<string | undefined>(best);
   const [from, setFrom] = useState(AI);
   const [items, setItems] = useState<MetricSuggestion[] | null>(null);
-  const [chosen, setChosen] = useState<Set<string>>(new Set());
+  const [chosen, setChosen] = useState<Set<string>>(() => new Set());
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const packs = useQuery({
