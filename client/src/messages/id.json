@@ -4465,7 +4465,9 @@
     "filter_applies_to": "Berlaku untuk",
     "filter_scope_some": "{count} bagan",
     "filter_scope_none_match": "Tidak ada bagan yang cocok.",
-    "filter_width_auto": "Otomatis"
+    "filter_width_auto": "Otomatis",
+    "filter_more_options": "Opsi lainnya",
+    "filter_fewer_options": "Lebih sedikit opsi"
   },
   "dashboards_page": {
     "failed_load": "Gagal Memuat Dashboard",

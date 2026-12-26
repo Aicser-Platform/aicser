@@ -4465,7 +4465,9 @@
     "filter_applies_to": "S'applique à",
     "filter_scope_some": "{count} graphiques",
     "filter_scope_none_match": "Aucun graphique ne correspond.",
-    "filter_width_auto": "Automatique"
+    "filter_width_auto": "Automatique",
+    "filter_more_options": "Plus d’options",
+    "filter_fewer_options": "Moins d’options"
   },
   "dashboards_page": {
     "failed_load": "Échec du chargement des tableaux de bord",

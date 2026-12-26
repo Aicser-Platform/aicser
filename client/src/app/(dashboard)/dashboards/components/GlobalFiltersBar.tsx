@@ -56,15 +56,19 @@ function ReportFilterRow({
   );
   const [fieldStats, setFieldStats] = useState<{ min?: unknown; max?: unknown }>({});
 
+  // A slider without set bounds runs over the column's own range (read once, so it doesn't move as other filters change).
+  const sliderNeedsBounds = filter.type === 'slider' && (filter.numericMin == null || filter.numericMax == null);
+  const wantsStats = (layout === 'toolbar' && filter.type === 'dateRange') || sliderNeedsBounds;
+  const statsFilters = sliderNeedsBounds ? undefined : runtimeFilters;
   useEffect(() => {
-    if (layout !== 'toolbar' || filter.type !== 'dateRange' || !fetchFieldStats || !filter.field || !filter.dataSourceId) {
+    if (!wantsStats || !fetchFieldStats || !filter.field || !filter.dataSourceId) {
       setFieldStats({});
       return;
     }
     let cancelled = false;
     fetchFieldStats(filter.field, filter.dataSourceId, {
       tableName: filter.tableName,
-      runtimeFilters,
+      runtimeFilters: statsFilters ?? [],
       excludeField: filter.field,
     })
       .then((stats) => {
@@ -76,7 +80,7 @@ function ReportFilterRow({
     return () => {
       cancelled = true;
     };
-  }, [fetchFieldStats, filter.dataSourceId, filter.field, filter.tableName, filter.type, layout, runtimeFilters]);
+  }, [fetchFieldStats, filter.dataSourceId, filter.field, filter.tableName, wantsStats, statsFilters]);
 
   const removeField = (field: string) => runtimeFilters.filter((f) => f.field !== field);
 
@@ -119,8 +123,10 @@ function ReportFilterRow({
   }
 
   if (filter.type === 'slider') {
-    const boundsMin = filter.numericMin ?? 0;
-    const boundsMax = filter.numericMax ?? 100;
+    const statMin = typeof fieldStats.min === 'number' ? fieldStats.min : undefined;
+    const statMax = typeof fieldStats.max === 'number' ? fieldStats.max : undefined;
+    const boundsMin = filter.numericMin ?? statMin ?? 0;
+    const boundsMax = filter.numericMax ?? (statMax !== undefined && statMax > boundsMin ? statMax : boundsMin + 100);
     return (
       <FilterNumericRangeField
         label={label}

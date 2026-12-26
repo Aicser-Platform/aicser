@@ -4465,7 +4465,9 @@
     "filter_applies_to": "Se aplica a",
     "filter_scope_some": "{count} gráficos",
     "filter_scope_none_match": "Ningún gráfico coincide.",
-    "filter_width_auto": "Automático"
+    "filter_width_auto": "Automático",
+    "filter_more_options": "Más opciones",
+    "filter_fewer_options": "Menos opciones"
   },
   "dashboards_page": {
     "failed_load": "Error al Cargar Paneles",

@@ -4465,7 +4465,9 @@
     "filter_applies_to": "適用先",
     "filter_scope_some": "{count} 個のグラフ",
     "filter_scope_none_match": "一致するグラフがありません。",
-    "filter_width_auto": "自動"
+    "filter_width_auto": "自動",
+    "filter_more_options": "その他のオプション",
+    "filter_fewer_options": "オプションを閉じる"
   },
   "dashboards_page": {
     "failed_load": "ダッシュボードの読み込みに失敗しました",

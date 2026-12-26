@@ -4465,7 +4465,9 @@
     "filter_applies_to": "អនុវត្តលើ",
     "filter_scope_some": "{count} គំនូសតាង",
     "filter_scope_none_match": "គ្មានគំនូសតាងត្រូវគ្នា។",
-    "filter_width_auto": "ស្វ័យប្រវត្តិ"
+    "filter_width_auto": "ស្វ័យប្រវត្តិ",
+    "filter_more_options": "ជម្រើសបន្ថែម",
+    "filter_fewer_options": "ជម្រើសតិចជាងនេះ"
   },
   "dashboards_page": {
     "failed_load": "ផ្ទុកផ្ទាំងគ្រប់គ្រងបរាជ័យ",

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Info, Plus, Trash2, Zap } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, Info, Plus, Trash2, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/aicser-ui/badge';
 import { Button } from '@/components/aicser-ui/button';
@@ -70,6 +70,17 @@ function FilterEditorForm({
 }: FilterEditorFormProps) {
   const t = useTranslations('dashboards');
   const [detectingIdx, setDetectingIdx] = useState<number | null>(null);
+  // Range, default, scope and width stay folded until asked for (or already set).
+  const [unfolded, setUnfolded] = useState<Set<string>>(new Set());
+  const hasExtras = (f: DashboardFilter) =>
+    f.defaultValue != null || Boolean(f.affects?.length) || Boolean(f.displayWidth) || f.numericMin != null || f.numericMax != null;
+  const toggleExtras = (key: string) =>
+    setUnfolded((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
 
   const addFilter = () => {
     const primaryDs = inferPrimaryDataSourceId(widgets);
@@ -180,6 +191,8 @@ function FilterEditorForm({
         const usageCount = f.field ? countWidgetsUsingField(widgets, f.field) : 0;
         const problem = filterProblem(f);
         const problemText = problem === 'source' ? t('filter_requires_source') : problem === 'field' ? t('filter_requires_column') : null;
+        const key = f.id || String(idx);
+        const extrasOpen = unfolded.has(key) !== hasExtras(f);
         return (
           <section key={f.id || idx} className="flex flex-col gap-3 rounded-lg border bg-card p-3" aria-label={f.name}>
             <div className="flex items-center gap-2">
@@ -205,12 +218,12 @@ function FilterEditorForm({
                   </Button>
                 </>
               ) : null}
-              <Button variant="ghost" size="icon-sm" className="text-destructive" aria-label={`${t('remove')}: ${f.name}`} title={t('remove')} onClick={() => removeAt(idx)}>
+              <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`${t('remove')}: ${f.name}`} title={t('remove')} onClick={() => removeAt(idx)}>
                 <Trash2 />
               </Button>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {dataSourceOptions.length > 0 ? (
+              {dataSourceOptions.length > 1 || (dataSourceOptions.length === 1 && !f.dataSourceId) ? (
                 <Labelled label={t('data_source')}>
                   <NativeSelect
                     aria-label={t('data_source')}
@@ -251,6 +264,19 @@ function FilterEditorForm({
                   ))}
                 </NativeSelect>
               </Labelled>
+            </div>
+            <Button
+              variant="link"
+              size="sm"
+              className="self-start px-0 text-muted-foreground"
+              aria-expanded={extrasOpen}
+              onClick={() => toggleExtras(key)}
+            >
+              {extrasOpen ? t('filter_fewer_options') : t('filter_more_options')}
+              <ChevronDown className={extrasOpen ? 'rotate-180 transition-transform' : 'transition-transform'} aria-hidden />
+            </Button>
+            {extrasOpen ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {f.type === 'slider' ? (
                 <Labelled label={t('filter_range_label')}>
                   <div className="flex items-center gap-1">
@@ -295,6 +321,7 @@ function FilterEditorForm({
                 </NativeSelect>
               </Labelled>
             </div>
+            ) : null}
             {showProblems && problemText ? <p className="m-0 text-xs text-destructive" role="alert">{problemText}</p> : null}
           </section>
         );

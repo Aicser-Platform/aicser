@@ -4465,7 +4465,9 @@
     "filter_applies_to": "Áp dụng cho",
     "filter_scope_some": "{count} biểu đồ",
     "filter_scope_none_match": "Không có biểu đồ phù hợp.",
-    "filter_width_auto": "Tự động"
+    "filter_width_auto": "Tự động",
+    "filter_more_options": "Thêm tùy chọn",
+    "filter_fewer_options": "Ít tùy chọn hơn"
   },
   "dashboards_page": {
     "failed_load": "Tải bảng điều khiển không thành công",

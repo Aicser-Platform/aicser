@@ -4465,7 +4465,9 @@
     "filter_applies_to": "应用于",
     "filter_scope_some": "{count} 个图表",
     "filter_scope_none_match": "没有匹配的图表。",
-    "filter_width_auto": "自动"
+    "filter_width_auto": "自动",
+    "filter_more_options": "更多选项",
+    "filter_fewer_options": "收起选项"
   },
   "dashboards_page": {
     "failed_load": "加载仪表板失败",

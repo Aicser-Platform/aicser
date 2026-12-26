@@ -4465,7 +4465,9 @@
     "filter_applies_to": "Applies to",
     "filter_scope_some": "{count} charts",
     "filter_scope_none_match": "No chart matches.",
-    "filter_width_auto": "Automatic"
+    "filter_width_auto": "Automatic",
+    "filter_more_options": "More options",
+    "filter_fewer_options": "Fewer options"
   },
   "dashboards_page": {
     "failed_load": "Failed to load dashboards",

@@ -56,7 +56,7 @@ export function FilterPresetPicker({ onSelect, onAdvanced }: Props) {
       key: 'numeric',
       icon: <Hash className="size-4" />,
       labelKey: 'filter_preset_numeric',
-      build: () => ({ type: 'slider', name: t('filter_preset_numeric'), field: '', numericMin: 0, numericMax: 100 }),
+      build: () => ({ type: 'slider', name: t('filter_preset_numeric'), field: '' }),
     },
     {
       key: 'search',

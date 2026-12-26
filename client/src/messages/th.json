@@ -4465,7 +4465,9 @@
     "filter_applies_to": "ใช้กับ",
     "filter_scope_some": "{count} แผนภูมิ",
     "filter_scope_none_match": "ไม่มีแผนภูมิที่ตรงกัน",
-    "filter_width_auto": "อัตโนมัติ"
+    "filter_width_auto": "อัตโนมัติ",
+    "filter_more_options": "ตัวเลือกเพิ่มเติม",
+    "filter_fewer_options": "ตัวเลือกน้อยลง"
   },
   "dashboards_page": {
     "failed_load": "โหลดแดชบอร์ดไม่สำเร็จ",
