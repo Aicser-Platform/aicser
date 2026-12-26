@@ -20,3 +20,14 @@ def test_hosted_names_own_key_models_only(monkeypatch):
 def test_self_host_names_its_model(monkeypatch):
     monkeypatch.setattr(D, "is_self_host_deployment", lambda: True)
     assert answer_model_label(_svc("local", {"local": {"model": "ollama/qwen3"}})) == "ollama/qwen3"
+
+
+def test_the_model_that_wrote_the_answer_is_named(monkeypatch):
+    monkeypatch.setattr(D, "is_self_host_deployment", lambda: False)
+    svc = _svc("gemini_flash", {
+        "gemini_flash": {"model": "gemini/flash"},
+        "byok_openai": {"model": "openai/gpt-5", "display_name": "GPT-5 (your key)"},
+    })
+    # A fallback to the organization's own key mid-run: that key's model is named.
+    assert answer_model_label(svc, used_model="openai/gpt-5") == "GPT-5 (your key)"
+    assert answer_model_label(svc, used_model="gemini/flash") == PLATFORM_AI
