@@ -19,6 +19,7 @@ import { UiText, useUiText } from '@/lib/i18n/uiText';
 type Output = { title: string; summary?: string | null; undo?: unknown; undone?: boolean; href?: string | null };
 type Task = {
   id: string;
+  goal?: string;
   status: string;
   draft?: string | null;
   error?: string | null;
@@ -38,12 +39,13 @@ type Task = {
 type Step = { seq?: number; kind?: string; tool?: string | null; summary?: string | null; status?: string };
 type Turn = { question: string; task: Task | null; steps: Step[] };
 
-export type SurfaceKind = 'doc' | 'slides' | 'sheet' | 'notebook' | 'dashboard' | 'recipe' | 'semantic';
+export type SurfaceKind = 'doc' | 'slides' | 'sheet' | 'notebook' | 'dashboard' | 'recipe' | 'semantic' | 'catalog';
 
 export interface SurfaceAgentPanelProps {
   surface: { kind: SurfaceKind; id: string; title?: string };
-  /** What the person is looking at right now: the selected words or cells, and where. */
-  getContext?: () => { selection?: string; where?: string };
+  /** What the person is looking at right now: the selected words or cells, and where. `background` is what
+   * the whole page holds (e.g. a model's metrics); it goes in the selection's place when nothing is selected. */
+  getContext?: () => { selection?: string; where?: string; background?: string };
   /** Saves the person's own edits first, so the agent works on what they see. */
   onBeforeRun?: () => Promise<void>;
   /** The agent changed the file: show the new version. */
@@ -131,7 +133,8 @@ export function SurfaceAgentPanel({ surface, getContext, onBeforeRun, onChanged,
     setTurns((all) => [...all, { question, task: null, steps: [] }]);
     try {
       await onBeforeRun?.();
-      const ctx = getContext?.() ?? {};
+      const { background, ...ctx } = getContext?.() ?? {};
+      if (!ctx.selection?.trim() && background?.trim()) ctx.selection = background;
       const task = await fetchApi<Task>(
         'api/agent/tasks',
         json({ goal: question, surface: { ...surface, ...ctx } })
@@ -170,6 +173,28 @@ export function SurfaceAgentPanel({ surface, getContext, onBeforeRun, onChanged,
       toast.error(message(e));
     }
   };
+
+  // The file's own thread (kept on the server, so on any device): earlier questions and answers show again, and a
+  // task still running is followed. New questions join the same thread, so each one sees the turns before it.
+  useEffect(() => {
+    let gone = false;
+    void fetchApi<{ tasks?: Task[] }>(
+      `api/agent/surface-thread?kind=${encodeURIComponent(surface.kind)}&id=${encodeURIComponent(surface.id)}`
+    )
+      .then((res) => {
+        if (gone) return;
+        const past = (res?.tasks ?? []).filter((t) => t.goal);
+        setTurns((now) => (now.length ? now : past.map((t) => ({ question: String(t.goal), task: t, steps: [] }))));
+        const last = past.at(-1);
+        if (last && !TASK_DONE_STATUSES.includes(last.status) && last.status !== 'waiting_approval') follow(last.id);
+      })
+      .catch(() => undefined); // no thread yet, or offline: the panel starts empty, as before
+    return () => {
+      gone = true;
+    };
+    // follow is stable for a panel; reload only when the open file changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [surface.kind, surface.id]);
 
   // Each new request handed in (from the Docs list, or "Refresh with Aicser") is sent once.
   const autoAsked = useRef<string | null>(null);
