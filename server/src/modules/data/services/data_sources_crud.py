@@ -237,7 +237,21 @@ class DataSourcesCRUD:
                     logger.warning(f"Schema retrieval failed: {e}")
             
             await session.commit()
-            
+
+            if data_source.type == "sample_duckdb":
+                # The sample's numbers come with one definition each (Revenue, Orders, ...).
+                try:
+                    from src.core.edition import is_ee_enabled
+
+                    if is_ee_enabled():
+                        from src.enterprise.modules.ai.sample_metrics import seed_sample_metrics
+
+                        cfg = getattr(data_source_data, "connection_config", None) or {}
+                        domain = cfg.get("domain") if isinstance(cfg, dict) else None
+                        await seed_sample_metrics(str(data_source.id), domain, str(data_source.project_id) if data_source.project_id else None)
+                except Exception as seed_error:
+                    logger.info("Sample metrics skipped for %s: %s", data_source.id, seed_error)
+
             return DataSourceResponse(
                 id=data_source.id,
                 name=data_source.name,
