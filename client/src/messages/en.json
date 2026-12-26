@@ -10330,6 +10330,7 @@
     "member_removed": "Member removed",
     "model_not_configured": "Not configured - check environment variables",
     "model_preference_saved": "Model preference saved",
+    "model_preference_not_saved": "Model preference couldn’t be saved. Try again.",
     "name": "Name",
     "never": "Never",
     "no": "No",

@@ -10330,6 +10330,7 @@
     "member_removed": "Anggota dihapus",
     "model_not_configured": "Belum dikonfigurasi - periksa variabel lingkungan",
     "model_preference_saved": "Preferensi model disimpan",
+    "model_preference_not_saved": "Preferensi model tidak dapat disimpan. Coba lagi.",
     "name": "Nama",
     "never": "Tidak Pernah",
     "no": "Tidak",

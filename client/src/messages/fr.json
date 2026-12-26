@@ -10330,6 +10330,7 @@
     "member_removed": "Membre supprimé",
     "model_not_configured": "Non configuré - vérifiez les variables d'environnement",
     "model_preference_saved": "Préférence de modèle enregistrée",
+    "model_preference_not_saved": "Impossible d’enregistrer la préférence de modèle. Réessayez.",
     "name": "Nom",
     "never": "Jamais",
     "no": "No",

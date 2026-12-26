@@ -10330,6 +10330,7 @@
     "member_removed": "成员已移除",
     "model_not_configured": "未配置 - 请检查环境变量",
     "model_preference_saved": "模型偏好已保存",
+    "model_preference_not_saved": "无法保存模型偏好。请重试。",
     "name": "名称",
     "never": "从不",
     "no": "No",

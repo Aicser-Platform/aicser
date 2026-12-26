@@ -10330,6 +10330,7 @@
     "member_removed": "Đã xóa thành viên",
     "model_not_configured": "Chưa cấu hình - kiểm tra biến môi trường",
     "model_preference_saved": "Đã lưu tùy chọn mô hình",
+    "model_preference_not_saved": "Không lưu được lựa chọn mô hình. Hãy thử lại.",
     "name": "Tên",
     "never": "Không bao giờ",
     "no": "No",

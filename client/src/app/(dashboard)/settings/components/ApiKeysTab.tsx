@@ -651,7 +651,8 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
       <ModelSelector
         persistPreference
         reloadNonce={aiModelsReloadNonce}
-        onChange={() => message.success(t('model_preference_saved'))}
+        onSaved={() => message.success(t('model_preference_saved'))}
+        onSaveFailed={() => message.error(t('model_preference_not_saved'))}
       />
       <PicturesSetting />
     </div>

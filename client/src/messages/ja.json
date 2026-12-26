@@ -10330,6 +10330,7 @@
     "member_removed": "メンバーが削除されました",
     "model_not_configured": "未設定 - 環境変数を確認してください",
     "model_preference_saved": "モデルの設定を保存しました",
+    "model_preference_not_saved": "モデルの設定を保存できませんでした。もう一度お試しください。",
     "name": "名前",
     "never": "なし",
     "no": "No",
