@@ -17154,7 +17154,8 @@
     "steer_open": "添加指示",
     "error_provider_out_of_credit": "AI 服务商账户余额不足。管理员可充值，或在设置中选择其他模型。",
     "tab_results": "成果",
-    "status_still_working": "仍在处理"
+    "status_still_working": "仍在处理",
+    "search_skills": "搜索已保存的技能…"
   },
   "billing_seats": {
     "seats_used": "已使用 {used}/{capacity} 个席位",

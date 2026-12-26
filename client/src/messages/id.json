@@ -17262,7 +17262,8 @@
     "steer_open": "Tambah instruksi",
     "error_provider_out_of_credit": "Akun penyedia AI kehabisan saldo. Admin dapat mengisi ulang atau memilih model lain di Pengaturan.",
     "tab_results": "Hasil",
-    "status_still_working": "Masih bekerja"
+    "status_still_working": "Masih bekerja",
+    "search_skills": "Cari keterampilan tersimpan…"
   },
   "billing_seats": {
     "seats_used": "{used} dari {capacity} kursi terpakai",

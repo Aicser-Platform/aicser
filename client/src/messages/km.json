@@ -17263,7 +17263,8 @@
     "steer_open": "បន្ថែមការណែនាំ",
     "error_provider_out_of_credit": "គណនីអ្នកផ្តល់ AI អស់ឥណទាន។ អ្នកគ្រប់គ្រងអាចបញ្ចូល ឬជ្រើសម៉ូដែលផ្សេងនៅក្នុងការកំណត់។",
     "tab_results": "លទ្ធផល",
-    "status_still_working": "នៅតែកំពុងធ្វើការ"
+    "status_still_working": "នៅតែកំពុងធ្វើការ",
+    "search_skills": "ស្វែងរកជំនាញដែលបានរក្សាទុក…"
   },
   "billing_seats": {
     "seats_used": "កំពុងប្រើ {used} ក្នុងចំណោម {capacity} កៅអី",

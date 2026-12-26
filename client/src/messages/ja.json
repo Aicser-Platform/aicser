@@ -17120,7 +17120,8 @@
     "steer_open": "指示を追加",
     "error_provider_out_of_credit": "AIプロバイダーのクレジットが不足しています。管理者がチャージするか、設定で別のモデルを選べます。",
     "tab_results": "成果",
-    "status_still_working": "引き続き作業中"
+    "status_still_working": "引き続き作業中",
+    "search_skills": "保存したスキルを検索…"
   },
   "billing_seats": {
     "seats_used": "{capacity} シート中 {used} 使用中",

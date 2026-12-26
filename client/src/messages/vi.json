@@ -17154,7 +17154,8 @@
     "steer_open": "Thêm chỉ dẫn",
     "error_provider_out_of_credit": "Tài khoản nhà cung cấp AI đã hết tín dụng. Quản trị viên có thể nạp thêm hoặc chọn mô hình khác trong Cài đặt.",
     "tab_results": "Kết quả",
-    "status_still_working": "Vẫn đang làm"
+    "status_still_working": "Vẫn đang làm",
+    "search_skills": "Tìm kỹ năng đã lưu…"
   },
   "billing_seats": {
     "seats_used": "Đã dùng {used}/{capacity} chỗ",

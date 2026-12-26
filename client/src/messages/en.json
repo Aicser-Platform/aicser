@@ -17262,7 +17262,8 @@
     "steer_open": "Add an instruction",
     "error_provider_out_of_credit": "The AI provider's account is out of credit. An admin can top it up or pick another model in Settings.",
     "tab_results": "Results",
-    "status_still_working": "Still working"
+    "status_still_working": "Still working",
+    "search_skills": "Search saved skills…"
   },
   "billing_seats": {
     "seats_used": "{used} of {capacity} seats in use",

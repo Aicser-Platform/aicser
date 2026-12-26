@@ -17154,7 +17154,8 @@
     "steer_open": "เพิ่มคำสั่ง",
     "error_provider_out_of_credit": "บัญชีผู้ให้บริการ AI เครดิตหมด ผู้ดูแลเติมเงินหรือเลือกโมเดลอื่นในการตั้งค่าได้",
     "tab_results": "ผลลัพธ์",
-    "status_still_working": "ยังทำงานอยู่"
+    "status_still_working": "ยังทำงานอยู่",
+    "search_skills": "ค้นหาทักษะที่บันทึกไว้…"
   },
   "billing_seats": {
     "seats_used": "ใช้แล้ว {used} จาก {capacity} ที่นั่ง",

@@ -17154,7 +17154,8 @@
     "steer_open": "Añadir una instrucción",
     "error_provider_out_of_credit": "La cuenta del proveedor de IA no tiene saldo. Un administrador puede recargarla o elegir otro modelo en Ajustes.",
     "tab_results": "Resultados",
-    "status_still_working": "Sigue trabajando"
+    "status_still_working": "Sigue trabajando",
+    "search_skills": "Buscar habilidades guardadas…"
   },
   "billing_seats": {
     "seats_used": "{used} de {capacity} plazas en uso",

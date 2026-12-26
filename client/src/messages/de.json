@@ -17154,7 +17154,8 @@
     "steer_open": "Anweisung hinzufügen",
     "error_provider_out_of_credit": "Das Konto beim KI-Anbieter hat kein Guthaben mehr. Ein Admin kann es aufladen oder in den Einstellungen ein anderes Modell wählen.",
     "tab_results": "Ergebnisse",
-    "status_still_working": "Arbeitet noch"
+    "status_still_working": "Arbeitet noch",
+    "search_skills": "Gespeicherte Fähigkeiten suchen…"
   },
   "billing_seats": {
     "seats_used": "{used} von {capacity} Plätzen belegt",
