@@ -1620,6 +1620,39 @@ def generate_accounting_sample_data(
     return target
 
 
+# Readable names beside the codes the samples group by: a chart of "status 3" or "branch 2" says nothing.
+# (table, code column, label column, names in code order; None names = "<Word> <code>").
+READABLE_LABELS = [
+    ("banking.loans", "status_id", "loan_status", ["Current", "In arrears", "Paid off", "Restructured"]),
+    ("banking.loans", "branch_id", "branch_name", None),
+    ("insurance.claims", "status_id", "claim_status", ["Open", "Under review", "Approved", "Paid", "Rejected"]),
+    ("insurance.claims", "claim_type_id", "claim_type", ["Auto", "Health", "Property", "Life"]),
+    ("insurance.policies", "product_line_id", "product_line",
+     ["Motor", "Health", "Home", "Life", "Travel", "Business"]),
+    ("insurance.policies", "status_id", "policy_status", ["Active", "Lapsed", "Cancelled"]),
+    ("education.enrollments", "status_id", "enrollment_status", ["Enrolled", "Completed", "Withdrawn", "Deferred"]),
+    ("education.enrollments", "section_id", "section_name", None),
+    ("energy.facilities", "asset_type_id", "asset_type", ["Office", "Factory", "Warehouse", "Data centre"]),
+    ("energy.emissions", "facility_id", "facility_name", None),
+    ("energy.consumption_readings", "meter_id", "meter_name", None),
+    ("govt_public_services.service_requests", "status_id", "request_status",
+     ["Received", "In review", "In progress", "Resolved", "Closed"]),
+    ("govt_public_services.service_requests", "department_id", "department",
+     ["Health", "Education", "Transport", "Housing", "Water", "Revenue"]),
+    ("govt_public_services.permits", "permit_type_id", "permit_type", ["Building", "Business", "Event", "Vehicle"]),
+]
+
+
+def _add_readable_labels(conn: duckdb.DuckDBPyConnection) -> None:
+    """After every domain is built (so no random draw moves): a text column beside each code."""
+    for table, code, label, names in READABLE_LABELS:
+        word = {"branch_id": "Branch", "section_id": "Section", "facility_id": "Facility", "meter_id": "Meter"}.get(code, "")
+        expr = (f"'{word} ' || CAST({code} AS VARCHAR)" if names is None else
+                "CASE " + " ".join(f"WHEN {code} = {i} THEN '{n}'" for i, n in enumerate(names, start=1)) + " END")
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {label} VARCHAR")
+        conn.execute(f"UPDATE {table} SET {label} = {expr}")
+
+
 DOMAIN_BUILDERS: List[Callable[[duckdb.DuckDBPyConnection], None]] = [
     _create_banking,
     _create_insurance,
@@ -1633,7 +1666,8 @@ DOMAIN_BUILDERS: List[Callable[[duckdb.DuckDBPyConnection], None]] = [
     _create_saas,
     _create_ngo_impact,
     _create_hospitality,
-    _create_accounting
+    _create_accounting,
+    _add_readable_labels,
 ]
 
 
