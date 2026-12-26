@@ -9342,6 +9342,10 @@
     "collapse": "Collapse"
   },
   "settings": {
+    "ai_character": "AI キャラクター",
+    "ai_character_hint": "質問の横で答えるキャラクター。",
+    "ai_character_cube": "キューブ",
+    "ai_character_dolphin": "イルカ",
     "team_seats_full": "すべてのシートが使用中です",
     "team_add_seats": "シートを追加",
     "active": "アクティブ",

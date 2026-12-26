@@ -9342,6 +9342,10 @@
     "collapse": "Collapse"
   },
   "settings": {
+    "ai_character": "Personaje de IA",
+    "ai_character_hint": "Quién responde junto a tus preguntas.",
+    "ai_character_cube": "Cubo",
+    "ai_character_dolphin": "Delfín",
     "team_seats_full": "Todas las plazas están en uso",
     "team_add_seats": "Añadir plazas",
     "active": "Activo",

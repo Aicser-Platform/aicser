@@ -9342,6 +9342,10 @@
     "collapse": "Collapse"
   },
   "settings": {
+    "ai_character": "Karakter AI",
+    "ai_character_hint": "Yang menjawab di samping pertanyaan Anda.",
+    "ai_character_cube": "Kubus",
+    "ai_character_dolphin": "Lumba-lumba",
     "team_seats_full": "Semua kursi terpakai",
     "team_add_seats": "Tambah kursi",
     "active": "Aktif",

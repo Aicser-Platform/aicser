@@ -9342,6 +9342,10 @@
     "collapse": "Collapse"
   },
   "settings": {
+    "ai_character": "AI character",
+    "ai_character_hint": "Who answers beside your questions.",
+    "ai_character_cube": "Cube",
+    "ai_character_dolphin": "Dolphin",
     "team_seats_full": "All seats are in use",
     "team_add_seats": "Add seats",
     "active": "Active",

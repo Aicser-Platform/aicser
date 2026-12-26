@@ -9342,6 +9342,10 @@
     "collapse": "Collapse"
   },
   "settings": {
+    "ai_character": "ตัวละคร AI",
+    "ai_character_hint": "ผู้ที่ตอบอยู่ข้างคำถามของคุณ",
+    "ai_character_cube": "ลูกบาศก์",
+    "ai_character_dolphin": "โลมา",
     "team_seats_full": "ที่นั่งเต็มแล้ว",
     "team_add_seats": "เพิ่มที่นั่ง",
     "active": "ใช้งานอยู่",

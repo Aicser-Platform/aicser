@@ -9342,6 +9342,10 @@
     "collapse": "បង្រួម"
   },
   "settings": {
+    "ai_character": "តួអង្គ AI",
+    "ai_character_hint": "អ្នកដែលឆ្លើយនៅក្បែរសំណួររបស់អ្នក។",
+    "ai_character_cube": "គូប",
+    "ai_character_dolphin": "ផ្សោត",
     "team_seats_full": "កៅអីទាំងអស់កំពុងប្រើ",
     "team_add_seats": "បន្ថែមកៅអី",
     "active": "សកម្ម",
