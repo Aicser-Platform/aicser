@@ -35,7 +35,7 @@ import type { DashboardFilter } from '@/types/dashboard';
 import type { DashboardPageItem } from '../components/DashboardPageTabs';
 import type { LayoutItem, WidgetInstance } from '../stores/useDashboardStore';
 import type { DashboardViewerMeta } from '../components/viewer/DashboardViewerShell';
-import { normalizeDashboardFilters } from '../utils/normalizeDashboardFilters';
+import { dashboardConfigFilters, normalizeDashboardFilters } from '../utils/normalizeDashboardFilters';
 
 export type DashboardViewerMode = 'auth' | 'embed';
 
@@ -132,7 +132,7 @@ export function useDashboardViewerState(
       );
 
       try {
-        const { chartData, chartOptions, filterWarnings } = await fetchWidgetChartData({
+        const { chartData, chartOptions } = await fetchWidgetChartData({
           dashboardId,
           widget,
           runtimeFilters,
@@ -148,7 +148,6 @@ export function useDashboardViewerState(
                   chartOptions: chartOptions
                     ? { ...(w.chartOptions || {}), ...chartOptions }
                     : w.chartOptions,
-                  filterWarnings,
                   isLoading: false,
                   error: null,
                 }
@@ -199,7 +198,6 @@ export function useDashboardViewerState(
             return {
               ...w,
               chartData: partitionSeriesData(result.data!, w),
-              filterWarnings: result.filter_warnings,
               unappliedFilters: result.unapplied_filters,
               isLoading: false,
               error: null,
@@ -273,7 +271,7 @@ export function useDashboardViewerState(
           navigation: navigationFromConfig(cfg),
           brand: branding?.logo_url || branding?.name ? { name: branding?.name ?? undefined, logoUrl: branding?.logo_url ?? undefined } : undefined,
         });
-        const gf = normalizeDashboardFilters(cfg.global_filters, filterDataContext);
+        const gf = dashboardConfigFilters(cfg, filterDataContext);
         setGlobalFilters(gf);
 
         if (!filtersParam) {
@@ -357,7 +355,7 @@ export function useDashboardViewerState(
     try {
       const data = await fetchEmbedDashboardPayload(dashboardId, { token: embedToken || undefined });
       const cfg = data.config || {};
-      const gf = normalizeDashboardFilters(data.global_filters || cfg.global_filters);
+      const gf = dashboardConfigFilters({ ...cfg, global_filters: data.global_filters || cfg.global_filters });
       setGlobalFilters(gf);
       const execMeta = executiveMetaFromConfig(cfg);
       setMeta({

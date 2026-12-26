@@ -1160,7 +1160,7 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
 
       try {
         const filterConfigs = studioFilterConfigs(get().globalFiltersConfig, get().pageFiltersConfig);
-        const { chartData, filterWarnings, unappliedFilters } = await fetchWidgetChartData({
+        const { chartData, unappliedFilters } = await fetchWidgetChartData({
           dashboardId: activeDashboardId,
           widget: { ...widget, chartId: chart.id },
           runtimeFilters: get().runtimeFilters,
@@ -1170,7 +1170,7 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
         set((state) => {
           const nextWidgets = state.widgets.map((w) =>
             w.id === widget.id
-              ? { ...w, chartData, filterWarnings, unappliedFilters, lastFetchedQueryHash: widget.lastFetchedQueryHash, isLoading: false, error: null }
+              ? { ...w, chartData, unappliedFilters, lastFetchedQueryHash: widget.lastFetchedQueryHash, isLoading: false, error: null }
               : w
           );
           const dashboards = state.dashboards.map((d) =>
@@ -1293,7 +1293,7 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
         });
       } else {
         const filterConfigs = studioFilterConfigs(state.globalFiltersConfig, state.pageFiltersConfig);
-        const { chartData, filterWarnings, unappliedFilters } = await fetchWidgetChartData({
+        const { chartData, unappliedFilters } = await fetchWidgetChartData({
           dashboardId: activeDashboardId,
           widget: {
             ...widget,
@@ -1323,7 +1323,6 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
                   chartQuery,
                   chartOptions: liveOptions,
                   chartData,
-                  filterWarnings,
                   unappliedFilters,
                   isLoading: false,
                   error: null,
@@ -1420,7 +1419,7 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
           });
 
           const filterConfigs = studioFilterConfigs(get().globalFiltersConfig, get().pageFiltersConfig);
-          const { chartData, filterWarnings, unappliedFilters } = await fetchWidgetChartData({
+          const { chartData, unappliedFilters } = await fetchWidgetChartData({
             dashboardId: activeDashboardId,
             widget,
             runtimeFilters: get().runtimeFilters,
@@ -1430,7 +1429,7 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
 
           set((s) => {
             const nextWidgets = s.widgets.map((w) =>
-              w.id === widgetId ? { ...w, chartData, filterWarnings, unappliedFilters, isLoading: false } : w
+              w.id === widgetId ? { ...w, chartData, unappliedFilters, isLoading: false } : w
             );
             const dashboards = s.dashboards.map((d) =>
               d.id === activeDashboardId ? { ...d, widgets: nextWidgets } : d

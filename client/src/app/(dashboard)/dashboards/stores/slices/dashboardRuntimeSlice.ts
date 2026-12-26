@@ -153,7 +153,6 @@ export const createDashboardRuntimeSlice: StateCreator<
           success: boolean;
           data?: ChartData;
           error?: string;
-          filter_warnings?: string[];
           unapplied_filters?: string[];
         }>,
       ) => {
@@ -174,7 +173,6 @@ export const createDashboardRuntimeSlice: StateCreator<
             return {
               ...w,
               chartData: processedData,
-              filterWarnings: result.filter_warnings,
               unappliedFilters: result.unapplied_filters,
               isLoading: false,
               error: null,

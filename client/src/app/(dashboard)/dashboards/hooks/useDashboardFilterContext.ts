@@ -22,7 +22,7 @@ import { useDataSources } from '@/hooks/useDataSources';
 import { useDashboardRefresh } from './useDashboardRefresh';
 import { isDataWidget } from '../utils/dashboardRefresh';
 import { decodeDrillStateParam, encodeDrillStateParam, getDrillPath, getInteractionMode } from '../utils/drillDownHelpers';
-import { normalizeDashboardFilters } from '../utils/normalizeDashboardFilters';
+import { dashboardConfigFilters, normalizeDashboardFilters } from '../utils/normalizeDashboardFilters';
 import type { DashboardFilter } from '@/types/dashboard';
 import type { DashboardPageItem } from '../components/DashboardPageTabs';
 
@@ -163,10 +163,7 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
           tableName: filterSourceWidget?.chartQuery?.tableName as string | undefined,
           widgets: allWidgets,
         };
-        let cfgFilters = normalizeDashboardFilters(
-          dash?.config?.global_filters,
-          filterDataContext,
-        );
+        let cfgFilters = dashboardConfigFilters(dash?.config, filterDataContext);
 
         // ── AI-seeded global filters (from chat dashboard creation) ──────────────
         // When a dashboard is opened immediately after AI generation, check sessionStorage

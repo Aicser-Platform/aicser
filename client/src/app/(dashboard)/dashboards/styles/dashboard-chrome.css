@@ -328,29 +328,6 @@ html[data-theme='dark'] .studio-canvas-area {
   text-overflow: ellipsis;
 }
 
-.widget-filter-warning-hint-wrap {
-  position: absolute;
-  top: 2px;
-  right: 34px; /* left of widget-interaction-hint-wrap so both can coexist */
-  z-index: 6;
-  pointer-events: auto;
-  user-select: none;
-}
-
-.widget-filter-warning-hint-btn.ant-btn {
-  width: 26px;
-  height: 26px;
-  min-width: 26px;
-  padding: 0;
-  color: var(--ant-color-warning, #d48806);
-  opacity: 0.7;
-}
-
-.widget-card-body:hover .widget-filter-warning-hint-btn.ant-btn,
-.widget-filter-warning-hint-btn.ant-btn:hover,
-.widget-filter-warning-hint-btn.ant-btn:focus-visible {
-  opacity: 1;
-}
 
 /* ─── Print / browser PDF ────────────────────────────────────────────────── */
 @media print {
@@ -425,7 +402,6 @@ html[data-theme='dark'] .studio-canvas-area {
   .add-block-popover-trigger,
   .studio-multi-select-bar,
   .widget-interaction-hint-wrap,
-  .widget-filter-warning-hint-wrap,
   .react-resizable-handle,
   .aiser-watermark-overlay,
   .no-print,

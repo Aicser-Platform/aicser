@@ -12,7 +12,6 @@ import { useTranslations } from 'next-intl';
 import { ErrorDetailsButton } from '@/components/ui/ErrorDetailsButton';
 import { WidgetPreview } from '../widgets/WidgetPreview';
 import { WidgetInteractionHint } from './WidgetInteractionHint';
-import { WidgetFilterWarningHint } from './WidgetFilterWarningHint';
 import { DrillBreadcrumb } from './DrillBreadcrumb';
 import { createCrossFilterChartReady } from '../utils/crossFilterChart';
 import {
@@ -167,7 +166,6 @@ export function DashboardWidgetCell({
     <AicserUi>
     <>
       {!hideInteractionHint && interactive && <WidgetInteractionHint widget={widget} />}
-      {!hideInteractionHint && <WidgetFilterWarningHint widget={widget} />}
       {widget.unappliedFilters?.length && !widget.error ? (
         <Tooltip>
           <TooltipTrigger asChild>
