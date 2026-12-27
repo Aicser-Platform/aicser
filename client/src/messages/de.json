@@ -23244,7 +23244,22 @@
     "metrics_added": "Kennzahlen hinzugefügt",
     "restored_as_a_change_publish_it_to_make_it_official": "Als Änderung wiederhergestellt. Veröffentlichen Sie sie, um sie offiziell zu machen.",
     "earlier_official_versions_newest_first": "Frühere offizielle Versionen, neueste zuerst.",
-    "version": "Version"
+    "version": "Version",
+    "added_from_your_data": "Aus Ihren Daten hinzugefügt",
+    "dates_shown_by_month": "Datumswerte, nach Monat",
+    "joins_another_connection": "Verbindet mit einer anderen Verbindung",
+    "nothing_new_from_this_pack_for_this_table": "Dieses Paket hat nichts Neues für diese Tabelle",
+    "suggestions_added": "Vorschläge hinzugefügt",
+    "suggestions_from_your_data": "Vorschläge aus Ihren Daten",
+    "pick_all": "Alle wählen",
+    "pick_none": "Keine wählen",
+    "nothing_new_to_add": "Nichts Neues hinzuzufügen.",
+    "ai_on_your_data": "KI auf Ihren Daten",
+    "suggest_metrics_from": "Kennzahlen vorschlagen aus",
+    "suggested": "Vorgeschlagen",
+    "reading_the_tables": "Tabellen werden gelesen",
+    "more_metrics": "Weitere Kennzahlen",
+    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "In den Tabellen und ihren Spalten gefunden, ohne das, was das Modell schon hat. Entfernen Sie das Häkchen bei allem, was Sie nicht möchten; Kennzahlen werden als Entwürfe hinzugefügt, die Sie prüfen und offiziell machen."
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",

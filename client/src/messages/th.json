@@ -23244,7 +23244,22 @@
     "metrics_added": "เพิ่มตัวชี้วัดแล้ว",
     "restored_as_a_change_publish_it_to_make_it_official": "กู้คืนเป็นการเปลี่ยนแปลงแล้ว เผยแพร่เพื่อให้เป็นทางการ",
     "earlier_official_versions_newest_first": "เวอร์ชันทางการก่อนหน้า ใหม่สุดก่อน",
-    "version": "เวอร์ชัน"
+    "version": "เวอร์ชัน",
+    "added_from_your_data": "เพิ่มจากข้อมูลของคุณแล้ว",
+    "dates_shown_by_month": "วันที่ แสดงตามเดือน",
+    "joins_another_connection": "เชื่อมกับการเชื่อมต่ออื่น",
+    "nothing_new_from_this_pack_for_this_table": "แพ็กนี้ไม่มีรายการใหม่สำหรับตารางนี้",
+    "suggestions_added": "เพิ่มคำแนะนำแล้ว",
+    "suggestions_from_your_data": "คำแนะนำจากข้อมูลของคุณ",
+    "pick_all": "เลือกทั้งหมด",
+    "pick_none": "ไม่เลือกเลย",
+    "nothing_new_to_add": "ไม่มีรายการใหม่ให้เพิ่ม",
+    "ai_on_your_data": "AI จากข้อมูลของคุณ",
+    "suggest_metrics_from": "แนะนำตัวชี้วัดจาก",
+    "suggested": "ที่แนะนำ",
+    "reading_the_tables": "กำลังอ่านตาราง",
+    "more_metrics": "ตัวชี้วัดเพิ่มเติม",
+    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "พบในตารางและคอลัมน์ โดยไม่รวมสิ่งที่โมเดลมีอยู่แล้ว ยกเลิกการเลือกสิ่งที่คุณไม่ต้องการ ตัวชี้วัดจะถูกเพิ่มเป็นฉบับร่างเพื่อตรวจสอบและทำให้เป็นทางการ"
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",

@@ -23244,7 +23244,22 @@
     "metrics_added": "Mesures ajoutées",
     "restored_as_a_change_publish_it_to_make_it_official": "Restaurée comme modification. Publiez-la pour la rendre officielle.",
     "earlier_official_versions_newest_first": "Versions officielles précédentes, de la plus récente à la plus ancienne.",
-    "version": "Version"
+    "version": "Version",
+    "added_from_your_data": "Ajouté depuis vos données",
+    "dates_shown_by_month": "Dates, par mois",
+    "joins_another_connection": "Relie une autre connexion",
+    "nothing_new_from_this_pack_for_this_table": "Rien de nouveau dans ce pack pour cette table",
+    "suggestions_added": "Suggestions ajoutées",
+    "suggestions_from_your_data": "Suggestions à partir de vos données",
+    "pick_all": "Tout choisir",
+    "pick_none": "Ne rien choisir",
+    "nothing_new_to_add": "Rien de nouveau à ajouter.",
+    "ai_on_your_data": "IA sur vos données",
+    "suggest_metrics_from": "Suggérer des indicateurs depuis",
+    "suggested": "Suggérés",
+    "reading_the_tables": "Lecture des tables",
+    "more_metrics": "Plus d'indicateurs",
+    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "Trouvé dans les tables et leurs colonnes, sans ce que le modèle a déjà. Décochez ce que vous ne voulez pas ; les indicateurs sont ajoutés comme brouillons à vérifier et rendre officiels."
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",

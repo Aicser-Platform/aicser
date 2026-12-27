@@ -23244,7 +23244,22 @@
     "metrics_added": "已添加指标",
     "restored_as_a_change_publish_it_to_make_it_official": "已恢复为一项更改。发布后即成为正式版本。",
     "earlier_official_versions_newest_first": "以前的正式版本，最新的在前。",
-    "version": "版本"
+    "version": "版本",
+    "added_from_your_data": "已从你的数据添加",
+    "dates_shown_by_month": "日期，按月显示",
+    "joins_another_connection": "关联另一个连接",
+    "nothing_new_from_this_pack_for_this_table": "此行业包对该表没有新内容",
+    "suggestions_added": "已添加建议",
+    "suggestions_from_your_data": "来自你数据的建议",
+    "pick_all": "全选",
+    "pick_none": "全不选",
+    "nothing_new_to_add": "没有可添加的新内容。",
+    "ai_on_your_data": "基于你数据的 AI",
+    "suggest_metrics_from": "指标建议来源",
+    "suggested": "建议",
+    "reading_the_tables": "正在读取表",
+    "more_metrics": "更多指标",
+    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "从表及其列中找到，不含模型已有的内容。取消勾选不需要的项；指标会作为草稿添加，供你检查并设为正式。"
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",

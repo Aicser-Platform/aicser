@@ -43,7 +43,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { DefinitionDialog, type DefinitionValues } from './DefinitionDialog';
 import { MetricHistoryDialog } from './MetricHistoryDialog';
 import { SchemaPanel } from './SchemaPanel';
-import { SuggestMetricsDialog } from './SuggestMetricsDialog';
+import { SuggestModelDialog } from './SuggestModelDialog';
 import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 const STATUS: Record<MetricStatus, { label: string; tone: Tone }> = {
@@ -378,7 +378,7 @@ export function MetricsSection({ model, projectId }: { model: SemanticModel; pro
         />
       )}
       {suggesting && (
-        <SuggestMetricsDialog model={model} projectId={projectId} onClose={() => setSuggesting(false)} />
+        <SuggestModelDialog model={model} projectId={projectId} focus="metrics" onClose={() => setSuggesting(false)} />
       )}
       {history && (
         <MetricHistoryDialog metric={history} onRestored={() => model.refresh()} onClose={() => setHistory(null)} />

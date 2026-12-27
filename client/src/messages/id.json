@@ -23526,7 +23526,22 @@
     "metrics_added": "Metrik ditambahkan",
     "restored_as_a_change_publish_it_to_make_it_official": "Dipulihkan sebagai perubahan. Terbitkan untuk menjadikannya resmi.",
     "earlier_official_versions_newest_first": "Versi resmi sebelumnya, terbaru lebih dulu.",
-    "version": "Versi"
+    "version": "Versi",
+    "added_from_your_data": "Ditambahkan dari data Anda",
+    "dates_shown_by_month": "Tanggal, per bulan",
+    "joins_another_connection": "Menggabungkan koneksi lain",
+    "nothing_new_from_this_pack_for_this_table": "Tidak ada yang baru dari paket ini untuk tabel ini",
+    "suggestions_added": "Saran ditambahkan",
+    "suggestions_from_your_data": "Saran dari data Anda",
+    "pick_all": "Pilih semua",
+    "pick_none": "Jangan pilih",
+    "nothing_new_to_add": "Tidak ada yang baru untuk ditambahkan.",
+    "ai_on_your_data": "AI pada data Anda",
+    "suggest_metrics_from": "Sarankan metrik dari",
+    "suggested": "Disarankan",
+    "reading_the_tables": "Membaca tabel",
+    "more_metrics": "Metrik lainnya",
+    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "Ditemukan di tabel dan kolomnya, tanpa yang sudah ada di model. Hapus centang yang tidak Anda inginkan; metrik ditambahkan sebagai draf untuk diperiksa dan dijadikan resmi."
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",

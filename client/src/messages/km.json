@@ -23527,7 +23527,22 @@
     "metrics_added": "បានបន្ថែមរង្វាស់",
     "restored_as_a_change_publish_it_to_make_it_official": "បានស្ដារជាការផ្លាស់ប្ដូរ។ បោះពុម្ពផ្សាយដើម្បីធ្វើឱ្យជាផ្លូវការ។",
     "earlier_official_versions_newest_first": "កំណែផ្លូវការមុនៗ ថ្មីបំផុតមុនគេ។",
-    "version": "កំណែ"
+    "version": "កំណែ",
+    "added_from_your_data": "បានបន្ថែមពីទិន្នន័យរបស់អ្នក",
+    "dates_shown_by_month": "កាលបរិច្ឆេទ បង្ហាញតាមខែ",
+    "joins_another_connection": "ភ្ជាប់ទៅការតភ្ជាប់ផ្សេងទៀត",
+    "nothing_new_from_this_pack_for_this_table": "កញ្ចប់នេះគ្មានអ្វីថ្មីសម្រាប់តារាងនេះទេ",
+    "suggestions_added": "បានបន្ថែមការណែនាំ",
+    "suggestions_from_your_data": "ការណែនាំពីទិន្នន័យរបស់អ្នក",
+    "pick_all": "ជ្រើសទាំងអស់",
+    "pick_none": "មិនជ្រើសណាមួយ",
+    "nothing_new_to_add": "គ្មានអ្វីថ្មីត្រូវបន្ថែមទេ។",
+    "ai_on_your_data": "AI លើទិន្នន័យរបស់អ្នក",
+    "suggest_metrics_from": "ណែនាំរង្វាស់ពី",
+    "suggested": "បានណែនាំ",
+    "reading_the_tables": "កំពុងអានតារាង",
+    "more_metrics": "រង្វាស់បន្ថែម",
+    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "រកឃើញក្នុងតារាង និងជួរឈររបស់វា ដោយទុកចោលអ្វីដែលម៉ូដែលមានរួចហើយ។ ដោះធីកអ្វីដែលអ្នកមិនចង់បាន។ រង្វាស់ត្រូវបានបន្ថែមជាសេចក្តីព្រាង ដើម្បីពិនិត្យ និងធ្វើឲ្យជាផ្លូវការ។"
   },
   "server_text": {
     "test_not_null": "{column} ក្នុង {table} មានតម្លៃទទេ",

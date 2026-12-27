@@ -22717,7 +22717,22 @@
     "metrics_added": "追加した指標",
     "restored_as_a_change_publish_it_to_make_it_official": "変更として復元しました。公開すると正式になります。",
     "earlier_official_versions_newest_first": "以前の正式バージョン（新しい順）。",
-    "version": "バージョン"
+    "version": "バージョン",
+    "added_from_your_data": "データから追加しました",
+    "dates_shown_by_month": "日付（月ごと）",
+    "joins_another_connection": "別の接続と結合",
+    "nothing_new_from_this_pack_for_this_table": "このパックにはこの表の新しい候補がありません",
+    "suggestions_added": "提案を追加しました",
+    "suggestions_from_your_data": "データからの提案",
+    "pick_all": "すべて選択",
+    "pick_none": "選択を解除",
+    "nothing_new_to_add": "追加する新しい項目はありません。",
+    "ai_on_your_data": "データに基づくAI",
+    "suggest_metrics_from": "指標の提案元",
+    "suggested": "提案",
+    "reading_the_tables": "表を読み込み中",
+    "more_metrics": "さらに指標",
+    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "表とその列から見つけたもので、モデルにすでにあるものは除いています。不要なものはチェックを外してください。指標は下書きとして追加され、確認して正式にできます。"
   },
   "join_check": {
     "title": "この結合を確認",

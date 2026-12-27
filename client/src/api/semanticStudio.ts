@@ -99,6 +99,59 @@ export interface MetricSuggestion {
   description?: string;
 }
 
+const Drafted = z.looseObject({
+  name: z.string(),
+  expression: z.string().catch(''),
+  description: text,
+  category: text,
+});
+
+/** What the schema suggests (metrics and dimensions not defined yet), saved nowhere until people pick them. */
+export interface ModelDraft {
+  metrics: MetricSuggestion[];
+  dimensions: (Omit<DimensionInput, 'data_source_id' | 'project_id'> & { title: string })[];
+  /** A server from before drafts saves them at once; this says how many it added. */
+  saved: number;
+}
+
+export async function draftModel(dataSourceId: string, projectId: string | null): Promise<ModelDraft> {
+  const query = new URLSearchParams({ dry_run: 'true', ...(projectId ? { project_id: projectId } : {}) });
+  const res = z
+    .looseObject({
+      metrics: z.array(Drafted).optional(),
+      dimensions: z.array(Drafted).catch([]),
+      metrics_imported: z.number().catch(0),
+      dimensions_imported: z.number().catch(0),
+    })
+    .parse(
+      await fetchApi(`api/semantic/generate/${encodeURIComponent(dataSourceId)}?${query.toString()}`, {
+        method: 'POST',
+      }),
+    );
+  if (!res.metrics) return { metrics: [], dimensions: [], saved: res.metrics_imported + res.dimensions_imported };
+  const words = (name: string) => name.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+  return {
+    metrics: res.metrics
+      .filter((m) => m.expression)
+      .map((m) => ({ name: m.name, title: words(m.name), expression: m.expression, description: m.description ?? undefined })),
+    dimensions: res.dimensions
+      .filter((d) => d.expression)
+      .map((d) => {
+        const time = d.category === 'time';
+        return {
+          name: d.name,
+          title: words(d.name),
+          // A time dimension carries its own grain: keep the bare column, not the draft's day truncation.
+          expression: time ? d.expression.replace(/^DATE_TRUNC\(\s*'day'\s*,\s*(.+)\)$/i, '$1') : d.expression,
+          description: d.description ?? undefined,
+          dimension_type: time ? ('time' as const) : ('category' as const),
+          default_grain: time ? 'month' : null,
+        };
+      }),
+    saved: 0,
+  };
+}
+
 const SQL_AGG: Record<string, string> = { sum: 'SUM', average: 'AVG', count: 'COUNT', min: 'MIN', max: 'MAX' };
 
 const SuggestResponse = z.looseObject({
@@ -380,7 +433,10 @@ export async function checkRelationship(
   return fetchApi<JoinCheck>(`${modelPath(dataSourceId)}/relationships/check`, { method: 'POST', signal, ...json(input) });
 }
 
-export async function createRelationship(dataSourceId: string, input: RelationshipInput): Promise<void> {
+export async function createRelationship(
+  dataSourceId: string,
+  input: RelationshipInput & { to_data_source_id?: string | null },
+): Promise<void> {
   await fetchApi(`${modelPath(dataSourceId)}/relationships`, { method: 'POST', ...json(input) });
 }
 
@@ -401,10 +457,32 @@ export async function deleteRelationship(dataSourceId: string, relationshipId: s
   });
 }
 
-/** Finds joins from matching key columns; returns how many it added. */
-export async function autoDetectRelationships(dataSourceId: string): Promise<number> {
+export interface RelationshipSuggestion extends RelationshipInput {
+  to_data_source_id?: string | null;
+}
+
+const SuggestedJoin = z.looseObject({
+  from_table: z.string(),
+  from_column: z.string(),
+  to_table: z.string(),
+  to_column: z.string(),
+  to_data_source_id: id.nullish(),
+  join_type: z.string().catch('LEFT'),
+});
+
+/**
+ * Joins the schema points to (matching key columns) that aren't modelled yet, saved nowhere: people approve them
+ * first. A server from before suggestions saves what it finds instead; then `saved` says how many it added.
+ */
+export async function suggestRelationships(
+  dataSourceId: string,
+  peers: string[] = [],
+): Promise<{ suggestions: RelationshipSuggestion[]; saved: number }> {
+  // Connections attached to the diagram are searched too, for joins across them.
+  const body = peers.length ? { dry_run: true, source_ids: [dataSourceId, ...peers] } : { dry_run: true };
   const res = z
-    .looseObject({ count: z.number().catch(0) })
-    .parse(await fetchApi(`${modelPath(dataSourceId)}/auto-detect`, { method: 'POST', ...json({}) }));
-  return res.count;
+    .looseObject({ suggestions: z.array(SuggestedJoin).optional(), count: z.number().catch(0) })
+    .parse(await fetchApi(`${modelPath(dataSourceId)}/auto-detect`, { method: 'POST', ...json(body) }));
+  if (!res.suggestions) return { suggestions: [], saved: res.count };
+  return { suggestions: res.suggestions.map((j) => ({ ...j, cardinality: 'many_to_one' })), saved: 0 };
 }

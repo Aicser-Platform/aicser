@@ -5,7 +5,6 @@ import { toast } from 'sonner';
 import {
   CARDINALITIES,
   JOIN_TYPES,
-  autoDetectRelationships,
   checkRelationship,
   createRelationship,
   deleteRelationship,
@@ -43,6 +42,7 @@ import { readPreference, writePreference } from '@/lib/desktop/storage';
 import { CARDINALITY_WORDS, cardinalityLabel } from '@/lib/semantic/diagram';
 import { errorText } from '@/lib/semantic/refs';
 import { ConfirmDialog } from './ConfirmDialog';
+import { SuggestModelDialog } from './SuggestModelDialog';
 import { type ExternalTable, RelationshipDiagram } from './RelationshipDiagram';
 import { UiText } from '@/lib/i18n/uiText';
 import { useTranslations } from 'next-intl';
@@ -444,11 +444,11 @@ function ConnectionsMenu({
  * How the connection's tables connect: a full-height diagram (drag tables; drag column to column to join), with the
  * join list as a panel you open beside it.
  */
-export function RelationshipsSection({ model }: { model: SemanticModel }) {
+export function RelationshipsSection({ model, projectId }: { model: SemanticModel; projectId: string | null }) {
   const [adding, setAdding] = useState<{ link?: Link } | null>(null);
   const [removing, setRemoving] = useState<Relationship | null>(null);
   const [listOpen, setListOpen] = useState(false);
-  const [detecting, setDetecting] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
   const relationships = model.relationships.data ?? [];
   const { dataSourceId, refresh } = model;
 
@@ -505,18 +505,6 @@ export function RelationshipsSection({ model }: { model: SemanticModel }) {
     [wanted, sourceName, relationships, schemas.map((q) => q.dataUpdatedAt).join()]
   );
 
-  const detect = async () => {
-    setDetecting(true);
-    try {
-      const n = await autoDetectRelationships(dataSourceId);
-      toast.success(n ? `Found ${n} relationship${n === 1 ? '' : 's'}` : 'No new relationships found');
-      await refresh();
-    } catch (err) {
-      toast.error(errorText(err));
-    } finally {
-      setDetecting(false);
-    }
-  };
   const onChange = useCallback(
     (r: Relationship, patch: Patch) => {
       updateRelationship(dataSourceId, r.id, patch)
@@ -542,8 +530,8 @@ export function RelationshipsSection({ model }: { model: SemanticModel }) {
           </p>
         </div>
         <span className="flex gap-2">
-          <Button size="sm" variant="outline" disabled={detecting} onClick={() => void detect()}>
-            <Sparkles /> <UiText s="Find relationships" />
+          <Button size="sm" variant="outline" disabled={!model.tables.length} onClick={() => setSuggesting(true)}>
+            <Sparkles /> <UiText s="Suggest" />
           </Button>
           <Button size="sm" variant="outline" onClick={() => setAdding({})}>
             <Plus /> <UiText s="Add" />
@@ -602,6 +590,15 @@ export function RelationshipsSection({ model }: { model: SemanticModel }) {
         }}
         onClose={() => setRemoving(null)}
       />
+      {suggesting && (
+        <SuggestModelDialog
+          model={model}
+          projectId={projectId}
+          focus="joins"
+          peers={attached}
+          onClose={() => setSuggesting(false)}
+        />
+      )}
     </section>
   );
 }

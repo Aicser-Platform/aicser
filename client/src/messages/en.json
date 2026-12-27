@@ -23526,7 +23526,22 @@
     "metrics_added": "Metrics added",
     "restored_as_a_change_publish_it_to_make_it_official": "Restored as a change. Publish it to make it official.",
     "earlier_official_versions_newest_first": "Earlier official versions, newest first.",
-    "version": "Version"
+    "version": "Version",
+    "added_from_your_data": "Added from your data",
+    "dates_shown_by_month": "Dates, shown by month",
+    "joins_another_connection": "Joins another connection",
+    "nothing_new_from_this_pack_for_this_table": "Nothing new from this pack for this table",
+    "suggestions_added": "Suggestions added",
+    "suggestions_from_your_data": "Suggestions from your data",
+    "pick_all": "Pick all",
+    "pick_none": "Pick none",
+    "nothing_new_to_add": "Nothing new to add.",
+    "ai_on_your_data": "AI on your data",
+    "suggest_metrics_from": "Suggest metrics from",
+    "suggested": "Suggested",
+    "reading_the_tables": "Reading the tables",
+    "more_metrics": "More metrics",
+    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "Found in the tables and their columns, leaving out what the model already has. Untick what you don't want; metrics are added as drafts to check and make official."
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",

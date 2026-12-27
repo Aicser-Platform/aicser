@@ -104,7 +104,7 @@ export function SemanticStudio({ sourceId, section }: { sourceId: string; sectio
       </header>
       {section === 'metrics' && <MetricsSection model={model} projectId={projectId} />}
       {section === 'dimensions' && <DimensionsSection model={model} projectId={projectId} />}
-      {section === 'joins' && <RelationshipsSection model={model} />}
+      {section === 'joins' && <RelationshipsSection model={model} projectId={projectId} />}
       {section === 'questions' && <QuestionsSection model={model} />}
       {section === 'try' && <TryItSection model={model} projectId={projectId} />}
     </div>
