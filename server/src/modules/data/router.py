@@ -4852,7 +4852,7 @@ async def get_data_source_schema(
         if "understanding" not in schema and isinstance(und, dict):
             # Only what describes the values (the stored codes and their meanings, identifiers): clients show it
             # next to each column and their assistants filter on the stored values.
-            kept = {k: und[k] for k in ("values", "identifiers", "keys") if k in und}
+            kept = {k: und[k] for k in ("values", "identifiers", "keys", "ranges") if k in und}
             if kept:
                 extra["understanding"] = kept
         if extra:

@@ -448,6 +448,59 @@ def _mixed_currency(tree, schema, tables) -> Optional[str]:
     return None
 
 
+def _trait_notes(tree, schema, tables) -> List[str]:
+    """Totals and counts that ignore how a table's rows are meant to be counted (table_traits): stock measures or
+    repeated records added up across snapshot dates, past versions, deleted or test rows left in."""
+    from sqlglot import exp
+
+    from src.modules.data.services import table_traits as TT
+    from src.modules.data.understanding.facts import tables_of
+
+    aggs = list(tree.find_all(exp.AggFunc))
+    if not aggs:
+        return []
+    named = [c.name for c in tree.find_all(exp.Column)]
+    by_bare = {str(t["name"]).split(".")[-1].lower(): t for t in tables_of(schema)}
+    used = {t.name.lower(): by_bare[t.name.lower()] for t in tree.find_all(exp.Table) if t.name.lower() in by_bare}
+    notes: List[str] = []
+    for bare, tdict in used.items():
+        tr = TT.traits(tdict, schema)
+        if not tr:
+            continue
+        stored = str(tdict["name"]).split(".")[-1]
+        snap = tr.get("snapshot")
+        if snap and not TT.stated(named, snap):
+            stock = []
+            for agg in tree.find_all(exp.Sum):
+                col, _ = _bare_column(agg.this)
+                hit = _resolve(col, tables) if col is not None else None
+                if hit and hit[0].lower() == bare and TT.is_stock(hit[1]):
+                    stock.append(hit[1])
+            counted = tr.get("repeats") and any(
+                isinstance(a, exp.Count) and not isinstance(a.this, exp.Distinct)
+                and bare in _scope_tables(a).values() for a in aggs)
+            if stock:
+                notes.append(f"{stored} holds one row per record per {snap}, so adding up {stock[0]} across dates "
+                             f"counts each balance once per date. Pick one {snap} (usually the latest), or average "
+                             "the per-date totals.")
+            elif counted:
+                notes.append(f"{stored} holds each record once per {snap}, so counting its rows counts each record "
+                             f"once per date. Pick one {snap}, or count distinct records.")
+        if tr.get("current") and not TT.stated(named, tr["current"]) and not TT.stated(named, tr.get("valid_to")):
+            notes.append(f"{stored} keeps past versions of its rows: count current rows only ({tr['current']}).")
+        elif tr.get("valid_to") and not tr.get("current") and not TT.stated(named, tr["valid_to"]):
+            notes.append(f"{stored} keeps past versions of its rows: current rows have {tr['valid_to']} empty or far "
+                         "in the future.")
+        if tr.get("deleted") and not TT.stated(named, tr["deleted"]):
+            notes.append(f"{stored} keeps deleted rows ({tr['deleted']}): leave them out unless the question asks "
+                         "for them.")
+        elif tr.get("deleted_at") and not tr.get("deleted") and not TT.stated(named, tr["deleted_at"]):
+            notes.append(f"{stored} keeps deleted rows: those with {tr['deleted_at']} set should not count.")
+        if tr.get("test") and not TT.stated(named, tr["test"]):
+            notes.append(f"{stored} keeps test rows ({tr['test']}): leave them out.")
+    return notes[:3]
+
+
 def after_checks(sql: str, source: Any, result: Any) -> List[str]:
     """Short notes for numbers that deserve a second look; empty when they look fine."""
     if not is_ai_written() or not isinstance(result, dict) or not result.get("success") or not isinstance(source, dict):
@@ -472,6 +525,7 @@ def after_checks(sql: str, source: Any, result: Any) -> List[str]:
         mixed = _mixed_currency(tree, schema, tables)
         if mixed:
             notes.append(mixed)
+        notes.extend(_trait_notes(tree, schema, tables))
         return notes
     except Exception:  # noqa: BLE001 - notes are a help, never a failure
         logger.debug("result checks skipped", exc_info=True)

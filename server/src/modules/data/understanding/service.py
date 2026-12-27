@@ -426,7 +426,8 @@ async def _joins_step(ds) -> List[Dict[str, Any]]:
 async def _values_step(ds, stored: Dict[str, Any], tables, previous: Dict[str, Any]) -> Dict[str, Any]:
     """The stored codes of each short column, what they mean, and which columns identify rows (value_dictionary).
     Read as the owner, never personal or secured columns; a pass that can't read them keeps the last ones."""
-    keep = {k: previous[k] for k in ("values", "identifiers", "keys", "complete_tables", "code_tables") if k in previous}
+    keep = {k: previous[k] for k in ("values", "identifiers", "keys", "complete_tables", "code_tables", "ranges")
+            if k in previous}
     if not ds.user_id:
         return keep
     from src.modules.data.services import value_dictionary as V

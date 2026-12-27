@@ -124,15 +124,43 @@ def meaning_of(entry: Dict[str, Any], value: Any) -> Optional[str]:
     return None
 
 
+# Text in a cell that reads like a message to the model, not a code: never put in a prompt.
+_INSTRUCTION = re.compile(
+    r"\b(ignore|disregard|forget|override)\b.{0,30}\b(instructions?|rules|prompts?|messages|above|previous|prior|"
+    r"everything)\b|system prompt|\byou (are now|must|should now)\b|\bact as\b|\bjailbreak|"
+    r"(^|\n)\s*(system|assistant|user)\s*:|<\s*/?\s*(system|instructions?|prompt|im_start|im_end)\b|```|\{\{|\}\}",
+    re.I)
+
+
+def looks_like_instruction(text: Any) -> bool:
+    return bool(_INSTRUCTION.search(str(text or "")))
+
+
+def safe_value(value: Any, chars: int = MAX_VALUE_CHARS) -> Optional[str]:
+    """A stored value or meaning as prompt text: one line, short, quoted when it holds a separator; None when it
+    reads like an instruction rather than data."""
+    text = re.sub(r"[\x00-\x1f\x7f]+", " ", str(value)).strip()
+    if not text or len(text) > chars or _INSTRUCTION.search(text) or len(text.split()) > 8:
+        return None
+    return f"'{text}'" if any(ch in text for ch in ",=;'") else text
+
+
 def values_note(entry: Optional[Dict[str, Any]], items: int = NOTE_ITEMS, chars: int = NOTE_CHARS) -> Optional[str]:
-    """``A = Active, C = Closed, W = Written off`` (or just the values), short enough for a prompt line."""
+    """``A = Active, C = Closed, W = Written off`` (or just the values), short enough for a prompt line. Values
+    and meanings are data from the tables: anything that reads like an instruction is left out."""
     if not entry or not entry.get("values"):
         return None
     vals = [str(v) for v in entry["values"]]
     shown = []
     for v in vals[:items]:
+        code = safe_value(v)
+        if code is None:
+            continue
         label = meaning_of(entry, v)
-        shown.append(f"{v} = {label}" if label and norm(label) != norm(v) else v)
+        label_text = safe_value(label, 80) if label else None
+        shown.append(f"{code} = {label_text}" if label_text and norm(label) != norm(v) else code)
+    if not shown:
+        return None
     text = ", ".join(shown)
     if len(text) > chars:
         text = text[: chars - 1].rsplit(", ", 1)[0]
@@ -329,7 +357,10 @@ async def profile_values(caller: Any, source: Dict[str, Any], tables: Sequence[D
         # Written once in ANSI form; each engine gets its own (backticks on MySQL/BigQuery/Spark, TOP on SQL Server).
         return await _run(caller_, source_, for_engine(sql, source_), **kw)
 
+    from src.modules.data.services.table_traits import RATE
+
     values: Dict[str, Dict[str, Any]] = {}
+    ranges: Dict[str, List[Any]] = {}
     idents: List[str] = []
     unique: List[str] = []
     whole: List[str] = []
@@ -351,6 +382,24 @@ async def profile_values(caller: Any, source: Dict[str, Any], tables: Sequence[D
                         lists[tname] = found
             except Exception as exc:  # noqa: BLE001 - not a readable code table after all
                 logger.info("Code table %s not read: %s", tname, exc)
+        # Rates: their range says whether 0.12 or 12 means twelve percent.
+        rates = [n for n, ty in ((_col_name(c), _col_type(c)) for c in table.get("columns") or [])
+                 if n and RATE.search(n) and _NUMERIC.search(ty or "") and n.lower() not in skip
+                 and f"{tname.split('.')[-1].lower()}.{n.lower()}" not in skip][:8]
+        if rates and time.monotonic() < deadline:
+            try:
+                parts = ", ".join(f"MIN({quote_ident(c)}) AS lo{i}, MAX({quote_ident(c)}) AS hi{i}"
+                                  for i, c in enumerate(rates))
+                got = rows_as_records(await run_sql(caller, source, (
+                    f"SELECT {parts} FROM (SELECT {', '.join(quote_ident(c) for c in rates)} FROM {quote_table(tname)} "
+                    f"LIMIT {SAMPLE_ROWS}) s")))[0]
+                for i, c in enumerate(rates):
+                    lo = got.get(f"lo{i}", got.get(f"LO{i}"))
+                    hi = got.get(f"hi{i}", got.get(f"HI{i}"))
+                    if lo is not None and hi is not None:
+                        ranges[_key(tname, c)] = [_plain(lo), _plain(hi)]
+            except Exception as exc:  # noqa: BLE001
+                logger.info("Ranges of %s not read: %s", tname, exc)
         if not cols:
             continue
         try:
@@ -394,7 +443,37 @@ async def profile_values(caller: Any, source: Dict[str, Any], tables: Sequence[D
         if hit:
             entry["codes_from"], entry["meanings"] = hit
     return {"values": values, "identifiers": idents, "keys": unique, "complete_tables": whole,
-            "code_tables": sorted(lists)}
+            "code_tables": sorted(lists), "ranges": ranges}
+
+
+_NUMERIC = re.compile(r"int|float|double|decimal|numeric|real|number|money", re.I)
+
+
+def _col_name(c: Any) -> str:
+    from src.modules.data.understanding.facts import column_name
+
+    return column_name(c) or ""
+
+
+def _col_type(c: Any) -> str:
+    from src.modules.data.understanding.facts import column_type
+
+    return column_type(c)
+
+
+def ranges(schema: Any) -> Dict[str, List[Any]]:
+    und = (schema or {}).get("understanding") if isinstance(schema, dict) else None
+    found = (und or {}).get("ranges")
+    return found if isinstance(found, dict) else {}
+
+
+def range_of(schema: Any, table: str, column: str) -> Optional[List[Any]]:
+    want_t, want_c = table.split(".")[-1].lower(), column.lower()
+    for k, v in ranges(schema).items():
+        t, _, c = k.rpartition(".")
+        if c.lower() == want_c and t.split(".")[-1].lower() == want_t and isinstance(v, list) and len(v) == 2:
+            return v
+    return None
 
 
 def _plain(value: Any) -> Any:
