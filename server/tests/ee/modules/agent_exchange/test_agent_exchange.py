@@ -147,9 +147,9 @@ def mem(monkeypatch):
                 return {**m, "context_id": ex["context_id"], "held_by": ex["held_by"]}
         return None
 
-    async def add_commitment(org, eid, *, area, amount, currency, terms, status, run_id, decided_by=None):
+    async def add_commitment(org, eid, *, area, amount, currency, terms, status, run_id, decided_by=None, record=None):
         c = {"id": uuid.uuid4().hex, "exchange_id": eid, "area": area, "amount": amount, "currency": currency,
-             "terms": terms, "status": status, "run_id": run_id}
+             "terms": terms, "status": status, "run_id": run_id, "record": record}
         st.commitments[c["id"]] = c
         return dict(c)
 
