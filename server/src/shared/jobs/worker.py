@@ -60,6 +60,7 @@ from src.shared.jobs.tasks import (
     run_scheduled_ai_decisions,
     run_due_quality_tests,
     run_answer_accuracy_eval,
+    run_org_answer_eval,
     train_ml_model,
     retrain_scheduled_ml_models,
     run_notebook,
@@ -156,6 +157,7 @@ _JOB_FUNCTIONS = [
     run_scheduled_ai_decisions,      # cron (hourly): scheduled AI decisions refresh their datasets (EE)
     run_due_quality_tests,           # cron (hourly): Catalog quality tests that are due (EE)
     run_answer_accuracy_eval,        # cron (nightly, opt-in) + on-demand: golden-set answer accuracy (EE)
+    run_org_answer_eval,             # on-demand: one organization's answers graded on its own cases (EE)
     train_ml_model,                  # on-demand: train one model version (EE Models)
     retrain_scheduled_ml_models,     # cron (hourly): scheduled model retraining (EE Models)
     run_notebook,                    # on-demand: one notebook run in the sandboxed runner (EE)

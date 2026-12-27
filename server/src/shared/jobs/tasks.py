@@ -981,6 +981,16 @@ async def run_answer_accuracy_eval(ctx: Dict[str, Any], trigger: str = "nightly"
     return await run_and_store(trigger)
 
 
+async def run_org_answer_eval(ctx: Dict[str, Any], organization_id: str, user_id: str,
+                              project_id: Optional[str] = None, trigger: str = "manual") -> Dict[str, Any]:
+    """On demand: grade one organization's AI answers against its own eval cases (EE)."""
+    try:
+        from src.modules.ai.evals.org_evals import run_org_eval
+    except Exception:
+        return {"skipped": "AI engine not available"}
+    return await run_org_eval(organization_id, user_id, project_id, trigger=trigger)
+
+
 async def run_ai_decision(ctx: Dict[str, Any], run_id: str) -> Dict[str, Any]:
     """On-demand: execute one AI Decisions run (EE; per-distinct-value classification)."""
     from src.modules.ai.decisions.tool_service import process_run
