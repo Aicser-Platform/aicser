@@ -3591,7 +3591,12 @@
     "import_col_shared_tip": "Calculs présents aussi dans d'autres rapports : recréez-les une fois comme mesures partagées.",
     "import_shared": "{count} partagés",
     "filter_dashboards": "Afficher les tableaux de bord",
-    "tags_not_saved": "Étiquettes non enregistrées. Réessayez."
+    "tags_not_saved": "Étiquettes non enregistrées. Réessayez.",
+    "email_report_view": "Vue du rapport",
+    "email_report_view_none": "Comme le tableau de bord s'ouvre",
+    "email_report_copies": "Copies",
+    "email_report_copies_one": "Un rapport",
+    "email_report_copies_per": "Un rapport par {name}"
   },
   "dashboard_viewer": {
     "widget_needs_review_fanout": "Ces chiffres sont comptés plusieurs fois : ce graphique combine des tables qui ne correspondent pas une à une. Recréez-le avant de vous y fier.",

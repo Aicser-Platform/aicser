@@ -3591,7 +3591,12 @@
     "import_col_shared_tip": "其他报表中也出现的计算：只需重建一次作为共享指标。",
     "import_shared": "{count} 个共享",
     "filter_dashboards": "显示仪表板",
-    "tags_not_saved": "标签未保存，请重试。"
+    "tags_not_saved": "标签未保存，请重试。",
+    "email_report_view": "报告中的视图",
+    "email_report_view_none": "按仪表板打开时的样子",
+    "email_report_copies": "份数",
+    "email_report_copies_one": "一份报告",
+    "email_report_copies_per": "每个{name}一份报告"
   },
   "dashboard_viewer": {
     "widget_needs_review_fanout": "这些数字被重复计算：此图表合并了无法一一对应的表。请重建后再使用。",

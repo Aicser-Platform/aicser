@@ -3591,7 +3591,12 @@
     "import_col_shared_tip": "ការគណនាដែលមានក្នុងរបាយការណ៍ផ្សេងទៀតនៅទីនេះដែរ៖ បង្កើតវាម្ដងជារង្វាស់រួម។",
     "import_shared": "រួម {count}",
     "filter_dashboards": "បង្ហាញផ្ទាំងគ្រប់គ្រង",
-    "tags_not_saved": "មិនបានរក្សាទុកស្លាកទេ។ សូមព្យាយាមម្តងទៀត។"
+    "tags_not_saved": "មិនបានរក្សាទុកស្លាកទេ។ សូមព្យាយាមម្តងទៀត។",
+    "email_report_view": "ទិដ្ឋភាពក្នុងរបាយការណ៍",
+    "email_report_view_none": "ដូចពេលបើកផ្ទាំង",
+    "email_report_copies": "ច្បាប់ចម្លង",
+    "email_report_copies_one": "របាយការណ៍មួយ",
+    "email_report_copies_per": "របាយការណ៍មួយក្នុងមួយ {name}"
   },
   "dashboard_viewer": {
     "widget_needs_review_fanout": "លេខទាំងនេះត្រូវបានរាប់ច្រើនដង៖ តារាងនេះបញ្ចូលតារាងដែលមិនត្រូវគ្នាមួយទល់មួយ។ សូមបង្កើតឡើងវិញមុនពេលប្រើ។",

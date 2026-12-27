@@ -3591,7 +3591,12 @@
     "import_col_shared_tip": "Calculations that also appear in other reports here: rebuild them once as shared metrics.",
     "import_shared": "{count} shared",
     "filter_dashboards": "Show dashboards",
-    "tags_not_saved": "Tags not saved. Try again."
+    "tags_not_saved": "Tags not saved. Try again.",
+    "email_report_view": "View in the report",
+    "email_report_view_none": "As the dashboard opens",
+    "email_report_copies": "Copies",
+    "email_report_copies_one": "One report",
+    "email_report_copies_per": "One report per {name}"
   },
   "dashboard_viewer": {
     "widget_needs_review_fanout": "These numbers are counted more than once: this chart combines tables that don't line up one-to-one. Rebuild it before relying on it.",

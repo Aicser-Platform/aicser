@@ -3591,7 +3591,12 @@
     "import_col_shared_tip": "Cálculos que aparecen también en otros informes: recréalos una vez como métricas compartidas.",
     "import_shared": "{count} compartidos",
     "filter_dashboards": "Mostrar paneles",
-    "tags_not_saved": "No se guardaron las etiquetas. Inténtalo de nuevo."
+    "tags_not_saved": "No se guardaron las etiquetas. Inténtalo de nuevo.",
+    "email_report_view": "Vista del informe",
+    "email_report_view_none": "Como se abre el panel",
+    "email_report_copies": "Copias",
+    "email_report_copies_one": "Un informe",
+    "email_report_copies_per": "Un informe por cada {name}"
   },
   "dashboard_viewer": {
     "widget_needs_review_fanout": "Estos números se cuentan más de una vez: el gráfico combina tablas que no encajan una a una. Recréalo antes de confiar en él.",

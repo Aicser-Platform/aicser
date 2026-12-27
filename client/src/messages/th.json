@@ -3591,7 +3591,12 @@
     "import_col_shared_tip": "การคำนวณที่ปรากฏในรายงานอื่นด้วย: สร้างครั้งเดียวเป็นเมตริกที่ใช้ร่วมกัน",
     "import_shared": "ใช้ร่วม {count}",
     "filter_dashboards": "แสดงแดชบอร์ด",
-    "tags_not_saved": "ยังไม่ได้บันทึกแท็ก ลองอีกครั้ง"
+    "tags_not_saved": "ยังไม่ได้บันทึกแท็ก ลองอีกครั้ง",
+    "email_report_view": "มุมมองในรายงาน",
+    "email_report_view_none": "ตามที่แดชบอร์ดเปิด",
+    "email_report_copies": "สำเนา",
+    "email_report_copies_one": "รายงานเดียว",
+    "email_report_copies_per": "รายงานละหนึ่งฉบับต่อ {name}"
   },
   "dashboard_viewer": {
     "widget_needs_review_fanout": "ตัวเลขเหล่านี้ถูกนับซ้ำ: แผนภูมินี้รวมตารางที่ไม่ตรงกันแบบหนึ่งต่อหนึ่ง โปรดสร้างใหม่ก่อนใช้งาน",

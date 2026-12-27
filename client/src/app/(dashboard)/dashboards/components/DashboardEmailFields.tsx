@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Copy, Eye, X } from 'lucide-react';
 import type { Dayjs } from 'dayjs';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -19,6 +19,10 @@ import { GuidedForm, GuidedStep, GuidedSummary } from '@/components/guided/Guide
 import { ScheduleWhen } from '@/components/guided/ScheduleWhen';
 import { EMAIL_REGEX, normalizeScheduleType } from '../hooks/useAutomationManager';
 import { useUiText } from '@/lib/i18n/uiText';
+import type { DashboardSavedView } from '@/types/dashboard';
+import { chartService } from '../services/chartService';
+import { useDashboardStore } from '../stores/useDashboardStore';
+import { readParameters } from '../utils/dashboardParameters';
 
 export type DashboardEmailForm = {
   scheduleAt: Dayjs | null;
@@ -29,7 +33,64 @@ export type DashboardEmailForm = {
   dataSourceId: string | null;
   refreshDataBeforeSend: boolean;
   attachPdfReport?: boolean;
+  /** The saved view the report shows. */
+  viewId?: string | null;
+  /** One copy of the report per value of this parameter. */
+  burstParameterId?: string | null;
 };
+
+/** The report's saved view and one copy per parameter value (shown while the PDF report is attached). */
+function ReportOptions({ form, patch }: { form: DashboardEmailForm; patch: (p: Partial<DashboardEmailForm>) => void }) {
+  const t = useTranslations('dashboard_tabs');
+  const dashboardId = useDashboardStore((s) => s.activeDashboardId);
+  const config = useDashboardStore((s) => s.dashboards.find((d) => String(d.id) === String(dashboardId))?.config);
+  const parameters = readParameters(config).filter((p) => (p.options?.length ?? 0) > 0 || p.options_from_data);
+  const [views, setViews] = useState<DashboardSavedView[]>([]);
+  useEffect(() => {
+    if (!dashboardId) return;
+    let cancelled = false;
+    chartService
+      .listViews(String(dashboardId))
+      .then((list) => {
+        if (!cancelled) setViews(list);
+      })
+      .catch(() => {
+        if (!cancelled) setViews([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [dashboardId]);
+  if (!views.length && !parameters.length) return null;
+  return (
+    <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+      {views.length ? (
+        <NativeSelect
+          aria-label={t('email_report_view')}
+          value={form.viewId ?? ''}
+          onChange={(e) => patch({ viewId: e.target.value || null })}
+        >
+          <NativeSelectOption value="">{t('email_report_view_none')}</NativeSelectOption>
+          {views.map((v) => (
+            <NativeSelectOption key={v.id} value={v.id}>{v.name}</NativeSelectOption>
+          ))}
+        </NativeSelect>
+      ) : null}
+      {parameters.length ? (
+        <NativeSelect
+          aria-label={t('email_report_copies')}
+          value={form.burstParameterId ?? ''}
+          onChange={(e) => patch({ burstParameterId: e.target.value || null })}
+        >
+          <NativeSelectOption value="">{t('email_report_copies_one')}</NativeSelectOption>
+          {parameters.map((p) => (
+            <NativeSelectOption key={p.id} value={p.id}>{t('email_report_copies_per', { name: p.label || p.id })}</NativeSelectOption>
+          ))}
+        </NativeSelect>
+      ) : null}
+    </div>
+  );
+}
 
 /**
  * "Email this dashboard" as three plain questions — when, who, what's in it — with a sentence
@@ -130,6 +191,7 @@ export function DashboardEmailFields({
             <Checkbox checked={Boolean(form.attachPdfReport)} onCheckedChange={(c) => patch({ attachPdfReport: c === true })} />
             {t('email_attach_pdf')}
           </label>
+          {form.attachPdfReport ? <ReportOptions form={form} patch={patch} /> : null}
           <label className="mt-2 flex items-center gap-2 text-sm">
             <Checkbox checked={form.refreshDataBeforeSend} onCheckedChange={(c) => patch({ refreshDataBeforeSend: c === true })} />
             {t('email_refresh')}

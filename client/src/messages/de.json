@@ -3591,7 +3591,12 @@
     "import_col_shared_tip": "Berechnungen, die auch in anderen Berichten vorkommen: einmal als gemeinsame Kennzahlen nachbauen.",
     "import_shared": "{count} gemeinsam",
     "filter_dashboards": "Dashboards anzeigen",
-    "tags_not_saved": "Tags nicht gespeichert. Bitte erneut versuchen."
+    "tags_not_saved": "Tags nicht gespeichert. Bitte erneut versuchen.",
+    "email_report_view": "Ansicht im Bericht",
+    "email_report_view_none": "Wie das Dashboard öffnet",
+    "email_report_copies": "Kopien",
+    "email_report_copies_one": "Ein Bericht",
+    "email_report_copies_per": "Ein Bericht je {name}"
   },
   "dashboard_viewer": {
     "widget_needs_review_fanout": "Diese Zahlen werden mehrfach gezählt: Das Diagramm verbindet Tabellen, die nicht eins zu eins zusammenpassen. Bitte neu erstellen, bevor du dich darauf verlässt.",

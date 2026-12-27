@@ -3591,7 +3591,12 @@
     "import_col_shared_tip": "Kalkulasi yang juga ada di laporan lain: buat sekali sebagai metrik bersama.",
     "import_shared": "{count} bersama",
     "filter_dashboards": "Tampilkan dasbor",
-    "tags_not_saved": "Tag tidak tersimpan. Coba lagi."
+    "tags_not_saved": "Tag tidak tersimpan. Coba lagi.",
+    "email_report_view": "Tampilan di laporan",
+    "email_report_view_none": "Seperti dasbor dibuka",
+    "email_report_copies": "Salinan",
+    "email_report_copies_one": "Satu laporan",
+    "email_report_copies_per": "Satu laporan per {name}"
   },
   "dashboard_viewer": {
     "widget_needs_review_fanout": "Angka ini terhitung lebih dari sekali: grafik ini menggabungkan tabel yang tidak cocok satu-satu. Buat ulang sebelum mengandalkannya.",

@@ -3591,7 +3591,12 @@
     "import_col_shared_tip": "Phép tính xuất hiện ở báo cáo khác: dựng một lần thành chỉ số dùng chung.",
     "import_shared": "{count} dùng chung",
     "filter_dashboards": "Hiện bảng điều khiển",
-    "tags_not_saved": "Chưa lưu được thẻ. Hãy thử lại."
+    "tags_not_saved": "Chưa lưu được thẻ. Hãy thử lại.",
+    "email_report_view": "Chế độ xem trong báo cáo",
+    "email_report_view_none": "Như khi mở bảng điều khiển",
+    "email_report_copies": "Bản sao",
+    "email_report_copies_one": "Một báo cáo",
+    "email_report_copies_per": "Mỗi {name} một báo cáo"
   },
   "dashboard_viewer": {
     "widget_needs_review_fanout": "Các số này bị đếm nhiều lần: biểu đồ kết hợp các bảng không khớp một-một. Hãy tạo lại trước khi dựa vào nó.",

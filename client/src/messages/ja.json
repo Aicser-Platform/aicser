@@ -3591,7 +3591,12 @@
     "import_col_shared_tip": "他のレポートにもある計算は、共有指標として一度だけ作り直します。",
     "import_shared": "共有 {count}",
     "filter_dashboards": "ダッシュボードを表示",
-    "tags_not_saved": "タグを保存できませんでした。もう一度お試しください。"
+    "tags_not_saved": "タグを保存できませんでした。もう一度お試しください。",
+    "email_report_view": "レポートのビュー",
+    "email_report_view_none": "ダッシュボードを開いたとおり",
+    "email_report_copies": "部数",
+    "email_report_copies_one": "レポート 1 通",
+    "email_report_copies_per": "{name} ごとにレポート"
   },
   "dashboard_viewer": {
     "widget_needs_review_fanout": "この数値は重複して数えられています。1 対 1 で対応しないテーブルを結合しているためです。利用する前に作り直してください。",
