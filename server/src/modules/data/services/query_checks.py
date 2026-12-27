@@ -501,6 +501,31 @@ def _trait_notes(tree, schema, tables) -> List[str]:
     return notes[:3]
 
 
+CUT_NOTE = "This grouped result stopped at its LIMIT"
+
+
+def _cut_note(tree: Any, rows: List[Any]) -> Optional[str]:
+    """A grouped result that came back exactly as long as its LIMIT: the rest of the data is unknown to the answer."""
+    from sqlglot import exp
+
+    if not isinstance(tree, exp.Select) or tree.args.get("offset") is not None or not rows:
+        return None
+    lim = tree.args.get("limit")
+    node = lim.expression if isinstance(lim, exp.Limit) else lim.args.get("count") if isinstance(lim, exp.Fetch) else None
+    if not isinstance(node, exp.Literal) or node.is_string or str(node.this) != str(len(rows)):
+        return None
+    grouped = (tree.args.get("group") is not None or tree.args.get("distinct") is not None
+               or any(p.find(exp.AggFunc) is not None for p in tree.expressions))
+    if not grouped:
+        return None
+    if tree.args.get("order") is not None:
+        return (f"{CUT_NOTE} of {len(rows)}, so it shows only the top of the ranking: rows tied at the cut, the ones "
+                "after it and the real total are unknown. If the person named this count, keep it and read a few "
+                "more rows to check for ties; otherwise run it again without the LIMIT and answer from all of it.")
+    return (f"{CUT_NOTE} of {len(rows)}, so it covers only part of the data. Run it again without the LIMIT and "
+            "answer from all of it, or group into fewer rows if it is too long.")
+
+
 def after_checks(sql: str, source: Any, result: Any) -> List[str]:
     """Short notes for numbers that deserve a second look; empty when they look fine."""
     if not is_ai_written() or not isinstance(result, dict) or not result.get("success") or not isinstance(source, dict):
@@ -526,6 +551,9 @@ def after_checks(sql: str, source: Any, result: Any) -> List[str]:
         if mixed:
             notes.append(mixed)
         notes.extend(_trait_notes(tree, schema, tables))
+        cut = _cut_note(tree, rows)
+        if cut:
+            notes.append(cut)
         return notes
     except Exception:  # noqa: BLE001 - notes are a help, never a failure
         logger.debug("result checks skipped", exc_info=True)

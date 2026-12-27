@@ -168,3 +168,18 @@ def test_a_converted_total_is_left_alone():
         assert C.after_checks("SELECT SUM(l.ORIG_AMT * f.RATE) FROM LOANS l JOIN FX f ON f.CCY = l.CCY",
                               {"id": "d", "type": "postgresql", "schema": schema},
                               {"success": True, "data": [{"s": 1.0}]}) == []
+
+
+def test_a_grouped_result_cut_at_its_limit_is_noted():
+    source = {"id": "ds1", "type": "postgresql", "schema": SCHEMA}
+    one = {"success": True, "data": [{"STATUS": "W", "n": 24}]}
+    with C.ai_written():
+        ranked = C.after_checks("SELECT STATUS, COUNT(*) AS n FROM T03_AGRMT GROUP BY STATUS ORDER BY n DESC LIMIT 1",
+                                source, one)
+        assert ranked and ranked[-1].startswith(C.CUT_NOTE) and "tied" in ranked[-1]
+        part = C.after_checks("SELECT STATUS, COUNT(*) AS n FROM T03_AGRMT GROUP BY STATUS LIMIT 1", source, one)
+        assert part[-1].startswith(C.CUT_NOTE) and "only part of the data" in part[-1]
+        # everything came back, or a plain list of rows: nothing to say
+        assert not C.after_checks("SELECT STATUS, COUNT(*) AS n FROM T03_AGRMT GROUP BY STATUS LIMIT 10", source, one)
+        assert not C.after_checks("SELECT AGR_ID FROM T03_AGRMT ORDER BY AGR_ID LIMIT 1", source,
+                                  {"success": True, "data": [{"AGR_ID": 1}]})
