@@ -778,6 +778,46 @@ class DataModelService:
             added += 1
         return added
 
+    async def suggest(self, host_data_source_id: str, source_ids: List[str]) -> List[Dict[str, Any]]:
+        """Joins the schema points to that aren't modelled yet, saved nowhere: people review them first.
+
+        A join already modelled either way round (a→b or b→a) isn't offered again."""
+        ordered = list(dict.fromkeys([host_data_source_id] + [s for s in source_ids if s]))
+        out: List[Dict[str, Any]] = []
+        known: set = set()
+
+        async def _known(sid: str) -> set:
+            keys = set()
+            for r in await self.list_relationships(sid):
+                keys.add((sid, r["from_table"], r["from_column"], r["to_table"], r["to_column"]))
+                keys.add((sid, r["to_table"], r["to_column"], r["from_table"], r["from_column"]))
+            return keys
+
+        schemas: List[Tuple[str, Any]] = []
+        for sid in ordered:
+            ds = await self.get_data_source(sid)
+            if not ds:
+                continue
+            schema = await _schema_for_detection(ds)
+            known |= await _known(sid)
+            for item in _detect_relationship_candidates(schema):
+                key = (sid, item["from_table"], item["from_column"], item["to_table"], item["to_column"])
+                if key in known:
+                    continue
+                known.add(key)
+                out.append({**item, "data_source_id": sid, "to_data_source_id": None})
+            if isinstance(ds.schema, dict) or str(getattr(ds, "type", "") or "") == "sample_duckdb":
+                schemas.append((sid, schema))
+        if len(schemas) > 1:
+            for item in _detect_cross_source_candidates(schemas):
+                host = str(item.get("data_source_id") or host_data_source_id)
+                key = (host, item["from_table"], item["from_column"], item["to_table"], item["to_column"])
+                if key in known:
+                    continue
+                known.add(key)
+                out.append({**item, "data_source_id": host})
+        return out
+
     async def auto_detect(
         self,
         data_source_id: str,
