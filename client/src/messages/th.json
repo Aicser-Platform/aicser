@@ -23259,7 +23259,9 @@
     "suggested": "ที่แนะนำ",
     "reading_the_tables": "กำลังอ่านตาราง",
     "more_metrics": "ตัวชี้วัดเพิ่มเติม",
-    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "พบในตารางและคอลัมน์ โดยไม่รวมสิ่งที่โมเดลมีอยู่แล้ว ยกเลิกการเลือกสิ่งที่คุณไม่ต้องการ ตัวชี้วัดจะถูกเพิ่มเป็นฉบับร่างเพื่อตรวจสอบและทำให้เป็นทางการ"
+    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "พบในตารางและคอลัมน์ โดยไม่รวมสิ่งที่โมเดลมีอยู่แล้ว ยกเลิกการเลือกสิ่งที่คุณไม่ต้องการ ตัวชี้วัดจะถูกเพิ่มเป็นฉบับร่างเพื่อตรวจสอบและทำให้เป็นทางการ",
+    "relationships_found_in_your_data": "ความสัมพันธ์ที่พบในข้อมูลของคุณ",
+    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "คีย์ที่ตรงกันระหว่างตาราง โดยไม่รวมการเชื่อมที่วาดไว้แล้ว ยกเลิกการเลือกสิ่งที่คุณไม่ต้องการ"
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",

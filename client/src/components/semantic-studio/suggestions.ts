@@ -9,12 +9,26 @@ interface Defined {
   expression: string;
 }
 
-interface Join {
+export interface Join {
   from_table: string;
   from_column: string;
   to_table: string;
   to_column: string;
   to_data_source_id?: string | null;
+}
+
+/** A modelled join as seen from `host`: one saved on the other connection, pointing back, is turned around. */
+export function fromHost(host: string, j: Join & { data_source_id?: string | null }): Join {
+  const owner = j.data_source_id ?? host;
+  if (owner === host) return j.to_data_source_id === host ? { ...j, to_data_source_id: null } : j;
+  if (j.to_data_source_id && j.to_data_source_id !== host) return j;
+  return {
+    from_table: j.to_table,
+    from_column: j.to_column,
+    to_table: j.from_table,
+    to_column: j.from_column,
+    to_data_source_id: owner,
+  };
 }
 
 /** An expression's identity: case, spaces and quoting don't make it a different definition. */

@@ -23259,7 +23259,9 @@
     "suggested": "Vorgeschlagen",
     "reading_the_tables": "Tabellen werden gelesen",
     "more_metrics": "Weitere Kennzahlen",
-    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "In den Tabellen und ihren Spalten gefunden, ohne das, was das Modell schon hat. Entfernen Sie das Häkchen bei allem, was Sie nicht möchten; Kennzahlen werden als Entwürfe hinzugefügt, die Sie prüfen und offiziell machen."
+    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "In den Tabellen und ihren Spalten gefunden, ohne das, was das Modell schon hat. Entfernen Sie das Häkchen bei allem, was Sie nicht möchten; Kennzahlen werden als Entwürfe hinzugefügt, die Sie prüfen und offiziell machen.",
+    "relationships_found_in_your_data": "In Ihren Daten gefundene Beziehungen",
+    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "Passende Schlüssel zwischen den Tabellen, ohne bereits gezeichnete Verknüpfungen. Entfernen Sie das Häkchen bei allem, was Sie nicht möchten."
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",

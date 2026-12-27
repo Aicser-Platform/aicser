@@ -19,7 +19,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useDataSources, useDataSourceSchema } from '@/hooks/useDataSources';
 import { useDataSourceStore } from '@/stores/useDataSourceStore';
-import { useRelationships, useAutoDetectRelationships } from '@/hooks/useDataModelRelationships';
+import { useRelationships } from '@/hooks/useDataModelRelationships';
+import { SuggestJoinsDialog } from '@/components/data/SuggestJoinsDialog';
 import { createRelationship, type DataModelRelationship } from '@/api/dataModel';
 import { ERDCanvas } from '@/app/(dashboard)/dashboards/components/ERDCanvas/ERDCanvas';
 import { DataModelRelationships } from '@/components/data/DataModelRelationships';
@@ -427,44 +428,18 @@ export function DataModelWorkbenchPanel({
     modelSources.some((ds) => !loadedData.has(ds.id));
 
   const pendingKeys = React.useRef<Set<string>>(new Set());
-  // With every source on the canvas and none picked, detection still runs: it is hosted on the
-  // first source and given the others, so keys like loan_id link across sources.
+  // Found joins are offered for review, never saved on their own. With every source on the canvas and none picked,
+  // the review is hosted on the first source and given the others, so keys like loan_id link across sources.
   const detectHostId = primarySourceId ?? modelSources[0]?.id ?? '';
-  const autoDetectMutation = useAutoDetectRelationships(detectHostId);
-  const autoDetectAttempted = React.useRef<Set<string>>(new Set());
-
-  useEffect(() => {
-    if (!primarySourceId || isLoading || effectiveScope !== 'single') return;
-    if (autoDetectAttempted.current.has(primarySourceId)) return;
-    if (allTables.length === 0 || allRelationships.length > 0) return;
-    autoDetectAttempted.current.add(primarySourceId);
-    // Found joins change the counts around this panel (e.g. the "Relationships (n)" tab).
-    autoDetectMutation.mutate(undefined, { onSuccess: () => onRelationshipsChanged?.() });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [primarySourceId, isLoading, allTables.length, allRelationships.length, effectiveScope]);
-
+  const [reviewJoins, setReviewJoins] = useState(false);
+  const detectPeers = useMemo(
+    () =>
+      effectiveScope === 'project' ? modelSources.map((s) => s.id).filter((id) => id !== detectHostId) : [],
+    [effectiveScope, modelSources, detectHostId],
+  );
   const handleDetectRelationships = useCallback(() => {
-    if (!detectHostId) return;
-    autoDetectAttempted.current.add(detectHostId);
-    const projectSourceIds = modelSources.map((s) => s.id);
-    autoDetectMutation.mutate(
-      effectiveScope === 'project' && projectSourceIds.length > 1
-        ? { projectSourceIds }
-        : undefined,
-      {
-        onSuccess: (result) => {
-          const added = result.totalAdded ?? result.relationships.length;
-          if (added > 0) {
-            message.success(t('modeling_relationships_detected', { count: added }));
-          } else {
-            message.info(t('modeling_no_relationships_detected'));
-          }
-          onRelationshipsChanged?.();
-        },
-        onError: () => message.error(t('modeling_detect_failed')),
-      },
-    );
-  }, [detectHostId, autoDetectMutation, effectiveScope, modelSources, t, onRelationshipsChanged]);
+    if (detectHostId) setReviewJoins(true);
+  }, [detectHostId]);
 
   const columnType = useCallback(
     (sourceId: string, tableName: string, columnName: string): string | undefined => {
@@ -731,7 +706,6 @@ export function DataModelWorkbenchPanel({
             onConnectionCreate={handleConnectionCreate}
             selectedRelationshipId={effectiveSelectedRelId}
             onDetectRelationships={handleDetectRelationships}
-            isDetectingRelationships={autoDetectMutation.isPending}
             compactToolbar={compactEmbedded}
             onRelationshipsChanged={onRelationshipsChanged}
           />
@@ -773,6 +747,15 @@ export function DataModelWorkbenchPanel({
             />
           </div>
         )
+      ) : null}
+      {reviewJoins && detectHostId ? (
+        <SuggestJoinsDialog
+          hostId={detectHostId}
+          peers={detectPeers}
+          existing={allRelationships}
+          onAdded={onRelationshipsChanged}
+          onClose={() => setReviewJoins(false)}
+        />
       ) : null}
     </div>
     </AicserUi>

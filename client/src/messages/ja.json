@@ -22732,7 +22732,9 @@
     "suggested": "提案",
     "reading_the_tables": "表を読み込み中",
     "more_metrics": "さらに指標",
-    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "表とその列から見つけたもので、モデルにすでにあるものは除いています。不要なものはチェックを外してください。指標は下書きとして追加され、確認して正式にできます。"
+    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "表とその列から見つけたもので、モデルにすでにあるものは除いています。不要なものはチェックを外してください。指標は下書きとして追加され、確認して正式にできます。",
+    "relationships_found_in_your_data": "データから見つかったリレーションシップ",
+    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "テーブル間で一致するキーです。すでに描かれている結合は除いています。不要なものはチェックを外してください。"
   },
   "join_check": {
     "title": "この結合を確認",

@@ -23541,7 +23541,9 @@
     "suggested": "Suggested",
     "reading_the_tables": "Reading the tables",
     "more_metrics": "More metrics",
-    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "Found in the tables and their columns, leaving out what the model already has. Untick what you don't want; metrics are added as drafts to check and make official."
+    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "Found in the tables and their columns, leaving out what the model already has. Untick what you don't want; metrics are added as drafts to check and make official.",
+    "relationships_found_in_your_data": "Relationships found in your data",
+    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "Matching keys across the tables, leaving out joins already drawn. Untick what you don't want."
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",

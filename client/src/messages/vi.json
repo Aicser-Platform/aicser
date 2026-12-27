@@ -23259,7 +23259,9 @@
     "suggested": "Được gợi ý",
     "reading_the_tables": "Đang đọc các bảng",
     "more_metrics": "Thêm chỉ số",
-    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "Tìm thấy trong các bảng và cột, bỏ qua những gì mô hình đã có. Bỏ chọn những gì bạn không muốn; chỉ số được thêm dưới dạng bản nháp để kiểm tra và chính thức hóa."
+    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "Tìm thấy trong các bảng và cột, bỏ qua những gì mô hình đã có. Bỏ chọn những gì bạn không muốn; chỉ số được thêm dưới dạng bản nháp để kiểm tra và chính thức hóa.",
+    "relationships_found_in_your_data": "Các mối quan hệ tìm thấy trong dữ liệu của bạn",
+    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "Các khóa khớp nhau giữa các bảng, bỏ qua những liên kết đã vẽ. Bỏ chọn những gì bạn không muốn."
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",

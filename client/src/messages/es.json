@@ -23259,7 +23259,9 @@
     "suggested": "Sugeridos",
     "reading_the_tables": "Leyendo las tablas",
     "more_metrics": "Más métricas",
-    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "Encontrado en las tablas y sus columnas, sin lo que el modelo ya tiene. Desmarca lo que no quieras; las métricas se añaden como borradores para revisarlas y hacerlas oficiales."
+    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "Encontrado en las tablas y sus columnas, sin lo que el modelo ya tiene. Desmarca lo que no quieras; las métricas se añaden como borradores para revisarlas y hacerlas oficiales.",
+    "relationships_found_in_your_data": "Relaciones encontradas en tus datos",
+    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "Claves que coinciden entre las tablas, sin las uniones ya dibujadas. Desmarca lo que no quieras."
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",

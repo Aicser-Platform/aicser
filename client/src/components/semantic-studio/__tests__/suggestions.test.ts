@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { freshDefinitions, freshJoins, joinKey, packSuggestions } from '../suggestions';
+import { freshDefinitions, freshJoins, fromHost, joinKey, packSuggestions } from '../suggestions';
 
 describe('packSuggestions', () => {
   const table = {
@@ -65,5 +65,41 @@ describe('freshJoins', () => {
   it('keeps joins to another connection apart from the same names inside this one', () => {
     const j = { from_table: 'a', from_column: 'id', to_table: 'b', to_column: 'a_id' };
     expect(joinKey(j)).not.toBe(joinKey({ ...j, to_data_source_id: 'other' }));
+  });
+});
+
+describe('fromHost', () => {
+  const back = {
+    data_source_id: 'b',
+    from_table: 'pay',
+    from_column: 'loan_id',
+    to_table: 'loans',
+    to_column: 'id',
+    to_data_source_id: 'a',
+  };
+
+  it('turns a join saved on the other connection around, so a suggestion from the host matches it', () => {
+    const suggested = {
+      from_table: 'loans',
+      from_column: 'id',
+      to_table: 'pay',
+      to_column: 'loan_id',
+      to_data_source_id: 'b',
+    };
+    expect(joinKey(fromHost('a', back))).toBe(joinKey(suggested));
+    expect(freshJoins([suggested], [fromHost('a', back)])).toEqual([]);
+  });
+
+  it("keeps the host's own joins and those between two other connections as they are", () => {
+    const own = {
+      data_source_id: 'a',
+      from_table: 'loans',
+      from_column: 'branch_id',
+      to_table: 'branches',
+      to_column: 'id',
+    };
+    const elsewhere = { ...back, to_data_source_id: 'c' };
+    expect(fromHost('a', own)).toBe(own);
+    expect(fromHost('a', elsewhere)).toBe(elsewhere);
   });
 });

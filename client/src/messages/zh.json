@@ -23259,7 +23259,9 @@
     "suggested": "建议",
     "reading_the_tables": "正在读取表",
     "more_metrics": "更多指标",
-    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "从表及其列中找到，不含模型已有的内容。取消勾选不需要的项；指标会作为草稿添加，供你检查并设为正式。"
+    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "从表及其列中找到，不含模型已有的内容。取消勾选不需要的项；指标会作为草稿添加，供你检查并设为正式。",
+    "relationships_found_in_your_data": "在您的数据中找到的关系",
+    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "表之间匹配的键，不包括已绘制的连接。取消勾选您不需要的内容。"
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",

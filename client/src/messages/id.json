@@ -23541,7 +23541,9 @@
     "suggested": "Disarankan",
     "reading_the_tables": "Membaca tabel",
     "more_metrics": "Metrik lainnya",
-    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "Ditemukan di tabel dan kolomnya, tanpa yang sudah ada di model. Hapus centang yang tidak Anda inginkan; metrik ditambahkan sebagai draf untuk diperiksa dan dijadikan resmi."
+    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "Ditemukan di tabel dan kolomnya, tanpa yang sudah ada di model. Hapus centang yang tidak Anda inginkan; metrik ditambahkan sebagai draf untuk diperiksa dan dijadikan resmi.",
+    "relationships_found_in_your_data": "Relasi yang ditemukan di data Anda",
+    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "Kunci yang cocok di antara tabel, tanpa gabungan yang sudah digambar. Hapus centang yang tidak Anda inginkan."
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",

@@ -23542,7 +23542,9 @@
     "suggested": "បានណែនាំ",
     "reading_the_tables": "កំពុងអានតារាង",
     "more_metrics": "រង្វាស់បន្ថែម",
-    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "រកឃើញក្នុងតារាង និងជួរឈររបស់វា ដោយទុកចោលអ្វីដែលម៉ូដែលមានរួចហើយ។ ដោះធីកអ្វីដែលអ្នកមិនចង់បាន។ រង្វាស់ត្រូវបានបន្ថែមជាសេចក្តីព្រាង ដើម្បីពិនិត្យ និងធ្វើឲ្យជាផ្លូវការ។"
+    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "រកឃើញក្នុងតារាង និងជួរឈររបស់វា ដោយទុកចោលអ្វីដែលម៉ូដែលមានរួចហើយ។ ដោះធីកអ្វីដែលអ្នកមិនចង់បាន។ រង្វាស់ត្រូវបានបន្ថែមជាសេចក្តីព្រាង ដើម្បីពិនិត្យ និងធ្វើឲ្យជាផ្លូវការ។",
+    "relationships_found_in_your_data": "ទំនាក់ទំនងដែលរកឃើញក្នុងទិន្នន័យរបស់អ្នក",
+    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "កូនសោដែលត្រូវគ្នារវាងតារាង ដោយទុកចោលការភ្ជាប់ដែលបានគូររួចហើយ។ ដោះធីកអ្វីដែលអ្នកមិនចង់បាន។"
   },
   "server_text": {
     "test_not_null": "{column} ក្នុង {table} មានតម្លៃទទេ",

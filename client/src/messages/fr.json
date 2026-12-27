@@ -23259,7 +23259,9 @@
     "suggested": "Suggérés",
     "reading_the_tables": "Lecture des tables",
     "more_metrics": "Plus d'indicateurs",
-    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "Trouvé dans les tables et leurs colonnes, sans ce que le modèle a déjà. Décochez ce que vous ne voulez pas ; les indicateurs sont ajoutés comme brouillons à vérifier et rendre officiels."
+    "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "Trouvé dans les tables et leurs colonnes, sans ce que le modèle a déjà. Décochez ce que vous ne voulez pas ; les indicateurs sont ajoutés comme brouillons à vérifier et rendre officiels.",
+    "relationships_found_in_your_data": "Relations trouvées dans vos données",
+    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "Clés correspondantes entre les tables, sans les jointures déjà tracées. Décochez ce que vous ne voulez pas."
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",
