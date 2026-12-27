@@ -3091,6 +3091,10 @@
     "composer_placeholder": "Demandez n'importe quoi à Aicser…",
     "composer_tips": "Astuces : / pour les actions, + pour les données, @ pour les intégrations",
     "composer_files_left": "Chaque question emporte un fichier : {names} peut partir avec la suivante.",
+    "composer_preparing": "Mise de {count} images numérotées sur une planche…",
+    "composer_heic": "« {name} » est une photo d’iPhone que ce navigateur ne peut pas ouvrir. Envoyez-la en JPEG (sur l’iPhone : Réglages › Appareil photo › Formats › Le plus compatible) ou collez une capture d’écran.",
+    "composer_mode_now": "Mode : {mode}",
+    "composer_undo": "Annuler",
     "composer_plus_data": "Choisir les données",
     "composer_tip_data": "Choisissez les données d'où viennent les réponses"
   },

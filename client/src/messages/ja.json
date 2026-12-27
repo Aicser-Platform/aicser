@@ -3091,6 +3091,10 @@
     "composer_placeholder": "Aicser に何でも聞いてください…",
     "composer_tips": "ヒント：/ でアクション、+ でデータ、@ で連携",
     "composer_files_left": "質問ごとに送れるファイルは1つです。{names} は次の質問で送れます。",
+    "composer_preparing": "{count} 枚の画像に番号を付けて1枚にまとめています…",
+    "composer_heic": "「{name}」はこのブラウザで開けない iPhone の写真です。JPEG で送るか（iPhone の 設定 › カメラ › フォーマット › 互換性優先）、スクリーンショットを貼り付けてください。",
+    "composer_mode_now": "モード：{mode}",
+    "composer_undo": "元に戻す",
     "composer_plus_data": "データを選ぶ",
     "composer_tip_data": "回答のもとになるデータを選びます"
   },

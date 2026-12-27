@@ -3091,6 +3091,10 @@
     "composer_placeholder": "Tanya Aicser apa saja…",
     "composer_tips": "Tips: / untuk aksi, + untuk data, @ untuk integrasi",
     "composer_files_left": "Satu file untuk setiap pertanyaan, jadi {names} bisa dikirim dengan pertanyaan berikutnya.",
+    "composer_preparing": "Menaruh {count} gambar bernomor di satu lembar…",
+    "composer_heic": "“{name}” adalah foto iPhone yang tidak bisa dibuka browser ini. Kirim sebagai JPEG (di iPhone: Pengaturan › Kamera › Format › Paling Kompatibel) atau tempel tangkapan layarnya.",
+    "composer_mode_now": "Mode: {mode}",
+    "composer_undo": "Urungkan",
     "composer_plus_data": "Pilih data",
     "composer_tip_data": "Pilih data yang menjadi sumber jawaban"
   },

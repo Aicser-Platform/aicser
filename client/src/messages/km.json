@@ -3091,6 +3091,10 @@
     "composer_placeholder": "សួរ Aicser អ្វីក៏បាន…",
     "composer_tips": "គន្លឹះ៖ / សម្រាប់សកម្មភាព, + សម្រាប់ទិន្នន័យ, @ សម្រាប់ការតភ្ជាប់",
     "composer_files_left": "សំណួរនីមួយៗភ្ជាប់ឯកសារមួយ ដូច្នេះ {names} អាចផ្ញើជាមួយសំណួរបន្ទាប់។",
+    "composer_preparing": "កំពុងដាក់រូបភាព {count} សន្លឹកដែលមានលេខលើទំព័រតែមួយ…",
+    "composer_heic": "“{name}” ជារូបថត iPhone ដែលកម្មវិធីរុករកនេះបើកមិនបាន។ សូមផ្ញើជា JPEG (នៅលើ iPhone៖ Settings › Camera › Formats › Most Compatible) ឬបិទភ្ជាប់រូបថតអេក្រង់។",
+    "composer_mode_now": "របៀប៖ {mode}",
+    "composer_undo": "មិនធ្វើវិញ",
     "composer_plus_data": "ជ្រើសទិន្នន័យ",
     "composer_tip_data": "ជ្រើសទិន្នន័យដែលចម្លើយផ្អែកលើ"
   },

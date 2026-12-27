@@ -3091,6 +3091,10 @@
     "composer_placeholder": "向 Aicser 提问任何问题…",
     "composer_tips": "提示：/ 调用操作，+ 选择数据，@ 使用集成",
     "composer_files_left": "每个问题附带一个文件，{names} 可随下一个问题发送。",
+    "composer_preparing": "正在把 {count} 张图片编号放到一张图上…",
+    "composer_heic": "“{name}”是此浏览器无法打开的 iPhone 照片。请以 JPEG 发送（iPhone：设置 › 相机 › 格式 › 兼容性最佳），或粘贴它的截图。",
+    "composer_mode_now": "模式：{mode}",
+    "composer_undo": "撤销",
     "composer_plus_data": "选择数据",
     "composer_tip_data": "选择回答所依据的数据"
   },

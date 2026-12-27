@@ -2,6 +2,8 @@
 // laid out on one contact sheet, numbered and named, the way a person would print them on a page. The labels are
 // drawn on the sheet, so the AI can say "picture 3" and the person knows which file that was.
 
+import { isHeic, stripPictureMetadata } from './pictureMetadata';
+
 /** Pictures one sheet holds (3 × 3): more stay readable only as separate questions. */
 export const PER_SHEET = 9;
 /** A sheet's cell (the picture fits inside, under its label). */
@@ -54,7 +56,8 @@ export function tileLabel(n: number, name: string): string {
   return label.length > 44 ? `${label.slice(0, 43)}…` : label;
 }
 
-export const isPicture = (file: File): boolean => file.type.startsWith('image/') && file.type !== 'image/svg+xml';
+export const isPicture = (file: File): boolean =>
+  (file.type.startsWith('image/') && file.type !== 'image/svg+xml') || isHeic(file.name, file.type);
 
 /**
  * What goes with the question when several files arrive at once: one picture or one file as it is; two or more
@@ -101,4 +104,49 @@ export async function drawSheet(pictures: File[]): Promise<File> {
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.88));
   if (!blob) throw new Error('no sheet');
   return new File([blob], `Pictures 1–${pictures.length}.jpg`, { type: 'image/jpeg' });
+}
+
+/** An iPhone photo (HEIC) the browser can't decode (only Safari can): the note names it and says how to send it. */
+export class PictureNotReadable extends Error {
+  constructor(readonly fileName: string) {
+    super(fileName);
+  }
+}
+
+async function redraw(blob: Blob, name: string, type: 'image/jpeg' | 'image/png'): Promise<File> {
+  const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+  const canvas = document.createElement('canvas');
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  canvas.getContext('2d')?.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  const out = await new Promise<Blob | null>((done) => canvas.toBlob(done, type, 0.9));
+  if (!out) throw new Error('no picture');
+  return new File([out], name, { type });
+}
+
+/**
+ * Only the picture goes: where and how it was taken (GPS, camera, owner) is taken out of its bytes, without
+ * re-encoding. A photo turned by EXIF is drawn upright instead (it would show sideways without its EXIF); an iPhone
+ * photo is drawn as a JPEG where the browser can, else PictureNotReadable. Other files come back as they are.
+ */
+export async function cleanPicture(file: File): Promise<File> {
+  if (isHeic(file.name, file.type)) {
+    try {
+      return await redraw(file, file.name.replace(/\.(heic|heif)$/i, '.jpg'), 'image/jpeg');
+    } catch {
+      throw new PictureNotReadable(file.name);
+    }
+  }
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return file;
+  const clean = stripPictureMetadata(new Uint8Array(await file.arrayBuffer()), file.type);
+  if (clean.orientation > 1) {
+    try {
+      return await redraw(file, file.name, file.type === 'image/png' ? 'image/png' : 'image/jpeg');
+    } catch {
+      // Not drawable here: send it cleaned, even if it shows turned.
+    }
+  }
+  if (!clean.removed) return file;
+  return new File([clean.bytes as Uint8Array<ArrayBuffer>], file.name, { type: file.type, lastModified: file.lastModified });
 }

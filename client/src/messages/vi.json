@@ -3091,6 +3091,10 @@
     "composer_placeholder": "Hỏi Aicser bất cứ điều gì…",
     "composer_tips": "Mẹo: / cho thao tác, + cho dữ liệu, @ cho tích hợp",
     "composer_files_left": "Mỗi câu hỏi kèm một tệp, nên {names} có thể gửi cùng câu hỏi tiếp theo.",
+    "composer_preparing": "Đang ghép {count} ảnh có đánh số vào một tờ…",
+    "composer_heic": "“{name}” là ảnh iPhone mà trình duyệt này không mở được. Hãy gửi dạng JPEG (trên iPhone: Cài đặt › Camera › Định dạng › Tương thích nhất) hoặc dán ảnh chụp màn hình.",
+    "composer_mode_now": "Chế độ: {mode}",
+    "composer_undo": "Hoàn tác",
     "composer_plus_data": "Chọn dữ liệu",
     "composer_tip_data": "Chọn dữ liệu mà câu trả lời dựa vào"
   },

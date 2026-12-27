@@ -3091,6 +3091,10 @@
     "composer_placeholder": "Ask Aicser anything…",
     "composer_tips": "Tips: / for actions, + for data, @ for integrations",
     "composer_files_left": "One file goes with each question, so {names} can go with the next one.",
+    "composer_preparing": "Putting {count} pictures on one numbered sheet…",
+    "composer_heic": "“{name}” is an iPhone photo this browser can't open. Send it as a JPEG (on the iPhone: Settings › Camera › Formats › Most Compatible) or paste a screenshot of it.",
+    "composer_mode_now": "Mode: {mode}",
+    "composer_undo": "Undo",
     "composer_plus_data": "Choose data",
     "composer_tip_data": "Pick the data answers come from"
   },
