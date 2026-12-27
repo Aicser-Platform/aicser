@@ -90,6 +90,28 @@ class DataSource(Base):
     last_accessed = Column(DateTime(timezone=True), nullable=True)
 
 
+class DataSourceRefresh(Base):
+    """A data source's own refresh schedule, moving date window and last run (alembic 2027_02_03_data_source_refresh)."""
+
+    __tablename__ = "data_source_refresh"
+    __table_args__ = {"extend_existing": True}
+
+    data_source_id = Column(String, ForeignKey("data_sources.id", ondelete="CASCADE"), primary_key=True)
+    organization_id = Column(UUID(as_uuid=True), nullable=True)
+    rule = Column(JSONB, nullable=True)
+    window_days = Column(Integer, nullable=True)
+    notify = Column(Boolean, nullable=False, server_default=text("true"))
+    enabled = Column(Boolean, nullable=False, server_default=text("true"))
+    next_run_at = Column(DateTime(timezone=True), nullable=True)
+    last_run_at = Column(DateTime(timezone=True), nullable=True)
+    last_success_at = Column(DateTime(timezone=True), nullable=True)
+    status = Column(String(16), nullable=False, server_default=text("'idle'"))
+    failures = Column(Integer, nullable=False, server_default=text("0"))
+    last_result = Column(JSONB, nullable=True)
+    updated_by = Column(UUID(as_uuid=True), nullable=True)
+    updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
+
+
 # What people and the understanding pass said about a connection lives in its schema next to the tables. Code that
 # reads a fresh schema from the source and assigns it whole would drop it (descriptions, roles, personal data,
 # where a table came from); a new schema that doesn't mention these keys keeps the old values. Setting a key

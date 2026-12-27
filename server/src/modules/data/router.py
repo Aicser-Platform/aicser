@@ -6778,6 +6778,14 @@ router.include_router(
     tags=["data-model"],
 )
 
+from src.modules.data.refresh_router import router as data_refresh_router
+
+router.include_router(
+    data_refresh_router,
+    prefix="/data-sources/{data_source_id}/refresh",
+    tags=["data-refresh"],
+)
+
 from src.modules.data.understanding.router import router as data_understanding_router
 
 router.include_router(

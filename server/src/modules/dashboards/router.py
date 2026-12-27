@@ -756,6 +756,26 @@ async def get_parameter_options(
     return {"options": values}
 
 
+@router.get("/{dashboard_id}/freshness")
+async def get_dashboard_freshness(
+    dashboard_id: UUID,
+    token: Optional[str] = Query(None),
+    db: AsyncSession = Depends(get_async_session),
+    current_user: Optional[dict] = Depends(JWTCookieBearer(auto_error=False)),
+):
+    """How fresh the dashboard's data is: the oldest last refresh of its scheduled sources and whether any may be out
+    of date. Signed-in viewers also get each source; a link viewer only the summary."""
+    from src.modules.data.refresh_schedule import freshness
+
+    await dash_ops.verify_dashboard_read_access(db, dashboard_id, current_user=current_user, embed_token=token)
+    sources = await freshness(db, await dash_ops.dashboard_source_ids(db, dashboard_id))
+    scheduled = [s for s in sources if s["scheduled"]]
+    times = [s["last_success_at"] for s in scheduled if s["last_success_at"]]
+    summary = {"scheduled": bool(scheduled), "last_refreshed_at": min(times) if times else None,
+               "stale": any(s["stale"] for s in scheduled)}
+    return {**summary, "sources": sources} if current_user else summary
+
+
 @router.post("/{dashboard_id}/publish")
 async def publish_dashboard(
     dashboard_id: UUID,

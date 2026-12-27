@@ -425,9 +425,13 @@ async def _execute_chart_data(
             base_query = apply_drill_context(base_query, drill_context, narrow_only=narrow_only)
         exec_chart.chart_query = base_query
     dash_config = await dashboard_config(db, dashboard_id)
-    if dash_config.get("parameters") or dash_config.get("sql_filters"):
+    from src.modules.data.refresh_schedule import rows_for, stamp
+
+    windows = await rows_for(db, [chart.data_source_id])
+    source_refresh = windows.get(str(chart.data_source_id or ""))
+    if dash_config.get("parameters") or dash_config.get("sql_filters") or source_refresh is not None:
         fixed_only = narrow_only if fixed_parameters_only is None else fixed_parameters_only
-        exec_chart = with_parameters(exec_chart, dash_config, parameters, fixed_only=fixed_only)
+        exec_chart = with_parameters(exec_chart, dash_config, parameters, fixed_only=fixed_only, windows=windows)
     run_sql = (getattr(exec_chart, "chart_options", None) or {}).get("sample_sql") if exec_chart is not chart else None
 
     cache_ttl = chart_data_cache_ttl()
@@ -441,6 +445,7 @@ async def _execute_chart_data(
             row_cap=row_cap,
             narrow_only=narrow_only,
             sql=run_sql,
+            refreshed=stamp(source_refresh),
         )
         if not refresh:
             cached = get_cached_chart_data(cache_key)

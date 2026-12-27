@@ -514,6 +514,7 @@ async def build_embed_payload(
     config = dashboard.config if isinstance(dashboard.config, dict) else {}
     chart_svc = DashboardChartService(db)
     charts_with_layout = await chart_svc.list_charts_with_layout(dashboard_id)
+    windows = await source_windows(db, dashboard_id)
 
     widgets: List[Dict[str, Any]] = []
     layouts: List[Dict[str, Any]] = []
@@ -532,7 +533,7 @@ async def build_embed_payload(
                 )
             exec_chart = with_parameters(
                 exec_chart, config, parameters,
-                fixed_only=anonymous if fixed_parameters_only is None else fixed_parameters_only,
+                fixed_only=anonymous if fixed_parameters_only is None else fixed_parameters_only, windows=windows,
             )
             chart_data = cap_rows(
                 await chart_svc.chart_service.execute(exec_chart, identity=identity), row_cap
@@ -603,18 +604,44 @@ def parameters_payload(config: Any) -> List[Dict[str, Any]]:
             for p in P.read(config)]
 
 
-def with_parameters(chart: Any, config: Any, picked: Optional[Dict[str, Any]], *, fixed_only: bool = False) -> Any:
+def with_parameters(chart: Any, config: Any, picked: Optional[Dict[str, Any]], *, fixed_only: bool = False,
+                    windows: Optional[Dict[str, Any]] = None) -> Any:
     """The chart as it runs with the dashboard's parameters: its marked SQL filled with the picked values (defaults
-    for the rest). A chart without marks is returned as it is."""
+    for the rest). ``windows``: refresh settings by data source (source_windows), for the window marks. A chart
+    without marks is returned as it is."""
     from src.modules.dashboards import parameters as P
+    from src.modules.data.refresh_schedule import run_values
 
     options = getattr(chart, "chart_options", None)
-    sql = P.sql_for(options, config, picked, fixed_only=fixed_only)
+    row = (windows or {}).get(str(getattr(chart, "data_source_id", "") or ""))
+    sql = P.sql_for(options, config, picked, fixed_only=fixed_only, extra=run_values(row))
     if not sql or not isinstance(options, dict) or sql == options.get("sample_sql"):
         return chart
     out = copy.deepcopy(chart)
     out.chart_options = {**options, "sample_sql": sql}
     return out
+
+
+async def dashboard_source_ids(db: AsyncSession, dashboard_id: UUID) -> List[str]:
+    """The data sources a dashboard's widgets read."""
+    from sqlalchemy import text as sql_text
+
+    try:
+        async with db.begin_nested():
+            rows = (await db.execute(sql_text(
+                "SELECT DISTINCT c.data_source_id::text FROM dashboard_charts dc JOIN charts c ON c.id = dc.chart_id "
+                "WHERE dc.dashboard_id = :d AND c.data_source_id IS NOT NULL"), {"d": str(dashboard_id)})).scalars().all()
+    except Exception:  # noqa: BLE001 - widgets still run, without a window
+        logger.debug("dashboard sources read skipped", exc_info=True)
+        return []
+    return [str(r) for r in rows if r]
+
+
+async def source_windows(db: AsyncSession, dashboard_id: UUID) -> Dict[str, Any]:
+    """Refresh settings for a dashboard's data sources (their moving date windows), by source id."""
+    from src.modules.data.refresh_schedule import rows_for
+
+    return await rows_for(db, await dashboard_source_ids(db, dashboard_id))
 
 
 async def dashboard_config(db: AsyncSession, dashboard_id: UUID) -> Dict[str, Any]:
@@ -650,6 +677,7 @@ async def refresh_dashboard_charts(
     if not chart_requests:
         return {"results": [], "ok": 0, "failed": 0, "total": 0}
     dash_config = await dashboard_config(db, dashboard_id)
+    windows = await source_windows(db, dashboard_id)
 
     chart_svc = DashboardChartService(db)
     sem = asyncio.Semaphore(DASHBOARD_REFRESH_CONCURRENCY)
@@ -705,7 +733,7 @@ async def refresh_dashboard_charts(
                             )
                             base_query = apply_drill_context(base_query, drill_context, narrow_only=narrow_only)
                         exec_chart.chart_query = base_query
-                    exec_chart = with_parameters(exec_chart, dash_config, picked, fixed_only=fixed_only)
+                    exec_chart = with_parameters(exec_chart, dash_config, picked, fixed_only=fixed_only, windows=windows)
                     from src.modules.charts.services.v2.chart_service import track_unapplied_filters
 
                     unapplied = track_unapplied_filters()

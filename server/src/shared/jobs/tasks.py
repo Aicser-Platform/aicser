@@ -948,6 +948,29 @@ async def dispatch_due_pipelines_job(ctx: Dict[str, Any]) -> Dict[str, Any]:
         return {"success": False, "error": str(e)}
 
 
+async def dispatch_due_source_refreshes_job(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """One-minute tick: queue every data source refresh whose schedule has come due."""
+    try:
+        from datetime import timezone
+
+        from src.db.session import async_session
+        from src.modules.data.refresh_schedule import dispatch_due
+
+        async with async_session() as db:
+            started = await dispatch_due(db, datetime.now(timezone.utc))
+        return {"success": True, "dispatched": len(started)}
+    except Exception as e:
+        logger.error("Source refresh dispatch failed: %s", e)
+        return {"success": False, "error": str(e)}
+
+
+async def refresh_data_source_job(ctx: Dict[str, Any], data_source_id: str) -> Dict[str, Any]:
+    """Refresh one data source: its structure, materialized views and the dashboards on it."""
+    from src.modules.data.refresh_schedule import run
+
+    return await run(data_source_id)
+
+
 async def forward_audit_events_to_siem(ctx: Dict[str, Any]) -> Dict[str, Any]:
     """Cron: push new audit events to the configured SIEM (no-op unless AUDIT_SIEM_URL is set)."""
     from src.shared.audit.siem_forwarder import forward_audit_events

@@ -39,6 +39,8 @@ from arq.worker import func as arq_func
 import src.db.registry  # noqa: F401
 from src.shared.jobs.tasks import (
     dispatch_due_pipelines_job,
+    dispatch_due_source_refreshes_job,
+    refresh_data_source_job,
     evaluate_alert_rules,
     run_plant_machine_health,
     compact_plant_lake,
@@ -203,6 +205,8 @@ _JOB_FUNCTIONS = [
     sync_salesforce_object,          # on-demand: pull one Salesforce object into a connected Postgres data source
     sync_hubspot_object,             # on-demand: pull one HubSpot object into a connected Postgres data source
     dispatch_due_pipelines_job,
+    dispatch_due_source_refreshes_job,  # cron (every minute): queue data source refreshes that are due
+    refresh_data_source_job,            # on-demand: one data source's structure, views and dashboards
 ]
 if _AI_JOB_FN is not None:
     _JOB_FUNCTIONS.append(_AI_JOB_FN)
@@ -221,6 +225,7 @@ _LONG_JOB_TIMEOUTS = {
     "run_agent_task": 2400,
     "index_large_schema": 6 * 3600,  # a million tables, read and embedded page by page
     "run_workbook": 900,
+    "refresh_data_source_job": 1800,  # re-runs every dashboard on the source
 }
 
 
@@ -400,6 +405,11 @@ class WorkerSettings:
             _FUNCTIONS_BY_NAME["dispatch_due_pipelines_job"],
             minute=set(range(60)),
             name="pipeline_schedule_dispatch",
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["dispatch_due_source_refreshes_job"],
+            minute=set(range(60)),
+            name="source_refresh_dispatch",
         ),
         cron(
             _FUNCTIONS_BY_NAME["run_due_notebook_schedules"],

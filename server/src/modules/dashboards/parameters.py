@@ -219,15 +219,20 @@ def marked_sql(chart_options: Any, defaults: Values) -> Optional[str]:
     return sample if has_marks(sample) else None
 
 
-def sql_for(chart_options: Any, config: Any, picked: Any = None, *, fixed_only: bool = False) -> Optional[str]:
-    """The SQL a widget runs for these picks, or None when it has no marks (run it as it is)."""
+def sql_for(chart_options: Any, config: Any, picked: Any = None, *, fixed_only: bool = False,
+            extra: Optional[Values] = None) -> Optional[str]:
+    """The SQL a widget runs for these picks, or None when it has no marks (run it as it is). ``extra``: values from
+    outside the dashboard (its source's moving date window); the dashboard's own parameter of the same id wins."""
     if not isinstance(chart_options, dict):
         return None
+    base = dict(extra or {})
     defaults, _ = values_for(config)
+    defaults = {**base, **defaults}
     marked = marked_sql(chart_options, defaults)
     if not marked:
         return None
     values, _ = values_for(config, picked, fixed_only=fixed_only)
+    values = {**base, **values}
     return fill(marked, values) or fill(marked, defaults)
 
 
