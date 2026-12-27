@@ -3087,7 +3087,11 @@
     "composer_tip_effort_low": "Fastest, uses the fewest credits.",
     "composer_tip_effort_medium": "A balance of speed and depth.",
     "composer_tip_effort_high": "Slower and more thorough, uses more credits.",
-    "model_switched_note": "Your chosen model ({model}) didn't respond, so another model answered."
+    "model_switched_note": "Your chosen model ({model}) didn't respond, so another model answered.",
+    "composer_placeholder": "Ask Aicser anything…",
+    "composer_tips": "Tips: / for actions, + for data, @ for integrations",
+    "composer_plus_data": "Choose data",
+    "composer_tip_data": "Pick the data answers come from"
   },
   "chat_sql_editor": {
     "enter_sql": "Please enter a SQL query",
@@ -19389,7 +19393,16 @@
     "shop_desk_tag": "Desk",
     "templates_soon_more": "{n, plural, one {# more template coming soon} other {# more templates coming soon}}",
     "company_use_typed": "Use “{name}”",
-    "company_not_listed": "Not in Companies yet. Converting the lead adds it."
+    "company_not_listed": "Not in Companies yet. Converting the lead adds it.",
+    "access_invite_new": "Someone not in the organization yet? Invite them, and they land in this app once they join.",
+    "link_not_shared_title": "This app isn't shared with you",
+    "link_not_shared_body": "Ask its admins and they'll get a notice with the way to share it.",
+    "link_asked": "Asked. Its admins have a notice.",
+    "link_ask": "Ask for access",
+    "link_ask_failed": "Couldn't send the request. Try again.",
+    "link_not_found_title": "This link doesn't open here",
+    "link_not_found_body": "It may be for another organization, or the app is gone.",
+    "link_see_apps": "See your apps"
   },
   "drives": {
     "title": "Sync to your drives",

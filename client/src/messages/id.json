@@ -3087,7 +3087,11 @@
     "composer_tip_effort_low": "Paling cepat, kredit paling sedikit.",
     "composer_tip_effort_medium": "Seimbang antara cepat dan mendalam.",
     "composer_tip_effort_high": "Lebih lambat dan teliti, memakai lebih banyak kredit.",
-    "model_switched_note": "Model pilihan Anda ({model}) tidak merespons, jadi model lain yang menjawab."
+    "model_switched_note": "Model pilihan Anda ({model}) tidak merespons, jadi model lain yang menjawab.",
+    "composer_placeholder": "Tanya Aicser apa saja…",
+    "composer_tips": "Tips: / untuk aksi, + untuk data, @ untuk integrasi",
+    "composer_plus_data": "Pilih data",
+    "composer_tip_data": "Pilih data yang menjadi sumber jawaban"
   },
   "chat_sql_editor": {
     "enter_sql": "Silakan masukkan query SQL",
@@ -19389,7 +19393,16 @@
     "shop_desk_tag": "Meja",
     "templates_soon_more": "{n, plural, other {# templat lagi segera hadir}}",
     "company_use_typed": "Pakai “{name}”",
-    "company_not_listed": "Belum ada di Perusahaan. Mengonversi prospek akan menambahkannya."
+    "company_not_listed": "Belum ada di Perusahaan. Mengonversi prospek akan menambahkannya.",
+    "access_invite_new": "Ada yang belum masuk organisasi? Undang mereka, dan mereka akan langsung masuk ke aplikasi ini setelah bergabung.",
+    "link_not_shared_title": "Aplikasi ini belum dibagikan kepada Anda",
+    "link_not_shared_body": "Minta kepada adminnya, mereka akan menerima pemberitahuan berisi cara membagikannya.",
+    "link_asked": "Sudah diminta. Adminnya menerima pemberitahuan.",
+    "link_ask": "Minta akses",
+    "link_ask_failed": "Permintaan tidak terkirim. Coba lagi.",
+    "link_not_found_title": "Tautan ini tidak membuka apa pun di sini",
+    "link_not_found_body": "Mungkin untuk organisasi lain, atau aplikasinya sudah tidak ada.",
+    "link_see_apps": "Lihat aplikasi Anda"
   },
   "drives": {
     "title": "Sinkronkan ke drive Anda",

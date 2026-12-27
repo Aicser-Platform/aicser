@@ -3087,7 +3087,11 @@
     "composer_tip_effort_low": "最快，消耗积分最少。",
     "composer_tip_effort_medium": "兼顾速度与深度。",
     "composer_tip_effort_high": "更慢更深入，消耗更多积分。",
-    "model_switched_note": "您选择的模型（{model}）没有响应，因此由另一个模型回答。"
+    "model_switched_note": "您选择的模型（{model}）没有响应，因此由另一个模型回答。",
+    "composer_placeholder": "向 Aicser 提问任何问题…",
+    "composer_tips": "提示：/ 调用操作，+ 选择数据，@ 使用集成",
+    "composer_plus_data": "选择数据",
+    "composer_tip_data": "选择回答所依据的数据"
   },
   "chat_sql_editor": {
     "enter_sql": "请输入 SQL 查询",
@@ -19119,7 +19123,16 @@
     "customer_booking": "预约",
     "back_to_shop": "返回店铺",
     "shop_desk_tag": "柜台",
-    "templates_soon_more": "{n, plural, other {另有 # 个模板即将推出}}"
+    "templates_soon_more": "{n, plural, other {另有 # 个模板即将推出}}",
+    "access_invite_new": "对方还不在组织中？邀请后，他们加入时会直接进入此应用。",
+    "link_not_shared_title": "此应用尚未与你共享",
+    "link_not_shared_body": "向管理员申请，他们会收到一条附有共享方式的通知。",
+    "link_asked": "已申请，管理员已收到通知。",
+    "link_ask": "申请访问",
+    "link_ask_failed": "申请未能发送，请重试。",
+    "link_not_found_title": "此链接在这里无法打开",
+    "link_not_found_body": "它可能属于其他组织，或该应用已不存在。",
+    "link_see_apps": "查看你的应用"
   },
   "drives": {
     "title": "同步到云盘",

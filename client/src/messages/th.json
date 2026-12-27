@@ -3087,7 +3087,11 @@
     "composer_tip_effort_low": "เร็วที่สุด ใช้เครดิตน้อยที่สุด",
     "composer_tip_effort_medium": "สมดุลระหว่างความเร็วกับความละเอียด",
     "composer_tip_effort_high": "ช้ากว่าแต่ละเอียดกว่า ใช้เครดิตมากขึ้น",
-    "model_switched_note": "โมเดลที่คุณเลือก ({model}) ไม่ตอบสนอง จึงใช้โมเดลอื่นตอบแทน"
+    "model_switched_note": "โมเดลที่คุณเลือก ({model}) ไม่ตอบสนอง จึงใช้โมเดลอื่นตอบแทน",
+    "composer_placeholder": "ถาม Aicser ได้ทุกเรื่อง…",
+    "composer_tips": "เคล็ดลับ: / สำหรับคำสั่ง, + สำหรับข้อมูล, @ สำหรับการเชื่อมต่อ",
+    "composer_plus_data": "เลือกข้อมูล",
+    "composer_tip_data": "เลือกข้อมูลที่ใช้ตอบ"
   },
   "chat_sql_editor": {
     "enter_sql": "กรุณาใส่คำสั่ง SQL",
@@ -19119,7 +19123,16 @@
     "customer_booking": "การจอง",
     "back_to_shop": "กลับไปหน้าร้าน",
     "shop_desk_tag": "โต๊ะร้าน",
-    "templates_soon_more": "{n, plural, other {อีก # เทมเพลตเร็วๆ นี้}}"
+    "templates_soon_more": "{n, plural, other {อีก # เทมเพลตเร็วๆ นี้}}",
+    "access_invite_new": "ยังไม่ได้อยู่ในองค์กรใช่ไหม เชิญเขา แล้วเมื่อเข้าร่วมจะเข้าแอปนี้ทันที",
+    "link_not_shared_title": "แอปนี้ยังไม่ได้แชร์กับคุณ",
+    "link_not_shared_body": "ขอจากผู้ดูแล แล้วผู้ดูแลจะได้รับการแจ้งเตือนพร้อมวิธีแชร์",
+    "link_asked": "ส่งคำขอแล้ว ผู้ดูแลได้รับการแจ้งเตือน",
+    "link_ask": "ขอสิทธิ์เข้าถึง",
+    "link_ask_failed": "ส่งคำขอไม่สำเร็จ ลองอีกครั้ง",
+    "link_not_found_title": "ลิงก์นี้เปิดที่นี่ไม่ได้",
+    "link_not_found_body": "อาจเป็นขององค์กรอื่น หรือแอปถูกลบไปแล้ว",
+    "link_see_apps": "ดูแอปของคุณ"
   },
   "drives": {
     "title": "ซิงค์กับไดรฟ์ของคุณ",

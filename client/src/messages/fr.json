@@ -3087,7 +3087,11 @@
     "composer_tip_effort_low": "Le plus rapide, le moins de crédits.",
     "composer_tip_effort_medium": "Équilibre entre vitesse et profondeur.",
     "composer_tip_effort_high": "Plus lent et approfondi, plus de crédits.",
-    "model_switched_note": "Le modèle choisi ({model}) n'a pas répondu ; un autre modèle a donc répondu."
+    "model_switched_note": "Le modèle choisi ({model}) n'a pas répondu ; un autre modèle a donc répondu.",
+    "composer_placeholder": "Demandez n'importe quoi à Aicser…",
+    "composer_tips": "Astuces : / pour les actions, + pour les données, @ pour les intégrations",
+    "composer_plus_data": "Choisir les données",
+    "composer_tip_data": "Choisissez les données d'où viennent les réponses"
   },
   "chat_sql_editor": {
     "enter_sql": "Veuillez saisir une requête SQL",
@@ -19119,7 +19123,16 @@
     "customer_booking": "Réservation",
     "back_to_shop": "Retour à la boutique",
     "shop_desk_tag": "Comptoir",
-    "templates_soon_more": "{n, plural, one {# autre modèle bientôt} other {# autres modèles bientôt}}"
+    "templates_soon_more": "{n, plural, one {# autre modèle bientôt} other {# autres modèles bientôt}}",
+    "access_invite_new": "Quelqu'un n'est pas encore dans l'organisation ? Invitez-le : il arrivera dans cette app en la rejoignant.",
+    "link_not_shared_title": "Cette app n'est pas partagée avec vous",
+    "link_not_shared_body": "Demandez à ses administrateurs : ils recevront un avis indiquant comment la partager.",
+    "link_asked": "Demande envoyée. Ses administrateurs ont un avis.",
+    "link_ask": "Demander l'accès",
+    "link_ask_failed": "Impossible d'envoyer la demande. Réessayez.",
+    "link_not_found_title": "Ce lien n'ouvre rien ici",
+    "link_not_found_body": "Il concerne peut-être une autre organisation, ou l'app n'existe plus.",
+    "link_see_apps": "Voir vos apps"
   },
   "drives": {
     "title": "Synchroniser avec vos espaces de stockage",

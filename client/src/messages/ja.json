@@ -3087,7 +3087,11 @@
     "composer_tip_effort_low": "最も速く、クレジットの消費も最小です。",
     "composer_tip_effort_medium": "速さと深さのバランスを取ります。",
     "composer_tip_effort_high": "時間をかけて詳しく考え、クレジットを多く使います。",
-    "model_switched_note": "選択したモデル（{model}）が応答しなかったため、別のモデルが回答しました。"
+    "model_switched_note": "選択したモデル（{model}）が応答しなかったため、別のモデルが回答しました。",
+    "composer_placeholder": "Aicser に何でも聞いてください…",
+    "composer_tips": "ヒント：/ でアクション、+ でデータ、@ で連携",
+    "composer_plus_data": "データを選ぶ",
+    "composer_tip_data": "回答のもとになるデータを選びます"
   },
   "chat_sql_editor": {
     "enter_sql": "SQLクエリを入力してください",
@@ -19085,7 +19089,16 @@
     "customer_booking": "予約",
     "back_to_shop": "ショップに戻る",
     "shop_desk_tag": "デスク",
-    "templates_soon_more": "{n, plural, other {ほか # 件のテンプレートは近日公開}}"
+    "templates_soon_more": "{n, plural, other {ほか # 件のテンプレートは近日公開}}",
+    "access_invite_new": "まだ組織にいない人ですか？招待すると、参加後にこのアプリが開きます。",
+    "link_not_shared_title": "このアプリはあなたと共有されていません",
+    "link_not_shared_body": "管理者に依頼すると、共有の手順付きの通知が届きます。",
+    "link_asked": "依頼しました。管理者に通知が届いています。",
+    "link_ask": "アクセスを依頼",
+    "link_ask_failed": "依頼を送れませんでした。もう一度お試しください。",
+    "link_not_found_title": "このリンクはここでは開けません",
+    "link_not_found_body": "別の組織のリンクか、アプリが削除された可能性があります。",
+    "link_see_apps": "アプリ一覧を見る"
   },
   "drives": {
     "title": "ドライブと同期",

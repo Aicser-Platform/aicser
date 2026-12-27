@@ -3087,7 +3087,11 @@
     "composer_tip_effort_low": "Am schnellsten, verbraucht die wenigsten Credits.",
     "composer_tip_effort_medium": "Ausgewogen zwischen Tempo und Tiefe.",
     "composer_tip_effort_high": "Langsamer und gründlicher, verbraucht mehr Credits.",
-    "model_switched_note": "Das gewählte Modell ({model}) hat nicht reagiert, daher hat ein anderes Modell geantwortet."
+    "model_switched_note": "Das gewählte Modell ({model}) hat nicht reagiert, daher hat ein anderes Modell geantwortet.",
+    "composer_placeholder": "Fragen Sie Aicser alles …",
+    "composer_tips": "Tipps: / für Aktionen, + für Daten, @ für Integrationen",
+    "composer_plus_data": "Daten wählen",
+    "composer_tip_data": "Wählen Sie die Daten, aus denen Antworten kommen"
   },
   "chat_sql_editor": {
     "enter_sql": "Bitte geben Sie eine SQL-Abfrage ein",
@@ -19119,7 +19123,16 @@
     "customer_booking": "Buchung",
     "back_to_shop": "Zurück zum Shop",
     "shop_desk_tag": "Theke",
-    "templates_soon_more": "{n, plural, one {# weiteres Template bald} other {# weitere Templates bald}}"
+    "templates_soon_more": "{n, plural, one {# weiteres Template bald} other {# weitere Templates bald}}",
+    "access_invite_new": "Jemand ist noch nicht in der Organisation? Laden Sie die Person ein – nach dem Beitritt landet sie in dieser App.",
+    "link_not_shared_title": "Diese App ist nicht für Sie freigegeben",
+    "link_not_shared_body": "Fragen Sie die Admins – sie erhalten eine Nachricht mit dem Weg zur Freigabe.",
+    "link_asked": "Angefragt. Die Admins haben eine Nachricht.",
+    "link_ask": "Zugriff anfragen",
+    "link_ask_failed": "Die Anfrage ließ sich nicht senden. Bitte erneut versuchen.",
+    "link_not_found_title": "Dieser Link öffnet hier nichts",
+    "link_not_found_body": "Er gehört vielleicht zu einer anderen Organisation, oder die App gibt es nicht mehr.",
+    "link_see_apps": "Ihre Apps ansehen"
   },
   "drives": {
     "title": "Mit Ihren Laufwerken synchronisieren",

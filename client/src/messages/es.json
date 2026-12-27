@@ -3087,7 +3087,11 @@
     "composer_tip_effort_low": "Lo más rápido y con menos créditos.",
     "composer_tip_effort_medium": "Equilibrio entre rapidez y profundidad.",
     "composer_tip_effort_high": "Más lento y minucioso, usa más créditos.",
-    "model_switched_note": "El modelo elegido ({model}) no respondió, así que respondió otro modelo."
+    "model_switched_note": "El modelo elegido ({model}) no respondió, así que respondió otro modelo.",
+    "composer_placeholder": "Pregunta a Aicser lo que sea…",
+    "composer_tips": "Consejos: / para acciones, + para datos, @ para integraciones",
+    "composer_plus_data": "Elegir datos",
+    "composer_tip_data": "Elige los datos de los que salen las respuestas"
   },
   "chat_sql_editor": {
     "enter_sql": "Por favor, introduzca una consulta SQL",
@@ -19119,7 +19123,16 @@
     "customer_booking": "Reserva",
     "back_to_shop": "Volver a la tienda",
     "shop_desk_tag": "Mostrador",
-    "templates_soon_more": "{n, plural, one {# plantilla más próximamente} other {# plantillas más próximamente}}"
+    "templates_soon_more": "{n, plural, one {# plantilla más próximamente} other {# plantillas más próximamente}}",
+    "access_invite_new": "¿Alguien aún no está en la organización? Invítalo y llegará a esta app al unirse.",
+    "link_not_shared_title": "Esta app no está compartida contigo",
+    "link_not_shared_body": "Pide acceso a sus administradores: recibirán un aviso con la forma de compartirla.",
+    "link_asked": "Solicitado. Sus administradores tienen un aviso.",
+    "link_ask": "Pedir acceso",
+    "link_ask_failed": "No se pudo enviar la solicitud. Inténtalo de nuevo.",
+    "link_not_found_title": "Este enlace no abre nada aquí",
+    "link_not_found_body": "Puede ser de otra organización, o la app ya no existe.",
+    "link_see_apps": "Ver tus apps"
   },
   "drives": {
     "title": "Sincroniza con tus unidades",

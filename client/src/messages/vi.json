@@ -3087,7 +3087,11 @@
     "composer_tip_effort_low": "Nhanh nhất, ít tín dụng nhất.",
     "composer_tip_effort_medium": "Cân bằng giữa tốc độ và độ sâu.",
     "composer_tip_effort_high": "Chậm và kỹ hơn, tốn nhiều tín dụng hơn.",
-    "model_switched_note": "Mô hình bạn chọn ({model}) không phản hồi, nên một mô hình khác đã trả lời."
+    "model_switched_note": "Mô hình bạn chọn ({model}) không phản hồi, nên một mô hình khác đã trả lời.",
+    "composer_placeholder": "Hỏi Aicser bất cứ điều gì…",
+    "composer_tips": "Mẹo: / cho thao tác, + cho dữ liệu, @ cho tích hợp",
+    "composer_plus_data": "Chọn dữ liệu",
+    "composer_tip_data": "Chọn dữ liệu mà câu trả lời dựa vào"
   },
   "chat_sql_editor": {
     "enter_sql": "Vui lòng nhập truy vấn SQL",
@@ -19119,7 +19123,16 @@
     "customer_booking": "Lịch hẹn",
     "back_to_shop": "Về cửa hàng",
     "shop_desk_tag": "Quầy",
-    "templates_soon_more": "{n, plural, other {Thêm # mẫu sắp có}}"
+    "templates_soon_more": "{n, plural, other {Thêm # mẫu sắp có}}",
+    "access_invite_new": "Người này chưa ở trong tổ chức? Hãy mời họ, khi tham gia họ sẽ vào thẳng ứng dụng này.",
+    "link_not_shared_title": "Ứng dụng này chưa được chia sẻ với bạn",
+    "link_not_shared_body": "Hãy hỏi quản trị viên, họ sẽ nhận thông báo kèm cách chia sẻ.",
+    "link_asked": "Đã gửi yêu cầu. Quản trị viên đã nhận thông báo.",
+    "link_ask": "Xin quyền truy cập",
+    "link_ask_failed": "Không gửi được yêu cầu. Vui lòng thử lại.",
+    "link_not_found_title": "Liên kết này không mở được ở đây",
+    "link_not_found_body": "Có thể nó thuộc tổ chức khác, hoặc ứng dụng không còn nữa.",
+    "link_see_apps": "Xem ứng dụng của bạn"
   },
   "drives": {
     "title": "Đồng bộ với ổ đĩa",
