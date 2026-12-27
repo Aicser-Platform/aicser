@@ -18,6 +18,7 @@ _SKU = "channel"
 ROUTES = {
     # The Agents catalog (published assistants)
     "embed.templates": tool(T.READ, "Assistant templates to start from (analyst, support, finance…).", sku=_SKU),
+    "embed.tool_catalog": hidden("The builder's picker of tools an assistant may use; a task works with its own tools."),
     "embed.catalog": tool(T.READ, "The organization's assistants: published and drafts, with what each does.",
                           sku=_SKU),
     "embed.read": tool(T.READ, "One assistant: instructions, data, tools, tone and versions.", sku=_SKU),
