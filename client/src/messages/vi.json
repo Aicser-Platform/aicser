@@ -4475,7 +4475,20 @@
     "parameter_problem_name": "\"{name}\" không thể làm tên: dùng chữ, số và _, bắt đầu bằng chữ.",
     "parameter_problem_duplicate": "Mỗi tên chỉ dùng một lần: {name}.",
     "parameter_problem_range": "{name}: giá trị thấp nhất lớn hơn cao nhất.",
-    "parameter_problem_default": "{name}: giá trị mặc định không nằm trong lựa chọn."
+    "parameter_problem_default": "{name}: giá trị mặc định không nằm trong lựa chọn.",
+    "views": "Chế độ xem đã lưu",
+    "views_current": "Chế độ xem: {name}",
+    "views_empty": "Chưa có chế độ xem đã lưu.",
+    "views_shared": "Chia sẻ với mọi người",
+    "views_open_with": "Mở bằng chế độ xem này",
+    "views_open_with_off": "Ngừng mở bằng chế độ xem này",
+    "views_delete": "Xóa {name}",
+    "views_update": "Cập nhật {name} theo những gì đang hiển thị",
+    "views_save_current": "Lưu chế độ xem này…",
+    "views_name": "Tên",
+    "views_share": "Chia sẻ với mọi người có thể mở bảng điều khiển này",
+    "views_saved": "Đã lưu chế độ xem",
+    "views_save_failed": "Không lưu được chế độ xem. Hãy thử lại."
   },
   "dashboards_page": {
     "failed_load": "Không tải được bảng điều khiển",

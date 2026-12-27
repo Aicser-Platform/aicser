@@ -4475,7 +4475,20 @@
     "parameter_problem_name": "\"{name}\" can't be a name: use letters, digits and _, starting with a letter.",
     "parameter_problem_duplicate": "Each name is used once: {name}.",
     "parameter_problem_range": "{name}: the lowest value is above the highest.",
-    "parameter_problem_default": "{name}: the default isn't one of the choices."
+    "parameter_problem_default": "{name}: the default isn't one of the choices.",
+    "views": "Saved views",
+    "views_current": "View: {name}",
+    "views_empty": "No saved views yet.",
+    "views_shared": "Shared with everyone",
+    "views_open_with": "Open with this view",
+    "views_open_with_off": "Stop opening with this view",
+    "views_delete": "Delete {name}",
+    "views_update": "Update {name} with what's on screen",
+    "views_save_current": "Save this view…",
+    "views_name": "Name",
+    "views_share": "Share with everyone who can open this dashboard",
+    "views_saved": "View saved",
+    "views_save_failed": "The view couldn't be saved. Try again."
   },
   "dashboards_page": {
     "failed_load": "Dashboards couldn’t load",

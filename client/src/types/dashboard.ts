@@ -199,6 +199,27 @@ export interface DashboardParameter {
 
 export type ParameterValues = Record<string, Array<string | number>>;
 
+/** What a saved view keeps: parameter values, runtime filters and a page. */
+export interface DashboardViewState {
+    parameters?: ParameterValues;
+    filters?: Array<{ field: string; operator: string; value: unknown; type?: string }>;
+    page_id?: string;
+}
+
+export interface DashboardSavedView {
+    id: string;
+    dashboard_id: string;
+    name: string;
+    state: DashboardViewState;
+    shared: boolean;
+    /** The view this person opens the dashboard with. */
+    is_default: boolean;
+    /** Saved by this person (only they can change or delete it). */
+    mine: boolean;
+    created_at?: string | null;
+    updated_at?: string | null;
+}
+
 export interface DashboardTheme {
     id: string;
     name: string;

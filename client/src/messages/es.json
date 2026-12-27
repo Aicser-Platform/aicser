@@ -4475,7 +4475,20 @@
     "parameter_problem_name": "«{name}» no sirve como nombre: use letras, dígitos y _, empezando por una letra.",
     "parameter_problem_duplicate": "Cada nombre se usa una vez: {name}.",
     "parameter_problem_range": "{name}: el valor mínimo supera al máximo.",
-    "parameter_problem_default": "{name}: el predeterminado no es una de las opciones."
+    "parameter_problem_default": "{name}: el predeterminado no es una de las opciones.",
+    "views": "Vistas guardadas",
+    "views_current": "Vista: {name}",
+    "views_empty": "Aún no hay vistas guardadas.",
+    "views_shared": "Compartida con todos",
+    "views_open_with": "Abrir con esta vista",
+    "views_open_with_off": "Dejar de abrir con esta vista",
+    "views_delete": "Eliminar {name}",
+    "views_update": "Actualizar {name} con lo que se ve",
+    "views_save_current": "Guardar esta vista…",
+    "views_name": "Nombre",
+    "views_share": "Compartir con todos los que pueden abrir este panel",
+    "views_saved": "Vista guardada",
+    "views_save_failed": "No se pudo guardar la vista. Inténtelo de nuevo."
   },
   "dashboards_page": {
     "failed_load": "No se pudieron cargar los paneles",

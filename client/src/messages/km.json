@@ -4475,7 +4475,20 @@
     "parameter_problem_name": "\"{name}\" មិនអាចជាឈ្មោះបានទេ៖ ប្រើអក្សរ លេខ និង _ ហើយចាប់ផ្ដើមដោយអក្សរ។",
     "parameter_problem_duplicate": "ឈ្មោះនីមួយៗប្រើបានតែម្ដង៖ {name}។",
     "parameter_problem_range": "{name}៖ តម្លៃទាបបំផុតលើសតម្លៃខ្ពស់បំផុត។",
-    "parameter_problem_default": "{name}៖ លំនាំដើមមិនមែនជាជម្រើសណាមួយទេ។"
+    "parameter_problem_default": "{name}៖ លំនាំដើមមិនមែនជាជម្រើសណាមួយទេ។",
+    "views": "ទិដ្ឋភាពដែលបានរក្សាទុក",
+    "views_current": "ទិដ្ឋភាព៖ {name}",
+    "views_empty": "មិនទាន់មានទិដ្ឋភាពដែលបានរក្សាទុក។",
+    "views_shared": "ចែករំលែកជាមួយទាំងអស់គ្នា",
+    "views_open_with": "បើកជាមួយទិដ្ឋភាពនេះ",
+    "views_open_with_off": "ឈប់បើកជាមួយទិដ្ឋភាពនេះ",
+    "views_delete": "លុប {name}",
+    "views_update": "ធ្វើបច្ចុប្បន្នភាព {name} តាមអ្វីដែលបង្ហាញ",
+    "views_save_current": "រក្សាទុកទិដ្ឋភាពនេះ…",
+    "views_name": "ឈ្មោះ",
+    "views_share": "ចែករំលែកជាមួយអ្នកដែលអាចបើកផ្ទាំងនេះ",
+    "views_saved": "បានរក្សាទុកទិដ្ឋភាព",
+    "views_save_failed": "មិនអាចរក្សាទុកទិដ្ឋភាពបានទេ។ សូមព្យាយាមម្ដងទៀត។"
   },
   "dashboards_page": {
     "failed_load": "មិនអាចផ្ទុកផ្ទាំងគ្រប់គ្រងបានទេ",

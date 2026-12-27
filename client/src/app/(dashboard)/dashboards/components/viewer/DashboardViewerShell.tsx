@@ -51,7 +51,13 @@ import { HOME_PAGE_ID, resolveNavigation, type DashboardNavigation } from '../..
 import { widgetInsightsFromWidgets } from '../../utils/dashboardExecutiveMeta';
 import '../AddDashboardDrawer.css';
 import type { LayoutItem, WidgetInstance } from '../../stores/useDashboardStore';
-import type { DashboardFilter, DashboardParameter, ParameterValues } from '@/types/dashboard';
+import type {
+  DashboardFilter,
+  DashboardParameter,
+  DashboardViewState,
+  ParameterValues,
+} from '@/types/dashboard';
+import { DashboardViewsMenu } from '../DashboardViewsMenu';
 import { exportDashboardCanvas, printDashboardOnly } from '../../services/exportDashboardService';
 import { exportCSV } from '../../services/exportChartDataService';
 import { useSubscriptionStore } from '@/stores/useSubscriptionStore';
@@ -115,6 +121,14 @@ type Props = {
   parameterValues?: ParameterValues;
   onParameterChange?: (id: string, values: Array<string | number>) => void;
   loadParameterOptions?: (id: string) => Promise<Array<string | number>>;
+  /** Saved views (signed-in viewers of a shared dashboard). */
+  views?: {
+    getState: () => DashboardViewState;
+    applyState: (state: DashboardViewState) => void;
+    ready: boolean;
+    initialViewId?: string | null;
+    openDefault?: boolean;
+  };
   /** Embed only: what visitors may save (the embed's download setting). Default none. */
   download?: 'none' | 'image' | 'data';
   /** Embed only: an export the host page asked for (SDK exportImage); a new nonce runs it. */
@@ -144,6 +158,7 @@ export function DashboardViewerShell({
   parameterValues,
   onParameterChange,
   loadParameterOptions,
+  views,
   onCrossFilter,
   widgets,
   layout,
@@ -300,6 +315,17 @@ export function DashboardViewerShell({
             </div>
           </div>
           <div className="shared-dashboard-header-right">
+            {views ? (
+              <DashboardViewsMenu
+                dashboardId={dashboardId}
+                getState={views.getState}
+                applyState={views.applyState}
+                canShare={false}
+                ready={views.ready}
+                initialViewId={views.initialViewId}
+                openDefault={views.openDefault}
+              />
+            ) : null}
             {onManualRefresh && (
               <div className="shared-dashboard-refresh-wrap">
                 <DropdownMenu>

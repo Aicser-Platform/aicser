@@ -4475,7 +4475,20 @@
     "parameter_problem_name": "« {name} » ne peut pas servir de nom : lettres, chiffres et _, en commençant par une lettre.",
     "parameter_problem_duplicate": "Chaque nom n'est utilisé qu'une fois : {name}.",
     "parameter_problem_range": "{name} : le minimum dépasse le maximum.",
-    "parameter_problem_default": "{name} : la valeur par défaut ne fait pas partie des choix."
+    "parameter_problem_default": "{name} : la valeur par défaut ne fait pas partie des choix.",
+    "views": "Vues enregistrées",
+    "views_current": "Vue : {name}",
+    "views_empty": "Aucune vue enregistrée pour l'instant.",
+    "views_shared": "Partagée avec tous",
+    "views_open_with": "Ouvrir avec cette vue",
+    "views_open_with_off": "Ne plus ouvrir avec cette vue",
+    "views_delete": "Supprimer {name}",
+    "views_update": "Mettre à jour {name} avec l'affichage actuel",
+    "views_save_current": "Enregistrer cette vue…",
+    "views_name": "Nom",
+    "views_share": "Partager avec tous ceux qui peuvent ouvrir ce tableau de bord",
+    "views_saved": "Vue enregistrée",
+    "views_save_failed": "La vue n'a pas pu être enregistrée. Réessayez."
   },
   "dashboards_page": {
     "failed_load": "Impossible de charger les tableaux de bord",

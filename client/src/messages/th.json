@@ -4475,7 +4475,20 @@
     "parameter_problem_name": "\"{name}\" ใช้เป็นชื่อไม่ได้: ใช้ตัวอักษร ตัวเลข และ _ โดยขึ้นต้นด้วยตัวอักษร",
     "parameter_problem_duplicate": "แต่ละชื่อใช้ได้ครั้งเดียว: {name}",
     "parameter_problem_range": "{name}: ค่าต่ำสุดมากกว่าค่าสูงสุด",
-    "parameter_problem_default": "{name}: ค่าเริ่มต้นไม่อยู่ในตัวเลือก"
+    "parameter_problem_default": "{name}: ค่าเริ่มต้นไม่อยู่ในตัวเลือก",
+    "views": "มุมมองที่บันทึกไว้",
+    "views_current": "มุมมอง: {name}",
+    "views_empty": "ยังไม่มีมุมมองที่บันทึกไว้",
+    "views_shared": "แชร์กับทุกคน",
+    "views_open_with": "เปิดด้วยมุมมองนี้",
+    "views_open_with_off": "เลิกเปิดด้วยมุมมองนี้",
+    "views_delete": "ลบ {name}",
+    "views_update": "อัปเดต {name} ตามที่แสดงอยู่",
+    "views_save_current": "บันทึกมุมมองนี้…",
+    "views_name": "ชื่อ",
+    "views_share": "แชร์กับทุกคนที่เปิดแดชบอร์ดนี้ได้",
+    "views_saved": "บันทึกมุมมองแล้ว",
+    "views_save_failed": "บันทึกมุมมองไม่ได้ ลองอีกครั้ง"
   },
   "dashboards_page": {
     "failed_load": "โหลดแดชบอร์ดไม่ได้",

@@ -18,7 +18,8 @@ import {
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
-import type { DashboardFilter, DashboardParameter } from '@/types/dashboard';
+import type { DashboardFilter, DashboardParameter, DashboardSavedView, DashboardViewState } from '@/types/dashboard';
+import { DashboardViewsMenu } from './DashboardViewsMenu';
 import { DashboardPageTabs, type DashboardPageItem } from './DashboardPageTabs';
 import type { RuntimeFilter } from '../utils/filterOperators';
 import { countActiveFilterFields } from '../utils/filterOperators';
@@ -61,6 +62,15 @@ type Props = {
   onSaveGlobalFilters: (filters: DashboardFilter[]) => Promise<void>;
   parameters?: DashboardParameter[];
   onSaveParameters?: (parameters: DashboardParameter[]) => Promise<void>;
+  /** Saved views (shown once the dashboard's own state has loaded). */
+  views?: {
+    getState: () => DashboardViewState;
+    applyState: (state: DashboardViewState) => void;
+    ready: boolean;
+    initialViewId?: string | null;
+    openDefault?: boolean;
+    onViewApplied?: (view: DashboardSavedView | null) => void;
+  };
   fetchFilterOptions: (field: string, dataSourceId: string, ctx?: { tableName?: string; runtimeFilters?: RuntimeFilter[]; excludeField?: string }) => Promise<unknown>;
   widgetCount: number;
   onApplyLayoutPreset?: (preset: LayoutPreset) => void;
@@ -115,6 +125,7 @@ export function StudioContextBar({
   onSaveGlobalFilters,
   parameters = [],
   onSaveParameters,
+  views,
   fetchFilterOptions,
   widgetCount,
   onApplyLayoutPreset,
@@ -234,6 +245,19 @@ export function StudioContextBar({
               </DropdownMenu>
             </div>
           )}
+
+          {!presentationMode && views && dashboardId ? (
+            <DashboardViewsMenu
+              dashboardId={dashboardId}
+              getState={views.getState}
+              applyState={views.applyState}
+              canShare={!readOnly}
+              ready={views.ready}
+              initialViewId={views.initialViewId}
+              openDefault={views.openDefault}
+              onViewApplied={views.onViewApplied}
+            />
+          ) : null}
 
           {!presentationMode && (hasConfiguredFilters || !readOnly) && (
             <DropdownMenu>

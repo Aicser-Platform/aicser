@@ -4475,7 +4475,20 @@
     "parameter_problem_name": "「{name}」は名前に使えません。英字・数字・_ を使い、英字で始めてください。",
     "parameter_problem_duplicate": "名前は一度だけ使えます: {name}。",
     "parameter_problem_range": "{name}: 最小値が最大値を上回っています。",
-    "parameter_problem_default": "{name}: 既定値が選択肢にありません。"
+    "parameter_problem_default": "{name}: 既定値が選択肢にありません。",
+    "views": "保存したビュー",
+    "views_current": "ビュー: {name}",
+    "views_empty": "保存したビューはまだありません。",
+    "views_shared": "全員と共有",
+    "views_open_with": "このビューで開く",
+    "views_open_with_off": "このビューで開かない",
+    "views_delete": "{name} を削除",
+    "views_update": "{name} を現在の表示で更新",
+    "views_save_current": "このビューを保存…",
+    "views_name": "名前",
+    "views_share": "このダッシュボードを開けるすべての人と共有",
+    "views_saved": "ビューを保存しました",
+    "views_save_failed": "ビューを保存できませんでした。もう一度お試しください。"
   },
   "dashboards_page": {
     "failed_load": "ダッシュボードを読み込めませんでした",

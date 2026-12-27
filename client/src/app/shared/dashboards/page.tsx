@@ -71,6 +71,17 @@ function SharedDashboardContent() {
       parameterValues={viewer.parameterValues}
       onParameterChange={viewer.handleParameterChange}
       loadParameterOptions={viewer.loadParameterOptions}
+      views={
+        isAuthenticated
+          ? {
+              getState: viewer.currentViewState,
+              applyState: viewer.applyViewState,
+              ready: viewer.viewsReady,
+              initialViewId: viewer.initialViewId,
+              openDefault: viewer.openDefaultView,
+            }
+          : undefined
+      }
       onCrossFilter={viewer.handleCrossFilter}
       widgets={viewer.visibleWidgets}
       layout={viewer.visibleLayout}

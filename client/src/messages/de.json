@@ -4475,7 +4475,20 @@
     "parameter_problem_name": "„{name}“ ist kein gültiger Name: Buchstaben, Ziffern und _ verwenden, mit einem Buchstaben beginnen.",
     "parameter_problem_duplicate": "Jeder Name nur einmal: {name}.",
     "parameter_problem_range": "{name}: Der kleinste Wert liegt über dem größten.",
-    "parameter_problem_default": "{name}: Der Standard ist keine der Auswahlmöglichkeiten."
+    "parameter_problem_default": "{name}: Der Standard ist keine der Auswahlmöglichkeiten.",
+    "views": "Gespeicherte Ansichten",
+    "views_current": "Ansicht: {name}",
+    "views_empty": "Noch keine gespeicherten Ansichten.",
+    "views_shared": "Für alle freigegeben",
+    "views_open_with": "Mit dieser Ansicht öffnen",
+    "views_open_with_off": "Nicht mehr mit dieser Ansicht öffnen",
+    "views_delete": "{name} löschen",
+    "views_update": "{name} mit der aktuellen Anzeige aktualisieren",
+    "views_save_current": "Diese Ansicht speichern…",
+    "views_name": "Name",
+    "views_share": "Mit allen teilen, die dieses Dashboard öffnen können",
+    "views_saved": "Ansicht gespeichert",
+    "views_save_failed": "Die Ansicht konnte nicht gespeichert werden. Bitte erneut versuchen."
   },
   "dashboards_page": {
     "failed_load": "Dashboards konnten nicht geladen werden",

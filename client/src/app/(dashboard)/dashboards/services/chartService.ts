@@ -1,7 +1,7 @@
 import { fetchApi } from '@/utils/api';
 import { resolveEmbedToken } from '@/utils/embedSession';
 import { normalizeRuntimeFiltersForBackend } from '../utils/filterOperators';
-import type { ParameterValues } from '@/types/dashboard';
+import type { DashboardSavedView, DashboardViewState, ParameterValues } from '@/types/dashboard';
 import { sanitizeLayoutItem } from '../utils/layoutSanitize';
 
 const DASHBOARDS_BASE = 'dashboards';
@@ -673,6 +673,37 @@ class ChartService {
         }),
       10000,
     );
+  }
+
+  async listViews(dashboardId: string): Promise<DashboardSavedView[]> {
+    const res = await this.authenticatedFetch(`${DASHBOARDS_BASE}/${dashboardId}/views`, { method: 'GET' });
+    const views = (res as { views?: unknown })?.views;
+    return Array.isArray(views) ? (views as DashboardSavedView[]) : [];
+  }
+
+  async createView(
+    dashboardId: string,
+    body: { name: string; state: DashboardViewState; shared?: boolean; is_default?: boolean }
+  ): Promise<DashboardSavedView> {
+    return await this.authenticatedFetch(`${DASHBOARDS_BASE}/${dashboardId}/views`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  async updateView(
+    dashboardId: string,
+    viewId: string,
+    changes: Partial<{ name: string; state: DashboardViewState; shared: boolean; is_default: boolean }>
+  ): Promise<DashboardSavedView> {
+    return await this.authenticatedFetch(`${DASHBOARDS_BASE}/${dashboardId}/views/${viewId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(changes),
+    });
+  }
+
+  async deleteView(dashboardId: string, viewId: string): Promise<void> {
+    await this.authenticatedFetch(`${DASHBOARDS_BASE}/${dashboardId}/views/${viewId}`, { method: 'DELETE' });
   }
 
   /** A parameter's choices read from data (its saved query), with the dashboard's access rules. */

@@ -23,7 +23,13 @@ import { useDashboardRefresh } from './useDashboardRefresh';
 import { isDataWidget } from '../utils/dashboardRefresh';
 import { decodeDrillStateParam, encodeDrillStateParam, getDrillPath, getInteractionMode } from '../utils/drillDownHelpers';
 import { dashboardConfigFilters, normalizeDashboardFilters } from '../utils/normalizeDashboardFilters';
-import type { DashboardFilter, DashboardParameter, ParameterValues } from '@/types/dashboard';
+import type {
+  DashboardFilter,
+  DashboardParameter,
+  DashboardSavedView,
+  DashboardViewState,
+  ParameterValues,
+} from '@/types/dashboard';
 import {
   decodeParametersParam,
   effectiveParameterValues,
@@ -59,6 +65,11 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
   const parameterValues = useDashboardStore((s) => s.parameterValues);
   const setParameterValues = useDashboardStore((s) => s.setParameterValues);
   const [parametersConfig, setParametersConfig] = useState<DashboardParameter[]>([]);
+  // The saved view on screen (kept in the address until the reader changes something).
+  const [appliedViewId, setAppliedViewId] = useState<string | null>(null);
+  // Read by the views menu once per dashboard, when it opens.
+  const initialViewId = searchParams?.get('view') || null;
+  const openDefaultView = !searchParams?.get('view') && !searchParams?.get('filters') && !searchParams?.get('params');
   const setWidgetDrillState = useDashboardStore((s) => s.setWidgetDrillState);
 
   const [filtersPanelOpen, setFiltersPanelOpenState] = useState(false);
@@ -345,6 +356,7 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
     }
     const parametersEncoded = encodeParametersParam(parametersConfig, parameterValues);
     if (parametersEncoded) params.set('params', parametersEncoded);
+    if (appliedViewId) params.set('view', appliedViewId);
     const drillEncoded = encodeDrillStateParam(widgetDrillState);
     if (drillEncoded) {
       params.set('drill', drillEncoded);
@@ -353,7 +365,7 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
     const current = window.location.search.replace(/^\?/, '');
     if (next === current) return;
     router.replace(`?${next}`, { scroll: false });
-  }, [activeDashboardId, activePageId, pages, runtimeFilters, widgetDrillState, router, parametersConfig, parameterValues]);
+  }, [activeDashboardId, activePageId, pages, runtimeFilters, widgetDrillState, router, parametersConfig, parameterValues, appliedViewId]);
 
   // Same scoping rules as the shared viewer: widgets on the active page only,
   // unassigned/stale-page widgets on the default page, empty pages stay empty
@@ -419,12 +431,20 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fetch when active page changes
   }, [activePageId]);
 
-  const handleRuntimeFiltersChange = useCallback(
+  const applyRuntimeFilters = useCallback(
     (filters: typeof runtimeFilters) => {
       prevFiltersRef.current = filters;
       setRuntimeFilters(filters);
     },
     [setRuntimeFilters],
+  );
+
+  const handleRuntimeFiltersChange = useCallback(
+    (filters: typeof runtimeFilters) => {
+      setAppliedViewId(null);
+      applyRuntimeFilters(filters);
+    },
+    [applyRuntimeFilters],
   );
 
   const shownParameterValues = useMemo(
@@ -436,6 +456,7 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
   const handleParameterChange = useCallback(
     (id: string, values: Array<string | number>) => {
       const next: ParameterValues = { ...useDashboardStore.getState().parameterValues, [id]: values };
+      setAppliedViewId(null);
       setParameterValues(next);
       const ids = useDashboardStore
         .getState()
@@ -451,6 +472,32 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
       activeDashboardId ? chartService.getParameterOptions(String(activeDashboardId), id) : Promise.resolve([]),
     [activeDashboardId],
   );
+
+  /** What a saved view keeps of the screen now. */
+  const currentViewState = useCallback((): DashboardViewState => {
+    const state = useDashboardStore.getState();
+    return {
+      parameters: state.parameterValues,
+      filters: state.runtimeFilters,
+      ...(activePageId ? { page_id: activePageId } : {}),
+    };
+  }, [activePageId]);
+
+  const applyViewState = useCallback(
+    (view: DashboardViewState) => {
+      setParameterValues(view.parameters ?? {});
+      applyRuntimeFilters((view.filters ?? []) as typeof runtimeFilters);
+      if (view.page_id && pages.some((p) => p.id === view.page_id)) setActivePageId(view.page_id);
+      const ids = useDashboardStore
+        .getState()
+        .widgets.filter((w) => widgetParameterIds(w.chartOptions).length > 0)
+        .map((w) => w.id);
+      if (ids.length) void refreshVisibleCharts(ids);
+    },
+    [setParameterValues, applyRuntimeFilters, pages, refreshVisibleCharts],
+  );
+
+  const handleViewApplied = useCallback((view: DashboardSavedView | null) => setAppliedViewId(view?.id ?? null), []);
 
   const saveParameters = useCallback(
     async (next: DashboardParameter[]) => {
@@ -684,6 +731,11 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
     combinedFiltersConfig,
     parametersConfig,
     parameterValues: shownParameterValues,
+    currentViewState,
+    applyViewState,
+    handleViewApplied,
+    initialViewId,
+    openDefaultView,
     handleParameterChange,
     loadParameterOptions,
     saveParameters,

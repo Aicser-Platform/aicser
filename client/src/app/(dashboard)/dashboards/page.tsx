@@ -1558,6 +1558,14 @@ export default function NewDashboardStudio() {
                 onSaveGlobalFilters={filterCtx.saveGlobalFilters}
                 parameters={filterCtx.parametersConfig}
                 onSaveParameters={filterCtx.saveParameters}
+                views={{
+                  getState: filterCtx.currentViewState,
+                  applyState: filterCtx.applyViewState,
+                  ready: filterCtx.initialLoadDone,
+                  initialViewId: filterCtx.initialViewId,
+                  openDefault: filterCtx.openDefaultView,
+                  onViewApplied: filterCtx.handleViewApplied,
+                }}
                 fetchFilterOptions={filterCtx.fetchFilterOptions}
                 widgetCount={filterCtx.pageWidgets.length}
                 onApplyLayoutPreset={applyLayoutPreset}

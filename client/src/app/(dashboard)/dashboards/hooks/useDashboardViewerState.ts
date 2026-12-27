@@ -23,7 +23,7 @@ import {
   readParameters,
   widgetParameterIds,
 } from '../utils/dashboardParameters';
-import type { DashboardParameter, ParameterValues } from '@/types/dashboard';
+import type { DashboardParameter, DashboardViewState, ParameterValues } from '@/types/dashboard';
 import { mergeFilterConfigs, mergeFilterDefaults } from '../utils/filterConfigMerge';
 import { partitionSeriesData } from '../utils/chartDataProcessing';
 import { executiveMetaFromConfig } from '../utils/dashboardExecutiveMeta';
@@ -586,6 +586,40 @@ export function useDashboardViewerState(
     [activePageId, runtimeFilters, syncUrl, widgets, mode, executeWidgetsBatch],
   );
 
+  const viewRefreshRef = useRef(false);
+
+  /** What a saved view keeps of the screen now, and putting one back. */
+  const currentViewState = useCallback(
+    (): DashboardViewState => ({
+      parameters: parameterValuesRef.current,
+      filters: runtimeFilters,
+      ...(activePageId ? { page_id: activePageId } : {}),
+    }),
+    [runtimeFilters, activePageId],
+  );
+
+  const applyViewState = useCallback(
+    (view: DashboardViewState) => {
+      const picked = view.parameters ?? {};
+      parameterValuesRef.current = picked;
+      setParameterValues(picked);
+      const filters = (view.filters ?? []) as RuntimeFilter[];
+      const page = view.page_id && pages.some((p) => p.id === view.page_id) ? view.page_id : activePageId;
+      setRuntimeFilters(filters);
+      if (page !== activePageId) setActivePageId(page);
+      syncUrl(page, filters, picked);
+      // Every widget reruns once the new filters are in place (parameters reach widgets filters don't).
+      viewRefreshRef.current = true;
+    },
+    [pages, activePageId, syncUrl],
+  );
+
+  useEffect(() => {
+    if (!viewRefreshRef.current) return;
+    viewRefreshRef.current = false;
+    void executeWidgetsBatch(widgets.filter(isDataWidget));
+  }, [executeWidgetsBatch, widgets, parameterValues]);
+
   const loadParameterOptions = useCallback(
     (id: string) => chartService.getParameterOptions(dashboardId, id, accessOpts),
     [dashboardId, accessOpts],
@@ -684,6 +718,11 @@ export function useDashboardViewerState(
     parameterValues: shownParameterValues,
     handleParameterChange,
     loadParameterOptions,
+    currentViewState,
+    applyViewState,
+    viewsReady: !isLoading && Boolean(meta),
+    initialViewId: searchParams?.get('view') || null,
+    openDefaultView: !searchParams?.get('view') && !filtersParam && !parametersParam,
     visibleWidgets,
     visibleLayout,
     isLoading,

@@ -4475,7 +4475,20 @@
     "parameter_problem_name": "\"{name}\" tidak bisa jadi nama: gunakan huruf, angka, dan _, diawali huruf.",
     "parameter_problem_duplicate": "Setiap nama dipakai sekali: {name}.",
     "parameter_problem_range": "{name}: nilai terendah melebihi tertinggi.",
-    "parameter_problem_default": "{name}: nilai bawaan bukan salah satu pilihan."
+    "parameter_problem_default": "{name}: nilai bawaan bukan salah satu pilihan.",
+    "views": "Tampilan tersimpan",
+    "views_current": "Tampilan: {name}",
+    "views_empty": "Belum ada tampilan tersimpan.",
+    "views_shared": "Dibagikan ke semua",
+    "views_open_with": "Buka dengan tampilan ini",
+    "views_open_with_off": "Berhenti membuka dengan tampilan ini",
+    "views_delete": "Hapus {name}",
+    "views_update": "Perbarui {name} dengan yang tampil sekarang",
+    "views_save_current": "Simpan tampilan ini…",
+    "views_name": "Nama",
+    "views_share": "Bagikan ke semua yang dapat membuka dasbor ini",
+    "views_saved": "Tampilan disimpan",
+    "views_save_failed": "Tampilan tidak dapat disimpan. Coba lagi."
   },
   "dashboards_page": {
     "failed_load": "Dashboard tidak dapat dimuat",
