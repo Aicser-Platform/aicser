@@ -19781,7 +19781,12 @@
     "set_up": "Set up",
     "capture_link": "Capture on your phone →",
     "forward_to": "Or forward attachments to",
-    "address_copied": "Address copied."
+    "address_copied": "Address copied.",
+    "preview": {
+      "text_cut": "The start is shown. Download the original for all of it.",
+      "rows_cut": "The first rows are shown. Download the original for all of it.",
+      "empty_table": "This table is empty."
+    }
   },
   "capture": {
     "title": "Capture",

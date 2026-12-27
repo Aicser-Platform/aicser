@@ -19499,7 +19499,12 @@
     "set_up": "Configurer",
     "capture_link": "Capturer sur votre téléphone →",
     "forward_to": "Ou transférez les pièces jointes à",
-    "address_copied": "Adresse copiée."
+    "address_copied": "Adresse copiée.",
+    "preview": {
+      "text_cut": "Le début est affiché. Téléchargez l'original pour tout voir.",
+      "rows_cut": "Les premières lignes sont affichées. Téléchargez l'original pour tout voir.",
+      "empty_table": "Ce tableau est vide."
+    }
   },
   "capture": {
     "title": "Capture",

@@ -19499,7 +19499,12 @@
     "set_up": "Thiết lập",
     "capture_link": "Chụp bằng điện thoại →",
     "forward_to": "Hoặc chuyển tiếp tệp đính kèm đến",
-    "address_copied": "Đã sao chép địa chỉ."
+    "address_copied": "Đã sao chép địa chỉ.",
+    "preview": {
+      "text_cut": "Đang hiển thị phần đầu. Tải bản gốc xuống để xem toàn bộ.",
+      "rows_cut": "Đang hiển thị các hàng đầu tiên. Tải bản gốc xuống để xem toàn bộ.",
+      "empty_table": "Bảng này trống."
+    }
   },
   "capture": {
     "title": "Chụp",

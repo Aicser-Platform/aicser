@@ -19781,7 +19781,12 @@
     "set_up": "Siapkan",
     "capture_link": "Pindai lewat ponsel Anda →",
     "forward_to": "Atau teruskan lampiran ke",
-    "address_copied": "Alamat disalin."
+    "address_copied": "Alamat disalin.",
+    "preview": {
+      "text_cut": "Bagian awal ditampilkan. Unduh file asli untuk melihat semuanya.",
+      "rows_cut": "Baris pertama ditampilkan. Unduh file asli untuk melihat semuanya.",
+      "empty_table": "Tabel ini kosong."
+    }
   },
   "capture": {
     "title": "Pindai",

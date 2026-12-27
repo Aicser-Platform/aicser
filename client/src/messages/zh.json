@@ -19499,7 +19499,12 @@
     "set_up": "设置",
     "capture_link": "用手机采集 →",
     "forward_to": "或将附件转发至",
-    "address_copied": "地址已复制。"
+    "address_copied": "地址已复制。",
+    "preview": {
+      "text_cut": "仅显示开头部分。下载原始文件以查看全部内容。",
+      "rows_cut": "仅显示前几行。下载原始文件以查看全部内容。",
+      "empty_table": "此表格为空。"
+    }
   },
   "capture": {
     "title": "采集",

@@ -19499,7 +19499,12 @@
     "set_up": "Einrichten",
     "capture_link": "Mit dem Smartphone erfassen →",
     "forward_to": "Oder leiten Sie Anhänge weiter an",
-    "address_copied": "Adresse kopiert."
+    "address_copied": "Adresse kopiert.",
+    "preview": {
+      "text_cut": "Der Anfang wird angezeigt. Laden Sie das Original für den gesamten Inhalt herunter.",
+      "rows_cut": "Die ersten Zeilen werden angezeigt. Laden Sie das Original für alle Zeilen herunter.",
+      "empty_table": "Diese Tabelle ist leer."
+    }
   },
   "capture": {
     "title": "Erfassen",
