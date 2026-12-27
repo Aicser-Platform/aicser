@@ -169,16 +169,17 @@ def literal(v: Any) -> str:
 
 
 def fill(marked: str, values: Values) -> Optional[str]:
-    """The SQL with its marks filled; None when a required mark has no value or names no parameter."""
+    """The SQL with its marks filled; None when a mark that puts a value in has none."""
     ok = True
 
     def one(m: "re.Match[str]") -> str:
         nonlocal ok
         pid, expr = m.group(1), m.group(2)
-        if pid not in values:
+        if pid not in values and expr is None:
             ok = False
             return ""
-        vals = values[pid]
+        vals = values.get(pid) or []
+        # A condition on a filter taken off the dashboard lets every row through (as in the desktop app).
         if expr is not None:
             return f"({expr.strip()} IN ({', '.join(literal(v) for v in vals)}))" if vals else "1=1"
         if not vals:

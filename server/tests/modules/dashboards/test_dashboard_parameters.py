@@ -90,3 +90,8 @@ def test_a_render_view_is_signed_into_the_token():
                              view_state=view)
     assert _signed_view_state(sign_embed_token(payload)) == view
     assert _signed_view_state("not-a-token") is None
+
+
+def test_a_condition_on_a_removed_filter_lets_every_row_through():
+    assert P.fill("SELECT 1 WHERE {{gone: t.city}}", {}) == "SELECT 1 WHERE 1=1"
+    assert P.fill("SELECT {{gone}}", {}) is None
