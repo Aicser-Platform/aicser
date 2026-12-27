@@ -136,3 +136,35 @@ async def test_the_query_service_stops_a_models_query_once(monkeypatch):
         assert first["success"] is False and "use 'O'" in first["error"] and not ran
         second = await svc.execute_query(sql, source)
     assert second["success"] is True and ran == [sql] and second["checks"][0].startswith("Every number came back 0")
+
+
+def test_a_total_over_several_currencies_is_noted():
+    schema = {
+        "tables": [{"name": "LOANS", "columns": [{"name": n} for n in ("LOAN_ID", "CCY", "ORIG_AMT", "PROV")]},
+                   {"name": "FX", "columns": [{"name": n} for n in ("CCY", "RATE")]}],
+        "understanding": {"values": {"LOANS.CCY": {"values": ["USD", "KHR"], "complete": True}}},
+    }
+    source = {"id": "ds2", "type": "postgresql", "schema": schema}
+    ok = {"success": True, "data": [{"s": 1.0}]}
+    with C.ai_written():
+        notes = C.after_checks("SELECT SUM(ORIG_AMT) FROM LOANS", source, ok)
+        assert notes == ["LOANS.ORIG_AMT holds amounts in several currencies (CCY: USD, KHR), so this total adds "
+                         "different money. Add up per CCY or convert first, and say which currency each figure is in."]
+        assert C.after_checks("SELECT CCY, SUM(ORIG_AMT) FROM LOANS GROUP BY CCY", source, ok) == []
+        assert C.after_checks("SELECT SUM(ORIG_AMT) FROM LOANS WHERE CCY = 'USD'", source, ok) == []
+        assert C.after_checks("SELECT PROV, AVG(ORIG_AMT) FROM LOANS GROUP BY PROV", source, ok) != []
+    one = {**schema, "understanding": {"values": {"LOANS.CCY": {"values": ["USD"], "complete": True}}}}
+    with C.ai_written():
+        assert C.after_checks("SELECT SUM(ORIG_AMT) FROM LOANS", {**source, "schema": one}, ok) == []
+
+
+def test_a_converted_total_is_left_alone():
+    schema = {
+        "tables": [{"name": "LOANS", "columns": [{"name": n} for n in ("LOAN_ID", "CCY", "ORIG_AMT")]},
+                   {"name": "FX", "columns": [{"name": n} for n in ("CCY", "RATE")]}],
+        "understanding": {"values": {"LOANS.CCY": {"values": ["USD", "KHR"], "complete": True}}},
+    }
+    with C.ai_written():
+        assert C.after_checks("SELECT SUM(l.ORIG_AMT * f.RATE) FROM LOANS l JOIN FX f ON f.CCY = l.CCY",
+                              {"id": "d", "type": "postgresql", "schema": schema},
+                              {"success": True, "data": [{"s": 1.0}]}) == []

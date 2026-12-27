@@ -434,6 +434,37 @@ def _fan_out(tree, schema, tables) -> Optional[str]:
     return None
 
 
+_CURRENCY_COL = re.compile(r"(^|_)(ccy|currency|curr|cur|crncy)(_|$)", re.I)
+
+
+def _mixed_currency(tree, schema, tables) -> Optional[str]:
+    """A total or average over money that the table holds in several currencies, in a query that never mentions
+    the currency (no split, filter or conversion): the number adds different money."""
+    from sqlglot import exp
+
+    from src.modules.data.understanding.facts import guess_role
+
+    for agg in tree.find_all(exp.Sum, exp.Avg):
+        col, _ = _bare_column(agg.this)
+        hit = _resolve(col, tables) if col is not None else None
+        if not hit or guess_role(hit[1]) != "amount":
+            continue
+        t, c = hit
+        money = [n for low, n in tables.get(t.lower(), {}).items() if low != _TABLE and _CURRENCY_COL.search(n)]
+        for cur in money[:1]:
+            entry = V.lookup(schema, t, cur) or {}
+            vals = [str(v) for v in entry.get("values") or [] if str(v or "").strip()]
+            if len(vals) < 2:
+                continue
+            # Split by it, filtered on it, or joined on it to convert: the query minds the currency.
+            if any(x.name.lower() == cur.lower() for x in agg.root().find_all(exp.Column)):
+                continue
+            shown = ", ".join(vals[:5]) + ("…" if len(vals) > 5 else "")
+            return (f"{t}.{c} holds amounts in several currencies ({cur}: {shown}), so this total adds different "
+                    f"money. Add up per {cur} or convert first, and say which currency each figure is in.")
+    return None
+
+
 def after_checks(sql: str, source: Any, result: Any) -> List[str]:
     """Short notes for numbers that deserve a second look; empty when they look fine."""
     if not is_ai_written() or not isinstance(result, dict) or not result.get("success") or not isinstance(source, dict):
@@ -455,6 +486,9 @@ def after_checks(sql: str, source: Any, result: Any) -> List[str]:
         fan = _fan_out(tree, schema, tables)
         if fan:
             notes.append(fan)
+        mixed = _mixed_currency(tree, schema, tables)
+        if mixed:
+            notes.append(mixed)
         return notes
     except Exception:  # noqa: BLE001 - notes are a help, never a failure
         logger.debug("result checks skipped", exc_info=True)

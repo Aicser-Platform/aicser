@@ -112,3 +112,14 @@ def test_complement_share_and_policy_durations_not_flagged_and_unit_kept():
     assert "90 (estimate)" not in blob["text"]
     assert "11% (estimate)" in blob["text"]
     assert "11 (estimate)%" not in blob["text"]
+
+
+def test_numbers_from_every_query_of_the_answer_count_as_real():
+    from decimal import Decimal
+
+    from ee.modules.ai.utils.narration_grounding import extract_numbers_from_analytics_and_chart
+
+    state = {"analysis_datasets": {"base": {"data": [{"n": 4200}]},
+                                   "step_1": {"data": [{"province": "Phnom Penh", "amount": Decimal("8712345.50")}]}}}
+    nums = extract_numbers_from_analytics_and_chart(state)
+    assert "4200" in nums and any(n.startswith("8712345") for n in nums)
