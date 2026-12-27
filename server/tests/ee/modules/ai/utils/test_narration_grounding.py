@@ -123,3 +123,17 @@ def test_numbers_from_every_query_of_the_answer_count_as_real():
                                    "step_1": {"data": [{"province": "Phnom Penh", "amount": Decimal("8712345.50")}]}}}
     nums = extract_numbers_from_analytics_and_chart(state)
     assert "4200" in nums and any(n.startswith("8712345") for n in nums)
+
+
+def test_a_wrong_largest_or_smallest_claim_is_corrected():
+    from ee.modules.ai.utils.narration_grounding import check_rank_claims
+
+    rows = [{"province": "Phnom Penh", "amount": 8.7e6}, {"province": "Siem Reap", "amount": 2.1e6},
+            {"province": "Kandal", "amount": 0.4e6}]
+    text, fixes = check_rank_claims("Siem Reap has the highest amount, and Phnom Penh has the lowest.", rows)
+    assert text == "Phnom Penh has the highest amount, and Kandal has the lowest."
+    assert [f["fixed"] for f in fixes] == ["Phnom Penh", "Kandal"]
+    assert check_rank_claims("Phnom Penh has the highest amount.", rows)[1] == []
+    assert check_rank_claims("Battambang has the highest amount.", rows)[1] == []  # not a row: left alone
+    two = [{"p": "A", "loans": 10, "amount": 1.0}, {"p": "B", "loans": 5, "amount": 9.0}]
+    assert check_rank_claims("B has the highest value.", two)[1] == []  # B is highest on one measure
