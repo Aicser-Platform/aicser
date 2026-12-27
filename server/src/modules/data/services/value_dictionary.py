@@ -321,7 +321,13 @@ async def profile_values(caller: Any, source: Dict[str, Any], tables: Sequence[D
                          skip: Set[str], deadline: float) -> Dict[str, Any]:
     """Read the listed values, code lists, identifiers and keys of a source; whatever finishes before ``deadline``
     (``time.monotonic()``) is kept."""
-    from src.modules.data.services.governed_sql import quote_ident, quote_table, rows_as_records, run_sql
+    from src.modules.data.services.governed_sql import quote_ident, quote_table, rows_as_records
+    from src.modules.data.services.governed_sql import run_sql as _run
+    from src.modules.data.services.sql_engines import for_engine
+
+    async def run_sql(caller_: Any, source_: Dict[str, Any], sql: str, **kw: Any) -> Dict[str, Any]:
+        # Written once in ANSI form; each engine gets its own (backticks on MySQL/BigQuery/Spark, TOP on SQL Server).
+        return await _run(caller_, source_, for_engine(sql, source_), **kw)
 
     values: Dict[str, Dict[str, Any]] = {}
     idents: List[str] = []

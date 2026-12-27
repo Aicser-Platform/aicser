@@ -31,6 +31,7 @@ from contextlib import contextmanager
 from typing import Any, Dict, Iterator, List, Optional, Set, Tuple
 
 from src.modules.data.services import value_dictionary as V
+from src.modules.data.services.sql_engines import dialect_of
 
 logger = logging.getLogger(__name__)
 
@@ -41,13 +42,6 @@ NOTE_FILTERS = 3
 _AI_WRITTEN: contextvars.ContextVar[bool] = contextvars.ContextVar("aicser_ai_written_sql", default=False)
 _flagged: Dict[Tuple[str, str, str], float] = {}
 
-_DIALECTS = {
-    "postgresql": "postgres", "postgres": "postgres", "supabase": "postgres", "neon": "postgres", "timescaledb": "postgres",
-    "mysql": "mysql", "mariadb": "mysql", "clickhouse": "clickhouse", "snowflake": "snowflake", "bigquery": "bigquery",
-    "redshift": "redshift", "sqlserver": "tsql", "mssql": "tsql", "azure_sql": "tsql", "sqlite": "sqlite",
-    "duckdb": "duckdb", "file": "duckdb", "sample_duckdb": "duckdb", "oracle": "oracle", "databricks": "databricks",
-    "spark": "spark", "trino": "trino", "presto": "presto", "starburst": "trino", "athena": "athena",
-}
 # Engines whose '=' ignores case by default (their usual collation): a case-only difference still matches there.
 _CASE_BLIND = {"mysql", "tsql"}
 
@@ -74,17 +68,6 @@ def is_ai_written() -> bool:
 
 
 # ---------------------------------------------------------------- parsing
-
-
-def dialect_of(source: Any) -> Optional[str]:
-    if not isinstance(source, dict):
-        return None
-    cfg = source.get("connection_config") if isinstance(source.get("connection_config"), dict) else {}
-    for raw in (source.get("db_type"), cfg.get("db_type"), cfg.get("type"), source.get("engine"), source.get("type")):
-        d = _DIALECTS.get(str(raw or "").lower())
-        if d:
-            return d
-    return None
 
 
 def _parse(sql: str, dialect: Optional[str]):
