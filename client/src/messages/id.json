@@ -24128,6 +24128,16 @@
     "action_no": "Tolak",
     "action_send": "Kirim",
     "action_hold": "Jangan kirim",
-    "action_stop": "Batalkan"
+    "action_stop": "Batalkan",
+    "away_until": "Tidak di tempat hingga",
+    "away_desc": "Selama Anda tidak di tempat, permintaan dikirim ke pengganti Anda, atau ke atasan Anda.",
+    "away_now": "Tidak di tempat hingga {date}: permintaan ke pengganti atau atasan Anda.",
+    "back_now": "Saya sudah kembali",
+    "backup": "Pengganti saat tidak di tempat",
+    "backup_manager": "Atasan Anda",
+    "meant_for": "Untuk {name}, yang sedang tidak di tempat",
+    "for_team": "Untuk {team}",
+    "needed_by": "Dibutuhkan paling lambat {date}",
+    "status_expired": "Tenggat lewat"
   }
 }

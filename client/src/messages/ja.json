@@ -22920,6 +22920,16 @@
     "action_no": "辞退",
     "action_send": "送信",
     "action_hold": "送らない",
-    "action_stop": "キャンセル"
+    "action_stop": "キャンセル",
+    "away_until": "不在期間（終了日）",
+    "away_desc": "不在の間、同僚からの依頼は代理の方へ、いなければ上長へ回ります。",
+    "away_now": "{date} まで不在：依頼は代理の方または上長へ回ります。",
+    "back_now": "戻りました",
+    "backup": "不在時の代理",
+    "backup_manager": "上長",
+    "meant_for": "不在の {name} さん宛て",
+    "for_team": "{team} 宛て",
+    "needed_by": "期限 {date}",
+    "status_expired": "期限切れ"
   }
 }

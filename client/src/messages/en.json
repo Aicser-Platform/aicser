@@ -24128,6 +24128,16 @@
     "action_no": "Decline",
     "action_send": "Send",
     "action_hold": "Don't send",
-    "action_stop": "Cancel"
+    "action_stop": "Cancel",
+    "away_until": "Away until",
+    "away_desc": "While you're away, colleagues' requests go to your backup, or else your manager.",
+    "away_now": "Away through {date}: requests go to your backup or manager.",
+    "back_now": "I'm back",
+    "backup": "Backup while away",
+    "backup_manager": "Your manager",
+    "meant_for": "Meant for {name}, who is away",
+    "for_team": "For {team}",
+    "needed_by": "Needed by {date}",
+    "status_expired": "Date passed"
   }
 }

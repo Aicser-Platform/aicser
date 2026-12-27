@@ -23826,6 +23826,16 @@
     "action_no": "Ablehnen",
     "action_send": "Senden",
     "action_hold": "Nicht senden",
-    "action_stop": "Abbrechen"
+    "action_stop": "Abbrechen",
+    "away_until": "Abwesend bis",
+    "away_desc": "Während Ihrer Abwesenheit gehen Anfragen an Ihre Vertretung, sonst an Ihre Führungskraft.",
+    "away_now": "Abwesend bis {date}: Anfragen gehen an Ihre Vertretung oder Führungskraft.",
+    "back_now": "Ich bin zurück",
+    "backup": "Vertretung bei Abwesenheit",
+    "backup_manager": "Ihre Führungskraft",
+    "meant_for": "Für {name}, der/die abwesend ist",
+    "for_team": "Für {team}",
+    "needed_by": "Benötigt bis {date}",
+    "status_expired": "Termin verstrichen"
   }
 }

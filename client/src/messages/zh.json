@@ -23826,6 +23826,16 @@
     "action_no": "拒绝",
     "action_send": "发送",
     "action_hold": "不发送",
-    "action_stop": "取消"
+    "action_stop": "取消",
+    "away_until": "外出至",
+    "away_desc": "外出期间，同事的请求会转给你的代理人，否则转给你的经理。",
+    "away_now": "外出至 {date}：请求转给你的代理人或经理。",
+    "back_now": "我回来了",
+    "backup": "外出时的代理人",
+    "backup_manager": "你的经理",
+    "meant_for": "原本发给外出的 {name}",
+    "for_team": "发给 {team}",
+    "needed_by": "需在 {date} 前",
+    "status_expired": "已过期限"
   }
 }

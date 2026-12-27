@@ -36,11 +36,12 @@ def mem(monkeypatch):
     async def get_request(rid):
         return dict(st.rows[rid]) if rid in st.rows else None
 
-    async def create(org, *, from_user, to_user, from_run, request, review_answer, channel_id):
+    async def create(org, *, from_user, to_user, from_run, request, review_answer, channel_id, due_at=None,
+                     meant_for=None, team=None):
         rid = uuid.uuid4().hex
         st.rows[rid] = {"id": rid, "organization_id": org, "from_user": from_user, "to_user": to_user, "from_run": from_run,
                         "to_run": None, "request": request, "answer": None, "status": "asked", "review_answer": review_answer,
-                        "channel_id": channel_id}
+                        "channel_id": channel_id, "due_at": due_at, "meant_for": meant_for, "team": team}
         return dict(st.rows[rid])
 
     async def set_(rid, *, only_if=C.OPEN, **fields):
@@ -68,12 +69,15 @@ def mem(monkeypatch):
     async def open_from(org, user):
         return sum(1 for r in st.rows.values() if r["from_user"] == user and r["status"] in C.OPEN)
 
+    async def no_team(org, team, asker):
+        return None, None
+
     async def open_for_run(run_id):
         return [dict(r) for r in st.rows.values() if r["from_run"] == run_id and r["status"] in C.OPEN]
 
     for name, fn in {"get_request": get_request, "_create": create, "_set": set_, "get_prefs": get_prefs,
                      "find_colleague": find, "_names": names, "_channel": channel, "_say": say, "_open_from": open_from,
-                     "_open_for_run": open_for_run}.items():
+                     "_open_for_run": open_for_run, "pick_from_team": no_team}.items():
         monkeypatch.setattr(C, name, fn)
     monkeypatch.setattr(C, "INLINE_SECONDS", 0)
 
@@ -213,3 +217,92 @@ def test_an_answer_being_checked_is_seen_only_by_who_checks_it():
     row = {"id": "r", "from_user": ANA, "to_user": BEN, "status": "review", "answer": "draft", "request": "q"}
     assert C.row_out({**row, "viewer": ANA}, {})["answer"] is None
     assert C.row_out({**row, "viewer": BEN}, {})["answer"] == "draft"
+
+
+# ── Away, teams, dates, sensitive answers ────────────────────────────────────────────────────
+
+CAT = "00000000-0000-0000-0000-00000000c001"
+
+
+def test_away_dates_and_who_on_a_team_takes_it():
+    from datetime import datetime, timezone
+
+    now = datetime(2027, 2, 9, 12, tzinfo=timezone.utc)
+    assert C.is_away({"away_until": "2027-02-09"}, now) and not C.is_away({"away_until": "2027-02-08"}, now)
+    assert not C.is_away({"away_until": None}, now)
+    assert C.clean_prefs({"away_until": "9 Feb"})["away_until"] is None
+    assert C.due_from("2027-02-12", now) == datetime(2027, 2, 12, 23, 59, tzinfo=timezone.utc)
+    assert C.due_from("2027-02-10T09:00:00Z", now).hour == 9
+    assert C.due_from("2027-02-01", now) is None and C.due_from("soon", now) is None and C.due_from("", now) is None
+    assert (C.due_from("2030-01-01", now) - now).days == 90  # never further out than that
+    review = C.clean_prefs({"mode": "review"})
+    people = [{"user_id": ANA, "name": "Ana", "waiting": 3, "prefs": review},
+              {"user_id": BEN, "name": "Ben", "waiting": 1, "prefs": C.clean_prefs({"mode": "off"})},
+              {"user_id": CAT, "name": "Cat", "waiting": 1, "prefs": review}]
+    assert C.pick_member(people) == CAT  # fewest waiting among those who take requests
+    assert C.pick_member([{**people[2], "prefs": {**review, "away_until": "2999-01-01"}}]) is None
+
+
+def test_an_answer_with_personal_data_waits_for_its_person():
+    emails = ", ".join(f"p{i}@example.com" for i in range(25))
+    assert "25 email addresses" in C.sensitive_reason(f"Here they are: {emails}")
+    assert C.sensitive_reason("We have 4 open roles.") is None
+
+
+@pytest.mark.asyncio
+async def test_a_request_for_someone_away_goes_to_their_backup(mem, monkeypatch):
+    mem.prefs[BEN] = {"mode": "review", "away_until": "2999-01-01", "backup_user_id": CAT}
+    mem.prefs[CAT] = {"mode": "review"}
+
+    async def names(ids):
+        return {ANA: "Ana", BEN: "Ben", CAT: "Cat"}
+
+    monkeypatch.setattr(C, "_names", names)
+    out, wait = await C.ask(_ana(), {"person": "Ben", "request": "Status of the Q3 plan?", "by": "2999-01-02"})
+    row = next(iter(mem.rows.values()))
+    assert row["to_user"] == CAT and row["meant_for"] == BEN and row["due_at"] is not None
+    assert "for Ben, who is away" in mem.said[-1]["body"] and mem.said[-1]["for"] == CAT
+    assert wait is not None
+
+
+@pytest.mark.asyncio
+async def test_a_team_request_goes_to_whoever_on_it_has_least_waiting(mem, monkeypatch):
+    async def find(org, asker, ref):
+        return None, []
+
+    async def team(org, ref, asker):
+        return (CAT, "Finance") if ref.casefold() == "finance" else (None, None)
+
+    async def names(ids):
+        return {ANA: "Ana", BEN: "Ben", CAT: "Cat"}
+
+    monkeypatch.setattr(C, "find_colleague", find)
+    monkeypatch.setattr(C, "pick_from_team", team)
+    monkeypatch.setattr(C, "_names", names)
+    await C.ask(_ana(), {"person": "Finance", "request": "Budget left for travel?"})
+    row = next(iter(mem.rows.values()))
+    assert row["to_user"] == CAT and row["team"] == "Finance" and "for Finance" in mem.said[-1]["body"]
+
+
+@pytest.mark.asyncio
+async def test_a_request_past_its_date_closes_and_the_asker_carries_on(mem):
+    await C.ask(_ana(), {"person": "Ben", "request": "Headcount?"})
+    row = next(iter(mem.rows.values()))
+    assert await C.expire(row)
+    assert mem.rows[row["id"]]["status"] == "expired"
+    assert mem.events[-1] == (C.ANSWERED, {"request_id": row["id"], "status": "expired", "colleague": "Ben"})
+    assert "didn't answer by the date" in C.result_for(mem.rows[row["id"]], "Ben")["error"]
+    assert not await C.expire(mem.rows[row["id"]])  # once only
+
+
+@pytest.mark.asyncio
+async def test_even_with_no_review_chosen_a_sensitive_answer_is_checked_first(mem):
+    mem.prefs[BEN] = {"mode": "auto", "auto_for": [ANA], "review_answer": False}
+    _, wait = await C.ask(_ana(), {"person": "Ben", "request": "The team's contact list?"})
+    rid = wait["colleague_request"]
+    answering = mem.runs[mem.rows[rid]["to_run"]]
+    answering.status = "completed"
+    answering.result = {"answer": "\n".join(f"p{i}@example.com" for i in range(30))}
+    await C.run_finished(answering)
+    assert mem.rows[rid]["status"] == "review"
+    assert "waits for you" in mem.said[-1]["body"] and mem.said[-1]["for"] == BEN

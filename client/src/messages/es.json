@@ -23826,6 +23826,16 @@
     "action_no": "Rechazar",
     "action_send": "Enviar",
     "action_hold": "No enviar",
-    "action_stop": "Cancelar"
+    "action_stop": "Cancelar",
+    "away_until": "Ausente hasta",
+    "away_desc": "Mientras esté ausente, las solicitudes van a su suplente o, si no, a su responsable.",
+    "away_now": "Ausente hasta el {date}: las solicitudes van a su suplente o responsable.",
+    "back_now": "Ya volví",
+    "backup": "Suplente durante la ausencia",
+    "backup_manager": "Su responsable",
+    "meant_for": "Para {name}, que está ausente",
+    "for_team": "Para {team}",
+    "needed_by": "Se necesita para el {date}",
+    "status_expired": "Fecha vencida"
   }
 }

@@ -23826,6 +23826,16 @@
     "action_no": "Từ chối",
     "action_send": "Gửi",
     "action_hold": "Không gửi",
-    "action_stop": "Hủy"
+    "action_stop": "Hủy",
+    "away_until": "Vắng mặt đến",
+    "away_desc": "Khi bạn vắng mặt, yêu cầu sẽ chuyển cho người thay, nếu không thì cho quản lý của bạn.",
+    "away_now": "Vắng mặt đến {date}: yêu cầu chuyển cho người thay hoặc quản lý.",
+    "back_now": "Tôi đã quay lại",
+    "backup": "Người thay khi vắng mặt",
+    "backup_manager": "Quản lý của bạn",
+    "meant_for": "Dành cho {name}, người đang vắng mặt",
+    "for_team": "Cho {team}",
+    "needed_by": "Cần trước {date}",
+    "status_expired": "Đã quá hạn"
   }
 }

@@ -971,6 +971,19 @@ async def refresh_data_source_job(ctx: Dict[str, Any], data_source_id: str) -> D
     return await run(data_source_id)
 
 
+async def colleague_due_job(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """One-minute tick: remind colleagues of requests needed soon; close the ones whose date passed."""
+    try:
+        from src.modules.agent.colleagues import due_tick
+
+        return {"success": True, **await due_tick()}
+    except ImportError:
+        return {"success": True, "reminded": 0, "expired": 0}
+    except Exception as e:
+        logger.error("Colleague request dates failed: %s", e)
+        return {"success": False, "error": str(e)}
+
+
 async def poll_partner_replies_job(ctx: Dict[str, Any]) -> Dict[str, Any]:
     """One-minute tick: read partner companies' agents' tasks still working, and wake the tasks waiting on them."""
     try:
