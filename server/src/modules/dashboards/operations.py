@@ -617,7 +617,7 @@ def with_parameters(chart: Any, config: Any, picked: Optional[Dict[str, Any]], *
     return out
 
 
-async def _dashboard_config(db: AsyncSession, dashboard_id: UUID) -> Dict[str, Any]:
+async def dashboard_config(db: AsyncSession, dashboard_id: UUID) -> Dict[str, Any]:
     try:
         dashboard = await DashboardService(db).get_by_id(dashboard_id)
     except Exception:  # noqa: BLE001 - charts still run with their saved SQL
@@ -649,7 +649,7 @@ async def refresh_dashboard_charts(
     fixed_only = narrow_only if fixed_parameters_only is None else fixed_parameters_only
     if not chart_requests:
         return {"results": [], "ok": 0, "failed": 0, "total": 0}
-    dash_config = await _dashboard_config(db, dashboard_id)
+    dash_config = await dashboard_config(db, dashboard_id)
 
     chart_svc = DashboardChartService(db)
     sem = asyncio.Semaphore(DASHBOARD_REFRESH_CONCURRENCY)

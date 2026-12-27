@@ -61,7 +61,9 @@ def build_chart_data_cache_key(
     identity: Optional[QueryIdentity],
     row_cap: Optional[int],
     narrow_only: bool,
+    sql: Optional[str] = None,
 ) -> str:
+    """sql: the SQL this run executes when it differs from the saved chart's (dashboard parameters)."""
     updated_at = getattr(chart, "updated_at", None)
     material = {
         "dashboard_id": str(dashboard_id),
@@ -73,6 +75,7 @@ def build_chart_data_cache_key(
         "identity": _identity_fingerprint(identity),
         "row_cap": row_cap,
         "narrow_only": narrow_only,
+        **({"sql": sql} if sql else {}),
     }
     digest = hashlib.sha256(
         json.dumps(material, sort_keys=True, default=str).encode("utf-8")
