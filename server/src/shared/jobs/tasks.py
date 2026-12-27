@@ -971,6 +971,19 @@ async def refresh_data_source_job(ctx: Dict[str, Any], data_source_id: str) -> D
     return await run(data_source_id)
 
 
+async def poll_partner_replies_job(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """One-minute tick: read partner companies' agents' tasks still working, and wake the tasks waiting on them."""
+    try:
+        from src.modules.agent_exchange.service import poll_outbound
+
+        return {"success": True, "changed": await poll_outbound()}
+    except ImportError:
+        return {"success": True, "changed": 0}
+    except Exception as e:
+        logger.error("Partner reply poll failed: %s", e)
+        return {"success": False, "error": str(e)}
+
+
 async def forward_audit_events_to_siem(ctx: Dict[str, Any]) -> Dict[str, Any]:
     """Cron: push new audit events to the configured SIEM (no-op unless AUDIT_SIEM_URL is set)."""
     from src.shared.audit.siem_forwarder import forward_audit_events

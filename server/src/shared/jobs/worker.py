@@ -41,6 +41,7 @@ from src.shared.jobs.tasks import (
     dispatch_due_pipelines_job,
     dispatch_due_source_refreshes_job,
     refresh_data_source_job,
+    poll_partner_replies_job,
     evaluate_alert_rules,
     run_plant_machine_health,
     compact_plant_lake,
@@ -207,6 +208,7 @@ _JOB_FUNCTIONS = [
     dispatch_due_pipelines_job,
     dispatch_due_source_refreshes_job,  # cron (every minute): queue data source refreshes that are due
     refresh_data_source_job,            # on-demand: one data source's structure, views and dashboards
+    poll_partner_replies_job,           # cron (every minute): partner companies' agents' replies
 ]
 if _AI_JOB_FN is not None:
     _JOB_FUNCTIONS.append(_AI_JOB_FN)
@@ -410,6 +412,11 @@ class WorkerSettings:
             _FUNCTIONS_BY_NAME["dispatch_due_source_refreshes_job"],
             minute=set(range(60)),
             name="source_refresh_dispatch",
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["poll_partner_replies_job"],
+            minute=set(range(60)),
+            name="partner_reply_poll",
         ),
         cron(
             _FUNCTIONS_BY_NAME["run_due_notebook_schedules"],

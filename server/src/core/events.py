@@ -42,6 +42,12 @@ EVENT_TYPES: Dict[str, Dict[str, Any]] = {
     "agent.run.finished": {"label": "An Aicser Agent task finished", "fields": ["run_id", "goal", "status", "answer"]},
     "workflow.run.finished": {"label": "A workflow run finished", "fields": ["workflow_id", "run_id", "status", "error"]},
     "incident.opened": {"label": "A new incident opened", "fields": ["incident_id", "cause", "title", "severity", "href"]},
+    "agent.exchange.updated": {"label": "A partner company's agent replied, or a message to one moved on",
+                               "fields": ["exchange_id", "message_id", "state", "reply"]},
+    "agent.commitment.decided": {"label": "The people who decide said yes or no to a commitment to a partner",
+                                 "fields": ["commitment_id", "status", "terms"]},
+    "agent.colleague.answered": {"label": "A colleague's assistant answered a request, or it was declined or cancelled",
+                                 "fields": ["request_id", "status", "colleague", "answer"]},
 }
 
 

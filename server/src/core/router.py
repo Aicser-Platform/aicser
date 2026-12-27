@@ -278,6 +278,19 @@ if is_ee_enabled():
         logger.warning("Partners router not loaded: %s", _err)
 
     try:
+        # AI agents speaking for the company to other companies' agents (A2A 1.0), within mandates (EE, Agent).
+        from src.modules.agent_exchange.router import public as a2a_public, router as agent_exchange_router
+        from src.modules.agent_exchange.service import register as _exchange_register
+        from src.modules.pricing.feature_gate import require_plan_feature as _exchange_plan
+
+        api_router.include_router(agent_exchange_router, prefix="/api/agent-exchange", tags=["agent-exchange"],
+                                  dependencies=[Depends(require_valid_license), Depends(_exchange_plan("agent"))])
+        api_router.include_router(a2a_public, prefix="/api/a2a", tags=["a2a"])
+        _exchange_register()
+    except Exception as _err:
+        logger.warning("Agent exchange router not loaded: %s", _err)
+
+    try:
         from src.modules.channels.router import router as channels_router
 
         api_router.include_router(
