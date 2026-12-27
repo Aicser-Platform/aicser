@@ -26,6 +26,7 @@ from src.modules.dashboards.permissions import enforce_publish_owner_edit
 from src.modules.dashboards.pages_router import router as pages_router
 from src.modules.dashboards.versions_router import router as versions_router
 from src.modules.dashboards.comments_router import router as comments_router
+from src.modules.dashboards.views_router import router as views_router
 from src.modules.dashboards import operations as dash_ops
 from src.modules.data.services.query_identity import QueryIdentity
 
@@ -46,6 +47,7 @@ router = APIRouter()
 router.include_router(pages_router, prefix="/{dashboard_id}/pages", tags=["dashboard-pages"])
 router.include_router(versions_router, prefix="/{dashboard_id}/versions", tags=["dashboard-versions"])
 router.include_router(comments_router, prefix="/{dashboard_id}/comments", tags=["dashboard-comments"])
+router.include_router(views_router, prefix="/{dashboard_id}/views", tags=["dashboard-views"])
 
 
 def _normalize_dashboard_config(config: Any) -> dict[str, Any]:
