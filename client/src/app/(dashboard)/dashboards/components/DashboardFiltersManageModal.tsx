@@ -14,7 +14,9 @@ import { AicserUi } from '@/components/aicser-ui/scope';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/aicser-ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
-import type { DashboardFilter } from '@/types/dashboard';
+import type { DashboardFilter, DashboardParameter } from '@/types/dashboard';
+import { parameterProblems } from '../utils/dashboardParameters';
+import { ParameterEditorForm } from './ParameterEditorForm';
 import type { WidgetInstance } from '../stores/dashboardStoreTypes';
 import { newId } from '@/utils/id';
 import { FilterDefaultValueEditor } from './FilterDefaultValueEditor';
@@ -360,8 +362,13 @@ type DashboardFiltersManageModalProps = {
   dataSources?: DataSourceSchema[];
   dashboardId?: string;
   widgets?: WidgetInstance[];
-  initialTab?: 'global' | 'page';
+  initialTab?: ManageTab;
+  /** The dashboard's parameters (a tab of their own when they can be saved). */
+  parameters?: DashboardParameter[];
+  onSaveParameters?: (parameters: DashboardParameter[]) => Promise<void>;
 };
+
+type ManageTab = 'global' | 'page' | 'parameters';
 
 export function DashboardFiltersManageModal({
   open,
@@ -378,10 +385,13 @@ export function DashboardFiltersManageModal({
   dashboardId,
   widgets = [],
   initialTab = 'global',
+  parameters = [],
+  onSaveParameters,
 }: DashboardFiltersManageModalProps) {
   const t = useTranslations('dashboards');
   const tCommon = useTranslations('common');
-  const [tab, setTab] = useState<'global' | 'page'>(initialTab);
+  const [tab, setTab] = useState<ManageTab>(initialTab);
+  const [parameterDraft, setParameterDraft] = useState<DashboardParameter[]>(parameters);
   const [globalDraft, setGlobalDraft] = useState<DashboardFilter[]>(globalFilters);
   const [pageDraft, setPageDraft] = useState<DashboardFilter[]>(pageFilters);
   const [saving, setSaving] = useState(false);
@@ -398,12 +408,21 @@ export function DashboardFiltersManageModal({
     setShowProblems(false);
     setGlobalDraft(globalFilters.length ? [...globalFilters] : []);
     setPageDraft(pageFilters.length ? [...pageFilters] : []);
-  }, [open, initialTab, globalFilters, pageFilters]);
+    setParameterDraft(parameters.map((p) => ({ ...p })));
+  }, [open, initialTab, globalFilters, pageFilters, parameters]);
+
+  const draftParameterProblems = useMemo(() => parameterProblems(parameterDraft), [parameterDraft]);
 
   const handleSave = async () => {
     // Both tabs are saved: switching between them never loses what was set up in the other.
     const pageTab = canEditPageFilters && Boolean(onSavePage);
-    const unfinished = globalDraft.some(filterProblem) ? 'global' : pageTab && pageDraft.some(filterProblem) ? 'page' : null;
+    const unfinished: ManageTab | null = globalDraft.some(filterProblem)
+      ? 'global'
+      : pageTab && pageDraft.some(filterProblem)
+        ? 'page'
+        : onSaveParameters && draftParameterProblems.length
+          ? 'parameters'
+          : null;
     if (unfinished) {
       setShowProblems(true);
       setTab(unfinished);
@@ -414,6 +433,9 @@ export function DashboardFiltersManageModal({
       const changed = (a: DashboardFilter[], b: DashboardFilter[]) => JSON.stringify(a) !== JSON.stringify(b);
       if (changed(globalDraft, globalFilters)) await onSaveGlobal(globalDraft);
       if (pageTab && onSavePage && changed(pageDraft, pageFilters)) await onSavePage(pageDraft);
+      if (onSaveParameters && JSON.stringify(parameterDraft) !== JSON.stringify(parameters)) {
+        await onSaveParameters(parameterDraft);
+      }
       onClose();
     } finally {
       setSaving(false);
@@ -450,24 +472,39 @@ export function DashboardFiltersManageModal({
             {draftConflicts.length > 0 ? (
               <FilterFieldConflictsAlert conflicts={draftConflicts} />
             ) : null}
-            {canEditPageFilters && onSavePage ? (
-              <Tabs value={tab} onValueChange={(key) => setTab(key as 'global' | 'page')}>
+            {(canEditPageFilters && onSavePage) || onSaveParameters ? (
+              <Tabs value={tab} onValueChange={(key) => setTab(key as ManageTab)}>
                 <TabsList>
                   <TabsTrigger value="global">{t('global_filters_tab')}</TabsTrigger>
-                  <TabsTrigger value="page">{t('page_filters_tab')}</TabsTrigger>
+                  {canEditPageFilters && onSavePage ? (
+                    <TabsTrigger value="page">{t('page_filters_tab')}</TabsTrigger>
+                  ) : null}
+                  {onSaveParameters ? <TabsTrigger value="parameters">{t('parameters_tab')}</TabsTrigger> : null}
                 </TabsList>
                 <TabsContent value="global">
                   <FilterEditorForm filters={globalDraft} onChange={setGlobalDraft} defaultIsGlobal widgets={widgets} {...formProps} />
                 </TabsContent>
-                <TabsContent value="page">
-                  <FilterEditorForm
-                    filters={pageDraft}
-                    onChange={setPageDraft}
-                    defaultIsGlobal={false}
-                    widgets={widgets}
-                    {...formProps}
-                  />
-                </TabsContent>
+                {canEditPageFilters && onSavePage ? (
+                  <TabsContent value="page">
+                    <FilterEditorForm
+                      filters={pageDraft}
+                      onChange={setPageDraft}
+                      defaultIsGlobal={false}
+                      widgets={widgets}
+                      {...formProps}
+                    />
+                  </TabsContent>
+                ) : null}
+                {onSaveParameters ? (
+                  <TabsContent value="parameters">
+                    <ParameterEditorForm
+                      parameters={parameterDraft}
+                      onChange={setParameterDraft}
+                      dataSourceOptions={dataSourceOptions}
+                      problems={showProblems ? draftParameterProblems : []}
+                    />
+                  </TabsContent>
+                ) : null}
               </Tabs>
             ) : (
               <FilterEditorForm filters={globalDraft} onChange={setGlobalDraft} defaultIsGlobal widgets={widgets} {...formProps} />

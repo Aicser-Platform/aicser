@@ -23,7 +23,14 @@ import { useDashboardRefresh } from './useDashboardRefresh';
 import { isDataWidget } from '../utils/dashboardRefresh';
 import { decodeDrillStateParam, encodeDrillStateParam, getDrillPath, getInteractionMode } from '../utils/drillDownHelpers';
 import { dashboardConfigFilters, normalizeDashboardFilters } from '../utils/normalizeDashboardFilters';
-import type { DashboardFilter } from '@/types/dashboard';
+import type { DashboardFilter, DashboardParameter, ParameterValues } from '@/types/dashboard';
+import {
+  decodeParametersParam,
+  effectiveParameterValues,
+  encodeParametersParam,
+  readParameters,
+  widgetParameterIds,
+} from '../utils/dashboardParameters';
 import type { DashboardPageItem } from '../components/DashboardPageTabs';
 
 const isEnterpriseEdition = ['enterprise', 'ee'].includes(
@@ -49,6 +56,9 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
   const updateChartLayout = useDashboardStore((s) => s.updateChartLayout);
   const moveWidgetToPage = useDashboardStore((s) => s.moveWidgetToPage);
   const widgetDrillState = useDashboardStore((s) => s.widgetDrillState);
+  const parameterValues = useDashboardStore((s) => s.parameterValues);
+  const setParameterValues = useDashboardStore((s) => s.setParameterValues);
+  const [parametersConfig, setParametersConfig] = useState<DashboardParameter[]>([]);
   const setWidgetDrillState = useDashboardStore((s) => s.setWidgetDrillState);
 
   const [filtersPanelOpen, setFiltersPanelOpenState] = useState(false);
@@ -97,7 +107,9 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
   );
 
   useEffect(() => {
+    setParameterValues(decodeParametersParam(activeDashboardId ? searchParams?.get('params') : null));
     if (!activeDashboardId) {
+      setParametersConfig([]);
       setGlobalFiltersConfig([]);
       setPageFiltersConfig([]);
       setPages([]);
@@ -173,18 +185,20 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
 
 
         setGlobalFiltersConfig(cfgFilters);
+        const cfgParameters = readParameters(dash?.config);
+        setParametersConfig(cfgParameters);
         let initialPanelOpen = false;
         if (typeof window !== 'undefined' && panelPrefKey) {
           try {
             const persisted = sessionStorage.getItem(panelPrefKey);
             if (persisted === '1') initialPanelOpen = true;
             else if (persisted === '0') initialPanelOpen = false;
-            else initialPanelOpen = cfgFilters.length > 0;
+            else initialPanelOpen = cfgFilters.length + cfgParameters.length > 0;
           } catch {
-            initialPanelOpen = cfgFilters.length > 0;
+            initialPanelOpen = cfgFilters.length + cfgParameters.length > 0;
           }
         } else {
-          initialPanelOpen = cfgFilters.length > 0;
+          initialPanelOpen = cfgFilters.length + cfgParameters.length > 0;
         }
         setFiltersPanelOpenState(initialPanelOpen);
 
@@ -329,6 +343,8 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
     if (runtimeFilters.length) {
       params.set('filters', encodeURIComponent(JSON.stringify(runtimeFilters)));
     }
+    const parametersEncoded = encodeParametersParam(parametersConfig, parameterValues);
+    if (parametersEncoded) params.set('params', parametersEncoded);
     const drillEncoded = encodeDrillStateParam(widgetDrillState);
     if (drillEncoded) {
       params.set('drill', drillEncoded);
@@ -337,7 +353,7 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
     const current = window.location.search.replace(/^\?/, '');
     if (next === current) return;
     router.replace(`?${next}`, { scroll: false });
-  }, [activeDashboardId, activePageId, pages, runtimeFilters, widgetDrillState, router]);
+  }, [activeDashboardId, activePageId, pages, runtimeFilters, widgetDrillState, router, parametersConfig, parameterValues]);
 
   // Same scoping rules as the shared viewer: widgets on the active page only,
   // unassigned/stale-page widgets on the default page, empty pages stay empty
@@ -409,6 +425,54 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
       setRuntimeFilters(filters);
     },
     [setRuntimeFilters],
+  );
+
+  const shownParameterValues = useMemo(
+    () => effectiveParameterValues(parametersConfig, parameterValues),
+    [parametersConfig, parameterValues],
+  );
+
+  /** A new value refreshes only the widgets whose SQL uses that parameter. */
+  const handleParameterChange = useCallback(
+    (id: string, values: Array<string | number>) => {
+      const next: ParameterValues = { ...useDashboardStore.getState().parameterValues, [id]: values };
+      setParameterValues(next);
+      const ids = useDashboardStore
+        .getState()
+        .widgets.filter((w) => widgetParameterIds(w.chartOptions).includes(id))
+        .map((w) => w.id);
+      if (ids.length) void refreshVisibleCharts(ids);
+    },
+    [setParameterValues, refreshVisibleCharts],
+  );
+
+  const loadParameterOptions = useCallback(
+    (id: string) =>
+      activeDashboardId ? chartService.getParameterOptions(String(activeDashboardId), id) : Promise.resolve([]),
+    [activeDashboardId],
+  );
+
+  const saveParameters = useCallback(
+    async (next: DashboardParameter[]) => {
+      if (!activeDashboardId) return;
+      await chartService.updateDashboardConfig(activeDashboardId, { parameters: next });
+      useDashboardStore.setState((s) => ({
+        dashboards: s.dashboards.map((d) =>
+          d.id === activeDashboardId ? { ...d, config: { ...(d.config || {}), parameters: next } } : d,
+        ),
+      }));
+      setParametersConfig(readParameters({ parameters: next }));
+      const kept = new Set(next.map((p) => p.id));
+      const picked = useDashboardStore.getState().parameterValues;
+      setParameterValues(Object.fromEntries(Object.entries(picked).filter(([id]) => kept.has(id))));
+      if (next.length) setFiltersPanelOpen(true);
+      const ids = useDashboardStore
+        .getState()
+        .widgets.filter((w) => widgetParameterIds(w.chartOptions).length > 0)
+        .map((w) => w.id);
+      if (ids.length) void refreshVisibleCharts(ids);
+    },
+    [activeDashboardId, setParameterValues, setFiltersPanelOpen, refreshVisibleCharts],
   );
 
   const handleCrossFilter = useDashboardCrossFilter(runtimeFilters, handleRuntimeFiltersChange);
@@ -618,6 +682,11 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
     globalFiltersConfig,
     pageFiltersConfig,
     combinedFiltersConfig,
+    parametersConfig,
+    parameterValues: shownParameterValues,
+    handleParameterChange,
+    loadParameterOptions,
+    saveParameters,
     filtersPanelOpen,
     setFiltersPanelOpen,
     filtersEditorOpen,

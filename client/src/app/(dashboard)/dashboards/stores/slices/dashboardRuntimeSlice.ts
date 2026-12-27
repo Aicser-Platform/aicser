@@ -11,13 +11,16 @@ import {
   type WidgetDrillState,
 } from '../../utils/drillDownHelpers';
 import type { RuntimeFilter } from '../../utils/filterOperators';
-import type { DashboardFilter } from '@/types/dashboard';
+import type { DashboardFilter, ParameterValues } from '@/types/dashboard';
 import { isNonDataWidget, type WidgetInstance } from '../dashboardStoreTypes';
 import { isRemixSnapshotWidget } from '../../utils/remixSnapshotHydration';
 
 export type DashboardRuntimeSlice = {
   runtimeFilters: RuntimeFilter[];
   setRuntimeFilters: (filters: RuntimeFilter[]) => void;
+  /** Picked parameter values (only those changed from the defaults are sent). */
+  parameterValues: ParameterValues;
+  setParameterValues: (values: ParameterValues) => void;
   globalFiltersConfig: DashboardFilter[];
   setGlobalFiltersConfig: (filters: DashboardFilter[]) => void;
   pageFiltersConfig: DashboardFilter[];
@@ -51,11 +54,13 @@ export const createDashboardRuntimeSlice: StateCreator<
   DashboardRuntimeSlice
 > = (set, get) => ({
   runtimeFilters: [],
+  parameterValues: {},
   globalFiltersConfig: [],
   pageFiltersConfig: [],
   widgetDrillState: {},
 
   setRuntimeFilters: (filters) => set({ runtimeFilters: filters }),
+  setParameterValues: (values) => set({ parameterValues: values }),
 
   setWidgetDrillState: (widgetId, state) =>
     set((s) => {
@@ -132,7 +137,7 @@ export const createDashboardRuntimeSlice: StateCreator<
     const inflightKey = `${activeDashboardId}:${toRefresh
       .map((w) => w.id)
       .sort()
-      .join(',')}:${JSON.stringify(state.runtimeFilters || {})}`;
+      .join(',')}:${JSON.stringify(state.runtimeFilters || {})}:${JSON.stringify(state.parameterValues || {})}`;
     const existing = _batchInflightMap.get(inflightKey);
     if (existing) {
       return existing;
@@ -200,6 +205,7 @@ export const createDashboardRuntimeSlice: StateCreator<
             runtimeFilters: state.runtimeFilters,
             filterConfigs,
             drillStateByWidget: state.widgetDrillState,
+            parameters: state.parameterValues,
           }),
           new Promise<never>((_, reject) => {
             timer = setTimeout(() => reject(new WidgetBatchTimeout()), WIDGET_BATCH_LIMIT_MS);

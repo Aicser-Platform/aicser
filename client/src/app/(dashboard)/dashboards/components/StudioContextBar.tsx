@@ -18,7 +18,7 @@ import {
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
-import type { DashboardFilter } from '@/types/dashboard';
+import type { DashboardFilter, DashboardParameter } from '@/types/dashboard';
 import { DashboardPageTabs, type DashboardPageItem } from './DashboardPageTabs';
 import type { RuntimeFilter } from '../utils/filterOperators';
 import { countActiveFilterFields } from '../utils/filterOperators';
@@ -59,6 +59,8 @@ type Props = {
   dashboardId?: string;
   studioWidgets?: import('../stores/useDashboardStore').WidgetInstance[];
   onSaveGlobalFilters: (filters: DashboardFilter[]) => Promise<void>;
+  parameters?: DashboardParameter[];
+  onSaveParameters?: (parameters: DashboardParameter[]) => Promise<void>;
   fetchFilterOptions: (field: string, dataSourceId: string, ctx?: { tableName?: string; runtimeFilters?: RuntimeFilter[]; excludeField?: string }) => Promise<unknown>;
   widgetCount: number;
   onApplyLayoutPreset?: (preset: LayoutPreset) => void;
@@ -111,6 +113,8 @@ export function StudioContextBar({
   dashboardId,
   studioWidgets = [],
   onSaveGlobalFilters,
+  parameters = [],
+  onSaveParameters,
   fetchFilterOptions,
   widgetCount,
   onApplyLayoutPreset,
@@ -134,7 +138,7 @@ export function StudioContextBar({
   const t = useTranslations('dashboards');
 
   const activeFiltersConfig = combinedFiltersConfig ?? globalFiltersConfig;
-  const hasConfiguredFilters = activeFiltersConfig.length > 0;
+  const hasConfiguredFilters = activeFiltersConfig.length > 0 || parameters.length > 0;
   const activeFilterCount = countActiveFilterFields(runtimeFilters);
   const canEditPageFilters = Boolean(activePageId && onSavePageFilters && pages.length > 0);
 
@@ -349,6 +353,8 @@ export function StudioContextBar({
             dataSources={dataSourcesForFilters}
             dashboardId={dashboardId}
             widgets={studioWidgets}
+            parameters={parameters}
+            onSaveParameters={onSaveParameters}
           />
           ) : null}
         </div>

@@ -1,6 +1,6 @@
 import { getBackendUrl } from '@/utils/backendUrl';
 import { resolveEmbedToken } from '@/utils/embedSession';
-import type { DashboardFilter } from '@/types/dashboard';
+import type { DashboardFilter, DashboardParameter, ParameterValues } from '@/types/dashboard';
 import type { LayoutItem, RuntimeFilter, WidgetInstance, WidgetType } from '../stores/useDashboardStore';
 import { normalizeRuntimeFiltersForBackend } from './filterOperators';
 import { parseEmbedErrorDetail } from '@/utils/embedMessaging';
@@ -33,6 +33,8 @@ export type EmbedDashboardPayload = {
   widgets: EmbedWidgetPayload[];
   layout?: EmbedGridLayoutItem[];
   global_filters?: DashboardFilter[];
+  /** The dashboard's parameters as viewers see them (choices read from data are marked, never their query). */
+  parameters?: DashboardParameter[];
   config?: { global_filters?: DashboardFilter[]; default_page_id?: string };
 };
 
@@ -81,6 +83,7 @@ export async function fetchEmbedDashboardPayload(
     token?: string;
     pageId?: string | null;
     runtimeFilters?: RuntimeFilter[];
+    parameters?: ParameterValues;
   },
 ): Promise<EmbedDashboardPayload> {
   // Same-origin relative path in the browser — NOT `getBackendUrl()`'s raw
@@ -111,6 +114,9 @@ export async function fetchEmbedDashboardPayload(
     if (normalized.length) {
       params.set('filters', encodeURIComponent(JSON.stringify(normalized)));
     }
+  }
+  if (opts?.parameters && Object.keys(opts.parameters).length) {
+    params.set('parameters', JSON.stringify(opts.parameters));
   }
   const qs = params.toString() ? `?${params.toString()}` : '';
   const res = await fetch(`${base}/api/dashboards/${dashboardId}/embed${qs}`);

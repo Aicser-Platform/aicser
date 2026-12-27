@@ -1,6 +1,7 @@
 import { fetchApi } from '@/utils/api';
 import { resolveEmbedToken } from '@/utils/embedSession';
 import { normalizeRuntimeFiltersForBackend } from '../utils/filterOperators';
+import type { ParameterValues } from '@/types/dashboard';
 import { sanitizeLayoutItem } from '../utils/layoutSanitize';
 
 const DASHBOARDS_BASE = 'dashboards';
@@ -537,12 +538,16 @@ class ChartService {
     runtimeFilters: Array<{ field: string; operator: string; value: unknown; type?: string }>,
     opts?: DashboardAccessOptions & {
       drillContext?: BatchChartRefreshItem['drill_context'];
+      parameters?: ParameterValues;
     }
   ): Promise<ChartExecutionResponse> {
     const normalized = normalizeRuntimeFiltersForBackend(runtimeFilters);
     const body: Record<string, unknown> = { runtime_filters: normalized };
     if (opts?.drillContext) {
       body.drill_context = opts.drillContext;
+    }
+    if (opts?.parameters && Object.keys(opts.parameters).length) {
+      body.parameters = opts.parameters;
     }
     return await this.authenticatedFetch(
       this.withAccessQuery(`${this.getChartsEndpoint(dashboardId)}/${chartId}/data`, opts),
@@ -556,10 +561,11 @@ class ChartService {
   async refreshDashboardCharts(
     dashboardId: string,
     charts: BatchChartRefreshItem[],
-    opts?: { embedToken?: string }
+    opts?: { embedToken?: string; parameters?: ParameterValues }
   ): Promise<BatchChartRefreshResponse> {
     const qs = opts?.embedToken ? `?token=${encodeURIComponent(resolveEmbedToken(opts.embedToken))}` : '';
     const payload = {
+      ...(opts?.parameters && Object.keys(opts.parameters).length ? { parameters: opts.parameters } : {}),
       charts: charts.map((item) => ({
         chart_id: item.chart_id,
         widget_id: item.widget_id,
@@ -667,6 +673,27 @@ class ChartService {
         }),
       10000,
     );
+  }
+
+  /** A parameter's choices read from data (its saved query), with the dashboard's access rules. */
+  async getParameterOptions(
+    dashboardId: string,
+    parameterId: string,
+    opts?: { embedToken?: string }
+  ): Promise<Array<string | number>> {
+    const qs = opts?.embedToken ? `?token=${encodeURIComponent(resolveEmbedToken(opts.embedToken))}` : '';
+    const key = `param-opts:${dashboardId}:${parameterId}:${qs}`;
+    const res = await this._fetchWithInflightCache(
+      key,
+      () =>
+        this.authenticatedFetch(
+          `${DASHBOARDS_BASE}/${dashboardId}/parameters/${encodeURIComponent(parameterId)}/options${qs}`,
+          { method: 'GET' }
+        ),
+      10000,
+    );
+    const values = (res as { options?: unknown })?.options;
+    return Array.isArray(values) ? values.filter((v) => typeof v === 'string' || typeof v === 'number') : [];
   }
 
   async getFilterFieldStats(

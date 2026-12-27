@@ -1556,6 +1556,8 @@ export default function NewDashboardStudio() {
                 dashboardId={activeDashboardId ?? undefined}
                 studioWidgets={widgets}
                 onSaveGlobalFilters={filterCtx.saveGlobalFilters}
+                parameters={filterCtx.parametersConfig}
+                onSaveParameters={filterCtx.saveParameters}
                 fetchFilterOptions={filterCtx.fetchFilterOptions}
                 widgetCount={filterCtx.pageWidgets.length}
                 onApplyLayoutPreset={applyLayoutPreset}
@@ -1603,11 +1605,15 @@ export default function NewDashboardStudio() {
                   </Button>
                 </p>
               ) : null}
-              {filterCtx.combinedFiltersConfig.length > 0 &&
+              {(filterCtx.combinedFiltersConfig.length > 0 || filterCtx.parametersConfig.length > 0) &&
               (!isEditMode || isFullscreen) ? (
                 <DashboardFilterPanel
                   variant="toolbar"
                   filters={filterCtx.combinedFiltersConfig}
+                  parameters={filterCtx.parametersConfig}
+                  parameterValues={filterCtx.parameterValues}
+                  onParameterChange={filterCtx.handleParameterChange}
+                  loadParameterOptions={filterCtx.loadParameterOptions}
                   runtimeFilters={filterCtx.runtimeFilters}
                   onChange={handleToolbarRuntimeFiltersChange}
                   fetchOptions={filterCtx.fetchFilterOptions}
@@ -1731,10 +1737,14 @@ export default function NewDashboardStudio() {
 
             {isEditMode &&
             !isFullscreen &&
-            filterCtx.combinedFiltersConfig.length > 0 ? (
+            (filterCtx.combinedFiltersConfig.length > 0 || filterCtx.parametersConfig.length > 0) ? (
               <DashboardFilterPanel
                 variant="panel"
                 filters={filterCtx.combinedFiltersConfig}
+                parameters={filterCtx.parametersConfig}
+                parameterValues={filterCtx.parameterValues}
+                onParameterChange={filterCtx.handleParameterChange}
+                loadParameterOptions={filterCtx.loadParameterOptions}
                 runtimeFilters={filterCtx.runtimeFilters}
                 onChange={filterCtx.handleRuntimeFiltersChange}
                 fetchOptions={filterCtx.fetchFilterOptions}

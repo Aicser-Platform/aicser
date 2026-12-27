@@ -1406,7 +1406,7 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
         if (hasRenderableChartData(chartOpts?.__prefetchedChartData)) return;
       }
 
-      const inFlightKey = `${activeDashboardId}:${widgetId}:${JSON.stringify(state.runtimeFilters || {})}`;
+      const inFlightKey = `${activeDashboardId}:${widgetId}:${JSON.stringify(state.runtimeFilters || {})}:${JSON.stringify(state.parameterValues || {})}`;
       const existing = _inFlightChartFetches.get(inFlightKey);
       if (existing) {
         return await existing;
@@ -1429,6 +1429,7 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
             runtimeFilters: get().runtimeFilters,
             filterConfigs,
             drillState: get().widgetDrillState[widgetId],
+            parameters: get().parameterValues,
           });
 
           set((s) => {

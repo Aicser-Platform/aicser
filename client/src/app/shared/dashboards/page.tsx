@@ -67,6 +67,10 @@ function SharedDashboardContent() {
       combinedFiltersConfig={viewer.combinedFiltersConfig}
       runtimeFilters={viewer.runtimeFilters}
       onRuntimeFiltersChange={viewer.handleRuntimeChange}
+      parameters={viewer.parameters}
+      parameterValues={viewer.parameterValues}
+      onParameterChange={viewer.handleParameterChange}
+      loadParameterOptions={viewer.loadParameterOptions}
       onCrossFilter={viewer.handleCrossFilter}
       widgets={viewer.visibleWidgets}
       layout={viewer.visibleLayout}

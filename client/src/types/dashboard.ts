@@ -179,6 +179,26 @@ export interface DashboardFilter {
     displayWidth?: 'sm' | 'md' | 'lg';
 }
 
+/** A typed value every widget's SQL can use: `{{id}}` puts the picked values in, `{{id: column}}` a condition, and
+ * `[[ … ]]` drops a part while the value is empty. Values are checked on the server before they reach SQL. */
+export interface DashboardParameter {
+    id: string;
+    label?: string;
+    type: 'text' | 'number' | 'date';
+    multi?: boolean;
+    /** Fixed choices; the only values a viewer without an account can pick. */
+    options?: Array<string | number>;
+    /** Choices read from data (saved with the dashboard; never sent to viewers). */
+    options_sql?: { data_source_id: string; sql: string };
+    /** Set by the server in place of options_sql. */
+    options_from_data?: boolean;
+    min?: number;
+    max?: number;
+    default?: Array<string | number> | string | number | null;
+}
+
+export type ParameterValues = Record<string, Array<string | number>>;
+
 export interface DashboardTheme {
     id: string;
     name: string;
