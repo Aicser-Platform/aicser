@@ -3090,6 +3090,7 @@
     "model_switched_note": "您选择的模型（{model}）没有响应，因此由另一个模型回答。",
     "composer_placeholder": "向 Aicser 提问任何问题…",
     "composer_tips": "提示：/ 调用操作，+ 选择数据，@ 使用集成",
+    "composer_files_left": "每个问题附带一个文件，{names} 可随下一个问题发送。",
     "composer_plus_data": "选择数据",
     "composer_tip_data": "选择回答所依据的数据"
   },

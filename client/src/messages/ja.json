@@ -3090,6 +3090,7 @@
     "model_switched_note": "選択したモデル（{model}）が応答しなかったため、別のモデルが回答しました。",
     "composer_placeholder": "Aicser に何でも聞いてください…",
     "composer_tips": "ヒント：/ でアクション、+ でデータ、@ で連携",
+    "composer_files_left": "質問ごとに送れるファイルは1つです。{names} は次の質問で送れます。",
     "composer_plus_data": "データを選ぶ",
     "composer_tip_data": "回答のもとになるデータを選びます"
   },

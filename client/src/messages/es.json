@@ -3090,6 +3090,7 @@
     "model_switched_note": "El modelo elegido ({model}) no respondió, así que respondió otro modelo.",
     "composer_placeholder": "Pregunta a Aicser lo que sea…",
     "composer_tips": "Consejos: / para acciones, + para datos, @ para integraciones",
+    "composer_files_left": "Cada pregunta lleva un archivo, así que {names} puede ir con la siguiente.",
     "composer_plus_data": "Elegir datos",
     "composer_tip_data": "Elige los datos de los que salen las respuestas"
   },

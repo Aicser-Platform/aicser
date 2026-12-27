@@ -3090,6 +3090,7 @@
     "model_switched_note": "Mô hình bạn chọn ({model}) không phản hồi, nên một mô hình khác đã trả lời.",
     "composer_placeholder": "Hỏi Aicser bất cứ điều gì…",
     "composer_tips": "Mẹo: / cho thao tác, + cho dữ liệu, @ cho tích hợp",
+    "composer_files_left": "Mỗi câu hỏi kèm một tệp, nên {names} có thể gửi cùng câu hỏi tiếp theo.",
     "composer_plus_data": "Chọn dữ liệu",
     "composer_tip_data": "Chọn dữ liệu mà câu trả lời dựa vào"
   },

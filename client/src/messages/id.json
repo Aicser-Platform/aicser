@@ -3090,6 +3090,7 @@
     "model_switched_note": "Model pilihan Anda ({model}) tidak merespons, jadi model lain yang menjawab.",
     "composer_placeholder": "Tanya Aicser apa saja…",
     "composer_tips": "Tips: / untuk aksi, + untuk data, @ untuk integrasi",
+    "composer_files_left": "Satu file untuk setiap pertanyaan, jadi {names} bisa dikirim dengan pertanyaan berikutnya.",
     "composer_plus_data": "Pilih data",
     "composer_tip_data": "Pilih data yang menjadi sumber jawaban"
   },
