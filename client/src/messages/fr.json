@@ -4493,7 +4493,14 @@
     "views_name": "Nom",
     "views_share": "Partager avec tous ceux qui peuvent ouvrir ce tableau de bord",
     "views_saved": "Vue enregistrée",
-    "views_save_failed": "La vue n'a pas pu être enregistrée. Réessayez."
+    "views_save_failed": "La vue n'a pas pu être enregistrée. Réessayez.",
+    "freshness_updated": "Données actualisées {when}",
+    "freshness_stale": "Données peut-être pas à jour",
+    "freshness_source_failed": "{name} : la dernière actualisation n'a pas abouti",
+    "freshness_source_updated": "{name} : actualisé {when}",
+    "freshness_source_waiting": "{name} : première actualisation à venir",
+    "freshness_next": "prochaine {when}",
+    "freshness_tip": "Actualisé selon la planification de ses sources"
   },
   "dashboards_page": {
     "failed_load": "Impossible de charger les tableaux de bord",
@@ -23529,5 +23536,24 @@
     "check_accepted_values": "{column} prend l'une de {count} valeurs",
     "check_freshness": "de nouvelles lignes au moins toutes les {hours} heures",
     "ask": "Poser une question"
+  },
+  "data_source_refresh": {
+    "title": "Actualisation",
+    "run_now": "Actualiser maintenant",
+    "running": "Actualisation en cours",
+    "failed": "La dernière actualisation n'a pas abouti",
+    "behind": "En retard",
+    "last": "Actualisé {when}",
+    "never": "Pas encore actualisé",
+    "next": "prochaine {when}",
+    "schedule": "Planification",
+    "schedule_title": "Quand cette source s'actualise",
+    "manual": "Seulement quand quelqu'un l'actualise",
+    "window": "Fenêtre de dates",
+    "window_none": "Tout l'historique",
+    "days": "jours",
+    "notify": "Prévenir les admins en cas d'échec",
+    "window_hint": "Une actualisation relit les tables, actualise les vues enregistrées et relance les tableaux de bord de cette source. Avec une fenêtre de dates, le SQL des widgets peut s'y limiter avec '{{window_start}}' et '{{window_end}}'.",
+    "window_hint_set": "Une actualisation relit les tables, actualise les vues enregistrées et relance les tableaux de bord de cette source. Le SQL des widgets lit la fenêtre via '{{window_start}}' ({start}) et '{{window_end}}' ({end}, exclu)."
   }
 }

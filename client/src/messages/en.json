@@ -4493,7 +4493,14 @@
     "views_name": "Name",
     "views_share": "Share with everyone who can open this dashboard",
     "views_saved": "View saved",
-    "views_save_failed": "The view couldn't be saved. Try again."
+    "views_save_failed": "The view couldn't be saved. Try again.",
+    "freshness_updated": "Data refreshed {when}",
+    "freshness_stale": "Data may be out of date",
+    "freshness_source_failed": "{name}: last refresh didn't finish",
+    "freshness_source_updated": "{name}: refreshed {when}",
+    "freshness_source_waiting": "{name}: first refresh pending",
+    "freshness_next": "next {when}",
+    "freshness_tip": "Refreshed on its sources' schedules"
   },
   "dashboards_page": {
     "failed_load": "Dashboards couldn’t load",
@@ -23831,5 +23838,24 @@
     "check_accepted_values": "{column} is one of {count} values",
     "check_freshness": "new rows at least every {hours} hours",
     "ask": "Ask a question"
+  },
+  "data_source_refresh": {
+    "title": "Refresh",
+    "run_now": "Refresh now",
+    "running": "Refreshing",
+    "failed": "Last refresh didn't finish",
+    "behind": "Behind schedule",
+    "last": "Last refreshed {when}",
+    "never": "Not refreshed yet",
+    "next": "next {when}",
+    "schedule": "Schedule",
+    "schedule_title": "When this source refreshes",
+    "manual": "Only when someone refreshes it",
+    "window": "Date window",
+    "window_none": "Whole history",
+    "days": "days",
+    "notify": "Tell admins when a refresh fails",
+    "window_hint": "A refresh re-reads the tables, refreshes saved views and re-runs the dashboards on this source. With a date window, widget SQL can keep to it with '{{window_start}}' and '{{window_end}}'.",
+    "window_hint_set": "A refresh re-reads the tables, refreshes saved views and re-runs the dashboards on this source. Widget SQL reads the window as '{{window_start}}' ({start}) and '{{window_end}}' ({end}, not included)."
   }
 }

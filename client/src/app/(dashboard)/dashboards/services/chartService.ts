@@ -1,7 +1,7 @@
 import { fetchApi } from '@/utils/api';
 import { resolveEmbedToken } from '@/utils/embedSession';
 import { normalizeRuntimeFiltersForBackend } from '../utils/filterOperators';
-import type { DashboardSavedView, DashboardViewState, ParameterValues } from '@/types/dashboard';
+import type { DashboardFreshness, DashboardSavedView, DashboardViewState, ParameterValues } from '@/types/dashboard';
 import { sanitizeLayoutItem } from '../utils/layoutSanitize';
 
 const DASHBOARDS_BASE = 'dashboards';
@@ -704,6 +704,17 @@ class ChartService {
 
   async deleteView(dashboardId: string, viewId: string): Promise<void> {
     await this.authenticatedFetch(`${DASHBOARDS_BASE}/${dashboardId}/views/${viewId}`, { method: 'DELETE' });
+  }
+
+  /** How fresh the dashboard's data is (its sources' own refresh schedules); null when that can't be read. */
+  async getFreshness(dashboardId: string, opts?: { embedToken?: string }): Promise<DashboardFreshness | null> {
+    const qs = opts?.embedToken ? `?token=${encodeURIComponent(resolveEmbedToken(opts.embedToken))}` : '';
+    try {
+      const res = await this.authenticatedFetch(`${DASHBOARDS_BASE}/${dashboardId}/freshness${qs}`, { method: 'GET' });
+      return res && typeof res === 'object' ? (res as DashboardFreshness) : null;
+    } catch {
+      return null; // a badge that can't load is simply not shown
+    }
   }
 
   /** A parameter's choices read from data (its saved query), with the dashboard's access rules. */

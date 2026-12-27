@@ -16,6 +16,7 @@ import { Card, CardContent } from '@/components/aicser-ui/card';
 import { DescriptionList } from '@/components/aicser-ui/description-list';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { DataUnderstandingCard } from '@/components/data/understanding/DataUnderstandingCard';
+import { DataSourceRefreshCard } from '@/components/data/refresh/DataSourceRefreshCard';
 
 const formatBytes = (size?: number): string | null => {
   if (!size) return null;
@@ -175,6 +176,11 @@ export const DataSourceOverviewTab: React.FC<{
           <DescriptionList items={items} columns={2} />
         </CardContent>
       </Card>
+      {dataSource?.id && type !== 'knowledge_base' ? (
+        <div className="mt-3">
+          <DataSourceRefreshCard dataSourceId={dataSource.id} />
+        </div>
+      ) : null}
       {dataSource?.id && type !== 'knowledge_base' ? (
         <div className="mt-3">
           <DataUnderstandingCard

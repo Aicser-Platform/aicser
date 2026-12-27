@@ -1,5 +1,6 @@
 'use client';
 
+import { DataFreshnessBadge } from '../DataFreshnessBadge';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -326,6 +327,7 @@ export function DashboardViewerShell({
                 openDefault={views.openDefault}
               />
             ) : null}
+            <DataFreshnessBadge dashboardId={dashboardId} refreshKey={refreshing} />
             {onManualRefresh && (
               <div className="shared-dashboard-refresh-wrap">
                 <DropdownMenu>

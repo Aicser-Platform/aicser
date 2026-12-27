@@ -4493,7 +4493,14 @@
     "views_name": "Tên",
     "views_share": "Chia sẻ với mọi người có thể mở bảng điều khiển này",
     "views_saved": "Đã lưu chế độ xem",
-    "views_save_failed": "Không lưu được chế độ xem. Hãy thử lại."
+    "views_save_failed": "Không lưu được chế độ xem. Hãy thử lại.",
+    "freshness_updated": "Dữ liệu làm mới {when}",
+    "freshness_stale": "Dữ liệu có thể chưa mới",
+    "freshness_source_failed": "{name}: lần làm mới gần nhất chưa xong",
+    "freshness_source_updated": "{name}: làm mới {when}",
+    "freshness_source_waiting": "{name}: đang chờ lần làm mới đầu",
+    "freshness_next": "lần tới {when}",
+    "freshness_tip": "Được làm mới theo lịch của các nguồn"
   },
   "dashboards_page": {
     "failed_load": "Không tải được bảng điều khiển",
@@ -23529,5 +23536,24 @@
     "check_accepted_values": "{column} là một trong {count} giá trị",
     "check_freshness": "có dòng mới ít nhất mỗi {hours} giờ",
     "ask": "Đặt câu hỏi"
+  },
+  "data_source_refresh": {
+    "title": "Làm mới",
+    "run_now": "Làm mới ngay",
+    "running": "Đang làm mới",
+    "failed": "Lần làm mới gần nhất chưa xong",
+    "behind": "Chậm lịch",
+    "last": "Làm mới lần cuối {when}",
+    "never": "Chưa làm mới",
+    "next": "lần tới {when}",
+    "schedule": "Lịch",
+    "schedule_title": "Khi nào nguồn này được làm mới",
+    "manual": "Chỉ khi có người làm mới",
+    "window": "Khoảng ngày",
+    "window_none": "Toàn bộ lịch sử",
+    "days": "ngày",
+    "notify": "Báo quản trị viên khi làm mới thất bại",
+    "window_hint": "Làm mới sẽ đọc lại các bảng, làm mới các khung nhìn đã lưu và chạy lại các bảng điều khiển dùng nguồn này. Với khoảng ngày, SQL của widget có thể dùng '{{window_start}}' và '{{window_end}}'.",
+    "window_hint_set": "Làm mới sẽ đọc lại các bảng, làm mới các khung nhìn đã lưu và chạy lại các bảng điều khiển dùng nguồn này. SQL của widget đọc khoảng ngày qua '{{window_start}}' ({start}) và '{{window_end}}' ({end}, không bao gồm)."
   }
 }

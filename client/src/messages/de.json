@@ -4493,7 +4493,14 @@
     "views_name": "Name",
     "views_share": "Mit allen teilen, die dieses Dashboard öffnen können",
     "views_saved": "Ansicht gespeichert",
-    "views_save_failed": "Die Ansicht konnte nicht gespeichert werden. Bitte erneut versuchen."
+    "views_save_failed": "Die Ansicht konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "freshness_updated": "Daten aktualisiert {when}",
+    "freshness_stale": "Daten sind evtl. nicht aktuell",
+    "freshness_source_failed": "{name}: letzte Aktualisierung nicht abgeschlossen",
+    "freshness_source_updated": "{name}: aktualisiert {when}",
+    "freshness_source_waiting": "{name}: erste Aktualisierung ausstehend",
+    "freshness_next": "nächste {when}",
+    "freshness_tip": "Nach den Zeitplänen der Quellen aktualisiert"
   },
   "dashboards_page": {
     "failed_load": "Dashboards konnten nicht geladen werden",
@@ -23529,5 +23536,24 @@
     "check_accepted_values": "{column} ist einer von {count} Werten",
     "check_freshness": "neue Zeilen mindestens alle {hours} Stunden",
     "ask": "Eine Frage stellen"
+  },
+  "data_source_refresh": {
+    "title": "Aktualisierung",
+    "run_now": "Jetzt aktualisieren",
+    "running": "Wird aktualisiert",
+    "failed": "Letzte Aktualisierung nicht abgeschlossen",
+    "behind": "Im Rückstand",
+    "last": "Zuletzt aktualisiert {when}",
+    "never": "Noch nicht aktualisiert",
+    "next": "nächste {when}",
+    "schedule": "Zeitplan",
+    "schedule_title": "Wann diese Quelle aktualisiert wird",
+    "manual": "Nur wenn jemand sie aktualisiert",
+    "window": "Datumsfenster",
+    "window_none": "Gesamter Verlauf",
+    "days": "Tage",
+    "notify": "Admins bei fehlgeschlagener Aktualisierung informieren",
+    "window_hint": "Eine Aktualisierung liest die Tabellen neu, aktualisiert gespeicherte Ansichten und führt die Dashboards dieser Quelle erneut aus. Mit einem Datumsfenster kann Widget-SQL es über '{{window_start}}' und '{{window_end}}' nutzen.",
+    "window_hint_set": "Eine Aktualisierung liest die Tabellen neu, aktualisiert gespeicherte Ansichten und führt die Dashboards dieser Quelle erneut aus. Widget-SQL liest das Fenster als '{{window_start}}' ({start}) und '{{window_end}}' ({end}, ausgeschlossen)."
   }
 }

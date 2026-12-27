@@ -4493,7 +4493,14 @@
     "views_name": "名称",
     "views_share": "与所有能打开此仪表板的人共享",
     "views_saved": "视图已保存",
-    "views_save_failed": "无法保存视图，请重试。"
+    "views_save_failed": "无法保存视图，请重试。",
+    "freshness_updated": "数据刷新于 {when}",
+    "freshness_stale": "数据可能不是最新",
+    "freshness_source_failed": "{name}：上次刷新未完成",
+    "freshness_source_updated": "{name}：{when}刷新",
+    "freshness_source_waiting": "{name}：等待首次刷新",
+    "freshness_next": "下次 {when}",
+    "freshness_tip": "按数据源的计划刷新"
   },
   "dashboards_page": {
     "failed_load": "无法加载仪表板",
@@ -23529,5 +23536,24 @@
     "check_accepted_values": "{column} 为 {count} 个值之一",
     "check_freshness": "至少每 {hours} 小时有新行",
     "ask": "提问"
+  },
+  "data_source_refresh": {
+    "title": "刷新",
+    "run_now": "立即刷新",
+    "running": "正在刷新",
+    "failed": "上次刷新未完成",
+    "behind": "落后于计划",
+    "last": "上次刷新 {when}",
+    "never": "尚未刷新",
+    "next": "下次 {when}",
+    "schedule": "计划",
+    "schedule_title": "此数据源何时刷新",
+    "manual": "仅在有人刷新时",
+    "window": "日期范围",
+    "window_none": "全部历史",
+    "days": "天",
+    "notify": "刷新失败时通知管理员",
+    "window_hint": "刷新会重新读取表、刷新已保存的视图，并重新运行使用此数据源的仪表板。设置日期范围后，组件 SQL 可用 '{{window_start}}' 和 '{{window_end}}' 限定范围。",
+    "window_hint_set": "刷新会重新读取表、刷新已保存的视图，并重新运行使用此数据源的仪表板。组件 SQL 以 '{{window_start}}'（{start}）和 '{{window_end}}'（{end}，不含）读取范围。"
   }
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { DataFreshnessBadge } from './DataFreshnessBadge';
 import { clearFiltersWithUndo } from '../utils/undoableFilterClear';
 import React, { useEffect } from 'react';
 import { Eraser, Filter, Minimize2, RefreshCw, Settings } from 'lucide-react';
@@ -205,6 +206,7 @@ export function StudioContextBar({
         </div>
 
         <div className="studio-context-actions flex items-center gap-2 shrink-0">
+          {dashboardId && !presentationMode ? <DataFreshnessBadge dashboardId={dashboardId} refreshKey={refreshing} /> : null}
           {onRefresh && !presentationMode && (
             <div className="studio-refresh-group flex items-center gap-1.5 shrink-0">
               <DropdownMenu>

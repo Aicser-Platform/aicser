@@ -4493,7 +4493,14 @@
     "views_name": "名前",
     "views_share": "このダッシュボードを開けるすべての人と共有",
     "views_saved": "ビューを保存しました",
-    "views_save_failed": "ビューを保存できませんでした。もう一度お試しください。"
+    "views_save_failed": "ビューを保存できませんでした。もう一度お試しください。",
+    "freshness_updated": "データ更新 {when}",
+    "freshness_stale": "データが最新でない可能性があります",
+    "freshness_source_failed": "{name}: 前回の更新が完了しませんでした",
+    "freshness_source_updated": "{name}: {when}に更新",
+    "freshness_source_waiting": "{name}: 初回の更新待ち",
+    "freshness_next": "次回 {when}",
+    "freshness_tip": "ソースのスケジュールで更新"
   },
   "dashboards_page": {
     "failed_load": "ダッシュボードを読み込めませんでした",
@@ -22623,5 +22630,24 @@
     "check_accepted_values": "{column} は {count} 個の値のいずれか",
     "check_freshness": "少なくとも {hours} 時間ごとに新しい行",
     "ask": "質問する"
+  },
+  "data_source_refresh": {
+    "title": "更新",
+    "run_now": "今すぐ更新",
+    "running": "更新中",
+    "failed": "前回の更新が完了しませんでした",
+    "behind": "予定より遅れています",
+    "last": "最終更新 {when}",
+    "never": "まだ更新されていません",
+    "next": "次回 {when}",
+    "schedule": "スケジュール",
+    "schedule_title": "このソースを更新するタイミング",
+    "manual": "誰かが更新したときのみ",
+    "window": "日付範囲",
+    "window_none": "全期間",
+    "days": "日",
+    "notify": "更新に失敗したら管理者に通知",
+    "window_hint": "更新ではテーブルを読み直し、保存済みビューを更新し、このソースのダッシュボードを再実行します。日付範囲を設定すると、ウィジェットの SQL で '{{window_start}}' と '{{window_end}}' を使えます。",
+    "window_hint_set": "更新ではテーブルを読み直し、保存済みビューを更新し、このソースのダッシュボードを再実行します。ウィジェットの SQL は範囲を '{{window_start}}'（{start}）と '{{window_end}}'（{end}、含まない）として読みます。"
   }
 }

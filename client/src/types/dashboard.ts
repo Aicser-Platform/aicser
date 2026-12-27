@@ -220,6 +220,23 @@ export interface DashboardSavedView {
     updated_at?: string | null;
 }
 
+/** How fresh a dashboard's data is, from its sources' own refresh schedules. `sources` only for signed-in viewers. */
+export interface DashboardFreshness {
+    scheduled: boolean;
+    last_refreshed_at: string | null;
+    stale: boolean;
+    sources?: Array<{
+        data_source_id: string;
+        name: string;
+        last_success_at: string | null;
+        next_run_at: string | null;
+        status: 'idle' | 'running' | 'ok' | 'failed' | string;
+        stale: boolean;
+        scheduled: boolean;
+        window?: { start: string; end: string } | null;
+    }>;
+}
+
 export interface DashboardTheme {
     id: string;
     name: string;

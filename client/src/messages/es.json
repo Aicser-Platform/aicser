@@ -4493,7 +4493,14 @@
     "views_name": "Nombre",
     "views_share": "Compartir con todos los que pueden abrir este panel",
     "views_saved": "Vista guardada",
-    "views_save_failed": "No se pudo guardar la vista. Inténtelo de nuevo."
+    "views_save_failed": "No se pudo guardar la vista. Inténtelo de nuevo.",
+    "freshness_updated": "Datos actualizados {when}",
+    "freshness_stale": "Los datos pueden estar desactualizados",
+    "freshness_source_failed": "{name}: la última actualización no terminó",
+    "freshness_source_updated": "{name}: actualizado {when}",
+    "freshness_source_waiting": "{name}: primera actualización pendiente",
+    "freshness_next": "próxima {when}",
+    "freshness_tip": "Se actualiza según la programación de sus fuentes"
   },
   "dashboards_page": {
     "failed_load": "No se pudieron cargar los paneles",
@@ -23529,5 +23536,24 @@
     "check_accepted_values": "{column} es uno de {count} valores",
     "check_freshness": "filas nuevas al menos cada {hours} horas",
     "ask": "Hacer una pregunta"
+  },
+  "data_source_refresh": {
+    "title": "Actualización",
+    "run_now": "Actualizar ahora",
+    "running": "Actualizando",
+    "failed": "La última actualización no terminó",
+    "behind": "Con retraso",
+    "last": "Actualizado {when}",
+    "never": "Aún sin actualizar",
+    "next": "próxima {when}",
+    "schedule": "Programación",
+    "schedule_title": "Cuándo se actualiza esta fuente",
+    "manual": "Solo cuando alguien la actualiza",
+    "window": "Ventana de fechas",
+    "window_none": "Todo el historial",
+    "days": "días",
+    "notify": "Avisar a los administradores si falla",
+    "window_hint": "Una actualización vuelve a leer las tablas, actualiza las vistas guardadas y vuelve a ejecutar los paneles de esta fuente. Con una ventana de fechas, el SQL de los widgets puede ceñirse a ella con '{{window_start}}' y '{{window_end}}'.",
+    "window_hint_set": "Una actualización vuelve a leer las tablas, actualiza las vistas guardadas y vuelve a ejecutar los paneles de esta fuente. El SQL de los widgets lee la ventana como '{{window_start}}' ({start}) y '{{window_end}}' ({end}, no incluido)."
   }
 }

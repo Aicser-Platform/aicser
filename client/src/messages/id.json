@@ -4493,7 +4493,14 @@
     "views_name": "Nama",
     "views_share": "Bagikan ke semua yang dapat membuka dasbor ini",
     "views_saved": "Tampilan disimpan",
-    "views_save_failed": "Tampilan tidak dapat disimpan. Coba lagi."
+    "views_save_failed": "Tampilan tidak dapat disimpan. Coba lagi.",
+    "freshness_updated": "Data disegarkan {when}",
+    "freshness_stale": "Data mungkin belum terbaru",
+    "freshness_source_failed": "{name}: penyegaran terakhir tidak selesai",
+    "freshness_source_updated": "{name}: disegarkan {when}",
+    "freshness_source_waiting": "{name}: menunggu penyegaran pertama",
+    "freshness_next": "berikutnya {when}",
+    "freshness_tip": "Disegarkan sesuai jadwal sumbernya"
   },
   "dashboards_page": {
     "failed_load": "Dashboard tidak dapat dimuat",
@@ -23831,5 +23838,24 @@
     "check_accepted_values": "{column} salah satu dari {count} nilai",
     "check_freshness": "baris baru setidaknya setiap {hours} jam",
     "ask": "Ajukan pertanyaan"
+  },
+  "data_source_refresh": {
+    "title": "Penyegaran",
+    "run_now": "Segarkan sekarang",
+    "running": "Menyegarkan",
+    "failed": "Penyegaran terakhir tidak selesai",
+    "behind": "Tertinggal jadwal",
+    "last": "Terakhir disegarkan {when}",
+    "never": "Belum disegarkan",
+    "next": "berikutnya {when}",
+    "schedule": "Jadwal",
+    "schedule_title": "Kapan sumber ini disegarkan",
+    "manual": "Hanya saat seseorang menyegarkannya",
+    "window": "Rentang tanggal",
+    "window_none": "Seluruh riwayat",
+    "days": "hari",
+    "notify": "Beri tahu admin jika penyegaran gagal",
+    "window_hint": "Penyegaran membaca ulang tabel, menyegarkan tampilan tersimpan, dan menjalankan ulang dasbor pada sumber ini. Dengan rentang tanggal, SQL widget dapat memakainya lewat '{{window_start}}' dan '{{window_end}}'.",
+    "window_hint_set": "Penyegaran membaca ulang tabel, menyegarkan tampilan tersimpan, dan menjalankan ulang dasbor pada sumber ini. SQL widget membaca rentang sebagai '{{window_start}}' ({start}) dan '{{window_end}}' ({end}, tidak termasuk)."
   }
 }
