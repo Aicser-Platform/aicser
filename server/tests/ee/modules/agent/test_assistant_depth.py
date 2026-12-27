@@ -7,7 +7,7 @@ from ee.modules.embed import agents as A
 def test_the_tools_chosen_reach_the_task_and_nothing_wider():
     catalog = A.tool_catalog()
     assert catalog and all(not t["name"].startswith("ask_") for t in catalog)
-    assert all(set(t) == {"name", "description", "area", "changes"} for t in catalog)
+    assert all(set(t) == {"name", "description", "area", "changes", "limitable"} for t in catalog)
     from src.core.tool_registry import load_registered_tools
 
     tiers = {s.name: int(s.tier) for s in load_registered_tools().list(surface="agent")}

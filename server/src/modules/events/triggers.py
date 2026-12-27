@@ -46,7 +46,9 @@ def clean(body: Dict[str, Any]) -> Dict[str, Any]:
         goal = str(action.get("goal") or "").strip()
         if len(goal) < 5:
             raise TriggerError("Say what the agent should do when it happens.")
-        action = {"kind": "agent", "goal": goal[:2000], "skill_id": action.get("skill_id")}
+        # agent_id: one of the organization's assistants does it, with its own instructions, tools and rules.
+        action = {"kind": "agent", "goal": goal[:2000], "skill_id": action.get("skill_id"),
+                  **({"agent_id": str(action["agent_id"])[:64]} if action.get("agent_id") else {})}
     else:
         words = str(action.get("text") or "").strip()
         if not words:
@@ -150,6 +152,24 @@ async def _record(trigger_id: str, event_id: int, outcome: str, detail: str = ""
         await db.commit()
 
 
+async def _assistant_context(agent_id: str, user_id: str, organization_id: str) -> Optional[Dict[str, Any]]:
+    """The assistant's task settings, as the trigger's maker may use it; None when they no longer may."""
+    from fastapi import HTTPException
+
+    try:
+        from src.enterprise.modules.embed import agents as A
+    except Exception:  # noqa: BLE001 - Community Edition: no assistants
+        return None
+    try:
+        async with async_session() as db:
+            scope = await A.run_scope(db, agent_id, user_id, organization_id)
+    except HTTPException:
+        return None
+    if not (scope.get("abilities") or {}).get("actions"):
+        return None  # an assistant that only answers can't take on a task
+    return {**A.agent_task_context(scope), "_project_id": scope.get("project_id")}
+
+
 async def _act(trigger: Dict[str, Any], event: Dict[str, Any]) -> tuple:
     action = trigger["action"]
     if action.get("kind") == "agent":
@@ -166,8 +186,15 @@ async def _act(trigger: Dict[str, Any], event: Dict[str, Any]) -> tuple:
                                            {"u": trigger["created_by"]})).scalar()
             if linked:
                 context["reply_on"] = "telegram"  # they hear back where they chat
+            if action.get("agent_id"):
+                assistant = await _assistant_context(action["agent_id"], trigger["created_by"], event["organization_id"])
+                if assistant is None:
+                    return "skipped", "That assistant isn't available to whoever made this trigger."
+                context.update(assistant)
+            project_id = context.pop("_project_id", None)
             run = await AS.start_task(user_id=trigger["created_by"], organization_id=event["organization_id"], goal=goal,
-                                      trigger="event", title=trigger["name"][:80], extra_context=context)
+                                      trigger="event", title=trigger["name"][:80], extra_context=context,
+                                      project_id=project_id)
             return "started", str(run.get("id"))
         except Exception as exc:  # noqa: BLE001 - not entitled, a bad goal…: recorded on the firing
             return "failed", str(exc)[:500]
