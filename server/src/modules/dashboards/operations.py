@@ -496,6 +496,8 @@ async def build_embed_payload(
     identity: QueryAccess = None,
     row_cap: Optional[int] = None,
     anonymous: bool = False,
+    parameters: Optional[Dict[str, Any]] = None,
+    fixed_parameters_only: Optional[bool] = None,
 ) -> Dict[str, Any]:
     """Build embed/share payload from dashboard_charts + saved layout. ``row_cap`` limits what
     an anonymous viewer receives (embed/limits.py); an anonymous viewer's filters only narrow,
@@ -528,6 +530,10 @@ async def build_embed_payload(
                 exec_chart.chart_query = merge_runtime_filters(
                     copy.deepcopy(chart.chart_query or {}), runtime_filters, narrow_only=anonymous
                 )
+            exec_chart = with_parameters(
+                exec_chart, config, parameters,
+                fixed_only=anonymous if fixed_parameters_only is None else fixed_parameters_only,
+            )
             chart_data = cap_rows(
                 await chart_svc.chart_service.execute(exec_chart, identity=identity), row_cap
             )
@@ -581,11 +587,43 @@ async def build_embed_payload(
         "description": dashboard.description,
         "theme": config.get("theme", "light"),
         "global_filters": config.get("global_filters") or [],
+        "parameters": parameters_payload(config),
         "default_page_id": config.get("default_page_id"),
         "widgets": widgets,
         "layout": layouts,
         "config": config,
     }
+
+
+def parameters_payload(config: Any) -> List[Dict[str, Any]]:
+    """The parameters a viewer sees (checked; a query for choices is named, not sent)."""
+    from src.modules.dashboards import parameters as P
+
+    return [{k: v for k, v in p.items() if k != "options_sql"} | ({"options_from_data": True} if p.get("options_sql") else {})
+            for p in P.read(config)]
+
+
+def with_parameters(chart: Any, config: Any, picked: Optional[Dict[str, Any]], *, fixed_only: bool = False) -> Any:
+    """The chart as it runs with the dashboard's parameters: its marked SQL filled with the picked values (defaults
+    for the rest). A chart without marks is returned as it is."""
+    from src.modules.dashboards import parameters as P
+
+    options = getattr(chart, "chart_options", None)
+    sql = P.sql_for(options, config, picked, fixed_only=fixed_only)
+    if not sql or not isinstance(options, dict) or sql == options.get("sample_sql"):
+        return chart
+    out = copy.deepcopy(chart)
+    out.chart_options = {**options, "sample_sql": sql}
+    return out
+
+
+async def _dashboard_config(db: AsyncSession, dashboard_id: UUID) -> Dict[str, Any]:
+    try:
+        dashboard = await DashboardService(db).get_by_id(dashboard_id)
+    except Exception:  # noqa: BLE001 - charts still run with their saved SQL
+        return {}
+    config = getattr(dashboard, "config", None)
+    return config if isinstance(config, dict) else {}
 
 
 DASHBOARD_REFRESH_CONCURRENCY = int(os.getenv("DASHBOARD_REFRESH_CONCURRENCY", "4"))
@@ -598,14 +636,20 @@ async def refresh_dashboard_charts(
     identity: QueryAccess = None,
     row_cap: Optional[int] = None,
     embed_columns: Optional[set] = None,
+    parameters: Optional[Dict[str, Any]] = None,
+    fixed_parameters_only: Optional[bool] = None,
 ) -> Dict[str, Any]:
     """Execute multiple dashboard charts in one request (pooled connections, server-side concurrency cap).
 
     embed_columns (anonymous/embed viewers): the columns the dashboard exposes as filters —
-    other filters are dropped and the rest only narrow each chart (see merge_runtime_filters)."""
+    other filters are dropped and the rest only narrow each chart (see merge_runtime_filters).
+    parameters: the dashboard parameters' picked values ({id: value or [values]}); a request can carry its own.
+    An anonymous viewer only picks among a parameter's fixed choices (parameters.values_for)."""
     narrow_only = embed_columns is not None
+    fixed_only = narrow_only if fixed_parameters_only is None else fixed_parameters_only
     if not chart_requests:
         return {"results": [], "ok": 0, "failed": 0, "total": 0}
+    dash_config = await _dashboard_config(db, dashboard_id)
 
     chart_svc = DashboardChartService(db)
     sem = asyncio.Semaphore(DASHBOARD_REFRESH_CONCURRENCY)
@@ -626,7 +670,8 @@ async def refresh_dashboard_charts(
                 "error": "chart_id required",
             }
 
-        dedupe_key = f"{chart_id}:{hashlib.md5(json.dumps({'rf': runtime_filters or [], 'drill': drill_context or {}}, sort_keys=True, default=str).encode()).hexdigest()}"
+        picked = req.get("parameters") if isinstance(req.get("parameters"), dict) else parameters
+        dedupe_key = f"{chart_id}:{hashlib.md5(json.dumps({'rf': runtime_filters or [], 'drill': drill_context or {}, 'p': picked or {}}, sort_keys=True, default=str).encode()).hexdigest()}"
         if dedupe_key in dedupe_cache:
             cached = dict(dedupe_cache[dedupe_key])
             cached["widget_id"] = widget_id
@@ -660,6 +705,7 @@ async def refresh_dashboard_charts(
                             )
                             base_query = apply_drill_context(base_query, drill_context, narrow_only=narrow_only)
                         exec_chart.chart_query = base_query
+                    exec_chart = with_parameters(exec_chart, dash_config, picked, fixed_only=fixed_only)
                     from src.modules.charts.services.v2.chart_service import track_unapplied_filters
 
                     unapplied = track_unapplied_filters()
@@ -1126,3 +1172,51 @@ def _is_uuid(value: str) -> bool:
         return True
     except (ValueError, TypeError):
         return False
+
+
+async def parameter_options(db: AsyncSession, dashboard: Any, param_id: str, identity: QueryAccess = None) -> List[Any]:
+    """A parameter's choices read from its data (``options_sql``), as the viewer may see them: one read-only SELECT
+    on the dashboard's own data source, its first column, distinct, checked against the parameter's type."""
+    from src.modules.dashboards import parameters as P
+    from src.modules.data.models import DataSource
+    from src.modules.data.services.multi_engine_query_service import get_multi_engine_query_service
+
+    config = dashboard.config if isinstance(getattr(dashboard, "config", None), dict) else {}
+    param = next((p for p in P.read(config) if p["id"] == param_id), None)
+    if not param:
+        raise HTTPException(status_code=404, detail="Parameter not found")
+    if not param.get("options_sql"):
+        return list(param.get("options") or [])
+    src = param["options_sql"]
+    sql = _read_only_select(src["sql"])
+    # Only a source this dashboard's own charts read: a parameter can't open another source.
+    chart_sources = {str(c.data_source_id) for c, _ in await DashboardChartService(db).list_charts_with_layout(dashboard.id)
+                     if getattr(c, "data_source_id", None)}
+    if src["data_source_id"] not in chart_sources:
+        raise HTTPException(status_code=422, detail="Choices can only come from a data source this dashboard uses.")
+    ds = (await db.execute(select(DataSource).where(DataSource.id == src["data_source_id"]))).scalar_one_or_none()
+    if not ds:
+        raise HTTPException(status_code=404, detail="Data source not found")
+    ds_dict = {"id": ds.id, "type": ds.type, "db_type": ds.db_type, "format": ds.format, "schema": ds.schema or {},
+               "connection_config": ds.connection_config, "project_id": str(ds.project_id),
+               "user_id": str(ds.user_id) if ds.user_id else None, "file_path": ds.file_path}
+    res = await get_multi_engine_query_service().execute_query(
+        f"SELECT * FROM ({sql}) AS _aicser_choices LIMIT {P.MAX_VALUES}", ds_dict, identity=identity)
+    if not res.get("success"):
+        raise HTTPException(status_code=422, detail="The choices couldn't be read from the data.")
+    rows = res.get("data") or []
+    first = [next(iter(r.values()), None) for r in rows if isinstance(r, dict) and r]
+    return P.coerce({**param, "multi": True, "options_sql": None, "options": None}, first)
+
+
+def _read_only_select(sql: str) -> str:
+    import sqlglot
+
+    text_ = (sql or "").strip().rstrip(";").strip()
+    try:
+        statements = [s for s in sqlglot.parse(text_) if s is not None]
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=422, detail="The choices query couldn't be read.") from exc
+    if len(statements) != 1 or not isinstance(statements[0], (sqlglot.exp.Select, sqlglot.exp.Union)):
+        raise HTTPException(status_code=422, detail="Choices come from one SELECT.")
+    return text_

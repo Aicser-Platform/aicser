@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 from typing import Optional
+from urllib.parse import quote
 from uuid import UUID
 
 logger = logging.getLogger(__name__)
@@ -19,6 +20,7 @@ async def render_dashboard_report(
     *,
     user_payload: dict,
     org_id: Optional[str] = None,
+    view_state: Optional[dict] = None,
 ) -> tuple[bytes, str, str]:
     """Return (pdf bytes, mime type, dashboard name). Raises HTTPException 404/403 when the user
     can't see the dashboard."""
@@ -43,10 +45,12 @@ async def render_dashboard_report(
         resource_id=str(dashboard_id),
         expires_in_hours=1,
         kind="export",
+        view_state=view_state,
     )
     try:
         data, mime = await render_page_export(
-            embed_path=f"/embed/dashboard/{dashboard_id}?layout=report",
+            embed_path=f"/embed/dashboard/{dashboard_id}?layout=report"
+            + (f"&page={quote(str(view_state['page_id']))}" if view_state and view_state.get("page_id") else ""),
             token=token_record["token"],
             export_format="pdf",
             viewport={"width": 900, "height": 1200},
