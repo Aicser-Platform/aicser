@@ -101,7 +101,9 @@ interface SettingsState {
   removeTeamMember: (orgId: string, userId: string, heir?: string | null) => Promise<void>;
   inviteTeamMember: (
     orgId: string,
-    payload: { email: string; role_id: string; project_id?: string | null; project_role_id?: string | null }
+    payload: { email: string; role_id: string; project_id?: string | null; project_role_id?: string | null;
+      /** The page to open once accepted (an app, a dashboard). */
+      next_path?: string | null }
   ) => Promise<void>;
   cancelInvitation: (orgId: string, invitationId: string) => Promise<void>;
   loadDataSources: (projectId?: string) => Promise<void>;

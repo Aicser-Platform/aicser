@@ -1,5 +1,6 @@
 'use client';
 
+import { loginHref } from '@/lib/returnTo';
 import React, { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -28,7 +29,7 @@ function SharedDashboardContent() {
     if (isAuthenticated) {
       navigateToStudio(dashboardId);
     } else {
-      router.push('/login');
+      router.push(loginHref());
     }
   };
 

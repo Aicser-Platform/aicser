@@ -1,5 +1,6 @@
 'use client';
 
+import { loginHref } from '@/lib/returnTo';
 import { DataFreshnessBadge } from '../DataFreshnessBadge';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -286,7 +287,7 @@ export function DashboardViewerShell({
     if (isAuthenticated) {
       navigateToStudio(meta.id, activePageId);
     } else {
-      router.push('/login');
+      router.push(loginHref());
     }
   }, [isAuthenticated, router, meta.id, activePageId]);
 

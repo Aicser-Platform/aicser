@@ -673,21 +673,27 @@ async def download_file(file_id: str, request: Request, project_id: Optional[str
     content = await UploadDatasourceStorageService().get_file(f.storage_key, pipeline.stored_in(f))
     if not inline:  # a copy leaving Aicser (the web's Download, the desktop Drive opening a file) is recorded
         await _audit(caller, "file_downloaded", f, client=(request.headers.get("user-agent") or "")[:80])
+    from urllib.parse import quote
+
     safe = f.name.encode("ascii", "replace").decode().replace('"', "'")
+    named = f"filename=\"{safe}\"; filename*=UTF-8''{quote(f.name or 'file')}"  # the real name, in any language
     # Only pictures, videos and PDFs open in the page; everything else downloads (no HTML from uploads in our origin).
     show = inline and (f.mime or "").split(";")[0] in _SHOWN
     if show and f.mime.startswith("video/"):
         part = _byte_range(request.headers.get("range"), len(content))  # players seek by asking for a part
-        headers = {"Content-Disposition": f'inline; filename="{safe}"', "X-Content-Type-Options": "nosniff",
+        headers = {"Content-Disposition": f"inline; {named}", "X-Content-Type-Options": "nosniff",
+                   "Content-Security-Policy": "default-src 'none'", "Referrer-Policy": "no-referrer",
                    "Cache-Control": "private, max-age=300", "Accept-Ranges": "bytes"}
         if part:
             start, end = part
             return Response(content=content[start:end + 1], status_code=206, media_type=f.mime,
                             headers={**headers, "Content-Range": f"bytes {start}-{end}/{len(content)}"})
         return Response(content=content, media_type=f.mime, headers=headers)
+    # Nothing opened from an upload can run: a picture is a sandboxed page, a PDF gets the browser's own viewer.
+    csp = "default-src 'none'" if (f.mime or "").startswith("application/pdf") else "sandbox; default-src 'none'"
     return Response(content=content, media_type=f.mime if show else "application/octet-stream", headers={
-        "Content-Disposition": f'{"inline" if show else "attachment"}; filename="{safe}"',
-        "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=300"})
+        "Content-Disposition": f'{"inline" if show else "attachment"}; {named}', "Content-Security-Policy": csp,
+        "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "private, max-age=300"})
 
 
 @router.put("/{file_id}/content")
