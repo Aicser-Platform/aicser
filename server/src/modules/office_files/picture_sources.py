@@ -20,6 +20,7 @@ inline data: image, so decks present and export the same without reaching outsid
 from __future__ import annotations
 
 import base64
+import contextvars
 import logging
 from typing import Any, Awaitable, Callable, Dict, List, Optional
 
@@ -30,6 +31,10 @@ logger = logging.getLogger(__name__)
 # kind ("search" | "generate") → fn(caller, text, orientation) → {"src": data URI, "credit": str} or None
 Resolver = Callable[[ToolCaller, str, str], Awaitable[Optional[Dict[str, str]]]]
 _RESOLVERS: Dict[str, Resolver] = {}
+
+# What the slide is about while its pictures are found ({"title", "points", "colours"}), so a source can check a
+# picture against it. Set by resolve(); None outside a deck.
+slide_context: contextvars.ContextVar[Optional[Dict[str, Any]]] = contextvars.ContextVar("picture_slide", default=None)
 
 
 def register(kind: str, fn: Resolver) -> None:
@@ -130,30 +135,49 @@ async def resolve(specs: List[Dict[str, Any]], caller: ToolCaller, palette: Any)
 
     _load_enterprise()
     missing: List[str] = []
+    colours = [getattr(palette, k, None) for k in ("bg", "title", "text", "accent")] if palette is not None else []
+    checks: List[int] = []  # the deck's allowance of picture checks, shared by its slides
     for spec in specs:
         if not isinstance(spec, dict) or not D.design_name(spec.get("design")):
             continue
         design = D.design_name(spec.get("design"))
-        if design == "chart" and spec.get("chart_id") and not spec.get("chart_src"):
-            src = await chart_picture(caller, str(spec["chart_id"]), palette)
-            if src:
-                spec["chart_src"] = src
-            else:
-                missing.append(f"chart {spec['chart_id']}")
-        holders = [(spec, k) for k in ("image",)] + [(p, "photo") for p in spec.get("people") or [] if isinstance(p, dict)]
-        for holder, key in holders:
-            want = holder.get(key)
-            if not isinstance(want, dict):
-                if isinstance(want, str) and not want.startswith("data:image/"):
-                    holder.pop(key, None)  # never a remote address: pictures are inline
-                continue
-            kind = kind_of(want)
-            got = await resolve_one(caller, want, _orientation(holder, key, design))
-            if got:
-                holder[key] = got["src"]
-                if got.get("credit"):
-                    spec["notes"] = (str(spec.get("notes") or "") + f"\n\nPicture: {got['credit']}").strip()
-            else:
-                holder.pop(key, None)
-                missing.append(f"{kind or 'picture'}: {str(want.get(kind or '') or '')[:60]}")
+        token = slide_context.set({"title": spec.get("title"), "points": _points(spec), "colours": colours,
+                                   "_checks": checks})
+        try:
+            await _resolve_slide(spec, design, caller, palette, missing)
+        finally:
+            slide_context.reset(token)
     return missing
+
+
+def _points(spec: Dict[str, Any]) -> List[str]:
+    out: List[str] = []
+    for key in ("subtitle", "bullets", "body", "text", "quote", "left", "right"):
+        value = spec.get(key)
+        out += [str(v) for v in value] if isinstance(value, list) else [str(value)] if value else []
+    return [p for p in out if p.strip()][:5]
+
+
+async def _resolve_slide(spec: Dict[str, Any], design: str, caller: ToolCaller, palette: Any, missing: List[str]) -> None:
+    if design == "chart" and spec.get("chart_id") and not spec.get("chart_src"):
+        src = await chart_picture(caller, str(spec["chart_id"]), palette)
+        if src:
+            spec["chart_src"] = src
+        else:
+            missing.append(f"chart {spec['chart_id']}")
+    holders = [(spec, k) for k in ("image",)] + [(p, "photo") for p in spec.get("people") or [] if isinstance(p, dict)]
+    for holder, key in holders:
+        want = holder.get(key)
+        if not isinstance(want, dict):
+            if isinstance(want, str) and not want.startswith("data:image/"):
+                holder.pop(key, None)  # never a remote address: pictures are inline
+            continue
+        kind = kind_of(want)
+        got = await resolve_one(caller, want, _orientation(holder, key, design))
+        if got:
+            holder[key] = got["src"]
+            if got.get("credit"):
+                spec["notes"] = (str(spec.get("notes") or "") + f"\n\nPicture: {got['credit']}").strip()
+        else:
+            holder.pop(key, None)
+            missing.append(f"{kind or 'picture'}: {str(want.get(kind or '') or '')[:60]}")

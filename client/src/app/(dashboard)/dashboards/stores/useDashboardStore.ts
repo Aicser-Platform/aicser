@@ -144,7 +144,8 @@ interface DashboardState extends DashboardUiSlice, DashboardRuntimeSlice {
   dashboards: Dashboard[];
   isLoadingDashboards: boolean;
   hasLoadedDashboards: boolean;
-  dashboardError: string | null;
+  /** Why the list didn't load: 'timeout' (no answer in time) or 'failed'. */
+  dashboardError: 'timeout' | 'failed' | null;
   activeDashboardId: string | null;
   widgets: WidgetInstance[];
   layout: LayoutItem[];
@@ -234,6 +235,11 @@ interface DashboardState extends DashboardUiSlice, DashboardRuntimeSlice {
 }
 
 export type { WidgetDrillState };
+
+/** How long the dashboards list may take before the page offers Retry. */
+export const DASHBOARD_LIST_LIMIT_MS = 20_000;
+class DashboardListTimeout extends Error {}
+let dashboardListRun = 0;
 
 export const useDashboardStore = create<DashboardState>()((set, get, store) => ({
   ...createDashboardUiSlice(set, get, store),
@@ -494,18 +500,31 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
   fetchDashboards: async () => {
     const { currentProjectId } = useProjectStore.getState();
     const projectId = isEnterpriseEdition ? currentProjectId : undefined;
+    const run = ++dashboardListRun;
 
     set({ isLoadingDashboards: true, dashboardError: null });
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const { dashboardLibraryService } = await import('../services/dashboardLibraryService');
-      // Summary-only first page — never N+1 listCharts for every board
-      const page = await dashboardLibraryService.list({
-        projectId: projectId ?? undefined,
-        facet: 'all',
-        limit: 100,
-        offset: 0,
-        detail: 'summary',
-      });
+      // Summary-only first page — never N+1 listCharts for every board. A list that never answers
+      // must not leave the page on its loading screen: after the limit it offers Retry.
+      const page = await Promise.race([
+        dashboardLibraryService.list({
+          projectId: projectId ?? undefined,
+          facet: 'all',
+          limit: 100,
+          offset: 0,
+          detail: 'summary',
+        }),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            console.warn('Dashboards list still pending', { request: 'dashboards/library', projectId, ms: DASHBOARD_LIST_LIMIT_MS });
+            reject(new DashboardListTimeout());
+          }, DASHBOARD_LIST_LIMIT_MS);
+        }),
+      ]);
+      clearTimeout(timer);
+      if (run !== dashboardListRun) return; // a newer load (Retry, project switch) owns the page
 
       const dashboards: Dashboard[] = page.dashboards.map((d) => {
         const cfg = (d.config || {}) as Record<string, unknown>;
@@ -570,12 +589,14 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
         /* optional */
       }
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to fetch dashboards';
-      console.error('Failed to fetch dashboards:', error);
+      clearTimeout(timer);
+      if (run !== dashboardListRun) return;
+      if (!(error instanceof DashboardListTimeout)) console.error('Failed to fetch dashboards:', error);
       set({
         isLoadingDashboards: false,
         hasLoadedDashboards: true,
-        dashboardError: errorMessage,
+        // A kind, not the raw text: the page words it plainly.
+        dashboardError: error instanceof DashboardListTimeout ? 'timeout' : 'failed',
       });
     }
   },
@@ -785,10 +806,13 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
     const payload: { title?: string; description?: string; config?: Record<string, unknown> } = {};
     if (meta.name !== undefined) payload.title = meta.name;
     if (meta.description !== undefined) payload.description = meta.description;
-    if (meta.config !== undefined) payload.config = meta.config;
-    if (!Object.keys(payload).length) return;
+    if (!Object.keys(payload).length && meta.config === undefined) return;
 
-    await chartService.updateDashboard(id, payload);
+    // `meta.config` holds the keys that change; the rest of the stored config is left as it is.
+    await chartService.updateDashboard(id, {
+      ...payload,
+      ...(meta.config !== undefined ? { config_changes: meta.config } : {}),
+    });
     set((state) => ({
       dashboards: state.dashboards.map((d) =>
         d.id === id
@@ -872,40 +896,20 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
   },
 
   updateDashboardTags: async (id, tags) => {
-    // Optimistic update — merge live globalFiltersConfig so a tags write
-    // cannot wipe filters saved since the last dashboard config fetch.
-    const liveFilters = get().globalFiltersConfig;
+    const before = get().dashboards.find((d) => d.id === id);
     set((state) => ({
       dashboards: state.dashboards.map((d) =>
-        d.id === id
-          ? {
-              ...d,
-              tags,
-              config: {
-                ...(d.config || {}),
-                ...(liveFilters?.length || String(state.activeDashboardId) === String(id)
-                  ? { global_filters: liveFilters }
-                  : {}),
-                tags,
-              },
-            }
-          : d,
+        d.id === id ? { ...d, tags, config: { ...(d.config || {}), tags } } : d,
       ),
     }));
     try {
-      const dash = get().dashboards.find((d) => d.id === id);
-      await chartService.updateDashboard(id, {
-        tags,
-        config: {
-          ...(dash?.config || {}),
-          ...(String(get().activeDashboardId) === String(id)
-            ? { global_filters: get().globalFiltersConfig }
-            : {}),
-          tags,
-        },
-      } as any);
-    } catch {
-      console.error('[updateDashboardTags] failed to persist');
+      await chartService.updateDashboard(id, { tags, config_changes: { tags } });
+    } catch (error) {
+      // Put the tags back, so the screen never shows what wasn't saved.
+      set((state) => ({
+        dashboards: state.dashboards.map((d) => (d.id === id && before ? before : d)),
+      }));
+      throw error;
     }
   },
 
@@ -1160,7 +1164,7 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
 
       try {
         const filterConfigs = studioFilterConfigs(get().globalFiltersConfig, get().pageFiltersConfig);
-        const { chartData, filterWarnings, unappliedFilters } = await fetchWidgetChartData({
+        const { chartData, unappliedFilters } = await fetchWidgetChartData({
           dashboardId: activeDashboardId,
           widget: { ...widget, chartId: chart.id },
           runtimeFilters: get().runtimeFilters,
@@ -1170,7 +1174,7 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
         set((state) => {
           const nextWidgets = state.widgets.map((w) =>
             w.id === widget.id
-              ? { ...w, chartData, filterWarnings, unappliedFilters, lastFetchedQueryHash: widget.lastFetchedQueryHash, isLoading: false, error: null }
+              ? { ...w, chartData, unappliedFilters, lastFetchedQueryHash: widget.lastFetchedQueryHash, isLoading: false, error: null }
               : w
           );
           const dashboards = state.dashboards.map((d) =>
@@ -1293,7 +1297,7 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
         });
       } else {
         const filterConfigs = studioFilterConfigs(state.globalFiltersConfig, state.pageFiltersConfig);
-        const { chartData, filterWarnings, unappliedFilters } = await fetchWidgetChartData({
+        const { chartData, unappliedFilters } = await fetchWidgetChartData({
           dashboardId: activeDashboardId,
           widget: {
             ...widget,
@@ -1323,7 +1327,6 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
                   chartQuery,
                   chartOptions: liveOptions,
                   chartData,
-                  filterWarnings,
                   unappliedFilters,
                   isLoading: false,
                   error: null,
@@ -1403,7 +1406,7 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
         if (hasRenderableChartData(chartOpts?.__prefetchedChartData)) return;
       }
 
-      const inFlightKey = `${activeDashboardId}:${widgetId}:${JSON.stringify(state.runtimeFilters || {})}`;
+      const inFlightKey = `${activeDashboardId}:${widgetId}:${JSON.stringify(state.runtimeFilters || {})}:${JSON.stringify(state.parameterValues || {})}`;
       const existing = _inFlightChartFetches.get(inFlightKey);
       if (existing) {
         return await existing;
@@ -1420,17 +1423,18 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
           });
 
           const filterConfigs = studioFilterConfigs(get().globalFiltersConfig, get().pageFiltersConfig);
-          const { chartData, filterWarnings, unappliedFilters } = await fetchWidgetChartData({
+          const { chartData, unappliedFilters } = await fetchWidgetChartData({
             dashboardId: activeDashboardId,
             widget,
             runtimeFilters: get().runtimeFilters,
             filterConfigs,
             drillState: get().widgetDrillState[widgetId],
+            parameters: get().parameterValues,
           });
 
           set((s) => {
             const nextWidgets = s.widgets.map((w) =>
-              w.id === widgetId ? { ...w, chartData, filterWarnings, unappliedFilters, isLoading: false } : w
+              w.id === widgetId ? { ...w, chartData, unappliedFilters, isLoading: false } : w
             );
             const dashboards = s.dashboards.map((d) =>
               d.id === activeDashboardId ? { ...d, widgets: nextWidgets } : d
@@ -1567,11 +1571,11 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
   applyDashboardNavigation: async (navigation) => {
     const activeDashboardId = get().activeDashboardId;
     if (!activeDashboardId) return;
-    const dash = await chartService.getDashboard(activeDashboardId);
-    const nextConfig = { ...(dash.config || {}), navigation };
-    await chartService.updateDashboard(activeDashboardId, { config: nextConfig });
+    const saved = await chartService.updateDashboardConfig(activeDashboardId, { navigation });
     set((s) => ({
-      dashboards: s.dashboards.map((d) => (d.id === activeDashboardId ? { ...d, config: nextConfig } : d)),
+      dashboards: s.dashboards.map((d) =>
+        d.id === activeDashboardId ? { ...d, config: saved.config ?? { ...(d.config || {}), navigation } } : d,
+      ),
     }));
   },
 
@@ -1611,12 +1615,12 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
     };
 
     try {
-      const dash = await chartService.getDashboard(activeDashboardId);
-      const nextConfig = { ...(dash.config || {}), default_color_palette: paletteId };
-      await chartService.updateDashboard(activeDashboardId, { config: nextConfig });
+      const saved = await chartService.updateDashboardConfig(activeDashboardId, { default_color_palette: paletteId });
       set((s) => ({
         dashboards: s.dashboards.map((d) =>
-          d.id === activeDashboardId ? { ...d, config: nextConfig } : d,
+          d.id === activeDashboardId
+            ? { ...d, config: saved.config ?? { ...(d.config || {}), default_color_palette: paletteId } }
+            : d,
         ),
         widgets: s.widgets.map((w) => {
           const patch = followerPatch(w);
@@ -1671,13 +1675,23 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
     if (!selectedWidgetIds.size) return;
     const ids = [...selectedWidgetIds];
     get().clearMultiSelection();
+    const failed: string[] = [];
     for (const id of ids) {
       const widget = widgets.find((w) => w.id === id);
       if (widget?.chartId) {
-        try { await get().deleteChart(id); } catch {}
+        try {
+          await get().deleteChart(id);
+        } catch {
+          failed.push(id);
+        }
       } else {
         get().removeWidget(id);
       }
+    }
+    // The ones not deleted stay selected, and the caller says so.
+    if (failed.length) {
+      set({ selectedWidgetIds: new Set(failed) });
+      throw new Error(`${failed.length} widgets were not deleted`);
     }
   },
 

@@ -26,10 +26,12 @@ def _file_name(name: str) -> str:
 
 
 async def save_table_as_dataset(
-    current_token: Any, name: str, table: pa.Table, *, project_id: Optional[str] = None
+    current_token: Any, name: str, table: pa.Table, *, project_id: Optional[str] = None,
+    derived_from: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Store ``table`` as a dataset named ``name``; returns the upload endpoint's response
-    ({success, data_source: {id, name, …}})."""
+    ({success, data_source: {id, name, …}}). ``derived_from`` ({data_source_id, table}) names the table the rows
+    came from, so the dataset inherits its descriptions, roles and personal-data marks."""
     if table.num_rows == 0:
         raise HTTPException(status_code=400, detail="There are no rows to save.")
     if table.num_rows > MAX_DATASET_ROWS:
@@ -42,7 +44,7 @@ async def save_table_as_dataset(
         pq.write_table(table, path, compression="zstd")
         with open(path, "rb") as handle:
             upload = UploadFile(file=handle, filename=_file_name(name), size=os.path.getsize(path))
-            return await upload_file(
+            saved = await upload_file(
                 file=upload,
                 name=name.strip()[:120] or "Saved result",
                 include_preview=False,
@@ -54,6 +56,12 @@ async def save_table_as_dataset(
                 project_id=project_id,
                 current_token=current_token,
             )
+        new_id = ((saved or {}).get("data_source") or {}).get("id") if isinstance(saved, dict) else None
+        if new_id and derived_from:
+            from src.modules.data.understanding.service import record_origin
+
+            await record_origin(str(new_id), derived_from)
+        return saved
     finally:
         try:
             os.unlink(path)
@@ -131,6 +139,10 @@ async def refresh_dataset(data_source_id: str, table: pa.Table, *, organization_
     service.invalidate_data_source_cache(str(data_source_id))
     invalidate_api_response_cache(str(data_source_id))
     invalidate_query_result_cache()
+    from src.modules.data.understanding.service import needs_pass, queue_understanding
+
+    if needs_pass(ds.schema, ds.name or "data"):
+        await queue_understanding(str(data_source_id), "refreshed")
     if old_key and old_key != new_key:
         try:
             await storage.delete_file(old_key, project_id)

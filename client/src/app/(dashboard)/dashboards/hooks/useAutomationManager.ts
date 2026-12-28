@@ -3,6 +3,9 @@ import { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
 import { notify as message } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
+import { chartService } from '../services/chartService';
+import { useDashboardStore } from '../stores/useDashboardStore';
+import { readParameters } from '../utils/dashboardParameters';
 
 export interface OrgMember {
   user_id: string;
@@ -28,6 +31,9 @@ export interface ScheduledEmail {
   data_source_id?: string | null;
   refresh_data_before_send?: boolean;
   attach_pdf_report?: boolean;
+  dashboard_id?: string | null;
+  view_id?: string | null;
+  burst?: { parameter_id: string; values: Array<string | number> } | null;
 }
 
 export interface AutomationFormState {
@@ -42,11 +48,38 @@ export interface AutomationFormState {
   dataSourceId: string | null;
   refreshDataBeforeSend: boolean;
   attachPdfReport: boolean;
+  dashboardId: string | null;
+  /** The saved view the report shows (none: as the dashboard opens). */
+  viewId: string | null;
+  /** One copy of the report per value of this parameter. */
+  burstParameterId: string | null;
 }
 
 export type ScheduleType = 'once' | 'daily' | 'weekly' | 'monthly';
 
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Copies a schedule can send at most (one per parameter value). */
+const MAX_COPIES = 25;
+
+/** The report's view and, for one copy per value, the parameter's values (fixed choices, else read from data). */
+async function reportOptions(
+  dashboardId: string | null | undefined,
+  form: { attachPdfReport: boolean; viewId: string | null; burstParameterId: string | null },
+): Promise<{ view_id: string | null; burst: { parameter_id: string; values: Array<string | number> } | null }> {
+  if (!form.attachPdfReport || !dashboardId) return { view_id: null, burst: null };
+  let burst = null;
+  if (form.burstParameterId) {
+    const config = useDashboardStore.getState().dashboards.find((d) => String(d.id) === String(dashboardId))?.config;
+    const param = readParameters(config).find((p) => p.id === form.burstParameterId);
+    let values = param?.options ?? [];
+    if (param && !values.length && param.options_from_data) {
+      values = await chartService.getParameterOptions(String(dashboardId), param.id).catch(() => []);
+    }
+    if (values.length) burst = { parameter_id: form.burstParameterId, values: values.slice(0, MAX_COPIES) };
+  }
+  return { view_id: form.viewId, burst };
+}
 
 export const SCHEDULE_TYPE_OPTIONS: Array<{ value: ScheduleType; label: string }> = [
   { value: 'once', label: 'Once' },
@@ -105,6 +138,8 @@ export const useAutomationManager = ({
     dataSourceId: string | null;
     refreshDataBeforeSend: boolean;
     attachPdfReport: boolean;
+    viewId: string | null;
+    burstParameterId: string | null;
   }>({
     scheduleAt: getDefaultScheduleAt(),
     frequency: 'daily',
@@ -115,6 +150,8 @@ export const useAutomationManager = ({
     dataSourceId: null,
     refreshDataBeforeSend: false,
     attachPdfReport: false,
+    viewId: null,
+    burstParameterId: null,
   });
 
   // Automation list modal state
@@ -296,6 +333,8 @@ export const useAutomationManager = ({
           data_source_id: autoSendForm.dataSourceId,
           refresh_data_before_send: autoSendForm.refreshDataBeforeSend && !!autoSendForm.dataSourceId,
           attach_pdf_report: autoSendForm.attachPdfReport,
+          dashboard_id: activeDashboardId,
+          ...(await reportOptions(activeDashboardId, autoSendForm)),
         }),
       });
 
@@ -363,6 +402,9 @@ export const useAutomationManager = ({
       dataSourceId: schedule.data_source_id ?? null,
       refreshDataBeforeSend: Boolean(schedule.refresh_data_before_send),
       attachPdfReport: Boolean(schedule.attach_pdf_report),
+      dashboardId: schedule.dashboard_id ?? activeDashboardId ?? null,
+      viewId: schedule.view_id ?? null,
+      burstParameterId: schedule.burst?.parameter_id ?? null,
     });
     setIsEditAutomationOpen(true);
   };
@@ -412,6 +454,8 @@ export const useAutomationManager = ({
           refresh_data_before_send:
             editingAutomationForm.refreshDataBeforeSend && !!editingAutomationForm.dataSourceId,
           attach_pdf_report: editingAutomationForm.attachPdfReport,
+          dashboard_id: editingAutomationForm.dashboardId,
+          ...(await reportOptions(editingAutomationForm.dashboardId, editingAutomationForm)),
         }),
       });
 

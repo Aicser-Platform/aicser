@@ -63,6 +63,27 @@ def _detection_schema(ds: Any) -> dict:
     return schema_info
 
 
+async def _schema_for_detection(ds: Any) -> dict:
+    """The schema detection reads; a sample connection keeps none of its own, so its tables come from the
+    shared sample file."""
+    schema_info = _detection_schema(ds)
+    if schema_info.get("tables") or str(getattr(ds, "type", "") or "") != "sample_duckdb":
+        return schema_info
+    try:
+        from src.modules.data.services.data_connectivity_service import DataConnectivityService
+
+        res = await DataConnectivityService().get_sample_duckdb_schema(ds)
+        return res.get("schema") or {} if res.get("success") else schema_info
+    except Exception:  # noqa: BLE001 - no schema means nothing to detect, not a failure
+        logger.debug("sample schema unavailable for %s", getattr(ds, "id", None), exc_info=True)
+        return schema_info
+
+
+def _first_column(table: Any) -> str:
+    cols = table.get("columns") or [] if isinstance(table, dict) else []
+    return (_column_name(cols[0]) or "") if cols else ""
+
+
 def _column_name(col: Any) -> Optional[str]:
     if not isinstance(col, dict):
         return None
@@ -339,7 +360,21 @@ def _detect_relationship_candidates(schema_info: Any) -> List[Dict[str, str]]:
                 if str(other.get("name")).lower() != from_lname
                 and col_name.lower() in columns_by_table.get(str(other.get("name")).lower(), {})
             ]
+            # A key another table owns (branch_id → branches) links each table to that owner, never two
+            # tables to each other: loans.branch_id = transactions.branch_id multiplies rows.
+            entity = _entity_from_key_column(col_name)
+            owners = {
+                str(o.get("name")).lower()
+                for o in tables
+                if col_name.lower() in columns_by_table.get(str(o.get("name")).lower(), {})
+                and (
+                    (entity and _entity_matches_table(entity, str(o.get("name"))))
+                    or _first_column(o).lower() == col_name.lower()
+                )
+            }
             for other in matches:
+                if owners and not ({from_lname, str(other.get("name")).lower()} & owners):
+                    continue
                 source_table, target_table = _relationship_direction(table, other)
                 source_name = str(source_table.get("name"))
                 target_name = str(target_table.get("name"))
@@ -743,6 +778,46 @@ class DataModelService:
             added += 1
         return added
 
+    async def suggest(self, host_data_source_id: str, source_ids: List[str]) -> List[Dict[str, Any]]:
+        """Joins the schema points to that aren't modelled yet, saved nowhere: people review them first.
+
+        A join already modelled either way round (a→b or b→a) isn't offered again."""
+        ordered = list(dict.fromkeys([host_data_source_id] + [s for s in source_ids if s]))
+        out: List[Dict[str, Any]] = []
+        known: set = set()
+
+        async def _known(sid: str) -> set:
+            keys = set()
+            for r in await self.list_relationships(sid):
+                keys.add((sid, r["from_table"], r["from_column"], r["to_table"], r["to_column"]))
+                keys.add((sid, r["to_table"], r["to_column"], r["from_table"], r["from_column"]))
+            return keys
+
+        schemas: List[Tuple[str, Any]] = []
+        for sid in ordered:
+            ds = await self.get_data_source(sid)
+            if not ds:
+                continue
+            schema = await _schema_for_detection(ds)
+            known |= await _known(sid)
+            for item in _detect_relationship_candidates(schema):
+                key = (sid, item["from_table"], item["from_column"], item["to_table"], item["to_column"])
+                if key in known:
+                    continue
+                known.add(key)
+                out.append({**item, "data_source_id": sid, "to_data_source_id": None})
+            if isinstance(ds.schema, dict) or str(getattr(ds, "type", "") or "") == "sample_duckdb":
+                schemas.append((sid, schema))
+        if len(schemas) > 1:
+            for item in _detect_cross_source_candidates(schemas):
+                host = str(item.get("data_source_id") or host_data_source_id)
+                key = (host, item["from_table"], item["from_column"], item["to_table"], item["to_column"])
+                if key in known:
+                    continue
+                known.add(key)
+                out.append({**item, "data_source_id": host})
+        return out
+
     async def auto_detect(
         self,
         data_source_id: str,
@@ -771,7 +846,7 @@ class DataModelService:
             if not ds:
                 counts[sid] = 0
                 continue
-            within = _detect_relationship_candidates(_detection_schema(ds))
+            within = _detect_relationship_candidates(await _schema_for_detection(ds))
             added = await self._persist_detected(sid, within, existing_keys=set(before_keys))
             counts[sid] = added
 
@@ -779,8 +854,8 @@ class DataModelService:
         sources_for_cross: List[Tuple[str, Any]] = []
         for sid in ordered:
             ds = await self.get_data_source(sid)
-            if ds and isinstance(ds.schema, dict):
-                sources_for_cross.append((sid, _detection_schema(ds)))
+            if ds and (isinstance(ds.schema, dict) or str(getattr(ds, "type", "") or "") == "sample_duckdb"):
+                sources_for_cross.append((sid, await _schema_for_detection(ds)))
         cross_added = 0
         if len(sources_for_cross) > 1:
             cross = _detect_cross_source_candidates(sources_for_cross)
@@ -799,12 +874,11 @@ class DataModelService:
 
 
 async def _queue_semantic_draft(data_source_id: str) -> None:
-    """Every new or refreshed connection runs relationship detection, so this is the one place a starter
-    semantic model is queued (tasks.draft_semantic_model: only when the connection has no measures yet).
-    One queued job per connection at a time (the job id dedupes)."""
+    """Joins found by hand also refresh the rest of what Aicser understood about the connection (the starter model,
+    suggestions), in the one background pass every connection gets (data/understanding)."""
     try:
-        from src.shared.jobs.client import enqueue_job
+        from src.modules.data.understanding.service import queue_understanding
 
-        await enqueue_job("draft_semantic_model", data_source_id=str(data_source_id), _job_id=f"semantic-draft:{data_source_id}")
-    except Exception:  # noqa: BLE001 - a missing draft never blocks connecting
-        logger.debug("semantic draft not queued for %s", data_source_id, exc_info=True)
+        await queue_understanding(data_source_id, "manual")
+    except Exception:  # noqa: BLE001 - a missing pass never blocks connecting
+        logger.debug("understanding not queued for %s", data_source_id, exc_info=True)

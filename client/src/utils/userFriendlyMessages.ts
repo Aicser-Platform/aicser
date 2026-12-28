@@ -1,3 +1,4 @@
+import { aiFailure } from '@/lib/ai/failure';
 import { appLocale } from '@/lib/i18n/appLocale';
 /**
  * Utility to convert technical backend messages to user-friendly messages
@@ -35,7 +36,7 @@ export function makeMessageUserFriendly(message: string): string {
     [/\bnode\b/gi, 'step'],
 
     // Error messages - make them friendlier
-    [/rate limit|rate_limit|429/gi, 'Request limit reached — please wait a moment and try again'],
+    [/rate limit|rate_limit|429/gi, 'AI is in high demand right now. Please try again in a moment'],
     [/statement timeout|canceling statement|query timeout|warehouse timeout|execution timeout/gi, 'This query took too long on your data warehouse — try a narrower date range or a simpler question'],
     [/timeout|timed out|deadline exceeded/gi, 'The AI took too long — try again in a moment'],
     [/ClickHouse HTTP query failed/gi, 'Could not get data'],
@@ -324,11 +325,8 @@ export function getErrorGuidance(
       ]
     },
     'rate_limit_exceeded': {
-      message: "Request limit reached — please wait a moment before trying again.",
-      suggestions: [
-        'Wait about a minute and try again',
-        'If you need many analyses, run them one at a time'
-      ]
+      message: 'AI is in high demand right now. Please try again in a moment, or use your own provider key.',
+      suggestions: ['If you ask many questions in a row, one at a time is quicker']
     },
     'TIMEOUT': {
       message: "The request took too long to complete.",
@@ -608,6 +606,11 @@ export function makeErrorMessageUserFriendly(error: string, context?: {
       }
     }
   }
+
+  // AI service failures read the same as on Aicser Desktop (src/lib/ai/failure.ts): busy, the key's limit, a model
+  // that isn't offered, too much to read, a declined request. Warehouse timeouts and sign-in are handled below/elsewhere.
+  const ai = aiFailure(errorMessage, { source: 'aicser' });
+  if (['busy', 'limit', 'model', 'too_long', 'declined'].includes(ai.kind)) return ai.text;
 
   // Pipeline manages the source but Silver/Gold is not ready yet
   if (

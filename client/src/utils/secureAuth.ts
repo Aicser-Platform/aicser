@@ -3,6 +3,7 @@
  * Provides secure token handling with validation and no leaks
  */
 
+import { loginHref } from '@/lib/returnTo';
 import { getCeBearerToken } from '@/auth/ce/bearerToken';
 
 /**
@@ -145,7 +146,7 @@ export function handleAuthError(): void {
     // Redirect to login after a short delay
     setTimeout(() => {
       if (typeof window !== 'undefined') {
-        window.location.href = '/login';
+        window.location.href = loginHref();
       }
     }, 1000);
   } catch (error) {

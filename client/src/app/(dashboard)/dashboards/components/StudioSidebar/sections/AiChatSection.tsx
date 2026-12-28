@@ -79,10 +79,25 @@ export function AiChatSection({ activeDashboardId, activeDashboardName, pendingQ
             <SurfaceAgentPanel
               surface={{ kind: 'dashboard', id: activeDashboardId, title: activeDashboardName }}
               getContext={() => {
-                const selectedWidget = widgets.find((w) => w.id === surfaceContext.selection?.widget_id);
-                return selectedWidget
-                  ? { where: selectedWidget.title || selectedWidget.id }
-                  : {};
+                // What the person is looking at: the selected chart (its type and fields) and the filters applied.
+                const state = useDashboardStore.getState();
+                const selectedWidget = widgets.find((w) => w.id === state.selectedWidgetId);
+                const q = selectedWidget?.chartQuery;
+                const fields = [q?.x, ...(q?.yMetrics ?? []).map((m) => `${m.aggregation}(${m.field})`), q?.groupField]
+                  .filter(Boolean)
+                  .join(', ');
+                const filters = (runtimeFilters as Array<{ field?: string; operator?: string; value?: unknown }>)
+                  .filter((f) => f?.field)
+                  .map((f) => `${f.field} ${f.operator ?? '='} ${JSON.stringify(f.value)}`)
+                  .join('; ');
+                return {
+                  ...(selectedWidget
+                    ? { where: `the ${selectedWidget.chartType} "${selectedWidget.title || selectedWidget.id}" (id ${selectedWidget.id})` }
+                    : {}),
+                  ...(fields || filters
+                    ? { selection: [fields && `Chart fields: ${fields}`, filters && `Filters applied: ${filters}`].filter(Boolean).join('\n') }
+                    : {}),
+                };
               }}
               pendingQuestion={pendingQuestion}
               placeholder={t('ai_assistant_prompt_placeholder_short')}

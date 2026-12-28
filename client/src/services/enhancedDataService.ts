@@ -52,6 +52,8 @@ export interface QueryResult {
     cached?: boolean;
     rls_applied?: boolean;
     columns_omitted?: string[];
+    /** Set when the server's row cap cut the result: the data has more rows than returned. */
+    row_cap?: number;
     error?: string;
     metadata?: Record<string, any>;
 }

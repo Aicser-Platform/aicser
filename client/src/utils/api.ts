@@ -1,3 +1,4 @@
+import { currentPath, loginHref } from '@/lib/returnTo';
 import { getBackendUrl } from './backendUrl';
 import { getCeBearerToken, setCeBearerToken } from '@/auth/ce/bearerToken';
 // Deep import — never `@/ee`. The EE barrel re-exports ChatPage and
@@ -408,7 +409,7 @@ const fetchApiNetwork = async <T = any>(url: string, defaultHeaders: Record<stri
       if (parsed.error === 'two_step_required' && !here.startsWith('/settings')) {
         window.location.assign('/settings?tab=security&two_step=required');
       } else if (['session_expired', 'session_idle', 'ip_not_allowed', 'account_suspended'].includes(parsed.error) && !here.startsWith('/login')) {
-        window.location.assign(`/login?reason=${encodeURIComponent(parsed.error)}`);
+        window.location.assign(loginHref(currentPath(), parsed.error));
       }
     }
     if (parsed && typeof parsed.message === 'string' && parsed.message.trim() && typeof parsed.error === 'string') {

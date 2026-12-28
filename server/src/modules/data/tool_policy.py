@@ -21,6 +21,17 @@ _DELETE = "Deleting is done by a person in Connections."
 _SKU = "analyze"
 
 ROUTES = {
+    "data.check_relationship": tool(T.READ, "Check a join before saving it: that its tables and columns exist, how many "
+                                    "rows match and whether keys repeat.", sku=_SKU),
+    "data.understanding.get_understanding": tool(T.READ, "What was understood about a data source: column roles, "
+                                                 "personal data, checked joins, starter metrics and suggestions.", sku=_SKU),
+    "data.understanding.run_again": tool(T.INTERNAL, "Run the understanding pass over a data source again.", sku=_SKU),
+    "data.understanding.accept": hidden("A person accepts suggestions on the data source's page."),
+    "data.get_refresh": tool(T.READ, "A data source's refresh: its schedule, moving date window, last and next refresh, "
+                             "and whether its data may be out of date.", sku=_SKU),
+    "data.set_refresh": hidden("A person sets when a source refreshes, on the data source's page."),
+    "data.run_refresh": tool(T.INTERNAL, "Refresh a data source now: re-read its tables, refresh its saved views and "
+                             "re-run the dashboards on it.", sku=_SKU),
     # Sources: covered, credentials, legacy
     "data.get_data_sources": hidden("Covered by the governed list_data_sources tool."),
     "data.get_data_source": hidden("Covered by the governed describe_data_source tool."),

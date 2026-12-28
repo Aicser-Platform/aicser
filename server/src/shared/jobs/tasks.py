@@ -948,6 +948,55 @@ async def dispatch_due_pipelines_job(ctx: Dict[str, Any]) -> Dict[str, Any]:
         return {"success": False, "error": str(e)}
 
 
+async def dispatch_due_source_refreshes_job(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """One-minute tick: queue every data source refresh whose schedule has come due."""
+    try:
+        from datetime import timezone
+
+        from src.db.session import async_session
+        from src.modules.data.refresh_schedule import dispatch_due
+
+        async with async_session() as db:
+            started = await dispatch_due(db, datetime.now(timezone.utc))
+        return {"success": True, "dispatched": len(started)}
+    except Exception as e:
+        logger.error("Source refresh dispatch failed: %s", e)
+        return {"success": False, "error": str(e)}
+
+
+async def refresh_data_source_job(ctx: Dict[str, Any], data_source_id: str) -> Dict[str, Any]:
+    """Refresh one data source: its structure, materialized views and the dashboards on it."""
+    from src.modules.data.refresh_schedule import run
+
+    return await run(data_source_id)
+
+
+async def colleague_due_job(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """One-minute tick: remind colleagues of requests needed soon; close the ones whose date passed."""
+    try:
+        from src.modules.agent.colleagues import due_tick
+
+        return {"success": True, **await due_tick()}
+    except ImportError:
+        return {"success": True, "reminded": 0, "expired": 0}
+    except Exception as e:
+        logger.error("Colleague request dates failed: %s", e)
+        return {"success": False, "error": str(e)}
+
+
+async def poll_partner_replies_job(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """One-minute tick: read partner companies' agents' tasks still working, and wake the tasks waiting on them."""
+    try:
+        from src.modules.agent_exchange.service import poll_outbound
+
+        return {"success": True, "changed": await poll_outbound()}
+    except ImportError:
+        return {"success": True, "changed": 0}
+    except Exception as e:
+        logger.error("Partner reply poll failed: %s", e)
+        return {"success": False, "error": str(e)}
+
+
 async def forward_audit_events_to_siem(ctx: Dict[str, Any]) -> Dict[str, Any]:
     """Cron: push new audit events to the configured SIEM (no-op unless AUDIT_SIEM_URL is set)."""
     from src.shared.audit.siem_forwarder import forward_audit_events
@@ -979,6 +1028,16 @@ async def run_answer_accuracy_eval(ctx: Dict[str, Any], trigger: str = "nightly"
     if trigger == "nightly" and not nightly_enabled():
         return {"skipped": "nightly accuracy runs are off (AISER_NIGHTLY_EVAL)"}
     return await run_and_store(trigger)
+
+
+async def run_org_answer_eval(ctx: Dict[str, Any], organization_id: str, user_id: str,
+                              project_id: Optional[str] = None, trigger: str = "manual") -> Dict[str, Any]:
+    """On demand: grade one organization's AI answers against its own eval cases (EE)."""
+    try:
+        from src.modules.ai.evals.org_evals import run_org_eval
+    except Exception:
+        return {"skipped": "AI engine not available"}
+    return await run_org_eval(organization_id, user_id, project_id, trigger=trigger)
 
 
 async def run_ai_decision(ctx: Dict[str, Any], run_id: str) -> Dict[str, Any]:
@@ -1405,8 +1464,18 @@ async def sync_cloud_users_all(ctx: Dict[str, Any]) -> Dict[str, Any]:
     return await sync_all()
 
 
+async def understand_data(ctx: dict, data_source_id: str, reason: str = "connected") -> dict:
+    """What Aicser understood about a connection, worked out when data arrives or changes
+    (src/modules/data/understanding): roles, personal data, joins checked against the data, what a derived
+    table inherits, the starter metrics model, suggested descriptions and checks, and what changed."""
+    from src.modules.data.understanding.service import run_understanding
+
+    return await run_understanding(str(data_source_id), reason)
+
+
 async def draft_semantic_model(ctx: dict, data_source_id: str, project_id: Optional[str] = None) -> dict:
-    """A new connection gets a starter semantic model by itself: measures, dimensions and joins from its keys,
+    """Kept for jobs queued before the understanding pass (understand_data), which now drafts the starter model.
+    A new connection gets a starter semantic model by itself: measures, dimensions and joins from its keys,
     so Ask understands it from the first question. Only adds (names people defined or certified stay as they
     are), only when the connection has no measures yet, and stays a draft until someone certifies it."""
     from src.shared.llm_principal import act_for_source

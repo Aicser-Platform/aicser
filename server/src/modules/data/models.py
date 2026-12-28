@@ -17,6 +17,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
+from sqlalchemy import event, select, update
 from sqlalchemy.dialects.postgresql import BYTEA, JSONB, UUID
 from sqlalchemy.sql import func, text
 
@@ -87,6 +88,47 @@ class DataSource(Base):
     # Status (nullable in DB)
     is_active = Column(Boolean, nullable=True, server_default=text("true"))
     last_accessed = Column(DateTime(timezone=True), nullable=True)
+
+
+class DataSourceRefresh(Base):
+    """A data source's own refresh schedule, moving date window and last run (alembic 2027_02_03_data_source_refresh)."""
+
+    __tablename__ = "data_source_refresh"
+    __table_args__ = {"extend_existing": True}
+
+    data_source_id = Column(String, ForeignKey("data_sources.id", ondelete="CASCADE"), primary_key=True)
+    organization_id = Column(UUID(as_uuid=True), nullable=True)
+    rule = Column(JSONB, nullable=True)
+    window_days = Column(Integer, nullable=True)
+    notify = Column(Boolean, nullable=False, server_default=text("true"))
+    enabled = Column(Boolean, nullable=False, server_default=text("true"))
+    next_run_at = Column(DateTime(timezone=True), nullable=True)
+    last_run_at = Column(DateTime(timezone=True), nullable=True)
+    last_success_at = Column(DateTime(timezone=True), nullable=True)
+    status = Column(String(16), nullable=False, server_default=text("'idle'"))
+    failures = Column(Integer, nullable=False, server_default=text("0"))
+    last_result = Column(JSONB, nullable=True)
+    updated_by = Column(UUID(as_uuid=True), nullable=True)
+    updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
+
+
+# What people and the understanding pass said about a connection lives in its schema next to the tables. Code that
+# reads a fresh schema from the source and assigns it whole would drop it (descriptions, roles, personal data,
+# where a table came from); a new schema that doesn't mention these keys keeps the old values. Setting a key
+# explicitly (even to {}) still replaces it.
+KEPT_SCHEMA_KEYS = ("business_metadata", "understanding", "derived_from")
+
+
+def keep_schema_metadata(value, oldvalue):
+    if not isinstance(value, dict) or not isinstance(oldvalue, dict) or value is oldvalue:
+        return value
+    carried = {k: oldvalue[k] for k in KEPT_SCHEMA_KEYS if k in oldvalue and k not in value}
+    return {**value, **carried} if carried else value
+
+
+@event.listens_for(DataSource.schema, "set", retval=True, active_history=True)
+def _keep_schema_metadata(target, value, oldvalue, initiator):  # noqa: ARG001 - SQLAlchemy's signature
+    return keep_schema_metadata(value, oldvalue)
 
 
 class DataSourceRLSPolicy(BaseModel):
@@ -283,6 +325,46 @@ class DataSourceAccessGrant(BaseModel):
             "grantee_id",
         ),
     )
+
+
+def _forget_learned(connection, data_source_id, notes: bool) -> None:
+    """What was learned for everyone stops once a source restricts what people see: names from failed queries
+    (column security) and the stored values of its columns (column or row security; the next understanding pass
+    lists them again, leaving out the secured columns)."""
+    table = DataSource.__table__
+    schema = connection.execute(select(table.c.schema).where(table.c.id == data_source_id)).scalar()
+    if not isinstance(schema, dict):
+        return
+    bm = schema.get("business_metadata") if isinstance(schema.get("business_metadata"), dict) else None
+    und = schema.get("understanding") if isinstance(schema.get("understanding"), dict) else None
+    changed = dict(schema)
+    if notes and bm is not None and "query_notes" in bm:
+        changed["business_metadata"] = {k: v for k, v in bm.items() if k != "query_notes"}
+    if und is not None and "values" in und:
+        changed["understanding"] = {k: v for k, v in und.items() if k != "values"}
+    if changed != schema:
+        connection.execute(update(table).where(table.c.id == data_source_id).values(schema=changed))
+
+
+def _switched_on(target) -> bool:
+    return (getattr(target, "is_active", True) is not False and getattr(target, "enabled", True) is not False
+            and not getattr(target, "is_deleted", False) and bool(getattr(target, "data_source_id", None)))
+
+
+@event.listens_for(DataSourceCLSPolicy, "after_insert")
+@event.listens_for(DataSourceCLSPolicy, "after_update")
+@event.listens_for(DataSourceAccessGrant, "after_insert")
+@event.listens_for(DataSourceAccessGrant, "after_update")
+def _column_security_on(mapper, connection, target):  # noqa: ARG001 - SQLAlchemy's signature
+    if _switched_on(target):
+        _forget_learned(connection, target.data_source_id, notes=True)
+
+
+@event.listens_for(DataSourceRLSPolicy, "after_insert")
+@event.listens_for(DataSourceRLSPolicy, "after_update")
+def _row_security_on(mapper, connection, target):  # noqa: ARG001 - SQLAlchemy's signature
+    if _switched_on(target):
+        _forget_learned(connection, target.data_source_id, notes=False)
 
 
 class DataLakeObject(BaseModel):

@@ -1,0 +1,150 @@
+/* The AI character (same drawing and motion as Aicser Desktop's AiBuddy). */
+.ai-buddy {
+  flex-shrink: 0;
+  --ai-buddy-brand: var(--color-primary, #00c2cb);
+  --ai-buddy-hex: #fdb851;
+  --ai-buddy-ink: #0d1117;
+  --ai-buddy-node-line: #1e777c;
+  --ai-buddy-card: var(--color-bg-container, #ffffff);
+}
+.ai-buddy * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ai-buddy-hex {
+  fill: var(--ai-buddy-card);
+  stroke: var(--ai-buddy-hex);
+}
+.ai-buddy-face {
+  fill: var(--ai-buddy-brand);
+  stroke: var(--ai-buddy-brand);
+}
+.ai-buddy-light {
+  fill: rgb(255 255 255 / 0.4);
+}
+.ai-buddy-shade {
+  fill: rgb(0 0 0 / 0.15);
+}
+.ai-buddy-eyes ellipse,
+.ai-buddy-eyes circle {
+  fill: var(--ai-buddy-ink);
+}
+.ai-buddy-skin {
+  fill: var(--ai-buddy-brand);
+}
+.ai-buddy-fin {
+  fill: #058990;
+}
+.ai-buddy-belly {
+  fill: rgb(255 255 255 / 0.85);
+}
+.ai-buddy-sheen {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.55);
+}
+.ai-buddy-glint {
+  fill: #ffffff;
+}
+.ai-buddy-smile {
+  fill: none;
+  stroke: var(--ai-buddy-ink);
+}
+.ai-buddy-node {
+  fill: var(--ai-buddy-card);
+  stroke: var(--ai-buddy-node-line);
+}
+.ai-buddy[data-state='working'] .ai-buddy-body {
+  animation: ai-buddy-breathe 1.8s ease-in-out infinite;
+}
+.ai-buddy[data-state='working'] .ai-buddy-node {
+  animation: ai-buddy-node 1.35s ease-in-out infinite;
+}
+.ai-buddy[data-state='working'] .ai-buddy-node:nth-of-type(2) {
+  animation-delay: 0.45s;
+}
+.ai-buddy[data-state='working'] .ai-buddy-node:nth-of-type(3) {
+  animation-delay: 0.9s;
+}
+.ai-buddy .ai-buddy-eyes {
+  animation: ai-buddy-blink 6s ease-in-out infinite;
+}
+.ai-buddy[data-state='landed'] .ai-buddy-body {
+  animation: ai-buddy-leap 0.9s ease-out 1;
+}
+.ai-buddy[data-look='dolphin'][data-state='working'] .ai-buddy-body {
+  animation: ai-buddy-swim 2.2s ease-in-out infinite;
+}
+.ai-buddy[data-look='dolphin'][data-state='working'] .ai-buddy-node {
+  animation: ai-buddy-bubble 1.35s ease-out infinite;
+}
+.ai-buddy[data-look='dolphin'][data-state='working'] .ai-buddy-node:nth-of-type(2) {
+  animation-delay: 0.45s;
+}
+.ai-buddy[data-look='dolphin'][data-state='working'] .ai-buddy-node:nth-of-type(3) {
+  animation-delay: 0.9s;
+}
+@keyframes ai-buddy-swim {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  30% {
+    transform: translateY(-1.2px) rotate(-4deg);
+  }
+  70% {
+    transform: translateY(1px) rotate(3deg);
+  }
+}
+@keyframes ai-buddy-bubble {
+  0% {
+    opacity: 0;
+    transform: translateY(2px) scale(0.6);
+  }
+  30% {
+    opacity: 1;
+    fill: var(--ai-buddy-hex);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-3px) scale(1.1);
+  }
+}
+@keyframes ai-buddy-leap {
+  40% {
+    transform: translateY(-3px) rotate(-8deg);
+  }
+  70% {
+    transform: translateY(0.5px) rotate(2deg);
+  }
+}
+@keyframes ai-buddy-breathe {
+  50% {
+    transform: translateY(-1.5px) scale(1.02);
+  }
+}
+@keyframes ai-buddy-node {
+  0%,
+  100% {
+    fill: var(--ai-buddy-card);
+  }
+  35% {
+    fill: var(--ai-buddy-hex);
+    transform: scale(1.35);
+  }
+}
+@keyframes ai-buddy-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-buddy *,
+  .ai-buddy {
+    animation: none !important;
+  }
+}

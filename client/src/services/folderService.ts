@@ -4,6 +4,8 @@
 import { fetchApi } from '@/utils/api';
 
 export type Folder = { id: string; name: string; parent_id: string | null; sort_order: number };
+/** A deleted folder in the bin: restoring puts it back with what was filed in it. */
+export type DeletedFolder = { id: string; folder_id: string; name: string; deleted_at: string | null; items: number; folders: number };
 export type FolderAsset =
   | 'notebook' | 'sheet' | 'saved_query' | 'model' | 'decision'
   | 'office_file' | 'chart' | 'dashboard' | 'app' | 'recipe' | 'alert' | 'workspace_file';
@@ -22,8 +24,15 @@ export const folderService = {
     }),
   rename: (id: string, name: string, projectId?: string | null) =>
     fetchApi<Folder>(`${base}/${encodeURIComponent(id)}${scope(projectId)}`, { method: 'PATCH', body: JSON.stringify({ name }) }),
+  /** To the folder bin (older servers answer without bin_id: no restore there). */
   remove: (id: string, projectId?: string | null) =>
-    fetchApi<void>(`${base}/${encodeURIComponent(id)}${scope(projectId)}`, { method: 'DELETE' }),
+    fetchApi<{ bin_id?: string } | undefined>(`${base}/${encodeURIComponent(id)}${scope(projectId)}`, { method: 'DELETE' }),
+  bin: (projectId?: string | null) =>
+    fetchApi<{ items: DeletedFolder[]; days: number }>(`${base}/bin${scope(projectId)}`),
+  restore: (binId: string, projectId?: string | null) =>
+    fetchApi<Folder & { refiled: number }>(`${base}/bin/${encodeURIComponent(binId)}/restore${scope(projectId)}`, { method: 'POST' }),
+  forget: (binId: string, projectId?: string | null) =>
+    fetchApi<void>(`${base}/bin/${encodeURIComponent(binId)}${scope(projectId)}`, { method: 'DELETE' }),
   file: (assetType: FolderAsset, assetId: string, folderId: string | null, projectId?: string | null) =>
     fetchApi<{ folder_id: string | null }>(`${base}/file${scope(projectId)}`, {
       method: 'PUT',

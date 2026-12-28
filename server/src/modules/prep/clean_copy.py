@@ -222,6 +222,10 @@ async def save(caller: Caller, db: Any, source: Dict[str, Any], tables: Dict[str
 
         file_extracts.drop_for_source(copy_id)
         _forget_cached(service, copy_id)
+        # The prepared tables take their meaning (descriptions, roles, personal data) from the tables they came from.
+        from src.modules.data.understanding.service import queue_understanding
+
+        await queue_understanding(copy_id, "derived")
         return {"id": copy_id, "name": display, "tables": described["tables"], "linked": linked}
 
 

@@ -370,6 +370,8 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
   // The query behind the rows on screen, for "Open as workbook" (a live range re-runs it).
   const lastRunRef = useRef<{ sql: string; dataSourceId: string | null }>({ sql: '', dataSourceId: null });
   const [resultLimitApplied, setResultLimitApplied] = useState(false);
+  // The server's own row cap cut the result (only set when it did): "All" never means a silent cut.
+  const [resultCap, setResultCap] = useState<number | null>(null);
   const [executionStatus, setExecutionStatus] = useState<string>('');
   
   const [currentPage, setCurrentPage] = useState(1);
@@ -2753,6 +2755,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
         setResults(resultData);
         lastRunRef.current = { sql: executedSql, dataSourceId: dsId ? String(dsId) : null };
         setResultLimitApplied(appendedLimit);
+        setResultCap(typeof result.row_cap === 'number' ? result.row_cap : null);
         setRlsApplied(Boolean(result.rls_applied));
         setColumnsOmitted(Array.isArray(result.columns_omitted) ? result.columns_omitted.map(String) : []);
         // Measured here in ms: engines report execution_time in seconds (one in ms), which read as "0.006ms".
@@ -3056,6 +3059,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
             selectedDataSourceId={selectedDataSourceId}
             currentPage={currentPage}
             pageSize={pageSize}
+            failed={Boolean(error)}
           />
         ),
       },
@@ -3094,6 +3098,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
       activeQueryKey,
       authenticatedFetch,
       columns,
+      error,
       executionStatus,
       executionTime,
       formatError,
@@ -3768,7 +3773,11 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
                         {executionTime ? t('execution_time_ms', { ms: executionTime }) : null}
                         {executionTime && results.length > 0 ? ' · ' : null}
                         {results.length > 0 ? t('result_rows', { count: results.length }) : null}
-                        {resultLimitApplied && results.length > 0 ? (
+                        {resultCap !== null && results.length > 0 ? (
+                          <Tooltip title={t('result_capped_hint')}>
+                            <span> · {t('result_capped', { limit: resultCap.toLocaleString() })}</span>
+                          </Tooltip>
+                        ) : resultLimitApplied && results.length > 0 ? (
                           <Tooltip title={t('result_limited', { limit: Number(rowLimit) || 0 })}>
                             <span> · {t('result_limited', { limit: (Number(rowLimit) || 0).toLocaleString() })}</span>
                           </Tooltip>

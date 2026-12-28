@@ -94,6 +94,9 @@ _SCENE = (
     "generous margins, soft shadows, and the given 4-colour palette. Large legible type (44+ units for headlines, 28+ for labels); "
     "verify no words overlap or clip outside the canvas.\n"
     "- Keep the bottom 18% of the canvas free of text and key visuals: subtitles render there.\n"
+    "- One text per place: never stack alternative words or cards in one spot to cycle through them. Show items side by "
+    "side or one after another in different places, and give every card room so no shape covers words.\n"
+    "- Everything that enters later starts hidden: its keyframes begin at opacity 0 and its animation uses fill-mode both.\n"
     "- Never position a moving group with a transform attribute AND animate its transform: put the position on an outer <g> "
     "and the animation on an inner <g>.\n"
     "- No scripts, no <animate> elements, no <image>, no <foreignObject>, nothing from outside. Valid XML. "
@@ -209,7 +212,7 @@ def title_card(film: Dict[str, Any], text: str) -> str:
             f'font-weight="700" fill="{light}">{spans}</text></svg>')
 
 
-async def draw_scene(film: Dict[str, Any], index: int) -> str:
+async def draw_scene(film: Dict[str, Any], index: int, faults: Optional[List[str]] = None) -> str:
     from src.modules.office_files.drawn_pictures import clean_svg
 
     scene = film["scenes"][index]
@@ -222,6 +225,9 @@ async def draw_scene(film: Dict[str, Any], index: int) -> str:
             f'The voice says: "{scene["narration"]}"\nShow: {scene["visual"] or scene["narration"]}\n'
             f'Canvas: viewBox="0 0 {w} {h}". Colours: background {bg}, main {main}, accent {accent}, light {light}. '
             "All scenes of the film share this art direction.")
+    if faults:
+        user += ("\nThe last drawing of this scene had these faults when played; draw it again without them:\n- "
+                 + "\n- ".join(faults[:8]))
     for attempt in range(2):
         try:
             svg = clean_svg(await _ask(_SCENE, user, max_tokens=7000, temperature=0.4, node="film_scene"))
@@ -251,6 +257,20 @@ async def draw_missing(film: Dict[str, Any]) -> None:
     await asyncio.gather(*(one(i) for i in missing))
     if failed and len(failed) * 2 >= len(missing):
         raise AiUnavailable(f"The scenes couldn't be drawn: {failed[0]}")
+    drawn = [i for i in missing if film["scenes"][i].get("svg")]
+    faults = await inspect(film, drawn)
+
+    async def again(i: int) -> None:
+        async with gate:
+            try:
+                svg = await draw_scene(film, i, faults[i])
+            except AiUnavailable:
+                return
+            second = (await inspect({**film, "scenes": [{**film["scenes"][i], "svg": svg}]}, [0])).get(0, [])
+            if len(second) < len(faults[i]):  # the redrawing is kept only when it plays better
+                film["scenes"][i]["svg"] = svg
+
+    await asyncio.gather(*(again(i) for i in faults))
     for scene in film["scenes"]:  # one scene short: its words on a plain card, the rest as drawn
         scene["svg"] = scene.get("svg") or title_card(film, scene["narration"] or scene["visual"])
 
@@ -341,6 +361,112 @@ _LAST = """() => Math.max(0, ...document.getAnimations().map(a => { const e = a.
  return typeof e === 'number' ? e : Infinity; }).map(x => Number.isFinite(x) ? x : 1e9))"""
 
 
+def _page(film: Dict[str, Any], svg: str) -> str:
+    """The page a scene is played on, with the subtitle box (empty until words are set)."""
+    w, h = SIZES[film["orientation"]]
+    size = round(min(w, h) * 0.042)
+    return (f"<!doctype html><html><body style='margin:0;overflow:hidden;background:{film['colors'][0]}'>"
+            f"<div id='art' style='width:{w}px;height:{h}px'>{svg}</div>"
+            # The subtitles: the browser shapes every script (Khmer, Thai, Arabic…) as a page would.
+            "<div id='words' style='display:none;position:fixed;left:6%;right:6%;bottom:5%;text-align:center'><span "
+            f"style='font:600 {size}px/1.5 sans-serif,\"Khmer OS Battambang\";"
+            "color:#fff;background:rgba(0,0,0,.66);padding:.2em .6em;border-radius:.3em;white-space:pre-line;"
+            "-webkit-box-decoration-break:clone;box-decoration-break:clone'></span></div>"
+            # Whatever enters later stays as its first keyframe until it starts (not shown as written, stacked on
+            # whatever is in that place), and stays as its last once done.
+            f"<style>#art svg{{width:{w}px;height:{h}px;display:block}}#art svg *{{animation-fill-mode:both!important}}"
+            "</style></body></html>")
+
+
+# Words as they are seen at one moment: overlapping words, words covered by a shape, words cut off at the edge, and
+# words where the subtitles go. Only what can be seen counts (opacity along the way up, display, visibility).
+_LOOK = r"""([t, subtitleTop]) => {
+ for (const a of document.getAnimations()) { a.pause(); a.currentTime = t; }
+ const svg = document.querySelector('#art svg'); if (!svg) return [];
+ const W = innerWidth, H = innerHeight;
+ const seen = el => { let o = 1; for (let e = el; e && e !== svg.parentNode; e = e.parentElement) {
+   const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden') return 0;
+   o *= parseFloat(c.opacity); } return o; };
+ const solid = el => { const c = getComputedStyle(el); if (c.fill === 'none' && c.stroke === 'none') return 0;
+   return seen(el) * parseFloat(c.fillOpacity || 1); };
+ const say = el => (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+ const texts = [...svg.querySelectorAll('text')].map(el => ({el, o: seen(el), r: el.getBoundingClientRect(), s: say(el)}))
+   .filter(x => x.o > 0.25 && x.s && x.r.width > 2 && x.r.height > 2);
+ const out = [];
+ for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
+   const a = texts[i].r, b = texts[j].r;
+   const ix = Math.min(a.right, b.right) - Math.max(a.left, b.left), iy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+   if (ix > 0 && iy > 0 && ix * iy > 0.2 * Math.min(a.width * a.height, b.width * b.height))
+     out.push(['overlap', texts[i].s, texts[j].s]);
+ }
+ for (const x of texts) {
+   const r = x.r;
+   if (r.left < -2 || r.top < -2 || r.right > W + 2 || r.bottom > H + 2) { out.push(['edge', x.s]); continue; }
+   if (r.bottom > subtitleTop + 4 && r.top < H) out.push(['subtitles', x.s]);
+   let covered = 0;
+   for (let k = 1; k <= 5; k++) {
+     const stack = document.elementsFromPoint(r.left + r.width * k / 6, r.top + r.height / 2);
+     const at = stack.findIndex(e => e === x.el || x.el.contains(e));
+     const above = (at < 0 ? stack : stack.slice(0, at)).filter(e => svg.contains(e) && e !== svg && !e.contains(x.el)
+       && !x.el.contains(e) && e.tagName !== 'text' && e.tagName !== 'tspan' && solid(e) > 0.6);
+     if (above.length) covered++;
+   }
+   if (covered >= 2) out.push(['covered', x.s]);
+ }
+ return out;
+}"""
+_FAULT_WORDS = {
+    "overlap": 'the words "{0}" and "{1}" are drawn on top of each other',
+    "edge": 'the words "{0}" run past the edge of the canvas',
+    "subtitles": 'the words "{0}" are in the bottom 18% where the subtitles go',
+    "covered": 'a shape covers the words "{0}"',
+}
+
+
+def describe(found: List[List[str]], at: float) -> List[str]:
+    return [_FAULT_WORDS[f[0]].format(*f[1:]) + f" (at {at:.1f} s)" for f in found if f and f[0] in _FAULT_WORDS]
+
+
+async def inspect(film: Dict[str, Any], indexes: List[int]) -> Dict[int, List[str]]:
+    """{scene index: faults} for the scenes that play badly, each looked at at several moments. Empty when the
+    scenes can't be played here (no browser): a film is never held up by its check."""
+    if not indexes:
+        return {}
+    try:
+        from playwright.async_api import async_playwright  # type: ignore
+
+        from src.modules.exports.playwright_export_service import browser_slot
+        from src.shared.browser import guard, launch_chromium
+    except Exception:  # noqa: BLE001
+        return {}
+    w, h = SIZES[film["orientation"]]
+    out: Dict[int, List[str]] = {}
+    try:
+        async with browser_slot(), async_playwright() as pw:
+            browser = await launch_chromium(pw)
+            try:
+                page = await browser.new_page(viewport={"width": w, "height": h})
+                await guard(page)
+                for i in indexes:
+                    scene = film["scenes"][i]
+                    await page.set_content(_page(film, scene["svg"]))
+                    length = float(scene.get("seconds") or 6)
+                    faults: List[str] = []
+                    for share in (0.3, 0.55, 0.8, 0.97):
+                        for f in describe(await page.evaluate(_LOOK, [length * share * 1000, h * 0.82]), length * share):
+                            key = f.rsplit(" (at", 1)[0]
+                            if not any(x.startswith(key) for x in faults):
+                                faults.append(f)
+                    if faults:
+                        out[i] = faults
+            finally:
+                await browser.close()
+    except Exception as exc:  # noqa: BLE001
+        logger.info("Film scenes not checked: %s", exc)
+        return {}
+    return out
+
+
 async def _photograph(film: Dict[str, Any], lengths: List[float], sink, cues: List[Tuple[float, float, str]] = ()) -> None:
     """Every frame of every scene, in order, as JPEGs handed to ``sink``."""
     from playwright.async_api import async_playwright  # type: ignore
@@ -354,17 +480,9 @@ async def _photograph(film: Dict[str, Any], lengths: List[float], sink, cues: Li
         try:
             page = await browser.new_page(viewport={"width": w, "height": h})
             await guard(page)
-            start, size = 0.0, round(min(w, h) * 0.042)
+            start = 0.0
             for scene, length in zip(film["scenes"], lengths):
-                await page.set_content(
-                    f"<!doctype html><html><body style='margin:0;overflow:hidden;background:{film['colors'][0]}'>"
-                    f"<div id='art' style='width:{w}px;height:{h}px'>{scene['svg']}</div>"
-                    # The subtitles: the browser shapes every script (Khmer, Thai, Arabic…) as a page would.
-                    "<div id='words' style='display:none;position:fixed;left:6%;right:6%;bottom:5%;text-align:center'><span "
-                    f"style='font:600 {size}px/1.5 sans-serif,\"Khmer OS Battambang\";"
-                    "color:#fff;background:rgba(0,0,0,.66);padding:.2em .6em;border-radius:.3em;white-space:pre-line;"
-                    "-webkit-box-decoration-break:clone;box-decoration-break:clone'></span></div>"
-                    f"<style>#art svg{{width:{w}px;height:{h}px;display:block}}</style></body></html>")
+                await page.set_content(_page(film, scene["svg"]))
                 last_move = float(await page.evaluate(_LAST)) / 1000
                 still: Optional[bytes] = None
                 still_words = ""

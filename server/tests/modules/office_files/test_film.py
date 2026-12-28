@@ -114,3 +114,84 @@ def test_edited_subtitles_are_read_back_and_a_voice_that_spells_words_out_is_dro
     assert [c[2] for c in cues][-1] == "Bye" and cues[-1][0] == 7.5
     assert F.split_cues("Scan one code with any bank app, and your receipt arrives in seconds.")[-1] != "seconds."
     assert F.unreadable("x" * 33, 20) and not F.unreadable("x" * 33, 2.5)
+
+
+# ── scenes that play badly are found and drawn again ──────────────────────────────────────
+
+_STACKED = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720"><style>
+@keyframes swap{0%{opacity:0}10%{opacity:1}40%{opacity:1}50%{opacity:0}100%{opacity:0}}
+.a{animation:swap 4s linear 0s}.b{animation:swap 4s linear 2s}.c{animation:swap 4s linear 4s}</style>
+<rect width="1280" height="720" fill="#0F172A"/>
+<text class="a" x="200" y="200" font-size="44" fill="#fff">Isolated Data Pipelines</text>
+<text class="b" x="200" y="200" font-size="44" fill="#fff">Complete Sovereignty</text>
+<text class="c" x="200" y="200" font-size="44" fill="#fff">Secure Deployments</text></svg>"""
+
+_COVERED = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720"><style>@keyframes in{from{opacity:0}to{opacity:1}}
+.t{animation:in 1s both}</style><rect width="1280" height="720" fill="#0F172A"/>
+<text class="t" x="420" y="220" font-size="60" fill="#fff">Workforce Empowerment</text>
+<rect x="-40" y="20" width="760" height="300" rx="20" fill="#1E293B"/>
+<text x="1100" y="400" font-size="44" fill="#fff">Cut off at the edge</text></svg>"""
+
+_CLEAN = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720"><style>@keyframes in{from{opacity:0}to{opacity:1}}
+.a{animation:in 1s both}.b{animation:in 1s 1s both}</style><rect width="1280" height="720" fill="#0F172A"/>
+<rect x="100" y="120" width="500" height="300" rx="20" fill="#1E293B"/>
+<text class="a" x="140" y="200" font-size="44" fill="#fff">Zero Data Leakage</text>
+<text class="b" x="700" y="200" font-size="44" fill="#fff">100% on premise</text></svg>"""
+
+
+def _can_play():
+    try:
+        import playwright  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+@pytest.mark.skipif(not _can_play(), reason="needs a browser")
+async def test_words_stacked_covered_or_cut_off_are_found_while_a_clean_scene_passes():
+    f = _film()
+    f["scenes"][0]["svg"], f["scenes"][1]["svg"] = _STACKED, _COVERED
+    f["scenes"][0]["seconds"] = f["scenes"][1]["seconds"] = 6.0
+    found = await F.inspect(f, [0, 1])
+    if not found:
+        pytest.skip("no browser here")
+    # Stacked items each wait hidden for their turn, so the three never show at once.
+    assert 0 not in found
+    covered = " ".join(found[1])
+    assert 'a shape covers the words "Workforce Empowerment"' in covered and "Cut off at the edge" in covered
+    f["scenes"][0]["svg"] = _CLEAN
+    assert await F.inspect(f, [0]) == {}
+
+
+@pytest.mark.skipif(not _can_play(), reason="needs a browser")
+async def test_without_waiting_hidden_stacked_words_would_overlap(monkeypatch):
+    monkeypatch.setattr(F, "_page", lambda film, svg: _ORIGINAL_PAGE(film, svg).replace("animation-fill-mode:both!important", ""))
+    f = _film()
+    f["scenes"][0]["svg"], f["scenes"][0]["seconds"] = _STACKED, 6.0
+    found = await F.inspect(f, [0])
+    if not found:
+        pytest.skip("no browser here")
+    assert any("drawn on top of each other" in x for x in found[0])
+
+
+_ORIGINAL_PAGE = F._page
+
+
+async def test_a_scene_that_plays_badly_is_drawn_again_with_its_faults_and_kept_only_if_better(monkeypatch):
+    f = _film()
+    for s in f["scenes"]:
+        s["svg"] = None
+    asked = []
+
+    async def ask(system, user, **kw):
+        asked.append(user)
+        return _CLEAN if "faults" in user else _COVERED
+
+    async def inspect(film, indexes):
+        return {i: ['a shape covers the words "X" (at 1.0 s)'] for i in indexes if "Workforce" in film["scenes"][i]["svg"]}
+
+    monkeypatch.setattr(F, "_ask", ask)
+    monkeypatch.setattr(F, "inspect", inspect)
+    await F.draw_missing(f)
+    assert all("Zero Data Leakage" in s["svg"] for s in f["scenes"])
+    assert sum('a shape covers the words "X"' in u for u in asked) == len(f["scenes"])

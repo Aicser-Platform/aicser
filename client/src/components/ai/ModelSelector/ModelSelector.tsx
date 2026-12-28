@@ -56,6 +56,10 @@ export interface ModelSelectorProps {
   persist?: boolean;
   /** Alias for persist — used by settings page */
   persistPreference?: boolean;
+  /** After the person picked a different model and it was saved (never on load). */
+  onSaved?: (modelId: string) => void;
+  /** The pick could not be saved. */
+  onSaveFailed?: () => void;
   /** Increment to refetch models (e.g. after saving a provider API key in Settings) */
   reloadNonce?: number;
     /** Chat composer: pill shape + chevron (compact toolbar) */
@@ -217,6 +221,8 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
   dropdownWidth,
   persist = false,
   persistPreference = false,
+  onSaved,
+  onSaveFailed,
   reloadNonce = 0,
     composerEmbed = false,
 }) => {
@@ -345,6 +351,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
   const onSelect = async (modelId: string) => {
     // Strip labelInValue wrapper if Select returns an object
     const id = typeof modelId === 'object' ? (modelId as any).value : modelId;
+    if (id === selectedModel) return; // picking the current model again changes nothing
     setSelectedModel(id);
     handleChange?.(id);
     if (id && id !== 'auto') void testModelConnection(id);
@@ -367,8 +374,9 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ model_id: id }),
         });
+        onSaved?.(id);
       } catch {
-        /* non-critical */
+        onSaveFailed?.();
       }
     }
   };

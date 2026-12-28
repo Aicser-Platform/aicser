@@ -1,5 +1,7 @@
 'use client';
 
+import { loginHref } from '@/lib/returnTo';
+import { DataFreshnessBadge } from '../DataFreshnessBadge';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -51,7 +53,13 @@ import { HOME_PAGE_ID, resolveNavigation, type DashboardNavigation } from '../..
 import { widgetInsightsFromWidgets } from '../../utils/dashboardExecutiveMeta';
 import '../AddDashboardDrawer.css';
 import type { LayoutItem, WidgetInstance } from '../../stores/useDashboardStore';
-import type { DashboardFilter } from '@/types/dashboard';
+import type {
+  DashboardFilter,
+  DashboardParameter,
+  DashboardViewState,
+  ParameterValues,
+} from '@/types/dashboard';
+import { DashboardViewsMenu } from '../DashboardViewsMenu';
 import { exportDashboardCanvas, printDashboardOnly } from '../../services/exportDashboardService';
 import { exportCSV } from '../../services/exportChartDataService';
 import { useSubscriptionStore } from '@/stores/useSubscriptionStore';
@@ -110,6 +118,19 @@ type Props = {
   autoRefreshMinutes?: number;
   onAutoRefreshIntervalChange?: (minutes: number) => void;
   lastRefreshedLabel?: string;
+  /** The dashboard's parameters, shown with its filters. */
+  parameters?: DashboardParameter[];
+  parameterValues?: ParameterValues;
+  onParameterChange?: (id: string, values: Array<string | number>) => void;
+  loadParameterOptions?: (id: string) => Promise<Array<string | number>>;
+  /** Saved views (signed-in viewers of a shared dashboard). */
+  views?: {
+    getState: () => DashboardViewState;
+    applyState: (state: DashboardViewState) => void;
+    ready: boolean;
+    initialViewId?: string | null;
+    openDefault?: boolean;
+  };
   /** Embed only: what visitors may save (the embed's download setting). Default none. */
   download?: 'none' | 'image' | 'data';
   /** Embed only: an export the host page asked for (SDK exportImage); a new nonce runs it. */
@@ -135,6 +156,11 @@ export function DashboardViewerShell({
   pageFilterFields = [],
   runtimeFilters,
   onRuntimeFiltersChange,
+  parameters = [],
+  parameterValues,
+  onParameterChange,
+  loadParameterOptions,
+  views,
   onCrossFilter,
   widgets,
   layout,
@@ -193,7 +219,7 @@ export function DashboardViewerShell({
   const refreshRef = useRef(onManualRefresh);
   refreshRef.current = onManualRefresh;
   const widgetInsights = useMemo(() => widgetInsightsFromWidgets(widgets), [widgets]);
-  const hasConfiguredFilters = combinedFiltersConfig.length > 0;
+  const hasConfiguredFilters = combinedFiltersConfig.length > 0 || (parameters.length > 0 && !!onParameterChange);
   const dataFreshnessHint =
     lastRefreshedLabel && autoRefreshMinutes === 0 ? lastRefreshedLabel : null;
 
@@ -261,7 +287,7 @@ export function DashboardViewerShell({
     if (isAuthenticated) {
       navigateToStudio(meta.id, activePageId);
     } else {
-      router.push('/login');
+      router.push(loginHref());
     }
   }, [isAuthenticated, router, meta.id, activePageId]);
 
@@ -291,6 +317,18 @@ export function DashboardViewerShell({
             </div>
           </div>
           <div className="shared-dashboard-header-right">
+            {views ? (
+              <DashboardViewsMenu
+                dashboardId={dashboardId}
+                getState={views.getState}
+                applyState={views.applyState}
+                canShare={false}
+                ready={views.ready}
+                initialViewId={views.initialViewId}
+                openDefault={views.openDefault}
+              />
+            ) : null}
+            <DataFreshnessBadge dashboardId={dashboardId} refreshKey={refreshing} />
             {onManualRefresh && (
               <div className="shared-dashboard-refresh-wrap">
                 <DropdownMenu>
@@ -482,6 +520,10 @@ export function DashboardViewerShell({
                 filters={combinedFiltersConfig}
                 runtimeFilters={runtimeFilters}
                 onChange={onRuntimeFiltersChange}
+                parameters={parameters}
+                parameterValues={parameterValues}
+                onParameterChange={onParameterChange}
+                loadParameterOptions={loadParameterOptions}
                 fetchOptions={fetchFilterOptions}
                 fetchFieldStats={fetchFilterFieldStats}
                 minimal

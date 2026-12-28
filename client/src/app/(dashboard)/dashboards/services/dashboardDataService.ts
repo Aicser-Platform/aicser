@@ -3,7 +3,7 @@ import { partitionSeriesData } from '../utils/chartDataProcessing';
 import { buildDrillContext } from '../utils/drillDownHelpers';
 import { mergeFilterConfigs } from '../utils/filterConfigMerge';
 import { resolveRuntimeFiltersForWidget, type RuntimeFilter } from '../utils/filterOperators';
-import type { DashboardFilter } from '@/types/dashboard';
+import type { DashboardFilter, ParameterValues } from '@/types/dashboard';
 import type { WidgetInstance, WidgetDrillState } from '../stores/useDashboardStore';
 
 export type ChartAccessOpts = { embedToken?: string };
@@ -31,8 +31,10 @@ export async function fetchWidgetChartData(params: {
   filterConfigs: DashboardFilter[];
   drillState?: WidgetDrillState | null;
   accessOpts?: ChartAccessOpts;
+  /** The dashboard parameters' picked values; the server fills the defaults for the rest. */
+  parameters?: ParameterValues;
 }) {
-  const { dashboardId, widget, runtimeFilters, filterConfigs, drillState, accessOpts } = params;
+  const { dashboardId, widget, runtimeFilters, filterConfigs, drillState, accessOpts, parameters } = params;
   if (!widget.chartId) {
     throw new Error('Widget has no chartId');
   }
@@ -40,10 +42,12 @@ export async function fetchWidgetChartData(params: {
   const scoped = scopedRuntimeFiltersForWidget(widget, runtimeFilters, filterConfigs);
   const drillContext = buildDrillContext(widget, drillState ?? null);
 
+  const hasParameters = !!parameters && Object.keys(parameters).length > 0;
   const response =
-    scoped.length > 0 || drillContext
+    scoped.length > 0 || drillContext || hasParameters
       ? await chartService.executeChartWithFilters(dashboardId, widget.chartId, scoped, {
           drillContext,
+          parameters,
           ...accessOpts,
         })
       : await chartService.executeChart(dashboardId, widget.chartId, accessOpts);
@@ -51,10 +55,6 @@ export async function fetchWidgetChartData(params: {
   return {
     chartData: partitionSeriesData(response.data, widget),
     chartOptions: response.chart?.chartOptions as Record<string, unknown> | undefined,
-    // Present when a runtime filter this widget was scoped to got silently
-    // dropped server-side (e.g. an unsupported raw-SQL filter) rather than
-    // applied — the caller decides how to surface this (toast, banner).
-    filterWarnings: response.filter_warnings,
     unappliedFilters: response.unapplied_filters,
   };
 }
@@ -83,6 +83,7 @@ export async function refreshWidgetsBatchData(params: {
   filterConfigs: DashboardFilter[];
   drillStateByWidget?: Record<string, WidgetDrillState | undefined>;
   accessOpts?: ChartAccessOpts;
+  parameters?: ParameterValues;
 }) {
   const items = buildBatchRefreshItems(
     params.widgets,
@@ -90,5 +91,8 @@ export async function refreshWidgetsBatchData(params: {
     params.filterConfigs,
     params.drillStateByWidget,
   );
-  return chartService.refreshDashboardCharts(params.dashboardId, items, params.accessOpts);
+  return chartService.refreshDashboardCharts(params.dashboardId, items, {
+    ...params.accessOpts,
+    parameters: params.parameters,
+  });
 }

@@ -32,6 +32,44 @@ def test_triggers_are_checked():
             T.clean(bad)
 
 
+def test_a_trigger_can_hand_the_task_to_an_assistant():
+    t = T.clean({"event_type": "alert.fired", "action": {"kind": "agent", "goal": "Look into it", "agent_id": "a1"}})
+    assert t["action"]["agent_id"] == "a1"
+    assert "agent_id" not in T.clean({"event_type": "alert.fired", "action": {"kind": "agent", "goal": "Look into it"}})["action"]
+
+
+@pytest.mark.asyncio
+async def test_an_assistant_that_only_answers_or_isnt_theirs_doesnt_take_the_task(monkeypatch):
+    from fastapi import HTTPException
+
+    from src.core.ee_import_alias import install
+
+    install()  # as at start-up: src.enterprise.* reaches the same modules as ee.*
+    from src.enterprise.modules.embed import agents as A
+
+    class _DB:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+    monkeypatch.setattr(T, "async_session", lambda: _DB())
+    scopes = {"answers": {"id": "a1", "name": "Help", "abilities": {"actions": False}},
+              "acts": {"id": "a2", "name": "Ops", "abilities": {"actions": True}, "project_id": "p1"}}
+
+    async def run_scope(db, agent_id, user_id, org):
+        if agent_id not in scopes:
+            raise HTTPException(status_code=404, detail="no")
+        return scopes[agent_id]
+
+    monkeypatch.setattr(A, "run_scope", run_scope)
+    assert await T._assistant_context("missing", "u", "o") is None
+    assert await T._assistant_context("answers", "u", "o") is None
+    ctx = await T._assistant_context("acts", "u", "o")
+    assert ctx["agent_id"] == "a2" and ctx["_project_id"] == "p1" and ctx["max_tier"] == A.ACTIONS_MAX_TIER
+
+
 @pytest.mark.asyncio
 async def test_a_trigger_fires_once_per_event_and_never_loops(monkeypatch):
     trig = {"id": "00000000-0000-0000-0000-000000000001", "name": "Follow up", "event_type": "agent.run.finished",

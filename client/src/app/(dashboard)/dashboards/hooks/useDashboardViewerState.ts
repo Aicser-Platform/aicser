@@ -16,6 +16,14 @@ import {
   type RuntimeFilter,
 } from '../utils/filterOperators';
 import { getAffectedWidgetIds } from '../utils/affectedWidgetIds';
+import {
+  decodeParametersParam,
+  effectiveParameterValues,
+  encodeParametersParam,
+  readParameters,
+  widgetParameterIds,
+} from '../utils/dashboardParameters';
+import type { DashboardParameter, DashboardViewState, ParameterValues } from '@/types/dashboard';
 import { mergeFilterConfigs, mergeFilterDefaults } from '../utils/filterConfigMerge';
 import { partitionSeriesData } from '../utils/chartDataProcessing';
 import { executiveMetaFromConfig } from '../utils/dashboardExecutiveMeta';
@@ -35,7 +43,7 @@ import type { DashboardFilter } from '@/types/dashboard';
 import type { DashboardPageItem } from '../components/DashboardPageTabs';
 import type { LayoutItem, WidgetInstance } from '../stores/useDashboardStore';
 import type { DashboardViewerMeta } from '../components/viewer/DashboardViewerShell';
-import { normalizeDashboardFilters } from '../utils/normalizeDashboardFilters';
+import { dashboardConfigFilters, normalizeDashboardFilters } from '../utils/normalizeDashboardFilters';
 
 export type DashboardViewerMode = 'auth' | 'embed';
 
@@ -79,6 +87,7 @@ export function useDashboardViewerState(
   const searchParams = useSearchParams();
   const pageIdParam = searchParams?.get('page') || searchParams?.get('page_id') || '';
   const filtersParam = searchParams?.get('filters') || '';
+  const parametersParam = searchParams?.get('params') || '';
   const embedToken = embedTokenOption || searchParams?.get('token') || '';
   const accessOpts = useMemo(() => (embedToken ? { embedToken } : undefined), [embedToken]);
 
@@ -88,6 +97,9 @@ export function useDashboardViewerState(
   const [globalFilters, setGlobalFilters] = useState<DashboardFilter[]>([]);
   const [pageFilters, setPageFilters] = useState<DashboardFilter[]>([]);
   const [runtimeFilters, setRuntimeFilters] = useState<RuntimeFilter[]>([]);
+  const [parameters, setParameters] = useState<DashboardParameter[]>([]);
+  const [parameterValues, setParameterValues] = useState<ParameterValues>(() => decodeParametersParam(parametersParam));
+  const parameterValuesRef = useRef(parameterValues);
   const [pages, setPages] = useState<DashboardPageItem[]>([]);
   const [activePageId, setActivePageId] = useState<string | null>(pageIdParam || null);
   const [defaultPageId, setDefaultPageId] = useState<string | null>(null);
@@ -132,12 +144,13 @@ export function useDashboardViewerState(
       );
 
       try {
-        const { chartData, chartOptions, filterWarnings } = await fetchWidgetChartData({
+        const { chartData, chartOptions } = await fetchWidgetChartData({
           dashboardId,
           widget,
           runtimeFilters,
           filterConfigs: combinedFiltersConfig,
           accessOpts,
+          parameters: parameterValuesRef.current,
         });
         setWidgets((prev) =>
           prev.map((w) =>
@@ -148,7 +161,6 @@ export function useDashboardViewerState(
                   chartOptions: chartOptions
                     ? { ...(w.chartOptions || {}), ...chartOptions }
                     : w.chartOptions,
-                  filterWarnings,
                   isLoading: false,
                   error: null,
                 }
@@ -187,6 +199,7 @@ export function useDashboardViewerState(
           runtimeFilters,
           filterConfigs: combinedFiltersConfig,
           accessOpts,
+          parameters: parameterValuesRef.current,
         });
 
         setWidgets((prev) =>
@@ -199,7 +212,6 @@ export function useDashboardViewerState(
             return {
               ...w,
               chartData: partitionSeriesData(result.data!, w),
-              filterWarnings: result.filter_warnings,
               unappliedFilters: result.unapplied_filters,
               isLoading: false,
               error: null,
@@ -273,8 +285,9 @@ export function useDashboardViewerState(
           navigation: navigationFromConfig(cfg),
           brand: branding?.logo_url || branding?.name ? { name: branding?.name ?? undefined, logoUrl: branding?.logo_url ?? undefined } : undefined,
         });
-        const gf = normalizeDashboardFilters(cfg.global_filters, filterDataContext);
+        const gf = dashboardConfigFilters(cfg, filterDataContext);
         setGlobalFilters(gf);
+        setParameters(readParameters(cfg));
 
         if (!filtersParam) {
           const defaults = await anchorRelativeDateDefaults(gf, buildDefaultRuntimeFilters(gf), (f) =>
@@ -355,9 +368,13 @@ export function useDashboardViewerState(
     setIsLoading(true);
     setError(null);
     try {
-      const data = await fetchEmbedDashboardPayload(dashboardId, { token: embedToken || undefined });
+      const data = await fetchEmbedDashboardPayload(dashboardId, {
+        token: embedToken || undefined,
+        parameters: parameterValuesRef.current,
+      });
       const cfg = data.config || {};
-      const gf = normalizeDashboardFilters(data.global_filters || cfg.global_filters);
+      setParameters(readParameters({ parameters: data.parameters }));
+      const gf = dashboardConfigFilters({ ...cfg, global_filters: data.global_filters || cfg.global_filters });
       setGlobalFilters(gf);
       const execMeta = executiveMetaFromConfig(cfg);
       setMeta({
@@ -515,7 +532,7 @@ export function useDashboardViewerState(
   }, [mode, isLoading, meta, visibleLayout, onResize]);
 
   const syncUrl = useCallback(
-    (nextPageId: string | null, filters: RuntimeFilter[]) => {
+    (nextPageId: string | null, filters: RuntimeFilter[], picked?: ParameterValues) => {
       if (!urlSyncBasePath) return;
       const params = new URLSearchParams(searchParams?.toString() || '');
       params.set('id', dashboardId);
@@ -523,9 +540,12 @@ export function useDashboardViewerState(
       else params.delete('page');
       if (filters.length) params.set('filters', encodeURIComponent(JSON.stringify(filters)));
       else params.delete('filters');
+      const encodedParameters = encodeParametersParam(parameters, picked ?? parameterValuesRef.current);
+      if (encodedParameters) params.set('params', encodedParameters);
+      else params.delete('params');
       router.replace(`${urlSyncBasePath}?${params.toString()}`, { scroll: false });
     },
-    [dashboardId, router, searchParams, urlSyncBasePath],
+    [dashboardId, router, searchParams, urlSyncBasePath, parameters],
   );
 
   const postEmbedNavigate = useCallback((filters: RuntimeFilter[]) => {
@@ -543,6 +563,67 @@ export function useDashboardViewerState(
   );
 
   const handleCrossFilter = useDashboardCrossFilter(runtimeFilters, handleRuntimeChange);
+
+  const shownParameterValues = useMemo(
+    () => effectiveParameterValues(parameters, parameterValues),
+    [parameters, parameterValues],
+  );
+
+  /** A new value reruns the widgets that use it (every data widget where the SQL isn't known, as in embeds). */
+  const handleParameterChange = useCallback(
+    (id: string, values: Array<string | number>) => {
+      const next = { ...parameterValuesRef.current, [id]: values };
+      parameterValuesRef.current = next;
+      setParameterValues(next);
+      syncUrl(activePageId, runtimeFilters, next);
+      const targets = widgets.filter((w) => {
+        if (!isDataWidget(w)) return false;
+        const ids = widgetParameterIds(w.chartOptions);
+        return mode === 'embed' ? true : ids.includes(id);
+      });
+      if (targets.length) void executeWidgetsBatch(targets);
+    },
+    [activePageId, runtimeFilters, syncUrl, widgets, mode, executeWidgetsBatch],
+  );
+
+  const viewRefreshRef = useRef(false);
+
+  /** What a saved view keeps of the screen now, and putting one back. */
+  const currentViewState = useCallback(
+    (): DashboardViewState => ({
+      parameters: parameterValuesRef.current,
+      filters: runtimeFilters,
+      ...(activePageId ? { page_id: activePageId } : {}),
+    }),
+    [runtimeFilters, activePageId],
+  );
+
+  const applyViewState = useCallback(
+    (view: DashboardViewState) => {
+      const picked = view.parameters ?? {};
+      parameterValuesRef.current = picked;
+      setParameterValues(picked);
+      const filters = (view.filters ?? []) as RuntimeFilter[];
+      const page = view.page_id && pages.some((p) => p.id === view.page_id) ? view.page_id : activePageId;
+      setRuntimeFilters(filters);
+      if (page !== activePageId) setActivePageId(page);
+      syncUrl(page, filters, picked);
+      // Every widget reruns once the new filters are in place (parameters reach widgets filters don't).
+      viewRefreshRef.current = true;
+    },
+    [pages, activePageId, syncUrl],
+  );
+
+  useEffect(() => {
+    if (!viewRefreshRef.current) return;
+    viewRefreshRef.current = false;
+    void executeWidgetsBatch(widgets.filter(isDataWidget));
+  }, [executeWidgetsBatch, widgets, parameterValues]);
+
+  const loadParameterOptions = useCallback(
+    (id: string) => chartService.getParameterOptions(dashboardId, id, accessOpts),
+    [dashboardId, accessOpts],
+  );
 
   const handlePageSelect = useCallback(
     (nextPageId: string) => {
@@ -633,6 +714,15 @@ export function useDashboardViewerState(
     combinedFiltersConfig,
     pageFilterFields,
     runtimeFilters,
+    parameters,
+    parameterValues: shownParameterValues,
+    handleParameterChange,
+    loadParameterOptions,
+    currentViewState,
+    applyViewState,
+    viewsReady: !isLoading && Boolean(meta),
+    initialViewId: searchParams?.get('view') || null,
+    openDefaultView: !searchParams?.get('view') && !filtersParam && !parametersParam,
     visibleWidgets,
     visibleLayout,
     isLoading,

@@ -37,10 +37,13 @@ export function useFilterOptionsLoader(
     normalizeFilterOptions(opts?.staticOptions || []),
   );
   const [loading, setLoading] = useState(false);
+  // The values could not be read: said so, with a retry, never shown as a filter without values.
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
     if (!enabled || !fetchOptions || !field || !dataSourceId) return;
     setLoading(true);
+    setFailed(false);
     try {
       const values = normalizeFilterOptions(
         unwrapFilterOptionsResponse(
@@ -55,6 +58,7 @@ export function useFilterOptionsLoader(
       setOptions(values.length ? values : fallback);
     } catch {
       setOptions(normalizeFilterOptions(opts?.staticOptions || []));
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -64,5 +68,5 @@ export function useFilterOptionsLoader(
     void load();
   }, [load]);
 
-  return { options, loading, key, reload: load };
+  return { options, loading, failed, key, reload: load };
 }

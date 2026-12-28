@@ -14,6 +14,7 @@ from src.db.session import get_async_session
 from src.modules.authentication.deps.auth_bearer import JWTCookieBearer
 from src.modules.authentication.rbac.guard import require_permission
 from src.modules.data.services.governed_sql import Caller, caller_from_token, load_source_for
+from src.modules.semantic_domains import registry
 from src.modules.semantic_domains.models import SemanticDomain, SemanticDomainSource
 
 router = APIRouter()
@@ -112,12 +113,14 @@ async def create_domain(req: DomainIn, current_token: Union[str, dict] = Depends
                         db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
     caller = await _caller(current_token, db, x_org)
     await _can_edit(caller)
-    exists = (await db.execute(select(SemanticDomain.id).where(_org_filter(caller), SemanticDomain.name == req.name.strip()))).first()
-    if exists:
+    name = registry.clean(req.name)
+    if not name:
+        raise HTTPException(status_code=400, detail="A domain needs a name.")
+    if await registry.find(db, caller.organization_id, name) is not None:
         raise HTTPException(status_code=409, detail="A domain with this name already exists.")
     domain = SemanticDomain(
         organization_id=_uuid(caller.organization_id),
-        name=req.name.strip(),
+        name=name,
         description=req.description,
         is_core=req.is_core,
         steward_ids=req.steward_ids,
@@ -140,11 +143,16 @@ async def update_domain(domain_id: str, req: DomainPatch, current_token: Union[s
     await _can_edit(caller)
     domain = await _load(db, domain_id, caller)
     if req.name is not None:
-        taken = (await db.execute(select(SemanticDomain.id).where(
-            _org_filter(caller), SemanticDomain.name == req.name.strip(), SemanticDomain.id != domain.id))).first()
-        if taken:
+        name = registry.clean(req.name)
+        if not name:
+            raise HTTPException(status_code=400, detail="A domain needs a name.")
+        taken = await registry.find(db, caller.organization_id, name)
+        if taken is not None and taken.id != domain.id:
             raise HTTPException(status_code=409, detail="A domain with this name already exists.")
-        domain.name = req.name.strip()
+        if name != domain.name:
+            # What the catalog and glossary filed under the old name follows the domain.
+            await registry.rename_references(db, caller.organization_id, domain.name, name)
+            domain.name = name
     if req.description is not None:
         domain.description = req.description
     if req.steward_ids is not None:
@@ -165,6 +173,8 @@ async def delete_domain(domain_id: str, current_token: Union[str, dict] = Depend
     caller = await _caller(current_token, db, x_org)
     await _can_edit(caller)
     domain = await _load(db, domain_id, caller)
+    # Filed assets and terms become unfiled; master entities lose their domain with the row (ON DELETE SET NULL).
+    await registry.rename_references(db, caller.organization_id, domain.name, None)
     await db.delete(domain)
     await db.commit()
 

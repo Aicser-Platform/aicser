@@ -60,8 +60,12 @@ def _build_payload(
     locked_filters: Optional[List[Dict[str, Any]]] = None,
     download: str = "none",
     once: bool = False,
+    view_state: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     extra: Dict[str, Any] = {"locked_filters": locked_filters} if locked_filters else {}
+    if view_state:
+        # A saved view this render shows (a scheduled report): signed here, so a page can't change it.
+        extra["view_state"] = view_state
     if download != "none":
         extra["download"] = download
     if once:
@@ -137,8 +141,10 @@ async def create_embed_token(
     expires_in_minutes: Optional[int] = None,
     kind: str = "manual",
     download: str = "none",
+    view_state: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """``locked_filters`` pin every query made with this token to one of the host app's customers
+    """``view_state`` (Aicser's own renders only): the parameters, filters and page the render shows.
+    ``locked_filters`` pin every query made with this token to one of the host app's customers
     (see embed/locked_filters.py). ``kind="signed"`` marks short-lived tokens minted by a host
     server per end user; they open once, and expired ones are pruned so the list can't grow
     without bound. ``download`` is what visitors may save: nothing, a picture, or the data
@@ -184,6 +190,7 @@ async def create_embed_token(
         locked_filters=[{"field": f["field"], "value": f["values"]} for f in locked] or None,
         download=download,
         once=kind == "signed",
+        view_state=view_state if kind == "export" else None,
     )
     signed = sign_embed_token(payload)
 
@@ -326,6 +333,7 @@ async def verify_embed_token(
         "theme": record.get("theme"),
         "download": payload.get("download") or "none",
         "locked": bool(payload.get("locked_filters")),
+        "view_state": payload.get("view_state") if isinstance(payload.get("view_state"), dict) else None,
         "session": bool(payload.get("ses")),
     }
 

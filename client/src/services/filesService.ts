@@ -112,6 +112,9 @@ const q = (projectId: string | null, extra: Record<string, string> = {}) => {
   return s ? `?${s}` : '';
 };
 
+/** An upload in the bin (deleted on the web, in Aicser Desktop or from a file manager). */
+export type DeletedFile = { id: string; name: string; ext: string; size: number; folder_id: string | null; deleted_at: string | null; mine: boolean };
+
 export const filesService = {
   upload(files: File[], projectId: string | null, folderId?: string | null, kind?: FileLane): Promise<{ items: (WorkspaceFile & { error?: string })[] }> {
     const form = new FormData();
@@ -130,6 +133,9 @@ export const filesService = {
     fetchApi<WorkspaceFile>(`/api/files/${encodeURIComponent(id)}/reprocess${q(projectId)}`, { method: 'POST' }),
   remove: (id: string, projectId: string | null) =>
     fetchApi(`/api/files/${encodeURIComponent(id)}${q(projectId)}`, { method: 'DELETE' }),
+  /** Uploads in the bin, newest first. */
+  bin: (projectId: string | null) =>
+    fetchApi<{ items: DeletedFile[] }>(`/api/files/bin${q(projectId)}`),
   restore: (id: string, projectId: string | null) =>
     fetchApi(`/api/files/${encodeURIComponent(id)}/restore${q(projectId)}`, { method: 'POST' }),
   original: (id: string, projectId: string | null, inline = false) =>

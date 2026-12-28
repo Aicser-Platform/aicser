@@ -183,6 +183,8 @@ _ACTIVE_SQL: Dict[str, str] = {
              "AND (COALESCE(settings->'ops'->>'retrain', 'off') <> 'off' OR COALESCE(settings->'ops'->'score'->>'schedule', 'off') <> 'off')",
     "decision": "SELECT count(*) FROM ai_decision_definitions WHERE organization_id::text = :o AND is_active "
                 "AND COALESCE(output->>'schedule', 'off') <> 'off' AND id::text <> :skip",
+    "refresh": "SELECT count(*) FROM data_source_refresh WHERE organization_id::text = :o AND enabled AND rule IS NOT NULL "
+               "AND data_source_id <> :skip",
 }
 
 # kind -> SQL summing this organization's run minutes since :since.

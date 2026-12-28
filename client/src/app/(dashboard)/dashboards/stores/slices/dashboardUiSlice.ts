@@ -19,6 +19,8 @@ export type DashboardUiSlice = {
   setCanvasZoom: (zoom: number) => void;
   setStudioMode: (mode: StudioMode) => void;
   toggleWidgetInSelection: (id: string) => void;
+  /** These widgets, and only these, are selected (a box dragged around them). */
+  selectWidgets: (ids: string[]) => void;
   clearMultiSelection: () => void;
 };
 
@@ -53,6 +55,8 @@ export const createDashboardUiSlice: StateCreator<StoreWithUi, [], [], Dashboard
     }),
 
   clearMultiSelection: () => set({ selectedWidgetIds: new Set<string>() }),
+
+  selectWidgets: (ids) => set({ selectedWidgetIds: new Set(ids) }),
 
   setStudioMode: (mode) => {
     const activeId = get().activeDashboardId;

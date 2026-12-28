@@ -121,6 +121,13 @@ async def login(body: LoginRequest, request: Request, response: Response, db: As
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
                             detail="Invalid email or password")
     await login_guard.clear(body.email, ip)
+    from src.shared.security_policy import account_off
+
+    if account_off(getattr(user, "is_active", None), getattr(user, "status", None)):
+        await log_audit_event("login_blocked", category="security", user_id=str(user.id), action="login", ip_address=ip,
+                              metadata={"reason": "account_disabled"})
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="This account is switched off. Contact your administrator or Aicser support.")
 
     # 2FA accounts: password alone isn't enough yet. Don't issue a session token
     # or set the auth cookie -- hand back a short-lived pending-login token the

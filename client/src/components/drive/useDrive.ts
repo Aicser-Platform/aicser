@@ -125,16 +125,22 @@ export function useDrive() {
       const listing = qc.getQueryData<DriveListing>(filesKey);
       const inside = (listing?.files ?? []).filter((f) => f.folder_id === folder.id);
       const children = all.filter((f) => f.parent_id === folder.id);
-      await folderService.remove(folder.id, projectId);
-      return { folder, inside, children };
+      const out = await folderService.remove(folder.id, projectId);
+      return { folder, inside, children, binId: out?.bin_id };
     },
-    onSuccess: ({ folder, inside, children }) => {
+    onSuccess: ({ folder, inside, children, binId }) => {
       refresh();
       toast(`Folder "${folder.name}" deleted. Its files are kept.`, {
         action: {
           label: 'Undo',
           onClick: () =>
             void (async () => {
+              // The server's folder bin puts it back as it was; older servers: made again here.
+              if (binId) {
+                await folderService.restore(binId, projectId);
+                refresh();
+                return;
+              }
               const again = await folderService.create(folder.name, projectId, folder.parent_id);
               await Promise.all([
                 ...children.map((c) => folderService.move(c.id, again.id, projectId)),

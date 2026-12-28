@@ -11,6 +11,7 @@ from pathlib import Path
 
 EXPECTED_TEMPLATE_IDS = {
     "banking_portfolio_overview",
+    "ecommerce_store_sales",
     "insurance_claims_performance",
     "education_enrollment_health",
     "energy_consumption_operations",
@@ -19,6 +20,7 @@ EXPECTED_TEMPLATE_IDS = {
 
 EXPECTED_DOMAINS = {
     "banking",
+    "ecommerce",
     "insurance",
     "education",
     "energy",
@@ -81,7 +83,7 @@ def _extract_template_registry() -> dict:
 def test_template_catalog_has_expected_templates_and_domains():
     registry = _extract_template_registry()
 
-    assert len(registry) == 5, f"Expected 5 templates, got {len(registry)}: {list(registry)}"
+    assert len(registry) == 6, f"Expected 6 templates, got {len(registry)}: {list(registry)}"
     assert set(registry.keys()) == EXPECTED_TEMPLATE_IDS
 
     templates = list(registry.values())

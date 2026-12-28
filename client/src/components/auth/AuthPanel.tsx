@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, type ReactNode } from 'react';
+import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { Eye, EyeOff, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -9,6 +9,7 @@ import { TelegramLoginButton } from '@/components/auth/TelegramLoginButton';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { getDefaultAppPath } from '@/utils/appPaths';
+import { holdReturnPath, safeReturnPath, takeReturnPath } from '@/lib/returnTo';
 import { MARKETING_HOME_URL, PRIVACY_URL, TERMS_URL } from '@/constants/legalUrls';
 import { PasswordStrengthMeter } from '@/components/auth/PasswordStrengthMeter';
 import type { SupabaseOAuthProvider } from '@/ee';
@@ -129,9 +130,6 @@ function PasswordInput({
   );
 }
 
-const isSafePath = (path: string | null | undefined): path is string =>
-  Boolean(path && path.startsWith('/') && !path.startsWith('//'));
-
 export interface AuthPanelProps {
   /** 'page': the /login page (reads ?next= and ?mode=, finishes SSO redirects). 'modal': inside AuthModal. */
   variant?: 'page' | 'modal';
@@ -153,8 +151,18 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
   const ts = useTranslations('sandbox');
   const searchParams = useSearchParams();
   const nextParam = inModal ? nextProp : searchParams?.get('next');
-  const safeNext = isSafePath(nextParam) ? nextParam : null;
+  // The page a shared link or an invitation was opening, from ?next= or held before leaving to sign in elsewhere
+  // (Google, Microsoft, Keycloak and email confirmations come back to /login without it).
+  const [held, setHeld] = useState<string | null>(null);
+  const heldRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (inModal) return;
+    heldRef.current = takeReturnPath();
+    setHeld(heldRef.current);
+  }, [inModal]);
+  const safeNext = safeReturnPath(nextParam) ?? held;
   const destination = safeNext ?? getDefaultAppPath();
+  const destinationNow = () => safeReturnPath(nextParam) ?? heldRef.current ?? getDefaultAppPath();
   // A modal sign-in reloads into the destination, so every store starts from the new account.
   const goTo = (path: string) => (inModal ? window.location.assign(path) : router.push(path));
   // Keeping a trial workspace: any sign-in here ends on /keep-workspace (sandboxClaim).
@@ -206,9 +214,7 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
   // The page leaves once someone is signed in. Not the modal: a trial guest is signed in already.
   useEffect(() => {
     if (inModal || authLoading || !isAuthenticated) return;
-    const next = searchParams?.get('next');
-    const dest = next && next.startsWith('/') && !next.startsWith('//') ? next : getDefaultAppPath();
-    router.replace(dest);
+    router.replace(safeReturnPath(searchParams?.get('next')) ?? heldRef.current ?? getDefaultAppPath());
   }, [inModal, authLoading, isAuthenticated, router, searchParams]);
 
   useEffect(() => {
@@ -225,7 +231,7 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
     complete.then(async (handleCallback) => {
       try {
         await handleCallback(code);
-        router.push(getDefaultAppPath());
+        router.push(heldRef.current ?? getDefaultAppPath());
       } catch {
         clearLoginError();
       } finally {
@@ -341,6 +347,7 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
         if (signupResult?.is_verified) {
           goTo(destination);
         } else {
+          holdReturnPath(destination); // the confirmation link opens /login in a new tab
           setSignupMessage(signupResult?.message ?? 'Check your email to confirm your account.');
         }
         return;
@@ -411,6 +418,7 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
       // A trial guest leaving for Google signs out of the trial first, or the return to /login would
       // find them signed in and skip finishing the new sign-in. Their work waits on the claim ticket.
       if (inModal && useAuth.getState().isAuthenticated) await useAuth.getState().logout();
+      holdReturnPath(destinationNow());
       const mod = await import('@/ee-lazy/loginWithSupabaseOAuth');
       await mod.loginWithSupabaseOAuth(provider, inModal ? destination : undefined);
     } catch {
@@ -646,6 +654,7 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
                 disabled={ssoLoading}
                 onClick={async () => {
                   setSsoLoading(true);
+                  holdReturnPath(destinationNow());
                   try {
                     if (IS_ENTRA_SSO) {
                       const mod = await import('@/ee-lazy/loginWithEntra');

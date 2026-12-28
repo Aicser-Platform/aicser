@@ -139,6 +139,9 @@ export function AppSidebar() {
   const { items, defaultFolded, viewsOnly, essentialsOnly, toggleAllTools } = useSidebarItems();
   // A page that opens as a tab of another (alerts in the AI team, pipelines in Prepare…) highlights its host.
   const selected = hostedSelectedKey(selectedKey, items);
+  const billingListed = items.some(
+    (i) => (i.kind === 'link' && i.key === 'billing') || (i.kind === 'section' && i.children.some((c) => c.key === 'billing')),
+  );
   const brand = isEnterpriseEdition ? tCommon('brand_name') : `${tCommon('brand_name')} Community`;
 
   // The person's own folding (remembered) over the role default; the section holding the current page stays open.
@@ -245,7 +248,8 @@ export function AppSidebar() {
           </button>
         ) : null}
         <SidebarMenu>
-          <NavMenuItem link={settings} active={selected === 'settings' || selected === 'billing'} />
+          {/* Billing is a Settings page: Settings lights for it only when Billing has no entry of its own. */}
+          <NavMenuItem link={settings} active={selected === 'settings' || (selected === 'billing' && !billingListed)} />
         </SidebarMenu>
       </SidebarFooter>
       <SidebarRail label={tHeader('collapse_sidebar')} />

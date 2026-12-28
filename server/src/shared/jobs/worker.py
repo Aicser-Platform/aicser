@@ -39,6 +39,10 @@ from arq.worker import func as arq_func
 import src.db.registry  # noqa: F401
 from src.shared.jobs.tasks import (
     dispatch_due_pipelines_job,
+    dispatch_due_source_refreshes_job,
+    refresh_data_source_job,
+    poll_partner_replies_job,
+    colleague_due_job,
     evaluate_alert_rules,
     run_plant_machine_health,
     compact_plant_lake,
@@ -60,6 +64,7 @@ from src.shared.jobs.tasks import (
     run_scheduled_ai_decisions,
     run_due_quality_tests,
     run_answer_accuracy_eval,
+    run_org_answer_eval,
     train_ml_model,
     retrain_scheduled_ml_models,
     run_notebook,
@@ -98,6 +103,7 @@ from src.shared.jobs.tasks import (
     run_file_extraction,
     fill_app_ai_fields,
     draft_semantic_model,
+    understand_data,
     export_workspace,
     send_work_digests,
     record_service_status,
@@ -158,6 +164,7 @@ _JOB_FUNCTIONS = [
     run_scheduled_ai_decisions,      # cron (hourly): scheduled AI decisions refresh their datasets (EE)
     run_due_quality_tests,           # cron (hourly): Catalog quality tests that are due (EE)
     run_answer_accuracy_eval,        # cron (nightly, opt-in) + on-demand: golden-set answer accuracy (EE)
+    run_org_answer_eval,             # on-demand: one organization's answers graded on its own cases (EE)
     train_ml_model,                  # on-demand: train one model version (EE Models)
     retrain_scheduled_ml_models,     # cron (hourly): scheduled model retraining (EE Models)
     run_notebook,                    # on-demand: one notebook run in the sandboxed runner (EE)
@@ -196,6 +203,7 @@ _JOB_FUNCTIONS = [
     run_file_extraction,             # on-demand: read one file's fields with an extraction template
     fill_app_ai_fields,              # on-demand: fill an app's AI fields after saves or on request (EE Apps)
     draft_semantic_model,            # on-demand: a new connection's starter semantic model (EE)
+    understand_data,                 # on-demand: one pass over new or changed data (roles, personal data, joins, model, suggestions)
     export_workspace,                # on-demand: a person's whole workspace as one zip in their Drive
     send_work_digests,               # cron (daily 01:00 UTC): My work digest emails (opt-in)
     record_service_status,           # cron (every minute): the status page's probes and down/up emails
@@ -205,6 +213,10 @@ _JOB_FUNCTIONS = [
     sync_salesforce_object,          # on-demand: pull one Salesforce object into a connected Postgres data source
     sync_hubspot_object,             # on-demand: pull one HubSpot object into a connected Postgres data source
     dispatch_due_pipelines_job,
+    dispatch_due_source_refreshes_job,  # cron (every minute): queue data source refreshes that are due
+    refresh_data_source_job,            # on-demand: one data source's structure, views and dashboards
+    poll_partner_replies_job,           # cron (every minute): partner companies' agents' replies
+    colleague_due_job,                  # cron (every minute): colleague requests' reminders and dates passed
 ]
 if _AI_JOB_FN is not None:
     _JOB_FUNCTIONS.append(_AI_JOB_FN)
@@ -223,6 +235,7 @@ _LONG_JOB_TIMEOUTS = {
     "run_agent_task": 2400,
     "index_large_schema": 6 * 3600,  # a million tables, read and embedded page by page
     "run_workbook": 900,
+    "refresh_data_source_job": 1800,  # re-runs every dashboard on the source
 }
 
 
@@ -402,6 +415,21 @@ class WorkerSettings:
             _FUNCTIONS_BY_NAME["dispatch_due_pipelines_job"],
             minute=set(range(60)),
             name="pipeline_schedule_dispatch",
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["dispatch_due_source_refreshes_job"],
+            minute=set(range(60)),
+            name="source_refresh_dispatch",
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["poll_partner_replies_job"],
+            minute=set(range(60)),
+            name="partner_reply_poll",
+        ),
+        cron(
+            _FUNCTIONS_BY_NAME["colleague_due_job"],
+            minute=set(range(60)),
+            name="colleague_due",
         ),
         cron(
             _FUNCTIONS_BY_NAME["run_due_notebook_schedules"],

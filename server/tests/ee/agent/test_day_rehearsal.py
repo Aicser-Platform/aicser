@@ -75,6 +75,11 @@ class Model:
                 "tool_calls": [{"id": f"c{next(self.ids)}", "name": n, "arguments": a} for n, a in calls]}
 
 
+async def _no_cap(run):
+    """No organization settings in these tests: tasks have no spending limit unless a test sets one."""
+    return None
+
+
 @pytest.fixture
 async def world(monkeypatch):
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
@@ -137,6 +142,7 @@ async def world(monkeypatch):
     monkeypatch.setattr(L, "MODEL_RETRY_WAIT_S", 0)
     monkeypatch.setattr(L, "_charge", ok)
     monkeypatch.setattr(L, "_has_credits", ok)
+    monkeypatch.setattr(L, "_task_credit_cap", _no_cap)
     monkeypatch.setattr(L.M, "instructions_for", nothing)
     monkeypatch.setattr(L.M, "recall", none)
     for name in ("notify_waiting", "notify_finished", "notify_outage"):

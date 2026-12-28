@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Check, CircleCheck, CircleSlash, Download, MessageSquare, RotateCw, ScanText, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/aicser-ui/badge';
 import { Button } from '@/components/aicser-ui/button';
@@ -16,6 +16,7 @@ import { Segmented } from '@/components/aicser-ui/segmented';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/aicser-ui/sheet';
 import { Skeleton } from '@/components/aicser-ui/skeleton';
 import { cn } from '@/lib/ui/utils';
+import { UploadPreview } from './UploadPreview';
 import {
   type Extraction,
   type FileLane,
@@ -99,7 +100,7 @@ function PanelBody({ fileId, projectId }: Readonly<{ fileId: string; projectId: 
       </SheetHeader>
 
       <div className="grid flex-1 gap-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <Preview file={f} projectId={projectId} />
+        <UploadPreview file={f} projectId={projectId} />
         <div className="space-y-5 border-l-0 p-6 md:border-l">
           <section className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -165,40 +166,6 @@ export function StatusBadge({ status }: Readonly<{ status: string }>) {
   const t = useTranslations('files');
   const variant = status === 'failed' ? 'destructive' : status === 'needs_review' ? 'warning' : status === 'ready' || status === 'approved' ? 'secondary' : 'outline';
   return <Badge variant={variant}>{(t.has(`status.${status}`) ? t(`status.${status}`) : status)}</Badge>;
-}
-
-function Preview({ file, projectId }: Readonly<{ file: WorkspaceFile; projectId: string | null }>) {
-  const t = useTranslations('files');
-  const visual = /^(pdf|png|jpe?g|webp)$/i.test(file.ext);
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (!visual) return undefined;
-    let made: string | null = null;
-    let live = true;
-    void filesService.original(file.id, projectId, true).then(({ blob }) => {
-      if (!live) return;
-      made = URL.createObjectURL(file.ext.toLowerCase() === 'pdf' ? new Blob([blob], { type: 'application/pdf' }) : blob);
-      setUrl(made);
-    }, () => undefined);
-    return () => {
-      live = false;
-      if (made) URL.revokeObjectURL(made);
-    };
-  }, [file.id, file.ext, projectId, visual]);
-  if (!visual) {
-    return (
-      <div className="flex min-h-48 items-center justify-center bg-muted/40 p-6 text-sm text-muted-foreground">
-        {t('no_preview', { ext: file.ext.toUpperCase() })}
-      </div>
-    );
-  }
-  if (!url) return <Skeleton className="m-6 h-96" />;
-  return file.ext.toLowerCase() === 'pdf' ? (
-    <iframe title={file.name} src={url} className="h-[70vh] w-full bg-muted/40" />
-  ) : (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={url} alt={file.name} className="max-h-[70vh] w-full bg-muted/40 object-contain" />
-  );
 }
 
 function ReadFields({ file, projectId, onStarted }: Readonly<{ file: WorkspaceFile; projectId: string | null; onStarted: () => void }>) {

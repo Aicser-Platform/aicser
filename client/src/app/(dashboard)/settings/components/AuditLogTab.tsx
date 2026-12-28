@@ -37,6 +37,7 @@ function hasExpandableDetail(entry: AuditLogEntry): boolean {
     entry.resourceType ||
       entry.resourceId ||
       entry.orgId ||
+      entry.action ||
       (entry.metadata && Object.keys(entry.metadata).length > 0)
   );
 }
@@ -299,6 +300,8 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
         ? { key: 'resource', label: t('details_resource'), value: `${entry.resourceType}${entry.resourceId ? ` · ${entry.resourceId}` : ''}` }
         : null,
       entry.orgId ? { key: 'org', label: t('details_org'), value: entry.orgId } : null,
+      // The raw request stays here for whoever needs it; the table reads in words.
+      entry.action ? { key: 'request', label: t('col_action'), value: entry.action } : null,
     ].filter((item): item is { key: string; label: string; value: string } => item != null);
     return (
       <div className="flex flex-col gap-3 py-1">
@@ -314,7 +317,7 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
             <pre className="m-0 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded bg-muted p-2 font-mono text-xs">{metadataText}</pre>
           </div>
         ) : null}
-        {!entry.resourceType && !entry.resourceId && !entry.orgId && metadataEntries.length === 0 ? (
+        {!entry.resourceType && !entry.resourceId && !entry.orgId && !entry.action && metadataEntries.length === 0 ? (
           <p className="m-0 text-sm text-muted-foreground">{t('details_none')}</p>
         ) : null}
       </div>
@@ -387,7 +390,6 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
                       <TableHead>{t('col_time')}</TableHead>
                       <TableHead>{t('col_category')}</TableHead>
                       <TableHead>{t('col_event')}</TableHead>
-                      <TableHead>{t('col_action')}</TableHead>
                       <TableHead>{t('col_by')}</TableHead>
                       <TableHead>{t('col_user')}</TableHead>
                       <TableHead>{t('col_status')}</TableHead>
@@ -421,7 +423,6 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
                               <Badge variant={category.variant} className={category.className}>{entry.category || 'api'}</Badge>
                             </TableCell>
                             <TableCell className="max-w-xs truncate" title={entry.eventType || undefined}>{eventLabel(entry.eventType)}</TableCell>
-                            <TableCell className="max-w-xs truncate" title={entry.action || undefined}>{entry.action}</TableCell>
                             <TableCell>
                               <Badge variant={actor.variant} className={actor.className}>{t(`actor_${entry.actorKind || 'person'}`)}</Badge>
                             </TableCell>
@@ -442,7 +443,7 @@ export const AuditLogTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
                           </TableRow>
                           {expanded ? (
                             <TableRow>
-                              <TableCell colSpan={9} className="whitespace-normal bg-muted/50">
+                              <TableCell colSpan={8} className="whitespace-normal bg-muted/50">
                                 {renderExpandedDetail(entry)}
                               </TableCell>
                             </TableRow>

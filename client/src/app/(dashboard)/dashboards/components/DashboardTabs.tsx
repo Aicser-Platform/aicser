@@ -339,7 +339,6 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
         });
         await updateDashboardMeta(activeDashboardId, {
           config: {
-            ...(((activeDashboard as { config?: Record<string, unknown> })?.config) || {}),
             feed_post_id: result.publication_id,
             feed_snapshot_version: result.snapshot_version ?? 1,
             feed_snapshot_fingerprint: fingerprint,
@@ -1400,10 +1399,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
             onPublicAccessChange={(next) => {
               if (!activeDashboardId) return;
               void updateDashboardMeta(activeDashboardId, {
-                config: {
-                  ...(((activeDashboard as { config?: Record<string, unknown> })?.config) || {}),
-                  is_public: next,
-                },
+                config: { is_public: next },
               });
             }}
           />
@@ -1519,7 +1515,12 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
             <Button
               onClick={async () => {
                 if (editTagsDashboardId) {
-                  await updateDashboardTags(editTagsDashboardId, pendingTags);
+                  try {
+                    await updateDashboardTags(editTagsDashboardId, pendingTags);
+                  } catch {
+                    message.error(t('tags_not_saved'));
+                    return;
+                  }
                 }
                 setEditTagsDashboardId(null);
               }}

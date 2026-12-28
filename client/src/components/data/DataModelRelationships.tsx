@@ -6,7 +6,6 @@ import { notify as message } from '@/lib/ui/notify';
 import { useTranslations } from 'next-intl';
 import { useDataSourceSchema } from '@/hooks/useDataSources';
 import {
-  autoDetectRelationships,
   createRelationship,
   deleteRelationship,
   listRelationships,
@@ -26,6 +25,7 @@ import { Skeleton } from '@/components/aicser-ui/skeleton';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
 import { UiText } from '@/lib/i18n/uiText';
+import { SuggestJoinsDialog } from '@/components/data/SuggestJoinsDialog';
 
 type ModelColumn = {
   name: string;
@@ -159,19 +159,8 @@ export function DataModelRelationships({
     void load();
   }, [load, relationshipsProp]);
 
-  const handleAutoDetect = async () => {
-    setLoading(true);
-    try {
-      const { relationships: detected, totalAdded } = await autoDetectRelationships(dataSourceId);
-      setRows(detected);
-      message.success(t('relationships_detected', { count: totalAdded ?? detected.length }));
-      onChanged?.();
-    } catch {
-      message.error(t('relationships_detect_failed'));
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Found joins are offered for review; only what is picked is saved.
+  const [reviewJoins, setReviewJoins] = useState(false);
 
   const handleAdd = async () => {
     if (!addForm.from_table || !addForm.from_column || !addForm.to_table || !addForm.to_column) {
@@ -241,7 +230,7 @@ export function DataModelRelationships({
             {loading ? <Spinner /> : <RefreshCw />}
             {t('refresh')}
           </Button>
-          <Button size="sm" disabled={loading} onClick={() => void handleAutoDetect()}>
+          <Button size="sm" disabled={loading} onClick={() => setReviewJoins(true)}>
             {loading ? <Spinner /> : <Plus />}
             {t('auto_detect_relationships')}
           </Button>
@@ -458,6 +447,17 @@ export function DataModelRelationships({
           </DialogContent>
         </Dialog>
       </div>
+      {reviewJoins ? (
+        <SuggestJoinsDialog
+          hostId={dataSourceId}
+          existing={rows}
+          onAdded={() => {
+            if (!relationshipsProp) void load();
+            onChanged?.();
+          }}
+          onClose={() => setReviewJoins(false)}
+        />
+      ) : null}
     </AicserUi>
   );
 }

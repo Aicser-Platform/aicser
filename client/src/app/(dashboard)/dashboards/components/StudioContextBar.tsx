@@ -1,5 +1,6 @@
 'use client';
 
+import { DataFreshnessBadge } from './DataFreshnessBadge';
 import { clearFiltersWithUndo } from '../utils/undoableFilterClear';
 import React, { useEffect } from 'react';
 import { Eraser, Filter, Minimize2, RefreshCw, Settings } from 'lucide-react';
@@ -18,7 +19,8 @@ import {
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
-import type { DashboardFilter } from '@/types/dashboard';
+import type { DashboardFilter, DashboardParameter, DashboardSavedView, DashboardViewState } from '@/types/dashboard';
+import { DashboardViewsMenu } from './DashboardViewsMenu';
 import { DashboardPageTabs, type DashboardPageItem } from './DashboardPageTabs';
 import type { RuntimeFilter } from '../utils/filterOperators';
 import { countActiveFilterFields } from '../utils/filterOperators';
@@ -59,6 +61,17 @@ type Props = {
   dashboardId?: string;
   studioWidgets?: import('../stores/useDashboardStore').WidgetInstance[];
   onSaveGlobalFilters: (filters: DashboardFilter[]) => Promise<void>;
+  parameters?: DashboardParameter[];
+  onSaveParameters?: (parameters: DashboardParameter[]) => Promise<void>;
+  /** Saved views (shown once the dashboard's own state has loaded). */
+  views?: {
+    getState: () => DashboardViewState;
+    applyState: (state: DashboardViewState) => void;
+    ready: boolean;
+    initialViewId?: string | null;
+    openDefault?: boolean;
+    onViewApplied?: (view: DashboardSavedView | null) => void;
+  };
   fetchFilterOptions: (field: string, dataSourceId: string, ctx?: { tableName?: string; runtimeFilters?: RuntimeFilter[]; excludeField?: string }) => Promise<unknown>;
   widgetCount: number;
   onApplyLayoutPreset?: (preset: LayoutPreset) => void;
@@ -111,6 +124,9 @@ export function StudioContextBar({
   dashboardId,
   studioWidgets = [],
   onSaveGlobalFilters,
+  parameters = [],
+  onSaveParameters,
+  views,
   fetchFilterOptions,
   widgetCount,
   onApplyLayoutPreset,
@@ -134,7 +150,7 @@ export function StudioContextBar({
   const t = useTranslations('dashboards');
 
   const activeFiltersConfig = combinedFiltersConfig ?? globalFiltersConfig;
-  const hasConfiguredFilters = activeFiltersConfig.length > 0;
+  const hasConfiguredFilters = activeFiltersConfig.length > 0 || parameters.length > 0;
   const activeFilterCount = countActiveFilterFields(runtimeFilters);
   const canEditPageFilters = Boolean(activePageId && onSavePageFilters && pages.length > 0);
 
@@ -190,6 +206,7 @@ export function StudioContextBar({
         </div>
 
         <div className="studio-context-actions flex items-center gap-2 shrink-0">
+          {dashboardId && !presentationMode ? <DataFreshnessBadge dashboardId={dashboardId} refreshKey={refreshing} /> : null}
           {onRefresh && !presentationMode && (
             <div className="studio-refresh-group flex items-center gap-1.5 shrink-0">
               <DropdownMenu>
@@ -230,6 +247,19 @@ export function StudioContextBar({
               </DropdownMenu>
             </div>
           )}
+
+          {!presentationMode && views && dashboardId ? (
+            <DashboardViewsMenu
+              dashboardId={dashboardId}
+              getState={views.getState}
+              applyState={views.applyState}
+              canShare={!readOnly}
+              ready={views.ready}
+              initialViewId={views.initialViewId}
+              openDefault={views.openDefault}
+              onViewApplied={views.onViewApplied}
+            />
+          ) : null}
 
           {!presentationMode && (hasConfiguredFilters || !readOnly) && (
             <DropdownMenu>
@@ -349,6 +379,8 @@ export function StudioContextBar({
             dataSources={dataSourcesForFilters}
             dashboardId={dashboardId}
             widgets={studioWidgets}
+            parameters={parameters}
+            onSaveParameters={onSaveParameters}
           />
           ) : null}
         </div>

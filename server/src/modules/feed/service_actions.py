@@ -851,7 +851,8 @@ class FeedServiceActionMixin:
 
         is_org_owner = "org_owner" in org_roles
         is_org_admin = "org_admin" in org_roles
-        is_org_member = "org_member" in org_roles
+        # Narrow admins (billing, people, security) are members with one more area to run.
+        is_org_member = bool(org_roles & {"org_member", "org_billing_admin", "org_people_admin", "org_security_admin"})
         is_project_owner = "project_owner" in project_roles
         is_project_editor = "project_editor" in project_roles
 

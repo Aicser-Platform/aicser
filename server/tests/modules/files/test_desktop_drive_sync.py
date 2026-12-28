@@ -73,7 +73,8 @@ async def test_sync_tree_gives_folders_real_files_and_links(monkeypatch):
     try:
         with patch.object(W.service, "list_files", AsyncMock(return_value=listed)), \
              patch.object(W, "caller_from_token", lambda t, p: SimpleNamespace(user_id=user, organization_id=None, project_id=None)):
-            out = await W.sync_tree(MagicMock(), project_id=None, current_token={})
+            out = await W.sync_tree(MagicMock(), project_id=None, root=None, since=None, cursor=None, limit=1000,
+                                    current_token={})
         assert out["folders"] == [{"id": folder, "parent_id": None, "name": "Finance"}]
         f = {x["key"]: x for x in out["files"]}
         assert f[f"upload:{up}"]["content"] == "file" and f[f"upload:{up}"]["sha256"] == "a" * 64 and f[f"upload:{up}"]["size"] == 3

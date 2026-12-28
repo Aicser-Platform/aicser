@@ -1,10 +1,26 @@
-import { Ban, BadgeCheck, Pencil, Plus, RotateCcw, Trash2, Undo2, Upload } from 'lucide-react';
-import { useState } from 'react';
+import {
+  Ban,
+  BadgeCheck,
+  Download,
+  FileUp,
+  History,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+  Undo2,
+  Upload,
+} from 'lucide-react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
   createDimension,
   createMetric,
   deleteMetric,
+  exportDbt,
+  importDbt,
   metricAction,
   metricStatus,
   updateMetric,
@@ -15,12 +31,20 @@ import {
 import { QueryState } from '@/components/aicser-ui/page';
 import { Tag, type Tone } from '@/components/prep/controls';
 import { Button } from '@/components/aicser-ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/aicser-ui/dropdown-menu';
 import type { SemanticModel } from '@/hooks/useSemanticStudioModel';
 import { columnRef, errorText, usesColumn } from '@/lib/semantic/refs';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DefinitionDialog, type DefinitionValues } from './DefinitionDialog';
+import { MetricHistoryDialog } from './MetricHistoryDialog';
 import { SchemaPanel } from './SchemaPanel';
-import { UiText } from '@/lib/i18n/uiText';
+import { SuggestModelDialog } from './SuggestModelDialog';
+import { UiText, useUiText } from '@/lib/i18n/uiText';
 
 const STATUS: Record<MetricStatus, { label: string; tone: Tone }> = {
   official: { label: 'Official', tone: 'good' },
@@ -41,6 +65,10 @@ export function MetricsSection({ model, projectId }: { model: SemanticModel; pro
   const [dimensionStart, setDimensionStart] = useState<Partial<DefinitionValues> | null>(null);
   const [removing, setRemoving] = useState<Metric | null>(null);
   const [column, setColumn] = useState<{ table: string; column: string } | null>(null);
+  const [suggesting, setSuggesting] = useState(false);
+  const [history, setHistory] = useState<Metric | null>(null);
+  const dbtFiles = useRef<HTMLInputElement>(null);
+  const uiText = useUiText();
   const metrics = model.metrics.data ?? [];
   const expressions = [...metrics.map((m) => m.expression), ...(model.dimensions.data ?? []).map((d) => d.expression)];
   const columnType = column
@@ -66,6 +94,31 @@ export function MetricsSection({ model, projectId }: { model: SemanticModel; pro
     await model.refresh();
   };
 
+  const exportModel = async () => {
+    try {
+      const yaml = await exportDbt(model.dataSourceId, projectId);
+      const url = URL.createObjectURL(new Blob([yaml], { type: 'text/yaml' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'semantic_models.yml';
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      toast.error(errorText(err));
+    }
+  };
+
+  const importModel = async (files: File[]) => {
+    if (!files.length) return;
+    try {
+      await importDbt(model.dataSourceId, projectId, files);
+      toast.success(uiText('Imported from dbt'));
+      await model.refresh();
+    } catch (err) {
+      toast.error(errorText(err));
+    }
+  };
+
   return (
     <div className="flex min-h-[520px] gap-3">
       <SchemaPanel
@@ -77,9 +130,42 @@ export function MetricsSection({ model, projectId }: { model: SemanticModel; pro
       <section aria-label="Metrics" className="flex min-w-0 flex-1 flex-col gap-3 rounded-xl border bg-card p-4">
         <header className="flex items-center justify-between gap-2">
           <h3 className="font-semibold"><UiText s="Metrics" /></h3>
-          <Button size="sm" variant="outline" onClick={() => setEditing({})}>
-            <Plus /> <UiText s="Add" />
-          </Button>
+          <span className="flex items-center gap-1.5">
+            <Button size="sm" variant="outline" onClick={() => setSuggesting(true)} disabled={!model.tables.length}>
+              <Sparkles /> <UiText s="Suggest" />
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setEditing({})}>
+              <Plus /> <UiText s="Add" />
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="icon-sm" variant="ghost" aria-label={uiText('More')} title={uiText('More')}>
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => dbtFiles.current?.click()}>
+                  <FileUp /> <UiText s="Import from dbt" />
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void exportModel()}>
+                  <Download /> <UiText s="Export to dbt" />
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <input
+              ref={dbtFiles}
+              type="file"
+              hidden
+              multiple
+              accept=".json,application/json"
+              aria-label={uiText('dbt manifest files')}
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? []);
+                e.target.value = '';
+                void importModel(files);
+              }}
+            />
+          </span>
         </header>
         {column && (
           <div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm">
@@ -160,13 +246,24 @@ export function MetricsSection({ model, projectId }: { model: SemanticModel; pro
                           >
                             <Pencil />
                           </Button>
+                          {m.history.length > 0 && (
+                            <Button
+                              size="icon-sm"
+                              variant="ghost"
+                              aria-label={`History of ${m.name}`}
+                              title="History"
+                              onClick={() => setHistory(m)}
+                            >
+                              <History />
+                            </Button>
+                          )}
                           {status === 'draft' && (
                             <Button
                               size="icon-sm"
                               variant="ghost"
                               aria-label={`Certify ${m.name}`}
-                              title="Certify (make official)"
-                              onClick={() => void act(m, 'certify', `${m.name} is official`)}
+                              title={uiText('Certify: official for every project that uses this connection')}
+                              onClick={() => void act(m, 'certify', `${m.name} · ${uiText('Official for every project that uses this connection')}`)}
                             >
                               <BadgeCheck />
                             </Button>
@@ -233,7 +330,7 @@ export function MetricsSection({ model, projectId }: { model: SemanticModel; pro
                 {!metrics.length && (
                   <tr>
                     <td colSpan={4} className="py-8 text-center text-muted-foreground">
-                      <UiText s="No metrics yet. Add one, or pick a column in the schema to start from it." />
+                      <UiText s="No metrics yet. Suggest some, add one, or pick a column in the schema to start from it." />
                     </td>
                   </tr>
                 )}
@@ -279,6 +376,12 @@ export function MetricsSection({ model, projectId }: { model: SemanticModel; pro
           }}
           onClose={() => setDimensionStart(null)}
         />
+      )}
+      {suggesting && (
+        <SuggestModelDialog model={model} projectId={projectId} focus="metrics" onClose={() => setSuggesting(false)} />
+      )}
+      {history && (
+        <MetricHistoryDialog metric={history} onRestored={() => model.refresh()} onClose={() => setHistory(null)} />
       )}
       <ConfirmDialog
         open={removing !== null}

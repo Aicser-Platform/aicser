@@ -4,7 +4,6 @@ import {
   createRelationship,
   updateRelationship,
   deleteRelationship,
-  autoDetectRelationships,
   type DataModelRelationship,
   type RelationshipCreatePayload,
   type RelationshipUpdatePayload,
@@ -49,19 +48,6 @@ export function useUpdateRelationship(dataSourceId: string) {
     },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: QUERY_KEY(dataSourceId) });
-    },
-  });
-}
-
-export function useAutoDetectRelationships(dataSourceId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (opts?: { projectSourceIds?: string[] }) => autoDetectRelationships(dataSourceId, opts),
-    onSuccess: (_data, variables) => {
-      void qc.invalidateQueries({ queryKey: QUERY_KEY(dataSourceId) });
-      for (const id of variables?.projectSourceIds ?? []) {
-        void qc.invalidateQueries({ queryKey: QUERY_KEY(id) });
-      }
     },
   });
 }

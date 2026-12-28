@@ -1,5 +1,7 @@
 """The sample database is the same on every build (docs, evals and demos quote its figures), and the banking
 sample carries one pattern a "which branch, and why?" question can find: Branch 3 lends unsecured."""
+from datetime import timedelta
+
 import duckdb
 
 from src.shared.sample_data.generate_duckdb import generate_sample_duckdb
@@ -21,3 +23,17 @@ def test_two_builds_give_the_same_samples_and_branch_3_stands_out(tmp_path):
     secured = {branch: n for branch, _, n in first}
     assert secured[3] == 0 and all(secured[b] > 0 for b in (1, 2, 4, 5))
     assert npl[3] > 2 * max(npl[b] for b in (1, 2, 4, 5))
+
+
+def test_sample_shop_revenue_reads_the_same_from_orders_and_lines_and_ends_on_a_whole_month(tmp_path):
+    c = duckdb.connect(generate_sample_duckdb(str(tmp_path / "shop.duckdb"), force=True), read_only=True)
+    try:
+        orders, lines, last = c.sql(
+            "SELECT (SELECT round(SUM(order_total), 2) FROM ecommerce.orders),"
+            " (SELECT round(SUM(quantity * unit_price), 2) FROM ecommerce.order_items),"
+            " (SELECT MAX(order_date) FROM ecommerce.orders)"
+        ).fetchall()[0]
+    finally:
+        c.close()
+    assert abs(orders - lines) < 1
+    assert (last + timedelta(days=1)).day == 1

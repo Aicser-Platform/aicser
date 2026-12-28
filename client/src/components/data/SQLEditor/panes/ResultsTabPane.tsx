@@ -25,6 +25,8 @@ export interface ResultsTabPaneProps {
   selectedDataSourceId?: string | null;
   currentPage?: number;
   pageSize?: number;
+  /** The last run failed (its error shows above the results). */
+  failed?: boolean;
 }
 
 export function ResultsTabPane({
@@ -35,6 +37,7 @@ export function ResultsTabPane({
   executionStatus,
   currentPage = 1,
   pageSize = 100,
+  failed = false,
 }: ResultsTabPaneProps) {
   const t = useTranslations('monaco_sql_editor');
   const tableHostRef = useRef<HTMLDivElement>(null);
@@ -147,7 +150,7 @@ export function ResultsTabPane({
         ) : (
           <div className="qe-results-empty">
             <Table2 className="qe-results-empty-icon" aria-hidden />
-            <p className="qe-results-empty-title">{t('no_results_to_display')}</p>
+            <p className="qe-results-empty-title">{failed ? t('query_did_not_run') : t('no_results_to_display')}</p>
           </div>
         )}
       </div>

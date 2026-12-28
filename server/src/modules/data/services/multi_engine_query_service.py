@@ -359,6 +359,30 @@ HARD_ROW_LIMIT_CAP = 10_000
 BULK_ROW_LIMIT_CAP = 1_000_000
 
 
+def own_row_limit(query: str, db_type: str) -> Optional[int]:
+    """The LIMIT the query itself asks for (None when it has none or can't be read)."""
+    dialect = DB_TYPE_TO_SQLGLOT_DIALECT.get(str(db_type or "").strip().lower())
+    try:
+        import sqlglot
+
+        parsed = sqlglot.parse_one(query, read=dialect) if dialect else sqlglot.parse_one(query)
+        limit = parsed.args.get("limit") if hasattr(parsed, "args") else None
+        return int(limit.expression.this) if limit is not None else None
+    except Exception:
+        return None
+
+
+def mark_row_cap(result: Any, asked: Optional[int], cap: int) -> None:
+    """Say on the result when the row cap cut it, so every screen can show "first N rows" instead of a silent cut."""
+    if not isinstance(result, dict) or (asked is not None and asked <= cap):
+        return
+    rows = result.get("row_count")
+    if not isinstance(rows, int):
+        rows = len(result.get("data") or [])
+    if rows >= cap:
+        result["row_cap"] = cap
+
+
 def cap_query_row_limit(query: str, db_type: str, cap: int = HARD_ROW_LIMIT_CAP) -> str:
     """Clamp `query`'s result set to at most `cap` rows, dialect-aware.
 
@@ -1236,6 +1260,55 @@ class MultiEngineQueryService:
         execution_mode: str = "read",
         max_rows: Optional[int] = None,
     ) -> Dict[str, Any]:
+        """Execute a query on behalf of ``identity`` (see ``_execute_query``). A read that names a column or table
+        the source doesn't have gets the closest real names in its error, and the fix that follows is kept for the
+        next query on that source (query_notes). SQL a model wrote is checked against the stored values first, and
+        its result carries notes when the numbers deserve a second look (query_checks)."""
+        reading = str(execution_mode or "read").lower() == "read"
+        user_id = getattr(identity, "user_id", None)
+        if reading:
+            from src.modules.data.services.query_checks import before_query, stopped
+
+            issue = before_query(query, data_source, user_id)
+            if issue and not await self._names_hidden(data_source):
+                return stopped(issue)
+        result = await self._execute_query(query, data_source, engine, optimization, allow_spark, cache_context,
+                                           identity, execution_mode, max_rows)
+        if reading:
+            from src.modules.data.services.query_checks import after_checks
+            from src.modules.data.services.query_notes import after_query, needs_hint
+
+            hints = True
+            if needs_hint(result) and isinstance(data_source, dict):
+                try:
+                    hints = not await self._source_has_column_security(str(data_source.get("id") or ""))
+                except Exception:  # noqa: BLE001 - unsure means no names offered
+                    hints = False
+            result = after_query(query, data_source, result, user_id, hints=hints)
+            notes = after_checks(query, data_source, result)
+            if notes:
+                result = {**result, "checks": notes}
+        return result
+
+    async def _names_hidden(self, data_source: Any) -> bool:
+        """Column security on this source: what a check would name may be hidden from this person, so it says nothing."""
+        try:
+            return await self._source_has_column_security(str((data_source or {}).get("id") or ""))
+        except Exception:  # noqa: BLE001 - unsure means hidden
+            return True
+
+    async def _execute_query(
+        self,
+        query: str,
+        data_source: Dict[str, Any],
+        engine: Optional[QueryEngine] = None,
+        optimization: bool = True,
+        allow_spark: bool = True,
+        cache_context: Optional[Dict[str, Any]] = None,
+        identity: QueryAccess = None,
+        execution_mode: str = "read",
+        max_rows: Optional[int] = None,
+    ) -> Dict[str, Any]:
         """Execute a query on behalf of ``identity``, with row security applied.
 
         ``max_rows`` is for server jobs that read whole tables: it replaces the default row cap (up to
@@ -1343,8 +1416,9 @@ class MultiEngineQueryService:
         )
         if max_rows:
             optimization = False
-        query = cap_query_row_limit(query, cap_dialect_key,
-                                    cap=min(int(max_rows), BULK_ROW_LIMIT_CAP) if max_rows else HARD_ROW_LIMIT_CAP)
+        row_cap = min(int(max_rows), BULK_ROW_LIMIT_CAP) if max_rows else HARD_ROW_LIMIT_CAP
+        asked_rows = own_row_limit(query, cap_dialect_key)
+        query = cap_query_row_limit(query, cap_dialect_key, cap=row_cap)
 
         if str(data_source.get("type") or "").lower() == "warehouse":
             # Enterprise warehouse over the lakehouse's Gold tables (its own queue, limits,
@@ -1373,6 +1447,7 @@ class MultiEngineQueryService:
             finally:
                 if token is not None:
                     DB_IDENTITY.reset(token)
+        mark_row_cap(result, asked_rows, row_cap)
         if rls_applied and isinstance(result, dict):
             result["rls_applied"] = True
         if columns_omitted and isinstance(result, dict):

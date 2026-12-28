@@ -253,8 +253,12 @@ services:
       AISER_STT_URL: ${AISER_STT_URL:-}
       AISER_STT_API_KEY: ${WHISPER_API_KEY:-}
       # Read aloud with Piper TTS in the same speech service (natural CPU voice instead of the browser's).
-      # Empty: native AI TTS (AISER_TTS_MODEL / OPENAI_API_KEY) instead.
+      # Empty: native AI TTS instead: AISER_TTS_MODEL, else OpenAI's realtime voice (gpt-realtime-2.1-mini) with
+      # OPENAI_API_KEY. Voice and speaking style are the install's to choose (defaults: marin, calm and natural).
       AISER_TTS_URL: ${AISER_TTS_URL:-}
+      AISER_TTS_MODEL: ${AISER_TTS_MODEL:-}
+      AISER_TTS_VOICE: ${AISER_TTS_VOICE:-}
+      AISER_TTS_INSTRUCTIONS: ${AISER_TTS_INSTRUCTIONS:-}
       # Telegram safety scan: ClamAV (the clamav service, profile "safety") for files, and the
       # real signing certificates of apps people fake, as JSON {"package": ["sha256"]}. Empty: that check is off.
       # Links are checked with a free scam list, no key needed; AISER_WEB_RISK_KEY adds Google Web Risk (optional, paid above

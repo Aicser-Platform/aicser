@@ -22,6 +22,9 @@ def _file(**over):
             "storage_key": "k",
             "name": "film.mp4",
             "mime": "video/mp4",
+            "doc_type": None,
+            "user_id": uuid.uuid4(),
+            "detail": {},
             **over,
         }
     )
@@ -91,3 +94,23 @@ async def test_other_peoples_deleted_and_wrong_project_files_stay_hidden(asked):
         with pytest.raises(HTTPException) as no:
             await _get(f, project)
         assert no.value.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_a_plain_link_does_not_open_someone_elses_sensitive_document(
+    asked, monkeypatch
+):
+    async def viewer(user_id, perm, *, organization_id=None, project_id=None):
+        asked.append((user_id, perm, organization_id, project_id))
+        if perm == "data:edit":
+            raise HTTPException(status_code=403)
+
+    monkeypatch.setattr(R, "require_permission", viewer)
+    sensitive = next(iter(R.pipeline.SENSITIVE_TYPES))
+    with pytest.raises(HTTPException) as refused:
+        await _get(_file(doc_type=sensitive))
+    assert refused.value.status_code == 403
+    # asked in the file's own organization and project, not whichever is open
+    assert asked[-1] == (ME, "data:edit", str(ORG), str(PROJECT))
+    mine = await _get(_file(doc_type=sensitive, user_id=ME))
+    assert mine.status_code == 200

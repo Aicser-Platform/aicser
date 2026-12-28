@@ -10,7 +10,9 @@ Stored in organizations.settings["security_policy"]:
 * ``ip_allowlist``      networks (CIDR or single addresses) the organization may be reached from.
 
 A member an admin suspended (user_roles.suspended_at) gets 403 ``account_suspended`` for that
-organization — and everywhere, when it was their only organization.
+organization — and everywhere, when it was their only organization. An account switched off as a whole
+(users.is_active false, or users.status suspended, disabled or deactivated) gets 403 ``account_disabled``
+everywhere, and can't sign in.
 
 Which organization's policy applies: the one the request is for (X-Organization-Id, when the person is a
 member), otherwise the strictest of the organizations the person belongs to. Policies are cached for a
@@ -36,6 +38,13 @@ TWO_STEP_OPEN = ("/auth/", "/api/auth/", "/api/users/me", "/users/me", "/api/org
                  "/api/pricing/features", "/pricing/features", "/health")
 
 _memo: Dict[str, Tuple[float, Any]] = {}
+# users.status values that switch an account off (anything else, or none, is a working account).
+OFF_STATUSES = frozenset({"suspended", "disabled", "deactivated", "banned", "deleted"})
+
+
+def account_off(is_active: Any, status: Any) -> bool:
+    """Whether an account is switched off as a whole."""
+    return is_active is False or str(status or "active").strip().lower() in OFF_STATUSES
 
 
 def clean(raw: Dict[str, Any]) -> Dict[str, Any]:
@@ -114,10 +123,11 @@ async def _policies_for(user_id: str) -> Dict[str, Dict[str, Any]]:
                 "AND project_id IS NULL AND suspended_at IS NOT NULL"), {"u": str(user_id)})).scalars().all()
             out["suspended"] = [o for o in suspended if o and o not in active]
             out["member_of"] = sorted(active)
-            user = (await db.execute(text("SELECT totp_secret IS NOT NULL, coalesce(provider, 'local') FROM users "
-                                          "WHERE CAST(id AS text) = :u"), {"u": str(user_id)})).first()
+            user = (await db.execute(text("SELECT totp_secret IS NOT NULL, coalesce(provider, 'local'), is_active, status "
+                                          "FROM users WHERE CAST(id AS text) = :u"), {"u": str(user_id)})).first()
             if user:
                 out["two_step"], out["password"] = bool(user[0]), str(user[1]) in ("local", "", "password")
+                out["off"] = account_off(user[2], user[3])
     except Exception:  # noqa: BLE001 - never lock everyone out because the lookup failed
         logger.warning("security policy lookup failed for %s", user_id, exc_info=True)
         return {"orgs": {}, "two_step": True, "password": False, "suspended": []}
@@ -158,6 +168,8 @@ async def enforce(request: Request, payload: Dict[str, Any]) -> None:
 
     tenant_scope.set_person(user_id)  # row-level security: this request sees its person's organizations
     info = await _policies_for(user_id)
+    if info.get("off") and not request.url.path.rstrip("/").endswith("/logout"):
+        raise _deny(403, "account_disabled", "This account is switched off. Contact your administrator or Aicser support.")
     wanted = request.headers.get("x-organization-id") or request.query_params.get("organization_id")
     suspended = info.get("suspended") or []
     if suspended and (wanted in suspended or not info.get("member_of")) and not request.url.path.startswith(("/auth/", "/api/auth/")):

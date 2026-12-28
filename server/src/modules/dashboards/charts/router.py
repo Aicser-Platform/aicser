@@ -27,6 +27,9 @@ from src.modules.dashboards.operations import (
     detect_filter_overrides,
     embed_filter_columns,
     restrict_to_exposed,
+    viewer_chart_error,
+    with_parameters,
+    dashboard_config,
 )
 from src.modules.data.services.query_identity import QueryIdentity
 
@@ -383,8 +386,11 @@ async def _execute_chart_data(
     row_cap: Optional[int] = None,
     embed_columns: Optional[set] = None,
     refresh: bool = False,
+    parameters: Optional[Dict[str, Any]] = None,
+    fixed_parameters_only: Optional[bool] = None,
 ) -> dict:
     """embed_columns (anonymous/embed viewers): see refresh_dashboard_charts.
+    parameters: the dashboard parameters' picked values (see refresh_dashboard_charts).
 
     refresh=True skips the per-viewer chart data cache (see chart_data_cache)."""
     narrow_only = embed_columns is not None
@@ -418,6 +424,15 @@ async def _execute_chart_data(
             )
             base_query = apply_drill_context(base_query, drill_context, narrow_only=narrow_only)
         exec_chart.chart_query = base_query
+    dash_config = await dashboard_config(db, dashboard_id)
+    from src.modules.data.refresh_schedule import rows_for, stamp
+
+    windows = await rows_for(db, [chart.data_source_id])
+    source_refresh = windows.get(str(chart.data_source_id or ""))
+    if dash_config.get("parameters") or dash_config.get("sql_filters") or source_refresh is not None:
+        fixed_only = narrow_only if fixed_parameters_only is None else fixed_parameters_only
+        exec_chart = with_parameters(exec_chart, dash_config, parameters, fixed_only=fixed_only, windows=windows)
+    run_sql = (getattr(exec_chart, "chart_options", None) or {}).get("sample_sql") if exec_chart is not chart else None
 
     cache_ttl = chart_data_cache_ttl()
     cache_key = None
@@ -429,6 +444,8 @@ async def _execute_chart_data(
             identity=identity,
             row_cap=row_cap,
             narrow_only=narrow_only,
+            sql=run_sql,
+            refreshed=stamp(source_refresh),
         )
         if not refresh:
             cached = get_cached_chart_data(cache_key)
@@ -444,7 +461,7 @@ async def _execute_chart_data(
         message = str(exc).strip() or "Chart execution failed"
         if "data source not found" in message.lower():
             raise HTTPException(status_code=404, detail="Data source not found") from exc
-        raise HTTPException(status_code=400, detail=message) from exc
+        raise HTTPException(status_code=400, detail=viewer_chart_error(message, narrow_only)) from exc
     except Exception as exc:
         raise HTTPException(status_code=502, detail="Chart execution failed") from exc
 
@@ -513,10 +530,13 @@ async def execute_chart_with_filters(
     drill_context = payload.get("drill_context") if isinstance(payload, dict) else None
     if drill_context is not None and not isinstance(drill_context, dict):
         raise HTTPException(status_code=400, detail="drill_context must be an object")
+    picked = payload.get("parameters") if isinstance(payload, dict) else None
     return await _execute_chart_data(
         dashboard_id, chart_id, db,
         runtime_filters=runtime_filters or None,
         drill_context=drill_context,
+        parameters=picked if isinstance(picked, dict) else None,
+        fixed_parameters_only=current_user is None,
         identity=_dashboard_query_identity(current_user, dashboard, token),
         row_cap=None if current_user else embed_row_cap(),
         embed_columns=None if current_user else await embed_filter_columns(db, dashboard),

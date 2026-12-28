@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { asDynamicComponent } from '@/utils/asDynamicModule';
 import { isEnterpriseEdition } from '@/utils/appPaths';
+import { isSelfHostDeploymentFromEnv } from '@/utils/deploymentMode';
 import { notify } from '@/lib/ui/notify';
 import type { TabComponentProps } from '../page';
 import { Tabs, TabsList, TabsTrigger } from '@/components/aicser-ui/tabs';
@@ -604,9 +605,24 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
     return <Badge variant="destructive">{label}</Badge>;
   };
 
+  const ownKeySet = providers.some((p) => Boolean(providerApiKeys[p.key]));
   const providersPanel = (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
+        {/* On the hosted service answers run on the built-in models until a key of the organization's own is
+            set: say so, instead of every provider reading "Not set" while answers still come back. */}
+        {!isSelfHostDeploymentFromEnv() ? (
+          <div className="flex w-full items-center gap-3 rounded-lg border bg-card px-3 py-2.5">
+            <Bot className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-medium leading-snug">{t('builtin_ai_name')}</div>
+              <p className="m-0 text-xs text-muted-foreground">{t('builtin_ai_desc')}</p>
+            </div>
+            <Badge variant={ownKeySet ? 'outline' : 'secondary'}>
+              {ownKeySet ? t('builtin_ai_included') : t('builtin_ai_in_use')}
+            </Badge>
+          </div>
+        ) : null}
         {providers.map((provider) => {
           const logo = getAiProviderLogo(provider.key);
           const configured = providerApiKeys[provider.key];
@@ -651,7 +667,8 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
       <ModelSelector
         persistPreference
         reloadNonce={aiModelsReloadNonce}
-        onChange={() => message.success(t('model_preference_saved'))}
+        onSaved={() => message.success(t('model_preference_saved'))}
+        onSaveFailed={() => message.error(t('model_preference_not_saved'))}
       />
       <PicturesSetting />
     </div>

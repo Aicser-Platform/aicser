@@ -45,12 +45,19 @@ def _s(v: Any) -> Optional[str]:
     return str(v) if v else None
 
 
+def stored_in(f: WorkspaceFile) -> Optional[str]:
+    """The project the original was stored under: a file moved to another place keeps its stored bytes where they
+    were (``detail.stored_project_id``), so reading them never depends on where the file is filed now."""
+    detail = f.detail or {}
+    return _s(detail["stored_project_id"]) if "stored_project_id" in detail else _s(f.project_id)
+
+
 @asynccontextmanager
 async def local_copy(f: WorkspaceFile) -> AsyncIterator[str]:
     """The stored original as a short-lived local file (parsers need a path)."""
     from src.modules.data.services.upload_datasource_storage_service import UploadDatasourceStorageService
 
-    content = await UploadDatasourceStorageService().get_file(f.storage_key, _s(f.project_id))
+    content = await UploadDatasourceStorageService().get_file(f.storage_key, stored_in(f))
     tmp = tempfile.NamedTemporaryFile(delete=False, suffix=f".{f.ext or 'bin'}")
     try:
         tmp.write(content)
@@ -96,6 +103,10 @@ async def save_upload(content: bytes, name: str, mime: Optional[str], *, user_id
             WorkspaceFile.project_id.is_not_distinct_from(u(project_id))).limit(1))).scalars().first()
     if same:
         return same, True
+    from src.modules.files import quota
+
+    async with async_session() as db:  # every way in counts: Drive, desktop, chat, inbox mail, the Agent
+        await quota.ensure_room(db, organization_id, len(content))
     fid = uuid.uuid4()
     name = (name or "file").replace("/", "_").replace("\\", "_")[:255]
     mime = mime or mimetypes.guess_type(name)[0] or "application/octet-stream"

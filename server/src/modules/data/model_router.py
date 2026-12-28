@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import List, Optional
+from typing import Any, List, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Body, status
@@ -80,6 +80,8 @@ class AutoDetectRequest(BaseModel):
     """When set, runs detection on every listed source plus cross-source joins (host = path id)."""
 
     source_ids: Optional[List[str]] = Field(default=None)
+    # Suggest only: return the joins not modelled yet without saving any, for people to review and approve.
+    dry_run: bool = False
 
 
 class RelationshipUpdateRequest(BaseModel):
@@ -117,7 +119,47 @@ async def create_relationship(
     if body.to_data_source_id and body.to_data_source_id != data_source_id:
         await _require_data_source_access(db, body.to_data_source_id, current_user)
     rel = await svc.create_relationship(data_source_id, body.model_dump())
-    return rel
+    check = await _join_check(data_source_id, body, current_user)
+    return {**rel, **({"check": check} if check else {})}
+
+
+class RelationshipCheckRequest(BaseModel):
+    from_table: str
+    from_column: str
+    to_table: str
+    to_column: str
+    to_data_source_id: Optional[str] = Field(default=None)
+
+
+async def _join_check(data_source_id: str, body: Any, current_user: dict) -> Optional[dict]:
+    """Match rate, repeats and naming of a join in one source (a join across sources is checked by name only)."""
+    from src.modules.data.services.governed_sql import caller_from_token, load_source_for
+    from src.modules.data.services.join_check import check_join, names_agree, warnings_for
+
+    if body.to_data_source_id and body.to_data_source_id != data_source_id:
+        check = {"from": f"{body.from_table}.{body.from_column}", "to": f"{body.to_table}.{body.to_column}",
+                 "names_agree": names_agree(body.from_table, body.from_column, body.to_table, body.to_column)}
+        return {**check, "warnings": warnings_for(check)}
+    try:
+        caller = caller_from_token(current_user)
+        source = await load_source_for(caller, data_source_id)
+    except HTTPException:
+        return None
+    return await check_join(caller, source, body.from_table, body.from_column, body.to_table, body.to_column)
+
+
+@router.post("/relationships/check")
+async def check_relationship(
+    data_source_id: str,
+    body: RelationshipCheckRequest,
+    db: AsyncSession = Depends(get_async_session),
+    current_user: dict = Depends(JWTCookieBearer()),
+):
+    """Before saving: how many keys match, whether the target repeats, and whether the names agree."""
+    if not current_user:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    await _require_data_source_access(db, data_source_id, current_user)
+    return await _join_check(data_source_id, body, current_user) or {"warnings": []}
 
 
 @router.put("/relationships/{relationship_id}")
@@ -166,7 +208,13 @@ async def auto_detect_relationships(
     if not current_user:
         raise HTTPException(status_code=401, detail="Authentication required")
     svc = DataModelService(db)
-    await _require_data_source_access(db, data_source_id, current_user, write=True)
+    await _require_data_source_access(db, data_source_id, current_user, write=not body.dry_run)
+    if body.dry_run:
+        peers = [p for p in (body.source_ids or []) if p != data_source_id]
+        for peer_id in peers:
+            await _require_data_source_access(db, peer_id, current_user)
+        suggestions = await svc.suggest(data_source_id, peers)
+        return {"suggestions": suggestions, "count": len(suggestions)}
     if body.source_ids:
         for peer_id in body.source_ids:
             if peer_id != data_source_id:

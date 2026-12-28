@@ -53,6 +53,7 @@ import { inferPrimaryDataSourceId } from './utils/filterFieldUsage';
 import type { DashboardFilter } from '@/types/dashboard';
 import { newId } from '@/utils/id';
 import { type LayoutPreset } from './components/LayoutPresetsMenu';
+import { prefillSlots } from './utils/slotPrefill';
 import type { DashboardPageItem } from './components/DashboardPageTabs';
 import { chartService, type DashboardTemplate } from './services/chartService';
 import { WIDGET_TEMPLATES } from './widgetTemplates';
@@ -479,7 +480,6 @@ export default function NewDashboardStudio() {
       });
       await useDashboardStore.getState().updateDashboardMeta(activeDashboardId, {
         config: {
-          ...((activeDashboard.config as Record<string, unknown>) || {}),
           feed_snapshot_version: result.snapshot_version ?? linkedFeedSnapshotVersion + 1,
           feed_snapshot_fingerprint: fingerprint,
         },
@@ -647,6 +647,18 @@ export default function NewDashboardStudio() {
       fetchDashboards();
     }
   }, [mounted, currentProjectId, fetchDashboards]);
+
+  // The address names the open dashboard (a new one included), so it can be shared, bookmarked and
+  // reopened. Waits while a link is still opening its own dashboard.
+  useEffect(() => {
+    if (!hasLoadedDashboards || !activeDashboardId) return;
+    if (requestedDashboardId && appliedDashboardIdRef.current !== requestedDashboardId) return;
+    if (String(requestedDashboardId ?? '') === String(activeDashboardId)) return;
+    const params = new URLSearchParams(searchParams?.toString() ?? '');
+    params.set('id', String(activeDashboardId));
+    appliedDashboardIdRef.current = String(activeDashboardId);
+    router.replace(`/dashboards?${params.toString()}`, { scroll: false });
+  }, [hasLoadedDashboards, activeDashboardId, requestedDashboardId, searchParams, router]);
 
   // Restore dashboard from URL after list loads (e.g. returning from preview,
   // or opening a chat-generated dashboard via deep link).
@@ -996,10 +1008,14 @@ export default function NewDashboardStudio() {
       const scopedItems = filterCtx.pageLayout.length ? filterCtx.pageLayout : layout;
       const ordered = [...scopedItems].sort((a, b) => a.y - b.y || a.x - b.x);
       pushUndoSnapshot();
-      const { nextLayout, newWidgets, newLayoutItems } = applyPresetWithScaffolds(
-        preset,
-        ordered,
-        widgets,
+      const scaffold = applyPresetWithScaffolds(preset, ordered, widgets);
+      const { nextLayout, newLayoutItems } = scaffold;
+      // Empty slots start filled from the selected source, not as blocks to connect one by one.
+      const sourceState = useDataSourceStore.getState();
+      const sourceId = sourceState.selectedId;
+      const newWidgets = prefillSlots(
+        scaffold.newWidgets,
+        sourceId ? { id: sourceId, schema: sourceState.schemaCache[sourceId] } : null,
       );
       const fullLayout = [...nextLayout, ...newLayoutItems];
       // Layout includes scaffolds in one merge — do not also addWidget() them
@@ -1008,6 +1024,9 @@ export default function NewDashboardStudio() {
       if (newWidgets.length > 0) {
         const prevWidgets = useDashboardStore.getState().widgets;
         useDashboardStore.getState().setWidgets([...prevWidgets, ...newWidgets]);
+        for (const w of newWidgets) {
+          if (w.dataSourceId) void useDashboardStore.getState().createChartAndFetchData(w);
+        }
       }
       fullLayout.forEach((l) => {
         const w = widgets.find((wi) => wi.id === l.i) || newWidgets.find((wi) => wi.id === l.i);
@@ -1234,7 +1253,9 @@ export default function NewDashboardStudio() {
       <AicserUi>
         <div className="flex min-h-screen w-full flex-col items-center justify-center gap-6 p-12 text-center">
           <h2 className="text-xl font-semibold text-destructive">{t('failed_load')}</h2>
-          <p className="text-sm text-muted-foreground">{dashboardError}</p>
+          <p className="text-sm text-muted-foreground">
+            {dashboardError === 'timeout' ? t('load_slow') : t('load_failed_hint')}
+          </p>
           <Button onClick={() => fetchDashboards()}>{t('retry')}</Button>
         </div>
       </AicserUi>
@@ -1535,6 +1556,16 @@ export default function NewDashboardStudio() {
                 dashboardId={activeDashboardId ?? undefined}
                 studioWidgets={widgets}
                 onSaveGlobalFilters={filterCtx.saveGlobalFilters}
+                parameters={filterCtx.parametersConfig}
+                onSaveParameters={filterCtx.saveParameters}
+                views={{
+                  getState: filterCtx.currentViewState,
+                  applyState: filterCtx.applyViewState,
+                  ready: filterCtx.initialLoadDone,
+                  initialViewId: filterCtx.initialViewId,
+                  openDefault: filterCtx.openDefaultView,
+                  onViewApplied: filterCtx.handleViewApplied,
+                }}
                 fetchFilterOptions={filterCtx.fetchFilterOptions}
                 widgetCount={filterCtx.pageWidgets.length}
                 onApplyLayoutPreset={applyLayoutPreset}
@@ -1574,11 +1605,23 @@ export default function NewDashboardStudio() {
                   ...pageHandlers,
                 }}
               />
-              {filterCtx.combinedFiltersConfig.length > 0 &&
+              {filterCtx.filtersFailed ? (
+                <p className="m-0 flex items-center gap-2 px-1 py-1 text-sm text-muted-foreground" role="status">
+                  {td('filters_not_loaded')}
+                  <Button variant="link" size="sm" className="h-auto px-0" onClick={filterCtx.retryFilters}>
+                    {td('retry')}
+                  </Button>
+                </p>
+              ) : null}
+              {(filterCtx.combinedFiltersConfig.length > 0 || filterCtx.parametersConfig.length > 0) &&
               (!isEditMode || isFullscreen) ? (
                 <DashboardFilterPanel
                   variant="toolbar"
                   filters={filterCtx.combinedFiltersConfig}
+                  parameters={filterCtx.parametersConfig}
+                  parameterValues={filterCtx.parameterValues}
+                  onParameterChange={filterCtx.handleParameterChange}
+                  loadParameterOptions={filterCtx.loadParameterOptions}
                   runtimeFilters={filterCtx.runtimeFilters}
                   onChange={handleToolbarRuntimeFiltersChange}
                   fetchOptions={filterCtx.fetchFilterOptions}
@@ -1702,10 +1745,14 @@ export default function NewDashboardStudio() {
 
             {isEditMode &&
             !isFullscreen &&
-            filterCtx.combinedFiltersConfig.length > 0 ? (
+            (filterCtx.combinedFiltersConfig.length > 0 || filterCtx.parametersConfig.length > 0) ? (
               <DashboardFilterPanel
                 variant="panel"
                 filters={filterCtx.combinedFiltersConfig}
+                parameters={filterCtx.parametersConfig}
+                parameterValues={filterCtx.parameterValues}
+                onParameterChange={filterCtx.handleParameterChange}
+                loadParameterOptions={filterCtx.loadParameterOptions}
                 runtimeFilters={filterCtx.runtimeFilters}
                 onChange={filterCtx.handleRuntimeFiltersChange}
                 fetchOptions={filterCtx.fetchFilterOptions}

@@ -1,5 +1,6 @@
 'use client';
 
+import { loginHref } from '@/lib/returnTo';
 import React, { useState, useEffect } from 'react';
 import nextDynamic from 'next/dynamic';
 import { DEFAULT_QUERY_LIMIT } from '@/config/queryLimits';
@@ -181,7 +182,7 @@ export default function QueryEditorPage() {
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
-      router.push('/login');
+      router.push(loginHref());
     }
   }, [isAuthenticated, authLoading, router]);
 
