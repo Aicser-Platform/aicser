@@ -78,7 +78,7 @@ export function createLayoutSlotWidget(
       chartOptions: {
         _layoutSlot: true,
         slotKind: kind,
-        body: `Drop a ${kind === 'kpi' ? 'KPI / stat' : kind === 'table' ? 'table' : 'chart'} here`,
+        body: kind === 'kpi' ? 'Add a KPI' : kind === 'table' ? 'Add a table' : 'Add a chart',
       },
       chartQuery: {},
     } as WidgetInstance,

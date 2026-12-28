@@ -112,7 +112,6 @@ export type WidgetInstance = {
   /** Non-fatal, e.g. "a dashboard filter replaced this widget's own saved
    * filter on the same field" — surfaced as a small indicator, not an error
    * state (chartData is still valid and rendered). */
-  filterWarnings?: string[] | null;
   /** Dashboard filter fields this widget's own SQL couldn't apply. */
   unappliedFilters?: string[] | null;
   lastFetchedQueryHash?: string;

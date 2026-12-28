@@ -42,11 +42,16 @@ async def test_schema_responses_carry_what_people_said_about_the_columns(monkeyp
     async def live(*a, **k):
         return {"success": True, "schema": {"tables": [{"name": "data"}]}}
 
+    values = {"data.status": {"values": ["O", "C"], "complete": True, "meanings": {"O": "Open", "C": "Closed"}}}
+
     async def stored(data_source_id):
-        return {"column_roles": {"data.region": "category"}}
+        return {"business_metadata": {"column_roles": {"data.region": "category"}},
+                "understanding": {"values": values, "identifiers": ["data.acct"], "status": "ready", "seen": {}}}
 
     monkeypatch.setattr(data_router, "_data_source_schema_response", live)
-    monkeypatch.setattr(data_router, "_stored_business_metadata", stored)
+    monkeypatch.setattr(data_router, "_stored_schema", stored)
     out = await data_router.get_data_source_schema("ds1", current_token={"sub": "u1"})
     assert out["schema"]["business_metadata"] == {"column_roles": {"data.region": "category"}}
     assert out["schema"]["tables"] == [{"name": "data"}]
+    # The stored codes travel too (clients show them by each column); nothing else of the pass does.
+    assert out["schema"]["understanding"] == {"values": values, "identifiers": ["data.acct"]}

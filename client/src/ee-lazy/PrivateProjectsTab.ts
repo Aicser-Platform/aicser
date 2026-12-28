@@ -1,0 +1,1 @@
+export { PrivateProjectsTab } from '@/ee';

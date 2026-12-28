@@ -179,6 +179,64 @@ export interface DashboardFilter {
     displayWidth?: 'sm' | 'md' | 'lg';
 }
 
+/** A typed value every widget's SQL can use: `{{id}}` puts the picked values in, `{{id: column}}` a condition, and
+ * `[[ … ]]` drops a part while the value is empty. Values are checked on the server before they reach SQL. */
+export interface DashboardParameter {
+    id: string;
+    label?: string;
+    type: 'text' | 'number' | 'date';
+    multi?: boolean;
+    /** Fixed choices; the only values a viewer without an account can pick. */
+    options?: Array<string | number>;
+    /** Choices read from data (saved with the dashboard; never sent to viewers). */
+    options_sql?: { data_source_id: string; sql: string };
+    /** Set by the server in place of options_sql. */
+    options_from_data?: boolean;
+    min?: number;
+    max?: number;
+    default?: Array<string | number> | string | number | null;
+}
+
+export type ParameterValues = Record<string, Array<string | number>>;
+
+/** What a saved view keeps: parameter values, runtime filters and a page. */
+export interface DashboardViewState {
+    parameters?: ParameterValues;
+    filters?: Array<{ field: string; operator: string; value: unknown; type?: string }>;
+    page_id?: string;
+}
+
+export interface DashboardSavedView {
+    id: string;
+    dashboard_id: string;
+    name: string;
+    state: DashboardViewState;
+    shared: boolean;
+    /** The view this person opens the dashboard with. */
+    is_default: boolean;
+    /** Saved by this person (only they can change or delete it). */
+    mine: boolean;
+    created_at?: string | null;
+    updated_at?: string | null;
+}
+
+/** How fresh a dashboard's data is, from its sources' own refresh schedules. `sources` only for signed-in viewers. */
+export interface DashboardFreshness {
+    scheduled: boolean;
+    last_refreshed_at: string | null;
+    stale: boolean;
+    sources?: Array<{
+        data_source_id: string;
+        name: string;
+        last_success_at: string | null;
+        next_run_at: string | null;
+        status: 'idle' | 'running' | 'ok' | 'failed' | string;
+        stale: boolean;
+        scheduled: boolean;
+        window?: { start: string; end: string } | null;
+    }>;
+}
+
 export interface DashboardTheme {
     id: string;
     name: string;

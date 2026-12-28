@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const fetchApiBlob = vi.fn();
 vi.mock('@/utils/api', () => ({ fetchApiBlob: (...a: unknown[]) => fetchApiBlob(...a) }));
 
-import { __resetSpeech, pieces, speak, speakableText, stopSpeaking } from '../speech';
+import { __resetSpeech, firstShort, pieces, speak, speakableText, spokenForms, stopSpeaking, voiceFor } from '../speech';
 import { speechLang } from '../useVoiceInput';
 
 describe('speakableText', () => {
@@ -16,7 +16,7 @@ describe('speakableText', () => {
       '|---|---|',
       'Use `orders` next.',
     ].join('\n');
-    expect(speakableText(md)).toBe('Revenue grew 12%\nSales report is up\nUse orders next.');
+    expect(speakableText(md)).toBe('Revenue grew 12%.\nSales report is up.\nUse orders next.');
   });
 
   it('is empty for an answer that is only code', () => {
@@ -112,5 +112,30 @@ describe('textLanguage', () => {
     expect(textLanguage('ยอดขายเดือนนี้')).toBe('th-TH');
     expect(textLanguage('Total sales were 12,400 dollars.')).toBeNull();
     expect(textLanguage('Sales at Angkor Mart reached $12,400 this month, សួស្តី')).toBeNull(); // mostly English
+  });
+});
+
+describe('sounding like a person', () => {
+  it('pauses at the end of list lines and headings', () => {
+    expect(speakableText('# Revenue\n- North up 12%\n- South flat')).toBe('Revenue.\nNorth up 12%.\nSouth flat.');
+  });
+  it('says short forms and ranges in words, in English only', () => {
+    expect(spokenForms('Sales YoY rose 10-20% to $1.2M vs. 2023–2024', 'en-US')).toBe(
+      'Sales year over year rose 10 to 20% to $1.2 million versus 2023 to 2024',
+    );
+    expect(spokenForms('Ventes 10-20%', 'fr-FR')).toBe('Ventes 10-20%');
+  });
+  it('starts with a short first piece, then large ones', () => {
+    const long = `${'One short opening sentence. '}${'More words follow here. '.repeat(40)}`;
+    const parts = firstShort(long);
+    expect(parts[0].length).toBeLessThanOrEqual(180);
+    expect(parts.length).toBe(2);
+    expect(firstShort('Just this.')).toEqual(['Just this.']);
+  });
+  it('picks the natural-sounding voice over the robotic default', () => {
+    const v = (name: string, extra: Partial<SpeechSynthesisVoice> = {}) =>
+      ({ name, lang: 'en-US', default: false, localService: true, voiceURI: name, ...extra }) as SpeechSynthesisVoice;
+    const voices = [v('eSpeak English', { default: true }), v('Microsoft Aria Online (Natural)', { localService: false }), v('Alex')];
+    expect(voiceFor('en-US', voices)?.name).toBe('Microsoft Aria Online (Natural)');
   });
 });

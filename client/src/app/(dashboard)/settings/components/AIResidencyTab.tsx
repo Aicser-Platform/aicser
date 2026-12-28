@@ -55,6 +55,8 @@ interface ConfiguredEndpoint {
   host: string;
   example: string;
   allowed: boolean;
+  /** Runs on a key the organization or this admin added. */
+  own_key?: boolean;
 }
 
 const PROVIDERS = ['azure', 'openai', 'anthropic', 'google', 'openrouter', 'groq', 'ollama'];
@@ -305,6 +307,7 @@ export default function AIResidencyTab(_: TabComponentProps) {
                             <span className="text-xs text-muted-foreground">
                               {PROVIDER_LABELS[e.provider] || e.provider}
                               {e.host ? ` · ${e.host}` : ''}
+                              {e.own_key ? ` · ${t('own_key')}` : ''}
                             </span>
                           </span>
                           <Badge

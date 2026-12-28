@@ -1,4 +1,4 @@
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { createDimension, deleteDimension, updateDimension, type Dimension } from '@/api/semanticStudio';
@@ -8,12 +8,14 @@ import { Button } from '@/components/aicser-ui/button';
 import type { SemanticModel } from '@/hooks/useSemanticStudioModel';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DefinitionDialog, type DefinitionValues } from './DefinitionDialog';
+import { SuggestModelDialog } from './SuggestModelDialog';
 import { UiText } from '@/lib/i18n/uiText';
 
 /** Dimensions of one connection: categories to group by and dates to show trends by. */
 export function DimensionsSection({ model, projectId }: { model: SemanticModel; projectId: string | null }) {
   const [editing, setEditing] = useState<{ dimension?: Dimension } | null>(null);
   const [removing, setRemoving] = useState<Dimension | null>(null);
+  const [suggesting, setSuggesting] = useState(false);
   const dimensions = model.dimensions.data ?? [];
 
   const save = async (v: DefinitionValues) => {
@@ -34,9 +36,14 @@ export function DimensionsSection({ model, projectId }: { model: SemanticModel; 
     <section aria-label="Dimensions" className="flex flex-col gap-3 rounded-xl border bg-card p-4">
       <header className="flex items-center justify-between">
         <h3 className="font-semibold"><UiText s="Dimensions" /></h3>
-        <Button size="sm" variant="outline" onClick={() => setEditing({})}>
-          <Plus /> <UiText s="Add" />
-        </Button>
+        <span className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={() => setSuggesting(true)} disabled={!model.tables.length}>
+            <Sparkles /> <UiText s="Suggest" />
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setEditing({})}>
+            <Plus /> <UiText s="Add" />
+          </Button>
+        </span>
       </header>
       <QueryState query={model.dimensions} feature="Semantic models">
         <table aria-label="Dimensions" className="w-full text-sm">
@@ -130,6 +137,9 @@ export function DimensionsSection({ model, projectId }: { model: SemanticModel; 
         }}
         onClose={() => setRemoving(null)}
       />
+      {suggesting && (
+        <SuggestModelDialog model={model} projectId={projectId} focus="dimensions" onClose={() => setSuggesting(false)} />
+      )}
     </section>
   );
 }

@@ -5,7 +5,8 @@ import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/aicser-ui/button';
 import { AicserUi } from '@/components/aicser-ui/scope';
-import type { DashboardFilter } from '@/types/dashboard';
+import type { DashboardFilter, DashboardParameter, ParameterValues } from '@/types/dashboard';
+import { DashboardParameterFields } from './DashboardParameterFields';
 import { GlobalFiltersBar, type FilterBarLayout } from './GlobalFiltersBar';
 import type { RuntimeFilter } from '../utils/filterOperators';
 
@@ -32,6 +33,11 @@ type Props = {
   onClose?: () => void;
   showHeader?: boolean;
   open?: boolean;
+  /** Dashboard parameters, shown above the filters. */
+  parameters?: DashboardParameter[];
+  parameterValues?: ParameterValues;
+  onParameterChange?: (id: string, values: Array<string | number>) => void;
+  loadParameterOptions?: (id: string) => Promise<Array<string | number>>;
 };
 
 /**
@@ -53,10 +59,15 @@ export function DashboardFilterPanel({
   onClose,
   showHeader = true,
   open = true,
+  parameters = [],
+  parameterValues = {},
+  onParameterChange,
+  loadParameterOptions,
 }: Props) {
   const t = useTranslations('dashboards');
 
-  if (!filters.length) return null;
+  const showParameters = parameters.length > 0 && !!onParameterChange;
+  if (!filters.length && !showParameters) return null;
 
   const isPanel = variant === 'panel';
 
@@ -98,6 +109,16 @@ export function DashboardFilterPanel({
         } ${open ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
         aria-hidden={!open}
       >
+        {showParameters ? (
+          <DashboardParameterFields
+            parameters={parameters}
+            values={parameterValues}
+            onChange={(id, values) => onParameterChange?.(id, values)}
+            loadOptions={loadParameterOptions}
+            layout={variant}
+          />
+        ) : null}
+        {showParameters && filters.length > 0 && variant === 'panel' ? <hr className="report-filter-hrule" /> : null}
         <GlobalFiltersBar
           filters={filters}
           runtimeFilters={runtimeFilters}

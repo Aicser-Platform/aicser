@@ -141,3 +141,60 @@ export function normalizeDashboardFilters(raw: unknown, context: FilterDataConte
     ];
   });
 }
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const str = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+
+/** The same column of the same table and source: one filter, whichever app saved it. */
+const sameColumn = (a: DashboardFilter, b: DashboardFilter) =>
+  a.field.toLowerCase() === b.field.toLowerCase() &&
+  String(a.dataSourceId ?? '') === String(b.dataSourceId ?? '') &&
+  (a.tableName ?? '').toLowerCase() === (b.tableName ?? '').toLowerCase();
+
+/**
+ * Filters the desktop app saved on a column (`config.sql_filters` with a `column`), as this app's filters.
+ * Its other filters fill marks in the widgets' own SQL, which only the desktop does.
+ */
+export function desktopColumnFilters(raw: unknown): DashboardFilter[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((entry): DashboardFilter[] => {
+    if (!isRecord(entry) || entry.hidden === true || !isRecord(entry.column)) return [];
+    const column = entry.column;
+    const field = str(column.name);
+    const dataSourceId = str(column.dataSourceId);
+    const tableName = Array.isArray(column.tables) ? str(column.tables[0]) : '';
+    // A year of a date has no control here; names the chart SQL builder can't take are left out.
+    if (!/^[\w.]+$/.test(field) || !dataSourceId || !tableName || column.part === 'year') return [];
+    const type: DashboardFilter['type'] =
+      entry.type === 'range'
+        ? column.kind === 'date'
+          ? 'dateRange'
+          : 'slider'
+        : entry.single === true
+          ? 'dropdown'
+          : 'checkbox';
+    if (entry.type !== 'range' && entry.type !== 'choice') return [];
+    return [
+      {
+        id: `desktop_${str(entry.id) || field}`,
+        name: str(entry.label) || field,
+        type,
+        field,
+        isGlobal: true,
+        dataSourceId,
+        tableName,
+      },
+    ];
+  });
+}
+
+/** A dashboard's filters: its own, then the desktop app's on a column that isn't filtered already. */
+export function dashboardConfigFilters(
+  config: Record<string, unknown> | null | undefined,
+  context: FilterDataContext = {},
+): DashboardFilter[] {
+  const own = normalizeDashboardFilters(config?.global_filters, context);
+  const desktop = desktopColumnFilters(config?.sql_filters).filter((d) => !own.some((f) => sameColumn(f, d)));
+  return [...own, ...desktop];
+}

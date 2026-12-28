@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Body
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from typing import Any, Optional
+from typing import Any, Dict, Optional
 from uuid import UUID
 import json
 import logging
@@ -26,14 +26,28 @@ from src.modules.dashboards.permissions import enforce_publish_owner_edit
 from src.modules.dashboards.pages_router import router as pages_router
 from src.modules.dashboards.versions_router import router as versions_router
 from src.modules.dashboards.comments_router import router as comments_router
+from src.modules.dashboards.views_router import router as views_router
 from src.modules.dashboards import operations as dash_ops
 from src.modules.data.services.query_identity import QueryIdentity
+
+
+
+def merge_config_changes(config: Any, changes: Dict[str, Any]) -> Dict[str, Any]:
+    """The stored config with these keys set (None removes a key)."""
+    merged = dict(config) if isinstance(config, dict) else {}
+    for key, value in changes.items():
+        if value is None:
+            merged.pop(key, None)
+        else:
+            merged[key] = value
+    return merged
 
 router = APIRouter()
 
 router.include_router(pages_router, prefix="/{dashboard_id}/pages", tags=["dashboard-pages"])
 router.include_router(versions_router, prefix="/{dashboard_id}/versions", tags=["dashboard-versions"])
 router.include_router(comments_router, prefix="/{dashboard_id}/comments", tags=["dashboard-comments"])
+router.include_router(views_router, prefix="/{dashboard_id}/views", tags=["dashboard-views"])
 
 
 def _normalize_dashboard_config(config: Any) -> dict[str, Any]:
@@ -425,9 +439,20 @@ async def update_dashboard(
     await enforce_publish_owner_edit(db, dashboard_id, current_user, permission="dashboard:edit")
 
     data = payload.dict(exclude_unset=True)
+    changes = data.pop("config_changes", None)
+    if isinstance(changes, dict):
+        # Merged into the config as stored now, with the row held until this edit is saved.
+        await db.refresh(dashboard, attribute_names=["config"], with_for_update=True)
+        # A whole `config` sent beside it is for servers without config_changes (older ones): not used here.
+        data["config"] = merge_config_changes(dashboard.config, changes)
     # Public access only changes through POST /publish (policy, approval, audit), never as a config edit.
     if isinstance(data.get("config"), dict):
         data["config"] = {**data["config"], "is_public": bool((dashboard.config or {}).get("is_public"))}
+        from src.modules.dashboards.parameters import validate_config
+
+        problems = validate_config(data["config"])
+        if problems:
+            raise HTTPException(status_code=422, detail=" ".join(problems))
     updated = await service.update(dashboard, data)
     lib = DashboardLibraryService(db)
     if "collectionId" in data:
@@ -620,13 +645,21 @@ async def refresh_dashboard(
     if not isinstance(charts, list):
         raise HTTPException(status_code=400, detail="charts must be a list")
 
+    signed = _signed_view_state(token) if not current_user else None
+    if signed:
+        # Aicser's own render of a saved view (a scheduled report): its filters and parameters, as signed.
+        charts = [{**c, "runtime_filters": signed.get("filters") or c.get("runtime_filters"),
+                   "parameters": signed.get("parameters") or {}} for c in charts if isinstance(c, dict)]
+    picked = payload.get("parameters") if isinstance(payload, dict) and isinstance(payload.get("parameters"), dict) else None
     return await dash_ops.refresh_dashboard_charts(
         db,
         dashboard_id,
         charts,
         identity=_dashboard_query_identity(current_user, dashboard, token),
         row_cap=None if current_user else embed_row_cap(),
-        embed_columns=None if current_user else await dash_ops.embed_filter_columns(db, dashboard),
+        embed_columns=None if current_user or signed else await dash_ops.embed_filter_columns(db, dashboard),
+        parameters=picked,
+        fixed_parameters_only=False if current_user or signed else True,
     )
 
 
@@ -635,11 +668,12 @@ async def get_dashboard_embed(
     dashboard_id: UUID,
     page_id: Optional[str] = Query(None),
     runtime_filters: Optional[str] = Query(None),
+    parameters: Optional[str] = Query(None),
     token: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_async_session),
     current_user: Optional[dict] = Depends(JWTCookieBearer(auto_error=False)),
 ):
-    """Embed/share payload with saved layout, optional page and runtime filters."""
+    """Embed/share payload with saved layout, optional page, runtime filters and parameter values (JSON)."""
     dashboard = await dash_ops.verify_dashboard_read_access(
         db, dashboard_id, current_user=current_user, embed_token=token
     )
@@ -660,6 +694,12 @@ async def get_dashboard_embed(
             except Exception:
                 parsed_filters = []
 
+    picked = _json_object(parameters)
+    signed = _signed_view_state(token) if not current_user else None
+    if signed:
+        parsed_filters = signed.get("filters") or parsed_filters
+        picked = signed.get("parameters") or {}
+        page_id = page_id or signed.get("page_id")
     return await dash_ops.build_embed_payload(
         db,
         dashboard_id,
@@ -667,8 +707,73 @@ async def get_dashboard_embed(
         runtime_filters=parsed_filters or None,
         identity=_dashboard_query_identity(current_user, dashboard, token),
         row_cap=None if current_user else embed_row_cap(),
-        anonymous=current_user is None,
+        anonymous=current_user is None and not signed,
+        parameters=picked,
+        fixed_parameters_only=False if current_user or signed else True,
     )
+
+
+def _json_object(raw: Optional[str]) -> Optional[dict]:
+    if not raw or not isinstance(raw, str):
+        return None
+    try:
+        from urllib.parse import unquote
+
+        value = json.loads(raw if raw.lstrip().startswith("{") else unquote(raw))
+    except (ValueError, TypeError):
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def _signed_view_state(token: Optional[str]) -> Optional[dict]:
+    """The view a server-made render shows, from its signed token (never from the request)."""
+    if not token or not token.startswith("eyJ"):
+        return None
+    try:
+        from src.modules.embed.service import decode_embed_token
+
+        state = decode_embed_token(token).get("view_state")
+    except Exception:  # noqa: BLE001 - an unreadable token was already refused by the access check
+        return None
+    return state if isinstance(state, dict) else None
+
+
+@router.get("/{dashboard_id}/parameters/{param_id}/options")
+async def get_parameter_options(
+    dashboard_id: UUID,
+    param_id: str,
+    token: Optional[str] = Query(None),
+    db: AsyncSession = Depends(get_async_session),
+    current_user: Optional[dict] = Depends(JWTCookieBearer(auto_error=False)),
+):
+    """A parameter's choices: fixed, or read from the data as this viewer may see it."""
+    dashboard = await dash_ops.verify_dashboard_read_access(
+        db, dashboard_id, current_user=current_user, embed_token=token
+    )
+    values = await dash_ops.parameter_options(
+        db, dashboard, param_id, identity=_dashboard_query_identity(current_user, dashboard, token)
+    )
+    return {"options": values}
+
+
+@router.get("/{dashboard_id}/freshness")
+async def get_dashboard_freshness(
+    dashboard_id: UUID,
+    token: Optional[str] = Query(None),
+    db: AsyncSession = Depends(get_async_session),
+    current_user: Optional[dict] = Depends(JWTCookieBearer(auto_error=False)),
+):
+    """How fresh the dashboard's data is: the oldest last refresh of its scheduled sources and whether any may be out
+    of date. Signed-in viewers also get each source; a link viewer only the summary."""
+    from src.modules.data.refresh_schedule import freshness
+
+    await dash_ops.verify_dashboard_read_access(db, dashboard_id, current_user=current_user, embed_token=token)
+    sources = await freshness(db, await dash_ops.dashboard_source_ids(db, dashboard_id))
+    scheduled = [s for s in sources if s["scheduled"]]
+    times = [s["last_success_at"] for s in scheduled if s["last_success_at"]]
+    summary = {"scheduled": bool(scheduled), "last_refreshed_at": min(times) if times else None,
+               "stale": any(s["stale"] for s in scheduled)}
+    return {**summary, "sources": sources} if current_user else summary
 
 
 @router.post("/{dashboard_id}/publish")

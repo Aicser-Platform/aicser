@@ -72,16 +72,22 @@ def schema_column_fingerprint(schema: Optional[Dict[str, Any]]) -> str:
 
 
 def columns_from_pii_policy(schema: Optional[Dict[str, Any]]) -> List[str]:
-    """Bare column names from a valid embedded ``pii_policy``, else []."""
+    """Bare column names to mask: the detected ``pii_policy`` plus the columns people marked as personal data
+    (``business_metadata.personal_columns``, keyed "table.column" or bare). A person's mark always counts,
+    whether or not detection is on."""
     if not isinstance(schema, dict):
         return []
+    out: List[str] = []
     policy = schema.get("pii_policy")
-    if not isinstance(policy, dict):
-        return []
-    cols = policy.get("columns")
-    if not isinstance(cols, list):
-        return []
-    return [str(c).strip() for c in cols if str(c).strip()]
+    cols = policy.get("columns") if isinstance(policy, dict) else None
+    if isinstance(cols, list):
+        out += [str(c).strip() for c in cols if str(c).strip()]
+    bm = schema.get("business_metadata")
+    marked = bm.get("personal_columns") if isinstance(bm, dict) else None
+    if isinstance(marked, list):
+        out += [str(c).strip().split(".")[-1] for c in marked if str(c).strip()]
+    seen: set = set()
+    return [c for c in out if not (c.lower() in seen or seen.add(c.lower()))]
 
 
 def pii_policy_is_fresh(schema: Optional[Dict[str, Any]]) -> bool:

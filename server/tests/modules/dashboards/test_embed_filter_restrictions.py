@@ -54,3 +54,30 @@ def test_an_embed_drill_uses_the_charts_own_drill_path():
     assert deeper["x"] == "brand"
     assert {"field": "region", "operator": "eq", "value": "US"} in deeper["filters"]
     assert any(f["field"] == "category" for f in deeper["filters"])
+
+
+def test_desktop_column_filters_are_exposed_too():
+    from types import SimpleNamespace
+    from src.modules.dashboards.operations import exposed_filter_columns
+
+    dashboard = SimpleNamespace(
+        config={
+            "global_filters": [{"field": "region"}],
+            "sql_filters": [
+                {"id": "col_city", "column": {"name": "City"}},
+                {"id": "col_gone", "hidden": True, "column": {"name": "gone"}},
+                {"id": "year", "type": "period"},
+            ],
+        }
+    )
+    assert exposed_filter_columns(dashboard) == {"region", "city"}
+
+
+def test_embed_viewers_get_the_kind_of_failure_only():
+    from src.modules.dashboards.operations import viewer_chart_error
+
+    raw = 'Binder Error: Referenced column "salary" not found in FROM clause of table hr.payroll'
+    assert viewer_chart_error(raw, anonymous=False) == raw
+    assert viewer_chart_error(raw, anonymous=True) == "Chart execution failed"
+    assert viewer_chart_error("statement timeout", anonymous=True) == "Query timed out"
+    assert viewer_chart_error("", anonymous=False) == "Chart execution failed"

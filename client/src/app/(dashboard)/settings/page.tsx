@@ -44,7 +44,7 @@ import {
   User,
   Users,
   X,
-  Zap, Palette } from 'lucide-react';
+  Zap, Palette, Handshake } from 'lucide-react';
 import { MOVED_TABS, TRIAL_SETTINGS_KEYS, groupSettingsPages } from './settingsPages';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Input } from '@/components/aicser-ui/input';
@@ -95,6 +95,12 @@ const IntegrationTab = nextDynamic((() => import('@/ee-lazy/IntegrationSettingsT
   ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const AccessOverviewTab = nextDynamic(() => import('./components/AccessOverviewTab').then((m) => m.AccessOverviewTab), {
+  ssr: false, loading: () => <SettingsTabLoading />,
+}) as React.ComponentType<TabComponentProps>;
+const PrivateProjectsTab = nextDynamic((() => import('@/ee-lazy/PrivateProjectsTab').then((m) => ({ default: m.PrivateProjectsTab }))) as any, {
+  ssr: false, loading: () => <SettingsTabLoading />,
+}) as React.ComponentType<TabComponentProps>;
+const PartnersTab = nextDynamic((() => import('@/ee-lazy/PartnersTab').then((m) => ({ default: m.PartnersTab }))) as any, {
   ssr: false, loading: () => <SettingsTabLoading />,
 }) as React.ComponentType<TabComponentProps>;
 const SignInPolicyTab = nextDynamic(() => import('./components/SignInPolicyTab').then((m) => m.SignInPolicyTab), {
@@ -372,13 +378,31 @@ const NAV_GROUPS: NavGroup[] = [
         description: 'AI and lakehouse spend, prices and limits',
       },
       {
+        key: 'partners',
+        label: 'Partners',
+        icon: <Handshake />,
+        eeOnly: true,
+        requiredPermission: [Permission.ORG_VIEW_BILLING, Permission.ORG_MANAGE_BILLING],
+        component: PartnersTab,
+        description: 'Your accountant or reseller, and the partner programme',
+      },
+      {
         key: 'sign-in',
         label: 'Sign-in and sessions',
         icon: <ShieldCheck />,
         eeOnly: true,
-        requiredPermission: Permission.ORG_MANAGE_USERS,
+        requiredPermission: Permission.ORG_MANAGE_SECURITY,
         component: SignInPolicyTab,
         description: 'Require two-step sign-in, limit session length and idle time, allow only your networks',
+      },
+      {
+        key: 'private-projects',
+        label: 'Private projects',
+        icon: <Lock />,
+        eeOnly: true,
+        requiredPermission: [Permission.ORG_MANAGE_SECURITY, Permission.ORG_REVIEW_PRIVATE, Permission.ORG_MANAGE_USERS],
+        component: PrivateProjectsTab,
+        description: "Members' own spaces: who may open them, and who receives them when someone leaves",
       },
       {
         key: 'identity',
@@ -694,6 +718,7 @@ const SettingsPage: React.FC = () => {
       .filter(
         (item) =>
           (item.key !== 'billing-subscription' || showHostedBilling) &&
+          (item.key !== 'partners' || showHostedBilling) && // Aicser's own programme: cloud only
           // A license for one person's desktop: no use to a company on Team or Enterprise.
           (item.key !== 'personal-license' || (showHostedBilling && (planSlug === 'free' || planSlug === 'pro'))) &&
           (item.key !== 'license' || isSelfHostMode) && // Cloud has a subscription, not a license

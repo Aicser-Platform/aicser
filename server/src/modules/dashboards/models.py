@@ -137,6 +137,22 @@ class DashboardPage(BaseModel):
     dashboard = relationship("Dashboard", back_populates="pages", lazy='select')
 
 
+class DashboardView(Base):
+    """A saved view of a dashboard: parameters, filters and page under a name (alembic 2027_02_02_dashboard_views)."""
+    __tablename__ = "dashboard_views"
+    __table_args__ = {'extend_existing': True}
+
+    id = Column(UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid())
+    dashboard_id = Column(UUID(as_uuid=True), ForeignKey("dashboards.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    name = Column(String(120), nullable=False)
+    state = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    shared = Column(Boolean, nullable=False, server_default=text("false"))
+    is_default = Column(Boolean, nullable=False, server_default=text("false"))
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
+
+
 class DashboardVersion(Base):
     """
     Named dashboard version snapshots ("Version History" in Studio).

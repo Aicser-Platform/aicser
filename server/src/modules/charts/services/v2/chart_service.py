@@ -3523,20 +3523,12 @@ class ChartService:
             elif operator in ("like", "like_case"):
                 case = operator == "like_case"
                 df = df[df[field].astype(str).str.contains(str(value), case=case, na=False)]
-            else:
-                # Comparison operators
-                try:
-                    # Try to compare as numbers if possible
-                    if operator == "=": df = df[df[field].astype(str) == str(value)]
-                    elif operator == "!=": df = df[df[field].astype(str) != str(value)]
-                    elif operator == ">": df = df[pd.to_numeric(df[field], errors='coerce') > float(value)]
-                    elif operator == ">=": df = df[pd.to_numeric(df[field], errors='coerce') >= float(value)]
-                    elif operator == "<": df = df[pd.to_numeric(df[field], errors='coerce') < float(value)]
-                    elif operator == "<=": df = df[pd.to_numeric(df[field], errors='coerce') <= float(value)]
-                except:
-                    # Fallback to string comparison
-                    if operator == "=": df = df[df[field].astype(str) == str(value)]
-                    elif operator == "!=": df = df[df[field].astype(str) != str(value)]
+            elif operator == "=":
+                df = df[df[field].astype(str) == str(value)]
+            elif operator == "!=":
+                df = df[df[field].astype(str) != str(value)]
+            elif operator in (">", ">=", "<", "<="):
+                df = df[_compare_series(df[field], operator, value)]
         
         return df
 
@@ -3816,3 +3808,21 @@ class ChartService:
             if grain == "day": return f"strftime('%Y-%m-%d', {field_sql})"
             return field_sql
         return field_sql
+
+
+def _compare_series(series, operator: str, value):
+    """A row mask for one comparison: as numbers when the value is one, else as dates, else as text.
+    A comparison that can't be made keeps no rows rather than every row (a filter never silently does nothing)."""
+    import operator as op
+    import pandas as pd
+
+    fn = {">": op.gt, ">=": op.ge, "<": op.lt, "<=": op.le}[operator]
+    try:
+        return fn(pd.to_numeric(series, errors="coerce"), float(value))
+    except (TypeError, ValueError):
+        pass
+    bound = pd.to_datetime(value, errors="coerce")
+    if bound is not pd.NaT and not pd.isna(bound):
+        dates = pd.to_datetime(series, errors="coerce", utc=getattr(bound, "tzinfo", None) is not None)
+        return fn(dates, bound).fillna(False)
+    return fn(series.astype(str), str(value))

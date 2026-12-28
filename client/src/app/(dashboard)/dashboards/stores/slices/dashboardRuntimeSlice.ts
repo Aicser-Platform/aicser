@@ -11,13 +11,16 @@ import {
   type WidgetDrillState,
 } from '../../utils/drillDownHelpers';
 import type { RuntimeFilter } from '../../utils/filterOperators';
-import type { DashboardFilter } from '@/types/dashboard';
+import type { DashboardFilter, ParameterValues } from '@/types/dashboard';
 import { isNonDataWidget, type WidgetInstance } from '../dashboardStoreTypes';
 import { isRemixSnapshotWidget } from '../../utils/remixSnapshotHydration';
 
 export type DashboardRuntimeSlice = {
   runtimeFilters: RuntimeFilter[];
   setRuntimeFilters: (filters: RuntimeFilter[]) => void;
+  /** Picked parameter values (only those changed from the defaults are sent). */
+  parameterValues: ParameterValues;
+  setParameterValues: (values: ParameterValues) => void;
   globalFiltersConfig: DashboardFilter[];
   setGlobalFiltersConfig: (filters: DashboardFilter[]) => void;
   pageFiltersConfig: DashboardFilter[];
@@ -40,6 +43,10 @@ type StoreWithRuntime = DashboardRuntimeSlice & {
 
 const _batchInflightMap = new Map<string, Promise<RefreshResult>>();
 
+/** How long one batch of widget data may take before each widget offers Try again. */
+const WIDGET_BATCH_LIMIT_MS = 120_000;
+class WidgetBatchTimeout extends Error {}
+
 export const createDashboardRuntimeSlice: StateCreator<
   StoreWithRuntime,
   [],
@@ -47,11 +54,13 @@ export const createDashboardRuntimeSlice: StateCreator<
   DashboardRuntimeSlice
 > = (set, get) => ({
   runtimeFilters: [],
+  parameterValues: {},
   globalFiltersConfig: [],
   pageFiltersConfig: [],
   widgetDrillState: {},
 
   setRuntimeFilters: (filters) => set({ runtimeFilters: filters }),
+  setParameterValues: (values) => set({ parameterValues: values }),
 
   setWidgetDrillState: (widgetId, state) =>
     set((s) => {
@@ -128,7 +137,7 @@ export const createDashboardRuntimeSlice: StateCreator<
     const inflightKey = `${activeDashboardId}:${toRefresh
       .map((w) => w.id)
       .sort()
-      .join(',')}:${JSON.stringify(state.runtimeFilters || {})}`;
+      .join(',')}:${JSON.stringify(state.runtimeFilters || {})}:${JSON.stringify(state.parameterValues || {})}`;
     const existing = _batchInflightMap.get(inflightKey);
     if (existing) {
       return existing;
@@ -153,7 +162,6 @@ export const createDashboardRuntimeSlice: StateCreator<
           success: boolean;
           data?: ChartData;
           error?: string;
-          filter_warnings?: string[];
           unapplied_filters?: string[];
         }>,
       ) => {
@@ -174,7 +182,6 @@ export const createDashboardRuntimeSlice: StateCreator<
             return {
               ...w,
               chartData: processedData,
-              filterWarnings: result.filter_warnings,
               unappliedFilters: result.unapplied_filters,
               isLoading: false,
               error: null,
@@ -187,18 +194,41 @@ export const createDashboardRuntimeSlice: StateCreator<
         });
       };
 
+      let timer: ReturnType<typeof setTimeout> | undefined;
       try {
         const filterConfigs = studioFilterConfigs(state.globalFiltersConfig, state.pageFiltersConfig);
-        const batch = await refreshWidgetsBatchData({
-          dashboardId: activeDashboardId,
-          widgets: toRefresh,
-          runtimeFilters: state.runtimeFilters,
-          filterConfigs,
-          drillStateByWidget: state.widgetDrillState,
-        });
+        // A batch that never answers must not leave every widget on its skeleton.
+        const batch = await Promise.race([
+          refreshWidgetsBatchData({
+            dashboardId: activeDashboardId,
+            widgets: toRefresh,
+            runtimeFilters: state.runtimeFilters,
+            filterConfigs,
+            drillStateByWidget: state.widgetDrillState,
+            parameters: state.parameterValues,
+          }),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new WidgetBatchTimeout()), WIDGET_BATCH_LIMIT_MS);
+          }),
+        ]);
+        clearTimeout(timer);
         applyBatchResults(batch.results);
         return { ok: batch.ok, failed: batch.failed, total: batch.total };
-      } catch {
+      } catch (error) {
+        clearTimeout(timer);
+        if (error instanceof WidgetBatchTimeout) {
+          console.warn('Widget data still pending', {
+            request: 'dashboards/widgets/batch',
+            dashboardId: activeDashboardId,
+            widgets: toRefresh.length,
+            ms: WIDGET_BATCH_LIMIT_MS,
+          });
+          // Each widget offers its own Try again; asking every widget again one by one would only pile on.
+          applyBatchResults(
+            toRefresh.map((w) => ({ widget_id: w.id, chart_id: String(w.chartId), success: false, error: 'Query timed out' })),
+          );
+          return { ok: 0, failed: toRefresh.length, total: toRefresh.length };
+        }
         await runWithConcurrency(toRefresh, (w) => get().fetchChartData(w.id));
         const after = get().widgets;
         let ok = 0;

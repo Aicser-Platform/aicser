@@ -218,6 +218,10 @@ async def test_text_to_speech_prefers_native_ai_when_self_hosted_unset(monkeypat
     from ee.modules.ai.router import SpeechBody, text_to_speech
 
     monkeypatch.delenv("AISER_TTS_URL", raising=False)
+    monkeypatch.delenv("AISER_TTS_VOICE", raising=False)
+    monkeypatch.delenv("AISER_TTS_INSTRUCTIONS", raising=False)
+    # An install that names a speech model gets it (OpenAI's own default is its realtime voice: test_speech_realtime).
+    monkeypatch.setenv("AISER_TTS_MODEL", "openai/gpt-4o-mini-tts")
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     called = {}
 
@@ -231,3 +235,6 @@ async def test_text_to_speech_prefers_native_ai_when_self_hosted_unset(monkeypat
     assert resp.media_type == "audio/mpeg"
     assert resp.body == b"ID3-mp3-audio"
     assert called["model"] == "openai/gpt-4o-mini-tts"
+    from ee.modules.ai.services.speech import DEFAULT_STYLE
+
+    assert called["voice"] == "marin" and called["instructions"] == DEFAULT_STYLE

@@ -16,7 +16,7 @@ from src.db.session import get_async_session
 from src.modules.authentication.deps.auth_bearer import JWTCookieBearer
 from src.modules.authentication.rbac.guard import require_permission
 from src.modules.data.services.governed_sql import Caller, caller_from_token
-from src.modules.files import checks as checks_mod, pipeline, starters, triage
+from src.modules.files import checks as checks_mod, pipeline, quota, starters, triage
 from src.modules.files.models import ExtractionTemplate, FileExtraction, WorkspaceFile
 
 logger = logging.getLogger(__name__)
@@ -122,9 +122,13 @@ async def upload_files(
         if len(content) > MAX_FILE_BYTES:
             out.append({"name": name, "error": "Files can be at most 100 MB."})
             continue
-        f, already = await pipeline.save_upload(
-            content, name, up.content_type, user_id=caller.user_id, organization_id=caller.organization_id,
-            project_id=caller.project_id, folder_id=folder_id, kind=kind, may_load_data=may_load)
+        try:
+            f, already = await pipeline.save_upload(
+                content, name, up.content_type, user_id=caller.user_id, organization_id=caller.organization_id,
+                project_id=caller.project_id, folder_id=folder_id, kind=kind, may_load_data=may_load)
+        except HTTPException as exc:  # the plan's storage is full: said per file, the others still go
+            out.append({"name": name, "error": exc.detail, "status": exc.status_code})
+            continue
         if already:
             out.append({**file_dict(f, caller), "duplicate": True})
             continue
@@ -154,6 +158,24 @@ async def list_files(
     rows = (await db.execute(select(WorkspaceFile).where(and_(*conds))
                              .order_by(WorkspaceFile.created_at.desc()).limit(500))).scalars().all()
     return {"items": [file_dict(f, caller) for f in rows]}
+
+
+@router.get("/bin")
+async def files_bin(project_id: Optional[str] = Query(None, max_length=64),
+                    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+                    db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    """Uploads moved to the bin (from the web, Aicser Desktop or a file manager), newest first: restore brings one
+    back where it was (``POST /{id}/restore``)."""
+    caller = await _caller(current_token, project_id)
+    org, proj = _uuid(caller.organization_id), _uuid(caller.project_id)
+    rows = (await db.execute(select(WorkspaceFile).where(
+        WorkspaceFile.is_deleted.is_(True), WorkspaceFile.organization_id.is_not_distinct_from(org),
+        WorkspaceFile.project_id.is_not_distinct_from(proj),
+    ).order_by(WorkspaceFile.updated_at.desc()).limit(500))).scalars().all()
+    return {"items": [{"id": str(f.id), "name": f.name, "ext": f.ext, "size": f.size,
+                       "folder_id": str(f.folder_id) if f.folder_id else None,
+                       "deleted_at": f.updated_at.isoformat() if f.updated_at else None,
+                       "mine": str(f.user_id) == caller.user_id} for f in rows]}
 
 
 # ── templates ─────────────────────────────────────────────────────────────
@@ -640,27 +662,38 @@ async def download_file(file_id: str, request: Request, project_id: Optional[str
                         inline: bool = Query(False),
                         current_token: Union[str, dict] = Depends(JWTCookieBearer()),
                         db: AsyncSession = Depends(get_async_session)) -> Response:
-    """The original file as uploaded."""
+    """The original file as uploaded. Someone else's sensitive document (payslip, ID) only for a data editor, as
+    its readings."""
     caller = await _caller(current_token, project_id)
     f = await _load_file(db, file_id, caller)
+    if f.doc_type in pipeline.SENSITIVE_TYPES and str(f.user_id) != caller.user_id and not await _may(caller, "data:edit"):
+        raise HTTPException(status_code=403, detail="Only the uploader or a data editor can open this sensitive document.")
     from src.modules.data.services.upload_datasource_storage_service import UploadDatasourceStorageService
 
-    content = await UploadDatasourceStorageService().get_file(f.storage_key, str(f.project_id) if f.project_id else None)
+    content = await UploadDatasourceStorageService().get_file(f.storage_key, pipeline.stored_in(f))
+    if not inline:  # a copy leaving Aicser (the web's Download, the desktop Drive opening a file) is recorded
+        await _audit(caller, "file_downloaded", f, client=(request.headers.get("user-agent") or "")[:80])
+    from urllib.parse import quote
+
     safe = f.name.encode("ascii", "replace").decode().replace('"', "'")
+    named = f"filename=\"{safe}\"; filename*=UTF-8''{quote(f.name or 'file')}"  # the real name, in any language
     # Only pictures, videos and PDFs open in the page; everything else downloads (no HTML from uploads in our origin).
     show = inline and (f.mime or "").split(";")[0] in _SHOWN
     if show and f.mime.startswith("video/"):
         part = _byte_range(request.headers.get("range"), len(content))  # players seek by asking for a part
-        headers = {"Content-Disposition": f'inline; filename="{safe}"', "X-Content-Type-Options": "nosniff",
+        headers = {"Content-Disposition": f"inline; {named}", "X-Content-Type-Options": "nosniff",
+                   "Content-Security-Policy": "default-src 'none'", "Referrer-Policy": "no-referrer",
                    "Cache-Control": "private, max-age=300", "Accept-Ranges": "bytes"}
         if part:
             start, end = part
             return Response(content=content[start:end + 1], status_code=206, media_type=f.mime,
                             headers={**headers, "Content-Range": f"bytes {start}-{end}/{len(content)}"})
         return Response(content=content, media_type=f.mime, headers=headers)
+    # Nothing opened from an upload can run: a picture is a sandboxed page, a PDF gets the browser's own viewer.
+    csp = "default-src 'none'" if (f.mime or "").startswith("application/pdf") else "sandbox; default-src 'none'"
     return Response(content=content, media_type=f.mime if show else "application/octet-stream", headers={
-        "Content-Disposition": f'{"inline" if show else "attachment"}; filename="{safe}"',
-        "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=300"})
+        "Content-Disposition": f'{"inline" if show else "attachment"}; {named}', "Content-Security-Policy": csp,
+        "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "private, max-age=300"})
 
 
 @router.put("/{file_id}/content")
@@ -686,6 +719,7 @@ async def replace_content(file_id: str, file: UploadFile = File(...), project_id
     digest = pipeline.sha256(content)
     if digest == f.sha256:
         return file_dict(f, caller)  # saved without a change
+    await quota.ensure_room(db, caller.organization_id, len(content) - int(f.size or 0))
     f.storage_key = await UploadDatasourceStorageService().store_file(
         content, caller.project_id, f.name, f.mime, f"files-{f.id}-{digest[:12]}",
         organization_id=caller.organization_id, user_id=caller.user_id)
@@ -780,6 +814,72 @@ async def reprocess_file(file_id: str, project_id: Optional[str] = Query(None, m
     return file_dict(f, caller)
 
 
+async def _audit(caller: Caller, event: str, f: WorkspaceFile, **meta: Any) -> None:
+    """One line in the organization's audit log for a Drive action (non-blocking, never fails the action)."""
+    from src.shared.middleware.audit_logger import log_audit_event
+
+    await log_audit_event(event_type=event, category="files", user_id=caller.user_id, org_id=caller.organization_id,
+                          resource_type="workspace_file", resource_id=str(f.id), action=event.split("_", 1)[-1],
+                          metadata={"name": f.name, "project_id": str(f.project_id) if f.project_id else None, **meta})
+
+
+class TransferIn(BaseModel):
+    to_project_id: Optional[str] = Field(None, max_length=64, description="Another project of the organization; none: My files")
+    folder_id: Optional[str] = Field(None, max_length=64, description="A folder of that place; none: its top")
+
+
+@router.post("/{file_id}/transfer")
+async def transfer_file(file_id: str, body: TransferIn, project_id: Optional[str] = Query(None, max_length=64),
+                        current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+                        db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    """Move a file to another place of the same organization (My files, a project), keeping its id, history and
+    links, as moving between Google shared drives does. It takes the right to change it here (its uploader or a data
+    editor) and to save files there; moving it out of a project follows the organization's Drive rule (``move_out``:
+    editors, admins only, or never: copy instead). Into My files only your own uploads. Another organization (a
+    personal one included) is never a move: copy instead, so work and personal files stay apart. Audited."""
+    from src.modules.workspace import drive_rules
+
+    caller = await _caller(current_token, project_id, "query:save")
+    f = await _load_file(db, file_id, caller)
+    target = body.to_project_id or None
+    if str(target or "") == str(f.project_id or ""):
+        raise HTTPException(status_code=400, detail="It is already there.")
+    if str(f.user_id) != caller.user_id and not await _may(caller, "data:edit"):
+        raise HTTPException(status_code=403, detail="Only the uploader or a data editor can move this file.")
+    if target is None and str(f.user_id) != caller.user_id:
+        raise HTTPException(status_code=403, detail="Only your own files can go to My files. Copy it instead.")
+    if f.project_id is not None:
+        rule = (await drive_rules.get_rules(db, caller.organization_id))["move_out"]
+        if rule == "off" or (rule == "admins" and not await drive_rules.is_admin(db, caller.user_id, caller.organization_id)):
+            raise HTTPException(status_code=403, detail=(
+                "Your organization keeps files in their projects. Copy it instead." if rule == "off"
+                else "Only your organization's owners and admins can move files out of a project. Copy it instead."))
+    there = await _caller(current_token, target, "query:save")  # the right to save files in the target place
+    if target is not None:
+        from src.modules.project.models import Project
+
+        project = await db.get(Project, _uuid(target))
+        if not project or str(project.organization_id or "") != str(caller.organization_id or ""):
+            raise HTTPException(status_code=404, detail="That project isn't in this organization.")
+    folder = None
+    if body.folder_id:
+        from src.modules.folders.models import AssetFolder
+
+        folder = await db.get(AssetFolder, _uuid(body.folder_id))
+        if not folder or str(folder.project_id or "") != str(target or "") or (
+                target is None and str(folder.user_id or "") != caller.user_id):
+            raise HTTPException(status_code=400, detail="That folder isn't in the place you're moving to.")
+    detail = dict(f.detail or {})
+    detail.setdefault("stored_project_id", str(f.project_id) if f.project_id else None)
+    from_project = str(f.project_id) if f.project_id else None
+    f.detail, f.project_id, f.folder_id = detail, _uuid(target), folder.id if folder else None
+    await db.commit()
+    await db.refresh(f)
+    await _audit(caller, "file_transferred", f, from_project_id=from_project, to_project_id=target,
+                 folder_id=str(folder.id) if folder else None)
+    return file_dict(f, there)
+
+
 @router.delete("/{file_id}")
 async def delete_file(file_id: str, project_id: Optional[str] = Query(None, max_length=64),
                       current_token: Union[str, dict] = Depends(JWTCookieBearer()),
@@ -793,6 +893,7 @@ async def delete_file(file_id: str, project_id: Optional[str] = Query(None, max_
     f.is_deleted = True
     await pipeline.drop_from_search(db, f)
     await db.commit()
+    await _audit(caller, "file_deleted", f)
     return {"id": str(f.id), "deleted": True}
 
 
@@ -810,6 +911,7 @@ async def restore_file(file_id: str, project_id: Optional[str] = Query(None, max
     if back_to_search:
         f.status = "queued"
     await db.commit()
+    await _audit(caller, "file_restored", f)
     if back_to_search:
         from src.shared.jobs.client import enqueue_job
 

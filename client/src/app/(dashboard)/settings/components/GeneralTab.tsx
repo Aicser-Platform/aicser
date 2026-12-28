@@ -21,6 +21,8 @@ import {
 } from '@/config/locales';
 import { notify } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
+import { setAiBuddyLook, useAiBuddyLook, type AiBuddyLook } from '@/lib/ai/buddyLook';
+import { AiBuddy } from '@/components/ai/AiBuddy';
 import type { TabComponentProps } from '../page';
 
 type GeneralValues = {
@@ -331,6 +333,7 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
                 </NativeSelect>
               </Field>
             </div>
+            <AiCharacterField />
             <Field orientation="horizontal">
               <FieldContent>
                 <FieldLabel htmlFor="general-autosave">{t('auto_save')}</FieldLabel>
@@ -361,5 +364,40 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
     </AicserUi>
   );
 };
+
+/** How Aicser's AI looks beside its answers (same choice as Aicser Desktop): applies at once, on this browser. */
+function AiCharacterField() {
+  const t = useTranslations('settings');
+  const look = useAiBuddyLook();
+  const options: { look: AiBuddyLook; label: string }[] = [
+    { look: 'cube', label: t('ai_character_cube') },
+    { look: 'dolphin', label: t('ai_character_dolphin') },
+  ];
+  return (
+    <Field orientation="horizontal">
+      <FieldContent>
+        <FieldLabel id="general-ai-character">{t('ai_character')}</FieldLabel>
+        <FieldDescription>{t('ai_character_hint')}</FieldDescription>
+      </FieldContent>
+      <div role="radiogroup" aria-labelledby="general-ai-character" className="flex shrink-0 gap-2">
+        {options.map((option) => (
+          <button
+            key={option.look}
+            type="button"
+            role="radio"
+            aria-checked={look === option.look}
+            onClick={() => setAiBuddyLook(option.look)}
+            className={`flex flex-col items-center gap-1 rounded-md border px-3 py-2 text-xs hover:bg-muted ${
+              look === option.look ? 'border-primary bg-muted' : ''
+            }`}
+          >
+            <AiBuddy size={40} look={option.look} />
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </Field>
+  );
+}
 
 export default GeneralTab;

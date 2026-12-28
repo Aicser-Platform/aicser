@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { X } from 'lucide-react';
+import { RefreshCw, X } from 'lucide-react';
 import { Button } from '@/components/aicser-ui/button';
 import { Checkbox } from '@/components/aicser-ui/checkbox';
 import { Combobox } from '@/components/aicser-ui/combobox';
@@ -32,6 +32,10 @@ type Props = {
   showSelectAll?: boolean;
   selectAllLabel?: string;
   clearAllLabel?: string;
+  /** The values could not be read: a retry shows beside the control. */
+  failed?: boolean;
+  retryLabel?: string;
+  onRetry?: () => void;
 };
 
 export function FilterSelectField({
@@ -51,6 +55,9 @@ export function FilterSelectField({
   showSelectAll = false,
   selectAllLabel,
   clearAllLabel,
+  failed = false,
+  retryLabel,
+  onRetry,
 }: Props) {
   const isMulti = mode === 'multi';
   const selectedArr = Array.isArray(value) ? value : value ? [value] : [];
@@ -132,8 +139,19 @@ export function FilterSelectField({
     </NativeSelect>
   );
 
-  if (variant === 'slicer') return <AicserUi>{select}</AicserUi>;
-  return <FilterControlShell label={label}>{select}</FilterControlShell>;
+  const control =
+    failed && onRetry && !loading ? (
+      <div className="flex w-full items-center gap-1">
+        <div className="min-w-0 flex-1">{select}</div>
+        <Button variant="ghost" size="icon-xs" aria-label={retryLabel || 'Retry'} title={retryLabel} onClick={onRetry}>
+          <RefreshCw />
+        </Button>
+      </div>
+    ) : (
+      select
+    );
+  if (variant === 'slicer') return <AicserUi>{control}</AicserUi>;
+  return <FilterControlShell label={label}>{control}</FilterControlShell>;
 }
 
 function MultiFilterSelect({

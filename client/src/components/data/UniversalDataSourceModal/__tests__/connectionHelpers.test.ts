@@ -23,3 +23,21 @@ describe('connection helpers', () => {
     expect(hasS3CompatibleCredentials('azure_blob', ok)).toBe(false);
   });
 });
+
+describe('recogniseConnectionString', () => {
+  it('opens the right form for common database URLs', async () => {
+    const { recogniseConnectionString } = await import('../connectionHelpers');
+    expect(recogniseConnectionString('postgres://ana:pw@db.example.com:5432/shop')).toEqual({
+      dbType: 'postgresql', url: 'postgresql://ana:pw@db.example.com:5432/shop',
+    });
+    expect(recogniseConnectionString(' mysql+pymysql://u:p@h/db ')).toEqual({ dbType: 'mysql', url: 'mysql+pymysql://u:p@h/db' });
+    expect(recogniseConnectionString('sqlserver://u:p@h:1433/db')?.url).toBe('mssql://u:p@h:1433/db');
+  });
+
+  it('ignores anything that is not a database URL', async () => {
+    const { recogniseConnectionString } = await import('../connectionHelpers');
+    expect(recogniseConnectionString('https://example.com/data.csv')).toBeNull();
+    expect(recogniseConnectionString('orders')).toBeNull();
+    expect(recogniseConnectionString('postgres://')).toBeNull();
+  });
+});

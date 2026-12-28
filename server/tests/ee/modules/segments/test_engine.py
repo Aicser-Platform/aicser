@@ -90,3 +90,23 @@ def test_recognise_tells_orders_from_a_customer_list():
     r = recognise([{"name": "id", "type": "integer"}, {"name": "email", "type": "text"}, {"name": "plan", "type": "text"},
                    {"name": "seats", "type": "integer"}], people)
     assert r["shape"] == "customers" and r["key"] in ("id", "email") and "rules" in r["methods"]
+
+
+def test_members_without_a_readable_date_are_counted_not_dropped_silently():
+    from src.modules.segments import engine as EN
+
+    rows = [{"key": "a", "first_at": "2026-01-01", "last_at": "2026-02-01", "orders": 1, "money": 10},
+            {"key": "b", "first_at": "N/A", "last_at": "N/A", "orders": 1, "money": 5},
+            {"key": "c", "first_at": None, "last_at": None, "orders": 1, "money": 5}]
+    agg = EN.prepare_aggregates(rows)
+    assert list(agg.frame["key"]) == ["a"] and agg.left_out == 2
+
+
+def test_recipe_rows_keep_members_with_bad_dates_for_the_count():
+    import pandas as pd
+
+    from src.modules.segments import engine as EN
+    from src.modules.segments.service import recipe_aggregates
+
+    df = pd.DataFrame({"id": ["a", "b"], "at": ["2026-01-01", "not a date"], "amt": [1, 2]})
+    assert EN.prepare_aggregates(recipe_aggregates(df, "id", "at", "amt")).left_out == 1

@@ -166,3 +166,70 @@ def test_uploaded_files_with_flat_columns_link_across_sources():
     assert _detection_schema(loans)["tables"][0]["name"] == "loans"
     found = _detect_cross_source_candidates([("a", _detection_schema(loans)), ("b", _detection_schema(payments))])
     assert any(c["from_table"] == "loans" and c["to_table"] == "loan_payments" and c["from_column"] == "loan_id" for c in found)
+
+
+def test_two_tables_sharing_a_key_another_table_owns_are_not_joined_to_each_other():
+    from src.modules.data.model_service import _detect_relationship_candidates
+
+    schema = {"tables": [
+        {"name": "branches", "columns": [{"name": "branch_id"}, {"name": "name"}]},
+        {"name": "loans", "columns": [{"name": "loan_id"}, {"name": "branch_id"}]},
+        {"name": "transactions", "columns": [{"name": "transaction_id"}, {"name": "branch_id"}]},
+    ]}
+    pairs = {frozenset((r["from_table"], r["to_table"])) for r in _detect_relationship_candidates(schema)}
+    assert frozenset(("loans", "transactions")) not in pairs
+    assert frozenset(("branches", "loans")) in pairs and frozenset(("branches", "transactions")) in pairs
+
+
+def test_suggest_offers_only_joins_not_modelled_either_way_and_saves_nothing():
+    import asyncio
+    from types import SimpleNamespace
+
+    from src.modules.data import model_service
+    from src.modules.data.model_service import DataModelService
+
+    schema = {
+        "tables": [
+            {"name": "fact_sales", "row_count": 100, "columns": [
+                {"name": "device_key", "type": "int"}, {"name": "channel_key", "type": "int"},
+                {"name": "amount", "type": "double"}]},
+            {"name": "dim_device", "row_count": 3, "columns": [
+                {"name": "device_key", "type": "int"}, {"name": "device", "type": "varchar"}]},
+            {"name": "dim_channel", "row_count": 4, "columns": [
+                {"name": "channel_key", "type": "int"}, {"name": "channel", "type": "varchar"}]},
+        ]
+    }
+    # The device join is modelled the other way round already: it must not be offered again.
+    modelled = [{"from_table": "dim_device", "from_column": "device_key",
+                 "to_table": "fact_sales", "to_column": "device_key"}]
+
+    class _Db:
+        def add(self, _):  # pragma: no cover - suggest never saves
+            raise AssertionError("suggest must not save")
+
+        async def commit(self):  # pragma: no cover
+            raise AssertionError("suggest must not save")
+
+    svc = DataModelService(_Db())
+
+    async def _rels(_sid):
+        return modelled
+
+    async def _ds(_sid):
+        return SimpleNamespace(schema=schema, type="postgres")
+
+    async def _schema(_ds):
+        return schema
+
+    svc.list_relationships = _rels
+    svc.get_data_source = _ds
+    original = model_service._schema_for_detection
+    model_service._schema_for_detection = _schema
+    try:
+        out = asyncio.run(svc.suggest("ds1", []))
+    finally:
+        model_service._schema_for_detection = original
+    keys = {(r["from_table"], r["from_column"], r["to_table"], r["to_column"]) for r in out}
+    assert ("fact_sales", "channel_key", "dim_channel", "channel_key") in keys
+    assert not any("dim_device" in (r["from_table"], r["to_table"]) for r in out)
+    assert all(r["data_source_id"] == "ds1" for r in out)

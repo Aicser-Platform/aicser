@@ -27,6 +27,8 @@ interface SchedulePublishModalsProps {
     dataSourceId: string | null;
     refreshDataBeforeSend: boolean;
     attachPdfReport?: boolean;
+    viewId?: string | null;
+    burstParameterId?: string | null;
   };
   setAutoSendForm: (form: any | ((prev: any) => any)) => void;
   handleSaveAutoSend: () => void;

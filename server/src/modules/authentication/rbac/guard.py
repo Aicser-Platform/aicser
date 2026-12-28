@@ -17,6 +17,7 @@ try:
             legacy_charts_rbac_guard,
             permission_for_method,
             plant_rbac_guard,
+            require_any_permission,
             require_permission,
             schedule_email_rbac_guard,
             semantic_rbac_guard,
@@ -27,6 +28,9 @@ try:
 except ImportError:
     # Community Edition without EE package on disk — guards are no-ops.
     async def require_permission(*_args, **_kwargs) -> None:
+        return
+
+    async def require_any_permission(*_args, **_kwargs) -> None:
         return
 
     def user_id_from_payload(payload: dict) -> Optional[str]:

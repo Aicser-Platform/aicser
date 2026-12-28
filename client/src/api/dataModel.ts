@@ -65,26 +65,3 @@ export async function deleteRelationship(dataSourceId: string, relationshipId: s
   }
 }
 
-export type AutoDetectResult = {
-  relationships: DataModelRelationship[];
-  totalAdded?: number;
-};
-
-export async function autoDetectRelationships(
-  dataSourceId: string,
-  opts?: { projectSourceIds?: string[] },
-): Promise<AutoDetectResult> {
-  const res = await fetchApi<{
-    relationships: DataModelRelationship[];
-    total_added?: number;
-  }>(`data/data-sources/${dataSourceId}/model/auto-detect`, {
-    method: 'POST',
-    body: JSON.stringify(
-      opts?.projectSourceIds?.length ? { source_ids: opts.projectSourceIds } : {},
-    ),
-  });
-  return {
-    relationships: res?.relationships || [],
-    totalAdded: res?.total_added,
-  };
-}

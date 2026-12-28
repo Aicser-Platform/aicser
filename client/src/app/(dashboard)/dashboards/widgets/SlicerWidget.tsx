@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/aicser-ui/button';
 import { AicserUi } from '@/components/aicser-ui/scope';
@@ -15,6 +15,7 @@ import {
   FilterNumericRangeField,
   FilterSelectField,
 } from '../components/filterFields';
+import { useFilterOptionsLoader } from '../hooks/useFilterOptionsLoader';
 
 type SlicerMode = 'single' | 'multi' | 'tile' | 'date' | 'dateRange' | 'numericRange' | 'toggle';
 
@@ -70,9 +71,27 @@ export function SlicerWidget({
   const isToggle = mode === 'toggle';
   const isDropdown = !isTile && !isDate && !isDateRange && !isNumericRange && !isToggle;
 
-  const [options, setOptions] = useState<Array<{ label: string; value: string }>>([]);
   const [optionsByField, setOptionsByField] = useState<Record<string, Array<{ label: string; value: string }>>>({});
-  const [loading, setLoading] = useState(false);
+  const [fieldsLoading, setFieldsLoading] = useState(false);
+  const [fieldsFailed, setFieldsFailed] = useState(false);
+  const [fieldsAttempt, setFieldsAttempt] = useState(0);
+
+  // One field: the same loader as the filter bar (cascade, failure and retry included).
+  const fetchOptions = useCallback(
+    (name: string, sourceId: string, ctx?: { tableName?: string; runtimeFilters?: RuntimeFilter[]; excludeField?: string }) =>
+      dashboardId
+        ? chartService.getFilterOptions(dashboardId, name, sourceId, { embedToken, ...ctx })
+        : Promise.resolve([]),
+    [dashboardId, embedToken],
+  );
+  const single = useFilterOptionsLoader(field, dataSourceId || undefined, fetchOptions, runtimeFilters, {
+    tableName,
+    enabled: fields.length === 1 && Boolean(dashboardId) && (isDropdown || isTile),
+  });
+  const options = single.options;
+  const loading = fields.length > 1 ? fieldsLoading : single.loading;
+  const failed = fields.length > 1 ? fieldsFailed : single.failed;
+  const retry = fields.length > 1 ? () => setFieldsAttempt((n) => n + 1) : () => void single.reload();
   const [loadedBounds, setLoadedBounds] = useState<{ min: number; max: number } | null>(null);
 
   const cascadeKey = useMemo(() => {
@@ -107,23 +126,9 @@ export function SlicerWidget({
   const numMax = configuredMax ?? loadedBounds?.max ?? 100;
 
   useEffect(() => {
-    if (!field || !dataSourceId || !dashboardId || isDate || isDateRange || isNumericRange) return;
-    setLoading(true);
-    chartService
-      .getFilterOptions(dashboardId, field, dataSourceId, {
-        embedToken,
-        tableName,
-        runtimeFilters,
-        excludeField: field,
-      })
-      .then((vals) => setOptions(normalizeFilterOptions(unwrapFilterOptionsResponse(vals))))
-      .catch(() => setOptions([]))
-      .finally(() => setLoading(false));
-  }, [field, dataSourceId, dashboardId, tableName, embedToken, isDate, isDateRange, isNumericRange, cascadeKey, runtimeFilters]);
-
-  useEffect(() => {
     if (fields.length <= 1 || !dataSourceId || !dashboardId) return;
-    setLoading(true);
+    setFieldsLoading(true);
+    setFieldsFailed(false);
     let cancelled = false;
     Promise.all(
       fields.map((fieldName) =>
@@ -135,7 +140,10 @@ export function SlicerWidget({
             excludeField: fieldName,
           })
           .then((vals) => [fieldName, normalizeFilterOptions(unwrapFilterOptionsResponse(vals))] as const)
-          .catch(() => [fieldName, []] as const),
+          .catch(() => {
+            if (!cancelled) setFieldsFailed(true);
+            return [fieldName, []] as const;
+          }),
       ),
     )
       .then((entries) => {
@@ -143,12 +151,12 @@ export function SlicerWidget({
         setOptionsByField(Object.fromEntries(entries));
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setFieldsLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [fields, dataSourceId, dashboardId, tableName, embedToken, runtimeFilters]);
+  }, [fields, dataSourceId, dashboardId, tableName, embedToken, runtimeFilters, fieldsAttempt]);
 
   useEffect(() => {
     if (!isNumericRange || !field || !dataSourceId || !dashboardId) return;
@@ -206,6 +214,10 @@ export function SlicerWidget({
             showSelectAll={isMulti}
             selectAllLabel={t('slicer_select_all')}
             clearAllLabel={t('slicer_clear_all')}
+            emptyLabel={failed ? t('filter_options_failed') : undefined}
+            failed={failed}
+            retryLabel={t('retry')}
+            onRetry={retry}
             onChange={(v) => onFilter?.(fieldName, v ?? (isMulti ? [] : null))}
           />
         ))}
@@ -227,6 +239,13 @@ export function SlicerWidget({
           {loading ? (
             <span className="text-muted-foreground" style={{ fontSize: 12 }}>
               {t('slicer_loading')}
+            </span>
+          ) : failed && !options.length ? (
+            <span className="text-muted-foreground" style={{ fontSize: 12 }}>
+              {t('filter_options_failed')}{' '}
+              <Button variant="link" size="sm" style={{ padding: 0, fontSize: 12 }} onClick={retry}>
+                {t('retry')}
+              </Button>
             </span>
           ) : (
             options.map((opt) => {
@@ -390,6 +409,10 @@ export function SlicerWidget({
           showSelectAll={isMulti}
           selectAllLabel={t('slicer_select_all')}
           clearAllLabel={t('slicer_clear_all')}
+          emptyLabel={failed ? t('filter_options_failed') : undefined}
+          failed={failed}
+          retryLabel={t('retry')}
+          onRetry={retry}
           onChange={(v) => {
             if (onFilter) onFilter(field, v ?? (isMulti ? [] : null));
           }}

@@ -7,6 +7,8 @@ export type CellOutput = {
   columns?: string[];
   rows?: unknown[][];
   row_count?: number;
+  /** The server's row cap cut this result: the query has more rows than were read. */
+  row_cap?: number;
   text?: string;
   image?: string;
   /** What display() and rich objects showed; drawn in a sandboxed frame. */

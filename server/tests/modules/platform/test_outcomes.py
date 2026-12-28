@@ -24,14 +24,16 @@ async def test_time_saved_only_with_minutes(monkeypatch):
         for key, (now, before) in values.items():
             if sql == next(m.sql for m in O.MEASURES if m.key == key):
                 return float(now if params["d0"] == 0 else before)
-        if sql == O.AI_SPEND_SQL:
-            return 6.0 if params["d0"] == 0 else 2.0
         return None  # every other measure: its tables aren't here
+
+    async def spend(session, org, d1, d0):
+        return 6.0 if d0 == 0 else 2.0
 
     async def no_apps(*args):
         return None
 
     monkeypatch.setattr(O, "_number", number)
+    monkeypatch.setattr(O, "_ai_spend", spend)
     monkeypatch.setattr(O, "_app_automation_runs", no_apps)
     out = await O.measure(None, "org", 30)
     assert [i["key"] for i in out["items"]] == ["questions_answered", "documents_read"]
@@ -56,7 +58,12 @@ async def test_median_without_incidents_is_no_data(monkeypatch):
         return None
 
     monkeypatch.setattr(O, "_number", number)
+    monkeypatch.setattr(O, "_ai_spend", lambda *a: _none())
     monkeypatch.setattr(O, "_app_automation_runs", no_apps)
     out = await O.measure(None, "org", 30)
     median = next(i for i in out["items"] if i["key"] == "minutes_to_resolve")
     assert median["value"] == 42.0 and median["before"] is None
+
+
+async def _none():
+    return None

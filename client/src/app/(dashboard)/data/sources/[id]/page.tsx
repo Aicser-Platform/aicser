@@ -2,9 +2,7 @@
 
 export const dynamic = 'force-dynamic';
 
-import React from 'react';
-import nextDynamic from 'next/dynamic';
-import { DashboardPageLoading } from '@/components/layout/DashboardPageShell';
+import React, { useEffect } from 'react';
 import { SourcePrepPage } from '@/components/prep/SourcePrepPage';
 import { ArrowLeft } from 'lucide-react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -15,7 +13,6 @@ import { isEnterpriseEdition } from '@/hooks/dataSourceKeys';
 import DataSourceOverviewTab from './_components/DataSourceOverviewTab';
 import DataSourceSchemaTab from './_components/DataSourceSchemaTab';
 import DataSourceAccessTab from './_components/DataSourceAccessTab';
-import { isModelEligibleDataSource } from '@/components/data/modelEligible';
 import BypassBanner from './_components/BypassBanner';
 import { LakehouseComputeSourceNotice } from '@/components/data/LakehouseComputeSourceNotice';
 import { AicserUi } from '@/components/aicser-ui/scope';
@@ -27,13 +24,9 @@ import {
   parseAccessSubParam,
   parseSemanticSectionParam,
   parseTabParam,
+  semanticLayerStudioHref,
   type AccessSubTab,
-  type SemanticLayerSection,
 } from './_components/tabParam';
-
-const SemanticStudio = isEnterpriseEdition
-  ? nextDynamic(() => import('@/ee-lazy/SemanticStudio').then((m) => m.SemanticStudio), { ssr: false, loading: () => <DashboardPageLoading /> })
-  : null;
 
 const DataSourceDetailFrame: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className={styles.root}>
@@ -50,7 +43,6 @@ export default function DataSourceDetailPage() {
   const t = useTranslations('data_source_detail');
   const dataSourceId = String(params?.id || '');
   const { dataSource, isLoading, error } = useDataSource(dataSourceId);
-  const modelEligible = isModelEligibleDataSource(dataSource?.type);
   // Lake tables and clean copies are outputs: they are prepared at their source.
   const canPrepare = Boolean(dataSource) && dataSource?.type !== 'warehouse';
   // Surfaced on Overview too — a bypass is a source-wide condition, not a tab-local one.
@@ -61,11 +53,15 @@ export default function DataSourceDetailPage() {
   const accessSub = parseAccessSubParam(tabRaw, searchParams?.get('access') ?? null);
   const semanticSection = parseSemanticSectionParam(searchParams?.get('section') ?? null);
 
+  // The model has one editor: old `?tab=semantic` links open it.
+  useEffect(() => {
+    if (activeTab === 'semantic' && dataSourceId) {
+      router.replace(semanticLayerStudioHref(dataSourceId, semanticSection ?? undefined), { scroll: false });
+    }
+  }, [activeTab, dataSourceId, semanticSection, router]);
+
   const handleTabChange = (key: string) => {
     const next = new URLSearchParams({ tab: key });
-    if (key === 'semantic' && semanticSection) {
-      next.set('section', semanticSection);
-    }
     if (key === 'access') {
       next.set('access', accessSub);
     }
@@ -74,11 +70,6 @@ export default function DataSourceDetailPage() {
 
   const handleAccessSubChange = (sub: AccessSubTab) => {
     const next = new URLSearchParams({ tab: 'access', access: sub });
-    router.replace(`/data/sources/${dataSourceId}?${next.toString()}`, { scroll: false });
-  };
-
-  const handleSemanticSectionChange = (section: SemanticLayerSection) => {
-    const next = new URLSearchParams({ tab: 'semantic', section });
     router.replace(`/data/sources/${dataSourceId}?${next.toString()}`, { scroll: false });
   };
 
@@ -113,11 +104,9 @@ export default function DataSourceDetailPage() {
               {t('back_to_data')}
             </Button>
           </div>
-          {activeTab !== 'semantic' ? (
-            <p className={`${styles.description} text-muted-foreground`}>
-              {dataSource?.description || (dataSource?.type ? t(`overview_type_${dataSource.type}` as never) : '')}
-            </p>
-          ) : null}
+          <p className={`${styles.description} text-muted-foreground`}>
+            {dataSource?.description || (dataSource?.type ? t(`overview_type_${dataSource.type}` as never) : '')}
+          </p>
         </header>
         <div className={styles.body}>
           <Tabs value={activeTab} onValueChange={handleTabChange} className={styles.tabs}>
@@ -126,9 +115,6 @@ export default function DataSourceDetailPage() {
               <TabsTrigger value="schema">{t('tab_schema')}</TabsTrigger>
               {/* Cleaning a source happens on the source itself: no second list of connections in Prepare. */}
               {canPrepare ? <TabsTrigger value="prepare">{t('tab_prepare')}</TabsTrigger> : null}
-              {isEnterpriseEdition && SemanticStudio && modelEligible ? (
-                <TabsTrigger value="semantic">{t('tab_semantic')}</TabsTrigger>
-              ) : null}
               <TabsTrigger value="access">{t('tab_access')}</TabsTrigger>
             </TabsList>
             <TabsContent value="overview">
@@ -160,22 +146,6 @@ export default function DataSourceDetailPage() {
               <TabsContent value="prepare">
                 <div className={styles.tabPanel}>
                   <SourcePrepPage sourceId={dataSourceId} embedded />
-                </div>
-              </TabsContent>
-            ) : null}
-            {isEnterpriseEdition && SemanticStudio && modelEligible ? (
-              <TabsContent value="semantic">
-                <div className={styles.tabPanel}>
-                  <SemanticStudio
-                    dataSourceId={dataSourceId}
-                    dataSourceName={dataSource?.name}
-                    embedded
-                    initialSection={semanticSection}
-                    onStudioSectionChange={handleSemanticSectionChange}
-                    onRequestSchemaTab={() =>
-                      router.replace(`/data/sources/${dataSourceId}?tab=schema`, { scroll: false })
-                    }
-                  />
                 </div>
               </TabsContent>
             ) : null}

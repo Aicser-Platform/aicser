@@ -5,7 +5,7 @@ dashboards) or ``folder_id`` column; deleting a folder unfiles its assets and li
 subfolders to the top (ON DELETE SET NULL), it never deletes work."""
 
 from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, Text, func, text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from src.db.base import Base
 
@@ -25,3 +25,23 @@ class AssetFolder(Base):
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
     __table_args__ = (Index("ix_asset_folders_scope", "organization_id", "project_id", "parent_id"),)
+
+
+class AssetFolderDeletion(Base):
+    """A deleted folder, kept so it can be restored: its name and place, the assets that were filed in it and the
+    subfolders lifted to the top with it (``snapshot``). Deleting never deleted work; restoring puts the folder back and
+    refiles what is still there and still unfiled."""
+
+    __tablename__ = "asset_folder_deletions"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid())
+    folder_id = Column(UUID(as_uuid=True), nullable=False)
+    name = Column(Text, nullable=False)
+    organization_id = Column(UUID(as_uuid=True), nullable=True)
+    project_id = Column(UUID(as_uuid=True), nullable=True)
+    user_id = Column(UUID(as_uuid=True), nullable=True)
+    deleted_by = Column(UUID(as_uuid=True), nullable=True)
+    snapshot = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    deleted_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+    __table_args__ = (Index("ix_asset_folder_deletions_scope", "organization_id", "project_id", "deleted_at"),)

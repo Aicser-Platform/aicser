@@ -228,16 +228,37 @@ class DataSourcesCRUD:
                     metadata = {"schema": schema}
                     if isinstance(schema, dict) and schema.get("tables"):
                         try:
-                            from src.modules.data.model_service import DataModelService
+                            from src.modules.data.understanding.service import queue_understanding
 
-                            await DataModelService(session).auto_detect(data_source.id)
+                            await queue_understanding(data_source.id, "connected")
                         except Exception as rel_error:
-                            logger.info("Relationship auto-detect skipped for %s: %s", data_source.id, rel_error)
+                            logger.info("Understanding not queued for %s: %s", data_source.id, rel_error)
                 except Exception as e:
                     logger.warning(f"Schema retrieval failed: {e}")
             
             await session.commit()
-            
+
+            if data_source.type == "sample_duckdb":
+                # The sample's numbers come with one definition each (Revenue, Orders, ...).
+                try:
+                    from src.core.edition import is_ee_enabled
+
+                    if is_ee_enabled():
+                        from src.enterprise.modules.ai.sample_metrics import seed_sample_metrics
+
+                        cfg = getattr(data_source_data, "connection_config", None) or {}
+                        domain = cfg.get("domain") if isinstance(cfg, dict) else None
+                        await seed_sample_metrics(str(data_source.id), domain, str(data_source.project_id) if data_source.project_id else None)
+                except Exception as seed_error:
+                    logger.info("Sample metrics skipped for %s: %s", data_source.id, seed_error)
+                try:
+                    # The sample comes with its joins found from its keys, like any connected database.
+                    from src.modules.data.understanding.service import queue_understanding
+
+                    await queue_understanding(str(data_source.id), "sample")
+                except Exception as rel_error:
+                    logger.info("Sample relationships skipped for %s: %s", data_source.id, rel_error)
+
             return DataSourceResponse(
                 id=data_source.id,
                 name=data_source.name,
@@ -540,11 +561,12 @@ class DataSourcesCRUD:
                     metadata = {"schema": schema}
                     if isinstance(schema, dict) and schema.get("tables"):
                         try:
-                            from src.modules.data.model_service import DataModelService
+                            from src.modules.data.understanding.service import needs_pass, queue_understanding
 
-                            await DataModelService(session).auto_detect(data_source.id)
+                            if needs_pass(data_source.schema, data_source.name):
+                                await queue_understanding(data_source.id, "refreshed")
                         except Exception as rel_error:
-                            logger.info("Relationship auto-detect skipped for %s: %s", data_source.id, rel_error)
+                            logger.info("Understanding not queued for %s: %s", data_source.id, rel_error)
             except Exception as e:
                 logger.warning(f"Connection test failed: {e}")
                 connection_status = "failed"
@@ -812,11 +834,12 @@ class DataSourcesCRUD:
                 data_source.schema = schema
                 if schema.get("tables"):
                     try:
-                        from src.modules.data.model_service import DataModelService
+                        from src.modules.data.understanding.service import needs_pass, queue_understanding
 
-                        await DataModelService(session).auto_detect(data_source.id)
+                        if needs_pass(data_source.schema, data_source.name):
+                            await queue_understanding(data_source.id, "refreshed")
                     except Exception as rel_error:
-                        logger.info("Relationship auto-detect skipped for %s: %s", data_source.id, rel_error)
+                        logger.info("Understanding not queued for %s: %s", data_source.id, rel_error)
             
             # Update last accessed time
             data_source.last_accessed = datetime.now(timezone.utc)

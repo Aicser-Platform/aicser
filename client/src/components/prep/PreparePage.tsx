@@ -304,7 +304,10 @@ export function PreparePage() {
               <Tag tone="info">{t('output_table')}</Tag>
             </Link>
           ) : (
-            <Tag>{t('output_none')}</Tag>
+            // Not saved as a table: a quiet mark, so every row doesn't repeat the same words.
+            <span className="text-muted-foreground" title={t('output_none')}>
+              —
+            </span>
           ),
       },
       {

@@ -52,7 +52,7 @@ interface SsoStatus {
   groups_by_source: Record<string, number>;
 }
 
-const ROLES = ['org_admin', 'org_member', 'org_viewer'];
+const ROLES = ['org_admin', 'org_security_admin', 'org_people_admin', 'org_billing_admin', 'org_member', 'org_auditor', 'org_viewer'];
 const GROUP_PAGE = 20;
 
 function Copyable({ value }: { value: string }) {

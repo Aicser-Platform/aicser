@@ -57,5 +57,6 @@ async def get_feed_thumbnail(filename: str) -> Response:
     return Response(
         content=content,
         media_type=content_type,
-        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+        headers={"Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff",
+                 "Content-Security-Policy": "sandbox; default-src 'none'"},
     )

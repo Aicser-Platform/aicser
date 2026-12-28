@@ -97,10 +97,13 @@ interface SettingsState {
   loadTeamMembers: (orgId?: string) => Promise<void>;
   loadAvailableRoles: (scope?: string) => Promise<void>;
   updateTeamMemberRole: (orgId: string, userId: string, roleId: string) => Promise<void>;
-  removeTeamMember: (orgId: string, userId: string) => Promise<void>;
+  /** heir: who receives their private projects (else their manager, else you). */
+  removeTeamMember: (orgId: string, userId: string, heir?: string | null) => Promise<void>;
   inviteTeamMember: (
     orgId: string,
-    payload: { email: string; role_id: string; project_id?: string | null; project_role_id?: string | null }
+    payload: { email: string; role_id: string; project_id?: string | null; project_role_id?: string | null;
+      /** The page to open once accepted (an app, a dashboard). */
+      next_path?: string | null }
   ) => Promise<void>;
   cancelInvitation: (orgId: string, invitationId: string) => Promise<void>;
   loadDataSources: (projectId?: string) => Promise<void>;
@@ -637,12 +640,13 @@ export const useSettingsStore = create<SettingsState>()(
         }
       },
 
-      removeTeamMember: async (orgId, userId) => {
+      removeTeamMember: async (orgId, userId, heir) => {
         set((state) => {
           state.loading = true;
         });
         try {
-          await fetchApi(`/api/organizations/${orgId}/members/${userId}`, {
+          const query = heir ? `?to_user_id=${encodeURIComponent(heir)}` : '';
+          await fetchApi(`/api/organizations/${orgId}/members/${userId}${query}`, {
             method: 'DELETE',
           });
           await get().loadTeamMembers(orgId);

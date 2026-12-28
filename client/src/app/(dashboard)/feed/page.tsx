@@ -1,6 +1,7 @@
 'use client';
 export const dynamic = 'force-dynamic';
 
+import { loginHref } from '@/lib/returnTo';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
@@ -696,7 +697,7 @@ const SocialFeedPage: React.FC = () => {
               </DropdownMenu>
             </div>
             {!user ? (
-              <Button variant="link" onClick={() => router.push('/login')}>
+              <Button variant="link" onClick={() => router.push(loginHref())}>
                 <UserPlus />
                 {t('sign_in_to_save')}
               </Button>

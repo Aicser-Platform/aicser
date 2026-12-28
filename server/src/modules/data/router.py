@@ -984,6 +984,59 @@ class DatabaseConnectionRequest(BaseModel):
     # Project ownership
     project_id: Optional[str] = None
 
+    # Store a second connection even when the organization already has this database
+    allow_duplicate: bool = False
+
+
+async def _offer_existing_connection(
+    user_id: str, project_id: str, connection_config: Dict[str, Any]
+) -> None:
+    """Answer 409 when the organization already connects this database, so it is shared, not copied."""
+    from src.db.session import async_session
+    from src.modules.data.services import connection_identity
+
+    async with async_session() as db:
+        org = (
+            await db.execute(
+                sa.text("SELECT organization_id FROM projects WHERE id::text = :p"),
+                {"p": str(project_id)},
+            )
+        ).scalar_one_or_none()
+        existing = await connection_identity.same_connection(db, org, connection_config)
+        if not existing:
+            return
+        here = await connection_identity.in_project(db, existing["id"], project_id)
+        try:
+            await _require_data_source_permission(db, user_id, existing["id"], "share")
+            can_share = True
+        except HTTPException:
+            can_share = False
+
+    name = existing["name"]
+    if here:
+        message = f"This database is already connected in this project as “{name}”."
+    elif can_share:
+        message = (
+            f"This database is already connected in your organization as “{name}”. "
+            "Use that connection here, so its tables, metrics and access rules stay in one place."
+        )
+    else:
+        message = (
+            f"This database is already connected in your organization as “{name}”. "
+            "Ask its owner to share it with this project."
+        )
+    raise HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={
+            "error": "already_connected",
+            "message": message,
+            "data_source_id": existing["id"],
+            "name": name,
+            "in_project": here,
+            "can_share": can_share and not here,
+        },
+    )
+
 
 class DatabaseTestResponse(BaseModel):
     success: bool
@@ -1147,6 +1200,10 @@ async def connect_database(
                     if v is not None and connection_config.get(k) is None:
                         connection_config[k] = v
                 del connection_config["custom_fields"]
+
+        allow_duplicate = bool(connection_config.pop("allow_duplicate", False))
+        if is_ee_enabled() and requested_project_id and not allow_duplicate:
+            await _offer_existing_connection(user_id, requested_project_id, connection_config)
 
         # Test connection first
         test_result = await data_service.test_database_connection(connection_config)
@@ -4299,6 +4356,12 @@ async def connect_enterprise_warehouse_legacy(
         db_type = type_mapping.get(db_type, db_type)
         connection_config["type"] = db_type
 
+        project_id = request.get("project_id") if isinstance(request, dict) else None
+        allow_duplicate = bool(request.pop("allow_duplicate", False)) if isinstance(request, dict) else False
+        allow_duplicate = bool(connection_config.pop("allow_duplicate", False)) or allow_duplicate
+        if is_ee_enabled() and project_id and not allow_duplicate:
+            await _offer_existing_connection(user_id, str(project_id), connection_config)
+
         # Test connection first
         test_result = await data_service.test_database_connection(connection_config)
         if not test_result.get("success"):
@@ -4309,7 +4372,6 @@ async def connect_enterprise_warehouse_legacy(
 
         # Store the connection via service with user ownership
         # NOTE: Pass plain credentials - store_database_connection will validate and encrypt them
-        project_id = request.get("project_id") if isinstance(request, dict) else None
         connection_result = await data_service.store_database_connection(
             connection_config, user_id=user_id, project_id=project_id
         )
@@ -4468,8 +4530,8 @@ async def connect_warehouse(
     logger.info(
         "🎯 /warehouses/connect CALLED - delegating to connect_enterprise_warehouse_legacy"
     )
+    # Never log the body: it carries passwords and keys.
     logger.info(f"  - Request keys: {list(request.keys())}")
-    logger.info(f"  - Request body: {json.dumps(request, default=str, indent=2)}")
     # Delegate to the implementation
     return await connect_enterprise_warehouse_legacy(request, current_token)
 
@@ -4842,14 +4904,25 @@ async def get_data_source_schema(
         # whose source they may query (reading them is refused otherwise anyway).
         schema = await _visible_tables(schema, current_token)
         response["schema"] = schema
-    if isinstance(schema, dict) and "business_metadata" not in schema:
-        bm = await _stored_business_metadata(data_source_id)
-        if bm:
-            response["schema"] = {**schema, "business_metadata": bm}
+    if isinstance(schema, dict) and ("business_metadata" not in schema or "understanding" not in schema):
+        stored = await _stored_schema(data_source_id)
+        bm = stored.get("business_metadata")
+        und = stored.get("understanding")
+        extra: Dict[str, Any] = {}
+        if "business_metadata" not in schema and isinstance(bm, dict) and bm:
+            extra["business_metadata"] = bm
+        if "understanding" not in schema and isinstance(und, dict):
+            # Only what describes the values (the stored codes and their meanings, identifiers): clients show it
+            # next to each column and their assistants filter on the stored values.
+            kept = {k: und[k] for k in ("values", "identifiers", "keys", "ranges") if k in und}
+            if kept:
+                extra["understanding"] = kept
+        if extra:
+            response["schema"] = {**schema, **extra}
     return response
 
 
-async def _stored_business_metadata(data_source_id: str) -> Optional[Dict[str, Any]]:
+async def _stored_schema(data_source_id: str) -> Dict[str, Any]:
     from src.db.session import async_session
     from src.modules.data.models import DataSource
 
@@ -4861,7 +4934,11 @@ async def _stored_business_metadata(data_source_id: str) -> Optional[Dict[str, A
             stored = json.loads(stored)
         except ValueError:
             stored = None
-    bm = stored.get("business_metadata") if isinstance(stored, dict) else None
+    return stored if isinstance(stored, dict) else {}
+
+
+async def _stored_business_metadata(data_source_id: str) -> Optional[Dict[str, Any]]:
+    bm = (await _stored_schema(data_source_id)).get("business_metadata")
     return bm if isinstance(bm, dict) and bm else None
 
 
@@ -5953,6 +6030,12 @@ async def execute_multi_engine_query(
             "engine"
         )  # Optional: 'duckdb', 'cube', 'spark', 'direct_sql', 'pandas'
         optimization = request.get("optimization", True)
+        if request.get("ai_written") is True:
+            # A model wrote this SQL (a desktop or other client's assistant): checked against the stored values,
+            # and the result carries notes when its numbers deserve a second look. Only ever stricter.
+            from src.modules.data.services.query_checks import mark_ai_written
+
+            mark_ai_written()
 
         user_payload = (
             current_token
@@ -6755,4 +6838,20 @@ router.include_router(
     data_model_router,
     prefix="/data-sources/{data_source_id}/model",
     tags=["data-model"],
+)
+
+from src.modules.data.refresh_router import router as data_refresh_router
+
+router.include_router(
+    data_refresh_router,
+    prefix="/data-sources/{data_source_id}/refresh",
+    tags=["data-refresh"],
+)
+
+from src.modules.data.understanding.router import router as data_understanding_router
+
+router.include_router(
+    data_understanding_router,
+    prefix="/data-sources/{data_source_id}/understanding",
+    tags=["data-understanding"],
 )

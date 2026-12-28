@@ -3,7 +3,6 @@ import {
   parseAccessSubParam,
   parseSemanticSectionParam,
   parseTabParam,
-  suggestSemanticSection,
 } from '../_components/tabParam';
 
 describe('parseTabParam', () => {
@@ -43,15 +42,9 @@ describe('parseSemanticSectionParam', () => {
     expect(parseSemanticSectionParam(null)).toBeNull();
   });
 
-  it('maps entity_graph alias', () => {
+  it('maps older section names', () => {
     expect(parseSemanticSectionParam('entity_graph')).toBe('joins');
-  });
-});
-
-describe('suggestSemanticSection', () => {
-  it('nudges to joins when empty', () => {
-    expect(suggestSemanticSection(0, 0)).toBe('joins');
-    expect(suggestSemanticSection(0, 0, true)).toBe('metrics');
-    expect(suggestSemanticSection(0, 2)).toBe('metrics');
+    expect(parseSemanticSectionParam('preview')).toBe('try');
+    expect(parseSemanticSectionParam('advanced')).toBe('metrics');
   });
 });

@@ -16,6 +16,11 @@ from src.modules.agent import workspace as W
 
 
 
+async def _no_cap(run):
+    """No organization settings in these tests: tasks have no spending limit unless a test sets one."""
+    return None
+
+
 @pytest.fixture(autouse=True)
 def _no_style_lookups(monkeypatch):
     """These tests have no database; how the AI sounds is covered in test_answer_style.py."""
@@ -101,6 +106,7 @@ def store(monkeypatch):
 
     monkeypatch.setattr(L, "_charge", ok)
     monkeypatch.setattr(L, "_has_credits", ok)
+    monkeypatch.setattr(L, "_task_credit_cap", _no_cap)
     import src.modules.agent.notify as N
 
     async def quiet(*a, **k):
@@ -305,6 +311,21 @@ async def test_turn_limit_ends_with_an_honest_summary(store, monkeypatch):
     llm = LLM([("", [("run_query", {"sql": "a"})]), ("", [("run_query", {"sql": "b"})])])
     assert await L.run_agent(rid, llm) == "completed"
     assert "limit" in store.runs[rid].result["answer"]
+
+
+@pytest.mark.asyncio
+async def test_spending_limit_ends_with_an_honest_summary(store, monkeypatch):
+    _ctx(monkeypatch)
+
+    async def cap(run):
+        return 1.0
+
+    monkeypatch.setattr(L, "_task_credit_cap", cap)
+    rid = store.new_run()
+    llm = LLM([("", [("run_query", {"sql": "a"})]), ("", [("run_query", {"sql": "b"})]), ("", [("run_query", {"sql": "c"})])])
+    assert await L.run_agent(rid, llm) == "completed"
+    answer = store.runs[rid].result["answer"]
+    assert "spending limit of 1 credits" in answer and "continue" in answer
 
 
 @pytest.mark.asyncio

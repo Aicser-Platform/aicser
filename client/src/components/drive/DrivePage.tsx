@@ -19,6 +19,7 @@ import {
   Search,
   Sparkles,
   Upload,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
@@ -69,10 +70,11 @@ import {
   type SortKey,
   useDropTarget,
 } from './FileViews';
+import { DriveBin } from './DriveBin';
 import { useDrive } from './useDrive';
 import { openRecorder } from '@/recorder/open';
 
-type View = 'home' | 'files' | 'shared' | DriveCategory;
+type View = 'home' | 'files' | 'shared' | 'bin' | DriveCategory;
 type Layout = 'grid' | 'list';
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -460,7 +462,9 @@ export function DrivePage() {
       ? t('home')
       : view === 'shared'
         ? t('shared')
-        : view === 'files'
+        : view === 'bin'
+          ? t('bin')
+          : view === 'files'
           ? t('my_files')
           : CATEGORIES.find((c) => c.key === view)?.label ?? t('home');
   const recent = useMemo(() => [...all].sort((a, b) => touchedAt(b).localeCompare(touchedAt(a))).slice(0, 12), [all]);
@@ -561,6 +565,7 @@ export function DrivePage() {
   );
 
   const body = () => {
+    if (view === 'bin') return <DriveBin projectId={projectId} onRestored={refresh} />;
     if (loading) return skeleton;
     if (files.error && !files.data)
       return (
@@ -1010,6 +1015,7 @@ function DriveRail({
         />
         {tree(null, 1)}
         <RailItem active={view === 'shared'} icon={<Users />} label={t('shared')} onClick={() => onGo({ view: 'shared' })} />
+        <RailItem active={view === 'bin'} icon={<Trash2 />} label={t('bin')} onClick={() => onGo({ view: 'bin' })} />
       </ul>
       {/* The Office apps live here, not in the sidebar: one click from Drive, each opening on its own files. */}
       <div className="flex flex-col gap-0.5">

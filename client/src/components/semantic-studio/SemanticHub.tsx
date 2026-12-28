@@ -6,6 +6,7 @@ import { Link } from '@/lib/desktop/router';
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { projectSummary } from '@/api/semanticStudio';
+import { AskAicserSheet } from '@/components/agent-panel/AskAicserSheet';
 import { DataTable } from '@/components/aicser-ui/data-table';
 import type { DataTableColumn } from '@/components/aicser-ui/data-table';
 import { PageTitle, QueryState } from '@/components/aicser-ui/page';
@@ -107,7 +108,26 @@ export function SemanticHub({ embedded = false }: { embedded?: boolean } = {}) {
 
   return (
     <div className="flex flex-col gap-6">
-      {embedded ? null : <PageTitle title={t('title')} description={t('subtitle')} />}
+      {embedded ? null : (
+        <PageTitle
+          title={t('title')}
+          description={t('subtitle')}
+          actions={
+            projectId ? (
+              <AskAicserSheet
+                surface={{ kind: 'semantic', id: `project:${projectId}`, title: t('title') }}
+                getContext={() => ({
+                  where: 'the list of models, one per connection',
+                  background: rows
+                    .map((r) => `- ${r.name} (connection id ${r.id}): ${r.metrics} metrics, ${r.dimensions} dimensions, ${r.joins} joins, ${r.readiness.replace(/_/g, ' ')}`)
+                    .join('\n'),
+                })}
+                onChanged={() => void summary.refetch()}
+              />
+            ) : undefined
+          }
+        />
+      )}
       {!projectId ? (
         <p className="text-sm text-muted-foreground">{t('pick_project')}</p>
       ) : (

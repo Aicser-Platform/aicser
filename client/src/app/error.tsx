@@ -45,10 +45,18 @@ export default function AppError({ error }: { error: Error }) {
         zIndex: 10000,
       }}
     >
-      <h1 style={{ marginBottom: '16px', color: 'var(--ant-color-text)' }}><UiText s="Application error" /></h1>
+      <h1 style={{ marginBottom: '16px', color: 'var(--ant-color-text)' }}><UiText s="Something went wrong" /></h1>
+      {/* The raw error goes to error reporting above, not on screen. */}
       <p style={{ color: 'var(--ant-color-text-secondary)' }}>
-        {error?.message || 'An unexpected error occurred.'}
+        <UiText s="Reload the page to carry on. Your saved work is safe." />
       </p>
+      <button
+        type="button"
+        onClick={() => window.location.reload()}
+        className="mt-2 inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+      >
+        <UiText s="Reload" />
+      </button>
     </div>
   );
 }

@@ -54,7 +54,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     label: 'Organization',
     pages: [
       { id: 'organization', label: 'Organization', description: 'Name, branding, menu and license', icon: <Building2 />, keys: ['organization', 'branding', 'menu', 'license'] },
-      { id: 'team', label: 'Team', description: 'Members, roles, ownership, sign-in rules and directory sync', icon: <Users />, keys: ['team', 'roles', 'sign-in', 'identity'] },
+      { id: 'team', label: 'Team', description: 'Members, roles, ownership, sign-in rules and directory sync', icon: <Users />, keys: ['team', 'roles', 'sign-in', 'private-projects', 'identity'] },
       { id: 'adoption', label: 'Adoption', keys: ['adoption'] },
       { id: 'lakehouse', label: 'Lakehouse', keys: ['lakehouse'] },
     ],
@@ -83,7 +83,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
   },
   {
     id: 'governance',
-    label: 'Governance',
+    label: 'Security and compliance',
     pages: [
       // One place for each question: what needs a person's sign-off; who and what can reach the data; what happened.
       { id: 'approvals', label: 'Approvals', description: 'What AI may do on its own, and what may be published outside. Requests wait in My work.', icon: <BadgeCheck />, keys: ['agent-capabilities', 'publishing'] },
@@ -95,7 +95,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     id: 'billing',
     label: 'Billing',
     pages: [
-      { id: 'usage', label: 'Usage and billing', description: 'Usage, plan, invoices, spend and budgets', icon: <CreditCard />, keys: ['usage', 'billing-subscription', 'agent-budget'] },
+      { id: 'usage', label: 'Usage and billing', description: 'Usage, plan, invoices, spend and budgets', icon: <CreditCard />, keys: ['usage', 'billing-subscription', 'agent-budget', 'partners'] },
     ],
   },
 ];

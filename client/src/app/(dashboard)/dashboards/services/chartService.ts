@@ -1,6 +1,7 @@
 import { fetchApi } from '@/utils/api';
 import { resolveEmbedToken } from '@/utils/embedSession';
 import { normalizeRuntimeFiltersForBackend } from '../utils/filterOperators';
+import type { DashboardFreshness, DashboardSavedView, DashboardViewState, ParameterValues } from '@/types/dashboard';
 import { sanitizeLayoutItem } from '../utils/layoutSanitize';
 
 const DASHBOARDS_BASE = 'dashboards';
@@ -85,10 +86,6 @@ export interface ChartData {
 export interface ChartExecutionResponse {
   chart: Chart;
   data: ChartData;
-  /** Present when a submitted runtime filter was silently ignored server-side
-   * (e.g. a raw-SQL filter, rejected for security reasons) — surface to the user
-   * rather than letting the chart render as if the filter had been applied. */
-  filter_warnings?: string[];
   /** Dashboard filter fields this SQL-bound chart couldn't apply (not in its output). */
   unapplied_filters?: string[];
 }
@@ -110,8 +107,6 @@ export interface BatchChartRefreshResult {
   success: boolean;
   data?: ChartData;
   error?: string;
-  /** See ChartExecutionResponse.filter_warnings. */
-  filter_warnings?: string[];
   unapplied_filters?: string[];
 }
 
@@ -126,6 +121,9 @@ export interface DashboardPayload {
   title: string;
   description?: string;
   config?: Record<string, any>;
+  /** Only the config keys that change (null removes one); the server merges them into the config as stored. */
+  config_changes?: Record<string, unknown>;
+  tags?: string[];
 }
 
 export interface DashboardResponse {
@@ -540,12 +538,16 @@ class ChartService {
     runtimeFilters: Array<{ field: string; operator: string; value: unknown; type?: string }>,
     opts?: DashboardAccessOptions & {
       drillContext?: BatchChartRefreshItem['drill_context'];
+      parameters?: ParameterValues;
     }
   ): Promise<ChartExecutionResponse> {
     const normalized = normalizeRuntimeFiltersForBackend(runtimeFilters);
     const body: Record<string, unknown> = { runtime_filters: normalized };
     if (opts?.drillContext) {
       body.drill_context = opts.drillContext;
+    }
+    if (opts?.parameters && Object.keys(opts.parameters).length) {
+      body.parameters = opts.parameters;
     }
     return await this.authenticatedFetch(
       this.withAccessQuery(`${this.getChartsEndpoint(dashboardId)}/${chartId}/data`, opts),
@@ -559,10 +561,11 @@ class ChartService {
   async refreshDashboardCharts(
     dashboardId: string,
     charts: BatchChartRefreshItem[],
-    opts?: { embedToken?: string }
+    opts?: { embedToken?: string; parameters?: ParameterValues }
   ): Promise<BatchChartRefreshResponse> {
     const qs = opts?.embedToken ? `?token=${encodeURIComponent(resolveEmbedToken(opts.embedToken))}` : '';
     const payload = {
+      ...(opts?.parameters && Object.keys(opts.parameters).length ? { parameters: opts.parameters } : {}),
       charts: charts.map((item) => ({
         chart_id: item.chart_id,
         widget_id: item.widget_id,
@@ -630,12 +633,13 @@ class ChartService {
     return data.pages || pageIds.map((id, i) => ({ id, page_order: i }));
   }
 
+  /** Sets some config keys only, so a change made meanwhile elsewhere (another tab, person or app) stays. */
+  async updateDashboardConfig(dashboardId: string, changes: Record<string, unknown>): Promise<DashboardResponse> {
+    return await this.updateDashboard(dashboardId, { config_changes: changes });
+  }
+
   async setDefaultPage(dashboardId: string, pageId: string) {
-    this.invalidateDashboardCache(dashboardId);
-    const dash = await this.getDashboard(dashboardId);
-    return await this.updateDashboard(dashboardId, {
-      config: { ...(dash.config || {}), default_page_id: pageId },
-    });
+    return await this.updateDashboardConfig(dashboardId, { default_page_id: pageId });
   }
 
   async getFilterOptions(
@@ -669,6 +673,69 @@ class ChartService {
         }),
       10000,
     );
+  }
+
+  async listViews(dashboardId: string): Promise<DashboardSavedView[]> {
+    const res = await this.authenticatedFetch(`${DASHBOARDS_BASE}/${dashboardId}/views`, { method: 'GET' });
+    const views = (res as { views?: unknown })?.views;
+    return Array.isArray(views) ? (views as DashboardSavedView[]) : [];
+  }
+
+  async createView(
+    dashboardId: string,
+    body: { name: string; state: DashboardViewState; shared?: boolean; is_default?: boolean }
+  ): Promise<DashboardSavedView> {
+    return await this.authenticatedFetch(`${DASHBOARDS_BASE}/${dashboardId}/views`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  async updateView(
+    dashboardId: string,
+    viewId: string,
+    changes: Partial<{ name: string; state: DashboardViewState; shared: boolean; is_default: boolean }>
+  ): Promise<DashboardSavedView> {
+    return await this.authenticatedFetch(`${DASHBOARDS_BASE}/${dashboardId}/views/${viewId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(changes),
+    });
+  }
+
+  async deleteView(dashboardId: string, viewId: string): Promise<void> {
+    await this.authenticatedFetch(`${DASHBOARDS_BASE}/${dashboardId}/views/${viewId}`, { method: 'DELETE' });
+  }
+
+  /** How fresh the dashboard's data is (its sources' own refresh schedules); null when that can't be read. */
+  async getFreshness(dashboardId: string, opts?: { embedToken?: string }): Promise<DashboardFreshness | null> {
+    const qs = opts?.embedToken ? `?token=${encodeURIComponent(resolveEmbedToken(opts.embedToken))}` : '';
+    try {
+      const res = await this.authenticatedFetch(`${DASHBOARDS_BASE}/${dashboardId}/freshness${qs}`, { method: 'GET' });
+      return res && typeof res === 'object' ? (res as DashboardFreshness) : null;
+    } catch {
+      return null; // a badge that can't load is simply not shown
+    }
+  }
+
+  /** A parameter's choices read from data (its saved query), with the dashboard's access rules. */
+  async getParameterOptions(
+    dashboardId: string,
+    parameterId: string,
+    opts?: { embedToken?: string }
+  ): Promise<Array<string | number>> {
+    const qs = opts?.embedToken ? `?token=${encodeURIComponent(resolveEmbedToken(opts.embedToken))}` : '';
+    const key = `param-opts:${dashboardId}:${parameterId}:${qs}`;
+    const res = await this._fetchWithInflightCache(
+      key,
+      () =>
+        this.authenticatedFetch(
+          `${DASHBOARDS_BASE}/${dashboardId}/parameters/${encodeURIComponent(parameterId)}/options${qs}`,
+          { method: 'GET' }
+        ),
+      10000,
+    );
+    const values = (res as { options?: unknown })?.options;
+    return Array.isArray(values) ? values.filter((v) => typeof v === 'string' || typeof v === 'number') : [];
   }
 
   async getFilterFieldStats(

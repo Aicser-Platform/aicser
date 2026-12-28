@@ -8,6 +8,10 @@ export enum Permission {
   /** See plan, usage and invoices without changing them (org_admin). */
   ORG_VIEW_BILLING = 'org:view_billing',
   ORG_INVITE = 'org:invite',
+  /** Sign-in rules, private projects, retention and audit settings (owners, admins, security admins). */
+  ORG_MANAGE_SECURITY = 'org:manage_security',
+  /** Open a member's private project to read, with a logged reason, where the organization allows it. */
+  ORG_REVIEW_PRIVATE = 'org:review_private',
   ORG_VIEW_ANALYTICS = 'org:view_analytics',
 
   PROJECT_VIEW = 'project:view',

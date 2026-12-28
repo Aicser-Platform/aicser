@@ -7,6 +7,7 @@ import { Button } from '@/components/aicser-ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
 import { useDataSources } from '@/lib/desktop/dataSources';
 import { useSemanticModel } from '@/hooks/useSemanticStudioModel';
+import { modelBrief } from './modelBrief';
 import { useWorkspace } from '@/lib/desktop/workspace';
 import { isModelEligible, type SemanticSection } from '@/lib/semantic/readiness';
 import { cn } from '@/lib/ui/utils';
@@ -84,7 +85,14 @@ export function SemanticStudio({ sourceId, section }: { sourceId: string; sectio
         <span className="ml-auto" />
         <AskAicserSheet
           surface={{ kind: 'semantic', id: sourceId, title: current?.name }}
-          getContext={() => ({ where: `the ${section} section` })}
+          getContext={() => ({
+            where: `the ${section} section`,
+            background: modelBrief({
+              metrics: model.metrics.data,
+              dimensions: model.dimensions.data,
+              relationships: model.relationships.data,
+            }),
+          })}
           onChanged={() => model.refresh()}
           placeholder="Ask about this model, or ask for a change: metrics your team should have, clearer definitions, joins you are missing. Aicser checks them against the data."
         />
@@ -96,7 +104,7 @@ export function SemanticStudio({ sourceId, section }: { sourceId: string; sectio
       </header>
       {section === 'metrics' && <MetricsSection model={model} projectId={projectId} />}
       {section === 'dimensions' && <DimensionsSection model={model} projectId={projectId} />}
-      {section === 'joins' && <RelationshipsSection model={model} />}
+      {section === 'joins' && <RelationshipsSection model={model} projectId={projectId} />}
       {section === 'questions' && <QuestionsSection model={model} />}
       {section === 'try' && <TryItSection model={model} projectId={projectId} />}
     </div>

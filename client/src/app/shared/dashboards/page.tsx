@@ -1,5 +1,6 @@
 'use client';
 
+import { loginHref } from '@/lib/returnTo';
 import React, { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -28,7 +29,7 @@ function SharedDashboardContent() {
     if (isAuthenticated) {
       navigateToStudio(dashboardId);
     } else {
-      router.push('/login');
+      router.push(loginHref());
     }
   };
 
@@ -67,6 +68,21 @@ function SharedDashboardContent() {
       combinedFiltersConfig={viewer.combinedFiltersConfig}
       runtimeFilters={viewer.runtimeFilters}
       onRuntimeFiltersChange={viewer.handleRuntimeChange}
+      parameters={viewer.parameters}
+      parameterValues={viewer.parameterValues}
+      onParameterChange={viewer.handleParameterChange}
+      loadParameterOptions={viewer.loadParameterOptions}
+      views={
+        isAuthenticated
+          ? {
+              getState: viewer.currentViewState,
+              applyState: viewer.applyViewState,
+              ready: viewer.viewsReady,
+              initialViewId: viewer.initialViewId,
+              openDefault: viewer.openDefaultView,
+            }
+          : undefined
+      }
       onCrossFilter={viewer.handleCrossFilter}
       widgets={viewer.visibleWidgets}
       layout={viewer.visibleLayout}

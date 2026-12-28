@@ -118,6 +118,7 @@ export function CellOutputView({
         <div className="nb-output-footer">
           <span className="nb-output-meta text-sm text-muted-foreground">
             {t('rows_shown', { shown: rows.length, total: output.row_count ?? rows.length })}
+            {output.row_cap ? ` · ${t('rows_capped', { n: output.row_cap.toLocaleString() })}` : ''}
             {output.duration_ms != null ? ` · ${formatMs(output.duration_ms)}` : ''}
           </span>
           {onAction ? (

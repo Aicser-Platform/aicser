@@ -14,6 +14,15 @@ _DELETE = "Deleting is done by a person in Dashboards."
 _SKU = "analyze"
 
 ROUTES = {
+    "dashboards.list_views": tool(T.READ, "A dashboard's saved views (the person's own and shared ones): parameters, "
+                                  "filters and page under a name.", sku=_SKU),
+    "dashboards.create_view": hidden("A person saves a view of a dashboard from its Views menu."),
+    "dashboards.update_view": hidden("A person renames, shares or stars their own view."),
+    "dashboards.delete_view": hidden("A person deletes their own view."),
+    "dashboards.get_dashboard_freshness": tool(T.READ, "How fresh a dashboard's data is: when its sources last refreshed "
+                                                "on their schedules and whether any may be out of date.", sku=_SKU),
+    "dashboards.get_parameter_options": tool(T.READ, "The choices a dashboard parameter offers (fixed, or read from the "
+                                              "data with the viewer's access).", sku=_SKU),
     "dashboards.list_dashboards": tool(T.READ, "Dashboards the person can open (paged), with owner, collection and "
                                        "when each was last viewed.", sku=_SKU),
     "dashboards.create_dashboard": hidden("Covered by the create_dashboard tool."),

@@ -13,7 +13,10 @@ from ee.modules.ai.utils.token_estimate import clip, estimate_tokens
 from src.core.tool_registry import load_registered_tools
 from src.modules.agent import fit as F
 from src.modules.agent import loop as L
-from src.modules.agent.tools import RUNTIME_TOOL_NAMES, RUNTIME_TOOLS
+from src.modules.agent.tools import PARTNER_TOOLS, RUNTIME_TOOLS
+from src.modules.agent.tools import RUNTIME_TOOL_NAMES as ALL_RUNTIME
+
+RUNTIME_TOOL_NAMES = ALL_RUNTIME - PARTNER_TOOLS  # as an ordinary task has them
 
 KHMER = ("សូមពិនិត្យមើលរបាយការណ៍លក់ប្រចាំខែវិច្ឆិកា ហើយប្រាប់ខ្ញុំថាតើសាខាណាមានចំណូលធ្លាក់ចុះខ្លាំងជាងគេ "
          "និងមូលហេតុអ្វី។ ")
@@ -21,7 +24,9 @@ ENGLISH = "Check the November sales report and tell me which branch had the larg
 
 
 def core_schemas():
-    return [s.to_function_schema() for s in load_registered_tools().list(surface="agent") if s.core] + RUNTIME_TOOLS
+    # As an ordinary task sees them: the partner tools come only with a partner (agent_exchange).
+    runtime = [t for t in RUNTIME_TOOLS if t["function"]["name"] not in PARTNER_TOOLS]
+    return [s.to_function_schema() for s in load_registered_tools().list(surface="agent") if s.core] + runtime
 
 
 def names(schemas):
