@@ -342,7 +342,7 @@ async def _get_active_data_source_or_404(
         await db.execute(
             select(DataSource).where(
                 DataSource.id == data_source_id,
-                DataSource.is_active == True,
+                sa.or_(DataSource.is_active == True, DataSource.format == "linked"),
             )
         )
     ).scalar_one_or_none()
@@ -1480,6 +1480,33 @@ async def test_google_sheet_connection(request: Request):
     except Exception as e:
         logger.warning("test_google_sheet_connection failed: %s", e)
         return {"success": False, "error": str(e)}
+
+
+class LinkSourcesBody(BaseModel):
+    data_source_ids: List[str] = Field(..., min_length=2, max_length=20)
+    project_id: Optional[str] = None
+
+
+@router.post("/linked-sources", dependencies=[Depends(require_plan_feature("cross_source_analytics"))])
+async def link_sources(
+    body: LinkSourcesBody,
+    http_request: Request,
+    current_token: Union[str, dict] = Depends(JWTCookieBearer()),
+):
+    """Several sources were ticked: start reading how they fit together (codes, joins) before the first question."""
+    from src.db.session import async_session
+    from src.modules.data.services import linked_sources
+    from src.modules.data.services.governed_sql import caller_from_token, resolve_organization
+    from src.modules.data.services.project_scope import CrossProjectSourceError
+
+    async with async_session() as db:
+        caller = await resolve_organization(caller_from_token(current_token, body.project_id), db,
+                                            http_request.headers.get("X-Organization-Id"))
+    try:
+        source_id = await linked_sources.link(caller, body.data_source_ids, body.project_id)
+    except (linked_sources.LinkError, CrossProjectSourceError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"success": True, "data_source_id": source_id}
 
 
 @router.post("/sources")

@@ -516,7 +516,6 @@ export function DashboardViewerShell({
           {hasConfiguredFilters ? (
             <div className="shared-dashboard-filters">
               <DashboardFilterPanel
-                variant="toolbar"
                 filters={combinedFiltersConfig}
                 runtimeFilters={runtimeFilters}
                 onChange={onRuntimeFiltersChange}
@@ -526,8 +525,6 @@ export function DashboardViewerShell({
                 loadParameterOptions={loadParameterOptions}
                 fetchOptions={fetchFilterOptions}
                 fetchFieldStats={fetchFilterFieldStats}
-                minimal
-                showHeader={false}
                 onClearAll={() => onRuntimeFiltersChange([])}
                 onRefresh={onManualRefresh}
                 refreshing={refreshing}

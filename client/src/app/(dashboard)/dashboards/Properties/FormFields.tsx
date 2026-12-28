@@ -1,5 +1,6 @@
 'use client';
 
+import { isIdentifierColumn } from '@/utils/identifierColumn';
 import React, { useState, useEffect } from 'react';
 import { Check, ChevronDown, GripVertical, Info, Plus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -522,9 +523,7 @@ export const MetricListField: React.FC<MetricListFieldProps> = ({
     const normalized = String(name || '').toLowerCase();
     return (
       !normalized ||
-      normalized === 'id' ||
-      normalized.endsWith('_id') ||
-      normalized.endsWith('_key') ||
+      isIdentifierColumn(name) ||
       normalized.includes('date') ||
       normalized.includes('month') ||
       normalized.includes('year') ||
@@ -694,7 +693,8 @@ export const MetricListField: React.FC<MetricListFieldProps> = ({
             type.includes('numeric');
 
           const allowNone = chartType === 'scatter' || defaultAggregation === 'none';
-          const allowedAggregations = isNumeric
+          // An identifier is counted, never added up (one already saved with a sum keeps showing what it does).
+          const allowedAggregations = isNumeric && !isIdentifierColumn(item.field)
             ? METRIC_OPTIONS.filter((opt) => allowNone || opt.value !== 'none')
             : METRIC_OPTIONS.filter((opt) => {
               if (opt.value === 'none') return allowNone;

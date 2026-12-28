@@ -474,6 +474,8 @@ services:
       # setting REASONING_MODEL_PROVIDER=openrouter silently had no working
       # key to authenticate with even though it was present in .env.
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      # Backup models, in order, when the first one fails (unset = GPT-6 Luna, then Gemini 3.8 Flash).
+      OPENROUTER_FALLBACK_MODELS: ${OPENROUTER_FALLBACK_MODELS-openai/gpt-6-luna,google/gemini-3.8-flash}
     volumes:
       - ../server/alembic/versions:/app/alembic/versions
       - server_ee_uploads:/app/uploads

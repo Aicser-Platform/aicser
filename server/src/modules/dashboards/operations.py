@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 import time
+import unicodedata
 import uuid as uuid_lib
 import asyncio
 import copy
@@ -91,11 +92,17 @@ def _normalize_filter_entry(rf: dict) -> List[dict]:
 
 
 def _safe_sql_ident(name: str) -> str:
-    """Allow simple column/table identifiers only."""
+    """A column or table name that is safe between double quotes, or "" when it isn't one.
+
+    Spreadsheets have names with spaces and brackets ("Loan Type", "loans (2)"), so those pass. Every
+    caller puts the result inside double quotes, and quotes, semicolons and comment marks never do.
+    """
     if not name or not isinstance(name, str):
         return ""
     cleaned = name.replace('"', "").replace("'", "").replace(";", "")
-    if not cleaned.replace(".", "").replace("_", "").isalnum():
+    if "--" in cleaned or "/*" in cleaned or not any(c.isalnum() for c in cleaned):
+        return ""
+    if not all(c.isalnum() or c in "._ -()&/#+" or unicodedata.category(c).startswith("M") for c in cleaned):
         return ""
     return cleaned
 

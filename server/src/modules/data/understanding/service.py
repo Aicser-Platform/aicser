@@ -28,6 +28,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm.attributes import flag_modified
 
 from src.core.edition import is_ee_enabled
+from src.modules.data.services import linked_sources
 from src.modules.data.understanding import facts
 
 logger = logging.getLogger(__name__)
@@ -177,7 +178,8 @@ async def run_understanding(data_source_id: str, reason: str = "connected") -> D
             break
         await asyncio.sleep(2)
         ds = await _load(data_source_id)
-    if ds is None or ds.is_active is False:
+    linked = ds is not None and linked_sources.is_linked(ds)
+    if ds is None or (ds.is_active is False and not linked):
         return {"skipped": "not found"}
     from src.shared.llm_principal import act_for_source
 
@@ -197,9 +199,9 @@ async def run_understanding(data_source_id: str, reason: str = "connected") -> D
         meaning = await _meaning_step(ds, stored, tables)
         result.update(meaning)
 
-        result["joins"] = await _step("joins", _joins_step(ds), [])
-        result.update(await _values_step(ds, stored, tables, previous))
-        if is_ee_enabled():
+        result.update(await _values_step(ds, stored, tables, previous))  # first: joins use the keys it finds
+        result["joins"] = await _step("joins", _joins_step(ds, tables, result.get("keys") or []), [])
+        if is_ee_enabled() and not linked:  # each member of a linked source has its own metrics and suggestions
             new_tables = None if first_pass else set((result["changes"] or {}).get("tables_added") or [])
             result["model"] = await _step("model", _model_step(ds, schema, tables, new_tables, first_pass), None)
             descs = await _step("descriptions", _descriptions_step(ds, stored, tables, new_tables), {})
@@ -365,16 +367,16 @@ async def _column_sources(recipe_id: Any, parent_cols: Dict[str, str], own_cols:
     return by_name
 
 
-async def _joins_step(ds) -> List[Dict[str, Any]]:
-    """Find joins (with other files in the project for a file), check the new ones against the data, and keep
-    a weak one off until someone looks."""
+async def _joins_step(ds, tables: Sequence[Dict[str, Any]] = (), keys: Sequence[str] = ()) -> List[Dict[str, Any]]:
+    """Find joins (with other files in the project for a file), check the new ones against the data, turn round one
+    that only holds the other way, and keep a weak or row-multiplying one off until someone looks."""
     from src.db.session import async_session
     from src.modules.data.model_service import DataModelService
     from src.modules.data.models import DataModelRelationship
 
     sid = str(ds.id)
     peers: List[str] = []
-    if str(ds.type or "") == "file" and ds.project_id:
+    if str(ds.type or "") == "file" and ds.project_id and not linked_sources.is_linked(ds):
         async with async_session() as db:
             rows = (await db.execute(text(
                 "SELECT CAST(id AS text) FROM data_sources WHERE CAST(project_id AS text) = :p AND type = 'file' "
@@ -386,6 +388,13 @@ async def _joins_step(ds) -> List[Dict[str, Any]]:
         svc = DataModelService(db)
         before = {r["id"] for r in await svc.list_relationships(sid)}
         await svc.auto_detect_project(sid, [sid, *peers])
+        by_key = facts.key_joins(tables, keys)
+        if by_key:
+            known = await svc.list_relationships(sid)
+            pairs = {frozenset(((r["from_table"], r["from_column"]), (r["to_table"], r["to_column"]))) for r in known}
+            await svc._persist_detected(sid, [
+                j for j in by_key
+                if frozenset(((j["from_table"], j["from_column"]), (j["to_table"], j["to_column"]))) not in pairs])
         await db.commit()
         after = await svc.list_relationships(sid)
     new = [r for r in after if r["id"] not in before][:MAX_JOIN_CHECKS]
@@ -403,17 +412,35 @@ async def _joins_step(ds) -> List[Dict[str, Any]]:
             logger.info("Joins not checked for %s: %s", sid, exc)
     out: List[Dict[str, Any]] = []
     weak: List[str] = []
+    turned: Dict[str, Dict[str, Any]] = {}
     for r in new:
         item = {"id": r["id"], "from": f"{r['from_table']}.{r['from_column']}", "to": f"{r['to_table']}.{r['to_column']}",
                 "across": bool(r.get("to_data_source_id"))}
         if caller is not None and source is not None and not item["across"]:
             check = await _step("join check", check_join(caller, source, r["from_table"], r["from_column"],
                                                          r["to_table"], r["to_column"]), {})
+            if check.get("to_unique") is False or (check.get("match_rate") or 0) < WEAK_MATCH:
+                # Few loans have a dispute, but every dispute has its loan: the join runs from the disputes.
+                back = await _step("join check", check_join(caller, source, r["to_table"], r["to_column"],
+                                                            r["from_table"], r["from_column"]), {})
+                if back.get("to_unique") and (back.get("match_rate") or 0) >= WEAK_MATCH:
+                    check, turned[r["id"]] = back, r
+                    item["from"], item["to"] = item["to"], item["from"]
             item.update({k: check[k] for k in ("match_rate", "to_unique", "warnings") if k in check})
             if check.get("match_rate") is not None and check["match_rate"] < WEAK_MATCH:
                 weak.append(r["id"])
                 item["kept_off"] = True
         out.append(item)
+    for item in facts.multiplying_joins(out):  # both sides have their own way to the table that owns the key
+        weak.append(item["id"])
+        item["kept_off"] = True
+    if turned:
+        async with async_session() as db:
+            for rel in (await db.execute(select(DataModelRelationship).where(
+                    DataModelRelationship.id.in_([uuid.UUID(t) for t in turned])))).scalars().all():
+                rel.from_table, rel.to_table = rel.to_table, rel.from_table
+                rel.from_column, rel.to_column = rel.to_column, rel.from_column
+            await db.commit()
     if weak:
         async with async_session() as db:
             for rel in (await db.execute(select(DataModelRelationship).where(
@@ -436,7 +463,9 @@ async def _values_step(ds, stored: Dict[str, Any], tables, previous: Dict[str, A
 
     sid = str(ds.id)
     try:
-        skip = {c.lower() for c in columns_from_pii_policy(stored)} | await V._restricted_columns(sid)
+        skip = {c.lower() for c in columns_from_pii_policy(stored)}
+        for i in [sid, *linked_sources.member_ids(ds)]:  # a linked source keeps its members' policies
+            skip |= await V._restricted_columns(i)
         caller = await caller_for_user_id(str(ds.user_id), str(ds.project_id) if ds.project_id else None)
         source = await load_source_for(caller, sid)
         found = await asyncio.wait_for(

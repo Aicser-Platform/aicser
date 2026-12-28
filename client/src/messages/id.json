@@ -2495,16 +2495,11 @@
     "stop_confirm_ok": "Hentikan",
     "stop_confirm_cancel": "Lanjutkan",
     "stream_idle_timeout": "Tidak ada respons untuk beberapa saat, jadi kami berhenti menunggu. Silakan coba lagi.",
-    "add_source_cross_source": "Tambahkan sumber data untuk analitik lintas sumber",
-    "no_other_sources_available": "Tidak ada sumber lain yang tersedia",
-    "cross_source_requires_pro_team": "Analitik lintas sumber memerlukan Pro atau Team",
-    "add_source_button": "+ Sumber",
     "change_data_source": "Klik untuk mengganti sumber data",
     "change": "Perubahan",
     "no_data_source": "Tidak ada sumber data",
     "ai_search_requires_kb": "Cari dokumen menjawab dari dokumen Anda. Hubungkan pustaka dokumen, aktifkan pengayaan pengetahuan untuk sumber ini, atau beralih ke Obrolan atau Analisis.",
     "connect": "Hubungkan",
-    "remove_source_aria": "Hapus {name} dari analitik lintas sumber",
     "help_improve_answer": "Bantu kami meningkatkan jawaban ini",
     "submit_feedback": "Kirim umpan balik",
     "feedback_modal_hint": "Beritahu kami apa yang salah agar kami dapat meningkatkan respons di masa depan.",
@@ -3096,7 +3091,9 @@
     "composer_mode_now": "Mode: {mode}",
     "composer_undo": "Urungkan",
     "composer_plus_data": "Pilih data",
-    "composer_tip_data": "Pilih data yang menjadi sumber jawaban"
+    "composer_tip_data": "Pilih data yang menjadi sumber jawaban",
+    "composer_add_data": "Add data source",
+    "more_sources_aria": "Also asked: {names}"
   },
   "chat_sql_editor": {
     "enter_sql": "Silakan masukkan query SQL",
@@ -4509,7 +4506,13 @@
     "freshness_source_updated": "{name}: disegarkan {when}",
     "freshness_source_waiting": "{name}: menunggu penyegaran pertama",
     "freshness_next": "berikutnya {when}",
-    "freshness_tip": "Disegarkan sesuai jadwal sumbernya"
+    "freshness_tip": "Disegarkan sesuai jadwal sumbernya",
+    "filter_pick_column": "choose a column",
+    "filter_edit": "Edit filters…",
+    "filter_search_columns": "Search columns…",
+    "filter_removed": "“{name}” filter removed",
+    "widget_description_label": "Description",
+    "widget_source_label": "Source"
   },
   "dashboards_page": {
     "failed_load": "Dashboard tidak dapat dimuat",
@@ -5859,7 +5862,6 @@
     "google_sheet_option": "Hubungkan Google Sheet melalui URL",
     "select_file": "Pilih Berkas",
     "click_or_drag_upload": "Klik atau seret file ke area ini untuk mengunggah",
-    "single_file_upload_hint": "Mendukung unggahan berkas tunggal.",
     "file_ready": "File Siap",
     "sheet_excel": "Sheet (Excel)",
     "sheet_excel_help": "Pilih sheet yang akan diimpor",
@@ -5933,7 +5935,13 @@
     "already_connected_here": "Database ini sudah terhubung di proyek ini sebagai “{name}”.",
     "use_it_here": "Gunakan di proyek ini",
     "connect_again": "Hubungkan lagi",
-    "now_in_project": "“{name}” sekarang ada di proyek ini."
+    "now_in_project": "“{name}” sekarang ada di proyek ini.",
+    "remove_file": "Hapus {name}",
+    "file_size_kb": "{size} KB",
+    "several_files_hint": "Choose one file, or several at once: each becomes its own data source.",
+    "files_uploaded_saved": "{count} files uploaded, one data source each.",
+    "files_each_source": "{count} files, one data source each",
+    "files_each_source_hint": "Then select them together under Sources to ask across all of them."
   },
   "database_connector": {
     "invalid_uri_format": "Format URI koneksi tidak valid",
@@ -6184,7 +6192,11 @@
     "aria_refresh_list": "Segarkan daftar sumber data",
     "attach_libraries": "Attach libraries",
     "metric_insert_hint": "Insert this metric as SQL (compiled by the semantic model)",
-    "metrics_label": "Metrics"
+    "metrics_label": "Metrics",
+    "select_data_sources": "Select data sources",
+    "sources_selected": "{count} data sources",
+    "search_sources": "Search data sources",
+    "no_source_matches": "No data source matches"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -7455,7 +7467,10 @@
     "sql_write_mode_tooltip": "Mengizinkan kueri ini menambah, mengubah, atau menghapus baris. Mati: hanya baca.",
     "sql_write_ok": "Perubahan diterapkan",
     "result_capped": "{limit} baris pertama: hasilnya lebih banyak",
-    "result_capped_hint": "Baris di luar batas ini tidak dimuat di sini. Persempit kueri dengan filter atau ringkasan untuk melihat semuanya."
+    "result_capped_hint": "Baris di luar batas ini tidak dimuat di sini. Persempit kueri dengan filter atau ringkasan untuk melihat semuanya.",
+    "id_added_up": "{columns} is a record number, so adding it up has no meaning.",
+    "id_added_up_why": "Count how many different ones there are, or add up an amount column.",
+    "id_count_instead": "Count instead"
   },
   "nav": {
     "ai_engine": "Tanya",
@@ -8704,7 +8719,8 @@
     "tpl_trigger_desc": "Function + trigger on a table (requires Routines write mode)",
     "sql_write_mode": "Routines (write)",
     "sql_write_mode_tooltip": "Run CREATE/ALTER/DROP PROCEDURE, FUNCTION, TRIGGER, VIEW and CALL on this database. Requires edit access. Data-changing DML is blocked.",
-    "sql_write_ok": "Statement executed."
+    "sql_write_ok": "Statement executed.",
+    "sources_selected": "{count} data sources"
   },
   "refresh_controls": {
     "auto_refresh_failed": "Penyegaran otomatis gagal",

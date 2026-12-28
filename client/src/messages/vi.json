@@ -2495,16 +2495,11 @@
     "stop_confirm_ok": "Stop",
     "stop_confirm_cancel": "Keep going",
     "stream_idle_timeout": "Không có phản hồi trong một lúc, vì vậy chúng tôi đã dừng chờ. Vui lòng thử lại.",
-    "add_source_cross_source": "Thêm nguồn dữ liệu để phân tích đa nguồn",
-    "no_other_sources_available": "Không có nguồn khác khả dụng",
-    "cross_source_requires_pro_team": "Phân tích đa nguồn yêu cầu gói Pro hoặc Team",
-    "add_source_button": "+ Nguồn",
     "change_data_source": "Click to change data source",
     "change": "Thay đổi",
     "no_data_source": "Không có nguồn dữ liệu",
     "ai_search_requires_kb": "Search docs answers from your documents. Connect a document library, turn on Knowledge augment for this source, or switch to Chat or Analyze.",
     "connect": "Kết nối",
-    "remove_source_aria": "Remove {name} from cross-source analytics",
     "help_improve_answer": "Giúp chúng tôi cải thiện câu trả lời này",
     "submit_feedback": "Gửi phản hồi",
     "feedback_modal_hint": "Hãy cho chúng tôi biết điều gì đã sai để cải thiện các câu trả lời trong tương lai.",
@@ -3096,7 +3091,9 @@
     "composer_mode_now": "Chế độ: {mode}",
     "composer_undo": "Hoàn tác",
     "composer_plus_data": "Chọn dữ liệu",
-    "composer_tip_data": "Chọn dữ liệu mà câu trả lời dựa vào"
+    "composer_tip_data": "Chọn dữ liệu mà câu trả lời dựa vào",
+    "composer_add_data": "Add data source",
+    "more_sources_aria": "Also asked: {names}"
   },
   "chat_sql_editor": {
     "enter_sql": "Vui lòng nhập truy vấn SQL",
@@ -4509,7 +4506,13 @@
     "freshness_source_updated": "{name}: làm mới {when}",
     "freshness_source_waiting": "{name}: đang chờ lần làm mới đầu",
     "freshness_next": "lần tới {when}",
-    "freshness_tip": "Được làm mới theo lịch của các nguồn"
+    "freshness_tip": "Được làm mới theo lịch của các nguồn",
+    "filter_pick_column": "choose a column",
+    "filter_edit": "Edit filters…",
+    "filter_search_columns": "Search columns…",
+    "filter_removed": "“{name}” filter removed",
+    "widget_description_label": "Description",
+    "widget_source_label": "Source"
   },
   "dashboards_page": {
     "failed_load": "Không tải được bảng điều khiển",
@@ -5859,7 +5862,6 @@
     "google_sheet_option": "Kết nối Google Sheet bằng URL",
     "select_file": "Chọn Tệp",
     "click_or_drag_upload": "Nhấp hoặc kéo tệp vào khu vực này để tải lên",
-    "single_file_upload_hint": "Hỗ trợ tải lên một tệp duy nhất.",
     "file_ready": "Tệp đã sẵn sàng",
     "sheet_excel": "Trang tính (Excel)",
     "sheet_excel_help": "Chọn trang tính để nhập",
@@ -5933,7 +5935,13 @@
     "already_connected_here": "Cơ sở dữ liệu này đã được kết nối trong dự án này với tên “{name}”.",
     "use_it_here": "Dùng trong dự án này",
     "connect_again": "Kết nối lại",
-    "now_in_project": "“{name}” giờ đã có trong dự án này."
+    "now_in_project": "“{name}” giờ đã có trong dự án này.",
+    "remove_file": "Bỏ {name}",
+    "file_size_kb": "{size} KB",
+    "several_files_hint": "Choose one file, or several at once: each becomes its own data source.",
+    "files_uploaded_saved": "{count} files uploaded, one data source each.",
+    "files_each_source": "{count} files, one data source each",
+    "files_each_source_hint": "Then select them together under Sources to ask across all of them."
   },
   "database_connector": {
     "invalid_uri_format": "Định dạng URI kết nối không hợp lệ",
@@ -6184,7 +6192,11 @@
     "aria_refresh_list": "Làm mới danh sách nguồn dữ liệu",
     "attach_libraries": "Attach libraries",
     "metric_insert_hint": "Insert this metric as SQL (compiled by the semantic model)",
-    "metrics_label": "Metrics"
+    "metrics_label": "Metrics",
+    "select_data_sources": "Select data sources",
+    "sources_selected": "{count} data sources",
+    "search_sources": "Search data sources",
+    "no_source_matches": "No data source matches"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -7455,7 +7467,10 @@
     "sql_write_mode_tooltip": "Cho phép truy vấn này thêm, sửa hoặc xóa dòng. Tắt: chỉ đọc.",
     "sql_write_ok": "Đã áp dụng thay đổi",
     "result_capped": "{limit} dòng đầu: kết quả còn nhiều hơn",
-    "result_capped_hint": "Các dòng vượt giới hạn này không được tải ở đây. Thu hẹp truy vấn bằng bộ lọc hoặc tổng hợp để xem toàn bộ."
+    "result_capped_hint": "Các dòng vượt giới hạn này không được tải ở đây. Thu hẹp truy vấn bằng bộ lọc hoặc tổng hợp để xem toàn bộ.",
+    "id_added_up": "{columns} is a record number, so adding it up has no meaning.",
+    "id_added_up_why": "Count how many different ones there are, or add up an amount column.",
+    "id_count_instead": "Count instead"
   },
   "nav": {
     "ai_engine": "Hỏi",
@@ -8704,7 +8719,8 @@
     "tpl_trigger_desc": "Function + trigger on a table (requires Routines write mode)",
     "sql_write_mode": "Routines (write)",
     "sql_write_mode_tooltip": "Run CREATE/ALTER/DROP PROCEDURE, FUNCTION, TRIGGER, VIEW and CALL on this database. Requires edit access. Data-changing DML is blocked.",
-    "sql_write_ok": "Statement executed."
+    "sql_write_ok": "Statement executed.",
+    "sources_selected": "{count} data sources"
   },
   "refresh_controls": {
     "auto_refresh_failed": "Tự động làm mới thất bại",

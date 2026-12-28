@@ -2495,16 +2495,11 @@
     "stop_confirm_ok": "Stop",
     "stop_confirm_cancel": "Keep going",
     "stream_idle_timeout": "长时间没有响应,已停止等待,请重试。",
-    "add_source_cross_source": "添加数据源以进行跨源分析",
-    "no_other_sources_available": "无其他可用来源",
-    "cross_source_requires_pro_team": "跨源分析需要 Pro 或 Team 计划",
-    "add_source_button": "+ 数据源",
     "change_data_source": "Click to change data source",
     "change": "变化",
     "no_data_source": "无数据源",
     "ai_search_requires_kb": "Search docs answers from your documents. Connect a document library, turn on Knowledge augment for this source, or switch to Chat or Analyze.",
     "connect": "连接",
-    "remove_source_aria": "Remove {name} from cross-source analytics",
     "help_improve_answer": "帮助我们改进此回答",
     "submit_feedback": "提交反馈",
     "feedback_modal_hint": "告诉我们哪里出了问题，以便改进未来的回答。",
@@ -3096,7 +3091,9 @@
     "composer_mode_now": "模式：{mode}",
     "composer_undo": "撤销",
     "composer_plus_data": "选择数据",
-    "composer_tip_data": "选择回答所依据的数据"
+    "composer_tip_data": "选择回答所依据的数据",
+    "composer_add_data": "Add data source",
+    "more_sources_aria": "Also asked: {names}"
   },
   "chat_sql_editor": {
     "enter_sql": "请输入 SQL 查询",
@@ -4509,7 +4506,13 @@
     "freshness_source_updated": "{name}：{when}刷新",
     "freshness_source_waiting": "{name}：等待首次刷新",
     "freshness_next": "下次 {when}",
-    "freshness_tip": "按数据源的计划刷新"
+    "freshness_tip": "按数据源的计划刷新",
+    "filter_pick_column": "choose a column",
+    "filter_edit": "Edit filters…",
+    "filter_search_columns": "Search columns…",
+    "filter_removed": "“{name}” filter removed",
+    "widget_description_label": "Description",
+    "widget_source_label": "Source"
   },
   "dashboards_page": {
     "failed_load": "无法加载仪表板",
@@ -5859,7 +5862,6 @@
     "google_sheet_option": "通过 URL 连接 Google 表格",
     "select_file": "选择文件",
     "click_or_drag_upload": "点击或拖动文件到此区域上传",
-    "single_file_upload_hint": "支持单文件上传。",
     "file_ready": "文件已准备好",
     "sheet_excel": "工作表（Excel）",
     "sheet_excel_help": "选择要导入的工作表",
@@ -5933,7 +5935,13 @@
     "already_connected_here": "此数据库已在此项目中连接为“{name}”。",
     "use_it_here": "在此项目中使用",
     "connect_again": "再次连接",
-    "now_in_project": "“{name}”现已在此项目中。"
+    "now_in_project": "“{name}”现已在此项目中。",
+    "remove_file": "移除 {name}",
+    "file_size_kb": "{size} KB",
+    "several_files_hint": "Choose one file, or several at once: each becomes its own data source.",
+    "files_uploaded_saved": "{count} files uploaded, one data source each.",
+    "files_each_source": "{count} files, one data source each",
+    "files_each_source_hint": "Then select them together under Sources to ask across all of them."
   },
   "database_connector": {
     "invalid_uri_format": "连接 URI 格式无效",
@@ -6184,7 +6192,11 @@
     "aria_refresh_list": "刷新数据源列表",
     "attach_libraries": "Attach libraries",
     "metric_insert_hint": "Insert this metric as SQL (compiled by the semantic model)",
-    "metrics_label": "Metrics"
+    "metrics_label": "Metrics",
+    "select_data_sources": "Select data sources",
+    "sources_selected": "{count} data sources",
+    "search_sources": "Search data sources",
+    "no_source_matches": "No data source matches"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -7455,7 +7467,10 @@
     "sql_write_mode_tooltip": "允许此查询插入、更新或删除行。关闭时：只读。",
     "sql_write_ok": "更改已应用",
     "result_capped": "前 {limit} 行：结果还有更多",
-    "result_capped_hint": "超出此上限的行不会在此加载。请用筛选或汇总缩小查询范围以查看全部。"
+    "result_capped_hint": "超出此上限的行不会在此加载。请用筛选或汇总缩小查询范围以查看全部。",
+    "id_added_up": "{columns} is a record number, so adding it up has no meaning.",
+    "id_added_up_why": "Count how many different ones there are, or add up an amount column.",
+    "id_count_instead": "Count instead"
   },
   "nav": {
     "ai_engine": "提问",
@@ -8704,7 +8719,8 @@
     "tpl_trigger_desc": "Function + trigger on a table (requires Routines write mode)",
     "sql_write_mode": "Routines (write)",
     "sql_write_mode_tooltip": "Run CREATE/ALTER/DROP PROCEDURE, FUNCTION, TRIGGER, VIEW and CALL on this database. Requires edit access. Data-changing DML is blocked.",
-    "sql_write_ok": "Statement executed."
+    "sql_write_ok": "Statement executed.",
+    "sources_selected": "{count} data sources"
   },
   "refresh_controls": {
     "auto_refresh_failed": "自动刷新失败",

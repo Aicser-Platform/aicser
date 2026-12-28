@@ -76,11 +76,10 @@ def test_a_version_label_is_not_a_figure_to_back():
 # ── Dashboards made of the charts asked for ──────────────────────────────────────────────────────────
 
 def test_charts_sit_two_to_a_row_and_an_odd_last_one_spans_it():
-    from src.modules.ai.agent_actions import _grid
+    from ee.modules.ai.services.agent_dashboard import arrange
 
-    assert _grid(3) == [{"x": 0, "y": 0, "w": 6, "h": 5}, {"x": 6, "y": 0, "w": 6, "h": 5},
-                        {"x": 0, "y": 5, "w": 12, "h": 5}]
-    assert _grid(2)[1] == {"x": 6, "y": 0, "w": 6, "h": 5}
+    assert [(p["x"], p["w"]) for p in arrange(["bar", "line", "bar"])] == [(0, 6), (6, 6), (0, 12)]
+    assert arrange(["bar", "bar"])[1]["y"] == 0
 
 
 @pytest.mark.asyncio

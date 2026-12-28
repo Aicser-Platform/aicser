@@ -82,9 +82,9 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  height: 48px; /* High-density height */
-  background: transparent;
-  border-bottom: none;
+  min-height: 60px;
+  background: var(--ant-color-bg-layout);
+  border-bottom: 1px solid var(--ant-color-border-secondary);
   padding: 0 16px; /* Sync with Header padding */
   width: 100%;
   flex-shrink: 0;

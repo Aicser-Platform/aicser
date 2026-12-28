@@ -2495,16 +2495,11 @@
     "stop_confirm_ok": "Stop",
     "stop_confirm_cancel": "Keep going",
     "stream_idle_timeout": "Keine Antwort seit einiger Zeit, daher haben wir das Warten beendet. Bitte versuchen Sie es erneut.",
-    "add_source_cross_source": "Datenquelle für quellenübergreifende Analyse hinzufügen",
-    "no_other_sources_available": "Keine weiteren Quellen verfügbar",
-    "cross_source_requires_pro_team": "Quellenübergreifende Analyse erfordert Pro oder Team",
-    "add_source_button": "+ Quelle",
     "change_data_source": "Click to change data source",
     "change": "Ändern",
     "no_data_source": "Keine Datenquelle",
     "ai_search_requires_kb": "Search docs answers from your documents. Connect a document library, turn on Knowledge augment for this source, or switch to Chat or Analyze.",
     "connect": "Verbinden",
-    "remove_source_aria": "{name} aus quellenübergreifender Analyse entfernen",
     "help_improve_answer": "Helfen Sie uns, diese Antwort zu verbessern",
     "submit_feedback": "Feedback senden",
     "feedback_modal_hint": "Sagen Sie uns, was schiefgelaufen ist, damit wir zukünftige Antworten verbessern können.",
@@ -3096,7 +3091,9 @@
     "composer_mode_now": "Modus: {mode}",
     "composer_undo": "Rückgängig",
     "composer_plus_data": "Daten wählen",
-    "composer_tip_data": "Wählen Sie die Daten, aus denen Antworten kommen"
+    "composer_tip_data": "Wählen Sie die Daten, aus denen Antworten kommen",
+    "composer_add_data": "Add data source",
+    "more_sources_aria": "Also asked: {names}"
   },
   "chat_sql_editor": {
     "enter_sql": "Bitte geben Sie eine SQL-Abfrage ein",
@@ -4509,7 +4506,13 @@
     "freshness_source_updated": "{name}: aktualisiert {when}",
     "freshness_source_waiting": "{name}: erste Aktualisierung ausstehend",
     "freshness_next": "nächste {when}",
-    "freshness_tip": "Nach den Zeitplänen der Quellen aktualisiert"
+    "freshness_tip": "Nach den Zeitplänen der Quellen aktualisiert",
+    "filter_pick_column": "choose a column",
+    "filter_edit": "Edit filters…",
+    "filter_search_columns": "Search columns…",
+    "filter_removed": "“{name}” filter removed",
+    "widget_description_label": "Description",
+    "widget_source_label": "Source"
   },
   "dashboards_page": {
     "failed_load": "Dashboards konnten nicht geladen werden",
@@ -5859,7 +5862,6 @@
     "google_sheet_option": "Google Sheet per URL verbinden",
     "select_file": "Datei auswählen",
     "click_or_drag_upload": "Klicken oder ziehen Sie eine Datei in diesen Bereich zum Hochladen",
-    "single_file_upload_hint": "Unterstützung für Einzeldatei-Upload.",
     "file_ready": "Datei bereit",
     "sheet_excel": "Blatt (Excel)",
     "sheet_excel_help": "Wählen Sie aus, welches Blatt importiert werden soll",
@@ -5933,7 +5935,13 @@
     "already_connected_here": "Diese Datenbank ist in diesem Projekt bereits als „{name}“ verbunden.",
     "use_it_here": "In diesem Projekt verwenden",
     "connect_again": "Erneut verbinden",
-    "now_in_project": "„{name}“ ist jetzt in diesem Projekt."
+    "now_in_project": "„{name}“ ist jetzt in diesem Projekt.",
+    "remove_file": "{name} entfernen",
+    "file_size_kb": "{size} KB",
+    "several_files_hint": "Choose one file, or several at once: each becomes its own data source.",
+    "files_uploaded_saved": "{count} files uploaded, one data source each.",
+    "files_each_source": "{count} files, one data source each",
+    "files_each_source_hint": "Then select them together under Sources to ask across all of them."
   },
   "database_connector": {
     "invalid_uri_format": "Ungültiges Verbindungs-URI-Format",
@@ -6184,7 +6192,11 @@
     "aria_refresh_list": "Datenquellenliste aktualisieren",
     "attach_libraries": "Attach libraries",
     "metric_insert_hint": "Insert this metric as SQL (compiled by the semantic model)",
-    "metrics_label": "Metrics"
+    "metrics_label": "Metrics",
+    "select_data_sources": "Select data sources",
+    "sources_selected": "{count} data sources",
+    "search_sources": "Search data sources",
+    "no_source_matches": "No data source matches"
   },
   "errors": {
     "generic": "Ein Fehler ist aufgetreten.. Bitte versuche es erneut.",
@@ -7455,7 +7467,10 @@
     "sql_write_mode_tooltip": "Erlaubt dieser Abfrage, Zeilen einzufügen, zu ändern oder zu löschen. Aus: nur lesen.",
     "sql_write_ok": "Änderungen übernommen",
     "result_capped": "Erste {limit} Zeilen: das Ergebnis hat mehr",
-    "result_capped_hint": "Zeilen über dieser Grenze werden hier nicht geladen. Grenzen Sie die Abfrage mit einem Filter oder einer Zusammenfassung ein, um alles zu sehen."
+    "result_capped_hint": "Zeilen über dieser Grenze werden hier nicht geladen. Grenzen Sie die Abfrage mit einem Filter oder einer Zusammenfassung ein, um alles zu sehen.",
+    "id_added_up": "{columns} is a record number, so adding it up has no meaning.",
+    "id_added_up_why": "Count how many different ones there are, or add up an amount column.",
+    "id_count_instead": "Count instead"
   },
   "nav": {
     "ai_engine": "Fragen",
@@ -8704,7 +8719,8 @@
     "tpl_trigger_desc": "Function + trigger on a table (requires Routines write mode)",
     "sql_write_mode": "Routines (write)",
     "sql_write_mode_tooltip": "Run CREATE/ALTER/DROP PROCEDURE, FUNCTION, TRIGGER, VIEW and CALL on this database. Requires edit access. Data-changing DML is blocked.",
-    "sql_write_ok": "Statement executed."
+    "sql_write_ok": "Statement executed.",
+    "sources_selected": "{count} data sources"
   },
   "refresh_controls": {
     "auto_refresh_failed": "Automatisches Aktualisieren fehlgeschlagen",

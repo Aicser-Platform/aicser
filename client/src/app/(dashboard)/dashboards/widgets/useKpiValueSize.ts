@@ -20,8 +20,11 @@ export function kpiValueSize(
   characters: number,
   heightShare = 0.42,
   max = KPI_VALUE_MAX,
+  /** Height the rest of the card needs (title, change, sparkline, padding): the number gets what's left. */
+  reserved = 0,
 ): number {
-  const byHeight = height > 0 ? height * heightShare : Number.POSITIVE_INFINITY;
+  const left = reserved > 0 ? (height - reserved) / 1.1 : Number.POSITIVE_INFINITY;
+  const byHeight = height > 0 ? Math.min(height * heightShare, left) : Number.POSITIVE_INFINITY;
   const byWidth = width > 0 ? (width * 0.86) / (Math.max(4, characters) * GLYPH_WIDTH) : Number.POSITIVE_INFINITY;
   const raw = Math.min(byHeight, byWidth, max);
   if (!Number.isFinite(raw)) return 32;
@@ -37,7 +40,7 @@ export function kpiLabelSize(valuePx: number): number {
 /** Measures the card (ResizeObserver) and returns the number's size for it. The ref is a callback,
  * so the card is measured whenever its element appears — a KPI often renders a loading state first,
  * and a mount-only effect would never see the real card. */
-export function useKpiValueSize(characters: number, heightShare = 0.42, max = KPI_VALUE_MAX) {
+export function useKpiValueSize(characters: number, heightShare = 0.42, max = KPI_VALUE_MAX, reserved = 0) {
   const [box, setBox] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
   const observer = useRef<ResizeObserver | null>(null);
 
@@ -56,5 +59,10 @@ export function useKpiValueSize(characters: number, heightShare = 0.42, max = KP
 
   useEffect(() => () => observer.current?.disconnect(), []);
 
-  return { ref, valuePx: kpiValueSize(box.width, box.height, characters, heightShare, max) };
+  return {
+    ref,
+    valuePx: kpiValueSize(box.width, box.height, characters, heightShare, max, reserved),
+    /** Whether the rest of the card still fits under the smallest number (yes until it is measured). */
+    fits: (rest: number) => box.height === 0 || box.height >= rest + KPI_VALUE_MIN * 1.1,
+  };
 }

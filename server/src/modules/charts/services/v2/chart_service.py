@@ -170,8 +170,17 @@ def runs_own_sql(chart_type: Optional[str], chart_query: Optional[Dict[str, Any]
         return True
     if has_structured_mapping(chart_type, q):
         return False
+    return bool(str(q.get("compiled_semantic_sql") or "").strip() or own_sql(q, chart_options))
+
+
+def own_sql(chart_query: Optional[Dict[str, Any]], chart_options: Any = None) -> str:
+    """The SQL a chart carries itself. Charts the agent and chat saved kept it in chart_query.sql, which nothing ran:
+    they drew one "Total" bar counting the table instead of their own result."""
     opts = chart_options if isinstance(chart_options, dict) else {}
-    return bool(str(q.get("compiled_semantic_sql") or "").strip() or str(opts.get("sample_sql") or "").strip())
+    for sql in (opts.get("sample_sql"), (chart_query or {}).get("sql")):
+        if isinstance(sql, str) and sql.strip():
+            return sql
+    return ""
 
 class ChartService:
     def __init__(self, db: AsyncSession):
@@ -1371,7 +1380,7 @@ class ChartService:
                 chart_options = json.loads(chart_options)
             except Exception:
                 chart_options = {}
-        sample_sql = chart_options.get("sample_sql") if isinstance(chart_options, dict) else None
+        sample_sql = own_sql(chart_query, chart_options)
         if (
             sample_sql
             and isinstance(sample_sql, str)
@@ -1425,6 +1434,11 @@ class ChartService:
         sort_by = self._normalize_sort_by(chart_query.get("sortBy"))
         sort_order = chart_query.get("sortOrder", "desc")  # Default to desc
         sort_by, sort_order = self._time_axis_sort(chart, chart_query, sort_by, sort_order)
+        # A KPI over time shows the total of everything, with its latest periods as the sparkline. Oldest first with
+        # a limit kept the FIRST twelve months and called their sum the total.
+        kpi_over_time = chart.chart_type == "stat" and bool(x_field and x_grain) and str(sort_order).lower() == "asc"
+        if kpi_over_time and chart_query.get("limit") is not None:
+            sort_order = "desc"
         group_sort_by = chart_query.get("groupSortBy", "field")  # field or order
         group_order = chart_query.get("groupOrder", "desc")  # Default to desc
         limit = chart_query.get("limit")
@@ -1652,7 +1666,13 @@ class ChartService:
         # Headline value must match aggregation semantics (Total = sum of periods,
         # not last bucket) — otherwise AI KPIs look contradictory.
         if chart.chart_type == "stat" and isinstance(result, dict) and "value" not in result:
+            if kpi_over_time and sort_order == "desc":
+                result = self._oldest_first(result)
             result = self._normalize_stat_timeseries_result(chart, result)
+            if kpi_over_time and "value" in result:
+                overall = await self._stat_overall(chart, identity)
+                if overall is not None:
+                    result["value"] = overall
 
         return await self._finalize_stat_result(
             chart,
@@ -1661,6 +1681,45 @@ class ChartService:
             chart_options=chart_options if isinstance(chart_options, dict) else {},
             identity=identity,
         )
+
+    @staticmethod
+    def _oldest_first(result: Dict[str, Any]) -> Dict[str, Any]:
+        """Periods read newest first (to keep the latest ones) put back in reading order."""
+        out = dict(result)
+        for key in ("x", "y"):
+            if isinstance(out.get(key), list):
+                out[key] = out[key][::-1]
+        if isinstance(out.get("series"), list):
+            out["series"] = [
+                {**s, "data": s["data"][::-1]} if isinstance(s, dict) and isinstance(s.get("data"), list) else s
+                for s in out["series"]
+            ]
+        return out
+
+    async def _stat_overall(self, chart: Chart, identity: QueryAccess) -> Optional[Any]:
+        """The KPI's own aggregate over all its rows, not put together from the periods: an average of monthly
+        averages is not the average, and people counted once a month are counted many times. None for a KPI that
+        means its latest period, or when it can't be read (the periods' figure stays)."""
+        cq = chart.chart_query if isinstance(chart.chart_query, dict) else {}
+        first = next((m for m in cq.get("yMetrics") or [] if isinstance(m, dict)), {})
+        agg = str(first.get("aggregation") or cq.get("aggregate") or "").lower()
+        if first.get("computed") or agg in ("", "none"):
+            return None
+        whole = {k: v for k, v in cq.items() if k not in ("x", "xField", "xGrain", "limit", "sortBy", "sortOrder")}
+        plain = Chart(
+            chart_type="stat",
+            chart_query={**whole, "_skip_pop": True},
+            chart_options={},
+            data_source_id=chart.data_source_id,
+            project_id=getattr(chart, "project_id", None),
+        )
+        try:
+            return (await self.execute(plain, identity=identity)).get("value")
+        except (RowSecurityDenied, RowSecurityIdentityRequired):
+            raise
+        except Exception as exc:  # noqa: BLE001 - the periods' figure stays
+            logger.warning("KPI total not read over all rows: %s", exc)
+            return None
 
     async def _finalize_stat_result(
         self,
@@ -2469,7 +2528,10 @@ class ChartService:
             {"name": str(col), "data": [row.get(col) for row in rows]}
             for col in series_cols
         ]
-        return {"x": x_vals, "y": series[0]["data"], "series": series}
+        mapped = {"x": x_vals, "y": series[0]["data"], "series": series}
+        if chart_type == "table":
+            mapped["x_name"] = str(x_col)  # the first column's own heading, instead of "Category"
+        return mapped
 
     def _sort_and_limit_sql_rows(
         self,

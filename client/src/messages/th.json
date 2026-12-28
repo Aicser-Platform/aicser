@@ -2495,16 +2495,11 @@
     "stop_confirm_ok": "Stop",
     "stop_confirm_cancel": "Keep going",
     "stream_idle_timeout": "ไม่มีการตอบกลับสักระยะ เราจึงหยุดรอ กรุณาลองอีกครั้ง",
-    "add_source_cross_source": "เพิ่มแหล่งข้อมูลสำหรับการวิเคราะห์ข้ามแหล่งข้อมูล",
-    "no_other_sources_available": "ไม่มีแหล่งข้อมูลอื่นที่ใช้ได้",
-    "cross_source_requires_pro_team": "การวิเคราะห์ข้ามแหล่งข้อมูลต้องใช้แผน Pro หรือ Team",
-    "add_source_button": "+ แหล่งข้อมูล",
     "change_data_source": "Click to change data source",
     "change": "การเปลี่ยนแปลง",
     "no_data_source": "ไม่มีแหล่งข้อมูล",
     "ai_search_requires_kb": "Search docs answers from your documents. Connect a document library, turn on Knowledge augment for this source, or switch to Chat or Analyze.",
     "connect": "เชื่อมต่อ",
-    "remove_source_aria": "Remove {name} from cross-source analytics",
     "help_improve_answer": "ช่วยเราปรับปรุงคำตอบนี้",
     "submit_feedback": "ส่งข้อเสนอแนะ",
     "feedback_modal_hint": "บอกเราว่ามีอะไรผิดพลาดเพื่อที่เราจะได้ปรับปรุงคำตอบในอนาคต",
@@ -3096,7 +3091,9 @@
     "composer_mode_now": "โหมด: {mode}",
     "composer_undo": "เลิกทำ",
     "composer_plus_data": "เลือกข้อมูล",
-    "composer_tip_data": "เลือกข้อมูลที่ใช้ตอบ"
+    "composer_tip_data": "เลือกข้อมูลที่ใช้ตอบ",
+    "composer_add_data": "Add data source",
+    "more_sources_aria": "Also asked: {names}"
   },
   "chat_sql_editor": {
     "enter_sql": "กรุณาใส่คำสั่ง SQL",
@@ -4509,7 +4506,13 @@
     "freshness_source_updated": "{name}: รีเฟรช {when}",
     "freshness_source_waiting": "{name}: รอการรีเฟรชครั้งแรก",
     "freshness_next": "ครั้งถัดไป {when}",
-    "freshness_tip": "รีเฟรชตามกำหนดการของแหล่งข้อมูล"
+    "freshness_tip": "รีเฟรชตามกำหนดการของแหล่งข้อมูล",
+    "filter_pick_column": "choose a column",
+    "filter_edit": "Edit filters…",
+    "filter_search_columns": "Search columns…",
+    "filter_removed": "“{name}” filter removed",
+    "widget_description_label": "Description",
+    "widget_source_label": "Source"
   },
   "dashboards_page": {
     "failed_load": "โหลดแดชบอร์ดไม่ได้",
@@ -5859,7 +5862,6 @@
     "google_sheet_option": "เชื่อมต่อ Google Sheet ผ่าน URL",
     "select_file": "เลือกไฟล์",
     "click_or_drag_upload": "คลิกหรือลากไฟล์มาที่พื้นที่นี้เพื่ออัปโหลด",
-    "single_file_upload_hint": "รองรับการอัปโหลดไฟล์เดี่ยว",
     "file_ready": "ไฟล์พร้อมใช้งาน",
     "sheet_excel": "ชีต (Excel)",
     "sheet_excel_help": "เลือกชีตที่จะนำเข้า",
@@ -5933,7 +5935,13 @@
     "already_connected_here": "ฐานข้อมูลนี้เชื่อมต่อในโปรเจกต์นี้แล้วในชื่อ “{name}”",
     "use_it_here": "ใช้ในโปรเจกต์นี้",
     "connect_again": "เชื่อมต่ออีกครั้ง",
-    "now_in_project": "“{name}” อยู่ในโปรเจกต์นี้แล้ว"
+    "now_in_project": "“{name}” อยู่ในโปรเจกต์นี้แล้ว",
+    "remove_file": "นำ {name} ออก",
+    "file_size_kb": "{size} KB",
+    "several_files_hint": "Choose one file, or several at once: each becomes its own data source.",
+    "files_uploaded_saved": "{count} files uploaded, one data source each.",
+    "files_each_source": "{count} files, one data source each",
+    "files_each_source_hint": "Then select them together under Sources to ask across all of them."
   },
   "database_connector": {
     "invalid_uri_format": "รูปแบบ URI การเชื่อมต่อไม่ถูกต้อง",
@@ -6184,7 +6192,11 @@
     "aria_refresh_list": "รีเฟรชรายการแหล่งข้อมูล",
     "attach_libraries": "Attach libraries",
     "metric_insert_hint": "Insert this metric as SQL (compiled by the semantic model)",
-    "metrics_label": "Metrics"
+    "metrics_label": "Metrics",
+    "select_data_sources": "Select data sources",
+    "sources_selected": "{count} data sources",
+    "search_sources": "Search data sources",
+    "no_source_matches": "No data source matches"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -7455,7 +7467,10 @@
     "sql_write_mode_tooltip": "ให้คิวรีนี้เพิ่ม แก้ไข หรือลบแถวได้ ปิด: อ่านอย่างเดียว",
     "sql_write_ok": "ใช้การเปลี่ยนแปลงแล้ว",
     "result_capped": "{limit} แถวแรก: ผลลัพธ์มีมากกว่านี้",
-    "result_capped_hint": "แถวที่เกินขีดจำกัดนี้จะไม่ถูกโหลดที่นี่ จำกัดคิวรีด้วยตัวกรองหรือการสรุปเพื่อดูทั้งหมด"
+    "result_capped_hint": "แถวที่เกินขีดจำกัดนี้จะไม่ถูกโหลดที่นี่ จำกัดคิวรีด้วยตัวกรองหรือการสรุปเพื่อดูทั้งหมด",
+    "id_added_up": "{columns} is a record number, so adding it up has no meaning.",
+    "id_added_up_why": "Count how many different ones there are, or add up an amount column.",
+    "id_count_instead": "Count instead"
   },
   "nav": {
     "ai_engine": "ถาม",
@@ -8704,7 +8719,8 @@
     "tpl_trigger_desc": "Function + trigger on a table (requires Routines write mode)",
     "sql_write_mode": "Routines (write)",
     "sql_write_mode_tooltip": "Run CREATE/ALTER/DROP PROCEDURE, FUNCTION, TRIGGER, VIEW and CALL on this database. Requires edit access. Data-changing DML is blocked.",
-    "sql_write_ok": "Statement executed."
+    "sql_write_ok": "Statement executed.",
+    "sources_selected": "{count} data sources"
   },
   "refresh_controls": {
     "auto_refresh_failed": "รีเฟรชอัตโนมัติล้มเหลว",

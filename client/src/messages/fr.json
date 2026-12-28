@@ -2495,16 +2495,11 @@
     "stop_confirm_ok": "Stop",
     "stop_confirm_cancel": "Keep going",
     "stream_idle_timeout": "Aucune réponse depuis un moment, nous avons donc arrêté d'attendre. Veuillez réessayer.",
-    "add_source_cross_source": "Ajouter une source de données pour l'analyse multi-sources",
-    "no_other_sources_available": "Aucune autre source disponible",
-    "cross_source_requires_pro_team": "L'analyse multi-source nécessite Pro ou Team",
-    "add_source_button": "Source",
     "change_data_source": "Click to change data source",
     "change": "Changement",
     "no_data_source": "Aucune source de données",
     "ai_search_requires_kb": "Search docs answers from your documents. Connect a document library, turn on Knowledge augment for this source, or switch to Chat or Analyze.",
     "connect": "Connecter",
-    "remove_source_aria": "Remove {name} from cross-source analytics",
     "help_improve_answer": "Aidez-nous à améliorer cette réponse",
     "submit_feedback": "Soumettre des commentaires",
     "feedback_modal_hint": "Dites-nous ce qui n'a pas fonctionné afin que nous puissions améliorer les réponses futures.",
@@ -3096,7 +3091,9 @@
     "composer_mode_now": "Mode : {mode}",
     "composer_undo": "Annuler",
     "composer_plus_data": "Choisir les données",
-    "composer_tip_data": "Choisissez les données d'où viennent les réponses"
+    "composer_tip_data": "Choisissez les données d'où viennent les réponses",
+    "composer_add_data": "Add data source",
+    "more_sources_aria": "Also asked: {names}"
   },
   "chat_sql_editor": {
     "enter_sql": "Veuillez saisir une requête SQL",
@@ -4509,7 +4506,13 @@
     "freshness_source_updated": "{name} : actualisé {when}",
     "freshness_source_waiting": "{name} : première actualisation à venir",
     "freshness_next": "prochaine {when}",
-    "freshness_tip": "Actualisé selon la planification de ses sources"
+    "freshness_tip": "Actualisé selon la planification de ses sources",
+    "filter_pick_column": "choose a column",
+    "filter_edit": "Edit filters…",
+    "filter_search_columns": "Search columns…",
+    "filter_removed": "“{name}” filter removed",
+    "widget_description_label": "Description",
+    "widget_source_label": "Source"
   },
   "dashboards_page": {
     "failed_load": "Impossible de charger les tableaux de bord",
@@ -5859,7 +5862,6 @@
     "google_sheet_option": "Connecter Google Sheet par URL",
     "select_file": "Sélectionnez un fichier",
     "click_or_drag_upload": "Cliquez ou faites glisser le fichier vers cette zone pour le télécharger",
-    "single_file_upload_hint": "Prise en charge du téléchargement de fichiers uniques.",
     "file_ready": "Fichier prêt",
     "sheet_excel": "Feuille (Excel)",
     "sheet_excel_help": "Sélectionnez la feuille à importer",
@@ -5933,7 +5935,13 @@
     "already_connected_here": "Cette base de données est déjà connectée dans ce projet sous le nom « {name} ».",
     "use_it_here": "L’utiliser dans ce projet",
     "connect_again": "La connecter à nouveau",
-    "now_in_project": "« {name} » est maintenant dans ce projet."
+    "now_in_project": "« {name} » est maintenant dans ce projet.",
+    "remove_file": "Retirer {name}",
+    "file_size_kb": "{size} Ko",
+    "several_files_hint": "Choose one file, or several at once: each becomes its own data source.",
+    "files_uploaded_saved": "{count} files uploaded, one data source each.",
+    "files_each_source": "{count} files, one data source each",
+    "files_each_source_hint": "Then select them together under Sources to ask across all of them."
   },
   "database_connector": {
     "invalid_uri_format": "Format d'URI de connexion non valide",
@@ -6184,7 +6192,11 @@
     "aria_refresh_list": "Actualiser la liste des sources de données",
     "attach_libraries": "Attach libraries",
     "metric_insert_hint": "Insert this metric as SQL (compiled by the semantic model)",
-    "metrics_label": "Metrics"
+    "metrics_label": "Metrics",
+    "select_data_sources": "Select data sources",
+    "sources_selected": "{count} data sources",
+    "search_sources": "Search data sources",
+    "no_source_matches": "No data source matches"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -7455,7 +7467,10 @@
     "sql_write_mode_tooltip": "Permet à cette requête d’insérer, modifier ou supprimer des lignes. Désactivé : lecture seule.",
     "sql_write_ok": "Modifications appliquées",
     "result_capped": "{limit} premières lignes : le résultat en contient plus",
-    "result_capped_hint": "Les lignes au-delà de cette limite ne sont pas chargées ici. Affinez la requête avec un filtre ou un résumé pour tout voir."
+    "result_capped_hint": "Les lignes au-delà de cette limite ne sont pas chargées ici. Affinez la requête avec un filtre ou un résumé pour tout voir.",
+    "id_added_up": "{columns} is a record number, so adding it up has no meaning.",
+    "id_added_up_why": "Count how many different ones there are, or add up an amount column.",
+    "id_count_instead": "Count instead"
   },
   "nav": {
     "ai_engine": "Demander",
@@ -8704,7 +8719,8 @@
     "tpl_trigger_desc": "Function + trigger on a table (requires Routines write mode)",
     "sql_write_mode": "Routines (write)",
     "sql_write_mode_tooltip": "Run CREATE/ALTER/DROP PROCEDURE, FUNCTION, TRIGGER, VIEW and CALL on this database. Requires edit access. Data-changing DML is blocked.",
-    "sql_write_ok": "Statement executed."
+    "sql_write_ok": "Statement executed.",
+    "sources_selected": "{count} data sources"
   },
   "refresh_controls": {
     "auto_refresh_failed": "Échec de l'actualisation automatique",

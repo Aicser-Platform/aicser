@@ -7,6 +7,7 @@ The usual real-world shapes that make a correct-looking query answer wrong:
   sales) add up across dates as usual, so only stock measures are concerned.
 - **History rows** (slowly changing tables): past versions sit next to the current one; only the current row counts.
 - **Deleted and test rows** kept in the table with a flag.
+- **Several currencies** in one amount column, named by a currency column, with the rates in another table.
 - **Rates** stored as fractions (0.12) or as percents (12), told apart by their range.
 
 ``traits`` reports these for one table; ``table_note`` says them in a line for the schema prompt; ``range_note``
@@ -37,6 +38,8 @@ _CURRENT = re.compile(r"^(is_)?(current|curr|latest)(_(flag|flg|ind|yn|record|ro
 _DELETED_FLAG = re.compile(r"^(is_)?(deleted|removed|purged|voided?|del)(_(flag|flg|ind|yn))?$|(^|_)is_deleted$", re.I)
 _DELETED_AT = re.compile(r"(^|_)(deleted|removed|purged)_(at|on|dt|date|ts|time)$", re.I)
 _TEST = re.compile(r"^(is_)?(test|dummy|sandbox|demo|fake)(_(flag|flg|ind|yn|account|record|row))?$", re.I)
+_CURRENCY = re.compile(r"(^|_)(ccy|currency|curr|cur|crncy)(_(code|cd))?$", re.I)
+_FX_RATE = re.compile(r"(^|_)(rate|fx|exch(ange)?)($|_)", re.I)
 RATE = re.compile(r"(^|_)(rate|pct|percent|percentage|ratio|share|margin|yield|apr|apy)($|_)", re.I)
 
 
@@ -58,8 +61,29 @@ def is_stock(column: str) -> bool:
     return bool(_STOCK.search(column or ""))
 
 
+def _currencies(table: Dict[str, Any], schema: Any) -> Dict[str, Any]:
+    """{currency, currencies, rates} when the table's amounts are in more than one currency; ``rates`` is the table
+    that converts them (the same currency column, one row each, next to a rate)."""
+    from src.modules.data.services import value_dictionary as V
+    from src.modules.data.understanding.facts import guess_role, tables_of
+
+    name, cols = str(table.get("name") or ""), _cols(table)
+    col = next((c for c in cols if _CURRENCY.search(c)), None)
+    entry = V.lookup(schema, name, col) if col else None
+    held = [str(v) for v in (entry or {}).get("values") or [] if V.safe_value(v)]
+    if len(held) < 2 or not any(guess_role(c) == "amount" for c in cols):
+        return {}
+    out: Dict[str, Any] = {"currency": col, "currencies": held[:5]}
+    for other in tables_of(schema):
+        names = {c.lower() for c in _cols(other)}
+        if str(other["name"]) != name and str(col).lower() in names and any(_FX_RATE.search(c) for c in names):
+            out["rates"] = str(other["name"])
+            break
+    return out
+
+
 def traits(table: Dict[str, Any], schema: Any = None) -> Dict[str, Any]:
-    """{snapshot, repeats, current, valid_to, deleted, deleted_at, test} for one table; absent keys don't apply."""
+    """{snapshot, repeats, current, valid_to, deleted, deleted_at, test, currency, currencies, rates} for one table; absent keys don't apply."""
     from src.modules.data.services import value_dictionary as V
 
     name = str(table.get("name") or "")
@@ -88,6 +112,7 @@ def traits(table: Dict[str, Any], schema: Any = None) -> Dict[str, Any]:
     test = next((c for c in cols if _TEST.search(c) and _varies(schema, name, c)), None)
     if test:
         out["test"] = test
+    out.update(_currencies(table, schema))
     return out
 
 
@@ -96,7 +121,8 @@ def table_note(t: Dict[str, Any]) -> str:
     parts = []
     if t.get("snapshot"):
         parts.append(f"one row per record per {t['snapshot']}: balances and counts add up within one {t['snapshot']} "
-                     "only (pick a date, usually the latest)")
+                     "only (pick a date, usually the latest); a rate or share as of a date covers only the records that "
+                     "have a row on that date, in the total too (inner join, not left join)")
     if t.get("current"):
         parts.append(f"keeps past versions: count current rows only ({t['current']})")
     elif t.get("valid_to"):
@@ -107,6 +133,12 @@ def table_note(t: Dict[str, Any]) -> str:
         parts.append(f"rows with {t['deleted_at']} set were deleted")
     if t.get("test"):
         parts.append(f"leave out test rows ({t['test']})")
+    if t.get("currency"):
+        note = f"amounts are in several currencies ({t['currency']}: {', '.join(t['currencies'])}), never add them as stored"
+        if t.get("rates"):
+            note += (f"; an amount \"in USD\" means every row converted with {t['rates']} (join on {t['currency']}), not "
+                     "only the rows already in that currency")
+        parts.append(note)
     return "; ".join(parts)
 
 

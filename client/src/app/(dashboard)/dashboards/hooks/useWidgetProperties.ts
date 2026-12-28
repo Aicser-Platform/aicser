@@ -1,5 +1,6 @@
 'use client';
 
+import { isIdentifierColumn } from '@/utils/identifierColumn';
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import stableStringify from 'fast-json-stable-stringify';
 import { useTranslations } from 'next-intl';
@@ -147,9 +148,7 @@ export const useWidgetProperties = ({
     const normalized = String(name || '').toLowerCase();
     return (
       !normalized ||
-      normalized === 'id' ||
-      normalized.endsWith('_id') ||
-      normalized.endsWith('_key') ||
+      isIdentifierColumn(name) ||
       normalized.includes('date') ||
       normalized.includes('month') ||
       normalized.includes('year') ||

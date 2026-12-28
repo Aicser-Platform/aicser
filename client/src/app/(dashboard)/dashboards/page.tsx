@@ -27,6 +27,10 @@ import { useProjectStore } from '@/stores/useProjectStore';
 import { DashboardTabs } from './components/DashboardTabs';
 import { StudioContextBar } from './components/StudioContextBar';
 import { DashboardFilterPanel } from './components/DashboardFilterPanel';
+import { DashboardRefreshMenu } from './components/DashboardRefreshMenu';
+import { DashboardStyleMenu } from './components/DashboardStyleMenu';
+import { FilterColumnList } from './components/FilterColumnList';
+import { notifyWithUndo } from './utils/undoableFilterClear';
 import { collectDashboardDataSourceIds } from './utils/collectDashboardDataSourceIds';
 import { useDashboardFilterContext } from './hooks/useDashboardFilterContext';
 import { useStudioDashboardView } from './hooks/useStudioDashboardView';
@@ -49,15 +53,13 @@ import { PermissionGuard } from '@/components/PermissionGuard';
 import { Permission } from '@/constants/permissions';
 import { applyPresetWithScaffolds } from './utils/layoutScaffolds';
 import { buildStoryStarterLayout, type StoryStarterId } from './utils/storyStarters';
-import { inferPrimaryDataSourceId } from './utils/filterFieldUsage';
 import type { DashboardFilter } from '@/types/dashboard';
-import { newId } from '@/utils/id';
 import { type LayoutPreset } from './components/LayoutPresetsMenu';
 import { prefillSlots } from './utils/slotPrefill';
 import type { DashboardPageItem } from './components/DashboardPageTabs';
 import { chartService, type DashboardTemplate } from './services/chartService';
 import { WIDGET_TEMPLATES } from './widgetTemplates';
-import { exitDocumentFullscreen } from './utils/studioNavigation';
+import { enterDocumentFullscreen, exitDocumentFullscreen } from './utils/studioNavigation';
 import { shouldPersistLayoutSync } from './utils/layoutSyncGuard';
 import { useChartImportFromChat } from './hooks/useChartImportFromChat';
 import { useDataSourceStore } from '@/stores/useDataSourceStore';
@@ -386,9 +388,6 @@ export default function NewDashboardStudio() {
     },
     [handleRuntimeFiltersChange, runRefresh],
   );
-  const handleToolbarClearFilters = useCallback(() => {
-    handleToolbarRuntimeFiltersChange([]);
-  }, [handleToolbarRuntimeFiltersChange]);
 
   const activeDashboard = useDashboardStore((s) =>
     s.dashboards.find((d) => d.id === s.activeDashboardId),
@@ -524,21 +523,10 @@ export default function NewDashboardStudio() {
     defaultPageId: studioDefaultPageId,
   });
 
-  const dashboardDataSourceIds = useMemo(
-    () => collectDashboardDataSourceIds(filterCtx.pageWidgets, filterCtx.combinedFiltersConfig),
-    [filterCtx.pageWidgets, filterCtx.combinedFiltersConfig],
-  );
-
   const widgetInsights = useMemo(
     () => widgetInsightsFromWidgets(studioView.visibleWidgets),
     [studioView.visibleWidgets],
   );
-
-  useEffect(() => {
-    if (!isEditMode && filterCtx.combinedFiltersConfig.length > 0) {
-      filterCtx.setFiltersPanelOpen(true);
-    }
-  }, [isEditMode, filterCtx.combinedFiltersConfig.length, filterCtx.setFiltersPanelOpen]);
 
   const chartImport = useChartImportFromChat();
   const [mounted, setMounted] = useState(false);
@@ -781,7 +769,12 @@ export default function NewDashboardStudio() {
       setIsFullscreenState(!!document.fullscreenElement);
     };
     document.addEventListener('fullscreenchange', handleFsChange);
-    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      // The page itself is in full screen, so leaving the dashboard has to end it.
+      void exitDocumentFullscreen();
+      setIsFullscreenState(false);
+    };
   }, [setIsFullscreenState]);
 
   const onUpdateWidget = async (id: string, updates: any) => {
@@ -1041,19 +1034,6 @@ export default function NewDashboardStudio() {
     [filterCtx, layout, widgets, t],
   );
 
-  // Filters and Properties side by side leave about half a laptop screen for the canvas. Below
-  // 1600 px, whichever panel was just opened folds the other (Figma / Power BI pane behaviour).
-  const showsPropertiesPanel = isEditMode && !isPropertiesCollapsed;
-  const { filtersPanelOpen, setFiltersPanelOpen } = filterCtx;
-  useEffect(() => {
-    if (showsPropertiesPanel && filtersPanelOpen && window.innerWidth < 1600) setFiltersPanelOpen(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- react to Properties opening only
-  }, [showsPropertiesPanel]);
-  useEffect(() => {
-    if (filtersPanelOpen && showsPropertiesPanel && window.innerWidth < 1600) setPropertiesCollapsed(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- react to Filters opening only
-  }, [filtersPanelOpen]);
-
   const clearDateFilters = useCallback(() => {
     handleToolbarRuntimeFiltersChange(filterCtx.runtimeFilters.filter((f) => !isDateRuntimeFilter(f)));
   }, [filterCtx.runtimeFilters, handleToolbarRuntimeFiltersChange]);
@@ -1080,25 +1060,39 @@ export default function NewDashboardStudio() {
     [createChartAndFetchData, filterCtx, layout, t],
   );
 
-  const handleAddFilterPreset = useCallback(
-    async (partial: Partial<DashboardFilter>) => {
-      const primaryDs = inferPrimaryDataSourceId(widgets);
-      const filter: DashboardFilter = {
-        id: newId(),
-        name: partial.name || td('new_filter_default'),
-        type: partial.type || 'dropdown',
-        field: partial.field || '',
-        isGlobal: true,
-        ...(primaryDs ? { dataSourceId: primaryDs } : {}),
-        ...partial,
-      };
-      const next = [...filterCtx.globalFiltersConfig, filter];
-      await filterCtx.saveGlobalFilters(next);
-      // Compact UX: open the lightweight filter panel so the user can immediately apply/adjust values.
-      // (Open the heavy editor only if the user explicitly clicks "Manage filters" from the top bar.)
-      filterCtx.setFiltersPanelOpen(true);
+  const { globalFiltersConfig, pageFiltersConfig, saveGlobalFilters, savePageFilters } = filterCtx;
+  const saveFilters = useCallback(
+    async (save: Promise<void>) => {
+      try {
+        await save;
+        return true;
+      } catch (err) {
+        message.error(formatApiValidationError(err));
+        return false;
+      }
     },
-    [filterCtx, widgets, td],
+    [],
+  );
+  const handleAddFilter = useCallback(
+    (filter: DashboardFilter) => void saveFilters(saveGlobalFilters([...globalFiltersConfig, filter])),
+    [globalFiltersConfig, saveFilters, saveGlobalFilters],
+  );
+  const handleRemoveFilter = useCallback(
+    async (filter: DashboardFilter) => {
+      const onPage = pageFiltersConfig.includes(filter) || pageFiltersConfig.some((f) => f.id && f.id === filter.id);
+      const before = onPage ? pageFiltersConfig : globalFiltersConfig;
+      const save = onPage ? savePageFilters : saveGlobalFilters;
+      const picked = filterCtx.runtimeFilters;
+      const left = before.filter((f) => (filter.id ? f.id !== filter.id : f.field !== filter.field));
+      if (!(await saveFilters(save(left)))) return;
+      if (picked.some((f) => f.field === filter.field)) {
+        filterCtx.handleRuntimeFiltersChange(picked.filter((f) => f.field !== filter.field));
+      }
+      notifyWithUndo('dashboard-filter-removed', td('filter_removed', { name: filter.name || filter.field }), td('undo'), () => {
+        void saveFilters(save(before)).then((ok) => ok && filterCtx.handleRuntimeFiltersChange(picked));
+      });
+    },
+    [filterCtx, globalFiltersConfig, pageFiltersConfig, saveFilters, saveGlobalFilters, savePageFilters, td],
   );
 
   const createFromTemplate = async (template: DashboardTemplate, dashboardName?: string) => {
@@ -1219,9 +1213,7 @@ export default function NewDashboardStudio() {
   const presentFrom = useCallback(
     (pageId: string) => {
       openPage(pageId);
-      const wrapper = document.querySelector('.studio-wrapper') as (HTMLElement & { webkitRequestFullscreen?: () => void }) | null;
-      if (wrapper?.requestFullscreen) void wrapper.requestFullscreen();
-      else wrapper?.webkitRequestFullscreen?.();
+      enterDocumentFullscreen();
     },
     [openPage]
   );
@@ -1501,7 +1493,9 @@ export default function NewDashboardStudio() {
                     onOpenChange={setAddPanelOpen}
                     onAddBlock={(template) => void addWidget(template)}
                     onAddChart={(chart) => void addLibraryChart(chart)}
-                    onAddFilterPreset={(preset) => void handleAddFilterPreset(preset)}
+                    filters={filterCtx.combinedFiltersConfig}
+                    dataSourceOptions={filterCtx.dataSourceOptions}
+                    onAddFilter={handleAddFilter}
                     onOpenFilterManager={() => filterCtx.setFiltersEditorOpen(true)}
                     onApplyLayoutPreset={applyLayoutPreset}
                     onOpenAi={() => handleSidebarSectionChange('ai')}
@@ -1509,6 +1503,32 @@ export default function NewDashboardStudio() {
                     {button}
                   </AddPopover>
                 )}
+                onOpenAi={() => handleSidebarSectionChange('ai')}
+                styleMenu={
+                  isEditMode ? (
+                    <DashboardStyleMenu
+                      currentPalette={dashboardColorPalette}
+                      widgetCount={filterCtx.pageWidgets.length}
+                      widgets={widgets}
+                      onApplyLayoutPreset={applyLayoutPreset}
+                      onResetLayout={() => {
+                        const defaultPage = filterCtx.defaultPageIdRef.current || filterCtx.pages[0]?.id || null;
+                        const reset = filterCtx.pageLayout.map((l, i) => ({ ...l, x: 0, y: i * 5, w: l.w, h: l.h }));
+                        filterCtx.updatePageLayout(filterCtx.activePageId, reset, defaultPage);
+                      }}
+                      onPaletteChange={(id) => void handleDashboardColorPaletteChange(id)}
+                    />
+                  ) : null
+                }
+                refreshMenu={
+                  <DashboardRefreshMenu
+                    onRefresh={filterCtx.handleManualRefresh}
+                    refreshing={filterCtx.refreshing}
+                    lastRefreshedLabel={filterCtx.lastRefreshedLabel}
+                    autoRefreshMinutes={filterCtx.autoRefreshMinutes}
+                    onAutoRefreshIntervalChange={isEditMode ? filterCtx.setAutoRefreshMinutes : undefined}
+                  />
+                }
                 activePageId={filterCtx.activePageId}
                 pages={filterCtx.pages}
                 runtimeFilters={filterCtx.runtimeFilters}
@@ -1539,11 +1559,6 @@ export default function NewDashboardStudio() {
                 defaultPageId={filterCtx.defaultPageIdRef.current}
                 globalFiltersConfig={filterCtx.globalFiltersConfig}
                 pageFiltersConfig={filterCtx.pageFiltersConfig}
-                combinedFiltersConfig={filterCtx.combinedFiltersConfig}
-                runtimeFilters={filterCtx.runtimeFilters}
-                onRuntimeFiltersChange={filterCtx.handleRuntimeFiltersChange}
-                filtersPanelOpen={filterCtx.filtersPanelOpen}
-                onFiltersPanelOpenChange={filterCtx.setFiltersPanelOpen}
                 filtersEditorOpen={filterCtx.filtersEditorOpen}
                 onFiltersEditorOpenChange={filterCtx.setFiltersEditorOpen}
                 pageFiltersEditorOpen={filterCtx.pageFiltersEditorOpen}
@@ -1567,28 +1582,6 @@ export default function NewDashboardStudio() {
                   onViewApplied: filterCtx.handleViewApplied,
                 }}
                 fetchFilterOptions={filterCtx.fetchFilterOptions}
-                widgetCount={filterCtx.pageWidgets.length}
-                onApplyLayoutPreset={applyLayoutPreset}
-                onResetLayout={() => {
-                  const defaultPage = filterCtx.defaultPageIdRef.current || filterCtx.pages[0]?.id || null;
-                  const reset = filterCtx.pageLayout.map((l, i) => ({ ...l, x: 0, y: i * 5, w: l.w, h: l.h }));
-                  filterCtx.updatePageLayout(filterCtx.activePageId, reset, defaultPage);
-                }}
-                hideLayout={isFullscreen || !isEditMode}
-                onRefresh={!isFullscreen ? filterCtx.handleManualRefresh : undefined}
-                refreshing={filterCtx.refreshing}
-                onClearFilters={!isFullscreen ? handleToolbarClearFilters : undefined}
-                lastRefreshedLabel={!isFullscreen ? filterCtx.lastRefreshedLabel : undefined}
-                autoRefreshMinutes={filterCtx.autoRefreshMinutes}
-                onAutoRefreshIntervalChange={
-                  isEditMode && !isFullscreen ? filterCtx.setAutoRefreshMinutes : undefined
-                }
-                dashboardColorPalette={dashboardColorPalette}
-                onDashboardColorPaletteChange={
-                  isEditMode && !isFullscreen
-                    ? (id) => void handleDashboardColorPaletteChange(id)
-                    : undefined
-                }
                 readOnly={!isEditMode}
                 presentationMode={isFullscreen}
                 presentationTitle={
@@ -1598,7 +1591,6 @@ export default function NewDashboardStudio() {
                   dashboards.find((d) => d.id === activeDashboardId)?.description
                 }
                 onExitPresentation={() => void exitDocumentFullscreen()}
-                dataSourceIds={dashboardDataSourceIds}
                 pageTabProps={{
                   showEmptyPlaceholder: true,
                   readOnly: !isEditMode,
@@ -1613,33 +1605,42 @@ export default function NewDashboardStudio() {
                   </Button>
                 </p>
               ) : null}
-              {(filterCtx.combinedFiltersConfig.length > 0 || filterCtx.parametersConfig.length > 0) &&
-              (!isEditMode || isFullscreen) ? (
-                <DashboardFilterPanel
-                  variant="toolbar"
-                  filters={filterCtx.combinedFiltersConfig}
-                  parameters={filterCtx.parametersConfig}
-                  parameterValues={filterCtx.parameterValues}
-                  onParameterChange={filterCtx.handleParameterChange}
-                  loadParameterOptions={filterCtx.loadParameterOptions}
-                  runtimeFilters={filterCtx.runtimeFilters}
-                  onChange={handleToolbarRuntimeFiltersChange}
-                  fetchOptions={filterCtx.fetchFilterOptions}
-                  fetchFieldStats={filterCtx.fetchFilterFieldStats}
-                  minimal={!isEditMode || isFullscreen}
-                  showHeader={false}
-                  onClearAll={handleToolbarClearFilters}
-                  onRefresh={filterCtx.handleManualRefresh}
-                  refreshing={filterCtx.refreshing}
-                  // Normal view mode already has these on the main studio
-                  // toolbar (StudioContextBar) - showing them here too was a
-                  // duplicate refresh button and a stranded-from-the-filter-
-                  // icon reset button. Presentation/fullscreen mode hides its
-                  // own toolbar controls, so this remains the only place for
-                  // them there.
-                  showToolbarActions={isFullscreen}
-                />
-              ) : null}
+              <DashboardFilterPanel
+                filters={filterCtx.combinedFiltersConfig}
+                parameters={filterCtx.parametersConfig}
+                parameterValues={filterCtx.parameterValues}
+                onParameterChange={filterCtx.handleParameterChange}
+                loadParameterOptions={filterCtx.loadParameterOptions}
+                runtimeFilters={filterCtx.runtimeFilters}
+                onChange={isEditMode ? filterCtx.handleRuntimeFiltersChange : handleToolbarRuntimeFiltersChange}
+                fetchOptions={filterCtx.fetchFilterOptions}
+                fetchFieldStats={filterCtx.fetchFilterFieldStats}
+                onRefresh={filterCtx.handleManualRefresh}
+                refreshing={filterCtx.refreshing}
+                // The studio's own toolbar refreshes; full screen hides that toolbar.
+                showToolbarActions={isFullscreen}
+                {...(isEditMode && !isFullscreen
+                  ? {
+                      onRemoveFilter: (filter: DashboardFilter) => void handleRemoveFilter(filter),
+                      onEditFilters: () => filterCtx.setFiltersEditorOpen(true),
+                      addFilter: (close: () => void) => (
+                        <FilterColumnList
+                          widgets={widgets}
+                          dataSourceOptions={filterCtx.dataSourceOptions}
+                          filters={filterCtx.combinedFiltersConfig}
+                          onPick={(filter) => {
+                            close();
+                            handleAddFilter(filter);
+                          }}
+                          onManage={() => {
+                            close();
+                            filterCtx.setFiltersEditorOpen(true);
+                          }}
+                        />
+                      ),
+                    }
+                  : {})}
+              />
             </div>
 
             <div
@@ -1743,26 +1744,6 @@ export default function NewDashboardStudio() {
             </div>
             </div>
 
-            {isEditMode &&
-            !isFullscreen &&
-            (filterCtx.combinedFiltersConfig.length > 0 || filterCtx.parametersConfig.length > 0) ? (
-              <DashboardFilterPanel
-                variant="panel"
-                filters={filterCtx.combinedFiltersConfig}
-                parameters={filterCtx.parametersConfig}
-                parameterValues={filterCtx.parameterValues}
-                onParameterChange={filterCtx.handleParameterChange}
-                loadParameterOptions={filterCtx.loadParameterOptions}
-                runtimeFilters={filterCtx.runtimeFilters}
-                onChange={filterCtx.handleRuntimeFiltersChange}
-                fetchOptions={filterCtx.fetchFilterOptions}
-                fetchFieldStats={filterCtx.fetchFilterFieldStats}
-                minimal={false}
-                open={filterCtx.filtersPanelOpen}
-                onClose={() => filterCtx.setFiltersPanelOpen(false)}
-                onClearAll={() => filterCtx.handleRuntimeFiltersChange([])}
-              />
-            ) : null}
             </div>
           </main>
 

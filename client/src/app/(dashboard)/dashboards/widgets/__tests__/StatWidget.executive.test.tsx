@@ -33,4 +33,18 @@ describe('StatWidget executive layout text color', () => {
     expect(labelEl.textContent).toBe('Principal Amount Overview');
     expect(labelEl.style.color).toBe('rgba(255, 255, 255, 0.9)');
   });
+
+  it('says once what the change compares', () => {
+    const caption = (comparisonLabel: string) => {
+      const { container } = render(
+        <StatWidget
+          data={{ value: 93, comparisonValue: 100, comparisonLabel }}
+          config={{ title: 'Records', layout: 'executive' }}
+        />,
+      );
+      return container.querySelector('.studio-stat-comparison')?.textContent;
+    };
+    expect(caption('latest period vs the one before')).toBe('latest period vs the one before');
+    expect(caption('last month')).toBe('vs last month');
+  });
 });

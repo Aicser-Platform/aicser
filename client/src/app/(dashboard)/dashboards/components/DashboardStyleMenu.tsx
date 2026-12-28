@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { ChevronDown, Palette, Star } from 'lucide-react';
+import { Palette, Star } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/aicser-ui/button';
 import {
@@ -66,23 +66,18 @@ export function DashboardStyleMenu({
   const recommendedId = useMemo(() => suggestLayoutPreset(widgets)?.id ?? null, [widgets]);
   const showLayout = !hideLayout && Boolean(onApplyLayoutPreset);
 
-  const activePalette =
-    CHART_PALETTE_CATALOG.find((p) => p.id === currentPalette) ??
-    CHART_PALETTE_CATALOG.find((p) => p.id === DEFAULT_CHART_PALETTE_ID)!;
-
   return (
     <AicserUi>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
-            size="sm"
+            size="icon-sm"
             variant="ghost"
-            className="h-8 shrink-0 gap-1 px-2 text-text-secondary"
+            className="icon-only-btn"
             aria-label={t('style_menu_label')}
+            title={t('style_menu_label')}
           >
             <Palette />
-            <PaletteSwatch colors={activePalette.colors.slice(0, 4)} />
-            <ChevronDown className="size-2.5" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent className="max-h-96">

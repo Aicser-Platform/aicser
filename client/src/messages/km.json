@@ -2495,16 +2495,11 @@
     "stop_confirm_ok": "បញ្ឈប់",
     "stop_confirm_cancel": "បន្តទៅមុខ",
     "stream_idle_timeout": "គ្មានការឆ្លើយតបអស់រយៈពេលមួយសន្ទុះ ដូច្នេះយើងបានឈប់រង់ចាំ។ សូមព្យាយាមម្ដងទៀត។",
-    "add_source_cross_source": "បន្ថែមប្រភពទិន្នន័យសម្រាប់ការវិភាគឆ្លងប្រភព",
-    "no_other_sources_available": "មិនមានប្រភពផ្សេងទៀត",
-    "cross_source_requires_pro_team": "ការវិភាគឆ្លងប្រភពត្រូវការ Pro ឬ Team",
-    "add_source_button": "+ ប្រភព",
     "change_data_source": "ចុចដើម្បីផ្លាស់ប្តូរប្រភពទិន្នន័យ",
     "change": "ប្តូរ",
     "no_data_source": "គ្មានប្រភពទិន្នន័យ",
     "ai_search_requires_kb": "ការស្វែងរក AI ឆ្លើយតបចេញពីឯកសាររបស់អ្នក។ សូមភ្ជាប់បណ្ណាល័យចំណេះដឹង ឬបើក Knowledge augment សម្រាប់ប្រភពនេះ ឬប្តូរគោលដៅទៅប្រើប្រាស់ ការជជែក (Chat) ឬការវិភាគ (Analytics) ។",
     "connect": "ភ្ជាប់",
-    "remove_source_aria": "លុប {name} ចេញពីការវិភាគឆ្លងប្រភពទិន្នន័យ",
     "help_improve_answer": "ជួយយើងកែលម្អចម្លើយនេះ",
     "submit_feedback": "ដាក់ស្នើមតិយោបល់",
     "feedback_modal_hint": "ប្រាប់យើងថាអ្វីខុស ដើម្បីឱ្យយើងអាចកែលម្អការឆ្លើយតបលើកក្រោយ។",
@@ -3096,7 +3091,9 @@
     "composer_mode_now": "របៀប៖ {mode}",
     "composer_undo": "មិនធ្វើវិញ",
     "composer_plus_data": "ជ្រើសទិន្នន័យ",
-    "composer_tip_data": "ជ្រើសទិន្នន័យដែលចម្លើយផ្អែកលើ"
+    "composer_tip_data": "ជ្រើសទិន្នន័យដែលចម្លើយផ្អែកលើ",
+    "composer_add_data": "Add data source",
+    "more_sources_aria": "Also asked: {names}"
   },
   "chat_sql_editor": {
     "enter_sql": "សូមបញ្ចូលសំណួរ SQL",
@@ -4509,7 +4506,13 @@
     "freshness_source_updated": "{name}៖ ធ្វើឱ្យស្រស់ {when}",
     "freshness_source_waiting": "{name}៖ រង់ចាំការធ្វើឱ្យស្រស់ដំបូង",
     "freshness_next": "បន្ទាប់ {when}",
-    "freshness_tip": "ធ្វើឱ្យស្រស់តាមកាលវិភាគរបស់ប្រភព"
+    "freshness_tip": "ធ្វើឱ្យស្រស់តាមកាលវិភាគរបស់ប្រភព",
+    "filter_pick_column": "choose a column",
+    "filter_edit": "Edit filters…",
+    "filter_search_columns": "Search columns…",
+    "filter_removed": "“{name}” filter removed",
+    "widget_description_label": "Description",
+    "widget_source_label": "Source"
   },
   "dashboards_page": {
     "failed_load": "មិនអាចផ្ទុកផ្ទាំងគ្រប់គ្រងបានទេ",
@@ -5859,7 +5862,6 @@
     "google_sheet_option": "ភ្ជាប់ Google Sheet តាម URL",
     "select_file": "ជ្រើសរើសឯកសារ",
     "click_or_drag_upload": "ចុច ឬអូសឯកសារមកទីនេះដើម្បីផ្ទុកឡើង",
-    "single_file_upload_hint": "គាំទ្រការផ្ទុកឡើងឯកសារតែមួយ។",
     "file_ready": "ឯកសាររួចរាល់",
     "sheet_excel": "សន្លឹក (Excel)",
     "sheet_excel_help": "ជ្រើសរើសសន្លឹកដែលត្រូវនាំចូល",
@@ -5933,7 +5935,13 @@
     "already_connected_here": "មូលដ្ឋានទិន្នន័យនេះបានភ្ជាប់រួចហើយក្នុងគម្រោងនេះ ជា “{name}”។",
     "use_it_here": "ប្រើវាក្នុងគម្រោងនេះ",
     "connect_again": "ភ្ជាប់ម្តងទៀត",
-    "now_in_project": "“{name}” ឥឡូវនៅក្នុងគម្រោងនេះហើយ។"
+    "now_in_project": "“{name}” ឥឡូវនៅក្នុងគម្រោងនេះហើយ។",
+    "remove_file": "ដក {name} ចេញ",
+    "file_size_kb": "{size} KB",
+    "several_files_hint": "Choose one file, or several at once: each becomes its own data source.",
+    "files_uploaded_saved": "{count} files uploaded, one data source each.",
+    "files_each_source": "{count} files, one data source each",
+    "files_each_source_hint": "Then select them together under Sources to ask across all of them."
   },
   "database_connector": {
     "invalid_uri_format": "ទ្រង់ទ្រាយ Connection URI មិនត្រឹមត្រូវ",
@@ -6184,7 +6192,11 @@
     "aria_refresh_list": "ផ្ទុកឡើងវិញបញ្ជីប្រភពទិន្នន័យ",
     "attach_libraries": "ភ្ជាប់បណ្ណាល័យ",
     "metric_insert_hint": "បញ្ចូលរង្វាស់នេះជា SQL (បង្កើតដោយម៉ូដែលអត្ថន័យ)",
-    "metrics_label": "រង្វាស់"
+    "metrics_label": "រង្វាស់",
+    "select_data_sources": "Select data sources",
+    "sources_selected": "{count} data sources",
+    "search_sources": "Search data sources",
+    "no_source_matches": "No data source matches"
   },
   "errors": {
     "generic": "មានអ្វីមួយខុសប្រក្រតី។ សូមព្យាយាមម្តងទៀត។",
@@ -7455,7 +7467,10 @@
     "sql_write_mode_tooltip": "អនុញ្ញាតឱ្យសំណួរនេះបញ្ចូល កែ ឬលុបជួរ។ បិទ៖ អានប៉ុណ្ណោះ។",
     "sql_write_ok": "បានអនុវត្តការកែប្រែ",
     "result_capped": "{limit} ជួរដំបូង៖ លទ្ធផលមានច្រើនជាងនេះ",
-    "result_capped_hint": "ជួរលើសពីដែនកំណត់នេះមិនត្រូវបានផ្ទុកនៅទីនេះទេ។ បង្រួមសំណួរដោយតម្រង ឬការសង្ខេប ដើម្បីមើលទាំងអស់។"
+    "result_capped_hint": "ជួរលើសពីដែនកំណត់នេះមិនត្រូវបានផ្ទុកនៅទីនេះទេ។ បង្រួមសំណួរដោយតម្រង ឬការសង្ខេប ដើម្បីមើលទាំងអស់។",
+    "id_added_up": "{columns} is a record number, so adding it up has no meaning.",
+    "id_added_up_why": "Count how many different ones there are, or add up an amount column.",
+    "id_count_instead": "Count instead"
   },
   "nav": {
     "ai_engine": "សួរ",
@@ -8704,7 +8719,8 @@
     "tpl_trigger_desc": "Function + trigger លើតារាង (ត្រូវការរបៀបសរសេរ Routines)",
     "sql_write_mode": "Routines (សរសេរ)",
     "sql_write_mode_tooltip": "ដំណើរការ CREATE/ALTER/DROP PROCEDURE, FUNCTION, TRIGGER, VIEW និង CALL លើមូលដ្ឋានទិន្នន័យនេះ។ ត្រូវការសិទ្ធិកែ។ ការកែទិន្នន័យដោយ DML ត្រូវបានរារាំង។",
-    "sql_write_ok": "បានប្រតិបត្តិ។"
+    "sql_write_ok": "បានប្រតិបត្តិ។",
+    "sources_selected": "{count} data sources"
   },
   "refresh_controls": {
     "auto_refresh_failed": "ការផ្ទុកឡើងវិញស្វ័យប្រវត្តិបរាជ័យ",

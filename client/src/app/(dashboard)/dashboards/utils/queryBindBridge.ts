@@ -1,3 +1,4 @@
+import { isIdentifierColumn } from '@/utils/identifierColumn';
 /**
  * Query Editor → Chart Designer / Dashboard bind bridge.
  *
@@ -144,7 +145,7 @@ export function columnsFromQueryResult(result: {
 }
 
 export function isNumericBindColumn(col: BindColumn): boolean {
-  if (ID_NAME_RE.test((col.name || '').toLowerCase())) return false;
+  if (ID_NAME_RE.test((col.name || '').toLowerCase()) || isIdentifierColumn(col.name)) return false;
   if (DATE_RE.test(col.type || '') || DATE_RE.test(col.name || '')) return false;
   if (NUMERIC_RE.test(col.type || '')) return true;
   return false;

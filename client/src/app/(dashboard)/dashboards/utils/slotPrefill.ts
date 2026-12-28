@@ -1,3 +1,4 @@
+import { isIdentifierColumn } from '@/utils/identifierColumn';
 import type { SchemaInfo } from '@/stores/useDataSourceStore';
 import type { WidgetInstance } from '../stores/dashboardStoreTypes';
 import type { LayoutSlotKind } from './layoutScaffolds';
@@ -34,7 +35,7 @@ export function prefillSlots(
   const table = source ? starterTable(source.schema) : null;
   if (!source || !table) return slots;
   const tableName = table.schema && !table.name.includes('.') ? `${table.schema}.${table.name}` : table.name;
-  const measures = table.columns.filter((c) => NUMERIC.test(c.type) && !KEY.test(c.name)).map((c) => c.name);
+  const measures = table.columns.filter((c) => NUMERIC.test(c.type) && !KEY.test(c.name) && !isIdentifierColumn(c.name)).map((c) => c.name);
   const category = table.columns.find((c) => TEXT.test(c.type) && !KEY.test(c.name))?.name;
   const date = table.columns.find((c) => DATE.test(c.type))?.name;
   const label = words(table.name.split('.').pop() ?? table.name);

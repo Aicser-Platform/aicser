@@ -156,6 +156,9 @@ services:
       REASONING_MODEL_API_KEY: ${REASONING_MODEL_API_KEY:-}
       REASONING_MODEL_ENDPOINT: ${REASONING_MODEL_ENDPOINT:-}
       REASONING_MODEL_API_VERSION: ${REASONING_MODEL_API_VERSION:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      # Backup models, in order, when the first one fails (unset = GPT-6 Luna, then Gemini 3.8 Flash).
+      OPENROUTER_FALLBACK_MODELS: ${OPENROUTER_FALLBACK_MODELS-openai/gpt-6-luna,google/gemini-3.8-flash}
       # Lakehouse storage = local MinIO (see minio-lake above). Overrides the S3_* from deploy/.env for dev only.
       S3_PROVIDER: ${DEV_S3_PROVIDER:-minio}
       S3_ENDPOINT_URL: ${DEV_S3_ENDPOINT_URL:-http://minio-lake:9000}

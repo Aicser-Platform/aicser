@@ -183,3 +183,23 @@ def test_a_grouped_result_cut_at_its_limit_is_noted():
         assert not C.after_checks("SELECT STATUS, COUNT(*) AS n FROM T03_AGRMT GROUP BY STATUS LIMIT 10", source, one)
         assert not C.after_checks("SELECT AGR_ID FROM T03_AGRMT ORDER BY AGR_ID LIMIT 1", source,
                                   {"success": True, "data": [{"AGR_ID": 1}]})
+
+
+@pytest.mark.parametrize("sql,expected", [
+    ('SELECT SUM("AGR_ID") AS "Total AGR_ID" FROM "T03_AGRMT"', 'SELECT COUNT(DISTINCT "AGR_ID") AS "count_AGR_ID" FROM "T03_AGRMT"'),
+    ("SELECT a.STATUS, AVG(a.ACCT) FROM T03_AGRMT AS a GROUP BY a.STATUS", "SELECT a.STATUS, COUNT(DISTINCT a.ACCT) FROM T03_AGRMT AS a GROUP BY a.STATUS"),
+    ("SELECT SUM(AGR_ID) AS total FROM T03_AGRMT ORDER BY total", "SELECT COUNT(DISTINCT AGR_ID) AS total FROM T03_AGRMT ORDER BY total"),
+])
+def test_an_identifier_is_counted_not_added_up(sql, expected):
+    fixed, columns = C.count_identifiers(sql, SCHEMA, "duckdb")
+    assert fixed == expected and len(columns) == 1
+
+
+@pytest.mark.parametrize("sql", [
+    "SELECT SUM(ORIG_AMT) FROM T03_AGRMT",
+    "SELECT COUNT(AGR_ID) FROM T03_AGRMT",
+    "SELECT SUM(loan_no) FROM (SELECT COUNT(*) AS loan_no FROM T03_AGRMT) AS x",
+    "not sql sum(",
+])
+def test_amounts_and_counts_stay_as_written(sql):
+    assert C.count_identifiers(sql, SCHEMA, "duckdb") == (sql, [])

@@ -708,6 +708,11 @@ body.dashboard-print-mode .sidebar-toggle-btn {
     min-height: 50vh;
   }
 
+  /* Beside the rail: it takes the width that's left, never the width of its header's buttons. */
+  .dashboard-workspace-main {
+    flex: 1 1 0;
+  }
+
   .studio-canvas-scroll {
     min-height: 50vh;
   }
@@ -887,38 +892,38 @@ body.dashboard-print-mode .sidebar-toggle-btn {
   text-decoration: underline;
 }
 
-/* Quick bar above the selected card (Canva-style): chart type, colours, duplicate, delete. */
-.react-grid-item > .widget-quickbar,
-[data-widget-id] > .widget-quickbar {
-  /* The card wrapper is the grid item, whose generic child rule stretches divs to 100%. */
-  width: auto;
-  height: auto;
-  box-sizing: border-box;
+/* Bar on the selected card: in its top-right corner, over the title row, so nothing moves. A card
+   without a title row has it outside: above, or below when there is no room above. */
+[data-widget-id] .widget-quickbar {
   position: absolute;
-  top: -18px;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 30;
+  top: 6px;
+  right: 6px;
+  z-index: 101;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 2px 4px;
+  max-width: calc(100% - 12px);
+  padding: 1px;
   border-radius: 8px;
   background: var(--ant-color-bg-elevated);
   border: 1px solid var(--ant-color-border-secondary);
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
   white-space: nowrap;
 }
 
-.react-grid-item > .widget-quickbar.widget-quickbar--below,
-[data-widget-id] > .widget-quickbar.widget-quickbar--below {
-  top: auto;
-  bottom: -18px;
-  transform: translate(-50%, 50%);
+[data-widget-id] .widget-quickbar.widget-quickbar--above {
+  top: -18px;
+  right: auto;
+  left: 50%;
+  max-width: none;
+  transform: translate(-50%, -50%);
 }
 
-.widget-quickbar .ant-btn {
-  height: 26px;
+[data-widget-id] .widget-quickbar.widget-quickbar--below {
+  top: auto;
+  right: auto;
+  bottom: -18px;
+  left: 50%;
+  max-width: none;
+  transform: translate(-50%, 50%);
 }
 
 .widget-quickbar-text {
@@ -926,25 +931,6 @@ body.dashboard-print-mode .sidebar-toggle-btn {
   overflow: hidden;
   text-overflow: ellipsis;
   vertical-align: middle;
-}
-
-.widget-quickbar-palette {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 170px;
-}
-
-.widget-quickbar-swatches {
-  display: inline-flex;
-  gap: 2px;
-}
-
-.widget-quickbar-swatches i {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
 }
 
 /* Filters set by clicking a chart, above the viewer grid. */

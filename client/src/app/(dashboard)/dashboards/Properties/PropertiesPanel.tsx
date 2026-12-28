@@ -42,6 +42,8 @@ import { AUTO_TITLE_KEY, deriveAutoTitle, isAutoTitle } from '../utils/widgetAut
 import { buildDashboardChartTypeSwitcherOptions } from './dashboardChartTypeSwitcher';
 import { isEnterpriseEdition } from '@/utils/appPaths';
 import { isSafeChartTypeSwitchTarget } from '@/components/charts/chartTypeCatalog';
+import { chartDescription, chartSource, sourcePatch } from '../utils/chartAnnotations';
+import { WidgetTextField } from './WidgetTextField';
 import { runsOwnSql } from '../utils/chartQueryMode';
 import { useProjectStore } from '@/stores/useProjectStore';
 import './PropertiesPanel.css';
@@ -731,6 +733,26 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
               ) : null}
             </div>
           )}
+          {!isDesigner && (
+            <>
+              <WidgetTextField
+                key={`description-${selectedWidgetId}`}
+                label={tDash('widget_description_label')}
+                placeholder={tDash('inline_add_description')}
+                value={chartDescription(selectedWidget.chartOptions)}
+                onSave={(v) => updateWidgetRoot('chartOptions', { ...(selectedWidget.chartOptions || {}), subtitle: v })}
+              />
+              <WidgetTextField
+                key={`source-${selectedWidgetId}`}
+                label={tDash('widget_source_label')}
+                placeholder={tDash('inline_add_source')}
+                value={chartSource(selectedWidget.chartOptions)}
+                onSave={(v) =>
+                  updateWidgetRoot('chartOptions', sourcePatch(selectedWidget.chartOptions, v))
+                }
+              />
+            </>
+          )}
 
           <div>
             <PpLabel>{tDash('data_source_label')}</PpLabel>
@@ -1360,8 +1382,8 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
         <>
           {inlineEditor}
           <div className="properties-panel-header">
-            {onCollapse ? <PanelToggle side="right" collapsed={false} onToggle={onCollapse} label={tDash('properties_heading')} /> : null}
             <span className="properties-panel-header-label">{tDash('properties_heading')}</span>
+            {onCollapse ? <PanelToggle side="right" collapsed={false} onToggle={onCollapse} label={tDash('properties_heading')} /> : null}
           </div>
           <Tabs defaultValue="build" className="properties-panel-tabs">
             <TabsList>
@@ -1392,6 +1414,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
+                  variant="outline"
                   className="w-full"
                   size="sm"
                   disabled={!hasWidget || applyLoading}
@@ -1408,7 +1431,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
               <Button
                 variant="link"
                 size="sm"
-                className="w-full text-destructive"
+                className="w-full text-muted-foreground hover:text-destructive"
                 onClick={() => {
                   const widgetTitle = selectedWidget?.title || tDash(deleteLabelKey);
                   dialog.confirm({

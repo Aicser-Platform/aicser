@@ -189,6 +189,8 @@ async def save(caller: Caller, db: Any, source: Dict[str, Any], tables: Dict[str
             "columns": first["columns"],
             "table_name": first["name"],
             "primary_table": first["name"],
+            # What says "several tables" to everything that writes SQL for a file; without it only the first is seen.
+            "duckdb_tables": {t["name"]: t["name"] for t in described["tables"]} if len(described["tables"]) > 1 else {},
             "row_count": total,
             "total_rows": total,
             "storage": {"backend": storage.storage_type, "format": STORAGE_FORMAT, "stored_size_bytes": len(content)},

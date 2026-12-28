@@ -1442,10 +1442,12 @@ class DataConnectivityService:
                         db._op_lock = _asyncio.Lock()
                 except Exception:
                     db._op_lock = None
-                from sqlalchemy import select
+                from sqlalchemy import or_, select
 
                 query = select(DataSource).where(
-                    DataSource.id == source_id, DataSource.is_active == True
+                    DataSource.id == source_id,
+                    # A linked source is never listed (inactive), only asked by its id.
+                    or_(DataSource.is_active == True, DataSource.format == "linked"),
                 )
                 result = await db.execute(query)
                 source = result.scalar_one_or_none()
@@ -3468,10 +3470,11 @@ class DataConnectivityService:
             from src.modules.data.models import DataSource
 
             async with async_session() as db:
-                from sqlalchemy import select
+                from sqlalchemy import or_, select
 
                 query = select(DataSource).where(
-                    DataSource.id == data_source_id, DataSource.is_active == True
+                    DataSource.id == data_source_id,
+                    or_(DataSource.is_active == True, DataSource.format == "linked"),
                 )
                 result = await db.execute(query)
                 db_source = result.scalar_one_or_none()
@@ -3622,7 +3625,8 @@ class DataConnectivityService:
                         ] = db_source.original_filename
 
                     # Cache in memory for future access
-                    self.data_sources[data_source_id] = data_source_dict
+                    if db_source.format != "linked":  # rebuilt when one of its members changes
+                        self.data_sources[data_source_id] = data_source_dict
 
                     return {"success": True, "data_source": data_source_dict}
                 else:

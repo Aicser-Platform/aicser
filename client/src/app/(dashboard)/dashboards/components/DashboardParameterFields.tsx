@@ -14,7 +14,6 @@ type Props = {
   onChange: (id: string, values: Array<string | number>) => void;
   /** Reads a parameter's choices from data (parameters with options_from_data). */
   loadOptions?: (id: string) => Promise<Array<string | number>>;
-  layout?: 'panel' | 'toolbar';
 };
 
 function useChoices(param: DashboardParameter, loadOptions: Props['loadOptions']) {
@@ -145,22 +144,18 @@ function ParameterField({
 }
 
 /** The dashboard's parameters as controls, shown with its filters. */
-export function DashboardParameterFields({ parameters, values, onChange, loadOptions, layout = 'panel' }: Props) {
+export function DashboardParameterFields({ parameters, values, onChange, loadOptions }: Props) {
   if (!parameters.length) return null;
   return (
-    <div className={layout === 'panel' ? 'report-filter-panel' : 'report-filter-toolbar-track'}>
-      {parameters.map((param, index) => (
-        <React.Fragment key={param.id}>
-          {layout === 'panel' && index > 0 && <hr className="report-filter-hrule" />}
-          <div className={layout === 'panel' ? 'report-filter-panel-item' : 'report-filter-toolbar-item'}>
-            <ParameterField
-              param={param}
-              value={values[param.id] ?? []}
-              onChange={(next) => onChange(param.id, next)}
-              loadOptions={loadOptions}
-            />
-          </div>
-        </React.Fragment>
+    <div className="report-filter-toolbar">
+      {parameters.map((param) => (
+        <ParameterField
+          key={param.id}
+          param={param}
+          value={values[param.id] ?? []}
+          onChange={(next) => onChange(param.id, next)}
+          loadOptions={loadOptions}
+        />
       ))}
     </div>
   );

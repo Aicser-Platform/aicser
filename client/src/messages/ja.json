@@ -2495,16 +2495,11 @@
     "stop_confirm_ok": "Stop",
     "stop_confirm_cancel": "Keep going",
     "stream_idle_timeout": "しばらく応答がなかったため、待機を停止しました。もう一度お試しください。",
-    "add_source_cross_source": "クロスソース分析のためにデータソースを追加",
-    "no_other_sources_available": "他のソースは利用できません",
-    "cross_source_requires_pro_team": "クロスソース分析にはProまたはTeamプランが必要です",
-    "add_source_button": "+ ソース",
     "change_data_source": "Click to change data source",
     "change": "変化",
     "no_data_source": "データソースがありません",
     "ai_search_requires_kb": "Search docs answers from your documents. Connect a document library, turn on Knowledge augment for this source, or switch to Chat or Analyze.",
     "connect": "接続",
-    "remove_source_aria": "Remove {name} from cross-source analytics",
     "help_improve_answer": "この回答の改善にご協力ください",
     "submit_feedback": "フィードバックを送信",
     "feedback_modal_hint": "問題点を教えてください。今後の応答改善に役立てます。",
@@ -3096,7 +3091,9 @@
     "composer_mode_now": "モード：{mode}",
     "composer_undo": "元に戻す",
     "composer_plus_data": "データを選ぶ",
-    "composer_tip_data": "回答のもとになるデータを選びます"
+    "composer_tip_data": "回答のもとになるデータを選びます",
+    "composer_add_data": "Add data source",
+    "more_sources_aria": "Also asked: {names}"
   },
   "chat_sql_editor": {
     "enter_sql": "SQLクエリを入力してください",
@@ -4509,7 +4506,13 @@
     "freshness_source_updated": "{name}: {when}に更新",
     "freshness_source_waiting": "{name}: 初回の更新待ち",
     "freshness_next": "次回 {when}",
-    "freshness_tip": "ソースのスケジュールで更新"
+    "freshness_tip": "ソースのスケジュールで更新",
+    "filter_pick_column": "choose a column",
+    "filter_edit": "Edit filters…",
+    "filter_search_columns": "Search columns…",
+    "filter_removed": "“{name}” filter removed",
+    "widget_description_label": "Description",
+    "widget_source_label": "Source"
   },
   "dashboards_page": {
     "failed_load": "ダッシュボードを読み込めませんでした",
@@ -5859,7 +5862,6 @@
     "google_sheet_option": "URLでGoogle Sheetを接続",
     "select_file": "ファイルを選択",
     "click_or_drag_upload": "クリックまたはファイルをドラッグしてアップロード",
-    "single_file_upload_hint": "単一ファイルのアップロードをサポートしています。",
     "file_ready": "ファイル準備完了",
     "sheet_excel": "シート（Excel）",
     "sheet_excel_help": "インポートするシートを選択してください",
@@ -5933,7 +5935,13 @@
     "already_connected_here": "このデータベースはこのプロジェクトで「{name}」としてすでに接続されています。",
     "use_it_here": "このプロジェクトで使う",
     "connect_again": "もう一度接続する",
-    "now_in_project": "「{name}」がこのプロジェクトに追加されました。"
+    "now_in_project": "「{name}」がこのプロジェクトに追加されました。",
+    "remove_file": "{name} を外す",
+    "file_size_kb": "{size} KB",
+    "several_files_hint": "Choose one file, or several at once: each becomes its own data source.",
+    "files_uploaded_saved": "{count} files uploaded, one data source each.",
+    "files_each_source": "{count} files, one data source each",
+    "files_each_source_hint": "Then select them together under Sources to ask across all of them."
   },
   "database_connector": {
     "invalid_uri_format": "接続URIの形式が無効です",
@@ -6184,7 +6192,11 @@
     "aria_refresh_list": "データソースリストを更新",
     "attach_libraries": "Attach libraries",
     "metric_insert_hint": "Insert this metric as SQL (compiled by the semantic model)",
-    "metrics_label": "Metrics"
+    "metrics_label": "Metrics",
+    "select_data_sources": "Select data sources",
+    "sources_selected": "{count} data sources",
+    "search_sources": "Search data sources",
+    "no_source_matches": "No data source matches"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -7455,7 +7467,10 @@
     "sql_write_mode_tooltip": "このクエリで行の追加・更新・削除を許可します。オフ：読み取り専用。",
     "sql_write_ok": "変更を適用しました",
     "result_capped": "最初の {limit} 行：結果はさらにあります",
-    "result_capped_hint": "この上限を超える行はここには読み込まれません。すべてを見るには、フィルターや集計でクエリを絞り込んでください。"
+    "result_capped_hint": "この上限を超える行はここには読み込まれません。すべてを見るには、フィルターや集計でクエリを絞り込んでください。",
+    "id_added_up": "{columns} is a record number, so adding it up has no meaning.",
+    "id_added_up_why": "Count how many different ones there are, or add up an amount column.",
+    "id_count_instead": "Count instead"
   },
   "nav": {
     "ai_engine": "質問する",
@@ -8704,7 +8719,8 @@
     "tpl_trigger_desc": "Function + trigger on a table (requires Routines write mode)",
     "sql_write_mode": "Routines (write)",
     "sql_write_mode_tooltip": "Run CREATE/ALTER/DROP PROCEDURE, FUNCTION, TRIGGER, VIEW and CALL on this database. Requires edit access. Data-changing DML is blocked.",
-    "sql_write_ok": "Statement executed."
+    "sql_write_ok": "Statement executed.",
+    "sources_selected": "{count} data sources"
   },
   "refresh_controls": {
     "auto_refresh_failed": "自動更新に失敗しました",

@@ -231,3 +231,45 @@ def qualify(mapping: Dict[str, List[str]], out_table: Optional[str], src_table: 
     return {(f"{out_table}.{c}" if out_table else c): [f"{src_table}.{s}" if src_table else s for s in v]
             for c, v in mapping.items()}
 
+
+# ---------------------------------------------------------------- joins the data shows
+
+# Shared by unrelated tables: the same name here says nothing about the same thing.
+_COMMON_COLUMNS = {
+    "id", "code", "cd", "key", "value", "val", "name", "label", "title", "type", "status", "state", "category", "date",
+    "month", "year", "day", "no", "number", "num", "seq", "rank", "description", "desc", "note", "notes", "amount",
+    "amt", "count", "total", "qty", "quantity", "rate", "flag", "active", "version",
+}
+
+
+def key_joins(tables: Sequence[Dict[str, Any]], keys: Sequence[str]) -> List[Dict[str, Any]]:
+    """Joins no naming pattern gives away: a column whose values never repeat in one table (``T02_LENDER.SRC_ORG``,
+    ``T07_FX.CCY``) and the same column elsewhere. ``keys`` are the ``table.column`` found to never repeat. A name
+    any table may have is left out, as is one that is a key in several tables (no single owner)."""
+    unique = {str(k).lower() for k in keys}
+    holders: Dict[str, List[tuple]] = {}
+    for t in tables:
+        for c in t.get("columns") or []:
+            name = column_name(c)
+            if name:
+                holders.setdefault(name.lower(), []).append((str(t["name"]), name))
+    out = []
+    for low, where in holders.items():
+        owners = [h for h in where if f"{h[0]}.{h[1]}".lower() in unique]
+        if low in _COMMON_COLUMNS or len(owners) != 1:
+            continue
+        to_table, to_column = owners[0]
+        out += [{"from_table": t, "from_column": c, "to_table": to_table, "to_column": to_column, "join_type": "LEFT"}
+                for t, c in where if t != to_table]
+    return out
+
+
+def multiplying_joins(joins: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Checked joins whose target repeats while both tables also join one that owns the key: positions to parties by
+    loan number counts a position once per party; through the loans it is right."""
+    owners: Dict[str, set] = {}
+    for j in joins:
+        if j.get("to_unique") and not j.get("kept_off"):
+            owners.setdefault(j["from"], set()).add(j["to"])
+    return [j for j in joins if j.get("to_unique") is False and not j.get("kept_off")
+            and owners.get(j["from"], set()) & owners.get(j["to"], set())]

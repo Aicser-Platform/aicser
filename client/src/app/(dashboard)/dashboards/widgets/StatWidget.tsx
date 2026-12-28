@@ -231,6 +231,8 @@ function formatComparisonCaption(label?: string): string {
   const raw = (label || '').trim();
   if (!raw) return '';
   const cleaned = raw.replace(/^vs\s+/i, '').trim();
+  // "latest period vs the one before" already says what is compared.
+  if (/\bvs\b/i.test(cleaned)) return cleaned;
   return cleaned ? `vs ${cleaned}` : '';
 }
 
@@ -333,8 +335,18 @@ function kpiValueStyle(px: number, color: string | undefined): React.CSSProperti
   } as React.CSSProperties;
 }
 
+/** The plain KPI sits under its title like a line of text; the other layouts fill their card. */
+const KPI_DEFAULT_MAX = 32;
+
+/** The sparkline under a plain or tinted KPI: low enough for a three-row card. */
+const SPARK_HEIGHT = 24;
+
+/** Filled card: its padding, the icon row (two lines of title) and the gap above the number. */
+const EXEC_HEAD = 24 + 34 + 6;
+
 /** One inset for every layout: lines the KPI up with the card title and source line (both 12px). */
 const KPI_PADDING = '12px';
+const KPI_PADDING_UNDER_TITLE = '4px 12px 12px';
 const KPI_PADDING_DENSE = '6px 12px';
 
 /** The KPI's label, the same in every layout that shows one: up to two lines, wrapping between words. */
@@ -451,11 +463,16 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ data, config, onFilter, 
   // legacy warn/critical thresholds when configured — they're a strict superset (any
   // operator, multiple rules, custom colors) rather than two fixed severities.
   const cfValueStyle = hasValue ? getStatValueStyle(config.conditionalFormatting, numericValue) : {};
+  // Without a colour of its own, a threshold or a rule, the number is plain text: the palette colours
+  // the sparkline and the progress bar, so colour on a number always means something.
+  const ownColor = config.color?.trim() || 'var(--ant-color-text)';
   const valueColor = cfValueStyle.color
     ? cfValueStyle.color
     : hasValue && Number.isFinite(numericValue)
-      ? resolveThresholdColor(numericValue, config, accent)
-      : accent;
+      ? resolveThresholdColor(numericValue, config, ownColor)
+      : ownColor;
+
+  const barColor = valueColor === 'var(--ant-color-text)' ? accent : valueColor;
 
   const formattedValue = hasValue
     ? formatStatValue(valueToDisplay, format, currencySym, unitSuffix)
@@ -514,7 +531,23 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ data, config, onFilter, 
   const sparkColor = sparklineColor || accent;
   const hasSpark = showSparkline && sparklineValues.length >= 2;
   // One size rule for every surface: the number fits the card it is in (see useKpiValueSize).
-  const { ref: sizeRef, valuePx: fittedPx } = useKpiValueSize(String(formattedValue).length, hasSpark ? 0.34 : 0.42);
+  // The title, the change and the sparkline keep their room; the number takes what is left.
+  const hasGoal = goalTarget != null && Number.isFinite(Number(goalTarget)) && Number.isFinite(numericValue);
+  const hasChange = showTrendUi || (trendVisible && Boolean(comparisonCaption));
+  const execFooter = hasSpark || hasChange || hasGoal ? 8 + Math.max(hasSpark ? 30 : 0, (hasChange ? 18 : 0) + (hasGoal ? 27 : 0)) : 0;
+  // default: padding, caption, goal · tile: padding, title, caption, goal
+  const bodyRest = (layout === 'tile' ? 48 : 16) + (trendVisible && comparisonCaption ? 22 : 0) + (hasGoal ? 31 : 0);
+  const sparkRest = hasSpark ? SPARK_HEIGHT + 6 : 0;
+  const reserved = layout === 'executive' ? EXEC_HEAD + execFooter : layout === 'default' || layout === 'tile' ? bodyRest + sparkRest : 0;
+  const { ref: sizeRef, valuePx: fittedPx, fits } = useKpiValueSize(
+    String(formattedValue).length,
+    hasSpark ? 0.34 : 0.42,
+    layout === 'default' ? KPI_DEFAULT_MAX : undefined,
+    reserved,
+  );
+  // Too short a card shows the number and its title whole, rather than a cut-off extra.
+  const showExecFooter = execFooter > 0 && fits(EXEC_HEAD + execFooter);
+  const showSparkBelow = hasSpark && fits(bodyRest + sparkRest);
   const valuePx = explicitFontSize ? Number(explicitFontSize) : fittedPx;
   const labelPx = kpiLabelSize(valuePx);
 
@@ -612,7 +645,7 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ data, config, onFilter, 
             {titleLabel ? (
               <div
                 className="studio-stat-label studio-stat-executive-label text-white/90"
-                style={kpiLabelStyle(labelPx, 'rgba(255,255,255,0.9)')}
+                style={kpiLabelStyle(Math.min(labelPx, 13), 'rgba(255,255,255,0.9)')}
                 title={titleLabel}
               >
                 {titleLabel}
@@ -636,6 +669,7 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ data, config, onFilter, 
           </div>
         </div>
 
+        {showExecFooter ? (
         <div
           style={{
             display: 'flex',
@@ -647,28 +681,26 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ data, config, onFilter, 
           }}
         >
           <div style={{ minWidth: 0, flex: 1 }}>
-            {showTrendUi ? (
-              <div
-                className="studio-stat-trend"
-                style={{
-                  color: executiveTrendColor,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 3,
-                  fontSize: 12,
-                  fontWeight: 700,
-                }}
-              >
-                {trendIsPositive ? <ChevronUp className="size-2.5" aria-hidden /> : <ChevronDown className="size-2.5" aria-hidden />}
-                <span aria-live="polite" style={{ color: executiveTrendColor }}>{computedTrendValue.replace(/^\+/, '')}</span>
-              </div>
-            ) : null}
-            {trendVisible && comparisonCaption ? (
-              <div
-                className="studio-stat-label studio-stat-comparison text-white/70"
-                style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11, marginTop: 2, lineHeight: 1.25 }}
-              >
-                {comparisonCaption}
+            {hasChange ? (
+              <div className="flex min-w-0 items-center gap-1.5" style={{ fontSize: 12, lineHeight: '18px' }}>
+                {showTrendUi ? (
+                  <span
+                    className="studio-stat-trend inline-flex shrink-0 items-center gap-0.5"
+                    style={{ color: executiveTrendColor, fontWeight: 700 }}
+                  >
+                    {trendIsPositive ? <ChevronUp className="size-3" aria-hidden /> : <ChevronDown className="size-3" aria-hidden />}
+                    <span aria-live="polite" style={{ color: executiveTrendColor }}>{computedTrendValue.replace(/^\+/, '')}</span>
+                  </span>
+                ) : null}
+                {trendVisible && comparisonCaption ? (
+                  <span
+                    className="studio-stat-label studio-stat-comparison truncate"
+                    style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11 }}
+                    title={comparisonCaption}
+                  >
+                    {comparisonCaption}
+                  </span>
+                ) : null}
               </div>
             ) : null}
             {goalTarget != null && Number.isFinite(Number(goalTarget)) && Number.isFinite(numericValue) ? (
@@ -676,11 +708,12 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ data, config, onFilter, 
             ) : null}
           </div>
           {hasSpark ? (
-            <div style={{ width: 110, flex: '0 0 110px', opacity: 0.95 }}>
-              <Sparkline values={sparklineValues} color={execSpark} type={sparklineType} height={30} width={108} />
+            <div style={{ width: 84, flex: '0 0 84px', opacity: 0.95 }}>
+              <Sparkline values={sparklineValues} color={execSpark} type={sparklineType} height={30} width={82} />
             </div>
           ) : null}
         </div>
+        ) : null}
       </div>
     );
   }
@@ -724,11 +757,11 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ data, config, onFilter, 
           </span>
         ) : null}
         {goalTarget != null && Number.isFinite(Number(goalTarget)) && Number.isFinite(numericValue) ? (
-          <GoalProgress value={numericValue} goal={Number(goalTarget)} color={valueColor} goodDirection={config.trendGoodDirection} />
+          <GoalProgress value={numericValue} goal={Number(goalTarget)} color={barColor} goodDirection={config.trendGoodDirection} />
         ) : null}
-        {hasSpark ? (
-          <div style={{ marginTop: 6, maxWidth: 140 }}>
-            <Sparkline values={sparklineValues} color={sparkColor} type={sparklineType} height={28} width={120} />
+        {showSparkBelow ? (
+          <div style={{ marginTop: 2, maxWidth: 140 }}>
+            <Sparkline values={sparklineValues} color={sparkColor} type={sparklineType} height={SPARK_HEIGHT} width={120} />
           </div>
         ) : null}
       </div>
@@ -768,7 +801,7 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ data, config, onFilter, 
             ) : null}
           </div>
           {goalTarget != null && Number.isFinite(Number(goalTarget)) && Number.isFinite(numericValue) ? (
-            <GoalProgress value={numericValue} goal={Number(goalTarget)} color={valueColor} goodDirection={config.trendGoodDirection} />
+            <GoalProgress value={numericValue} goal={Number(goalTarget)} color={barColor} goodDirection={config.trendGoodDirection} />
           ) : null}
         </div>
         <div style={{ flex: '0 0 auto', width: hasSpark ? 120 : 'auto', textAlign: 'right' }}>
@@ -833,9 +866,9 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ data, config, onFilter, 
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'center',
-        // Value lines up with the card title (12px).
-        padding: KPI_PADDING,
+        justifyContent: isCentered ? 'center' : 'flex-start',
+        // Value lines up with the card title.
+        padding: isCentered ? KPI_PADDING : KPI_PADDING_UNDER_TITLE,
         textAlign: isCentered ? 'center' : 'left',
         alignItems: isCentered ? 'center' : 'flex-start',
         gap: 4,
@@ -875,16 +908,16 @@ export const StatWidget: React.FC<StatWidgetProps> = ({ data, config, onFilter, 
       )}
 
       {goalTarget != null && Number.isFinite(Number(goalTarget)) && Number.isFinite(numericValue) ? (
-        <GoalProgress value={numericValue} goal={Number(goalTarget)} color={valueColor || accent} goodDirection={config.trendGoodDirection} />
+        <GoalProgress value={numericValue} goal={Number(goalTarget)} color={barColor} goodDirection={config.trendGoodDirection} />
       ) : null}
 
-      {hasSpark && (
-        <div style={{ marginTop: 8, width: '100%', maxWidth: isCentered ? 110 : 140 }}>
+      {(isCentered ? hasSpark : showSparkBelow) && (
+        <div style={{ marginTop: isCentered ? 8 : 2, width: '100%', maxWidth: isCentered ? 110 : 140 }}>
           <Sparkline
             values={sparklineValues}
             color={sparkColor}
             type={sparklineType}
-            height={32}
+            height={isCentered ? 32 : SPARK_HEIGHT}
             width={isCentered ? 100 : 120}
           />
         </div>
