@@ -200,6 +200,37 @@ User → Client → API → DatabaseConnectorService
                               └─→ Return results
 ```
 
+## One organization catalog
+
+Company data assets belong to the organization; projects (departments, teams) use them through grants rather than copies.
+
+| Asset | Owned by | Shared with a project by | Where |
+|---|---|---|---|
+| Connection | the organization (`data_sources.organization_id`), with a home project | an access grant (`data_source_access_grants`: project, user, group or role, each with optional row and column policies) | `data_source_access_service.py` |
+| Domain | the organization (`semantic_domains`, one name per organization, any case) | — (a domain spans projects) | `semantic_domains/registry.py` |
+| Catalog filing and glossary | the organization; filed under a domain by name | the catalog's own access rules | `ee/modules/catalog/structure.py` |
+| Master entity (golden record) | the organization; one entity per name, optionally owned by a domain | — | `ee/modules/master_data` |
+| Certified metric or dimension | the organization (`project_id` NULL once certified) | the grants on its connection | `ee/modules/ai/services/semantic_layer_db.py` |
+
+- **The same database is connected once.** Before testing a new database or warehouse connection in a project
+  (`POST /data/database/connect`, `POST /data/warehouses/connect`), the server compares type, server, port, database
+  and user with the organization's connections (`services/connection_identity.py`). A match answers **409**
+  `{error: "already_connected", data_source_id, name, in_project, can_share, message}`; clients offer to use that
+  connection in the project (a project grant with `view` and `query`) or, with `allow_duplicate: true`, store a
+  second one. Connections that cannot be compared (no server or account) are never blocked.
+- **One kind of domain.** Filing an asset or a glossary term under a name the organization doesn't have yet creates
+  that domain; another spelling ("sales", " Sales ") files under the same one. Renaming or deleting a domain updates
+  everything filed under it. `GET /catalog/domains` lists every domain with counts of assets, terms, sources and
+  master entities; a name still filed without a domain row is listed with `id: null`.
+- **One golden record per kind of thing.** A second master entity with the same name (any case) answers **409**
+  `{error: "same_name", entity_id, name, message}`, so sources are added to the one record. `domain_id` names the
+  domain whose stewards own it; another organization's domain answers 404.
+- **Certified definitions are the organization's.** Certifying a metric (or a dimension) clears its `project_id`,
+  so every project that can query the connection sees the same definition; the connection's grants still decide who
+  reads the data. Drafts stay in their project.
+- Migration `2027_02_11_one_domain_kind` turns earlier free-text domains into domain rows (merging spellings), adds
+  `master_entities.domain_id` and shares already certified metrics and dimensions. It can run more than once.
+
 ## Schema Storage
 
 **Single Source of Truth:** PostgreSQL `data_sources.schema` column (JSON)
