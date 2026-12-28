@@ -5927,7 +5927,13 @@
     "type_integrations_desc": "Inicia sesión en apps como tu CRM, tienda, correo o archivos; sus datos y acciones se suman a Preguntar.",
     "quick_connect_label": "Pega una cadena de conexión o suelta un archivo aquí",
     "quick_connect_placeholder": "postgres://usuario:contraseña@host:5432/base",
-    "quick_connect_unknown": "Eso no es una cadena de conexión de base de datos. Elige un tipo abajo."
+    "quick_connect_unknown": "Eso no es una cadena de conexión de base de datos. Elige un tipo abajo.",
+    "already_connected_share": "Esta base de datos ya está conectada en tu organización como «{name}». Usa esa conexión aquí, para que sus tablas, métricas y reglas de acceso sigan en un solo lugar.",
+    "already_connected_ask": "Esta base de datos ya está conectada en tu organización como «{name}». Pide a su propietario que la comparta con este proyecto.",
+    "already_connected_here": "Esta base de datos ya está conectada en este proyecto como «{name}».",
+    "use_it_here": "Usarla en este proyecto",
+    "connect_again": "Conectarla de nuevo",
+    "now_in_project": "«{name}» ya está en este proyecto."
   },
   "database_connector": {
     "invalid_uri_format": "Formato de URI de conexión inválido",
@@ -15196,7 +15202,11 @@
     "tab_rules": "Rules",
     "disagree_hint": "Which value the master record keeps when sources disagree. Set it per attribute below where one rule doesn't fit all.",
     "same_as_default": "Same as above",
-    "not_run": "Not run yet"
+    "not_run": "Not run yet",
+    "already_has": "Tu organización ya tiene «{name}». Añade estas fuentes ahí, para que haya un solo registro maestro.",
+    "domain": "Dominio",
+    "domain_help": "El dominio cuyos responsables cuidan este tipo de datos",
+    "no_domain": "Sin dominio"
   },
   "actions": {
     "send_to": "Send to",
@@ -23261,7 +23271,9 @@
     "more_metrics": "Más métricas",
     "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "Encontrado en las tablas y sus columnas, sin lo que el modelo ya tiene. Desmarca lo que no quieras; las métricas se añaden como borradores para revisarlas y hacerlas oficiales.",
     "relationships_found_in_your_data": "Relaciones encontradas en tus datos",
-    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "Claves que coinciden entre las tablas, sin las uniones ya dibujadas. Desmarca lo que no quieras."
+    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "Claves que coinciden entre las tablas, sin las uniones ya dibujadas. Desmarca lo que no quieras.",
+    "certify_official_for_every_project_that_uses_this_connection": "Certificar: oficial para todos los proyectos que usan esta conexión",
+    "official_for_every_project_that_uses_this_connection": "Oficial para todos los proyectos que usan esta conexión"
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",

@@ -5927,7 +5927,13 @@
     "type_integrations_desc": "Bei Apps wie CRM, Shop, E-Mail oder Dateien anmelden; ihre Daten und Aktionen kommen zu Fragen.",
     "quick_connect_label": "Verbindungszeichenfolge einfügen oder Datei hier ablegen",
     "quick_connect_placeholder": "postgres://benutzer:passwort@host:5432/datenbank",
-    "quick_connect_unknown": "Das ist keine Datenbank-Verbindungszeichenfolge. Wählen Sie unten einen Typ."
+    "quick_connect_unknown": "Das ist keine Datenbank-Verbindungszeichenfolge. Wählen Sie unten einen Typ.",
+    "already_connected_share": "Diese Datenbank ist in Ihrer Organisation bereits als „{name}“ verbunden. Verwenden Sie diese Verbindung hier, damit Tabellen, Kennzahlen und Zugriffsregeln an einem Ort bleiben.",
+    "already_connected_ask": "Diese Datenbank ist in Ihrer Organisation bereits als „{name}“ verbunden. Bitten Sie die Eigentümer, sie mit diesem Projekt zu teilen.",
+    "already_connected_here": "Diese Datenbank ist in diesem Projekt bereits als „{name}“ verbunden.",
+    "use_it_here": "In diesem Projekt verwenden",
+    "connect_again": "Erneut verbinden",
+    "now_in_project": "„{name}“ ist jetzt in diesem Projekt."
   },
   "database_connector": {
     "invalid_uri_format": "Ungültiges Verbindungs-URI-Format",
@@ -15196,7 +15202,11 @@
     "tab_rules": "Rules",
     "disagree_hint": "Which value the master record keeps when sources disagree. Set it per attribute below where one rule doesn't fit all.",
     "same_as_default": "Same as above",
-    "not_run": "Not run yet"
+    "not_run": "Not run yet",
+    "already_has": "Ihre Organisation hat bereits „{name}“. Fügen Sie diese Quellen dort hinzu, damit es einen Golden Record gibt.",
+    "domain": "Domäne",
+    "domain_help": "Die Domäne, deren Verantwortliche sich um diese Art von Daten kümmern",
+    "no_domain": "Keine Domäne"
   },
   "actions": {
     "send_to": "Send to",
@@ -23261,7 +23271,9 @@
     "more_metrics": "Weitere Kennzahlen",
     "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "In den Tabellen und ihren Spalten gefunden, ohne das, was das Modell schon hat. Entfernen Sie das Häkchen bei allem, was Sie nicht möchten; Kennzahlen werden als Entwürfe hinzugefügt, die Sie prüfen und offiziell machen.",
     "relationships_found_in_your_data": "In Ihren Daten gefundene Beziehungen",
-    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "Passende Schlüssel zwischen den Tabellen, ohne bereits gezeichnete Verknüpfungen. Entfernen Sie das Häkchen bei allem, was Sie nicht möchten."
+    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "Passende Schlüssel zwischen den Tabellen, ohne bereits gezeichnete Verknüpfungen. Entfernen Sie das Häkchen bei allem, was Sie nicht möchten.",
+    "certify_official_for_every_project_that_uses_this_connection": "Zertifizieren: offiziell für jedes Projekt, das diese Verbindung nutzt",
+    "official_for_every_project_that_uses_this_connection": "Offiziell für jedes Projekt, das diese Verbindung nutzt"
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",

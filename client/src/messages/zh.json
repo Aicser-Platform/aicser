@@ -5927,7 +5927,13 @@
     "type_integrations_desc": "登录 CRM、商店、邮件或文件等应用；其数据和操作可在“提问”中使用。",
     "quick_connect_label": "粘贴连接字符串，或将文件拖放到这里",
     "quick_connect_placeholder": "postgres://user:password@host:5432/database",
-    "quick_connect_unknown": "这不是数据库连接字符串。请在下方选择类型。"
+    "quick_connect_unknown": "这不是数据库连接字符串。请在下方选择类型。",
+    "already_connected_share": "此数据库已在你的组织中连接为“{name}”。请在这里使用该连接，让它的表、指标和访问规则保持在一处。",
+    "already_connected_ask": "此数据库已在你的组织中连接为“{name}”。请让它的所有者将其共享给此项目。",
+    "already_connected_here": "此数据库已在此项目中连接为“{name}”。",
+    "use_it_here": "在此项目中使用",
+    "connect_again": "再次连接",
+    "now_in_project": "“{name}”现已在此项目中。"
   },
   "database_connector": {
     "invalid_uri_format": "连接 URI 格式无效",
@@ -15196,7 +15202,11 @@
     "tab_rules": "Rules",
     "disagree_hint": "Which value the master record keeps when sources disagree. Set it per attribute below where one rule doesn't fit all.",
     "same_as_default": "Same as above",
-    "not_run": "Not run yet"
+    "not_run": "Not run yet",
+    "already_has": "你的组织已有“{name}”。请将这些来源添加到其中，以保持唯一的黄金记录。",
+    "domain": "领域",
+    "domain_help": "负责此类数据的管理员所属的领域",
+    "no_domain": "无领域"
   },
   "actions": {
     "send_to": "Send to",
@@ -23261,7 +23271,9 @@
     "more_metrics": "更多指标",
     "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "从表及其列中找到，不含模型已有的内容。取消勾选不需要的项；指标会作为草稿添加，供你检查并设为正式。",
     "relationships_found_in_your_data": "在您的数据中找到的关系",
-    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "表之间匹配的键，不包括已绘制的连接。取消勾选您不需要的内容。"
+    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "表之间匹配的键，不包括已绘制的连接。取消勾选您不需要的内容。",
+    "certify_official_for_every_project_that_uses_this_connection": "认证：对使用此连接的每个项目都是正式的",
+    "official_for_every_project_that_uses_this_connection": "对使用此连接的每个项目都是正式的"
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",

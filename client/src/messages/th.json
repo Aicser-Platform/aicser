@@ -5927,7 +5927,13 @@
     "type_integrations_desc": "ลงชื่อเข้าใช้แอปอย่าง CRM ร้านค้า อีเมล หรือไฟล์ ข้อมูลและการทำงานจะอยู่ในถาม",
     "quick_connect_label": "วางสตริงการเชื่อมต่อ หรือวางไฟล์ที่นี่",
     "quick_connect_placeholder": "postgres://user:password@host:5432/database",
-    "quick_connect_unknown": "นี่ไม่ใช่สตริงการเชื่อมต่อฐานข้อมูล เลือกประเภทด้านล่าง"
+    "quick_connect_unknown": "นี่ไม่ใช่สตริงการเชื่อมต่อฐานข้อมูล เลือกประเภทด้านล่าง",
+    "already_connected_share": "ฐานข้อมูลนี้เชื่อมต่อในองค์กรของคุณแล้วในชื่อ “{name}” ใช้การเชื่อมต่อนั้นที่นี่ เพื่อให้ตาราง ตัวชี้วัด และกฎการเข้าถึงอยู่ในที่เดียว",
+    "already_connected_ask": "ฐานข้อมูลนี้เชื่อมต่อในองค์กรของคุณแล้วในชื่อ “{name}” ขอให้เจ้าของแชร์กับโปรเจกต์นี้",
+    "already_connected_here": "ฐานข้อมูลนี้เชื่อมต่อในโปรเจกต์นี้แล้วในชื่อ “{name}”",
+    "use_it_here": "ใช้ในโปรเจกต์นี้",
+    "connect_again": "เชื่อมต่ออีกครั้ง",
+    "now_in_project": "“{name}” อยู่ในโปรเจกต์นี้แล้ว"
   },
   "database_connector": {
     "invalid_uri_format": "รูปแบบ URI การเชื่อมต่อไม่ถูกต้อง",
@@ -15196,7 +15202,11 @@
     "tab_rules": "Rules",
     "disagree_hint": "Which value the master record keeps when sources disagree. Set it per attribute below where one rule doesn't fit all.",
     "same_as_default": "Same as above",
-    "not_run": "Not run yet"
+    "not_run": "Not run yet",
+    "already_has": "องค์กรของคุณมี “{name}” อยู่แล้ว เพิ่มแหล่งข้อมูลเหล่านี้ไปที่นั่น เพื่อให้มีระเบียนหลักเพียงหนึ่งเดียว",
+    "domain": "โดเมน",
+    "domain_help": "โดเมนที่ผู้ดูแลรับผิดชอบข้อมูลประเภทนี้",
+    "no_domain": "ไม่มีโดเมน"
   },
   "actions": {
     "send_to": "Send to",
@@ -23261,7 +23271,9 @@
     "more_metrics": "ตัวชี้วัดเพิ่มเติม",
     "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "พบในตารางและคอลัมน์ โดยไม่รวมสิ่งที่โมเดลมีอยู่แล้ว ยกเลิกการเลือกสิ่งที่คุณไม่ต้องการ ตัวชี้วัดจะถูกเพิ่มเป็นฉบับร่างเพื่อตรวจสอบและทำให้เป็นทางการ",
     "relationships_found_in_your_data": "ความสัมพันธ์ที่พบในข้อมูลของคุณ",
-    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "คีย์ที่ตรงกันระหว่างตาราง โดยไม่รวมการเชื่อมที่วาดไว้แล้ว ยกเลิกการเลือกสิ่งที่คุณไม่ต้องการ"
+    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "คีย์ที่ตรงกันระหว่างตาราง โดยไม่รวมการเชื่อมที่วาดไว้แล้ว ยกเลิกการเลือกสิ่งที่คุณไม่ต้องการ",
+    "certify_official_for_every_project_that_uses_this_connection": "รับรอง: เป็นทางการสำหรับทุกโปรเจกต์ที่ใช้การเชื่อมต่อนี้",
+    "official_for_every_project_that_uses_this_connection": "เป็นทางการสำหรับทุกโปรเจกต์ที่ใช้การเชื่อมต่อนี้"
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",

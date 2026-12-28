@@ -5927,7 +5927,13 @@
     "type_integrations_desc": "Masuk ke aplikasi seperti CRM, toko, email, atau file; data dan aksinya bergabung ke Tanya.",
     "quick_connect_label": "Tempel string koneksi, atau letakkan file di sini",
     "quick_connect_placeholder": "postgres://user:password@host:5432/database",
-    "quick_connect_unknown": "Itu bukan string koneksi database. Pilih jenis di bawah."
+    "quick_connect_unknown": "Itu bukan string koneksi database. Pilih jenis di bawah.",
+    "already_connected_share": "Database ini sudah terhubung di organisasi Anda sebagai “{name}”. Gunakan koneksi itu di sini, agar tabel, metrik, dan aturan aksesnya tetap di satu tempat.",
+    "already_connected_ask": "Database ini sudah terhubung di organisasi Anda sebagai “{name}”. Minta pemiliknya untuk membagikannya ke proyek ini.",
+    "already_connected_here": "Database ini sudah terhubung di proyek ini sebagai “{name}”.",
+    "use_it_here": "Gunakan di proyek ini",
+    "connect_again": "Hubungkan lagi",
+    "now_in_project": "“{name}” sekarang ada di proyek ini."
   },
   "database_connector": {
     "invalid_uri_format": "Format URI koneksi tidak valid",
@@ -15304,7 +15310,11 @@
     "tab_rules": "Rules",
     "disagree_hint": "Which value the master record keeps when sources disagree. Set it per attribute below where one rule doesn't fit all.",
     "same_as_default": "Same as above",
-    "not_run": "Not run yet"
+    "not_run": "Not run yet",
+    "already_has": "Organisasi Anda sudah memiliki “{name}”. Tambahkan sumber ini ke sana, agar hanya ada satu golden record.",
+    "domain": "Domain",
+    "domain_help": "Domain yang pengelolanya mengurus jenis data ini",
+    "no_domain": "Tanpa domain"
   },
   "actions": {
     "send_to": "Send to",
@@ -23543,7 +23553,9 @@
     "more_metrics": "Metrik lainnya",
     "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "Ditemukan di tabel dan kolomnya, tanpa yang sudah ada di model. Hapus centang yang tidak Anda inginkan; metrik ditambahkan sebagai draf untuk diperiksa dan dijadikan resmi.",
     "relationships_found_in_your_data": "Relasi yang ditemukan di data Anda",
-    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "Kunci yang cocok di antara tabel, tanpa gabungan yang sudah digambar. Hapus centang yang tidak Anda inginkan."
+    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "Kunci yang cocok di antara tabel, tanpa gabungan yang sudah digambar. Hapus centang yang tidak Anda inginkan.",
+    "certify_official_for_every_project_that_uses_this_connection": "Sertifikasi: resmi untuk setiap proyek yang memakai koneksi ini",
+    "official_for_every_project_that_uses_this_connection": "Resmi untuk setiap proyek yang memakai koneksi ini"
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",

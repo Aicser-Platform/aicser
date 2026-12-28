@@ -5927,7 +5927,13 @@
     "type_integrations_desc": "CRM、ショップ、メール、ファイルなどのアプリにサインイン。データと操作が「質問」で使えます。",
     "quick_connect_label": "接続文字列を貼り付けるか、ここにファイルをドロップ",
     "quick_connect_placeholder": "postgres://user:password@host:5432/database",
-    "quick_connect_unknown": "データベースの接続文字列ではありません。下から種類を選んでください。"
+    "quick_connect_unknown": "データベースの接続文字列ではありません。下から種類を選んでください。",
+    "already_connected_share": "このデータベースは組織内で「{name}」としてすでに接続されています。ここではその接続を使ってください。テーブル、指標、アクセスルールを一か所にまとめられます。",
+    "already_connected_ask": "このデータベースは組織内で「{name}」としてすでに接続されています。このプロジェクトと共有するよう所有者に依頼してください。",
+    "already_connected_here": "このデータベースはこのプロジェクトで「{name}」としてすでに接続されています。",
+    "use_it_here": "このプロジェクトで使う",
+    "connect_again": "もう一度接続する",
+    "now_in_project": "「{name}」がこのプロジェクトに追加されました。"
   },
   "database_connector": {
     "invalid_uri_format": "接続URIの形式が無効です",
@@ -15174,7 +15180,11 @@
     "tab_rules": "Rules",
     "disagree_hint": "Which value the master record keeps when sources disagree. Set it per attribute below where one rule doesn't fit all.",
     "same_as_default": "Same as above",
-    "not_run": "Not run yet"
+    "not_run": "Not run yet",
+    "already_has": "組織にはすでに「{name}」があります。ゴールデンレコードを一つにするため、これらのソースはそちらに追加してください。",
+    "domain": "ドメイン",
+    "domain_help": "この種類のデータを管理するスチュワードのドメイン",
+    "no_domain": "ドメインなし"
   },
   "actions": {
     "send_to": "Send to",
@@ -22734,7 +22744,9 @@
     "more_metrics": "さらに指標",
     "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "表とその列から見つけたもので、モデルにすでにあるものは除いています。不要なものはチェックを外してください。指標は下書きとして追加され、確認して正式にできます。",
     "relationships_found_in_your_data": "データから見つかったリレーションシップ",
-    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "テーブル間で一致するキーです。すでに描かれている結合は除いています。不要なものはチェックを外してください。"
+    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "テーブル間で一致するキーです。すでに描かれている結合は除いています。不要なものはチェックを外してください。",
+    "certify_official_for_every_project_that_uses_this_connection": "認定：この接続を使うすべてのプロジェクトで公式になります",
+    "official_for_every_project_that_uses_this_connection": "この接続を使うすべてのプロジェクトで公式"
   },
   "join_check": {
     "title": "この結合を確認",

@@ -262,8 +262,8 @@ export function MetricsSection({ model, projectId }: { model: SemanticModel; pro
                               size="icon-sm"
                               variant="ghost"
                               aria-label={`Certify ${m.name}`}
-                              title="Certify (make official)"
-                              onClick={() => void act(m, 'certify', `${m.name} is official`)}
+                              title={uiText('Certify: official for every project that uses this connection')}
+                              onClick={() => void act(m, 'certify', `${m.name} · ${uiText('Official for every project that uses this connection')}`)}
                             >
                               <BadgeCheck />
                             </Button>

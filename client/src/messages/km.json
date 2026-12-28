@@ -5927,7 +5927,13 @@
     "type_integrations_desc": "ចូលកម្មវិធីដូចជា CRM ហាង អ៊ីមែល ឬឯកសារ ទិន្នន័យ និងសកម្មភាពរបស់វាចូលក្នុងការសួរ។",
     "quick_connect_label": "បិទភ្ជាប់ខ្សែតភ្ជាប់ ឬទម្លាក់ឯកសារនៅទីនេះ",
     "quick_connect_placeholder": "postgres://user:password@host:5432/database",
-    "quick_connect_unknown": "នេះមិនមែនជាខ្សែតភ្ជាប់មូលដ្ឋានទិន្នន័យទេ។ សូមជ្រើសប្រភេទខាងក្រោម។"
+    "quick_connect_unknown": "នេះមិនមែនជាខ្សែតភ្ជាប់មូលដ្ឋានទិន្នន័យទេ។ សូមជ្រើសប្រភេទខាងក្រោម។",
+    "already_connected_share": "មូលដ្ឋានទិន្នន័យនេះបានភ្ជាប់រួចហើយក្នុងស្ថាប័នរបស់អ្នក ជា “{name}”។ ប្រើការភ្ជាប់នោះនៅទីនេះ ដើម្បីឲ្យតារាង រង្វាស់ និងសិទ្ធិចូលប្រើនៅកន្លែងតែមួយ។",
+    "already_connected_ask": "មូលដ្ឋានទិន្នន័យនេះបានភ្ជាប់រួចហើយក្នុងស្ថាប័នរបស់អ្នក ជា “{name}”។ សូមស្នើម្ចាស់របស់វាឲ្យចែករំលែកវាជាមួយគម្រោងនេះ។",
+    "already_connected_here": "មូលដ្ឋានទិន្នន័យនេះបានភ្ជាប់រួចហើយក្នុងគម្រោងនេះ ជា “{name}”។",
+    "use_it_here": "ប្រើវាក្នុងគម្រោងនេះ",
+    "connect_again": "ភ្ជាប់ម្តងទៀត",
+    "now_in_project": "“{name}” ឥឡូវនៅក្នុងគម្រោងនេះហើយ។"
   },
   "database_connector": {
     "invalid_uri_format": "ទ្រង់ទ្រាយ Connection URI មិនត្រឹមត្រូវ",
@@ -15305,7 +15311,11 @@
     "tab_rules": "ច្បាប់",
     "disagree_hint": "តម្លៃណាដែលកំណត់ត្រាមេរក្សាពេលប្រភពមិនស្របគ្នា។ កំណត់តាមលក្ខណៈខាងក្រោម ពេលច្បាប់មួយមិនសមទាំងអស់។",
     "same_as_default": "ដូចខាងលើ",
-    "not_run": "មិនទាន់ដំណើរការ"
+    "not_run": "មិនទាន់ដំណើរការ",
+    "already_has": "ស្ថាប័នរបស់អ្នកមាន “{name}” រួចហើយ។ សូមបន្ថែមប្រភពទាំងនេះទៅវា ដើម្បីមានកំណត់ត្រាមេតែមួយ។",
+    "domain": "ដែន",
+    "domain_help": "ដែនដែលអ្នកថែទាំរបស់វាមើលការខុសត្រូវលើប្រភេទនេះ",
+    "no_domain": "គ្មានដែន"
   },
   "actions": {
     "send_to": "ផ្ញើទៅ",
@@ -23544,7 +23554,9 @@
     "more_metrics": "រង្វាស់បន្ថែម",
     "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "រកឃើញក្នុងតារាង និងជួរឈររបស់វា ដោយទុកចោលអ្វីដែលម៉ូដែលមានរួចហើយ។ ដោះធីកអ្វីដែលអ្នកមិនចង់បាន។ រង្វាស់ត្រូវបានបន្ថែមជាសេចក្តីព្រាង ដើម្បីពិនិត្យ និងធ្វើឲ្យជាផ្លូវការ។",
     "relationships_found_in_your_data": "ទំនាក់ទំនងដែលរកឃើញក្នុងទិន្នន័យរបស់អ្នក",
-    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "កូនសោដែលត្រូវគ្នារវាងតារាង ដោយទុកចោលការភ្ជាប់ដែលបានគូររួចហើយ។ ដោះធីកអ្វីដែលអ្នកមិនចង់បាន។"
+    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "កូនសោដែលត្រូវគ្នារវាងតារាង ដោយទុកចោលការភ្ជាប់ដែលបានគូររួចហើយ។ ដោះធីកអ្វីដែលអ្នកមិនចង់បាន។",
+    "certify_official_for_every_project_that_uses_this_connection": "បញ្ជាក់៖ ជាផ្លូវការសម្រាប់គម្រោងទាំងអស់ដែលប្រើការភ្ជាប់នេះ",
+    "official_for_every_project_that_uses_this_connection": "ជាផ្លូវការសម្រាប់គម្រោងទាំងអស់ដែលប្រើការភ្ជាប់នេះ"
   },
   "server_text": {
     "test_not_null": "{column} ក្នុង {table} មានតម្លៃទទេ",

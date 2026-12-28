@@ -5927,7 +5927,13 @@
     "type_integrations_desc": "Đăng nhập các ứng dụng như CRM, cửa hàng, email hoặc tệp; dữ liệu và thao tác của chúng có trong Hỏi.",
     "quick_connect_label": "Dán chuỗi kết nối hoặc thả tệp vào đây",
     "quick_connect_placeholder": "postgres://user:password@host:5432/database",
-    "quick_connect_unknown": "Đây không phải chuỗi kết nối cơ sở dữ liệu. Hãy chọn một loại bên dưới."
+    "quick_connect_unknown": "Đây không phải chuỗi kết nối cơ sở dữ liệu. Hãy chọn một loại bên dưới.",
+    "already_connected_share": "Cơ sở dữ liệu này đã được kết nối trong tổ chức của bạn với tên “{name}”. Hãy dùng kết nối đó ở đây, để bảng, chỉ số và quy tắc truy cập ở cùng một nơi.",
+    "already_connected_ask": "Cơ sở dữ liệu này đã được kết nối trong tổ chức của bạn với tên “{name}”. Hãy nhờ chủ sở hữu chia sẻ nó với dự án này.",
+    "already_connected_here": "Cơ sở dữ liệu này đã được kết nối trong dự án này với tên “{name}”.",
+    "use_it_here": "Dùng trong dự án này",
+    "connect_again": "Kết nối lại",
+    "now_in_project": "“{name}” giờ đã có trong dự án này."
   },
   "database_connector": {
     "invalid_uri_format": "Định dạng URI kết nối không hợp lệ",
@@ -15196,7 +15202,11 @@
     "tab_rules": "Rules",
     "disagree_hint": "Which value the master record keeps when sources disagree. Set it per attribute below where one rule doesn't fit all.",
     "same_as_default": "Same as above",
-    "not_run": "Not run yet"
+    "not_run": "Not run yet",
+    "already_has": "Tổ chức của bạn đã có “{name}”. Hãy thêm các nguồn này vào đó, để chỉ có một bản ghi gốc.",
+    "domain": "Miền",
+    "domain_help": "Miền có người phụ trách chăm lo loại dữ liệu này",
+    "no_domain": "Không có miền"
   },
   "actions": {
     "send_to": "Send to",
@@ -23261,7 +23271,9 @@
     "more_metrics": "Thêm chỉ số",
     "found_in_the_tables_and_their_columns_leaving_out_what_the_model_already_has_untick_what_y": "Tìm thấy trong các bảng và cột, bỏ qua những gì mô hình đã có. Bỏ chọn những gì bạn không muốn; chỉ số được thêm dưới dạng bản nháp để kiểm tra và chính thức hóa.",
     "relationships_found_in_your_data": "Các mối quan hệ tìm thấy trong dữ liệu của bạn",
-    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "Các khóa khớp nhau giữa các bảng, bỏ qua những liên kết đã vẽ. Bỏ chọn những gì bạn không muốn."
+    "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "Các khóa khớp nhau giữa các bảng, bỏ qua những liên kết đã vẽ. Bỏ chọn những gì bạn không muốn.",
+    "certify_official_for_every_project_that_uses_this_connection": "Chứng nhận: chính thức cho mọi dự án dùng kết nối này",
+    "official_for_every_project_that_uses_this_connection": "Chính thức cho mọi dự án dùng kết nối này"
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",

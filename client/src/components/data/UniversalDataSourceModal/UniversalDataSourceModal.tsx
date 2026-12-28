@@ -53,6 +53,7 @@ import { s3ProviderPreset, s3ProviderSelectOptions } from '@/constants/s3Compati
 import { notify } from '@/lib/ui/notify';
 import { hasS3CompatibleCredentials, parseGoogleSheetUrl, recogniseConnectionString, s3InteropStorageUri, type ConnectionConfig } from './connectionHelpers';
 import { useUiText } from '@/lib/i18n/uiText';
+import { upsertDataSourceAccessGrant } from '@/api/dataSources';
 const { Option } = Select;
 const { Panel } = Collapse;
 const { Title, Text } = Typography;
@@ -126,6 +127,14 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
   const [currentStep, setCurrentStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [testResult, setTestResult] = useState<any>(null);
+  // The organization already connects this database: offer that connection instead of a copy.
+  const [existingConnection, setExistingConnection] = useState<{
+    data_source_id: string;
+    name: string;
+    in_project: boolean;
+    can_share: boolean;
+  } | null>(null);
+  const allowDuplicateRef = useRef(false);
   const [connectionUrlEditable, setConnectionUrlEditable] = useState(true); // Editable by default
   const [customConnectionUrl, setCustomConnectionUrl] = useState('');
   // Warehouse / enterprise database settings in each engine's own terms (see WarehouseConnectionFields).
@@ -805,6 +814,7 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
         setTestResult(null);
         setUploadedFile(null);
       }
+      setExistingConnection(null);
     }
   }, [isOpen, initialDataSourceType, initialDatabaseType, existingDataSource?.id]);
 
@@ -1470,6 +1480,7 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
 
   const saveDataSource = async () => {
     setLoading(true);
+    setExistingConnection(null);
     try {
       let response: Response | undefined;
 
@@ -2151,6 +2162,10 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
         if (currentProject?.id) {
           requestBody = { ...requestBody, project_id: String(currentProject.id) };
         }
+        if (allowDuplicateRef.current && ['/api/data/database/connect', '/api/data/warehouses/connect'].includes(endpoint)) {
+          requestBody = { ...requestBody, allow_duplicate: true };
+        }
+        allowDuplicateRef.current = false;
 
         const result = await fetchApi(endpoint, {
           method: 'POST',
@@ -2196,6 +2211,11 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
         }
       }
     } catch (error: any) {
+      if (error instanceof ApiError && error.status === 409 && error.detail?.error === 'already_connected') {
+        setTestResult(null);
+        setExistingConnection(error.detail);
+        return;
+      }
       console.error('Save failed:', error);
       if (!handlePlanLimitError(error)) {
         setTestResult({ success: false, error: error.message || t('upload_failed') });
@@ -4053,11 +4073,75 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
     </div>
   );
 
+  const shareExistingConnection = async () => {
+    if (!existingConnection || !currentProject?.id) return;
+    setLoading(true);
+    try {
+      await upsertDataSourceAccessGrant(existingConnection.data_source_id, {
+        grantee_type: 'project',
+        grantee_id: String(currentProject.id),
+        permissions: ['view', 'query'],
+      });
+      const dataSource = {
+        id: existingConnection.data_source_id,
+        name: existingConnection.name,
+        type: 'database',
+        db_type: selectedDatabaseType,
+        status: 'connected',
+      };
+      message.success(t('now_in_project', { name: existingConnection.name }));
+      onDataSourceCreated(dataSource);
+      window.dispatchEvent(new CustomEvent('datasource-created', { detail: dataSource }));
+      setExistingConnection(null);
+      onClose();
+    } catch (error: any) {
+      message.error(error?.message || t('upload_failed'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const renderTestAndSave = () => {
     // This function now only renders the test result alert
     // Buttons are moved to footer
     return (
       <>
+        {existingConnection && (
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginTop: '16px' }}
+            title={t(
+              existingConnection.in_project
+                ? 'already_connected_here'
+                : existingConnection.can_share
+                  ? 'already_connected_share'
+                  : 'already_connected_ask',
+              { name: existingConnection.name },
+            )}
+            action={
+              existingConnection.in_project ? undefined : (
+                <Space direction="vertical" size={4}>
+                  {existingConnection.can_share && (
+                    <Button type="primary" size="small" loading={loading} onClick={() => void shareExistingConnection()}>
+                      {t('use_it_here')}
+                    </Button>
+                  )}
+                  <Button
+                    size="small"
+                    disabled={loading}
+                    onClick={() => {
+                      allowDuplicateRef.current = true;
+                      void saveDataSource();
+                    }}
+                  >
+                    {t('connect_again')}
+                  </Button>
+                </Space>
+              )
+            }
+          />
+        )}
         {testResult && (
           <Alert
             title={testResult.success ? t('connection_successful') : t('connection_failed')}
