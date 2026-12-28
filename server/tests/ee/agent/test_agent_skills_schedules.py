@@ -15,7 +15,7 @@ from src.modules.agent.compliance import _run_record
 
 
 def _skill(**kw):
-    base = dict(id=uuid.uuid4(), name="Weekly pack", version=2, tools=["run_query"], instructions="Revenue for {region} in {month}",
+    base = dict(id=uuid.uuid4(), name="Weekly pack", version=2, tools=["run_query"], playbook=None, instructions="Revenue for {region} in {month}",
                 inputs=[{"name": "region", "label": "Region", "required": True, "default": None},
                         {"name": "month", "label": "Month", "required": False, "default": "last month"}])
     base.update(kw)
@@ -50,7 +50,7 @@ def test_render_requires_required_inputs():
 
 def test_snapshot_keeps_name_version_and_tools():
     skill = _skill()
-    assert SK.snapshot(skill) == {"id": str(skill.id), "name": "Weekly pack", "version": 2, "tools": ["run_query"]}
+    assert SK.snapshot(skill) == {"id": str(skill.id), "name": "Weekly pack", "version": 2, "playbook": None, "tools": ["run_query"]}
 
 
 def test_skill_validation():

@@ -32,6 +32,8 @@ const PUBLIC_PATHS = [
   '/p/',
   // Phone remote for a slide show: the token in the address is the key, the phone isn't signed in.
   '/remote/',
+  // A phone as a shop counter's barcode scanner: the token in the address is the key, the phone isn't signed in.
+  '/scan/',
   '/embedded/',
   '/health',
   // The service's public status page (no customer data).
@@ -64,7 +66,7 @@ const STATIC_PREFIXES = ['/_next/', '/public/', '/icons/', '/images/', '/favicon
 
 /** Root public files (e.g. `/aiser-logo.png`) must not be auth-gated — Next/Image fetches them. */
 const STATIC_FILE_RE =
-  /\.(?:avif|png|jpe?g|gif|webp|svg|ico|js|mjs|css|woff2?|ttf|eot|mp4|webm|map|txt|json|webmanifest)$/i;
+  /\.(?:avif|png|jpe?g|gif|webp|svg|ico|js|mjs|css|woff2?|ttf|eot|mp4|webm|map|txt|json|webmanifest|wasm)$/i;
 
 /**
  * Hosted, with trial workspaces on: a signed-out visit to / or /chat opens Ask on sample data.

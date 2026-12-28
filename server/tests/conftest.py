@@ -25,4 +25,15 @@ os.environ['DBT_PROJECTS_ROOT'] = _tempfile.mkdtemp(prefix='aicser-test-dbt-')
 # unless a test chooses otherwise.
 os.environ.setdefault('AUTH_PROVIDER', 'local')
 
+import pytest  # noqa: E402
 
+
+@pytest.fixture(autouse=True)
+async def _connections_end_with_their_test():
+    """Each async test has its own event loop, and a pooled connection can't be used from another one."""
+    yield
+    session = sys.modules.get("src.db.session")
+    engine = getattr(session, "async_engine", None)
+    pool = getattr(engine, "pool", None)
+    if hasattr(pool, "checkedin") and isinstance(n := pool.checkedin(), int) and n:
+        await engine.dispose()

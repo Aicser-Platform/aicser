@@ -3,17 +3,18 @@
 /**
  * Unified Capture Hub (/capture):
  * 1. Document OCR — offline-first receipt, invoice & bill extraction into Drive/Accounting
- * 2. Scan (Barcode / QR) — live camera BarcodeDetector (with manual fallback) to look up shop SKUs,
+ * 2. Scan (Barcode / QR) — live camera (or a photo, or typed) to look up shop SKUs,
  *    ring up a 1-tap sale, record stock-in, quick-create missing products, or decode payment QRs
  * 3. Shop Photo — snap a shelf, payment slip, or handwritten price list straight into /shop
  */
 
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Camera, Check, ImageUp, PackagePlus, Plus, QrCode, ScanBarcode, ShoppingBag, Store, X } from 'lucide-react';
+import { Camera, Check, ImageUp, PackagePlus, Plus, QrCode, ScanBarcode, ShoppingBag, Store } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { BarcodeScanner } from '@/components/barcode/BarcodeScanner';
 import { toast } from 'sonner';
 import { Button } from '@/components/aicser-ui/button';
 import { Input } from '@/components/aicser-ui/input';
@@ -40,11 +41,6 @@ type BarcodeResult = {
     on_hand?: number | null;
     available: boolean;
   } | null;
-};
-
-type DetectedBarcode = { rawValue?: string; format?: string };
-type BarcodeDetectorCtor = new (opts?: { formats?: string[] }) => {
-  detect: (source: HTMLVideoElement) => Promise<DetectedBarcode[]>;
 };
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -124,8 +120,6 @@ export function CapturePage() {
   }, [projectId, t]);
 
   // ── Barcode / QR Scanner state ──
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
   const [scanning, setScanning] = useState(false);
   const [manualCode, setManualCode] = useState('');
   const [scannedRaw, setScannedRaw] = useState<string | null>(null);
@@ -137,21 +131,10 @@ export function CapturePage() {
   const [newCat, setNewCat] = useState('');
   const [actionBusy, setActionBusy] = useState(false);
 
-  const stopCamera = useCallback(() => {
-    streamRef.current?.getTracks().forEach((tr) => tr.stop());
-    streamRef.current = null;
-    setScanning(false);
-  }, []);
-
-  useEffect(() => () => stopCamera(), [stopCamera]);
-  useEffect(() => {
-    if (mode !== 'scan') stopCamera();
-  }, [mode, stopCamera]);
-
   const handleCode = useCallback(async (raw: string) => {
     const clean = raw.trim();
     if (!clean) return;
-    stopCamera();
+    setScanning(false);
     setScannedRaw(clean);
     setLookup(null);
     if (clean.startsWith('http://') || clean.startsWith('https://')) {
@@ -166,46 +149,7 @@ export function CapturePage() {
     } finally {
       setLookupBusy(false);
     }
-  }, [stopCamera]);
-
-  const startScanner = async () => {
-    const Detector = (window as unknown as { BarcodeDetector?: BarcodeDetectorCtor }).BarcodeDetector;
-    if (!Detector || !navigator.mediaDevices?.getUserMedia) {
-      toast.info(uiText("Live camera barcode scanning is not supported in this browser — enter the code below."));
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      streamRef.current = stream;
-      setScanning(true);
-      const detector = new Detector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code'] });
-      requestAnimationFrame(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          void videoRef.current.play();
-        }
-      });
-      const tick = async () => {
-        if (!streamRef.current || !videoRef.current) return;
-        try {
-          if (videoRef.current.readyState >= 2) {
-            const found = await detector.detect(videoRef.current);
-            if (found[0]?.rawValue) {
-              void handleCode(found[0].rawValue);
-              return;
-            }
-          }
-        } catch {
-          // frame decode error: retry next tick
-        }
-        if (streamRef.current) window.setTimeout(() => void tick(), 250);
-      };
-      window.setTimeout(() => void tick(), 400);
-    } catch (err) {
-      toast.error(message(err));
-      stopCamera();
-    }
-  };
+  }, []);
 
   const quickShopSay = async (sentence: string) => {
     setActionBusy(true);
@@ -273,7 +217,8 @@ export function CapturePage() {
   };
 
   return (
-    <main className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-md flex-col gap-5 px-4 py-6">
+    <main className="min-h-0 w-full flex-1 overflow-y-auto">
+    <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6">
       <header className="flex items-start justify-between gap-2">
         <div>
           <h1 className="m-0 text-xl font-semibold">{t('title')}</h1>
@@ -325,19 +270,11 @@ export function CapturePage() {
         )
       ) : mode === 'scan' ? (
         <div className="flex flex-col gap-4">
-          {scanning ? (
-            <div className="relative overflow-hidden rounded-xl border bg-black">
-              <video ref={videoRef} playsInline muted className="aspect-[4/3] w-full object-cover" />
-              <Button size="icon-sm" variant="secondary" className="absolute right-2 top-2" onClick={stopCamera} aria-label={uiText("Stop scanner")}>
-                <X className="size-4" />
-              </Button>
-            </div>
-          ) : (
-            <Button size="lg" className="h-24 flex-col gap-2 text-base" onClick={() => void startScanner()}>
-              <ScanBarcode className="size-7" />
-              <UiText s="Open Barcode / QR Scanner" />
-            </Button>
-          )}
+          <Button size="lg" className="h-24 flex-col gap-2 text-base" onClick={() => setScanning(true)}>
+            <ScanBarcode className="size-7" />
+            <UiText s="Open Barcode / QR Scanner" />
+          </Button>
+          {scanning ? <BarcodeScanner onCode={(code) => void handleCode(code)} onClose={() => setScanning(false)} /> : null}
 
           <form
             className="flex gap-2"
@@ -415,6 +352,7 @@ export function CapturePage() {
           </Button>
         </div>
       )}
+    </div>
     </main>
   );
 }

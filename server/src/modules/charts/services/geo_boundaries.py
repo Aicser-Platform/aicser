@@ -13,13 +13,13 @@ digit, so no caller-supplied URL reaches the fetcher (no SSRF).
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import re
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 from urllib.parse import urlparse
 
-import orjson
 
 ALLOWED_HOSTS = {
     "www.geoboundaries.org",
@@ -94,7 +94,7 @@ async def _get(url: str, *, as_json: bool = True) -> Any:
             if resp.status_code == 404:
                 raise GeoUnavailable("No boundaries published for this area")
             resp.raise_for_status()
-            return orjson.loads(resp.content) if as_json else resp.content
+            return json.loads(resp.content) if as_json else resp.content
     raise GeoUnavailable("Too many redirects fetching boundaries")
 
 
@@ -245,7 +245,7 @@ async def _cached(key: str, build) -> bytes:
         if path.exists():
             return path.read_bytes()
         data = await build()
-        body = orjson.dumps(data)
+        body = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
         tmp = path.with_suffix(".tmp")
         tmp.write_bytes(body)
         tmp.replace(path)
@@ -286,7 +286,7 @@ async def admin(iso3: str, level: str) -> bytes:
         if lv != "ADM1":
             parent_level = f"ADM{int(lv[-1]) - 1}"
             try:
-                parents = orjson.loads(await admin(code, parent_level))
+                parents = json.loads(await admin(code, parent_level))
                 assign_parents(data["features"], parents["features"])
                 data["parentLevel"] = parent_level
             except (GeoUnavailable, ValueError):

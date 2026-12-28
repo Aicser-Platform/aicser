@@ -21,11 +21,15 @@ ROUTES = {
     "embed.catalog": tool(T.READ, "The organization's assistants: published and drafts, with what each does.",
                           sku=_SKU),
     "embed.read": tool(T.READ, "One assistant: instructions, data, tools, tone and versions.", sku=_SKU),
-    "embed.create": tool(T.INTERNAL, "Create an assistant: its purpose, instructions, data sources and tools.",
-                         sku=_SKU),
+    # People say "AI agent", "assistant", "bot" or "chatbot": the words are here so find_tools finds it for each.
+    "embed.create": tool(T.INTERNAL, "Create an AI assistant (AI agent, bot, chatbot) that your team or organization can "
+                         "chat with in Aicser and Telegram groups, listed under Assistants: name, instructions (system_prompt), data sources, libraries and "
+                         "abilities. It starts as a draft only its maker sees; publish_ai_agent shares it.",
+                         name="create_ai_agent", sku=_SKU),
     "embed.update": tool(T.INTERNAL, "Change an assistant's instructions, data, tools or tone (a new draft version).",
                          sku=_SKU),
-    "embed.publish": tool(T.INTERNAL, "Publish an assistant's draft so people can use it (an approver may review it).",
+    "embed.publish": tool(T.INTERNAL, "Publish an AI assistant's (AI agent's) draft so people can use it (an approver may review it).",
+                          name="publish_ai_agent",
                           sku=_SKU),
     "embed.versions": tool(T.READ, "List saved versions and history of an AI assistant.", sku=_SKU),
     "embed.rollback": tool(T.INTERNAL, "Put an assistant back to an earlier version.", sku=_SKU),
@@ -39,7 +43,9 @@ ROUTES = {
     # Embedded chat assistants
     "embed.list_assistants": tool(T.READ, "Chat assistants embedded in other apps or sites.", sku=_SKU),
     "embed.get_assistant": tool(T.READ, "One embedded chat assistant and its settings.", sku=_SKU),
-    "embed.create_assistant": tool(T.INTERNAL, "Create an embedded chat assistant over chosen data.", sku=_SKU),
+    "embed.create_assistant": tool(T.INTERNAL, "Create a chat widget to embed in an outside website or app. For an "
+                                   "assistant used in Aicser or Telegram: create_ai_agent.",
+                                   name="create_website_chat_widget", sku=_SKU),
     "embed.update_assistant": tool(T.INTERNAL, "Change an embedded chat assistant.", sku=_SKU),
     "embed.delete_assistant": hidden(_DELETE),
     "embed.list_assistant_shares": tool(T.READ, "Where an embedded assistant is shared.", sku=_SKU),

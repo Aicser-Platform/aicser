@@ -261,3 +261,54 @@ def test_a_process_without_exposed_routes_never_loads_the_app(monkeypatch):
                         lambda name, *a: imported.append(name) or real_import(name, *a))
     assert route_tools.ensure_route_tools() == 0
     assert "src.main" not in imported
+
+
+class Thing(BaseModel):
+    name: str
+    organization_id: str
+
+
+@pytest.mark.asyncio
+async def test_the_organization_is_filled_in_and_never_asked_of_the_model():
+    app = FastAPI(generate_unique_id_function=operation_id_for)
+
+    @app.post("/things")
+    async def make_thing(thing: Thing, user: dict = Depends(JWTCookieBearer())):
+        return thing.model_dump()
+
+    @app.get("/orgs/{organization_id}/people")
+    async def people(organization_id: str, user: dict = Depends(JWTCookieBearer())):
+        return {"org": organization_id}
+
+    @app.get("/notes")
+    async def notes(organization_id: Optional[str] = None, user: dict = Depends(JWTCookieBearer())):
+        return {"org": organization_id}
+
+    caller = ToolCaller(user_id=USER, organization_id=ORG)
+    make, who = _entry(app, "make_thing", "POST", ToolTier.INTERNAL), _entry(app, "people", "GET")
+    assert make.input_schema["required"] == ["name"] and "organization_id" not in make.input_schema["properties"]
+    assert (await invoke_route(caller, make, {"name": "a"}, app=app))["data"]["organization_id"] == ORG
+    invented = {"name": "a", "organization_id": "my-company"}
+    assert (await invoke_route(caller, make, invented, app=app))["data"]["organization_id"] == ORG
+    assert (await invoke_route(caller, who, {}, app=app))["data"]["org"] == ORG
+    # Optional: some routes mean something else without it, so it is corrected but never added.
+    listed = _entry(app, "notes", "GET")
+    assert (await invoke_route(caller, listed, {}, app=app))["data"]["org"] is None
+    assert (await invoke_route(caller, listed, {"organization_id": "my-company"}, app=app))["data"]["org"] == ORG
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("need", ["create ai agent", "create an AI assistant", "create agent for our team", "make a chatbot", "create assistant",
+                                  "create telegram assistant for the organization",
+                                  "Create the official Dataticon Telegram AI Agent in the workspace assistant list"])
+async def test_asking_for_an_ai_agent_finds_the_assistant_tool_not_a_skill(need):
+    pytest.importorskip("ee.modules.embed.agents_router")
+    from src.core.route_tools import spec_for
+    from src.core.tool_search import search_tools
+    from src.main import app
+
+    specs = [spec_for(e) for e in build_route_catalog(app).values()]
+    names = [s.name for s, _ in await search_tools(need, specs, 6, by_meaning=False)]
+    assert "create_ai_agent" in names
+    skill = names.index("agent__create_skill") if "agent__create_skill" in names else 99
+    assert names.index("create_ai_agent") < skill, names

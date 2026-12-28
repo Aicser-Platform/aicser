@@ -1,15 +1,19 @@
 // @vitest-environment jsdom
 import { Editor } from '@tiptap/core';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { documentExtensions } from './extensions';
 import { canSort, evenColumns, sortKey, sortRows, tableAt, tableToText } from './tableTools';
 
 const cell = (text: string, type = 'tableCell', attrs = {}) => ({ type, attrs, content: [{ type: 'paragraph', ...(text ? { content: [{ type: 'text', text }] } : {}) }] });
+const open: Editor[] = [];
+// An editor left open runs a timer after the test's page is gone.
+afterEach(() => open.splice(0).forEach((e) => e.destroy()));
 const make = (rows: string[][], attrs = {}) => {
   const e = new Editor({
     extensions: documentExtensions(),
     content: { type: 'doc', content: [{ type: 'table', content: rows.map((r, i) => ({ type: 'tableRow', content: r.map((t) => cell(t, i ? 'tableCell' : 'tableHeader', attrs)) })) }, { type: 'paragraph' }] },
   });
+  open.push(e);
   return e;
 };
 const at = (e: Editor, text: string) => {

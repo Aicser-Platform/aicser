@@ -83,6 +83,9 @@ from src.shared.jobs.tasks import (
     watch_ai_balance,
     watch_ai_quality,
     dispatch_platform_events,
+    follow_telegram_groups,
+    scan_telegram_message,
+    write_telegram_draft,
     run_due_drive_links,
     drift_retrain_ml_models,
     watch_platform_health,
@@ -178,6 +181,9 @@ _JOB_FUNCTIONS = [
     watch_ai_balance,                # cron (hourly): warn before the shared AI account runs out (EE)
     deliver_messages,                # cron (every minute): queued WhatsApp/Telegram/Messenger messages, retries, retention (EE)
     dispatch_platform_events,        # cron (every minute): events to triggers and waiting agent tasks; due waits
+    follow_telegram_groups,          # cron (every 10 minutes): requests in Telegram groups, evening recaps (EE)
+    scan_telegram_message,           # a file or link sent in Telegram, checked for viruses, scams and spam (EE)
+    write_telegram_draft,            # a draft reply for a person's own Telegram chat (EE)
     run_due_drive_links,             # cron (every 5 minutes): due exports and inbox folders (EE Drives)
     drift_retrain_ml_models,         # cron (hourly): retrain when input drift exceeds threshold (EE Models)
     watch_platform_health,           # cron (daily): drifted models and stale metrics open incidents (EE)
@@ -457,6 +463,12 @@ class WorkerSettings:
             timeout=1800,
         ),
         cron(
+            _FUNCTIONS_BY_NAME["follow_telegram_groups"],
+            minute={2, 12, 22, 32, 42, 52},
+            name="telegram_groups",
+            timeout=1800,
+        ),
+        cron(
             _FUNCTIONS_BY_NAME["run_due_drive_links"],
             minute={0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55},
             name="drive_links",
@@ -464,7 +476,7 @@ class WorkerSettings:
         ),
         cron(
             _FUNCTIONS_BY_NAME["refresh_exchange_rates"],
-            hour={0, 12}, minute=20,  # twice a day: a missed run is caught up the same day
+            minute=20, run_at_startup=True,  # fetches only while the day has no rates, so a missed run is caught up
             name="exchange_rates",
             timeout=120,
         ),

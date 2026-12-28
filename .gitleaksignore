@@ -1,0 +1,49 @@
+# Findings in past commits, checked on 2026-12-25: made-up keys in tests, except where noted.
+
+# server/tests/modules/ai/test_pii_gate.py
+21fce45d75065a010ec65ac401f81f07321f4e61:server/tests/modules/ai/test_pii_gate.py:generic-api-key:37
+650eaeb1dfeca6965c9943025fe110d244f47587:server/tests/modules/ai/test_pii_gate.py:generic-api-key:37
+
+# server/tests/modules/test_redaction_and_universal_outputs.py
+30289138f13ff2efa74c9adf2cc5e180049bde24:server/tests/modules/test_redaction_and_universal_outputs.py:jwt:28
+78bfa9ed50460183ff6fe6e2f4804477922165d7:server/tests/modules/test_redaction_and_universal_outputs.py:jwt:28
+d27860710bf765b8058e624cd2f4183064d00ae3:server/tests/modules/test_redaction_and_universal_outputs.py:jwt:28
+f8176c1c3a4ce1331ab71db6abdd6d7a212eda2f:server/tests/modules/test_redaction_and_universal_outputs.py:jwt:28
+
+# server/tests/modules/ai/test_cloud_auth.py
+4e3f0b3bd217e38090d20e7a2e83ae000787e503:server/tests/modules/ai/test_cloud_auth.py:generic-api-key:71
+6f6e9ce1e4dddfb490bd15af2ca80ed9cfb89251:server/tests/modules/ai/test_cloud_auth.py:generic-api-key:71
+e8023611a13b0d540ea686877a102e4c8109de68:server/tests/modules/ai/test_cloud_auth.py:generic-api-key:71
+f8176c1c3a4ce1331ab71db6abdd6d7a212eda2f:server/tests/modules/ai/test_cloud_auth.py:generic-api-key:71
+
+# server/tests/modules/ai/test_model_servers.py
+4e3f0b3bd217e38090d20e7a2e83ae000787e503:server/tests/modules/ai/test_model_servers.py:generic-api-key:180
+6f6e9ce1e4dddfb490bd15af2ca80ed9cfb89251:server/tests/modules/ai/test_model_servers.py:generic-api-key:180
+e8023611a13b0d540ea686877a102e4c8109de68:server/tests/modules/ai/test_model_servers.py:generic-api-key:180
+f8176c1c3a4ce1331ab71db6abdd6d7a212eda2f:server/tests/modules/ai/test_model_servers.py:generic-api-key:180
+
+# server/tests/core/test_content_guard.py
+6dcac4efb41e43b7120832558581884aa214db99:server/tests/core/test_content_guard.py:aws-access-token:11
+6dcac4efb41e43b7120832558581884aa214db99:server/tests/core/test_content_guard.py:aws-access-token:33
+6dcac4efb41e43b7120832558581884aa214db99:server/tests/core/test_content_guard.py:aws-access-token:45
+8f4ab63b3e640640774a92a80c1810156180b1b8:server/tests/core/test_content_guard.py:aws-access-token:11
+8f4ab63b3e640640774a92a80c1810156180b1b8:server/tests/core/test_content_guard.py:aws-access-token:33
+8f4ab63b3e640640774a92a80c1810156180b1b8:server/tests/core/test_content_guard.py:aws-access-token:45
+
+# server/tests/modules/ai/test_streaming_error_sanitization.py: a key from a live error message, taken out on 2026-12-25; it must be revoked at the provider
+88038868eb4869d5bad3946bfdb67b2d8798c169:server/tests/modules/ai/test_streaming_error_sanitization.py:generic-api-key:33
+ddac31fbf972174fcec8d51af47ecbb445cbc0c5:server/tests/modules/ai/test_streaming_error_sanitization.py:generic-api-key:33
+
+# server/tests/test_middleware.py
+88038868eb4869d5bad3946bfdb67b2d8798c169:server/tests/test_middleware.py:generic-api-key:79
+ddac31fbf972174fcec8d51af47ecbb445cbc0c5:server/tests/test_middleware.py:generic-api-key:79
+
+# deploy/.env.ee.self-host.local.example: the example key 0123456789abcdef..., for local trials only
+a261388bcc43cef4f9eb10093048b196bafd89a6:deploy/.env.ee.self-host.local.example:generic-api-key:14
+c6bf7f4eb6f272d838d26bd14787d24f2d95aeb8:deploy/.env.ee.self-host.local.example:generic-api-key:14
+
+# server/tests/modules/data/test_masking.py
+ba76f30994e781c7561a59c487de3069cc8193fd:server/tests/modules/data/test_masking.py:generic-api-key:17
+
+# client/e2e/.auth/storageState.json: a local sign-in that expired on 2026-10-02
+fc7dc9b513a6cb1cd989f8842c3659814761481d:client/e2e/.auth/storageState.json:jwt:5

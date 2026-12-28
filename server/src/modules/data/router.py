@@ -734,16 +734,11 @@ async def enforce_data_source_limit(
 
     try:
         from src.db.session import async_session as _async_session
-        from src.modules.billing.models import (
-            OrganizationSubscription,
-            SubscriptionPlan,
-        )
         from src.modules.data.models import DataSource
         from src.modules.project.models import Project
         from src.modules.pricing.plans import PLAN_CONFIGS
-        from src.modules.pricing.usage_tracker import resolve_organization_id
-        from sqlalchemy import select, and_, func as sa_func, or_ as _or
-        from datetime import datetime as _dt, timezone as _tz
+        from src.modules.pricing.usage_tracker import _get_effective_plan_limits, resolve_organization_id
+        from sqlalchemy import select, and_, func as sa_func
 
         async with _async_session() as db:
             # Resolve real organization UUID from user_roles when token lacks org claims
@@ -785,36 +780,13 @@ async def enforce_data_source_limit(
             result = await db.execute(ds_count_stmt)
             current_count = result.scalar() or 0
 
-            # Get plan limits from active subscription (including canceled-in-period)
+            # The plan that applies now (billed, or granted by Aicser staff)
             max_ds = PLAN_CONFIGS["free"]["max_data_sources"]  # default
             if org_id:
-                _now = _dt.now(_tz.utc)
-                plan_stmt = (
-                    select(SubscriptionPlan.limits)
-                    .join(
-                        OrganizationSubscription,
-                        OrganizationSubscription.plan_id == SubscriptionPlan.id,
-                    )
-                    .where(
-                        and_(
-                            OrganizationSubscription.organization_id == org_id,
-                            _or(
-                                OrganizationSubscription.status.in_(
-                                    ["active", "trialing"]
-                                ),
-                                and_(
-                                    OrganizationSubscription.status == "canceled",
-                                    OrganizationSubscription.ends_at != None,
-                                    OrganizationSubscription.ends_at > _now,
-                                ),
-                            ),
-                        )
-                    )
-                )
-                result = await db.execute(plan_stmt)
-                limits = result.scalar_one_or_none()
-                if limits:
-                    max_ds = limits.get("max_data_sources", max_ds)
+                _plan_slug, limits = await _get_effective_plan_limits(org_id, db)
+                max_ds = limits.get("max_data_sources", max_ds)
+                if max_ds is None:  # stored as NULL (Enterprise rows): uncapped
+                    max_ds = -1
 
             # Check limit (-1 = unlimited)
             if max_ds != -1 and current_count >= max_ds:
@@ -4552,18 +4524,6 @@ async def deploy_cube_schema_to_server(request: dict):
             detail="Cube.js deployment has been removed. Schema deployment is no longer available.",
         )
 
-        if False:
-            return {
-                "success": True,
-                "deployment": deployment_result,
-                "message": "Cube.js schema deployed successfully",
-            }
-        else:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Deployment failed: {deployment_result.get('error', 'Unknown error')}",
-            )
-
     except HTTPException:
         raise
     except Exception as e:
@@ -4635,18 +4595,6 @@ async def get_deployed_cubes():
         raise HTTPException(
             status_code=501, detail="Cube.js has been removed. No cubes are available."
         )
-
-        if cubes_result["success"]:
-            return {
-                "success": True,
-                "cubes": cubes_result["cubes"],
-                "total_cubes": cubes_result["total_cubes"],
-            }
-        else:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Failed to get cubes: {cubes_result.get('error', 'Unknown error')}",
-            )
 
     except HTTPException:
         raise
@@ -5135,7 +5083,7 @@ async def _data_source_schema_response(
                             # CRITICAL: Serialize date/datetime objects to strings before processing
                             def serialize_dates(obj):
                                 """Recursively serialize date/datetime objects to ISO format strings"""
-                                from datetime import datetime, date
+                                from datetime import date
 
                                 if isinstance(obj, (datetime, date)):
                                     return obj.isoformat()
@@ -5165,7 +5113,6 @@ async def _data_source_schema_response(
                                         elif isinstance(col_value, str):
                                             # Try to detect date
                                             try:
-                                                from datetime import datetime
 
                                                 datetime.fromisoformat(
                                                     col_value.replace("Z", "+00:00")

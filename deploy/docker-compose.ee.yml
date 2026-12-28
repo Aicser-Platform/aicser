@@ -111,6 +111,17 @@ services:
     mem_limit: ${WHISPER_MEMORY:-4g}
     restart: unless-stopped
 
+  # Virus scanner for the Telegram safety scan. Off by default (it keeps its virus list in memory: give it 4 GB). Turn on
+  # with COMPOSE_PROFILES=safety and AISER_CLAMAV_HOST=clamav in deploy/.env. Reached only by the server and worker.
+  clamav:
+    profiles: [safety]
+    image: clamav/clamav-debian:stable
+    container_name: aiser-clamav-ee
+    volumes:
+      - clamav_ee_db:/var/lib/clamav
+    mem_limit: ${CLAMAV_MEMORY:-4g}
+    restart: unless-stopped
+
   # Aicser's own model (aicser-llm, kh-tts): Gemma 4 E4B with the round's LoRA, on this machine's CPU. Off by default;
   # turn on with COMPOSE_PROFILES=aicser-llm and, for the server, AISER_MODEL_RUNTIME_URL=http://aicser-llm:8080/v1 and
   # AISER_RUNTIME_TIERS=0 (in the model picker only; the default models stay). AICSER_LLM_DIR holds the base GGUF, the
@@ -244,6 +255,16 @@ services:
       # Read aloud with Piper TTS in the same speech service (natural CPU voice instead of the browser's).
       # Empty: native AI TTS (AISER_TTS_MODEL / OPENAI_API_KEY) instead.
       AISER_TTS_URL: ${AISER_TTS_URL:-}
+      # Telegram safety scan: ClamAV (the clamav service, profile "safety") for files, and the
+      # real signing certificates of apps people fake, as JSON {"package": ["sha256"]}. Empty: that check is off.
+      # Links are checked with a free scam list, no key needed; AISER_WEB_RISK_KEY adds Google Web Risk (optional, paid above
+      # 100,000 links a month).
+      AISER_CLAMAV_HOST: ${AISER_CLAMAV_HOST:-}
+      AISER_WEB_RISK_KEY: ${AISER_WEB_RISK_KEY:-}
+      AISER_APK_SIGNERS: ${AISER_APK_SIGNERS:-}
+      # The AI models that write Telegram draft replies, and recaps. Empty: the default model (small ones write weak Khmer).
+      AISER_DRAFT_MODEL: ${AISER_DRAFT_MODEL:-}
+      AISER_RECAP_MODEL: ${AISER_RECAP_MODEL:-}
       TRINO_URL: ${TRINO_URL:-}
       APP_VERSION: ${AISER_VERSION:-1.1.1}
       AISER_VERSION: ${AISER_VERSION:-1.1.1}
@@ -681,6 +702,7 @@ volumes:
   lake_ee_data:
   ollama_ee_models:
   whisper_ee_models:
+  clamav_ee_db:
   hf_model_cache:
   routing_ee_tiles:
 

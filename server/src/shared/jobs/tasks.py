@@ -747,7 +747,7 @@ async def refresh_exchange_rates(ctx: Dict[str, Any]) -> Dict[str, Any]:
         return {"skipped": "community edition"}
     from src.modules.apps import fx
 
-    return await fx.refresh()
+    return {"skipped": "today's rates are here"} if await fx.has_day() else await fx.refresh()
 
 
 async def check_spend_alerts(ctx: Dict[str, Any]) -> Dict[str, Any]:
@@ -1140,6 +1140,40 @@ async def run_due_drive_links(ctx: Dict[str, Any]) -> Dict[str, Any]:
     except Exception:
         return {"skipped": "Drives are part of the Enterprise edition"}
     return {"ran": await sweep()}
+
+
+async def follow_telegram_groups(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Cron (every 10 minutes): read followed Telegram groups for requests, send evening recaps, delete old messages (EE)."""
+    try:
+        from src.modules.telegram.tasks import sweep
+    except Exception:
+        return {"skipped": "Telegram is part of the Enterprise edition"}
+    from src.modules.telegram import drafts
+    from src.modules.telegram.safety import scam_list
+    from src.modules.telegram.safety.scan import purge
+
+    await scam_list.ready()  # so the first link doesn't wait for the download
+    old_scans = await purge()
+    await drafts.purge()
+    return {**await sweep(), "old_scans": old_scans}
+
+
+async def scan_telegram_message(ctx: Dict[str, Any], payload: str) -> str:
+    """On-demand: check a Telegram message's file and links, then delete, warn or react (EE)."""
+    try:
+        from src.modules.telegram.safety.scan import run
+    except Exception:
+        return "skipped"
+    return await run(payload)
+
+
+async def write_telegram_draft(ctx: Dict[str, Any], owner: int, chat: int, message: int, again: Optional[str] = None) -> str:
+    """On-demand: draft a reply for a person's own Telegram chat; they decide whether to send it (EE)."""
+    try:
+        from src.modules.telegram.drafts import run
+    except Exception:
+        return "skipped"
+    return await run(owner, chat, message, again)
 
 
 async def export_report_file(ctx: Dict[str, Any], job_id: str) -> Dict[str, Any]:

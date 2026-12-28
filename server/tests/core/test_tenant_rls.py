@@ -154,3 +154,28 @@ async def test_the_app_role_still_runs_its_own_ddl(world):
         gone = (await c.execute(sa.text("SELECT count(*) FROM pg_roles WHERE rolname = :r"),
                                 {"r": access.role_name(schema)})).scalar()
     assert gone == 0
+
+
+@pytest.mark.asyncio
+async def test_a_buyers_sale_is_kept_for_the_shop_and_seen_only_there(world):
+    """The shop's payout ledger: a buyer from elsewhere can't write or read it, except as the checkout's system work."""
+    from src.core import tenant_scope
+
+    app, _, (a, b, ua, ub), _ = world
+    order = "rls-" + a[:8]
+    add = sa.text("INSERT INTO marketplace_payouts (organization_id, app_id, order_id, order_number, gross_amount, "
+                  "commission_pct, platform_fee, vendor_net) VALUES (:o, :o, :n, '1', 10, 5, 0.5, 9.5)")
+    count = sa.text("SELECT count(*) FROM marketplace_payouts WHERE order_id = :n")
+    tenant_scope.set_person(ub)
+    with pytest.raises(sa.exc.DBAPIError, match="row-level security"):
+        async with app.begin() as c:
+            await c.execute(add, {"o": a, "n": order})
+    with tenant_scope.system("test: checkout"):
+        async with app.begin() as c:
+            await c.execute(add, {"o": a, "n": order})
+    async with app.connect() as c:
+        assert (await c.execute(count, {"n": order})).scalar() == 0
+    tenant_scope.set_person(ua)
+    async with app.begin() as c:
+        assert (await c.execute(count, {"n": order})).scalar() == 1
+        await c.execute(sa.text("DELETE FROM marketplace_payouts WHERE order_id = :n"), {"n": order})

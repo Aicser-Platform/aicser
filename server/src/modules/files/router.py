@@ -79,6 +79,21 @@ async def _load_file(db: AsyncSession, file_id: str, caller: Caller) -> Workspac
     return f
 
 
+async def _linked_file(db: AsyncSession, file_id: str, token: Any, project_id: Optional[str]) -> WorkspaceFile:
+    """The file behind a plain link. A picture, a video player or a link in an answer can't say which organization or
+    project is open, so the file's own are used, and the person needs the permission there."""
+    if project_id:
+        return await _load_file(db, file_id, await _caller(token, project_id))
+    me = caller_from_token(token)
+    f = await db.get(WorkspaceFile, _uuid(file_id))
+    if f and f.organization_id and not f.is_deleted:
+        me.organization_id, me.project_id = str(f.organization_id), str(f.project_id) if f.project_id else None
+        if not await _may(me, "query:execute"):
+            raise HTTPException(status_code=404, detail="File not found")  # not even that it exists
+        return f
+    return await _load_file(db, file_id, await _caller(token, None))
+
+
 def _sensitive_hidden(f: WorkspaceFile, caller: Caller, may_edit_data: bool) -> bool:
     return f.doc_type in pipeline.SENSITIVE_TYPES and str(f.user_id) != caller.user_id and not may_edit_data
 
@@ -641,8 +656,7 @@ async def download_file(file_id: str, request: Request, project_id: Optional[str
                         current_token: Union[str, dict] = Depends(JWTCookieBearer()),
                         db: AsyncSession = Depends(get_async_session)) -> Response:
     """The original file as uploaded."""
-    caller = await _caller(current_token, project_id)
-    f = await _load_file(db, file_id, caller)
+    f = await _linked_file(db, file_id, current_token, project_id)
     from src.modules.data.services.upload_datasource_storage_service import UploadDatasourceStorageService
 
     content = await UploadDatasourceStorageService().get_file(f.storage_key, str(f.project_id) if f.project_id else None)

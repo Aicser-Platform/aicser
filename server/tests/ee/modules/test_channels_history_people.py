@@ -7,6 +7,7 @@ from sqlalchemy import text
 
 from ee.modules.channels import service as S
 from src.db.session import async_session
+from tests.ee.modules.test_channels_people import _role
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
@@ -20,7 +21,7 @@ async def test_history_of_a_direct_message_names_its_people():
         for uid, who in ((me, "me"), (other, "other")):
             await db.execute(text("INSERT INTO users (id, email, username) VALUES (CAST(:u AS uuid), :e, :n)"),
                              {"u": uid, "e": f"{who}-{tag}@example.com", "n": f"{who}-{tag}"})
-        role = str((await db.execute(text("SELECT id FROM roles WHERE name = 'org_member'"))).scalar_one())
+        role = str(await _role(db, "org_member"))
         await db.execute(text("INSERT INTO user_roles (user_id, role_id, organization_id) VALUES "
                               "(CAST(:m AS uuid), CAST(:r AS uuid), CAST(:o AS uuid)), "
                               "(CAST(:x AS uuid), CAST(:r AS uuid), CAST(:o AS uuid))"),

@@ -9,9 +9,9 @@ WORKDIR /app
 # Install dependencies based on the preferred package manager
 COPY package.json package-lock.json* ./
 COPY scripts ./scripts
-# Downloads are kept in a build cache between builds, so a retry after a slow link picks up where it stopped instead of
-# fetching everything again; a large package gets a longer read timeout than npm's 5 minutes.
-RUN --mount=type=cache,target=/root/.npm,sharing=locked npm ci --prefer-offline --no-audit --no-fund --fetch-retries=8 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=180000 --fetch-timeout=900000
+# No BuildKit cache mounts in this file: Railway only accepts them with an id that hardcodes one service.
+# A large package gets a longer read timeout than npm's 5 minutes.
+RUN npm ci --no-audit --no-fund --fetch-retries=8 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=180000 --fetch-timeout=900000
 
 
 # Rebuild the source code only when needed
@@ -43,6 +43,9 @@ ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
 ARG NEXT_PUBLIC_SUPABASE_OAUTH_PROVIDERS=google
 ARG NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_MCP_URL
+# The backend address for next.config.mjs rewrites (/mcp, /.well-known/oauth-*, /oauth/token, /socket.io). Next fixes
+# these at build time, so setting API_TARGET only on the running container does not change them.
+ARG API_TARGET=http://server:8000
 ARG NEXT_PUBLIC_EDITION=community
 ARG NEXT_PUBLIC_TELEGRAM_BOT_USERNAME
 ARG NEXT_PUBLIC_AISER_DEPLOYMENT_MODE
@@ -67,6 +70,7 @@ ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
 ENV NEXT_PUBLIC_SUPABASE_OAUTH_PROVIDERS=$NEXT_PUBLIC_SUPABASE_OAUTH_PROVIDERS
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_MCP_URL=$NEXT_PUBLIC_MCP_URL
+ENV API_TARGET=$API_TARGET
 ENV NEXT_PUBLIC_EDITION=$NEXT_PUBLIC_EDITION
 ENV NEXT_PUBLIC_TELEGRAM_BOT_USERNAME=$NEXT_PUBLIC_TELEGRAM_BOT_USERNAME
 ENV NEXT_PUBLIC_AISER_DEPLOYMENT_MODE=$NEXT_PUBLIC_AISER_DEPLOYMENT_MODE
@@ -84,9 +88,7 @@ ENV NEXT_LOW_MEM=$NEXT_LOW_MEM
 RUN node scripts/setup-ee.js
 # Next 16 defaults to Turbopack for `next build`. This app still needs webpack
 # (custom aliases, Serwist, CSS @import + Tailwind order). Match package.json.
-# Persist .next/cache across BuildKit builds for faster incremental rebuilds.
-RUN --mount=type=cache,target=/app/.next/cache,sharing=locked \
-    node scripts/generate-pwa-icons.mjs \
+RUN node scripts/generate-pwa-icons.mjs \
   && NODE_OPTIONS="--max-old-space-size=${NEXT_BUILD_MAX_OLD_SPACE_SIZE} --max-semi-space-size=64 --expose-gc" ./node_modules/.bin/next build --webpack
 # PWA: Serwist emits public/sw.js during next build — fail fast if missing
 RUN test -f public/sw.js

@@ -239,7 +239,8 @@ class UploadDatasourceStorageService:
             logger.info("Using PostgreSQL local storage for datasource upload")
             return await self._postgres_storage().store_file(
                 file_content=file_content,
-                project_id=project_id,
+                # An app without a project is scoped by its organization, which is not a project to refer to.
+                project_id=None if project_id == organization_id else project_id,
                 original_filename=original_filename,
                 content_type=content_type,
             )

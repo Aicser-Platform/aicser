@@ -25,13 +25,13 @@ from ee.modules.ai.services.litellm_service import (
     _user_facing_error_message,
 )
 
-# The exact exception text reported live (str(litellm.AuthenticationError)),
+# The exception text reported live (str(litellm.AuthenticationError)), with a made-up key,
 # minus the "Error: " prefix generate_streaming_completion itself adds --
 # that prefix came from the old bug, not from litellm.
 REAL_WORLD_AUTH_ERROR = (
     "litellm.AuthenticationError: AuthenticationError: OpenAIException - "
-    "Incorrect API key provided: thk_live_L-tG99lkA62PUG-CbXYOLQxheZKcv8mj"
-    "vdSDx1vzolZ3uX7HTUqSpbYfw_WTyrDa. You can find your API key at "
+    "Incorrect API key provided: thk_live_made-up-for-this-test-"
+    "0123456789-not-a-key. You can find your API key at "
     "https://platform.openai.com/account/api-keys."
 )
 

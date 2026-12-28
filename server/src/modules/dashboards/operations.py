@@ -941,38 +941,14 @@ async def _resolve_plan_limits(user_id: str, db: AsyncSession) -> dict:
         return PLAN_LIMITS["free"]
 
     try:
-        from src.modules.billing.models import OrganizationSubscription, SubscriptionPlan
-        from src.modules.pricing.usage_tracker import resolve_organization_id
+        from src.modules.pricing.usage_tracker import _get_effective_plan_limits, resolve_organization_id
         from src.modules.pricing.plans import PLAN_CONFIGS
-        from sqlalchemy import select, and_, or_ as _or
-        from datetime import datetime, timezone
 
         org_id = await resolve_organization_id(user_id, db)
         if not org_id:
             return PLAN_CONFIGS.get("free", PLAN_LIMITS["free"])
 
-        now = datetime.now(timezone.utc)
-        plan_stmt = (
-            select(SubscriptionPlan.limits, SubscriptionPlan.slug)
-            .join(OrganizationSubscription, OrganizationSubscription.plan_id == SubscriptionPlan.id)
-            .where(
-                and_(
-                    OrganizationSubscription.organization_id == org_id,
-                    _or(
-                        OrganizationSubscription.status.in_(["active", "trialing"]),
-                        and_(
-                            OrganizationSubscription.status == "canceled",
-                            OrganizationSubscription.current_period_end > now,
-                        ),
-                    ),
-                )
-            )
-            .limit(1)
-        )
-        row = (await db.execute(plan_stmt)).first()
-        if not row:
-            return PLAN_CONFIGS.get("free", PLAN_LIMITS["free"])
-        limits, slug = row
+        slug, limits = await _get_effective_plan_limits(org_id, db)
         base = PLAN_CONFIGS.get(slug, PLAN_LIMITS.get(slug, PLAN_LIMITS["free"]))
         if isinstance(limits, dict):
             return {**base, **limits}

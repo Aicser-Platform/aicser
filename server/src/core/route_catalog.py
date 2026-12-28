@@ -36,6 +36,8 @@ from src.core.tool_registry import ToolTier
 logger = logging.getLogger(__name__)
 
 TOOL_NAME_MAX = 64
+# Always the caller's own organization: filled in by the invoker, never by the model (it invented one).
+ORG_PARAM = "organization_id"
 _TOOL_NAME_OK = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
 
 
@@ -162,6 +164,8 @@ class RouteTool:
     # What offering the tool requires: the policy's own value, else what the route enforces.
     permission: Optional[str] = None
     feature: Optional[str] = None
+    # The route requires organization_id: left out of input_schema, the invoker sends the caller's.
+    needs_org: bool = False
 
 
 def fastapi_app(app):
@@ -294,6 +298,10 @@ def build_route_tool(route: APIRoute, policy: RoutePolicy) -> RouteTool:
     name = policy.name or default_tool_name(route.unique_id)
     if not _TOOL_NAME_OK.match(name):
         raise ValueError(f"{route.unique_id}: tool name {name!r} must be letters, digits, _ or - (max 64)")
+    needs_org = ORG_PARAM in required
+    if needs_org:
+        properties.pop(ORG_PARAM, None)
+        required = [r for r in required if r != ORG_PARAM]
     schema: Dict[str, Any] = {"type": "object", "properties": properties}
     if required:
         schema["required"] = sorted(set(required))
@@ -304,6 +312,7 @@ def build_route_tool(route: APIRoute, policy: RoutePolicy) -> RouteTool:
         path=route.path_format, policy=policy, input_schema=schema, path_params=tuple(path_params),
         query_params=tuple(query_params), body_fields=body_fields, has_body=has_body,
         permission=policy.permission or enforced_permission, feature=policy.feature or enforced_feature,
+        needs_org=needs_org,
     )
 
 

@@ -45,15 +45,18 @@ async def telegram_to_chat(
     reply_markup: Optional[Dict[str, Any]] = None,
     *,
     market: bool = False,
+    html: bool = False,
 ) -> Optional[int]:
     """A message to a Telegram chat through the Aicser bot (or dedicated Market bot when ``market=True``). Returns the
-    sent message's id, or None when the bot isn't set up or Telegram refused."""
+    sent message's id, or None when the bot isn't set up or Telegram refused. ``html``: Telegram's HTML, sent whole (a
+    cut could split a tag), so the caller keeps it short enough."""
     token = _bot_token(market=market)
     if not token or not chat_id:
         return None
     async with aiohttp.ClientSession() as session:
         async with session.post(f"https://api.telegram.org/bot{token}/sendMessage",
-                                json={"chat_id": chat_id, "text": text[:4000], "disable_web_page_preview": True,
+                                json={"chat_id": chat_id, "text": text if html else text[:4000], "disable_web_page_preview": True,
+                                      **({"parse_mode": "HTML"} if html else {}),
                                       **({"reply_markup": reply_markup} if reply_markup else {})},
                                 timeout=aiohttp.ClientTimeout(total=15)) as resp:
             if resp.status >= 400:
@@ -89,7 +92,8 @@ async def telegram_photo_to_chat(
     return True
 
 
-async def telegram_to_user(user_id: Any, text: str, reply_markup: Optional[Dict[str, Any]] = None) -> bool:
+async def telegram_to_user(user_id: Any, text: str, reply_markup: Optional[Dict[str, Any]] = None, *,
+                           html: bool = False) -> bool:
     """To a person's linked Telegram chat through the Aicser bot, optionally with buttons (Bot API reply_markup).
     False when the bot isn't set up or they haven't linked Telegram."""
     if not _bot_token() or not user_id:
@@ -100,7 +104,7 @@ async def telegram_to_user(user_id: Any, text: str, reply_markup: Optional[Dict[
 
     async with async_session() as db:
         chat_id = (await db.execute(sql("SELECT telegram_chat_id FROM users WHERE id::text = :id"), {"id": str(user_id)})).scalar()
-    return bool(chat_id) and (await telegram_to_chat(chat_id, text, reply_markup)) is not None
+    return bool(chat_id) and (await telegram_to_chat(chat_id, text, reply_markup, **({"html": True} if html else {}))) is not None
 
 
 async def telegram_to_group(organization_id: Optional[str], group_id: Any, text: str) -> bool:
