@@ -123,7 +123,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Build and push EE server
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./server
           file: ./server/Dockerfile.prod
@@ -138,7 +138,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=server-ee
 
       - name: Build and push EE client
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./client
           file: ./client/Dockerfile.prod
@@ -162,7 +162,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=client-ee
 
       - name: Build and push voice transcription (Whisper)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./deploy/whisper
           push: true
