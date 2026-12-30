@@ -10805,7 +10805,7 @@
     "enterprise_only_second_approver": "Persetujuan kedua tersedia dengan paket Enterprise.",
     "enterprise_only_audit": "Ekspor, SIEM, dan riwayat lengkap tersedia dengan paket Enterprise. Tim menampilkan 90 hari terakhir.",
     "notif_digest_title": "Ringkasan pagi",
-    "notif_digest_desc_short": "Email setiap pagi berisi hal yang menunggu Anda di Pekerjaan saya (hanya jika ada).",
+    "notif_digest_desc_short": "Setiap pagi, apa yang menunggu Anda di Pekerjaan saya, lewat email dan aplikasi chat pilihan Anda, seperti Telegram (hanya bila ada).",
     "team_transfer_tooltip": "Alihkan kepemilikan",
     "team_transfer_title": "Jadikan {name} pemilik?",
     "team_transfer_body": "Organisasi hanya memiliki satu pemilik. Pemilik mendapat kendali penuh, termasuk atas penagihan dan penghapusan organisasi; Anda akan menjadi admin. Hanya pemilik baru yang dapat mengembalikan kepemilikan kepada Anda.",

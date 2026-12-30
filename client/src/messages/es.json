@@ -10805,7 +10805,7 @@
     "enterprise_only_second_approver": "Un segundo aprobador viene con el plan Enterprise.",
     "enterprise_only_audit": "La exportación, SIEM y el historial completo vienen con el plan Enterprise. El equipo muestra los últimos 90 días.",
     "notif_digest_title": "Resumen matutino",
-    "notif_digest_desc_short": "Un correo cada mañana con lo que tienes pendiente en Mi trabajo (solo si hay algo).",
+    "notif_digest_desc_short": "Cada mañana, lo que te espera en Mi trabajo, por correo y en las apps de chat que elegiste, como Telegram (solo cuando hay algo).",
     "team_transfer_tooltip": "Transferir propiedad",
     "team_transfer_title": "¿Quieres que {name} sea el propietario?",
     "team_transfer_body": "Una organización solo puede tener un propietario. Tiene control total, incluida la facturación y la eliminación de la organización; tú pasarás a ser administrador. Solo el nuevo propietario puede devolverte la propiedad.",

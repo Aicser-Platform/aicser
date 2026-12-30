@@ -10805,7 +10805,7 @@
     "enterprise_only_second_approver": "Người phê duyệt thứ hai đi kèm với gói Enterprise.",
     "enterprise_only_audit": "Xuất, SIEM và toàn bộ lịch sử đi kèm với gói Enterprise. Nhóm hiển thị 90 ngày gần nhất.",
     "notif_digest_title": "Tóm tắt buổi sáng",
-    "notif_digest_desc_short": "Email mỗi sáng liệt kê những việc đang chờ bạn trong Công việc của tôi (chỉ gửi khi có việc).",
+    "notif_digest_desc_short": "Mỗi sáng, những việc đang chờ bạn trong Việc của tôi, qua email và ứng dụng chat bạn chọn, như Telegram (chỉ khi có việc).",
     "team_transfer_tooltip": "Chuyển quyền sở hữu",
     "team_transfer_title": "Đặt {name} làm chủ sở hữu?",
     "team_transfer_body": "Mỗi tổ chức chỉ có một chủ sở hữu. Người này có toàn quyền, bao gồm quản lý thanh toán và xóa tổ chức; bạn sẽ trở thành quản trị viên. Chỉ chủ sở hữu mới có thể chuyển lại quyền cho bạn.",

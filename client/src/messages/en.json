@@ -10805,7 +10805,7 @@
     "enterprise_only_second_approver": "A second approver comes with the Enterprise plan.",
     "enterprise_only_audit": "Export, SIEM and full history come with the Enterprise plan. Team shows the last 90 days.",
     "notif_digest_title": "Morning digest",
-    "notif_digest_desc_short": "An email each morning listing what waits for you in My work (only when something does).",
+    "notif_digest_desc_short": "Each morning, what waits for you in My work, by email and on the chat apps you chose, such as Telegram (only when something does).",
     "team_transfer_tooltip": "Transfer ownership",
     "team_transfer_title": "Make {name} the owner?",
     "team_transfer_body": "An organization has one owner. They get full control, including billing and deleting the organization; you become an admin. Only the new owner can hand it back.",

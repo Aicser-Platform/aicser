@@ -10805,7 +10805,7 @@
     "enterprise_only_second_approver": "第二位审批人随企业版计划提供。",
     "enterprise_only_audit": "导出、SIEM 和完整历史记录随企业版计划提供。团队版显示最近 90 天。",
     "notif_digest_title": "早间摘要",
-    "notif_digest_desc_short": "每天早上发送一封邮件，列出“我的工作”中待你处理的事项（有待办事项时才发送）。",
+    "notif_digest_desc_short": "每天早上，通过电子邮件和你选择的聊天应用（如 Telegram）告诉你“我的工作”里等你处理的事（有事才发）。",
     "team_transfer_tooltip": "转让所有权",
     "team_transfer_title": "将所有者设为 {name}？",
     "team_transfer_body": "一个组织只能有一位所有者。所有者拥有完整控制权，包括管理账单和删除组织；你将成为管理员。只有新所有者可以转回所有权。",

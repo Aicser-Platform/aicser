@@ -1,5 +1,6 @@
-"""The morning digest: an email listing what waits for a person in My work (approvals, reviews,
-agents' questions, mentions, reminders), for people who turned it on. Nothing is sent when nothing waits."""
+"""The morning digest: what waits for a person in My work (approvals, reviews, agents' questions, mentions,
+reminders), for people who turned it on: by email, and on the chat apps they chose (Telegram first) where the
+edition has them. Nothing is sent when nothing waits."""
 
 from __future__ import annotations
 
@@ -32,7 +33,7 @@ async def send_digests() -> Dict[str, Any]:
     for user_id, email in rows:
         try:
             prefs = await load_notification_prefs_merged(str(user_id))
-            if not prefs.get("daily_digest") or not prefs.get("email_notifications", True) or not email:
+            if not prefs.get("daily_digest"):
                 continue
             async with async_session() as db:
                 org = await get_user_organization_id(str(user_id), db)
@@ -43,10 +44,31 @@ async def send_digests() -> Dict[str, Any]:
                 continue
             lines = [f"• {i.title}" + (f" (due {i.due_at[:10]})" if i.due_at else "") for i in needs[:MAX_LINES]]
             more = f"\n…and {len(needs) - MAX_LINES} more." if len(needs) > MAX_LINES else ""
-            await send_transactional_email([email], f"{len(needs)} things wait for you in Aicser",
-                                           "\n".join(lines) + more + f"\n\nOpen My work: {base}/my-work\n\n"
-                                           "You get this because the daily digest is on (Settings › Notifications).")
-            sent += 1
+            reached = False
+            if email and prefs.get("email_notifications", True):
+                await send_transactional_email([email], f"{_things(len(needs))} for you in Aicser",
+                                               "\n".join(lines) + more + f"\n\nOpen My work: {base}/my-work\n\n"
+                                               "You get this because the daily digest is on (Settings › Notifications).")
+                reached = True
+            reached = await _to_chat_apps(user_id, len(needs), "\n".join(lines) + more, f"{base}/my-work") or reached
+            sent += 1 if reached else 0
         except Exception:  # noqa: BLE001 - one person's digest doesn't stop the rest
             logger.warning("digest failed for a user", exc_info=True)
     return {"sent": sent}
+
+
+def _things(count: int) -> str:
+    return "1 thing waits" if count == 1 else f"{count} things wait"
+
+
+async def _to_chat_apps(user_id: str, count: int, lines: str, link: str) -> bool:
+    """The same digest on the chat apps the person chose (EE). False when there are none or the edition has none."""
+    try:
+        from src.modules.agent.channel_chat import to_person
+    except ImportError:
+        return False
+    try:
+        return bool(await to_person(user_id, f"{_things(count)} for you today:\n{lines}\n\nMy work: {link}"))
+    except Exception:  # noqa: BLE001 - the email still went
+        logger.warning("digest not sent to chat apps", exc_info=True)
+        return False

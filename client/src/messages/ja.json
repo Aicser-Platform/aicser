@@ -10805,7 +10805,7 @@
     "enterprise_only_second_approver": "2人目の承認者はEnterpriseプランに含まれます。",
     "enterprise_only_audit": "エクスポート、SIEM、および完全な履歴はEnterpriseプランに含まれます。チームは過去90日間を表示します。",
     "notif_digest_title": "朝のダイジェスト",
-    "notif_digest_desc_short": "「マイワーク」の未対応項目を毎朝メールでお知らせします（項目がある場合のみ）。",
+    "notif_digest_desc_short": "毎朝、マイワークで待っていることを、メールと選んだチャットアプリ（Telegram など）でお知らせします（ある時だけ）。",
     "team_transfer_tooltip": "オーナー権限を譲渡",
     "team_transfer_title": "{name}をオーナーにしますか？",
     "team_transfer_body": "組織のオーナーは1人です。オーナーは請求や組織の削除を含むすべての操作を行えます。あなたは管理者になります。オーナー権限を戻せるのは、新しいオーナーだけです。",

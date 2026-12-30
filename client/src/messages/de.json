@@ -10805,7 +10805,7 @@
     "enterprise_only_second_approver": "Ein zweiter Genehmiger ist im Enterprise-Plan enthalten.",
     "enterprise_only_audit": "Export, SIEM und vollständige Historie sind im Enterprise-Plan enthalten. Team zeigt die letzten 90 Tage.",
     "notif_digest_title": "Morgenübersicht",
-    "notif_digest_desc_short": "Jeden Morgen eine E-Mail mit Ihren anstehenden Aufgaben unter „Meine Arbeit“ (nur, wenn es etwas gibt).",
+    "notif_digest_desc_short": "Jeden Morgen, was in „Meine Arbeit“ auf Sie wartet, per E-Mail und in den gewählten Chat-Apps wie Telegram (nur wenn etwas wartet).",
     "team_transfer_tooltip": "Inhaberschaft übertragen",
     "team_transfer_title": "{name} zum Inhaber machen?",
     "team_transfer_body": "Eine Organisation hat genau einen Inhaber. Diese Person hat die volle Kontrolle, einschließlich Abrechnung und Löschen der Organisation. Sie werden zum Admin. Nur der neue Inhaber kann die Inhaberschaft zurückübertragen.",
