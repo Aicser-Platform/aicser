@@ -21907,6 +21907,7 @@
   "voice": {
     "listening": "Escuchando. Di tu pregunta.",
     "working": "Convirtiendo tu voz a texto…",
+    "preparing": "Preparando la voz en este navegador (una sola vez): {done} de {total} MB",
     "denied": "Permite el micrófono en tu navegador para usar la voz.",
     "unavailable": "La entrada de voz no está disponible ahora. Escribe tu pregunta.",
     "empty": "No te he entendido. Inténtalo de nuevo más cerca del micrófono.",

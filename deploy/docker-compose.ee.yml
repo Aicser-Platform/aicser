@@ -85,30 +85,30 @@ services:
       - "${OLLAMA_PORT:-11434}:11434"
     restart: unless-stopped
 
-  # Voice input fallback: Whisper speech-to-text on this server's CPU (deploy/whisper). Used when the
-  # browser's speech service is missing or turned off; audio stays here and costs no AI credits.
-  # The model (WHISPER_MODEL: tiny, base, small, medium) downloads into the volume once, at first
-  # start (small: ~500 MB, a few minutes); voice falls back to "unavailable" until it's loaded.
-  # Off by default (about 250 MB of memory idle, a 1.5 GB image). Turn on with
-  # COMPOSE_PROFILES=voice plus AISER_STT_URL and AISER_TTS_URL=http://whisper:8000/v1 in deploy/.env.
+  # Voice input on this server's CPU (deploy/whisper): TinyASR for about 75 languages, Khmer and English included,
+  # where the browser can't write voice down itself; audio stays here and costs no AI credits. A language it doesn't
+  # have goes to the AI provider (unless AISER_STT_LOCAL_ONLY=1), or to Whisper when built with WITH_WHISPER=1.
+  # About 300 MB of memory, ready in seconds: the en-km pack is built in.
+  # Off by default. Turn on with COMPOSE_PROFILES=voice plus AISER_STT_URL and AISER_TTS_URL=http://whisper:8000/v1 in deploy/.env.
   whisper:
     profiles: [voice]
     build:
       context: ./whisper
       args:
-        # Krama Khmer ASR (aicser-llm-kh): Khmer speech at CER 6.9% instead of Whisper's ~90%. 0 for a smaller image.
-        KHMER_KRAMA: ${KHMER_KRAMA:-1}
+        TINYASR_PACKS: ${TINYASR_PACKS:-en-km}  # language packs built in; others download on first use
+        WITH_WHISPER: ${WITH_WHISPER:-0}  # 1: Whisper for languages TinyASR doesn't have
+        KHMER_KRAMA: ${KHMER_KRAMA:-0}  # 1: Krama Khmer ASR (adds PyTorch; KHMER_ENGINE=krama)
     image: aiser-ee-whisper
     container_name: aiser-whisper-ee
     environment:
       WHISPER_MODEL: ${WHISPER_MODEL:-large-v3-turbo}
       WHISPER_API_KEY: ${WHISPER_API_KEY:-}
-      KHMER_ENGINE: ${KHMER_ENGINE:-krama}
+      KHMER_ENGINE: ${KHMER_ENGINE:-}
       KH_ASR_BEAM: ${KH_ASR_BEAM:-}
       KH_ASR_KH_WEIGHTS: ${KH_ASR_KH_WEIGHTS:-}
     volumes:
       - whisper_ee_models:/models
-    mem_limit: ${WHISPER_MEMORY:-4g}
+    mem_limit: ${WHISPER_MEMORY:-1g}
     restart: unless-stopped
 
   # Virus scanner for the Telegram safety scan. Off by default (it keeps its virus list in memory: give it 4 GB). Turn on
@@ -251,6 +251,7 @@ services:
       # Voice input on this server (the whisper service, profile "voice"). Empty: the AI provider's
       # audio model hears it instead.
       AISER_STT_URL: ${AISER_STT_URL:-}
+      AISER_STT_LOCAL_ONLY: ${AISER_STT_LOCAL_ONLY:-}
       AISER_STT_API_KEY: ${WHISPER_API_KEY:-}
       # Read aloud with Piper TTS in the same speech service (natural CPU voice instead of the browser's).
       # Empty: native AI TTS instead: AISER_TTS_MODEL, else OpenAI's realtime voice (gpt-realtime-2.1-mini) with

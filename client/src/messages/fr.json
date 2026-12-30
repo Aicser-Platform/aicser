@@ -21907,6 +21907,7 @@
   "voice": {
     "listening": "À l'écoute. Posez votre question.",
     "working": "Conversion de votre voix en texte…",
+    "preparing": "Préparation de la voix dans ce navigateur (une seule fois) : {done} sur {total} Mo",
     "denied": "Autorisez le microphone dans votre navigateur pour utiliser la voix.",
     "unavailable": "La saisie vocale n'est pas disponible pour le moment. Veuillez taper votre question.",
     "empty": "Je n'ai pas compris. Réessayez un peu plus près du microphone.",
