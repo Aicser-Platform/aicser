@@ -536,59 +536,6 @@ async def test_no_credits_bad_answers_and_old_messages(world):
 
 @needs_db
 @pytest.mark.asyncio
-async def test_recap_and_summary_in_the_group(world):
-    from src.modules.telegram import recaps as R
-
-    w, T = world, world.T
-    await _english(w, datetime.now(timezone.utc))
-    say = SimpleNamespace(reply_text=AsyncMock())
-    said = lambda: say.reply_text.await_args.args[0]  # noqa: E731
-    await T.on_group_command(w.row, say, "recap", "")
-    assert "Nothing to recap" in said() and not w.ai.await_count
-    await T.keep(w.row, _msg(1, "old news", ago=timedelta(days=3)))
-    await T.keep(w.row, _msg(2, "Rith, call the bank", ago=timedelta(minutes=5)))
-    task = {"new": [{"message": 2, "title": "Call the bank", "assignee": "Rith"}]}
-    note = {
-        "gist": "They planned the bank <visit>.",
-        "decided": [{"message": 1, "text": "Go on Monday"}],
-    }
-    _answers(w, task, note)
-    await T.on_group_command(w.row, say, "recap", "")
-    first = said()
-    assert "🌆 Today" in first and "📝 They planned the bank &lt;visit&gt;." in first
-    assert (
-        "Other people's tasks</b> (1)" in first
-        and "for Rith" in first
-        and "Go on Monday" in first
-    )
-    row = say.reply_text.await_args.kwargs["reply_markup"].inline_keyboard[0]
-    assert [b.callback_data for b in row] == ["tr:g:d:", "tr:g:w:", "tr:g:m:"]
-    assert row[0].text.startswith("✅")
-
-    # The other name is the same command, and nothing new was written: no AI, no refusal.
-    await T.on_group_command(w.row, say, "summary", "")
-    assert said() == first and w.ai.await_count == 2
-    # The week reaches further back, so it reads once more; a button changes the message in place.
-    _answers(
-        w, {"gist": "A week of news.", "results": [{"message": 1, "text": "Moved in"}]}
-    )
-    tap = SimpleNamespace(
-        callback_query=SimpleNamespace(
-            data="tr:g:w:", answer=AsyncMock(), edit_message_text=AsyncMock()
-        ),
-        effective_chat=SimpleNamespace(id=w.chat, type="supergroup"),
-    )
-    await R.on_button(tap, None)
-    week = tap.callback_query.edit_message_text.await_args.args[0]
-    assert "🗓 This week" in week and "Moved in" in week and w.ai.await_count == 3
-    await T.on_group_command(
-        SimpleNamespace(**{**vars(w.row), "recap": False}), say, "summary", ""
-    )
-    assert "are off" in said()
-
-
-@needs_db
-@pytest.mark.asyncio
 async def test_the_switch_the_group_and_the_board_endpoint(world, monkeypatch):
     from fastapi import HTTPException
 

@@ -243,6 +243,10 @@ services:
       # Scheduled notebook runs (the notebook-runner service); off while the key is empty.
       NOTEBOOK_RUNNER_URL: ${NOTEBOOK_RUNNER_URL:-http://notebook-runner:8200}
       NOTEBOOK_RUNNER_KEY: ${NOTEBOOK_RUNNER_KEY:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+      # Local development: 1 = fetch messages instead of a webhook. Use a test bot, never the live one.
+      TELEGRAM_POLLING: ${TELEGRAM_POLLING:-}
       TELEGRAM_WEBHOOK_URL: ${TELEGRAM_WEBHOOK_URL:-}
       TELEGRAM_MARKET_BOT_TOKEN: ${TELEGRAM_MARKET_BOT_TOKEN:-}
       TELEGRAM_MARKET_BOT_USERNAME: ${TELEGRAM_MARKET_BOT_USERNAME:-}

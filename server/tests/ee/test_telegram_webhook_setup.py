@@ -68,3 +68,31 @@ async def test_updates_that_come_while_the_bot_starts_are_not_lost(monkeypatch):
     with pytest.raises(HTTPException) as later:
         await R.telegram_webhook(AsyncMock())
     assert later.value.status_code == 503  # anything but 2xx: Telegram sends it again
+
+
+def _polled(url):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    return SimpleNamespace(
+        bot=SimpleNamespace(
+            username="testbot",
+            get_webhook_info=AsyncMock(return_value=SimpleNamespace(url=url)),
+        ),
+        updater=SimpleNamespace(
+            running=True, start_polling=AsyncMock(), stop=AsyncMock()
+        ),
+    )
+
+
+@pytest.mark.asyncio
+async def test_polling_never_takes_a_live_bot_offline():
+    from src.modules.telegram.webhook import start_polling, stop_polling
+
+    live, test = _polled("https://api.example.com/hook"), _polled("")
+    assert not await start_polling(live)
+    live.updater.start_polling.assert_not_awaited()
+    assert await start_polling(test)
+    test.updater.start_polling.assert_awaited_once()
+    await stop_polling(test)
+    test.updater.stop.assert_awaited_once()
