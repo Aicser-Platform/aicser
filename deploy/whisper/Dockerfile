@@ -1,16 +1,22 @@
-# AicserAI speech (optional): speech to text with Whisper (large-v3-turbo) + Moonshine live preview on CPU,
-# optional Khmer ASR, and text to speech with Piper TTS (default, lightweight CPU) + optional VoxCPM2 for Khmer.
+# AicserAI speech (optional): speech to text with TinyASR (about 75 languages, Khmer and English included, CPU, ~30 MB a
+# language pack) and text to speech with Piper TTS (lightweight CPU), plus optional engines below.
 # Start with `make ee-voice` (STT + Piper TTS) or `make -C deploy aicser-ai-speech-up` (Khmer + VoxCPM2).
 #
 # Build arguments:
-#   KHMER_ASR=Thareah/Tha-ASR   a Whisper fine-tune for Khmer (Transformers format, MIT), converted here to the
-#                               CTranslate2 format faster-whisper reads; the converter stays in the build stage
-#   KHMER_KRAMA=1               Krama Khmer ASR (aicser-llm-kh, khmer/): the best Khmer recogniser measured (CER 6.9% vs
-#                               ~90% for Whisper); adds CPU PyTorch. Turn on with KHMER_ENGINE=krama at run time.
+#   TINYASR_PACKS=en-km         language packs built into the image (checked by SHA-256; space-separated, "" for none):
+#                               no download at run time, also air-gapped. Others download on first use unless
+#                               TINYASR_DOWNLOAD=0.
+#   WITH_WHISPER=1              Whisper (large-v3-turbo) + Moonshine, for languages TinyASR doesn't have
+#   KHMER_ASR=Thareah/Tha-ASR   a Whisper fine-tune for Khmer (needs WITH_WHISPER=1), converted at build time
+#   KHMER_KRAMA=1               Krama Khmer ASR (aicser-llm-kh, khmer/); adds CPU PyTorch. KHMER_ENGINE=krama at run time.
 #   WITH_TTS=1                  VoxCPM2 text to speech for Khmer (Apache-2.0; adds PyTorch, ~1 GB).
-#                               Piper TTS is always included for lightweight CPU TTS.
 #   TORCH_INDEX=https://download.pytorch.org/whl/cpu   (or a CUDA index for a GPU host)
 ARG KHMER_ASR=""
+
+FROM rust:1.95-slim-bookworm AS tinyasr
+WORKDIR /src
+COPY tinyasr-src ./
+RUN cargo rustc --release --lib --features c-api --crate-type cdylib && cp target/release/libtinyasr.so /libtinyasr.so
 
 FROM python:3.11-slim-bookworm AS khmer
 ARG KHMER_ASR
@@ -26,6 +32,8 @@ FROM python:3.11-slim-bookworm
 ARG KHMER_ASR
 ARG WITH_TTS=0
 ARG KHMER_KRAMA=0
+ARG WITH_WHISPER=0
+ARG TINYASR_PACKS=en-km
 ARG TORCH_INDEX=https://download.pytorch.org/whl/cpu
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -33,8 +41,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     HF_HOME=/models
 
 WORKDIR /app
-COPY requirements.txt requirements-tts.txt requirements-khmer.txt ./
+COPY requirements.txt requirements-whisper.txt requirements-tts.txt requirements-khmer.txt ./
 RUN pip install --no-cache-dir -r requirements.txt \
+ && if [ "$WITH_WHISPER" = "1" ] || [ -n "$KHMER_ASR" ]; then pip install --no-cache-dir -r requirements-whisper.txt ; fi \
  && if [ "$WITH_TTS" = "1" ]; then \
       pip install --no-cache-dir --index-url "$TORCH_INDEX" torch torchaudio \
    && pip install --no-cache-dir -r requirements-tts.txt ; fi \
@@ -46,6 +55,9 @@ RUN pip install --no-cache-dir -r requirements.txt \
 COPY --from=khmer /out /opt/aicser-ai
 # The converted Khmer model, when one was built in; empty otherwise (Whisper alone).
 ENV KHMER_MODEL=${KHMER_ASR:+/opt/aicser-ai/khmer-asr}
+COPY --from=tinyasr /libtinyasr.so /usr/local/lib/libtinyasr.so
+COPY tinyasr_engine.py ./
+RUN if [ -n "$TINYASR_PACKS" ]; then python tinyasr_engine.py /opt/tinyasr $TINYASR_PACKS ; fi
 COPY app.py ./
 COPY khmer ./khmer
 

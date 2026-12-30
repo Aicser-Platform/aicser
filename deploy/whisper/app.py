@@ -1,20 +1,20 @@
-"""AicserAI speech: speech to text (faster-whisper large-v3-turbo + Moonshine live preview, with optional Khmer model)
-and text to speech (Piper TTS lightweight CPU default + optional VoxCPM2 for Khmer), on this install.
+"""AicserAI speech: speech to text and text to speech on this install, so audio never leaves it.
 
-OpenAI-compatible routes, so the app server talks to it like any speech API, and audio never leaves the install:
+OpenAI-compatible routes, so the app server talks to it like any speech API:
 
-- POST /v1/audio/transcriptions   faster-whisper (MIT). WHISPER_MODEL (default: large-v3-turbo) for the final
-  text, Moonshine (or WHISPER_PREVIEW_MODEL) for fast live words while someone is still speaking. With KHMER_MODEL
-  set (a Whisper fine-tune in CTranslate2 format, e.g. Tha-ASR converted at build time), Khmer speech — asked for
-  with language=km, or detected — is transcribed with it.
-- POST /v1/audio/speech           Piper TTS (MIT, fast CPU ONNX) for general speech, and optional VoxCPM2
-  (Apache-2.0, built with WITH_TTS=1) when Khmer text is detected. WAV out.
+- POST /v1/audio/transcriptions   TinyASR (tinyasr_engine.py) for its ~75 languages, the final text and live words
+  alike, the spoken language detected when none is asked for. A language it doesn't have: Whisper when the image was
+  built with WITH_WHISPER=1, else 422 so the app server can use another way. Optional Khmer engines take Khmer when
+  asked for: KHMER_ENGINE=krama (built with KHMER_KRAMA=1) or KHMER_MODEL (a Whisper fine-tune).
+- POST /v1/audio/speech           Piper TTS (fast CPU) for general speech, and optional VoxCPM2 (built with
+  WITH_TTS=1) when Khmer text is detected. WAV out.
 """
 
 from __future__ import annotations
 
 import hmac
 import io
+import json
 import logging
 import os
 import re
@@ -22,11 +22,21 @@ import tempfile
 import threading
 import wave
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import Body, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import Response
 
+# tinyasr (default): TinyASR for every language it has; whisper: Whisper (and Moonshine) only, as before.
+ENGINE = os.getenv("ASR_ENGINE", "tinyasr").strip().lower()
+TINYASR_LIB = os.getenv("TINYASR_LIB", "/usr/local/lib/libtinyasr.so")
+TINYASR_BUNDLED = os.getenv("TINYASR_BUNDLED", "/opt/tinyasr")  # packs built into the image
+TINYASR_HOME = os.getenv("TINYASR_HOME", os.path.join(os.getenv("HF_HOME", "/models"), "tinyasr"))
+TINYASR_DOWNLOAD = os.getenv("TINYASR_DOWNLOAD", "1") != "0"  # 0: only the packs built in (air-gapped)
+TINYASR_LANGUAGES = [x for x in os.getenv("TINYASR_LANGUAGES", "").replace(" ", "").split(",") if x]  # "": all
+TINYASR_PRELOAD = [x for x in os.getenv("TINYASR_PRELOAD", "en-km").replace(" ", "").split(",") if x]
+TINYASR_THREADS = int(os.getenv("TINYASR_THREADS", str(min(4, os.cpu_count() or 1))))
+TINYASR_MAX_PACKS = int(os.getenv("TINYASR_MAX_PACKS", "2"))
 MODEL = os.getenv("WHISPER_MODEL", "large-v3-turbo")
 PREVIEW_MODEL = os.getenv("WHISPER_PREVIEW_MODEL", "moonshine/tiny")
 PREVIEW_FALLBACK_MODEL = os.getenv("WHISPER_PREVIEW_FALLBACK_MODEL", "base")
@@ -68,6 +78,8 @@ _tts: Dict[str, Any] = {}
 _tts_lock = threading.Lock()
 _piper: Dict[str, Any] = {}
 _piper_lock = threading.Lock()
+_tiny: Dict[str, Any] = {}
+_tiny_lock = threading.Lock()
 
 
 def _check_key(authorization: str) -> None:
@@ -88,6 +100,44 @@ def _get_model(name: str = MODEL, compute_type: str = COMPUTE_TYPE):
 
             _models[name] = WhisperModel(name, device=DEVICE, compute_type=compute_type)
         return _models[name]
+
+
+def _tinyasr():
+    """The TinyASR engine, or None when it's off or this image has no library for it."""
+    if ENGINE != "tinyasr":
+        return None
+    if "engine" not in _tiny:
+        with _tiny_lock:
+            if "engine" not in _tiny:
+                engine = None
+                if os.path.exists(TINYASR_LIB):
+                    import tinyasr_engine as T
+
+                    bundled = Path(TINYASR_BUNDLED) if os.path.isdir(TINYASR_BUNDLED) else None
+                    files = T.Files(Path(TINYASR_HOME), bundled, TINYASR_DOWNLOAD)
+                    engine = T.TinyASR(TINYASR_LIB, files, TINYASR_THREADS, TINYASR_MAX_PACKS, TINYASR_LANGUAGES)
+                _tiny["engine"] = engine
+    return _tiny["engine"]
+
+
+def _whisper_installed() -> bool:
+    try:
+        import faster_whisper  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def _words(words: str, prompt: str) -> List[str]:
+    """Words that may be said: the JSON list the app server sends, else its Whisper prompt ("A, B, C.")."""
+    if words:
+        try:
+            parsed = json.loads(words)
+            if isinstance(parsed, list):
+                return [str(w) for w in parsed if isinstance(w, str)][:500]
+        except ValueError:
+            pass
+    return [w.strip() for w in prompt.strip().rstrip(".").split(",") if w.strip()][:500]
 
 
 def _language(requested: str) -> Optional[str]:
@@ -150,14 +200,22 @@ def _detect(path: str) -> tuple:
 
 
 def _preload_all() -> None:
-    if not _moonshine_available():
-        _get_model(PREVIEW_FALLBACK_MODEL if PREVIEW_MODEL.startswith("moonshine") else PREVIEW_MODEL)
-    _get_model(MODEL)
+    engine = _tinyasr()
+    if engine is not None:
+        try:
+            engine.preload(TINYASR_PRELOAD)
+        except Exception as exc:  # noqa: BLE001 - loaded again on first use
+            logging.getLogger(__name__).warning("TinyASR preload: %s", exc)
     if KHMER_MODEL == KRAMA:
         from khmer import backend
 
         backend.warm()
-    elif KHMER_MODEL:
+    if engine is not None or not _whisper_installed():
+        return
+    if not _moonshine_available():
+        _get_model(PREVIEW_FALLBACK_MODEL if PREVIEW_MODEL.startswith("moonshine") else PREVIEW_MODEL)
+    _get_model(MODEL)
+    if KHMER_MODEL and KHMER_MODEL != KRAMA:
         _get_model(KHMER_MODEL, KHMER_COMPUTE_TYPE)
 
 
@@ -204,7 +262,10 @@ def _any_tts_available() -> bool:
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "model": MODEL, "preview_model": PREVIEW_MODEL if _moonshine_available() else PREVIEW_FALLBACK_MODEL,
+    engine = _tinyasr()
+    return {"status": "ok",
+            "tinyasr": engine is not None, "tinyasr_loaded": engine.loaded() if engine else [],
+            "whisper": _whisper_installed(), "model": MODEL, "preview_model": PREVIEW_MODEL if _moonshine_available() else PREVIEW_FALLBACK_MODEL,
             "moonshine": _moonshine_available(),
             "loaded": MODEL in _models,
             "preview_loaded": _moonshine_available() or PREVIEW_FALLBACK_MODEL in _models or PREVIEW_MODEL in _models,
@@ -219,7 +280,9 @@ def health() -> dict:
 
 @app.get("/v1/models")
 def models() -> dict:
-    ids = [MODEL, PREVIEW_MODEL if _moonshine_available() else PREVIEW_FALLBACK_MODEL]
+    ids = ["tinyasr"] if _tinyasr() is not None else []
+    if _whisper_installed():
+        ids += [MODEL, PREVIEW_MODEL if _moonshine_available() else PREVIEW_FALLBACK_MODEL]
     if KHMER_MODEL:
         ids.append(KHMER_MODEL)
     if _piper_available():
@@ -239,6 +302,7 @@ def transcribe(
     model: str = Form(""),  # "preview": the fast model; anything else: WHISPER_MODEL (or the Khmer model)
     language: str = Form(""),
     prompt: str = Form(""),  # words that may be said (names, products, field names): spelled the way they're written
+    words: str = Form(""),  # the same words as a JSON list, for TinyASR
     authorization: str = Header(""),
 ) -> dict:
     _check_key(authorization)
@@ -249,6 +313,19 @@ def transcribe(
         return {"text": ""}
     requested = _language(language)
     preview = model == "preview"
+    khmer_engine = bool(KHMER_MODEL) and requested == "km"
+    engine = _tinyasr()
+    if engine is not None and not khmer_engine and (requested is None or engine.covers(requested)):
+        import tinyasr_engine as T
+
+        try:
+            text, heard = engine.transcribe(T.audio_chunks(data), requested, _words(words, prompt), preview)
+        except Exception as exc:  # noqa: BLE001 - said plainly; the app server decides what to do next
+            logging.getLogger(__name__).warning("TinyASR: %s", exc)
+            raise HTTPException(status_code=500, detail="Speech to text failed.") from exc
+        return {"text": text, "language": heard or requested, "model": "tinyasr"}
+    if not khmer_engine and not _whisper_installed():
+        raise HTTPException(status_code=422, detail="No voice for this language here.")
     with tempfile.NamedTemporaryFile(suffix=os.path.splitext(file.filename or "")[1] or ".wav") as tmp:
         tmp.write(data)
         tmp.flush()
