@@ -59,6 +59,12 @@ def crm(monkeypatch):
         return row
 
     store = _Store()
+    from src.modules.apps import work
+
+    async def no_email(uid):
+        return None
+
+    monkeypatch.setattr(work, "email_of", no_email)  # nobody to remind unless a test says so
     monkeypatch.setattr(C, "_app", get_app)
     monkeypatch.setattr(C, "STORE", store)
     monkeypatch.setattr(R, "list_records", list_records)
@@ -146,3 +152,36 @@ async def test_a_link_that_is_not_ours_falls_through(crm):
 
 def test_khmer_wording_for_khmer_users():
     assert C.words("km")["share"] == C.WORDS["km"]["share"] and C.words("en-US") == C.WORDS["en"]
+
+
+@pytest.mark.asyncio
+async def test_a_campaign_lead_reminds_the_owner_once(crm, monkeypatch):
+    from src.modules.apps import work
+
+    calls = []
+
+    async def email_of(uid):
+        return "owner@shop.kh"
+
+    async def add_reminders(app, entity, record, to, title, text, **kw):
+        calls.append((entity, to, title, kw.get("email")))
+        return ["w1"]
+
+    monkeypatch.setattr(work, "email_of", email_of)
+    monkeypatch.setattr(work, "add_reminders", add_reminders)
+    code = C.campaign_code(APP_ID, "fair")
+    await C.on_campaign_start(SimpleNamespace(message=_Msg(_user())), None, code)
+    await C.on_campaign_start(SimpleNamespace(message=_Msg(_user())), None, code)
+    await C.on_contact(SimpleNamespace(message=_Msg(_user(), contact=SimpleNamespace(user_id=42, phone_number="+85512345678"))), None)
+    assert calls == [("leads", ["owner@shop.kh"], "Call Sokha", False)]
+
+
+@pytest.mark.asyncio
+async def test_joining_a_group_reminds_nobody(crm, monkeypatch):
+    from src.modules.apps import work
+
+    async def boom(*a, **k):
+        raise AssertionError("no reminder for a join")
+
+    monkeypatch.setattr(work, "add_reminders", boom)
+    assert (await C.add_lead(APP_ID, _user(), how="Joined"))["added"]
