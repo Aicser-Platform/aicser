@@ -118,6 +118,50 @@ async def test_live_preview_asks_whisper_for_its_fast_model(monkeypatch):
     assert models == [True, False]
 
 
+@pytest.mark.asyncio
+async def test_the_speech_service_gets_the_words_as_a_list(monkeypatch):
+    import httpx
+
+    bodies = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append(request.content.decode("utf-8", "replace"))
+        return httpx.Response(200, json={"text": "Angkor Mart"})
+
+    _whisper(monkeypatch, handler)
+    await MI._transcribe_audio(WAV, "audio/wav", raise_on_failure=True, vocabulary=["Angkor Mart", "សុខា"])
+    assert 'name="words"\r\n\r\n["Angkor Mart", "សុខា"]' in bodies[0]
+    assert 'name="prompt"\r\n\r\nAngkor Mart, សុខា.' in bodies[0]
+
+
+@pytest.mark.asyncio
+async def test_a_language_the_speech_service_lacks_goes_to_the_ai_provider_and_is_paid_for(monkeypatch):
+    import httpx
+
+    _whisper(monkeypatch, lambda _request: httpx.Response(422, json={"detail": "No voice for this language here."}))
+    provider = _Service({"success": True, "content": " habari "})
+    monkeypatch.delenv("AISER_STT_LOCAL_ONLY", raising=False)
+    MI.heard_by_provider.set(False)
+    assert await MI._transcribe_audio(WAV, "audio/wav", provider, raise_on_failure=True, language="sw") == "habari"
+    assert MI.heard_by_provider.get() is True
+    # Live words would each be a paid call: none, and the final text still comes.
+    MI.heard_by_provider.set(False)
+    assert await MI._transcribe_audio(WAV, "audio/wav", provider, raise_on_failure=True, preview=True) == ""
+    assert MI.heard_by_provider.get() is False
+
+
+@pytest.mark.asyncio
+async def test_an_install_that_keeps_sound_local_never_sends_it_out(monkeypatch):
+    import httpx
+
+    _whisper(monkeypatch, lambda _request: httpx.Response(422))
+    monkeypatch.setenv("AISER_STT_LOCAL_ONLY", "1")
+    leak = _Service({"success": True, "content": "leaked to the cloud"})
+    with pytest.raises(MI.NoLocalLanguage):
+        await MI._transcribe_audio(WAV, "audio/wav", leak, raise_on_failure=True, language="sw")
+    assert await MI._transcribe_audio(WAV, "audio/wav", leak, language="sw") == ""
+
+
 def _stub_pricing(monkeypatch):
     """Credit checks live in the EE pricing module; with no organization they aren't called."""
     import src.modules.pricing.usage_tracker as usage
