@@ -18105,6 +18105,8 @@
     "limits_hint": "Límites para esta app. Al superar el límite de registros, se rechazan los nuevos; al superar el límite de IA, los campos y las acciones de IA esperan hasta el mes siguiente.",
     "assistants_access": "Ask y asistentes",
     "assistants_access_hint": "Ask y los asistentes pueden leer y trabajar en esta app en nombre de quien pregunta, solo con sus propios permisos. Desactívalo para dejarlos fuera.",
+    "access_owner": "Propietario",
+    "access_owner_hint": "Transfiere la propiedad para cambiar el rol del propietario",
     "brief_research": "Investigar empresa",
     "brief_again": "Investigar de nuevo",
     "brief_working": "Leyendo fuentes públicas…",

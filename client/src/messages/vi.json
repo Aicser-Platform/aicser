@@ -18105,6 +18105,8 @@
     "limits_hint": "Giới hạn cho ứng dụng này. Khi vượt giới hạn bản ghi, không thể thêm bản ghi mới; khi vượt giới hạn AI, các trường và thao tác AI sẽ tạm dừng đến tháng sau.",
     "assistants_access": "Ask và trợ lý",
     "assistants_access_hint": "Ask và trợ lý có thể đọc và làm việc trong ứng dụng này thay người hỏi, trong phạm vi quyền của chính người đó. Tắt để không cho họ dùng.",
+    "access_owner": "Chủ sở hữu",
+    "access_owner_hint": "Chuyển quyền sở hữu để đổi vai trò của chủ sở hữu",
     "brief_research": "Tìm hiểu công ty",
     "brief_again": "Tìm hiểu lại",
     "brief_working": "Đang đọc nguồn công khai…",

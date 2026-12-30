@@ -18105,6 +18105,8 @@
     "limits_hint": "Batas untuk aplikasi ini. Jika batas jumlah data terlampaui, data baru akan ditolak. Jika batas AI terlampaui, field dan tindakan AI akan tertunda hingga bulan depan.",
     "assistants_access": "Ask dan asisten",
     "assistants_access_hint": "Ask dan asisten dapat membaca dan bekerja di aplikasi ini atas nama orang yang bertanya, sebatas akses orang itu sendiri. Matikan agar mereka tidak masuk.",
+    "access_owner": "Pemilik",
+    "access_owner_hint": "Alihkan kepemilikan untuk mengubah peran pemilik",
     "brief_research": "Riset perusahaan",
     "brief_again": "Riset lagi",
     "brief_working": "Membaca sumber publik…",

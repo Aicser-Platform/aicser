@@ -18105,6 +18105,8 @@
     "limits_hint": "このアプリの上限です。レコード数の上限を超えると新しいレコードは拒否され、AI利用上限を超えるとAIフィールドとAIアクションは翌月まで保留されます。",
     "assistants_access": "Askとアシスタント",
     "assistants_access_hint": "Askとアシスタントは、質問した人の代わりに、その人自身の権限の範囲でこのアプリを読み、作業できます。オフにすると使えなくなります。",
+    "access_owner": "オーナー",
+    "access_owner_hint": "オーナーの役割を変えるには、所有権を移してください",
     "brief_research": "会社を調べる",
     "brief_again": "もう一度調べる",
     "brief_working": "公開情報を読んでいます…",

@@ -18105,6 +18105,8 @@
     "limits_hint": "此应用的使用上限。达到记录数上限后将无法新增记录；达到 AI 使用上限后，AI 字段和 AI 操作将暂停，直至下个月。",
     "assistants_access": "Ask 和助手",
     "assistants_access_hint": "Ask 和助手可以代表提问的人读取并处理此应用，仅限此人自己的权限。关闭后它们将无法使用。",
+    "access_owner": "所有者",
+    "access_owner_hint": "转移所有权以更改所有者的角色",
     "brief_research": "调研公司",
     "brief_again": "重新调研",
     "brief_working": "正在阅读公开来源…",

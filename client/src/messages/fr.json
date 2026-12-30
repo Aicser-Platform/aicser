@@ -18105,6 +18105,8 @@
     "limits_hint": "Plafonds de cette application. Au-delà de la limite d’enregistrements, les nouveaux enregistrements sont refusés ; au-delà de la limite d’IA, les champs et actions IA sont suspendus jusqu’au mois prochain.",
     "assistants_access": "Ask et assistants",
     "assistants_access_hint": "Ask et les assistants peuvent lire et travailler dans cette application au nom de la personne qui demande, avec ses seuls droits. Désactivez pour les en tenir à l’écart.",
+    "access_owner": "Propriétaire",
+    "access_owner_hint": "Transférez la propriété pour changer le rôle du propriétaire",
     "brief_research": "Rechercher l’entreprise",
     "brief_again": "Rechercher à nouveau",
     "brief_working": "Lecture des sources publiques…",

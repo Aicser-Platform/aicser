@@ -18105,6 +18105,8 @@
     "limits_hint": "Caps for this app. Past the records limit, new records are refused; past the AI limit, AI fields and AI actions wait until next month.",
     "assistants_access": "Ask and assistants",
     "assistants_access_hint": "Ask and assistants can read and work in this app as the person asking, within that person's own access. Turn off to keep them out of it.",
+    "access_owner": "Owner",
+    "access_owner_hint": "Transfer ownership to change the owner's role",
     "brief_research": "Research company",
     "brief_again": "Research again",
     "brief_working": "Reading public sources…",
