@@ -107,6 +107,11 @@ def in_process_identity(token: str) -> Iterator[None]:
         _IN_PROCESS_TOKEN.reset(reset)
 
 
+def acting_for_person() -> bool:
+    """True while an assistant (Ask, an agent run, an automation) is calling routes as the person."""
+    return _IN_PROCESS_TOKEN.get() is not None
+
+
 def in_process_payload(token: str) -> Optional[dict]:
     """The delegated payload when ``token`` is the one the invoker is presenting right now, else None."""
     if not token or _IN_PROCESS_TOKEN.get() != token:
