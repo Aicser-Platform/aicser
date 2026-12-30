@@ -75,11 +75,13 @@ def crm(monkeypatch):
 
 def test_campaign_codes_fit_telegram_and_cannot_be_forged():
     code = C.campaign_code(APP_ID, "New Year promo 2027!")
-    assert len(code) <= 64 and code.startswith("c_")
-    assert C.read_campaign(code) == (APP_ID, "New-Year-promo-2027")
+    assert len(C.campaign_code(APP_ID, "x" * 60, remind=True)) <= 64 and code.startswith("c_")
+    assert C.read_campaign(code) == (APP_ID, "New-Year-promo-2027", False)
+    assert C.read_campaign(C.campaign_code(APP_ID, "fair", remind=True)) == (APP_ID, "fair", True)
     other = C.campaign_code("11111111-2222-4333-8444-555555555555", "New-Year-promo-2027")
     assert C.read_campaign(code[:24] + other[24:32] + code[32:]) is None
     assert C.read_campaign(code[:-1] + "x") is None
+    assert C.read_campaign(code[:32] + "r" + code[33:]) is None  # the reminder choice can't be switched on by hand
     assert C.read_campaign("c_short") is None and C.read_campaign("s_shop") is None
 
 
@@ -169,9 +171,10 @@ async def test_a_campaign_lead_reminds_the_owner_once(crm, monkeypatch):
 
     monkeypatch.setattr(work, "email_of", email_of)
     monkeypatch.setattr(work, "add_reminders", add_reminders)
-    code = C.campaign_code(APP_ID, "fair")
+    code = C.campaign_code(APP_ID, "fair", remind=True)
     await C.on_campaign_start(SimpleNamespace(message=_Msg(_user())), None, code)
     await C.on_campaign_start(SimpleNamespace(message=_Msg(_user())), None, code)
+    await C.on_campaign_start(SimpleNamespace(message=_Msg(_user(7, first="Dara"))), None, C.campaign_code(APP_ID, "quiet"))
     await C.on_contact(SimpleNamespace(message=_Msg(_user(), contact=SimpleNamespace(user_id=42, phone_number="+85512345678"))), None)
     assert calls == [("leads", ["owner@shop.kh"], "Call Sokha", False)]
 
@@ -222,3 +225,32 @@ async def test_business_capture_is_off_until_chosen(crm, monkeypatch):
     monkeypatch.setattr(C, "business_app", off)
     assert await C.from_business("o1", "Dara", SimpleNamespace(from_user=_user(), text="Hi", caption=None)) is None
     assert crm.rows["leads"] == []
+
+
+def _group(**kw):
+    return SimpleNamespace(status="on", internal=False, capture_app_id=APP_ID, capture_as="lead", title="Shop", **kw)
+
+
+@pytest.mark.asyncio
+async def test_a_partners_group_adds_contacts_and_a_team_group_adds_nobody(crm, monkeypatch):
+    rows = {"g": _group()}
+
+    async def find(chat_id):
+        return rows["g"]
+
+    monkeypatch.setattr("src.modules.telegram.groups.find", find)
+    m = lambda status: SimpleNamespace(status=status, is_member=False)  # noqa: E731
+    joined = lambda u: SimpleNamespace(chat_member=SimpleNamespace(  # noqa: E731
+        chat=SimpleNamespace(id=1), old_chat_member=m("left"), invite_link=None,
+        new_chat_member=SimpleNamespace(status="member", is_member=True, user=u)))
+    rows["g"] = _group()
+    rows["g"].capture_as = "contact"
+    await C.on_member(joined(_user(1, first="Partner")), None)
+    assert crm.rows["contacts"][0]["role"] == "Partner" and crm.rows["leads"] == []
+    rows["g"] = _group()
+    rows["g"].internal = True
+    await C.on_member(joined(_user(2, first="Colleague")), None)
+    assert len(crm.rows["contacts"]) == 1 and crm.rows["leads"] == []
+    rows["g"] = _group()
+    await C.on_member(joined(_user(3, first="Customer")), None)
+    assert crm.rows["leads"][0]["name"] == "Customer"

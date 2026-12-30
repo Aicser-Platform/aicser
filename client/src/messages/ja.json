@@ -21859,7 +21859,7 @@
     "capture": "新しいメンバー",
     "capture_off": "新しいメンバーを追加しない",
     "capture_to": "新しいメンバーを{app}に追加",
-    "capture_hint": "参加した人、参加を申請した人はリードになります。Telegramの名前とIDのみを保存します。参加申請の承認は引き続き管理者が行います。",
+    "capture_hint": "参加した人や参加を申請した人は、Telegram の名前と ID だけで追加されます。参加申請は引き続き管理者が承認します。",
     "business_capture": "接続した Telegram Business アカウントにメッセージした顧客",
     "business_capture_hint": "Telegramの名前とIDのみでリードになります。各チャットは1日1回、最初のメッセージとともにレコードに表示されます。",
     "campaign": "キャンペーンリンク",
@@ -21868,7 +21868,11 @@
     "campaign_make": "リンクを作成",
     "campaign_copy": "リンクをコピー",
     "campaign_copied": "リンクをコピーしました",
-    "campaign_copy_failed": "リンクをコピーできませんでした"
+    "campaign_copy_failed": "リンクをコピーできませんでした",
+    "capture_as": "追加する種類",
+    "capture_as_lead": "リード（顧客）",
+    "capture_as_contact": "連絡先（パートナー）",
+    "campaign_remind": "新しいリードごとに電話のリマインダーを作成"
   },
   "people_import": {
     "title": "メンバーを追加",
@@ -23042,7 +23046,15 @@
     "edit_details": "Edit details",
     "chats": "Customer chats",
     "no_chats": "No one is waiting",
-    "no_chats_body": "Questions your assistant can't answer come here."
+    "no_chats_body": "Questions your assistant can't answer come here.",
+    "outreach": "顧客へのメッセージ",
+    "outreach_body": "ショップが自動で送ります。オンにするまではすべてオフです。",
+    "outreach_cart_reminders": "カートのリマインダー",
+    "outreach_cart_reminders_hint": "カートに商品を残した顧客へのお知らせ。",
+    "outreach_reorder_nudges": "再注文のリマインダー",
+    "outreach_reorder_nudges_hint": "しばらく注文のない常連客へのお知らせ。",
+    "outreach_ask_consent": "お知らせの受け取り確認",
+    "outreach_ask_consent_hint": "注文後に一度だけ、ニュースや特典を受け取るか顧客に確認します。"
   },
   "ui_text": {
     "aicser": "Aicser",

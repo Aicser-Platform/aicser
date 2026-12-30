@@ -21859,7 +21859,7 @@
     "capture": "Anggota baru",
     "capture_off": "Anggota baru tidak ditambahkan",
     "capture_to": "Tambahkan anggota baru ke {app}",
-    "capture_hint": "Orang yang bergabung atau meminta bergabung menjadi prospek, hanya dengan nama dan ID Telegram mereka. Admin tetap menyetujui permintaan bergabung.",
+    "capture_hint": "Orang yang bergabung atau meminta bergabung ditambahkan hanya dengan nama dan ID Telegram. Admin tetap menyetujui permintaan bergabung.",
     "business_capture": "Pelanggan yang menulis ke akun Telegram Business yang terhubung",
     "business_capture_hint": "Mereka menjadi prospek, hanya dengan nama dan ID Telegram. Setiap obrolan tampil sekali sehari di data, dengan pesan pertamanya.",
     "campaign": "Tautan kampanye",
@@ -21868,7 +21868,11 @@
     "campaign_make": "Buat tautan",
     "campaign_copy": "Salin tautan",
     "campaign_copied": "Tautan disalin",
-    "campaign_copy_failed": "Tautan tidak dapat disalin"
+    "campaign_copy_failed": "Tautan tidak dapat disalin",
+    "capture_as": "Tambahkan sebagai",
+    "capture_as_lead": "Prospek (pelanggan)",
+    "capture_as_contact": "Kontak (mitra)",
+    "campaign_remind": "Ingatkan saya menelepon setiap prospek baru"
   },
   "people_import": {
     "title": "Tambah orang",
@@ -23976,7 +23980,15 @@
     "edit_details": "Edit details",
     "chats": "Customer chats",
     "no_chats": "No one is waiting",
-    "no_chats_body": "Questions your assistant can't answer come here."
+    "no_chats_body": "Questions your assistant can't answer come here.",
+    "outreach": "Pesan ke pelanggan",
+    "outreach_body": "Toko mengirimnya sendiri. Masing-masing tetap mati sampai Anda menyalakannya.",
+    "outreach_cart_reminders": "Pengingat keranjang",
+    "outreach_cart_reminders_hint": "Pesan untuk pelanggan yang meninggalkan barang di keranjang.",
+    "outreach_reorder_nudges": "Pengingat pesan ulang",
+    "outreach_reorder_nudges_hint": "Pesan untuk pelanggan tetap yang lama tidak memesan.",
+    "outreach_ask_consent": "Tanyakan soal penawaran",
+    "outreach_ask_consent_hint": "Setelah pesanan, bertanya sekali apakah pelanggan ingin kabar dan penawaran."
   },
   "barcode": {
     "scan": "Pindai barcode",

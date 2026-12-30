@@ -21859,7 +21859,7 @@
     "capture": "สมาชิกใหม่",
     "capture_off": "ไม่เพิ่มสมาชิกใหม่",
     "capture_to": "เพิ่มสมาชิกใหม่ไปที่ {app}",
-    "capture_hint": "ผู้ที่เข้าร่วมหรือขอเข้าร่วมจะเป็นลูกค้าเป้าหมาย โดยเก็บเพียงชื่อและ ID Telegram ผู้ดูแลยังคงอนุมัติคำขอเข้าร่วมเอง",
+    "capture_hint": "ผู้ที่เข้าร่วมหรือขอเข้าร่วมจะถูกเพิ่มด้วยชื่อและ ID Telegram เท่านั้น ผู้ดูแลยังคงอนุมัติคำขอเข้าร่วม",
     "business_capture": "ลูกค้าที่ส่งข้อความถึงบัญชี Telegram Business ที่เชื่อมต่อ",
     "business_capture_hint": "พวกเขาจะเป็นลูกค้าเป้าหมาย โดยเก็บเพียงชื่อและ ID Telegram แต่ละแชตจะแสดงในระเบียนวันละครั้ง พร้อมข้อความแรก",
     "campaign": "ลิงก์แคมเปญ",
@@ -21868,7 +21868,11 @@
     "campaign_make": "สร้างลิงก์",
     "campaign_copy": "คัดลอกลิงก์",
     "campaign_copied": "คัดลอกลิงก์แล้ว",
-    "campaign_copy_failed": "คัดลอกลิงก์ไม่ได้"
+    "campaign_copy_failed": "คัดลอกลิงก์ไม่ได้",
+    "capture_as": "เพิ่มเป็น",
+    "capture_as_lead": "ลีด (ลูกค้า)",
+    "capture_as_contact": "ผู้ติดต่อ (พาร์ทเนอร์)",
+    "campaign_remind": "เตือนให้โทรหาลีดใหม่แต่ละราย"
   },
   "people_import": {
     "title": "เพิ่มบุคลากร",
@@ -23956,7 +23960,15 @@
     "edit_details": "Edit details",
     "chats": "Customer chats",
     "no_chats": "No one is waiting",
-    "no_chats_body": "Questions your assistant can't answer come here."
+    "no_chats_body": "Questions your assistant can't answer come here.",
+    "outreach": "ข้อความถึงลูกค้า",
+    "outreach_body": "ร้านส่งข้อความเหล่านี้เอง แต่ละรายการปิดอยู่จนกว่าคุณจะเปิด",
+    "outreach_cart_reminders": "เตือนตะกร้าสินค้า",
+    "outreach_cart_reminders_hint": "ข้อความถึงลูกค้าที่ทิ้งสินค้าไว้ในตะกร้า",
+    "outreach_reorder_nudges": "เตือนให้สั่งซื้ออีกครั้ง",
+    "outreach_reorder_nudges_hint": "ข้อความถึงลูกค้าประจำที่ไม่ได้สั่งซื้อมาสักพัก",
+    "outreach_ask_consent": "ถามเรื่องข้อเสนอ",
+    "outreach_ask_consent_hint": "หลังสั่งซื้อ ถามหนึ่งครั้งว่าลูกค้าต้องการรับข่าวสารและข้อเสนอหรือไม่"
   },
   "office_design": {
     "change": "Change design",

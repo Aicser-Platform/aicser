@@ -18,6 +18,8 @@ RULE = "current_setting('app.rls', true) = 'system' OR organization_id IN (SELEC
 def upgrade() -> None:
     # The CRM app new members are added to as leads; NULL: nobody is added (the default).
     op.execute("ALTER TABLE telegram_groups ADD COLUMN IF NOT EXISTS capture_app_id UUID")
+    # What people who join become: lead (customers) or contact (partners). A team group never captures (internal).
+    op.execute("ALTER TABLE telegram_groups ADD COLUMN IF NOT EXISTS capture_as VARCHAR(8) NOT NULL DEFAULT 'lead'")
     # Customers who write to a connected Telegram Business account become leads in this CRM app; NULL: off.
     op.execute("""
         CREATE TABLE IF NOT EXISTS telegram_settings (
@@ -34,4 +36,5 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.execute("DROP TABLE IF EXISTS telegram_settings")
+    op.execute("ALTER TABLE telegram_groups DROP COLUMN IF EXISTS capture_as")
     op.execute("ALTER TABLE telegram_groups DROP COLUMN IF EXISTS capture_app_id")

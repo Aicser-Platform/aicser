@@ -21859,7 +21859,7 @@
     "capture": "新成员",
     "capture_off": "不添加新成员",
     "capture_to": "将新成员添加到 {app}",
-    "capture_hint": "加入或申请加入的人会成为潜在客户，仅保存其 Telegram 名称和 ID。入群申请仍由管理员批准。",
+    "capture_hint": "加入或申请加入的人只会以 Telegram 名称和 ID 添加。入群申请仍由管理员审批。",
     "business_capture": "给已连接的 Telegram Business 账号发消息的客户",
     "business_capture_hint": "他们会成为潜在客户，仅保存 Telegram 名称和 ID。每个聊天每天在记录上显示一次，附第一条消息。",
     "campaign": "活动链接",
@@ -21868,7 +21868,11 @@
     "campaign_make": "生成链接",
     "campaign_copy": "复制链接",
     "campaign_copied": "链接已复制",
-    "campaign_copy_failed": "无法复制链接"
+    "campaign_copy_failed": "无法复制链接",
+    "capture_as": "添加为",
+    "capture_as_lead": "线索（客户）",
+    "capture_as_contact": "联系人（合作伙伴）",
+    "campaign_remind": "为每个新线索提醒我致电"
   },
   "people_import": {
     "title": "添加人员",
@@ -23956,7 +23960,15 @@
     "edit_details": "Edit details",
     "chats": "Customer chats",
     "no_chats": "No one is waiting",
-    "no_chats_body": "Questions your assistant can't answer come here."
+    "no_chats_body": "Questions your assistant can't answer come here.",
+    "outreach": "发给客户的消息",
+    "outreach_body": "店铺会自动发送这些消息。每项在你开启前都保持关闭。",
+    "outreach_cart_reminders": "购物车提醒",
+    "outreach_cart_reminders_hint": "提醒购物车里还有商品的客户。",
+    "outreach_reorder_nudges": "复购提醒",
+    "outreach_reorder_nudges_hint": "提醒一段时间没下单的老客户。",
+    "outreach_ask_consent": "询问是否接收优惠",
+    "outreach_ask_consent_hint": "下单后询问一次客户是否想接收新闻和优惠。"
   },
   "office_design": {
     "change": "Change design",

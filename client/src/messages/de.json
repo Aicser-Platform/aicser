@@ -21859,7 +21859,7 @@
     "capture": "Neue Mitglieder",
     "capture_off": "Neue Mitglieder nicht hinzufügen",
     "capture_to": "Neue Mitglieder zu {app} hinzufügen",
-    "capture_hint": "Wer beitritt oder um Beitritt bittet, wird ein Lead, nur mit Telegram-Name und ID. Beitrittsanfragen bestätigen weiterhin die Admins.",
+    "capture_hint": "Wer beitritt oder beitreten möchte, wird nur mit Telegram-Namen und -ID hinzugefügt. Beitrittsanfragen genehmigen weiterhin die Admins.",
     "business_capture": "Kunden, die einem verbundenen Telegram-Business-Konto schreiben",
     "business_capture_hint": "Sie werden Leads, nur mit Telegram-Name und ID. Jeder Chat erscheint einmal am Tag beim Lead oder Kontakt, mit seiner ersten Nachricht.",
     "campaign": "Kampagnenlink",
@@ -21868,7 +21868,11 @@
     "campaign_make": "Link erstellen",
     "campaign_copy": "Link kopieren",
     "campaign_copied": "Link kopiert",
-    "campaign_copy_failed": "Link konnte nicht kopiert werden"
+    "campaign_copy_failed": "Link konnte nicht kopiert werden",
+    "capture_as": "Hinzufügen als",
+    "capture_as_lead": "Leads (Kunden)",
+    "capture_as_contact": "Kontakte (Partner)",
+    "campaign_remind": "Bei jedem neuen Lead an einen Anruf erinnern"
   },
   "people_import": {
     "title": "Personen hinzufügen",
@@ -23956,7 +23960,15 @@
     "edit_details": "Edit details",
     "chats": "Customer chats",
     "no_chats": "No one is waiting",
-    "no_chats_body": "Questions your assistant can't answer come here."
+    "no_chats_body": "Questions your assistant can't answer come here.",
+    "outreach": "Nachrichten an Kunden",
+    "outreach_body": "Der Shop sendet sie selbst. Jede bleibt aus, bis Sie sie einschalten.",
+    "outreach_cart_reminders": "Warenkorb-Erinnerungen",
+    "outreach_cart_reminders_hint": "Eine Nachricht an Kunden, die Artikel im Warenkorb gelassen haben.",
+    "outreach_reorder_nudges": "Nachbestell-Erinnerungen",
+    "outreach_reorder_nudges_hint": "Eine Nachricht an Stammkunden, die länger nicht bestellt haben.",
+    "outreach_ask_consent": "Nach Angeboten fragen",
+    "outreach_ask_consent_hint": "Fragt nach einer Bestellung einmal, ob der Kunde Neuigkeiten und Angebote möchte."
   },
   "office_design": {
     "change": "Change design",

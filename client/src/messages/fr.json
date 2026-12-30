@@ -21859,7 +21859,7 @@
     "capture": "Nouveaux membres",
     "capture_off": "Ne pas ajouter les nouveaux membres",
     "capture_to": "Ajouter les nouveaux membres à {app}",
-    "capture_hint": "Les personnes qui rejoignent ou demandent à rejoindre deviennent des prospects, avec seulement leur nom et leur identifiant Telegram. Les admins approuvent toujours les demandes.",
+    "capture_hint": "Les personnes qui rejoignent ou demandent à rejoindre sont ajoutées avec leur seul nom et ID Telegram. Les admins approuvent toujours les demandes.",
     "business_capture": "Clients qui écrivent à un compte Telegram Business connecté",
     "business_capture_hint": "Ils deviennent des prospects, avec seulement leur nom et leur identifiant Telegram. Chaque discussion apparaît une fois par jour sur la fiche, avec son premier message.",
     "campaign": "Lien de campagne",
@@ -21868,7 +21868,11 @@
     "campaign_make": "Créer le lien",
     "campaign_copy": "Copier le lien",
     "campaign_copied": "Lien copié",
-    "campaign_copy_failed": "Impossible de copier le lien"
+    "campaign_copy_failed": "Impossible de copier le lien",
+    "capture_as": "Les ajouter comme",
+    "capture_as_lead": "Prospects (clients)",
+    "capture_as_contact": "Contacts (partenaires)",
+    "campaign_remind": "Me rappeler d'appeler chaque nouveau prospect"
   },
   "people_import": {
     "title": "Ajouter des personnes",
@@ -23956,7 +23960,15 @@
     "edit_details": "Edit details",
     "chats": "Customer chats",
     "no_chats": "No one is waiting",
-    "no_chats_body": "Questions your assistant can't answer come here."
+    "no_chats_body": "Questions your assistant can't answer come here.",
+    "outreach": "Messages aux clients",
+    "outreach_body": "La boutique les envoie d'elle-même. Chacun reste désactivé jusqu'à ce que vous l'activiez.",
+    "outreach_cart_reminders": "Rappels de panier",
+    "outreach_cart_reminders_hint": "Un message aux clients qui ont laissé des articles dans leur panier.",
+    "outreach_reorder_nudges": "Rappels de commande",
+    "outreach_reorder_nudges_hint": "Un message aux clients réguliers qui n'ont pas commandé depuis un moment.",
+    "outreach_ask_consent": "Proposer les offres",
+    "outreach_ask_consent_hint": "Après une commande, demande une fois si le client veut recevoir nouveautés et offres."
   },
   "office_design": {
     "change": "Change design",

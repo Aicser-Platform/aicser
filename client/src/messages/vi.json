@@ -21859,7 +21859,7 @@
     "capture": "Thành viên mới",
     "capture_off": "Không thêm thành viên mới",
     "capture_to": "Thêm thành viên mới vào {app}",
-    "capture_hint": "Người tham gia hoặc xin tham gia sẽ thành khách hàng tiềm năng, chỉ với tên và ID Telegram. Quản trị viên vẫn duyệt yêu cầu tham gia.",
+    "capture_hint": "Người tham gia hoặc xin tham gia chỉ được thêm với tên và ID Telegram. Quản trị viên vẫn duyệt yêu cầu tham gia.",
     "business_capture": "Khách hàng nhắn tin tới tài khoản Telegram Business đã kết nối",
     "business_capture_hint": "Họ thành khách hàng tiềm năng, chỉ với tên và ID Telegram. Mỗi cuộc trò chuyện hiện trên bản ghi mỗi ngày một lần, kèm tin nhắn đầu tiên.",
     "campaign": "Liên kết chiến dịch",
@@ -21868,7 +21868,11 @@
     "campaign_make": "Tạo liên kết",
     "campaign_copy": "Sao chép liên kết",
     "campaign_copied": "Đã sao chép liên kết",
-    "campaign_copy_failed": "Không sao chép được liên kết"
+    "campaign_copy_failed": "Không sao chép được liên kết",
+    "capture_as": "Thêm dưới dạng",
+    "capture_as_lead": "Khách tiềm năng (khách hàng)",
+    "capture_as_contact": "Liên hệ (đối tác)",
+    "campaign_remind": "Nhắc tôi gọi cho mỗi khách tiềm năng mới"
   },
   "people_import": {
     "title": "Thêm người",
@@ -23956,7 +23960,15 @@
     "edit_details": "Edit details",
     "chats": "Customer chats",
     "no_chats": "No one is waiting",
-    "no_chats_body": "Questions your assistant can't answer come here."
+    "no_chats_body": "Questions your assistant can't answer come here.",
+    "outreach": "Tin nhắn gửi khách hàng",
+    "outreach_body": "Cửa hàng tự gửi những tin này. Mỗi mục đều tắt cho đến khi bạn bật.",
+    "outreach_cart_reminders": "Nhắc giỏ hàng",
+    "outreach_cart_reminders_hint": "Tin nhắn cho khách còn để hàng trong giỏ.",
+    "outreach_reorder_nudges": "Nhắc đặt lại",
+    "outreach_reorder_nudges_hint": "Tin nhắn cho khách quen đã lâu chưa đặt hàng.",
+    "outreach_ask_consent": "Hỏi về ưu đãi",
+    "outreach_ask_consent_hint": "Sau khi đặt hàng, hỏi một lần xem khách có muốn nhận tin và ưu đãi không."
   },
   "office_design": {
     "change": "Change design",
