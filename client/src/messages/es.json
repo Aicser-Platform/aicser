@@ -21860,6 +21860,8 @@
     "capture_off": "No añadir nuevos miembros",
     "capture_to": "Añadir nuevos miembros a {app}",
     "capture_hint": "Quien se une o pide unirse pasa a ser un cliente potencial, solo con su nombre e ID de Telegram. Los administradores siguen aprobando las solicitudes.",
+    "business_capture": "Clientes que escriben a una cuenta de Telegram Business conectada",
+    "business_capture_hint": "Pasan a ser clientes potenciales, solo con su nombre e ID de Telegram. Cada chat aparece una vez al día en el registro, con su primer mensaje.",
     "campaign": "Enlace de campaña",
     "campaign_hint": "Quien abre este enlace pasa a ser un cliente potencial con el nombre de la campaña, y se le pregunta una vez si quiere compartir su teléfono.",
     "campaign_name": "Nombre de la campaña",

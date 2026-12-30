@@ -21860,6 +21860,8 @@
     "capture_off": "Không thêm thành viên mới",
     "capture_to": "Thêm thành viên mới vào {app}",
     "capture_hint": "Người tham gia hoặc xin tham gia sẽ thành khách hàng tiềm năng, chỉ với tên và ID Telegram. Quản trị viên vẫn duyệt yêu cầu tham gia.",
+    "business_capture": "Khách hàng nhắn tin tới tài khoản Telegram Business đã kết nối",
+    "business_capture_hint": "Họ thành khách hàng tiềm năng, chỉ với tên và ID Telegram. Mỗi cuộc trò chuyện hiện trên bản ghi mỗi ngày một lần, kèm tin nhắn đầu tiên.",
     "campaign": "Liên kết chiến dịch",
     "campaign_hint": "Ai mở liên kết này sẽ thành khách hàng tiềm năng kèm tên chiến dịch, và được hỏi một lần có muốn chia sẻ số điện thoại không.",
     "campaign_name": "Tên chiến dịch",

@@ -21860,6 +21860,8 @@
     "capture_off": "不添加新成员",
     "capture_to": "将新成员添加到 {app}",
     "capture_hint": "加入或申请加入的人会成为潜在客户，仅保存其 Telegram 名称和 ID。入群申请仍由管理员批准。",
+    "business_capture": "给已连接的 Telegram Business 账号发消息的客户",
+    "business_capture_hint": "他们会成为潜在客户，仅保存 Telegram 名称和 ID。每个聊天每天在记录上显示一次，附第一条消息。",
     "campaign": "活动链接",
     "campaign_hint": "打开此链接的人会成为带有活动名称的潜在客户，并会被询问一次是否愿意分享电话号码。",
     "campaign_name": "活动名称",

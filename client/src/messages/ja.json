@@ -21860,6 +21860,8 @@
     "capture_off": "新しいメンバーを追加しない",
     "capture_to": "新しいメンバーを{app}に追加",
     "capture_hint": "参加した人、参加を申請した人はリードになります。Telegramの名前とIDのみを保存します。参加申請の承認は引き続き管理者が行います。",
+    "business_capture": "接続した Telegram Business アカウントにメッセージした顧客",
+    "business_capture_hint": "Telegramの名前とIDのみでリードになります。各チャットは1日1回、最初のメッセージとともにレコードに表示されます。",
     "campaign": "キャンペーンリンク",
     "campaign_hint": "このリンクを開いた人はキャンペーン名付きのリードになり、電話番号を共有するかを一度だけ尋ねられます。",
     "campaign_name": "キャンペーン名",

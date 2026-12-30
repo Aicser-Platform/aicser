@@ -47,14 +47,14 @@ def crm(monkeypatch):
 
     async def list_records(app, entity, conditions=None, limit=100, **_):
         tg = conditions[0]["value"]
-        return {"records": [r for r in rows[entity] if r.get("telegram_id") == tg][:limit]}
+        return {"records": [r for r in rows.get(entity, []) if r.get("telegram_id") == tg][:limit]}
 
     async def write_record(app, entity, values, user_id, record_id=None, via=None, **_):
         if record_id:
             row = next(r for r in rows[entity] if r["id"] == record_id)
             row.update(values)
             return row
-        row = {"id": f"r{len(rows[entity]) + 1}", **values}
+        row = {"id": f"r{len(rows.setdefault(entity, [])) + 1}", **values}
         rows[entity].append(row)
         return row
 
@@ -185,3 +185,40 @@ async def test_joining_a_group_reminds_nobody(crm, monkeypatch):
 
     monkeypatch.setattr(work, "add_reminders", boom)
     assert (await C.add_lead(APP_ID, _user(), how="Joined"))["added"]
+
+
+@pytest.mark.asyncio
+async def test_a_business_chat_makes_one_lead_and_one_activity_a_day(crm, monkeypatch):
+    async def on(org):
+        return APP_ID
+
+    monkeypatch.setattr(C, "business_app", on)
+    crm.rows["activities"] = []
+    msg = SimpleNamespace(from_user=_user(), text="Do you deliver to Siem Reap?", caption=None)
+    first = await C.from_business("o1", "Dara", msg)
+    await C.from_business("o1", "Dara", SimpleNamespace(from_user=_user(), text="Hello again", caption=None))
+    assert first["added"] and len(crm.rows["leads"]) == 1 and crm.rows["leads"][0]["need"] == "Wrote to Dara on Telegram"
+    (act,) = crm.rows["activities"]
+    assert act["kind"] == "Telegram" and act["notes"] == "Do you deliver to Siem Reap?" and act["lead"] == crm.rows["leads"][0]["id"]
+
+
+@pytest.mark.asyncio
+async def test_a_business_chat_with_a_known_contact_logs_on_the_contact(crm, monkeypatch):
+    async def on(org):
+        return APP_ID
+
+    monkeypatch.setattr(C, "business_app", on)
+    crm.rows["activities"] = []
+    crm.rows["contacts"].append({"id": "c9", "telegram_id": "42"})
+    await C.from_business("o1", "Dara", SimpleNamespace(from_user=_user(), text="Hi", caption=None))
+    assert crm.rows["leads"] == [] and crm.rows["activities"][0]["contact"] == "c9"
+
+
+@pytest.mark.asyncio
+async def test_business_capture_is_off_until_chosen(crm, monkeypatch):
+    async def off(org):
+        return None
+
+    monkeypatch.setattr(C, "business_app", off)
+    assert await C.from_business("o1", "Dara", SimpleNamespace(from_user=_user(), text="Hi", caption=None)) is None
+    assert crm.rows["leads"] == []

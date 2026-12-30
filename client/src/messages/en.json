@@ -21860,6 +21860,8 @@
     "capture_off": "New members not added",
     "capture_to": "Add new members to {app}",
     "capture_hint": "People who join or ask to join become leads, with their Telegram name and ID only. Admins still approve join requests.",
+    "business_capture": "Customers who write to a connected Telegram Business account",
+    "business_capture_hint": "They become leads, with their Telegram name and ID only. Each chat shows on the lead or contact once a day, with its first message.",
     "campaign": "Campaign link",
     "campaign_hint": "Whoever opens this link becomes a lead with the campaign's name, and is asked once whether to share their phone number.",
     "campaign_name": "Campaign name",

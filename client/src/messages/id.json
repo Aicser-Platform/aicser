@@ -21860,6 +21860,8 @@
     "capture_off": "Anggota baru tidak ditambahkan",
     "capture_to": "Tambahkan anggota baru ke {app}",
     "capture_hint": "Orang yang bergabung atau meminta bergabung menjadi prospek, hanya dengan nama dan ID Telegram mereka. Admin tetap menyetujui permintaan bergabung.",
+    "business_capture": "Pelanggan yang menulis ke akun Telegram Business yang terhubung",
+    "business_capture_hint": "Mereka menjadi prospek, hanya dengan nama dan ID Telegram. Setiap obrolan tampil sekali sehari di data, dengan pesan pertamanya.",
     "campaign": "Tautan kampanye",
     "campaign_hint": "Siapa pun yang membuka tautan ini menjadi prospek dengan nama kampanye, dan ditanya sekali apakah ingin membagikan nomor teleponnya.",
     "campaign_name": "Nama kampanye",

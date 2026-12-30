@@ -21860,6 +21860,8 @@
     "capture_off": "Neue Mitglieder nicht hinzufügen",
     "capture_to": "Neue Mitglieder zu {app} hinzufügen",
     "capture_hint": "Wer beitritt oder um Beitritt bittet, wird ein Lead, nur mit Telegram-Name und ID. Beitrittsanfragen bestätigen weiterhin die Admins.",
+    "business_capture": "Kunden, die einem verbundenen Telegram-Business-Konto schreiben",
+    "business_capture_hint": "Sie werden Leads, nur mit Telegram-Name und ID. Jeder Chat erscheint einmal am Tag beim Lead oder Kontakt, mit seiner ersten Nachricht.",
     "campaign": "Kampagnenlink",
     "campaign_hint": "Wer diesen Link öffnet, wird ein Lead mit dem Namen der Kampagne und einmal gefragt, ob er seine Telefonnummer teilen möchte.",
     "campaign_name": "Name der Kampagne",

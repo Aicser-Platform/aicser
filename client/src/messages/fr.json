@@ -21860,6 +21860,8 @@
     "capture_off": "Ne pas ajouter les nouveaux membres",
     "capture_to": "Ajouter les nouveaux membres à {app}",
     "capture_hint": "Les personnes qui rejoignent ou demandent à rejoindre deviennent des prospects, avec seulement leur nom et leur identifiant Telegram. Les admins approuvent toujours les demandes.",
+    "business_capture": "Clients qui écrivent à un compte Telegram Business connecté",
+    "business_capture_hint": "Ils deviennent des prospects, avec seulement leur nom et leur identifiant Telegram. Chaque discussion apparaît une fois par jour sur la fiche, avec son premier message.",
     "campaign": "Lien de campagne",
     "campaign_hint": "Quiconque ouvre ce lien devient un prospect avec le nom de la campagne, et on lui demande une fois s’il veut partager son numéro.",
     "campaign_name": "Nom de la campagne",
