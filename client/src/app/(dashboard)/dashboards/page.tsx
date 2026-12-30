@@ -22,7 +22,7 @@ import DashboardCanvas from './Canvas/DashboardCanvas';
 import { DashboardViewerGrid } from './components/viewer/DashboardViewerGrid';
 import { DashboardExecutiveBanner } from './components/viewer/DashboardExecutiveBanner';
 import { executiveMetaFromConfig, widgetInsightsFromWidgets } from './utils/dashboardExecutiveMeta';
-import { useDashboardStore, type WidgetInstance, type LayoutItem, type RuntimeFilter, WidgetType, pushUndoSnapshot } from './stores/useDashboardStore';
+import { useDashboardStore, dashboardsProjectKeyFor, type WidgetInstance, type LayoutItem, type RuntimeFilter, WidgetType, pushUndoSnapshot } from './stores/useDashboardStore';
 import { useProjectStore } from '@/stores/useProjectStore';
 import { DashboardTabs } from './components/DashboardTabs';
 import { StudioContextBar } from './components/StudioContextBar';
@@ -131,6 +131,7 @@ export default function NewDashboardStudio() {
   const dashboards = useDashboardStore((s) => s.dashboards);
   const isLoadingDashboards = useDashboardStore((s) => s.isLoadingDashboards);
   const hasLoadedDashboards = useDashboardStore((s) => s.hasLoadedDashboards);
+  const dashboardsProjectKey = useDashboardStore((s) => s.dashboardsProjectKey);
   const dashboardError = useDashboardStore((s) => s.dashboardError);
   const widgets = useDashboardStore((s) => s.widgets);
   const layout = useDashboardStore((s) => s.layout);
@@ -365,6 +366,8 @@ export default function NewDashboardStudio() {
   }, [requestedComments, requestedDashboardId]);
 
   const currentProjectId = useProjectStore((state) => state.currentProjectId);
+  // Right after a project switch the store still holds the previous project's dashboards.
+  const listIsCurrent = hasLoadedDashboards && dashboardsProjectKey === dashboardsProjectKeyFor(currentProjectId);
   const router = useRouter();
   const [projectWaitTimedOut, setProjectWaitTimedOut] = useState(false);
   useEffect(() => {
@@ -631,6 +634,16 @@ export default function NewDashboardStudio() {
   // Fetch dashboards when mounted and project changes
   useEffect(() => {
     if (mounted && (!isEnterpriseEdition || currentProjectId)) {
+      const { dashboardsProjectKey: loadedKey, closeProjectDashboards } = useDashboardStore.getState();
+      if (loadedKey !== null && loadedKey !== dashboardsProjectKeyFor(currentProjectId)) {
+        closeProjectDashboards();
+        // The address still names the old project's dashboard. Left there, it reads as a link into that
+        // project and switches straight back. A link not opened yet is kept: it may be why we switched.
+        const addressId = new URLSearchParams(window.location.search).get('id');
+        if (addressId && appliedDashboardIdRef.current === addressId) {
+          window.history.replaceState(null, '', window.location.pathname);
+        }
+      }
       appliedDashboardIdRef.current = null;
       fetchDashboards();
     }
@@ -639,20 +652,20 @@ export default function NewDashboardStudio() {
   // The address names the open dashboard (a new one included), so it can be shared, bookmarked and
   // reopened. Waits while a link is still opening its own dashboard.
   useEffect(() => {
-    if (!hasLoadedDashboards || !activeDashboardId) return;
+    if (!listIsCurrent || !activeDashboardId) return;
     if (requestedDashboardId && appliedDashboardIdRef.current !== requestedDashboardId) return;
     if (String(requestedDashboardId ?? '') === String(activeDashboardId)) return;
     const params = new URLSearchParams(searchParams?.toString() ?? '');
     params.set('id', String(activeDashboardId));
     appliedDashboardIdRef.current = String(activeDashboardId);
     router.replace(`/dashboards?${params.toString()}`, { scroll: false });
-  }, [hasLoadedDashboards, activeDashboardId, requestedDashboardId, searchParams, router]);
+  }, [listIsCurrent, activeDashboardId, requestedDashboardId, searchParams, router]);
 
   // Restore dashboard from URL after list loads (e.g. returning from preview,
   // or opening a chat-generated dashboard via deep link).
   // When ?chart= is present, force loadDashboardById so a just-pinned widget appears.
   useEffect(() => {
-    if (!hasLoadedDashboards || !requestedDashboardId) return;
+    if (!listIsCurrent || !requestedDashboardId) return;
     if (appliedDashboardIdRef.current === requestedDashboardId) return;
     appliedDashboardIdRef.current = requestedDashboardId;
     const chartDeepLink = Boolean(requestedChartId);
@@ -690,7 +703,7 @@ export default function NewDashboardStudio() {
       if (!loaded) message.warning(t('dashboard_not_found'));
     })();
   }, [
-    hasLoadedDashboards,
+    listIsCurrent,
     requestedDashboardId,
     requestedChartId,
     dashboards,
@@ -1254,8 +1267,9 @@ export default function NewDashboardStudio() {
     );
   }
 
-  // Show loading state while fetching dashboards or waiting for project or first load
-  if (isLoadingDashboards || (isEnterpriseEdition && !currentProjectId) || !hasLoadedDashboards) {
+  // Loading screen until this project's list is in. Reloading a list already on screen (after a rename,
+  // a new widget…) keeps the dashboard up instead of blanking it and mounting every chart again.
+  if ((isLoadingDashboards && !listIsCurrent) || (isEnterpriseEdition && !currentProjectId) || !hasLoadedDashboards) {
     return (
       <AppLoadingIndicator
         variant="full"

@@ -6251,6 +6251,11 @@ html[data-theme='dark'] {
   inset: -0.5rem;
 }
 
+.aicser-ui .after\:inset-0::after {
+  content: var(--tw-content);
+  inset: 0px;
+}
+
 .aicser-ui .after\:inset-x-0::after {
   content: var(--tw-content);
   left: 0px;
@@ -6299,6 +6304,11 @@ html[data-theme='dark'] {
   border-radius: 9999px;
 }
 
+.aicser-ui .after\:rounded-lg::after {
+  content: var(--tw-content);
+  border-radius: var(--ui-radius);
+}
+
 .aicser-ui .after\:bg-primary::after {
   content: var(--tw-content);
   --tw-bg-opacity: 1;
@@ -6320,6 +6330,11 @@ html[data-theme='dark'] {
   transition-property: opacity;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 150ms;
+}
+
+.aicser-ui .after\:content-\[\'\'\]::after {
+  --tw-content: '';
+  content: var(--tw-content);
 }
 
 .aicser-ui .first\:border-t-0:first-child {
@@ -6948,6 +6963,17 @@ html[data-theme='dark'] {
 
 .aicser-ui .has-\[select\:disabled\]\:opacity-50:has(select:disabled) {
   opacity: 0.5;
+}
+
+.aicser-ui .has-\[\.project-row-pick\:focus-visible\]\:ring-2:has(.project-row-pick:focus-visible) {
+  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+}
+
+.aicser-ui .has-\[\.project-row-pick\:focus-visible\]\:ring-ring:has(.project-row-pick:focus-visible) {
+  --tw-ring-opacity: 1;
+  --tw-ring-color: rgb(var(--ui-ring) / var(--tw-ring-opacity, 1));
 }
 
 .aicser-ui .aria-disabled\:pointer-events-none[aria-disabled="true"] {
@@ -8525,6 +8551,10 @@ html[data-theme='dark'] {
 
 .aicser-ui :is(.\[\&_\.anticon\]\:text-\[28px\] .anticon) {
   font-size: 28px;
+}
+
+.aicser-ui :is(.\[\&_button\]\:pointer-events-auto button) {
+  pointer-events: auto;
 }
 
 .aicser-ui :is(.\[\&_button\]\:flex-1 button) {
