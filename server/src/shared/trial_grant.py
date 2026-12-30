@@ -21,9 +21,9 @@ from __future__ import annotations
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
-from sqlalchemy import text
+from sqlalchemy import and_, or_, text
 
 logger = logging.getLogger(__name__)
 
@@ -150,6 +150,25 @@ def _in_effect(status: Any, ends_at: Any, provider: Any, now: datetime) -> bool:
     # past_due: Stripe is still retrying the payment, so the plan stays until it gives up
     # and the webhook cancels the subscription.
     return status in ("active", "trialing", "past_due")
+
+
+def in_effect_clause(sub: Any, now: Optional[datetime] = None) -> Any:
+    """``_in_effect`` as a SQLAlchemy filter, with trial expiry included, for queries that pick the
+    plan an organization has now. ``sub`` is the OrganizationSubscription model (passed in: it is EE).
+    Every plan or limit lookup uses this, so credits and quotas never outlive the plan billing shows."""
+    now = now or datetime.now(timezone.utc)
+    return or_(
+        and_(sub.status == "canceled", sub.ends_at > now),
+        and_(
+            sub.status.in_(["active", "trialing", "past_due"]),
+            or_(
+                sub.ends_at.is_(None),
+                sub.ends_at > now,
+                and_(sub.provider == "stripe", sub.ends_at > now - STRIPE_RENEWAL_GRACE),
+            ),
+            or_(sub.status != "trialing", sub.trial_ends_at.is_(None), sub.trial_ends_at > now),
+        ),
+    )
 
 
 async def grant_trial_once(

@@ -108,8 +108,34 @@ jobs:
       - name: Run tests
         run: npm run test
 
+  changed-files:
+    name: Format and lint what changed (black, prettier, ruff)
+    runs-on: ubuntu-latest
+    steps:
+      # The whole history: files are compared with where the branch left main. With a read token the Enterprise
+      # submodules are checked too.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: ${{ secrets.EE_READ_TOKEN != '' && 'recursive' || 'false' }}
+          token: ${{ secrets.EE_READ_TOKEN || github.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: python -m pip install uv
+      - run: npm ci --ignore-scripts
+        working-directory: client
+      - name: Check
+        # A push to main is compared with the commit before it; a pull request with main.
+        run: python scripts/check_changed.py --base "${{ github.event_name == 'push' && 'HEAD^' || 'origin/main' }}"
+
   lint:
-    name: Lint (optional)
+    name: Lint
     runs-on: ubuntu-latest
     defaults:
       run:

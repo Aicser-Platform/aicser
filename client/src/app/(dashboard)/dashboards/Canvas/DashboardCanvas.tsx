@@ -1296,12 +1296,14 @@ export default function DashboardCanvas({
           const isText = w.chartType === 'text';
           const isSelected = selectedWidgetId === w.id;
           const isMultiSelected = selectedWidgetIds.has(w.id);
-          const showHeader = shouldShowWidgetHeader(w, { isSelected, isDesigner });
+          const showHeader = shouldShowWidgetHeader(w, { isDesigner }) || editingWidgetId === w.id;
           const crossFilterField = w.chartQuery?.x as string | undefined;
           const isCrossFilterSource =
             !!crossFilterField && getCrossFilterValues(runtimeFilters, crossFilterField).length > 0;
 
           const isLayoutSlot = isLayoutSlotWidget(w);
+          const showQuickBar =
+            isSelected && isEditing && !readOnly && !isLayoutSlot && selectedWidgetIds.size <= 1 && Boolean(onUpdateWidget);
           const layoutItem = layout.find((l) => l.i === w.id);
           const canKeyboardMove = isEditing && !w.isLocked && !isLayoutSlot;
           const widgetAriaLabel = layoutItem
@@ -1310,10 +1312,12 @@ export default function DashboardCanvas({
 
           return (
             <div key={w.id} data-widget-id={w.id} className={isLayoutSlot ? 'dashboard-canvas-slot-placeholder' : undefined}>
-              {isSelected && isEditing && !readOnly && !isLayoutSlot && selectedWidgetIds.size <= 1 && onUpdateWidget ? (
+              {showQuickBar ? (
                 <WidgetQuickBar
                   widget={w}
-                  onUpdate={(patch) => onUpdateWidget(w.id, patch)}
+                  inside={showHeader || w.chartType === 'stat'}
+                  menu={isText ? undefined : <WidgetOverflowMenu items={getMenuItems(w.id)} onPick={(key) => handleMenuClick(key, w.id)} />}
+                  onUpdate={(patch) => onUpdateWidget?.(w.id, patch)}
                   onDuplicate={() => handleMenuClick('duplicate', w.id)}
                   onDelete={() => handleMenuClick('delete', w.id)}
                 />
@@ -1419,14 +1423,15 @@ export default function DashboardCanvas({
                       {displayTitle(w, tPage as never)}
                     </span>
                   )}
-                  {/* Description: typed straight into the card while editing (in the Chart Designer it lives
-                      in the toolbar under the chart's name, so it isn't repeated here). */}
+                  {/* Description: edited straight in the card once there is one (Properties adds the first), so
+                      selecting a card never changes its size. In the Chart Designer it lives in the toolbar
+                      under the chart's name, so it isn't repeated here. */}
                   {!isDesigner && !['text', 'slicer', 'filter', 'divider', 'image'].includes(String(w.chartType)) ? (
                     <InlineText
                       className="widget-card-subtitle"
                       value={typeof w.chartOptions?.subtitle === 'string' ? w.chartOptions.subtitle : ''}
                       placeholder={td('inline_add_description')}
-                      editable={isEditing && isSelected}
+                      editable={isEditing && isSelected && Boolean(w.chartOptions?.subtitle)}
                       multiline
                       onChange={(v) => emitWidgetOptionsPatch(w.id, { subtitle: v || undefined })}
                     />
@@ -1456,7 +1461,7 @@ export default function DashboardCanvas({
                     </Tooltip>
                   )}
 
-                  {(selectedWidgetId === w.id && !editingWidgetId) && (
+                  {(selectedWidgetId === w.id && !editingWidgetId && !showQuickBar) && (
                     <WidgetOverflowMenu
                       items={(isEditing
                         ? getMenuItems(w.id)
@@ -1521,7 +1526,7 @@ export default function DashboardCanvas({
                   />
                 </LazyWidgetMount>
               </div>
-              {(isEditing && isSelected) || isDesigner ? (
+              {(isEditing && isSelected && chartSource(w.chartOptions)) || isDesigner ? (
                 <div className="widget-card-footnote">
                   <InlineText
                     value={

@@ -13,16 +13,15 @@ ARG WITH_PLAYWRIGHT=true
 ARG WITH_OCR=true
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
 
 # Install build dependencies + Microsoft ODBC driver (when WITH_MSSQL=true).
-# Use BuildKit apt caches so rebuilds don't re-download packages, and stash the
-# downloaded msodbcsql18 .deb in /opt/debs so the runner stage installs it
+# No BuildKit cache mounts in this file: Railway only accepts them with an id that
+# hardcodes one service, and the server and worker services share this Dockerfile.
+# Stash the downloaded msodbcsql18 .deb in /opt/debs so the runner stage installs it
 # without downloading a second time.
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
-    set -eux; \
-    rm -f /etc/apt/apt.conf.d/docker-clean; \
+RUN set -eux; \
     apt-get -o Acquire::Retries=5 update; \
     apt-get install -y --no-install-recommends \
       build-essential \
@@ -59,8 +58,7 @@ ARG WITH_DATABRICKS=false
 # copies out the venv and Playwright cache, not apt-installed packages.
 ARG FLAVOR=full
 ENV AISER_IMAGE_FLAVOR=${FLAVOR}
-RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install --upgrade pip setuptools wheel \
+RUN pip install --upgrade pip setuptools wheel \
  && if [ "$FLAVOR" = "full" ]; then \
       pip install -r requirements-full.txt; \
     else \
@@ -96,8 +94,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 # Install first-party plug-ins AFTER the main pip install so editing a plug-in
 # file does not invalidate the multi-GB dependency layer.
 COPY plugins/ ./plugins/
-RUN --mount=type=cache,target=/root/.cache/pip \
-    if [ "$FLAVOR" = "full" ]; then \
+RUN if [ "$FLAVOR" = "full" ]; then \
       for p in ./plugins/*/; do \
         if [ -f "$p/pyproject.toml" ]; then \
           pip install --no-deps "$p"; \
@@ -162,10 +159,7 @@ COPY --from=builder /opt/debs /tmp/debs
 # have to be rasterized -- while the same content in a real browser (which
 # ships its own fonts) looked fine, making this invisible in every check
 # short of actually rendering an export and looking at it.
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
-    set -eux; \
-    rm -f /etc/apt/apt.conf.d/docker-clean; \
+RUN set -eux; \
     apt-get -o Acquire::Retries=5 update; \
     apt-get install -y --no-install-recommends \
       libpq5 \
@@ -203,7 +197,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
       echo "msodbcsql18 msodbcsql/ACCEPT_EULA boolean true" | debconf-set-selections; \
       DEBIAN_FRONTEND=noninteractive dpkg -i /tmp/debs/msodbcsql18.deb || apt-get install -y -f --no-install-recommends; \
     fi; \
-    rm -rf /tmp/debs
+    rm -rf /tmp/debs /var/lib/apt/lists/*
 
 # Runs as an unprivileged user (uid 1001): the entrypoint only fixes ownership of mounted
 # volumes as root, then drops to `aiser` for the app itself.

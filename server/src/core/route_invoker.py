@@ -20,7 +20,7 @@ from urllib.parse import quote
 
 import httpx
 
-from src.core.route_catalog import RouteTool
+from src.core.route_catalog import ORG_PARAM, RouteTool
 from src.core.tool_registry import ToolCaller, ToolError
 
 logger = logging.getLogger(__name__)
@@ -113,6 +113,9 @@ async def invoke_route(
     if not caller.user_id:
         raise ToolError("This call needs a signed-in person.")
     target = app or _bound_app()
+    # The call runs in the caller's organization, whatever id the model wrote.
+    if caller.organization_id and (entry.needs_org or (args or {}).get(ORG_PARAM)):
+        args = {**(args or {}), ORG_PARAM: str(caller.organization_id)}
     request = build_request(entry, args)
     run_id = caller.run_id or f"direct-{uuid.uuid4().hex}"
     token = mint_delegated_token(

@@ -4,11 +4,12 @@ import pytest
 from ee.modules.ai.services import user_byok_models as U
 
 ROW = {"api_key": "k", "model": "m", "endpoint": "https://e.example", "models": ["m"], "workspace_id": "", "kind": "", "options": {}}
+CLOUD = {"bedrock": {"region": "ap-southeast-1"}, "vertex": {"project": "p", "location": "asia-southeast1"}}
 
 
 @pytest.mark.parametrize("provider", U.PROVIDER_SETTING_KEYS)
 def test_every_provider_builds_a_model(provider):
-    built = U._build_all_litellm_configs(provider, ROW)
+    built = U._build_all_litellm_configs(provider, {**ROW, "cloud": CLOUD.get(provider)})
     assert built and built[0][0] == U.BYOK_INTERNAL_ID[provider] and built[0][1]["model"]
 
 

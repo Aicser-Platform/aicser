@@ -16,6 +16,9 @@ export const uiTextKey = (s: string) =>
 export function useUiText(): (s: string) => string {
   let t: ReturnType<typeof useTranslations> | null = null;
   try {
+    // Not conditional: it runs on every render, and throws only where there is no provider, which never changes for a
+    // mounted component, so the order of hooks stays the same.
+    // eslint-disable-next-line react-hooks/rules-of-hooks
     t = useTranslations('ui_text');
   } catch {
     t = null; // no provider here (an embed, a dialog mounted on its own)

@@ -307,8 +307,8 @@ export function DashboardCollabCommentsPanel({
   const trigger = (
     <span className="relative inline-flex">
       <Button
-        variant="outline"
-        size={triggerSize === 'middle' ? 'default' : 'sm'}
+        variant={variant === 'toolbar' ? 'ghost' : 'outline'}
+        size={variant === 'toolbar' ? 'icon-sm' : triggerSize === 'middle' ? 'default' : 'sm'}
         className={`dashboard-collab-comments-trigger no-print no-export${
           variant === 'toolbar' ? ' dashboard-collab-comments-trigger--toolbar' : ''
         }`}

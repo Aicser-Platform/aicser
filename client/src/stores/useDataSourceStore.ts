@@ -132,8 +132,17 @@ export interface DataSource {
 
 // ── Zustand UI state (schema cache lives here so it's shared across components)
 
+/** Answered on their own, never together with other sources (linked_sources.py on the server). */
+const ASKED_ALONE = new Set<string>(['knowledge_base', 'cube']);
+/** The server's limit for one question. */
+export const MAX_SOURCES_TOGETHER = 20;
+
 interface DataSourceUIState {
   selectedId: string | null;
+  /** Sources asked together with selectedId, in the order they were added. */
+  extraIds: string[];
+  /** Several sources can be selected here: set while Ask is open, on a plan that includes it. */
+  canCombine: boolean;
   /** True right after the user explicitly cleared the selection (the
    * dropdown's own X button) — distinct from selectedId being null just
    * because nothing has loaded/selected yet. The auto-select-first effect
@@ -145,7 +154,11 @@ interface DataSourceUIState {
   filterType: string | null;
   schemaCache: Record<string, SchemaInfo>;
   schemaLoading: boolean;
+  /** This source alone (null: none). */
   select: (id: string | null) => void;
+  /** These sources together; the first one leads. */
+  selectMany: (ids: string[]) => void;
+  setCanCombine: (can: boolean) => void;
   /** The selected source no longer exists here; unlike select(null), nobody chose this. */
   dropSelection: () => void;
   setFilter: (type: string | null) => void;
@@ -161,14 +174,22 @@ export const useDataSourceStore = create<DataSourceUIState>()(
       (set) => ({
         selectedId: initialPref.explicitlyCleared ? null : initialPref.id,
         explicitlyCleared: initialPref.explicitlyCleared,
+        extraIds: [],
+        canCombine: false,
         filterType: null,
         schemaCache: {},
         schemaLoading: false,
         select: (id) => {
           persistSelectedDataSourceId(id);
-          set({ selectedId: id, explicitlyCleared: id === null });
+          set({ selectedId: id, extraIds: [], explicitlyCleared: id === null });
         },
-        dropSelection: () => set({ selectedId: null }),
+        selectMany: (ids) => {
+          const [first = null, ...rest] = [...new Set(ids)].slice(0, MAX_SOURCES_TOGETHER);
+          persistSelectedDataSourceId(first);
+          set({ selectedId: first, extraIds: rest, explicitlyCleared: first === null });
+        },
+        setCanCombine: (can) => set({ canCombine: can }),
+        dropSelection: () => set({ selectedId: null, extraIds: [] }),
         setFilter: (type) => set({ filterType: type }),
         setSchemaCache: (id, schema) =>
           set((s) => ({ schemaCache: { ...s.schemaCache, [id]: schema } })),
@@ -178,6 +199,7 @@ export const useDataSourceStore = create<DataSourceUIState>()(
         name: 'datasource-ui-storage',
         partialize: (state) => ({
           selectedId: state.selectedId,
+          extraIds: state.extraIds,
           explicitlyCleared: state.explicitlyCleared,
         }),
       }
@@ -186,6 +208,8 @@ export const useDataSourceStore = create<DataSourceUIState>()(
   )
 );
 
+const loadingExtras = new Set<string>();
+
 // ── Composite hook — bridges React Query data + Zustand UI state ──────────────
 // EE components import this via `useDataSources` from '@/stores/useDataSourceStore'.
 
@@ -193,7 +217,10 @@ export function useDataSources() {
   const selectedId = useDataSourceStore((state) => state.selectedId);
   const explicitlyCleared = useDataSourceStore((state) => state.explicitlyCleared);
   const schemaCache = useDataSourceStore((state) => state.schemaCache);
+  const extraIds = useDataSourceStore((state) => state.extraIds);
+  const canCombine = useDataSourceStore((state) => state.canCombine);
   const setSelectedId = useDataSourceStore((state) => state.select);
+  const selectMany = useDataSourceStore((state) => state.selectMany);
   const dropSelection = useDataSourceStore((state) => state.dropSelection);
   const setSchemaLoading = useDataSourceStore((state) => state.setSchemaLoading);
   const setSchemaCache = useDataSourceStore((state) => state.setSchemaCache);
@@ -214,6 +241,12 @@ export function useDataSources() {
 
   const dataSources: DataSource[] = data ?? [];
 
+  // Everything a question reads. One that was deleted, or that this plan can't add, is left out.
+  const selectedDataSourceIds = useMemo(() => {
+    const extras = canCombine ? extraIds.filter((id) => data?.some((ds) => ds.id === id)) : [];
+    return selectedId ? [selectedId, ...extras] : [];
+  }, [selectedId, extraIds, canCombine, data]);
+
   // Auto-select a project data source when none is selected (or selection is stale after project switch).
   // Skipped right after the user explicitly cleared the selection (persisted across refreshes) —
   // otherwise this effect re-fires on the very next render or refresh (selectedId just went null)
@@ -229,6 +262,11 @@ export function useDataSources() {
     if (explicitlyCleared || storedPref.explicitlyCleared) return;
     const stillValid = selectedId && dataSources.some((ds) => ds.id === selectedId);
     if (stillValid) return;
+    const left = extraIds.filter((id) => dataSources.some((ds) => ds.id === id));
+    if (selectedId && left.length) {
+      selectMany(left); // the leading source is gone: the others stay selected
+      return;
+    }
     if (storedPref.id && dataSources.some((ds) => ds.id === storedPref.id)) {
       setSelectedId(storedPref.id);
       return;
@@ -238,7 +276,7 @@ export function useDataSources() {
     if (preferred?.id) {
       setSelectedId(preferred.id);
     }
-  }, [dataSources, selectedId, explicitlyCleared, setSelectedId, dropSelection, isFetched]);
+  }, [dataSources, selectedId, extraIds, explicitlyCleared, setSelectedId, selectMany, dropSelection, isFetched]);
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.deleteDataSource(id),
@@ -275,15 +313,60 @@ export function useDataSources() {
   }, [selectedId, schemaCache, fetchDataSourceSchema]);
 
   useEffect(() => {
+    for (const id of selectedDataSourceIds.slice(1)) {
+      if (schemaCache[id] || loadingExtras.has(id)) continue; // several components use this hook at once
+      loadingExtras.add(id);
+      api
+        .getDataSourceSchema(id)
+        .then((res) =>
+          setSchemaCache(id, { ...res.schema, served_from: res.served_from ?? res.schema?.served_from })
+        )
+        .catch((error) => console.error('Failed to load data source schema:', error))
+        .finally(() => loadingExtras.delete(id));
+    }
+  }, [selectedDataSourceIds, schemaCache, setSchemaCache]);
+
+  /** Add to what is selected. Where sources can't be asked together, the last one takes its place. */
+  const addDataSources = useCallback(
+    (ids: string[]) => {
+      const { selectedId: first, extraIds: extras, canCombine: can } = useDataSourceStore.getState();
+      const all = [...(first ? [first] : []), ...extras, ...ids];
+      const alone = all.some((id) => ASKED_ALONE.has(dataSources.find((ds) => ds.id === id)?.type ?? ''));
+      if (can && !alone) selectMany(all);
+      else if (ids.length) setSelectedId(ids[ids.length - 1]);
+    },
+    [dataSources, selectMany, setSelectedId]
+  );
+
+  const removeDataSource = useCallback(
+    (id: string) => {
+      const { selectedId: first, extraIds: extras } = useDataSourceStore.getState();
+      const left = [...(first ? [first] : []), ...extras].filter((other) => other !== id);
+      if (left.length) selectMany(left);
+      else setSelectedId(null);
+    },
+    [selectMany, setSelectedId]
+  );
+
+  useEffect(() => {
     if (typeof window === 'undefined') return;
 
     const handleDataSourceCreated = (event: Event) => {
       const detail = (event as CustomEvent<DataSource>).detail;
+      if (detail?.id) {
+        // Listed at once: until the list is read again, a selected source missing from it looks deleted.
+        qc.setQueryData<Awaited<ReturnType<typeof api.listDataSources>>>(
+          dataSourceKeys.list(effectiveProjectId ?? null),
+          (old) =>
+            old?.data_sources && !old.data_sources.some((ds) => ds.id === detail.id)
+              ? { ...old, data_sources: [detail, ...old.data_sources] }
+              : old
+        );
+      }
       qc.invalidateQueries({ queryKey: dataSourceKeys.all });
       if (!detail?.id) return;
 
-      setSelectedId(detail.id);
-      persistSelectedDataSourceId(detail.id);
+      addDataSources([detail.id]);
       if (detail.schema) {
         setSchemaCache(detail.id, detail.schema as SchemaInfo);
       }
@@ -294,7 +377,7 @@ export function useDataSources() {
 
     window.addEventListener('datasource-created', handleDataSourceCreated);
     return () => window.removeEventListener('datasource-created', handleDataSourceCreated);
-  }, [qc, setSelectedId, setSchemaCache, fetchDataSourceSchema]);
+  }, [qc, effectiveProjectId, addDataSources, setSchemaCache, fetchDataSourceSchema]);
 
   const dataSourceSchemas = new Map<string, SchemaInfo>(Object.entries(schemaCache));
 
@@ -311,6 +394,11 @@ export function useDataSources() {
   return {
     dataSources,
     selectedDataSourceId: selectedId,
+    selectedDataSourceIds,
+    canCombine,
+    selectDataSources: selectMany,
+    addDataSources,
+    removeDataSource,
     dataSourceSchemas,
     getSelectedDataSource,
     selectDataSource: async (id: string | null) => {

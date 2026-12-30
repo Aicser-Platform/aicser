@@ -13,19 +13,16 @@ describe('shouldShowWidgetHeader', () => {
   it('never shows card header for text — title renders inside TextWidget', () => {
     expect(shouldShowWidgetHeader({ chartType: 'text', title: '' })).toBe(false);
     expect(shouldShowWidgetHeader({ chartType: 'text', title: 'Notes' })).toBe(false);
-    expect(shouldShowWidgetHeader({ chartType: 'text', title: 'Notes' }, { isSelected: true })).toBe(false);
+    expect(shouldShowWidgetHeader({ chartType: 'text', title: 'Notes' }, { isDesigner: false })).toBe(false);
   });
 
-  it('hides KPI header for inline-title layouts unless selected', () => {
+  it('never adds a header to a KPI that writes its own title', () => {
     expect(
       shouldShowWidgetHeader({ chartType: 'stat', title: 'Revenue', chartOptions: { layout: 'executive' } }),
     ).toBe(false);
     expect(
-      shouldShowWidgetHeader(
-        { chartType: 'stat', title: 'Revenue', chartOptions: { layout: 'tile' } },
-        { isSelected: true },
-      ),
-    ).toBe(true);
+      shouldShowWidgetHeader({ chartType: 'stat', title: 'Revenue', chartOptions: { layout: 'tile' } }),
+    ).toBe(false);
     expect(
       shouldShowWidgetHeader({ chartType: 'stat', title: 'Revenue', chartOptions: { layout: 'default' } }),
     ).toBe(true);

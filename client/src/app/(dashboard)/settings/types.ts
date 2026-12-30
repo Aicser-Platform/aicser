@@ -112,6 +112,8 @@ export interface TeamMember {
   role_id: string;
   role_name: string;
   role_display_name: string;
+  /** Every role they hold; the role_* fields are the earliest one. */
+  roles?: { id: string; name: string; display_name: string }[];
   assigned_at: string;
   is_active: boolean;
   /** Set while an admin has suspended them (no access; role and work kept). */

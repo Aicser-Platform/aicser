@@ -209,6 +209,28 @@ async with AsyncSession(engine) as session:
 
 ---
 
+## Checks before a change is done
+
+Run these and fix what they report; a change is not finished while one fails. CI runs the same ones (`.github/workflows/ci.yml`, `security.yml`). Never skip a test, loosen a rule or add an exception just to make a check pass: say what fails and why.
+
+| Check           | Command                                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------------------- |
+| Format + ruff   | `python3 scripts/check_changed.py` (`--fix` formats)                                                    |
+| ESLint, CSS     | `cd client && npm run lint && npm run lint:css` (0 errors)                                              |
+| Vitest          | `cd client && npm run test`                                                                             |
+| Pytest          | `cd server && python -m pytest -q --import-mode=importlib --ignore=tests/integration`                   |
+| Translations    | `python3 scripts/sync_i18n_from_en.py` (fills missing keys in English; commit the result)               |
+| Python packages | `python3 scripts/audit_python.py`                                                                       |
+| Node packages   | `cd client && npm audit --omit=dev --audit-level=high`                                                  |
+| Secrets         | `docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/gitleaks/gitleaks:v8.21.2 git --redact --no-banner .` |
+
+- **Format:** black (`server/pyproject.toml`) and prettier (`client/.prettierrc`). New files must be formatted and formatted files stay so; don't reformat older files in passing.
+- **Pytest** needs a throwaway Postgres on `127.0.0.1:55432` (user and password `aicser`, with pgvector, migrated by `alembic upgrade heads`) and Redis; without it the row-level security tests skip. Install `requirements-full.txt`, and `bcrypt<4.1` on a Mac.
+- **New tables** need row-level security, or a reason in `EXCLUDED`/`GLOBAL` (`tests/core/test_tenant_rls_coverage.py`).
+- **Security exceptions:** a vulnerability with no fixed release goes in `scripts/audit_python.py` with its reason; update the package once there is one. A false secret goes in `.gitleaksignore`. A real one is revoked first. Tests use made-up keys only.
+
+---
+
 ## Deployment
 
 Compose stacks in `deploy/`:

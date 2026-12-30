@@ -111,14 +111,14 @@ async def test_filters_search_and_cursor_pages(env):
     S, org, _ = env
     app = await _app(S, org, "crm")
     for i in range(7):
-        await S.write_record(app, "accounts", {"name": f"Shop {i}", "country": "VN" if i % 2 else "TH", "tier": "A" if i < 3 else None}, USER)
+        await S.write_record(app, "accounts", {"name": f"Shop {i}", "country": "Vietnam" if i % 2 else "Thailand", "tier": "A" if i < 3 else None}, USER)
     page1 = await S.list_records(app, "accounts", limit=3)
     page2 = await S.list_records(app, "accounts", limit=3, cursor=page1["next_cursor"])
     page3 = await S.list_records(app, "accounts", limit=3, cursor=page2["next_cursor"])
     ids = [r["id"] for p in (page1, page2, page3) for r in p["records"]]
     assert len(ids) == len(set(ids)) == 7 and page3["next_cursor"] is None
     q = lambda c: S.list_records(app, "accounts", conditions=c)  # noqa: E731
-    assert (await q([{"field": "country", "op": "in", "value": ["VN"]}]))["total"] == 3
+    assert (await q([{"field": "country", "op": "in", "value": ["Vietnam"]}]))["total"] == 3
     assert (await q([{"field": "tier", "op": "empty"}]))["total"] == 4
     assert (await q([{"field": "name", "op": "starts_with", "value": "Shop 1"}]))["total"] == 1
     assert (await S.list_records(app, "accounts", search="shop 6"))["total"] == 1
@@ -134,7 +134,8 @@ async def test_roles_record_rules_and_hidden_fields(env):
     app = await _app(S, org, "crm")
     admin = Actor(user_id=USER, org_admin=True)
     rep = Actor(user_id=OTHER, email="rep@example.com")
-    await S.set_access(app, {"default_role": "editor", "rules": {"deals": {"read": "own", "owner_field": "owner_email"}},
+    await S.set_access(app, {"default_role": "editor", "members": {USER: "admin"},
+                             "rules": {"deals": {"read": "own", "owner_field": "owner_email"}},
                              "hidden_fields": {"deals": ["probability"]}}, admin)
     app = await S.load(str(app.id), org)
     acc = await S.write_record(app, "accounts", {"name": "Shared"}, USER)
@@ -151,11 +152,11 @@ async def test_roles_record_rules_and_hidden_fields(env):
     with pytest.raises(S.AppError):  # can't change what they can't see either
         await S.write_record(app, "deals", {"title": "x"}, OTHER, theirs["id"], actor=rep)
     assert (await S.list_records(app, "deals", actor=admin))["total"] == 3
-    await S.set_access(app, {"default_role": "viewer"}, admin)
+    await S.set_access(app, {"default_role": "viewer", "members": {USER: "admin"}}, admin)
     app = await S.load(str(app.id), org)
     with pytest.raises(AppForbidden):
         await S.write_record(app, "accounts", {"name": "No"}, OTHER, actor=rep)
-    await S.set_access(app, {"default_role": "none"}, admin)
+    await S.set_access(app, {"default_role": "none", "members": {USER: "admin"}}, admin)
     assert await S.list_apps(org, None, rep) == []
 
 
@@ -216,11 +217,11 @@ async def test_import_checks_everything_first_then_writes_or_upserts(env):
     ok = await S.import_records(app, "contacts", [rows[0], {"full_name": "Bo", "email": "bo@x.com"}], USER)
     assert ok["written"] == 2
     # Upserts go by a unique field (a contact's email isn't one: two people may share an office address).
-    up = await S.import_records(app, "accounts", [{"name": "Big C", "industry": "Retail"}, {"name": "Lotte"}], USER,
+    up = await S.import_records(app, "accounts", [{"name": "Big C", "industry": "Retail & E-commerce"}, {"name": "Lotte"}], USER,
                                 mode="upsert", key="name")
     assert up["written"] == 2
     rows = {r["name"]: r for r in (await S.list_records(app, "accounts"))["records"]}
-    assert sorted(rows) == ["Big C", "Lotte"] and rows["Big C"]["industry"] == "Retail"
+    assert sorted(rows) == ["Big C", "Lotte"] and rows["Big C"]["industry"] == "Retail & E-commerce"
 
 
 @pytest.mark.asyncio
@@ -229,28 +230,28 @@ async def test_an_upsert_import_changes_only_records_the_person_may_change(env):
 
     S, org, _ = env
     app = await _app(S, org, "crm")
-    await S.set_access(app, {"rules": {"accounts": {"read": "all", "write": "own"}}}, None)
+    await S.set_access(app, {"default_role": "editor", "rules": {"accounts": {"read": "all", "write": "own"}}}, None)
     app = await S.load(str(app.id), org)
-    await S.write_record(app, "accounts", {"name": "Big C", "industry": "Retail"}, USER)
+    await S.write_record(app, "accounts", {"name": "Big C", "industry": "Retail & E-commerce"}, USER)
     other = Actor(user_id=OTHER)
-    theirs = [{"name": "Big C", "industry": "Taken over"}]
+    theirs = [{"name": "Big C", "industry": "Healthcare"}]
     # Listed by row, in a dry run too; nothing written.
     out = await S.import_records(app, "accounts", theirs, OTHER, mode="upsert", key="name", dry_run=True, actor=other)
     assert not out["ok"] and out["errors"][0]["row"] == 1 and "someone else's" in out["errors"][0]["error"]
     out = await S.import_records(app, "accounts", theirs + [{"name": "Mine"}], OTHER, mode="upsert", key="name", actor=other)
     assert not out["ok"] and out["written"] == 0
     rows = {r["name"]: r for r in (await S.list_records(app, "accounts"))["records"]}
-    assert rows["Big C"]["industry"] == "Retail" and "Mine" not in rows
+    assert rows["Big C"]["industry"] == "Retail & E-commerce" and "Mine" not in rows
     # Their own and new records go through.
-    ok = await S.import_records(app, "accounts", [{"name": "Mine", "industry": "A"}], OTHER, mode="upsert", key="name", actor=other)
-    ok = await S.import_records(app, "accounts", [{"name": "Mine", "industry": "B"}], OTHER, mode="upsert", key="name", actor=other)
+    ok = await S.import_records(app, "accounts", [{"name": "Mine", "industry": "Education"}], OTHER, mode="upsert", key="name", actor=other)
+    ok = await S.import_records(app, "accounts", [{"name": "Mine", "industry": "Agriculture"}], OTHER, mode="upsert", key="name", actor=other)
     assert ok["written"] == 1
     # The owner may.
-    ok = await S.import_records(app, "accounts", [{"name": "Big C", "industry": "Grocery"}], USER, mode="upsert", key="name",
+    ok = await S.import_records(app, "accounts", [{"name": "Big C", "industry": "Manufacturing"}], USER, mode="upsert", key="name",
                                 actor=Actor(user_id=USER))
     assert ok["written"] == 1
     rows = {r["name"]: r for r in (await S.list_records(app, "accounts"))["records"]}
-    assert rows["Big C"]["industry"] == "Grocery" and rows["Mine"]["industry"] == "B"
+    assert rows["Big C"]["industry"] == "Manufacturing" and rows["Mine"]["industry"] == "Agriculture"
     # Someone else's record that appears after the check: the write itself refuses it, and nothing is kept.
     from src.modules.apps import records as R
 
@@ -260,10 +261,10 @@ async def test_an_upsert_import_changes_only_records_the_person_may_change(env):
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(R, "_not_theirs", appeared_since)
         with pytest.raises(AppForbidden, match="Nothing was imported"):
-            await S.import_records(app, "accounts", [{"name": "New one"}, {"name": "Big C", "industry": "Again"}], OTHER,
+            await S.import_records(app, "accounts", [{"name": "New one"}, {"name": "Big C", "industry": "Education"}], OTHER,
                                    mode="upsert", key="name", actor=other)
     rows = {r["name"]: r for r in (await S.list_records(app, "accounts"))["records"]}
-    assert rows["Big C"]["industry"] == "Grocery" and "New one" not in rows
+    assert rows["Big C"]["industry"] == "Manufacturing" and "New one" not in rows
 
 
 @pytest.mark.asyncio
@@ -336,7 +337,8 @@ async def test_files_attach_download_and_erase(env):
 
 
 @pytest.mark.asyncio
-async def test_an_app_can_live_in_the_organizations_own_postgres(env):
+async def test_an_app_can_live_in_the_organizations_own_postgres(env, monkeypatch):
+    monkeypatch.setenv("AISER_ALLOW_PRIVATE_DATASOURCE_HOSTS", "true")  # the test database is on this machine
     from src.modules.data.utils.credentials import encrypt_credentials
 
     S, org, engine = env

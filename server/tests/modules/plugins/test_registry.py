@@ -152,7 +152,8 @@ def test_core_collisions_rejected(clean_registry: PluginRegistry):
     assert clean_registry.get_visual("marimekko") is not None
 
 
-def test_lazy_connector_resolution_and_entry_points(clean_registry: PluginRegistry, tmp_path: Path):
+def test_lazy_connector_resolution_and_entry_points(clean_registry: PluginRegistry, tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("AISER_DEPLOYMENT_MODE", "self_host")  # the cloud runs no third-party connector code
     ep = MagicMock()
     ep.name = "mock_warehouse"
     ep.value = "mock_pkg:manifest"

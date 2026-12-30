@@ -125,13 +125,10 @@ export function FeedDashboardViewer({ dashboardId, variant = 'detail', maxWidget
       {viewer.combinedFiltersConfig.length > 0 && (
         <div className="feed-dashboard-viewer-filters">
           <DashboardFilterPanel
-            variant="toolbar"
             filters={viewer.combinedFiltersConfig}
             runtimeFilters={viewer.runtimeFilters}
             onChange={viewer.handleRuntimeChange}
             fetchOptions={viewer.fetchFilterOptions}
-            minimal
-            showHeader={false}
           />
         </div>
       )}

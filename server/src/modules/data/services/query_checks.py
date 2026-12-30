@@ -317,6 +317,46 @@ def check_sql(sql: str, schema: Any, dialect: Optional[str] = None) -> Optional[
     return None
 
 
+def count_identifiers(sql: str, schema: Any, dialect: Optional[str] = None) -> Tuple[str, List[str]]:
+    """The SQL with every SUM/AVG of an identifier turned into a count of its distinct values, and those columns.
+
+    "Sum the loan number" has no answer; how many loans there are does. An identifier is one the understanding pass
+    found, or a column named like one. The query is returned as written when there is nothing to change.
+    """
+    from sqlglot import exp
+
+    from src.modules.data.understanding.facts import is_identifier_name
+
+    if not re.search(r"\b(sum|avg)\s*\(", sql or "", re.I):
+        return sql, []
+    tree = _parse(sql, dialect)
+    if tree is None:
+        return sql, []
+    idents, tables = V.identifiers(schema), _schema_columns(schema)
+    changed: List[str] = []
+    for agg in list(tree.find_all(exp.Sum, exp.Avg)):
+        col, _ = _bare_column(agg.this)
+        if col is None:
+            continue
+        hit = _resolve(col, tables)
+        known = bool(hit) and ".".join(hit).lower() in idents
+        # A name inside a WITH block or subquery can hold anything (COUNT(*) AS loan_no): only stored columns.
+        if not known and not (hit and is_identifier_name(col.name, codes=False)):
+            continue
+        alias = agg.parent if isinstance(agg.parent, exp.Alias) else None
+        inner: Any = col.copy()
+        if not isinstance(agg.parent, exp.Window):  # few engines count distinct values over a window
+            inner = exp.Distinct(expressions=[inner])
+        agg.replace(exp.Count(this=inner))
+        # "Total AGR_ID" over a count would name the wrong thing; kept when the query refers to it elsewhere.
+        if alias is not None and re.match(r"(sum|total|avg|average|mean)(?![a-z])", alias.alias, re.I):
+            if not any(c.name.lower() == alias.alias.lower() for c in tree.find_all(exp.Column)):
+                alias.set("alias", exp.to_identifier(f"count_{col.name}", quoted=True))
+        if col.name not in changed:
+            changed.append(col.name)
+    return (tree.sql(dialect=dialect), changed) if changed else (sql, [])
+
+
 def before_query(sql: str, source: Any, user_id: Optional[str]) -> Optional[Dict[str, Any]]:
     """The issue to stop this query with, once; None to run it (no issue, not a model's SQL, or sent again)."""
     if not is_ai_written() or not isinstance(source, dict):
@@ -501,6 +541,49 @@ def _trait_notes(tree, schema, tables) -> List[str]:
     return notes[:3]
 
 
+def _outer_snapshot(tree, schema) -> Optional[str]:
+    """A rate as of a date whose table of positions is LEFT JOINed: records with no row on that date (closed loans)
+    stay in the total and pull the rate down."""
+    from sqlglot import exp
+
+    from src.modules.data.services import table_traits as TT
+    from src.modules.data.understanding.facts import tables_of
+
+    if next(tree.find_all(exp.Div, exp.Avg), None) is None:
+        return None
+    snaps = {}
+    for t in tables_of(schema):
+        snap = TT.traits(t, schema).get("snapshot")
+        if snap:
+            snaps[str(t["name"]).split(".")[-1].lower()] = (str(t["name"]).split(".")[-1], snap)
+    ctes = {c.alias_or_name.lower(): c.this for c in tree.find_all(exp.CTE)}
+    for join in tree.find_all(exp.Join):
+        if str(join.side or "").upper() != "LEFT":
+            continue
+        alias = join.this.alias_or_name.lower()
+        parts, followed = [join.this], set()
+        for part in parts:  # what the joined side reads, through every step it is built from
+            for t in part.find_all(exp.Table):
+                step = t.name.lower()
+                if step in ctes and step not in followed:
+                    followed.add(step)
+                    parts.append(ctes[step])
+        read = next((snaps[t.name.lower()] for part in parts for t in part.find_all(exp.Table)
+                     if t.name.lower() in snaps and t.name.lower() not in ctes), None)
+        select = join.find_ancestor(exp.Select)
+        where = select.args.get("where") if select is not None else None
+        if not read or (where is not None and any(c.table.lower() == alias for c in where.find_all(exp.Column))):
+            continue  # a filter on the joined side already leaves out the records without a row
+        dated = [c for part in [*parts, join.args.get("on")] if part is not None
+                 for cond in part.find_all(exp.EQ, exp.GTE, exp.LTE, exp.GT, exp.LT, exp.Between, exp.In)
+                 for c in cond.find_all(exp.Column)]
+        if any(c.name.lower() == read[1].lower() for c in dated):
+            return (f"{read[0]} is LEFT JOINed for one {read[1]}, so records with no row on that date are still in the "
+                    "rate's total. A rate as of a date covers the records present then: use an inner JOIN, unless the "
+                    "question asks for a share of all records.")
+    return None
+
+
 CUT_NOTE = "This grouped result stopped at its LIMIT"
 
 
@@ -551,6 +634,9 @@ def after_checks(sql: str, source: Any, result: Any) -> List[str]:
         if mixed:
             notes.append(mixed)
         notes.extend(_trait_notes(tree, schema, tables))
+        outer = _outer_snapshot(tree, schema)
+        if outer:
+            notes.append(outer)
         cut = _cut_note(tree, rows)
         if cut:
             notes.append(cut)

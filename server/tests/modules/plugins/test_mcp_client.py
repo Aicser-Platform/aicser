@@ -94,6 +94,7 @@ async def test_mcp_client_redirect_to_metadata_ip_rejected(monkeypatch):
     from src.modules.plugins.mcp.client import McpClient
 
     monkeypatch.setenv("ALLOW_PRIVATE_MCP_ENDPOINTS", "false")
+    monkeypatch.setenv("AISER_DEPLOYMENT_MODE", "self_host")  # the cloud refuses plain http before looking at the address
 
     class MockRedirectTransport(httpx.AsyncBaseTransport):
         async def handle_async_request(self, request: httpx.Request) -> httpx.Response:

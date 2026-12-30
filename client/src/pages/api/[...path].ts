@@ -272,21 +272,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                 contentType: file.mimetype || 'application/octet-stream'
             });
 
-            // Add other form fields
-            if (fields.name && fields.name.length > 0) {
-                formData.append('name', fields.name[0]);
-            }
-            if (fields.include_preview && fields.include_preview.length > 0) {
-                formData.append('include_preview', fields.include_preview[0]);
-            }
-            if (fields.sheet_name && fields.sheet_name.length > 0) {
-                formData.append('sheet_name', fields.sheet_name[0]);
-            }
-            if (fields.delimiter && fields.delimiter.length > 0) {
-                formData.append('delimiter', fields.delimiter[0]);
-            }
-            if (fields.preview_only && fields.preview_only.length > 0) {
-                formData.append('preview_only', fields.preview_only[0]);
+            // Every other field goes along: one left out here (the project, the header row) is silently ignored there
+            for (const [key, values] of Object.entries(fields)) {
+                if (values?.length) formData.append(key, values[0]);
             }
 
             const forwardHeaders = buildProxyAuthHeadersFromRaw(
@@ -346,6 +334,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             console.log('📤 Proxy: Multipart buffer size:', multipartBuffer.length, 'bytes');
             console.log('📤 Proxy: Buffer contains "Content-Disposition: form-data":', multipartBuffer.toString().includes('Content-Disposition'));
 
+            // The parsed files are temporary: gone once the backend has answered (or can't be reached)
+            const cleanupFile = () => {
+                for (const parsed of Object.values(files).flat() as any[]) {
+                    try {
+                        if (parsed?.filepath && fs.existsSync(parsed.filepath)) fs.unlinkSync(parsed.filepath);
+                    } catch (cleanupError) {
+                        console.warn('Failed to clean up temp file:', cleanupError);
+                    }
+                }
+            };
+
             // Forward to backend with the raw multipart buffer
             // This ensures FastAPI receives the exact multipart structure it expects
             const nodeFetch = (await import('node-fetch')).default;
@@ -354,29 +353,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                 headers: finalHeaders,
                 body: multipartBuffer,
             }).catch(async (fetchError) => {
-                // Clean up temp file on error
-                try {
-                    if (file.filepath && fs.existsSync(file.filepath)) {
-                        fs.unlinkSync(file.filepath);
-                    }
-                } catch (cleanupError) {
-                    console.warn('Failed to clean up temp file on error:', cleanupError);
-                }
+                cleanupFile();
                 throw fetchError;
             });
             
-            // Clean up temporary file after successful request
-            const cleanupFile = () => {
-                try {
-                    if (file.filepath && fs.existsSync(file.filepath)) {
-                        fs.unlinkSync(file.filepath);
-                        console.log('✅ Cleaned up temp file:', file.filepath);
-                    }
-                } catch (cleanupError) {
-                    console.warn('Failed to clean up temp file:', cleanupError);
-                }
-            };
-
             console.log('📤 Proxy: Backend response status:', proxyRes.status);
 
             // If error, log response body for debugging

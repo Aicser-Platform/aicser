@@ -86,7 +86,7 @@ class UserService:
             text(
                 f"SELECT id, user_id, {cols} FROM users"
                 " WHERE user_id = :uid OR id = :uid"
-                " LIMIT 1"
+                " ORDER BY (id = :uid) DESC LIMIT 1"
             ),
             {"uid": u_id},
         )
@@ -144,7 +144,7 @@ class UserService:
         # time. Scoping to the resolved id closes that off entirely regardless
         # of what any row's user_id column happens to contain.
         resolved = await self.db.execute(
-            text("SELECT id FROM users WHERE user_id = :uid OR id = :uid LIMIT 1"),
+            text("SELECT id FROM users WHERE user_id = :uid OR id = :uid ORDER BY (id = :uid) DESC LIMIT 1"),
             {"uid": u_id},
         )
         resolved_row = resolved.fetchone()

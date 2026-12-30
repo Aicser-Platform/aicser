@@ -568,6 +568,20 @@ def _sql_aliases(query: str) -> set:
     return aliases
 
 
+_CTE_NAME_RE = re.compile(
+    r'(?:\bWITH\s+(?:RECURSIVE\s+)?|,\s*)("[^"]+"|`[^`]+`|[A-Za-z_][\w$]*)\s*(?:\([^()]*\)\s*)?'
+    r'AS\s*(?:(?:NOT\s+)?MATERIALIZED\s*)?\(',
+    re.IGNORECASE,
+)
+
+
+def _cte_names(query: str) -> set:
+    """Lower-cased names of the steps a query defines for itself (WITH name AS (...))."""
+    if not re.search(r"\bWITH\b", query, re.IGNORECASE):
+        return set()
+    return {m.group(1).strip('"`').lower() for m in _CTE_NAME_RE.finditer(query)}
+
+
 def rewrite_file_duckdb_table_refs(query: str, data_source: Dict[str, Any]) -> Tuple[str, Optional[str], List[str]]:
     """Normalize file-upload SQL table refs to the DuckDB execution surface.
 
@@ -628,6 +642,7 @@ def rewrite_file_duckdb_table_refs(query: str, data_source: Dict[str, Any]) -> T
     unavailable_found: List[str] = []
     # Table name as written -> the table it runs as, for column qualifiers (loans.amount).
     redirected: Dict[str, str] = {}
+    steps = _cte_names(query)
 
     for match in _DUCKDB_TABLE_REF_RE.finditer(query):
         if _not_a_table_from(query, match):
@@ -656,6 +671,10 @@ def rewrite_file_duckdb_table_refs(query: str, data_source: Dict[str, Any]) -> T
             target = bare_name
             replacements.append((match.start(), match.end(), f'{keyword} "{bare_name}"'))
             translated_refs.append(raw_ref)
+        elif "." not in clean_ref and bare_name in steps:
+            continue  # the query's own step, not a table of the upload
+        elif len(direct_duckdb_names) > 1:
+            continue  # "data" is only the first of several tables: an error is better than its numbers
         else:
             target = "data"
             replacements.append((match.start(), match.end(), f'{keyword} "data"'))
@@ -1281,7 +1300,7 @@ class MultiEngineQueryService:
             hints = True
             if needs_hint(result) and isinstance(data_source, dict):
                 try:
-                    hints = not await self._source_has_column_security(str(data_source.get("id") or ""))
+                    hints = not await self._names_hidden(data_source)
                 except Exception:  # noqa: BLE001 - unsure means no names offered
                     hints = False
             result = after_query(query, data_source, result, user_id, hints=hints)
@@ -1293,7 +1312,11 @@ class MultiEngineQueryService:
     async def _names_hidden(self, data_source: Any) -> bool:
         """Column security on this source: what a check would name may be hidden from this person, so it says nothing."""
         try:
-            return await self._source_has_column_security(str((data_source or {}).get("id") or ""))
+            from src.modules.data.services import linked_sources
+
+            source = data_source or {}
+            ids = linked_sources.member_ids(source) if linked_sources.is_linked(source) else [str(source.get("id") or "")]
+            return any([await self._source_has_column_security(i) for i in ids])
         except Exception:  # noqa: BLE001 - unsure means hidden
             return True
 
@@ -1318,6 +1341,14 @@ class MultiEngineQueryService:
         rather than by callers, so chat, dashboards, charts and the HTTP handlers
         cannot reach data by a route that skips it.
         """
+        from src.modules.data.services import linked_sources
+
+        if linked_sources.is_linked(data_source):  # several sources asked together: each is read through here again
+            if str(execution_mode or "read").lower() == "write":
+                return {"success": False, "error": "Data sources asked together can only be read.",
+                        "data": [], "columns": [], "row_count": 0}
+            return await linked_sources.execute(self, query, data_source, identity, max_rows)
+
         gate_error = await self._check_plugin_connector_gate(data_source, identity)
         if gate_error is not None:
             return gate_error
@@ -1536,7 +1567,6 @@ class MultiEngineQueryService:
             query_analysis = self._analyze_query(query, data_source)
 
             if is_file_upload_duckdb(data_source.get("type"), data_source.get("format")):
-                import re
                 rewritten_query, rewrite_error, rewritten_refs = rewrite_file_duckdb_table_refs(query, data_source)
                 if rewrite_error:
                     return {"success": False, "error": rewrite_error}
@@ -1549,142 +1579,6 @@ class MultiEngineQueryService:
                     )
                     query_analysis["original_query"] = query
                     query = rewritten_query
-                # Build lookup: bare_logical_name (lower) → actual DuckDB table name
-                _ds_schema = data_source.get("schema") or {}
-                _duckdb_tables_map = _ds_schema.get("duckdb_tables") or {}
-                # Keys are logical names users/queries reference; values are actual DuckDB table names
-                _logical_to_duckdb: dict = {
-                    str(k).lower(): str(v) for k, v in _duckdb_tables_map.items() if k and v
-                }
-                # Also include direct DuckDB table names as valid (already registered)
-                _direct_duckdb_names: set = set(str(v).lower() for v in _duckdb_tables_map.values() if v)
-                # Accept names listed in the tables[] array as logical names too
-                for _t in (_ds_schema.get("tables") or []):
-                    if isinstance(_t, dict) and _t.get("name"):
-                        _k = str(_t["name"]).lower()
-                        if _k not in _logical_to_duckdb:
-                            # No duckdb_tables mapping — assume name is used directly
-                            _logical_to_duckdb[_k] = _t["name"]
-
-                _storage_format = ""
-                if isinstance(_ds_schema, dict):
-                    _storage_format = str(((_ds_schema.get("storage") or {}).get("format") or "")).lower()
-                if _storage_format == "parquet" and _duckdb_tables_map:
-                    _primary_physical = str(_ds_schema.get("table_name") or "")
-                    _logical_to_duckdb = {
-                        str(logical).lower(): "data"
-                        for logical, physical in _duckdb_tables_map.items()
-                        if str(physical) == _primary_physical
-                    }
-                    _direct_duckdb_names = {"data"}
-                    _unavailable_logical_tables = {
-                        str(logical).lower()
-                        for logical, physical in _duckdb_tables_map.items()
-                        if str(physical) != _primary_physical
-                    }
-                else:
-                    _unavailable_logical_tables = set()
-
-                # Pattern to match: FROM "table" or FROM table or FROM "schema"."table"
-                table_pattern = r'(?i)(from|join)\s+(?:"([^"]+)"|`([^`]+)`|([a-zA-Z0-9_\.]+))'
-                matches = list(re.finditer(table_pattern, query))
-                table_names_found = []        # unknown → rewrite to 'data'
-                schema_translate_needed = []  # (full_ref, target_name, keyword) to normalise
-                unavailable_tables_found = []
-                for match in matches:
-                    table_name = match.group(2) or match.group(3) or match.group(4)
-                    keyword = match.group(1).upper()
-                    if not table_name:
-                        continue
-                    # Strip schema prefix for lookup (e.g. "public.dim_customer" → "dim_customer")
-                    bare_name = table_name.split(".")[-1] if "." in table_name else table_name
-
-                    if table_name.lower() in ("data", "_aiser_inline_df") or table_name.lower().startswith("file_"):
-                        # Already a valid DuckDB name — leave as-is
-                        continue
-                    elif bare_name.lower() in _unavailable_logical_tables:
-                        unavailable_tables_found.append(bare_name)
-                    elif bare_name.lower() in _logical_to_duckdb:
-                        # Logical name → translate to actual DuckDB table name
-                        target = _logical_to_duckdb[bare_name.lower()]
-                        schema_translate_needed.append((table_name, target, keyword, match.start(), match.end()))
-                    elif bare_name.lower() in _direct_duckdb_names:
-                        # Direct DuckDB name but schema-qualified — just strip prefix
-                        if "." in table_name:
-                            schema_translate_needed.append((table_name, bare_name, keyword, match.start(), match.end()))
-                    else:
-                        # Unknown table — rewrite to 'data' for backward compat
-                        table_names_found.append((table_name, keyword, match.start(), match.end()))
-
-                if unavailable_tables_found:
-                    unavailable = sorted(set(unavailable_tables_found))
-                    primary = next(iter(_logical_to_duckdb.keys()), "data")
-                    return {
-                        "success": False,
-                        "error": (
-                            "Related table(s) "
-                            f"{', '.join(unavailable)} are present in the schema/model but not in the stored "
-                            f"compressed Parquet payload. Only {primary} is available at query time. "
-                            "Re-upload or refresh the original multi-sheet workbook so relationship joins can run."
-                        ),
-                    }
-
-                # Translate/normalise known table references
-                if schema_translate_needed:
-                    try:
-                        import re as _re
-                        rewritten = query
-                        for full_ref, target_name, keyword, start, end in reversed(schema_translate_needed):
-                            segment = query[start:end]
-                            if '"' in segment:
-                                pattern = rf'(?i)({keyword})\s+"{_re.escape(full_ref)}"'
-                            else:
-                                pattern = rf'(?i)({keyword})\s+{_re.escape(full_ref)}\b'
-                            replacement = f'{keyword} "{target_name}"'
-                            rewritten = _re.sub(pattern, replacement, rewritten)
-                        if rewritten != query:
-                            logger.info(f"✅ Translated table refs for DuckDB:\nOriginal: {query}\nRewritten: {rewritten}")
-                            query_analysis['original_query'] = query
-                            query = rewritten
-                    except Exception as _e:
-                        logger.error(f"❌ Failed to translate table refs: {_e}", exc_info=True)
-
-                if table_names_found:
-                    # Rewrite query to use 'data' table
-                    logger.warning(f"🔄 File data source detected - rewriting table name(s) {[t[0] for t in table_names_found]} to 'data'")
-                    try:
-                        import re as _re
-                        rewritten = query
-                        # Replace in reverse order to preserve positions
-                        for table_name, keyword, start, end in reversed(table_names_found):
-                            # Match the entire FROM/JOIN clause with the table name
-                            # Handle all quote styles: "table", `table`, or unquoted table
-                            # More robust pattern that handles all cases
-                            if '"' in query[start:end]:
-                                # Double-quoted identifier
-                                pattern = rf'(?i)({keyword})\s+"{_re.escape(table_name)}"'
-                                replacement = f'{keyword} "data"'
-                            elif '`' in query[start:end]:
-                                # Backtick-quoted identifier
-                                pattern = rf'(?i)({keyword})\s+`{_re.escape(table_name)}`'
-                                replacement = f'{keyword} "data"'
-                            else:
-                                # Unquoted identifier - use word boundary
-                                pattern = rf'(?i)({keyword})\s+{_re.escape(table_name)}\b'
-                                replacement = f'{keyword} "data"'
-
-                            rewritten = _re.sub(pattern, replacement, rewritten)
-
-                        if rewritten != query:
-                            logger.info(f"✅ Rewritten query for file data source:\nOriginal: {query}\nRewritten: {rewritten}")
-                            query_analysis['original_query'] = query
-                            query = rewritten
-                            query_analysis['note'] = f"Query table name(s) {[t[0] for t in table_names_found]} rewritten to 'data' for file data source"
-                        else:
-                            logger.warning(f"⚠️ Query rewriting didn't change query - pattern might not match")
-                    except Exception as _e:
-                        logger.error(f"❌ Failed to rewrite query table name: {_e}", exc_info=True)
-                        # Don't fail the query, but log the error for debugging
             elif (data_source.get("type") or "").lower() == "lakehouse_iceberg":
                 rewritten_query = rewrite_lakehouse_table_refs(query, data_source)
                 if rewritten_query != query:

@@ -17,6 +17,7 @@ type WidgetColumn = {
   sorter?: (a: any, b: any) => number;
   render?: (val: any, record: any, index: number) => React.ReactNode;
 };
+import { isIdentifierColumn } from '@/utils/identifierColumn';
 import { formatTableValue, makeCategoryLabelFormatter } from '../utils/numberFormatter';
 import { columnHeaderFromKey } from '@/utils/columnLabels';
 import './TableWidget.css';
@@ -59,6 +60,8 @@ interface TableWidgetProps {
     x?: any[];
     y?: any[];
     series?: { name: string; data: any[] }[];
+    /** The first column's name, when the rows come from the table's own SQL. */
+    x_name?: string;
   };
   config: {
     title?: string;
@@ -109,6 +112,15 @@ export function tableValueFormat(
   if (format === 'currency') return 'currency';
   if (format === 'percent') return 'percent';
   return 'number';
+}
+
+/**
+ * A column of names, dates or record numbers: shown as written, never shortened (1.7k) or added up.
+ * A table's own SQL can return any columns, not only one category and its measures.
+ */
+export function isTextColumn(name: string, values: unknown[]): boolean {
+  if (isIdentifierColumn(name)) return true;
+  return values.some((v) => typeof v === 'boolean' || (typeof v === 'string' && v.trim() !== '' && Number.isNaN(Number(v))));
 }
 
 function measureColumnTitle(
@@ -195,11 +207,12 @@ export const TableWidget: React.FC<TableWidgetProps> = ({
   const activeSet = new Set(activeCrossFilterValues.map(String));
   // React renders nothing for true/false, so a yes/no dimension showed as a blank column.
   const dateLabel = makeCategoryLabelFormatter(data.x as unknown[], undefined, { yes: tCommon('yes'), no: tCommon('no') });
-  const categoryCell = (val: unknown): React.ReactNode => {
+  const textCell = (val: unknown, label: (v: unknown) => React.ReactNode): React.ReactNode => {
     if (val === null || val === undefined || val === '') return '—';
     if (typeof val === 'boolean') return val ? t('value_yes') : t('value_no');
-    return dateLabel(val);
+    return label(val);
   };
+  const categoryCell = (val: unknown) => textCell(val, dateLabel);
   const xField = String(query?.x || 'x');
 
   type WidgetColumn = {
@@ -217,7 +230,7 @@ export const TableWidget: React.FC<TableWidgetProps> = ({
     colEntries.push({
       fieldName: xField,
       column: {
-        title: columnHeaderFromKey(query?.x || t('category')),
+        title: columnHeaderFromKey(query?.x || data.x_name || t('category')),
         dataIndex: 'x',
         key: 'x',
         ellipsis: true,
@@ -269,6 +282,9 @@ export const TableWidget: React.FC<TableWidgetProps> = ({
   if (data.series && data.series.length > 0) {
     data.series.forEach((s) => {
       if (!isColumnVisible(s.name)) return;
+      const cells: unknown[] = Array.isArray(s.data) ? s.data : [];
+      const isText = isTextColumn(s.name, cells);
+      const textLabel = isText && !isIdentifierColumn(s.name) ? makeCategoryLabelFormatter(cells) : String;
       colEntries.push({
         fieldName: s.name,
         column: {
@@ -276,11 +292,12 @@ export const TableWidget: React.FC<TableWidgetProps> = ({
           dataIndex: s.name,
           key: s.name,
           ellipsis: true,
-          align: 'right',
-          className: 'table-cell-number table-cell-y',
+          align: isText ? 'left' : 'right',
+          className: isText ? 'table-cell-category' : 'table-cell-number table-cell-y',
           sorter: (a, b) => {
             if (a.key === 'total') return 1;
             if (b.key === 'total') return -1;
+            if (isText) return String(a[s.name] ?? '').localeCompare(String(b[s.name] ?? ''), undefined, { numeric: true });
             return a[s.name] - b[s.name];
           },
           render: (val, record) => {
@@ -289,14 +306,16 @@ export const TableWidget: React.FC<TableWidgetProps> = ({
               : {};
             return (
               <span style={{
-                color: cfStyle.color ?? (record.key === 'total' ? 'var(--ant-color-text)' : 'var(--ant-color-primary)'),
+                color: cfStyle.color ?? (isText || record.key === 'total' ? 'var(--ant-color-text)' : 'var(--ant-color-primary)'),
                 fontWeight: cfStyle.fontWeight ?? (record.key === 'total' ? 700 : 500),
                 backgroundColor: cfStyle.backgroundColor,
                 padding: cfStyle.backgroundColor ? '2px 6px' : undefined,
                 borderRadius: cfStyle.backgroundColor ? 4 : undefined,
                 display: 'inline-block',
               }}>
-                {formatTableValue(val, tableValueFormat(s.name, metricFormats))}
+                {isText
+                  ? record.key === 'total' ? '' : textCell(val, textLabel)
+                  : formatTableValue(val, tableValueFormat(s.name, metricFormats))}
               </span>
             );
           },
@@ -308,8 +327,8 @@ export const TableWidget: React.FC<TableWidgetProps> = ({
       // crash the whole designer/dashboard on one malformed series.
       const seriesValues = Array.isArray(s.data) ? s.data : [];
       const sum = seriesValues.reduce((acc, curr) => acc + (typeof curr === 'number' ? curr : 0), 0);
-      totals[s.name] = isAdditiveColumn(s.name, query) ? sum : null;
-      hasNumericalY = true;
+      totals[s.name] = !isText && isAdditiveColumn(s.name, query) ? sum : null;
+      if (!isText) hasNumericalY = true;
     });
 
     for (let i = 0; i < rowCount; i++) {

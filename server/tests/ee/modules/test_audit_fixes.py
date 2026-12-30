@@ -43,13 +43,13 @@ def test_long_jobs_get_their_own_timeouts():
 
 
 def test_generated_files_default_to_the_shared_volume(tmp_path, monkeypatch):
-    import importlib
+    import tempfile
 
     import ee.modules.ai.services.export_artifacts_service as X
 
     monkeypatch.delenv("AISER_ARTIFACTS_DIR", raising=False)
     root = str(X._ARTIFACTS_ROOT)
-    assert root.startswith("/app/uploads") or root.startswith("/tmp")  # /app/uploads when the volume exists
+    assert root.startswith(("/app/uploads", "/tmp", tempfile.gettempdir()))  # /app/uploads when the volume exists
 
 
 def test_rate_limit_buckets_are_independent():

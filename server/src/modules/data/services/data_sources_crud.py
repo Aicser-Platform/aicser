@@ -241,8 +241,6 @@ class DataSourcesCRUD:
             if data_source.type == "sample_duckdb":
                 # The sample's numbers come with one definition each (Revenue, Orders, ...).
                 try:
-                    from src.core.edition import is_ee_enabled
-
                     if is_ee_enabled():
                         from src.enterprise.modules.ai.sample_metrics import seed_sample_metrics
 

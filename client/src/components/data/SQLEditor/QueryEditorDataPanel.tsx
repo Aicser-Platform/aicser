@@ -11,6 +11,11 @@ import {
   type SchemaInfo,
   useDataSources,
 } from '@/stores/useDataSourceStore';
+import { MultiSelect } from '@/components/aicser-ui/multi-select';
+import { AicserUi } from '@/components/aicser-ui/scope';
+import { useDataSourceSchema } from '@/hooks/useDataSources';
+import { useLinkedSource } from '@/hooks/useLinkedSource';
+import { useProjectStore } from '@/stores/useProjectStore';
 import { useTranslations } from 'next-intl';
 import { UiText, useUiText } from '@/lib/i18n/uiText';
 
@@ -21,6 +26,8 @@ interface QueryEditorDataPanelProps {
   onTableClick?: (tableName: string, schemaName: string) => void;
   onColumnClick?: (tableName: string, columnName: string, schemaName: string) => void;
   compact?: boolean;
+  /** Several sources can be ticked, and a query can join their tables. */
+  multiSelect?: boolean;
 }
 
 function getDataSourceStatus(ds: DataSource): string {
@@ -160,12 +167,16 @@ const QueryEditorDataPanel: React.FC<QueryEditorDataPanelProps> = ({
   onTableClick,
   onColumnClick,
   compact = false,
+  multiSelect = false,
 }) => {
   const uiText = useUiText();
   const t = useTranslations('query_editor');
   const {
     dataSources,
     selectedDataSourceId,
+    selectedDataSourceIds,
+    selectDataSources,
+    canCombine,
     dataSourceSchemas,
     selectDataSource,
     fetchDataSourceSchema,
@@ -179,7 +190,17 @@ const QueryEditorDataPanel: React.FC<QueryEditorDataPanelProps> = ({
     [dataSources, selectedDataSourceId]
   );
 
-  const selectedSchema = selectedDataSource ? dataSourceSchemas.get(selectedDataSource.id) : null;
+  // Several sources show as one list of tables, under the names a query uses for them.
+  const pickSeveral = multiSelect && canCombine;
+  const { currentProjectId } = useProjectStore();
+  const { linkedId } = useLinkedSource(
+    pickSeveral ? selectedDataSourceIds : [],
+    currentProjectId != null ? String(currentProjectId) : null,
+  );
+  const { schema: linkedSchema } = useDataSourceSchema(linkedId);
+  const together = pickSeveral && selectedDataSourceIds.length > 1;
+  const ownSchema = selectedDataSource ? dataSourceSchemas.get(selectedDataSource.id) : null;
+  const selectedSchema = together ? linkedSchema : ownSchema;
 
   const selectAndLoad = useCallback(
     async (id: string | null | undefined) => {
@@ -196,11 +217,11 @@ const QueryEditorDataPanel: React.FC<QueryEditorDataPanelProps> = ({
   );
 
   useEffect(() => {
-    if (!selectedDataSource || selectedSchema || schemaLoading) return;
+    if (!selectedDataSource || ownSchema || schemaLoading) return;
     fetchDataSourceSchema(selectedDataSource.id).catch((error) => {
       console.error('Failed to load data source schema:', error);
     });
-  }, [fetchDataSourceSchema, schemaLoading, selectedDataSource, selectedSchema]);
+  }, [fetchDataSourceSchema, schemaLoading, selectedDataSource, ownSchema]);
 
   useEffect(() => {
     const handleCreated = (event: Event) => {
@@ -306,6 +327,19 @@ const QueryEditorDataPanel: React.FC<QueryEditorDataPanelProps> = ({
           <>
             <div>
               <Text strong style={{ fontSize: 13 }}>{t('data_source')}</Text>
+              {pickSeveral ? (
+                <AicserUi>
+                  <MultiSelect
+                    className="mt-2"
+                    value={selectedDataSourceIds}
+                    onChange={(ids) => (ids.length ? selectDataSources(ids) : void selectAndLoad(null))}
+                    options={dataSources.map((ds) => ({ value: ds.id, label: ds.name }))}
+                    placeholder={t('select_data_source')}
+                    summary={(count) => t('sources_selected', { count })}
+                    aria-label={t('data_source')}
+                  />
+                </AicserUi>
+              ) : (
               <Select
                 value={selectedDataSource?.id}
                 style={{ width: '100%', marginTop: 8 }}
@@ -336,9 +370,10 @@ const QueryEditorDataPanel: React.FC<QueryEditorDataPanelProps> = ({
                   );
                 }}
               />
+              )}
             </div>
 
-            {selectedDataSource ? (
+            {selectedDataSource && !together ? (
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <Space size={8} style={{ minWidth: 0 }}>
                   <DataSourceIcon type={selectedDataSource.type} dbType={selectedDataSource.db_type} size={16} />

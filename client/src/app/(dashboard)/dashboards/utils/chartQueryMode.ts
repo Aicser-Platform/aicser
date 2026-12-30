@@ -33,6 +33,6 @@ export function runsOwnSql(widget: {
   const q = widget.chartQuery || {};
   if (q.query_snapshot_id || q.snapshot_id || q.saved_query_id) return true;
   if (hasStructuredMapping(widget.chartType, q)) return false;
-  const sql = widget.chartOptions?.sample_sql;
-  return Boolean(String(q.compiled_semantic_sql || '').trim() || (typeof sql === 'string' && sql.trim()));
+  const own = [q.compiled_semantic_sql, widget.chartOptions?.sample_sql, q.sql];
+  return own.some((sql) => typeof sql === 'string' && Boolean(sql.trim()));
 }

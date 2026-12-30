@@ -117,11 +117,8 @@ const UploadDragger: React.FC<UploadDraggerProps> = ({
 
     const acceptFiles = (files: FileList | null) => {
         if (!files || files.length === 0) return;
-        if (files.length > 1) {
-            message.error(uiText("You can only upload one file at a time!"));
-            return;
-        }
-        void uploadFile(files[0]);
+        // One source per file, one after the other (the list is emptied once this returns).
+        void Array.from(files).reduce((before, file) => before.then(() => uploadFile(file)), Promise.resolve());
     };
 
     return (
@@ -154,6 +151,7 @@ const UploadDragger: React.FC<UploadDraggerProps> = ({
                 ref={inputRef}
                 type="file"
                 hidden
+                multiple
                 accept={validFileTypes.map((type) => `.${type}`).join(',')}
                 onChange={(event) => {
                     acceptFiles(event.target.files);

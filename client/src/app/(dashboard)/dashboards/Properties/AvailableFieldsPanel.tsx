@@ -1,5 +1,6 @@
 'use client';
 
+import { isIdentifierColumn } from '@/utils/identifierColumn';
 import React, { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -50,13 +51,8 @@ function typeBadge(kind: string): 'default' | 'secondary' | 'warning' | 'outline
 
 /** Identifiers (id, *_id, *_key) are for joining and counting, not adding up, so they get their
  * own group instead of sitting among the numbers (Tableau / Power BI treat them as dimensions). */
-function isIdentifier(name: string): boolean {
-  const n = name.toLowerCase();
-  return n === 'id' || n.endsWith('_id') || n.endsWith('_key') || n.endsWith('uuid');
-}
-
 function groupKey(kind: string, name = ''): string {
-  if (isIdentifier(name)) return 'IDs';
+  if (isIdentifierColumn(name)) return 'IDs';
   if (kind === 'Number' || kind === 'Decimal') return 'Numbers';
   if (kind === 'Date') return 'Dates';
   if (kind === 'Boolean') return 'Boolean';
