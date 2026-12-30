@@ -62,7 +62,9 @@
   font-size: 12px;
   color: var(--ant-color-text-tertiary);
 }
-.kb-library-select {
+/* Scoped under .kb-layout: the picker's own `.aicser-ui .flex` would otherwise show it beside the list on wide screens,
+   where it takes the detail's column and squeezes the documents under the list. */
+.kb-layout .kb-library-select {
   display: none;
 }
 .kb-detail__head {
@@ -89,11 +91,11 @@
   .kb-layout {
     grid-template-columns: minmax(0, 1fr);
   }
-  .kb-library-list {
+  .kb-layout .kb-library-list {
     display: none;
   }
-  .kb-library-select {
-    display: block;
+  .kb-layout .kb-library-select {
+    display: flex;
     width: 100%;
   }
 }
