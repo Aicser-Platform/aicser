@@ -259,6 +259,9 @@ SOURCE = {  # rows of a data source (the source's own policy applies); the perso
 }
 GLOBAL = {  # not tenant data, or reached only by system work and other libraries' own connections
     "alembic_version": "the migrations' own record",
+    "telegram_private_scan": "a person's own Telegram account, by Telegram id; no organization data (2027_02_01)",
+    "telegram_draft_chats": "the same person's chosen chats, encrypted (2027_02_02)",
+    "telegram_draft_messages": "the same, encrypted, seven days", "telegram_drafts": "the same, encrypted, seven days",
     "roles": "the role catalog every organization uses",
     "permissions": "the permission catalog",
     "role_permissions": "the role catalog's grants",

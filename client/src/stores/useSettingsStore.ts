@@ -550,6 +550,7 @@ export const useSettingsStore = create<SettingsState>()(
                   role_display_name: string;
                   assigned_at?: string;
                   is_active?: boolean;
+                  roles?: { id: string; name: string; display_name: string }[];
                 }>)
               : [];
 
@@ -562,6 +563,7 @@ export const useSettingsStore = create<SettingsState>()(
             role_id: m.role_id,
             role_name: m.role_name,
             role_display_name: m.role_display_name,
+            roles: m.roles,
             assigned_at: m.assigned_at ?? '',
             is_active: m.is_active ?? true,
             status: 'active' as const,

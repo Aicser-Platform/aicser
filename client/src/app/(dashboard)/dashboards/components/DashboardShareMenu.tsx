@@ -127,7 +127,7 @@ export function DashboardShareMenu({
         <Tooltip>
           <TooltipTrigger asChild>
             <DropdownMenuTrigger asChild>
-              <Button data-guide="publish-insight" disabled={!dashboardId || exportBusy}>
+              <Button variant="outline" data-guide="publish-insight" disabled={!dashboardId || exportBusy}>
                 {exportBusy ? <Spinner /> : <Share2 />}
                 {t('share')}
               </Button>

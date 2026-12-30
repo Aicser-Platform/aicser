@@ -24,14 +24,17 @@
   overflow: hidden !important;
 }
 
-.studio-wrapper:fullscreen,
-.studio-wrapper:-webkit-full-screen,
-.studio-wrapper:-ms-fullscreen {
+/* The whole page is in full screen and the studio covers it, below menus and dialogs (1040+). */
+:root:fullscreen .dashboard-studio-root,
+:root:-webkit-full-screen .dashboard-studio-root {
+  position: fixed;
+  inset: 0;
+  max-height: none;
   width: 100vw !important;
   height: 100vh !important;
   min-height: 100vh !important;
   background: var(--ant-color-bg-layout);
-  z-index: 9999;
+  z-index: 1000;
 }
 
 .studio-header {
@@ -70,6 +73,17 @@
   z-index: 10;
   min-width: 0;
   min-height: 0;
+}
+
+/* The dashboard studio: the header, pages and filters are solid; the dots mark only the area where
+   cards are placed, and only while editing. */
+.studio-wrapper .studio-canvas-area:not(.designer-canvas) {
+  background-image: none;
+}
+
+.studio-wrapper:not(.view-mode) .studio-canvas-scroll {
+  background-image: radial-gradient(var(--ant-color-border-secondary) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 /* Premium Scrollbars */
@@ -206,8 +220,8 @@
   bottom: 4px;
   left: auto;
   top: auto;
-  border-right: 2px solid rgba(0, 0, 0, 0.45);
-  border-bottom: 2px solid rgba(0, 0, 0, 0.45);
+  border-right: 2px solid var(--ant-color-primary);
+  border-bottom: 2px solid var(--ant-color-primary);
   border-left: none;
   border-top: none;
 }
@@ -226,53 +240,32 @@
   top: 4px;
   right: auto;
   bottom: auto;
-  border-left: 2px solid rgba(0, 0, 0, 0.45);
-  border-top: 2px solid rgba(0, 0, 0, 0.45);
+  border-left: 2px solid var(--ant-color-primary);
+  border-top: 2px solid var(--ant-color-primary);
   border-right: none;
   border-bottom: none;
 }
-
-.react-grid-item:hover > .react-resizable-handle:hover::after,
-.react-grid-item:has(.widget-card.selected) > .react-resizable-handle:hover::after {
-  border-color: var(--ant-color-primary);
-}
-
-.dark .react-grid-item > .react-resizable-handle-se::after {
-  border-right-color: rgba(255, 255, 255, 0.45);
-  border-bottom-color: rgba(255, 255, 255, 0.45);
-}
-
-.dark .react-grid-item > .react-resizable-handle-nw::after {
-  border-left-color: rgba(255, 255, 255, 0.45);
-  border-top-color: rgba(255, 255, 255, 0.45);
-}
-
 
 /* Widget Cards - Lark Style with Aiser Brand */
 .widget-card {
   width: 100%;
   height: 100%;
   background: var(--ant-color-bg-container);
-  border: 1px solid transparent;
-  border-radius: 6px;
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  /* Soft depth — avoid light rim that reads as a white border on dark themes */
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   overflow: hidden;
 }
 
 .widget-card:hover {
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
-  border-color: color-mix(in srgb, var(--ant-color-border) 55%, transparent);
+  border-color: var(--ant-color-border);
 }
 
 .widget-card.selected {
   border-color: var(--ant-color-primary);
-  box-shadow:
-    0 0 0 1px var(--ant-color-primary),
-    0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 0 0 1px var(--ant-color-primary);
   z-index: 10;
 }
 
@@ -332,7 +325,7 @@
 .widget-card-header {
   min-height: 40px;
   height: auto;
-  padding: 6px 12px;
+  padding: 10px 12px 6px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -407,10 +400,9 @@
 }
 
 .widget-card-title {
-  font-size: 14px; /* Increased from 13px */
-  font-weight: 700; /* Bolder */
+  font-size: 14px;
+  font-weight: 600;
   color: var(--ant-color-text);
-  letter-spacing: 0.02em;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1096,8 +1088,8 @@ h2.studio-stat-value {
   flex: 1 1 auto;
 }
 
-.studio-wrapper:fullscreen .studio-context-presentation,
-.studio-wrapper:-webkit-full-screen .studio-context-presentation {
+:root:fullscreen .studio-context-presentation,
+:root:-webkit-full-screen .studio-context-presentation {
   margin-top: 4px;
 }
 
@@ -1108,8 +1100,10 @@ h2.studio-stat-value {
 .dashboard-page-chrome {
   flex-shrink: 0;
   width: 100%;
-  padding: 8px 16px 0;
-  border-bottom: 1px solid var(--ant-color-border);
+  padding: 8px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   background: var(--ant-color-bg-layout);
   position: sticky;
   top: 0;

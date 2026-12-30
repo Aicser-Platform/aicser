@@ -79,6 +79,24 @@ async def _load_file(db: AsyncSession, file_id: str, caller: Caller) -> Workspac
     return f
 
 
+async def _linked_file(db: AsyncSession, file_id: str, token: Any, project_id: Optional[str]) -> Tuple[Caller, WorkspaceFile]:
+    """The file behind a plain link. A picture, a video player or a link in an answer can't say which organization or
+    project is open, so the file's own are used, and the person needs the permission there.
+    Returns the person, placed there, and the file."""
+    if project_id:
+        caller = await _caller(token, project_id)
+        return caller, await _load_file(db, file_id, caller)
+    me = caller_from_token(token)
+    f = await db.get(WorkspaceFile, _uuid(file_id))
+    if f and f.organization_id and not f.is_deleted:
+        me.organization_id, me.project_id = str(f.organization_id), str(f.project_id) if f.project_id else None
+        if not await _may(me, "query:execute"):
+            raise HTTPException(status_code=404, detail="File not found")  # not even that it exists
+        return me, f
+    caller = await _caller(token, None)
+    return caller, await _load_file(db, file_id, caller)
+
+
 def _sensitive_hidden(f: WorkspaceFile, caller: Caller, may_edit_data: bool) -> bool:
     return f.doc_type in pipeline.SENSITIVE_TYPES and str(f.user_id) != caller.user_id and not may_edit_data
 
@@ -664,8 +682,7 @@ async def download_file(file_id: str, request: Request, project_id: Optional[str
                         db: AsyncSession = Depends(get_async_session)) -> Response:
     """The original file as uploaded. Someone else's sensitive document (payslip, ID) only for a data editor, as
     its readings."""
-    caller = await _caller(current_token, project_id)
-    f = await _load_file(db, file_id, caller)
+    caller, f = await _linked_file(db, file_id, current_token, project_id)
     if f.doc_type in pipeline.SENSITIVE_TYPES and str(f.user_id) != caller.user_id and not await _may(caller, "data:edit"):
         raise HTTPException(status_code=403, detail="Only the uploader or a data editor can open this sensitive document.")
     from src.modules.data.services.upload_datasource_storage_service import UploadDatasourceStorageService

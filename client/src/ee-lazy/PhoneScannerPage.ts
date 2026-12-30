@@ -1,0 +1,1 @@
+export { PhoneScannerPage } from '@/ee';

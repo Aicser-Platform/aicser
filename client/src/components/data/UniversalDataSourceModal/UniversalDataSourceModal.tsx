@@ -33,6 +33,7 @@ import {
   FileOutlined,
   SaveOutlined,
   CloseCircleOutlined,
+  CloseOutlined,
   LoadingOutlined,
   InfoCircleOutlined,
   EditOutlined,
@@ -215,6 +216,7 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
 
   // File upload
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [moreFiles, setMoreFiles] = useState<File[]>([]); // Chosen with it: each becomes its own source
   const [filePreview, setFilePreview] = useState<any>(null); // Preview data from file
   const [selectedSheet, setSelectedSheet] = useState<string>('');
   const [delimiter, setDelimiter] = useState<string>(',');
@@ -795,6 +797,7 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
         setCurrentStep(1);
         setTestResult(null);
         setUploadedFile(null);
+        setMoreFiles([]);
       } else {
         const normalizedType = normalizeInitialDataSourceType(initialDataSourceType);
         setDataSourceConfig({
@@ -813,6 +816,7 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
         }
         setTestResult(null);
         setUploadedFile(null);
+        setMoreFiles([]);
       }
       setExistingConnection(null);
     }
@@ -874,6 +878,71 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
     }));
     if (type === 'file') setFileSourceKind('upload');
     setCurrentStep(1);
+  };
+
+  /** Files chosen together, or added to the ones already here. One keeps its preview and options; several become
+   * one source each. */
+  const chooseFiles = (chosen: File[]) => {
+    const files = [...(uploadedFile ? [uploadedFile, ...moreFiles] : [])];
+    for (const file of chosen) {
+      const same = files.findIndex((f) => f.name === file.name);
+      if (same >= 0) files[same] = file;
+      else files.push(file);
+    }
+    keepFiles(files);
+  };
+
+  const keepFiles = (files: File[]) => {
+    if (files.length === 1) {
+      setMoreFiles([]);
+      void handleFileUpload(files[0]);
+      return;
+    }
+    setUploadedFile(files[0] ?? null);
+    setMoreFiles(files.slice(1));
+    setFilePreview(null);
+    setSelectedSheet('');
+    setHeaderRow(null);
+    setShowHeaderAssist(false);
+    setAvailableSheets([]);
+    setTestResult(null);
+  };
+
+  /** Several files: one data source each, as when they are uploaded one by one. Those that fail stay in the list. */
+  const uploadEach = async (files: File[]) => {
+    const made: any[] = [];
+    const left: File[] = [];
+    let why = '';
+    for (const [i, file] of files.entries()) {
+      const body = new FormData();
+      body.append('file', file, file.name);
+      body.append('name', file.name.replace(/\.[^.]+$/, '') || file.name);
+      if (currentProject?.id) body.append('project_id', currentProject.id.toString());
+      try {
+        const result = await fetchApi('/api/data/upload', { method: 'POST', body });
+        if (!result?.success || !result.data_source) throw new Error(result?.error || t('upload_failed'));
+        made.push(result.data_source);
+      } catch (error: any) {
+        if (handlePlanLimitError(error)) {
+          left.push(...files.slice(i)); // the rest would be refused the same way
+          break;
+        }
+        left.push(file);
+        why = why || `${file.name}: ${error?.message || t('upload_failed')}`;
+      }
+    }
+    for (const source of made) window.dispatchEvent(new CustomEvent('datasource-created', { detail: source }));
+    if (made.length) message.success(t('files_uploaded_saved', { count: made.length }));
+    if (left.length) {
+      keepFiles(left);
+      if (why) {
+        setTestResult({ success: false, error: why });
+        message.error(why);
+      }
+      return;
+    }
+    onDataSourceCreated(made[0]);
+    onClose();
   };
 
   const handleFileUpload = async (file: File) => {
@@ -1581,6 +1650,12 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
           return;
         }
 
+        if (moreFiles.length) {
+          await uploadEach([uploadedFile, ...moreFiles]);
+          setLoading(false);
+          return;
+        }
+
         // Auto-fill name if empty
         if (!dataSourceConfig.name || dataSourceConfig.name.trim() === '') {
           const autoName = uploadedFile.name.split('.').slice(0, -1).join('.') || uploadedFile.name;
@@ -2243,11 +2318,11 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
       className="mb-4 rounded-lg border border-dashed p-3"
       onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); }}
       onDrop={(e) => {
-        const file = e.dataTransfer.files?.[0];
-        if (!file) return;
+        const files = Array.from(e.dataTransfer.files ?? []);
+        if (!files.length) return;
         e.preventDefault();
         handleDataSourceTypeSelect('file');
-        void handleFileUpload(file);
+        chooseFiles(files);
       }}
     >
       <label htmlFor="quick-connect" className="mb-1.5 block text-sm text-muted-foreground">{t('quick_connect_label')}</label>
@@ -2455,11 +2530,10 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
       {/* File Upload */}
       <Form.Item label={t('select_file')} required>
         <Dragger
-          accept=".csv,.xlsx,.xls,.parquet,.json"
-          beforeUpload={(file) => {
-            handleFileUpload(file);
-            return false; // Prevent auto upload
-          }}
+          accept=".csv,.tsv,.xlsx,.xls,.parquet,.json"
+          multiple
+          beforeUpload={() => false} // Prevent auto upload
+          onChange={({ fileList }) => chooseFiles(fileList.map((f: { originFileObj: File }) => f.originFileObj))}
           showUploadList={false}
           style={{ padding: '24px 0' }}
         >
@@ -2469,14 +2543,38 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
             </span>
           </p>
           <p className="ant-upload-text">
-            {uploadedFile ? uploadedFile.name : t('click_or_drag_upload')}
+            {uploadedFile && !moreFiles.length ? uploadedFile.name : t('click_or_drag_upload')}
           </p>
           <p className="ant-upload-hint" style={{ fontSize: '13px' }}>
-            {t('single_file_upload_hint')}
+            {t('several_files_hint')}
           </p>
         </Dragger>
 
-        {uploadedFile && (
+        {uploadedFile && moreFiles.length > 0 && (
+          <div className="mt-2 rounded-lg border p-3">
+            <p className="m-0 text-sm font-medium">{t('files_each_source', { count: moreFiles.length + 1 })}</p>
+            <p className="m-0 mt-1 text-sm text-muted-foreground">{t('files_each_source_hint')}</p>
+            <ul className="m-0 mt-2 max-h-56 list-none overflow-auto p-0">
+              {[uploadedFile, ...moreFiles].map((file, i, all) => (
+                <li key={file.name} className="flex items-center gap-2 py-1 text-sm">
+                  <span className="min-w-0 flex-1 truncate">{file.name}</span>
+                  <span className="text-muted-foreground tabular-nums">
+                    {t('file_size_kb', { size: (file.size / 1024).toFixed(1) })}
+                  </span>
+                  <Button
+                    type="text"
+                    size="small"
+                    disabled={loading}
+                    aria-label={t('remove_file', { name: file.name })}
+                    icon={<CloseOutlined />}
+                    onClick={() => keepFiles(all.filter((_, j) => j !== i))}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {uploadedFile && !moreFiles.length && (
           <Alert
             title={t('file_ready')}
             description={
@@ -2496,7 +2594,7 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
       </Form.Item>
 
       {/* File Options - Sheet Selection and Delimiter */}
-      {uploadedFile && (
+      {uploadedFile && !moreFiles.length && (
         <Row gutter={16}>
           {uploadedFile.name.endsWith('.xlsx') || uploadedFile.name.endsWith('.xls') ? (
             <Col span={12}>
@@ -2572,7 +2670,7 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
         />
       )}
 
-      {uploadedFile && (
+      {uploadedFile && !moreFiles.length && (
         <Form.Item>
           <Button onClick={() => handlePreviewFile(undefined, true)} loading={loading}>
             {t('refresh_preview')}
@@ -2612,7 +2710,8 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
         </Form.Item>
       )}
 
-      {/* Data Source Name */}
+      {/* Data Source Name: several files keep their own names */}
+      {!moreFiles.length && (
       <Form.Item label={t('data_source_name')} required>
         <Input
           value={dataSourceConfig.name}
@@ -2620,8 +2719,10 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
           placeholder={t('data_source_name_placeholder')}
         />
       </Form.Item>
+      )}
 
       {/* Description */}
+      {!moreFiles.length && (
       <Form.Item label={t('description')}>
         <Input.TextArea
           value={dataSourceConfig.description}
@@ -2630,6 +2731,7 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
           rows={3}
         />
       </Form.Item>
+      )}
       </div>
 
       {/* Test result alert for file uploads */}
@@ -4445,7 +4547,7 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
           if (fileSourceKind === 'google_sheet') {
             return dataSourceConfig.name?.trim() !== '' && googleSheetUrl?.trim() !== '';
           }
-          return uploadedFile !== null && dataSourceConfig.name !== '';
+          return uploadedFile !== null && (moreFiles.length > 0 || dataSourceConfig.name !== '');
         } else if (dataSourceConfig.type === 'knowledge_base') {
           // KB uses its own upload button; step validation: name + files selected
           return dataSourceConfig.name !== '' && kbFiles.length > 0;
@@ -4596,7 +4698,7 @@ const UniversalDataSourceModal: React.FC<UniversalDataSourceModalProps> = ({
             type="primary"
             onClick={saveDataSource}
             loading={loading}
-            disabled={!uploadedFile || !dataSourceConfig.name}
+            disabled={!uploadedFile || (!moreFiles.length && !dataSourceConfig.name)}
             icon={<SaveOutlined />}
           >
             {t('btn_save')}

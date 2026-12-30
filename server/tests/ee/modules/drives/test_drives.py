@@ -51,6 +51,7 @@ async def env(monkeypatch):
 
     engine = create_async_engine(session.async_engine.url, poolclass=NullPool)
     monkeypatch.setenv("STORAGE_BACKEND", "postgresql")  # the default store; no cloud account in tests
+    monkeypatch.setattr("src.core.run_limits._metered", lambda: False)  # how often a plan may run has its own tests
     maker = async_sessionmaker(engine, expire_on_commit=False)
     monkeypatch.setattr(session, "async_engine", engine)
     monkeypatch.setattr(session, "async_session", maker)
@@ -87,8 +88,8 @@ async def env(monkeypatch):
 
 async def _crm(A, org, user):
     app = await A.load((await A.create_app(organization_id=org, project_id=None, user_id=user, template="crm"))["id"], org)
-    await A.write_record(app, "accounts", {"name": "Big C", "tier": "A", "country": "VN"}, user)
-    await A.write_record(app, "accounts", {"name": "Lotte", "country": "TH"}, user)
+    await A.write_record(app, "accounts", {"name": "Big C", "tier": "A", "country": "Vietnam"}, user)
+    await A.write_record(app, "accounts", {"name": "Lotte", "country": "Thailand"}, user)
     return app
 
 
@@ -167,7 +168,7 @@ async def test_an_inbox_brings_each_new_file_in_once(env):
     link = await S.save_link(user, org, None, {"kind": "inbox", "name": "New accounts", "account_id": account, "folder": {"id": "in"},
                                                "source": {"target": "app", "app_id": str(app.id), "entity": "accounts"}})
     assert link["schedule"] == "hourly"
-    drive.files["new.csv"] = (b"Name,Country\nWinmart,VN\nCo.op,VN\n", "1")
+    drive.files["new.csv"] = (b"Name,Country\nWinmart,Vietnam\nCo.op,Vietnam\n", "1")
     drive.files["~$new.xlsx"] = (b"lock", "1")
     drive.files["bad.csv"] = (b"name,tier\n,Gold\n", "1")
     out = await S.run_link(await S.get_link(link["id"], user, org))
@@ -175,7 +176,7 @@ async def test_an_inbox_brings_each_new_file_in_once(env):
     assert (await A.list_records(app, "accounts"))["total"] == 4
     again = await S.run_link(await S.get_link(link["id"], user, org))
     assert again["brought_in"] == []  # unchanged files aren't brought in twice
-    drive.files["new.csv"] = (b"Name,Country\nMM Mega,VN\n", "2")
+    drive.files["new.csv"] = (b"Name,Country\nMM Mega,Vietnam\n", "2")
     third = await S.run_link(await S.get_link(link["id"], user, org))
     assert third["brought_in"] == ["new.csv"] and (await A.list_records(app, "accounts"))["total"] == 5
     runs = await S.runs(link["id"], user, org)

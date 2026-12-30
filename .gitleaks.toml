@@ -1,0 +1,12 @@
+# Secret scanning (gitleaks, .github/workflows/security.yml): the default rules, minus two of our own phrases.
+# Past findings that were checked are listed one by one in .gitleaksignore, so a new secret anywhere still fails.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Interface wording and a browser storage key's name"
+regexTarget = "line"
+regexes = [
+    '''"lake_auth_s3_interop":''',
+    '''STORAGE_KEY = .aicser_pending_referral_v1''',
+]

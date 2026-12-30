@@ -1,3 +1,4 @@
+import { isIdentifierColumn } from '@/utils/identifierColumn';
 /**
  * Aggregation ↔ column-type validation for Build metrics (analyst trust).
  */
@@ -29,15 +30,7 @@ export function isNumericColumnType(type?: string): boolean {
 
 /** True when field name looks like an identifier (summing IDs is usually wrong). */
 export function looksLikeIdentifierField(field?: string): boolean {
-  if (!field) return false;
-  const f = field.toLowerCase();
-  return (
-    f === 'id' ||
-    f.endsWith('_id') ||
-    (f.endsWith('id') && f.length <= 12) ||
-    f.includes('uuid') ||
-    f.includes('guid')
-  );
+  return isIdentifierColumn(field);
 }
 
 export function validateMetricAggregation(

@@ -22,6 +22,11 @@ describe('KPI number size', () => {
     expect(px * 0.6 * chars).toBeLessThanOrEqual(220);
   });
 
+  it('leaves room for the title, the change and the sparkline', () => {
+    const px = kpiValueSize(256, 142, 6, 0.34, KPI_VALUE_MAX, 102);
+    expect(px * 1.1 + 102).toBeLessThanOrEqual(142);
+  });
+
   it('keeps the label at about a third of the number, between 11 and 16 px', () => {
     expect(kpiLabelSize(28)).toBe(11);
     expect(kpiLabelSize(48)).toBe(14);

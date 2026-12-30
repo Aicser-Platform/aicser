@@ -1,3 +1,4 @@
+import { isIdentifierColumn } from '@/utils/identifierColumn';
 import type { WidgetInstance } from '../stores/dashboardStoreTypes';
 import { isNonDataWidget } from '../stores/dashboardStoreTypes';
 
@@ -20,10 +21,7 @@ export type WidgetBinding = {
 const NUMERIC = /(int|float|double|decimal|numeric|number|real|money)/i;
 const TEMPORAL = /(date|time|timestamp)/i;
 
-const isKeyLike = (name: string) => {
-  const n = name.toLowerCase();
-  return n === 'id' || n.endsWith('_id') || n.endsWith('_key');
-};
+const isKeyLike = isIdentifierColumn;
 const isTemporal = (c: ColumnInfo) =>
   TEMPORAL.test(c.type) || /date|(^|_)(month|week|day|time|at)$/i.test(c.name);
 const isMeasure = (c: ColumnInfo) =>

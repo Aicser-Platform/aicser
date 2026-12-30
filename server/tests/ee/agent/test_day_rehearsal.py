@@ -333,6 +333,11 @@ async def test_a_day_at_the_shop(world, capsys, monkeypatch):
     model.scripts["Plan tomorrow"] = [("", [("ask_agent", {"agent": "Finance", "request": "How much does Dara owe us?"})]),
                                       ("Dara owes 4.00 (Finance); remind her tomorrow.", [])]
     model.scripts["How much does Dara owe"] = [("", [("run_query", {"sql": "select owed"})]), ("Dara owes 4.00 (order 1, on credit).", [])]
+
+    async def at_once(run_id, decided=None, job_suffix="start"):
+        await run(run_id)  # the specialist's task is a job of its own; here it finishes while the asking one looks on
+
+    monkeypatch.setattr(Svc, "_enqueue", at_once)
     plan = await _task(w, "Plan tomorrow: who owes us money?")
     assert await run(plan) == "completed"
     asked = [s for s in (await W.get_run(plan)).messages if s.get("role") == "tool"]

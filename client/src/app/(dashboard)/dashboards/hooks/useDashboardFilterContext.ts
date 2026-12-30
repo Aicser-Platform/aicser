@@ -72,7 +72,6 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
   const openDefaultView = !searchParams?.get('view') && !searchParams?.get('filters') && !searchParams?.get('params');
   const setWidgetDrillState = useDashboardStore((s) => s.setWidgetDrillState);
 
-  const [filtersPanelOpen, setFiltersPanelOpenState] = useState(false);
   const [filtersEditorOpen, setFiltersEditorOpen] = useState(false);
   const [pageFiltersEditorOpen, setPageFiltersEditorOpen] = useState(false);
   // The dashboard's filters could not be read: the page says so with a retry instead of showing none.
@@ -97,24 +96,6 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
       return refreshAllChartData(widgetIds);
     },
     [refreshAllChartData]
-  );
-
-  const panelPrefKey = useMemo(
-    () => (activeDashboardId ? `aiser_dashboard_filters_panel_${activeDashboardId}` : null),
-    [activeDashboardId],
-  );
-
-  const setFiltersPanelOpen = useCallback(
-    (open: boolean) => {
-      setFiltersPanelOpenState(open);
-      if (!panelPrefKey || typeof window === 'undefined') return;
-      try {
-        sessionStorage.setItem(panelPrefKey, open ? '1' : '0');
-      } catch {
-        /* ignore */
-      }
-    },
-    [panelPrefKey],
   );
 
   useEffect(() => {
@@ -198,21 +179,6 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
         setGlobalFiltersConfig(cfgFilters);
         const cfgParameters = readParameters(dash?.config);
         setParametersConfig(cfgParameters);
-        let initialPanelOpen = false;
-        if (typeof window !== 'undefined' && panelPrefKey) {
-          try {
-            const persisted = sessionStorage.getItem(panelPrefKey);
-            if (persisted === '1') initialPanelOpen = true;
-            else if (persisted === '0') initialPanelOpen = false;
-            else initialPanelOpen = cfgFilters.length + cfgParameters.length > 0;
-          } catch {
-            initialPanelOpen = cfgFilters.length + cfgParameters.length > 0;
-          }
-        } else {
-          initialPanelOpen = cfgFilters.length + cfgParameters.length > 0;
-        }
-        setFiltersPanelOpenState(initialPanelOpen);
-
         let pageList: DashboardPageItem[] = [];
         let resolvedPageId: string | null = null;
         try {
@@ -298,7 +264,7 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
     return () => {
       cancelled = true;
     };
-  }, [activeDashboardId, panelPrefKey, setRuntimeFilters, setGlobalFiltersConfig, setPageFiltersConfig, refreshVisibleCharts, loadAttempt]);
+  }, [activeDashboardId, setRuntimeFilters, setGlobalFiltersConfig, setPageFiltersConfig, refreshVisibleCharts, loadAttempt]);
 
   // External URL page changes (browser back/forward) without reloading dashboard config.
   const urlPageParam = searchParams?.get('page') || searchParams?.get('page_id') || null;
@@ -512,14 +478,13 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
       const kept = new Set(next.map((p) => p.id));
       const picked = useDashboardStore.getState().parameterValues;
       setParameterValues(Object.fromEntries(Object.entries(picked).filter(([id]) => kept.has(id))));
-      if (next.length) setFiltersPanelOpen(true);
       const ids = useDashboardStore
         .getState()
         .widgets.filter((w) => widgetParameterIds(w.chartOptions).length > 0)
         .map((w) => w.id);
       if (ids.length) void refreshVisibleCharts(ids);
     },
-    [activeDashboardId, setParameterValues, setFiltersPanelOpen, refreshVisibleCharts],
+    [activeDashboardId, setParameterValues, refreshVisibleCharts],
   );
 
   const handleCrossFilter = useDashboardCrossFilter(runtimeFilters, handleRuntimeFiltersChange);
@@ -560,7 +525,6 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
       if (!activeDashboardId) return;
       await chartService.updateDashboardConfig(activeDashboardId, { global_filters: filters });
       setGlobalFiltersConfig(filters);
-      setFiltersPanelOpen(filters.length > 0);
     },
     [activeDashboardId, setGlobalFiltersConfig, t]
   );
@@ -571,7 +535,6 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
       await chartService.updatePage(activeDashboardId, activePageId, { filters });
       setPages((prev) => prev.map((p) => (p.id === activePageId ? { ...p, filters } : p)));
       setPageFiltersConfig(filters);
-      if (filters.length > 0) setFiltersPanelOpen(true);
     },
     [activeDashboardId, activePageId, setPageFiltersConfig, t]
   );
@@ -739,8 +702,6 @@ export function useDashboardFilterContext(projectId?: string | number | null) {
     handleParameterChange,
     loadParameterOptions,
     saveParameters,
-    filtersPanelOpen,
-    setFiltersPanelOpen,
     filtersEditorOpen,
     setFiltersEditorOpen,
     pageFiltersEditorOpen,

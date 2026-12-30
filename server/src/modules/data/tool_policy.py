@@ -34,6 +34,7 @@ ROUTES = {
                              "re-run the dashboards on it.", sku=_SKU),
     # Sources: covered, credentials, legacy
     "data.get_data_sources": hidden("Covered by the governed list_data_sources tool."),
+    "data.link_sources": hidden("Prepares the sources a person ticked in the picker; questions link them on their own."),
     "data.get_data_source": hidden("Covered by the governed describe_data_source tool."),
     "data.get_data_source_schema": hidden("Covered by the governed describe_data_source tool."),
     "data.get_semantic_layer_for_source": hidden(_LEGACY),

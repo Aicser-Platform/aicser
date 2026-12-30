@@ -228,6 +228,7 @@ if is_ee_enabled():
         ("src.modules.apps.router", "router", "/api", "Apps"),
         ("src.modules.apps.router", "public_router", "/api", "Apps forms and pages"),
         ("src.modules.apps.shop_router", "shop_router", "/api", "Shop"),
+        ("src.modules.apps.shop_scanner", "scanner_router", "/api", "Shop scanner"),
         ("src.modules.drives.router", "router", "/api", "Drives"),
         ("src.modules.connections.router", "router", "/api", "Connections"),
         ("src.modules.drives.webdav", "router", "/api", "WebDAV"),

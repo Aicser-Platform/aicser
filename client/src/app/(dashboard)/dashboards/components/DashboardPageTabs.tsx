@@ -121,11 +121,11 @@ export function DashboardPageTabs({
           return (
             <div
               key={page.id}
-              className={`group inline-flex items-center gap-1 max-w-[180px] px-2 py-1 rounded-md border transition-colors ${
-                isActive ? 'bg-brand-subtle border-brand/35' : 'border-transparent hover:bg-brand-subtle'
+              className={`group inline-flex h-8 items-center gap-1 max-w-[200px] px-3 rounded-lg border transition-colors ${
+                isActive ? 'bg-card border-border' : 'border-transparent hover:bg-accent'
               } ${isPlaceholder ? 'opacity-65' : ''}`}
             >
-              {defaultPageId === page.id && !isPlaceholder ? (
+              {defaultPageId === page.id && !isPlaceholder && pages.length > 1 ? (
                 <Star className="size-2.5 shrink-0 fill-current text-amber-500" aria-hidden />
               ) : null}
 
@@ -147,7 +147,7 @@ export function DashboardPageTabs({
                 <button
                   type="button"
                   className={`border-none bg-transparent p-0 m-0 text-[13px] cursor-pointer truncate max-w-[120px] ${
-                    isActive ? 'text-brand font-semibold' : 'text-text font-medium'
+                    isActive ? 'text-text font-semibold' : 'text-text-secondary font-medium'
                   }`}
                   onClick={() => {
                     if (!isPlaceholder) onSelect(page.id);
@@ -245,12 +245,12 @@ export function DashboardPageTabs({
             ) : (
               <Button
                 variant="ghost"
-                size="icon-sm"
-                className="shrink-0"
-                aria-label={t('add_page')}
+                size="sm"
+                className="shrink-0 text-muted-foreground"
                 onClick={() => setAdding(true)}
               >
                 <Plus />
+                {t('add_page')}
               </Button>
             )}
           </>

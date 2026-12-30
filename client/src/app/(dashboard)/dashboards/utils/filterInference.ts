@@ -1,4 +1,5 @@
 import type { DashboardFilter } from '@/types/dashboard';
+import { newId } from '@/utils/id';
 
 export type ColumnMeta = {
   name: string;
@@ -87,4 +88,20 @@ export function buildSmartFilterDraft(params: {
     ...(affects?.length ? { affects } : {}),
     isGlobal: true,
   };
+}
+
+/**
+ * The filter made by picking a column. It starts on "All" and covers every chart that has the column,
+ * so adding one never changes what the dashboard shows. A numeric year is picked, not ranged.
+ */
+export function buildQuickFilter(params: {
+  field: string;
+  columnType?: string;
+  dataSourceId?: string;
+  tableName?: string;
+}): DashboardFilter {
+  const draft = buildSmartFilterDraft(params);
+  delete draft.defaultValue;
+  const isYear = /(^|_)(year|yr)$/i.test(params.field) && draft.type === 'slider';
+  return { ...draft, id: newId(), ...(isYear ? { type: 'dropdown' as const } : {}) };
 }

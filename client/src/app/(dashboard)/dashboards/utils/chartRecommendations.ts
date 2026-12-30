@@ -1,3 +1,4 @@
+import { isIdentifierColumn } from '@/utils/identifierColumn';
 /** Heuristic chart type recommendations based on field types (aligned with chat pivot core). */
 export type ColumnHint = { name: string; type?: string };
 
@@ -46,7 +47,7 @@ export function suggestDefaultFields(columns: ColumnHint[]): {
 } {
   if (!columns.length) return {};
   const dateCol = columns.find((c) => inferColumnKind(c) === 'date');
-  const numCol = columns.find((c) => inferColumnKind(c) === 'numeric');
+  const numCol = columns.find((c) => inferColumnKind(c) === 'numeric' && !isIdentifierColumn(c.name));
   const catCol = columns.find((c) => inferColumnKind(c) === 'category');
   const x = dateCol?.name || catCol?.name || columns[0]?.name;
   const yField = numCol?.name || x;

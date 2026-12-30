@@ -22,7 +22,7 @@ import { useProjectStore } from '@/stores/useProjectStore';
 import { chartBuilderService } from '../../chart-designer/services/chartBuilderService';
 import { getDashboardChartTypeIcon } from '../Properties/dashboardChartTypeSwitcher';
 import { WidgetBlockPicker } from './WidgetBlockPicker';
-import { FilterPresetPicker } from './FilterPresetPicker';
+import { FilterColumnList } from './FilterColumnList';
 import { LayoutPresetPicker } from './LayoutPresetPicker';
 import { endCanvasDrag, startCanvasDrag } from '../utils/canvasDrag';
 import type { WidgetTemplate } from '../widgetTemplates';
@@ -41,7 +41,10 @@ type Props = {
   children: React.ReactNode;
   onAddBlock: (template: WidgetTemplate) => void;
   onAddChart: (chart: LibraryChart) => void;
-  onAddFilterPreset: (filter: Partial<DashboardFilter>) => void;
+  /** Filters already on the dashboard, and the sources a new one can come from. */
+  filters: DashboardFilter[];
+  dataSourceOptions: { value: string; label: string }[];
+  onAddFilter: (filter: DashboardFilter) => void;
   onOpenFilterManager: () => void;
   onApplyLayoutPreset: (preset: LayoutPreset) => void;
   /** Build widgets by describing them (the AI builder in the left rail). */
@@ -137,7 +140,7 @@ function SavedCharts({ widgets, onAdd }: { widgets: WidgetInstance[]; onAdd: (c:
 }
 
 export function AddPopover({
-  widgets, open, onOpenChange, children, onAddBlock, onAddChart, onAddFilterPreset, onOpenFilterManager, onApplyLayoutPreset, onOpenAi,
+  widgets, open, onOpenChange, children, onAddBlock, onAddChart, filters, dataSourceOptions, onAddFilter, onOpenFilterManager, onApplyLayoutPreset, onOpenAi,
 }: Props) {
   const t = useTranslations('dashboards_page');
   const [search, setSearch] = useState('');
@@ -201,7 +204,13 @@ export function AddPopover({
           <TabsContent value="filters">
             <div className="add-panel__body">
               <div className="add-panel__content-scroll">
-                <FilterPresetPicker onSelect={done(onAddFilterPreset)} onAdvanced={() => { onOpenChange(false); onOpenFilterManager(); }} />
+                <FilterColumnList
+                  widgets={widgets}
+                  dataSourceOptions={dataSourceOptions}
+                  filters={filters}
+                  onPick={done(onAddFilter)}
+                  onManage={() => { onOpenChange(false); onOpenFilterManager(); }}
+                />
               </div>
             </div>
           </TabsContent>

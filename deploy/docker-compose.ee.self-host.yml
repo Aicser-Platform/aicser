@@ -142,6 +142,8 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      # Backup models, in order, when the first one fails (unset = GPT-6 Luna, then Gemini 3.8 Flash).
+      OPENROUTER_FALLBACK_MODELS: ${OPENROUTER_FALLBACK_MODELS-openai/gpt-6-luna,google/gemini-3.8-flash}
 
       # Self-hosted / OpenAI-compatible chat models
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}

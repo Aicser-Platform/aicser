@@ -14,6 +14,7 @@ describe('chart query mode (same rule as the server)', () => {
 
   it('a chart with only SQL (or a saved query) runs that SQL', () => {
     expect(runsOwnSql({ chartType: 'bar', chartQuery: {}, chartOptions: { sample_sql: 'SELECT 1' } })).toBe(true);
+    expect(runsOwnSql({ chartType: 'bar', chartQuery: { sql: 'SELECT 1' } })).toBe(true);
     expect(runsOwnSql({ chartType: 'bar', chartQuery: { tableName: 'loans', saved_query_id: 'q1', x: 'a' } })).toBe(true);
   });
 

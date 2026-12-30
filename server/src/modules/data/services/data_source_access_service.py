@@ -240,11 +240,6 @@ class DataSourceAccessService:
         session: Optional[AsyncSession] = None,
     ) -> bool:
         """Return whether user has an explicit grant for a data-source permission."""
-        from src.core import run_envelope
-
-        envelope = run_envelope.current()
-        if envelope is not None and not envelope.allows_source(data_source_id):
-            return False  # an AI task limited to other connections
         owns_session = session is None
         db = session or async_session()
         if owns_session:
@@ -261,6 +256,23 @@ class DataSourceAccessService:
         data_source = await DataSourceAccessService.get_data_source(data_source_id, session=session)
         if not data_source:
             return False
+
+        from src.modules.data.services import linked_sources
+
+        if linked_sources.is_linked(data_source):
+            # Several sources asked together: read only, and only by someone who may read every one of them.
+            ids = linked_sources.member_ids(data_source)
+            return bool(ids) and permission in {DATA_SOURCE_PERMISSION_VIEW, DATA_SOURCE_PERMISSION_QUERY} and all([
+                await DataSourceAccessService.can_access(
+                    user_id, i, permission, project_id=project_id, group_ids=group_ids, session=session)
+                for i in ids
+            ])
+
+        from src.core import run_envelope
+
+        envelope = run_envelope.current()
+        if envelope is not None and not envelope.allows_source(data_source_id):
+            return False  # an AI task limited to other connections
 
         if not is_ee_enabled():
             owner_id = getattr(data_source, "user_id", None)

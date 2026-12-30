@@ -12,7 +12,7 @@ export function isFilledStatWidget(widget: { chartType: string; chartOptions?: R
 /** Whether a widget card should show the title header row. */
 export function shouldShowWidgetHeader(
   widget: { chartType: string; title?: string; chartOptions?: Record<string, unknown> },
-  options?: { isSelected?: boolean; isDesigner?: boolean },
+  options?: { isDesigner?: boolean },
 ): boolean {
   const isText = widget.chartType === 'text';
   const isDivider = widget.chartType === 'divider';
@@ -24,6 +24,7 @@ export function shouldShowWidgetHeader(
   // Text blocks render title inside TextWidget (document-style) — never use card chrome.
   if (isText) return false;
   if (isDivider) return false;
-  if (inlineTitleStat) return Boolean(options?.isSelected);
+  // These write their own title; a header on selection would show it twice and squeeze the number.
+  if (inlineTitleStat) return false;
   return true;
 }

@@ -1,3 +1,4 @@
+import { isIdentifierColumn } from '@/utils/identifierColumn';
 import {
   Ban,
   BadgeCheck,
@@ -192,7 +193,7 @@ export function MetricsSection({ model, projectId }: { model: SemanticModel; pro
                 variant="outline"
                 onClick={() =>
                   setEditing({
-                    start: numeric
+                    start: numeric && !isIdentifierColumn(column.column)
                       ? {
                           name: `total_${slug(column.column)}`,
                           expression: `SUM(${columnRef(column.table, column.column)})`,
@@ -204,7 +205,7 @@ export function MetricsSection({ model, projectId }: { model: SemanticModel; pro
                   })
                 }
               >
-                <Plus /> {numeric ? 'Sum' : 'Count distinct'}
+                <Plus /> {numeric && !isIdentifierColumn(column.column) ? 'Sum' : 'Count distinct'}
               </Button>
             </span>
           </div>

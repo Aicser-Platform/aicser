@@ -219,7 +219,7 @@ async def test_a_qr_payment_is_paid_only_when_a_person_confirms_it(pay):
     after = await S.get_record(app, "invoices", inv["id"])
     assert after["status"] == "Paid" and Decimal(str(after["balance"])) == 0 and after["paid_on"]
     lines = await S.list_records(app, "payments")
-    assert len(lines["records"]) == 1 and lines["records"][0]["method"] in ("Other", "Bank transfer") and lines["records"][0]["reference"] == "ABA 99812"
+    assert len(lines["records"]) == 1 and lines["records"][0]["method"] == "KHQR" and lines["records"][0]["reference"] == "ABA 99812"
 
     await P.confirm(app, link["id"], USER)  # confirming twice adds nothing
     assert len((await S.list_records(app, "payments"))["records"]) == 1
@@ -254,7 +254,7 @@ async def test_a_stripe_payment_arrives_by_webhook_once_and_part_payments_leave_
     lines = (await S.list_records(app, "payments"))["records"]
     assert len(lines) == 1 and Decimal(str(lines[0]["amount"])) == 40 and lines[0]["method"] == "Card"
     after = await S.get_record(app, "invoices", inv["id"])
-    assert Decimal(str(after["balance"])) == 60 and after["status"] == "Sent"  # still owes 60
+    assert Decimal(str(after["balance"])) == 60 and after["status"] == "Partly paid"  # still owes 60
 
     with pytest.raises(PP.PayError):  # a forged notice changes nothing
         await P.webhook(acct["id"], raw, {"stripe-signature": _signed("whsec_wrong", raw)})

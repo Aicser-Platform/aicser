@@ -325,3 +325,22 @@ def test_config_changes_set_and_remove_keys_only():
     merged = merge_config_changes(stored, {"global_filters": [2], "default_page_id": None})
     assert merged == {"theme": "dark", "global_filters": [2]}
     assert stored["global_filters"] == [1]
+
+
+def test_spreadsheet_names_work_in_filters_and_unsafe_ones_do_not():
+    from src.modules.dashboards.operations import _safe_sql_ident
+
+    for name in ("open_year", "public.loans", "Loan Type", "loans (4)", "ប្រភេទកម្ចី"):
+        assert _safe_sql_ident(name) == name
+    assert _safe_sql_ident('x" OR 1=1') == ""
+    assert _safe_sql_ident("x -- y") == ""
+    assert _safe_sql_ident("x /* y") == ""
+    assert _safe_sql_ident("()") == ""
+    assert '"' not in _safe_sql_ident('a"b')
+
+
+def test_cascade_applies_to_a_column_with_a_space():
+    from src.modules.dashboards.operations import _build_cascade_where_for_options
+
+    where = _build_cascade_where_for_options([{"field": "Loan Type", "operator": "=", "value": "O'Hare"}], "province")
+    assert where == "\"Loan Type\" = 'O''Hare'"

@@ -57,4 +57,11 @@ describe('StatWidget conditional formatting (consolidated rule engine)', () => {
     );
     expect(valueColor(container)).toBe('rgb(255, 77, 79)');
   });
+
+  it('shows a plain number in the text colour, and keeps a colour that was chosen', () => {
+    const plain = render(<StatWidget data={{ value: 500 }} config={{ title: 'Revenue' }} />);
+    expect(valueColor(plain.container)).toBe('var(--ant-color-text)');
+    const own = render(<StatWidget data={{ value: 500 }} config={{ title: 'Revenue', color: '#d4380d' }} />);
+    expect(valueColor(own.container)).toBe('rgb(212, 56, 13)');
+  });
 });

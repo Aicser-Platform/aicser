@@ -47,6 +47,9 @@ import {
 import { chartBuilderService } from '@/app/(dashboard)/chart-designer/services/chartBuilderService';
 import { QueryVisualizeModal, type QueryVisualizeModalValues } from '@/components/data/SQLEditor/QueryVisualizeModal';
 import { CREATE_NEW_DASHBOARD_ID } from '@/hooks/useAddChartToDashboard';
+import { linkedTableName, useLinkedSource } from '@/hooks/useLinkedSource';
+import { usePlanAllows } from '@/hooks/usePlanAllows';
+import { countIdentifiers, summedIdentifiers } from '@/utils/identifierColumn';
 import { RlsAppliedPopoverContent } from '@/components/data/SQLEditor/RlsAppliedPopoverContent';
 import { dialog } from '@/lib/ui/dialog';
 
@@ -82,7 +85,7 @@ const EnhancedDataPanel = dynamic(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (() => import('@/ee-lazy/EnhancedDataPanel').then((m) => ({ default: m.EnhancedDataPanel }))) as any,
   { ssr: false }
-) as React.ComponentType<{ onCollapse?: () => void; onTableClick?: (tableName: string, schemaName: string) => void; onColumnClick?: (tableName: string, columnName: string, schemaName: string) => void; compact?: boolean; [key: string]: unknown }>;
+) as React.ComponentType<{ onCollapse?: () => void; onTableClick?: (tableName: string, schemaName: string, source?: { id: string }) => void; onColumnClick?: (tableName: string, columnName: string, schemaName: string) => void; compact?: boolean; [key: string]: unknown }>;
 const AnimatedAIAvatar = dynamic(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (() => import('@/ee-lazy/AnimatedAIAvatar').then((m) => ({ default: m.AnimatedAIAvatar }))) as any,
@@ -252,8 +255,30 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
   const projectId = currentProjectId != null ? String(currentProjectId) : '';
 
   // DataSourceStore integration
-  const { selectedId: selectedDataSourceId, select: selectDataSource } = useDataSourceStore();
+  const leadSourceId = useDataSourceStore((state) => state.selectedId);
+  const selectDataSource = useDataSourceStore((state) => state.select);
+  const setCanCombine = useDataSourceStore((state) => state.setCanCombine);
   const { dataSources: contextDataSources, isLoading: dataSourcesLoading } = useDataSources();
+  // Several sources ticked: the editor works on them as one, so a query can join their tables.
+  const canCombine = usePlanAllows('cross_source_analytics');
+  useEffect(() => {
+    setCanCombine(canCombine);
+    return () => setCanCombine(false);
+  }, [canCombine, setCanCombine]);
+  const extraIds = useDataSourceStore((state) => state.extraIds);
+  const selectedDataSourceIds = useMemo(
+    () =>
+      leadSourceId
+        ? [leadSourceId, ...(canCombine ? extraIds.filter((id) => contextDataSources.some((ds) => ds.id === id)) : [])]
+        : [],
+    [leadSourceId, extraIds, canCombine, contextDataSources],
+  );
+  const several = selectedDataSourceIds.length > 1;
+  const { linkedId, error: linkError } = useLinkedSource(
+    selectedDataSourceIds,
+    currentProjectId != null ? String(currentProjectId) : null,
+  );
+  const selectedDataSourceId = several ? linkedId : leadSourceId;
   const { schema: selectedDataSourceSchema } = useDataSourceSchema(selectedDataSourceId);
   const qcSql = useQueryClient();
   const refreshDataSources = () => qcSql.invalidateQueries({ queryKey: ['data-sources'] });
@@ -261,7 +286,22 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
 
   // Derive selectedDataSource from store
   const contextDataSource = contextDataSourceRaw ?? null;
-  const selectedDataSource: DataSource | null = contextDataSource
+  const selectedDataSource: DataSource | null = several
+    ? linkedId
+      ? {
+          id: linkedId,
+          name: selectedDataSourceIds
+            .map((id) => contextDataSources.find((ds) => ds.id === id)?.name)
+            .filter(Boolean)
+            .join(', '),
+          type: 'file',
+          status: 'connected',
+          config: {},
+          metadata: {},
+          columns: [],
+        }
+      : null
+    : contextDataSource
     ? {
         id: contextDataSource.id,
         name: contextDataSource.name,
@@ -816,7 +856,8 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
     const tables = schema.tables;
     if (!tables || tables.length === 0) return;
     // A lakehouse-served file source exposes real table names, not "data"
-    const isFile = selectedDataSource?.type === 'file' && !schema.served_from;
+    // (nor does a file of several tables, or several sources used together).
+    const isFile = selectedDataSource?.type === 'file' && !schema.served_from && !several && tables.length === 1;
     // Replace only the default snippet, or a starter written for another source (an untouched
     // "SELECT * FROM <table> LIMIT n" whose table this source doesn't have). A user's own query
     // is never touched.
@@ -842,7 +883,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
     const starterSql = `SELECT * FROM ${fullTableRef} LIMIT ${DEFAULT_QUERY_LIMIT};`;
     setSqlQuery(starterSql);
     setQueryTabs((prev) => prev.map((t) => (t.key === activeQueryKey ? { ...t, sql: starterSql } : t)));
-  }, [selectedDataSourceId, schema, selectedDataSource?.type, activeQueryKey, editorLanguage, sqlQuery]);
+  }, [selectedDataSourceId, schema, selectedDataSource?.type, several, activeQueryKey, editorLanguage, sqlQuery]);
 
   useEffect(() => {
     if (editorLanguage !== 'sql') {
@@ -2416,7 +2457,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
         // Show validation warning if present (backend validation found issues but query is still usable)
         if (result.validation_warning) {
           message.warning({
-            content: `Validation warning: ${result.validation_warning}`,
+            content: result.validation_warning,
             duration: 5,
           });
         }
@@ -2903,8 +2944,10 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
   }, [sqlQuery]);
 
   const handleTableClick = useCallback(
-    (tableName: string, schemaName?: string) => {
-      const ident = schemaName && schemaName !== 'public' ? `${schemaName}.${tableName}` : tableName;
+    (tableName: string, schemaName?: string, source?: { id: string }) => {
+      // Among several sources a table goes by its name in the set ("data" of loans.csv is "loans").
+      const together = several && source ? linkedTableName(schema, source.id, tableName, schemaName) : null;
+      const ident = together ?? (schemaName && schemaName !== 'public' ? `${schemaName}.${tableName}` : tableName);
       const fromRef = /[\s"]/.test(ident) ? `"${ident.replace(/"/g, '""')}"` : ident;
       const current = (latestEditorContentRef.current || sqlQuery).trim();
       const isStarter =
@@ -2922,7 +2965,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
         editorInsertRef.current?.insertTextAtCursor(fromRef);
       }
     },
-    [sqlQuery, activeQueryKey]
+    [sqlQuery, activeQueryKey, several, schema]
   );
 
   const handleColumnClick = useCallback(
@@ -2954,6 +2997,23 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
     },
     [sqlQuery, activeQueryKey],
   );
+
+  const addedUpIds = useMemo(
+    () =>
+      editorLanguage === 'sql'
+        ? summedIdentifiers(
+            sqlQuery,
+            (schema as { understanding?: { identifiers?: string[] } } | null)?.understanding?.identifiers,
+          )
+        : [],
+    [editorLanguage, sqlQuery, schema],
+  );
+  const countInstead = () => {
+    const sql = countIdentifiers(latestEditorContentRef.current || sqlQuery, addedUpIds);
+    setSqlQuery(sql);
+    latestEditorContentRef.current = sql;
+    setQueryTabs((prev) => prev.map((tab) => (tab.key === activeQueryKey ? { ...tab, sql } : tab)));
+  };
 
   const handleCalcFieldClick = useCallback((field: { name: string; expression: string }) => {
     const alias = /[\s"]/.test(field.name) ? `"${field.name.replace(/"/g, '""')}"` : field.name;
@@ -3726,6 +3786,24 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
               </div>
             )}
 
+            {/* The database adds up any number; a record's number has no total, so say so and offer the count. */}
+            {addedUpIds.length > 0 && (
+              <Alert
+                message={t('id_added_up', { columns: addedUpIds.join(', ') })}
+                description={t('id_added_up_why')}
+                type="warning"
+                action={
+                  <Button size="small" onClick={countInstead}>
+                    {t('id_count_instead')}
+                  </Button>
+                }
+                style={{ margin: '0 16px 8px 16px', width: 'auto' }}
+              />
+            )}
+            {linkError && (
+              <Alert message={linkError} type="error" style={{ margin: '0 16px 8px 16px', width: 'auto' }} />
+            )}
+
             {/* Error Display - tight to control bar */}
             {error && (
               <Alert
@@ -4062,6 +4140,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
                   onCalcFieldClick={handleCalcFieldClick}
                   onMetricInsert={handleMetricInsert}
                   schemaTreeCompact
+                  multiSelect
                 />
               )}
             </div>
@@ -4108,8 +4187,8 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
                   );
                 } catch {}
               }}
-              onTableClick={(tableName, schemaName) => {
-                handleTableClick(tableName, schemaName);
+              onTableClick={(tableName, schemaName, source) => {
+                handleTableClick(tableName, schemaName, source);
                 if (isSmallScreen) {
                   setSidebarCollapsed(true);
                   try {
@@ -4121,6 +4200,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
               onCalcFieldClick={handleCalcFieldClick}
               onMetricInsert={handleMetricInsert}
               schemaTreeCompact
+              multiSelect
             />
           </Drawer>
         )}

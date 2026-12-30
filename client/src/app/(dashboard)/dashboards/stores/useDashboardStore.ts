@@ -144,6 +144,8 @@ interface DashboardState extends DashboardUiSlice, DashboardRuntimeSlice {
   dashboards: Dashboard[];
   isLoadingDashboards: boolean;
   hasLoadedDashboards: boolean;
+  /** The project `dashboards` was loaded for ('' without projects); null before a list has loaded. */
+  dashboardsProjectKey: string | null;
   /** Why the list didn't load: 'timeout' (no answer in time) or 'failed'. */
   dashboardError: 'timeout' | 'failed' | null;
   activeDashboardId: string | null;
@@ -169,6 +171,8 @@ interface DashboardState extends DashboardUiSlice, DashboardRuntimeSlice {
   restoreVersionSnapshot: (versionId: string) => Promise<void>;
   deleteVersionSnapshot: (versionId: string) => Promise<void>;
   fetchDashboards: () => Promise<void>;
+  /** Drops the open dashboard and list, for when the project they belong to is no longer the current one. */
+  closeProjectDashboards: () => void;
   loadDashboardById: (id: string) => Promise<boolean>;
 
   // Dashboard management
@@ -241,12 +245,18 @@ export const DASHBOARD_LIST_LIMIT_MS = 20_000;
 class DashboardListTimeout extends Error {}
 let dashboardListRun = 0;
 
+/** The project whose dashboards belong on screen ('' in an edition without projects). */
+export function dashboardsProjectKeyFor(projectId: string | number | null | undefined): string {
+  return isEnterpriseEdition && projectId != null ? String(projectId) : '';
+}
+
 export const useDashboardStore = create<DashboardState>()((set, get, store) => ({
   ...createDashboardUiSlice(set, get, store),
   ...createDashboardRuntimeSlice(set, get, store),
   dashboards: [],
   isLoadingDashboards: false,
   hasLoadedDashboards: false,
+  dashboardsProjectKey: null,
   dashboardError: null,
   activeDashboardId: null,
   widgets: [],
@@ -497,6 +507,22 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
     return { chartId: String(linked.id), widgetId: newWidgetId };
   },
 
+  closeProjectDashboards: () => {
+    dashboardListRun += 1; // a list still loading for the old project no longer counts
+    set({
+      dashboards: [],
+      activeDashboardId: null,
+      widgets: [],
+      layout: [],
+      selectedWidgetId: null,
+      runtimeFilters: [],
+      isLoadingDashboards: false,
+      hasLoadedDashboards: false,
+      dashboardsProjectKey: null,
+      dashboardError: null,
+    });
+  },
+
   fetchDashboards: async () => {
     const { currentProjectId } = useProjectStore.getState();
     const projectId = isEnterpriseEdition ? currentProjectId : undefined;
@@ -559,6 +585,7 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
           layout: [],
           isLoadingDashboards: false,
           hasLoadedDashboards: true,
+          dashboardsProjectKey: dashboardsProjectKeyFor(projectId),
           dashboardError: null,
         });
         return;
@@ -578,6 +605,7 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
         starredDashboardIds: starred,
         isLoadingDashboards: false,
         hasLoadedDashboards: true,
+        dashboardsProjectKey: dashboardsProjectKeyFor(projectId),
         dashboardError: null,
       });
 
@@ -603,11 +631,14 @@ export const useDashboardStore = create<DashboardState>()((set, get, store) => (
 
   loadDashboardById: async (id) => {
     const dashboardId = String(id);
+    const projectKey = dashboardsProjectKeyFor(useProjectStore.getState().currentProjectId);
     try {
       const [dash, charts] = await Promise.all([
         chartService.getDashboard(dashboardId),
         chartService.listCharts(dashboardId),
       ]);
+      // The project was switched meanwhile: don't open the old project's dashboard in the new one.
+      if (projectKey !== dashboardsProjectKeyFor(useProjectStore.getState().currentProjectId)) return true;
       const { widgets, layout } = chartsToWidgetsAndLayout(charts);
 
       const cfg = dash.config || {};

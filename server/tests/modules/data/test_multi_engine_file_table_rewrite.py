@@ -179,3 +179,32 @@ def test_a_from_inside_extract_or_a_function_call_is_not_a_table():
     out = rewrite_file_duckdb_table_refs("SELECT EXTRACT(YEAR FROM order_date), SUBSTRING(name FROM 2) FROM shop", ds)[0]
     assert out == 'SELECT EXTRACT(YEAR FROM order_date), SUBSTRING(name FROM 2) FROM "data"'
     assert rewrite_file_duckdb_table_refs("SELECT * FROM read_csv('x.csv')", ds)[0] == "SELECT * FROM read_csv('x.csv')"
+
+
+def _bank(*tables):
+    return {
+        "type": "file",
+        "format": "duckdb",
+        "schema": {
+            "duckdb_tables": {t: t for t in tables} if len(tables) > 1 else {},
+            "tables": [{"name": t, "columns": [{"name": "AGR_ID", "type": "BIGINT"}]} for t in tables],
+        },
+    }
+
+
+def test_a_step_the_query_defines_is_not_a_table_of_the_upload():
+    sql = (
+        'WITH nov AS (SELECT "AGR_ID" FROM "T05_POS"), snap (id) AS MATERIALIZED (SELECT n."AGR_ID" FROM nov AS n '
+        'JOIN "T03_AGRMT" AS a ON a."AGR_ID" = n."AGR_ID") SELECT COUNT(*) FROM snap AS s'
+    )
+    rewritten, error, _ = rewrite_file_duckdb_table_refs(sql, _bank("T01_BORROWER", "T03_AGRMT", "T05_POS"))
+    assert error is None and rewritten == sql
+
+    rewritten, _, _ = rewrite_file_duckdb_table_refs(
+        "WITH m AS (SELECT * FROM my_upload) SELECT * FROM m", _bank("loans"))
+    assert rewritten == 'WITH m AS (SELECT * FROM "data") SELECT * FROM m'
+
+
+def test_an_unknown_table_is_never_answered_from_the_first_of_several():
+    sql = "SELECT COUNT(*) FROM disputes"
+    assert rewrite_file_duckdb_table_refs(sql, _bank("T01_BORROWER", "T03_AGRMT"))[0] == sql

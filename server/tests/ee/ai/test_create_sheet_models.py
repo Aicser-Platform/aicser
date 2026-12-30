@@ -45,5 +45,5 @@ async def test_a_budget_model_with_assumptions_and_reconciling_totals():
     model = T._model(saved["wb"].doc)
     names = [s["name"] for s in model.get_worksheets_properties()]
     assert names == ["Assumptions", "Budget"]
-    assert str(model.get_formatted_cell_value(1, 3, 2)) == "1020"
+    assert str(model.get_formatted_cell_value(1, 3, 2)).replace(",", "") == "1020"
     assert str(model.get_formatted_cell_value(1, 5, 2)) == "0"  # the check reconciles

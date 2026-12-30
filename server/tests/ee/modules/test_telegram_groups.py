@@ -99,7 +99,7 @@ async def test_an_unconnected_group_hears_how_to_connect_once(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_without_an_assistant_it_points_to_a_direct_message_and_never_answers_as_someone(monkeypatch):
-    row = SimpleNamespace(status="on", answer="mentions", assistant_id=None)
+    row = SimpleNamespace(status="on", answer="mentions", recap=False, assistant_id=None)
 
     async def find(_chat):
         return row
@@ -117,8 +117,8 @@ async def test_without_an_assistant_it_points_to_a_direct_message_and_never_answ
 
 @pytest.mark.asyncio
 async def test_a_group_turned_off_stays_quiet_and_unnamed_messages_are_left_alone(monkeypatch):
-    rows = {"off": SimpleNamespace(status="off", answer="mentions", assistant_id=uuid.uuid4()),
-            "on": SimpleNamespace(status="on", answer="mentions", assistant_id=uuid.uuid4())}
+    rows = {"off": SimpleNamespace(status="off", answer="mentions", recap=False, assistant_id=uuid.uuid4()),
+            "on": SimpleNamespace(status="on", answer="mentions", recap=False, assistant_id=uuid.uuid4())}
     which = {"k": "off"}
 
     async def find(_chat):
@@ -139,7 +139,7 @@ async def test_a_group_turned_off_stays_quiet_and_unnamed_messages_are_left_alon
 
 @pytest.mark.asyncio
 async def test_a_connected_group_gets_the_assistants_answer(monkeypatch):
-    row = SimpleNamespace(status="on", answer="all", assistant_id=uuid.uuid4(), id=uuid.uuid4())
+    row = SimpleNamespace(status="on", answer="all", recap=False, assistant_id=uuid.uuid4(), id=uuid.uuid4())
 
     async def find(_chat):
         return row

@@ -95,3 +95,49 @@ async def test_a_refusal_or_a_limit_is_final(store, monkeypatch, fail, code):  #
     rid = store.new_run()
     assert await L.run_agent(rid, Flaky([], down=9, **fail)) == "failed"
     assert store.runs[rid].status == "failed"
+
+
+@pytest.mark.asyncio
+async def test_a_finished_answer_is_shown_when_only_its_check_could_not_run(store, monkeypatch):  # noqa: F811
+    """The dashboard was built and the answer written; the model then failed on the rewrite and the task said "failed"."""
+    import src.modules.agent.answer_check as AC
+
+    _ctx(monkeypatch)
+    monkeypatch.setattr(AC, "answer_problems", lambda text: ["Say it more plainly."])
+    rid = store.new_run()
+
+    class OutAfterTheAnswer(Flaky):
+        async def generate_completion_with_tools(self, **kw):
+            if self.seen:  # the first answer was given: nothing answers any more
+                return dict(self.fail)
+            return await super().generate_completion_with_tools(**kw)
+
+    assert await L.run_agent(rid, OutAfterTheAnswer([("Your dashboard is ready.", [])], down=0)) == "completed"
+    assert "Your dashboard is ready." in str(store.runs[rid].result)
+
+
+@pytest.mark.asyncio
+async def test_best_available_moves_to_the_next_model_but_a_picked_one_stays(store, monkeypatch):  # noqa: F811
+    _ctx(monkeypatch)
+
+    class Two(Flaky):
+        asked: list = []
+
+        def next_model_id(self, failed):
+            return "backup"
+
+        async def generate_completion_with_tools(self, **kw):
+            self.asked.append(kw.get("model_id"))
+            return await super().generate_completion_with_tools(**kw)
+
+    llm = Two([("Done.", [])], down=2)
+    llm.asked = []
+    assert await L.run_agent(store.new_run(), llm) == "completed"
+    assert llm.asked[-1] == "backup" and llm.asked[0] != "backup"
+
+    llm = Two([("Done.", [])], down=2)
+    llm.asked = []
+    rid = store.new_run()
+    store.runs[rid].context = {**(store.runs[rid].context or {}), "model_id": "mine"}
+    assert await L.run_agent(rid, llm) == "completed"
+    assert "backup" not in llm.asked

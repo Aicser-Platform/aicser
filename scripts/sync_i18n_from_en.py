@@ -28,7 +28,7 @@ def main() -> None:
             continue
         data = json.loads(path.read_text(encoding="utf-8"))
         merged = deep_merge_missing(en, data)
-        path.write_text(json.dumps(merged, ensure_ascii=False, indent=4) + "\n", encoding="utf-8")
+        path.write_text(json.dumps(merged, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"Updated {path.name}")
 
 
