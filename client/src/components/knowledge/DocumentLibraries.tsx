@@ -275,6 +275,14 @@ const KnowledgePageContent: React.FC<{ canManage: boolean; embedded?: boolean }>
   const { documents, isLoading: docsLoading, refetch } = useKnowledgeDocuments(
     activeDataSourceId ?? undefined,
   );
+  // A document that finished reading changes the library's "ready to search" count.
+  const readyNow = documents.filter((d) => d.status === 'ready').length;
+  const readySeen = React.useRef<{ source: string | null; ready: number } | null>(null);
+  useEffect(() => {
+    const seen = readySeen.current;
+    readySeen.current = { source: activeDataSourceId, ready: readyNow };
+    if (seen && seen.source === activeDataSourceId && seen.ready !== readyNow) void refetchLibs();
+  }, [readyNow, activeDataSourceId, refetchLibs]);
   const { mutateAsync: deleteDocument, isPending: deleting } = useDeleteKnowledgeDocument();
   const { mutateAsync: updateDocument, isPending: renamingDoc } = useUpdateKnowledgeDocument();
   const updateLibrary = useUpdateKnowledgeLibrary();

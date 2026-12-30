@@ -11,10 +11,20 @@ export const knowledgeKeys = {
     ['knowledge', 'search', dataSourceId, query] as const,
 };
 
+/** Statuses of a document the server is still reading. */
+const READING = new Set(['processing', 'pending', 'queued']);
+
+/** How often the list is checked again while a document is still being read, so it turns ready on its own. */
+export const READING_REFRESH_MS = 5000;
+
+export const stillReading = (docs: readonly { status: string }[] | undefined) =>
+  Boolean(docs?.some((d) => READING.has(d.status)));
+
 export const useKnowledgeDocuments = (dataSourceId?: string) => {
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: knowledgeKeys.documents(dataSourceId),
     queryFn: () => api.listKnowledgeDocuments(dataSourceId),
+    refetchInterval: (query) => (stillReading(query.state.data as KnowledgeDocument[] | undefined) ? READING_REFRESH_MS : false),
   });
   return {
     documents: (data ?? []) as KnowledgeDocument[],
