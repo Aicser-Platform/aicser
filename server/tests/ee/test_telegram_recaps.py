@@ -254,7 +254,14 @@ async def test_the_week_and_the_month(world, monkeypatch):  # noqa: F811
     assert "Result 2" in month and "Result 0" not in month
     assert "Late stock: on 3 days" in month and "Once" not in month
     assert "Still open</b> (2)" in month and "Count stock on Mondays" in month
-    assert "Notes start on Tue 22 Dec" in month and w.sent[-1][2] is None
+    assert "Notes start on Tue 22 Dec" in month
+    # Its only button shares that same month, not the one that has just begun.
+    (row,) = w.sent[-1][2]["inline_keyboard"]
+    assert [b["callback_data"] for b in row] == ["gs:p:l"]
+    from src.modules.telegram import recaps as R
+
+    shared, note = await R.for_group(await _group(w), "l", "en")
+    assert "December 2026" in shared and "Result 2" in shared and not note
     assert (await T.sweep())["recaps"] == 0
 
     _at(monkeypatch, T, datetime(2027, 2, 2, 2, 5, tzinfo=timezone.utc))
@@ -406,10 +413,13 @@ async def test_what_is_left_done_and_waiting_for_me(world, monkeypatch):  # noqa
     _at(monkeypatch, T, THURSDAY)
     at = lambda n: THURSDAY - timedelta(minutes=30 - n)  # noqa: E731
     me = ("Dara Kim", int(w.tg))
-    say = SimpleNamespace(
-        reply_text=AsyncMock(), from_user=SimpleNamespace(id=int(w.tg), is_bot=False)
-    )
-    said = lambda: say.reply_text.await_args.args[0]  # noqa: E731
+
+    async def show(user=str(w.dara), telegram=w.tg):
+        """What this person reads about the group, the newest messages included."""
+        assert await R._refresh([await _group(w)], "d") == "ok"
+        who = SimpleNamespace(id=user, telegram_chat_id=telegram, timezone=None)
+        one = dict(so_far=True, group=str(w.group))
+        return (await R.compose("d", w.org, who, "en", **one))[0]
 
     async def reply(mid, words, to, who, n):
         asked = SimpleNamespace(message_id=to)
@@ -438,8 +448,7 @@ async def test_what_is_left_done_and_waiting_for_me(world, monkeypatch):  # noqa
         return json.dumps(plan if system == T.SYSTEM else note), None
 
     w.ai.side_effect = answers
-    await T.on_group_command(w.row, say, "recap", "")
-    body = said()
+    body = await show()
     left, waiting, did, rest = (
         body.index(x)
         for x in (
@@ -462,13 +471,15 @@ async def test_what_is_left_done_and_waiting_for_me(world, monkeypatch):  # noqa
     note = {"gist": "Lunch was planned."}
     plan = {}
     await T.keep(w.row, _msg(5, "lunch?", "Bopha", 78, date=at(5)))
-    await T.on_group_command(w.row, say, "recap", "")
-    assert "Lunch was planned." in said()
+    assert "Lunch was planned." in await show()
+
+    # What is drafted for the whole group singles nobody out.
+    shared, _ = await R.for_group(await _group(w), "d", "en")
+    assert "Prepare the release" in shared and "Your open tasks" not in shared
 
     # Someone else who asks sees their own part, and Dara's task under other people's.
-    say.from_user = SimpleNamespace(id=78, is_bot=False)
-    await T.on_group_command(w.row, say, "recap", "")
-    assert "I see no open tasks" in said() and "Other people's tasks" in said()
+    theirs = await show("", "78")
+    assert "I see no open tasks" in theirs and "Other people's tasks" in theirs
 
     # The next day the question to Dara still waits; a reply ends it.
     note = {"questions": [{"message": 3, "text": "Which bank account?"}]}

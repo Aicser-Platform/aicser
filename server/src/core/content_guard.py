@@ -84,6 +84,13 @@ def scan(value: Any) -> List[Finding]:
     return found
 
 
+def mask_secrets(text: str) -> str:
+    """The text with anything shaped like a credential replaced by "[hidden]"."""
+    for _what, pattern in _SECRET_PATTERNS:
+        text = pattern.sub("[hidden]", text)
+    return text
+
+
 def approval_reason(findings: List[Finding]) -> str:
     """One sentence for the approval card."""
     whats = ", ".join(dict.fromkeys(f.what for f in findings))
