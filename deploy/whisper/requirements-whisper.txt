@@ -1,0 +1,3 @@
+# WITH_WHISPER=1: Whisper for languages TinyASR doesn't have, and the earlier engine (ASR_ENGINE=whisper).
+faster-whisper==1.2.1
+useful-moonshine-onnx>=0.1.0; python_version < "3.13"

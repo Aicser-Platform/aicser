@@ -257,7 +257,7 @@ ee-connect-down:
 # asked for -- see docker-compose.ee.yml / .env.ee.example for wiring.
 ee-ollama:
 	$(EE) --profile ollama up -d ollama
-# Rebuild/restart only the voice transcription service (Whisper on CPU; opt-in profile "voice").
+# Rebuild/restart only the voice transcription service (TinyASR on CPU; opt-in profile "voice").
 ee-voice:
 	$(EE) --profile voice up -d --build whisper
 ee-restart:

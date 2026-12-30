@@ -21936,6 +21936,7 @@
   "voice": {
     "listening": "Đang nghe. Hãy nói câu hỏi của bạn.",
     "working": "Đang chuyển giọng nói thành văn bản…",
+    "preparing": "Đang chuẩn bị giọng nói trong trình duyệt này (một lần): {done} / {total} MB",
     "denied": "Cho phép truy cập micro trong trình duyệt để dùng tính năng giọng nói.",
     "unavailable": "Tính năng nhập giọng nói hiện không khả dụng. Vui lòng gõ câu hỏi của bạn.",
     "empty": "Không nghe rõ. Hãy thử lại gần micro hơn.",

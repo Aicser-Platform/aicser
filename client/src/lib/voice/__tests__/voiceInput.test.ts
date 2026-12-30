@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BROWSER_SPEECH_ENABLED, MIC_CONSTRAINTS, livePreview, pickRecordingType } from '../voiceInput';
+import { BROWSER_SPEECH_ENABLED, MIC_CONSTRAINTS, livePreview, pickRecordingType, startVoice } from '../voiceInput';
 
 describe('voice input defaults', () => {
-  it("uses the browser's speech service unless the install turned it off", () => {
+  it("writes down in the browser unless the install turned it off", () => {
     expect(BROWSER_SPEECH_ENABLED).toBe(true);
   });
 
@@ -83,5 +83,15 @@ describe('livePreview', () => {
     release({ text: 'stale' });
     await tick();
     expect(onText).not.toHaveBeenCalled();
+  });
+});
+
+describe('startVoice', () => {
+  const handlers = () => ({ lang: 'km-KH', onText: vi.fn(), onEnd: vi.fn(), onError: vi.fn() });
+
+  it('says voice is unavailable where the browser can not write down and there is no server to ask', async () => {
+    const h = handlers();
+    expect(await startVoice(h, { server: false })).toBeNull();
+    expect(h.onError).toHaveBeenCalledWith('unavailable');
   });
 });

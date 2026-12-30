@@ -21936,6 +21936,7 @@
   "voice": {
     "listening": "Hören zu. Sprechen Sie Ihre Frage.",
     "working": "Sprache in Text umwandeln…",
+    "preparing": "Sprache wird in diesem Browser eingerichtet (einmalig): {done} von {total} MB",
     "denied": "Erlauben Sie dem Mikrofon in Ihrem Browser, Sprache zu verwenden.",
     "unavailable": "Spracheingabe ist derzeit nicht verfügbar. Geben Sie stattdessen Ihre Frage ein.",
     "empty": "Nicht verstanden. Versuchen Sie es noch einmal, etwas näher am Mikrofon.",

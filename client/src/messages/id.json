@@ -21936,6 +21936,7 @@
   "voice": {
     "listening": "Mendengarkan. Ucapkan pertanyaan Anda.",
     "working": "Mengubah suara Anda menjadi teks...",
+    "preparing": "Menyiapkan suara di browser ini (sekali saja): {done} dari {total} MB",
     "denied": "Izinkan mikrofon di browser Anda untuk menggunakan suara.",
     "unavailable": "Input suara tidak tersedia saat ini. Ketik pertanyaan Anda saja.",
     "empty": "Tidak terdengar. Coba lagi sedikit lebih dekat ke mikrofon.",

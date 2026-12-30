@@ -25,7 +25,7 @@ on:
         default: ""
         type: string
       next_public_voice_browser_speech:
-        description: "Use the browser's speech service for voice first (false: every recording goes to the server's Whisper)"
+        description: "Write voice down in the browser first (TinyASR; false: every recording goes to the server's Whisper)"
         required: false
         default: "true"
         type: choice

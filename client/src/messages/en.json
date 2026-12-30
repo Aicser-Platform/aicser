@@ -21936,6 +21936,7 @@
   "voice": {
     "listening": "Listening. Speak your question.",
     "working": "Turning your voice into text…",
+    "preparing": "Getting voice ready in this browser (once): {done} of {total} MB",
     "denied": "Allow the microphone in your browser to use voice.",
     "unavailable": "Voice input isn't available right now. Type your question instead.",
     "empty": "Didn't catch that. Try again a little closer to the microphone.",
