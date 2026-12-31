@@ -388,3 +388,38 @@ def test_the_judge_finds_the_changed_app_its_trial_or_the_workflow_from_the_card
     assert _made_id(run, "app") == other
     assert _made_id(run, "workflow") == flow
     assert _made_id(types.SimpleNamespace(outputs=run.outputs[2:3]), "app", {"same_app": True}, app) is None
+
+
+@pytest.mark.asyncio
+async def test_a_second_change_the_same_day_sends_no_second_notice(monkeypatch):
+    from src.modules.apps import change_notices as C
+    from src.modules.notifications import attention as A
+    from src.modules.notifications import notices as N
+
+    keys = []
+
+    async def members(org, ids):
+        return list(ids)
+
+    async def yes(*a, **k):
+        return True
+
+    async def nothing(*a, **k):
+        return None
+
+    async def send(people, **kw):
+        keys.append(kw["key"])
+        return len(people)
+
+    monkeypatch.setattr(N, "org_member_ids", members)
+    monkeypatch.setattr(N, "send", send)
+    monkeypatch.setattr(A, "worth_it", yes)
+    monkeypatch.setattr(A, "noted", nothing)
+    reader = "22222222-2222-2222-2222-222222222222"
+    app = types.SimpleNamespace(id="a1", name="CRM", organization_id="o1", created_by=None, access={"members": {reader: "editor"}})
+    base = {"entities": [{"name": "deal", "label": "Deals", "fields": [{"name": "n", "label": "Note"}, {"name": "f", "label": "Fax"}]}]}
+    one = {"entities": [{"name": "deal", "label": "Deals", "fields": [{"name": "f", "label": "Fax"}]}]}
+    two = {"entities": [{"name": "deal", "label": "Deals", "fields": []}]}
+    await C.tell_people(app, base, one, "someone")
+    await C.tell_people(app, one, two, "someone")
+    assert len(keys) == 2 and keys[0] == keys[1]  # the same key: notices.send sends it once per person
