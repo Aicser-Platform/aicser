@@ -21257,7 +21257,13 @@
       "st_done": "Terminé",
       "st_declined": "Refusé",
       "col_now_tip": "Mesuré maintenant à partir de l’indicateur ; vide s’il n’y en a pas.",
-      "col_change_tip": "Depuis la revue de la semaine dernière."
+      "col_change_tip": "Depuis la revue de la semaine dernière.",
+      "which_stands": "Laquelle fait foi ?",
+      "which_stands_hint": "Ces fichiers semblent être des éditions d’un même document. Celle que vous gardez sert aux réponses ; l’autre reste comme ancienne version.",
+      "keep": "Garder",
+      "keep_named": "Garder {name}",
+      "or": "ou",
+      "kept_one": "Les réponses utilisent désormais celle que vous avez gardée."
     },
     "tab_brain": "Cerveau",
     "tab_people": "Personnes",

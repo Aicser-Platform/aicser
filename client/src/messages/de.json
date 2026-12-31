@@ -21257,7 +21257,13 @@
       "st_done": "Erledigt",
       "st_declined": "Abgelehnt",
       "col_now_tip": "Jetzt aus der Kennzahl des Ziels gemessen; leer ohne Kennzahl.",
-      "col_change_tip": "Seit der letzten Wochenrunde."
+      "col_change_tip": "Seit der letzten Wochenrunde.",
+      "which_stands": "Welche gilt?",
+      "which_stands_hint": "Das sieht nach Fassungen eines Dokuments aus. Die behaltene wird für Antworten genutzt, die andere bleibt als ältere Fassung.",
+      "keep": "Behalten",
+      "keep_named": "{name} behalten",
+      "or": "oder",
+      "kept_one": "Antworten nutzen jetzt die behaltene."
     },
     "tab_brain": "Unternehmensgehirn",
     "tab_people": "Personen",

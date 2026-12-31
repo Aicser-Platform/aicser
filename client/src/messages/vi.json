@@ -21257,7 +21257,13 @@
       "st_done": "Xong",
       "st_declined": "Từ chối",
       "col_now_tip": "Đo hiện tại từ chỉ số của mục tiêu; trống nếu không có.",
-      "col_change_tip": "Từ lần rà soát tuần trước."
+      "col_change_tip": "Từ lần rà soát tuần trước.",
+      "which_stands": "Bản nào có hiệu lực?",
+      "which_stands_hint": "Đây có vẻ là các phiên bản của cùng một tài liệu. Bản bạn giữ sẽ được dùng để trả lời; bản kia là phiên bản cũ.",
+      "keep": "Giữ",
+      "keep_named": "Giữ {name}",
+      "or": "hoặc",
+      "kept_one": "Câu trả lời giờ dùng bản bạn đã giữ."
     },
     "tab_brain": "Bộ não công ty",
     "tab_people": "Con người",

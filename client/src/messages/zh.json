@@ -21257,7 +21257,13 @@
       "st_done": "已完成",
       "st_declined": "已拒绝",
       "col_now_tip": "按目标指标的当前值；无指标则为空。",
-      "col_change_tip": "自上周回顾以来。"
+      "col_change_tip": "自上周回顾以来。",
+      "which_stands": "以哪一份为准？",
+      "which_stands_hint": "这些看起来是同一文档的不同版本。你保留的那份用于回答，另一份作为旧版本保留。",
+      "keep": "保留",
+      "keep_named": "保留 {name}",
+      "or": "或",
+      "kept_one": "回答现在使用你保留的那份。"
     },
     "tab_brain": "企业大脑",
     "tab_people": "人员",

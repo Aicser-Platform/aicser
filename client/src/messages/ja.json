@@ -21257,7 +21257,13 @@
       "st_done": "完了",
       "st_declined": "却下",
       "col_now_tip": "目標の指標による現在値。指標がなければ空欄。",
-      "col_change_tip": "先週のレビューから。"
+      "col_change_tip": "先週のレビューから。",
+      "which_stands": "どちらを有効にしますか？",
+      "which_stands_hint": "同じ文書の版のようです。残した方が回答に使われ、もう一方は旧版として残ります。",
+      "keep": "残す",
+      "keep_named": "{name} を残す",
+      "or": "または",
+      "kept_one": "回答は残した方を使います。"
     },
     "tab_brain": "カンパニーブレイン",
     "tab_people": "人",

@@ -21257,7 +21257,13 @@
       "st_done": "Selesai",
       "st_declined": "Ditolak",
       "col_now_tip": "Diukur sekarang dari metrik tujuan; kosong jika tidak ada.",
-      "col_change_tip": "Sejak tinjauan minggu lalu."
+      "col_change_tip": "Sejak tinjauan minggu lalu.",
+      "which_stands": "Mana yang berlaku?",
+      "which_stands_hint": "Ini tampak seperti edisi dari satu dokumen. Yang Anda simpan dipakai untuk jawaban; yang lain tetap sebagai versi lamanya.",
+      "keep": "Simpan",
+      "keep_named": "Simpan {name}",
+      "or": "atau",
+      "kept_one": "Jawaban kini memakai yang Anda simpan."
     },
     "tab_brain": "Otak Perusahaan",
     "tab_people": "Orang",

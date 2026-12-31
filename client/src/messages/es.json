@@ -21257,7 +21257,13 @@
       "st_done": "Hecho",
       "st_declined": "Rechazado",
       "col_now_tip": "Medido ahora con la métrica del objetivo; vacío si no tiene.",
-      "col_change_tip": "Desde la revisión de la semana pasada."
+      "col_change_tip": "Desde la revisión de la semana pasada.",
+      "which_stands": "¿Cuál vale?",
+      "which_stands_hint": "Parecen ediciones de un mismo documento. La que conserves se usa en las respuestas; la otra queda como su versión anterior.",
+      "keep": "Conservar",
+      "keep_named": "Conservar {name}",
+      "or": "o",
+      "kept_one": "Las respuestas ya usan la que conservaste."
     },
     "tab_brain": "Cerebro",
     "tab_people": "Personas",

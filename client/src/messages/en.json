@@ -21257,7 +21257,13 @@
       "st_done": "Done",
       "st_declined": "Declined",
       "col_now_tip": "Measured now from the goal's metric; blank when the goal has none.",
-      "col_change_tip": "Since last week's review."
+      "col_change_tip": "Since last week's review.",
+      "which_stands": "Which one stands?",
+      "which_stands_hint": "These look like editions of one document. The one you keep is used for answers; the other stays as its older version.",
+      "keep": "Keep",
+      "keep_named": "Keep {name}",
+      "or": "or",
+      "kept_one": "Answers now use the one you kept."
     },
     "tab_brain": "Brain",
     "tab_people": "People",
