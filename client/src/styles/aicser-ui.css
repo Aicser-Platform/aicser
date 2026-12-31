@@ -6140,18 +6140,20 @@
   /* Lines around cards, tables and dividers stay light; field edges keep 3:1 against white (WCAG 1.4.11). Same
      split as the AntD theme (ThemeProvider LIGHT.edge / LIGHT.control), so both kinds of screen match. */
   --ui-border: 208 215 222;
-  --ui-input: 140 149 159;
+  --ui-input: 122 127 133;
   --ui-ring: 5 137 144;
   --ui-file-doc: 37 99 235;
   --ui-file-sheet: 21 128 61;
   --ui-file-slides: 194 65 12;
-  --ui-file-notebook: 124 58 237;
+  --ui-file-notebook: 14 116 144;
   --ui-sidebar: 240 242 245;
   --ui-sidebar-foreground: 36 41 47;
   --ui-sidebar-accent: 223 228 236;
   --ui-sidebar-accent-foreground: 36 41 47;
-  --ui-sidebar-border: 122 127 133;
+  --ui-sidebar-border: 208 215 222;
   --ui-sidebar-ring: 5 137 144;
+  --ui-file-diagram: 124 58 237;
+  --ui-file-page: 3 105 161;
 }
 
 html.dark,
@@ -6176,13 +6178,19 @@ html[data-theme='dark'] {
   --ui-file-doc: 96 165 250;
   --ui-file-sheet: 74 222 128;
   --ui-file-slides: 251 146 60;
-  --ui-file-notebook: 167 139 250;
+  --ui-file-notebook: 34 211 238;
   --ui-sidebar: 3 7 18;
   --ui-sidebar-foreground: 230 237 243;
   --ui-sidebar-accent: 28 36 50;
   --ui-sidebar-accent-foreground: 230 237 243;
   --ui-sidebar-border: 48 54 61;
   --ui-sidebar-ring: 0 194 203;
+  --ui-primary: 0 194 203;
+  --ui-primary-foreground: 13 17 23;
+  --ui-primary-hover: 5 137 144;
+  --ui-primary-active: 30 119 124;
+  --ui-file-diagram: 167 139 250;
+  --ui-file-page: 56 189 248;
 }
 
 /* Base rules the desktop sets in @layer base, inside the scope only. */

@@ -48,7 +48,9 @@ const config: Config = {
         'file-doc': token('file-doc'),
         'file-sheet': token('file-sheet'),
         'file-slides': token('file-slides'),
+        'file-diagram': token('file-diagram'),
         'file-notebook': token('file-notebook'),
+        'file-page': token('file-page'),
       },
       borderRadius: {
         sm: 'calc(var(--ui-radius) * 0.6)',
