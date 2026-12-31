@@ -112,6 +112,20 @@ def acting_for_person() -> bool:
     return _IN_PROCESS_TOKEN.get() is not None
 
 
+def acting_run() -> Optional[str]:
+    """The agent task an in-process call is made for (its delegated token's run), or None: a person's own call, or a
+    direct one with no task. Lets what the task changes be found again (an app record's history, for Undo)."""
+    token = _IN_PROCESS_TOKEN.get()
+    if not token:
+        return None
+    try:
+        payload = decode_delegated_token(token, required_scopes=(IN_PROCESS_SCOPE,))
+    except JWTError:
+        return None
+    run = str(((payload.get("act") or {}) if isinstance(payload.get("act"), dict) else {}).get("run") or "")
+    return run if run and not run.startswith("direct-") else None
+
+
 def in_process_payload(token: str) -> Optional[dict]:
     """The delegated payload when ``token`` is the one the invoker is presenting right now, else None."""
     if not token or _IN_PROCESS_TOKEN.get() != token:

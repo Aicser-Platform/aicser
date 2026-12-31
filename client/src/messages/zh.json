@@ -11281,7 +11281,9 @@
     "notif_kind_routine_idle": "没有帮助的例行任务",
     "notif_kind_routine_idle_desc": "每个例行任务每月最多一次。",
     "notif_kind_shop_tips": "店铺建议",
-    "notif_kind_shop_tips_desc": "偶尔来自你店铺一周的想法。"
+    "notif_kind_shop_tips_desc": "偶尔来自你店铺一周的想法。",
+    "notif_kind_app_changes": "我使用的小系统的变更",
+    "notif_kind_app_changes_desc": "当我使用的字段或表被删除或变为必填时。"
   },
   "settings_appearance": {
     "updated_ok": "外观设置更新成功！",
@@ -16818,6 +16820,7 @@
     "status_working": "处理中",
     "notify_when_done": "完成后通知我",
     "plan_progress": "第 {done} 步，共 {total} 步",
+    "plan_skipped": "未完成",
     "status_planning": "正在规划",
     "earlier_steps": "之前的 {count} 步",
     "tool_describe_data_source": "读取数据结构",
@@ -16903,6 +16906,7 @@
     "change_before": "之前",
     "change_after": "之后",
     "change_undone": "已撤销",
+    "change_undone_left": "已撤销 · {count} 项保持不变",
     "output_change": "已更改",
     "output_sheet": "表格",
     "tool_find_work": "查找内容",

@@ -11281,7 +11281,9 @@
     "notif_kind_routine_idle": "Routinen, die nicht helfen",
     "notif_kind_routine_idle_desc": "Höchstens einmal im Monat pro Routine.",
     "notif_kind_shop_tips": "Shop-Tipps",
-    "notif_kind_shop_tips_desc": "Ab und zu Ideen aus der Woche Ihres Shops."
+    "notif_kind_shop_tips_desc": "Ab und zu Ideen aus der Woche Ihres Shops.",
+    "notif_kind_app_changes": "Änderungen an Mini-Systemen, die ich nutze",
+    "notif_kind_app_changes_desc": "Wenn ein Feld oder eine Tabelle, mit der ich arbeite, entfernt wird oder Pflicht wird."
   },
   "settings_appearance": {
     "updated_ok": "Erscheinungsbild-Einstellungen erfolgreich aktualisiert!",
@@ -16818,6 +16820,7 @@
     "status_working": "Arbeitet",
     "notify_when_done": "Sag mir Bescheid, wenn es fertig ist",
     "plan_progress": "Schritt {done} von {total}",
+    "plan_skipped": "Nicht erledigt",
     "status_planning": "Plant",
     "earlier_steps": "{count} frühere Schritte",
     "tool_describe_data_source": "Datenstruktur gelesen",
@@ -16903,6 +16906,7 @@
     "change_before": "Vorher",
     "change_after": "Nachher",
     "change_undone": "Rückgängig gemacht",
+    "change_undone_left": "Rückgängig · {count} unverändert gelassen",
     "output_change": "Geändert",
     "output_sheet": "Tabelle",
     "tool_find_work": "Arbeit suchen",

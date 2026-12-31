@@ -40,7 +40,7 @@ VALUES = ("high", "normal", "low")
 UNREAD_BEFORE_BACKOFF = 3
 MAX_BACKOFF_DAYS = 14
 # The families a person may mute (Settings › Notifications), as the settings page names them.
-MUTABLE = ("digest", "routine", "routine_idle", "shop_tips")
+MUTABLE = ("digest", "routine", "routine_idle", "shop_tips", "app_changes")
 
 # Why each kind of note came, said at its end with where to get fewer: no note arrives without a reason or a way out.
 WHY = {
@@ -48,6 +48,7 @@ WHY = {
     "routine": "You get this because this routine tells you what it finds.",
     "routine_idle": "You get this because you own this routine.",
     "shop_tips": "Tips come with your shop's daily report.",
+    "app_changes": "You get this because you work in this app.",
 }
 
 

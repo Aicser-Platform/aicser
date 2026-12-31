@@ -11281,7 +11281,9 @@
     "notif_kind_routine_idle": "Rutinitas yang tidak membantu",
     "notif_kind_routine_idle_desc": "Paling sering sebulan sekali per rutinitas.",
     "notif_kind_shop_tips": "Tips toko",
-    "notif_kind_shop_tips_desc": "Ide dari minggu toko Anda, sesekali."
+    "notif_kind_shop_tips_desc": "Ide dari minggu toko Anda, sesekali.",
+    "notif_kind_app_changes": "Perubahan pada sistem mini yang saya pakai",
+    "notif_kind_app_changes_desc": "Saat kolom atau tabel yang saya pakai dihapus atau menjadi wajib."
   },
   "settings_appearance": {
     "updated_ok": "Pengaturan tampilan berhasil diperbarui!",
@@ -16818,6 +16820,7 @@
     "status_working": "Sedang bekerja",
     "notify_when_done": "Beri tahu saya saat selesai",
     "plan_progress": "Langkah {done} dari {total}",
+    "plan_skipped": "Belum dikerjakan",
     "status_planning": "Merencanakan",
     "earlier_steps": "{count} langkah sebelumnya",
     "tool_describe_data_source": "Membaca struktur data",
@@ -16903,6 +16906,7 @@
     "change_before": "Sebelum",
     "change_after": "Sesudah",
     "change_undone": "Dibatalkan",
+    "change_undone_left": "Dibatalkan · {count} dibiarkan apa adanya",
     "output_change": "Diubah",
     "output_sheet": "Lembar",
     "tool_find_work": "Cari pekerjaan",

@@ -11281,7 +11281,9 @@
     "notif_kind_routine_idle": "งานประจำที่ไม่ช่วย",
     "notif_kind_routine_idle_desc": "ไม่เกินเดือนละครั้งต่องานประจำ",
     "notif_kind_shop_tips": "เคล็ดลับร้าน",
-    "notif_kind_shop_tips_desc": "ไอเดียจากสัปดาห์ของร้านคุณ เป็นครั้งคราว"
+    "notif_kind_shop_tips_desc": "ไอเดียจากสัปดาห์ของร้านคุณ เป็นครั้งคราว",
+    "notif_kind_app_changes": "การเปลี่ยนแปลงในระบบย่อยที่ฉันใช้",
+    "notif_kind_app_changes_desc": "เมื่อช่องหรือตารางที่ฉันใช้ถูกลบหรือกลายเป็นช่องบังคับ"
   },
   "settings_appearance": {
     "updated_ok": "อัปเดตการตั้งค่าการแสดงผลสำเร็จ!",
@@ -16818,6 +16820,7 @@
     "status_working": "กำลังทำงาน",
     "notify_when_done": "แจ้งฉันเมื่อเสร็จ",
     "plan_progress": "ขั้นที่ {done} จาก {total}",
+    "plan_skipped": "ยังไม่ได้ทำ",
     "status_planning": "กำลังวางแผน",
     "earlier_steps": "{count} ขั้นตอนก่อนหน้า",
     "tool_describe_data_source": "อ่านโครงสร้างข้อมูล",
@@ -16903,6 +16906,7 @@
     "change_before": "ก่อน",
     "change_after": "หลัง",
     "change_undone": "ยกเลิกแล้ว",
+    "change_undone_left": "ยกเลิกแล้ว · {count} รายการคงเดิม",
     "output_change": "เปลี่ยนแล้ว",
     "output_sheet": "ชีต",
     "tool_find_work": "ค้นหางาน",

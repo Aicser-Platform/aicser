@@ -11281,7 +11281,9 @@
     "notif_kind_routine_idle": "Thói quen không hữu ích",
     "notif_kind_routine_idle_desc": "Tối đa mỗi tháng một lần cho mỗi thói quen.",
     "notif_kind_shop_tips": "Mẹo cửa hàng",
-    "notif_kind_shop_tips_desc": "Thỉnh thoảng, ý tưởng từ tuần của cửa hàng bạn."
+    "notif_kind_shop_tips_desc": "Thỉnh thoảng, ý tưởng từ tuần của cửa hàng bạn.",
+    "notif_kind_app_changes": "Thay đổi ở các hệ thống nhỏ tôi dùng",
+    "notif_kind_app_changes_desc": "Khi một trường hoặc bảng tôi dùng bị xoá hoặc trở thành bắt buộc."
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",
@@ -16818,6 +16820,7 @@
     "status_working": "Đang làm",
     "notify_when_done": "Báo tôi khi xong",
     "plan_progress": "Bước {done}/{total}",
+    "plan_skipped": "Chưa làm",
     "status_planning": "Đang lập kế hoạch",
     "earlier_steps": "{count} bước trước",
     "tool_describe_data_source": "Đọc cấu trúc dữ liệu",
@@ -16903,6 +16906,7 @@
     "change_before": "Trước",
     "change_after": "Sau",
     "change_undone": "Đã hoàn tác",
+    "change_undone_left": "Đã hoàn tác · {count} giữ nguyên",
     "output_change": "Đã thay đổi",
     "output_sheet": "Trang tính",
     "tool_find_work": "Tìm công việc",

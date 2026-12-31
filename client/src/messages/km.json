@@ -11281,7 +11281,9 @@
     "notif_kind_routine_idle": "ទម្លាប់ដែលមិនជួយ",
     "notif_kind_routine_idle_desc": "យ៉ាងច្រើនម្តងក្នុងមួយខែសម្រាប់ទម្លាប់នីមួយៗ។",
     "notif_kind_shop_tips": "គន្លឹះហាង",
-    "notif_kind_shop_tips_desc": "គំនិតពីសប្តាហ៍របស់ហាងអ្នក ម្តងម្កាល។"
+    "notif_kind_shop_tips_desc": "គំនិតពីសប្តាហ៍របស់ហាងអ្នក ម្តងម្កាល។",
+    "notif_kind_app_changes": "ការផ្លាស់ប្ដូរលើប្រព័ន្ធតូចៗដែលខ្ញុំប្រើ",
+    "notif_kind_app_changes_desc": "នៅពេលវាល ឬតារាងដែលខ្ញុំប្រើត្រូវបានលុប ឬក្លាយជាចាំបាច់។"
   },
   "settings_appearance": {
     "updated_ok": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់រូបរាងដោយជោគជ័យ!",
@@ -16819,6 +16821,7 @@
     "status_working": "កំពុងធ្វើការ",
     "notify_when_done": "ប្រាប់ខ្ញុំពេលរួចរាល់",
     "plan_progress": "ជំហាន {done} នៃ {total}",
+    "plan_skipped": "មិនទាន់ធ្វើ",
     "status_planning": "កំពុងរៀបចំផែនការ",
     "earlier_steps": "{count} ជំហានមុន",
     "tool_describe_data_source": "បានអានរចនាសម្ព័ន្ធទិន្នន័យ",
@@ -16904,6 +16907,7 @@
     "change_before": "មុន",
     "change_after": "ក្រោយ",
     "change_undone": "បានត្រឡប់វិញ",
+    "change_undone_left": "បានមិនធ្វើវិញ · {count} ទុកដដែល",
     "output_change": "បានផ្លាស់ប្តូរ",
     "output_sheet": "សន្លឹក",
     "tool_find_work": "ស្វែងរកការងារ",

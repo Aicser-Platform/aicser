@@ -11281,7 +11281,9 @@
     "notif_kind_routine_idle": "役に立っていないルーティン",
     "notif_kind_routine_idle_desc": "ルーティンごとに月 1 回まで。",
     "notif_kind_shop_tips": "ショップのヒント",
-    "notif_kind_shop_tips_desc": "ショップの 1 週間からのアイデアを時々。"
+    "notif_kind_shop_tips_desc": "ショップの 1 週間からのアイデアを時々。",
+    "notif_kind_app_changes": "使っているミニシステムの変更",
+    "notif_kind_app_changes_desc": "使っている項目や表が削除されたとき、または必須になったとき。"
   },
   "settings_appearance": {
     "updated_ok": "外観の設定を更新しました！",
@@ -16818,6 +16820,7 @@
     "status_working": "作業中",
     "notify_when_done": "完了したら知らせる",
     "plan_progress": "ステップ {done}/{total}",
+    "plan_skipped": "未完了",
     "status_planning": "計画中",
     "earlier_steps": "これまでの {count} ステップ",
     "tool_describe_data_source": "データ構造を確認",
@@ -16903,6 +16906,7 @@
     "change_before": "変更前",
     "change_after": "変更後",
     "change_undone": "元に戻しました",
+    "change_undone_left": "元に戻しました · {count} 件はそのまま",
     "output_change": "変更済み",
     "output_sheet": "シート",
     "tool_find_work": "作業を探す",

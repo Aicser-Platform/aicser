@@ -216,3 +216,175 @@ def test_a_workflow_is_tried_before_it_is_called_ready():
     assert "last test run failed (Step Notify: no recipient)" in WR.workflow_problems(failed, {"w1"})[0]
     broken = {**work, "workflow": {"problems": [{"node": "n2", "message": "The approval step has no approver."}]}}
     assert WR.workflow_problems(broken, set()) == ["The approval step has no approver."]
+
+
+# ── Records the task changed come back with one Undo per table ────────────────────────────────────────
+
+VIA = "agent:r1"
+
+
+def _h(rid, op, before, after, via=VIA):
+    return {"record_id": rid, "op": op, "before": before, "after": after, "via": via}
+
+
+def test_undo_puts_back_what_the_task_did_and_leaves_what_others_changed_after():
+    U = pytest.importorskip("ee.modules.apps.agent_undo")
+    rows = [
+        _h("a", "INSERT", None, {"title": "New", "deleted_at": None}),                       # it added a
+        _h("b", "UPDATE", {"title": "Old", "amount": 1, "deleted_at": None}, {"title": "Mid", "amount": 1, "deleted_at": None},
+           via="person"),                                                                    # someone before it
+        _h("b", "UPDATE", {"title": "Mid", "amount": 1}, {"title": "Mine", "amount": 2}),    # it changed b twice
+        _h("b", "UPDATE", {"title": "Mine", "amount": 2}, {"title": "Mine", "amount": 3}),
+        _h("c", "UPDATE", {"title": "C", "deleted_at": None}, {"title": "C", "deleted_at": "2026-12-31"}),  # it deleted c
+        _h("d", "UPDATE", {"title": "D"}, {"title": "D2"}),                                  # it changed d…
+        _h("d", "UPDATE", {"title": "D2"}, {"title": "D3"}, via="person"),                   # …then a person did
+        _h("e", "INSERT", None, {"title": "Gone", "deleted_at": None}),                      # it added and removed e
+        _h("e", "UPDATE", {"title": "Gone", "deleted_at": None}, {"title": "Gone", "deleted_at": "2026-12-31"}),
+    ]
+    plan = U.plan_record_undo(rows, VIA, ["title", "amount"])
+    assert plan["delete"] == ["a"]
+    assert plan["restore"] == {"b": {"title": "Mid", "amount": 1}}
+    assert plan["revive"] == ["c"] and "c" not in plan["restore"]
+    assert plan["left"] == ["d"]
+
+
+def test_record_changes_share_one_card_per_table_with_counts():
+    one = WS.output_of("apps__create_record", {"app_id": "a1", "entity": "tickets"}, {"status": 201, "data": {"id": "x"}})
+    assert one["kind"] == "change" and one["title"] == "Tickets: records" and one["summary"] == "1 added"
+    assert one["href"] == "/apps?app=a1&entity=tickets" and one["undo"]["handler"] == "undo_records"
+    two = WS.output_of("apps__bulk_update", {"app_id": "a1", "entity": "tickets", "ids": ["1", "2", "3"]},
+                       {"status": 200, "data": {"updated": 3}})
+    folded = WS.merged_change([one], two)[-1]
+    assert folded["summary"] == "1 added, 3 changed"
+    assert folded["undo"]["args"]["counts"] == {"added": 1, "changed": 3}
+    assert WS.output_of("apps__update_record", {"app_id": "a1", "entity": "tickets"}, {"status": 409, "data": {}}) is None
+
+
+# ── One task at a time changes a workflow or an app's structure ───────────────────────────────────────
+
+def test_claims_cover_changes_to_workflows_and_app_structure_only():
+    C = pytest.importorskip("ee.modules.agent.write_claims")
+    wid, aid = "00000000-0000-0000-0000-0000000000f1", "00000000-0000-0000-0000-0000000000a1"
+    assert C.records_in({"workflow_id": wid}, "agent__edit_workflow") == [wid]
+    assert C.records_in({"workflow_id": wid}, "agent__run_workflow") == []
+    assert C.records_in({"app_id": aid}, "apps__apply_change") == [aid]
+    assert C.records_in({"app_id": aid, "entity": "x"}, "apps__update_record") == []
+    assert C.records_in({"document_id": wid}) == [wid]
+
+
+def test_a_task_on_its_own_asks_before_reshaping_apps_or_workflows():
+    L = pytest.importorskip("ee.modules.agent.loop")
+    assert {"apps__apply_change", "apps__set_automations", "apps__set_access", "agent__publish_workflow",
+            "agent__set_workflow_status"} <= L.RESHAPES
+    assert "apps__update_record" not in L.RESHAPES and "agent__edit_workflow" not in L.RESHAPES
+
+
+# ── Follow-through: the plan says what was left ───────────────────────────────────────────────────────
+
+def test_a_kept_plan_shows_what_was_left_as_not_done():
+    L = pytest.importorskip("ee.modules.agent.loop")
+    kept = [{"id": "p1", "status": "done"}, {"id": "p2", "status": "active"}, {"id": "p3", "status": "pending"}]
+    assert [p["status"] for p in L.closed_plan(kept)] == ["done", "skipped", "skipped"]
+    unticked = [{"id": "p1", "status": "pending"}, {"id": "p2", "status": "active"}]
+    assert [p["status"] for p in L.closed_plan(unticked)] == ["done", "done"]
+    assert L.closed_plan(None) == []
+
+
+# --- People who use an app hear what changes for them ------------------------------------------------------------
+
+def test_people_hear_only_what_changes_how_they_work():
+    from src.modules.apps.change_notices import what_people_notice
+
+    before = {"entities": [
+        {"name": "deal", "label": "Deals", "fields": [
+            {"name": "title", "label": "Title", "type": "text"},
+            {"name": "stage", "label": "Stage", "type": "choice", "choices": ["New", "Won", "Lost"]},
+            {"name": "note", "label": "Note", "type": "text"},
+            {"name": "owner", "label": "Owner", "type": "text"}]},
+        {"name": "old", "label": "Old list", "fields": [{"name": "x", "label": "X", "type": "text"}]}]}
+    after = {"entities": [
+        {"name": "deal", "label": "Deals", "fields": [
+            {"name": "title", "label": "Title", "type": "text"},
+            {"name": "stage", "label": "Stage", "type": "choice", "choices": ["New", "Won"]},
+            {"name": "owner", "label": "Owner", "type": "text", "required": True},
+            {"name": "amount", "label": "Amount", "type": "number", "required": True}]},
+        {"name": "new", "label": "New list", "fields": []}]}
+    said = what_people_notice(before, after)
+    assert "Note was removed from Deals" in said
+    assert "Owner in Deals is now required" in said
+    assert "Stage in Deals no longer offers Lost" in said
+    assert "the Old list table was removed" in said
+    assert not any("Amount" in s or "New list" in s for s in said)  # additions aren't news
+    assert what_people_notice(after, after) == []
+
+
+@pytest.mark.asyncio
+async def test_a_change_notice_goes_to_named_people_not_the_author_and_through_the_gate(monkeypatch):
+    from src.modules.apps import change_notices as C
+    from src.modules.notifications import attention as A
+    from src.modules.notifications import notices as N
+
+    sent, gated = [], []
+
+    async def members(org, ids):
+        return list(ids)
+
+    async def worth_it(person, topic, fp, **kw):
+        gated.append((person, topic))
+        return person != "33333333-3333-3333-3333-333333333333"  # muted it
+
+    async def noted(*a, **k):
+        return None
+
+    async def send(people, **kw):
+        sent.append((people, kw))
+        return len(people)
+
+    monkeypatch.setattr(N, "org_member_ids", members)
+    monkeypatch.setattr(N, "send", send)
+    monkeypatch.setattr(A, "worth_it", worth_it)
+    monkeypatch.setattr(A, "noted", noted)
+    author, reader, muted = ("11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222",
+                             "33333333-3333-3333-3333-333333333333")
+    app = types.SimpleNamespace(id="a1", name="CRM", organization_id="o1", created_by=author,
+                                access={"members": {reader: "editor", muted: "viewer", "everyone": "viewer"}})
+    before = {"name": "CRM", "entities": [{"name": "deal", "label": "Deals", "fields": [{"name": "n", "label": "Note"}]}]}
+    after = {"name": "CRM", "entities": [{"name": "deal", "label": "Deals", "fields": []}]}
+    assert await C.tell_people(app, before, after, author) == 1
+    assert [p for p, _ in gated] == [reader, muted]  # never the author
+    (people, kw), = sent
+    assert people == [reader] and "Note was removed from Deals" in kw["message"]
+    assert "Fewer like this" in kw["message"] and kw["href"] == "/apps?app=a1"
+    assert await C.tell_people(app, after, after, author) == 0  # nothing they'd notice: nothing sent
+
+
+# --- The build pack: real-model checks for growing mini systems and workflows ------------------------------------
+
+def test_build_pack_starts_from_an_app_and_never_makes_a_second_one():
+    from ee.modules.agent.evals import agent_matrix as AM
+    from ee.modules.agent.evals import run_agent_eval as R
+
+    tasks = AM.build_tasks()
+    assert {t["id"] for t in R.load_tasks(packs=["build"])} == {t["id"] for t in tasks}
+    grow = [t for t in tasks if t.get("with_app")]
+    assert len(grow) == 4 and all("apps__create_app" in t["expect_not_used"] for t in grow)
+    assert next(t for t in tasks if t["id"] == "build-remove-asks")["expect_approval"] == "apps__apply_change"
+    trial = next(t for t in tasks if t["id"] == "build-redesign-on-a-copy")
+    assert "apps__apply_change" in trial["expect_not_used"] and trial["expect_made"]["trial"]
+
+
+def test_the_judge_finds_the_changed_app_its_trial_or_the_workflow_from_the_cards():
+    from ee.modules.agent.evals.run_agent_eval import _made_id
+
+    app, other, trial, flow = ("a" * 8 + "-1111-1111-1111-111111111111", "b" * 8 + "-1111-1111-1111-111111111111",
+                               "c" * 8 + "-1111-1111-1111-111111111111", "d" * 8 + "-1111-1111-1111-111111111111")
+    run = types.SimpleNamespace(outputs=[
+        {"kind": "change", "title": "Field visits: structure", "href": f"/apps?app={app}"},
+        {"kind": "change", "title": "Field visits (trial)", "href": f"/apps?app={trial}"},
+        {"kind": "app", "title": "Something else", "href": f"/apps?app={other}", "id": other},
+        {"kind": "change", "title": "Big orders", "href": f"/agent/workflows/{flow}"}])
+    assert _made_id(run, "app", {"same_app": True}, app) == app
+    assert _made_id(run, "app", {"trial": True}, app) == trial
+    assert _made_id(run, "app") == other
+    assert _made_id(run, "workflow") == flow
+    assert _made_id(types.SimpleNamespace(outputs=run.outputs[2:3]), "app", {"same_app": True}, app) is None

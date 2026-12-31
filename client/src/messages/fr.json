@@ -11281,7 +11281,9 @@
     "notif_kind_routine_idle": "Routines peu utiles",
     "notif_kind_routine_idle_desc": "Au plus une fois par mois par routine.",
     "notif_kind_shop_tips": "Conseils boutique",
-    "notif_kind_shop_tips_desc": "Des idées tirées de la semaine de votre boutique, de temps en temps."
+    "notif_kind_shop_tips_desc": "Des idées tirées de la semaine de votre boutique, de temps en temps.",
+    "notif_kind_app_changes": "Modifications des mini-systèmes que j'utilise",
+    "notif_kind_app_changes_desc": "Quand un champ ou une table que j'utilise est supprimé ou devient obligatoire."
   },
   "settings_appearance": {
     "updated_ok": "Paramètres d'apparence mis à jour avec succès !",
@@ -16818,6 +16820,7 @@
     "status_working": "En cours",
     "notify_when_done": "Préviens-moi quand c’est fini",
     "plan_progress": "Étape {done} sur {total}",
+    "plan_skipped": "Non fait",
     "status_planning": "Planification",
     "earlier_steps": "{count} étapes précédentes",
     "tool_describe_data_source": "A lu la structure des données",
@@ -16903,6 +16906,7 @@
     "change_before": "Avant",
     "change_after": "Après",
     "change_undone": "Annulé",
+    "change_undone_left": "Annulé · {count} laissés tels quels",
     "output_change": "Modifié",
     "output_sheet": "Feuille",
     "tool_find_work": "Rechercher",
