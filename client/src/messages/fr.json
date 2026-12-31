@@ -2344,7 +2344,7 @@
     "copy": "Copie",
     "double_click_edit_title": "Double-cliquez pour modifier le titre",
     "sql_verified_tooltip": "Résultats vérifiés : SQL exécuté sur des données en direct",
-    "sql_verified": "SQL vérifié",
+    "sql_verified": "Vérifié",
     "chart_linked_to_designer": "Edited",
     "chart_linked_to_designer_tooltip": "This chart was customized in Chart Designer — this preview may not reflect the latest changes. Click to open the current version.",
     "reset": "Réinitialiser",
@@ -3094,7 +3094,15 @@
     "composer_tip_data": "Choisissez les données d'où viennent les réponses",
     "composer_add_data": "Add data source",
     "more_sources_aria": "Also asked: {names}",
-    "tp_can_leave": "Vous pouvez ouvrir d’autres pages. La réponse sera ici à votre retour."
+    "tp_can_leave": "Vous pouvez ouvrir d’autres pages. La réponse sera ici à votre retour.",
+    "queue_label": "À suivre",
+    "queue_add": "Envoyer après cette réponse",
+    "queue_send_now": "Envoyer maintenant",
+    "queue_edit": "Modifier",
+    "queue_remove": "Retirer",
+    "tag_simpler_summary": "Résumé simplifié",
+    "route_auto_chat": "Auto · Chat",
+    "route_auto_analyze": "Auto · Analyze"
   },
   "chat_sql_editor": {
     "enter_sql": "Veuillez saisir une requête SQL",
@@ -16797,7 +16805,7 @@
     "view_chart": "Graphique",
     "view_table": "Tableau",
     "result_chart_label": "Graphique de {handle}",
-    "grounding_all": "Vérifié avec vos données",
+    "grounding_all": "Vérifié",
     "grounding_all_tip": "Cliquez sur un nombre pour voir son origine.",
     "plan_review_title": "Voici le plan. Modifiez-le si vous voulez, puis lancez.",
     "plan_step_label": "Étape {n}",
@@ -17141,7 +17149,8 @@
     "rules_drive_sync_tip": "Si l'application de bureau peut afficher le Drive de l'organisation dans l'Explorateur de fichiers, le Finder et les gestionnaires de fichiers Linux. Désactivé, les ordinateurs le retirent avec ses copies.",
     "tab_partners": "Partenaires",
     "tab_colleagues": "Collègues",
-    "ask_instead": "Répondre plutôt comme une question"
+    "ask_instead": "Répondre plutôt comme une question",
+    "route_auto_agent": "Auto · Agent"
   },
   "billing_seats": {
     "seats_used": "{used} sièges utilisés sur {capacity}",
@@ -23650,7 +23659,11 @@
     "relationships_found_in_your_data": "Relations trouvées dans vos données",
     "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "Clés correspondantes entre les tables, sans les jointures déjà tracées. Décochez ce que vous ne voulez pas.",
     "certify_official_for_every_project_that_uses_this_connection": "Certifier : officiel pour chaque projet qui utilise cette connexion",
-    "official_for_every_project_that_uses_this_connection": "Officiel pour chaque projet qui utilise cette connexion"
+    "official_for_every_project_that_uses_this_connection": "Officiel pour chaque projet qui utilise cette connexion",
+    "copy_diagram": "Copier le diagramme",
+    "edit_diagram": "Modifier le diagramme",
+    "done_editing": "Terminé",
+    "diagram_source": "Source du diagramme"
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",
@@ -24389,5 +24402,26 @@
     "for_team": "Pour {team}",
     "needed_by": "À rendre le {date}",
     "status_expired": "Date dépassée"
+  },
+  "sql_words": {
+    "sum": "total de {column}",
+    "avg": "moyenne de {column}",
+    "min": "{column} minimum",
+    "max": "{column} maximum",
+    "count": "nombre de {column}",
+    "count_distinct": "{column} distincts",
+    "count_rows": "nombre de lignes",
+    "named": "{column}",
+    "lead_measures": "Calcule {measures}",
+    "lead_columns": "Liste {columns}",
+    "lead_rows": "Liste toutes les colonnes",
+    "by": "par {columns}",
+    "from": "depuis {tables}",
+    "where": "filtré sur {columns}",
+    "order_desc": "{column} le plus élevé en premier",
+    "order_asc": "{column} le plus bas en premier",
+    "limit": "jusqu'à {count} lignes",
+    "separator": ", ",
+    "end": "."
   }
 }

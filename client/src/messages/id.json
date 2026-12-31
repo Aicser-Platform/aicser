@@ -2344,7 +2344,7 @@
     "copy": "Salin",
     "double_click_edit_title": "Klik dua kali untuk mengedit judul",
     "sql_verified_tooltip": "Hasil terverifikasi: SQL dijalankan terhadap data langsung",
-    "sql_verified": "SQL Terverifikasi",
+    "sql_verified": "Terverifikasi",
     "chart_linked_to_designer": "Diedit",
     "chart_linked_to_designer_tooltip": "This chart was customized in Chart Designer — this preview may not reflect the latest changes. Click to open the current version.",
     "reset": "Atur ulang",
@@ -3094,7 +3094,15 @@
     "composer_tip_data": "Pilih data yang menjadi sumber jawaban",
     "composer_add_data": "Add data source",
     "more_sources_aria": "Also asked: {names}",
-    "tp_can_leave": "Anda bisa membuka halaman lain. Jawabannya ada di sini saat Anda kembali."
+    "tp_can_leave": "Anda bisa membuka halaman lain. Jawabannya ada di sini saat Anda kembali.",
+    "queue_label": "Berikutnya",
+    "queue_add": "Kirim setelah jawaban ini",
+    "queue_send_now": "Kirim sekarang",
+    "queue_edit": "Ubah",
+    "queue_remove": "Hapus",
+    "tag_simpler_summary": "Ringkasan lebih sederhana",
+    "route_auto_chat": "Otomatis · Obrolan",
+    "route_auto_analyze": "Otomatis · Analisis"
   },
   "chat_sql_editor": {
     "enter_sql": "Silakan masukkan query SQL",
@@ -16797,7 +16805,7 @@
     "view_chart": "Grafik",
     "view_table": "Tabel",
     "result_chart_label": "Grafik {handle}",
-    "grounding_all": "Diperiksa dengan data Anda",
+    "grounding_all": "Dicek",
     "grounding_all_tip": "Klik angka untuk melihat asalnya.",
     "plan_review_title": "Ini rencananya. Ubah jika perlu, lalu mulai.",
     "plan_step_label": "Langkah {n}",
@@ -17141,7 +17149,8 @@
     "rules_drive_sync_tip": "Apakah aplikasi desktop boleh menampilkan Drive organisasi di File Explorer, Finder, dan pengelola file Linux. Jika dinonaktifkan, komputer menghapusnya beserta salinannya.",
     "tab_partners": "Mitra",
     "tab_colleagues": "Rekan",
-    "ask_instead": "Jawab sebagai pertanyaan saja"
+    "ask_instead": "Jawab sebagai pertanyaan saja",
+    "route_auto_agent": "Otomatis · Agen"
   },
   "billing_seats": {
     "seats_used": "{used} dari {capacity} kursi terpakai",
@@ -23650,7 +23659,11 @@
     "relationships_found_in_your_data": "Relasi yang ditemukan di data Anda",
     "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "Kunci yang cocok di antara tabel, tanpa gabungan yang sudah digambar. Hapus centang yang tidak Anda inginkan.",
     "certify_official_for_every_project_that_uses_this_connection": "Sertifikasi: resmi untuk setiap proyek yang memakai koneksi ini",
-    "official_for_every_project_that_uses_this_connection": "Resmi untuk setiap proyek yang memakai koneksi ini"
+    "official_for_every_project_that_uses_this_connection": "Resmi untuk setiap proyek yang memakai koneksi ini",
+    "copy_diagram": "Salin diagram",
+    "edit_diagram": "Ubah diagram",
+    "done_editing": "Selesai",
+    "diagram_source": "Sumber diagram"
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",
@@ -24389,5 +24402,26 @@
     "for_team": "Untuk {team}",
     "needed_by": "Dibutuhkan paling lambat {date}",
     "status_expired": "Tenggat lewat"
+  },
+  "sql_words": {
+    "sum": "total {column}",
+    "avg": "rata-rata {column}",
+    "min": "{column} terendah",
+    "max": "{column} tertinggi",
+    "count": "jumlah {column}",
+    "count_distinct": "{column} unik",
+    "count_rows": "jumlah baris",
+    "named": "{column}",
+    "lead_measures": "Menghitung {measures}",
+    "lead_columns": "Menampilkan {columns}",
+    "lead_rows": "Menampilkan semua kolom",
+    "by": "per {columns}",
+    "from": "dari {tables}",
+    "where": "difilter menurut {columns}",
+    "order_desc": "{column} tertinggi dulu",
+    "order_asc": "{column} terendah dulu",
+    "limit": "paling banyak {count} baris",
+    "separator": ", ",
+    "end": "."
   }
 }

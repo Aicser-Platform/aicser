@@ -2344,7 +2344,7 @@
     "copy": "コピー",
     "double_click_edit_title": "タイトルを編集するにはダブルクリック",
     "sql_verified_tooltip": "検証済み結果: ライブデータに対してSQLを実行しました",
-    "sql_verified": "SQL検証済み",
+    "sql_verified": "検証済み",
     "chart_linked_to_designer": "Edited",
     "chart_linked_to_designer_tooltip": "This chart was customized in Chart Designer — this preview may not reflect the latest changes. Click to open the current version.",
     "reset": "リセット",
@@ -3094,7 +3094,15 @@
     "composer_tip_data": "回答のもとになるデータを選びます",
     "composer_add_data": "Add data source",
     "more_sources_aria": "Also asked: {names}",
-    "tp_can_leave": "他のページを開いても大丈夫です。戻ったときに回答がここにあります。"
+    "tp_can_leave": "他のページを開いても大丈夫です。戻ったときに回答がここにあります。",
+    "queue_label": "次に送信",
+    "queue_add": "この回答の後に送信",
+    "queue_send_now": "今すぐ送信",
+    "queue_edit": "編集",
+    "queue_remove": "削除",
+    "tag_simpler_summary": "簡易な要約",
+    "route_auto_chat": "Auto · Chat",
+    "route_auto_analyze": "Auto · Analyze"
   },
   "chat_sql_editor": {
     "enter_sql": "SQLクエリを入力してください",
@@ -16797,7 +16805,7 @@
     "view_chart": "グラフ",
     "view_table": "表",
     "result_chart_label": "{handle} のグラフ",
-    "grounding_all": "データと照合済み",
+    "grounding_all": "確認済み",
     "grounding_all_tip": "数字をクリックすると出所を確認できます。",
     "plan_review_title": "計画です。必要なら変更してから開始してください。",
     "plan_step_label": "ステップ {n}",
@@ -17141,7 +17149,8 @@
     "rules_drive_sync_tip": "デスクトップアプリがエクスプローラー、Finder、Linux のファイルマネージャーに組織の Drive を表示できるかどうか。オフにすると、パソコンから Drive とそのコピーが削除されます。",
     "tab_partners": "取引先",
     "tab_colleagues": "同僚",
-    "ask_instead": "質問として回答する"
+    "ask_instead": "質問として回答する",
+    "route_auto_agent": "Auto · エージェント"
   },
   "billing_seats": {
     "seats_used": "{capacity} シート中 {used} 使用中",
@@ -23945,7 +23954,11 @@
     "relationships_found_in_your_data": "データから見つかったリレーションシップ",
     "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "テーブル間で一致するキーです。すでに描かれている結合は除いています。不要なものはチェックを外してください。",
     "certify_official_for_every_project_that_uses_this_connection": "認定：この接続を使うすべてのプロジェクトで公式になります",
-    "official_for_every_project_that_uses_this_connection": "この接続を使うすべてのプロジェクトで公式"
+    "official_for_every_project_that_uses_this_connection": "この接続を使うすべてのプロジェクトで公式",
+    "copy_diagram": "図をコピー",
+    "edit_diagram": "図を編集",
+    "done_editing": "編集完了",
+    "diagram_source": "図のソース"
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",
@@ -24390,5 +24403,26 @@
     "for_team": "{team} 宛て",
     "needed_by": "期限 {date}",
     "status_expired": "期限切れ"
+  },
+  "sql_words": {
+    "sum": "{column}の合計",
+    "avg": "{column}の平均",
+    "min": "{column}の最小値",
+    "max": "{column}の最大値",
+    "count": "{column}の件数",
+    "count_distinct": "{column}の種類数",
+    "count_rows": "行数",
+    "named": "{column}",
+    "lead_measures": "{measures}を算出",
+    "lead_columns": "{columns}を一覧表示",
+    "lead_rows": "すべての列を一覧表示",
+    "by": "{columns}ごと",
+    "from": "{tables}から",
+    "where": "{columns}で絞り込み",
+    "order_desc": "{column}の大きい順",
+    "order_asc": "{column}の小さい順",
+    "limit": "最大{count}行",
+    "separator": "、",
+    "end": "。"
   }
 }

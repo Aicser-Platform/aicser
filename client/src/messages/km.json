@@ -2344,7 +2344,7 @@
     "copy": "ចម្លង",
     "double_click_edit_title": "ចុចទ្វេដងដើម្បីកែសម្រួលចំណងជើង",
     "sql_verified_tooltip": "លទ្ធផលបានផ្ទៀងផ្ទាត់៖ SQL បានដំណើរការលើទិន្នន័យពិត",
-    "sql_verified": "SQL បានផ្ទៀងផ្ទាត់",
+    "sql_verified": "បានផ្ទៀងផ្ទាត់",
     "chart_linked_to_designer": "បានកែ",
     "chart_linked_to_designer_tooltip": "This chart was customized in Chart Designer — this preview may not reflect the latest changes. Click to open the current version.",
     "reset": "កំណត់ឡើងវិញ",
@@ -3094,7 +3094,15 @@
     "composer_tip_data": "ជ្រើសទិន្នន័យដែលចម្លើយផ្អែកលើ",
     "composer_add_data": "Add data source",
     "more_sources_aria": "Also asked: {names}",
-    "tp_can_leave": "អ្នកអាចបើកទំព័រផ្សេងបាន។ ចម្លើយនឹងនៅទីនេះពេលអ្នកត្រឡប់មកវិញ។"
+    "tp_can_leave": "អ្នកអាចបើកទំព័រផ្សេងបាន។ ចម្លើយនឹងនៅទីនេះពេលអ្នកត្រឡប់មកវិញ។",
+    "queue_label": "បន្ទាប់",
+    "queue_add": "ផ្ញើបន្ទាប់ពីចម្លើយនេះ",
+    "queue_send_now": "ផ្ញើឥឡូវ",
+    "queue_edit": "កែ",
+    "queue_remove": "ដកចេញ",
+    "tag_simpler_summary": "សេចក្ដីសង្ខេបសាមញ្ញ",
+    "route_auto_chat": "ស្វ័យប្រវត្តិ · ជជែក",
+    "route_auto_analyze": "ស្វ័យប្រវត្តិ · វិភាគ"
   },
   "chat_sql_editor": {
     "enter_sql": "សូមបញ្ចូលសំណួរ SQL",
@@ -16798,7 +16806,7 @@
     "view_chart": "ក្រាហ្វ",
     "view_table": "តារាង",
     "result_chart_label": "ក្រាហ្វនៃ {handle}",
-    "grounding_all": "បានផ្ទៀងផ្ទាត់ជាមួយទិន្នន័យរបស់អ្នក",
+    "grounding_all": "បានពិនិត្យ",
     "grounding_all_tip": "ចុចលេខណាមួយ ដើម្បីមើលប្រភព។",
     "plan_review_title": "នេះជាផែនការ។ កែតាមចិត្ត រួចចាប់ផ្តើម។",
     "plan_step_label": "ជំហាន {n}",
@@ -17142,7 +17150,8 @@
     "rules_drive_sync_tip": "ថាតើកម្មវិធីកុំព្យូទ័រអាចបង្ហាញ Drive របស់អង្គភាពក្នុង File Explorer, Finder និងកម្មវិធីគ្រប់គ្រងឯកសារ Linux ដែរឬទេ។ ពេលបិទ កុំព្យូទ័រនឹងដកវា និងច្បាប់ចម្លងរបស់វាចេញ។",
     "tab_partners": "ដៃគូ",
     "tab_colleagues": "មិត្តរួមការងារ",
-    "ask_instead": "ឆ្លើយជាសំណួរវិញ"
+    "ask_instead": "ឆ្លើយជាសំណួរវិញ",
+    "route_auto_agent": "ស្វ័យប្រវត្តិ · ភ្នាក់ងារ"
   },
   "billing_seats": {
     "seats_used": "កំពុងប្រើ {used} ក្នុងចំណោម {capacity} កៅអី",
@@ -23651,7 +23660,11 @@
     "relationships_found_in_your_data": "ទំនាក់ទំនងដែលរកឃើញក្នុងទិន្នន័យរបស់អ្នក",
     "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "កូនសោដែលត្រូវគ្នារវាងតារាង ដោយទុកចោលការភ្ជាប់ដែលបានគូររួចហើយ។ ដោះធីកអ្វីដែលអ្នកមិនចង់បាន។",
     "certify_official_for_every_project_that_uses_this_connection": "បញ្ជាក់៖ ជាផ្លូវការសម្រាប់គម្រោងទាំងអស់ដែលប្រើការភ្ជាប់នេះ",
-    "official_for_every_project_that_uses_this_connection": "ជាផ្លូវការសម្រាប់គម្រោងទាំងអស់ដែលប្រើការភ្ជាប់នេះ"
+    "official_for_every_project_that_uses_this_connection": "ជាផ្លូវការសម្រាប់គម្រោងទាំងអស់ដែលប្រើការភ្ជាប់នេះ",
+    "copy_diagram": "ចម្លងដ្យាក្រាម",
+    "edit_diagram": "កែដ្យាក្រាម",
+    "done_editing": "កែរួច",
+    "diagram_source": "កូដដ្យាក្រាម"
   },
   "server_text": {
     "test_not_null": "{column} ក្នុង {table} មានតម្លៃទទេ",
@@ -24390,5 +24403,26 @@
     "for_team": "សម្រាប់ {team}",
     "needed_by": "ត្រូវការត្រឹម {date}",
     "status_expired": "ផុតកាលកំណត់"
+  },
+  "sql_words": {
+    "sum": "សរុប {column}",
+    "avg": "មធ្យម {column}",
+    "min": "{column} ទាបបំផុត",
+    "max": "{column} ខ្ពស់បំផុត",
+    "count": "ចំនួន {column}",
+    "count_distinct": "{column} ខុសៗគ្នា",
+    "count_rows": "ចំនួនជួរ",
+    "named": "{column}",
+    "lead_measures": "គណនា {measures}",
+    "lead_columns": "បង្ហាញ {columns}",
+    "lead_rows": "បង្ហាញជួរឈរទាំងអស់",
+    "by": "តាម {columns}",
+    "from": "ពី {tables}",
+    "where": "ត្រងតាម {columns}",
+    "order_desc": "{column} ខ្ពស់មុន",
+    "order_asc": "{column} ទាបមុន",
+    "limit": "រហូតដល់ {count} ជួរ",
+    "separator": ", ",
+    "end": "។"
   }
 }

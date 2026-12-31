@@ -2344,7 +2344,7 @@
     "copy": "Copy",
     "double_click_edit_title": "Double-click to edit title",
     "sql_verified_tooltip": "Results verified: SQL executed against live data",
-    "sql_verified": "SQL verified",
+    "sql_verified": "Verified",
     "chart_linked_to_designer": "Edited",
     "chart_linked_to_designer_tooltip": "This chart was customized in Chart library — this preview may not reflect the latest changes. Click to open the current version.",
     "reset": "Reset",
@@ -3094,7 +3094,15 @@
     "composer_tip_data": "Pick the data answers come from",
     "composer_add_data": "Add data source",
     "more_sources_aria": "Also asked: {names}",
-    "tp_can_leave": "You can open other pages. The answer will be here when you come back."
+    "tp_can_leave": "You can open other pages. The answer will be here when you come back.",
+    "queue_label": "Up next",
+    "queue_add": "Send after this answer",
+    "queue_send_now": "Send now",
+    "queue_edit": "Edit",
+    "queue_remove": "Remove",
+    "tag_simpler_summary": "Simpler summary",
+    "route_auto_chat": "Auto · Chat",
+    "route_auto_analyze": "Auto · Analyze"
   },
   "chat_sql_editor": {
     "enter_sql": "Please enter a SQL query",
@@ -16797,7 +16805,7 @@
     "view_chart": "Chart",
     "view_table": "Table",
     "result_chart_label": "Chart of {handle}",
-    "grounding_all": "Checked against your data",
+    "grounding_all": "Checked",
     "grounding_all_tip": "Click any number to see where it came from.",
     "plan_review_title": "Here is the plan. Change it if you like, then start.",
     "plan_step_label": "Step {n}",
@@ -17141,7 +17149,8 @@
     "rules_drive_sync_tip": "Whether the desktop app may show the organization's Drive in File Explorer, Finder and Linux file managers. Turned off, computers remove it and its copies.",
     "tab_partners": "Partners",
     "tab_colleagues": "Colleagues",
-    "ask_instead": "Answer as a question instead"
+    "ask_instead": "Answer as a question instead",
+    "route_auto_agent": "Auto · Agent"
   },
   "billing_seats": {
     "seats_used": "{used} of {capacity} seats in use",
@@ -23650,7 +23659,11 @@
     "relationships_found_in_your_data": "Relationships found in your data",
     "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "Matching keys across the tables, leaving out joins already drawn. Untick what you don't want.",
     "certify_official_for_every_project_that_uses_this_connection": "Certify: official for every project that uses this connection",
-    "official_for_every_project_that_uses_this_connection": "Official for every project that uses this connection"
+    "official_for_every_project_that_uses_this_connection": "Official for every project that uses this connection",
+    "copy_diagram": "Copy diagram",
+    "edit_diagram": "Edit diagram",
+    "done_editing": "Done editing",
+    "diagram_source": "Diagram source"
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",
@@ -24389,5 +24402,26 @@
     "for_team": "For {team}",
     "needed_by": "Needed by {date}",
     "status_expired": "Date passed"
+  },
+  "sql_words": {
+    "sum": "total {column}",
+    "avg": "average {column}",
+    "min": "lowest {column}",
+    "max": "highest {column}",
+    "count": "number of {column}",
+    "count_distinct": "distinct {column}",
+    "count_rows": "number of rows",
+    "named": "{column}",
+    "lead_measures": "Works out {measures}",
+    "lead_columns": "Lists {columns}",
+    "lead_rows": "Lists every column",
+    "by": "per {columns}",
+    "from": "from {tables}",
+    "where": "filtered on {columns}",
+    "order_desc": "highest {column} first",
+    "order_asc": "lowest {column} first",
+    "limit": "up to {count} rows",
+    "separator": ", ",
+    "end": "."
   }
 }

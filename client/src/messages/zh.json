@@ -2344,7 +2344,7 @@
     "copy": "复制",
     "double_click_edit_title": "双击编辑标题",
     "sql_verified_tooltip": "结果已验证：SQL 在实时数据上执行",
-    "sql_verified": "SQL 已验证",
+    "sql_verified": "已验证",
     "chart_linked_to_designer": "Edited",
     "chart_linked_to_designer_tooltip": "This chart was customized in Chart Designer — this preview may not reflect the latest changes. Click to open the current version.",
     "reset": "重置",
@@ -3094,7 +3094,15 @@
     "composer_tip_data": "选择回答所依据的数据",
     "composer_add_data": "Add data source",
     "more_sources_aria": "Also asked: {names}",
-    "tp_can_leave": "你可以打开其他页面。回来时答案会在这里。"
+    "tp_can_leave": "你可以打开其他页面。回来时答案会在这里。",
+    "queue_label": "接下来",
+    "queue_add": "在此回答后发送",
+    "queue_send_now": "立即发送",
+    "queue_edit": "编辑",
+    "queue_remove": "移除",
+    "tag_simpler_summary": "简要摘要",
+    "route_auto_chat": "Auto · Chat",
+    "route_auto_analyze": "Auto · Analyze"
   },
   "chat_sql_editor": {
     "enter_sql": "请输入 SQL 查询",
@@ -16797,7 +16805,7 @@
     "view_chart": "图表",
     "view_table": "表格",
     "result_chart_label": "{handle} 的图表",
-    "grounding_all": "已与您的数据核对",
+    "grounding_all": "已核对",
     "grounding_all_tip": "点击任意数字查看来源。",
     "plan_review_title": "这是计划。可先修改，然后开始。",
     "plan_step_label": "第 {n} 步",
@@ -17141,7 +17149,8 @@
     "rules_drive_sync_tip": "桌面应用是否可以在文件资源管理器、Finder 和 Linux 文件管理器中显示组织的 Drive。关闭后，电脑会移除它及其副本。",
     "tab_partners": "合作方",
     "tab_colleagues": "同事",
-    "ask_instead": "改为作为问题回答"
+    "ask_instead": "改为作为问题回答",
+    "route_auto_agent": "Auto · 智能体"
   },
   "billing_seats": {
     "seats_used": "已使用 {used}/{capacity} 个席位",
@@ -23650,7 +23659,11 @@
     "relationships_found_in_your_data": "在您的数据中找到的关系",
     "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "表之间匹配的键，不包括已绘制的连接。取消勾选您不需要的内容。",
     "certify_official_for_every_project_that_uses_this_connection": "认证：对使用此连接的每个项目都是正式的",
-    "official_for_every_project_that_uses_this_connection": "对使用此连接的每个项目都是正式的"
+    "official_for_every_project_that_uses_this_connection": "对使用此连接的每个项目都是正式的",
+    "copy_diagram": "复制图表",
+    "edit_diagram": "编辑图表",
+    "done_editing": "完成编辑",
+    "diagram_source": "图表源码"
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",
@@ -24389,5 +24402,26 @@
     "for_team": "发给 {team}",
     "needed_by": "需在 {date} 前",
     "status_expired": "已过期限"
+  },
+  "sql_words": {
+    "sum": "{column}合计",
+    "avg": "{column}平均值",
+    "min": "{column}最小值",
+    "max": "{column}最大值",
+    "count": "{column}数量",
+    "count_distinct": "不同的{column}数",
+    "count_rows": "行数",
+    "named": "{column}",
+    "lead_measures": "计算{measures}",
+    "lead_columns": "列出{columns}",
+    "lead_rows": "列出所有列",
+    "by": "按{columns}",
+    "from": "来自{tables}",
+    "where": "按{columns}筛选",
+    "order_desc": "{column}从高到低",
+    "order_asc": "{column}从低到高",
+    "limit": "最多{count}行",
+    "separator": "，",
+    "end": "。"
   }
 }

@@ -2344,7 +2344,7 @@
     "copy": "Kopieren",
     "double_click_edit_title": "Doppelklick zum Bearbeiten des Titels",
     "sql_verified_tooltip": "Ergebnisse verifiziert: SQL wurde gegen Live-Daten ausgeführt",
-    "sql_verified": "SQL verifiziert",
+    "sql_verified": "Geprüft",
     "chart_linked_to_designer": "Edited",
     "chart_linked_to_designer_tooltip": "This chart was customized in Chart Designer — this preview may not reflect the latest changes. Click to open the current version.",
     "reset": "Zurücksetzen",
@@ -3094,7 +3094,15 @@
     "composer_tip_data": "Wählen Sie die Daten, aus denen Antworten kommen",
     "composer_add_data": "Add data source",
     "more_sources_aria": "Also asked: {names}",
-    "tp_can_leave": "Sie können andere Seiten öffnen. Die Antwort ist hier, wenn Sie zurückkommen."
+    "tp_can_leave": "Sie können andere Seiten öffnen. Die Antwort ist hier, wenn Sie zurückkommen.",
+    "queue_label": "Als Nächstes",
+    "queue_add": "Nach dieser Antwort senden",
+    "queue_send_now": "Jetzt senden",
+    "queue_edit": "Bearbeiten",
+    "queue_remove": "Entfernen",
+    "tag_simpler_summary": "Einfachere Zusammenfassung",
+    "route_auto_chat": "Auto · Chat",
+    "route_auto_analyze": "Auto · Analyze"
   },
   "chat_sql_editor": {
     "enter_sql": "Bitte geben Sie eine SQL-Abfrage ein",
@@ -16797,7 +16805,7 @@
     "view_chart": "Diagramm",
     "view_table": "Tabelle",
     "result_chart_label": "Diagramm von {handle}",
-    "grounding_all": "Mit Ihren Daten abgeglichen",
+    "grounding_all": "Geprüft",
     "grounding_all_tip": "Klicken Sie auf eine Zahl, um die Quelle zu sehen.",
     "plan_review_title": "Das ist der Plan. Ändern Sie ihn bei Bedarf und starten Sie.",
     "plan_step_label": "Schritt {n}",
@@ -17141,7 +17149,8 @@
     "rules_drive_sync_tip": "Ob die Desktop-App das Drive der Organisation im Datei-Explorer, im Finder und in Linux-Dateimanagern zeigen darf. Ausgeschaltet entfernen Computer es samt seinen Kopien.",
     "tab_partners": "Partner",
     "tab_colleagues": "Kollegen",
-    "ask_instead": "Stattdessen als Frage beantworten"
+    "ask_instead": "Stattdessen als Frage beantworten",
+    "route_auto_agent": "Auto · Agent"
   },
   "billing_seats": {
     "seats_used": "{used} von {capacity} Plätzen belegt",
@@ -23650,7 +23659,11 @@
     "relationships_found_in_your_data": "In Ihren Daten gefundene Beziehungen",
     "matching_keys_across_the_tables_leaving_out_joins_already_drawn_untick_what_you_don_t_want": "Passende Schlüssel zwischen den Tabellen, ohne bereits gezeichnete Verknüpfungen. Entfernen Sie das Häkchen bei allem, was Sie nicht möchten.",
     "certify_official_for_every_project_that_uses_this_connection": "Zertifizieren: offiziell für jedes Projekt, das diese Verbindung nutzt",
-    "official_for_every_project_that_uses_this_connection": "Offiziell für jedes Projekt, das diese Verbindung nutzt"
+    "official_for_every_project_that_uses_this_connection": "Offiziell für jedes Projekt, das diese Verbindung nutzt",
+    "copy_diagram": "Diagramm kopieren",
+    "edit_diagram": "Diagramm bearbeiten",
+    "done_editing": "Fertig",
+    "diagram_source": "Diagrammquelle"
   },
   "server_text": {
     "test_not_null": "{column} in {table} has empty values",
@@ -24389,5 +24402,26 @@
     "for_team": "Für {team}",
     "needed_by": "Benötigt bis {date}",
     "status_expired": "Termin verstrichen"
+  },
+  "sql_words": {
+    "sum": "Summe von {column}",
+    "avg": "Durchschnitt von {column}",
+    "min": "kleinster Wert von {column}",
+    "max": "größter Wert von {column}",
+    "count": "Anzahl {column}",
+    "count_distinct": "verschiedene {column}",
+    "count_rows": "Anzahl Zeilen",
+    "named": "{column}",
+    "lead_measures": "Berechnet {measures}",
+    "lead_columns": "Listet {columns}",
+    "lead_rows": "Listet alle Spalten",
+    "by": "je {columns}",
+    "from": "aus {tables}",
+    "where": "gefiltert nach {columns}",
+    "order_desc": "höchste {column} zuerst",
+    "order_asc": "niedrigste {column} zuerst",
+    "limit": "höchstens {count} Zeilen",
+    "separator": ", ",
+    "end": "."
   }
 }
