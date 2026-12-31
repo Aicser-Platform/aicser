@@ -7573,7 +7573,16 @@
     "hint_company": "El trabajo de todos, personas y asistentes, y los departamentos donde trabajan",
     "channels": "Canales",
     "hint_channels": "Conversaciones del equipo, mensajes directos y Aicser",
-    "unread_messages": "Mensajes sin leer"
+    "unread_messages": "Mensajes sin leer",
+    "cat_home": "Inicio",
+    "cat_ask": "Preguntar",
+    "cat_files": "Archivos",
+    "cat_automate": "Automatizar",
+    "cat_apps": "Apps",
+    "hint_home": "Lo que te espera, el trabajo y los objetivos de la empresa, y lo que compartió tu equipo",
+    "hint_ask_home": "Preguntas en palabras sencillas, predicciones y decisiones de IA",
+    "hint_files": "Drive, con paneles, gráficos y cuadernos; documentos, hojas y diapositivas se abren desde Drive",
+    "hint_automate": "Trabajo que funciona solo: el equipo de IA, sus asistentes y alertas"
   },
   "semantic_layer_hub": {
     "title": "Semantic models",

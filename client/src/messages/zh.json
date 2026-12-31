@@ -7573,7 +7573,16 @@
     "hint_company": "所有人和助手的工作，以及他们所在的部门",
     "channels": "频道",
     "hint_channels": "团队会话、私信和 Aicser",
-    "unread_messages": "未读消息"
+    "unread_messages": "未读消息",
+    "cat_home": "主页",
+    "cat_ask": "提问",
+    "cat_files": "文件",
+    "cat_automate": "自动化",
+    "cat_apps": "应用",
+    "hint_home": "等你处理的事、公司的工作和目标，以及团队分享的内容",
+    "hint_ask_home": "用平常话提问、预测和 AI 决策",
+    "hint_files": "云盘，含仪表板、图表和笔记本；文档、表格和幻灯片从云盘打开",
+    "hint_automate": "自动运行的工作：AI 团队、助手和提醒"
   },
   "semantic_layer_hub": {
     "title": "语义层",

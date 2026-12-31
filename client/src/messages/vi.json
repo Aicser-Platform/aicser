@@ -7573,7 +7573,16 @@
     "hint_company": "Công việc của mọi người, con người và trợ lý, cùng các phòng ban nơi họ làm việc",
     "channels": "Kênh",
     "hint_channels": "Trò chuyện nhóm, tin nhắn trực tiếp và Aicser",
-    "unread_messages": "Tin nhắn chưa đọc"
+    "unread_messages": "Tin nhắn chưa đọc",
+    "cat_home": "Trang chủ",
+    "cat_ask": "Hỏi",
+    "cat_files": "Tệp",
+    "cat_automate": "Tự động hóa",
+    "cat_apps": "Ứng dụng",
+    "hint_home": "Việc đang chờ bạn, công việc và mục tiêu của công ty, và những gì nhóm đã chia sẻ",
+    "hint_ask_home": "Câu hỏi bằng lời thường, dự đoán và quyết định AI",
+    "hint_files": "Drive, gồm bảng điều khiển, biểu đồ và sổ ghi; tài liệu, trang tính và trang chiếu mở từ Drive",
+    "hint_automate": "Việc tự chạy: nhóm AI, trợ lý và cảnh báo"
   },
   "semantic_layer_hub": {
     "title": "Lớp ngữ nghĩa",

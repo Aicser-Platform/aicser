@@ -7573,7 +7573,16 @@
     "hint_company": "Le travail de chacun, personnes et assistants, et les services où ils travaillent",
     "channels": "Canaux",
     "hint_channels": "Conversations d'équipe, messages directs et Aicser",
-    "unread_messages": "Messages non lus"
+    "unread_messages": "Messages non lus",
+    "cat_home": "Accueil",
+    "cat_ask": "Demander",
+    "cat_files": "Fichiers",
+    "cat_automate": "Automatiser",
+    "cat_apps": "Applications",
+    "hint_home": "Ce qui vous attend, le travail et les objectifs de l’entreprise, et ce que votre équipe a partagé",
+    "hint_ask_home": "Questions en mots simples, prédictions et décisions de l’IA",
+    "hint_files": "Drive, avec tableaux de bord, graphiques et notebooks ; documents, feuilles et diapositives s’ouvrent depuis Drive",
+    "hint_automate": "Le travail qui tourne tout seul : l’équipe IA, ses assistants et ses alertes"
   },
   "semantic_layer_hub": {
     "title": "Couche sémantique",

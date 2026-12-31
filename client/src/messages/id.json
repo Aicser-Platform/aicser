@@ -7573,7 +7573,16 @@
     "hint_company": "Pekerjaan semua orang, manusia dan asisten, serta departemen tempat mereka bekerja",
     "channels": "Kanal",
     "hint_channels": "Percakapan tim, pesan langsung, dan Aicser",
-    "unread_messages": "Pesan belum dibaca"
+    "unread_messages": "Pesan belum dibaca",
+    "cat_home": "Beranda",
+    "cat_ask": "Tanya",
+    "cat_files": "File",
+    "cat_automate": "Otomatisasi",
+    "cat_apps": "Aplikasi",
+    "hint_home": "Yang menunggu Anda, pekerjaan dan tujuan perusahaan, dan yang dibagikan tim Anda",
+    "hint_ask_home": "Pertanyaan dengan kata sederhana, prediksi, dan keputusan AI",
+    "hint_files": "Drive, dengan dasbor, grafik, dan notebook; dokumen, sheet, dan slide dibuka dari Drive",
+    "hint_automate": "Pekerjaan yang berjalan sendiri: tim AI, asistennya, dan peringatan"
   },
   "semantic_layer_hub": {
     "title": "Semantic models",

@@ -7573,7 +7573,16 @@
     "hint_company": "Everyone's work, people and assistants, and the departments they work in",
     "channels": "Channels",
     "hint_channels": "Team conversations, direct messages and Aicser",
-    "unread_messages": "Unread messages"
+    "unread_messages": "Unread messages",
+    "cat_home": "Home",
+    "cat_ask": "Ask",
+    "cat_files": "Files",
+    "cat_automate": "Automate",
+    "cat_apps": "Apps",
+    "hint_home": "What waits for you, the company’s work and goals, and what your team shared",
+    "hint_ask_home": "Questions in plain words, predictions and AI decisions",
+    "hint_files": "Drive, with dashboards, charts and notebooks; docs, sheets and slides open from Drive",
+    "hint_automate": "Work that runs on its own: the AI team, its assistants and alerts"
   },
   "semantic_layer_hub": {
     "title": "Semantic models",

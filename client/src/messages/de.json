@@ -7573,7 +7573,16 @@
     "hint_company": "Die Arbeit aller, Menschen und Assistenten, und die Abteilungen, in denen sie arbeiten",
     "channels": "Channels",
     "hint_channels": "Team-Unterhaltungen, Direktnachrichten und Aicser",
-    "unread_messages": "Ungelesene Nachrichten"
+    "unread_messages": "Ungelesene Nachrichten",
+    "cat_home": "Start",
+    "cat_ask": "Fragen",
+    "cat_files": "Dateien",
+    "cat_automate": "Automatisieren",
+    "cat_apps": "Apps",
+    "hint_home": "Was auf Sie wartet, die Arbeit und Ziele des Unternehmens und was Ihr Team geteilt hat",
+    "hint_ask_home": "Fragen in einfachen Worten, Vorhersagen und KI-Entscheidungen",
+    "hint_files": "Drive mit Dashboards, Diagrammen und Notebooks; Dokumente, Tabellen und Folien öffnen sich aus Drive",
+    "hint_automate": "Arbeit, die von selbst läuft: das KI-Team, seine Assistenten und Warnungen"
   },
   "semantic_layer_hub": {
     "title": "Semantische Schicht",

@@ -7573,7 +7573,16 @@
     "hint_company": "人とアシスタント、みんなの仕事と所属する部門",
     "channels": "チャンネル",
     "hint_channels": "チームの会話、ダイレクトメッセージ、Aicser",
-    "unread_messages": "未読メッセージ"
+    "unread_messages": "未読メッセージ",
+    "cat_home": "ホーム",
+    "cat_ask": "質問",
+    "cat_files": "ファイル",
+    "cat_automate": "自動化",
+    "cat_apps": "アプリ",
+    "hint_home": "あなたを待っていること、会社の仕事と目標、チームが共有したもの",
+    "hint_ask_home": "わかりやすい言葉での質問、予測、AIの判断",
+    "hint_files": "ドライブ（ダッシュボード、グラフ、ノートブック）。ドキュメント、シート、スライドはドライブから開きます",
+    "hint_automate": "自動で動く仕事：AIチーム、アシスタント、アラート"
   },
   "semantic_layer_hub": {
     "title": "セマンティックレイヤー",
