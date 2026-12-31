@@ -810,6 +810,7 @@ async def chat_notifications(db: AsyncSession, user_id: str) -> list[Notificatio
                 return []
             rows = (await db.execute(sa.text("""
                 SELECT DISTINCT ON (c.id) c.id AS channel_id, c.kind, c.name, x.id AS message_id, x.body, x.kind AS message_kind,
+                       x.thread_root_id, x.mentions ? CAST(:ut AS text) AS named,
                        x.created_at, coalesce(nullif(trim(coalesce(u.first_name, '') || ' ' || coalesce(u.last_name, '')), ''),
                        u.username, split_part(u.email, '@', 1)) AS author
                 FROM chat_members m
@@ -820,7 +821,10 @@ async def chat_notifications(db: AsyncSession, user_id: str) -> list[Notificatio
                   AND (x.author_id IS DISTINCT FROM CAST(:u AS uuid) OR x.kind = 'ai')
                   AND x.created_at > now() - interval '14 days'
                   AND (c.kind <> 'channel' OR x.mentions ? CAST(:ut AS text) OR x.mentions ? 'channel'
-                       OR (x.kind = 'ai' AND x.meta->>'asked_by' = CAST(:ut AS text)))
+                       OR (x.kind = 'ai' AND x.meta->>'asked_by' = CAST(:ut AS text))
+                       OR (x.thread_root_id IS NOT NULL AND EXISTS (
+                           SELECT 1 FROM chat_messages p WHERE (p.id = x.thread_root_id OR p.thread_root_id = x.thread_root_id)
+                             AND p.author_id = CAST(:u AS uuid) AND p.deleted_at IS NULL)))
                 ORDER BY c.id, x.created_at DESC LIMIT 30"""), {"u": str(user_id), "ut": str(user_id)})).mappings().all()
     except Exception as exc:  # noqa: BLE001
         logger.debug("chat notifications unavailable: %s", exc)
@@ -832,10 +836,16 @@ async def chat_notifications(db: AsyncSession, user_id: str) -> list[Notificatio
         who = "Aicser" if r["message_kind"] == "ai" else (r["author"] or "Someone")
         body = _re.sub(r"<@([0-9a-fA-F-]{36}|channel|aicser)>", lambda g: "@" + ("Aicser" if g.group(1) == "aicser" else
                        "channel" if g.group(1) == "channel" else "you" if g.group(1) == str(user_id) else "someone"), r["body"] or "")
-        title = f"{who} in #{r['name']}" if r["kind"] == "channel" else f"{who} sent you a message"
+        if r["kind"] != "channel":
+            title = f"{who} sent you a message"
+        elif r["thread_root_id"] and not r["named"]:
+            title = f"{who} replied in a thread in #{r['name']}"
+        else:
+            title = f"{who} mentioned you in #{r['name']}" if r["named"] else f"{who} in #{r['name']}"
         items.append(NotificationItem(id=f"chat-{r['message_id']}", kind="comment", title=title, message=_truncate(body),
                                       created_at=_iso(r["created_at"]),
-                                      href=f"/chat/channels/{r['channel_id']}?m={r['message_id']}"))
+                                      href=f"/chat/channels/{r['channel_id']}?m={r['message_id']}"
+                                           + (f"&t={r['thread_root_id']}" if r["thread_root_id"] else "")))
     return items
 
 

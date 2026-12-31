@@ -72,7 +72,10 @@ function useChannelUnread(enabled: boolean): { unread: number; mentions: number 
     refetchInterval: 120_000,
     staleTime: 60_000,
   });
-  return enabled ? { unread: q.data?.unread ?? 0, mentions: q.data?.mentions ?? 0 } : { unread: 0, mentions: 0 };
+  // Messages meant for the person (named, a thread they're in, a direct message) and customers waiting for an answer.
+  return enabled
+    ? { unread: q.data?.unread ?? 0, mentions: (q.data?.mentions ?? 0) + (q.data?.customers ?? 0) }
+    : { unread: 0, mentions: 0 };
 }
 
 function NavMenuItem({ link, active }: { link: NavLinkDef; active: boolean }) {
