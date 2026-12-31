@@ -11259,7 +11259,22 @@
       "start_incident": "An incident",
       "start_telegram": "Telegram",
       "start_other": "Other work"
-    }
+    },
+    "notif_quiet_title": "Quiet hours",
+    "notif_quiet_desc": "No reminders or summaries in these hours. Anything that needs you now still comes through.",
+    "notif_quiet_from": "Quiet from",
+    "notif_quiet_to": "to",
+    "notif_quiet_until": "Quiet until",
+    "notif_quiet_failed": "Couldn't save. Try again.",
+    "notif_kinds_title": "Send me",
+    "notif_kind_digest": "Morning summary of my work",
+    "notif_kind_digest_desc": "What's due and waiting, when there's something new.",
+    "notif_kind_routine": "Routine results",
+    "notif_kind_routine_desc": "When a routine finds something worth saying.",
+    "notif_kind_routine_idle": "Routines that aren't helping",
+    "notif_kind_routine_idle_desc": "At most once a month per routine.",
+    "notif_kind_shop_tips": "Shop tips",
+    "notif_kind_shop_tips_desc": "Ideas from your shop's week, now and then."
   },
   "settings_appearance": {
     "updated_ok": "Appearance settings updated successfully!",
@@ -21041,7 +21056,10 @@
       "save": "Save",
       "check_in_hint": "Where it stands, with one sentence of evidence.",
       "note": "What happened",
-      "note_placeholder": "e.g. Closed November in 6 days; bank feed still manual."
+      "note_placeholder": "e.g. Closed November in 6 days; bank feed still manual.",
+      "plan_with_ai": "Plan with AI",
+      "plan_named": "Plan “{title}” with AI",
+      "plan_prompt": "Plan the steps for our goal “{title}”: who does what, by when, and how each step shows on the goal's number. Keep it to the few steps that matter most. Show me the plan before you add anything."
     },
     "tab_authority": "Authority",
     "authority": {
@@ -21263,7 +21281,18 @@
       "keep": "Keep",
       "keep_named": "Keep {name}",
       "or": "or",
-      "kept_one": "Answers now use the one you kept."
+      "kept_one": "Answers now use the one you kept.",
+      "suggested": "Suggested",
+      "add_named": "Add “{text}”",
+      "suggest_off_track": "Agree the next step for “{title}”",
+      "suggest_goal_overdue": "Set a new date or plan for “{title}”",
+      "suggest_at_risk": "Agree what gets “{title}” back on track",
+      "suggest_below_target": "Agree what moves “{title}” to its target",
+      "suggest_blocked": "Unblock “{title}”",
+      "suggest_overdue": "Decide what happens to “{title}”, now past due",
+      "suggest_review": "Decide on what came back for “{title}”",
+      "suggest_proposed": "Accept or decline “{title}”",
+      "suggest_not_done": "Follow up on “{title}”"
     },
     "tab_brain": "Brain",
     "tab_people": "People",
@@ -21322,7 +21351,26 @@
     "section_group": "Group",
     "english_names_note": "{count, plural, one {# thing setup made is} other {# things setup made are}} named in another language.",
     "english_names_action": "Put them in English",
-    "english_names_done": "{count, plural, one {# name is} other {# names are}} in English now."
+    "english_names_done": "{count, plural, one {# name is} other {# names are}} in English now.",
+    "returns": {
+      "title": "Return on work",
+      "hint": "Numbers seen after accepted work, not proven to be caused by it.",
+      "by_goal": "By goal",
+      "by_assistant": "By assistant",
+      "routines": "Routines worth a look",
+      "verdict_fails": "Failed all {n} runs",
+      "verdict_same": "Same answer in {n} runs",
+      "open_routine": "Open",
+      "col_name": "Name",
+      "col_accepted": "Accepted",
+      "col_moved": "Toward target",
+      "col_per_100": "Per 100 credits",
+      "of": "{n} of {of}",
+      "to_measure": "{n} to measure",
+      "moved_most": "Moved most",
+      "waiting": "{metric}: waiting to measure",
+      "change": "{metric}: {change}"
+    }
   },
   "country": {
     "title": "Country",
@@ -22343,7 +22391,19 @@
     "add_label": "New work for me",
     "add_placeholder": "What needs doing?",
     "add": "Add",
-    "add_hint": "For you · Enter adds, Esc closes"
+    "add_hint": "For you · Enter adds, Esc closes",
+    "order": "Order",
+    "order_due": "Due first",
+    "order_value": "Most valuable first",
+    "why_goal_off_track": "Goal off track",
+    "why_goal_at_risk": "Goal at risk",
+    "why_goal_overdue": "Goal past due",
+    "why_priority": "Serves a priority",
+    "why_past_due": "Past due",
+    "why_due_soon": "Due soon",
+    "why_waiting": "Waiting on someone",
+    "why_stopped": "Stopped",
+    "why_measured": "Measured"
   },
   "pager": {
     "label": "Pages",

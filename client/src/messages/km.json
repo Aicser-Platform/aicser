@@ -11259,7 +11259,22 @@
       "start_incident": "ឧប្បត្តិហេតុ",
       "start_telegram": "Telegram",
       "start_other": "ការងារផ្សេង"
-    }
+    },
+    "notif_quiet_title": "ម៉ោងស្ងាត់",
+    "notif_quiet_desc": "គ្មានការរំលឹក ឬសេចក្តីសង្ខេបក្នុងម៉ោងទាំងនេះ។ អ្វីដែលត្រូវការអ្នកឥឡូវនៅតែមកដល់។",
+    "notif_quiet_from": "ស្ងាត់ពី",
+    "notif_quiet_to": "ដល់",
+    "notif_quiet_until": "ស្ងាត់រហូតដល់",
+    "notif_quiet_failed": "មិនអាចរក្សាទុកបានទេ។ សូមសាកម្តងទៀត។",
+    "notif_kinds_title": "ផ្ញើមកខ្ញុំ",
+    "notif_kind_digest": "សេចក្តីសង្ខេបការងារពេលព្រឹក",
+    "notif_kind_digest_desc": "អ្វីដែលដល់កាលកំណត់ និងកំពុងរង់ចាំ នៅពេលមានអ្វីថ្មី។",
+    "notif_kind_routine": "លទ្ធផលទម្លាប់",
+    "notif_kind_routine_desc": "នៅពេលទម្លាប់រកឃើញអ្វីដែលគួរប្រាប់។",
+    "notif_kind_routine_idle": "ទម្លាប់ដែលមិនជួយ",
+    "notif_kind_routine_idle_desc": "យ៉ាងច្រើនម្តងក្នុងមួយខែសម្រាប់ទម្លាប់នីមួយៗ។",
+    "notif_kind_shop_tips": "គន្លឹះហាង",
+    "notif_kind_shop_tips_desc": "គំនិតពីសប្តាហ៍របស់ហាងអ្នក ម្តងម្កាល។"
   },
   "settings_appearance": {
     "updated_ok": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់រូបរាងដោយជោគជ័យ!",
@@ -21042,7 +21057,10 @@
       "save": "រក្សាទុក",
       "check_in_hint": "ស្ថានភាពបច្ចុប្បន្ន និងភស្តុតាងមួយប្រយោគ។",
       "note": "តើមានអ្វីកើតឡើង",
-      "note_placeholder": "ឧ. បិទបញ្ជីខែវិច្ឆិកាក្នុងរយៈពេល ៦ ថ្ងៃ; ទិន្នន័យធនាគារនៅតែបញ្ចូលដោយដៃ។"
+      "note_placeholder": "ឧ. បិទបញ្ជីខែវិច្ឆិកាក្នុងរយៈពេល ៦ ថ្ងៃ; ទិន្នន័យធនាគារនៅតែបញ្ចូលដោយដៃ។",
+      "plan_with_ai": "រៀបផែនការជាមួយ AI",
+      "plan_named": "រៀបផែនការ “{title}” ជាមួយ AI",
+      "plan_prompt": "រៀបជំហានសម្រាប់គោលដៅ “{title}” របស់យើង៖ អ្នកណាធ្វើអ្វី ត្រឹមពេលណា និងជំហាននីមួយៗបង្ហាញលើតួលេខរបស់គោលដៅយ៉ាងដូចម្តេច។ រក្សាតែជំហានសំខាន់ៗប៉ុន្មាន។ បង្ហាញផែនការមកខ្ញុំមុននឹងបន្ថែមអ្វីមួយ។"
     },
     "tab_authority": "សិទ្ធិសម្រេច",
     "authority": {
@@ -21264,7 +21282,18 @@
       "keep": "រក្សា",
       "keep_named": "រក្សា {name}",
       "or": "ឬ",
-      "kept_one": "ចម្លើយឥឡូវប្រើឯកសារដែលអ្នកបានរក្សា។"
+      "kept_one": "ចម្លើយឥឡូវប្រើឯកសារដែលអ្នកបានរក្សា។",
+      "suggested": "បានស្នើ",
+      "add_named": "បន្ថែម “{text}”",
+      "suggest_off_track": "ព្រមព្រៀងជំហានបន្ទាប់សម្រាប់ “{title}”",
+      "suggest_goal_overdue": "កំណត់កាលបរិច្ឆេទ ឬផែនការថ្មីសម្រាប់ “{title}”",
+      "suggest_at_risk": "ព្រមព្រៀងអ្វីដែលនាំ “{title}” ត្រឡប់មកផ្លូវត្រូវវិញ",
+      "suggest_below_target": "ព្រមព្រៀងអ្វីដែលនាំ “{title}” ដល់គោលដៅ",
+      "suggest_blocked": "ដោះស្រាយការជាប់គាំងរបស់ “{title}”",
+      "suggest_overdue": "សម្រេចថាត្រូវធ្វើអ្វីជាមួយ “{title}” ដែលហួសកាលកំណត់",
+      "suggest_review": "សម្រេចលើលទ្ធផលដែលបានមកសម្រាប់ “{title}”",
+      "suggest_proposed": "ទទួល ឬបដិសេធ “{title}”",
+      "suggest_not_done": "តាមដាន “{title}”"
     },
     "tab_brain": "ខួរក្បាលក្រុមហ៊ុន",
     "tab_people": "មនុស្ស",
@@ -21323,7 +21352,26 @@
     "section_group": "ក្រុមហ៊ុនបុត្រ",
     "english_names_note": "{count, plural, other {# ធាតុដែលការរៀបចំបានបង្កើត}} មានឈ្មោះជាភាសាផ្សេង។",
     "english_names_action": "ប្ដូរទៅជាភាសាអង់គ្លេស",
-    "english_names_done": "{count, plural, other {# ឈ្មោះ}} ជាភាសាអង់គ្លេសហើយ។"
+    "english_names_done": "{count, plural, other {# ឈ្មោះ}} ជាភាសាអង់គ្លេសហើយ។",
+    "returns": {
+      "title": "ផលពីការងារ",
+      "hint": "តួលេខដែលឃើញក្រោយការងារបានទទួល មិនមែនបញ្ជាក់ថាបណ្តាលមកពីវាទេ។",
+      "by_goal": "តាមគោលដៅ",
+      "by_assistant": "តាមជំនួយការ",
+      "routines": "ទម្លាប់ដែលគួរពិនិត្យ",
+      "verdict_fails": "បរាជ័យទាំង {n} ដង",
+      "verdict_same": "ចម្លើយដដែលក្នុង {n} ដង",
+      "open_routine": "បើក",
+      "col_name": "ឈ្មោះ",
+      "col_accepted": "បានទទួល",
+      "col_moved": "ឆ្ពោះទៅគោលដៅ",
+      "col_per_100": "ក្នុង 100 ក្រេឌីត",
+      "of": "{n} ក្នុង {of}",
+      "to_measure": "{n} រង់ចាំវាស់",
+      "moved_most": "ឆ្ពោះទៅមុខច្រើនជាងគេ",
+      "waiting": "{metric}៖ រង់ចាំវាស់",
+      "change": "{metric}៖ {change}"
+    }
   },
   "country": {
     "title": "ប្រទេស",
@@ -22344,7 +22392,19 @@
     "add_label": "ការងារថ្មីសម្រាប់ខ្ញុំ",
     "add_placeholder": "តើត្រូវធ្វើអ្វី?",
     "add": "បន្ថែម",
-    "add_hint": "សម្រាប់អ្នក · Enter បន្ថែម, Esc បិទ"
+    "add_hint": "សម្រាប់អ្នក · Enter បន្ថែម, Esc បិទ",
+    "order": "លំដាប់",
+    "order_due": "កាលកំណត់មុន",
+    "order_value": "មានតម្លៃបំផុតមុន",
+    "why_goal_off_track": "គោលដៅខុសផ្លូវ",
+    "why_goal_at_risk": "គោលដៅមានហានិភ័យ",
+    "why_goal_overdue": "គោលដៅហួសកាលកំណត់",
+    "why_priority": "បម្រើអាទិភាព",
+    "why_past_due": "ហួសកាលកំណត់",
+    "why_due_soon": "ជិតដល់កាលកំណត់",
+    "why_waiting": "រង់ចាំនរណាម្នាក់",
+    "why_stopped": "បានឈប់",
+    "why_measured": "មានការវាស់"
   },
   "pager": {
     "label": "ទំព័រ",

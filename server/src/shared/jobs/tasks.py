@@ -1419,6 +1419,12 @@ async def agent_daily_upkeep(ctx: Dict[str, Any]) -> Dict[str, Any]:
         out.update(await measure_due())
     except Exception as exc:  # noqa: BLE001 - the rest of the upkeep already ran
         logger.warning("assignment measurement skipped: %s", exc)
+    try:  # routines that keep saying the same thing or failing: their owner hears once a month (company/returns.py)
+        from src.modules.company.returns import nudge_idle_routines
+
+        out.update(await nudge_idle_routines())
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("routine check skipped: %s", exc)
     return out
 
 

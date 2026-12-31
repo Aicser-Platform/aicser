@@ -11259,7 +11259,22 @@
       "start_incident": "Ein Vorfall",
       "start_telegram": "Telegram",
       "start_other": "Andere Arbeit"
-    }
+    },
+    "notif_quiet_title": "Ruhezeiten",
+    "notif_quiet_desc": "Keine Erinnerungen oder Zusammenfassungen in diesen Stunden. Was Sie sofort braucht, kommt trotzdem durch.",
+    "notif_quiet_from": "Ruhe ab",
+    "notif_quiet_to": "bis",
+    "notif_quiet_until": "Ruhe bis",
+    "notif_quiet_failed": "Speichern nicht möglich. Bitte erneut versuchen.",
+    "notif_kinds_title": "Mir senden",
+    "notif_kind_digest": "Morgendliche Übersicht meiner Arbeit",
+    "notif_kind_digest_desc": "Was fällig ist und wartet, wenn es Neues gibt.",
+    "notif_kind_routine": "Ergebnisse von Routinen",
+    "notif_kind_routine_desc": "Wenn eine Routine etwas Nennenswertes findet.",
+    "notif_kind_routine_idle": "Routinen, die nicht helfen",
+    "notif_kind_routine_idle_desc": "Höchstens einmal im Monat pro Routine.",
+    "notif_kind_shop_tips": "Shop-Tipps",
+    "notif_kind_shop_tips_desc": "Ab und zu Ideen aus der Woche Ihres Shops."
   },
   "settings_appearance": {
     "updated_ok": "Erscheinungsbild-Einstellungen erfolgreich aktualisiert!",
@@ -21041,7 +21056,10 @@
       "save": "Speichern",
       "check_in_hint": "Stand des Ziels, belegt mit einem Satz.",
       "note": "Was ist passiert",
-      "note_placeholder": "z. B. November in 6 Tagen abgeschlossen; Bankfeed noch manuell."
+      "note_placeholder": "z. B. November in 6 Tagen abgeschlossen; Bankfeed noch manuell.",
+      "plan_with_ai": "Mit KI planen",
+      "plan_named": "„{title}“ mit KI planen",
+      "plan_prompt": "Plane die Schritte für unser Ziel „{title}“: wer macht was bis wann, und wie sich jeder Schritt in der Zahl des Ziels zeigt. Beschränke dich auf die wenigen wichtigsten Schritte. Zeig mir den Plan, bevor du etwas hinzufügst."
     },
     "tab_authority": "Entscheidungsbefugnis",
     "authority": {
@@ -21263,7 +21281,18 @@
       "keep": "Behalten",
       "keep_named": "{name} behalten",
       "or": "oder",
-      "kept_one": "Antworten nutzen jetzt die behaltene."
+      "kept_one": "Antworten nutzen jetzt die behaltene.",
+      "suggested": "Vorgeschlagen",
+      "add_named": "„{text}“ hinzufügen",
+      "suggest_off_track": "Nächsten Schritt für „{title}“ vereinbaren",
+      "suggest_goal_overdue": "Neues Datum oder neuen Plan für „{title}“ festlegen",
+      "suggest_at_risk": "Vereinbaren, was „{title}“ wieder auf Kurs bringt",
+      "suggest_below_target": "Vereinbaren, was „{title}“ zum Ziel bringt",
+      "suggest_blocked": "„{title}“ freimachen",
+      "suggest_overdue": "Entscheiden, was mit dem überfälligen „{title}“ geschieht",
+      "suggest_review": "Über das Ergebnis von „{title}“ entscheiden",
+      "suggest_proposed": "„{title}“ annehmen oder ablehnen",
+      "suggest_not_done": "„{title}“ nachverfolgen"
     },
     "tab_brain": "Unternehmensgehirn",
     "tab_people": "Personen",
@@ -21322,7 +21351,26 @@
     "section_group": "Gruppe",
     "english_names_note": "{count, plural, one {# vom Setup erstelltes Element hat} other {# vom Setup erstellte Elemente haben}} einen Namen in einer anderen Sprache.",
     "english_names_action": "Auf Englisch umstellen",
-    "english_names_done": "{count, plural, one {# Name ist} other {# Namen sind}} jetzt auf Englisch."
+    "english_names_done": "{count, plural, one {# Name ist} other {# Namen sind}} jetzt auf Englisch.",
+    "returns": {
+      "title": "Ertrag der Arbeit",
+      "hint": "Zahlen nach angenommener Arbeit, ohne Beleg, dass sie die Ursache ist.",
+      "by_goal": "Nach Ziel",
+      "by_assistant": "Nach Assistent",
+      "routines": "Routinen zum Prüfen",
+      "verdict_fails": "Alle {n} Läufe fehlgeschlagen",
+      "verdict_same": "Gleiche Antwort in {n} Läufen",
+      "open_routine": "Öffnen",
+      "col_name": "Name",
+      "col_accepted": "Angenommen",
+      "col_moved": "Richtung Ziel",
+      "col_per_100": "Je 100 Credits",
+      "of": "{n} von {of}",
+      "to_measure": "{n} noch zu messen",
+      "moved_most": "Am weitesten",
+      "waiting": "{metric}: Messung steht aus",
+      "change": "{metric}: {change}"
+    }
   },
   "country": {
     "title": "Land",
@@ -22343,7 +22391,19 @@
     "add_label": "Neue Arbeit für mich",
     "add_placeholder": "Was ist zu tun?",
     "add": "Hinzufügen",
-    "add_hint": "Für dich · Enter fügt hinzu, Esc schließt"
+    "add_hint": "Für dich · Enter fügt hinzu, Esc schließt",
+    "order": "Reihenfolge",
+    "order_due": "Fällige zuerst",
+    "order_value": "Wertvollste zuerst",
+    "why_goal_off_track": "Ziel nicht auf Kurs",
+    "why_goal_at_risk": "Ziel gefährdet",
+    "why_goal_overdue": "Ziel überfällig",
+    "why_priority": "Dient einer Priorität",
+    "why_past_due": "Überfällig",
+    "why_due_soon": "Bald fällig",
+    "why_waiting": "Wartet auf jemanden",
+    "why_stopped": "Angehalten",
+    "why_measured": "Gemessen"
   },
   "pager": {
     "label": "Seiten",

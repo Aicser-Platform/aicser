@@ -11259,7 +11259,22 @@
       "start_incident": "Un incident",
       "start_telegram": "Telegram",
       "start_other": "Autre travail"
-    }
+    },
+    "notif_quiet_title": "Heures calmes",
+    "notif_quiet_desc": "Aucun rappel ni résumé pendant ces heures. Ce qui a besoin de vous tout de suite passe quand même.",
+    "notif_quiet_from": "Calme à partir de",
+    "notif_quiet_to": "à",
+    "notif_quiet_until": "Calme jusqu'à",
+    "notif_quiet_failed": "Enregistrement impossible. Réessayez.",
+    "notif_kinds_title": "M'envoyer",
+    "notif_kind_digest": "Résumé du matin de mon travail",
+    "notif_kind_digest_desc": "Ce qui arrive à échéance et ce qui attend, quand il y a du nouveau.",
+    "notif_kind_routine": "Résultats des routines",
+    "notif_kind_routine_desc": "Quand une routine trouve quelque chose qui vaut d'être dit.",
+    "notif_kind_routine_idle": "Routines peu utiles",
+    "notif_kind_routine_idle_desc": "Au plus une fois par mois par routine.",
+    "notif_kind_shop_tips": "Conseils boutique",
+    "notif_kind_shop_tips_desc": "Des idées tirées de la semaine de votre boutique, de temps en temps."
   },
   "settings_appearance": {
     "updated_ok": "Paramètres d'apparence mis à jour avec succès !",
@@ -21041,7 +21056,10 @@
       "save": "Enregistrer",
       "check_in_hint": "Où en est l’objectif ? Appuyez votre réponse sur un élément concret, en une phrase.",
       "note": "Ce qui s’est passé",
-      "note_placeholder": "Ex. : clôture de novembre en 6 jours ; relevé bancaire encore traité manuellement."
+      "note_placeholder": "Ex. : clôture de novembre en 6 jours ; relevé bancaire encore traité manuellement.",
+      "plan_with_ai": "Planifier avec l'IA",
+      "plan_named": "Planifier « {title} » avec l'IA",
+      "plan_prompt": "Planifie les étapes de notre objectif « {title} » : qui fait quoi, pour quand, et comment chaque étape se voit sur le chiffre de l'objectif. Garde seulement les quelques étapes qui comptent le plus. Montre-moi le plan avant d'ajouter quoi que ce soit."
     },
     "tab_authority": "Pouvoir de décision",
     "authority": {
@@ -21263,7 +21281,18 @@
       "keep": "Garder",
       "keep_named": "Garder {name}",
       "or": "ou",
-      "kept_one": "Les réponses utilisent désormais celle que vous avez gardée."
+      "kept_one": "Les réponses utilisent désormais celle que vous avez gardée.",
+      "suggested": "Suggestions",
+      "add_named": "Ajouter « {text} »",
+      "suggest_off_track": "Convenir de la prochaine étape pour « {title} »",
+      "suggest_goal_overdue": "Fixer une nouvelle date ou un nouveau plan pour « {title} »",
+      "suggest_at_risk": "Convenir de ce qui remet « {title} » sur les rails",
+      "suggest_below_target": "Convenir de ce qui amène « {title} » à sa cible",
+      "suggest_blocked": "Débloquer « {title} »",
+      "suggest_overdue": "Décider du sort de « {title} », désormais en retard",
+      "suggest_review": "Statuer sur le retour de « {title} »",
+      "suggest_proposed": "Accepter ou refuser « {title} »",
+      "suggest_not_done": "Faire le suivi de « {title} »"
     },
     "tab_brain": "Cerveau",
     "tab_people": "Personnes",
@@ -21322,7 +21351,26 @@
     "section_group": "Groupe",
     "english_names_note": "{count, plural, one {# élément créé par la configuration porte} other {# éléments créés par la configuration portent}} un nom dans une autre langue.",
     "english_names_action": "Les mettre en anglais",
-    "english_names_done": "{count, plural, one {# nom est} other {# noms sont}} maintenant en anglais."
+    "english_names_done": "{count, plural, one {# nom est} other {# noms sont}} maintenant en anglais.",
+    "returns": {
+      "title": "Retour sur le travail",
+      "hint": "Chiffres constatés après le travail accepté, sans preuve qu'il en soit la cause.",
+      "by_goal": "Par objectif",
+      "by_assistant": "Par assistant",
+      "routines": "Routines à revoir",
+      "verdict_fails": "Échec sur les {n} exécutions",
+      "verdict_same": "Même réponse sur {n} exécutions",
+      "open_routine": "Ouvrir",
+      "col_name": "Nom",
+      "col_accepted": "Accepté",
+      "col_moved": "Vers la cible",
+      "col_per_100": "Pour 100 crédits",
+      "of": "{n} sur {of}",
+      "to_measure": "{n} à mesurer",
+      "moved_most": "A le plus progressé",
+      "waiting": "{metric} : en attente de mesure",
+      "change": "{metric} : {change}"
+    }
   },
   "country": {
     "title": "Pays",
@@ -22343,7 +22391,19 @@
     "add_label": "Nouveau travail pour moi",
     "add_placeholder": "Que faut-il faire ?",
     "add": "Ajouter",
-    "add_hint": "Pour vous · Entrée ajoute, Échap ferme"
+    "add_hint": "Pour vous · Entrée ajoute, Échap ferme",
+    "order": "Ordre",
+    "order_due": "Échéance d'abord",
+    "order_value": "Plus utile d'abord",
+    "why_goal_off_track": "Objectif hors trajectoire",
+    "why_goal_at_risk": "Objectif à risque",
+    "why_goal_overdue": "Objectif en retard",
+    "why_priority": "Sert une priorité",
+    "why_past_due": "En retard",
+    "why_due_soon": "Échéance proche",
+    "why_waiting": "En attente de quelqu'un",
+    "why_stopped": "Arrêté",
+    "why_measured": "Mesuré"
   },
   "pager": {
     "label": "Pages",

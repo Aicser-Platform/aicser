@@ -11259,7 +11259,22 @@
       "start_incident": "เหตุขัดข้อง",
       "start_telegram": "Telegram",
       "start_other": "งานอื่น"
-    }
+    },
+    "notif_quiet_title": "ช่วงเงียบ",
+    "notif_quiet_desc": "ไม่มีการเตือนหรือสรุปในช่วงนี้ สิ่งที่ต้องการคุณตอนนี้ยังส่งถึง",
+    "notif_quiet_from": "เงียบตั้งแต่",
+    "notif_quiet_to": "ถึง",
+    "notif_quiet_until": "เงียบจนถึง",
+    "notif_quiet_failed": "บันทึกไม่ได้ ลองอีกครั้ง",
+    "notif_kinds_title": "ส่งให้ฉัน",
+    "notif_kind_digest": "สรุปงานตอนเช้า",
+    "notif_kind_digest_desc": "งานที่ครบกำหนดและรออยู่ เมื่อมีสิ่งใหม่",
+    "notif_kind_routine": "ผลของงานประจำ",
+    "notif_kind_routine_desc": "เมื่องานประจำพบสิ่งที่ควรบอก",
+    "notif_kind_routine_idle": "งานประจำที่ไม่ช่วย",
+    "notif_kind_routine_idle_desc": "ไม่เกินเดือนละครั้งต่องานประจำ",
+    "notif_kind_shop_tips": "เคล็ดลับร้าน",
+    "notif_kind_shop_tips_desc": "ไอเดียจากสัปดาห์ของร้านคุณ เป็นครั้งคราว"
   },
   "settings_appearance": {
     "updated_ok": "อัปเดตการตั้งค่าการแสดงผลสำเร็จ!",
@@ -21041,7 +21056,10 @@
       "save": "บันทึก",
       "check_in_hint": "บอกความคืบหน้าและหลักฐานประกอบในหนึ่งประโยค",
       "note": "เกิดอะไรขึ้น",
-      "note_placeholder": "เช่น ปิดบัญชีเดือนพฤศจิกายนภายใน 6 วัน แต่ยังต้องนำเข้าข้อมูลธนาคารด้วยตนเอง"
+      "note_placeholder": "เช่น ปิดบัญชีเดือนพฤศจิกายนภายใน 6 วัน แต่ยังต้องนำเข้าข้อมูลธนาคารด้วยตนเอง",
+      "plan_with_ai": "วางแผนด้วย AI",
+      "plan_named": "วางแผน “{title}” ด้วย AI",
+      "plan_prompt": "วางขั้นตอนสำหรับเป้าหมาย “{title}” ของเรา: ใครทำอะไร ภายในเมื่อไร และแต่ละขั้นสะท้อนบนตัวเลขของเป้าหมายอย่างไร เอาเฉพาะไม่กี่ขั้นที่สำคัญที่สุด แสดงแผนให้ฉันดูก่อนเพิ่มสิ่งใด"
     },
     "tab_authority": "อำนาจอนุมัติ",
     "authority": {
@@ -21263,7 +21281,18 @@
       "keep": "เก็บไว้",
       "keep_named": "เก็บ {name}",
       "or": "หรือ",
-      "kept_one": "คำตอบจะใช้ฉบับที่คุณเก็บไว้"
+      "kept_one": "คำตอบจะใช้ฉบับที่คุณเก็บไว้",
+      "suggested": "ข้อเสนอแนะ",
+      "add_named": "เพิ่ม “{text}”",
+      "suggest_off_track": "ตกลงขั้นต่อไปของ “{title}”",
+      "suggest_goal_overdue": "กำหนดวันหรือแผนใหม่ให้ “{title}”",
+      "suggest_at_risk": "ตกลงสิ่งที่พา “{title}” กลับเข้าทาง",
+      "suggest_below_target": "ตกลงสิ่งที่พา “{title}” ไปถึงเป้า",
+      "suggest_blocked": "ปลดล็อก “{title}”",
+      "suggest_overdue": "ตัดสินใจว่าจะทำอย่างไรกับ “{title}” ที่เลยกำหนด",
+      "suggest_review": "ตัดสินใจเรื่องผลที่ส่งกลับมาของ “{title}”",
+      "suggest_proposed": "รับหรือปฏิเสธ “{title}”",
+      "suggest_not_done": "ติดตาม “{title}”"
     },
     "tab_brain": "สมององค์กร",
     "tab_people": "บุคคล",
@@ -21322,7 +21351,26 @@
     "section_group": "กลุ่ม",
     "english_names_note": "{count, plural, other {# รายการที่การตั้งค่าสร้าง}} มีชื่อเป็นภาษาอื่น",
     "english_names_action": "เปลี่ยนเป็นภาษาอังกฤษ",
-    "english_names_done": "{count, plural, other {# ชื่อ}} เป็นภาษาอังกฤษแล้ว"
+    "english_names_done": "{count, plural, other {# ชื่อ}} เป็นภาษาอังกฤษแล้ว",
+    "returns": {
+      "title": "ผลตอบแทนของงาน",
+      "hint": "ตัวเลขที่เห็นหลังงานได้รับการยอมรับ ไม่ได้พิสูจน์ว่างานเป็นสาเหตุ",
+      "by_goal": "ตามเป้าหมาย",
+      "by_assistant": "ตามผู้ช่วย",
+      "routines": "งานประจำที่ควรดู",
+      "verdict_fails": "ล้มเหลวทั้ง {n} ครั้ง",
+      "verdict_same": "คำตอบเดิมใน {n} ครั้ง",
+      "open_routine": "เปิด",
+      "col_name": "ชื่อ",
+      "col_accepted": "ยอมรับแล้ว",
+      "col_moved": "เข้าใกล้เป้า",
+      "col_per_100": "ต่อ 100 เครดิต",
+      "of": "{n} จาก {of}",
+      "to_measure": "รอวัด {n}",
+      "moved_most": "ก้าวหน้าที่สุด",
+      "waiting": "{metric}: รอวัด",
+      "change": "{metric}: {change}"
+    }
   },
   "country": {
     "title": "ประเทศ",
@@ -22343,7 +22391,19 @@
     "add_label": "งานใหม่สำหรับฉัน",
     "add_placeholder": "ต้องทำอะไร?",
     "add": "เพิ่ม",
-    "add_hint": "สำหรับคุณ · Enter เพิ่ม, Esc ปิด"
+    "add_hint": "สำหรับคุณ · Enter เพิ่ม, Esc ปิด",
+    "order": "ลำดับ",
+    "order_due": "ครบกำหนดก่อน",
+    "order_value": "มีค่าที่สุดก่อน",
+    "why_goal_off_track": "เป้าหมายออกนอกทาง",
+    "why_goal_at_risk": "เป้าหมายเสี่ยง",
+    "why_goal_overdue": "เป้าหมายเลยกำหนด",
+    "why_priority": "ตอบลำดับความสำคัญ",
+    "why_past_due": "เลยกำหนด",
+    "why_due_soon": "ใกล้ครบกำหนด",
+    "why_waiting": "รอใครบางคน",
+    "why_stopped": "หยุดอยู่",
+    "why_measured": "วัดผลได้"
   },
   "pager": {
     "label": "หน้า",

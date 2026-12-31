@@ -11259,7 +11259,22 @@
       "start_incident": "Insiden",
       "start_telegram": "Telegram",
       "start_other": "Pekerjaan lain"
-    }
+    },
+    "notif_quiet_title": "Jam tenang",
+    "notif_quiet_desc": "Tidak ada pengingat atau ringkasan di jam ini. Yang perlu Anda sekarang tetap sampai.",
+    "notif_quiet_from": "Tenang dari",
+    "notif_quiet_to": "sampai",
+    "notif_quiet_until": "Tenang sampai",
+    "notif_quiet_failed": "Tidak bisa disimpan. Coba lagi.",
+    "notif_kinds_title": "Kirimi saya",
+    "notif_kind_digest": "Ringkasan pagi pekerjaan saya",
+    "notif_kind_digest_desc": "Yang jatuh tempo dan menunggu, saat ada yang baru.",
+    "notif_kind_routine": "Hasil rutinitas",
+    "notif_kind_routine_desc": "Saat rutinitas menemukan sesuatu yang layak disampaikan.",
+    "notif_kind_routine_idle": "Rutinitas yang tidak membantu",
+    "notif_kind_routine_idle_desc": "Paling sering sebulan sekali per rutinitas.",
+    "notif_kind_shop_tips": "Tips toko",
+    "notif_kind_shop_tips_desc": "Ide dari minggu toko Anda, sesekali."
   },
   "settings_appearance": {
     "updated_ok": "Pengaturan tampilan berhasil diperbarui!",
@@ -21041,7 +21056,10 @@
       "save": "Simpan",
       "check_in_hint": "Jelaskan progresnya dalam satu kalimat, disertai bukti.",
       "note": "Apa yang terjadi",
-      "note_placeholder": "Contoh: Tutup buku November dalam 6 hari; feed bank masih manual."
+      "note_placeholder": "Contoh: Tutup buku November dalam 6 hari; feed bank masih manual.",
+      "plan_with_ai": "Rencanakan dengan AI",
+      "plan_named": "Rencanakan “{title}” dengan AI",
+      "plan_prompt": "Rencanakan langkah untuk sasaran kami “{title}”: siapa melakukan apa, kapan, dan bagaimana tiap langkah terlihat pada angka sasaran. Cukup beberapa langkah yang paling penting. Tunjukkan rencananya sebelum menambahkan apa pun."
     },
     "tab_authority": "Wewenang",
     "authority": {
@@ -21263,7 +21281,18 @@
       "keep": "Simpan",
       "keep_named": "Simpan {name}",
       "or": "atau",
-      "kept_one": "Jawaban kini memakai yang Anda simpan."
+      "kept_one": "Jawaban kini memakai yang Anda simpan.",
+      "suggested": "Disarankan",
+      "add_named": "Tambahkan “{text}”",
+      "suggest_off_track": "Sepakati langkah berikutnya untuk “{title}”",
+      "suggest_goal_overdue": "Tetapkan tanggal atau rencana baru untuk “{title}”",
+      "suggest_at_risk": "Sepakati apa yang mengembalikan “{title}” ke jalurnya",
+      "suggest_below_target": "Sepakati apa yang membawa “{title}” ke targetnya",
+      "suggest_blocked": "Buka hambatan “{title}”",
+      "suggest_overdue": "Putuskan nasib “{title}” yang sudah lewat tenggat",
+      "suggest_review": "Putuskan hasil yang kembali untuk “{title}”",
+      "suggest_proposed": "Terima atau tolak “{title}”",
+      "suggest_not_done": "Tindak lanjuti “{title}”"
     },
     "tab_brain": "Otak Perusahaan",
     "tab_people": "Orang",
@@ -21322,7 +21351,26 @@
     "section_group": "Grup",
     "english_names_note": "{count, plural, other {# hal yang dibuat penyiapan}} dinamai dalam bahasa lain.",
     "english_names_action": "Ubah ke bahasa Inggris",
-    "english_names_done": "{count, plural, other {# nama}} kini dalam bahasa Inggris."
+    "english_names_done": "{count, plural, other {# nama}} kini dalam bahasa Inggris.",
+    "returns": {
+      "title": "Hasil kerja",
+      "hint": "Angka yang terlihat setelah pekerjaan diterima, belum tentu karena pekerjaan itu.",
+      "by_goal": "Per sasaran",
+      "by_assistant": "Per asisten",
+      "routines": "Rutinitas yang perlu dilihat",
+      "verdict_fails": "Gagal di semua {n} jalankan",
+      "verdict_same": "Jawaban sama di {n} jalankan",
+      "open_routine": "Buka",
+      "col_name": "Nama",
+      "col_accepted": "Diterima",
+      "col_moved": "Menuju target",
+      "col_per_100": "Per 100 kredit",
+      "of": "{n} dari {of}",
+      "to_measure": "{n} perlu diukur",
+      "moved_most": "Paling maju",
+      "waiting": "{metric}: menunggu diukur",
+      "change": "{metric}: {change}"
+    }
   },
   "country": {
     "title": "Negara",
@@ -22343,7 +22391,19 @@
     "add_label": "Pekerjaan baru untuk saya",
     "add_placeholder": "Apa yang perlu dikerjakan?",
     "add": "Tambah",
-    "add_hint": "Untuk Anda · Enter menambah, Esc menutup"
+    "add_hint": "Untuk Anda · Enter menambah, Esc menutup",
+    "order": "Urutan",
+    "order_due": "Tenggat dulu",
+    "order_value": "Paling bernilai dulu",
+    "why_goal_off_track": "Sasaran keluar jalur",
+    "why_goal_at_risk": "Sasaran berisiko",
+    "why_goal_overdue": "Sasaran lewat tenggat",
+    "why_priority": "Mendukung prioritas",
+    "why_past_due": "Lewat tenggat",
+    "why_due_soon": "Segera jatuh tempo",
+    "why_waiting": "Menunggu seseorang",
+    "why_stopped": "Terhenti",
+    "why_measured": "Terukur"
   },
   "pager": {
     "label": "Halaman",

@@ -11259,7 +11259,22 @@
       "start_incident": "インシデント",
       "start_telegram": "Telegram",
       "start_other": "その他の仕事"
-    }
+    },
+    "notif_quiet_title": "おやすみ時間",
+    "notif_quiet_desc": "この時間はリマインダーや要約を送りません。今すぐ必要なものは届きます。",
+    "notif_quiet_from": "開始",
+    "notif_quiet_to": "から",
+    "notif_quiet_until": "終了",
+    "notif_quiet_failed": "保存できませんでした。もう一度お試しください。",
+    "notif_kinds_title": "受け取るもの",
+    "notif_kind_digest": "朝の仕事まとめ",
+    "notif_kind_digest_desc": "新しいことがあるときに、期日と待ちの仕事を。",
+    "notif_kind_routine": "ルーティンの結果",
+    "notif_kind_routine_desc": "ルーティンが伝える価値のあるものを見つけたとき。",
+    "notif_kind_routine_idle": "役に立っていないルーティン",
+    "notif_kind_routine_idle_desc": "ルーティンごとに月 1 回まで。",
+    "notif_kind_shop_tips": "ショップのヒント",
+    "notif_kind_shop_tips_desc": "ショップの 1 週間からのアイデアを時々。"
   },
   "settings_appearance": {
     "updated_ok": "外観の設定を更新しました！",
@@ -21041,7 +21056,10 @@
       "save": "保存",
       "check_in_hint": "現状と、それを裏付ける根拠を一文で入力してください。",
       "note": "起きたこと",
-      "note_placeholder": "例：11月分を6日で締めたが、銀行データの取り込みはまだ手作業"
+      "note_placeholder": "例：11月分を6日で締めたが、銀行データの取り込みはまだ手作業",
+      "plan_with_ai": "AI で計画",
+      "plan_named": "「{title}」を AI で計画",
+      "plan_prompt": "目標「{title}」の手順を計画してください：誰が何をいつまでに行い、各手順が目標の数字にどう表れるか。最も大事な数手順だけにしてください。何かを追加する前に計画を見せてください。"
     },
     "tab_authority": "決裁権限",
     "authority": {
@@ -21263,7 +21281,18 @@
       "keep": "残す",
       "keep_named": "{name} を残す",
       "or": "または",
-      "kept_one": "回答は残した方を使います。"
+      "kept_one": "回答は残した方を使います。",
+      "suggested": "提案",
+      "add_named": "「{text}」を追加",
+      "suggest_off_track": "「{title}」の次の一手を決める",
+      "suggest_goal_overdue": "「{title}」の新しい期日か計画を決める",
+      "suggest_at_risk": "「{title}」を軌道に戻す方法を決める",
+      "suggest_below_target": "「{title}」を目標に近づける方法を決める",
+      "suggest_blocked": "「{title}」の詰まりを解消する",
+      "suggest_overdue": "期限を過ぎた「{title}」の扱いを決める",
+      "suggest_review": "「{title}」の結果について判断する",
+      "suggest_proposed": "「{title}」を受けるか断るか決める",
+      "suggest_not_done": "「{title}」をフォローする"
     },
     "tab_brain": "カンパニーブレイン",
     "tab_people": "人",
@@ -21322,7 +21351,26 @@
     "section_group": "Group",
     "english_names_note": "{count, plural, other {セットアップで作成した # 件}}の名前が別の言語です。",
     "english_names_action": "英語に戻す",
-    "english_names_done": "{count, plural, other {# 件の名前}}を英語にしました。"
+    "english_names_done": "{count, plural, other {# 件の名前}}を英語にしました。",
+    "returns": {
+      "title": "仕事の成果",
+      "hint": "受け入れた仕事の後に見えた数字です。仕事が原因とは限りません。",
+      "by_goal": "目標別",
+      "by_assistant": "アシスタント別",
+      "routines": "見直したいルーティン",
+      "verdict_fails": "{n} 回すべて失敗",
+      "verdict_same": "{n} 回とも同じ答え",
+      "open_routine": "開く",
+      "col_name": "名前",
+      "col_accepted": "受け入れ",
+      "col_moved": "目標への進み",
+      "col_per_100": "100 クレジットあたり",
+      "of": "{of} 件中 {n} 件",
+      "to_measure": "{n} 件が測定待ち",
+      "moved_most": "最も進んだ",
+      "waiting": "{metric}：測定待ち",
+      "change": "{metric}：{change}"
+    }
   },
   "country": {
     "title": "国",
@@ -22343,7 +22391,19 @@
     "add_label": "自分の新しい仕事",
     "add_placeholder": "何をしますか？",
     "add": "追加",
-    "add_hint": "自分用 · Enter で追加、Esc で閉じる"
+    "add_hint": "自分用 · Enter で追加、Esc で閉じる",
+    "order": "並び順",
+    "order_due": "期日順",
+    "order_value": "価値の高い順",
+    "why_goal_off_track": "目標が軌道外",
+    "why_goal_at_risk": "目標が危うい",
+    "why_goal_overdue": "目標が期限切れ",
+    "why_priority": "優先事項に貢献",
+    "why_past_due": "期限切れ",
+    "why_due_soon": "期日が近い",
+    "why_waiting": "誰かを待っている",
+    "why_stopped": "停止中",
+    "why_measured": "測定あり"
   },
   "pager": {
     "label": "ページ",

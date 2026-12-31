@@ -522,6 +522,28 @@ async def get_notification_preferences(
     return await load_notification_prefs_merged(user_id)
 
 
+class AttentionPayload(BaseModel):
+    """When and what is sent unasked: quiet hours [start, end] in the person's own timezone, and muted kinds."""
+    quiet_hours: Optional[List[int]] = None
+    muted: Optional[List[str]] = None
+
+
+@router.get("/settings/notifications/attention")
+async def get_attention_settings(current_token: Union[str, dict] = Depends(JWTCookieBearer())):
+    from src.modules.notifications import attention as A
+
+    return await A.get_settings(_require_user_id(current_token))
+
+
+@router.put("/settings/notifications/attention")
+async def put_attention_settings(body: AttentionPayload, current_token: Union[str, dict] = Depends(JWTCookieBearer())):
+    from src.modules.notifications import attention as A
+
+    if body.quiet_hours is not None and (len(body.quiet_hours) != 2 or any(not 0 <= h <= 23 for h in body.quiet_hours)):
+        raise HTTPException(status_code=400, detail="Quiet hours are two hours of the day, from 0 to 23.")
+    return await A.save_settings(_require_user_id(current_token), body.quiet_hours, body.muted)
+
+
 @router.put("/settings/notifications")
 async def put_notification_preferences(
     body: NotificationPreferencesPayload,

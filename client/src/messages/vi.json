@@ -11259,7 +11259,22 @@
       "start_incident": "Sự cố",
       "start_telegram": "Telegram",
       "start_other": "Công việc khác"
-    }
+    },
+    "notif_quiet_title": "Giờ yên lặng",
+    "notif_quiet_desc": "Không nhắc nhở hay tóm tắt trong các giờ này. Việc cần bạn ngay vẫn được gửi.",
+    "notif_quiet_from": "Yên lặng từ",
+    "notif_quiet_to": "đến",
+    "notif_quiet_until": "Yên lặng đến",
+    "notif_quiet_failed": "Không lưu được. Hãy thử lại.",
+    "notif_kinds_title": "Gửi cho tôi",
+    "notif_kind_digest": "Tóm tắt công việc buổi sáng",
+    "notif_kind_digest_desc": "Việc đến hạn và đang chờ, khi có điều mới.",
+    "notif_kind_routine": "Kết quả thói quen",
+    "notif_kind_routine_desc": "Khi một thói quen tìm thấy điều đáng nói.",
+    "notif_kind_routine_idle": "Thói quen không hữu ích",
+    "notif_kind_routine_idle_desc": "Tối đa mỗi tháng một lần cho mỗi thói quen.",
+    "notif_kind_shop_tips": "Mẹo cửa hàng",
+    "notif_kind_shop_tips_desc": "Thỉnh thoảng, ý tưởng từ tuần của cửa hàng bạn."
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",
@@ -21041,7 +21056,10 @@
       "save": "Lưu",
       "check_in_hint": "Nêu tiến độ hiện tại kèm một câu dẫn chứng.",
       "note": "Chuyện gì đã xảy ra",
-      "note_placeholder": "Ví dụ: Chốt sổ tháng 11 trong 6 ngày; dữ liệu ngân hàng vẫn nhập thủ công."
+      "note_placeholder": "Ví dụ: Chốt sổ tháng 11 trong 6 ngày; dữ liệu ngân hàng vẫn nhập thủ công.",
+      "plan_with_ai": "Lập kế hoạch với AI",
+      "plan_named": "Lập kế hoạch “{title}” với AI",
+      "plan_prompt": "Lập các bước cho mục tiêu “{title}” của chúng ta: ai làm gì, trước khi nào, và mỗi bước thể hiện trên con số của mục tiêu ra sao. Chỉ giữ vài bước quan trọng nhất. Cho tôi xem kế hoạch trước khi thêm bất cứ điều gì."
     },
     "tab_authority": "Thẩm quyền",
     "authority": {
@@ -21263,7 +21281,18 @@
       "keep": "Giữ",
       "keep_named": "Giữ {name}",
       "or": "hoặc",
-      "kept_one": "Câu trả lời giờ dùng bản bạn đã giữ."
+      "kept_one": "Câu trả lời giờ dùng bản bạn đã giữ.",
+      "suggested": "Gợi ý",
+      "add_named": "Thêm “{text}”",
+      "suggest_off_track": "Thống nhất bước tiếp theo cho “{title}”",
+      "suggest_goal_overdue": "Đặt ngày hoặc kế hoạch mới cho “{title}”",
+      "suggest_at_risk": "Thống nhất cách đưa “{title}” về đúng hướng",
+      "suggest_below_target": "Thống nhất cách đưa “{title}” tới mục tiêu",
+      "suggest_blocked": "Gỡ vướng cho “{title}”",
+      "suggest_overdue": "Quyết định với “{title}” đã quá hạn",
+      "suggest_review": "Quyết định về kết quả gửi lại của “{title}”",
+      "suggest_proposed": "Nhận hoặc từ chối “{title}”",
+      "suggest_not_done": "Theo dõi “{title}”"
     },
     "tab_brain": "Bộ não công ty",
     "tab_people": "Con người",
@@ -21322,7 +21351,26 @@
     "section_group": "Nhóm",
     "english_names_note": "{count, plural, other {# mục do thiết lập tạo}} đang được đặt tên bằng ngôn ngữ khác.",
     "english_names_action": "Đổi sang tiếng Anh",
-    "english_names_done": "{count, plural, other {# tên}} đã chuyển sang tiếng Anh."
+    "english_names_done": "{count, plural, other {# tên}} đã chuyển sang tiếng Anh.",
+    "returns": {
+      "title": "Hiệu quả công việc",
+      "hint": "Số liệu thấy được sau việc đã nhận, chưa chứng minh là do việc đó.",
+      "by_goal": "Theo mục tiêu",
+      "by_assistant": "Theo trợ lý",
+      "routines": "Thói quen nên xem lại",
+      "verdict_fails": "Lỗi cả {n} lần chạy",
+      "verdict_same": "Cùng câu trả lời trong {n} lần",
+      "open_routine": "Mở",
+      "col_name": "Tên",
+      "col_accepted": "Đã nhận",
+      "col_moved": "Hướng tới mục tiêu",
+      "col_per_100": "Mỗi 100 tín dụng",
+      "of": "{n} / {of}",
+      "to_measure": "{n} chờ đo",
+      "moved_most": "Tiến xa nhất",
+      "waiting": "{metric}: chờ đo",
+      "change": "{metric}: {change}"
+    }
   },
   "country": {
     "title": "Quốc gia",
@@ -22343,7 +22391,19 @@
     "add_label": "Việc mới cho tôi",
     "add_placeholder": "Cần làm gì?",
     "add": "Thêm",
-    "add_hint": "Cho bạn · Enter để thêm, Esc để đóng"
+    "add_hint": "Cho bạn · Enter để thêm, Esc để đóng",
+    "order": "Thứ tự",
+    "order_due": "Đến hạn trước",
+    "order_value": "Giá trị nhất trước",
+    "why_goal_off_track": "Mục tiêu lệch hướng",
+    "why_goal_at_risk": "Mục tiêu có rủi ro",
+    "why_goal_overdue": "Mục tiêu quá hạn",
+    "why_priority": "Phục vụ ưu tiên",
+    "why_past_due": "Quá hạn",
+    "why_due_soon": "Sắp đến hạn",
+    "why_waiting": "Đang chờ người khác",
+    "why_stopped": "Đã dừng",
+    "why_measured": "Có đo lường"
   },
   "pager": {
     "label": "Trang",

@@ -18,6 +18,9 @@ ROUTES = {
                                   sku="kernel"),
     "user.get_notification_preferences": tool(T.READ, "How the person wants to be notified.", sku="kernel"),
     "user.update_profile": hidden(_SELF), "user.patch_user_settings": hidden(_SELF),
+    "user.get_attention_settings": tool(T.READ, "The person's quiet hours (their own timezone) and the kinds of message "
+                                        "they muted.", sku="kernel"),
+    "user.put_attention_settings": hidden(_SELF),
     "user.put_notification_preferences": hidden(_SELF), "user.save_brand_config": hidden(_SELF),
     "user.upload_avatar": hidden("Image upload for the browser."),
     "user.get_featurebase_token": hidden("Support-portal sign-in."),
