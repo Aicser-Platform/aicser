@@ -1291,9 +1291,9 @@ async def test_other_updates_pass_and_adding_the_bot_is_confirmed(mine):
         with pytest.raises(ApplicationHandlerStop):
             await private.on_update(added, SimpleNamespace(bot=mine.bot))
         said = mine.bot.send_message.await_args.args[1]
-        assert says in words.to(said, "en") and not re.search(
-            "[a-z]+ (reply|account)", said
-        )
+        # English unless somebody chose Khmer (language.py): the person's Aicser choice or their Telegram app.
+        assert says in said
+        assert words.to(said, "en") == said
 
 
 def test_the_guard_runs_before_anything_that_answers():
