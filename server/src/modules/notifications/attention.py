@@ -42,6 +42,20 @@ MAX_BACKOFF_DAYS = 14
 # The families a person may mute (Settings › Notifications), as the settings page names them.
 MUTABLE = ("digest", "routine", "routine_idle", "shop_tips")
 
+# Why each kind of note came, said at its end with where to get fewer: no note arrives without a reason or a way out.
+WHY = {
+    "digest": "You get this because the morning summary of your work is on.",
+    "routine": "You get this because this routine tells you what it finds.",
+    "routine_idle": "You get this because you own this routine.",
+    "shop_tips": "Tips come with your shop's daily report.",
+}
+
+
+def why_line(family: str, base: str = "") -> str:
+    """The closing line of a note sent unasked: why it came, and where to turn that kind off."""
+    where = f"{base.rstrip('/')}/settings/notifications" if base else "Settings › Notifications"
+    return f"{WHY.get(family, 'You get this because of your notification settings.')} Fewer like this: {where}"
+
 
 def fingerprint(*parts: Any) -> str:
     """A short, stable summary of what would be said: equal when nothing new would be said."""

@@ -62,9 +62,10 @@ async def send_digests(now: Any = None) -> Dict[str, Any]:
             if email and prefs.get("email_notifications", True):
                 await send_transactional_email([email], f"{_things(len(needs))} for you in Aicser",
                                                "\n".join(lines) + more + f"\n\nOpen My work: {base}/my-work\n\n"
-                                               "You get this because the daily digest is on (Settings › Notifications).")
+                                               + A.why_line("digest", base))
                 reached = True
-            reached = await _to_chat_apps(user_id, len(needs), "\n".join(lines) + more, f"{base}/my-work") or reached
+            reached = await _to_chat_apps(user_id, len(needs), "\n".join(lines) + more, f"{base}/my-work",
+                                          A.why_line("digest", base)) or reached
             if reached:
                 sent += 1
                 await A.noted(user_id, "digest:daily", fp, now=now)
@@ -77,14 +78,15 @@ def _things(count: int) -> str:
     return "1 thing waits" if count == 1 else f"{count} things wait"
 
 
-async def _to_chat_apps(user_id: str, count: int, lines: str, link: str) -> bool:
+async def _to_chat_apps(user_id: str, count: int, lines: str, link: str, why: str = "") -> bool:
     """The same digest on the chat apps the person chose (EE). False when there are none or the edition has none."""
     try:
         from src.modules.agent.channel_chat import to_person
     except ImportError:
         return False
     try:
-        return bool(await to_person(user_id, f"{_things(count)} for you today:\n{lines}\n\nMy work: {link}"))
+        tail = f"\n\n{why}" if why else ""
+        return bool(await to_person(user_id, f"{_things(count)} for you today:\n{lines}\n\nMy work: {link}{tail}"))
     except Exception:  # noqa: BLE001 - the email still went
         logger.warning("digest not sent to chat apps", exc_info=True)
         return False

@@ -51,7 +51,8 @@ def world(monkeypatch):
     monkeypatch.setattr("src.modules.pricing.feature_gate.get_user_organization_id", lambda *_a: _none())
     monkeypatch.setattr("src.shared.transactional_email.send_transactional_email", email)
 
-    async def to_chat(user_id, count, lines, link):
+    async def to_chat(user_id, count, lines, link, why=""):
+        assert why.startswith("You get this because the morning summary")  # each note says why it came
         return bool(await chat(user_id, f"{D._things(count)} for you today:\n{lines}"))
 
     monkeypatch.setattr(D, "_to_chat_apps", to_chat)
