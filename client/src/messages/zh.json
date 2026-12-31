@@ -2485,7 +2485,7 @@
     "upload_cancelled": "上传已取消",
     "new_conversation": "新对话",
     "start_conversation_failed": "无法开始新对话 — 请稍后再试。",
-    "auth_failed_login_again": "认证失败。请重新登录。",
+    "auth_failed_login_again": "登录已过期。请重新登录以继续。",
     "ai_credits_exhausted": "AI 积分已用尽",
     "ai_credits_cost_notice": "您已使用 {currentUsed} / {limit} AI 积分。本次请求将花费 {cost} 积分。",
     "response_taking_longer": "响应时间比预期更长。请稍候...",
@@ -2547,7 +2547,7 @@
     "chart_data_missing_empty": "图表数据缺失或为空",
     "chart_still_rendering": "图表正在渲染，请稍候...",
     "chart_exported_as": "图表已导出为 {type}",
-    "failed_export_chart": "导出图表失败。请重试。",
+    "failed_export_chart": "无法导出图表。请重试。",
     "recording_animation": "录制动画中...",
     "view_sql_query": "查看 SQL 查询",
     "view_query_results": "查看查询结果",
@@ -2717,7 +2717,7 @@
     "plan_label_team": "Team",
     "plan_label_enterprise": "Enterprise",
     "select_project_first": "Please select a project first.",
-    "failed_create_conversation": "Failed to create conversation.",
+    "failed_create_conversation": "无法开始对话。请重试。",
     "data_source_connected": "Connected: {name}",
     "drag_resize": "Drag to resize",
     "expand_data_panel": "Expand data panel",
@@ -2845,7 +2845,7 @@
     "dashboard_plan_designing": "Designing dashboard plan…",
     "dashboard_plan_pages_widgets_ready": "{pages, plural, one {# page} other {# pages}} · {count, plural, one {# widget} other {# widgets}} ready",
     "dashboard_plan_watch_live": "Watch live in Studio",
-    "dashboard_plan_widget_failed": "Widget creation failed",
+    "dashboard_plan_widget_failed": "无法添加此组件",
     "dashboard_plan_widgets_ready": "{count, plural, one {# widget ready in Dashboard Studio} other {# widgets ready in Dashboard Studio}}",
     "dashboard_shell_ready": "Dashboard ready — open Studio or keep refining in chat",
     "dashboard_widgets_ready": "{count} widgets · ready to view",
@@ -2866,7 +2866,7 @@
     "edit_project": "Edit Project",
     "enrich_ai_with_docs": "Enrich AI analysis with context from your uploaded documents (PDFs, DOCX, etc.)",
     "example_filled_in": "Example (filled in)",
-    "failed_load_schema": "Failed to load Cube.js schema",
+    "failed_load_schema": "无法加载数据模型。请重试。",
     "file": "File",
     "filter": "Filter",
     "filter_schema": "Filter tables and columns…",
@@ -3093,7 +3093,8 @@
     "composer_plus_data": "选择数据",
     "composer_tip_data": "选择回答所依据的数据",
     "composer_add_data": "Add data source",
-    "more_sources_aria": "Also asked: {names}"
+    "more_sources_aria": "Also asked: {names}",
+    "tp_can_leave": "你可以打开其他页面。回来时答案会在这里。"
   },
   "chat_sql_editor": {
     "enter_sql": "请输入 SQL 查询",
@@ -17130,7 +17131,8 @@
     "rules_drive_sync_off": "关闭",
     "rules_drive_sync_tip": "桌面应用是否可以在文件资源管理器、Finder 和 Linux 文件管理器中显示组织的 Drive。关闭后，电脑会移除它及其副本。",
     "tab_partners": "合作方",
-    "tab_colleagues": "同事"
+    "tab_colleagues": "同事",
+    "ask_instead": "改为作为问题回答"
   },
   "billing_seats": {
     "seats_used": "已使用 {used}/{capacity} 个席位",

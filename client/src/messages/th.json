@@ -2485,7 +2485,7 @@
     "upload_cancelled": "การอัปโหลดถูกยกเลิก",
     "new_conversation": "บทสนทนาใหม่",
     "start_conversation_failed": "ไม่สามารถเริ่มการสนทนาใหม่ได้ — กรุณาลองใหม่อีกครั้งในภายหลัง",
-    "auth_failed_login_again": "การตรวจสอบล้มเหลว กรุณาเข้าสู่ระบบอีกครั้ง",
+    "auth_failed_login_again": "การลงชื่อเข้าใช้หมดอายุแล้ว ลงชื่อเข้าใช้อีกครั้งเพื่อดำเนินการต่อ",
     "ai_credits_exhausted": "เครดิต AI หมดแล้ว",
     "ai_credits_cost_notice": "คุณได้ใช้ {currentUsed} จาก {limit} เครดิต AI คำขอนี้จะใช้เครดิต {cost} เครดิต{cost, plural, one {} other {s}}",
     "response_taking_longer": "การตอบสนองใช้เวลานานกว่าที่คาดไว้ กรุณารอ...",
@@ -2547,7 +2547,7 @@
     "chart_data_missing_empty": "ข้อมูลแผนภูมิหายไปหรือว่างเปล่า",
     "chart_still_rendering": "แผนภูมิยังคงกำลังแสดงผล กรุณารอสักครู่...",
     "chart_exported_as": "แผนภูมิส่งออกเป็น {type}",
-    "failed_export_chart": "ส่งออกแผนภูมิไม่สำเร็จ กรุณาลองใหม่อีกครั้ง",
+    "failed_export_chart": "ส่งออกแผนภูมิไม่ได้ ลองอีกครั้ง",
     "recording_animation": "แอนิเมชันการบันทึก...",
     "view_sql_query": "ดูคำสั่ง SQL",
     "view_query_results": "ดูผลลัพธ์การค้นหา",
@@ -2717,7 +2717,7 @@
     "plan_label_team": "Team",
     "plan_label_enterprise": "Enterprise",
     "select_project_first": "Please select a project first.",
-    "failed_create_conversation": "Failed to create conversation.",
+    "failed_create_conversation": "เริ่มการสนทนาไม่ได้ ลองอีกครั้ง",
     "data_source_connected": "Connected: {name}",
     "drag_resize": "Drag to resize",
     "expand_data_panel": "Expand data panel",
@@ -2845,7 +2845,7 @@
     "dashboard_plan_designing": "Designing dashboard plan…",
     "dashboard_plan_pages_widgets_ready": "{pages, plural, one {# page} other {# pages}} · {count, plural, one {# widget} other {# widgets}} ready",
     "dashboard_plan_watch_live": "Watch live in Studio",
-    "dashboard_plan_widget_failed": "Widget creation failed",
+    "dashboard_plan_widget_failed": "เพิ่มวิดเจ็ตนี้ไม่ได้",
     "dashboard_plan_widgets_ready": "{count, plural, one {# widget ready in Dashboard Studio} other {# widgets ready in Dashboard Studio}}",
     "dashboard_shell_ready": "Dashboard ready — open Studio or keep refining in chat",
     "dashboard_widgets_ready": "{count} widgets · ready to view",
@@ -2866,7 +2866,7 @@
     "edit_project": "Edit Project",
     "enrich_ai_with_docs": "Enrich AI analysis with context from your uploaded documents (PDFs, DOCX, etc.)",
     "example_filled_in": "Example (filled in)",
-    "failed_load_schema": "Failed to load Cube.js schema",
+    "failed_load_schema": "โหลดโมเดลข้อมูลไม่ได้ ลองอีกครั้ง",
     "file": "File",
     "filter": "Filter",
     "filter_schema": "Filter tables and columns…",
@@ -3093,7 +3093,8 @@
     "composer_plus_data": "เลือกข้อมูล",
     "composer_tip_data": "เลือกข้อมูลที่ใช้ตอบ",
     "composer_add_data": "Add data source",
-    "more_sources_aria": "Also asked: {names}"
+    "more_sources_aria": "Also asked: {names}",
+    "tp_can_leave": "คุณเปิดหน้าอื่นได้ คำตอบจะอยู่ที่นี่เมื่อคุณกลับมา"
   },
   "chat_sql_editor": {
     "enter_sql": "กรุณาใส่คำสั่ง SQL",
@@ -17130,7 +17131,8 @@
     "rules_drive_sync_off": "ปิด",
     "rules_drive_sync_tip": "แอปเดสก์ท็อปแสดง Drive ขององค์กรใน File Explorer, Finder และตัวจัดการไฟล์ของ Linux ได้หรือไม่ เมื่อปิด คอมพิวเตอร์จะนำ Drive และสำเนาออก",
     "tab_partners": "คู่ค้า",
-    "tab_colleagues": "เพื่อนร่วมงาน"
+    "tab_colleagues": "เพื่อนร่วมงาน",
+    "ask_instead": "ตอบเป็นคำถามแทน"
   },
   "billing_seats": {
     "seats_used": "ใช้แล้ว {used} จาก {capacity} ที่นั่ง",

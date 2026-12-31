@@ -2485,7 +2485,7 @@
     "upload_cancelled": "Upload cancelled",
     "new_conversation": "New conversation",
     "start_conversation_failed": "Could not start a new conversation — please try again in a moment.",
-    "auth_failed_login_again": "Authentication failed. Please log in again.",
+    "auth_failed_login_again": "Your sign-in has ended. Sign in again to continue.",
     "ai_credits_exhausted": "AI credits exhausted",
     "ai_credits_cost_notice": "You have used {currentUsed} of {limit} AI credits. This request would cost {cost} credit{cost, plural, one {} other {s}}.",
     "response_taking_longer": "Response is taking longer than expected. Please wait...",
@@ -2547,7 +2547,7 @@
     "chart_data_missing_empty": "Chart data is missing or empty",
     "chart_still_rendering": "Chart is still rendering, please wait a moment...",
     "chart_exported_as": "Chart exported as {type}",
-    "failed_export_chart": "Failed to export chart. Please try again.",
+    "failed_export_chart": "Couldn't export the chart. Try again.",
     "recording_animation": "Recording animation...",
     "view_sql_query": "View SQL Query",
     "view_query_results": "View query results",
@@ -2717,7 +2717,7 @@
     "plan_label_team": "Team",
     "plan_label_enterprise": "Enterprise",
     "select_project_first": "Please select a project first.",
-    "failed_create_conversation": "Failed to create conversation.",
+    "failed_create_conversation": "Couldn't start the conversation. Try again.",
     "data_source_connected": "Connected: {name}",
     "drag_resize": "Drag to resize",
     "expand_data_panel": "Expand data panel",
@@ -2845,7 +2845,7 @@
     "dashboard_plan_designing": "Designing dashboard plan…",
     "dashboard_plan_pages_widgets_ready": "{pages, plural, one {# page} other {# pages}} · {count, plural, one {# widget} other {# widgets}} ready",
     "dashboard_plan_watch_live": "Watch live in Studio",
-    "dashboard_plan_widget_failed": "Widget creation failed",
+    "dashboard_plan_widget_failed": "Couldn't add this widget",
     "dashboard_plan_widgets_ready": "{count, plural, one {# widget ready in Dashboards} other {# widgets ready in Dashboards}}",
     "dashboard_shell_ready": "Dashboard ready — open Studio or keep refining in chat",
     "dashboard_widgets_ready": "{count} widgets · ready to view",
@@ -2866,7 +2866,7 @@
     "edit_project": "Edit project",
     "enrich_ai_with_docs": "Enrich AI analysis with context from your uploaded documents (PDFs, DOCX, etc.)",
     "example_filled_in": "Example (filled in)",
-    "failed_load_schema": "Failed to load Cube.js schema",
+    "failed_load_schema": "Couldn't load the data model. Try again.",
     "file": "File",
     "filter": "Filter",
     "filter_schema": "Filter tables and columns…",
@@ -3093,7 +3093,8 @@
     "composer_plus_data": "Choose data",
     "composer_tip_data": "Pick the data answers come from",
     "composer_add_data": "Add data source",
-    "more_sources_aria": "Also asked: {names}"
+    "more_sources_aria": "Also asked: {names}",
+    "tp_can_leave": "You can open other pages. The answer will be here when you come back."
   },
   "chat_sql_editor": {
     "enter_sql": "Please enter a SQL query",
@@ -17130,7 +17131,8 @@
     "rules_drive_sync_off": "Off",
     "rules_drive_sync_tip": "Whether the desktop app may show the organization's Drive in File Explorer, Finder and Linux file managers. Turned off, computers remove it and its copies.",
     "tab_partners": "Partners",
-    "tab_colleagues": "Colleagues"
+    "tab_colleagues": "Colleagues",
+    "ask_instead": "Answer as a question instead"
   },
   "billing_seats": {
     "seats_used": "{used} of {capacity} seats in use",

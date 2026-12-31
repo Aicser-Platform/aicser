@@ -2485,7 +2485,7 @@
     "upload_cancelled": "Unggahan dibatalkan",
     "new_conversation": "Percakapan Baru",
     "start_conversation_failed": "Tidak dapat memulai percakapan baru — silakan coba lagi sebentar lagi.",
-    "auth_failed_login_again": "Autentikasi gagal. Silakan masuk kembali.",
+    "auth_failed_login_again": "Sesi masuk Anda berakhir. Masuk lagi untuk melanjutkan.",
     "ai_credits_exhausted": "Kredit AI Habis",
     "ai_credits_cost_notice": "Anda telah menggunakan {currentUsed} dari {limit} kredit AI. Permintaan ini akan menghabiskan {cost} kredit{cost, plural, one {} other {s}}.",
     "response_taking_longer": "Respon memakan waktu lebih lama dari perkiraan. Harap tunggu...",
@@ -2547,7 +2547,7 @@
     "chart_data_missing_empty": "Data grafik hilang atau kosong",
     "chart_still_rendering": "Grafik masih dirender, mohon tunggu sebentar...",
     "chart_exported_as": "Grafik diekspor sebagai {type}",
-    "failed_export_chart": "Gagal mengekspor grafik. Silakan coba lagi.",
+    "failed_export_chart": "Grafik tidak bisa diekspor. Coba lagi.",
     "recording_animation": "Animasi merekam...",
     "view_sql_query": "Lihat Query SQL",
     "view_query_results": "Lihat Hasil Query",
@@ -2717,7 +2717,7 @@
     "plan_label_team": "Tim",
     "plan_label_enterprise": "Enterprise",
     "select_project_first": "Silakan pilih proyek terlebih dahulu.",
-    "failed_create_conversation": "Gagal membuat percakapan.",
+    "failed_create_conversation": "Percakapan tidak bisa dimulai. Coba lagi.",
     "data_source_connected": "Terhubung: {name}",
     "drag_resize": "Seret untuk mengubah ukuran",
     "expand_data_panel": "Perluas panel data",
@@ -2845,7 +2845,7 @@
     "dashboard_plan_designing": "Merancang rencana dashboard…",
     "dashboard_plan_pages_widgets_ready": "{pages, plural, one {# halaman} other {# halaman}} · {count, plural, one {# widget} other {# widget}} siap",
     "dashboard_plan_watch_live": "Lihat langsung di Studio",
-    "dashboard_plan_widget_failed": "Pembuatan widget gagal",
+    "dashboard_plan_widget_failed": "Widget ini tidak bisa ditambahkan",
     "dashboard_plan_widgets_ready": "{count, plural, one {# widget ready in Dashboard Studio} other {# widgets ready in Dashboard Studio}}",
     "dashboard_shell_ready": "Dashboard siap — buka Studio atau terus sempurnakan di obrolan",
     "dashboard_widgets_ready": "{count} widget · siap dilihat",
@@ -2866,7 +2866,7 @@
     "edit_project": "Edit Project",
     "enrich_ai_with_docs": "Perkaya analisis AI dengan konteks dari dokumen yang Anda unggah (PDF, DOCX, dll.)",
     "example_filled_in": "Contoh (sudah diisi)",
-    "failed_load_schema": "Gagal memuat skema Cube.js",
+    "failed_load_schema": "Model data tidak bisa dimuat. Coba lagi.",
     "file": "File",
     "filter": "Filter",
     "filter_schema": "Filter tabel dan kolom…",
@@ -3093,7 +3093,8 @@
     "composer_plus_data": "Pilih data",
     "composer_tip_data": "Pilih data yang menjadi sumber jawaban",
     "composer_add_data": "Add data source",
-    "more_sources_aria": "Also asked: {names}"
+    "more_sources_aria": "Also asked: {names}",
+    "tp_can_leave": "Anda bisa membuka halaman lain. Jawabannya ada di sini saat Anda kembali."
   },
   "chat_sql_editor": {
     "enter_sql": "Silakan masukkan query SQL",
@@ -17130,7 +17131,8 @@
     "rules_drive_sync_off": "Nonaktif",
     "rules_drive_sync_tip": "Apakah aplikasi desktop boleh menampilkan Drive organisasi di File Explorer, Finder, dan pengelola file Linux. Jika dinonaktifkan, komputer menghapusnya beserta salinannya.",
     "tab_partners": "Mitra",
-    "tab_colleagues": "Rekan"
+    "tab_colleagues": "Rekan",
+    "ask_instead": "Jawab sebagai pertanyaan saja"
   },
   "billing_seats": {
     "seats_used": "{used} dari {capacity} kursi terpakai",

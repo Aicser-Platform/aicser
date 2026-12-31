@@ -2485,7 +2485,7 @@
     "upload_cancelled": "Hochladen abgebrochen",
     "new_conversation": "Neue Unterhaltung",
     "start_conversation_failed": "Neue Unterhaltung konnte nicht gestartet werden – bitte versuchen Sie es in Kürze erneut.",
-    "auth_failed_login_again": "Authentifizierung fehlgeschlagen. Bitte melden Sie sich erneut an.",
+    "auth_failed_login_again": "Ihre Anmeldung ist abgelaufen. Melden Sie sich erneut an, um fortzufahren.",
     "ai_credits_exhausted": "KI-Credits aufgebraucht",
     "ai_credits_cost_notice": "Sie haben {currentUsed} von {limit} KI-Credits verbraucht. Diese Anfrage würde {cost} Credit{cost, plural, one {} other {s}} kosten.",
     "response_taking_longer": "Die Antwort dauert länger als erwartet. Bitte warten...",
@@ -2547,7 +2547,7 @@
     "chart_data_missing_empty": "Diagrammdaten fehlen oder sind leer",
     "chart_still_rendering": "Diagramm wird noch gerendert, bitte warten Sie einen Moment...",
     "chart_exported_as": "Diagramm exportiert als {type}",
-    "failed_export_chart": "Export des Diagramms fehlgeschlagen. Bitte versuchen Sie es erneut.",
+    "failed_export_chart": "Das Diagramm konnte nicht exportiert werden. Versuchen Sie es erneut.",
     "recording_animation": "Animation wird aufgezeichnet...",
     "view_sql_query": "SQL-Abfrage anzeigen",
     "view_query_results": "Abfrageergebnisse anzeigen",
@@ -2717,7 +2717,7 @@
     "plan_label_team": "Team",
     "plan_label_enterprise": "Enterprise",
     "select_project_first": "Please select a project first.",
-    "failed_create_conversation": "Failed to create conversation.",
+    "failed_create_conversation": "Die Unterhaltung konnte nicht gestartet werden. Versuchen Sie es erneut.",
     "data_source_connected": "Connected: {name}",
     "drag_resize": "Drag to resize",
     "expand_data_panel": "Expand data panel",
@@ -2845,7 +2845,7 @@
     "dashboard_plan_designing": "Designing dashboard plan…",
     "dashboard_plan_pages_widgets_ready": "{pages, plural, one {# page} other {# pages}} · {count, plural, one {# widget} other {# widgets}} ready",
     "dashboard_plan_watch_live": "Watch live in Studio",
-    "dashboard_plan_widget_failed": "Widget creation failed",
+    "dashboard_plan_widget_failed": "Dieses Widget konnte nicht hinzugefügt werden",
     "dashboard_plan_widgets_ready": "{count, plural, one {# widget ready in Dashboard Studio} other {# widgets ready in Dashboard Studio}}",
     "dashboard_shell_ready": "Dashboard ready — open Studio or keep refining in chat",
     "dashboard_widgets_ready": "{count} widgets · ready to view",
@@ -2866,7 +2866,7 @@
     "edit_project": "Edit Project",
     "enrich_ai_with_docs": "Enrich AI analysis with context from your uploaded documents (PDFs, DOCX, etc.)",
     "example_filled_in": "Example (filled in)",
-    "failed_load_schema": "Failed to load Cube.js schema",
+    "failed_load_schema": "Das Datenmodell konnte nicht geladen werden. Versuchen Sie es erneut.",
     "file": "File",
     "filter": "Filter",
     "filter_schema": "Filter tables and columns…",
@@ -3093,7 +3093,8 @@
     "composer_plus_data": "Daten wählen",
     "composer_tip_data": "Wählen Sie die Daten, aus denen Antworten kommen",
     "composer_add_data": "Add data source",
-    "more_sources_aria": "Also asked: {names}"
+    "more_sources_aria": "Also asked: {names}",
+    "tp_can_leave": "Sie können andere Seiten öffnen. Die Antwort ist hier, wenn Sie zurückkommen."
   },
   "chat_sql_editor": {
     "enter_sql": "Bitte geben Sie eine SQL-Abfrage ein",
@@ -17130,7 +17131,8 @@
     "rules_drive_sync_off": "Aus",
     "rules_drive_sync_tip": "Ob die Desktop-App das Drive der Organisation im Datei-Explorer, im Finder und in Linux-Dateimanagern zeigen darf. Ausgeschaltet entfernen Computer es samt seinen Kopien.",
     "tab_partners": "Partner",
-    "tab_colleagues": "Kollegen"
+    "tab_colleagues": "Kollegen",
+    "ask_instead": "Stattdessen als Frage beantworten"
   },
   "billing_seats": {
     "seats_used": "{used} von {capacity} Plätzen belegt",

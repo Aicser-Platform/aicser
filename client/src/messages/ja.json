@@ -2485,7 +2485,7 @@
     "upload_cancelled": "アップロードがキャンセルされました",
     "new_conversation": "新しい会話",
     "start_conversation_failed": "新しい会話を開始できませんでした。しばらくしてから再度お試しください。",
-    "auth_failed_login_again": "認証に失敗しました。再度ログインしてください。",
+    "auth_failed_login_again": "サインインの有効期限が切れました。続けるには再度サインインしてください。",
     "ai_credits_exhausted": "AIクレジットが不足しています",
     "ai_credits_cost_notice": "{limit} AIクレジット中{currentUsed}を使用しました。このリクエストは{cost}クレジット{cost, plural, one {} other {s}}が必要です。",
     "response_taking_longer": "応答に予想以上の時間がかかっています。しばらくお待ちください…",
@@ -2547,7 +2547,7 @@
     "chart_data_missing_empty": "チャートデータが不足しているか空です",
     "chart_still_rendering": "チャートをレンダリング中です。しばらくお待ちください…",
     "chart_exported_as": "チャートを{type}としてエクスポートしました",
-    "failed_export_chart": "チャートのエクスポートに失敗しました。再度お試しください。",
+    "failed_export_chart": "グラフを書き出せませんでした。もう一度お試しください。",
     "recording_animation": "録音アニメーション...",
     "view_sql_query": "SQLクエリを見る",
     "view_query_results": "クエリ結果を見る",
@@ -2717,7 +2717,7 @@
     "plan_label_team": "Team",
     "plan_label_enterprise": "Enterprise",
     "select_project_first": "Please select a project first.",
-    "failed_create_conversation": "Failed to create conversation.",
+    "failed_create_conversation": "会話を開始できませんでした。もう一度お試しください。",
     "data_source_connected": "Connected: {name}",
     "drag_resize": "Drag to resize",
     "expand_data_panel": "Expand data panel",
@@ -2845,7 +2845,7 @@
     "dashboard_plan_designing": "Designing dashboard plan…",
     "dashboard_plan_pages_widgets_ready": "{pages, plural, one {# page} other {# pages}} · {count, plural, one {# widget} other {# widgets}} ready",
     "dashboard_plan_watch_live": "Watch live in Studio",
-    "dashboard_plan_widget_failed": "Widget creation failed",
+    "dashboard_plan_widget_failed": "このウィジェットを追加できませんでした",
     "dashboard_plan_widgets_ready": "{count, plural, one {# widget ready in Dashboard Studio} other {# widgets ready in Dashboard Studio}}",
     "dashboard_shell_ready": "Dashboard ready — open Studio or keep refining in chat",
     "dashboard_widgets_ready": "{count} widgets · ready to view",
@@ -2866,7 +2866,7 @@
     "edit_project": "Edit Project",
     "enrich_ai_with_docs": "Enrich AI analysis with context from your uploaded documents (PDFs, DOCX, etc.)",
     "example_filled_in": "Example (filled in)",
-    "failed_load_schema": "Failed to load Cube.js schema",
+    "failed_load_schema": "データモデルを読み込めませんでした。もう一度お試しください。",
     "file": "File",
     "filter": "Filter",
     "filter_schema": "Filter tables and columns…",
@@ -3093,7 +3093,8 @@
     "composer_plus_data": "データを選ぶ",
     "composer_tip_data": "回答のもとになるデータを選びます",
     "composer_add_data": "Add data source",
-    "more_sources_aria": "Also asked: {names}"
+    "more_sources_aria": "Also asked: {names}",
+    "tp_can_leave": "他のページを開いても大丈夫です。戻ったときに回答がここにあります。"
   },
   "chat_sql_editor": {
     "enter_sql": "SQLクエリを入力してください",
@@ -17130,7 +17131,8 @@
     "rules_drive_sync_off": "オフ",
     "rules_drive_sync_tip": "デスクトップアプリがエクスプローラー、Finder、Linux のファイルマネージャーに組織の Drive を表示できるかどうか。オフにすると、パソコンから Drive とそのコピーが削除されます。",
     "tab_partners": "取引先",
-    "tab_colleagues": "同僚"
+    "tab_colleagues": "同僚",
+    "ask_instead": "質問として回答する"
   },
   "billing_seats": {
     "seats_used": "{capacity} シート中 {used} 使用中",

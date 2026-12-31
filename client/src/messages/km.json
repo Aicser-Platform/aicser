@@ -2485,7 +2485,7 @@
     "upload_cancelled": "បានបោះបង់ការបង្ហោះ",
     "new_conversation": "ការសន្ទនាថ្មី",
     "start_conversation_failed": "មិនអាចចាប់ផ្តើមការសន្ទនាថ្មីបានទេ — សូមព្យាយាមម្ដងទៀតបន្តិចក្រោយ។",
-    "auth_failed_login_again": "ការផ្ទៀងផ្ទាត់បរាជ័យ។ សូមចូលគណនីឡើងវិញ។",
+    "auth_failed_login_again": "ការចូលរបស់អ្នកបានផុតកំណត់។ សូមចូលម្ដងទៀតដើម្បីបន្ត។",
     "ai_credits_exhausted": "AI Credits អស់ហើយ",
     "ai_credits_cost_notice": "អ្នកបានប្រើ AI credits {currentUsed} ក្នុងចំណោម {limit}។ សំណើនេះនឹងចំណាយ {cost} credit(s)។",
     "response_taking_longer": "ការឆ្លើយតបកំពុងយឺតជាងដែលរំពឹងទុក។ សូមរង់ចាំ...",
@@ -2547,7 +2547,7 @@
     "chart_data_missing_empty": "ទិន្នន័យក្រាហ្វបាត់ ឬទទេ",
     "chart_still_rendering": "ក្រាហ្វកំពុងបង្ហាញ សូមរង់ចាំបន្តិច...",
     "chart_exported_as": "បាននាំចេញក្រាហ្វជា {type}",
-    "failed_export_chart": "បរាជ័យក្នុងការនាំចេញក្រាហ្វ។ សូមព្យាយាមម្តងទៀត។",
+    "failed_export_chart": "មិនអាចនាំចេញគំនូសតាងបានទេ។ សូមសាកល្បងម្ដងទៀត។",
     "recording_animation": "កំពុងថតចលនា...",
     "view_sql_query": "មើលសំណួរ SQL",
     "view_query_results": "មើលលទ្ធផលសំណួរ",
@@ -2717,7 +2717,7 @@
     "plan_label_team": "ក្រុម",
     "plan_label_enterprise": "សហគ្រាស",
     "select_project_first": "សូមជ្រើសគម្រោងជាមុនសិន។",
-    "failed_create_conversation": "មិនអាចបង្កើតការសន្ទនាបានទេ។",
+    "failed_create_conversation": "មិនអាចចាប់ផ្ដើមការសន្ទនាបានទេ។ សូមសាកល្បងម្ដងទៀត។",
     "data_source_connected": "បានភ្ជាប់៖ {name}",
     "drag_resize": "អូសដើម្បីប្តូរទំហំ",
     "expand_data_panel": "ពង្រីកផ្ទាំងទិន្នន័យ",
@@ -2845,7 +2845,7 @@
     "dashboard_plan_designing": "កំពុងរចនាគម្រោងផ្ទាំងគ្រប់គ្រង...",
     "dashboard_plan_pages_widgets_ready": "{pages, plural, other {# ទំព័រ}} · {count, plural, other {# ធាតុ}} រួចរាល់",
     "dashboard_plan_watch_live": "មើល live ក្នុង Studio",
-    "dashboard_plan_widget_failed": "ការបង្កើតធាតុក្រាហ្វិកបរាជ័យ",
+    "dashboard_plan_widget_failed": "មិនអាចបន្ថែមធាតុនេះបានទេ",
     "dashboard_plan_widgets_ready": "{count, plural, one {# widget ready in Dashboard Studio} other {# widgets ready in Dashboard Studio}}",
     "dashboard_shell_ready": "ផ្ទាំងគ្រប់គ្រងរួចរាល់ — បើក Studio ឬបន្តកែក្នុងការជជែក",
     "dashboard_widgets_ready": "{count} ធាតុ · រួចរាល់សម្រាប់មើល",
@@ -2866,7 +2866,7 @@
     "edit_project": "Edit Project",
     "enrich_ai_with_docs": "បំពេញវិភាគ AI ជាមួយបរិបទពីឯកសារដែលអ្នកបានផ្ទុកឡើង (PDF, DOCX ជាដើម)",
     "example_filled_in": "ឧទាហរណ៍ (បានបំពេញ)",
-    "failed_load_schema": "បរាជ័យក្នុងការផ្ទុកស្គីមា Cube.js",
+    "failed_load_schema": "មិនអាចផ្ទុកគំរូទិន្នន័យបានទេ។ សូមសាកល្បងម្ដងទៀត។",
     "file": "ឯកសារ",
     "filter": "តម្រង",
     "filter_schema": "ត្រងតារាង និងជួរឈរ…",
@@ -3093,7 +3093,8 @@
     "composer_plus_data": "ជ្រើសទិន្នន័យ",
     "composer_tip_data": "ជ្រើសទិន្នន័យដែលចម្លើយផ្អែកលើ",
     "composer_add_data": "Add data source",
-    "more_sources_aria": "Also asked: {names}"
+    "more_sources_aria": "Also asked: {names}",
+    "tp_can_leave": "អ្នកអាចបើកទំព័រផ្សេងបាន។ ចម្លើយនឹងនៅទីនេះពេលអ្នកត្រឡប់មកវិញ។"
   },
   "chat_sql_editor": {
     "enter_sql": "សូមបញ្ចូលសំណួរ SQL",
@@ -17131,7 +17132,8 @@
     "rules_drive_sync_off": "បិទ",
     "rules_drive_sync_tip": "ថាតើកម្មវិធីកុំព្យូទ័រអាចបង្ហាញ Drive របស់អង្គភាពក្នុង File Explorer, Finder និងកម្មវិធីគ្រប់គ្រងឯកសារ Linux ដែរឬទេ។ ពេលបិទ កុំព្យូទ័រនឹងដកវា និងច្បាប់ចម្លងរបស់វាចេញ។",
     "tab_partners": "ដៃគូ",
-    "tab_colleagues": "មិត្តរួមការងារ"
+    "tab_colleagues": "មិត្តរួមការងារ",
+    "ask_instead": "ឆ្លើយជាសំណួរវិញ"
   },
   "billing_seats": {
     "seats_used": "កំពុងប្រើ {used} ក្នុងចំណោម {capacity} កៅអី",

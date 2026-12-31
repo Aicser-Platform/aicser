@@ -2485,7 +2485,7 @@
     "upload_cancelled": "Đã hủy tải lên",
     "new_conversation": "Cuộc trò chuyện mới",
     "start_conversation_failed": "Không thể bắt đầu cuộc trò chuyện mới — vui lòng thử lại sau một lúc.",
-    "auth_failed_login_again": "Xác thực thất bại. Vui lòng đăng nhập lại.",
+    "auth_failed_login_again": "Phiên đăng nhập đã hết. Hãy đăng nhập lại để tiếp tục.",
     "ai_credits_exhausted": "Hết tín chỉ AI",
     "ai_credits_cost_notice": "Bạn đã sử dụng {currentUsed} trong {limit} tín chỉ AI. Yêu cầu này sẽ tốn {cost} tín chỉ{cost, plural, one {} other {s}}.",
     "response_taking_longer": "Phản hồi mất nhiều thời gian hơn dự kiến. Vui lòng chờ...",
@@ -2547,7 +2547,7 @@
     "chart_data_missing_empty": "Dữ liệu biểu đồ bị thiếu hoặc trống",
     "chart_still_rendering": "Biểu đồ đang được tạo, vui lòng đợi...",
     "chart_exported_as": "Biểu đồ đã xuất dưới dạng {type}",
-    "failed_export_chart": "Xuất biểu đồ thất bại. Vui lòng thử lại.",
+    "failed_export_chart": "Không xuất được biểu đồ. Hãy thử lại.",
     "recording_animation": "Hoạt ảnh ghi âm...",
     "view_sql_query": "Xem Truy vấn SQL",
     "view_query_results": "Xem Kết quả Truy vấn",
@@ -2717,7 +2717,7 @@
     "plan_label_team": "Team",
     "plan_label_enterprise": "Enterprise",
     "select_project_first": "Please select a project first.",
-    "failed_create_conversation": "Failed to create conversation.",
+    "failed_create_conversation": "Không bắt đầu được cuộc trò chuyện. Hãy thử lại.",
     "data_source_connected": "Connected: {name}",
     "drag_resize": "Drag to resize",
     "expand_data_panel": "Expand data panel",
@@ -2845,7 +2845,7 @@
     "dashboard_plan_designing": "Designing dashboard plan…",
     "dashboard_plan_pages_widgets_ready": "{pages, plural, one {# page} other {# pages}} · {count, plural, one {# widget} other {# widgets}} ready",
     "dashboard_plan_watch_live": "Watch live in Studio",
-    "dashboard_plan_widget_failed": "Widget creation failed",
+    "dashboard_plan_widget_failed": "Không thêm được tiện ích này",
     "dashboard_plan_widgets_ready": "{count, plural, one {# widget ready in Dashboard Studio} other {# widgets ready in Dashboard Studio}}",
     "dashboard_shell_ready": "Dashboard ready — open Studio or keep refining in chat",
     "dashboard_widgets_ready": "{count} widgets · ready to view",
@@ -2866,7 +2866,7 @@
     "edit_project": "Edit Project",
     "enrich_ai_with_docs": "Enrich AI analysis with context from your uploaded documents (PDFs, DOCX, etc.)",
     "example_filled_in": "Example (filled in)",
-    "failed_load_schema": "Failed to load Cube.js schema",
+    "failed_load_schema": "Không tải được mô hình dữ liệu. Hãy thử lại.",
     "file": "File",
     "filter": "Filter",
     "filter_schema": "Filter tables and columns…",
@@ -3093,7 +3093,8 @@
     "composer_plus_data": "Chọn dữ liệu",
     "composer_tip_data": "Chọn dữ liệu mà câu trả lời dựa vào",
     "composer_add_data": "Add data source",
-    "more_sources_aria": "Also asked: {names}"
+    "more_sources_aria": "Also asked: {names}",
+    "tp_can_leave": "Bạn có thể mở trang khác. Câu trả lời sẽ ở đây khi bạn quay lại."
   },
   "chat_sql_editor": {
     "enter_sql": "Vui lòng nhập truy vấn SQL",
@@ -17130,7 +17131,8 @@
     "rules_drive_sync_off": "Tắt",
     "rules_drive_sync_tip": "Ứng dụng máy tính có được hiển thị Drive của tổ chức trong File Explorer, Finder và trình quản lý tệp Linux hay không. Khi tắt, máy tính sẽ gỡ Drive và các bản sao của nó.",
     "tab_partners": "Đối tác",
-    "tab_colleagues": "Đồng nghiệp"
+    "tab_colleagues": "Đồng nghiệp",
+    "ask_instead": "Trả lời như một câu hỏi"
   },
   "billing_seats": {
     "seats_used": "Đã dùng {used}/{capacity} chỗ",
