@@ -22,6 +22,7 @@ import { Switch } from '@/components/aicser-ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/aicser-ui/tabs';
 import { UiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
 const emptySettings: NotebookSettings = {
   parameters: [],
@@ -82,7 +83,7 @@ export function NotebookGovernanceDrawer({
       onSettingsChange(res.settings);
       message.success(t('governance_saved'));
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('save_error'));
+      message.error(plainError(e, t('save_error')));
     } finally {
       setSaving(false);
     }

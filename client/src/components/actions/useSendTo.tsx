@@ -17,6 +17,7 @@ import {
 } from '@/api/actions';
 import { notify as message } from '@/lib/ui/notify';
 import { startWork } from '@/lib/ui/backgroundWork';
+import { plainError } from '@/lib/ui/plainError';
 
 const MAX_ROWS = 5000;
 
@@ -122,7 +123,7 @@ export function useSendTo() {
       reset();
       void qc.invalidateQueries({ queryKey: ['actions', 'destinations'] });
     } catch (err) {
-      message.error(err instanceof Error ? err.message : String(err));
+      message.error(plainError(err));
     }
   };
 

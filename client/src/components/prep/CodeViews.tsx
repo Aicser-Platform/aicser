@@ -7,6 +7,7 @@ import { Button } from '@/components/aicser-ui/button';
 import { Textarea } from '@/components/aicser-ui/textarea';
 import type { PrepStep } from '@/api/prep';
 import { tPrep as t } from '@/lib/prep/i18n';
+import { plainError } from '@/lib/ui/plainError';
 
 /** The same recipe as YAML (editable, the format pipelines use). */
 export function YamlView({
@@ -26,7 +27,7 @@ export function YamlView({
     try {
       parsed = parse(text);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(plainError(err));
       return;
     }
     const list = (parsed as { steps?: unknown } | null)?.steps;

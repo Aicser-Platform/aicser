@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/aicser-ui/checkbox';
 import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-select';
 import type { SemanticModel } from '@/hooks/useSemanticStudioModel';
 import { UiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
 const cell = (v: unknown) =>
   v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
@@ -95,7 +96,7 @@ export function TryItSection({ model, projectId }: { model: SemanticModel; proje
       </fieldset>
       {run.error && (
         <p role="alert" className="text-sm text-destructive">
-          {run.error.message}
+          {plainError(run.error)}
         </p>
       )}
       {run.data && !run.data.success && run.data.error && (

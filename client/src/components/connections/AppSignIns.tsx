@@ -21,6 +21,7 @@ import { Skeleton } from '@/components/aicser-ui/skeleton';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { notify } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
+import { plainError } from '@/lib/ui/plainError';
 
 export interface AppSignIn {
   service: string;
@@ -67,7 +68,7 @@ export function SetUp({ app, onDone, inDialog = false }: { app: AppSignIn; onDon
       await client.invalidateQueries({ queryKey: KEY });
       onDone();
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('failed'));
+      setError(plainError(e, t('failed')));
     } finally {
       setBusy(false);
     }

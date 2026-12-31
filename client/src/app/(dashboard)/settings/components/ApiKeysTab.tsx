@@ -35,6 +35,7 @@ import { VERTEX_PENDING_KEY, startGoogleSignIn, startOpenRouterSignIn, takeVerte
 import { Separator } from '@/components/aicser-ui/separator';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
+import { plainError } from '@/lib/ui/plainError';
 
 const ModelSelectorFallback = () => null;
 const ModelSelector = dynamic(
@@ -229,7 +230,7 @@ function CloudSignInFields({ provider, cloud, saved, onChange, projects }: {
           <span className="flex-1 text-sm text-muted-foreground">
             {cloud.signin ? t('cloud_google_signed_in') : saved?.has_service_account_json && saved?.auth === 'google_signin' ? t('cloud_google_saved') : t('cloud_google_not_yet')}
           </span>
-          <Button type="button" variant="outline" size="sm" onClick={() => void startGoogleSignIn().catch((e: unknown) => notify.error(e instanceof Error ? e.message : String(e)))}>
+          <Button type="button" variant="outline" size="sm" onClick={() => void startGoogleSignIn().catch((e: unknown) => notify.error(plainError(e)))}>
             {t('cloud_google_signin')}
           </Button>
         </div>
@@ -395,7 +396,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
         message.success(t('api_key_created'));
       }
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : t('api_key_create_failed');
+      const msg = plainError(error, t('api_key_create_failed'));
       message.error(msg);
     }
   };
@@ -405,7 +406,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
       await deleteApiKey(keyId);
       message.success(t('api_key_deleted'));
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : t('api_key_delete_failed');
+      const msg = plainError(error, t('api_key_delete_failed'));
       message.error(msg);
     }
   };
@@ -468,7 +469,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
       closeProviderModal();
       message.success(t('provider_config_cleared'));
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : t('provider_config_clear_failed');
+      const msg = plainError(error, t('provider_config_clear_failed'));
       message.error(msg);
     } finally {
       setClearingProvider(false);
@@ -537,7 +538,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
         message.success(t('api_key_provider_saved'));
       }
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : t('api_keys_provider_save_failed');
+      const msg = plainError(error, t('api_keys_provider_save_failed'));
       message.error(msg);
     }
   };
@@ -549,7 +550,7 @@ export const ApiKeysTab: React.FC<TabComponentProps & { only?: 'providers' | 'pl
       closeProviderModal();
       message.success(t('api_key_provider_saved'));
     } catch (error: unknown) {
-      message.error(error instanceof Error ? error.message : t('api_keys_provider_save_failed'));
+      message.error(plainError(error, t('api_keys_provider_save_failed')));
     }
   };
 

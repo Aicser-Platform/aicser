@@ -17,6 +17,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Skeleton } from '@/components/aicser-ui/skeleton';
 import { Textarea } from '@/components/aicser-ui/textarea';
 import { type ExtractionTemplate, type FieldType, filesService, type TemplateField } from '@/services/filesService';
+import { plainError } from '@/lib/ui/plainError';
 
 const TYPES: FieldType[] = [
   'text',
@@ -39,7 +40,7 @@ const slug = (label: string) =>
     .replace(/^_+|_+$/g, '')
     .replace(/^(\d)/, 'f_$1')
     .slice(0, 48) || 'field';
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const message = (e: unknown) => (plainError(e));
 
 export function TemplatesSheet({
   open,

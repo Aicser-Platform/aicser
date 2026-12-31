@@ -10,6 +10,7 @@ import { Input } from '@/components/aicser-ui/input';
 import { Segmented } from '@/components/aicser-ui/segmented';
 import { drawPicture, MARK_H, MARK_W, markPng } from '@/lib/docs/markImage';
 import { applySeal, forgetMyMark, loadMyMarks, type DocumentSeal, type MarkKind, type SealList } from '@/lib/docs/seals';
+import { plainError } from '@/lib/ui/plainError';
 
 const MARKS: { kind: MarkKind; icon: typeof PenLine; label: 'signature' | 'stamp' | 'thumb' }[] = [
   { kind: 'sign', icon: PenLine, label: 'signature' },
@@ -236,7 +237,7 @@ export function SignDialog({
       else onSealed(await applySeal(fileId, active, image, t('agree'), terms, fieldId, keepIt));
       onOpenChange(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('apply_failed'));
+      setError(plainError(err, t('apply_failed')));
     } finally {
       setBusy(false);
     }

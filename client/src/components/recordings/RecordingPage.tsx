@@ -27,6 +27,7 @@ import { clock } from '@/recorder/RecorderBar';
 import type { Box, RecordingDetail, Step } from '@/recorder/types';
 import { fetchApi } from '@/utils/api';
 import { addCut, silences, skipTo, vtt, watchable, type Cut } from './cuts';
+import { plainError } from '@/lib/ui/plainError';
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 
@@ -103,7 +104,7 @@ export function RecordingPage({ id }: { id: string }) {
     try {
       setRec(await fetchApi<RecordingDetail>(`recordings/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }).then((r) => ({ ...r, ai_on: rec?.ai_on ?? false })));
     } catch (error) {
-      notify.error(error instanceof Error ? error.message : t('save_failed'));
+      notify.error(plainError(error, t('save_failed')));
     }
   };
 
@@ -136,7 +137,7 @@ export function RecordingPage({ id }: { id: string }) {
       const out = await fetchApi<{ url: string }>(`recordings/${id}/document`, { method: 'POST', body: JSON.stringify({ ai, instructions }) });
       router.push(out.url);
     } catch (error) {
-      notify.error(error instanceof Error ? error.message : t('document_failed'));
+      notify.error(plainError(error, t('document_failed')));
       setMaking('choose');
     }
   };

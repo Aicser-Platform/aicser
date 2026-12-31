@@ -30,6 +30,7 @@ import { PointSetPicker, isComplete, type PointSetDraft } from './components/Poi
 import './spatial.css';
 import { notify } from '@/lib/ui/notify';
 import { UiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
 const BasemapMap = dynamic(() => import('@/components/maps/BasemapMap'), { ssr: false });
 
@@ -125,7 +126,7 @@ export default function SpatialPage() {
     try {
       setResult(await spatialService.analyze(body));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('failed'));
+      setError(plainError(err, t('failed')));
     } finally {
       setRunning(false);
     }
@@ -140,7 +141,7 @@ export default function SpatialPage() {
       setSaveOpen(false);
       message.success(t('saved'));
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('save_failed'));
+      message.error(plainError(err, t('save_failed')));
     } finally {
       setSaving(false);
     }

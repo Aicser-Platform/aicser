@@ -17,8 +17,9 @@ import { useProjectStore } from '@/stores/useProjectStore';
 import { ApprovalsPanel } from './ApprovalsPanel';
 import { FileTypeIcon } from './FileTypeIcon';
 import { UiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const message = (error: unknown) => (plainError(error));
 
 type NewFile<Body> = { title: string; body: Body; meta?: Record<string, unknown> };
 

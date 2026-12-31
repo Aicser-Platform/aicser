@@ -12,6 +12,7 @@ import { Spinner } from '@/components/aicser-ui/spinner';
 import { fetchApi } from '@/utils/api';
 import { setCeBearerToken } from '@/auth/ce/bearerToken';
 import { getInitData, waitForTelegramSdk } from '@/components/storefront/storefrontLib';
+import { plainError } from '@/lib/ui/plainError';
 
 export default function TelegramEntry() {
   const t = useTranslations('shop');
@@ -32,7 +33,7 @@ export default function TelegramEntry() {
           if (r.access_token) setCeBearerToken(r.access_token);
           window.location.replace('/shop');
         })
-        .catch((e) => setProblem(e instanceof Error ? e.message : t('tg_failed')));
+        .catch((e) => setProblem(plainError(e, t('tg_failed'))));
     })();
     return () => {
       active = false;

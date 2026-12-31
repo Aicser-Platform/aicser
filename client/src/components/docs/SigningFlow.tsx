@@ -10,6 +10,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-
 import { Segmented } from '@/components/aicser-ui/segmented';
 import type { MarkKind } from '@/lib/docs/seals';
 import { sendSigning, type SigningRequest } from '@/lib/docs/signing';
+import { plainError } from '@/lib/ui/plainError';
 
 const MARKS: MarkKind[] = ['sign', 'stamp', 'thumb'];
 
@@ -70,7 +71,7 @@ export function SendDialog({
       onSent(await sendSigning(fileId, named, order, t('disclosure')));
       onOpenChange(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('apply_failed'));
+      setError(plainError(err, t('apply_failed')));
     } finally {
       setBusy(false);
     }

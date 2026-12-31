@@ -15,6 +15,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { fetchApi } from '@/utils/api';
 import { setCeBearerToken } from '@/auth/ce/bearerToken';
+import { plainError } from '@/lib/ui/plainError';
 
 /** BotFather names: 5–32 chars, [A-Za-z0-9_], must end with "bot". Accept a leading @. */
 function normalizeBotUsername(raw: string): string | null {
@@ -55,7 +56,7 @@ export function TelegramLoginButton({ next = '/' }: { next?: string }) {
         if (r.access_token) setCeBearerToken(r.access_token);
         window.location.replace(next);
       } catch (e) {
-        setProblem(e instanceof Error ? e.message : String(e));
+        setProblem(plainError(e));
       }
     };
     const script = document.createElement('script');

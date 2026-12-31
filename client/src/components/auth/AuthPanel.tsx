@@ -27,6 +27,7 @@ import { Separator } from '@/components/aicser-ui/separator';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { heldClaimTicket, resumeTrialWorkspace } from '@/lib/sandboxClaim';
 import { UiText, useUiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
 const IS_EE = process.env.NEXT_PUBLIC_EDITION === 'enterprise';
 const AUTH_PROVIDER = (process.env.NEXT_PUBLIC_AUTH_PROVIDER ?? '').trim().toLowerCase();
@@ -360,7 +361,7 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
         setTwoFactorToken(e.loginToken);
         return;
       }
-      const message = e instanceof Error ? e.message : '';
+      const message = plainError(e, '');
       const lower = message.toLowerCase();
       if (isSignUp && (lower.includes('username') || lower.includes('user name'))) {
         setErrors({ username: t('username_rules') });
@@ -405,7 +406,7 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
       const message = await forgotPassword(forgotEmail.trim());
       setForgotMessage(message || t('reset_email_sent'));
     } catch (err) {
-      setForgotError(err instanceof Error ? err.message : t('reset_send_failed'));
+      setForgotError(plainError(err, t('reset_send_failed')));
     } finally {
       setForgotLoading(false);
     }

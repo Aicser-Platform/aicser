@@ -30,6 +30,7 @@ import {
 import { listAvailableProjectMembers } from '@/api/projects';
 import type { Project } from '@/types/project';
 import { dialog } from '@/lib/ui/dialog';
+import { plainError } from '@/lib/ui/plainError';
 
 export interface ProjectSettingsModalProps {
   project: Project | null;
@@ -156,7 +157,7 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
       setInviteUserId(undefined);
       setInviteRoleId(undefined);
     } catch (error) {
-      message.error(error instanceof Error ? error.message : t('project_settings_member_add_failed'));
+      message.error(plainError(error, t('project_settings_member_add_failed')));
     }
   };
 
@@ -166,7 +167,7 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
       await updateMemberRole.mutateAsync({ projectId, userId, roleId });
       message.success(t('project_settings_member_role_updated'));
     } catch (error) {
-      message.error(error instanceof Error ? error.message : t('project_settings_member_role_update_failed'));
+      message.error(plainError(error, t('project_settings_member_role_update_failed')));
     }
   };
 
@@ -182,7 +183,7 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
           await removeMember.mutateAsync({ projectId, userId });
           message.success(t('project_settings_member_removed'));
         } catch (error) {
-          message.error(error instanceof Error ? error.message : t('project_settings_member_remove_failed'));
+          message.error(plainError(error, t('project_settings_member_remove_failed')));
         }
       },
     });
@@ -206,7 +207,7 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
           onProjectDeleted?.(String(project.id));
           onClose();
         } catch (error) {
-          message.error(error instanceof Error ? error.message : t('project_settings_delete_failed'));
+          message.error(plainError(error, t('project_settings_delete_failed')));
         }
       },
     });

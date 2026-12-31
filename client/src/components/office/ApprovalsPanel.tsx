@@ -10,8 +10,9 @@ import { Input } from '@/components/aicser-ui/input';
 import { sharingApi, type Approval } from '@/lib/office/sharing';
 import type { OfficeKind } from '@/lib/office/store';
 import { UiText, useUiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const message = (error: unknown) => (plainError(error));
 
 function describe(item: Approval): string {
   if (item.target === 'link')

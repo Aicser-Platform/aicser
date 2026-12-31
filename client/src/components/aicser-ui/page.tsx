@@ -5,6 +5,7 @@ import { Gem, Loader2 } from 'lucide-react';
 import { InfoHint } from '@/components/ui/InfoHint';
 import { cn } from '@/lib/ui/utils';
 import { Button } from './button';
+import { plainError } from '@/lib/ui/plainError';
 
 /* Page building blocks shared by the desktop's data pages (aicser-desktop components/lakehouse/common.tsx). */
 
@@ -131,7 +132,7 @@ export function QueryState({
   if (query.error) {
     return (
       <div role="alert" className="flex flex-col items-start gap-2 text-sm">
-        {errorLabel}: {query.error.message}
+        {errorLabel}: {plainError(query.error)}
         <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
           {retryLabel}
         </Button>

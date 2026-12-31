@@ -26,6 +26,7 @@ import { Spinner } from '@/components/aicser-ui/spinner';
 import { notify } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
 import { asDynamicModule } from '@/utils/asDynamicModule';
+import { plainError } from '@/lib/ui/plainError';
 
 const AppRegistrationPanel = dynamic<{ family: string }>(
   () => import('@/ee-lazy/AppRegistrationPanel').then((m) => asDynamicModule(m.AppRegistrationPanel as never, () => null)) as never, { ssr: false });
@@ -179,7 +180,7 @@ export function AppsCatalog() {
       });
       window.location.assign(out.authorize_url);
     } catch (error) {
-      notify.error(error instanceof Error ? error.message : t('connect_failed'));
+      notify.error(plainError(error, t('connect_failed')));
       void load(); // the list now says it can't be connected, instead of offering it again
     } finally {
       setBusy(null);
@@ -191,7 +192,7 @@ export function AppsCatalog() {
       await fetchApi(`connections/apps/connections/${encodeURIComponent(conn.id)}`, { method: 'DELETE' });
       void load();
     } catch (error) {
-      notify.error(error instanceof Error ? error.message : t('connect_failed'));
+      notify.error(plainError(error, t('connect_failed')));
     }
   };
 
@@ -200,7 +201,7 @@ export function AppsCatalog() {
       await fetchApi(`connections/apps/gateway/${encodeURIComponent(conn.id)}`, { method: 'DELETE' });
       void load();
     } catch (error) {
-      notify.error(error instanceof Error ? error.message : t('connect_failed'));
+      notify.error(plainError(error, t('connect_failed')));
     }
   };
 

@@ -16,6 +16,7 @@ import { Empty } from '@/components/aicser-ui/empty';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/aicser-ui/sheet';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
+import { plainError } from '@/lib/ui/plainError';
 
 type AccessAs = {
   levels: { view: boolean; query: boolean; manage: boolean };
@@ -56,7 +57,7 @@ export function SeeAsMemberDrawer({ dataSourceId, organizationId }: { dataSource
       setResult(await fetchApi<AccessAs>(`/data/sources/${dataSourceId}/access-as/${encodeURIComponent(member)}?${q.toString()}`));
     } catch (err) {
       setResult(null);
-      setError(err instanceof Error ? err.message : String(err));
+      setError(plainError(err));
     } finally {
       setLoading(false);
     }

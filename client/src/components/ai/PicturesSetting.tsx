@@ -11,6 +11,7 @@ import { Switch } from '@/components/aicser-ui/switch';
 import { notify } from '@/lib/ui/notify';
 import { useOrganizationStore } from '@/stores/useOrganizationStore';
 import { fetchApi } from '@/utils/api';
+import { plainError } from '@/lib/ui/plainError';
 
 type Images = { enabled: boolean; model: string; default_model: string; provider_ready: boolean;
   models: { id: string; name: string }[] };
@@ -31,7 +32,7 @@ export function PicturesSetting() {
       await qc.invalidateQueries({ queryKey: key });
       notify.success(t('pictures_saved'));
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : t('pictures_not_saved'));
+      notify.error(plainError(e, t('pictures_not_saved')));
     }
   };
   const models = data.models.length ? data.models : [{ id: data.model, name: data.model }];

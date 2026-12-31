@@ -25,6 +25,7 @@ import { ExtractionReview } from './FilePanel';
 import { useProjectId } from './useDrive';
 import * as queue from '@/lib/drive/offlineQueue';
 import { UiText, useUiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
 type CaptureMode = 'document' | 'scan' | 'shop';
 
@@ -43,7 +44,7 @@ type BarcodeResult = {
   } | null;
 };
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const message = (e: unknown) => (plainError(e));
 
 export function CapturePage() {
   const uiText = useUiText();

@@ -22,6 +22,7 @@ import { Skeleton } from '@/components/aicser-ui/skeleton';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
 import { CLS_DRAFT_SESSION_PREFIX } from './policy/columnPolicyForm';
+import { plainError } from '@/lib/ui/plainError';
 
 export const countGrantsUsingColumnPolicy = (grants: DataSourceAccessGrant[], policyId: string): number =>
   grants.filter((grant) => grant.cls_policy_id === policyId).length;
@@ -77,7 +78,7 @@ export const ColumnRulesTab: React.FC<{ dataSourceId: string; active: boolean }>
       }
       router.push(`/data/sources/${dataSourceId}/column-rules/new`);
     } catch (error) {
-      message.error(error instanceof Error ? error.message : t('column_policy_suggest_failed'));
+      message.error(plainError(error, t('column_policy_suggest_failed')));
     }
   };
 
@@ -144,7 +145,7 @@ export const ColumnRulesTab: React.FC<{ dataSourceId: string; active: boolean }>
                             await deletePolicy.mutateAsync({ id: dataSourceId, policyId: policy.id });
                             message.success(t('column_policy_deleted'));
                           } catch (error) {
-                            message.error(error instanceof Error ? error.message : t('column_policy_delete_failed'));
+                            message.error(plainError(error, t('column_policy_delete_failed')));
                           }
                         })();
                       }}

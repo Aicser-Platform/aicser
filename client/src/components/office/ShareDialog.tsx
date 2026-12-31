@@ -19,8 +19,9 @@ import {
   type ShareRole,
 } from '@/lib/office/sharing';
 import { UiText, useUiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const message = (error: unknown) => (plainError(error));
 
 /** Where a share stands: every share waits for an organization owner or admin before it opens anything. */
 export function ShareStatus({ share }: Readonly<{ share: Pick<Share, 'status' | 'note'> }>) {

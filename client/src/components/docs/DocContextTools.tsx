@@ -16,6 +16,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-
 import { ColorPicker, ToolButton, ToolGroup } from '@/components/office/Toolbar';
 import { pickImages } from '@/lib/office/files';
 import { canSort, evenColumns, setCellColor, sortRows, tableToText } from '@/lib/docs/tableTools';
+import { plainError } from '@/lib/ui/plainError';
 
 /** What can be done with the table the cursor is in. */
 export function TableTools({ editor }: Readonly<{ editor: Editor }>) {
@@ -107,7 +108,7 @@ export function PictureTools({ editor, contentWidth }: Readonly<{ editor: Editor
           onClick={() => {
             pickImages(1)
               .then(([image]) => image && set({ src: image.dataUrl, width: null, height: null }))
-              .catch((e: unknown) => toast.error(e instanceof Error ? e.message : String(e)));
+              .catch((e: unknown) => toast.error(plainError(e)));
           }}
         >
           <Replace />

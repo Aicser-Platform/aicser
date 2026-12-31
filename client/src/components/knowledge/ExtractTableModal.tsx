@@ -14,6 +14,7 @@ import { Spinner } from '@/components/aicser-ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
 import { notify as message } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
+import { plainError } from '@/lib/ui/plainError';
 
 type FieldType = 'text' | 'number' | 'date' | 'boolean';
 type Field = { name: string; type: FieldType; instruction: string };
@@ -54,7 +55,7 @@ export function ExtractTableModal({ open, libraryId, libraryName, onClose }: {
       setColumns(res.columns);
       setRows(res.rows);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : String(err));
+      message.error(plainError(err));
     } finally {
       setBusy(null);
     }
@@ -71,7 +72,7 @@ export function ExtractTableModal({ open, libraryId, libraryName, onClose }: {
       onClose();
       router.push(`/data/sources/${encodeURIComponent(res.data_source_id)}`);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : String(err));
+      message.error(plainError(err));
     } finally {
       setBusy(null);
     }

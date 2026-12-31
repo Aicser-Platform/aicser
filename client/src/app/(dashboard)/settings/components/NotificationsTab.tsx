@@ -12,6 +12,7 @@ import { useSettingsStore } from '@/stores/useSettingsStore';
 import { NotificationForm } from './forms/NotificationForm';
 import type { TabComponentProps } from '../page';
 import type { NotificationFormValues } from '../types';
+import { plainError } from '@/lib/ui/plainError';
 
 export const NotificationsTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
   const t = useTranslations('settings');
@@ -57,7 +58,7 @@ export const NotificationsTab: React.FC<TabComponentProps> = ({ onSetAction }) =
       window.dispatchEvent(new CustomEvent('aicser-notifications-change', { detail: current.push_notifications }));
       notify.success(t('notifications_update_success'));
     } catch (error: unknown) {
-      notify.error(error instanceof Error ? error.message : t('notifications_update_failed'));
+      notify.error(plainError(error, t('notifications_update_failed')));
     }
   };
 

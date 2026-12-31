@@ -16,6 +16,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-
 import { Separator } from '@/components/aicser-ui/separator';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Switch } from '@/components/aicser-ui/switch';
+import { plainError } from '@/lib/ui/plainError';
 
 type Frequency = 'hourly' | 'daily' | 'weekdays' | 'weekly';
 export type Schedule = {
@@ -96,7 +97,7 @@ export function ScheduleDialog({
       setDraft(s.schedule ?? { enabled: true, frequency: 'daily', hour: 7, minute: 0, weekday: 0, timezone: browserZone(), notify: 'failure', timeout_s: 600 });
       setRuns(r.items);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('schedule_load_failed'));
+      message.error(plainError(err, t('schedule_load_failed')));
     } finally {
       setLoading(false);
     }
@@ -128,7 +129,7 @@ export function ScheduleDialog({
       setDraft(res.schedule);
       message.success(res.schedule.enabled ? t('schedule_saved') : t('schedule_paused'));
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('schedule_save_failed'));
+      message.error(plainError(err, t('schedule_save_failed')));
     } finally {
       setBusy(null);
     }
@@ -141,7 +142,7 @@ export function ScheduleDialog({
       setRuns((prev) => [run, ...prev.filter((r) => r.id !== run.id)]);
       message.info(t('schedule_run_started'));
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('schedule_run_failed'));
+      message.error(plainError(err, t('schedule_run_failed')));
     } finally {
       setBusy(null);
     }

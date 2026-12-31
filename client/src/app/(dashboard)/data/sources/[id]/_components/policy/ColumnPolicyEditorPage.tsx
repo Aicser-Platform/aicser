@@ -37,6 +37,7 @@ import {
   type ColumnRuleFormValue,
 } from './columnPolicyForm';
 import { dialog } from '@/lib/ui/dialog';
+import { plainError } from '@/lib/ui/plainError';
 
 type ColumnPolicyFormState = {
   name: string;
@@ -268,7 +269,7 @@ export const ColumnPolicyEditorPage: React.FC<{ dataSourceId: string; policyId?:
       message.success(policy ? t('column_policy_updated') : t('column_policy_created'));
       goBack();
     } catch (error) {
-      message.error(error instanceof Error ? error.message : t('column_policy_save_failed'));
+      message.error(plainError(error, t('column_policy_save_failed')));
     }
   };
 

@@ -11,6 +11,7 @@ import { commentRanges } from '@/lib/docs/commentMark';
 import { cn } from '@/lib/ui/utils';
 import { fetchApi } from '@/utils/api';
 import { UiText, useUiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
 export type DocComment = {
   id: string;
@@ -28,7 +29,7 @@ const json = (method: string, body?: unknown) => ({
   headers: { 'Content-Type': 'application/json' },
   ...(body === undefined ? {} : { body: JSON.stringify(body) }),
 });
-const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const msg = (e: unknown) => (plainError(e));
 const ASK_AICSER = /(^|\s)@aicser\b/i;
 
 /** A new thread waiting for its first comment: the words it is about. */

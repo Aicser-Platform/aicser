@@ -21,6 +21,7 @@ import { AssetFilterBar, filterAssets, type AssetScope } from '@/components/asse
 import { FolderFilter, MoveToFolderModal, inFolderView, useProjectFolders, type FolderView } from '@/components/assets/Folders';
 import { workbookService, type WorkbookSummary } from '@/services/workbookService';
 import './sheets.css';
+import { plainError } from '@/lib/ui/plainError';
 
 function browserZone(): string {
   try {
@@ -56,7 +57,7 @@ function WorkbooksList() {
       setItems((await workbookService.list(projectId ? String(projectId) : null)).items);
     } catch (err) {
       setItems([]);
-      message.error(err instanceof Error ? err.message : t('load_failed'));
+      message.error(plainError(err, t('load_failed')));
     }
   }, [projectId, message, t]);
 
@@ -99,7 +100,7 @@ function WorkbooksList() {
         timezone: browserZone(), template: template?.key });
       router.push(`/sheets/${wb.id}`);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('create_failed'));
+      message.error(plainError(err, t('create_failed')));
       setBusy(false);
     }
   };
@@ -121,7 +122,7 @@ function WorkbooksList() {
       if (wb.macros?.length) message.info(t('import_macros', { n: wb.macros.length }), 8);
       router.push(`/sheets/${wb.id}`);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('import_failed'));
+      message.error(plainError(err, t('import_failed')));
       setBusy(false);
     }
   };

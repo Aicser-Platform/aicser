@@ -14,6 +14,7 @@ import { resolveEmbedToken } from '@/utils/embedSession';
 import { EmbedBrandingFooter } from '@/components/embed/EmbedBrandingFooter';
 import { buildChartOptions } from '@/app/(dashboard)/dashboards/widgets/ChartOptionsBuilder';
 import { useUiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
 const ChartRenderer = nextDynamic(
   () => import('@/app/embedded/chart/[slug]/components/ChartRenderer'),
@@ -83,7 +84,7 @@ function EmbedChartView({ slug, session }: { slug: string; session: EmbedSession
         setChart(data);
         notifyEmbedReady({ kind: 'chart', slug, chartId: data.id });
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'Failed to load chart';
+        const message = plainError(err, 'Failed to load chart');
         setError(message);
         notifyEmbedError(message, 'chart_load_failed');
       } finally {

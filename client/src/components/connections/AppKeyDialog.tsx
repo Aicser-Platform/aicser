@@ -17,6 +17,7 @@ import { Label } from '@/components/aicser-ui/label';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Textarea } from '@/components/aicser-ui/textarea';
 import { fetchApi } from '@/utils/api';
+import { plainError } from '@/lib/ui/plainError';
 
 interface KeyField {
   key: string;
@@ -52,7 +53,7 @@ export function AppKeyDialog({ app, onClose, onConnected }: { app: CatalogApp; o
       .catch((e: unknown) => {
         if (!live) return;
         setForms([]);
-        setError(e instanceof Error ? e.message : t('connect_failed'));
+        setError(plainError(e, t('connect_failed')));
       });
     return () => {
       live = false;
@@ -72,7 +73,7 @@ export function AppKeyDialog({ app, onClose, onConnected }: { app: CatalogApp; o
       await fetchApi(`${path}/connect`, { method: 'POST', body: JSON.stringify({ kind: form.kind, values: mine }) });
       onConnected();
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('connect_failed'));
+      setError(plainError(e, t('connect_failed')));
     } finally {
       setBusy(false);
     }

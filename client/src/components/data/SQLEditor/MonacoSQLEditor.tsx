@@ -185,6 +185,7 @@ import {
   type QueryEditorImportPayload,
 } from '@/utils/queryEditorBridge';
 import { UiText, useUiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
 const DEFAULT_SQL_SNIPPET = `SELECT * FROM data LIMIT ${DEFAULT_QUERY_LIMIT};`;
 const MIN_EDITOR_HEIGHT = 100;
@@ -2199,7 +2200,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
       });
       router.push(`/sheets/${id}`);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('open_as_sheet_failed'));
+      message.error(plainError(err, t('open_as_sheet_failed')));
     }
   };
 
@@ -2254,7 +2255,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('export_parquet_failed'));
+      message.error(plainError(err, t('export_parquet_failed')));
     }
   };
 
@@ -2874,6 +2875,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
     } catch (error) {
       // Swallow abort errors — user intentionally cancelled
       if (error instanceof DOMException && error.name === 'AbortError') return;
+      // The database's own words: whoever writes SQL needs them to fix the query.
       const errorMessage = error instanceof Error ? error.message : 'Query execution failed';
       setExecutionStatus('Query failed');
       setSelectedEngine('unknown');
@@ -2992,7 +2994,7 @@ const MonacoSQLEditor: React.FC<MonacoSQLEditorProps> = ({
           editorInsertRef.current?.insertTextAtCursor(`\n${sql}\n`);
         }
       } catch (err) {
-        message.error(err instanceof Error ? err.message : String(err));
+        message.error(plainError(err));
       }
     },
     [sqlQuery, activeQueryKey],

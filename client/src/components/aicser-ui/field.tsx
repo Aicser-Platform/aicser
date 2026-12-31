@@ -4,6 +4,7 @@ import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/ui/utils';
 import { Label } from './label';
+import { plainError } from '@/lib/ui/plainError';
 
 /* The desktop's shadcn Field (form rows: label, control, description, error) in Tailwind 3. */
 
@@ -99,7 +100,7 @@ function FieldError({
     if (unique.length === 1) return unique[0]?.message;
     return (
       <ul className="ml-4 flex list-disc flex-col gap-1">
-        {unique.map((error) => error?.message && <li key={error.message}>{error.message}</li>)}
+        {unique.map((error) => error?.message && <li key={plainError(error)}>{plainError(error)}</li>)}
       </ul>
     );
   }, [children, errors]);

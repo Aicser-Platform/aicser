@@ -58,6 +58,7 @@ import { Permission, usePermissions } from '@/hooks/usePermissions';
 import type { KnowledgeDocument, KnowledgeLibrary } from '@/api/knowledge';
 import { dialog } from '@/lib/ui/dialog';
 import { UiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
 // External connector sync (SharePoint/Confluence) — lives here, not in the chat
 // data-source panel, since it's a per-library management action like upload/
@@ -132,7 +133,7 @@ const ConnectorSyncPanel: React.FC<{ dataSourceId: string | null; canManage: boo
         count != null ? t('connector_sync_done', { count }) : t('connector_sync_started')
       );
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('connector_sync_failed'));
+      message.error(plainError(e, t('connector_sync_failed')));
     } finally {
       setSyncLoading(false);
     }

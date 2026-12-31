@@ -41,6 +41,7 @@ import { tPrep as t } from '@/lib/prep/i18n';
 import { z } from 'zod';
 import { Tag } from './controls';
 import { RecipeActions } from './RecipeActions';
+import { plainError } from '@/lib/ui/plainError';
 
 export function RecipeStatus({ recipe }: { recipe: Pick<Recipe, 'status' | 'version'> }) {
   return recipe.status === 'published' ? (
@@ -188,7 +189,7 @@ function NewRecipeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
                       </NativeSelectOption>
                     ))}
                   </NativeSelect>
-                  {tables.error && <p className="text-sm text-destructive">{tables.error.message}</p>}
+                  {tables.error && <p className="text-sm text-destructive">{plainError(tables.error)}</p>}
                   {fieldState.error && <FieldError errors={[fieldState.error]} />}
                 </Field>
               )}

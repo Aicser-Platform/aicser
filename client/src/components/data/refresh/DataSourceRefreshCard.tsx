@@ -15,6 +15,7 @@ import { Switch } from '@/components/aicser-ui/switch';
 import { ScheduleButton } from '@/components/schedule/ScheduleButton';
 import type { ScheduleRule } from '@/lib/schedule/rule';
 import { notify } from '@/lib/ui/notify';
+import { plainError } from '@/lib/ui/plainError';
 
 const POLL_MS = 4000;
 /** Days, saved when the field is left (empty: no window). */
@@ -53,7 +54,7 @@ export function DataSourceRefreshCard({ dataSourceId }: { dataSourceId: string }
     refetchInterval: (q) => (q.state.data?.status === 'running' ? POLL_MS : false),
   });
   const info = query.data;
-  const fail = (e: unknown) => notify.error(e instanceof Error ? e.message : String(e));
+  const fail = (e: unknown) => notify.error(plainError(e));
 
   const save = useMutation({
     mutationFn: (patch: Partial<{ rule: ScheduleRule | null; window_days: number | null; notify: boolean }>) => {

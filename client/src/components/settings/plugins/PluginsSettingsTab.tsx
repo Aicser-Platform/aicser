@@ -14,6 +14,7 @@ import type { PluginStateItem } from '@/services/pluginService';
 import { PluginCard } from './PluginCard';
 import { PluginConfirmModal } from './PluginConfirmModal';
 import { UiText, useUiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
 export interface PluginsSettingsTabProps {
   onSetAction?: (node: React.ReactNode) => void;
@@ -87,7 +88,7 @@ export const PluginsSettingsTab: React.FC<PluginsSettingsTabProps> = () => {
     return (
       <AicserUi>
         <Alert variant="destructive" title={uiText("Could not load plug-ins")}>
-          {error instanceof Error ? error.message : 'Unexpected error'}
+          {plainError(error, 'Unexpected error')}
         </Alert>
       </AicserUi>
     );

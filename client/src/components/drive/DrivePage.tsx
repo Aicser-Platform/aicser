@@ -74,11 +74,12 @@ import {
 import { DriveBin } from './DriveBin';
 import { useDrive } from './useDrive';
 import { openRecorder } from '@/recorder/open';
+import { plainError } from '@/lib/ui/plainError';
 
 type View = 'home' | 'files' | 'shared' | 'bin' | DriveCategory;
 type Layout = 'grid' | 'list';
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const message = (e: unknown) => (plainError(e));
 const LAYOUT_KEY = 'aicser:drive:layout';
 const readLayout = (): Layout => {
   try {

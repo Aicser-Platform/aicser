@@ -20,6 +20,7 @@ import { Checkbox } from '@/components/aicser-ui/checkbox';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Switch } from '@/components/aicser-ui/switch';
 import { notify } from '@/lib/ui/notify';
+import { plainError } from '@/lib/ui/plainError';
 
 const POLL_MS = 3000;
 /** A connection just made: the pass is queued a moment later, so wait for it rather than say "not checked". */
@@ -73,7 +74,7 @@ export function DataUnderstandingCard({ dataSourceId, justAdded = false, onOpenM
     },
   });
   const refresh = () => qc.invalidateQueries({ queryKey: understandingKey(dataSourceId) });
-  const fail = (e: unknown) => notify.error(e instanceof Error ? e.message : String(e));
+  const fail = (e: unknown) => notify.error(plainError(e));
 
   const run = useMutation({ mutationFn: () => runUnderstanding(dataSourceId), onSuccess: refresh, onError: fail });
   const accept = useMutation({

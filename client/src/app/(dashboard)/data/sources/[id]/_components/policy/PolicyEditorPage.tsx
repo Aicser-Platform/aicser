@@ -20,6 +20,7 @@ import { PreviewPanel } from './PreviewPanel';
 import { usePolicyForm } from './usePolicyForm';
 import styles from './PolicyEditorPage.module.css';
 import { dialog } from '@/lib/ui/dialog';
+import { plainError } from '@/lib/ui/plainError';
 
 const PolicyEditorFrame: React.FC<{
   children: React.ReactNode;
@@ -95,7 +96,7 @@ export const PolicyEditorPage: React.FC<{ dataSourceId: string; policyId?: strin
       message.success(policy ? t('data_source_rls_policy_updated') : t('data_source_rls_policy_created'));
       goBack();
     } catch (error) {
-      message.error(error instanceof Error ? error.message : t('data_source_rls_policy_save_failed'));
+      message.error(plainError(error, t('data_source_rls_policy_save_failed')));
     }
   };
 

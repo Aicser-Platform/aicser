@@ -36,6 +36,7 @@ import {
   type SchemaFieldColumn,
   type SchemaFieldTable,
 } from '@/utils/schemaFieldHelpers';
+import { plainError } from '@/lib/ui/plainError';
 
 type PreviewState = {
   status: 'idle' | 'loading' | 'success' | 'error';
@@ -85,7 +86,7 @@ export const DataSourceSchemaTab: React.FC<{ dataSourceId: string }> = ({ dataSo
         (await createRecipe({ name: `${table} (clean)`, data_source_id: dataSourceId, table, project_id: projectId }));
       router.push(`/prepare/${encodeURIComponent(recipe.id)}`);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : String(err));
+      message.error(plainError(err));
       setPreparing(null);
     }
   };
@@ -96,7 +97,7 @@ export const DataSourceSchemaTab: React.FC<{ dataSourceId: string }> = ({ dataSo
       await updateDataSourceBusinessMetadata(dataSourceId, { column_roles: { ...(businessMetadata.column_roles || {}), [key]: role } });
       await queryClient.invalidateQueries({ queryKey: dataSourceKeys.schema(dataSourceId) });
     } catch (err) {
-      message.error(err instanceof Error ? err.message : String(err));
+      message.error(plainError(err));
     } finally {
       setSavingRoleKey(null);
     }
@@ -124,7 +125,7 @@ export const DataSourceSchemaTab: React.FC<{ dataSourceId: string }> = ({ dataSo
         return next;
       });
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('description_save_failed'));
+      message.error(plainError(err, t('description_save_failed')));
     } finally {
       setSavingDescKey(null);
     }
@@ -165,7 +166,7 @@ export const DataSourceSchemaTab: React.FC<{ dataSourceId: string }> = ({ dataSo
     } catch (err) {
       setPreviews((prev) => ({
         ...prev,
-        [table.id]: { status: 'error', error: err instanceof Error ? err.message : t('preview_data_error') },
+        [table.id]: { status: 'error', error: plainError(err, t('preview_data_error')) },
       }));
     }
   };

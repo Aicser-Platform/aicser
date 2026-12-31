@@ -143,10 +143,11 @@ import { LiveValue } from '@/lib/live/value';
 import { rebase } from '@/lib/live/json';
 import { LivePeers } from '@/components/live/LivePeers';
 import { UiText, useUiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
 const SLIDE_SYNC = { textKeys: new Set(['text', 'notes']), listKeys: new Set(['slides', 'elements']) };
 
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const message = (error: unknown) => (plainError(error));
 const FONT_SIZES = [10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44, 54, 60, 72, 96];
 
 /** The Slides editor: thumbnails, the slide canvas, toolbar, speaker notes, present full screen, .pptx export. */
@@ -168,7 +169,7 @@ export function PresentationEditor({ presentationId }: Readonly<{ presentationId
   if (item.state.status === 'error') {
     return (
       <div role="alert" className="flex flex-col items-start gap-2 p-6 text-sm">
-        <UiText s="The presentation could not be opened:" /> {item.state.error.message}
+        <UiText s="The presentation could not be opened:" /> {plainError(item.state.error)}
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={item.reload}>
             <UiText s="Retry" />
@@ -1051,7 +1052,7 @@ function LoadedEditor({
                     if (themeId === BRAND_THEME_ID) {
                       void loadBrandTheme().then(
                         (brand) => update((b) => ({ ...b, themeId, brand })),
-                        (e: unknown) => toast.error(e instanceof Error ? e.message : String(e))
+                        (e: unknown) => toast.error(plainError(e))
                       );
                     } else {
                       update((b) => ({ ...b, themeId }));

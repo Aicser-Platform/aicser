@@ -13,6 +13,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-
 import { RadioGroup, RadioGroupItem } from '@/components/aicser-ui/radio-group';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Textarea } from '@/components/aicser-ui/textarea';
+import { plainError } from '@/lib/ui/plainError';
 
 export interface DatabaseConnection {
     type: string;
@@ -147,7 +148,7 @@ const DatabaseConnector: React.FC<DatabaseConnectorProps> = ({
                 message.error(t('connection_test_failed'));
             }
         } catch (error) {
-            message.error(error instanceof Error ? error.message : t('fill_required_fields'));
+            message.error(plainError(error, t('fill_required_fields')));
         } finally {
             setTesting(false);
         }
@@ -162,7 +163,7 @@ const DatabaseConnector: React.FC<DatabaseConnectorProps> = ({
             setErrors({});
             message.success(t('connection_created_success'));
         } catch (error) {
-            message.error(error instanceof Error ? error.message : t('fill_required_fields'));
+            message.error(plainError(error, t('fill_required_fields')));
         } finally {
             setConnecting(false);
         }

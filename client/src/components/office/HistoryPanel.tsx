@@ -11,6 +11,7 @@ import { Empty } from '@/components/aicser-ui/empty';
 import { Input } from '@/components/aicser-ui/input';
 import { Skeleton } from '@/components/aicser-ui/skeleton';
 import { fetchApi } from '@/utils/api';
+import { plainError } from '@/lib/ui/plainError';
 
 interface Version {
   id: string;
@@ -39,7 +40,7 @@ export function HistoryPanel({ fileId, canEdit, before, preview, onRestored, onC
   const [shown, setShown] = useState<Version | null>(null);
   const body = useQuery({ queryKey: [...key, shown?.id], enabled: shown !== null, queryFn: () => fetchApi<{ body: Record<string, unknown> }>(`/api/office-files/${fileId}/versions/${shown!.id}`) });
   const [name, setName] = useState('');
-  const fail = (e: unknown) => toast.error(e instanceof Error ? e.message : String(e));
+  const fail = (e: unknown) => toast.error(plainError(e));
 
   const keep = async () => {
     try {

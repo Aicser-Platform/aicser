@@ -6,6 +6,7 @@ import { AicserUi } from '@/components/aicser-ui/scope';
 import { Switch } from '@/components/aicser-ui/switch';
 import { notify } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
+import { plainError } from '@/lib/ui/plainError';
 
 function toBytes(base64: string): Uint8Array<ArrayBuffer> {
   const clean = (base64 + '='.repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/');
@@ -60,7 +61,7 @@ export function PushToggle() {
         setOn(false);
       }
     } catch (e) {
-      const raw = e instanceof Error ? e.message : '';
+      const raw = plainError(e, '');
       message.error(/push service/i.test(raw) ? t('push_service_error') : (raw || t('push_failed')));
     } finally {
       setBusy(false);

@@ -26,6 +26,7 @@ import { Stat } from '@/components/aicser-ui/description-list';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
 import { fetchApi } from '@/utils/api';
 import { useProjectStore } from '@/stores/useProjectStore';
+import { plainError } from '@/lib/ui/plainError';
 
 type Person = {
   user_id: string; name: string | null; email: string; org_role: string | null; projects: number; source_grants: number;
@@ -57,7 +58,7 @@ function ReviewSignOff({ last, onDone }: { last: NonNullable<Review['last_review
       setOpen(false);
       onDone();
     } catch (err) {
-      notify.error(err instanceof Error ? err.message : String(err));
+      notify.error(plainError(err));
     }
     setSaving(false);
   };
@@ -142,7 +143,7 @@ function WhyAccess({ people }: { people: Person[] }) {
     setBusy(true);
     try {
       setOut(await fetchApi<Why>(`/api/governance/why?kind=${item.kind}&resource_id=${item.id}&person_id=${encodeURIComponent(person)}`));
-    } catch (e) { notify.error(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    } catch (e) { notify.error(plainError(e)); } finally { setBusy(false); }
   };
   return (
     <section className="flex flex-col gap-2">

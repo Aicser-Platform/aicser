@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { createRecipe, type PrepStep } from '@/api/prep';
 import { useProjectStore } from '@/stores/useProjectStore';
 import { fetchApi } from '@/utils/api';
+import { plainError } from '@/lib/ui/plainError';
 
 type Readiness = {
   needs_prep: boolean;
@@ -59,7 +60,7 @@ export function UploadReadinessWatcher() {
             });
             router.push(`/prepare/${recipe.id}`);
           } catch (e) {
-            toast.error(e instanceof Error ? e.message : String(e));
+            toast.error(plainError(e));
           }
         };
         toast(t('readiness_title', { name: source!.name || result.table }), {

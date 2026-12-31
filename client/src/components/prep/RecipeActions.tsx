@@ -24,8 +24,9 @@ import {
 } from '@/components/aicser-ui/dropdown-menu';
 import { Input } from '@/components/aicser-ui/input';
 import { tPrep as t } from '@/lib/prep/i18n';
+import { plainError } from '@/lib/ui/plainError';
 
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const message = (error: unknown) => (plainError(error));
 
 /** Rename, duplicate and delete for a recipe: the same menu on the list and on the recipe page. */
 export function RecipeActions({

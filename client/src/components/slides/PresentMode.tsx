@@ -13,6 +13,7 @@ import { SLIDE_HEIGHT, SLIDE_WIDTH, buildSteps, slideTitle, type Slide, type Sli
 import { QrCode } from './QrCode';
 import { SlideView } from './SlideView';
 import { UiText, useUiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
 /** How often the presenting browser asks for the phone's presses. */
 const REMOTE_POLL_MS = 700;
@@ -168,7 +169,7 @@ export function PresentMode({
       (error: unknown) =>
         setRemote({
           status: 'failed',
-          message: `The phone remote couldn't start: ${error instanceof Error ? error.message : String(error)}`,
+          message: `The phone remote couldn't start: ${plainError(error)}`,
         })
     );
   };
