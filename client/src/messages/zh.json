@@ -22314,7 +22314,7 @@
     "empty_company": "这里还没有工作。为公司目标给助手或某个人分派任务。",
     "empty_mine": "没有待办。你执行或负责的任务分派、AI 任务和项目任务会显示在这里。",
     "coming_up": "即将运行的例行任务 · {n}",
-    "my_work_tab": "我的工作",
+    "my_work_tab": "看板",
     "all_ai_tasks": "全部 AI 任务",
     "back_to_board": "返回看板",
     "scope": "谁的工作",
