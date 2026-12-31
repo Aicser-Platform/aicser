@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from types import SimpleNamespace
 
 import pytest
+from datetime import datetime, timedelta, timezone
 
 from src.modules.notifications import digest as D
 
@@ -24,7 +25,7 @@ def world(monkeypatch):
 
     class _Db:
         async def execute(self, *_a, **_k):
-            return _Rows([(u, f"{u}@example.com") for u in people])
+            return _Rows([(u, f"{u}@example.com", "Asia/Phnom_Penh") for u in people])
 
     @asynccontextmanager
     async def session():
@@ -34,7 +35,7 @@ def world(monkeypatch):
         return people[user_id]
 
     async def inbox(_db, *, user_id, **_k):
-        return [SimpleNamespace(needs_me=True, title=f"Approve {n}", due_at=None) for n in range(waiting[user_id])]
+        return [SimpleNamespace(id=f"{user_id}-{n}", needs_me=True, title=f"Approve {n}", due_at=None) for n in range(waiting[user_id])]
 
     async def email(to, subject, body):
         sent["email"].append((to[0], subject))
@@ -54,7 +55,21 @@ def world(monkeypatch):
         return bool(await chat(user_id, f"{D._things(count)} for you today:\n{lines}"))
 
     monkeypatch.setattr(D, "_to_chat_apps", to_chat)
+    told: dict = {}
+
+    async def worth_it(user_id, topic, fp, **_k):
+        return told.get((user_id, topic)) != fp
+
+    async def noted(user_id, topic, fp, **_k):
+        told[(user_id, topic)] = fp
+
+    monkeypatch.setattr("src.modules.notifications.attention.worth_it", worth_it)
+    monkeypatch.setattr("src.modules.notifications.attention.noted", noted)
+    sent["waiting"] = waiting
     return sent
+
+
+EIGHT_IN_PHNOM_PENH = datetime(2026, 12, 31, 1, 0, tzinfo=timezone.utc)
 
 
 async def _none():
@@ -63,10 +78,15 @@ async def _none():
 
 @pytest.mark.asyncio
 async def test_only_people_who_turned_it_on_and_have_something_waiting(world):
-    out = await D.send_digests()
+    assert await D.send_digests(now=EIGHT_IN_PHNOM_PENH - timedelta(hours=1)) == {"sent": 0}  # 07:00 their time
+    out = await D.send_digests(now=EIGHT_IN_PHNOM_PENH)
     assert out == {"sent": 2}
     assert world["email"] == [("u1@example.com", "2 things wait for you in Aicser")]  # u2 turned email off
     assert world["chat"] == [("u1", "2 things wait for you today:"), ("u2", "1 thing waits for you today:")]
+    # The next morning nothing is new: nothing is sent. A new item sends it again.
+    assert await D.send_digests(now=EIGHT_IN_PHNOM_PENH + timedelta(days=1)) == {"sent": 0}
+    world["waiting"]["u2"] = 2
+    assert await D.send_digests(now=EIGHT_IN_PHNOM_PENH + timedelta(days=1)) == {"sent": 1}
 
 
 @pytest.mark.asyncio
