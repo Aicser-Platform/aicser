@@ -145,7 +145,9 @@
 
 .code-copy-btn {
     margin-left: auto;
-    padding: 0.25rem 0.6rem;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3rem;
     font-size: 0.75rem;
     font-weight: 500;
     color: #c9d1d9;
@@ -154,6 +156,11 @@
     border-radius: 6px;
     cursor: pointer;
     font-family: inherit;
+}
+
+.code-copy-btn svg {
+    width: 14px;
+    height: 14px;
 }
 
 .code-copy-btn:hover {
@@ -511,6 +518,75 @@
     margin: 0 0 0.4em;
     text-transform: uppercase;
     letter-spacing: 0.05em;
+}
+
+/* Diagrams (```mermaid): drawn to fit, scroll when wide; copy and edit sit quietly in the corner. */
+.markdown-content .markdown-diagram-wrap {
+    position: relative;
+    margin: 0.8em 0;
+}
+
+.markdown-content .markdown-diagram-wrap > .markdown-diagram {
+    margin: 0;
+}
+
+.markdown-content .markdown-diagram-actions {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 1;
+    display: flex;
+    gap: 2px;
+    opacity: 0.55;
+    transition: opacity 0.15s ease;
+}
+
+.markdown-content .markdown-diagram-wrap:hover .markdown-diagram-actions,
+.markdown-content .markdown-diagram-actions:focus-within {
+    opacity: 1;
+}
+
+.markdown-content .markdown-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    color: var(--color-text-secondary);
+    background: var(--color-bg-container);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.markdown-content .markdown-icon-btn:hover {
+    color: var(--color-text-primary, currentColor);
+}
+
+.markdown-content .markdown-icon-btn:focus-visible {
+    outline: 2px solid var(--ring, #58a6ff);
+    outline-offset: 1px;
+}
+
+.markdown-content .markdown-icon-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+.markdown-content .markdown-diagram-source {
+    display: block;
+    width: 100%;
+    margin-top: 0.5em;
+    padding: 0.5em 0.6em;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    color: inherit;
+    background: var(--color-bg-elevated);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    resize: vertical;
 }
 
 /* Diagrams (```mermaid): drawn to fit, scroll when wide. */
