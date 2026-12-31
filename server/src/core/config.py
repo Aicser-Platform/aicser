@@ -266,6 +266,12 @@ class Settings(BaseSettings):
     TELEGRAM_WEBHOOK_URL: str = os.getenv("TELEGRAM_WEBHOOK_URL", "")
     # Local development: fetch messages from Telegram instead of a webhook (telegram/webhook.py). One server process only.
     TELEGRAM_POLLING: bool = os.getenv("TELEGRAM_POLLING", "").strip().lower() in ("1", "true", "yes", "on")
+
+    @field_validator("TELEGRAM_POLLING", mode="before")
+    @classmethod
+    def _polling_switch(cls, value):
+        # Compose passes an unset switch as "" (``${TELEGRAM_POLLING:-}``): that is off, not an error at start.
+        return str(value).strip().lower() in ("1", "true", "yes", "on") if isinstance(value, str) else bool(value)
     TELEGRAM_BOT_USERNAME: str = os.getenv("TELEGRAM_BOT_USERNAME", "")
     TELEGRAM_MARKET_BOT_TOKEN: str = os.getenv("TELEGRAM_MARKET_BOT_TOKEN", "")
     TELEGRAM_MARKET_BOT_USERNAME: str = os.getenv("TELEGRAM_MARKET_BOT_USERNAME", "")
