@@ -21203,7 +21203,12 @@
       "in_progress": "{n} in Arbeit",
       "not_measured_yet": "{metric}: noch nicht gemessen",
       "measured_change": "{metric}: {change}",
-      "results_note": "Eine gemessene Veränderung ist, was die Kennzahl nach der Arbeit tat, kein Beweis, dass die Arbeit sie verursacht hat."
+      "results_note": "Eine gemessene Veränderung ist, was die Kennzahl nach der Arbeit tat, kein Beweis, dass die Arbeit sie verursacht hat.",
+      "cancel_hint": "Sie endet hier und bleibt im Verlauf. Eine KI-Aufgabe, die noch daran arbeitet, stoppt ebenfalls.",
+      "cancel_note": "Warum (optional)",
+      "cancel_work": "Arbeit abbrechen",
+      "keep_it": "Behalten",
+      "me": "Ich"
     },
     "tab_results": "Ergebnisse",
     "tab_review": "Wochenrückblick",
@@ -22311,7 +22316,13 @@
     "coming_up": "Anstehende Routinen · {n}",
     "my_work_tab": "Meine Arbeit",
     "all_ai_tasks": "Alle KI-Aufgaben",
-    "back_to_board": "Zurück zum Board"
+    "back_to_board": "Zurück zum Board",
+    "scope": "Wessen Arbeit",
+    "scope_mine": "Meine",
+    "scope_company": "Unternehmen",
+    "new_work": "Neu",
+    "act_cancel": "Arbeit abbrechen",
+    "done_cancel": "Abgebrochen"
   },
   "pager": {
     "label": "Seiten",

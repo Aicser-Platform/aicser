@@ -21203,7 +21203,12 @@
       "in_progress": "{n} 个进行中",
       "not_measured_yet": "{metric}：尚未测量",
       "measured_change": "{metric}：{change}",
-      "results_note": "测得的变化是指标在工作之后的变动，并不证明是工作导致的。"
+      "results_note": "测得的变化是指标在工作之后的变动，并不证明是工作导致的。",
+      "cancel_hint": "工作到此为止，并保留在历史中。仍在进行的 AI 任务也会停止。",
+      "cancel_note": "原因（可选）",
+      "cancel_work": "取消工作",
+      "keep_it": "保留",
+      "me": "我"
     },
     "tab_results": "成果",
     "tab_review": "每周回顾",
@@ -22311,7 +22316,13 @@
     "coming_up": "即将运行的例行任务 · {n}",
     "my_work_tab": "我的工作",
     "all_ai_tasks": "全部 AI 任务",
-    "back_to_board": "返回看板"
+    "back_to_board": "返回看板",
+    "scope": "谁的工作",
+    "scope_mine": "我的",
+    "scope_company": "公司",
+    "new_work": "新建",
+    "act_cancel": "取消工作",
+    "done_cancel": "已取消"
   },
   "pager": {
     "label": "页码",

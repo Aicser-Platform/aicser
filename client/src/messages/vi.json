@@ -21203,7 +21203,12 @@
       "in_progress": "{n} đang làm",
       "not_measured_yet": "{metric}: chưa đo",
       "measured_change": "{metric}: {change}",
-      "results_note": "Thay đổi đo được là chỉ số đã biến động sau công việc, không chứng minh công việc gây ra nó."
+      "results_note": "Thay đổi đo được là chỉ số đã biến động sau công việc, không chứng minh công việc gây ra nó.",
+      "cancel_hint": "Việc dừng tại đây và vẫn nằm trong lịch sử. Tác vụ AI còn đang làm cũng dừng.",
+      "cancel_note": "Lý do (không bắt buộc)",
+      "cancel_work": "Hủy việc",
+      "keep_it": "Giữ lại",
+      "me": "Tôi"
     },
     "tab_results": "Kết quả",
     "tab_review": "Đánh giá tuần",
@@ -22311,7 +22316,13 @@
     "coming_up": "Việc định kỳ sắp tới · {n}",
     "my_work_tab": "Việc của tôi",
     "all_ai_tasks": "Tất cả tác vụ AI",
-    "back_to_board": "Quay lại bảng"
+    "back_to_board": "Quay lại bảng",
+    "scope": "Việc của ai",
+    "scope_mine": "Của tôi",
+    "scope_company": "Công ty",
+    "new_work": "Mới",
+    "act_cancel": "Hủy việc",
+    "done_cancel": "Đã hủy"
   },
   "pager": {
     "label": "Trang",

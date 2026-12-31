@@ -21203,7 +21203,12 @@
       "in_progress": "{n} berjalan",
       "not_measured_yet": "{metric}: belum diukur",
       "measured_change": "{metric}: {change}",
-      "results_note": "Perubahan terukur adalah gerak metrik setelah pekerjaan, bukan bukti pekerjaan itu penyebabnya."
+      "results_note": "Perubahan terukur adalah gerak metrik setelah pekerjaan, bukan bukti pekerjaan itu penyebabnya.",
+      "cancel_hint": "Berhenti di sini dan tetap ada di riwayat. Tugas AI yang masih mengerjakannya juga berhenti.",
+      "cancel_note": "Alasan (opsional)",
+      "cancel_work": "Batalkan pekerjaan",
+      "keep_it": "Pertahankan",
+      "me": "Saya"
     },
     "tab_results": "Hasil",
     "tab_review": "Tinjauan mingguan",
@@ -22311,7 +22316,13 @@
     "coming_up": "Rutinitas mendatang · {n}",
     "my_work_tab": "Pekerjaan saya",
     "all_ai_tasks": "Semua tugas AI",
-    "back_to_board": "Kembali ke papan"
+    "back_to_board": "Kembali ke papan",
+    "scope": "Pekerjaan siapa",
+    "scope_mine": "Milik saya",
+    "scope_company": "Perusahaan",
+    "new_work": "Baru",
+    "act_cancel": "Batalkan pekerjaan",
+    "done_cancel": "Dibatalkan"
   },
   "pager": {
     "label": "Halaman",

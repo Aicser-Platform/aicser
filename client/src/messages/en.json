@@ -21203,7 +21203,12 @@
       "in_progress": "{n} in progress",
       "not_measured_yet": "{metric}: not measured yet",
       "measured_change": "{metric}: {change}",
-      "results_note": "A measured change is what the metric did after the work, not proof the work caused it."
+      "results_note": "A measured change is what the metric did after the work, not proof the work caused it.",
+      "cancel_hint": "It stops here and stays in the history. Any AI task still working on it stops too.",
+      "cancel_note": "Why (optional)",
+      "cancel_work": "Cancel work",
+      "keep_it": "Keep it",
+      "me": "Me"
     },
     "tab_results": "Results",
     "tab_review": "Weekly review",
@@ -22311,7 +22316,13 @@
     "coming_up": "Routines coming up · {n}",
     "my_work_tab": "My work",
     "all_ai_tasks": "All AI tasks",
-    "back_to_board": "Back to the board"
+    "back_to_board": "Back to the board",
+    "scope": "Whose work",
+    "scope_mine": "Mine",
+    "scope_company": "Company",
+    "new_work": "New",
+    "act_cancel": "Cancel work",
+    "done_cancel": "Cancelled"
   },
   "pager": {
     "label": "Pages",

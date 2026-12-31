@@ -21203,7 +21203,12 @@
       "in_progress": "{n} en curso",
       "not_measured_yet": "{metric}: aún sin medir",
       "measured_change": "{metric}: {change}",
-      "results_note": "Un cambio medido es lo que hizo la métrica tras el trabajo, no prueba de que el trabajo lo causara."
+      "results_note": "Un cambio medido es lo que hizo la métrica tras el trabajo, no prueba de que el trabajo lo causara.",
+      "cancel_hint": "Se detiene aquí y queda en el historial. Cualquier tarea de IA que siga en ella también se detiene.",
+      "cancel_note": "Por qué (opcional)",
+      "cancel_work": "Cancelar trabajo",
+      "keep_it": "Mantener",
+      "me": "Yo"
     },
     "tab_results": "Resultados",
     "tab_review": "Revisión semanal",
@@ -22311,7 +22316,13 @@
     "coming_up": "Rutinas próximas · {n}",
     "my_work_tab": "Mi trabajo",
     "all_ai_tasks": "Todas las tareas de IA",
-    "back_to_board": "Volver al tablero"
+    "back_to_board": "Volver al tablero",
+    "scope": "De quién es el trabajo",
+    "scope_mine": "Mío",
+    "scope_company": "Empresa",
+    "new_work": "Nuevo",
+    "act_cancel": "Cancelar trabajo",
+    "done_cancel": "Cancelado"
   },
   "pager": {
     "label": "Páginas",

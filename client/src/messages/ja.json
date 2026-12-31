@@ -21203,7 +21203,12 @@
       "in_progress": "{n} 件進行中",
       "not_measured_yet": "{metric}: 未測定",
       "measured_change": "{metric}: {change}",
-      "results_note": "測定された変化は、仕事の後に指標がどう動いたかであり、仕事が原因である証明ではありません。"
+      "results_note": "測定された変化は、仕事の後に指標がどう動いたかであり、仕事が原因である証明ではありません。",
+      "cancel_hint": "ここで終了し、履歴に残ります。作業中のAIタスクも停止します。",
+      "cancel_note": "理由（任意）",
+      "cancel_work": "作業を取り消す",
+      "keep_it": "残す",
+      "me": "自分"
     },
     "tab_results": "成果",
     "tab_review": "週次レビュー",
@@ -22311,7 +22316,13 @@
     "coming_up": "予定の定常業務 · {n}",
     "my_work_tab": "自分の仕事",
     "all_ai_tasks": "すべてのAIタスク",
-    "back_to_board": "ボードに戻る"
+    "back_to_board": "ボードに戻る",
+    "scope": "誰の仕事",
+    "scope_mine": "自分",
+    "scope_company": "会社",
+    "new_work": "新規",
+    "act_cancel": "作業を取り消す",
+    "done_cancel": "取り消しました"
   },
   "pager": {
     "label": "ページ",
