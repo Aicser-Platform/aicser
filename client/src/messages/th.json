@@ -22328,7 +22328,22 @@
     "scope_company": "บริษัท",
     "new_work": "ใหม่",
     "act_cancel": "ยกเลิกงาน",
-    "done_cancel": "ยกเลิกแล้ว"
+    "done_cancel": "ยกเลิกแล้ว",
+    "find": "ค้นหางาน",
+    "who": "ใคร",
+    "everyone": "ทุกคน",
+    "as_assistant": "{name} (ผู้ช่วย)",
+    "n_of_m": "{n} จาก {m}",
+    "clear": "ล้าง",
+    "none_match": "ไม่มีที่ตรงกัน",
+    "no_match": "ไม่มีงานที่ตรงกัน",
+    "fold_done": "พับเสร็จแล้ว",
+    "show_done": "แสดงเสร็จแล้ว",
+    "add_work": "เพิ่มงาน",
+    "add_label": "งานใหม่สำหรับฉัน",
+    "add_placeholder": "ต้องทำอะไร?",
+    "add": "เพิ่ม",
+    "add_hint": "สำหรับคุณ · Enter เพิ่ม, Esc ปิด"
   },
   "pager": {
     "label": "หน้า",

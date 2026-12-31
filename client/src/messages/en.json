@@ -22328,7 +22328,22 @@
     "scope_company": "Company",
     "new_work": "New",
     "act_cancel": "Cancel work",
-    "done_cancel": "Cancelled"
+    "done_cancel": "Cancelled",
+    "find": "Find work",
+    "who": "Who",
+    "everyone": "Everyone",
+    "as_assistant": "{name} (assistant)",
+    "n_of_m": "{n} of {m}",
+    "clear": "Clear",
+    "none_match": "None match",
+    "no_match": "No work matches.",
+    "fold_done": "Fold Done",
+    "show_done": "Show Done",
+    "add_work": "Add work",
+    "add_label": "New work for me",
+    "add_placeholder": "What needs doing?",
+    "add": "Add",
+    "add_hint": "For you · Enter adds, Esc closes"
   },
   "pager": {
     "label": "Pages",

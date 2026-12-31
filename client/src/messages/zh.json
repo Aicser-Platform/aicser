@@ -22328,7 +22328,22 @@
     "scope_company": "公司",
     "new_work": "新建",
     "act_cancel": "取消工作",
-    "done_cancel": "已取消"
+    "done_cancel": "已取消",
+    "find": "查找工作",
+    "who": "负责人",
+    "everyone": "所有人",
+    "as_assistant": "{name}（助手）",
+    "n_of_m": "{m} 项中的 {n} 项",
+    "clear": "清除",
+    "none_match": "没有匹配项",
+    "no_match": "没有匹配的工作。",
+    "fold_done": "折叠已完成",
+    "show_done": "显示已完成",
+    "add_work": "添加工作",
+    "add_label": "给我的新工作",
+    "add_placeholder": "要做什么？",
+    "add": "添加",
+    "add_hint": "给你 · Enter 添加，Esc 关闭"
   },
   "pager": {
     "label": "页码",

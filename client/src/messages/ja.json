@@ -22328,7 +22328,22 @@
     "scope_company": "会社",
     "new_work": "新規",
     "act_cancel": "作業を取り消す",
-    "done_cancel": "取り消しました"
+    "done_cancel": "取り消しました",
+    "find": "仕事を探す",
+    "who": "担当",
+    "everyone": "全員",
+    "as_assistant": "{name}（アシスタント）",
+    "n_of_m": "{m} 件中 {n} 件",
+    "clear": "クリア",
+    "none_match": "該当なし",
+    "no_match": "該当する仕事はありません。",
+    "fold_done": "完了をたたむ",
+    "show_done": "完了を表示",
+    "add_work": "仕事を追加",
+    "add_label": "自分の新しい仕事",
+    "add_placeholder": "何をしますか？",
+    "add": "追加",
+    "add_hint": "自分用 · Enter で追加、Esc で閉じる"
   },
   "pager": {
     "label": "ページ",

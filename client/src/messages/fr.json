@@ -22328,7 +22328,22 @@
     "scope_company": "Entreprise",
     "new_work": "Nouveau",
     "act_cancel": "Annuler le travail",
-    "done_cancel": "Annulé"
+    "done_cancel": "Annulé",
+    "find": "Trouver du travail",
+    "who": "Qui",
+    "everyone": "Tout le monde",
+    "as_assistant": "{name} (assistant)",
+    "n_of_m": "{n} sur {m}",
+    "clear": "Effacer",
+    "none_match": "Aucun résultat",
+    "no_match": "Aucun travail ne correspond.",
+    "fold_done": "Replier Terminé",
+    "show_done": "Afficher Terminé",
+    "add_work": "Ajouter du travail",
+    "add_label": "Nouveau travail pour moi",
+    "add_placeholder": "Que faut-il faire ?",
+    "add": "Ajouter",
+    "add_hint": "Pour vous · Entrée ajoute, Échap ferme"
   },
   "pager": {
     "label": "Pages",

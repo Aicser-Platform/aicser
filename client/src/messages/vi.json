@@ -22328,7 +22328,22 @@
     "scope_company": "Công ty",
     "new_work": "Mới",
     "act_cancel": "Hủy việc",
-    "done_cancel": "Đã hủy"
+    "done_cancel": "Đã hủy",
+    "find": "Tìm việc",
+    "who": "Ai",
+    "everyone": "Mọi người",
+    "as_assistant": "{name} (trợ lý)",
+    "n_of_m": "{n} / {m}",
+    "clear": "Xóa lọc",
+    "none_match": "Không có kết quả",
+    "no_match": "Không có việc nào khớp.",
+    "fold_done": "Thu gọn Đã xong",
+    "show_done": "Hiện Đã xong",
+    "add_work": "Thêm việc",
+    "add_label": "Việc mới cho tôi",
+    "add_placeholder": "Cần làm gì?",
+    "add": "Thêm",
+    "add_hint": "Cho bạn · Enter để thêm, Esc để đóng"
   },
   "pager": {
     "label": "Trang",

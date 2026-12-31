@@ -22328,7 +22328,22 @@
     "scope_company": "Unternehmen",
     "new_work": "Neu",
     "act_cancel": "Arbeit abbrechen",
-    "done_cancel": "Abgebrochen"
+    "done_cancel": "Abgebrochen",
+    "find": "Arbeit finden",
+    "who": "Wer",
+    "everyone": "Alle",
+    "as_assistant": "{name} (Assistent)",
+    "n_of_m": "{n} von {m}",
+    "clear": "Zurücksetzen",
+    "none_match": "Keine Treffer",
+    "no_match": "Keine Arbeit passt.",
+    "fold_done": "Erledigt einklappen",
+    "show_done": "Erledigt zeigen",
+    "add_work": "Arbeit hinzufügen",
+    "add_label": "Neue Arbeit für mich",
+    "add_placeholder": "Was ist zu tun?",
+    "add": "Hinzufügen",
+    "add_hint": "Für dich · Enter fügt hinzu, Esc schließt"
   },
   "pager": {
     "label": "Seiten",

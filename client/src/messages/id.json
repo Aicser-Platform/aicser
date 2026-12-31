@@ -22328,7 +22328,22 @@
     "scope_company": "Perusahaan",
     "new_work": "Baru",
     "act_cancel": "Batalkan pekerjaan",
-    "done_cancel": "Dibatalkan"
+    "done_cancel": "Dibatalkan",
+    "find": "Cari pekerjaan",
+    "who": "Siapa",
+    "everyone": "Semua orang",
+    "as_assistant": "{name} (asisten)",
+    "n_of_m": "{n} dari {m}",
+    "clear": "Hapus",
+    "none_match": "Tidak ada yang cocok",
+    "no_match": "Tidak ada pekerjaan yang cocok.",
+    "fold_done": "Lipat Selesai",
+    "show_done": "Tampilkan Selesai",
+    "add_work": "Tambah pekerjaan",
+    "add_label": "Pekerjaan baru untuk saya",
+    "add_placeholder": "Apa yang perlu dikerjakan?",
+    "add": "Tambah",
+    "add_hint": "Untuk Anda · Enter menambah, Esc menutup"
   },
   "pager": {
     "label": "Halaman",
