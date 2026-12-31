@@ -26,7 +26,6 @@ export const ROUTE_OPEN_KEYS: Record<string, string[]> = {
 export const NAV_ROUTES: Record<string, string> = {
   chat: '/chat',
   agent: '/agent',
-  workflows: '/agent?tab=schedules',
   agents: '/agents',
   company: '/company',
   dashboards: '/dashboards',
@@ -65,7 +64,6 @@ export const NAV_ROUTES: Record<string, string> = {
 export const NAV_LABEL_KEYS: Record<string, string> = {
   chat: 'ai_engine',
   agent: 'agent_tasks',
-  workflows: 'workflows',
   agents: 'ai_agents',
   company: 'company',
   feed: 'feed',
@@ -115,7 +113,6 @@ export const NAV_PARENT_GROUP: Record<string, string> = {
   'ai-decisions': 'sec-analyze',
   apps: 'sec-automate',
   agent: 'sec-automate',
-  workflows: 'sec-automate',
   agents: 'sec-automate',
   alerts: 'sec-automate',
   data: 'sec-data',
@@ -132,7 +129,6 @@ export const NAV_PARENT_GROUP: Record<string, string> = {
 export const NAV_HINT_KEYS: Record<string, string> = {
   chat: 'hint_ask',
   agent: 'hint_agent',
-  workflows: 'hint_workflows',
   agents: 'hint_agents',
   company: 'hint_company',
   feed: 'hint_feed',
@@ -213,15 +209,16 @@ const section = (key: string, children: string[]): NavItemDef => ({
 
 export function buildEnterpriseSidebarItems(showAiNav: boolean): NavItemDef[] {
   // Everyday pages on their own first (Ask, My work, Company, Shared insights; no heading over them), then four homes
-  // and Settings in the footer (docs/STRATEGY.md in the desktop repo): Analyze (answers: dashboards, charts, queries, predictions), Files (Drive, with Docs, Sheets, Slides and
-  // Board inside, and notebooks), Data (connect, prepare, manage) and Automate (the AI team, workflows and mini
-  // systems). Pages hosted as a tab keep an entry of their own only for people without the host (NAV_HOSTS).
+  // in this order: Automate (the AI team, whose tabs hold workflows and alerts, and mini systems), Files (Drive, with
+  // Docs, Sheets, Slides and Board inside, and notebooks), Analyze (dashboards, charts, queries, predictions) and Data
+  // (connect, prepare, manage); Settings in the footer (docs/STRATEGY.md in the desktop repo). Pages hosted as a tab
+  // keep an entry of their own only for people without the host (NAV_HOSTS).
   return [
     ...[...(showAiNav ? ['chat'] : []), 'work', ...(showAiNav ? ['company'] : []), 'feed', 'channels'].map(top),
-    section('sec-analyze', ['dashboards', 'chart-designer', 'query-editor', 'models', ...(showAiNav ? ['ai-decisions'] : [])]),
+    section('sec-automate', [...(showAiNav ? ['agent'] : []), 'alerts', ...(showAiNav ? ['agents'] : []), 'apps']),
     section('sec-files', ['drive', ...fileTools()]),
+    section('sec-analyze', ['dashboards', 'chart-designer', 'query-editor', 'models', ...(showAiNav ? ['ai-decisions'] : [])]),
     section('sec-data', ['data', 'prepare', 'pipelines', 'semantic-layer', 'catalog']),
-    section('sec-automate', [...(showAiNav ? ['agent', 'workflows'] : []), 'alerts', ...(showAiNav ? ['agents'] : []), 'apps']),
   ];
 }
 
@@ -258,14 +255,14 @@ export const MENU_PRESETS: Record<MenuPreset, Record<string, string>> = {
   // Office (Docs, Sheets, Slides) is everyone's in every preset: writing and sharing is everyday work.
   essentials: {
     ...levels('everyone', ['chat', 'work', 'drive', 'dashboards', 'feed', 'docs', 'sheets', 'slides', 'board']),
-    ...levels('builders', ['apps', 'agent', 'workflows', 'alerts', 'agents', 'recordings', ...ANALYZE_KEYS, ...PREDICT_KEYS]),
+    ...levels('builders', ['apps', 'agent', 'alerts', 'agents', 'recordings', ...ANALYZE_KEYS, ...PREDICT_KEYS]),
     ...levels('admins', DATA_KEYS),
   },
   balanced: {
-    ...levels('everyone', ['chat', 'work', 'drive', 'dashboards', 'feed', 'docs', 'sheets', 'slides', 'board', 'apps', 'agent', 'workflows', 'alerts', 'agents', 'recordings']),
+    ...levels('everyone', ['chat', 'work', 'drive', 'dashboards', 'feed', 'docs', 'sheets', 'slides', 'board', 'apps', 'agent', 'alerts', 'agents', 'recordings']),
     ...levels('builders', [...ANALYZE_KEYS, ...PREDICT_KEYS, ...DATA_KEYS]),
   },
-  everything: levels('everyone', ['chat', 'work', 'drive', 'dashboards', 'feed', 'docs', 'sheets', 'slides', 'board', 'apps', 'agent', 'workflows', 'alerts',
+  everything: levels('everyone', ['chat', 'work', 'drive', 'dashboards', 'feed', 'docs', 'sheets', 'slides', 'board', 'apps', 'agent', 'alerts',
     'agents', 'recordings', ...ANALYZE_KEYS, ...PREDICT_KEYS, ...DATA_KEYS]),
 };
 export const MENU_DEFAULT_PRESET: MenuPreset = 'balanced';
@@ -302,7 +299,6 @@ function menuLevelAllows(level: string | undefined, access: NavAccess): boolean 
 /** Sidebar key → plan feature that must be on. Everyday Analyze items stay ungated. */
 export const NAV_FEATURE_GATE: Record<string, string> = {
   agent: 'agent',
-  workflows: 'agent',
   agents: 'agent',
   company: 'agent',
   alerts: 'alerts',
@@ -321,7 +317,6 @@ export const NAV_PERMISSION_GATE: Record<string, string> = {
   // Viewers talk to agents shared with them; Ask and Automations need their own rights.
   chat: 'ai:use',
   agent: 'agent:use',
-  workflows: 'agent:use',
   alerts: 'alert:view',
   catalog: 'catalog:view',
   // Owners and admins; a department's head or project owner opens it too (NavAccess.companyLead).
@@ -367,11 +362,8 @@ export function channelsInsideAsk(items: NavItemDef[]): boolean {
  * doesn't list the host, so nothing is listed twice: alerts and assistants live in the AI team, pipelines in
  * Prepare, semantic models in the Catalog (Metrics), AI decisions in Predictions.
  */
-/** AI team tabs that are Workflows in the sidebar (what runs on its own), as the AI team page splits them. */
-export const WORKFLOW_TABS = ['schedules', 'history', 'saved', 'results', 'answers'];
-
 export const NAV_HOSTS: Record<string, string> = {
-  alerts: 'workflows',
+  alerts: 'agent',
   agents: 'agent',
   pipelines: 'prepare',
   'semantic-layer': 'catalog',
@@ -430,8 +422,8 @@ export function filterSidebarItems(items: NavItemDef[], access?: NavAccess): Nav
 export function buildCommunitySidebarItems(): NavItemDef[] {
   return [
     top('feed'),
-    section('sec-analyze', ['dashboards', 'chart-designer', 'query-editor']),
     section('sec-files', ['drive', ...fileTools()]),
+    section('sec-analyze', ['dashboards', 'chart-designer', 'query-editor']),
     section('sec-data', ['data', 'prepare']),
   ];
 }
@@ -463,7 +455,6 @@ export function selectedKeyForPathname(pathname: string | null, search?: string 
   if (pathname === '/prepare' && search && new URLSearchParams(search).get('tab') === 'pipelines') return 'pipelines';
   if (pathname === '/catalog' && search && new URLSearchParams(search).get('view') === 'metrics') return 'semantic-layer';
   if (pathname === '/agent' && search && new URLSearchParams(search).get('tab') === 'assistants') return 'agents';
-  if (pathname === '/agent' && search && WORKFLOW_TABS.includes(new URLSearchParams(search).get('tab') ?? '')) return 'workflows';
   if (pathname === '/models' && search && new URLSearchParams(search).get('tab') === 'decisions') return 'ai-decisions';
   if (pathname === '/company') return 'company';
   if (pathname === '/agent' || pathname.startsWith('/agent/')) return 'agent';

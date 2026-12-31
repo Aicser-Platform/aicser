@@ -7599,7 +7599,7 @@
     "hint_home": "Was auf dich wartet, Arbeit und Ziele des Unternehmens, was dein Team geteilt hat, und Fragen",
     "hint_ask_home": "Fragen in einfachen Worten, Vorhersagen und KI-Entscheidungen",
     "hint_files": "Drive mit Dokumenten, Tabellen und Folien sowie Code-Notebooks",
-    "hint_automate": "Das KI-Team, Workflows, die von selbst laufen, und Mini-Systeme",
+    "hint_automate": "Das KI-Team (Assistenten, Workflows und Warnungen) und Mini-Systeme",
     "connect": "Verbinden",
     "manage": "Verwalten",
     "query": "Abfrage",
@@ -17163,7 +17163,7 @@
     "mcp_connect_aisam": "Aisam verbinden",
     "mcp_aisam_tip": "Videos, Storyboards und Thumbnails von Aisam. Fügen Sie Ihren Aisam-Zugriffsschlüssel nach „Bearer“ ein. Eine Person genehmigt jedes Storyboard, bevor etwas gerendert wird.",
     "team_title": "KI-Team",
-    "team_subtitle": "Assistenten, die dein Team für eine Aufgabe, Abteilung oder ein Projekt gebaut hat, und die Kollegen und Partner, mit denen sie arbeiten.",
+    "team_subtitle": "Assistenten deines Teams, Workflows, die von selbst laufen, mit Verlauf und Ergebnissen, und die Kollegen und Partner, mit denen sie arbeiten.",
     "tab_assistants": "Assistenten",
     "feedback_thanks": "Danke, notiert.",
     "rate_result": "Ergebnis bewerten",
@@ -17204,9 +17204,7 @@
     "talks_title": "KI-Gespräche",
     "talks_hint": "Erlauben Sie Gespräche zwischen Assistenten in einer Unterhaltung. Jedes Gespräch startet ein Mensch, der es mitliest und stoppen kann.",
     "talks_turns": "Rundenlimit",
-    "talks_turns_hint": "Ein Gespräch endet nach so vielen Runden oder früher, wenn sein Ziel erreicht ist. Bis zu {cap}.",
-    "workflows_title": "Workflows",
-    "workflows_subtitle": "Was von selbst läuft: Zeitpläne und Workflows, Verlauf und Ergebnisse, gespeicherte Aufgaben und wo Assistenten antworten."
+    "talks_turns_hint": "Ein Gespräch endet nach so vielen Runden oder früher, wenn sein Ziel erreicht ist. Bis zu {cap}."
   },
   "billing_seats": {
     "seats_used": "{used} von {capacity} Plätzen belegt",

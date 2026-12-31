@@ -7599,7 +7599,7 @@
     "hint_home": "等你处理的事、公司的工作和目标、团队分享的内容，以及提问",
     "hint_ask_home": "用平常话提问、预测和 AI 决策",
     "hint_files": "云盘（含文档、表格和幻灯片）以及代码笔记本",
-    "hint_automate": "AI 团队、自动运行的工作流和小系统",
+    "hint_automate": "AI 团队（助手、工作流和提醒）和小系统",
     "connect": "连接",
     "manage": "管理",
     "query": "查询",
@@ -17163,7 +17163,7 @@
     "mcp_connect_aisam": "连接 Aisam",
     "mcp_aisam_tip": "获取 Aisam 的视频、分镜和缩略图。在“Bearer”后粘贴 Aisam 访问密钥。每个分镜都需经人工批准后才会开始渲染。",
     "team_title": "AI 团队",
-    "team_subtitle": "团队为某项工作、部门或项目打造的助手，以及与它们合作的同事和伙伴。",
+    "team_subtitle": "团队打造的助手、自动运行的工作流及其历史和结果，以及与它们合作的同事和伙伴。",
     "tab_assistants": "助手",
     "feedback_thanks": "谢谢,已记录。",
     "rate_result": "为此结果评分",
@@ -17204,9 +17204,7 @@
     "talks_title": "AI 对话",
     "talks_hint": "允许在会话中发起助手之间的对话。每次都由人发起，可随时阅读并停止。",
     "talks_turns": "轮数上限",
-    "talks_turns_hint": "对话在达到此轮数后结束，达成目标会更早结束。最多 {cap} 轮。",
-    "workflows_title": "工作流",
-    "workflows_subtitle": "自动运行的内容：计划和工作流、历史和结果、已保存的任务，以及助手在哪里回答。"
+    "talks_turns_hint": "对话在达到此轮数后结束，达成目标会更早结束。最多 {cap} 轮。"
   },
   "billing_seats": {
     "seats_used": "已使用 {used}/{capacity} 个席位",

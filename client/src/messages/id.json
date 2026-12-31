@@ -7599,7 +7599,7 @@
     "hint_home": "Yang menunggu Anda, pekerjaan dan tujuan perusahaan, yang dibagikan tim, dan Tanya",
     "hint_ask_home": "Pertanyaan dengan kata sederhana, prediksi, dan keputusan AI",
     "hint_files": "Drive, berisi dokumen, lembar, dan slide, serta notebook kode",
-    "hint_automate": "Tim AI, alur kerja yang berjalan sendiri, dan sistem mini",
+    "hint_automate": "Tim AI (asisten, alur kerja, dan peringatan) dan sistem mini",
     "connect": "Hubungkan",
     "manage": "Kelola",
     "query": "Kueri",
@@ -17163,7 +17163,7 @@
     "mcp_connect_aisam": "Hubungkan ke Aisam",
     "mcp_aisam_tip": "Video, storyboard, dan thumbnail dari Aisam. Tempelkan kunci akses Aisam setelah “Bearer”. Seseorang harus menyetujui setiap storyboard sebelum proses rendering dimulai.",
     "team_title": "Tim AI",
-    "team_subtitle": "Asisten yang dibuat tim untuk suatu pekerjaan, departemen, atau proyek, serta rekan dan mitra yang bekerja dengannya.",
+    "team_subtitle": "Asisten tim Anda, alur kerja yang berjalan sendiri beserta riwayat dan hasilnya, serta rekan dan mitra yang bekerja dengannya.",
     "tab_assistants": "Asisten",
     "feedback_thanks": "Terima kasih, dicatat.",
     "rate_result": "Nilai hasil ini",
@@ -17204,9 +17204,7 @@
     "talks_title": "Obrolan AI",
     "talks_hint": "Izinkan orang memulai obrolan antarasisten dalam percakapan. Setiap obrolan selalu dimulai seseorang yang membacanya dan bisa menghentikannya.",
     "talks_turns": "Batas giliran",
-    "talks_turns_hint": "Obrolan berakhir setelah giliran ini, atau lebih cepat bila tujuannya tercapai. Hingga {cap}.",
-    "workflows_title": "Alur kerja",
-    "workflows_subtitle": "Yang berjalan sendiri: jadwal dan alur kerja, riwayat dan hasilnya, tugas tersimpan, dan tempat asisten menjawab."
+    "talks_turns_hint": "Obrolan berakhir setelah giliran ini, atau lebih cepat bila tujuannya tercapai. Hingga {cap}."
   },
   "billing_seats": {
     "seats_used": "{used} dari {capacity} kursi terpakai",

@@ -7599,7 +7599,7 @@
     "hint_home": "Ce qui vous attend, le travail et les objectifs de l’entreprise, ce que l’équipe a partagé, et Demander",
     "hint_ask_home": "Questions en mots simples, prédictions et décisions de l’IA",
     "hint_files": "Drive, avec documents, feuilles et présentations, et les notebooks de code",
-    "hint_automate": "L’équipe IA, les workflows qui tournent seuls et les mini-systèmes",
+    "hint_automate": "L’équipe IA (assistants, workflows et alertes) et les mini-systèmes",
     "connect": "Connecter",
     "manage": "Gérer",
     "query": "Requête",
@@ -17163,7 +17163,7 @@
     "mcp_connect_aisam": "Connecter Aisam",
     "mcp_aisam_tip": "Vidéos, storyboards et miniatures depuis Aisam. Collez votre clé d’accès Aisam après « Bearer ». Une personne approuve chaque storyboard avant le rendu.",
     "team_title": "Équipe IA",
-    "team_subtitle": "Les assistants créés par votre équipe pour un métier, un service ou un projet, et les collègues et partenaires avec qui ils travaillent.",
+    "team_subtitle": "Les assistants de votre équipe, les workflows qui tournent seuls avec leur historique et leurs résultats, et les collègues et partenaires avec qui ils travaillent.",
     "tab_assistants": "Assistants",
     "feedback_thanks": "Merci, c'est noté.",
     "rate_result": "Évaluer ce résultat",
@@ -17204,9 +17204,7 @@
     "talks_title": "Échanges IA",
     "talks_hint": "Permettez de lancer des échanges entre assistants dans une conversation. Une personne lance toujours l'échange, le lit et peut l'arrêter.",
     "talks_turns": "Limite de tours",
-    "talks_turns_hint": "Un échange s'arrête après ce nombre de tours, ou plus tôt si son objectif est atteint. Jusqu'à {cap}.",
-    "workflows_title": "Workflows",
-    "workflows_subtitle": "Ce qui tourne tout seul : planifications et workflows, historique et résultats, tâches enregistrées, et où répondent les assistants."
+    "talks_turns_hint": "Un échange s'arrête après ce nombre de tours, ou plus tôt si son objectif est atteint. Jusqu'à {cap}."
   },
   "billing_seats": {
     "seats_used": "{used} sièges utilisés sur {capacity}",

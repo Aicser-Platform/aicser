@@ -41,7 +41,6 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   agents: Bot,
   company: Building2,
   agent: Bot,
-  workflows: Workflow,
   // Not LayoutGrid: next to Dashboards' LayoutDashboard the two read as the same icon.
   feed: Lightbulb,
   channels: MessagesSquare,

@@ -7599,7 +7599,7 @@
     "hint_home": "Việc đang chờ bạn, công việc và mục tiêu công ty, những gì nhóm chia sẻ, và Hỏi",
     "hint_ask_home": "Câu hỏi bằng lời thường, dự đoán và quyết định AI",
     "hint_files": "Drive, gồm tài liệu, trang tính, trang chiếu và sổ tay mã",
-    "hint_automate": "Nhóm AI, quy trình tự chạy và hệ thống nhỏ",
+    "hint_automate": "Nhóm AI (trợ lý, quy trình và cảnh báo) và hệ thống nhỏ",
     "connect": "Kết nối",
     "manage": "Quản lý",
     "query": "Truy vấn",
@@ -17163,7 +17163,7 @@
     "mcp_connect_aisam": "Kết nối Aisam",
     "mcp_aisam_tip": "Video, bảng phân cảnh và ảnh thu nhỏ từ Aisam. Dán khóa truy cập Aisam sau “Bearer”. Cần có người phê duyệt từng bảng phân cảnh trước khi bắt đầu kết xuất.",
     "team_title": "Đội AI",
-    "team_subtitle": "Trợ lý nhóm bạn tạo cho một công việc, phòng ban hay dự án, cùng đồng nghiệp và đối tác làm việc với chúng.",
+    "team_subtitle": "Trợ lý của nhóm, các quy trình tự chạy cùng lịch sử và kết quả, và đồng nghiệp, đối tác làm việc cùng.",
     "tab_assistants": "Trợ lý",
     "feedback_thanks": "Cảm ơn, đã ghi nhận.",
     "rate_result": "Đánh giá kết quả này",
@@ -17204,9 +17204,7 @@
     "talks_title": "Cuộc trao đổi AI",
     "talks_hint": "Cho phép bắt đầu cuộc trao đổi giữa các trợ lý trong một cuộc hội thoại. Luôn có một người bắt đầu, theo dõi và có thể dừng lại.",
     "talks_turns": "Giới hạn lượt",
-    "talks_turns_hint": "Cuộc trao đổi kết thúc sau số lượt này, hoặc sớm hơn khi đạt mục tiêu. Tối đa {cap}.",
-    "workflows_title": "Quy trình",
-    "workflows_subtitle": "Những gì tự chạy: lịch và quy trình, lịch sử và kết quả, việc đã lưu, và nơi trợ lý trả lời."
+    "talks_turns_hint": "Cuộc trao đổi kết thúc sau số lượt này, hoặc sớm hơn khi đạt mục tiêu. Tối đa {cap}."
   },
   "billing_seats": {
     "seats_used": "Đã dùng {used}/{capacity} chỗ",

@@ -7599,7 +7599,7 @@
     "hint_home": "Lo que te espera, el trabajo y los objetivos de la empresa, lo que compartió tu equipo, y Preguntar",
     "hint_ask_home": "Preguntas en palabras sencillas, predicciones y decisiones de IA",
     "hint_files": "Drive, con documentos, hojas y presentaciones dentro, y cuadernos de código",
-    "hint_automate": "El equipo de IA, flujos que funcionan solos y minisistemas",
+    "hint_automate": "El equipo de IA (asistentes, flujos y alertas) y minisistemas",
     "connect": "Conectar",
     "manage": "Gestionar",
     "query": "Consulta",
@@ -17163,7 +17163,7 @@
     "mcp_connect_aisam": "Conectar Aisam",
     "mcp_aisam_tip": "Vídeos, storyboards y miniaturas de Aisam. Pega tu clave de acceso de Aisam después de «Bearer». Una persona debe aprobar cada storyboard antes de que se genere nada.",
     "team_title": "Equipo de IA",
-    "team_subtitle": "Asistentes que tu equipo creó para un trabajo, departamento o proyecto, y los colegas y socios con quienes trabajan.",
+    "team_subtitle": "Los asistentes de tu equipo, los flujos que funcionan solos con su historial y resultados, y los colegas y socios con quienes trabajan.",
     "tab_assistants": "Asistentes",
     "feedback_thanks": "Gracias, anotado.",
     "rate_result": "Valorar este resultado",
@@ -17204,9 +17204,7 @@
     "talks_title": "Conversaciones de IA",
     "talks_hint": "Permite iniciar conversaciones entre asistentes en una conversación. Siempre las inicia una persona, que las lee y puede detenerlas.",
     "talks_turns": "Límite de turnos",
-    "talks_turns_hint": "Una conversación termina tras estos turnos, o antes si cumple su objetivo. Hasta {cap}.",
-    "workflows_title": "Flujos de trabajo",
-    "workflows_subtitle": "Lo que funciona solo: programaciones y flujos, su historial y resultados, tareas guardadas y dónde responden los asistentes."
+    "talks_turns_hint": "Una conversación termina tras estos turnos, o antes si cumple su objetivo. Hasta {cap}."
   },
   "billing_seats": {
     "seats_used": "{used} de {capacity} plazas en uso",

@@ -25,11 +25,11 @@ describe('job-first navigation', () => {
       'company',
       'feed',
       'channels',
-      ['sec-analyze', ['dashboards', 'chart-designer', 'query-editor', 'models', 'ai-decisions']],
+      ['sec-automate', ['agent', 'alerts', 'agents', 'apps']],
       // Maps is off by default (NEXT_PUBLIC_FEATURE_MAPS).
       ['sec-files', ['drive', 'notebooks']],
+      ['sec-analyze', ['dashboards', 'chart-designer', 'query-editor', 'models', 'ai-decisions']],
       ['sec-data', ['data', 'prepare', 'pipelines', 'semantic-layer', 'catalog']],
-      ['sec-automate', ['agent', 'workflows', 'alerts', 'agents', 'apps']],
     ]);
     // One level of nesting at most: no groups inside sections.
     expect(items.some((i) => i.kind === 'group')).toBe(false);
@@ -172,7 +172,7 @@ describe('organization menu', () => {
 
   it('lists alerts inside Automations, and on their own only without it', () => {
     expect(keys(items())).not.toContain('alerts');
-    expect(keys(items())).toContain('workflows');
+    expect(keys(items())).toContain('agent');
     const noAutomations = filterSidebarItems(buildEnterpriseSidebarItems(true), { hasPermission: (p) => p !== 'agent:use' });
     expect(keys(noAutomations)).toContain('alerts');
   });
