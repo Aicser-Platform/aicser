@@ -641,11 +641,11 @@ const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'agent-rules',
-        label: 'Agents and devices',
+        label: 'Assistants and devices',
         icon: <BadgeCheck />,
         eeOnly: true,
         component: AgentRulesTab,
-        description: 'Organization agents, desktop devices, run retention and audit export',
+        description: 'Organization assistants, desktop devices, run retention and audit export',
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         requiredFeature: 'agent',
       },

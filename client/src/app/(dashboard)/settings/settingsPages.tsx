@@ -64,7 +64,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     label: 'AI',
     pages: [
       { id: 'ai-rules', label: 'AI setup', description: 'Providers and models, and how AI answers', icon: <Bot />, keys: ['ai-providers', 'answer-style', 'ai-decision-layer'] },
-      { id: 'agents', label: 'Agents and devices', keys: ['agent-rules'] },
+      { id: 'agents', label: 'Assistants and devices', keys: ['agent-rules'] },
       { id: 'ai-oversight', label: 'AI quality', keys: ['ai-quality'] },
     ],
   },
