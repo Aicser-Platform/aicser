@@ -24,7 +24,6 @@ _VERSION = re.compile(r"(?:^|[\s_\-(])v(?:ersion)?\s*\.?\s*(\d+(?:\.\d+)?)(?=$|[
 _NOISE = re.compile(r"\b(final|draft|copy|latest|new|old|updated|revised|rev)\b|\(\d+\)", re.I)
 _DATE = re.compile(r"(?<!\d)\d{4}[-_.]\d{1,2}([-_.]\d{1,2})?(?!\d)|(?<!\d)\d{1,2}[-_.]\d{1,2}[-_.]\d{2,4}(?!\d)")
 MIN_STEM = 4
-DEMOTE = 0.5  # a replaced passage keeps half its score: still found when asked for, never above the current one
 
 
 def stem(filename: str) -> str:
@@ -71,10 +70,6 @@ def replaced(meta: Any) -> Optional[str]:
     """The newer document's name when this one was replaced, else None."""
     v = version_of(meta)
     return (v.get("replaced_by_name") or "a newer version") if v.get("replaced_by") else None
-
-
-def demote(score: float, meta: Any) -> float:
-    return score * DEMOTE if replaced(meta) else score
 
 
 def _with_version(meta: Any, change: Dict[str, Any]) -> Dict[str, Any]:

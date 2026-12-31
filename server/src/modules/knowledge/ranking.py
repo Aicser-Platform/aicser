@@ -1,46 +1,47 @@
-"""The final order of passages: what the text says (similarity, keywords, the reranker) fused with what the knowledge
-graph knows (the passage's document is linked to the things the question names, or to the asker's department), then
-the current edition before a replaced one (knowledge.versions).
+"""The final order of passages: what the text says (similarity, keywords, the reranker) adjusted by what the knowledge
+graph knows (the passage's document is linked to the things the question names), then the current edition before a
+replaced one (knowledge.versions).
 
-Fusion is reciprocal-rank (RRF): each list votes by rank, not by score, so a graph signal can lift a passage the text
-scores nearly tie on (two near-identical policy sections) without overruling a clearly better passage.
+The text's order leads. Each passage moves by places, never by scores: a graph link lifts it at most ``GRAPH_LIFT``
+places (so it settles near-ties, as between two near-identical policy sections, and never overrules a clearly better
+match); a replaced edition drops ``OLDER_DROP`` places and always comes after a passage of the edition that replaced it.
 """
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Sequence
+from typing import Any, Dict, List
 
-from src.modules.knowledge.versions import DEMOTE, replaced
+from src.modules.knowledge.versions import replaced, version_of
 
-RRF_K = 60
-GRAPH_WEIGHT = 0.6  # the text's order leads; the graph breaks near-ties and lifts what the question is about
-
-
-def rrf(orders: Sequence[Sequence[str]], weights: Sequence[float], k: int = RRF_K) -> Dict[str, float]:
-    out: Dict[str, float] = {}
-    for order, weight in zip(orders, weights):
-        for rank, key in enumerate(order):
-            out[key] = out.get(key, 0.0) + weight / (k + rank + 1)
-    return out
+GRAPH_LIFT = 2.0
+OLDER_DROP = 3.0
 
 
 def fuse(chunks: List[Any], graph: Dict[str, float]) -> List[Any]:
     """Reorder ``chunks`` (already in the text's order) with ``graph`` ({document_id: 0..1}) and currentness. A replaced
-    passage keeps its place in the lists but its fused score is halved, and its metadata says which document replaced
-    it, so an answer can say it is an older version."""
+    passage stays in the list, and its metadata says which document replaced it, so an answer can say it is older."""
     if not chunks:
         return chunks
-    text_order = [c.chunk_id for c in chunks]
-    linked = sorted((c for c in chunks if graph.get(c.document_id, 0) > 0), key=lambda c: -graph[c.document_id])
-    scores = rrf([text_order, [c.chunk_id for c in linked]], [1.0, GRAPH_WEIGHT])
+    place: Dict[int, float] = {}
+    for rank, c in enumerate(chunks):
+        g = max(0.0, min(1.0, float(graph.get(c.document_id) or 0)))
+        place[id(c)] = rank - GRAPH_LIFT * g
+        if g:
+            c.metadata = {**(c.metadata or {}), "graph_linked": round(g, 2)}
+    best: Dict[str, float] = {}
+    for c in chunks:
+        doc = str(c.document_id)
+        best[doc] = min(best.get(doc, place[id(c)]), place[id(c)])
     for c in chunks:
         older = replaced(c.metadata)
-        if older:
-            scores[c.chunk_id] *= DEMOTE
-            c.metadata = {**(c.metadata or {}), "older_version": True, "replaced_by_name": older}
-        if graph.get(c.document_id):
-            c.metadata = {**(c.metadata or {}), "graph_linked": round(graph[c.document_id], 2)}
-    return sorted(chunks, key=lambda c: -scores[c.chunk_id])
+        if not older:
+            continue
+        newer = str(version_of(c.metadata).get("replaced_by") or "")
+        place[id(c)] += OLDER_DROP
+        if newer in best:
+            place[id(c)] = max(place[id(c)], best[newer] + 0.5)
+        c.metadata = {**(c.metadata or {}), "older_version": True, "replaced_by_name": older}
+    return sorted(chunks, key=lambda c: place[id(c)])  # stable: equal places keep the text's order
 
 
 async def graph_scores(session: Any, data_source_id: str, query: str, document_ids: List[str]) -> Dict[str, float]:
