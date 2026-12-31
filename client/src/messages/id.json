@@ -7542,7 +7542,7 @@
     "cat_analyze": "Analisis",
     "cat_build": "Bangun",
     "cat_ai": "Prediksi & putuskan",
-    "hint_analyze": "Jelajahi data sendiri: SQL, notebook, dan peta",
+    "hint_analyze": "Dasbor, grafik, kueri, dan prediksi: tempat jawaban berada",
     "hint_ai": "Model dan keputusan AI yang dilatih, disetujui, dan dipakai ulang tim Anda",
     "hint_feed": "Insight yang diterbitkan tim Anda",
     "hint_chart_library": "Rancang grafik sekali, tambahkan ke dasbor mana pun",
@@ -7573,7 +7573,7 @@
     "show_essentials": "Tampilkan yang penting saja",
     "ai_agents": "Asisten AI",
     "hint_agents": "Asisten yang tim Anda buat untuk pekerjaan, departemen, atau proyek",
-    "hint_apps": "Data CRM, HR, atau faktur milik Anda, lengkap dengan aturan dan riwayat",
+    "hint_apps": "Sistem kecil untuk catatan Anda (CRM, SDM, faktur) dengan aturan dan riwayat",
     "drives": "Sinkronisasi dan ekspor",
     "hint_drives": "Ekspor ke OneDrive, Google Drive, Dropbox, atau komputer Anda, serta folder kotak masuk",
     "drive": "Drive",
@@ -7596,10 +7596,17 @@
     "cat_files": "File",
     "cat_automate": "Otomatisasi",
     "cat_apps": "Aplikasi",
-    "hint_home": "Yang menunggu Anda, pekerjaan dan tujuan perusahaan, dan yang dibagikan tim Anda",
+    "hint_home": "Yang menunggu Anda, pekerjaan dan tujuan perusahaan, yang dibagikan tim, dan Tanya",
     "hint_ask_home": "Pertanyaan dengan kata sederhana, prediksi, dan keputusan AI",
-    "hint_files": "Drive, dengan dasbor, grafik, dan notebook; dokumen, sheet, dan slide dibuka dari Drive",
-    "hint_automate": "Pekerjaan yang berjalan sendiri: tim AI, asistennya, dan peringatan"
+    "hint_files": "Drive, berisi dokumen, lembar, dan slide, serta notebook kode",
+    "hint_automate": "Tim AI, alur kerja yang berjalan sendiri, dan sistem mini",
+    "connect": "Hubungkan",
+    "manage": "Kelola",
+    "query": "Kueri",
+    "predict": "Prediksi",
+    "mini_systems": "Sistem mini",
+    "workflows": "Alur kerja",
+    "hint_workflows": "Yang berjalan sendiri: jadwal, alur kerja, dan peringatan, beserta riwayat dan hasilnya"
   },
   "semantic_layer_hub": {
     "title": "Semantic models",
@@ -17156,7 +17163,7 @@
     "mcp_connect_aisam": "Hubungkan ke Aisam",
     "mcp_aisam_tip": "Video, storyboard, dan thumbnail dari Aisam. Tempelkan kunci akses Aisam setelah “Bearer”. Seseorang harus menyetujui setiap storyboard sebelum proses rendering dimulai.",
     "team_title": "Tim AI",
-    "team_subtitle": "Ask adalah konsol Anda. Assistants adalah peran terbitan. Agent menjalankan pekerjaan dan jadwal.",
+    "team_subtitle": "Asisten yang dibuat tim untuk suatu pekerjaan, departemen, atau proyek, serta rekan dan mitra yang bekerja dengannya.",
     "tab_assistants": "Asisten",
     "feedback_thanks": "Terima kasih, dicatat.",
     "rate_result": "Nilai hasil ini",
@@ -17197,7 +17204,9 @@
     "talks_title": "Obrolan AI",
     "talks_hint": "Izinkan orang memulai obrolan antarasisten dalam percakapan. Setiap obrolan selalu dimulai seseorang yang membacanya dan bisa menghentikannya.",
     "talks_turns": "Batas giliran",
-    "talks_turns_hint": "Obrolan berakhir setelah giliran ini, atau lebih cepat bila tujuannya tercapai. Hingga {cap}."
+    "talks_turns_hint": "Obrolan berakhir setelah giliran ini, atau lebih cepat bila tujuannya tercapai. Hingga {cap}.",
+    "workflows_title": "Alur kerja",
+    "workflows_subtitle": "Yang berjalan sendiri: jadwal dan alur kerja, riwayat dan hasilnya, tugas tersimpan, dan tempat asisten menjawab."
   },
   "billing_seats": {
     "seats_used": "{used} dari {capacity} kursi terpakai",
@@ -18647,8 +18656,8 @@
     "goal_value": "Nilai",
     "goal_unit_value": "Nilai per item",
     "goal_unit_value_tip": "Nilai satu item bagi Anda; nilainya adalah jumlah dikali angka ini",
-    "goal_review_due": "Tinjauan 30 hari",
-    "goal_reviewed": "Ditinjau",
+    "goal_review_due": "Perlu ditinjau",
+    "goal_reviewed": "Tandai sudah ditinjau",
     "goal_stop": "Hentikan pelacakan",
     "goal_broken": "Kolom yang digunakan sasaran ini telah berubah; siapkan ulang.",
     "package_goals": "target dengan acuan awal",
@@ -19513,7 +19522,8 @@
     "link_ask_failed": "Permintaan tidak terkirim. Coba lagi.",
     "link_not_found_title": "Tautan ini tidak membuka apa pun di sini",
     "link_not_found_body": "Mungkin untuk organisasi lain, atau aplikasinya sudah tidak ada.",
-    "link_see_apps": "Lihat aplikasi Anda"
+    "link_see_apps": "Lihat aplikasi Anda",
+    "message_someone": "Kirim pesan"
   },
   "drives": {
     "title": "Sinkronkan ke drive Anda",
@@ -22245,7 +22255,12 @@
     "cause_payment_stuck": "Pembayaran belum tercatat",
     "cause_payment_unknown": "Pembayaran tanpa tautan",
     "cause_automation_run": "Otomatisasi",
-    "cause_message_send": "Pesan"
+    "cause_message_send": "Pesan",
+    "error_access": "Aksesnya ditolak. Periksa siapa pemiliknya dan apa yang boleh dibukanya.",
+    "error_timeout": "Terlalu lama sehingga dihentikan.",
+    "error_missing": "Sesuatu yang dipakainya sudah tidak ada.",
+    "error_connect": "Tidak bisa menjangkau sumber yang dibutuhkan.",
+    "error_other": "Berhenti karena galat. Buka untuk melihat di mana."
   },
   "schedule_picker": {
     "manual": "Hanya saat dijalankan manual",
@@ -22321,12 +22336,12 @@
     "done_window": "Selesai menampilkan {days} hari terakhir",
     "col_todo": "Akan dikerjakan",
     "col_doing": "Berjalan",
-    "col_waiting": "Menunggu",
+    "col_waiting": "Terhambat",
     "col_review": "Perlu ditinjau",
     "col_done": "Selesai",
     "empty_todo": "Tidak ada yang perlu dimulai",
     "empty_doing": "Tidak ada yang berjalan",
-    "empty_waiting": "Tidak ada yang menunggu",
+    "empty_waiting": "Tidak ada yang terhambat",
     "empty_review": "Tidak ada yang perlu ditinjau",
     "empty_done": "Belum ada yang selesai",
     "cant_move": "Tidak bisa dipindah ke {column} dari sini",

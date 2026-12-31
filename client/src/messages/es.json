@@ -7542,7 +7542,7 @@
     "cat_analyze": "Analizar",
     "cat_build": "Crear",
     "cat_ai": "Predecir y decidir",
-    "hint_analyze": "Explora los datos tú mismo: SQL, notebooks y mapas",
+    "hint_analyze": "Paneles, gráficos, consultas y predicciones: donde viven las respuestas",
     "hint_ai": "Modelos y decisiones con IA que tu equipo entrena, aprueba y reutiliza",
     "hint_feed": "Insights que tu equipo ha publicado",
     "hint_chart_library": "Diseña gráficos una vez y añádelos a cualquier panel",
@@ -7573,7 +7573,7 @@
     "show_essentials": "Mostrar solo lo esencial",
     "ai_agents": "Asistentes",
     "hint_agents": "Asistentes que tu equipo creó para un trabajo, departamento o proyecto",
-    "hint_apps": "Tus propios registros de CRM, RR. HH. o facturación, con reglas e historial",
+    "hint_apps": "Pequeños sistemas para tus registros (CRM, RR. HH., facturación) con reglas e historial",
     "drives": "Sincronización y exportaciones",
     "hint_drives": "Exportaciones a OneDrive, Google Drive, Dropbox o tu ordenador, y carpetas de entrada",
     "drive": "Drive",
@@ -7596,10 +7596,17 @@
     "cat_files": "Archivos",
     "cat_automate": "Automatizar",
     "cat_apps": "Apps",
-    "hint_home": "Lo que te espera, el trabajo y los objetivos de la empresa, y lo que compartió tu equipo",
+    "hint_home": "Lo que te espera, el trabajo y los objetivos de la empresa, lo que compartió tu equipo, y Preguntar",
     "hint_ask_home": "Preguntas en palabras sencillas, predicciones y decisiones de IA",
-    "hint_files": "Drive, con paneles, gráficos y cuadernos; documentos, hojas y diapositivas se abren desde Drive",
-    "hint_automate": "Trabajo que funciona solo: el equipo de IA, sus asistentes y alertas"
+    "hint_files": "Drive, con documentos, hojas y presentaciones dentro, y cuadernos de código",
+    "hint_automate": "El equipo de IA, flujos que funcionan solos y minisistemas",
+    "connect": "Conectar",
+    "manage": "Gestionar",
+    "query": "Consulta",
+    "predict": "Predecir",
+    "mini_systems": "Minisistemas",
+    "workflows": "Flujos de trabajo",
+    "hint_workflows": "Lo que funciona solo: programaciones, flujos y alertas, con su historial y resultados"
   },
   "semantic_layer_hub": {
     "title": "Semantic models",
@@ -17156,7 +17163,7 @@
     "mcp_connect_aisam": "Conectar Aisam",
     "mcp_aisam_tip": "Vídeos, storyboards y miniaturas de Aisam. Pega tu clave de acceso de Aisam después de «Bearer». Una persona debe aprobar cada storyboard antes de que se genere nada.",
     "team_title": "Equipo de IA",
-    "team_subtitle": "Ask es tu consola. Los asistentes son roles publicados. Agent ejecuta trabajos y horarios.",
+    "team_subtitle": "Asistentes que tu equipo creó para un trabajo, departamento o proyecto, y los colegas y socios con quienes trabajan.",
     "tab_assistants": "Asistentes",
     "feedback_thanks": "Gracias, anotado.",
     "rate_result": "Valorar este resultado",
@@ -17197,7 +17204,9 @@
     "talks_title": "Conversaciones de IA",
     "talks_hint": "Permite iniciar conversaciones entre asistentes en una conversación. Siempre las inicia una persona, que las lee y puede detenerlas.",
     "talks_turns": "Límite de turnos",
-    "talks_turns_hint": "Una conversación termina tras estos turnos, o antes si cumple su objetivo. Hasta {cap}."
+    "talks_turns_hint": "Una conversación termina tras estos turnos, o antes si cumple su objetivo. Hasta {cap}.",
+    "workflows_title": "Flujos de trabajo",
+    "workflows_subtitle": "Lo que funciona solo: programaciones y flujos, su historial y resultados, tareas guardadas y dónde responden los asistentes."
   },
   "billing_seats": {
     "seats_used": "{used} de {capacity} plazas en uso",
@@ -18647,8 +18656,8 @@
     "goal_value": "Valor",
     "goal_unit_value": "Valor por unidad",
     "goal_unit_value_tip": "Lo que vale para ti cada unidad; el valor es la cantidad multiplicada por esto",
-    "goal_review_due": "Revisión de 30 días",
-    "goal_reviewed": "Revisado",
+    "goal_review_due": "Revisión pendiente",
+    "goal_reviewed": "Marcar como revisado",
     "goal_stop": "Dejar de hacer seguimiento",
     "goal_broken": "Ha cambiado un campo que usa este objetivo. Configúralo de nuevo.",
     "package_goals": "objetivos con referencia",
@@ -19513,7 +19522,8 @@
     "link_ask_failed": "No se pudo enviar la solicitud. Inténtalo de nuevo.",
     "link_not_found_title": "Este enlace no abre nada aquí",
     "link_not_found_body": "Puede ser de otra organización, o la app ya no existe.",
-    "link_see_apps": "Ver tus apps"
+    "link_see_apps": "Ver tus apps",
+    "message_someone": "Escribir a alguien"
   },
   "drives": {
     "title": "Sincroniza con tus unidades",
@@ -22245,7 +22255,12 @@
     "cause_payment_stuck": "Pago no registrado",
     "cause_payment_unknown": "Pago sin enlace",
     "cause_automation_run": "Automatización",
-    "cause_message_send": "Mensajes"
+    "cause_message_send": "Mensajes",
+    "error_access": "Se le negó el acceso. Revisa quién es el propietario y qué puede abrir.",
+    "error_timeout": "Tardó demasiado y se detuvo.",
+    "error_missing": "Algo que usa ya no existe.",
+    "error_connect": "No pudo llegar a una fuente que necesita.",
+    "error_other": "Se detuvo con un error. Ábrelo para ver dónde."
   },
   "schedule_picker": {
     "manual": "Solo cuando alguien lo inicia",
@@ -22321,12 +22336,12 @@
     "done_window": "Hechos muestra los últimos {days} días",
     "col_todo": "Por hacer",
     "col_doing": "En curso",
-    "col_waiting": "En espera",
+    "col_waiting": "Bloqueado",
     "col_review": "Por revisar",
     "col_done": "Hecho",
     "empty_todo": "Nada por empezar",
     "empty_doing": "Nada en curso",
-    "empty_waiting": "Nada en espera",
+    "empty_waiting": "Nada bloqueado",
     "empty_review": "Nada por revisar",
     "empty_done": "Nada hecho últimamente",
     "cant_move": "No puede pasar a {column} desde aquí",

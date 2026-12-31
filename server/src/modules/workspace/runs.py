@@ -24,13 +24,13 @@ MAX_PER_KIND = 200
 # kind → (table that must exist, SQL). Every query returns: id, name, status, started, finished, detail, owner, ref.
 SOURCES: Dict[str, tuple] = {
     "task": ("agent_runs", """
-        SELECT CAST(r.id AS text) id, left(r.goal, 140) name, r.status, coalesce(r.started_at, r.created_at) started,
+        SELECT CAST(r.id AS text) id, coalesce(r.context->>'title', left(split_part(r.goal, E'\n', 1), 140)) name, r.status, coalesce(r.started_at, r.created_at) started,
                r.finished_at finished, left(r.error, 300) detail, CAST(r.user_id AS text) owner, CAST(r.id AS text) ref
         FROM agent_runs r WHERE CAST(r.organization_id AS text) = :o AND r.context ? 'schedule_id'
           AND r.created_at > :since"""),
     # Agent tasks a trigger started (an event happened) or that waited for one.
     "trigger": ("agent_runs", """
-        SELECT CAST(r.id AS text) id, left(r.goal, 140) name, r.status, coalesce(r.started_at, r.created_at) started,
+        SELECT CAST(r.id AS text) id, coalesce(r.context->>'title', left(split_part(r.goal, E'\n', 1), 140)) name, r.status, coalesce(r.started_at, r.created_at) started,
                r.finished_at finished, left(r.error, 300) detail, CAST(r.user_id AS text) owner, CAST(r.id AS text) ref
         FROM agent_runs r WHERE CAST(r.organization_id AS text) = :o AND (r.context ? 'event_id' OR r.status = 'waiting_event')
           AND NOT (r.context ? 'schedule_id') AND r.created_at > :since"""),

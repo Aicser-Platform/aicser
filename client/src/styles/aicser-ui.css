@@ -1446,10 +1446,6 @@
   max-height: 60vh;
 }
 
-.aicser-ui .max-h-\[640px\] {
-  max-height: 640px;
-}
-
 .aicser-ui .max-h-\[64vh\] {
   max-height: 64vh;
 }
@@ -2322,6 +2318,10 @@
   max-width: 11rem;
 }
 
+.aicser-ui .max-w-48 {
+  max-width: 12rem;
+}
+
 .aicser-ui .max-w-4xl {
   max-width: 56rem;
 }
@@ -2690,6 +2690,11 @@
 
 .aicser-ui .-rotate-90 {
   --tw-rotate: -90deg;
+  transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
+}
+
+.aicser-ui .rotate-1 {
+  --tw-rotate: 1deg;
   transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
 }
 
@@ -4281,6 +4286,11 @@
   background-color: rgb(224 242 254 / var(--tw-bg-opacity, 1));
 }
 
+.aicser-ui .bg-sky-500 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(14 165 233 / var(--tw-bg-opacity, 1));
+}
+
 .aicser-ui .bg-sky-500\/10 {
   background-color: rgb(14 165 233 / 0.1);
 }
@@ -4684,6 +4694,10 @@
 
 .aicser-ui .pe-7 {
   padding-inline-end: 1.75rem;
+}
+
+.aicser-ui .pe-8 {
+  padding-inline-end: 2rem;
 }
 
 .aicser-ui .pe-9 {
@@ -5915,6 +5929,10 @@
   --tw-ring-color: rgb(var(--ui-primary) / 0.4);
 }
 
+.aicser-ui .ring-primary\/70 {
+  --tw-ring-color: rgb(var(--ui-primary) / 0.7);
+}
+
 .aicser-ui .ring-ring {
   --tw-ring-opacity: 1;
   --tw-ring-color: rgb(var(--ui-ring) / var(--tw-ring-opacity, 1));
@@ -6012,6 +6030,12 @@
   transition-duration: 150ms;
 }
 
+.aicser-ui .transition-\[box-shadow\2c opacity\] {
+  transition-property: box-shadow,opacity;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
 .aicser-ui .transition-\[color\2c box-shadow\] {
   transition-property: color,box-shadow;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
@@ -6020,6 +6044,12 @@
 
 .aicser-ui .transition-\[margin\2c opacity\] {
   transition-property: margin,opacity;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+.aicser-ui .transition-\[opacity\2c background-color\2c box-shadow\] {
+  transition-property: opacity,background-color,box-shadow;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 150ms;
 }
@@ -6108,6 +6138,10 @@
 
 .aicser-ui .\[scrollbar-width\:thin\] {
   scrollbar-width: thin;
+}
+
+.aicser-ui .\[writing-mode\:vertical-rl\] {
+  writing-mode: vertical-rl;
 }
 
 /* The scope adds no box of its own: pages and Radix portals wrap their content in it. */
@@ -6784,6 +6818,19 @@ html[data-theme='dark'] {
 
 .aicser-ui .focus-visible\:ring-ring\/50:focus-visible {
   --tw-ring-color: rgb(var(--ui-ring) / 0.5);
+}
+
+.aicser-ui .focus-visible\:after\:ring-2:focus-visible::after {
+  content: var(--tw-content);
+  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+}
+
+.aicser-ui .focus-visible\:after\:ring-ring:focus-visible::after {
+  content: var(--tw-content);
+  --tw-ring-opacity: 1;
+  --tw-ring-color: rgb(var(--ui-ring) / var(--tw-ring-opacity, 1));
 }
 
 .aicser-ui .active\:scale-90:active {
@@ -8388,9 +8435,6 @@ html[data-theme='dark'] {
   }
   .aicser-ui .xl\:grid-cols-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .aicser-ui .xl\:grid-cols-5 {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   .aicser-ui .xl\:grid-cols-\[minmax\(0\2c 1fr\)_380px\] {
     grid-template-columns: minmax(0,1fr) 380px;

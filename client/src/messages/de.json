@@ -7542,7 +7542,7 @@
     "cat_analyze": "Analysieren",
     "cat_build": "Erstellen",
     "cat_ai": "Vorhersagen & entscheiden",
-    "hint_analyze": "Daten selbst erkunden: SQL, Notebooks und Karten",
+    "hint_analyze": "Dashboards, Diagramme, Abfragen und Vorhersagen: wo Antworten liegen",
     "hint_ai": "Modelle und KI-Entscheidungen, die Ihr Team trainiert, freigibt und wiederverwendet",
     "hint_feed": "Insights, die Ihr Team veröffentlicht hat",
     "hint_chart_library": "Diagramme einmal gestalten und in jedes Dashboard einfügen",
@@ -7573,7 +7573,7 @@
     "show_essentials": "Nur das Wichtigste",
     "ai_agents": "Assistenten",
     "hint_agents": "Assistenten, die Ihr Team für eine Aufgabe, Abteilung oder ein Projekt erstellt hat",
-    "hint_apps": "Ihre eigenen CRM-, HR- und Rechnungsdaten mit Regeln und Verlauf",
+    "hint_apps": "Kleine Systeme für deine Datensätze (CRM, Personal, Rechnungen) mit Regeln und Verlauf",
     "drives": "Synchronisierung und Exporte",
     "hint_drives": "Exporte nach OneDrive, Google Drive, Dropbox oder auf Ihren Computer sowie Posteingangsordner",
     "drive": "Drive",
@@ -7596,10 +7596,17 @@
     "cat_files": "Dateien",
     "cat_automate": "Automatisieren",
     "cat_apps": "Apps",
-    "hint_home": "Was auf Sie wartet, die Arbeit und Ziele des Unternehmens und was Ihr Team geteilt hat",
+    "hint_home": "Was auf dich wartet, Arbeit und Ziele des Unternehmens, was dein Team geteilt hat, und Fragen",
     "hint_ask_home": "Fragen in einfachen Worten, Vorhersagen und KI-Entscheidungen",
-    "hint_files": "Drive mit Dashboards, Diagrammen und Notebooks; Dokumente, Tabellen und Folien öffnen sich aus Drive",
-    "hint_automate": "Arbeit, die von selbst läuft: das KI-Team, seine Assistenten und Warnungen"
+    "hint_files": "Drive mit Dokumenten, Tabellen und Folien sowie Code-Notebooks",
+    "hint_automate": "Das KI-Team, Workflows, die von selbst laufen, und Mini-Systeme",
+    "connect": "Verbinden",
+    "manage": "Verwalten",
+    "query": "Abfrage",
+    "predict": "Vorhersagen",
+    "mini_systems": "Mini-Systeme",
+    "workflows": "Workflows",
+    "hint_workflows": "Was von selbst läuft: Zeitpläne, Workflows und Warnungen, mit Verlauf und Ergebnissen"
   },
   "semantic_layer_hub": {
     "title": "Semantische Schicht",
@@ -17156,7 +17163,7 @@
     "mcp_connect_aisam": "Aisam verbinden",
     "mcp_aisam_tip": "Videos, Storyboards und Thumbnails von Aisam. Fügen Sie Ihren Aisam-Zugriffsschlüssel nach „Bearer“ ein. Eine Person genehmigt jedes Storyboard, bevor etwas gerendert wird.",
     "team_title": "KI-Team",
-    "team_subtitle": "Ask ist Ihre Konsole. Assistenten sind veröffentlichte Rollen. Agent führt Jobs und Zeitpläne aus.",
+    "team_subtitle": "Assistenten, die dein Team für eine Aufgabe, Abteilung oder ein Projekt gebaut hat, und die Kollegen und Partner, mit denen sie arbeiten.",
     "tab_assistants": "Assistenten",
     "feedback_thanks": "Danke, notiert.",
     "rate_result": "Ergebnis bewerten",
@@ -17197,7 +17204,9 @@
     "talks_title": "KI-Gespräche",
     "talks_hint": "Erlauben Sie Gespräche zwischen Assistenten in einer Unterhaltung. Jedes Gespräch startet ein Mensch, der es mitliest und stoppen kann.",
     "talks_turns": "Rundenlimit",
-    "talks_turns_hint": "Ein Gespräch endet nach so vielen Runden oder früher, wenn sein Ziel erreicht ist. Bis zu {cap}."
+    "talks_turns_hint": "Ein Gespräch endet nach so vielen Runden oder früher, wenn sein Ziel erreicht ist. Bis zu {cap}.",
+    "workflows_title": "Workflows",
+    "workflows_subtitle": "Was von selbst läuft: Zeitpläne und Workflows, Verlauf und Ergebnisse, gespeicherte Aufgaben und wo Assistenten antworten."
   },
   "billing_seats": {
     "seats_used": "{used} von {capacity} Plätzen belegt",
@@ -18647,8 +18656,8 @@
     "goal_value": "Wert",
     "goal_unit_value": "Wert pro Element",
     "goal_unit_value_tip": "Was ein Element für Sie wert ist; der Gesamtwert entspricht der Anzahl multipliziert mit diesem Wert.",
-    "goal_review_due": "Überprüfung nach 30 Tagen",
-    "goal_reviewed": "Überprüft",
+    "goal_review_due": "Prüfung fällig",
+    "goal_reviewed": "Als geprüft markieren",
     "goal_stop": "Erfassung beenden",
     "goal_broken": "Ein für dieses Ziel verwendetes Feld wurde geändert. Richten Sie es erneut ein.",
     "package_goals": "Ziele mit Ausgangswert",
@@ -19513,7 +19522,8 @@
     "link_ask_failed": "Die Anfrage ließ sich nicht senden. Bitte erneut versuchen.",
     "link_not_found_title": "Dieser Link öffnet hier nichts",
     "link_not_found_body": "Er gehört vielleicht zu einer anderen Organisation, oder die App gibt es nicht mehr.",
-    "link_see_apps": "Ihre Apps ansehen"
+    "link_see_apps": "Ihre Apps ansehen",
+    "message_someone": "Jemandem schreiben"
   },
   "drives": {
     "title": "Mit Ihren Laufwerken synchronisieren",
@@ -22245,7 +22255,12 @@
     "cause_payment_stuck": "Zahlung nicht erfasst",
     "cause_payment_unknown": "Nicht zugeordnete Zahlung",
     "cause_automation_run": "Automatisierung",
-    "cause_message_send": "Nachrichten"
+    "cause_message_send": "Nachrichten",
+    "error_access": "Der Zugriff wurde verweigert. Prüfe, wem es gehört und was es öffnen darf.",
+    "error_timeout": "Es dauerte zu lange und wurde gestoppt.",
+    "error_missing": "Etwas, das es braucht, ist nicht mehr da.",
+    "error_connect": "Eine benötigte Quelle war nicht erreichbar.",
+    "error_other": "Es wurde mit einem Fehler beendet. Öffne es, um die Stelle zu sehen."
   },
   "schedule_picker": {
     "manual": "Nur bei manuellem Start",
@@ -22321,12 +22336,12 @@
     "done_window": "Erledigt zeigt die letzten {days} Tage",
     "col_todo": "Zu tun",
     "col_doing": "In Arbeit",
-    "col_waiting": "Wartet",
+    "col_waiting": "Blockiert",
     "col_review": "Zu prüfen",
     "col_done": "Erledigt",
     "empty_todo": "Nichts zu beginnen",
     "empty_doing": "Nichts in Arbeit",
-    "empty_waiting": "Nichts wartet",
+    "empty_waiting": "Nichts blockiert",
     "empty_review": "Nichts zu prüfen",
     "empty_done": "Zuletzt nichts erledigt",
     "cant_move": "Von hier kann es nicht nach {column}",

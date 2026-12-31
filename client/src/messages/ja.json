@@ -7542,7 +7542,7 @@
     "cat_analyze": "分析",
     "cat_build": "作成",
     "cat_ai": "予測と判断",
-    "hint_analyze": "SQL、ノートブック、マップで自分でデータを探索",
+    "hint_analyze": "ダッシュボード、グラフ、クエリ、予測：答えがある場所",
     "hint_ai": "チームが学習・承認・再利用するモデルと AI 判断",
     "hint_feed": "チームが公開したインサイト",
     "hint_chart_library": "チャートを一度作れば、どのダッシュボードにも追加",
@@ -7573,7 +7573,7 @@
     "show_essentials": "必要なものだけ表示",
     "ai_agents": "アシスタント",
     "hint_agents": "チームが業務、部署、プロジェクトのために構築したアシスタント",
-    "hint_apps": "ルールや履歴を含む、独自のCRM、人事、請求記録",
+    "hint_apps": "記録のための小さなシステム（CRM、人事、請求）、ルールと履歴付き",
     "drives": "同期とエクスポート",
     "hint_drives": "OneDrive、Google Drive、Dropbox、またはパソコンへのエクスポートと、受信トレイのフォルダー",
     "drive": "ドライブ",
@@ -7596,10 +7596,17 @@
     "cat_files": "ファイル",
     "cat_automate": "自動化",
     "cat_apps": "アプリ",
-    "hint_home": "あなたを待っていること、会社の仕事と目標、チームが共有したもの",
+    "hint_home": "あなたを待つもの、会社の仕事と目標、チームの共有、そして質問",
     "hint_ask_home": "わかりやすい言葉での質問、予測、AIの判断",
-    "hint_files": "ドライブ（ダッシュボード、グラフ、ノートブック）。ドキュメント、シート、スライドはドライブから開きます",
-    "hint_automate": "自動で動く仕事：AIチーム、アシスタント、アラート"
+    "hint_files": "ドキュメント、シート、スライドを含むドライブと、コードノートブック",
+    "hint_automate": "AIチーム、自動で動くワークフロー、ミニシステム",
+    "connect": "接続",
+    "manage": "管理",
+    "query": "クエリ",
+    "predict": "予測",
+    "mini_systems": "ミニシステム",
+    "workflows": "ワークフロー",
+    "hint_workflows": "自動で動くもの：スケジュール、ワークフロー、アラートと、その履歴と結果"
   },
   "semantic_layer_hub": {
     "title": "セマンティックレイヤー",
@@ -17144,7 +17151,7 @@
     "mcp_connect_aisam": "Aisamに接続",
     "mcp_aisam_tip": "Aisamの動画、ストーリーボード、サムネイルを利用できます。Aisamのアクセスキーを「Bearer」の後に貼り付けてください。レンダリング前に、ストーリーボードごとに担当者の承認が必要です。",
     "team_title": "AIチーム",
-    "team_subtitle": "Ask はあなたのコンソール。Assistants は公開された役割。Agent は仕事と予定を実行。",
+    "team_subtitle": "チームが仕事・部門・プロジェクトのために作ったアシスタントと、一緒に働く同僚やパートナー。",
     "tab_assistants": "アシスタント",
     "feedback_thanks": "ありがとうございます。記録しました。",
     "rate_result": "この結果を評価",
@@ -17197,7 +17204,9 @@
     "talks_title": "AIの対話",
     "talks_hint": "会話の中でアシスタント同士の対話を始められるようにします。対話は必ず人が始め、読みながらいつでも止められます。",
     "talks_turns": "ターン上限",
-    "talks_turns_hint": "対話はこのターン数で終わります。目的を達成すればもっと早く終わります。最大{cap}。"
+    "talks_turns_hint": "対話はこのターン数で終わります。目的を達成すればもっと早く終わります。最大{cap}。",
+    "workflows_title": "ワークフロー",
+    "workflows_subtitle": "自動で動くもの：スケジュールとワークフロー、その履歴と結果、保存したタスク、アシスタントが答える場所。"
   },
   "billing_seats": {
     "seats_used": "{capacity} シート中 {used} 使用中",
@@ -18647,8 +18656,8 @@
     "goal_value": "値",
     "goal_unit_value": "1件あたりの値",
     "goal_unit_value_tip": "1件あたりの価値を設定します。合計は件数にこの値を掛けて算出されます。",
-    "goal_review_due": "30日後の確認",
-    "goal_reviewed": "確認済み",
+    "goal_review_due": "確認の時期",
+    "goal_reviewed": "確認済みにする",
     "goal_stop": "追跡を停止",
     "goal_broken": "この目標で使っているフィールドが変更されました。もう一度設定してください。",
     "package_goals": "基準値つきの目標",
@@ -19513,7 +19522,8 @@
     "link_ask_failed": "依頼を送れませんでした。もう一度お試しください。",
     "link_not_found_title": "このリンクはここでは開けません",
     "link_not_found_body": "別の組織のリンクか、アプリが削除された可能性があります。",
-    "link_see_apps": "アプリ一覧を見る"
+    "link_see_apps": "アプリ一覧を見る",
+    "message_someone": "メッセージを送る"
   },
   "drives": {
     "title": "ドライブと同期",
@@ -22245,7 +22255,12 @@
     "cause_payment_stuck": "未記録の入金",
     "cause_payment_unknown": "照合できない入金",
     "cause_automation_run": "自動化",
-    "cause_message_send": "メッセージ"
+    "cause_message_send": "メッセージ",
+    "error_access": "アクセスが拒否されました。所有者と開ける範囲を確認してください。",
+    "error_timeout": "時間がかかりすぎたため停止しました。",
+    "error_missing": "使っているものがもう存在しません。",
+    "error_connect": "必要なソースに接続できませんでした。",
+    "error_other": "エラーで停止しました。開いて場所を確認してください。"
   },
   "schedule_picker": {
     "manual": "手動で開始したときのみ",
@@ -22321,12 +22336,12 @@
     "done_window": "完了は過去 {days} 日分",
     "col_todo": "未着手",
     "col_doing": "進行中",
-    "col_waiting": "待ち",
+    "col_waiting": "ブロック中",
     "col_review": "確認待ち",
     "col_done": "完了",
     "empty_todo": "着手するものはありません",
     "empty_doing": "進行中のものはありません",
-    "empty_waiting": "待ちのものはありません",
+    "empty_waiting": "ブロック中の作業はありません",
     "empty_review": "確認するものはありません",
     "empty_done": "最近の完了はありません",
     "cant_move": "ここから「{column}」には移せません",

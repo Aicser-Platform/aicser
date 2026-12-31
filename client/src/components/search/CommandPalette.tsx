@@ -52,7 +52,7 @@ const ASSET_ICONS: Record<string, React.ReactNode> = {
 const ASSET_LABEL: Record<string, string> = {
   dashboard: NAV_LABEL_KEYS.dashboards,
   chart: NAV_LABEL_KEYS['chart-designer'],
-  data_source: NAV_LABEL_KEYS.data,
+  data_source: 'data',
   metric: NAV_LABEL_KEYS['semantic-layer'],
   recipe: NAV_LABEL_KEYS.prepare,
 };

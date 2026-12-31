@@ -7542,7 +7542,7 @@
     "cat_analyze": "Analyze",
     "cat_build": "Build",
     "cat_ai": "Predict and decide",
-    "hint_analyze": "Charts, SQL, notebooks, and the prediction models and AI decisions built on them",
+    "hint_analyze": "Dashboards, charts, queries and predictions: where answers live",
     "hint_ai": "Models and AI decisions your team trains, approves and reuses",
     "hint_feed": "Insights your team has published",
     "hint_chart_library": "Design charts once and add them to any dashboard",
@@ -7573,7 +7573,7 @@
     "show_essentials": "Show essentials only",
     "ai_agents": "Assistants",
     "hint_agents": "Assistants your team built for a job, department or project",
-    "hint_apps": "Your own CRM, HR or invoicing records, with rules and history",
+    "hint_apps": "Small systems for your records (CRM, HR, invoicing) with rules and history",
     "drives": "Sync and exports",
     "hint_drives": "Exports to OneDrive, Google Drive, Dropbox or your computer, and inbox folders",
     "drive": "Drive",
@@ -7596,10 +7596,17 @@
     "cat_files": "Files",
     "cat_automate": "Automate",
     "cat_apps": "Apps",
-    "hint_home": "What waits for you, the company’s work and goals, and what your team shared",
+    "hint_home": "What waits for you, the company’s work and goals, what your team shared, and Ask",
     "hint_ask_home": "Questions in plain words, predictions and AI decisions",
-    "hint_files": "Drive, with dashboards, charts and notebooks; docs, sheets and slides open from Drive",
-    "hint_automate": "Work that runs on its own: the AI team, its assistants and alerts"
+    "hint_files": "Drive, with docs, sheets and slides inside, and code notebooks",
+    "hint_automate": "The AI team, workflows that run on their own, and mini systems",
+    "connect": "Connect",
+    "manage": "Manage",
+    "query": "Query",
+    "predict": "Predict",
+    "mini_systems": "Mini systems",
+    "workflows": "Workflows",
+    "hint_workflows": "What runs on its own: schedules, workflows and alerts, with their history and results"
   },
   "semantic_layer_hub": {
     "title": "Semantic models",
@@ -17156,7 +17163,7 @@
     "mcp_connect_aisam": "Connect Aisam",
     "mcp_aisam_tip": "Videos, storyboards and thumbnails from Aisam. Paste your Aisam access key after “Bearer”. A person approves each storyboard before anything renders.",
     "team_title": "AI team",
-    "team_subtitle": "Ask is your console. Assistants are published roles. Agent runs jobs with approvals. Shop desk records sales; Claude/ChatGPT can use the same books over MCP.",
+    "team_subtitle": "Assistants your team built for a job, department or project, and the colleagues and partners they work with.",
     "tab_assistants": "Assistants",
     "feedback_thanks": "Thanks, noted.",
     "rate_result": "Rate this result",
@@ -17197,7 +17204,9 @@
     "talks_title": "AI talks",
     "talks_hint": "Let people start talks between assistants in a conversation. A person always starts each talk, reads it as it goes and can stop it.",
     "talks_turns": "Turn limit",
-    "talks_turns_hint": "A talk ends after this many turns, or sooner when its goal is met. Up to {cap}."
+    "talks_turns_hint": "A talk ends after this many turns, or sooner when its goal is met. Up to {cap}.",
+    "workflows_title": "Workflows",
+    "workflows_subtitle": "What runs on its own: schedules and workflows, their history and results, saved tasks, and where assistants answer."
   },
   "billing_seats": {
     "seats_used": "{used} of {capacity} seats in use",
@@ -18647,8 +18656,8 @@
     "goal_value": "Value",
     "goal_unit_value": "Value per item",
     "goal_unit_value_tip": "What one of these is worth to you; the value is the count times this",
-    "goal_review_due": "30-day review",
-    "goal_reviewed": "Reviewed",
+    "goal_review_due": "Review due",
+    "goal_reviewed": "Mark reviewed",
     "goal_stop": "Stop tracking",
     "goal_broken": "A field this goal uses has changed; set it up again.",
     "package_goals": "goals with a baseline",
@@ -19513,7 +19522,8 @@
     "link_ask_failed": "Couldn't send the request. Try again.",
     "link_not_found_title": "This link doesn't open here",
     "link_not_found_body": "It may be for another organization, or the app is gone.",
-    "link_see_apps": "See your apps"
+    "link_see_apps": "See your apps",
+    "message_someone": "Message someone"
   },
   "drives": {
     "title": "Sync to your drives",
@@ -22245,7 +22255,12 @@
     "cause_payment_stuck": "Payment not recorded",
     "cause_payment_unknown": "Unmatched payment",
     "cause_automation_run": "Automation",
-    "cause_message_send": "Messages"
+    "cause_message_send": "Messages",
+    "error_access": "It was refused access. Check who owns it and what it may open.",
+    "error_timeout": "It took too long and was stopped.",
+    "error_missing": "Something it uses isn’t there any more.",
+    "error_connect": "It couldn’t reach a source it needs.",
+    "error_other": "It stopped with an error. Open it to see where."
   },
   "schedule_picker": {
     "manual": "Only when someone starts it",
@@ -22321,12 +22336,12 @@
     "done_window": "Done shows the last {days} days",
     "col_todo": "To do",
     "col_doing": "In progress",
-    "col_waiting": "Waiting",
+    "col_waiting": "Blocked",
     "col_review": "To review",
     "col_done": "Done",
     "empty_todo": "Nothing to start",
     "empty_doing": "Nothing in progress",
-    "empty_waiting": "Nothing waiting",
+    "empty_waiting": "Nothing blocked",
     "empty_review": "Nothing to review",
     "empty_done": "Nothing done lately",
     "cant_move": "It can't move to {column} from here",

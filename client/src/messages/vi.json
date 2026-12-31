@@ -7542,7 +7542,7 @@
     "cat_analyze": "Phân tích",
     "cat_build": "Xây dựng",
     "cat_ai": "Dự đoán & quyết định",
-    "hint_analyze": "Tự khám phá dữ liệu: SQL, notebook và bản đồ",
+    "hint_analyze": "Bảng điều khiển, biểu đồ, truy vấn và dự đoán: nơi có câu trả lời",
     "hint_ai": "Mô hình và quyết định AI nhóm bạn huấn luyện, duyệt và dùng lại",
     "hint_feed": "Insight mà nhóm bạn đã đăng",
     "hint_chart_library": "Thiết kế biểu đồ một lần, thêm vào bảng nào cũng được",
@@ -7573,7 +7573,7 @@
     "show_essentials": "Chỉ hiện mục chính",
     "ai_agents": "Trợ lý",
     "hint_agents": "Các trợ lý nhóm bạn đã tạo cho một công việc, phòng ban hoặc dự án",
-    "hint_apps": "Bản ghi CRM, nhân sự hoặc hóa đơn của riêng bạn, cùng quy tắc và lịch sử",
+    "hint_apps": "Hệ thống nhỏ cho hồ sơ của bạn (CRM, nhân sự, hóa đơn) với quy tắc và lịch sử",
     "drives": "Đồng bộ và xuất",
     "hint_drives": "Xuất sang OneDrive, Google Drive, Dropbox hoặc máy tính; thư mục hộp thư đến",
     "drive": "Ổ đĩa",
@@ -7596,10 +7596,17 @@
     "cat_files": "Tệp",
     "cat_automate": "Tự động hóa",
     "cat_apps": "Ứng dụng",
-    "hint_home": "Việc đang chờ bạn, công việc và mục tiêu của công ty, và những gì nhóm đã chia sẻ",
+    "hint_home": "Việc đang chờ bạn, công việc và mục tiêu công ty, những gì nhóm chia sẻ, và Hỏi",
     "hint_ask_home": "Câu hỏi bằng lời thường, dự đoán và quyết định AI",
-    "hint_files": "Drive, gồm bảng điều khiển, biểu đồ và sổ ghi; tài liệu, trang tính và trang chiếu mở từ Drive",
-    "hint_automate": "Việc tự chạy: nhóm AI, trợ lý và cảnh báo"
+    "hint_files": "Drive, gồm tài liệu, trang tính, trang chiếu và sổ tay mã",
+    "hint_automate": "Nhóm AI, quy trình tự chạy và hệ thống nhỏ",
+    "connect": "Kết nối",
+    "manage": "Quản lý",
+    "query": "Truy vấn",
+    "predict": "Dự đoán",
+    "mini_systems": "Hệ thống nhỏ",
+    "workflows": "Quy trình",
+    "hint_workflows": "Những gì tự chạy: lịch, quy trình và cảnh báo, kèm lịch sử và kết quả"
   },
   "semantic_layer_hub": {
     "title": "Lớp ngữ nghĩa",
@@ -17156,7 +17163,7 @@
     "mcp_connect_aisam": "Kết nối Aisam",
     "mcp_aisam_tip": "Video, bảng phân cảnh và ảnh thu nhỏ từ Aisam. Dán khóa truy cập Aisam sau “Bearer”. Cần có người phê duyệt từng bảng phân cảnh trước khi bắt đầu kết xuất.",
     "team_title": "Đội AI",
-    "team_subtitle": "Ask là bảng điều khiển. Assistants là vai trò đã xuất bản. Agent chạy việc và lịch.",
+    "team_subtitle": "Trợ lý nhóm bạn tạo cho một công việc, phòng ban hay dự án, cùng đồng nghiệp và đối tác làm việc với chúng.",
     "tab_assistants": "Trợ lý",
     "feedback_thanks": "Cảm ơn, đã ghi nhận.",
     "rate_result": "Đánh giá kết quả này",
@@ -17197,7 +17204,9 @@
     "talks_title": "Cuộc trao đổi AI",
     "talks_hint": "Cho phép bắt đầu cuộc trao đổi giữa các trợ lý trong một cuộc hội thoại. Luôn có một người bắt đầu, theo dõi và có thể dừng lại.",
     "talks_turns": "Giới hạn lượt",
-    "talks_turns_hint": "Cuộc trao đổi kết thúc sau số lượt này, hoặc sớm hơn khi đạt mục tiêu. Tối đa {cap}."
+    "talks_turns_hint": "Cuộc trao đổi kết thúc sau số lượt này, hoặc sớm hơn khi đạt mục tiêu. Tối đa {cap}.",
+    "workflows_title": "Quy trình",
+    "workflows_subtitle": "Những gì tự chạy: lịch và quy trình, lịch sử và kết quả, việc đã lưu, và nơi trợ lý trả lời."
   },
   "billing_seats": {
     "seats_used": "Đã dùng {used}/{capacity} chỗ",
@@ -18647,8 +18656,8 @@
     "goal_value": "Giá trị",
     "goal_unit_value": "Giá trị mỗi mục",
     "goal_unit_value_tip": "Giá trị của mỗi mục đối với bạn; tổng giá trị bằng số lượng nhân với mức này",
-    "goal_review_due": "Đánh giá sau 30 ngày",
-    "goal_reviewed": "Đã đánh giá",
+    "goal_review_due": "Đến hạn xem xét",
+    "goal_reviewed": "Đánh dấu đã xem xét",
     "goal_stop": "Ngừng theo dõi",
     "goal_broken": "Một trường mà mục tiêu này sử dụng đã thay đổi. Hãy thiết lập lại.",
     "package_goals": "mục tiêu có mốc ban đầu",
@@ -19513,7 +19522,8 @@
     "link_ask_failed": "Không gửi được yêu cầu. Vui lòng thử lại.",
     "link_not_found_title": "Liên kết này không mở được ở đây",
     "link_not_found_body": "Có thể nó thuộc tổ chức khác, hoặc ứng dụng không còn nữa.",
-    "link_see_apps": "Xem ứng dụng của bạn"
+    "link_see_apps": "Xem ứng dụng của bạn",
+    "message_someone": "Nhắn tin cho ai đó"
   },
   "drives": {
     "title": "Đồng bộ với ổ đĩa",
@@ -22245,7 +22255,12 @@
     "cause_payment_stuck": "Thanh toán chưa ghi nhận",
     "cause_payment_unknown": "Thanh toán không khớp",
     "cause_automation_run": "Tự động hóa",
-    "cause_message_send": "Tin nhắn"
+    "cause_message_send": "Tin nhắn",
+    "error_access": "Bị từ chối quyền truy cập. Kiểm tra ai sở hữu và nó được mở những gì.",
+    "error_timeout": "Chạy quá lâu nên đã bị dừng.",
+    "error_missing": "Một thứ nó dùng không còn nữa.",
+    "error_connect": "Không kết nối được tới nguồn cần dùng.",
+    "error_other": "Đã dừng do lỗi. Mở ra để xem ở đâu."
   },
   "schedule_picker": {
     "manual": "Chỉ khi có người chạy",
@@ -22321,12 +22336,12 @@
     "done_window": "Xong hiển thị {days} ngày qua",
     "col_todo": "Cần làm",
     "col_doing": "Đang làm",
-    "col_waiting": "Đang chờ",
+    "col_waiting": "Bị chặn",
     "col_review": "Cần xem xét",
     "col_done": "Xong",
     "empty_todo": "Không có gì cần bắt đầu",
     "empty_doing": "Không có gì đang làm",
-    "empty_waiting": "Không có gì đang chờ",
+    "empty_waiting": "Không có việc bị chặn",
     "empty_review": "Không có gì cần xem xét",
     "empty_done": "Gần đây chưa xong việc nào",
     "cant_move": "Không thể chuyển sang {column} từ đây",

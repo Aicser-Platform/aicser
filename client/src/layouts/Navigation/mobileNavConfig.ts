@@ -47,6 +47,7 @@ export function enterpriseMoreNavItems(): NavItemDef[] {
     moreLink('company'),
     moreLink('agents'),
     moreLink('agent'),
+    moreLink('workflows'),
     moreLink('alerts'),
     moreLink('work'),
     moreLink('drive'),

@@ -7542,7 +7542,7 @@
     "cat_analyze": "分析",
     "cat_build": "构建",
     "cat_ai": "预测与决策",
-    "hint_analyze": "自己探索数据:SQL、笔记本和地图",
+    "hint_analyze": "仪表板、图表、查询和预测：答案所在之处",
     "hint_ai": "团队训练、批准并复用的模型和 AI 决策",
     "hint_feed": "团队已发布的洞察",
     "hint_chart_library": "图表只需设计一次,即可添加到任何仪表板",
@@ -7573,7 +7573,7 @@
     "show_essentials": "仅显示常用项",
     "ai_agents": "助手",
     "hint_agents": "您的团队为特定工作、部门或项目构建的助手",
-    "hint_apps": "你自己的 CRM、HR 或开票记录，以及相关规则和历史记录",
+    "hint_apps": "管理记录的小系统（客户、人事、开票），带规则和历史",
     "drives": "同步与导出",
     "hint_drives": "导出到 OneDrive、Google Drive、Dropbox 或电脑，也可使用收件箱文件夹",
     "drive": "云盘",
@@ -7596,10 +7596,17 @@
     "cat_files": "文件",
     "cat_automate": "自动化",
     "cat_apps": "应用",
-    "hint_home": "等你处理的事、公司的工作和目标，以及团队分享的内容",
+    "hint_home": "等你处理的事、公司的工作和目标、团队分享的内容，以及提问",
     "hint_ask_home": "用平常话提问、预测和 AI 决策",
-    "hint_files": "云盘，含仪表板、图表和笔记本；文档、表格和幻灯片从云盘打开",
-    "hint_automate": "自动运行的工作：AI 团队、助手和提醒"
+    "hint_files": "云盘（含文档、表格和幻灯片）以及代码笔记本",
+    "hint_automate": "AI 团队、自动运行的工作流和小系统",
+    "connect": "连接",
+    "manage": "管理",
+    "query": "查询",
+    "predict": "预测",
+    "mini_systems": "小系统",
+    "workflows": "工作流",
+    "hint_workflows": "自动运行的内容：计划、工作流和提醒，以及它们的历史和结果"
   },
   "semantic_layer_hub": {
     "title": "语义层",
@@ -17156,7 +17163,7 @@
     "mcp_connect_aisam": "连接 Aisam",
     "mcp_aisam_tip": "获取 Aisam 的视频、分镜和缩略图。在“Bearer”后粘贴 Aisam 访问密钥。每个分镜都需经人工批准后才会开始渲染。",
     "team_title": "AI 团队",
-    "team_subtitle": "Ask 是你的控制台。助手是已发布角色。Agent 运行任务与日程。",
+    "team_subtitle": "团队为某项工作、部门或项目打造的助手，以及与它们合作的同事和伙伴。",
     "tab_assistants": "助手",
     "feedback_thanks": "谢谢,已记录。",
     "rate_result": "为此结果评分",
@@ -17197,7 +17204,9 @@
     "talks_title": "AI 对话",
     "talks_hint": "允许在会话中发起助手之间的对话。每次都由人发起，可随时阅读并停止。",
     "talks_turns": "轮数上限",
-    "talks_turns_hint": "对话在达到此轮数后结束，达成目标会更早结束。最多 {cap} 轮。"
+    "talks_turns_hint": "对话在达到此轮数后结束，达成目标会更早结束。最多 {cap} 轮。",
+    "workflows_title": "工作流",
+    "workflows_subtitle": "自动运行的内容：计划和工作流、历史和结果、已保存的任务，以及助手在哪里回答。"
   },
   "billing_seats": {
     "seats_used": "已使用 {used}/{capacity} 个席位",
@@ -18647,8 +18656,8 @@
     "goal_value": "值",
     "goal_unit_value": "单项价值",
     "goal_unit_value_tip": "你认为每项值多少；总价值等于数量乘以此值",
-    "goal_review_due": "30 天复盘",
-    "goal_reviewed": "已复核",
+    "goal_review_due": "待复核",
+    "goal_reviewed": "标记为已复核",
     "goal_stop": "停止跟踪",
     "goal_broken": "此目标使用的字段已更改；请重新设置。",
     "package_goals": "带基线的目标",
@@ -19513,7 +19522,8 @@
     "link_ask_failed": "申请未能发送，请重试。",
     "link_not_found_title": "此链接在这里无法打开",
     "link_not_found_body": "它可能属于其他组织，或该应用已不存在。",
-    "link_see_apps": "查看你的应用"
+    "link_see_apps": "查看你的应用",
+    "message_someone": "给某人发消息"
   },
   "drives": {
     "title": "同步到云盘",
@@ -22245,7 +22255,12 @@
     "cause_payment_stuck": "未入账的付款",
     "cause_payment_unknown": "无法匹配的付款",
     "cause_automation_run": "自动化",
-    "cause_message_send": "消息"
+    "cause_message_send": "消息",
+    "error_access": "访问被拒绝。请检查它归谁所有以及能打开什么。",
+    "error_timeout": "耗时过长，已被停止。",
+    "error_missing": "它用到的某样东西已不存在。",
+    "error_connect": "无法连接到所需的数据源。",
+    "error_other": "因出错而停止。打开查看出错位置。"
   },
   "schedule_picker": {
     "manual": "仅在手动启动时",
@@ -22321,12 +22336,12 @@
     "done_window": "已完成显示最近 {days} 天",
     "col_todo": "待办",
     "col_doing": "进行中",
-    "col_waiting": "等待中",
+    "col_waiting": "受阻",
     "col_review": "待审核",
     "col_done": "已完成",
     "empty_todo": "没有要开始的",
     "empty_doing": "没有进行中的",
-    "empty_waiting": "没有等待中的",
+    "empty_waiting": "没有受阻的工作",
     "empty_review": "没有待审核的",
     "empty_done": "最近没有完成的",
     "cant_move": "无法从这里移到「{column}」",

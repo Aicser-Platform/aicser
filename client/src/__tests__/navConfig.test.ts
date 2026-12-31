@@ -16,23 +16,25 @@ import { EE_MOBILE_TABS, enterpriseMoreNavItems } from '@/layouts/Navigation/mob
 import en from '@/messages/en.json';
 
 describe('job-first navigation', () => {
-  it('has the seven homes: Home, Ask, Files, Data, Automate, Apps (Settings in the footer)', () => {
+  it('has Ask, My work, Company and Shared insights on their own, then Analyze, Files, Data, Automate', () => {
     const items = buildEnterpriseSidebarItems(true);
-    expect(items.every((i) => i.kind === 'section')).toBe(true);
-    const sections = items.map((i) => i.kind === 'section' && [i.key, i.children.map((c) => c.key)]);
+    const sections = items.map((i) => (i.kind === 'section' ? [i.key, i.children.map((c) => c.key)] : i.kind === 'link' ? i.key : null));
     expect(sections).toEqual([
-      ['sec-home', ['work', 'company', 'feed', 'channels']],
-      ['sec-ask', ['chat', 'models', 'ai-decisions']],
+      'chat',
+      'work',
+      'company',
+      'feed',
+      'channels',
+      ['sec-analyze', ['dashboards', 'chart-designer', 'query-editor', 'models', 'ai-decisions']],
       // Maps is off by default (NEXT_PUBLIC_FEATURE_MAPS).
-      ['sec-files', ['drive', 'dashboards', 'chart-designer', 'notebooks']],
-      ['sec-data', ['data', 'query-editor', 'prepare', 'pipelines', 'semantic-layer', 'catalog']],
-      ['sec-automate', ['agent', 'alerts', 'agents']],
-      ['sec-apps', ['apps']],
+      ['sec-files', ['drive', 'notebooks']],
+      ['sec-data', ['data', 'prepare', 'pipelines', 'semantic-layer', 'catalog']],
+      ['sec-automate', ['agent', 'workflows', 'alerts', 'agents', 'apps']],
     ]);
     // One level of nesting at most: no groups inside sections.
     expect(items.some((i) => i.kind === 'group')).toBe(false);
-    expect(openKeysForPathname('/models/123')).toEqual(['sec-ask']);
-    expect(openKeysForPathname('/query-editor')).toEqual(['sec-data']);
+    expect(openKeysForPathname('/models/123')).toEqual(['sec-analyze']);
+    expect(openKeysForPathname('/query-editor')).toEqual(['sec-analyze']);
     const nav = (en as any).nav;
     for (const item of items) if (item.kind === 'section') expect(nav[item.labelKey]).toBeTruthy();
   });
@@ -43,12 +45,15 @@ describe('job-first navigation', () => {
       expect(nav[link.labelKey]).toBeTruthy();
       expect(NAV_ROUTES[link.key]).toBe(link.href);
       expect(nav[NAV_HINT_KEYS[link.key]]).toBeTruthy();
-      expect(selectedKeyForPathname(link.href)).toBe(link.key);
+      const [path, query] = link.href.split('?');
+      expect(selectedKeyForPathname(path, query ? `?${query}` : null)).toBe(link.key);
     }
     expect(nav[NAV_LABEL_KEYS.chat]).toBe('Ask');
     expect(nav[NAV_LABEL_KEYS.feed]).toBe('Shared insights');
     expect(nav[NAV_LABEL_KEYS.knowledge]).toBe('Documents');
-    expect(nav[NAV_LABEL_KEYS.data]).toBe('Connections');
+    expect(nav[NAV_LABEL_KEYS.data]).toBe('Connect');
+    expect(nav[NAV_LABEL_KEYS.catalog]).toBe('Manage');
+    expect(nav[NAV_LABEL_KEYS.apps]).toBe('Mini systems');
     expect(nav[NAV_LABEL_KEYS['chart-designer']]).toBe('Charts');
     expect(nav[NAV_LABEL_KEYS.prepare]).toBe('Prepare');
     // Hints are plain words: no internal names.
@@ -68,18 +73,18 @@ describe('job-first navigation', () => {
       const found = items.find((i) => i.kind === 'section' && i.key === key);
       return found && found.kind === 'section' ? found.children.map((c) => c.key) : [];
     };
+    const topLinks = (items: typeof raw) => items.flatMap((i) => (i.kind === 'link' ? [i.key] : []));
     // Channels are inside Ask: one entry, not two.
-    expect(childrenOf(hidden, 'sec-home')).toEqual(['work', 'feed']);
+    expect(topLinks(hidden)).toEqual(['chat', 'work', 'feed']);
     // Without Ask (no AI permission, or Ask turned off) they get their own entry.
     const noAsk = filterSidebarItems(raw, { hasPermission: (p) => p !== 'ai:use' });
-    expect(childrenOf(noAsk, 'sec-home')).toContain('channels');
+    expect(topLinks(noAsk)).toContain('channels');
     const askOff = filterSidebarItems(raw, { menu: { chat: 'off' } });
-    expect(childrenOf(askOff, 'sec-home')).toContain('channels');
+    expect(topLinks(askOff)).toContain('channels');
     expect(selectedKeyForPathname('/chat/channels/abc')).toBe('channels');
     expect(selectedKeyForPathname('/feed/channels')).toBe('channels');
-    expect(childrenOf(hidden, 'sec-apps')).toEqual(['apps']);
-    expect(hidden.some((i) => i.kind === 'section' && i.key === 'sec-automate')).toBe(false);
-    expect(childrenOf(hidden, 'sec-data')).toEqual(['data', 'query-editor', 'prepare', 'semantic-layer']);
+    expect(childrenOf(hidden, 'sec-automate')).toEqual(['apps']);
+    expect(childrenOf(hidden, 'sec-data')).toEqual(['data', 'prepare', 'semantic-layer']);
     expect(selectedKeyForPathname('/drives')).toBe('drive');
   });
 
@@ -160,14 +165,14 @@ describe('organization menu', () => {
   });
 
   it('drops a section once all its items are off', () => {
-    const off = Object.fromEntries(['chat', 'models', 'ai-decisions'].map((k) => [k, 'off']));
+    const off = Object.fromEntries(['dashboards', 'chart-designer', 'query-editor', 'models', 'ai-decisions'].map((k) => [k, 'off']));
     const out = filterSidebarItems(buildEnterpriseSidebarItems(true), { menu: off });
-    expect(out.some((i) => i.kind === 'section' && i.key === 'sec-ask')).toBe(false);
+    expect(out.some((i) => i.kind === 'section' && i.key === 'sec-analyze')).toBe(false);
   });
 
   it('lists alerts inside Automations, and on their own only without it', () => {
     expect(keys(items())).not.toContain('alerts');
-    expect(keys(items())).toContain('agent');
+    expect(keys(items())).toContain('workflows');
     const noAutomations = filterSidebarItems(buildEnterpriseSidebarItems(true), { hasPermission: (p) => p !== 'agent:use' });
     expect(keys(noAutomations)).toContain('alerts');
   });
