@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useSandboxStatus } from '@/hooks/useSandboxStatus';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -117,6 +118,8 @@ export function UserMenu() {
   const organization = useOrganizationStore((s) => s.currentOrganization);
   const [open, setOpen] = React.useState(false);
   const [pricingOpen, setPricingOpen] = React.useState(false);
+  // A try-it workspace has its own way forward (Keep, in the sandbox bar): no plans there.
+  const inTrySpace = Boolean(useSandboxStatus()?.active);
   const { members } = useOrganizationMembers(
     organization?.id ? String(organization.id) : null,
     open && isEnterpriseEdition
@@ -289,7 +292,7 @@ export function UserMenu() {
           <UsageMeter label={t('projects')} used={projects?.used ?? 0} limit={meterLimit(projects, 1)} />
         ) : null}
         <div className="flex flex-wrap items-center gap-1">
-          {canManageBilling && (planType === 'free' || planType === 'pro' || isTrial) ? (
+          {canManageBilling && !inTrySpace && (planType === 'free' || planType === 'pro' || isTrial) ? (
             <Button
               size="xs"
               onClick={() => {
