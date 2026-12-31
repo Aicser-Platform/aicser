@@ -27,7 +27,7 @@ import logging
 import pkgutil
 import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from fastapi.routing import APIRoute
 
@@ -59,6 +59,8 @@ class RoutePolicy:
     # Its answer carries text someone outside wrote (email, web pages): after reading it, an outside
     # effect needs a fresh approval, so planted text can't send data out on its own (approval_for).
     untrusted_output: bool = False
+    # Its arguments make this call one the person decides each time (ToolSpec.ask_when).
+    ask_when: Optional[Callable[[Dict[str, Any]], bool]] = None
 
 
 def tool(
@@ -72,13 +74,14 @@ def tool(
     surfaces: Iterable[str] = ("agent", "mcp", "cli"),
     core: bool = False,
     untrusted_output: bool = False,
+    ask_when: Optional[Callable[[Dict[str, Any]], bool]] = None,
 ) -> RoutePolicy:
     if not description or not description.strip():
         raise ValueError("An exposed route needs a description the model can act on")
     return RoutePolicy(
         expose=True, tier=ToolTier(tier), description=description.strip(), name=name,
         permission=permission, sku=sku, feature=feature, surfaces=frozenset(surfaces), core=core,
-        untrusted_output=untrusted_output,
+        untrusted_output=untrusted_output, ask_when=ask_when,
     )
 
 

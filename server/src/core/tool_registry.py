@@ -107,6 +107,9 @@ class ToolSpec:
     # The person decides each call, whatever the organization pre-approved, its autonomy levels or an earlier yes in
     # the task: for what keeps its effect after the task, such as saving code that will run again.
     always_ask: bool = False
+    # The person decides this call when its arguments say so, whatever the organization pre-approved or an earlier
+    # yes in the task: a change that can lose data (an app change with allow_destructive) asks every time.
+    ask_when: Optional[Callable[[Dict[str, Any]], bool]] = None
     # For changes to existing work: what the call would change, as {"title", "changes": [{"field",
     # "before", "after"}]}, shown to the person before they approve it.
     preview: Optional[Callable[["ToolCaller", Dict[str, Any]], Awaitable[Dict[str, Any]]]] = None
@@ -180,6 +183,8 @@ TOOL_MODULES = (
     "src.modules.office_files.media_tools",
     "src.modules.agent.research",
     "src.modules.drives.agent_tools",
+    "src.modules.apps.agent_undo",
+    "src.modules.agent.workflow_undo",
 )
 
 
@@ -295,6 +300,12 @@ def approval_for(
         return HAND_BACK
     if spec.always_ask:
         return ASK_EVERY_TIME
+    if spec.ask_when is not None and args is not None:
+        try:
+            if spec.ask_when(args):
+                return ASK_EVERY_TIME
+        except Exception:  # a broken rule asks rather than lets it through
+            return ASK_EVERY_TIME
     # Secrets, card numbers or bulk personal data in a change or a message: the person decides, every
     # time, whatever the tool's usual approval (src/core/content_guard.py). Reads are never stopped.
     if spec.tier >= ToolTier.WORKSPACE and args:

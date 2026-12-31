@@ -2,6 +2,7 @@
 import, bulk changes, saved views, files and apps kept in the organization's own PostgreSQL."""
 
 import json
+import types
 import uuid
 
 import pytest
@@ -359,3 +360,42 @@ async def test_an_app_can_live_in_the_organizations_own_postgres(env, monkeypatc
     with pytest.raises(S.AppError, match="isn't available"):
         await S.create_app(organization_id=str(uuid.uuid4()), project_id=None, user_id=USER, template="hr",
                            storage_target={"kind": "postgres", "data_source_id": source_id})
+
+
+@pytest.mark.asyncio
+async def test_small_changes_by_name_apply_and_undo_back_to_the_version_before(env, monkeypatch):
+    """The Agent's way to grow an app: changes by name, planned and applied on the app's own definition, then Undo
+    from the task's card puts the version before back (and refuses once someone changed the app since)."""
+    from src.core import tool_registry as TR
+    from src.modules.apps import agent_undo as U
+    from src.modules.apps.spec_edits import apply_edits
+
+    S, org, _ = env
+    app = await _app(S, org, "crm")
+    before = app.version
+    spec = apply_edits(app.spec, [
+        {"op": "add_field", "table": "Deals", "field": {"name": "Win reason", "type": "choice", "choices": ["Price", "Fit"]}},
+        {"op": "change_field", "table": "deals", "field": "title", "set": {"label": "Deal name"}},
+    ])
+    plan = await S.plan_change(app, spec)
+    assert any("win_reason" in o["describe"] for o in plan["operations"]) and not plan["destructive"]
+    await S.apply_change(str(app.id), spec, USER, expected_version=before)
+    app = await S.load(str(app.id), org)
+    acc = await S.write_record(app, "accounts", {"name": "A"}, USER)
+    assert (await S.write_record(app, "deals", {"title": "x", "account": acc["id"], "win_reason": "Fit"}, USER))["win_reason"] == "Fit"
+
+    async def apply_tool(caller, args):  # the apply route, without the HTTP hop
+        out = await S.apply_change(args["app_id"], args["spec"], caller.user_id, args["allow_destructive"],
+                                   args["expected_version"])
+        return {"status": 200, "data": out}
+
+    tool = TR.ToolSpec(name=U.APPLY_TOOL, description="x", input_schema={}, handler=apply_tool, tier=TR.ToolTier.INTERNAL)
+    monkeypatch.setattr(U, "get_tool_registry", lambda: types.SimpleNamespace(get=lambda name: tool))
+    caller = TR.ToolCaller(user_id=USER, organization_id=org)
+    undo = {"app_id": str(app.id), "version": before, "expected": app.version}
+    done = await U.restore_app_version(caller, undo)
+    app = await S.load(str(app.id), org)
+    deals = next(e for e in app.spec["entities"] if e["name"] == "deals")
+    assert done["restored"] == before and "win_reason" not in [f["name"] for f in deals["fields"]]
+    with pytest.raises(TR.ToolError, match="changed after this"):
+        await U.restore_app_version(caller, undo)  # the app moved on (the undo itself was a change)

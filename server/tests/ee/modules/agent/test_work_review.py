@@ -131,7 +131,7 @@ def test_review_gate_rounds(monkeypatch):
 
     calls = []
 
-    async def fake_review(llm, caller, request, work, evidence, results):
+    async def fake_review(llm, caller, request, work, evidence, results, **kw):
         calls.append(work)
         return [{"kind": "document", "id": "d1", "title": "Q3", "problems": ["Fix the summary."]}]
 
