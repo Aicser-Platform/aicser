@@ -502,7 +502,9 @@ async def agent_task_notifications(db: AsyncSession, user_id: str) -> list[Notif
                 FROM agent_runs
                 WHERE user_id::text = :user_id
                   AND (status = 'waiting_approval'
-                       OR (status IN ('completed', 'failed') AND finished_at > now() - interval '1 day'))
+                       OR (status IN ('completed', 'failed') AND finished_at > now() - interval '1 day'
+                           -- an AI talk's turns are read in its thread; the talk itself is listed (talk_notifications)
+                           AND coalesce(trigger, '') <> 'talk'))
                 ORDER BY COALESCE(finished_at, created_at) DESC
                 LIMIT 20
                 """
@@ -809,7 +811,7 @@ async def chat_notifications(db: AsyncSession, user_id: str) -> list[Notificatio
             if not (await db.execute(sa.text("SELECT to_regclass('chat_messages')"))).scalar():
                 return []
             rows = (await db.execute(sa.text("""
-                SELECT DISTINCT ON (c.id) c.id AS channel_id, c.kind, c.name, x.id AS message_id, x.body, x.kind AS message_kind,
+                SELECT DISTINCT ON (c.id) c.id AS channel_id, c.kind, c.name, x.id AS message_id, x.body, x.kind AS message_kind, x.meta->>'agent_name' AS agent_name,
                        x.thread_root_id, x.mentions ? CAST(:ut AS text) AS named,
                        x.created_at, coalesce(nullif(trim(coalesce(u.first_name, '') || ' ' || coalesce(u.last_name, '')), ''),
                        u.username, split_part(u.email, '@', 1)) AS author
@@ -833,7 +835,7 @@ async def chat_notifications(db: AsyncSession, user_id: str) -> list[Notificatio
 
     items: list[NotificationItem] = []
     for r in rows:
-        who = "Aicser" if r["message_kind"] == "ai" else (r["author"] or "Someone")
+        who = (r["agent_name"] or "Aicser") if r["message_kind"] == "ai" else (r["author"] or "Someone")
         body = _re.sub(r"<@([0-9a-fA-F-]{36}|channel|aicser)>", lambda g: "@" + ("Aicser" if g.group(1) == "aicser" else
                        "channel" if g.group(1) == "channel" else "you" if g.group(1) == str(user_id) else "someone"), r["body"] or "")
         if r["kind"] != "channel":
@@ -846,6 +848,37 @@ async def chat_notifications(db: AsyncSession, user_id: str) -> list[Notificatio
                                       created_at=_iso(r["created_at"]),
                                       href=f"/chat/channels/{r['channel_id']}?m={r['message_id']}"
                                            + (f"&t={r['thread_root_id']}" if r["thread_root_id"] else "")))
+    return items
+
+
+async def talk_notifications(db: AsyncSession, user_id: str) -> list[NotificationItem]:
+    """AI talks this person started that ended in the last day (channels/talks.py). A turn waiting for their OK is
+    an agent task waiting (agent_task_notifications), with its buttons in the thread too."""
+    try:
+        async with db.begin_nested():
+            if not (await db.execute(sa.text("SELECT to_regclass('ai_talks')"))).scalar():
+                return []
+            rows = (await db.execute(sa.text("""
+                SELECT t.id, t.channel_id, t.root_message_id, t.goal, t.state, t.turns, t.updated_at,
+                       (SELECT string_agg(a.name, ' and ' ORDER BY a.name) FROM embed_assistants a
+                        WHERE a.id::text IN (SELECT jsonb_array_elements_text(t.agent_ids))) AS names
+                FROM ai_talks t
+                WHERE t.started_by = CAST(:u AS uuid) AND t.state IN ('done', 'failed')
+                  AND t.updated_at > now() - interval '1 day'
+                ORDER BY t.updated_at DESC LIMIT 10"""), {"u": str(user_id)})).mappings().all()
+    except Exception as exc:  # noqa: BLE001
+        logger.debug("talk notifications unavailable: %s", exc)
+        return []
+    items: list[NotificationItem] = []
+    for r in rows:
+        failed = r["state"] == "failed"
+        href = f"/chat/channels/{r['channel_id']}?m={r['root_message_id']}&t={r['root_message_id']}"
+        items.append(NotificationItem(
+            id=f"talk-{r['id']}-{r['state']}", kind="ai", severity="warning" if failed else "info",
+            title=(f"{r['names'] or 'The assistants'} couldn't finish their talk" if failed
+                   else f"{r['names'] or 'The assistants'} finished their talk"),
+            message=_truncate(r["goal"], 220), created_at=_iso(r["updated_at"]), href=href,
+            actions=[NotificationAction(label="Read", href=href)]))
     return items
 
 
@@ -1295,6 +1328,7 @@ async def build_inbox(
     chunks.extend(await feed_notifications(db, user_payload))
     chunks.extend(await comment_notifications(db, user_id))
     chunks.extend(await chat_notifications(db, user_id))
+    chunks.extend(await talk_notifications(db, user_id))
     chunks.extend(await app_work_notifications(db, user_id))
     chunks.extend(await workflow_approval_notifications(db, user_id))
     chunks.extend(await approval_request_notifications(db, user_id))
