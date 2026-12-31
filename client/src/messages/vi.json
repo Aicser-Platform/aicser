@@ -6876,7 +6876,16 @@
     "new_dashboard": "Bảng điều khiển",
     "new_chart": "Biểu đồ",
     "new_query": "Truy vấn SQL",
-    "new_notebook": "Sổ ghi chép"
+    "new_notebook": "Sổ ghi chép",
+    "work": {
+      "working": "{count, plural, other {Đang làm # việc}}",
+      "needs_you": "Có việc cần bạn",
+      "done": "Xong",
+      "title": "Chạy nền",
+      "clear": "Xóa",
+      "retry": "Thử lại",
+      "dismiss": "Đóng"
+    }
   },
   "invite_accept": {
     "password_set_redirect": "Đã đặt mật khẩu! Đang chuyển bạn đến nền tảng...",
@@ -15372,7 +15381,8 @@
     "kind_email": "Email",
     "kind_slack": "Slack",
     "kind_teams": "Teams",
-    "kind_webhook": "Webhook"
+    "kind_webhook": "Webhook",
+    "send_failed": "Không gửi được. Hãy thử lại."
   },
   "privacy": {
     "new": "New request",

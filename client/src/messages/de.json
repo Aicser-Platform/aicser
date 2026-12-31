@@ -6876,7 +6876,16 @@
     "new_dashboard": "Dashboard",
     "new_chart": "Diagramm",
     "new_query": "SQL-Abfrage",
-    "new_notebook": "Notebook"
+    "new_notebook": "Notebook",
+    "work": {
+      "working": "{count, plural, one {# Aufgabe läuft} other {# Aufgaben laufen}}",
+      "needs_you": "Etwas braucht Sie",
+      "done": "Fertig",
+      "title": "Im Hintergrund",
+      "clear": "Leeren",
+      "retry": "Erneut versuchen",
+      "dismiss": "Ausblenden"
+    }
   },
   "invite_accept": {
     "password_set_redirect": "Passwort festgelegt! Wir leiten Sie zur Plattform weiter...",
@@ -15372,7 +15381,8 @@
     "kind_email": "Email",
     "kind_slack": "Slack",
     "kind_teams": "Teams",
-    "kind_webhook": "Webhook"
+    "kind_webhook": "Webhook",
+    "send_failed": "Senden fehlgeschlagen. Bitte erneut versuchen."
   },
   "privacy": {
     "new": "New request",

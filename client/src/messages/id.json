@@ -6876,7 +6876,16 @@
     "new_dashboard": "Dasbor",
     "new_chart": "Grafik",
     "new_query": "Kueri SQL",
-    "new_notebook": "Notebook"
+    "new_notebook": "Notebook",
+    "work": {
+      "working": "{count, plural, other {Mengerjakan # tugas}}",
+      "needs_you": "Ada yang perlu Anda tangani",
+      "done": "Selesai",
+      "title": "Di latar belakang",
+      "clear": "Bersihkan",
+      "retry": "Coba lagi",
+      "dismiss": "Tutup"
+    }
   },
   "invite_accept": {
     "password_set_redirect": "Kata sandi telah diatur! Mengarahkan Anda ke platform...",
@@ -15372,7 +15381,8 @@
     "kind_email": "Email",
     "kind_slack": "Slack",
     "kind_teams": "Teams",
-    "kind_webhook": "Webhook"
+    "kind_webhook": "Webhook",
+    "send_failed": "Gagal mengirim. Coba lagi."
   },
   "privacy": {
     "new": "New request",

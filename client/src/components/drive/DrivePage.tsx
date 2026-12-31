@@ -1,5 +1,6 @@
 'use client';
 
+import { startWork } from '@/lib/ui/backgroundWork';
 import {
   ChevronDown,
   ChevronRight,
@@ -302,11 +303,14 @@ export function DrivePage() {
       ),
     moveTo: (f) => setMoving({ file: f }),
     download: (f) => {
-      const pending = toast.loading(t('preparing', { name: f.name }));
-      void downloadFile(f, projectId).then(
-        () => toast.dismiss(pending),
-        (e: unknown) => toast.error(t('download_failed', { reason: message(e) }), { id: pending })
-      );
+      const download = () => {
+        const work = startWork(t('preparing', { name: f.name }));
+        void downloadFile(f, projectId).then(
+          () => work.done(),
+          (e: unknown) => work.fail(t('download_failed', { reason: message(e) }), download)
+        );
+      };
+      download();
     },
     sync: (f) => {
       if (syncLocked) return upgrade();

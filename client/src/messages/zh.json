@@ -6876,7 +6876,16 @@
     "new_dashboard": "仪表板",
     "new_chart": "图表",
     "new_query": "SQL 查询",
-    "new_notebook": "笔记本"
+    "new_notebook": "笔记本",
+    "work": {
+      "working": "{count, plural, other {正在处理 # 项}}",
+      "needs_you": "有事项需要你处理",
+      "done": "完成",
+      "title": "后台任务",
+      "clear": "清除",
+      "retry": "重试",
+      "dismiss": "关闭"
+    }
   },
   "invite_accept": {
     "password_set_redirect": "密码已设置！正在带您进入平台…",
@@ -15372,7 +15381,8 @@
     "kind_email": "Email",
     "kind_slack": "Slack",
     "kind_teams": "Teams",
-    "kind_webhook": "Webhook"
+    "kind_webhook": "Webhook",
+    "send_failed": "发送失败，请重试。"
   },
   "privacy": {
     "new": "New request",

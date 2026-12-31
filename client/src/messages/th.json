@@ -6876,7 +6876,16 @@
     "new_dashboard": "แดชบอร์ด",
     "new_chart": "แผนภูมิ",
     "new_query": "คิวรี SQL",
-    "new_notebook": "โน้ตบุ๊ก"
+    "new_notebook": "โน้ตบุ๊ก",
+    "work": {
+      "working": "{count, plural, other {กำลังทำ # งาน}}",
+      "needs_you": "มีเรื่องรอคุณอยู่",
+      "done": "เสร็จแล้ว",
+      "title": "ในเบื้องหลัง",
+      "clear": "ล้าง",
+      "retry": "ลองอีกครั้ง",
+      "dismiss": "ปิด"
+    }
   },
   "invite_accept": {
     "password_set_redirect": "ตั้งรหัสผ่านเรียบร้อย! กำลังนำคุณไปยังแพลตฟอร์ม...",
@@ -15372,7 +15381,8 @@
     "kind_email": "Email",
     "kind_slack": "Slack",
     "kind_teams": "Teams",
-    "kind_webhook": "Webhook"
+    "kind_webhook": "Webhook",
+    "send_failed": "ส่งไม่สำเร็จ ลองอีกครั้ง"
   },
   "privacy": {
     "new": "New request",

@@ -6876,7 +6876,16 @@
     "new_dashboard": "Panel",
     "new_chart": "Gráfico",
     "new_query": "Consulta SQL",
-    "new_notebook": "Cuaderno"
+    "new_notebook": "Cuaderno",
+    "work": {
+      "working": "{count, plural, one {Trabajando en # tarea} other {Trabajando en # tareas}}",
+      "needs_you": "Algo te necesita",
+      "done": "Listo",
+      "title": "En segundo plano",
+      "clear": "Limpiar",
+      "retry": "Reintentar",
+      "dismiss": "Descartar"
+    }
   },
   "invite_accept": {
     "password_set_redirect": "¡Contraseña establecida! Llevándolo a la plataforma...",
@@ -15372,7 +15381,8 @@
     "kind_email": "Email",
     "kind_slack": "Slack",
     "kind_teams": "Teams",
-    "kind_webhook": "Webhook"
+    "kind_webhook": "Webhook",
+    "send_failed": "No se pudo enviar. Inténtalo de nuevo."
   },
   "privacy": {
     "new": "New request",

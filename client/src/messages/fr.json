@@ -6876,7 +6876,16 @@
     "new_dashboard": "Tableau de bord",
     "new_chart": "Graphique",
     "new_query": "Requête SQL",
-    "new_notebook": "Notebook"
+    "new_notebook": "Notebook",
+    "work": {
+      "working": "{count, plural, one {# tâche en cours} other {# tâches en cours}}",
+      "needs_you": "Une action vous attend",
+      "done": "Terminé",
+      "title": "En arrière-plan",
+      "clear": "Effacer",
+      "retry": "Réessayer",
+      "dismiss": "Masquer"
+    }
   },
   "invite_accept": {
     "password_set_redirect": "Mot de passe défini ! Je vous emmène sur la plateforme...",
@@ -15372,7 +15381,8 @@
     "kind_email": "Email",
     "kind_slack": "Slack",
     "kind_teams": "Teams",
-    "kind_webhook": "Webhook"
+    "kind_webhook": "Webhook",
+    "send_failed": "Échec de l'envoi. Réessayez."
   },
   "privacy": {
     "new": "New request",

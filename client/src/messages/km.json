@@ -6876,7 +6876,16 @@
     "new_dashboard": "ផ្ទាំងគ្រប់គ្រង",
     "new_chart": "គំនូសតាង",
     "new_query": "សំណួរ SQL",
-    "new_notebook": "សៀវភៅកត់ត្រា"
+    "new_notebook": "សៀវភៅកត់ត្រា",
+    "work": {
+      "working": "{count, plural, other {កំពុងធ្វើ # កិច្ចការ}}",
+      "needs_you": "មានអ្វីត្រូវការអ្នក",
+      "done": "រួចរាល់",
+      "title": "នៅផ្ទៃខាងក្រោយ",
+      "clear": "សម្អាត",
+      "retry": "ព្យាយាមម្តងទៀត",
+      "dismiss": "បិទ"
+    }
   },
   "invite_accept": {
     "password_set_redirect": "បានកំណត់ពាក្យសម្ងាត់! កំពុងនាំអ្នកទៅកាន់វេទិកា...",
@@ -15373,7 +15382,8 @@
     "kind_email": "អ៊ីមែល",
     "kind_slack": "Slack",
     "kind_teams": "Teams",
-    "kind_webhook": "Webhook"
+    "kind_webhook": "Webhook",
+    "send_failed": "មិនអាចផ្ញើបានទេ។ សូមព្យាយាមម្តងទៀត។"
   },
   "privacy": {
     "new": "សំណើថ្មី",

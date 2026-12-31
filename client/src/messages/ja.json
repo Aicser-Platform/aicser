@@ -6876,7 +6876,16 @@
     "new_dashboard": "ダッシュボード",
     "new_chart": "グラフ",
     "new_query": "SQLクエリ",
-    "new_notebook": "ノートブック"
+    "new_notebook": "ノートブック",
+    "work": {
+      "working": "{count, plural, other {#件を処理中}}",
+      "needs_you": "確認が必要です",
+      "done": "完了",
+      "title": "バックグラウンド",
+      "clear": "クリア",
+      "retry": "再試行",
+      "dismiss": "閉じる"
+    }
   },
   "invite_accept": {
     "password_set_redirect": "パスワードが設定されました！プラットフォームに移動します…",
@@ -15372,7 +15381,8 @@
     "kind_email": "Email",
     "kind_slack": "Slack",
     "kind_teams": "Teams",
-    "kind_webhook": "Webhook"
+    "kind_webhook": "Webhook",
+    "send_failed": "送信できませんでした。もう一度お試しください。"
   },
   "privacy": {
     "new": "New request",

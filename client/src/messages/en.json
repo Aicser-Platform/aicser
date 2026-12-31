@@ -6876,7 +6876,16 @@
     "new_dashboard": "Dashboard",
     "new_chart": "Chart",
     "new_query": "SQL query",
-    "new_notebook": "Notebook"
+    "new_notebook": "Notebook",
+    "work": {
+      "working": "{count, plural, one {Working on # thing} other {Working on # things}}",
+      "needs_you": "Something needs you",
+      "done": "Done",
+      "title": "In the background",
+      "clear": "Clear",
+      "retry": "Try again",
+      "dismiss": "Dismiss"
+    }
   },
   "invite_accept": {
     "password_set_redirect": "Password set! Taking you to the platform...",
@@ -15372,7 +15381,8 @@
     "kind_email": "Email",
     "kind_slack": "Slack",
     "kind_teams": "Teams",
-    "kind_webhook": "Webhook"
+    "kind_webhook": "Webhook",
+    "send_failed": "Couldn't send. Try again."
   },
   "privacy": {
     "new": "New request",
