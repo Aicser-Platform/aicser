@@ -96,3 +96,22 @@ async def test_polling_never_takes_a_live_bot_offline():
     test.updater.start_polling.assert_awaited_once()
     await stop_polling(test)
     test.updater.stop.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_a_development_server_never_moves_a_bot_live_elsewhere(monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    bot = AsyncMock()
+    bot.get_webhook_info.return_value = SimpleNamespace(url="https://aicserserver-productions.up.railway.app/api/v1/telegram/webhook")
+    await W.register_webhook(bot, "/hook", "s")
+    bot.set_webhook.assert_not_awaited()  # production keeps its bot
+    monkeypatch.setenv("TELEGRAM_TAKE_OVER", "1")
+    await W.register_webhook(bot, "/hook", "s")
+    bot.set_webhook.assert_awaited_once()  # on purpose only
+    monkeypatch.delenv("TELEGRAM_TAKE_OVER")
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    bot.set_webhook.reset_mock()
+    await W.register_webhook(bot, "/hook", "s")
+    bot.set_webhook.assert_awaited_once()  # production itself always points its bot at itself
